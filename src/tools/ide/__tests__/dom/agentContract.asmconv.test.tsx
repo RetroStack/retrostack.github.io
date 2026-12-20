@@ -3,7 +3,7 @@
  */
 import "./setup";
 import { screen } from "@testing-library/react";
-import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
+import { runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
 import { ASMCONV_SPECS } from "@/tools/ide/lib/agent/asmconv/specs";
 import { CONVERTER_EXAMPLES } from "@/tools/ide/lib/converter-examples";
 import { useConverterStore } from "@/tools/ide/store/converter-store";
@@ -18,6 +18,13 @@ const AS_8080 = "START:\tMOV A,M\n\tINX H\n\tJMP START";
 /** The two panes: the editable source and the read-only output. */
 const panes = () => screen.getAllByRole("textbox") as HTMLTextAreaElement[];
 const output = (result: { ok: boolean; result?: unknown }) => (result.result as { output: { text: string } }).output.text;
+
+/** Text that is nobody's example: what a user has typed into the source pane. */
+const MINE = "; my routine\n\tLD A,1\n\tRET";
+const typed = async ({ call }: AgentContractContext) => {
+  // Over an empty pane, so this asks nothing itself.
+  expect(await call("asmconv_convert", { source: MINE, from: "z80-zilog", to: "z80-modern" })).toMatchObject({ ok: true });
+};
 
 runAgentContracts({
   surface: "/tools/assembly-converter",
@@ -43,8 +50,44 @@ runAgentContracts({
     ],
     asmconv_convert: [
       {
-        name: "turns Z80 into 8080 mnemonics and shows both sides",
+        // The page keeps no history: source that is replaced is gone. The
+        // call replaced whatever the user had typed without a word.
+        name: "replaces source the user typed only once they confirm",
         input: { source: Z80, from: "z80-zilog", to: "i8080-intel" },
+        arrange: typed,
+        assert: (result, ctx) => {
+          expect(ctx.asked.map((request) => request.confirmation.title)).toEqual(["Replace the Source?"]);
+          expect(output(result)).toBe(AS_8080);
+          expect(panes()[0].value).toBe(Z80);
+        },
+      },
+      {
+        name: "asks nothing to convert again what is already there",
+        input: { to: "z80-modern" },
+        confirm: false,
+        arrange: typed,
+        assert: (result, ctx) => {
+          expect(result).toMatchObject({ ok: true });
+          expect(ctx.asked).toEqual([]);
+          expect(panes()[0].value).toBe(MINE);
+        },
+      },
+      {
+        name: "asks nothing to replace an example nobody has changed",
+        input: { source: Z80, from: "z80-zilog", to: "i8080-intel" },
+        confirm: false,
+        arrange: async ({ call }) => {
+          expect(await call("asmconv_load_example", { name: CONVERTER_EXAMPLES[0].label })).toMatchObject({ ok: true });
+        },
+        assert: (result, ctx) => {
+          expect(ctx.asked).toEqual([]);
+          expect(panes()[0].value).toBe(Z80);
+        },
+      },
+      {
+        name: "turns Z80 into 8080 mnemonics and shows both sides, without asking over an empty pane",
+        input: { source: Z80, from: "z80-zilog", to: "i8080-intel" },
+        confirm: false,
         assert: (result) => {
           expect(result).toMatchObject({ ok: true, result: { from: { cpu: "z80" }, to: { cpu: "i8080", syntax: "i8080-intel" }, nodes: 3, warnings: [] } });
           expect(output(result)).toBe(AS_8080);
@@ -88,8 +131,30 @@ runAgentContracts({
     ],
     asmconv_load_example: [
       {
-        name: "loads the 6502 example and keeps a target it can convert to",
+        name: "loads an example over source the user typed only once they confirm",
         input: { name: CONVERTER_EXAMPLES[2].label },
+        arrange: typed,
+        assert: (result, ctx) => {
+          expect(ctx.asked.map((request) => request.confirmation.title)).toEqual(["Replace the Source?"]);
+          expect(panes()[0].value).toBe(CONVERTER_EXAMPLES[2].code);
+        },
+      },
+      {
+        name: "asks nothing to load one example over another",
+        input: { name: CONVERTER_EXAMPLES[2].label },
+        confirm: false,
+        arrange: async ({ call }) => {
+          expect(await call("asmconv_load_example", { name: CONVERTER_EXAMPLES[0].label })).toMatchObject({ ok: true });
+        },
+        assert: (result, ctx) => {
+          expect(ctx.asked).toEqual([]);
+          expect(panes()[0].value).toBe(CONVERTER_EXAMPLES[2].code);
+        },
+      },
+      {
+        name: "loads the 6502 example and keeps a target it can convert to, without asking over an empty pane",
+        input: { name: CONVERTER_EXAMPLES[2].label },
+        confirm: false,
         assert: (result) => {
           expect(result).toMatchObject({ ok: true, result: { from: { cpu: "m6502" }, to: { cpu: "m6502" } } });
           expect(panes()[0].value).toBe(CONVERTER_EXAMPLES[2].code);
@@ -108,6 +173,19 @@ runAgentContracts({
           expect(result).toMatchObject({ ok: true, result: { from: { syntax: "i8080-intel" }, to: { syntax: "z80-zilog" } } });
           expect(output(result)).toBe("START:\tLD A,(HL)\n\tINC HL\n\tJP START");
           expect(panes()[0].value).toBe(AS_8080);
+        },
+      },
+      {
+        name: "asks nothing to swap away an example nobody has changed, or an empty pane",
+        input: {},
+        confirm: false,
+        arrange: async ({ call }) => {
+          expect(await call("asmconv_swap")).toMatchObject({ ok: true });
+          expect(await call("asmconv_load_example", { name: CONVERTER_EXAMPLES[0].label })).toMatchObject({ ok: true });
+        },
+        assert: (result, ctx) => {
+          expect(result).toMatchObject({ ok: true });
+          expect(ctx.asked).toEqual([]);
         },
       },
     ],

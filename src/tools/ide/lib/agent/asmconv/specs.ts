@@ -27,18 +27,30 @@ export const asmconvListSyntaxes = defineAgentTool({
   effect: "read",
 });
 
+/**
+ * The page keeps no history, so source that is replaced cannot be brought
+ * back. Asked only when what is replaced is text the user typed: not an empty
+ * pane, and not an example nobody has changed.
+ */
+const REPLACE_SOURCE = {
+  title: "Replace the Source?",
+  message: "The source pane holds text that is not one of the examples. The converter keeps no history, so it cannot be brought back.",
+  confirmLabel: "Replace",
+};
+
 export const asmconvConvert = defineAgentTool({
   name: "asmconv_convert",
   title: "Convert",
   description:
-    'Convert assembly source from one syntax to another, on the page. Fields left out keep what the page has; from "auto" detects the source\'s syntax, as Detect does. Returns the output (paged) with any warnings.',
+    'Convert assembly source from one syntax to another, on the page. Fields left out keep what the page has; from "auto" detects the source\'s syntax, as Detect does. Returns the output (paged) with any warnings. Asks first when source would replace text the user typed.',
   inputSchema: s.object({
     source: s.string({ description: "The assembly source; replaces the source pane", maxLength: 1_000_000 }),
     from: s.enumOf([...CONVERTER_SYNTAXES, "auto"], { description: "The source's syntax, or auto to detect it" }),
     to: s.enumOf(CONVERTER_SYNTAXES, { description: "The syntax to convert to" }),
     ...pageArguments,
   }),
-  effect: "edit",
+  effect: "destructive",
+  confirm: () => REPLACE_SOURCE,
   untrustedOutput: true,
 });
 
@@ -54,17 +66,19 @@ export const asmconvGetText = defineAgentTool({
 export const asmconvLoadExample = defineAgentTool({
   name: "asmconv_load_example",
   title: "Load an example",
-  description: `Load a sample program as the source, with its syntax, and convert it. Examples: ${EXAMPLE_NAMES.join("; ")}.`,
+  description: `Load a sample program as the source, with its syntax, and convert it. Asks first when it would replace text the user typed. Examples: ${EXAMPLE_NAMES.join("; ")}.`,
   inputSchema: s.object({ name: s.enumOf(EXAMPLE_NAMES) }, { required: ["name"] }),
-  effect: "edit",
+  effect: "destructive",
+  confirm: () => REPLACE_SOURCE,
 });
 
 export const asmconvSwap = defineAgentTool({
   name: "asmconv_swap",
   title: "Swap the sides",
-  description: "Swap the source and target sides, as the swap button does. The output becomes the source and is converted back.",
+  description: "Swap the source and target sides, as the swap button does. The output becomes the source and is converted back. Asks first when that replaces text the user typed.",
   inputSchema: s.object({ ...pageArguments }),
-  effect: "edit",
+  effect: "destructive",
+  confirm: () => REPLACE_SOURCE,
   untrustedOutput: true,
 });
 

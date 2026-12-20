@@ -280,6 +280,9 @@ phase adds its line here.
   builds anything. Dependencies are installed and the site is built by a job
   with read access only, which hands the export to a second job that does
   nothing but publish it.
+- Assembly Converter: an agent's call that would replace source the user
+  typed asks first, since the page keeps no history. Converting over an empty
+  pane or over an example nobody has changed asks nothing.
 - Tape images: a file may describe 20 million signal changes and four hours
   of tape at most, in the IDE's tape deck and in the Tape Converter. Five
   bytes of TZX are a tone of 65,535 pulses and four bytes of UEF a silence of

@@ -22,8 +22,26 @@ test("converts Z80 to 8080 on the page, and back again with a swap", async ({ pa
   await expect(output).toHaveValue("START:\tMOV A,M\n\tINX H\n\tJMP START");
   await expect(page.getByText("Converted successfully")).toBeVisible();
 
-  await callAgentTool(page, "asmconv_swap");
+  // The swap puts the output where that source is, and the page keeps no
+  // history: the user is asked first.
+  const swapping = callAgentTool(page, "asmconv_swap");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Replace the Source?")).toBeVisible();
+  await dialog.getByRole("button", { name: "Replace" }).click();
+  expect(await swapping).toMatchObject({ ok: true });
   await expect(output).toHaveValue("START:\tLD A,(HL)\n\tINC HL\n\tJP START");
+});
+
+test("leaves typed source alone when the user says no", async ({ page }) => {
+  await callAgentTool(page, "asmconv_convert", { source: Z80, from: "z80-zilog", to: "i8080-intel" });
+
+  const loading = callAgentTool(page, "asmconv_load_example", { name: "6502 Standard — Add Bytes" });
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Replace the Source?")).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+
+  expect(await loading).toMatchObject({ ok: false, error: { code: "declined" } });
+  await expect(page.getByRole("textbox").first()).toHaveValue(Z80);
 });
 
 test("loads an example with its syntax", async ({ page }) => {
