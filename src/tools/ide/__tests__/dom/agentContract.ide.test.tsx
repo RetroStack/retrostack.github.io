@@ -8,7 +8,7 @@ import { act, waitFor } from "@testing-library/react";
 import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
 import { loadInProcessWorker } from "@/tools/ide/__tests__/helpers/in-process-emulator";
 import { IDE_SPECS } from "@/tools/ide/lib/agent/ide/specs";
-import { listSavedSources, loadNamedSource, loadRom, saveNamedSource } from "@/tools/ide/lib/persistence";
+import { listSavedSources, loadNamedSource, loadRom, saveNamedSource, saveSource } from "@/tools/ide/lib/persistence";
 import { exportProjectAsZip } from "@/tools/ide/lib/project-export";
 import { romUserKey } from "@/tools/ide/lib/rom-loader";
 import { encodeShareUrl } from "@/tools/ide/lib/url-share";
@@ -39,6 +39,7 @@ jest.mock("@/core/lib/download", () => ({
 let archive = "";
 let sharedLink = "";
 let sharedBasicLink = "";
+let sharedImsaiLink = "";
 
 jest.setTimeout(20_000);
 
@@ -58,6 +59,7 @@ beforeAll(async () => {
   });
   archive = Buffer.from(await zip.arrayBuffer()).toString("base64");
   sharedLink = encodeShareUrl({ source: "; shared program", machineId: "altair8800", cpu: "i8080", syntax: "i8080-intel" });
+  sharedImsaiLink = encodeShareUrl({ source: "; shared program", machineId: "imsai8080", cpu: "i8080", syntax: "i8080-intel" });
   sharedBasicLink = encodeShareUrl({ source: "", machineId: "altair8800", cpu: "i8080", syntax: "i8080-intel", mode: "basic", basicSource: "10 PRINT 1\n20 END" });
 });
 
@@ -580,6 +582,35 @@ runAgentContracts({
         assert: (outcome) => {
           expect(result(outcome)).toEqual({ machine: "altair8800", mode: "assembly", lines: 1 });
           expect(editor()).toMatchObject({ source: "; shared program", fileName: "shared" });
+        },
+      },
+      {
+        name: "asks before a BASIC link replaces a BASIC program the user wrote, and leaves it when declined",
+        // The question was only ever asked about the assembly program. With
+        // that one untouched and a BASIC program of the user's saved and in
+        // the editor, a BASIC link replaced it without a word.
+        input: { get url() { return sharedBasicLink; } },
+        confirm: false,
+        arrange: () => {
+          editor().replaceBasicSource("10 REM MINE, AND SAVED");
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "declined" } });
+          expect(editor().basicSource).toBe("10 REM MINE, AND SAVED");
+        },
+      },
+      {
+        name: "asks before a link for another machine is opened over the program stored for that machine",
+        // Nothing in the editor is the user's, so nothing was asked - but the
+        // link lands on the IMSAI, whose stored program the first edit replaces.
+        input: { get url() { return sharedImsaiLink; } },
+        confirm: false,
+        arrange: () => {
+          saveSource("imsai8080", "; MINE, ON THE IMSAI");
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "declined" } });
+          expect(editor().machineId).toBe("altair8800");
         },
       },
       {

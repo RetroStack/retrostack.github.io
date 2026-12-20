@@ -11,7 +11,7 @@ import { fileOutput, readFileArgument, textOutput } from "@/core/agent/lib/files
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { IDE_FILE_SPECS } from "@/tools/ide/lib/agent/ide/specs";
 import { logCsv } from "@/tools/ide/lib/debugger-views";
-import { deleteSavedSource, listSavedSources, loadNamedSource } from "@/tools/ide/lib/persistence";
+import { deleteSavedSource, listSavedSources, loadBasicSource, loadNamedSource, loadSource } from "@/tools/ide/lib/persistence";
 import { openSavedProgram, openShare, programFileName, programText, saveProgramAs, shareLink } from "@/tools/ide/lib/programs";
 import { exportProjectAsZip } from "@/tools/ide/lib/project-export";
 import { activeProjectWithEdits, deleteProject, deleteProjectFile, openProjectFile, selectProject } from "@/tools/ide/lib/project-files";
@@ -43,6 +43,9 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
     const editor = useEditorStore.getState();
     return (editor.dirty && !disposable("assembly")) || (editor.basicDirty && !disposable("basic"));
   };
+
+  /** The program a share link carries, or null when it is not one. */
+  const sharedProgram = (url: string) => (url.includes("#") ? decodeShareUrl(url.slice(url.indexOf("#"))) : null);
 
   const findProject = (name: string) => {
     const named = useProjectStore.getState().projects.filter((p) => p.name === name);
@@ -176,8 +179,7 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
 
       ide_open_share_link: {
         run: async ({ url }, ctx) => {
-          const hash = url.slice(url.indexOf("#"));
-          const data = url.includes("#") ? decodeShareUrl(hash) : null;
+          const data = sharedProgram(url);
           if (!data) throw new AgentToolError("invalid-input", "That is not a share link: it needs #share= followed by the program.");
           if (!ctx.commit(() => openShare(data))) {
             throw new AgentToolError("conflict", `The link names a machine this build does not have (${JSON.stringify(data.machineId)}).`);
@@ -189,7 +191,19 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
           await machineLoaded(ctx, () => latest.current.machineConfig);
           return { machine: data.machineId, mode, lines: text.split("\n").length };
         },
-        needsConfirm: () => !disposable() || unsavedWork(),
+        // Asked about the program the link replaces, which is the BASIC one for
+        // a BASIC link: the one in the editor, and for a link to another
+        // machine the one stored for that machine, which the first edit replaces.
+        needsConfirm: ({ url }) => {
+          const data = sharedProgram(url);
+          if (!data) return false;
+          const mode: EditorMode = data.mode === "basic" ? "basic" : "assembly";
+          const storedThere =
+            data.machineId === useEditorStore.getState().machineId
+              ? null
+              : mode === "basic" ? loadBasicSource(data.machineId) : loadSource(data.machineId);
+          return !disposable(mode) || (storedThere ?? "").trim() !== "" || unsavedWork();
+        },
       },
     },
     { ready: hydrated && state.machineConfig !== null },

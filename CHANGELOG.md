@@ -200,6 +200,10 @@ phase adds its line here.
 - Assembly IDE: opening a saved program or a share link for the machine already
   selected no longer takes its BASIC away until the next machine switch, and a
   link the page opens on keeps the machine's other stored program.
+- Assembly IDE, for agents: opening a share link asks about the program the
+  link replaces. It asked about the assembly program only, so a link to a BASIC
+  program went over a BASIC program of the user's without a word, as did a link
+  for another machine over the program stored for that machine.
 - Assembly IDE: each buffer - a machine's assembly program, its BASIC program,
   each project file - has its own undo history. They shared one, so the first
   Ctrl+Z after switching to Basic brought the assembly program into the BASIC
