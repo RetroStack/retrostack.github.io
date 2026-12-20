@@ -48,6 +48,10 @@ test.describe("GAL output tabs", () => {
     test.skip(testInfo.project.name !== "chromium", "one project is enough");
 
     await gal.goto(page);
+    // The source editor takes the focus when it has loaded, which can be a
+    // second after the rest of the page is ready. Until it has, it can take
+    // the focus from the tab strip in the middle of this test.
+    await page.waitForFunction(() => document.activeElement?.closest(".monaco-editor") != null);
 
     // One tab stop for the strip, not five: only the selected tab is reachable
     // by Tab, and the arrows move within.
