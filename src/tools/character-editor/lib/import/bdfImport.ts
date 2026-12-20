@@ -101,6 +101,19 @@ export function getDefaultBdfImportOptions(font?: BdfFont): BdfImportOptions {
 
 /** The most a BDF box may measure either way. */
 const MAX_BDF_DIMENSION = 256;
+/**
+ * The most glyphs a font may declare, and the most pixels their boxes may add
+ * up to. A box within range is not enough: a glyph takes forty bytes of text
+ * to declare, so a 5 MB file can declare a hundred thousand boxes of 256x256.
+ */
+const MAX_BDF_GLYPHS = 65_536;
+const MAX_BDF_PIXELS = 16_777_216;
+
+/** What the glyphs read so far add up to. */
+interface BdfBudget {
+  glyphs: number;
+  pixels: number;
+}
 
 /**
  * Refuse a box no font has. The parser builds every row of a glyph's box, so
@@ -117,6 +130,7 @@ function assertBdfBox(keyword: string, width: number, height: number, least: 0 |
  * Parse a BDF font file content
  */
 export function parseBdfFont(content: string): BdfFont {
+  const budget: BdfBudget = { glyphs: 0, pixels: 0 };
   const lines = content.split(/\r?\n/);
   let lineIndex = 0;
 
@@ -171,7 +185,10 @@ export function parseBdfFont(content: string): BdfFont {
       continue;
     } else if (line.startsWith("STARTCHAR ")) {
       // Parse glyph
-      const glyph = parseGlyph(lines, lineIndex - 1);
+      if (++budget.glyphs > MAX_BDF_GLYPHS) {
+        throw new Error(`Not a valid BDF font file: a font can have ${MAX_BDF_GLYPHS.toLocaleString("en-US")} glyphs at most`);
+      }
+      const glyph = parseGlyph(lines, lineIndex - 1, budget);
       if (glyph) {
         font.glyphs.set(glyph.encoding, glyph);
         // Skip to after ENDCHAR
@@ -191,7 +208,7 @@ export function parseBdfFont(content: string): BdfFont {
 /**
  * Parse a single glyph from BDF content
  */
-function parseGlyph(lines: string[], startLine: number): BdfGlyph | null {
+function parseGlyph(lines: string[], startLine: number, budget: BdfBudget): BdfGlyph | null {
   let lineIndex = startLine;
   const line = lines[lineIndex].trim();
 
@@ -231,6 +248,11 @@ function parseGlyph(lines: string[], startLine: number): BdfGlyph | null {
       // 0 is a glyph with nothing drawn, as a space has.
       assertBdfBox("BBX", glyph.width, glyph.height, 0);
     } else if (glyphLine === "BITMAP") {
+      // Every row of the box is built, drawn in the file or not: counted first.
+      budget.pixels += glyph.width * glyph.height;
+      if (budget.pixels > MAX_BDF_PIXELS) {
+        throw new Error(`Not a valid BDF font file: its glyphs add up to more than ${MAX_BDF_PIXELS.toLocaleString("en-US")} pixels in all`);
+      }
       // Parse bitmap data
       const bitmap: boolean[][] = [];
       for (let row = 0; row < glyph.height; row++) {

@@ -8,7 +8,7 @@
  */
 import { parseBdfFont } from "@/tools/character-editor/lib/import/bdfImport";
 import { readBdfFile, readPsfFile, MAX_FONT_FILE_SIZE } from "@/tools/character-editor/lib/import/importFiles";
-import { loadImageData } from "@/tools/character-editor/lib/import/imageImport";
+import { getDefaultImageImportOptions, gridFitsImage, loadImageData } from "@/tools/character-editor/lib/import/imageImport";
 import { parsePsfFont } from "@/tools/character-editor/lib/import/psfImport";
 import { readGridMetadata } from "@/tools/character-editor/lib/exports/pngMetadata";
 
@@ -87,6 +87,39 @@ describe("a BDF file's sizes", () => {
   it("still read an ordinary font, and a glyph with an empty box, as a space has", () => {
     expect(parseBdfFont(bdf("8 8 0 0", "8 1 0 0")).glyphs.get(65)?.bitmap).toHaveLength(1);
     expect(parseBdfFont(bdf("8 8 0 0", "0 0 0 0")).glyphs.has(65)).toBe(true);
+  });
+});
+
+describe("what a BDF file's glyphs add up to", () => {
+  // Each glyph may be 256 pixels either way, and a glyph takes forty bytes
+  // of text to declare: a 5 MB file can declare a hundred thousand of them,
+  // and every row of every box was allocated whether the file drew it or not.
+  const header = ["STARTFONT 2.1", "FONT test", "SIZE 8 75 75", "FONTBOUNDINGBOX 8 8 0 0"];
+  const glyph = (code: number, box: string) => [`STARTCHAR U${code}`, `ENCODING ${code}`, `BBX ${box}`, "BITMAP", "ENDCHAR"];
+
+  it("is refused past 16 million pixels in all, before the box that passes it is built", () => {
+    // 300 boxes of 256x256 is 19.7 million pixels, in a file of 15 KB.
+    const lines = [...header, "CHARS 300"];
+    for (let code = 0; code < 300; code++) lines.push(...glyph(code, "256 256 0 0"));
+    lines.push("ENDFONT");
+
+    promptly(() => expect(() => parseBdfFont(lines.join("\n"))).toThrow(/pixels in all/));
+  });
+
+  it("is refused past 65,536 glyphs", () => {
+    const lines = [...header, "CHARS 65537"];
+    for (let code = 0; code < 65_537; code++) lines.push(...glyph(code, "1 1 0 0"));
+    lines.push("ENDFONT");
+
+    expect(() => parseBdfFont(lines.join("\n"))).toThrow(/65,536 glyphs at most/);
+  });
+
+  it("still reads a font of many ordinary glyphs", () => {
+    const lines = [...header, "CHARS 1000"];
+    for (let code = 0; code < 1000; code++) lines.push(...glyph(code, "8 16 0 0"));
+    lines.push("ENDFONT");
+
+    expect(parseBdfFont(lines.join("\n")).glyphs.size).toBe(1000);
   });
 });
 
@@ -191,5 +224,38 @@ describe("an image's decoded size", () => {
 
     await expect(loadImageData(new File([new Uint8Array(8)], "sheet.png", { type: "image/png" }))).resolves.toMatchObject({ width: 1024, height: 512 });
     expect(drawn).toBe(1);
+  });
+});
+
+describe("a PNG sheet whose grid does not fit the image it came in", () => {
+  // Each number in the chunk can be in range and the grid still be absurd:
+  // 65,536 characters of 256x256 is four billion pixels, read out of an
+  // image that has room for a handful. A sheet this tool exported is exactly
+  // as large as its grid says.
+  const options = (change: Partial<{ forceColumns: number; forceRows: number; charWidth: number; charHeight: number }> = {}) => ({
+    ...getDefaultImageImportOptions(),
+    charWidth: 8,
+    charHeight: 8,
+    pixelWidth: 2,
+    pixelHeight: 2,
+    offsetX: 1,
+    offsetY: 1,
+    gapX: 1,
+    gapY: 1,
+    forceColumns: 16,
+    forceRows: 16,
+    ...change,
+  });
+  // 16 columns of (8*2 + 1) pixels, and the line before the first: 273 each way.
+  const image = { width: 273, height: 273 };
+
+  it("is used when the image is as large as the grid", () => {
+    expect(gridFitsImage(options(), image)).toBe(true);
+  });
+
+  it("is not used when the grid has more columns or rows than the image has room for", () => {
+    expect(gridFitsImage(options({ forceColumns: 1024 }), image)).toBe(false);
+    expect(gridFitsImage(options({ forceRows: 4096 }), image)).toBe(false);
+    expect(gridFitsImage(options({ charWidth: 256, charHeight: 256 }), image)).toBe(false);
   });
 });

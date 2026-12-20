@@ -146,6 +146,24 @@ export async function readImportOptionsFromPng(file: File): Promise<ImageImportO
 }
 
 /**
+ * Whether the grid `options` describe is one `image` has room for.
+ *
+ * A sheet this tool exported is exactly as large as its grid, so settings read
+ * out of a PNG that describe more cells than the image holds were not written
+ * by the export that made the image. Each number can be in range and the grid
+ * still be absurd - 65,536 characters of 256x256 - and the importer would
+ * build every one of them out of an image with room for a handful.
+ */
+export function gridFitsImage(
+  options: Pick<ImageImportOptions, "charWidth" | "charHeight" | "pixelWidth" | "pixelHeight" | "offsetX" | "offsetY" | "gapX" | "gapY" | "forceColumns" | "forceRows">,
+  image: { width: number; height: number },
+): boolean {
+  const neededWidth = options.offsetX + options.forceColumns * (options.charWidth * options.pixelWidth + options.gapX);
+  const neededHeight = options.offsetY + options.forceRows * (options.charHeight * options.pixelHeight + options.gapY);
+  return neededWidth <= image.width && neededHeight <= image.height;
+}
+
+/**
  * The most pixels an image may decode to. The file size limit does not bound
  * this: a PNG of one colour packs tens of thousands of pixels into a byte,
  * and every pixel costs four bytes once it is copied out of a canvas.

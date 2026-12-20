@@ -9,7 +9,7 @@
 
 import { getBdfCodeRange, getSuggestedBdfDimensions, isValidBdfFile, parseBdfFont, type BdfFont, type BdfImportOptions } from "@/tools/character-editor/lib/import/bdfImport";
 import { getSupportedFontExtensions, isValidFontFile } from "@/tools/character-editor/lib/import/fontImportUtils";
-import { getSupportedImageExtensions, isValidImageFile, loadImageData, readImportOptionsFromPng, type ImageImportOptions } from "@/tools/character-editor/lib/import/imageImport";
+import { getSupportedImageExtensions, gridFitsImage, isValidImageFile, loadImageData, readImportOptionsFromPng, type ImageImportOptions } from "@/tools/character-editor/lib/import/imageImport";
 import { isValidPsfFile, parsePsfFont, type PsfFont, type PsfImportOptions } from "@/tools/character-editor/lib/import/psfImport";
 import type { CharacterSetConfig } from "@/tools/character-editor/lib/types";
 
@@ -95,7 +95,9 @@ export function imageFileProblem(file: File): string | null {
  */
 export async function readImageFile(file: File): Promise<{ imageData: ImageData; fromExport: ImageImportOptions | null; name: string }> {
   const imageData = await loadImageData(file);
-  const fromExport = await readImportOptionsFromPng(file);
+  const written = await readImportOptionsFromPng(file);
+  // Only when the image is the sheet those settings describe.
+  const fromExport = written && gridFitsImage(written, imageData) ? written : null;
   return { imageData, fromExport, name: fileBaseName(file.name) };
 }
 
