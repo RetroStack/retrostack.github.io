@@ -4,6 +4,8 @@
  * bank, peripherals plugged in, and examples per editor mode.
  */
 import { blankDisk, diskFormatFromName, emptyDrive } from "@/tools/ide/lib/blank-disk";
+import { createDiskImage } from "@/tools/ide/lib/core/emulator/disk/detect";
+import { convertDisk } from "@/tools/ide/lib/disk-converter/convert";
 import { charRomForChoice, loadCharRomBank, type CharRomBank } from "@/tools/ide/lib/char-rom-bank";
 import { registerAllPeripherals } from "@/tools/ide/lib/core/emulator/components/peripherals/register";
 import { examplesFor } from "@/tools/ide/lib/examples";
@@ -18,9 +20,21 @@ registerAllPeripherals();
 describe("blank disks", () => {
   it("reads the format from the extension, JV1 by default", () => {
     expect(diskFormatFromName("game.JV3")).toBe("jv3");
-    expect(diskFormatFromName("boot.dsk")).toBe("dmk");
     expect(diskFormatFromName("boot.dmk")).toBe("dmk");
     expect(diskFormatFromName("data.bin")).toBe("jv1");
+  });
+
+  it("names no format for .dsk, which all three are saved as: the drive goes by the content", () => {
+    expect(diskFormatFromName("boot.dsk")).toBe("");
+    expect(diskFormatFromName("BOOT.DSK")).toBe("");
+
+    // What the drive then makes of each, as the worker's diskLoad does.
+    const jv1 = new Uint8Array(35 * 10 * 256).fill(0xe5);
+    jv1.set([0x00, 0xfe, 0x11], 0);
+    const images = { jv1, jv3: convertDisk(jv1, "jv1", "jv3"), dmk: convertDisk(jv1, "jv1", "dmk") };
+    const mounted = Object.fromEntries(Object.entries(images).map(([id, data]) => [id, createDiskImage(data, diskFormatFromName("boot.dsk")).constructor.name]));
+
+    expect(mounted).toEqual({ jv1: "JV1DiskImage", jv3: "JV3DiskImage", dmk: "DMKDiskImage" });
   });
 
   it("makes a JV1 of 10 sectors of 256 bytes a track", () => {

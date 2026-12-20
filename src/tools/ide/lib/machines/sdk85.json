@@ -4,7 +4,7 @@
   "description": "Intel SDK-85 system design kit with 8085 CPU, 2KB monitor ROM, 256-byte RAM via 8155, and 8279 keyboard/display controller.",
   "cpu": "i8085",
   "cpuLabel": "8085",
-  "defaultSyntax": "i8080-intel",
+  "defaultSyntax": "i8085-intel",
   "clockSpeedHz": 3000000,
   "components": [
     {

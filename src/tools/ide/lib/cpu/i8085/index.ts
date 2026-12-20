@@ -2,7 +2,8 @@
  * Intel 8085 CPU Module
  *
  * Extends the 8080 module with 8085-specific features. Inherits registers,
- * syntax profile, disassembler, and documentation from the 8080 module.
+ * disassembler, and documentation from the 8080 module; its syntax profile
+ * is the 8080's under its own name (see ./syntax).
  */
 export { I8085 } from './emulator';
 export { I8085OpcodeTable } from './assembler';
@@ -13,9 +14,9 @@ import type { CpuDefinition } from '@/tools/ide/lib/types/cpu-definition';
 import type { Bus } from '@/tools/ide/lib/types/emulator';
 import { I8085 } from './emulator';
 import { I8085OpcodeTable } from './assembler';
+import { i8085IntelProfile } from './syntax';
 import {
   disassemble8080,
-  i8080IntelProfile,
   i8080Instructions,
   i8080MonacoLanguage,
   i8080FormatRegisters,
@@ -32,8 +33,8 @@ export const cpuDefinition: CpuDefinition = {
   disassemble: (startAddress, count, readByte) =>
     disassemble8080(startAddress, count, readByte, true),
 
-  syntaxProfiles: [i8080IntelProfile],
-  defaultSyntax: i8080IntelProfile,
+  syntaxProfiles: [i8085IntelProfile],
+  defaultSyntax: i8085IntelProfile,
 
   monacoLanguageId: "asm8080",
   monacoLanguage: i8080MonacoLanguage,

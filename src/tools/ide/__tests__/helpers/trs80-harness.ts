@@ -50,9 +50,9 @@ export class Trs80TestHarness extends MachineTestHarness {
       this.keyboard.keyDown(7, 0);
     }
     this.keyboard.keyDown(row, bit);
-    // Fire NMI on keypress for EI config (haltTriggersNmi=false)
+    // Fire NMI on keypress for EI config, as the worker does
     // Real TRS-80 NMI is edge-triggered from keyboard circuit
-    if (!this.config.haltTriggersNmi) {
+    if (this.config.keyTriggersNmi) {
       const cpu = this.machine.getCpu();
       if (cpu.triggerNmi) {
         const cycles = cpu.triggerNmi();

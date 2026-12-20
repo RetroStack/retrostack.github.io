@@ -20,6 +20,7 @@ const DIRECTIVE_NAMES: Partial<Record<SyntaxVariant, Record<string, string>>> = 
   "z80-edtasm":     { DB: "DEFB", DW: "DEFW", DS: "DEFS", DEFB: "DEFB", DEFW: "DEFW", DEFS: "DEFS", BYTE: "DEFB", WORD: "DEFW", FILL: "DEFS", FCB: "DEFB", FDB: "DEFW", RMB: "DEFS" },
   "z80-tdl":        { DB: "DEFB", DW: "DEFW", DS: "DEFS", DEFB: "DEFB", DEFW: "DEFW", DEFS: "DEFS", BYTE: "DEFB", WORD: "DEFW", FILL: "DEFS", FCB: "DEFB", FDB: "DEFW", RMB: "DEFS" },
   "i8080-intel":    { DB: "DB", DW: "DW", DS: "DS", DEFB: "DB", DEFW: "DW", DEFS: "DS", BYTE: "DB", WORD: "DW", FILL: "DS", FCB: "DB", FDB: "DW", RMB: "DS" },
+  "i8085-intel":    { DB: "DB", DW: "DW", DS: "DS", DEFB: "DB", DEFW: "DW", DEFS: "DS", BYTE: "DB", WORD: "DW", FILL: "DS", FCB: "DB", FDB: "DW", RMB: "DS" },
   "m6502-standard": { DB: "BYTE", DW: "WORD", DS: "FILL", DEFB: "BYTE", DEFW: "WORD", DEFS: "FILL", BYTE: "BYTE", WORD: "WORD", FILL: "FILL", FCB: "BYTE", FDB: "WORD", RMB: "FILL" },
   "m6502-ca65":     { DB: "BYTE", DW: "WORD", DS: "RES", DEFB: "BYTE", DEFW: "WORD", DEFS: "RES", BYTE: "BYTE", WORD: "WORD", FILL: "RES", FCB: "BYTE", FDB: "WORD", RMB: "RES" },
   "m6502-dasm":     { DB: "BYTE", DW: "WORD", DS: "DS", DEFB: "BYTE", DEFW: "WORD", DEFS: "DS", BYTE: "BYTE", WORD: "WORD", FILL: "DS", FCB: "BYTE", FDB: "WORD", RMB: "DS" },

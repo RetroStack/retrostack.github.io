@@ -4,7 +4,7 @@
   "description": "Generic 8085 single-board computer with 8KB ROM, 8KB RAM, and serial terminal interface.",
   "cpu": "i8085",
   "cpuLabel": "8085",
-  "defaultSyntax": "i8080-intel",
+  "defaultSyntax": "i8085-intel",
   "clockSpeedHz": 3000000,
   "components": [
     {

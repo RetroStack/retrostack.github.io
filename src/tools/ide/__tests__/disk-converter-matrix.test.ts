@@ -115,12 +115,40 @@ describe("detection", () => {
     expect("error" in parsed ? parsed.error : parsed.formatId).toBe(id);
   });
 
-  it("treats .dsk as DMK", () => {
-    const dmk = convertDisk(makeJv1(), "jv1", "dmk");
+  describe("a file named .dsk, which says nothing about its format", () => {
+    // The name is used for all three. It was read as DMK whatever it held: a
+    // JV1 or a JV3 was then refused as having no tracks, or mounted as nonsense.
+    const TRACKS = 35;
+    const jv1 = makeJv1(TRACKS);
 
-    const parsed = detectAndParse(dmk, "disk.dsk");
+    it.each(FORMAT_IDS)("is read as the %s it holds", (id) => {
+      const data = id === "jv1" ? jv1 : convertDisk(jv1, "jv1", id);
 
-    expect("error" in parsed ? parsed.error : parsed.formatId).toBe("dmk");
+      const parsed = detectAndParse(data, "disk.dsk");
+
+      expect("error" in parsed ? parsed.error : parsed.formatId).toBe(id);
+    });
+
+    it.each(FORMAT_IDS)("gives back every sector of the %s", (id) => {
+      const data = id === "jv1" ? jv1 : convertDisk(jv1, "jv1", id);
+      const parsed = detectAndParse(data, "disk.dsk");
+      if ("error" in parsed) throw new Error(parsed.error);
+
+      expect(parsed.info.tracks).toBe(TRACKS);
+      for (const [track, sector] of [[0, 0], [17, 3], [34, 9]] as const) {
+        expect([id, track, sector, [...new Set(parsed.disk.readSector(track, sector)?.subarray(0, SECTOR_SIZE))]]).toEqual([id, track, sector, [(track * SECTORS_PER_TRACK + sector) & 0xff]]);
+      }
+    });
+
+    it("is read as a JV1 when it is a disk somebody formatted", () => {
+      // A formatted disk's first sector is its boot code, which no JV3 table and no DMK header starts like.
+      const formatted = makeJv1(TRACKS);
+      formatted.set([0x00, 0xfe, 0x11, 0xf3, 0x21, 0x00, 0x42], 0);
+
+      const parsed = detectAndParse(formatted, "disk.dsk");
+
+      expect("error" in parsed ? parsed.error : parsed.formatId).toBe("jv1");
+    });
   });
 
   it("falls back to content detection for an unknown extension", () => {

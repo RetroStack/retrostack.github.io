@@ -268,10 +268,10 @@ test.describe("PNG round trip", () => {
  */
 const CONVERTERS = [
   { route: "/tools/tape-converter", name: "tape converter", file: "garbage.tap" },
-  // `.dsk` deliberately: it routes to DMK, which reads its track count out of
-  // byte 1 of the header rather than deriving it from the file size — so the
-  // first pass's zero-track gate never fired for it.
-  { route: "/tools/disk-converter", name: "disk converter", file: "garbage.dsk" },
+  // `.dmk` deliberately: DMK reads its track count out of byte 1 of the header
+  // rather than deriving it from the file size — so the first pass's zero-track
+  // gate never fired for it. (`.dsk` went the same way until its content decided.)
+  { route: "/tools/disk-converter", name: "disk converter", file: "garbage.dmk" },
 ] as const;
 
 for (const converter of CONVERTERS) {

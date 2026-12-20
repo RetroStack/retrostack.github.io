@@ -10,11 +10,16 @@ export type BlankDiskFormat = (typeof BLANK_DISK_FORMATS)[number];
 
 export const BLANK_DISK_TRACKS = [35, 40, 80] as const;
 
-/** The format the drive reads a file as, from its extension. */
+/**
+ * The format the drive reads a file as, from its extension - or none, when
+ * the extension is `.dsk`: all three formats are saved under that name, and
+ * the drive then goes by the content.
+ */
 export function diskFormatFromName(name: string): string {
   const ext = name.split(".").pop()?.toLowerCase() ?? "";
   if (ext === "jv3") return "jv3";
-  if (ext === "dmk" || ext === "dsk") return "dmk";
+  if (ext === "dmk") return "dmk";
+  if (ext === "dsk") return "";
   return "jv1";
 }
 

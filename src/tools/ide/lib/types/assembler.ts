@@ -135,6 +135,7 @@ export type SyntaxVariant =
   | "z80-sjasm"
   | "z80-tasm"
   | "i8080-intel"
+  | "i8085-intel"
   | "m6502-standard"
   | "m6502-ca65"
   | "m6502-dasm"

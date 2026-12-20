@@ -433,6 +433,11 @@ function handleNmi(_cmd: Cmd<"nmi">) {
     const cycles = cpu.triggerNmi();
     machine.bus.tick(cycles);
     machine.addCycles(cycles);
+  } else {
+    // This is what the Reset button sends. The 8080, 8085 and 6800 cores have
+    // no NMI to answer it with, so on an Altair, an SDK-85 or an ET-3400 the
+    // button did nothing: their reset is the CPU's own.
+    handleCpuReset({ type: "cpuReset" });
   }
 }
 
@@ -566,7 +571,7 @@ function handleStepOver(_cmd: Cmd<"stepOver">) {
   const isCall = isCallInstruction(machine.config.cpu, opcode, machine.bus, cpu.pc);
   if (isCall) {
     // Run until PC reaches the instruction after the call
-    const returnAddr = cpu.pc + getInstructionSize(machine.config.cpu, opcode, machine.bus, cpu.pc);
+    const returnAddr = (cpu.pc + getInstructionSize(machine.config.cpu, opcode, machine.bus, cpu.pc)) & 0xffff;
     let safety = 100000;
     do {
       machine.step();
@@ -636,9 +641,12 @@ function handleKeyDown(cmd: Cmd<"keyDown">) {
   const bit = cmd.code & 0xff;
   cachedKeyboard.keyDown(row, bit);
   activeKeyPresses.set((row << 8) | bit, performance.now());
-  // Fire NMI on keypress for machines without continuous haltTriggersNmi
-  // (real TRS-80 Model 1 NMI is edge-triggered from keyboard circuit)
-  if (machine && !machine.config.haltTriggersNmi) {
+  // Fire NMI on keypress for the machines that say a key does that: the TRS-80
+  // with its Expansion Interface. It used to be every machine that did not
+  // ask for the NMI of a halted CPU, which is every other machine there is:
+  // each key on an Apple I latched the key and then sent the CPU through its
+  // NMI vector as well.
+  if (machine?.config.keyTriggersNmi) {
     const mcpu = machine.getCpu();
     if (mcpu.triggerNmi) {
       const nmiCycles = mcpu.triggerNmi();

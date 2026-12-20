@@ -598,6 +598,14 @@ describe("cpu and syntax validation on every entry point", () => {
     expect(store()).toMatchObject({ cpu: "z80", syntaxVariant: "z80-modern" });
   });
 
+  it("moves a stored 8085 board off the 8080's syntax, the only one it used to have", () => {
+    // Under that syntax the board assembled with the 8080's instruction table.
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ cpu: "i8085", syntaxVariant: "i8080-intel", machineId: "sdk85" }));
+    store().hydrate();
+    store().bindToMachineConfig(configFor("sdk85", "i8085", "i8085-intel"));
+    expect(store()).toMatchObject({ machineId: "sdk85", cpu: "i8085", syntaxVariant: "i8085-intel" });
+  });
+
   it("falls back to the machine default for a shared link naming an unknown syntax", () => {
     expect(store().applyShare({ source: "NOP", machineId: "trs80-model1", cpu: "z80", syntax: "nope" })).toBe(true);
     store().bindToMachineConfig(TRS80);

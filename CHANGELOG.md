@@ -440,6 +440,19 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: a key pressed on the Apple I, or on any machine but the TRS-80
+  with its Expansion Interface, no longer sends the CPU through its NMI
+  vector as well as latching the key.
+- Assembly IDE: Reset works on the Altair, the IMSAI, the SDK-85, the SBC-85,
+  the ET-3400 and the SWTPC, whose processors have no NMI for it: it resets
+  the CPU. The button did nothing there.
+- Assembly IDE: Step Over on a 6502 stops after a JSR instead of running on.
+- Assembly IDE: the SDK-85 and SBC-85 assemble RIM and SIM. They have a
+  syntax of their own, `i8085-intel`, which a stored setting or an agent
+  naming `i8080-intel` for those two boards is moved to or pointed at.
+- Assembly IDE: a disk image named `.dsk` is read as what it holds - JV1,
+  JV3 or DMK - in the drive and in the disk converter. It was read as DMK
+  whatever it was.
 - Assembly IDE: in the Motorola, Motorola AS, EDTASM and Merlin syntaxes a
   star multiplies, and alone in a value's place it is the current address,
   so `LDAA #4*8` loads 32 and `BRA *` branches to itself. A star was a

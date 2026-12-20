@@ -116,6 +116,8 @@ export interface MachineConfig {
   interruptMode?: number;
   interruptFrequencyHz?: number;
   haltTriggersNmi?: boolean;
+  /** A key press raises NMI: the TRS-80 with its Expansion Interface. No other machine's keyboard does. */
+  keyTriggersNmi?: boolean;
   /** What the reset button does: "nmi" (default, TRS-80) or "cpu-reset" (Apple I, KIM-1) */
   resetType?: "nmi" | "cpu-reset";
 

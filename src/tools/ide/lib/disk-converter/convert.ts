@@ -58,7 +58,9 @@ export function detectAndParse(data: Uint8Array, filename: string): {
     jv1: "jv1",
     jv3: "jv3",
     dmk: "dmk",
-    dsk: "dmk",
+    // No entry for .dsk: all three formats are saved under that name, so it
+    // says nothing, and the content decides. Read as DMK whatever it held, a
+    // JV1 or a JV3 was refused as having no tracks.
   };
 
   const formatHint = extMap[ext];

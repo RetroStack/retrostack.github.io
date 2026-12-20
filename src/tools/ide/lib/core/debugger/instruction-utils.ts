@@ -3,6 +3,8 @@
  * Extracted from the emulator worker to allow reuse.
  */
 
+import { OPCODE_TABLE } from "@/tools/ide/lib/cpu/m6502/decoder";
+
 /** Check if opcode is a CALL-type instruction */
 export function isCallInstruction(cpu: string, opcode: number, bus: { readByte(a: number): number }, pc: number): boolean {
   if (cpu === "z80" || cpu === "i8080" || cpu === "i8085") {
@@ -60,21 +62,10 @@ export function getInstructionSize(cpu: string, opcode: number, bus: { readByte(
     return 1;
   }
   if (cpu === "m6502" || cpu === "m6510") {
-    const sizes: Record<number, number> = {};
-    [0x00,0x08,0x0A,0x18,0x28,0x2A,0x38,0x40,0x48,0x4A,0x58,0x60,0x68,0x6A,0x78,0x88,0x8A,0x98,0x9A,0xA8,0xAA,0xB8,0xBA,0xC8,0xCA,0xD8,0xE8,0xEA,0xF8].forEach(o => sizes[o] = 1);
-    if (sizes[opcode]) return sizes[opcode];
-    const hi = (opcode >> 4) & 0xF;
-    const lo = opcode & 0xF;
-    if (lo === 0x09 || lo === 0x02 || lo === 0x00 || lo === 0x01 || lo === 0x05 || lo === 0x06 || lo === 0x04) {
-      if (hi < 0x08 || (opcode & 0x1F) < 0x20) return 2;
-    }
-    if ((opcode & 0x1F) === 0x10) return 2;
-    if (lo === 0x0C || lo === 0x0D || lo === 0x0E || lo === 0x09) return 3;
-    if (opcode === 0x20 || opcode === 0x4C || opcode === 0x6C) return 3;
-    if ((opcode & 0x0F) === 0x0D || (opcode & 0x0F) === 0x0E || (opcode & 0x0F) === 0x0C) return 3;
-    if ((opcode & 0x0F) === 0x09 && (opcode & 0x10)) return 3;
-    if ((opcode & 0x1D) === 0x19 || (opcode & 0x1D) === 0x1D) return 3;
-    return 2;
+    // From the decoder's own table. The rules that stood here sized by the
+    // opcode's nibbles and got JSR wrong: two bytes, so Step Over waited for
+    // an address inside the call's operand.
+    return OPCODE_TABLE[opcode & 0xff].bytes;
   }
   if (cpu === "i8080" || cpu === "i8085") {
     if (opcode === 0xCD || (opcode & 0xC7) === 0xC4) return 3;

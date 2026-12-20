@@ -8,6 +8,7 @@
   "clockSpeedHz": 1780000,
   "interruptMode": 1,
   "haltTriggersNmi": false,
+  "keyTriggersNmi": true,
   "components": [
     {
       "type": "generic-rom",

@@ -37,6 +37,7 @@ export const trs80DiskFormats: DiskFormatPlugin[] = [
       if (data.length <= 8704) return false;
       let validEntries = 0;
       let freeEntries = 0;
+      const sectors = new Set<number>();
       for (let i = 0; i < Math.min(100, 2901); i++) {
         const t = data[i * 3];
         const s = data[i * 3 + 1];
@@ -45,11 +46,16 @@ export const trs80DiskFormats: DiskFormatPlugin[] = [
           freeEntries++;
         } else if (t < 96 && s < 30) {
           validEntries++;
+          // Track, sector and side (flag bit 4).
+          sectors.add((t << 9) | (s << 1) | ((f >> 4) & 1));
         } else {
           break;
         }
       }
-      return validEntries + freeEntries >= 10 && validEntries > 0;
+      // A table names each sector once. A file that opens with a run of one
+      // byte - a JV1 whose first sector is blank - reads as one sector named
+      // over and over, and is not a table.
+      return validEntries + freeEntries >= 10 && validEntries > 0 && sectors.size * 2 >= validEntries;
     },
   },
   {

@@ -64,6 +64,7 @@ export function detectSyntax(source: string): DetectionResult {
     "z80-sjasm": "z80",
     "z80-tasm": "z80",
     "i8080-intel": "i8080",
+    "i8085-intel": "i8085",
     "m6502-standard": "m6502",
     "m6502-ca65": "m6502",
     "m6502-dasm": "m6502",
