@@ -307,6 +307,16 @@ runAgentContracts({
         },
       },
       {
+        // MVI A,300 loads 44. It did so without a word; now the build says what it did, and is still a build.
+        name: "builds a program with a value cut to fit, and says so as a warning",
+        input: {},
+        arrange: () => editor().setSource(["    ORG 0000H", "    MVI A,300", "    HLT", ""].join("\n")),
+        assert: (outcome) => {
+          expect(result(outcome)).toMatchObject({ ok: true, bytes: 3, errorCount: 0, warningCount: 1 });
+          expect(result(outcome).errors).toEqual([{ line: 2, severity: "warning", message: "300 does not fit in 8 bits. It was cut to 44 (2CH)." }]);
+        },
+      },
+      {
         name: "builds and runs",
         input: { run: true },
         arrange: () => editor().setSource(LOOP),

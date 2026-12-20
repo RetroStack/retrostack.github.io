@@ -1,9 +1,13 @@
-import type { BusComponent } from "@/tools/ide/lib/types/emulator";
+import type { Bus, BusComponent } from "@/tools/ide/lib/types/emulator";
 import { parseComponentRange } from "@/tools/ide/lib/core/emulator/components/config-utils";
 
 /**
  * Simplified VIC-II — text mode only for C64.
  * 40x25 characters, 16 colors.
+ *
+ * It is the machine's display: the frame it gives the page is the thousand
+ * bytes of screen memory, read from wherever $D018 puts the screen, with the
+ * border and background colours beside them.
  */
 export class VicIISimple implements BusComponent {
   readonly id: string;
@@ -24,6 +28,9 @@ export class VicIISimple implements BusComponent {
   private backgroundColor = 6;  // Blue
   private screenMemOffset = 0x0400;
   private charMemOffset = 0xd000;
+
+  private bus?: Bus;
+  private readonly screen = new Uint8Array(40 * 25);
 
   constructor(id: string, config: Record<string, unknown>) {
     this.id = id;
@@ -93,6 +100,26 @@ export class VicIISimple implements BusComponent {
       backgroundColor: this.backgroundColor,
       screenMemOffset: this.screenMemOffset,
     };
+  }
+
+  attach(bus: Bus): void {
+    this.bus = bus;
+  }
+
+  /** The screen's characters. Read past the bus's hooks: looking at the screen is not the program reading memory, and must set off no watchpoint. */
+  getDisplayBuffer(): Uint8Array {
+    const bus = this.bus;
+    if (bus) {
+      for (let i = 0; i < this.screen.length; i++) {
+        const address = this.screenMemOffset + i;
+        this.screen[i] = bus.readByteRaw?.(address) ?? bus.readByte(address);
+      }
+    }
+    return this.screen;
+  }
+
+  getFrameState(): Record<string, unknown> {
+    return { borderColor: this.borderColor, backgroundColor: this.backgroundColor };
   }
 
   getBorderColor(): number { return this.borderColor; }

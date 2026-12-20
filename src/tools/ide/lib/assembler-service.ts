@@ -118,6 +118,8 @@ export function assemble(
   const opcodeTable = cpuDef.createOpcodeTable();
   const codegen = new CodeGenerator(nodes, opcodeTable, profile);
   const result = codegen.generate();
+  // What the lexer and the parser read otherwise than it was written, ahead of what the code generator found.
+  result.errors.unshift(...lexer.warnings, ...parser.warnings);
 
   // Translate positions from expanded text back to the source the user actually wrote.
   // INCLUDE, MACRO and IF all shift line numbers, so without this every editor marker

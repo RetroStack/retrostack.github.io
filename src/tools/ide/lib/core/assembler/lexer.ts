@@ -1,4 +1,4 @@
-import type { Token, TokenType, SyntaxProfile } from "@/tools/ide/lib/types/assembler";
+import type { Token, TokenType, SyntaxProfile, AssemblerError } from "@/tools/ide/lib/types/assembler";
 
 export class Lexer {
   private source: string;
@@ -7,6 +7,8 @@ export class Lexer {
   private col = 1;
   private profile: SyntaxProfile;
   private tokens: Token[] = [];
+  /** What was read as something other than was written: a string with no end, a character of no use. */
+  readonly warnings: AssemblerError[] = [];
 
   constructor(source: string, profile: SyntaxProfile) {
     this.source = source;
@@ -119,7 +121,8 @@ export class Lexer {
         continue;
       }
 
-      // Unknown character — emit warning and skip
+      // Unknown character: handed on as a name of its own, which no statement has room for.
+      this.warnings.push({ message: `"${ch}" is not a character of this assembly language.`, line: this.line, severity: "warning" });
       this.tokens.push({ type: "identifier", value: ch, line: this.line, col: this.col });
       this.advance();
     }
@@ -193,6 +196,9 @@ export class Lexer {
     if (this.pos < this.source.length && this.source[this.pos] === quote) {
       this.pos++; // skip closing quote
       this.col++;
+    } else {
+      // The line ended first. The string is what there was of it, as before.
+      this.warnings.push({ message: `This string is not closed: ${quote}${value}`, line: this.line, severity: "warning" });
     }
     this.tokens.push({ type: "string", value, line: this.line, col: startCol });
   }

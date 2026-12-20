@@ -86,6 +86,12 @@ export interface CpuComponent extends BusComponent {
 export interface Bus {
   /** Read a byte from memory address */
   readByte(address: number): number;
+  /**
+   * Read a byte past the read hooks: for looking at memory, which is not the
+   * program reading it and sets off no watchpoint. The system bus has it; a
+   * stand-in for one need not.
+   */
+  readByteRaw?(address: number): number;
   /** Write a byte to memory address */
   writeByte(address: number, value: number): void;
   /** Read a 16-bit word in little-endian byte order (lo at address, hi at address+1).

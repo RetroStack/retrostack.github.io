@@ -287,11 +287,14 @@ export function Page() {
       setAssemblyResult(result);
 
       if (!result.success) {
-        useToastStore.getState().addToast(`Assembly: ${result.errors.length} error(s)`, "error");
+        // Errors only: the count used to take the warnings in with them.
+        useToastStore.getState().addToast(`Assembly: ${result.errors.filter((e) => e.severity === "error").length} error(s)`, "error");
       }
 
       if (result.success && result.binary.length > 0) {
-        useToastStore.getState().addToast(`Assembled (${result.binary.length} bytes)`, "success");
+        // A warning is something that assembled, and not as written: say there are some, the Problems panel has them.
+        const warnings = result.errors.filter((e) => e.severity === "warning").length;
+        useToastStore.getState().addToast(`Assembled (${result.binary.length} bytes)${warnings > 0 ? `, ${warnings} warning${warnings === 1 ? "" : "s"}` : ""}`, "success");
         const addrStr = editorState.loadAddress;
         const parsed = parseInt(addrStr, addrStr.toLowerCase().startsWith("0x") ? 16 : 10);
         const effectiveAddress = !isNaN(parsed) ? parsed & 0xffff : result.origin;

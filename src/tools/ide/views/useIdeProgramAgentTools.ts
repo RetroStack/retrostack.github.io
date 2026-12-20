@@ -55,7 +55,9 @@ export function buildSummary(): JsonValue {
     segments: result.segments.map((segment) => ({ address: hex(segment.address), bytes: segment.bytes.length })),
     loadAddress: editor.loadAddress,
     symbols: result.symbols.size,
-    errorCount: result.errors.length,
+    // A warning does not stop a build, so it is not counted as what did: `ok` with an error count read as a contradiction.
+    errorCount: result.errors.filter((e) => e.severity === "error").length,
+    warningCount: result.errors.filter((e) => e.severity === "warning").length,
     errors: result.errors.slice(0, MAX_ERRORS).map((e) => ({ line: e.line, severity: e.severity, message: e.message })),
   };
 }

@@ -1,4 +1,5 @@
 import type { ASTNode, DirectiveArg } from "@/tools/ide/lib/types/assembler";
+import { cutWarning } from "./value-range";
 
 export interface DirectiveResult {
   /** Output bytes */
@@ -11,6 +12,8 @@ export interface DirectiveResult {
   reserve?: { count: number; fill: number };
   /** Problems worth reporting, e.g. a directive used with the wrong number of arguments. */
   errors?: string[];
+  /** Things that assembled, and not as written: a value cut to fit its byte or word. */
+  warnings?: string[];
 }
 
 /** Emit each character of a string literal. */
@@ -39,6 +42,15 @@ export function processDirective(
   const requireArgs = (n: number): string[] | null =>
     args.length < n ? [`${dir} expects ${n} argument${n === 1 ? "" : "s"}`] : null;
 
+  const warnings: string[] = [];
+  /** The value as it goes into a byte or a word, noting when that is not the value written. */
+  const fitted = (v: number, bits: 8 | 16): number => {
+    const warning = cutWarning(v, bits);
+    if (warning) warnings.push(warning);
+    return v;
+  };
+  const said = () => (warnings.length > 0 ? { warnings } : {});
+
   switch (dir) {
     case "ORG": {
       const missing = requireArgs(1);
@@ -66,9 +78,9 @@ export function processDirective(
         // text — a one-character string fell through to expression resolution and emitted
         // 0x00, and a hyphenated one was parsed as subtraction.
         if (arg.kind === "string") bytes.push(...stringBytes(arg.value));
-        else bytes.push(resolveExpr(arg.value) & 0xff);
+        else bytes.push(fitted(resolveExpr(arg.value), 8) & 0xff);
       }
-      return { bytes };
+      return { bytes, ...said() };
     }
 
     // 16-bit data. FDB is the Motorola spelling and is always big-endian, matching the CPU.
@@ -79,14 +91,14 @@ export function processDirective(
       const bytes: number[] = [];
       const big = bigEndian || dir === "FDB";
       for (const arg of args) {
-        const val = value(arg);
+        const val = fitted(value(arg), 16);
         if (big) {
           bytes.push((val >> 8) & 0xff, val & 0xff);
         } else {
           bytes.push(val & 0xff, (val >> 8) & 0xff);
         }
       }
-      return { bytes };
+      return { bytes, ...said() };
     }
 
     // Reserve space. RMB is the Motorola spelling.
@@ -97,11 +109,11 @@ export function processDirective(
       const missing = requireArgs(1);
       if (missing) return { errors: missing };
       const count = value(args[0]);
-      const fill = args.length > 1 ? value(args[1]) : 0;
+      const fill = args.length > 1 ? fitted(value(args[1]), 8) : 0;
       if (!Number.isFinite(count) || count < 0) {
         return { errors: [`${dir}: invalid count`] };
       }
-      return { reserve: { count, fill } };
+      return { reserve: { count, fill }, ...said() };
     }
 
     // Character data. FCC is the Motorola spelling.
@@ -110,9 +122,9 @@ export function processDirective(
       const bytes: number[] = [];
       for (const arg of args) {
         if (arg.kind === "string") bytes.push(...stringBytes(arg.value));
-        else bytes.push(resolveExpr(arg.value) & 0xff);
+        else bytes.push(fitted(resolveExpr(arg.value), 8) & 0xff);
       }
-      return { bytes };
+      return { bytes, ...said() };
     }
 
     case "ALIGN": {

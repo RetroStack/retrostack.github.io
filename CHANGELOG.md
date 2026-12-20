@@ -440,6 +440,15 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: the assembler says when it assembled something other than
+  what was written, as warnings that do not stop the build: a value cut to
+  fit a byte or a word (`LD A,300` loads 44), a label defined twice, a line
+  it did not understand, text left over after a statement, a string with no
+  closing quote and a character that is no part of the language. The build
+  toast and the agent's build summary count warnings apart from errors
+  (`warningCount`).
+- Assembly IDE: the Commodore 64's screen shows what is in screen memory,
+  with the border and background a program sets. It was drawn from nothing.
 - Assembly IDE: `?` opens the shortcuts sheet only where it is not a
   character on its way somewhere. In a field, in the terminal and while a
   machine with a keyboard runs it is typed - it never reached a running

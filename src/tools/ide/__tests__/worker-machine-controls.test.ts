@@ -158,3 +158,43 @@ describe("the stack the debugger shows", () => {
     expect(await asked(0x5ffe)).toEqual(stack(2));
   });
 });
+
+describe("the C64's screen", () => {
+  /** The frame the worker sends: what the screen is drawn from. */
+  const frame = () => {
+    session.send({ type: "refreshDebugInfo" });
+    const { displayBuffer, cpuState } = useEmulatorStore.getState();
+    return { screen: displayBuffer ?? new Uint8Array(0), border: cpuState.borderColor, background: cpuState.backgroundColor };
+  };
+  const poke = (address: number, ...data: number[]) => session.send({ type: "writeMemory", address, data });
+
+  beforeEach(() => session.loadMachine(machine("c64")));
+
+  it("is the thousand characters of screen memory, with the border and background the program set", () => {
+    // No component of the C64 gave the worker a screen, so the frame was empty and the
+    // page painted its default colours over nothing.
+    poke(0x0400, 0x08, 0x05, 0x0c, 0x0c, 0x0f); // HELLO in screen codes
+    poke(0x0400 + 999, 0x2a);
+    poke(0xd020, 0x02);
+    poke(0xd021, 0x00);
+
+    const { screen, border, background } = frame();
+
+    expect(screen).toHaveLength(1000);
+    expect([...screen.subarray(0, 6)]).toEqual([0x08, 0x05, 0x0c, 0x0c, 0x0f, 0x00]);
+    expect(screen[999]).toBe(0x2a);
+    expect([border, background]).toEqual([2, 0]);
+  });
+
+  it("follows the screen to where $D018 puts it", () => {
+    poke(0x0c00, 0x13);
+    // Bits 4-7 are the screen's address in kilobytes: 3 is $0C00.
+    poke(0xd018, 0x34);
+
+    expect(frame().screen[0]).toBe(0x13);
+  });
+
+  it("starts in the colours a C64 starts in", () => {
+    expect(frame()).toMatchObject({ border: 14, background: 6 });
+  });
+});

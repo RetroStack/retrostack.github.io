@@ -1,6 +1,8 @@
-import type { Token, ASTNode, Operand, SyntaxProfile, DirectiveArg } from "@/tools/ide/lib/types/assembler";
+import type { Token, ASTNode, Operand, SyntaxProfile, DirectiveArg, AssemblerError } from "@/tools/ide/lib/types/assembler";
 
 export class Parser {
+  /** What was left out of the program without stopping it: a line that is no statement, text after one. */
+  readonly warnings: AssemblerError[] = [];
   private tokens: Token[];
   private pos = 0;
   private profile: SyntaxProfile;
@@ -31,12 +33,14 @@ export class Parser {
         continue;
       }
 
+      const lineStart = this.pos;
       const node = this.parseLine();
       if (node) {
         nodes.push(node);
       }
 
       // Consume remaining tokens until newline
+      const restStart = this.pos;
       while (this.pos < this.tokens.length && this.current()?.type !== "newline" && this.current()?.type !== "eof") {
         if (this.current()?.type === "comment") {
           if (node) node.comment = this.current()!.value;
@@ -44,6 +48,19 @@ export class Parser {
         } else {
           this.pos++;
         }
+      }
+      // What that loop passed over was dropped without a word: a whole line
+      // that is no statement, or whatever followed one.
+      const written = (from: number) =>
+        this.tokens
+          .slice(from, this.pos)
+          .filter((skipped) => skipped.type !== "comment")
+          .map((skipped) => skipped.value)
+          .join(" ");
+      if (!node) {
+        this.warnings.push({ message: `This line was not understood and was left out: ${written(lineStart)}`, line: token.line, severity: "warning" });
+      } else if (written(restStart)) {
+        this.warnings.push({ message: `The rest of this line was left out: ${written(restStart)}`, line: token.line, severity: "warning" });
       }
       if (this.current()?.type === "newline") this.pos++;
     }

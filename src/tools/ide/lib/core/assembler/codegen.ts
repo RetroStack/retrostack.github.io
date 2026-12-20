@@ -8,6 +8,7 @@ import type {
 } from "@/tools/ide/lib/types/assembler";
 import type { OpcodeTable, OpcodeEntry } from "./opcodes/types";
 import { processDirective } from "./directives";
+import { cutWarning } from "./value-range";
 import { parseNum } from "@/tools/ide/lib/parse-num";
 
 /**
@@ -34,6 +35,8 @@ export class CodeGenerator {
   /** The segment being written; none until a byte follows the last ORG. */
   private segment: { address: number; bytes: number[] } | null = null;
   private address = 0;
+  /** Labels the last run of pass 1 found defined on two lines. */
+  private duplicates: { name: string; first: number; line: number }[] = [];
   /** What `$` evaluates to: the start address of the instruction or directive being processed. */
   private exprPc = 0;
   /**
@@ -74,6 +77,12 @@ export class CodeGenerator {
       });
     }
 
+    // A label defined twice was the later definition wherever it was used,
+    // the lines above the second included, and nothing said there were two.
+    for (const { name, first, line } of this.duplicates) {
+      this.errors.push({ message: `${name} is defined twice, on line ${first} and here. The later one is used.`, line, severity: "warning" });
+    }
+
     // Pass 2: emit bytes
     this.output = [];
     this.sourceMap = [];
@@ -108,13 +117,20 @@ export class CodeGenerator {
     // at the last ORG pass 1 had seen, and wrote one run of bytes from there.
     this.address = 0;
     this.firstOrg = undefined;
+    // Found afresh on every run of this pass, so it is said once however many runs there are.
+    this.duplicates = [];
+    const firstAt = new Map<string, number>();
     for (const node of this.nodes) {
       if (node.type === "comment" || node.type === "blank") continue;
 
       // Register label at current address (case-insensitive)
       if (node.label) {
-        this.symbols.set(node.label.toUpperCase(), this.address);
-        this.definedAt.set(node.label.toUpperCase(), node.line);
+        const name = node.label.toUpperCase();
+        const first = firstAt.get(name);
+        if (first === undefined) firstAt.set(name, node.line);
+        else if (first !== node.line) this.duplicates.push({ name, first, line: node.line });
+        this.symbols.set(name, this.address);
+        this.definedAt.set(name, node.line);
       }
 
       if (node.type === "directive") {
@@ -160,6 +176,9 @@ export class CodeGenerator {
         // return {} and vanish.
         for (const message of result.errors ?? []) {
           this.errors.push({ message, line: node.line, severity: "error" });
+        }
+        for (const message of result.warnings ?? []) {
+          this.errors.push({ message, line: node.line, severity: "warning" });
         }
         if (result.org !== undefined) {
           this.address = result.org;
@@ -232,13 +251,16 @@ export class CodeGenerator {
           }
           this.emit(offset & 0xff);
         } else if (immSpec.size === 1) {
+          this.warnIfCut(value, 8, node.line);
           this.emit(value & 0xff);
         } else if (immSpec.bigEndian) {
           // 16-bit big-endian (Motorola)
+          this.warnIfCut(value, 16, node.line);
           this.emit((value >> 8) & 0xff);
           this.emit(value & 0xff);
         } else {
           // 16-bit little-endian (Intel/Zilog)
+          this.warnIfCut(value, 16, node.line);
           this.emit(value & 0xff);
           this.emit((value >> 8) & 0xff);
         }
@@ -247,6 +269,12 @@ export class CodeGenerator {
 
     const size = this.address - startAddr;
     this.sourceMap.push({ line: node.line, address: startAddr, size });
+  }
+
+  /** `LD A,300` assembled as `LD A,44`. It still does, and says so. */
+  private warnIfCut(value: number, bits: 8 | 16, line: number): void {
+    const message = cutWarning(value, bits);
+    if (message) this.errors.push({ message, line, severity: "warning" });
   }
 
   private lookupOpcode(mnemonic: string, operands: { type: string; value: string | number }[]): OpcodeEntry | null {
