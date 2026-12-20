@@ -24,6 +24,27 @@ import type { Infer, ObjectSchema } from "@/core/agent/lib/schema";
  * - `destructive`: loses something undo cannot restore; the user confirms first.
  * - `navigate`: leaves for another page, whose tools replace this page's.
  * - `export`: produces a file or text from the document without changing it.
+ *
+ * Where two of them could fit:
+ *
+ * - `edit` or `destructive`: undo decides, and it has to be there for as
+ *   long as the user could want the thing back. A step on an editor's undo
+ *   stack is an `edit`. Replacing the whole document is `destructive` where
+ *   the undo stack is the only way back to the old one: the GAL source and
+ *   the IDE's program are stored as they change, a logic schematic and the
+ *   converter's source are not stored at all, and none of those stacks
+ *   outlives a reload. Such a tool's binding passes `needsConfirm`, so the
+ *   user is asked only when what would be replaced is somebody's work - not
+ *   an empty document, an example nobody changed, or what an agent wrote.
+ * - `read` or `export`: a `read` describes the page. An `export` hands the
+ *   document over in a form that leaves the site: a file, the text of one,
+ *   or a link that carries it. Building such files on the page is an
+ *   `export` too, whether or not the call returns their bytes.
+ * - `view` or `edit`: an `edit` needs a document. A page that only answers
+ *   questions has none, so what its tools change is a `view`.
+ *
+ * `src/app/__tests__/agentSurfaces.test.ts` holds the tools these rules were
+ * written for to them.
  */
 export type AgentEffect = "read" | "view" | "edit" | "destructive" | "navigate" | "export";
 

@@ -2,8 +2,12 @@
  * The Logic Simulator's agent tools.
  *
  * The schematic is the document. Edits to it land on the undo stack, so
- * placing, wiring, moving and deleting are edits. What undo cannot bring
- * back is the schematic replaced by New or Open, which has no saved copy.
+ * placing, wiring, moving and deleting are edits. So does a schematic
+ * replaced by New or Open: history watches the document, and one undo
+ * brings the old sheet back. Those two are destructive all the same,
+ * because the stack is the only way back - the page stores no copy, so a
+ * reload ends it - and they ask, as the page's own buttons do, only over a
+ * sheet with changes that are in no file.
  *
  * Devices, wires, junctions and decorations are named by the ids the
  * editor gives them (D1, W3, J2, R4); `logic_get_schematic` lists them.

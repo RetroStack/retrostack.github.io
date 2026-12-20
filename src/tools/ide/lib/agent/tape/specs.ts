@@ -95,6 +95,7 @@ export const tapeConvertAll = defineAgentTool({
   title: "Convert all",
   description: "Make every conversion the page offers, as Convert All does, and list each size or failure. Nothing is saved.",
   inputSchema: s.object({}),
+  // Not a read, though it returns no bytes: it builds each file and fills the page's list of them.
   effect: "export",
 });
 

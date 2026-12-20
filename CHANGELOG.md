@@ -280,6 +280,16 @@ phase adds its line here.
   builds anything. Dependencies are installed and the site is built by a job
   with read access only, which hands the export to a second job that does
   nothing but publish it.
+- GAL Assembler: an agent's call that would replace a design the user wrote
+  asks first, as the IDE and the Logic Simulator do. The page keeps one copy
+  of the source, and the editor's undo does not outlive a reload. Nothing is
+  asked over an example nobody has changed or over what an agent itself
+  wrote. The three tools are `destructive` where they were `edit`.
+- Agent tools: `chiptune_share_link` is an `export`, as the other two
+  editors' share links are, and is no longer announced as read-only. The
+  rules for choosing a class where two could fit are written beside
+  `AgentEffect`, and the Logic Simulator's and the IDE's notes on what undo
+  restores are corrected.
 - Chiptune Studio: a song file or share link with a broken instrument, chord
   or section no longer crashes the song every time it is opened. A partial
   instrument is completed from its chip's default, a chord of an unknown

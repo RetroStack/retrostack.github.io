@@ -471,6 +471,24 @@ runAgentContracts({
         },
       },
       {
+        // The tools' own notes said undo could not do this, and the page's
+        // said it could. The page's are right: history watches the document,
+        // so a sheet that New cleared is one step back.
+        name: "brings back a sheet that New cleared",
+        input: { op: "undo" },
+        arrange: async (ctx) => {
+          await place(ctx, "AND", 200, 80);
+          await new Promise((resolve) => setTimeout(resolve, 400));
+          expect(await ctx.call("logic_new_schematic", {})).toMatchObject({ ok: true });
+          expect(devicesDrawn()).toBe(0);
+          await new Promise((resolve) => setTimeout(resolve, 400));
+        },
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: true, result: { undone: true } });
+          expect(devicesDrawn()).toBe(1);
+        },
+      },
+      {
         name: "refuses an undo with nothing to undo",
         input: { op: "undo" },
         assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "conflict" } }),

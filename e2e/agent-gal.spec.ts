@@ -60,6 +60,23 @@ test.describe("on the GAL page", () => {
     expect(equations).toEqual(["Y = B * A"]);
   });
 
+  test("asks before replacing a design the user typed, and leaves it when they say no", async ({ page }) => {
+    // Monaco takes the focus itself a moment after it mounts.
+    await page.waitForFunction(() => document.activeElement?.closest(".monaco-editor") != null);
+    await page.locator(".monaco-editor .view-lines").first().click();
+    await page.keyboard.type("; mine ");
+    const mine = ((await callAgentTool(page, "gal_get_source", {})).result as { text: string }).text;
+    expect(mine).toContain("; mine ");
+
+    const writing = callAgentTool(page, "gal_set_source", { text: AND_GATE });
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText("Replace the Source?")).toBeVisible();
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+
+    expect(await writing).toMatchObject({ ok: false, error: { code: "declined" } });
+    expect(((await callAgentTool(page, "gal_get_source", {})).result as { text: string }).text).toBe(mine);
+  });
+
   test("saves the JEDEC file as a download named after the device", async ({ page }) => {
     const download = page.waitForEvent("download");
     const call = await callAgentTool(page, "gal_export_jedec", { download: true });

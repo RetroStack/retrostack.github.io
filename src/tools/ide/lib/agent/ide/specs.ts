@@ -2,10 +2,13 @@
  * The Assembly IDE's agent tools.
  *
  * The program is the document. Each machine keeps its own, autosaved as it is
- * edited, so switching machines loses nothing. What undo cannot bring back is
- * a program replaced wholesale (by a write, an example, a share link or a
- * file opened over unsaved edits), a saved file, project, layout or machine
- * state written over or deleted, a user ROM replaced, and output cleared.
+ * edited, so switching machines loses nothing. A program replaced wholesale
+ * (by a write, an example, a share link or a file opened over unsaved edits)
+ * is destructive: the editor's undo brings the old one back only while its
+ * panel stays open on that program and the page is not reloaded, and the
+ * autosave has already stored the new one. So is a saved file, project,
+ * layout or machine state written over or deleted, a user ROM replaced, and
+ * output cleared, none of which undo reaches at all.
  *
  * The machine runs in a worker. Tools that read it ask the worker and answer
  * with what it said; tools that drive it wait until it has done so.

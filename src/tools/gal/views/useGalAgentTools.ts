@@ -16,7 +16,7 @@ import type { InternalsZoomHandle } from "@/tools/gal/components/chip-internals/
 import { compileSummary, describeOutput } from "@/tools/gal/lib/agent/output";
 import { GAL_SPECS } from "@/tools/gal/lib/agent/specs";
 import type { CompilationResult, CompileResult } from "@/tools/gal/lib/compiler/types";
-import { getExampleByName } from "@/tools/gal/lib/examples";
+import { EXAMPLES, getExampleByName } from "@/tools/gal/lib/examples";
 import { jedecFileName } from "@/tools/gal/lib/files";
 import type { GalOutputTab } from "@/tools/gal/lib/outputTabs";
 
@@ -52,22 +52,46 @@ export function useGalAgentTools(state: GalAgentState): void {
     throw new AgentToolError("conflict", "The source does not compile; read the errors with gal_get_output and fix them first.");
   };
 
+  /** What an agent's call last put in the editor: still its own to replace until the user changes it. */
+  const agentWrote = useRef<string | null>(null);
+
   const replaceSource = (text: string, ctx: AgentBindingContext) => {
     ctx.commit(() => latest.current.setSource(text));
+    agentWrote.current = text;
     return compileSummary(current(ctx));
+  };
+
+  /**
+   * Whether replacing the source would lose a design somebody wrote. The
+   * page keeps one copy of the source, so nothing is lost only when that
+   * copy can be had again: it is empty, an example, or the agent's own text.
+   */
+  const designWouldBeLost = (next?: string): boolean => {
+    const { source } = latest.current;
+    if (source.trim() === "" || source === next || source === agentWrote.current) return false;
+    return !EXAMPLES.some((example) => example.code === source);
   };
 
   useAgentTools(GAL_SPECS, {
     gal_get_source: ({ offset, limit }) => pageText(latest.current.source, { offset, limit }),
-    gal_set_source: ({ text }, ctx) => replaceSource(text, ctx),
-    gal_open_file: async ({ file }, ctx) => {
-      const { name, bytes } = await readFileArgument(file);
-      return { name, ...replaceSource(new TextDecoder().decode(bytes), ctx) };
+    gal_set_source: {
+      run: ({ text }, ctx) => replaceSource(text, ctx),
+      needsConfirm: ({ text }) => designWouldBeLost(text),
     },
-    gal_load_example: ({ name }, ctx) => {
-      const example = getExampleByName(name);
-      if (!example) throw new AgentToolError("not-found", `No example named "${name}".`);
-      return replaceSource(example.code, ctx);
+    gal_open_file: {
+      run: async ({ file }, ctx) => {
+        const { name, bytes } = await readFileArgument(file);
+        return { name, ...replaceSource(new TextDecoder().decode(bytes), ctx) };
+      },
+      needsConfirm: () => designWouldBeLost(),
+    },
+    gal_load_example: {
+      run: ({ name }, ctx) => {
+        const example = getExampleByName(name);
+        if (!example) throw new AgentToolError("not-found", `No example named "${name}".`);
+        return replaceSource(example.code, ctx);
+      },
+      needsConfirm: ({ name }) => designWouldBeLost(getExampleByName(name)?.code),
     },
     gal_get_output: ({ part, fuse, offset, limit }, ctx) => describeOutput(current(ctx), part, { fuse, offset, limit }),
     gal_export_jedec: ({ download, offset, limit }, ctx) => {

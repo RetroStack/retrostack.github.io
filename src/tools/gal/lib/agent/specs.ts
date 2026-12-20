@@ -3,9 +3,15 @@
  *
  * Seven tools cover the page: read and write the source, open a .pld, load
  * an example, read any part of the compiler output, export the JEDEC file,
- * and change the view. Writing the source is an `edit`, not destructive:
- * the editor puts every replacement on its undo stack, so Ctrl+Z brings the
- * previous source back.
+ * and change the view.
+ *
+ * The source is the document, and the page keeps one copy of it: what the
+ * editor holds, stored as it changes. A replacement goes on the editor's
+ * undo stack, so Ctrl+Z brings the old source back - until the page is
+ * reloaded, which keeps the new one and forgets the stack. Replacing the
+ * source is therefore destructive, as it is in the IDE, and asked about only
+ * when the source is somebody's design: not an example nobody has changed,
+ * and not what an agent's own call wrote.
  *
  * @module tools/gal/lib/agent/specs
  */
@@ -13,12 +19,19 @@
 import type { AgentSurfaces } from "@/core/agent/lib/coverage";
 import { downloadArgument, fileArgument, pageArguments } from "@/core/agent/lib/files";
 import { s } from "@/core/agent/lib/schema";
-import { defineAgentTool } from "@/core/agent/lib/types";
+import { defineAgentTool, type AgentConfirmation } from "@/core/agent/lib/types";
 import { GAL_OUTPUT_PARTS } from "@/tools/gal/lib/agent/output";
 import { EXAMPLES } from "@/tools/gal/lib/examples";
 import { GAL_OUTPUT_TAB_IDS } from "@/tools/gal/lib/outputTabs";
 
 const EXAMPLE_NAMES = EXAMPLES.map((example) => example.name) as [string, ...string[]];
+
+const REPLACE_SOURCE: AgentConfirmation = {
+  title: "Replace the Source?",
+  message:
+    "The editor holds a design that is not one of the examples, and the page keeps no other copy of it. Undo in the editor brings it back only until the page is reloaded.",
+  confirmLabel: "Replace",
+};
 
 export const galGetSource = defineAgentTool({
   name: "gal_get_source",
@@ -33,7 +46,7 @@ export const galSetSource = defineAgentTool({
   name: "gal_set_source",
   title: "Write the source",
   description:
-    "Replace the GAL source in the editor and compile it. Returns the compile summary: device and checksums, or each error with its line. Ctrl+Z in the editor undoes it.",
+    "Replace the GAL source in the editor and compile it. Returns the compile summary: device and checksums, or each error with its line. Asks first over a design the user wrote; Ctrl+Z in the editor undoes it until the page is reloaded.",
   inputSchema: s.object(
     {
       text: s.string({
@@ -43,25 +56,28 @@ export const galSetSource = defineAgentTool({
     },
     { required: ["text"] },
   ),
-  effect: "edit",
+  effect: "destructive",
+  confirm: () => REPLACE_SOURCE,
   untrustedOutput: true,
 });
 
 export const galOpenFile = defineAgentTool({
   name: "gal_open_file",
   title: "Open a .pld file",
-  description: "Open a .pld file as the source and compile it, as Open .pld does. Returns the compile summary.",
+  description: "Open a .pld file as the source and compile it, as Open .pld does. Returns the compile summary. Asks first over a design the user wrote.",
   inputSchema: s.object({ file: fileArgument("The .pld file") }, { required: ["file"] }),
-  effect: "edit",
+  effect: "destructive",
+  confirm: () => REPLACE_SOURCE,
   untrustedOutput: true,
 });
 
 export const galLoadExample = defineAgentTool({
   name: "gal_load_example",
   title: "Load an example",
-  description: `Replace the source with a built-in example and compile it. Returns the compile summary. Examples: ${EXAMPLE_NAMES.join(", ")}.`,
+  description: `Replace the source with a built-in example and compile it. Returns the compile summary. Asks first over a design the user wrote. Examples: ${EXAMPLE_NAMES.join(", ")}.`,
   inputSchema: s.object({ name: s.enumOf(EXAMPLE_NAMES) }, { required: ["name"] }),
-  effect: "edit",
+  effect: "destructive",
+  confirm: () => REPLACE_SOURCE,
   untrustedOutput: true,
 });
 

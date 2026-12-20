@@ -159,6 +159,45 @@ describe("agent surfaces", () => {
     expect(unconfirmed.map((spec) => spec.name)).toEqual([]);
   });
 
+  it("ask only where the class says something is lost", () => {
+    // The registry asks for a destructive call and for nothing else: a
+    // confirmation on any other class would be words nobody is ever shown.
+    const neverAsked = SURFACES.flatMap(({ specs }) => specs).filter((spec) => spec.effect !== "destructive" && "confirm" in spec);
+    expect(neverAsked.map((spec) => spec.name)).toEqual([]);
+  });
+
+  it("class a call that replaces a whole document with nothing but undo behind it as destructive", () => {
+    // The GAL source, the IDE's program, a logic schematic and the
+    // converter's source are stored as they change or not stored at all, so
+    // the undo stack is the only way back - until the next reload. GAL called
+    // these edits while the IDE and the Logic Simulator asked first.
+    const replacing = [
+      "gal_set_source",
+      "gal_open_file",
+      "gal_load_example",
+      "ide_write_source",
+      "ide_load_example",
+      "ide_open_share_link",
+      "logic_new_schematic",
+      "logic_open_file",
+      "asmconv_convert",
+      "asmconv_load_example",
+      "asmconv_swap",
+    ];
+    const specs = new Map(SURFACES.flatMap((surface) => surface.specs).map((spec) => [spec.name, spec]));
+    expect(replacing.filter((name) => !specs.has(name))).toEqual([]);
+    expect(replacing.filter((name) => specs.get(name)?.effect !== "destructive")).toEqual([]);
+  });
+
+  it("class a link that carries the document as an export of it", () => {
+    // A share link is the document in a form that leaves the site, as a file
+    // is. Two editors said so and the third called it a read.
+    const sharing = ["binrom_share_document", "charrom_share_set", "chiptune_share_link"];
+    const specs = new Map(SURFACES.flatMap((surface) => surface.specs).map((spec) => [spec.name, spec]));
+    expect(sharing.filter((name) => !specs.has(name))).toEqual([]);
+    expect(sharing.filter((name) => specs.get(name)?.effect !== "export")).toEqual([]);
+  });
+
   it("publish every spec their tools declare", () => {
     const orphans = TOOLS.flatMap(({ surfaces, exported }) => {
       const published = new Set(Object.values(surfaces).flat());

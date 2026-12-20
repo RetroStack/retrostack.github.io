@@ -1,5 +1,5 @@
-import { screen } from "@testing-library/react";
-import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
+import { fireEvent, screen } from "@testing-library/react";
+import { runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
 import { triggerDownload } from "@/core/lib/download";
 import { createMemoryFileSystem, setFileSystem } from "@/core/vfs/lib/instance";
 import { GAL_SPECS } from "@/tools/gal/lib/agent/specs";
@@ -37,6 +37,16 @@ const [gates, second, third] = EXAMPLES;
 const BROKEN = "GAL16V8\nBroken\n\nA B C D E F G H I GND\nJ K L M N O P Q R VCC\n\nQ = A * NOPE\n\nDESCRIPTION:\n";
 const base64 = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
 
+/** A design that is nobody's example: what a user has typed into the editor. */
+const MINE = gates.code.replace("W = A * B * C", "W = A * B");
+/** Typed as a person types it: an agent's own write is not the user's work. */
+const typed = () => {
+  expect(EXAMPLES.map((example) => example.code)).not.toContain(MINE);
+  fireEvent.change(screen.getByLabelText("Source"), { target: { value: MINE } });
+  expect(editor()).toBe(MINE);
+};
+const titles = (ctx: AgentContractContext) => ctx.asked.map((request) => request.confirmation.title);
+
 runAgentContracts({
   surface: "/tools/gal",
   specs: GAL_SPECS,
@@ -57,8 +67,55 @@ runAgentContracts({
     ],
     gal_set_source: [
       {
-        name: "puts the text in the editor and returns its compile",
+        // The page stores the source as it changes and keeps no other copy:
+        // the editor's undo is the only way back, and only until a reload.
+        name: "replaces a design the user typed only once they confirm",
         input: { text: second.code },
+        arrange: typed,
+        assert: (result, ctx) => {
+          expect(titles(ctx)).toEqual(["Replace the Source?"]);
+          expect(result).toMatchObject({ ok: true, result: { success: true, galType: second.galType } });
+          expect(editor()).toBe(second.code);
+        },
+      },
+      {
+        name: "asks nothing to write over what an agent wrote, so a design can be worked on in steps",
+        input: { text: third.code },
+        confirm: false,
+        arrange: async ({ call }) => {
+          expect(await call("gal_set_source", { text: BROKEN })).toMatchObject({ ok: true });
+        },
+        assert: (result, ctx) => {
+          expect(titles(ctx)).toEqual([]);
+          expect(editor()).toBe(third.code);
+        },
+      },
+      {
+        name: "asks again once the user has changed what the agent wrote",
+        input: { text: third.code },
+        arrange: async ({ call }) => {
+          expect(await call("gal_set_source", { text: second.code })).toMatchObject({ ok: true });
+          typed();
+        },
+        assert: (result, ctx) => {
+          expect(titles(ctx)).toEqual(["Replace the Source?"]);
+          expect(editor()).toBe(third.code);
+        },
+      },
+      {
+        name: "asks nothing to write the text that is already there",
+        input: { text: MINE },
+        confirm: false,
+        arrange: typed,
+        assert: (result, ctx) => {
+          expect(result).toMatchObject({ ok: true });
+          expect(titles(ctx)).toEqual([]);
+        },
+      },
+      {
+        name: "puts the text in the editor and returns its compile, without asking over the example the page opens with",
+        input: { text: second.code },
+        confirm: false,
         assert: (result) => {
           expect(result).toMatchObject({ ok: true, result: { success: true, galType: second.galType } });
           expect(editor()).toBe(second.code);
@@ -68,6 +125,7 @@ runAgentContracts({
       {
         name: "returns each error with its line for a source that does not compile",
         input: { text: BROKEN },
+        confirm: false,
         assert: (result) => {
           expect(result).toMatchObject({ ok: true, result: { success: false, errors: [{ line: expect.any(Number) }] } });
           expect(screen.getByText(/error\(s\)/)).toBeInTheDocument();
@@ -76,8 +134,18 @@ runAgentContracts({
     ],
     gal_open_file: [
       {
-        name: "opens a .pld given as base64",
+        name: "opens a file over a design the user typed only once they confirm",
         input: { file: { name: "second.pld", base64: base64(second.code) } },
+        arrange: typed,
+        assert: (result, ctx) => {
+          expect(titles(ctx)).toEqual(["Replace the Source?"]);
+          expect(editor()).toBe(second.code);
+        },
+      },
+      {
+        name: "opens a .pld given as base64, without asking over an example nobody has changed",
+        input: { file: { name: "second.pld", base64: base64(second.code) } },
+        confirm: false,
         assert: (result) => {
           expect(result).toMatchObject({ ok: true, result: { name: "second.pld", success: true, galType: second.galType } });
           expect(editor()).toBe(second.code);
@@ -86,6 +154,7 @@ runAgentContracts({
       {
         name: "opens a .pld from Files, under its own name",
         input: { file: { path: "/PLD/gates.pld" } },
+        confirm: false,
         arrange: async () => {
           const fs = await createMemoryFileSystem();
           await fs.writeFile("/PLD/gates.pld", { encoding: "text", data: third.code }, { createParents: true });
@@ -100,8 +169,30 @@ runAgentContracts({
     ],
     gal_load_example: [
       {
+        name: "loads an example over a design the user typed only once they confirm",
+        input: { name: third.name },
+        arrange: typed,
+        assert: (result, ctx) => {
+          expect(titles(ctx)).toEqual(["Replace the Source?"]);
+          expect(editor()).toBe(third.code);
+        },
+      },
+      {
+        name: "loads one example over another without asking",
+        input: { name: second.name },
+        confirm: false,
+        arrange: async ({ call }) => {
+          expect(await call("gal_load_example", { name: third.name })).toMatchObject({ ok: true });
+        },
+        assert: (result, ctx) => {
+          expect(titles(ctx)).toEqual([]);
+          expect(editor()).toBe(second.code);
+        },
+      },
+      {
         name: "loads the named example and compiles it",
         input: { name: third.name },
+        confirm: false,
         assert: (result) => {
           expect(result).toMatchObject({ ok: true, result: { success: true, galType: third.galType } });
           expect(editor()).toBe(third.code);

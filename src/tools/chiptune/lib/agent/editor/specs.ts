@@ -279,7 +279,7 @@ export const chiptuneShareLink = defineAgentTool({
   title: "Get the share link",
   description: "Get a link that carries the whole song, as Share does, and whether it is short enough to send.",
   inputSchema: s.object({}),
-  effect: "read",
+  effect: "export",
 });
 
 export const chiptuneTransport = defineAgentTool({
