@@ -1,5 +1,18 @@
 import type { Token, ASTNode, Operand, SyntaxProfile, DirectiveArg, AssemblerError } from "@/tools/ide/lib/types/assembler";
 
+/** The directives the parser knows, without any prefix a syntax puts before them. */
+export const DIRECTIVE_NAMES: readonly string[] = [
+  "ORG", "EQU", "EQ", "DB", "DW", "DS", "DEFB", "DEFW", "DEFS", "DEFM",
+  "BYTE", "WORD", "FILL", "INCLUDE", "END", "IF", "ENDIF", "ELSE",
+  "MACRO", "ENDM", "ALIGN", "SECTION", "GLOBAL", "EXTERN",
+  // Motorola 6800 data directives. The converter's emitter already knew these
+  // (emitter.ts DIRECTIVE_NAMES) — the parser and codegen simply never learned them,
+  // so `FCB $48,$45` was reported as an unknown instruction.
+  "FCB", "FDB", "FCC", "RMB",
+  // 6502 assemblers (DASM, Merlin) spell DB as DFB.
+  "DFB",
+];
+
 export class Parser {
   /** What was left out of the program without stopping it: a line that is no statement, text after one. */
   readonly warnings: AssemblerError[] = [];
@@ -579,18 +592,7 @@ export class Parser {
   }
 
   private isDirective(name: string): boolean {
-    const directives = [
-      "ORG", "EQU", "EQ", "DB", "DW", "DS", "DEFB", "DEFW", "DEFS", "DEFM",
-      "BYTE", "WORD", "FILL", "INCLUDE", "END", "IF", "ENDIF", "ELSE",
-      "MACRO", "ENDM", "ALIGN", "SECTION", "GLOBAL", "EXTERN",
-      // Motorola 6800 data directives. The converter's emitter already knew these
-      // (emitter.ts DIRECTIVE_NAMES) — the parser and codegen simply never learned them,
-      // so `FCB $48,$45` was reported as an unknown instruction.
-      "FCB", "FDB", "FCC", "RMB",
-      // 6502 assemblers (DASM, Merlin) spell DB as DFB.
-      "DFB",
-    ];
-    return directives.includes(name);
+    return DIRECTIVE_NAMES.includes(name);
   }
 
   private current(): Token | undefined {

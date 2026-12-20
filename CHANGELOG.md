@@ -440,6 +440,13 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: `IF`, `IFDEF` and `IFNDEF` see what the program defined
+  above them. `DEBUG EQU 1` and then `IF DEBUG` left the block out without a
+  word, because only the machine's own symbols were looked at; such blocks
+  assemble now. A condition that names something with no value yet, or is
+  more than a number or a name, says so. Macros rename only their own local
+  labels: `.FCB`, `.DFB` and `.EQ` in a macro body are directives again, and
+  text in quotes is left as written.
 - Assembly IDE: a Z80 indexed operand takes any displacement. `(IX+$10)`,
   `(IX+10H)` and `(IY+SPR_X)` were "Unknown instruction"; only a decimal
   number was understood. One that does not fit in -128 to 127 is refused by

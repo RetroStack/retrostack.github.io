@@ -5,6 +5,39 @@
  * The preprocessor operates on raw source text and produces expanded source text.
  */
 
+import { parseNum } from "@/tools/ide/lib/parse-num";
+import { DIRECTIVE_NAMES } from "./parser";
+
+/** A dotted word at the start of a line that is a directive, and so no label of a macro's. */
+const DOTTED_DIRECTIVES = new Set([...DIRECTIVE_NAMES, "IFDEF", "IFNDEF"]);
+
+/** `rewrite` applied to the parts of a line that are not inside quotes. */
+function outsideQuotes(line: string, rewrite: (text: string) => string): string {
+  return line.replace(/("[^"]*"?|'[^']*'?)|([^"']+)/g, (_all, quoted: string | undefined, plain: string | undefined) => quoted ?? rewrite(plain ?? ""));
+}
+
+/**
+ * The dotted names a macro body defines as labels: a dotted word that opens a
+ * line, with a colon after it or else not a directive. Those, and nothing
+ * else with a dot in it, are the macro's own in each expansion.
+ */
+function localLabels(body: string[]): Set<string> {
+  const names = new Set<string>();
+  for (const line of body) {
+    const match = /^\s*\.([A-Za-z_]\w*)\s*(:?)/.exec(line);
+    if (match && (match[2] === ":" || !DOTTED_DIRECTIVES.has(match[1].toUpperCase()))) names.add(match[1]);
+  }
+  return names;
+}
+
+/** A number as it is written in a source, in any of the ways one is; undefined for anything else. */
+function literal(text: string): number | undefined {
+  const binary = /^%([01]+)$/.exec(text) ?? /^0b([01]+)$/i.exec(text) ?? /^([01]+)b$/i.exec(text);
+  if (binary) return parseInt(binary[1], 2);
+  const n = parseNum(text);
+  return Number.isNaN(n) ? undefined : n;
+}
+
 export interface PreprocessorResult {
   source: string;
   errors: { message: string; line: number; severity: "error" | "warning" }[];
@@ -176,6 +209,7 @@ export function preprocess(
 
         // Every expanded line reports at the invocation site, which is where the user
         // can actually act on the error.
+        const locals = localLabels(macro.body);
         result.push(`; --- MACRO ${macro.name} ---`);
         srcIndex.push(origin);
         for (const bodyLine of macro.body) {
@@ -185,15 +219,14 @@ export function preprocess(
             const re = new RegExp(`\\b${macro.params[p]}\\b`, "gi");
             expanded = expanded.replace(re, args[p] ?? "0");
           }
-          // Replace local labels (@@label or .label → unique)
-          expanded = expanded.replace(/@@(\w+)/g, `${localPrefix}$1`);
-          expanded = expanded.replace(/\.(\w+)/g, (m, name) => {
-            // Only replace if it looks like a local label (not a directive)
-            if (/^[a-zA-Z_]\w*$/.test(name) && !/^(ORG|DB|DW|DS|EQU|BYTE|WORD|DEFB|DEFW|DEFS|DEFM|ALIGN|END|INCLUDE|MACRO|ENDM|IF|IFDEF|IFNDEF|ELSE|ENDIF)$/i.test(name)) {
-              return `${localPrefix}${name}`;
-            }
-            return m;
-          });
+          // Replace local labels (@@label or .label → unique). Only the
+          // dotted names the macro defines as labels, and nothing inside
+          // quotes: every dotted word not on a short list of directives used
+          // to be renamed, which turned .FCB into an unknown instruction and
+          // "a.txt" into other text.
+          expanded = outsideQuotes(expanded, (text) =>
+            text.replace(/@@(\w+)/g, `${localPrefix}$1`).replace(/\.([A-Za-z_]\w*)/g, (m, name: string) => (locals.has(name) ? `${localPrefix}${name}` : m)),
+          );
           result.push(expanded);
           srcIndex.push(origin);
         }
@@ -219,21 +252,42 @@ export function preprocess(
 
     const isActive = () => stack.length === 0 || stack.every((s) => s.active);
 
+    // What a condition can see: the machine's own symbols, and what the
+    // program has defined above the line being read. Names are not case
+    // sensitive, as in the assembler. Only the machine's own were looked at:
+    // `DEBUG EQU 1` and then `IF DEBUG` left the block out without a word.
+    const defines = new Map(Object.entries(symbols).map(([name, value]) => [name.toUpperCase(), value]));
+    const defined = new Set(defines.keys());
+    const constants = new Map<string, number>();
+    const valueOf = (operand: string): number | undefined => {
+      const written = literal(operand);
+      if (written !== undefined) return written;
+      const name = operand.toUpperCase();
+      if (constants.has(name)) return constants.get(name);
+      if (!defines.has(name)) return undefined;
+      const value = defines.get(name)!;
+      return (typeof value === "number" ? value : literal(value)) ?? (value ? 1 : 0);
+    };
+    /** The line the user wrote that line `i` of this phase came from. */
+    const originalLine = (i: number) => (includePhase.srcIndex[macroPhase.srcIndex[i] ?? i] ?? i) + 1;
+
     for (let i = 0; i < lines.length; i++) {
       const trimmed = lines[i].trimStart().toUpperCase();
 
       // IF expr (evaluate as truthy: non-zero = true)
       const ifMatch = lines[i].match(/^\s*IF\s+(.+)/i);
       if (ifMatch && !trimmed.startsWith(";")) {
-        const expr = ifMatch[1].trim();
+        // A number or one name, with any comment after it left off.
+        const expr = ifMatch[1].split(/;|\/\//)[0].trim();
         let val = false;
         if (isActive()) {
-          // Simple evaluation: check if symbol is defined and non-zero
-          const num = parseInt(expr);
-          if (!isNaN(num)) {
-            val = num !== 0;
-          } else if (expr in symbols) {
-            val = !!symbols[expr];
+          const value = valueOf(expr);
+          val = value !== undefined && value !== 0;
+          if (value === undefined) {
+            const why = /^[A-Za-z_@?][\w']*$/.test(expr)
+              ? `${expr} has no value here. A condition sees the constants defined with EQU above it`
+              : "Only a number or one name can be tested here";
+            errors.push({ message: `IF ${expr}: ${why}, so the block is left out.`, line: originalLine(i), severity: "warning" });
           }
         }
         stack.push({ active: isActive() && val, elseSeen: false });
@@ -244,8 +298,7 @@ export function preprocess(
       const ifdefMatch = lines[i].match(/^\s*IFDEF\s+(\w+)/i);
       if (ifdefMatch && !trimmed.startsWith(";")) {
         const sym = ifdefMatch[1];
-        const defined = isActive() && sym in symbols;
-        stack.push({ active: defined, elseSeen: false });
+        stack.push({ active: isActive() && defined.has(sym.toUpperCase()), elseSeen: false });
         continue;
       }
 
@@ -253,8 +306,7 @@ export function preprocess(
       const ifndefMatch = lines[i].match(/^\s*IFNDEF\s+(\w+)/i);
       if (ifndefMatch && !trimmed.startsWith(";")) {
         const sym = ifndefMatch[1];
-        const notDefined = isActive() && !(sym in symbols);
-        stack.push({ active: notDefined, elseSeen: false });
+        stack.push({ active: isActive() && !defined.has(sym.toUpperCase()), elseSeen: false });
         continue;
       }
 
@@ -284,6 +336,15 @@ export function preprocess(
 
       // Regular line — only emit if active
       if (isActive()) {
+        // A constant or a label it defines is one the conditions below can see.
+        const constant = /^\s*([A-Za-z_@?][\w']*)\s*:?\s*\.?EQU?\s+([^;]+)/i.exec(lines[i]);
+        const label = constant ?? /^\s*([A-Za-z_@?][\w']*):/.exec(lines[i]);
+        if (label) defined.add(label[1].toUpperCase());
+        if (constant) {
+          const value = valueOf(constant[2].trim());
+          if (value !== undefined) constants.set(constant[1].toUpperCase(), value);
+          else constants.delete(constant[1].toUpperCase());
+        }
         output.push(lines[i]);
         srcIndex.push(i);
       }
