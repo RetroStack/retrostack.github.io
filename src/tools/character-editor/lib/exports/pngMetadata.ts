@@ -162,19 +162,25 @@ export function readGridMetadata(png: Uint8Array): PngGridMetadata | null {
   return null;
 }
 
+/**
+ * Whether a chunk holds a grid this tool could have exported.
+ *
+ * The chunk is text inside a file, and anybody can write one. The importer
+ * sets its pickers from it and slices the sheet accordingly, so a chunk
+ * claiming a billion columns asked it for a billion cells. Whole numbers
+ * only, each within what an export can produce.
+ */
 function isGridMetadata(value: unknown): value is PngGridMetadata {
   if (typeof value !== "object" || value === null) return false;
   const v = value as Record<string, unknown>;
-  const positive = (n: unknown) => typeof n === "number" && Number.isFinite(n) && n > 0;
+  const whole = (n: unknown, least: number, most: number) => typeof n === "number" && Number.isInteger(n) && n >= least && n <= most;
   return (
-    positive(v.charWidth) &&
-    positive(v.charHeight) &&
-    positive(v.columns) &&
-    positive(v.scale) &&
-    typeof v.gridThickness === "number" &&
-    Number.isFinite(v.gridThickness) &&
-    v.gridThickness >= 0 &&
+    whole(v.charWidth, 1, 256) &&
+    whole(v.charHeight, 1, 256) &&
+    whole(v.columns, 1, 1024) &&
+    whole(v.scale, 1, 64) &&
+    whole(v.gridThickness, 0, 64) &&
     typeof v.lightOnDark === "boolean" &&
-    positive(v.characterCount)
+    whole(v.characterCount, 1, 65_536)
   );
 }

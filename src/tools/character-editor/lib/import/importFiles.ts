@@ -14,6 +14,7 @@ import { isValidPsfFile, parsePsfFont, type PsfFont, type PsfImportOptions } fro
 import type { CharacterSetConfig } from "@/tools/character-editor/lib/types";
 
 export const MAX_FONT_FILE_SIZE = 5 * 1024 * 1024;
+const FONT_FILE_TOO_LARGE = "File too large. Maximum size is 5MB.";
 export const MAX_IMAGE_FILE_SIZE = 10 * 1024 * 1024;
 
 /** A file's name without its extension, which an importer offers as the set's name. */
@@ -45,6 +46,7 @@ export async function fetchExample(example: ExampleFile): Promise<ArrayBuffer> {
 /** A BDF font, the settings it suggests, and the family name from its XLFD name. */
 export async function readBdfFile(file: File): Promise<{ font: BdfFont; options: Pick<BdfImportOptions, "charWidth" | "charHeight" | "startCode" | "endCode">; name: string }> {
   if (!isValidBdfFile(file)) throw new Error("Please select a valid BDF font file (.bdf)");
+  if (file.size > MAX_FONT_FILE_SIZE) throw new Error(FONT_FILE_TOO_LARGE);
   const font = parseBdfFont(await file.text());
   if (font.glyphs.size === 0) throw new Error("No glyphs found in BDF file");
   const suggested = getSuggestedBdfDimensions(font);
@@ -63,6 +65,7 @@ export async function readBdfFile(file: File): Promise<{ font: BdfFont; options:
 /** A PSF font, the settings it suggests, and its file name. */
 export async function readPsfFile(file: File): Promise<{ font: PsfFont; options: Pick<PsfImportOptions, "targetWidth" | "targetHeight" | "endGlyph">; name: string }> {
   if (!isValidPsfFile(file)) throw new Error("Please select a valid PSF font file (.psf or .psfu)");
+  if (file.size > MAX_FONT_FILE_SIZE) throw new Error(FONT_FILE_TOO_LARGE);
   const font = parsePsfFont(await file.arrayBuffer());
   if (font.glyphs.length === 0) throw new Error("No glyphs found in PSF file");
   return {
@@ -75,7 +78,7 @@ export async function readPsfFile(file: File): Promise<{ font: PsfFont; options:
 /** Why the font importer refuses a file, or null. */
 export function fontFileProblem(file: File): string | null {
   if (!isValidFontFile(file)) return `Invalid file type. Please select a font file (${getSupportedFontExtensions()})`;
-  if (file.size > MAX_FONT_FILE_SIZE) return "File too large. Maximum size is 5MB.";
+  if (file.size > MAX_FONT_FILE_SIZE) return FONT_FILE_TOO_LARGE;
   return null;
 }
 

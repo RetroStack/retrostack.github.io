@@ -145,6 +145,13 @@ export async function readImportOptionsFromPng(file: File): Promise<ImageImportO
   };
 }
 
+/**
+ * The most pixels an image may decode to. The file size limit does not bound
+ * this: a PNG of one colour packs tens of thousands of pixels into a byte,
+ * and every pixel costs four bytes once it is copied out of a canvas.
+ */
+export const MAX_IMAGE_PIXELS = 16_777_216;
+
 export async function loadImageData(file: File): Promise<ImageData> {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -152,6 +159,12 @@ export async function loadImageData(file: File): Promise<ImageData> {
 
     img.onload = () => {
       URL.revokeObjectURL(url);
+
+      if (img.width * img.height > MAX_IMAGE_PIXELS) {
+        const count = (value: number) => value.toLocaleString("en-US");
+        reject(new Error(`The image is ${count(img.width)}x${count(img.height)} pixels. The largest that can be imported is ${count(MAX_IMAGE_PIXELS)} pixels in all.`));
+        return;
+      }
 
       // Create canvas and draw image
       const canvas = document.createElement("canvas");

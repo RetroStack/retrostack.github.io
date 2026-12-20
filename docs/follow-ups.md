@@ -168,11 +168,6 @@ or delete the shared modal (item 1).
   `(address << 8) | ...`, which coerces to int32. Any S3 or S7 address at or
   above `0x80000000` comes out negative. The checksum still validates, so the
   bad address propagates silently.
-- **Import allocations are driven by untrusted headers.**
-  `character-editor/lib/import/binary.ts` and `psfImport.ts` allocate from
-  values read out of the file. The image importer caps file size but never
-  decoded dimensions, so a small highly-compressible PNG can decode to an
-  arbitrarily large bitmap.
 - **A leaked object URL in the image importer.**
   `views/import/image/Page.tsx:221` calls `URL.createObjectURL` with no
   matching `revokeObjectURL` anywhere in the file. Every re-selection leaks

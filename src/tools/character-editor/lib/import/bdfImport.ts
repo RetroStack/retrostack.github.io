@@ -99,6 +99,20 @@ export function getDefaultBdfImportOptions(font?: BdfFont): BdfImportOptions {
   };
 }
 
+/** The most a BDF box may measure either way. */
+const MAX_BDF_DIMENSION = 256;
+
+/**
+ * Refuse a box no font has. The parser builds every row of a glyph's box, so
+ * a `BBX 100000 100000` line was ten billion cells before a pixel was read.
+ */
+function assertBdfBox(keyword: string, width: number, height: number, least: 0 | 1): void {
+  const inRange = (value: number) => value >= least && value <= MAX_BDF_DIMENSION;
+  if (!inRange(width) || !inRange(height)) {
+    throw new Error(`Not a valid BDF font file: ${keyword} must measure between ${least} and ${MAX_BDF_DIMENSION} pixels each way (this one says ${width}x${height})`);
+  }
+}
+
 /**
  * Parse a BDF font file content
  */
@@ -132,6 +146,7 @@ export function parseBdfFont(content: string): BdfFont {
         xOffset: parseInt(parts[2], 10) || 0,
         yOffset: parseInt(parts[3], 10) || 0,
       };
+      assertBdfBox("FONTBOUNDINGBOX", font.boundingBox.width, font.boundingBox.height, 1);
     } else if (line === "STARTPROPERTIES") {
       // Parse properties
       while (lineIndex < lines.length) {
@@ -213,6 +228,8 @@ function parseGlyph(lines: string[], startLine: number): BdfGlyph | null {
       glyph.height = parseInt(parts[1], 10) || 0;
       glyph.xOffset = parseInt(parts[2], 10) || 0;
       glyph.yOffset = parseInt(parts[3], 10) || 0;
+      // 0 is a glyph with nothing drawn, as a space has.
+      assertBdfBox("BBX", glyph.width, glyph.height, 0);
     } else if (glyphLine === "BITMAP") {
       // Parse bitmap data
       const bitmap: boolean[][] = [];

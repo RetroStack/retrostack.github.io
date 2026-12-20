@@ -280,6 +280,12 @@ phase adds its line here.
   builds anything. Dependencies are installed and the site is built by a job
   with read access only, which hands the export to a second job that does
   nothing but publish it.
+- Character ROM Editor: the PSF, BDF and image importers refuse a file whose
+  own header declares sizes no font or sheet has - four billion glyphs, a
+  glyph a hundred thousand pixels wide, a sheet a billion columns across, an
+  image over 16.7 million pixels - and say which number is wrong. Each of
+  these hung the tab or ran it out of memory. PSF and BDF files over 5 MB are
+  refused before they are read.
 - Character ROM Editor: a share link may hold 65,536 characters, 262,144
   rows and 16.7 million pixels at most, checked when a link is made and when
   one is opened.

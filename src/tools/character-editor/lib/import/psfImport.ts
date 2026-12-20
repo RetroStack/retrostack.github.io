@@ -131,6 +131,42 @@ export function detectPsfVersion(data: ArrayBuffer): PsfVersion | null {
   return null;
 }
 
+/** The most a glyph may measure either way, and the most glyphs a font may declare. */
+const MAX_GLYPH_DIMENSION = 256;
+const MAX_GLYPH_COUNT = 65_536;
+
+/**
+ * Refuse a header whose numbers cannot be a font's.
+ *
+ * Every field is read from the file and was trusted. A 32-byte file could
+ * declare four billion glyphs of no bytes each, and the loop that collects
+ * them never reached the end of the file because it never moved.
+ */
+function assertPlausibleHeader(header: PsfHeader, fileLength: number): void {
+  const count = (value: number) => value.toLocaleString("en-US");
+  const inRange = (value: number) => value >= 1 && value <= MAX_GLYPH_DIMENSION;
+  if (header.headerSize > fileLength) {
+    throw new Error(`Not a valid PSF font file: its header says it is ${count(header.headerSize)} bytes long, and the file has ${count(fileLength)}`);
+  }
+  if (!inRange(header.width) || !inRange(header.height)) {
+    throw new Error(
+      `Not a valid PSF font file: glyphs must measure between 1 and ${MAX_GLYPH_DIMENSION} pixels each way (this one says ${header.width}x${header.height})`,
+    );
+  }
+  if (header.glyphCount > MAX_GLYPH_COUNT) {
+    throw new Error(`Not a valid PSF font file: it declares ${count(header.glyphCount)} glyphs, and a font can have ${count(MAX_GLYPH_COUNT)} at most`);
+  }
+  const needed = Math.ceil(header.width / 8) * header.height;
+  if (header.bytesPerGlyph < needed) {
+    throw new Error(
+      `Not a valid PSF font file: a ${header.width}x${header.height} glyph takes ${needed} bytes, and the file gives each glyph ${header.bytesPerGlyph}`,
+    );
+  }
+}
+
+/** A PSF2 header's fixed fields end here; the format lets a header be longer, never shorter. */
+const PSF2_HEADER_BYTES = 32;
+
 /**
  * Parse PSF1 header
  */
@@ -154,6 +190,9 @@ function parsePsf1Header(data: ArrayBuffer): PsfHeader {
  * Parse PSF2 header
  */
 function parsePsf2Header(data: ArrayBuffer): PsfHeader {
+  if (data.byteLength < PSF2_HEADER_BYTES) {
+    throw new Error(`Not a valid PSF font file: it ends inside its ${PSF2_HEADER_BYTES}-byte header`);
+  }
   const view = new DataView(data);
 
   // PSF2 header is little-endian
@@ -190,6 +229,10 @@ export function parsePsfFont(data: ArrayBuffer): PsfFont {
   }
 
   const header = version === 1 ? parsePsf1Header(data) : parsePsf2Header(data);
+  if (version === 2 && header.headerSize < PSF2_HEADER_BYTES) {
+    throw new Error(`Not a valid PSF font file: its header says it is ${header.headerSize} bytes long, and a PSF2 header is at least ${PSF2_HEADER_BYTES}`);
+  }
+  assertPlausibleHeader(header, data.byteLength);
   const bytes = new Uint8Array(data);
 
   // Extract glyphs

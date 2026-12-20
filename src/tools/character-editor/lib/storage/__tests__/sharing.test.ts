@@ -223,9 +223,11 @@ describe("how much a link may hold", () => {
   };
 
   it("refuses a link with more characters than any set has, promptly and in words", () => {
+    // Made first: compressing four megabytes is the test's work, not the decoder's.
+    const crafted = link(1, 1, 4 * 1024 * 1024 - 5);
     const started = Date.now();
 
-    expect(() => decodeCharacterSet(link(1, 1, 4 * 1024 * 1024 - 5))).toThrow(/holds 4,194,299 characters; a shared set can hold 65,536 at most/);
+    expect(() => decodeCharacterSet(crafted)).toThrow(/holds 4,194,299 characters; a shared set can hold 65,536 at most/);
 
     expect(Date.now() - started).toBeLessThan(2000);
   });
@@ -242,9 +244,10 @@ describe("how much a link may hold", () => {
     // 1 pixel wide and 255 tall: 16,000 characters is under the count, and
     // four million pixels is under that limit too - but every one of the four
     // million rows is an array of its own.
+    const crafted = link(1, 255, 16_000 * 255);
     const started = Date.now();
 
-    expect(() => decodeCharacterSet(link(1, 255, 16_000 * 255))).toThrow(/4,080,000 rows; a shared set can hold 262,144 at most/);
+    expect(() => decodeCharacterSet(crafted)).toThrow(/4,080,000 rows; a shared set can hold 262,144 at most/);
 
     expect(Date.now() - started).toBeLessThan(2000);
   });
