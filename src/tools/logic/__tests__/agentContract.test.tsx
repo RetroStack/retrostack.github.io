@@ -494,6 +494,34 @@ runAgentContracts({
         confirm: false,
         assert: (result) => expect(result).toEqual({ ok: true, result: { cleared: true } }),
       },
+      {
+        name: "clears a sheet the user has just been handed as a file without asking",
+        input: {},
+        confirm: false,
+        arrange: async (ctx) => {
+          await andGate(ctx);
+          expect(await ok(ctx, "logic_get_state")).toMatchObject({ unsavedChanges: true });
+          await ok(ctx, "logic_save_file", { kind: "circuit", download: true });
+          expect(await ok(ctx, "logic_get_state")).toMatchObject({ unsavedChanges: false });
+        },
+        assert: (result) => {
+          expect(result).toEqual({ ok: true, result: { cleared: true } });
+          expect(devicesDrawn()).toBe(0);
+        },
+      },
+      {
+        name: "still asks after a save that only returned the text: the user has no file",
+        input: {},
+        confirm: false,
+        arrange: async (ctx) => {
+          await andGate(ctx);
+          await ok(ctx, "logic_save_file", { kind: "circuit" });
+        },
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "declined" } });
+          expect(devicesDrawn()).toBe(4);
+        },
+      },
     ],
     logic_open_file: [
       {

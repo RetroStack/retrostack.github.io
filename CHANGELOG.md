@@ -218,6 +218,14 @@ phase adds its line here.
   editors on the next visit. A built-in set, or a ROM whose size was changed,
   is refused with the reason and "use Save As"; for those the leave dialog
   says the changes are lost instead of promising to keep them.
+- Logic Simulator: knows when the sheet holds work that is in no file, and
+  asks before it is lost. A reload or a closed tab gets the browser's warning,
+  and an agent call that navigates asks first; neither happened before. New
+  and Open ask only over unsaved changes, in the site's dialog instead of a
+  browser confirm box that came up over a blank sheet too. The agent's
+  `logic_new_schematic` and `logic_open_file` follow the same rule, and
+  `logic_get_state` reports `unsavedChanges`. The Open button's tooltip reads
+  "Open Schematic".
 - Chiptune Studio: saving keeps the crash copy of an edit made while the save
   was still being written. The save cleared it when it finished, leaving that
   edit in no store at all.

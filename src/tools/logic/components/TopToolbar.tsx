@@ -63,7 +63,7 @@ function TopToolbarComponent({
         <IconButton tooltip="New Schematic" onClick={onNewSchematic} tooltipPosition="bottom">
           <NewFileIcon />
         </IconButton>
-        <IconButton tooltip="Load Schematic" onClick={onLoadSchematic} tooltipPosition="bottom">
+        <IconButton tooltip="Open Schematic" onClick={onLoadSchematic} tooltipPosition="bottom">
           <LoadFileIcon />
         </IconButton>
         <ExpandableToolButton

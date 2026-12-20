@@ -132,6 +132,7 @@ export function useLogicEditAgentTools({ getSvg, viewportRef }: LogicEditAgentTo
         runtime: { tick: s.runtime.runtime.runtime.getTickCount(), queue: s.runtime.runtime.runtime.getQueueSize(), running: status.isRunning, stepping: status.isStepMode, intervalMs: status.tickInterval, hz: status.actualHz },
         canUndo: s.file.canUndo,
         canRedo: s.file.canRedo,
+        unsavedChanges: s.file.isDirty,
         canPaste: s.actions.canPaste,
         notice: s.file.notice,
         zoomPercent: Math.round((viewportRef.current?.scale() ?? 1) * 100),
@@ -348,7 +349,8 @@ export function useLogicEditAgentTools({ getSvg, viewportRef }: LogicEditAgentTo
         ctx.commit(() => state().file.newSchematic());
         return { cleared: true };
       },
-      needsConfirm: () => state().document.positions.size + state().document.decorations.size + state().document.wires.size > 0,
+      // As New on the page: only work that is in no file is worth asking about.
+      needsConfirm: () => state().file.isDirty,
     },
 
     logic_open_file: {
@@ -363,13 +365,17 @@ export function useLogicEditAgentTools({ getSvg, viewportRef }: LogicEditAgentTo
         await ctx.waitFor(() => !state().document.junctionOpsPending(), { what: "the schematic to load" });
         return { opened: name, devices: state().document.positions.size, wires: state().document.wires.size };
       },
-      needsConfirm: () => state().document.positions.size + state().document.decorations.size + state().document.wires.size > 0,
+      needsConfirm: () => state().file.isDirty,
     },
 
-    logic_save_file: ({ kind, download, offset, limit }) => {
+    logic_save_file: ({ kind, download, offset, limit }, ctx) => {
       const snapshot = kind === "snapshot";
       const json = JSON.stringify(state().file.captureDocument({ includeState: snapshot }), null, 2);
-      return textOutput(json, { name: snapshot ? "schematic-snapshot.json" : "schematic.json", type: "application/json", download, offset, limit });
+      const output = textOutput(json, { name: snapshot ? "schematic-snapshot.json" : "schematic.json", type: "application/json", download, offset, limit });
+      // A download puts the file in the user's hands, as Save does. Text
+      // returned to the caller does not: the user still has no file.
+      if (download) ctx.commit(() => state().file.markSaved());
+      return output;
     },
 
     logic_export_image: async ({ format, padding, scale, pageSize, pixelsPerMm, download }) => {

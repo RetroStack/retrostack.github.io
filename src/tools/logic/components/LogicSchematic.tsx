@@ -13,7 +13,9 @@
  * - View mode: Static display only, zoom/pan navigation, no editing
  */
 
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useContext, useEffect, useRef } from "react";
+import { ConfirmDialog } from "@/core/components/ConfirmDialog";
+import { ToastContext } from "@/core/components/toast/ToastProvider";
 import { isInsideModal } from "@/core/hooks/useKeyboardShortcuts";
 import type { ComponentMode, SchematicData, DeviceId, WireId, Point } from "@/tools/logic/lib/types";
 import { SchematicProvider, useSchematicMode, useSchematicSelection, useSchematicInteraction, useSchematicActions, useSchematicFile } from "@/tools/logic/lib/SchematicContext";
@@ -21,6 +23,8 @@ import { SchematicToolbar } from "@/tools/logic/components/SchematicToolbar";
 import { TopToolbar } from "@/tools/logic/components/TopToolbar";
 import { NoticeBanner } from "@/tools/logic/components/shared/NoticeBanner";
 import { loadFailureNotice } from "@/tools/logic/lib/notices";
+import { NEW_OVER_UNSAVED_SCHEMATIC, OPEN_OVER_UNSAVED_SCHEMATIC } from "@/tools/logic/lib/unsaved-work";
+import { useUnsavedSchematicGuard } from "@/tools/logic/hooks/useUnsavedSchematicGuard";
 import { LeftToolbar } from "@/tools/logic/components/LeftToolbar";
 import { SchematicCanvas, type SchematicViewport } from "@/tools/logic/components/SchematicCanvas";
 import { useLogicEditAgentTools, type LogicEditAgentToolsOptions } from "@/tools/logic/hooks/useLogicEditAgentTools";
@@ -121,8 +125,14 @@ function LogicSchematicContent({
   const { selection } = useSchematicSelection();
   const { startDevicePlacement, lastAddedDeviceType } = useSchematicInteraction();
   const { deleteSelected, copy, cut, paste } = useSchematicActions();
-  const { newSchematic, loadSchematic, saveSchematic, notice, showNotice, dismissNotice, undo, redo, canUndo, canRedo } =
+  const { newSchematic, loadSchematic, saveSchematic, isDirty, notice, showNotice, dismissNotice, undo, redo, canUndo, canRedo } =
     useSchematicFile();
+  // Read rather than required: the schematic is also mounted where no toasts are.
+  const toast = useContext(ToastContext);
+  // Which of New and Open is waiting for an answer about unsaved changes.
+  const [replaceQuestion, setReplaceQuestion] = useState<"new" | "open" | null>(null);
+  // Whether the file being picked was confirmed over unsaved changes.
+  const openWasConfirmed = useRef(false);
 
   const [isCatalogOpen, setIsCatalogOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
@@ -182,24 +192,41 @@ function LogicSchematicContent({
 
   // File operations
   const handleNewSchematic = useCallback(() => {
-    if (confirm("Create a new schematic? All unsaved changes will be lost.")) {
-      newSchematic?.();
-    }
-  }, [newSchematic]);
+    // Nothing to lose on a sheet that is blank or already in a file.
+    if (isDirty) setReplaceQuestion("new");
+    else newSchematic();
+  }, [isDirty, newSchematic]);
 
   /**
    * Both ways of opening a file go through here, so the warning cannot be
    * present on one and missing on the other. Opening replaces the whole
    * schematic; since the history watches the document rather than being called
    * at each mutation, an Open now lands on the undo stack like any other change,
-   * so Ctrl+Z brings the previous schematic back. The confirm stays because
-   * discovering that by accident is not a pleasant way to learn it.
+   * so Ctrl+Z brings the previous schematic back. The question stays, for a
+   * sheet with unsaved changes, because discovering that by accident is not a
+   * pleasant way to learn it.
    */
   const requestLoadSchematic = useCallback(() => {
-    if (confirm("Open a schematic? All unsaved changes will be lost.")) {
+    if (isDirty) {
+      setReplaceQuestion("open");
+      return;
+    }
+    openWasConfirmed.current = false;
+    fileInputRef.current?.click();
+  }, [isDirty]);
+
+  const handleConfirmReplace = useCallback(() => {
+    const asked = replaceQuestion;
+    setReplaceQuestion(null);
+    if (asked === "new") {
+      newSchematic();
+      toast?.success("Started a new schematic.");
+    } else if (asked === "open") {
+      // The toast waits for the file: confirming only opens the picker.
+      openWasConfirmed.current = true;
       fileInputRef.current?.click();
     }
-  }, []);
+  }, [replaceQuestion, newSchematic, toast]);
 
   const handleFileChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -208,12 +235,14 @@ function LogicSchematicContent({
         void loadSchematic(file).then((result) => {
           const failure = loadFailureNotice(result);
           if (failure) showNotice(failure);
+          else if (openWasConfirmed.current) toast?.success(`Opened "${file.name}".`);
+          openWasConfirmed.current = false;
         });
       }
       // Reset input so the same file can be selected again
       e.target.value = "";
     },
-    [loadSchematic, showNotice]
+    [loadSchematic, showNotice, toast]
   );
 
   const handleSaveSchematic = useCallback(() => {
@@ -319,6 +348,14 @@ function LogicSchematicContent({
         fontFamily: "system-ui, -apple-system, sans-serif",
       }}
     >
+      <ConfirmDialog
+        isOpen={replaceQuestion !== null}
+        {...(replaceQuestion === "open" ? OPEN_OVER_UNSAVED_SCHEMATIC : NEW_OVER_UNSAVED_SCHEMATIC)}
+        variant="warning"
+        onConfirm={handleConfirmReplace}
+        onCancel={() => setReplaceQuestion(null)}
+      />
+
       {/* Hidden file input for loading schematics */}
       <input
         ref={fileInputRef}
@@ -459,8 +496,12 @@ function LogicSchematicContent({
   );
 }
 
-/** The editor's agent tools, registered while the editor is mounted. */
+/**
+ * What only the editor has: its agent tools, registered while it is mounted,
+ * and the questions before the page is left with unsaved work.
+ */
 function LogicAgentTools(options: LogicEditAgentToolsOptions) {
+  useUnsavedSchematicGuard(useSchematicFile().isDirty);
   useLogicEditAgentTools(options);
   useLogicRunAgentTools();
   return null;

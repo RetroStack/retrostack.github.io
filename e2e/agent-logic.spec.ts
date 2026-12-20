@@ -124,10 +124,57 @@ test.describe("on the Logic Simulator page", () => {
     await andGate(page);
     const pending = callAgentTool(page, "logic_new_schematic");
     const dialog = page.getByRole("dialog");
-    await expect(dialog.getByText("Start a new schematic?")).toBeVisible();
-    await dialog.getByRole("button", { name: "Clear" }).click();
+    await expect(dialog.getByText("Start a New Schematic?")).toBeVisible();
+    await dialog.getByRole("button", { name: "Start New" }).click();
     expect(await pending).toMatchObject({ ok: true, result: { cleared: true } });
     await expect(devicesDrawn(page)).toHaveCount(0);
+  });
+
+  test("New asks only over unsaved work, in the page's own dialog", async ({ page }) => {
+    // It was a browser confirm box, shown every time - over a blank sheet too.
+    let browserDialogs = 0;
+    page.on("dialog", (dialog) => {
+      browserDialogs += 1;
+      void dialog.dismiss();
+    });
+    const newSchematic = page.getByRole("button", { name: "New Schematic" });
+
+    await newSchematic.click();
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+
+    await andGate(page);
+    expect(await call(page, "logic_get_state")).toMatchObject({ unsavedChanges: true });
+    await newSchematic.click();
+    const question = page.getByRole("alertdialog");
+    await expect(question.getByText("Start a New Schematic?")).toBeVisible();
+    await question.getByRole("button", { name: "Cancel" }).click();
+    await expect(devicesDrawn(page)).toHaveCount(4);
+
+    await newSchematic.click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Start New" }).click();
+    await expect(devicesDrawn(page)).toHaveCount(0);
+    await expect(page.getByText("Started a new schematic.")).toBeVisible();
+    expect(await call(page, "logic_get_state")).toMatchObject({ unsavedChanges: false });
+    expect(browserDialogs).toBe(0);
+  });
+
+  test("the browser warns before a reload only while the sheet has unsaved work", async ({ page }) => {
+    // What the browser does first when a tab is reloaded or closed.
+    const warns = () =>
+      page.evaluate(() => {
+        const event = new Event("beforeunload", { cancelable: true });
+        window.dispatchEvent(event);
+        return event.defaultPrevented;
+      });
+    expect(await warns()).toBe(false);
+
+    await andGate(page);
+    await expect.poll(warns).toBe(true);
+
+    const download = page.waitForEvent("download");
+    await call(page, "logic_save_file", { kind: "circuit", download: true });
+    expect((await download).suggestedFilename()).toBe("schematic.json");
+    await expect.poll(warns).toBe(false);
   });
 
   test("exports the sheet as an SVG download", async ({ page }) => {

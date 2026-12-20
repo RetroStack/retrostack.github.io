@@ -77,6 +77,12 @@ export interface UseSchematicFileOpsDeps {
   setHighlightedPin: (pin: CompositePin | null) => void;
   setHighlightedConnection: (connection: HighlightedConnection | null) => void;
   resetProbes: () => void;
+  /**
+   * Called when New or Open has put another document on the sheet, in the same
+   * update as the document itself. Not called for undo and redo, which put
+   * back a document that may never have been in a file.
+   */
+  onDocumentReplaced: () => void;
 }
 
 
@@ -108,6 +114,7 @@ export function useSchematicFileOps({
   setHighlightedPin,
   setHighlightedConnection,
   resetProbes,
+  onDocumentReplaced,
 }: UseSchematicFileOpsDeps): UseSchematicFileOpsReturn {
   /**
    * Reset every piece of document state to empty.
@@ -139,7 +146,8 @@ export function useSchematicFileOps({
     // runtime still held the old circuit - and the next save wrote it back out.
     runtime.clearRuntime();
     incrementSchematicVersion();
-  }, [runtime, resetDocumentState, incrementSchematicVersion]);
+    onDocumentReplaced();
+  }, [runtime, resetDocumentState, incrementSchematicVersion, onDocumentReplaced]);
 
   /**
    * Replace every document collection from a saved document.
@@ -216,8 +224,9 @@ export function useSchematicFileOps({
     // Past this point the load cannot fail, so it is safe to replace the
     // document wholesale.
     applyDocumentState(saved);
+    onDocumentReplaced();
     return { ok: true, fileName, kind: saved.kind, migratedFrom };
-  }, [runtime, applyDocumentState]);
+  }, [runtime, applyDocumentState, onDocumentReplaced]);
 
   /**
    * Download the document. By default it is a circuit: the runtime is saved

@@ -15,6 +15,7 @@ import type { AgentSurfaces } from "@/core/agent/lib/coverage";
 import { downloadArgument, fileArgument, pageArguments } from "@/core/agent/lib/files";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
+import { NEW_OVER_UNSAVED_SCHEMATIC, OPEN_OVER_UNSAVED_SCHEMATIC } from "@/tools/logic/lib/unsaved-work";
 
 const id = (description: string) => s.string({ minLength: 2, maxLength: 32, description });
 const ids = (description: string) => s.array(id("An id"), { minItems: 1, maxItems: 500, description });
@@ -59,7 +60,7 @@ export const logicGetState = defineAgentTool({
   name: "logic_get_state",
   title: "Read the simulator's state",
   description:
-    "Read the simulator's state: mode, counts, selection, the clock and queue, undo, and any notice. Start here; logic_get_schematic lists what is on the sheet.",
+    "Read the simulator's state: mode, counts, selection, clock, queue, undo, unsaved work, any notice. Start here; logic_get_schematic lists what is on the sheet.",
   inputSchema: s.object({}),
   effect: "read",
   untrustedOutput: true,
@@ -258,19 +259,19 @@ export const logicEditHistory = defineAgentTool({
 export const logicNewSchematic = defineAgentTool({
   name: "logic_new_schematic",
   title: "Start a new schematic",
-  description: "Clear the sheet for a new schematic, as New does. Asks first when the sheet has anything on it.",
+  description: "Clear the sheet for a new schematic, as New does. Asks first when the sheet has unsaved changes.",
   inputSchema: s.object({}),
   effect: "destructive",
-  confirm: () => ({ title: "Start a new schematic?", message: "Everything on the sheet is cleared. Save it first to keep it.", confirmLabel: "Clear" }),
+  confirm: () => NEW_OVER_UNSAVED_SCHEMATIC,
 });
 
 export const logicOpenFile = defineAgentTool({
   name: "logic_open_file",
   title: "Open a schematic",
-  description: "Open a saved schematic or snapshot, as Open does; it replaces the sheet. Asks first when the sheet has anything on it.",
+  description: "Open a saved schematic or snapshot, as Open does; it replaces the sheet. Asks first when the sheet has unsaved changes.",
   inputSchema: s.object({ file: fileArgument("A schematic as Save writes it (.json)") }, { required: ["file"] }),
   effect: "destructive",
-  confirm: () => ({ title: "Open a schematic?", message: "It replaces everything on the sheet. Save it first to keep it.", confirmLabel: "Open" }),
+  confirm: () => OPEN_OVER_UNSAVED_SCHEMATIC,
   untrustedOutput: true,
 });
 

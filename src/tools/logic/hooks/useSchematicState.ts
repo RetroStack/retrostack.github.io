@@ -153,6 +153,15 @@ export interface UseSchematicStateReturn extends UseDebugProbesReturn, UseSelect
   // change; the per-tick fields deliberately are not.
   configVersion: number;
 
+  /**
+   * Whether the sheet holds work that is in no file: something changed since
+   * the last Save, New or Open. The schematic is kept in no store, so this is
+   * what a reload or leaving the page would lose.
+   */
+  isDirty: boolean;
+  /** Record that the sheet as it stands went to a file by a road other than Save. */
+  markSaved: () => void;
+
   // Notices
   /** A message for the user (a refused file, a refused wire); null when there is none. */
   notice: EditorNotice | null;
@@ -186,7 +195,7 @@ export type SchematicActionsSlice = Pick<UseSchematicStateReturn, "deleteSelecte
 export type SchematicDebugSlice = Pick<UseSchematicStateReturn, "sniffers" | "snifferData" | "selectedSniffer" | "setSelectedSniffer" | "addSniffer" | "removeSniffer" | "renameSniffer" | "recordSnifferValues" | "clearSnifferHistory" | "tickLogs" | "clearTickLogs">;
 export type SchematicFileSlice = Pick<
   UseSchematicStateReturn,
-  "newSchematic" | "loadSchematic" | "saveSchematic" | "captureDocument" | "notice" | "showNotice" | "dismissNotice"
+  "newSchematic" | "loadSchematic" | "saveSchematic" | "captureDocument" | "isDirty" | "markSaved" | "notice" | "showNotice" | "dismissNotice"
 > & Pick<UseSchematicHistoryReturn, "undo" | "redo" | "canUndo" | "canRedo">;
 
 export interface SchematicSlices {
@@ -1127,7 +1136,15 @@ export function useSchematicState(
   // File Operations (useSchematicFileOps)
   // ============================================================================
 
+  // How many times New or Open has replaced the document. Counted in the same
+  // update as the replacement, so the render that first sees the new document
+  // also sees the count: that is how it knows the document came from a file
+  // (or is a blank sheet) and not from an edit.
+  const [documentsReplaced, setDocumentsReplaced] = useState(0);
+  const onDocumentReplaced = useCallback(() => setDocumentsReplaced((count) => count + 1), []);
+
   const fileOps = useSchematicFileOps({
+    onDocumentReplaced,
     runtime,
     incrementSchematicVersion,
     positions,
@@ -1280,6 +1297,33 @@ export function useSchematicState(
     [schematicVersion, positions, wires, junctions, decorations, groups],
   );
 
+  /**
+   * Unsaved work: the document differs from what Save, New or Open left.
+   *
+   * The signature carries `schematicVersion`, which every undo and redo bumps,
+   * so undoing back to the saved drawing still counts as unsaved. That errs on
+   * the side of asking.
+   */
+  const [saved, setSaved] = useState({ signature: documentSignature, documentsReplaced });
+  if (saved.documentsReplaced !== documentsReplaced) {
+    // New or Open: what is on the sheet now is the saved state. Adopted while
+    // rendering, so no render ever reports the fresh document as unsaved.
+    setSaved({ signature: documentSignature, documentsReplaced });
+  }
+  const isDirty = saved.signature !== documentSignature;
+  const markSaved = useCallback(
+    () => setSaved({ signature: documentSignature, documentsReplaced }),
+    [documentSignature, documentsReplaced],
+  );
+  const { saveSchematic: downloadSchematic } = fileOps;
+  const saveSchematic = useCallback(
+    (options?: { includeState?: boolean }) => {
+      downloadSchematic(options);
+      markSaved();
+    },
+    [downloadSchematic, markSaved],
+  );
+
   const history = useSchematicHistory({
     captureDocument: fileOps.captureDocument,
     applyDocument: fileOps.applyDocument,
@@ -1292,6 +1336,9 @@ export function useSchematicState(
   const fileSlice = useMemo<SchematicFileSlice>(
     () => ({
       ...fileOps,
+      saveSchematic,
+      isDirty,
+      markSaved,
       notice,
       showNotice,
       dismissNotice,
@@ -1300,7 +1347,7 @@ export function useSchematicState(
       canUndo: history.canUndo,
       canRedo: history.canRedo,
     }),
-    [fileOps, notice, showNotice, dismissNotice, history]
+    [fileOps, saveSchematic, isDirty, markSaved, notice, showNotice, dismissNotice, history]
   );
 
   const slices = useMemo<SchematicSlices>(

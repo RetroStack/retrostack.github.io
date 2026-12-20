@@ -1,0 +1,214 @@
+/** @jest-environment jsdom */
+/**
+ * Leaving the Logic Simulator with work that is in no file.
+ *
+ * The sheet is kept nowhere: a reload, a link or an agent's navigation
+ * dropped it without a word. And New and Open asked "All unsaved changes
+ * will be lost" every time, over a blank sheet as over an hour's work, in a
+ * browser confirm box.
+ */
+
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { ToastProvider } from "@/core/components/toast/ToastProvider";
+import { AgentContext } from "@/core/agent/hooks/agentContext";
+import { AgentRegistry, type AgentConfirmRequest, type AgentResult } from "@/core/agent/lib/registry";
+import { s } from "@/core/agent/lib/schema";
+import { defineAgentTool } from "@/core/agent/lib/types";
+import { triggerDownload } from "@/core/lib/download";
+import { Page } from "@/tools/logic/views/Page";
+
+jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
+jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
+jest.mock("@/core/lib/download", () => ({ triggerDownload: jest.fn() }));
+
+beforeAll(() => {
+  Object.defineProperty(SVGElement.prototype, "getBBox", {
+    configurable: true,
+    value: () => ({ x: 0, y: 0, width: 40, height: 12 }),
+  });
+  class ResizeObserverStub {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  }
+  globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver;
+});
+
+beforeEach(() => jest.mocked(triggerDownload).mockClear());
+
+const SURFACE = "/tools/logic";
+
+/** What the site's own navigation tool is to the registry: a call that leaves. */
+const leave = defineAgentTool({
+  name: "test_leave",
+  title: "Leave",
+  description: "Open another page.",
+  inputSchema: s.object({}),
+  effect: "navigate",
+});
+
+async function openEditor(answer = true) {
+  const asked: AgentConfirmRequest[] = [];
+  const registry = new AgentRegistry({
+    confirm: async (request) => {
+      asked.push(request);
+      return answer;
+    },
+  });
+  const left: string[] = [];
+  registry.register({ spec: leave, execute: () => left.push("left") });
+  render(
+    <ToastProvider>
+      <AgentContext.Provider value={{ registry, pathname: SURFACE }}>
+        <Page />
+      </AgentContext.Provider>
+    </ToastProvider>,
+  );
+  await waitFor(() => expect(registry.isReady(SURFACE)).toBe(true), { timeout: 10_000 });
+
+  const call = async (name: string, input: unknown = {}) => {
+    let pending!: Promise<AgentResult>;
+    act(() => {
+      pending = registry.call(name, input, { caller: "assistant" });
+    });
+    let result: AgentResult | undefined;
+    void pending.then((value) => (result = value));
+    await waitFor(() => expect(result).toBeDefined(), { timeout: 10_000 });
+    return result as AgentResult;
+  };
+  const placeLed = async () => expect(await call("logic_place_device", { type: "LED", x: 40, y: 40 })).toMatchObject({ ok: true });
+  return { call, placeLed, asked, left };
+}
+
+const devicesDrawn = () => document.querySelectorAll("g.devices-layer > g").length;
+
+/** What the browser does before a reload or a closed tab; true when the page asked it to warn. */
+function unloadWarns(): boolean {
+  const event = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+}
+
+describe("an agent call that leaves the Logic Simulator", () => {
+  it("leaves a blank sheet without asking", async () => {
+    const { call, asked, left } = await openEditor(false);
+
+    expect(await call("test_leave")).toMatchObject({ ok: true });
+
+    expect(asked).toEqual([]);
+    expect(left).toEqual(["left"]);
+  });
+
+  it("asks first with unsaved work on the sheet, and stays when the user says so", async () => {
+    const { call, placeLed, asked, left } = await openEditor(false);
+    await placeLed();
+
+    expect(await call("test_leave")).toMatchObject({ ok: false, error: { code: "declined" } });
+
+    expect(asked).toHaveLength(1);
+    expect(asked[0]!.confirmation.title).toBe("Leave Without Saving?");
+    expect(left).toEqual([]);
+    expect(devicesDrawn()).toBe(1);
+  });
+
+  it("leaves without asking once the sheet has been downloaded", async () => {
+    const { call, placeLed, asked, left } = await openEditor(false);
+    await placeLed();
+    expect(await call("logic_save_file", { kind: "circuit", download: true })).toMatchObject({ ok: true });
+
+    expect(await call("test_leave")).toMatchObject({ ok: true });
+
+    expect(asked).toEqual([]);
+    expect(left).toEqual(["left"]);
+  });
+
+  it("still asks after a save that only handed the text to the agent: the user has no file", async () => {
+    const { call, placeLed, asked } = await openEditor(false);
+    await placeLed();
+    expect(await call("logic_save_file", { kind: "circuit" })).toMatchObject({ ok: true });
+
+    expect(await call("test_leave")).toMatchObject({ ok: false, error: { code: "declined" } });
+
+    expect(asked).toHaveLength(1);
+  });
+});
+
+describe("reloading or closing the tab", () => {
+  it("warns only while the sheet has unsaved work", async () => {
+    const { placeLed } = await openEditor();
+    expect(unloadWarns()).toBe(false);
+
+    await placeLed();
+    expect(unloadWarns()).toBe(true);
+
+    // Save, by its shortcut.
+    fireEvent.keyDown(document.body, { key: "s", ctrlKey: true });
+    await waitFor(() => expect(unloadWarns()).toBe(false));
+    expect(triggerDownload).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("New and Open", () => {
+  let browserConfirm: jest.SpyInstance;
+  let pickFile: jest.SpyInstance;
+  beforeEach(() => {
+    browserConfirm = jest.spyOn(window, "confirm").mockReturnValue(true);
+    pickFile = jest.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    browserConfirm.mockRestore();
+    pickFile.mockRestore();
+  });
+
+  it("do not ask over a sheet with nothing to lose", async () => {
+    await openEditor();
+
+    fireEvent.click(screen.getByRole("button", { name: "New Schematic" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Open Schematic" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(pickFile).toHaveBeenCalledTimes(1);
+    expect(browserConfirm).not.toHaveBeenCalled();
+  });
+
+  it("New asks in the page's own dialog, keeps the sheet on Cancel, and clears it once confirmed", async () => {
+    const { placeLed } = await openEditor();
+    await placeLed();
+
+    fireEvent.click(screen.getByRole("button", { name: "New Schematic" }));
+    const question = screen.getByRole("alertdialog");
+    expect(question).toHaveTextContent("Start a New Schematic?");
+    expect(question).toHaveTextContent("changes that are not saved to a file");
+    expect(browserConfirm).not.toHaveBeenCalled();
+
+    fireEvent.click(within(question).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(devicesDrawn()).toBe(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "New Schematic" }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Start New" }));
+
+    await waitFor(() => expect(devicesDrawn()).toBe(0));
+    expect(await screen.findByText("Started a new schematic.")).toBeInTheDocument();
+    // The new sheet has nothing to lose.
+    expect(unloadWarns()).toBe(false);
+  });
+
+  it("Open asks before the file picker, and does not open it on Cancel", async () => {
+    const { placeLed } = await openEditor();
+    await placeLed();
+
+    fireEvent.click(screen.getByRole("button", { name: "Open Schematic" }));
+    expect(pickFile).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+    expect(pickFile).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Open Schematic" }));
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("Open Another Schematic?");
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Open" }));
+
+    expect(pickFile).toHaveBeenCalledTimes(1);
+    expect(devicesDrawn()).toBe(1);
+  });
+});
