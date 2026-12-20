@@ -29,6 +29,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Model } from "flexlayout-react";
 import { PANEL_IDS, PANEL_LABELS, DEBUG_PANEL_IDS } from "@/tools/ide/lib/default-layout";
 import DebugControlButtons from "@/tools/ide/components/ui/DebugControlButtons";
+import { useLayoutStore } from "@/tools/ide/store/layout-store";
 import AssembleButton from "@/tools/ide/components/ui/AssembleButton";
 import EmulatorControls from "@/tools/ide/components/ui/EmulatorControls";
 
@@ -50,7 +51,11 @@ function openPanelIds(model: Model): string[] {
 }
 
 export default function SmallScreenDock({ model, renderPanel }: SmallScreenDockProps) {
-  const panels = useMemo(() => openPanelIds(model), [model]);
+  // Read again whenever the layout changes. The store changes its model in
+  // place, so `model` alone is the same object before and after: a panel
+  // added or hidden from the menus never reached this strip.
+  const revision = useLayoutStore((s) => s.revision);
+  const panels = useMemo(() => openPanelIds(model), [model, revision]); // eslint-disable-line react-hooks/exhaustive-deps
   const [selectedId, setSelectedId] = useState<string>(PANEL_IDS.EDITOR);
   const stripRef = useRef<HTMLDivElement>(null);
 

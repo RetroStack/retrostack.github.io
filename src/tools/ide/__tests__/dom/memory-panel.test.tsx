@@ -466,3 +466,60 @@ describe("named regions", () => {
     expect(screen.queryByRole("button", { name: "Jump to a memory region" })).not.toBeInTheDocument();
   });
 });
+
+describe("a breakpoint from the memory dump's menu", () => {
+  /** A breakpoint set on source line 3, which a build resolved to $0010. */
+  const lineBreakpoint = () => {
+    store().toggleBreakpointAtLine(3);
+    store().resolveAddresses(new Map([[3, 0x0010]]));
+  };
+  const menuAt = (address: number) => fireEvent.contextMenu(cell(address, address));
+
+  afterEach(() => store().setBreakpoints([]));
+
+  it("removes the line breakpoint that stands at the byte, where it used to add a second one", () => {
+    lineBreakpoint();
+    open();
+
+    menuAt(0x0010);
+    fireEvent.click(screen.getByRole("button", { name: "Remove Breakpoint" }));
+
+    expect(store().breakpoints).toEqual([]);
+  });
+
+  it("puts the condition on the breakpoint that stands there, whichever kind it is", () => {
+    // The field opened empty and what was typed went nowhere: only a breakpoint set by address was looked for.
+    lineBreakpoint();
+    store().setConditionAtLine(3, "A == 1");
+    open();
+
+    menuAt(0x0010);
+    fireEvent.click(screen.getByRole("button", { name: /Condition/ }));
+    const field = screen.getByDisplayValue("A == 1");
+    fireEvent.change(field, { target: { value: "A == 2" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+
+    expect(store().breakpoints.map((bp) => [bp.line, bp.address, bp.condition])).toEqual([[3, 0x0010, "A == 2"]]);
+  });
+
+  it("offers to remove a breakpoint that is switched off, and marks its byte", () => {
+    store().addBreakpointAtAddress(0x0020);
+    store().setBreakpointEnabled(store().breakpoints[0]!.id, false);
+    open();
+
+    expect(cell(0x0020, 0x20).className).toMatch(/line-through|outline|border/);
+    menuAt(0x0020);
+    fireEvent.click(screen.getByRole("button", { name: "Remove Breakpoint" }));
+
+    expect(store().breakpoints).toEqual([]);
+  });
+
+  it("adds one where none stands", () => {
+    open();
+
+    menuAt(0x0030);
+    fireEvent.click(screen.getByRole("button", { name: "Add Breakpoint" }));
+
+    expect(store().breakpoints.map((bp) => [bp.line, bp.address])).toEqual([[undefined, 0x0030]]);
+  });
+});

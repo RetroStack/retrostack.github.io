@@ -179,6 +179,8 @@ export function Page() {
       worker.loadRomBuffer(componentId, data);
     })
       .then((report) => {
+        // Every ROM it asked for was found: this machine works.
+        if (report.missing.length === 0) lastGoodMachine.current = machineConfig;
         setDialogMissing(report.missing);
         // A ROM that came back as an HTML error page or an empty body is not "missing" —
         // it is misconfigured, and saying so is more useful than an upload prompt.
@@ -196,11 +198,18 @@ export function Page() {
   // Remember the last machine that came up complete. This is what "Cancel" in the
   // ROM dialog returns to, so a user who wandered into a ROM-gated machine lands
   // back on a working one rather than on a machine that cannot boot.
+  //
+  // A machine has come up complete once the worker has loaded it and asked for
+  // no ROM (here), or once every ROM it asked for was found (above). It used to
+  // be written down as soon as its config arrived, before anything was known
+  // about its ROMs - so by the time the dialog opened, the machine to go back
+  // to was the one the dialog was about, and Cancel went nowhere.
+  const loadedMachineId = useEmulatorStore((s) => s.loadedMachineId);
   useEffect(() => {
-    if (machineConfig && dialogMissing.length === 0) {
+    if (machineConfig && loadedMachineId === machineConfig.id && missingRoms.length === 0) {
       lastGoodMachine.current = machineConfig;
     }
-  }, [machineConfig, dialogMissing]);
+  }, [machineConfig, loadedMachineId, missingRoms]);
 
   /**
    * Leave a machine whose ROMs are not available.

@@ -76,6 +76,14 @@ interface DebuggerState {
   removeBreakpointAtAddress: (address: number) => void;
   toggleBreakpointAtAddress: (address: number) => void;
   setConditionAtAddress: (address: number, condition: string) => void;
+  /**
+   * What a mark on an address does: remove every breakpoint that stands
+   * there, whether it was set there or on a source line that resolved to it,
+   * and add one by address when none does.
+   */
+  toggleBreakpointsAt: (address: number) => void;
+  /** Set the condition of every breakpoint that stands at `address`. */
+  setConditionAt: (address: number, condition: string) => void;
   /** Re-resolve all breakpoint addresses from a sourceMap */
   resolveAddresses: (lineToAddress: Map<number, number>) => void;
   setWatchpoints: (wps: Watchpoint[]) => void;
@@ -121,6 +129,22 @@ export interface DisassemblyLine {
   operands: string;
   isCurrentPC: boolean;
   hasBreakpoint: boolean;
+}
+
+/**
+ * What stands at each address, for the panels that mark addresses: "on" where
+ * a breakpoint will stop the machine, "off" where the only ones are switched
+ * off. A breakpoint set on a source line stands where its line assembled.
+ * The marks, the menus and `toggleBreakpointsAt` all go by this, so what a
+ * mark offers is what its click does.
+ */
+export function breakpointMarks(breakpoints: readonly Breakpoint[]): Map<number, "on" | "off"> {
+  const marks = new Map<number, "on" | "off">();
+  for (const bp of breakpoints) {
+    if (bp.address < 0) continue;
+    if (bp.enabled || !marks.has(bp.address)) marks.set(bp.address, bp.enabled ? "on" : "off");
+  }
+  return marks;
 }
 
 export const useDebuggerStore = create<DebuggerState>((set) => ({
@@ -252,6 +276,17 @@ export const useDebuggerStore = create<DebuggerState>((set) => ({
       breakpoints: state.breakpoints.map((bp) =>
         bp.address === address && bp.line === undefined ? { ...bp, condition } : bp
       ),
+    })),
+  toggleBreakpointsAt: (address) =>
+    set((state) => {
+      if (state.breakpoints.some((bp) => bp.address === address)) {
+        return { breakpoints: state.breakpoints.filter((bp) => bp.address !== address) };
+      }
+      return { breakpoints: [...state.breakpoints, { id: `bp-addr-${Date.now()}-${address}`, address, enabled: true, hitCount: 0 }] };
+    }),
+  setConditionAt: (address, condition) =>
+    set((state) => ({
+      breakpoints: state.breakpoints.map((bp) => (bp.address === address ? { ...bp, condition } : bp)),
     })),
   resolveAddresses: (lineToAddress) =>
     set((state) => ({

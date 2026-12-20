@@ -4,6 +4,7 @@
  */
 import "./setup";
 import { workerMockModule, workerCalls, resetWorkerCalls } from "./helpers/worker-mock";
+import { stubGlobal, unstubAllGlobals } from "./helpers/stub-global";
 import { render, act, waitFor, screen } from "@testing-library/react";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
 
@@ -240,6 +241,78 @@ describe("run in BASIC mode", () => {
     });
 
     expect(sequence()).toEqual(["loadBasicProgram", "start"]);
+  });
+});
+
+describe("the ROM dialog's Cancel", () => {
+  const loadedMachines = () => workerCalls.filter((c) => c.name === "loadMachine").map((c) => (JSON.parse(c.args[0] as string) as MachineConfig).id);
+
+  afterEach(unstubAllGlobals);
+
+  it("goes back to the machine that was working", async () => {
+    // The machine being switched to was already written down as the last
+    // working one by the time its ROMs turned out to be missing. Cancel then
+    // had nowhere to go back to: it closed the dialog on a machine that cannot
+    // boot, and the next page load put the dialog straight back up.
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ cpu: "i8080", syntaxVariant: "i8080-intel", machineId: "altair8800" }));
+    stubGlobal("fetch", jest.fn(async () => ({ ok: false, status: 404 }) as Response));
+    await renderPage();
+    await waitFor(() => expect(loadedMachines()).toEqual(["altair8800"]));
+    // The worker's answer: the Altair is up, and needs no ROM.
+    await act(async () => {
+      useEmulatorStore.setState({ loadedMachineId: "altair8800", missingRoms: [] });
+    });
+
+    // The KIM-1's monitor is in no repository.
+    await act(async () => {
+      useEditorStore.getState().switchMachine("kim1", "m6502", "m6502-standard");
+    });
+    await waitFor(() => expect(loadedMachines()).toEqual(["altair8800", "kim1"]));
+    await act(async () => {
+      useEmulatorStore.setState({ loadedMachineId: "kim1", missingRoms: ["monitor"] });
+    });
+
+    const cancel = await screen.findByRole("button", { name: "Cancel" });
+    await act(async () => {
+      cancel.click();
+    });
+
+    expect(useEditorStore.getState().machineId).toBe("altair8800");
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+  });
+
+  it("goes back to a machine whose ROMs were found, as well as to one that needs none", async () => {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ cpu: "m6502", syntaxVariant: "m6502-standard", machineId: "apple1" }));
+    // The Apple I's two ROMs are there; nothing else is.
+    stubGlobal(
+      "fetch",
+      jest.fn(async (url: string) =>
+        (url.includes("apple1")
+          ? { ok: true, headers: { get: () => "application/octet-stream" }, arrayBuffer: async () => new Uint8Array(256).buffer }
+          : { ok: false, status: 404 }) as unknown as Response,
+      ),
+    );
+    await renderPage();
+    await waitFor(() => expect(loadedMachines()).toEqual(["apple1"]));
+    const apple1 = JSON.parse(workerCalls.find((c) => c.name === "loadMachine")!.args[0] as string) as MachineConfig;
+    await act(async () => {
+      useEmulatorStore.setState({ loadedMachineId: "apple1", missingRoms: apple1.roms.map((rom) => rom.componentId) });
+    });
+    await waitFor(() => expect(workerCalls.filter((c) => c.name === "loadRomBuffer").length).toBe(apple1.roms.length));
+
+    await act(async () => {
+      useEditorStore.getState().switchMachine("kim1", "m6502", "m6502-standard");
+    });
+    await waitFor(() => expect(loadedMachines()).toEqual(["apple1", "kim1"]));
+    await act(async () => {
+      useEmulatorStore.setState({ loadedMachineId: "kim1", missingRoms: ["monitor"] });
+    });
+    const cancel = await screen.findByRole("button", { name: "Cancel" });
+    await act(async () => {
+      cancel.click();
+    });
+
+    expect(useEditorStore.getState().machineId).toBe("apple1");
   });
 });
 

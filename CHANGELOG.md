@@ -440,6 +440,16 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: Cancel in the ROM dialog goes back to the machine that was
+  working. It only closed the dialog, on a machine that cannot boot, and the
+  next page load put the dialog back up.
+- Assembly IDE: a breakpoint mark in the Memory and Disassembly panels does
+  what it offers. On a breakpoint set on a source line, "Remove" added a
+  second breakpoint and the condition went nowhere; a breakpoint that was
+  switched off was drawn as none and deleted by "Add". Switched-off
+  breakpoints are drawn as such.
+- Assembly IDE: on a small screen the strip of panels follows the panels.
+  One added or hidden from the menus did not appear or go.
 - Assembly IDE: a new JV3 disk keeps whole sectors. New Disk wrote a JV3
   whose entries said 128 bytes, so the second half of every sector a program
   saved was dropped; its entries say 256. New JV3 disks, and JV3 images from

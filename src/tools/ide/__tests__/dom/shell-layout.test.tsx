@@ -10,6 +10,7 @@
 import "./setup";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { Model } from "flexlayout-react";
+import { useLayoutStore } from "@/tools/ide/store/layout-store";
 import { defaultLayoutJson, PANEL_IDS, PANEL_LABELS } from "@/tools/ide/lib/default-layout";
 import { useProjectStore } from "@/tools/ide/store/project-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
@@ -122,6 +123,38 @@ describe("SmallScreenDock", () => {
     expect(screen.queryByTitle("Assemble (Ctrl+B)")).not.toBeInTheDocument();
     expect(screen.queryByTitle("Run (F5)")).not.toBeInTheDocument();
     expect(screen.queryByTitle("Save screenshot")).not.toBeInTheDocument();
+  });
+
+  describe("over the layout the page keeps", () => {
+    // The store changes its one model in place: the dock is handed the same
+    // object before and after, and went on showing the panels it first saw.
+    const tabNames = () => screen.getAllByRole("tab").map((tab) => tab.textContent);
+    /** The dock over the store's model, as the page's layout hands it over. */
+    function StoredDock() {
+      const model = useLayoutStore((state) => state.model);
+      return <SmallScreenDock model={model} renderPanel={renderPanel} />;
+    }
+    const openStored = () => render(<StoredDock />);
+
+    it("gains a tab when a panel is added", () => {
+      openStored();
+      expect(tabNames()).not.toContain(PANEL_LABELS[PANEL_IDS.BASIC_OUTPUT]);
+
+      act(() => useLayoutStore.getState().showPanelGroup("basic", [PANEL_IDS.BASIC_OUTPUT]));
+
+      expect(tabNames()).toContain(PANEL_LABELS[PANEL_IDS.BASIC_OUTPUT]);
+    });
+
+    it("loses a group's tabs when the group is hidden, and has them back when it is shown", () => {
+      openStored();
+      expect(tabNames()).toContain(PANEL_LABELS[PANEL_IDS.REGISTERS]);
+
+      act(() => useLayoutStore.getState().toggleDebugPanels());
+      expect(tabNames()).not.toContain(PANEL_LABELS[PANEL_IDS.REGISTERS]);
+
+      act(() => useLayoutStore.getState().toggleDebugPanels());
+      expect(tabNames()).toContain(PANEL_LABELS[PANEL_IDS.REGISTERS]);
+    });
   });
 
   it("falls back to the first open panel when the selected one is closed", () => {

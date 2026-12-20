@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useMemo, useState, useCallback } from "react";
-import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
+import { breakpointMarks, useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { hexByte, hexWord } from "@/tools/ide/lib/hex";
 
@@ -26,17 +26,11 @@ function extractTarget(mnemonic: string, operands: string): number | null {
 }
 
 export default function DisassemblyPanel() {
-  const { disassembly, breakpoints, toggleBreakpointAtAddress } = useDebuggerStore();
+  const { disassembly, breakpoints, toggleBreakpointsAt } = useDebuggerStore();
   const trackPC = useDebuggerStore((s) => s.trackPC);
   const [gotoInput, setGotoInput] = useState("");
 
-  const breakpointAddresses = useMemo(() => {
-    const set = new Set<number>();
-    for (const bp of breakpoints) {
-      if (bp.enabled && bp.address >= 0) set.add(bp.address);
-    }
-    return set;
-  }, [breakpoints]);
+  const marks = useMemo(() => breakpointMarks(breakpoints), [breakpoints]);
 
   // Set of addresses visible in current disassembly
   const visibleAddresses = useMemo(() => new Set(disassembly.map((l) => l.address)), [disassembly]);
@@ -113,12 +107,14 @@ export default function DisassemblyPanel() {
             >
               {/* Breakpoint indicator */}
               <button
-                onClick={() => toggleBreakpointAtAddress(line.address)}
+                onClick={() => toggleBreakpointsAt(line.address)}
                 className="w-3 text-center shrink-0 cursor-pointer hover:text-status-error"
-                title={breakpointAddresses.has(line.address) ? "Remove breakpoint" : "Add breakpoint"}
+                title={marks.get(line.address) === "on" ? "Remove breakpoint" : marks.has(line.address) ? "Remove breakpoint (switched off)" : "Add breakpoint"}
               >
-                {breakpointAddresses.has(line.address) ? (
+                {marks.get(line.address) === "on" ? (
                   <span className="text-status-error">●</span>
+                ) : marks.has(line.address) ? (
+                  <span className="text-status-error">○</span>
                 ) : line.isCurrentPC ? (
                   <span className="text-status-warn">▶</span>
                 ) : (

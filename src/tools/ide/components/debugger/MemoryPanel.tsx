@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useMemo, useEffect, useRef } from "react";
-import { useDebuggerStore, getWriteMemory, getRefreshMemory } from "@/tools/ide/store/debugger-store";
+import { breakpointMarks, useDebuggerStore, getWriteMemory, getRefreshMemory } from "@/tools/ide/store/debugger-store";
 import type { AddressSpace } from "@/tools/ide/store/debugger-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
@@ -28,8 +28,8 @@ export default function MemoryPanel() {
     setMemoryViewAddress,
     setMemoryViewSize,
     breakpoints,
-    toggleBreakpointAtAddress,
-    setConditionAtAddress,
+    toggleBreakpointsAt,
+    setConditionAt,
     cpuEndianness,
     memoryRegions,
     namedRegions,
@@ -47,13 +47,7 @@ export default function MemoryPanel() {
   const spaceSize = currentSpace?.size ?? 0x10000;
   const addrMask = is8bit ? 0xff : 0xffff;
 
-  const breakpointAddresses = useMemo(() => {
-    const set = new Set<number>();
-    for (const bp of breakpoints) {
-      if (bp.enabled && bp.address >= 0) set.add(bp.address);
-    }
-    return set;
-  }, [breakpoints]);
+  const marks = useMemo(() => breakpointMarks(breakpoints), [breakpoints]);
 
   const [inputAddr, setInputAddr] = useState("");
   const [selectedAddress, setSelectedAddress] = useState<number | null>(null);
@@ -284,15 +278,14 @@ export default function MemoryPanel() {
 
   const handleMenuToggleBreakpoint = useCallback(() => {
     if (!contextMenu) return;
-    toggleBreakpointAtAddress(contextMenu.address);
+    toggleBreakpointsAt(contextMenu.address);
     setContextMenu(null);
-  }, [contextMenu, toggleBreakpointAtAddress]);
+  }, [contextMenu, toggleBreakpointsAt]);
 
   const handleMenuEditCondition = useCallback(() => {
     if (!contextMenu) return;
-    const bp = breakpoints.find(
-      (bp) => bp.address === contextMenu.address && bp.line === undefined
-    );
+    // Whichever kind stands there: one set by address, or on a line that assembled to it.
+    const bp = breakpoints.find((bp) => bp.address === contextMenu.address);
     setConditionEditAddress(contextMenu.address);
     setConditionValue(bp?.condition ?? "");
     setContextMenu(null);
@@ -300,9 +293,9 @@ export default function MemoryPanel() {
 
   const handleConditionSubmit = useCallback(() => {
     if (conditionEditAddress === null) return;
-    setConditionAtAddress(conditionEditAddress, conditionValue);
+    setConditionAt(conditionEditAddress, conditionValue);
     setConditionEditAddress(null);
-  }, [conditionEditAddress, conditionValue, setConditionAtAddress]);
+  }, [conditionEditAddress, conditionValue, setConditionAt]);
 
   const handleModalWrite = useCallback(
     (address: number, data: number[]) => {
@@ -492,7 +485,7 @@ export default function MemoryPanel() {
               if (offset < memoryData.length) {
                 const b = memoryData[offset];
                 const byteAddr = (addr + col) & addrMask;
-                const hasBp = breakpointAddresses.has(byteAddr);
+                const mark = marks.get(byteAddr);
                 const isSelected = selectedAddress === byteAddr;
                 const isPC = pc !== null && byteAddr === pc;
                 const isHovered = hoveredAddress === byteAddr;
@@ -506,8 +499,10 @@ export default function MemoryPanel() {
                   return snapOffset >= 0 && snapOffset < snapshot.data.length && snapshot.data[snapOffset] !== b;
                 })();
 
-                const hexClass = hasBp
+                const hexClass = mark === "on"
                   ? "bg-status-error/20 text-status-error"
+                  : mark === "off"
+                  ? "outline outline-1 outline-status-error/50 text-status-error"
                   : isPC
                   ? "bg-status-warn/15 text-status-warn"
                   : isDiffed
@@ -518,7 +513,7 @@ export default function MemoryPanel() {
                   ? "bg-retro-grid/30 text-text-primary"
                   : "text-text-secondary hover:bg-retro-grid/30";
 
-                const asciiClass = hasBp
+                const asciiClass = mark === "on"
                   ? "text-status-error"
                   : isPC
                   ? "text-status-warn"
@@ -698,11 +693,11 @@ export default function MemoryPanel() {
             onClick={handleMenuToggleBreakpoint}
             className="w-full text-left px-3 py-1.5 text-xs text-text-primary hover:bg-retro-grid/30"
           >
-            {breakpointAddresses.has(contextMenu.address)
+            {marks.has(contextMenu.address)
               ? "Remove Breakpoint"
               : "Add Breakpoint"}
           </button>
-          {breakpointAddresses.has(contextMenu.address) && (
+          {marks.has(contextMenu.address) && (
             <button
               onClick={handleMenuEditCondition}
               className="w-full text-left px-3 py-1.5 text-xs text-text-primary hover:bg-retro-grid/30"

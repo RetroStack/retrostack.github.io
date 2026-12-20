@@ -85,6 +85,39 @@ describe("DisassemblyPanel", () => {
     expect(store().breakpoints).toHaveLength(0);
   });
 
+  describe("where a breakpoint set on a source line stands", () => {
+    // A line breakpoint, resolved by a build to the address its line assembles at.
+    const lineBreakpoint = (enabled = true) => {
+      store().toggleBreakpointAtLine(3);
+      store().resolveAddresses(new Map([[3, 0x0100]]));
+      if (!enabled) store().setBreakpointEnabled(store().breakpoints[0]!.id, false);
+      store().setDisassembly([line({ address: 0x0100 })]);
+    };
+
+    it("is removed by the mark that shows it, not joined by a second one", () => {
+      // The mark was drawn for it and offered "Remove", and the click looked
+      // only for a breakpoint set by address: finding none, it added one.
+      lineBreakpoint();
+      render(<DisassemblyPanel />);
+
+      fireEvent.click(screen.getByTitle("Remove breakpoint"));
+
+      expect(store().breakpoints).toEqual([]);
+    });
+
+    it("is shown as there when it is switched off, and is removed by a click, not replaced", () => {
+      // A disabled one was drawn as none and offered "Add": the click then deleted it.
+      lineBreakpoint(false);
+      render(<DisassemblyPanel />);
+
+      const mark = screen.getByTitle("Remove breakpoint (switched off)");
+      expect(mark.textContent).toBe("○");
+      fireEvent.click(mark);
+
+      expect(store().breakpoints).toEqual([]);
+    });
+  });
+
   it("asks the worker for a disassembly at the typed address", () => {
     const send = jest.fn();
     useActionsStore.setState({ send });

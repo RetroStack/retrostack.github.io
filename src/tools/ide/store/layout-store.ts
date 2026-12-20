@@ -194,6 +194,12 @@ function removeOtherLayoutVersions(): void {
 
 interface LayoutState {
   model: Model;
+  /**
+   * Counts the changes made to `model`. The model is changed in place, so it
+   * is the same object before and after; this is what tells a reader of it
+   * that there is something new to read.
+   */
+  revision: number;
   configs: SavedConfig[];
   activeConfigName: string | null;
   /** Panel groups that are currently hidden, and where their panels were. */
@@ -365,10 +371,13 @@ export const useLayoutStore = create<LayoutState>((set, get) => {
   configs: [],
   activeConfigName: null,
   stash: {},
+  revision: 0,
 
+  // Every action that changes the model ends here.
   saveLayout: () => {
     const { model } = get();
     writeLayout(model);
+    set((state) => ({ revision: state.revision + 1 }));
   },
 
   resetLayout: () => {

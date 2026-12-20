@@ -46,6 +46,14 @@ export const workerStub: Record<string, (...args: unknown[]) => void> =
     ]),
   );
 
+// A read asked of the worker under an id. Recorded like the rest, and never
+// answered: no test here reads the answer, and a page that asks must not fall
+// over on a stub with no such method.
+workerStub.request = (...args: unknown[]) => {
+  workerCalls.push({ name: "request", args });
+  return new Promise<never>(() => undefined);
+};
+
 export function workerMockModule() {
   return { useEmulatorWorker: () => workerStub };
 }
