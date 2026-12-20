@@ -10,8 +10,24 @@
  * who hand-edited a file learns what was changed.
  */
 
-import type { ChipConfig, ChipKind, Song, SongKey, SongMetadata } from "@/tools/chiptune/lib/types";
+import type {
+  AyInstrument,
+  ChipConfig,
+  ChipKind,
+  ChordEvent,
+  Instrument,
+  InstrumentCategory,
+  Macro,
+  Note,
+  SectionMarker,
+  SidInstrument,
+  Song,
+  SongKey,
+  SongMetadata,
+} from "@/tools/chiptune/lib/types";
+import { defaultInstrumentFor } from "@/tools/chiptune/lib/audio/instruments/presets";
 import { createSong, defaultChipConfig, DEFAULT_TEMPO, MAX_LENGTH_BARS } from "@/tools/chiptune/lib/model/defaults";
+import { CHORD_INTERVALS } from "@/tools/chiptune/lib/theory/chords";
 import { SCALE_INTERVALS } from "@/tools/chiptune/lib/theory/scales";
 
 export interface ValidationIssue {
@@ -108,6 +124,166 @@ function readChipConfig(value: unknown, chip: ChipKind): ChipConfig {
   };
 }
 
+/**
+ * Whether two values hold the same JSON, whatever order their keys are in.
+ * How a reader below tells that it changed nothing, and so has nothing to
+ * report: a song the studio wrote must come back without an issue.
+ */
+function sameJson(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const left = a as Record<string, unknown>;
+  const right = b as Record<string, unknown>;
+  const keys = Object.keys(left).filter((key) => left[key] !== undefined);
+  if (keys.length !== Object.keys(right).filter((key) => right[key] !== undefined).length) return false;
+  return keys.every((key) => Object.hasOwn(right, key) && sameJson(left[key], right[key]));
+}
+
+/** An id a file may not use: as a key it is the object's prototype, not an entry. */
+const isUnusableId = (id: string) => id === "__proto__";
+
+/** The most steps a macro may have, and the range a step may take: every macro's own range lies inside it. */
+const MAX_MACRO_STEPS = 1024;
+const MACRO_STEP_LIMIT = 4095;
+
+/** A macro, or `fallback` when the file's is not one. Its markers point into its steps, or nowhere. */
+function readMacro(value: unknown, fallback: Macro): Macro {
+  if (!isRecord(value) || !Array.isArray(value.steps)) return fallback;
+  const steps = value.steps.slice(0, MAX_MACRO_STEPS).map((step) => numberOr(step, 0, -MACRO_STEP_LIMIT, MACRO_STEP_LIMIT));
+  const marker = (at: unknown) => (typeof at === "number" && Number.isInteger(at) && at >= 0 && at < steps.length ? at : null);
+  return { steps, loopStart: marker(value.loopStart), releaseStart: marker(value.releaseStart) };
+}
+
+const readOptionalMacro = (value: unknown, fallback: Macro | null): Macro | null =>
+  value === null ? null : value === undefined ? fallback : readMacro(value, fallback ?? { steps: [], loopStart: null, releaseStart: null });
+
+const booleanOr = (value: unknown, fallback: boolean) => (typeof value === "boolean" ? value : fallback);
+
+const CATEGORIES: readonly InstrumentCategory[] = ["lead", "bass", "pad", "drum", "fx"];
+
+/**
+ * Read an instrument, filling whatever is missing from its chip's default.
+ *
+ * The instrument driver reads every field of the instrument a note names:
+ * the steps of each macro, the envelope, the waveform. A file's instrument
+ * that was only `{ chip: "ay" }` passed as one and threw there, on every
+ * render of the song. Null when it is for no chip the studio has.
+ */
+function readInstrument(id: string, value: unknown): Instrument | null {
+  if (!isRecord(value) || (value.chip !== "ay" && value.chip !== "sid")) return null;
+  const fallback = defaultInstrumentFor(value.chip);
+  const vibrato = isRecord(value.vibrato) ? value.vibrato : {};
+  const base = {
+    id,
+    name: typeof value.name === "string" ? value.name : fallback.name,
+    category: CATEGORIES.includes(value.category as InstrumentCategory) ? (value.category as InstrumentCategory) : fallback.category,
+    arpeggio: readMacro(value.arpeggio, fallback.arpeggio),
+    pitch: readMacro(value.pitch, fallback.pitch),
+    vibrato: {
+      depthCents: numberOr(vibrato.depthCents, fallback.vibrato.depthCents, 0, 2400),
+      rateHz: numberOr(vibrato.rateHz, fallback.vibrato.rateHz, 0, 100),
+      delayTicks: numberOr(vibrato.delayTicks, fallback.vibrato.delayTicks, 0, 100000),
+    },
+  };
+
+  if (fallback.chip === "ay") {
+    const envelope = isRecord(value.hardwareEnvelope) ? value.hardwareEnvelope : {};
+    const instrument: AyInstrument = {
+      ...base,
+      chip: "ay",
+      volume: readMacro(value.volume, fallback.volume),
+      toneEnabled: booleanOr(value.toneEnabled, fallback.toneEnabled),
+      noiseEnabled: booleanOr(value.noiseEnabled, fallback.noiseEnabled),
+      noisePeriod: numberOr(value.noisePeriod, fallback.noisePeriod, 0, 31),
+      noiseMacro: readOptionalMacro(value.noiseMacro, fallback.noiseMacro),
+      hardwareEnvelope: {
+        enabled: booleanOr(envelope.enabled, fallback.hardwareEnvelope.enabled),
+        shape: Math.round(numberOr(envelope.shape, fallback.hardwareEnvelope.shape, 0, 15)),
+        period: numberOr(envelope.period, fallback.hardwareEnvelope.period, 0, 65535),
+        syncToNote: booleanOr(envelope.syncToNote, fallback.hardwareEnvelope.syncToNote),
+      },
+    };
+    return instrument;
+  }
+
+  const waveform = isRecord(value.waveform) ? value.waveform : {};
+  const adsr = isRecord(value.adsr) ? value.adsr : {};
+  const nibble = (raw: unknown, otherwise: number) => Math.round(numberOr(raw, otherwise, 0, 15));
+  const instrument: SidInstrument = {
+    ...base,
+    chip: "sid",
+    waveform: {
+      triangle: booleanOr(waveform.triangle, fallback.waveform.triangle),
+      sawtooth: booleanOr(waveform.sawtooth, fallback.waveform.sawtooth),
+      pulse: booleanOr(waveform.pulse, fallback.waveform.pulse),
+      noise: booleanOr(waveform.noise, fallback.waveform.noise),
+    },
+    pulseWidth: numberOr(value.pulseWidth, fallback.pulseWidth, 0, 4095),
+    pulseWidthMacro: readOptionalMacro(value.pulseWidthMacro, fallback.pulseWidthMacro),
+    adsr: {
+      attack: nibble(adsr.attack, fallback.adsr.attack),
+      decay: nibble(adsr.decay, fallback.adsr.decay),
+      sustain: nibble(adsr.sustain, fallback.adsr.sustain),
+      release: nibble(adsr.release, fallback.adsr.release),
+    },
+    ringMod: booleanOr(value.ringMod, fallback.ringMod),
+    hardSync: booleanOr(value.hardSync, fallback.hardSync),
+    routeThroughFilter: booleanOr(value.routeThroughFilter, fallback.routeThroughFilter),
+    gateOffOnNoteEnd: booleanOr(value.gateOffOnNoteEnd, fallback.gateOffOnNoteEnd),
+  };
+  return instrument;
+}
+
+/** The most rows into a song anything may start, as a clip's start is read. */
+const MAX_ROW = 1000000;
+
+/**
+ * Read a chord, or null when it is not one.
+ *
+ * The chord track looks a chord's quality up to find its notes, so one of a
+ * quality nobody knows threw in the piano roll - as did a null in the list.
+ */
+function readChord(value: unknown, index: number): ChordEvent | null {
+  if (!isRecord(value)) return null;
+  const { startRow, lengthRows, root, quality } = value;
+  if (typeof quality !== "string" || !Object.hasOwn(CHORD_INTERVALS, quality)) return null;
+  if (![startRow, lengthRows, root].every((field) => typeof field === "number" && Number.isFinite(field))) return null;
+  return {
+    id: typeof value.id === "string" ? value.id : `chord-${index}`,
+    startRow: Math.round(numberOr(startRow, 0, 0, MAX_ROW)),
+    lengthRows: Math.round(numberOr(lengthRows, 1, 1, MAX_ROW)),
+    root: Math.round(numberOr(root, 0, 0, 11)),
+    quality: quality as ChordEvent["quality"],
+  };
+}
+
+/** Read a section marker, or null when it is not an object at all. A name or colour that is not text gets a plain one. */
+function readSection(value: unknown, index: number): SectionMarker | null {
+  if (!isRecord(value)) return null;
+  return {
+    id: typeof value.id === "string" ? value.id : `section-${index}`,
+    startRow: Math.round(numberOr(value.startRow, 0, 0, MAX_ROW)),
+    name: typeof value.name === "string" ? value.name : "Section",
+    color: typeof value.color === "string" ? value.color : "#00f5ff",
+  };
+}
+
+/**
+ * The two fields a note may carry beyond the ones every note has. They were
+ * left out when a note was rebuilt, so a voice lock or a slide in a file was
+ * gone after the first save.
+ */
+function readNoteExtras(note: Record<string, unknown>): Pick<Note, "voiceLock" | "slideToNextSemitones"> {
+  const { voiceLock, slideToNextSemitones: slide } = note;
+  return {
+    ...(voiceLock === 0 || voiceLock === 1 || voiceLock === 2 ? { voiceLock } : {}),
+    ...(typeof slide === "number" && Number.isFinite(slide) ? { slideToNextSemitones: Math.max(-127, Math.min(127, slide)) } : {}),
+  };
+}
+
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+
 /** The most of a value from the file that an issue repeats. */
 const MAX_QUOTED = 64;
 
@@ -166,15 +342,39 @@ export function validateSong(input: unknown): ValidationResult {
   if (isRecord(input.key) && song.key === null) {
     issues.push({ path: "key", message: "Dropped an unrecognised key.", repaired: true });
   }
-  song.chords = Array.isArray(input.chords) ? (input.chords as Song["chords"]) : [];
-  song.sections = Array.isArray(input.sections) ? (input.sections as Song["sections"]) : [];
-  song.instruments = isRecord(input.instruments) ? (input.instruments as Song["instruments"]) : {};
+  // Chords, sections and instruments were cast to their types unread.
+  const rawChords = Array.isArray(input.chords) ? input.chords : [];
+  song.chords = rawChords.map(readChord).filter((chord): chord is ChordEvent => chord !== null);
+  if (song.chords.length !== rawChords.length) {
+    issues.push({ path: "chords", message: `Dropped ${plural(rawChords.length - song.chords.length, "malformed chord")}.`, repaired: true });
+  } else if (!sameJson(song.chords, rawChords)) {
+    issues.push({ path: "chords", message: "Brought chords back into range.", repaired: true });
+  }
+
+  const rawSections = Array.isArray(input.sections) ? input.sections : [];
+  song.sections = rawSections.map(readSection).filter((section): section is SectionMarker => section !== null);
+  if (!sameJson(song.sections, rawSections)) {
+    issues.push({ path: "sections", message: "Repaired or dropped malformed section markers.", repaired: true });
+  }
+
+  song.instruments = {};
+  for (const [id, value] of Object.entries(isRecord(input.instruments) ? input.instruments : {})) {
+    const instrument = isUnusableId(id) ? null : readInstrument(id, value);
+    if (!instrument) {
+      issues.push({ path: `instruments.${quoted(id)}`, message: "Dropped a malformed instrument.", repaired: true });
+      continue;
+    }
+    if (!sameJson(instrument, value)) {
+      issues.push({ path: `instruments.${quoted(id)}`, message: `Repaired the instrument ${quoted(instrument.name)}.`, repaired: true });
+    }
+    song.instruments[id] = instrument;
+  }
 
   // Patterns.
   song.patterns = {};
   const patterns = isRecord(input.patterns) ? input.patterns : {};
   for (const [id, value] of Object.entries(patterns)) {
-    if (!isRecord(value)) {
+    if (!isRecord(value) || isUnusableId(id)) {
       issues.push({ path: `patterns.${quoted(id)}`, message: "Dropped a malformed pattern.", repaired: true });
       continue;
     }
@@ -187,6 +387,7 @@ export function validateSong(input: unknown): ValidationResult {
       pitch: Math.round(numberOr(note.pitch, 60, 0, 127)),
       instrumentId: typeof note.instrumentId === "string" ? note.instrumentId : "",
       velocity: numberOr(note.velocity, 1, 0, 1),
+      ...readNoteExtras(note),
     }));
 
     if (notes.length !== rawNotes.length) {
@@ -239,7 +440,9 @@ export function validateSong(input: unknown): ValidationResult {
       transposeSemitones: Math.round(numberOr(clip.transposeSemitones, 0, -48, 48)),
     }));
 
-    const missing = clips.filter((clip) => !song.patterns[clip.patternId]);
+    // "constructor" and its like are on every object: not patterns of this song.
+    const hasPattern = (clip: { patternId: string }) => Object.hasOwn(song.patterns, clip.patternId);
+    const missing = clips.filter((clip) => !hasPattern(clip));
     if (missing.length > 0) {
       issues.push({
         path: `tracks[${index}].clips`,
@@ -254,7 +457,7 @@ export function validateSong(input: unknown): ValidationResult {
       chip,
       chipConfig: readChipConfig(track.chipConfig, chip),
       clips: clips
-        .filter((clip) => song.patterns[clip.patternId])
+        .filter(hasPattern)
         .sort((a, b) => a.startRow - b.startRow)
         .filter((clip, position, all) => position === 0 || all[position - 1].startRow !== clip.startRow),
       volume: numberOr(track.volume, 0.8, 0, 1),

@@ -61,8 +61,11 @@ function resolveInstrument(song: Song, track: Track, note: Note): Instrument {
   return defaultInstrumentFor(track.chip);
 }
 
+/** The voice a note may be pinned to. */
+type VoiceLock = NonNullable<Note["voiceLock"]>;
+
 /** Expand one scheduled clip's repetitions into absolute notes. */
-function expandClip(song: Song, track: Track, scheduled: ScheduledClip): Omit<SequencedNote, "voice">[] {
+function expandClip(song: Song, track: Track, scheduled: ScheduledClip, locks: Map<string, VoiceLock>): Omit<SequencedNote, "voice">[] {
   const { pattern, startRow, endRow, transposeSemitones } = scheduled;
   if (pattern.lengthRows <= 0 || endRow <= startRow) return [];
 
@@ -84,6 +87,8 @@ function expandClip(song: Song, track: Track, scheduled: ScheduledClip): Omit<Se
       const absoluteEnd = Math.min(naturalEnd, patternEnd, endRow);
       if (absoluteEnd <= absoluteStart) continue;
 
+      // A lock on the pattern's note holds for every pass of it.
+      if (note.voiceLock !== undefined) locks.set(`${scheduled.clipId}:${pass}:${note.id}`, note.voiceLock);
       expanded.push({
         id: `${scheduled.clipId}:${pass}:${note.id}`,
         startRow: absoluteStart,
@@ -104,16 +109,20 @@ function expandClip(song: Song, track: Track, scheduled: ScheduledClip): Omit<Se
 export function sequenceTrack(song: Song, track: Track, songEndRow: number): SequencedTrack {
   const timeline = resolveTrackTimeline(track, song.patterns, songEndRow);
 
-  const expanded = timeline.flatMap((scheduled) => expandClip(song, track, scheduled));
+  // Kept beside the notes, not on them: what plays is the voice a note got.
+  const locks = new Map<string, VoiceLock>();
+  const expanded = timeline.flatMap((scheduled) => expandClip(song, track, scheduled, locks));
 
   // Voice allocation works on the model's Note shape, so adapt just enough for it.
-  const forAllocation: Note[] = expanded.map((note) => ({
+  const forAllocation: Note[] = expanded.map((note): Note => ({
     id: note.id,
     startRow: note.startRow,
     lengthRows: note.endRow - note.startRow,
     pitch: note.pitch,
     instrumentId: note.instrument.id,
     velocity: note.velocity,
+    // The allocator has always honoured a lock; it was never handed one.
+    voiceLock: locks.get(note.id),
   }));
 
   const { assignment, dropped } = allocateVoices(forAllocation, VOICES_PER_CHIP);

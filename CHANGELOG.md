@@ -280,6 +280,13 @@ phase adds its line here.
   builds anything. Dependencies are installed and the site is built by a job
   with read access only, which hands the export to a second job that does
   nothing but publish it.
+- Chiptune Studio: a song file or share link with a broken instrument, chord
+  or section no longer crashes the song every time it is opened. A partial
+  instrument is completed from its chip's default, a chord of an unknown
+  quality and a null in either list are dropped, a section whose name is not
+  text gets a plain one, and each repair is listed with the song's issues. A
+  note's voice lock and slide are no longer stripped when a song is read, and
+  a locked note now plays on the voice it names.
 - Chiptune Studio: exporting a song too long to hold in memory says so and
   suggests a shorter length or stems, instead of never finishing. A song's
   length stops at 10,000 bars, the length a saved song is read back with.
