@@ -71,8 +71,22 @@ interface AgentToolSpecBase<N extends string, S extends ObjectSchema> {
   description: string;
   inputSchema: S;
   /**
-   * The result carries text the site did not write, such as file contents or
-   * names a user typed, which an agent must not take as instructions.
+   * Content the site did not write can reach the caller through this tool,
+   * and an agent must not take it as instructions. It counts on any path and
+   * in any form:
+   * - in a result: file contents, a name a user typed or a file carried, a
+   *   history label that quotes one, an id kept as a file gave it, facts
+   *   taken from someone else's documents - as text, as hex digits, as pixel
+   *   rows, or packed into a share link or an exported file;
+   * - in the message of an error the binding or its helpers can throw: a
+   *   stored name or path, a parser's quote of a file;
+   * - the call's own free text handed back, in either.
+   *
+   * False only when results and errors alike are numbers, enums, ids the
+   * site made, the site's own catalogues, and fixed words.
+   *
+   * Optional to the compiler, but every tool states it, true or false:
+   * `agentSurfaces.test.ts` fails on one that does not.
    */
   untrustedOutput?: boolean;
 }

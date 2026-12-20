@@ -285,6 +285,13 @@ phase adds its line here.
   of the source, and the editor's undo does not outlive a reload. Nothing is
   asked over an example nobody has changed or over what an agent itself
   wrote. The three tools are `destructive` where they were `edit`.
+- Agent tools: every tool now says whether content the site did not write
+  can reach an agent through it. 153 of 283 said nothing, which read as "no"
+  unlooked-at; 95 of those do carry such content and are marked for a
+  browser's agent - a name handed back, a history label or an error message
+  that quotes one, an id kept as a file gave it, a file's bytes as hex, a
+  share link, datasheet text in the Substitution Finder. The surface test
+  fails on a tool that leaves the flag out.
 - KiCad Viewer: a project's text variables cannot multiply each other
   without end. A thousand of one inside another, three deep, asked for a
   gigabyte of text on import and again when a sheet was drawn; a text now

@@ -71,6 +71,7 @@ export const filesSetView = defineAgentTool({
     type: s.enumOf([...TYPE_IDS, "any"], { description: "The search bar's type, or any" }),
   }),
   effect: "view",
+  untrustedOutput: true,
 });
 
 export const filesCreateFolder = defineAgentTool({
@@ -97,6 +98,7 @@ export const filesDeleteItem = defineAgentTool({
   description: "Delete a file, or a folder with everything in it, as Delete does; the user confirms first. Built-in and locked items are refused.",
   inputSchema: s.object({ path: path("The file or folder") }, { required: ["path"] }),
   effect: "destructive",
+  untrustedOutput: true,
   confirm: ({ path: target }) => ({
     title: `Delete ${quoteName(basenameOf(target))}?`,
     message: `${quoteName(target)}, and anything inside it, is removed from Files for good. This cannot be undone.`,
@@ -119,6 +121,7 @@ export const filesOpenItem = defineAgentTool({
   description: "Open a file in the tool that edits it, as Open does. Returns where it is going; that tool's page and tools replace these.",
   inputSchema: s.object({ path: path("The file") }, { required: ["path"] }),
   effect: "navigate",
+  untrustedOutput: true,
 });
 
 export const filesDownloadFile = defineAgentTool({
@@ -137,6 +140,7 @@ export const filesGetSpace = defineAgentTool({
   description: "Read the space the saved files take, and the browser's storage use and quota, as the meter shows.",
   inputSchema: s.object({}),
   effect: "read",
+  untrustedOutput: false,
 });
 
 export const FILES_SPECS = [

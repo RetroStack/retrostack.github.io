@@ -26,6 +26,7 @@ export const kicadGoTo = defineAgentTool({
   description: "Open the KiCad Viewer's project library or its import page. Returns where it is going; that page's tools replace these.",
   inputSchema: s.object({ page: s.enumOf(["library", "import"]) }, { required: ["page"] }),
   effect: "navigate",
+  untrustedOutput: false,
 });
 
 /** What narrows and orders the library, shared by the list and the view. */
@@ -76,6 +77,7 @@ export const kicadOpenProject = defineAgentTool({
   description: "Open a project in the viewer, as Open does: a hosted board at its address, an import by its file. Returns where it is going.",
   inputSchema: s.object({ id: PROJECT_ID }, { required: ["id"] }),
   effect: "navigate",
+  untrustedOutput: true,
 });
 
 export const kicadRenameProject = defineAgentTool({
@@ -84,6 +86,7 @@ export const kicadRenameProject = defineAgentTool({
   description: "Rename an imported project's file, as Rename does. Built-in projects cannot be renamed.",
   inputSchema: s.object({ id: PROJECT_ID, name: s.string({ minLength: 1, maxLength: 200, description: "The new name, without .kicad.json" }) }, { required: ["id", "name"] }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const kicadPinProject = defineAgentTool({
@@ -92,6 +95,7 @@ export const kicadPinProject = defineAgentTool({
   description: "Pin a project to the top of the library, or unpin it.",
   inputSchema: s.object({ id: PROJECT_ID, pinned: s.boolean() }, { required: ["id", "pinned"] }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const kicadDeleteProjects = defineAgentTool({
@@ -100,6 +104,7 @@ export const kicadDeleteProjects = defineAgentTool({
   description: "Delete imported projects from the library; the user confirms first. Built-in projects cannot be deleted.",
   inputSchema: s.object({ ids: s.array(PROJECT_ID, { minItems: 1, maxItems: 100 }) }, { required: ["ids"] }),
   effect: "destructive",
+  untrustedOutput: true,
   confirm: ({ ids }) => ({
     title: ids.length === 1 ? "Delete this project?" : `Delete ${ids.length} projects?`,
     message: "Their files are removed from this browser, and undo cannot bring them back.",

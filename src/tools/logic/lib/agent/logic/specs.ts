@@ -91,6 +91,7 @@ export const logicListDevices = defineAgentTool({
     advanced: s.boolean({ description: "Include the advanced devices, as the catalogue's toggle does" }),
   }),
   effect: "read",
+  untrustedOutput: true,
 });
 
 export const logicPlaceDevice = defineAgentTool({
@@ -107,6 +108,7 @@ export const logicPlaceDevice = defineAgentTool({
     { required: ["type", "x", "y"] },
   ),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const logicConnect = defineAgentTool({
@@ -115,6 +117,7 @@ export const logicConnect = defineAgentTool({
   description: "Draw a wire between two pins, a pin and a junction, or onto a wire, as clicking them does. Returns its id.",
   inputSchema: s.object({ from: wireEnd("Where the wire starts"), to: wireEnd("Where it ends") }, { required: ["from", "to"] }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const logicDeleteItems = defineAgentTool({
@@ -132,6 +135,7 @@ export const logicMoveItems = defineAgentTool({
   description: "Move devices and decorations by an offset, as dragging does; wires follow their devices.",
   inputSchema: s.object({ ids: ids("What to move"), dx: coordinate("Right by"), dy: coordinate("Down by") }, { required: ["ids", "dx", "dy"] }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const logicArrange = defineAgentTool({
@@ -168,6 +172,7 @@ export const logicArrange = defineAgentTool({
     { required: ["op", "ids"] },
   ),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const logicSelect = defineAgentTool({
@@ -176,6 +181,7 @@ export const logicSelect = defineAgentTool({
   description: "Select items by id, or clear the selection. As clicking does; the Properties panel shows the selection.",
   inputSchema: s.object({ ids: s.array(id("An id"), { maxItems: 500, description: "What to select; empty clears" }) }, { required: ["ids"] }),
   effect: "view",
+  untrustedOutput: true,
 });
 
 export const logicConfigureDevice = defineAgentTool({
@@ -223,6 +229,7 @@ export const logicAddDecoration = defineAgentTool({
     { required: ["kind", "x", "y"] },
   ),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const logicEditDecoration = defineAgentTool({
@@ -250,6 +257,7 @@ export const logicUseClipboard = defineAgentTool({
   description: "Copy or cut items by id, or paste what was copied, as Ctrl+C, X and V do. Pasted items are selected and returned.",
   inputSchema: s.object({ op: s.enumOf(["copy", "cut", "paste"]), ids: s.array(id("An id"), { maxItems: 500, description: "For copy and cut" }) }, { required: ["op"] }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const logicEditHistory = defineAgentTool({
@@ -258,6 +266,7 @@ export const logicEditHistory = defineAgentTool({
   description: "Undo or redo the last change to the schematic, as Ctrl+Z and Ctrl+Y do.",
   inputSchema: s.object({ op: s.enumOf(["undo", "redo"]) }, { required: ["op"] }),
   effect: "edit",
+  untrustedOutput: false,
 });
 
 export const logicNewSchematic = defineAgentTool({
@@ -266,6 +275,7 @@ export const logicNewSchematic = defineAgentTool({
   description: "Clear the sheet for a new schematic, as New does. Asks first when the sheet has unsaved changes.",
   inputSchema: s.object({}),
   effect: "destructive",
+  untrustedOutput: false,
   confirm: () => NEW_OVER_UNSAVED_SCHEMATIC,
 });
 
@@ -315,6 +325,7 @@ export const logicSetMode = defineAgentTool({
   description: "Switch between editing, running and debugging, as the mode buttons do. Run resets and starts the clock; debug steps.",
   inputSchema: s.object({ mode: s.enumOf(["edit", "run", "debug"]) }, { required: ["mode"] }),
   effect: "edit",
+  untrustedOutput: false,
 });
 
 export const logicControlRuntime = defineAgentTool({
@@ -334,6 +345,7 @@ export const logicControlRuntime = defineAgentTool({
     { required: ["op"] },
   ),
   effect: "edit",
+  untrustedOutput: false,
 });
 
 export const logicClickDevice = defineAgentTool({
@@ -440,6 +452,7 @@ export const logicSetView = defineAgentTool({
     highlight: s.object({ device: id("The device"), pin: s.string({ minLength: 1 }) }, { required: ["device", "pin"], description: "A pin to highlight; debug mode's sniffers take it" }),
   }),
   effect: "view",
+  untrustedOutput: true,
 });
 
 export const LOGIC_EDIT_SPECS = [

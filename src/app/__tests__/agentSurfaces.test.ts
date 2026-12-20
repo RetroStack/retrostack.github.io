@@ -151,6 +151,16 @@ describe("agent surfaces", () => {
     expect(echoing.filter((name) => specs.get(name)?.untrustedOutput !== true)).toEqual([]);
   });
 
+  it("say for every tool whether its result carries text the site did not write", () => {
+    // The flag was optional and 153 of 283 tools left it out, which read as
+    // "no" whether or not anyone had looked. A browser's agent is told
+    // nothing about such a result. Now each tool says, either way.
+    const all = [...TOOLS.flatMap(({ exported }) => exported), ...SURFACES.flatMap(({ specs }) => specs), ...SITE_TOOLS];
+    const undeclared = new Set(all.filter((spec) => typeof spec.untrustedOutput !== "boolean").map((spec) => spec.name));
+    expect([...undeclared]).toEqual([]);
+    expect(new Set(all.map((spec) => spec.name)).size).toBeGreaterThan(250);
+  });
+
   it("give every destructive tool the confirmation the user sees", () => {
     // The types already demand it; this catches a spec cast past them.
     const unconfirmed = SURFACES.flatMap(({ specs }) => specs).filter(

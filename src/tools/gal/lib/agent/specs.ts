@@ -104,6 +104,7 @@ export const galExportJedec = defineAgentTool({
   description: "Get the compiled JEDEC fuse map as text, named after its device. Pass download: true to also save it as a .jed file.",
   inputSchema: s.object({ download: downloadArgument, ...pageArguments }),
   effect: "export",
+  untrustedOutput: true,
 });
 
 export const galSetView = defineAgentTool({
@@ -115,6 +116,7 @@ export const galSetView = defineAgentTool({
     zoom: s.enumOf(["in", "out", "reset", "fit"], { description: "Zoom the internals view; shows it first" }),
   }),
   effect: "view",
+  untrustedOutput: false,
 });
 
 export const GAL_SPECS = [galGetSource, galSetSource, galOpenFile, galLoadExample, galGetOutput, galExportJedec, galSetView] as const;

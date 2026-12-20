@@ -66,6 +66,7 @@ export const siteListTools = defineAgentTool({
     "List RetroStack's pages and tools with what each does and its route. A page with an agentPrefix serves agent tools named <agentPrefix>_...; open it with site_navigate to use them.",
   inputSchema: s.object({}),
   effect: "read",
+  untrustedOutput: true,
 });
 
 export const siteNavigate = defineAgentTool({
@@ -79,6 +80,7 @@ export const siteNavigate = defineAgentTool({
     route: s.enumOf(ROUTES, { description: `Or its route: ${sitePages().map((page) => `${page.route} (${page.label})`).join(", ")}` }),
   }),
   effect: "navigate",
+  untrustedOutput: false,
 });
 
 export const SITE_TOOLS = [siteListTools, siteNavigate] as const;

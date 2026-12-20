@@ -40,6 +40,7 @@ export const devicesListShowcases = defineAgentTool({
     limit: s.integer({ minimum: 1, maximum: 300, description: "At most this many (default 50)" }),
   }),
   effect: "read",
+  untrustedOutput: false,
 });
 
 export const devicesOpenShowcase = defineAgentTool({
@@ -48,6 +49,7 @@ export const devicesOpenShowcase = defineAgentTool({
   description: "Open a device's demo schematic, as picking it in the Device picker does. Returns its title and what it shows.",
   inputSchema: s.object({ device: s.string({ minLength: 1, maxLength: 40, description: "The device type, as devices_list_showcases gives it" }) }, { required: ["device"] }),
   effect: "view",
+  untrustedOutput: true,
 });
 
 export const devicesOpenCatalogPage = defineAgentTool({
@@ -56,6 +58,7 @@ export const devicesOpenCatalogPage = defineAgentTool({
   description: "Open the open device's page in the Component Catalog, where it has one, as its link does.",
   inputSchema: s.object({}),
   effect: "navigate",
+  untrustedOutput: false,
 });
 
 // --- The demo ----------------------------------------------------------------------
@@ -66,6 +69,7 @@ export const devicesGetSchematic = defineAgentTool({
   description: "Read the open demo's schematic: its devices and their wiring. Devices come with their config, a page at a time.",
   inputSchema: s.object({ ...pageArguments }),
   effect: "read",
+  untrustedOutput: true,
 });
 
 export const devicesSetMode = defineAgentTool({ ...logicSetMode, name: "devices_set_mode" });

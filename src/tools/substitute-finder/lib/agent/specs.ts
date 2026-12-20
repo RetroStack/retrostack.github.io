@@ -20,6 +20,7 @@ export const finderSearchParts = defineAgentTool({
     "Search the datasheet corpus for the part in the socket, as typing in the search box does. Returns the matches, best first, once per package.",
   inputSchema: s.object({ query: s.string({ minLength: 2, maxLength: 100, description: "A part number or words from its description, such as 2764 or 74LS00" }) }, { required: ["query"] }),
   effect: "view",
+  untrustedOutput: true,
 });
 
 export const finderChoosePart = defineAgentTool({
@@ -35,6 +36,7 @@ export const finderChoosePart = defineAgentTool({
     { required: ["part"] },
   ),
   effect: "view",
+  untrustedOutput: true,
 });
 
 export const finderSetOptions = defineAgentTool({
@@ -43,6 +45,7 @@ export const finderSetOptions = defineAgentTool({
   description: "Also list parts that fit the socket but do a different job, as the page's toggle does. Returns the substitutes it now lists.",
   inputSchema: s.object({ differentFunction: s.boolean({ description: "Also list parts that fit but do a different job" }) }, { required: ["differentFunction"] }),
   effect: "view",
+  untrustedOutput: true,
 });
 
 export const finderGetSubstitutes = defineAgentTool({
@@ -54,6 +57,7 @@ export const finderGetSubstitutes = defineAgentTool({
     limit: s.integer({ minimum: 1, maximum: FIT_LIMIT, description: "How many to return (default 10)" }),
   }),
   effect: "read",
+  untrustedOutput: true,
 });
 
 export const FINDER_SPECS = [finderSearchParts, finderChoosePart, finderSetOptions, finderGetSubstitutes] as const;
