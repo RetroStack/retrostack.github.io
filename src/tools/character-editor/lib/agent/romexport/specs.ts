@@ -13,6 +13,10 @@ import { downloadArgument, pageArguments } from "@/core/agent/lib/files";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import type { WizardExportFormat } from "@/tools/character-editor/lib/exports/wizardTypes";
+import { ASSEMBLY_DIRECTIVES } from "@/tools/character-editor/lib/exports/types";
+
+/** A name that is written into source the user compiles: letters, digits and underscores, not starting with a digit. */
+const IDENTIFIER = "[A-Za-z_][A-Za-z0-9_]*";
 
 const FORMATS = ["binary", "source-code", "png", "reference-sheet", "json"] as const satisfies readonly WizardExportFormat[];
 /** The layouts the wizard offers several ROMs; Mirrored and Split need one ROM, which shows no layout. */
@@ -88,10 +92,10 @@ export const romexportSetOptions = defineAgentTool({
         ...BYTE_LAYOUT,
         language: s.enumOf(["c-header", "assembly"]),
         multiRomOutput: s.enumOf(["combined", "separate-zip"], { description: "Several ROMs: one file, or a zip of one each" }),
-        arrayName: s.string({ minLength: 1, maxLength: 100, description: "C header" }),
+        arrayName: s.string({ minLength: 1, maxLength: 100, pattern: IDENTIFIER, description: "C header; an identifier" }),
         includeGuards: s.boolean({ description: "C header" }),
-        labelName: s.string({ minLength: 1, maxLength: 100, description: "Assembly" }),
-        directive: s.enumOf([".byte", "db", ".db", "DC.B"], { description: "Assembly" }),
+        labelName: s.string({ minLength: 1, maxLength: 100, pattern: IDENTIFIER, description: "Assembly; an identifier" }),
+        directive: s.enumOf(ASSEMBLY_DIRECTIVES, { description: "Assembly" }),
         useHex: s.boolean({ description: "Assembly" }),
         includeComments: s.boolean(),
         bytesPerLine: s.integer({ minimum: 1, maximum: 64 }),

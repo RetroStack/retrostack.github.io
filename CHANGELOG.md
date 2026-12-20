@@ -280,6 +280,13 @@ phase adds its line here.
   builds anything. Dependencies are installed and the site is built by a job
   with read access only, which hands the export to a second job that does
   nothing but publish it.
+- Character ROM Editor: an export link cannot write code into the C header
+  or assembly file it produces. The array name and label read from a link
+  are made identifiers, the directive must be one the wizard offers, colours
+  must be `#rrggbb`, and a set's name can neither end the comment it is shown
+  in nor start a new line. Names typed in the wizard are written as typed.
+  The agent's `arrayName` and `labelName` must be identifiers. The IDE's
+  disassembly export keeps a file's name on its comment line.
 - Character ROM Editor: the PSF, BDF and image importers refuse a file whose
   own header declares sizes no font or sheet has - four billion glyphs, a
   glyph a hundred thousand pixels wide, a sheet a billion columns across, an

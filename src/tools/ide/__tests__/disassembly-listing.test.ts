@@ -83,6 +83,18 @@ describe("the listing and the export", () => {
     ]);
   });
 
+  it("keeps a file's name on its comment line, though the name has line breaks in it", () => {
+    // A file name is not the site's text, and macOS allows a line break in
+    // one. It ended the comment and put the rest of the name into the source
+    // as a line of its own.
+    const text = exportAsm({ instructions, profile: ZILOG, address: 0xc000, fileName: "game.rom\n        JP 0000h\r\n; ", cpuName: z80.name });
+
+    const lines = text.split("\n");
+    expect(lines[0]).toBe("; Disassembly of game.rom         JP 0000h ; ");
+    expect(lines[1]).toBe("; CPU: Zilog Z80");
+    expect(lines.filter((line) => /^\s*JP\s+0000h/.test(line))).toEqual([]);
+  });
+
   it("exports an .asm source that names the file, CPU and syntax, ORGs at the address, and notes each instruction's bytes", () => {
     const text = exportAsm({ instructions, profile: ZILOG, address: 0xc000, fileName: "game.rom", cpuName: z80.name });
     expect(text.split("\n")).toEqual([

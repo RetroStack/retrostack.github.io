@@ -42,12 +42,15 @@ import type {
   OddSizeHandling,
   BankHeaderFormat,
 } from "./multiTypes";
-import type {
-  CHeaderOptions,
-  AssemblyOptions,
-  PngOptions,
-  ReferenceSheetOptions,
-  ReferenceSheetOutputFormat,
+import {
+  ASSEMBLY_DIRECTIVES,
+  toAsmLabel,
+  toCIdentifier,
+  type CHeaderOptions,
+  type AssemblyOptions,
+  type PngOptions,
+  type ReferenceSheetOptions,
+  type ReferenceSheetOutputFormat,
 } from "./types";
 import type { PaddingDirection, BitDirection, ByteOrder } from "@/tools/character-editor/lib/types";
 
@@ -491,11 +494,28 @@ function serializeCHeaderOptions(options: CHeaderOptions): Record<string, unknow
 }
 
 /**
+ * A name for generated source, read out of a link.
+ *
+ * A link's values are whatever its writer put there, and these two are
+ * written into C and assembly the user goes on to compile. They are made
+ * identifiers here, where the link is read, so a name the user types in the
+ * wizard is never touched.
+ */
+function identifierFromLink(value: unknown, toIdentifier: (name: string) => string, fallback: string): string {
+  return (typeof value === "string" && toIdentifier(value)) || fallback;
+}
+
+/** A colour read out of a link: `#rrggbb`, or the default. */
+function colourFromLink(value: unknown, fallback: string): string {
+  return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
+}
+
+/**
  * Deserialize C Header options from compact object
  */
 function deserializeCHeaderOptions(data: Record<string, unknown>): CHeaderOptions {
   return {
-    arrayName: (data[C_HEADER_KEYS.arrayName] as string) ?? "CHARSET",
+    arrayName: identifierFromLink(data[C_HEADER_KEYS.arrayName], toCIdentifier, "CHARSET"),
     includeGuards: data[C_HEADER_KEYS.includeGuards] !== 0,
     includeComments: data[C_HEADER_KEYS.includeComments] !== 0,
     bytesPerLine: clampInt(data[C_HEADER_KEYS.bytesPerLine], 1, MAX_BYTES_PER_LINE, 8),
@@ -527,8 +547,8 @@ function serializeAssemblyOptions(options: AssemblyOptions): Record<string, unkn
  */
 function deserializeAssemblyOptions(data: Record<string, unknown>): AssemblyOptions {
   return {
-    labelName: (data[ASSEMBLY_KEYS.labelName] as string) ?? "charset",
-    directive: (data[ASSEMBLY_KEYS.directive] as AssemblyOptions["directive"]) ?? ".byte",
+    labelName: identifierFromLink(data[ASSEMBLY_KEYS.labelName], toAsmLabel, "charset"),
+    directive: ASSEMBLY_DIRECTIVES.find((offered) => offered === data[ASSEMBLY_KEYS.directive]) ?? ".byte",
     useHex: data[ASSEMBLY_KEYS.useHex] !== 0,
     includeComments: data[ASSEMBLY_KEYS.includeComments] !== 0,
     bytesPerLine: clampInt(data[ASSEMBLY_KEYS.bytesPerLine], 1, MAX_BYTES_PER_LINE, 8),
@@ -564,9 +584,9 @@ function deserializePngOptions(data: Record<string, unknown>): PngOptions {
     columns: clampInt(data[PNG_KEYS.columns], 1, MAX_COLUMNS, 16),
     scale: clampInt(data[PNG_KEYS.scale], 1, MAX_SCALE, 4),
     showGrid: data[PNG_KEYS.showGrid] !== 0,
-    gridColor: (data[PNG_KEYS.gridColor] as string) ?? "#4a4a4a",
-    foregroundColor: (data[PNG_KEYS.foregroundColor] as string) ?? "#ffffff",
-    backgroundColor: (data[PNG_KEYS.backgroundColor] as string) ?? "#000000",
+    gridColor: colourFromLink(data[PNG_KEYS.gridColor], "#4a4a4a"),
+    foregroundColor: colourFromLink(data[PNG_KEYS.foregroundColor], "#ffffff"),
+    backgroundColor: colourFromLink(data[PNG_KEYS.backgroundColor], "#000000"),
     transparent: data[PNG_KEYS.transparent] === 1,
     scanlines: data[PNG_KEYS.scanlines] !== 0,
     scanlinesIntensity: clampInt(data[PNG_KEYS.scanlinesIntensity], 0, 100, 50),
@@ -633,20 +653,20 @@ function deserializeReferenceSheetOptions(data: Record<string, unknown>): Refere
     showAscii: data[REF_SHEET_KEYS.showAscii] !== 0,
     showNonPrintableAscii: data[REF_SHEET_KEYS.showNonPrintableAscii] === 1,
     showGroupLabel: data[REF_SHEET_KEYS.showGroupLabel] !== 0,
-    foregroundColor: (data[REF_SHEET_KEYS.foregroundColor] as string) ?? "#ffffff",
-    backgroundColor: (data[REF_SHEET_KEYS.backgroundColor] as string) ?? "#000000",
-    sheetBackgroundColor: (data[REF_SHEET_KEYS.sheetBackgroundColor] as string) ?? "#1a1a2e",
-    labelColor: (data[REF_SHEET_KEYS.labelColor] as string) ?? "#888888",
+    foregroundColor: colourFromLink(data[REF_SHEET_KEYS.foregroundColor], "#ffffff"),
+    backgroundColor: colourFromLink(data[REF_SHEET_KEYS.backgroundColor], "#000000"),
+    sheetBackgroundColor: colourFromLink(data[REF_SHEET_KEYS.sheetBackgroundColor], "#1a1a2e"),
+    labelColor: colourFromLink(data[REF_SHEET_KEYS.labelColor], "#888888"),
     title: (data[REF_SHEET_KEYS.title] as string) ?? DEFAULT_REFERENCE_SHEET_TITLE,
     showTitle: data[REF_SHEET_KEYS.showTitle] !== 0,
-    titleColor: (data[REF_SHEET_KEYS.titleColor] as string) ?? "#ffffff",
-    groupLabelColor: (data[REF_SHEET_KEYS.groupLabelColor] as string) ?? "#ffffff",
-    hexColor: (data[REF_SHEET_KEYS.hexColor] as string) ?? "#888888",
-    decimalColor: (data[REF_SHEET_KEYS.decimalColor] as string) ?? "#888888",
-    octalColor: (data[REF_SHEET_KEYS.octalColor] as string) ?? "#888888",
-    binaryColor: (data[REF_SHEET_KEYS.binaryColor] as string) ?? "#888888",
-    asciiColor: (data[REF_SHEET_KEYS.asciiColor] as string) ?? "#ffffff",
-    nonPrintableAsciiColor: (data[REF_SHEET_KEYS.nonPrintableAsciiColor] as string) ?? "#666666",
+    titleColor: colourFromLink(data[REF_SHEET_KEYS.titleColor], "#ffffff"),
+    groupLabelColor: colourFromLink(data[REF_SHEET_KEYS.groupLabelColor], "#ffffff"),
+    hexColor: colourFromLink(data[REF_SHEET_KEYS.hexColor], "#888888"),
+    decimalColor: colourFromLink(data[REF_SHEET_KEYS.decimalColor], "#888888"),
+    octalColor: colourFromLink(data[REF_SHEET_KEYS.octalColor], "#888888"),
+    binaryColor: colourFromLink(data[REF_SHEET_KEYS.binaryColor], "#888888"),
+    asciiColor: colourFromLink(data[REF_SHEET_KEYS.asciiColor], "#ffffff"),
+    nonPrintableAsciiColor: colourFromLink(data[REF_SHEET_KEYS.nonPrintableAsciiColor], "#666666"),
     scanlines: data[REF_SHEET_KEYS.scanlines] !== 0,
     scanlinesIntensity: clampInt(data[REF_SHEET_KEYS.scanlinesIntensity], 0, 100, 50),
     bloom: data[REF_SHEET_KEYS.bloom] !== 0,

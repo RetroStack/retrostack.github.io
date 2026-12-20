@@ -81,7 +81,7 @@ export interface CHeaderOptions {
  */
 export interface AssemblyOptions {
   labelName: string;
-  directive: ".byte" | "db" | ".db" | "DC.B";
+  directive: AssemblyDirective;
   useHex: boolean;
   includeComments: boolean;
   bytesPerLine: number;
@@ -148,15 +148,41 @@ export interface ReferenceSheetOptions {
   bloomIntensity: number;
 }
 
+/** The data directives the assembly export offers. */
+export const ASSEMBLY_DIRECTIVES = [".byte", "db", ".db", "DC.B"] as const;
+export type AssemblyDirective = (typeof ASSEMBLY_DIRECTIVES)[number];
+
+/**
+ * A name as a C identifier: anything but a letter, a digit or an underscore
+ * becomes an underscore, and a leading digit gets one in front. Case is kept.
+ *
+ * For names that did not come from the user's own keyboard - a set's name, or
+ * a name read out of a link. Such a name goes into source the user compiles,
+ * and with a line break in it, it is no longer a name but code.
+ */
+export function toCIdentifier(name: string): string {
+  return name.replace(/[^A-Za-z0-9_]/g, "_").replace(/^[0-9]/, "_$&");
+}
+
+/** A name as an assembly label, by the same rule. */
+export function toAsmLabel(name: string): string {
+  return toCIdentifier(name);
+}
+
+/**
+ * Text for a comment in generated source: on one line, and unable to end a
+ * C comment. A set's name is shown in the file's header comment, and a set
+ * can come from a link.
+ */
+export function commentSafe(text: string): string {
+  return text.replace(/[\r\n\u000b\u000c\u0085\u2028\u2029]+/g, " ").replace(/\*\//g, "* /");
+}
+
 /**
  * Default C Header options
  */
 export function getDefaultCHeaderOptions(name: string): CHeaderOptions {
-  // Sanitize name for C identifier
-  const sanitized = name
-    .replace(/[^a-zA-Z0-9_]/g, "_")
-    .replace(/^[0-9]/, "_$&")
-    .toUpperCase();
+  const sanitized = toCIdentifier(name).toUpperCase();
 
   return {
     arrayName: sanitized || "CHARSET",
@@ -170,10 +196,7 @@ export function getDefaultCHeaderOptions(name: string): CHeaderOptions {
  * Default Assembly options
  */
 export function getDefaultAssemblyOptions(name: string): AssemblyOptions {
-  const sanitized = name
-    .replace(/[^a-zA-Z0-9_]/g, "_")
-    .replace(/^[0-9]/, "_$&")
-    .toLowerCase();
+  const sanitized = toAsmLabel(name).toLowerCase();
 
   return {
     labelName: sanitized || "charset",
