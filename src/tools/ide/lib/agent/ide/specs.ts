@@ -198,7 +198,7 @@ export const ideManageProject = defineAgentTool({
   name: "ide_manage_project",
   title: "Work with projects",
   description:
-    "Create, select or delete projects, and add, open or delete their files. Selecting opens the main file; edits to an open file are saved into the project. Deleting, or opening over unsaved edits, asks first.",
+    "Create, select or delete projects, and add, open or delete their files. Creating or selecting opens the main file; edits to an open file are saved into the project. Deleting, or opening a file over unsaved edits, asks first.",
   inputSchema: s.object(
     {
       op: s.enumOf(["create", "select", "delete", "add_file", "open_file", "delete_file"]),

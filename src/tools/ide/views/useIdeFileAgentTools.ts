@@ -34,9 +34,9 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
   const disposable = (mode: EditorMode = "assembly") => latest.current.programs.disposable(mode, latest.current.machineConfig);
 
   /**
-   * Edits the autosave may not have written yet. Opening another program saves
-   * only the assembly one first, and carries on when even that fails, so these
-   * are what opening over them could lose.
+   * Edits the autosave may not have written yet. Opening another program
+   * writes them first, and carries on when that write fails, so these are what
+   * opening over them could lose.
    */
   const unsavedWork = () => {
     const editor = useEditorStore.getState();
@@ -159,8 +159,10 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
         },
         needsConfirm: ({ op }) => {
           if (op === "delete" || op === "delete_file") return true;
-          if (op !== "open_file") return false;
-          return unsavedWork();
+          // Everything that puts a file in the editor asks alike: selecting or
+          // creating a project opens its main file, as open_file opens one by name.
+          if (op === "open_file" || op === "select" || op === "create") return unsavedWork();
+          return false;
         },
       },
 

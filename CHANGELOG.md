@@ -182,6 +182,9 @@ phase adds its line here.
   includes what was typed a moment before.
 - Assembly IDE: Save no longer cancels the pending auto-save of the buffer it
   made a named copy of.
+- Assembly IDE, for agents: creating or selecting a project asks before it
+  opens the main file over edits that are not saved yet, as opening a file by
+  name already did.
 - Assembly IDE: deleting a saved program, a project or a project file asks
   first, in the site's own dialog, and says "Deleted" once confirmed. A saved
   program and a project file were deleted by one click on their ×, and a

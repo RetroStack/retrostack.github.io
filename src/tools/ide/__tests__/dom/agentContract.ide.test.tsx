@@ -448,6 +448,49 @@ runAgentContracts({
         },
       },
       {
+        name: "asks before selecting a project over edits not saved yet, and leaves them when declined",
+        // Selecting opens the project's main file, so it replaces what the
+        // editor holds exactly as open_file does - and has to ask as it does.
+        input: { op: "select", project: "Blinker" },
+        confirm: false,
+        arrange: () => {
+          useProjectStore.getState().createProject("Blinker", "altair8800");
+          useProjectStore.getState().setActiveProject(null);
+          editor().setSource("; my edits");
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "declined" } });
+          expect(editor()).toMatchObject({ source: "; my edits", projectFile: null });
+          expect(useProjectStore.getState().activeProjectId).toBeNull();
+        },
+      },
+      {
+        name: "asks before creating a project over edits not saved yet, and creates nothing when declined",
+        input: { op: "create", project: "Blinker" },
+        confirm: false,
+        arrange: () => {
+          editor().setSource("; my edits");
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "declined" } });
+          expect(editor()).toMatchObject({ source: "; my edits", projectFile: null });
+          expect(useProjectStore.getState().projects).toEqual([]);
+        },
+      },
+      {
+        name: "adds a file without asking: it leaves the editor alone",
+        input: { op: "add_file", project: "Blinker", file: "utils.asm" },
+        confirm: false,
+        arrange: () => {
+          useProjectStore.getState().createProject("Blinker", "altair8800");
+          editor().setSource("; my edits");
+        },
+        assert: (outcome) => {
+          expect(result(outcome)).toEqual({ added: "utils.asm" });
+          expect(editor().source).toBe("; my edits");
+        },
+      },
+      {
         name: "opens a project's file in the editor, where edits are the file's",
         input: { op: "open_file", project: "Blinker", file: "main.asm" },
         confirm: false,
