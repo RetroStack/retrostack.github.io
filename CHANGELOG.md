@@ -276,6 +276,10 @@ phase adds its line here.
 
 ### Phase 3 - Security hardening
 
+- Logic Simulator: a schematic file can no longer ask a device for more pins
+  than twice what the properties panel offers. A decoder with 32 input bits,
+  or a gate with a hundred million inputs, was a file of a few bytes that
+  hung the tab on Open; it is now refused with the name of the setting.
 - Assembly IDE: the Spectrum TAP, Atari CAS and MSX CAS readers count the
   signal a tape asks for as they build it, as the TZX, UEF and CSW readers
   already did. A file of a few kilobytes could ask for billions of signal

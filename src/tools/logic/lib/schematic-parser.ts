@@ -20,7 +20,7 @@ import type {
   PinConfigOptions,
   SignalValue,
 } from "@/tools/logic/lib/types";
-import { getDeviceDefinition, getLayoutForConfigRecord } from "@/tools/logic/lib/devices";
+import { getDeviceDefinition, getLayoutForConfigRecord, type DeviceDefinition } from "@/tools/logic/lib/devices";
 import { DECORATION_GEOMETRY, getDecorationGeometry } from "@/tools/logic/lib/decoration-geometry";
 import { isIdentityTransform, parseRotation } from "@/tools/logic/lib/transform-utils";
 
@@ -232,6 +232,11 @@ export function validateDevice(
     pinConfig: (raw.pinConfig ?? {}) as Record<string, PinConfigOptions | boolean>,
   };
 
+  const oversized = oversizedConfig(definition, parsedJSONDevice.config);
+  if (oversized) {
+    return fail(`Device '${raw.id}': ${oversized}`);
+  }
+
   const configResult = definition.verifyJSONConfig?.(version, parsedJSONDevice) ?? { success: true };
   if (!configResult.success) {
     return fail(`Device '${raw.id}': ${configResult.error}`);
@@ -284,6 +289,33 @@ export function parseDeviceTransform(
   }
 
   return { success: true, data: { rotation, flipH: raw.flipH === true, flipV: raw.flipV === true } };
+}
+
+/**
+ * How far past what the properties panel offers a size in a file may go.
+ * Past it, because a file is not only written by the panel: an agent's call
+ * may have set more than the panel goes to, and that file has to open.
+ */
+const FILE_SIZE_HEADROOM = 2;
+
+/**
+ * Why a device's config asks for more than a file may, or null.
+ *
+ * A device builds its pins from these numbers: a decoder two to the power of
+ * `inputBits`, a gate one for each of `inputCount`. A file with 32 input
+ * bits, or a hundred million inputs, is a few bytes that hang the tab on
+ * Open, so every whole-number field the device declares an upper end for is
+ * held to twice that end before anything is built from it.
+ */
+function oversizedConfig(definition: DeviceDefinition, config: Record<string, unknown>): string | null {
+  for (const [key, field] of Object.entries(definition.getConfigMetadata?.() ?? {})) {
+    const value = config[key];
+    if (field.type !== "integer" || field.max === undefined || value === undefined) continue;
+    const limit = field.max * FILE_SIZE_HEADROOM;
+    if (typeof value !== "number" || !Number.isFinite(value)) return `'${key}' must be a number`;
+    if (value > limit) return `'${key}' is ${value}; a file may ask for ${limit} at most`;
+  }
+  return null;
 }
 
 /**
