@@ -440,6 +440,17 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Tape Converter: a Spectrum TAP or TZX decodes to the program on it. Each
+  block is read from its own pilot tone; the hex view and the BASIC listing
+  showed the header and then garbage for every tape of more than one block,
+  which is every tape SAVE writes.
+- Assembly Converter: a Z80 `IN A,(C)` or `OUT (C),A`, whose port is in a
+  register, is reported as having no 8080 instruction. It was converted to
+  an IN or OUT of something called C.
+- Assembly IDE: the SDK-85's 8155 answers as the chip does. Its first
+  register reads as the status, not the last command; port C reads its pins
+  while it is an input; and the timer starts on the command's order, counts,
+  and raises the status's timer flag.
 - Assembly IDE: the MPF-1 has its own memory map, 4K of ROM and RAM at
   1800H, where programs are loaded. It had the MPF-1 Plus's, ROM to 1FFFH:
   nothing a program stored where it ran was kept, a return address included.

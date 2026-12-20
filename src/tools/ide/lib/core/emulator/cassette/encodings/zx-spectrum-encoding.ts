@@ -105,71 +105,91 @@ export function spectrumEncode(data: Uint8Array, clockHz: number): Transition[] 
   return allTransitions;
 }
 
-/**
- * Decode Spectrum pulse-pair encoded transitions back to raw bytes.
- */
-export function spectrumDecode(transitions: Transition[], clockHz: number): Uint8Array {
-  if (transitions.length < 4) return new Uint8Array(0);
+/** A pilot is thousands of pulses; this many of its length together are one and not data. */
+const PILOT_RUN = 16;
 
+/**
+ * Every block on a tape, as its bytes are on it: the flag, the block's own
+ * bytes, and the checksum.
+ *
+ * A tape is blocks, each with its own pilot tone and two sync pulses, and
+ * what SAVE writes is two of them: a header and the program. The first pilot
+ * used to be found and every pulse after it taken for data, in pairs: a
+ * header came out, then a bit for the pause, some two hundred FFs for the
+ * second pilot, and the program one pulse out of step.
+ */
+export function spectrumDecodeBlocks(transitions: Transition[], clockHz: number): Uint8Array[] {
   const scale = (t: number) => scaleTStates(t, REF_CLOCK, clockHz);
-  const zeroPulse = scale(ZERO_PULSE);
-  const onePulse = scale(ONE_PULSE);
-  const pilotPulse = scale(PILOT_PULSE);
-  // Threshold between zero and one pulse lengths
-  const dataThreshold = (zeroPulse + onePulse) / 2;
-  // Threshold between pilot and sync pulse
-  const syncThreshold = (scale(SYNC_1) + pilotPulse) / 2;
+  const dataThreshold = (scale(ZERO_PULSE) + scale(ONE_PULSE)) / 2;
+  // A pilot's pulse is longer than a one's and shorter than any pause.
+  const pilotMin = (scale(ONE_PULSE) + scale(PILOT_PULSE)) / 2;
+  const pauseMin = scale(PILOT_PULSE) * 2;
+  const isPilot = (pulse: number) => pulse >= pilotMin && pulse < pauseMin;
 
   // Measure pulse durations
   const pulses: number[] = [];
   for (let i = 0; i < transitions.length - 1; i++) {
     pulses.push(transitions[i + 1].tState - transitions[i].tState);
   }
+  /** How many pulses from `from` on are a pilot's, up to `most`. */
+  const pilotRun = (from: number, most: number) => {
+    let run = 0;
+    while (run < most && from + run < pulses.length && isPilot(pulses[from + run])) run++;
+    return run;
+  };
 
-  // Find end of pilot tone (transition from pilot-length pulses to sync)
+  const blocks: Uint8Array[] = [];
   let i = 0;
-  let pilotCount = 0;
-
-  // Skip to pilot tone
-  while (i < pulses.length && pulses[i] < syncThreshold) {
-    i++; // skip non-pilot pulses
-  }
-  // Count pilot pulses
-  while (i < pulses.length && pulses[i] >= syncThreshold) {
-    pilotCount++;
-    i++;
-  }
-
-  if (pilotCount < 8 || i >= pulses.length - 1) return new Uint8Array(0);
-
-  // The pilot loop stopped on the first pulse shorter than a pilot, which is SYNC_1.
-  // Both sync pulses must be skipped; advancing by one left the bit decoder starting on
-  // SYNC_2, so every bit pair was offset by one pulse and the whole block decoded as
-  // noise.
-  i += 2;
-
-  // Decode data bits — every 2 pulses = 1 bit
-  const bits: boolean[] = [];
-  while (i < pulses.length - 1) {
-    // Average the two pulses of this bit
-    const avg = (pulses[i] + pulses[i + 1]) / 2;
-    bits.push(avg >= dataThreshold);
-    i += 2;
-  }
-
-  // Assemble bits into bytes (MSB first)
-  const byteCount = Math.floor(bits.length / 8);
-  const block = new Uint8Array(byteCount);
-  for (let j = 0; j < byteCount; j++) {
-    let byte = 0;
-    for (let k = 0; k < 8; k++) {
-      if (bits[j * 8 + k]) byte |= 1 << (7 - k);
+  while (i < pulses.length) {
+    // To the next pilot tone, and through it.
+    if (pilotRun(i, 8) < 8) {
+      i++;
+      continue;
     }
-    block[j] = byte;
-  }
+    while (i < pulses.length && isPilot(pulses[i])) i++;
+    // The pilot ends on the first pulse shorter than its own, which is SYNC_1;
+    // both sync pulses are stepped over, or every bit is a pulse out.
+    i += 2;
 
-  // A Spectrum block is flag + payload + XOR checksum. Returning the raw block made
-  // decode(encode(x)) two bytes longer than x.
-  if (block.length < 2) return new Uint8Array(0);
-  return block.subarray(1, block.length - 1);
+    // The block's bits, two pulses each, as far as a pause or the next pilot.
+    const bits: boolean[] = [];
+    while (i + 1 < pulses.length) {
+      if (pulses[i] >= pauseMin || pulses[i + 1] >= pauseMin) break;
+      if (isPilot(pulses[i]) && pilotRun(i, PILOT_RUN) === PILOT_RUN) break;
+      bits.push((pulses[i] + pulses[i + 1]) / 2 >= dataThreshold);
+      i += 2;
+    }
+
+    // Assemble bits into bytes (MSB first)
+    const block = new Uint8Array(Math.floor(bits.length / 8));
+    for (let j = 0; j < block.length; j++) {
+      let byte = 0;
+      for (let k = 0; k < 8; k++) {
+        if (bits[j * 8 + k]) byte |= 1 << (7 - k);
+      }
+      block[j] = byte;
+    }
+    if (block.length > 0) blocks.push(block);
+  }
+  return blocks;
+}
+
+/**
+ * Decode Spectrum pulse-pair encoded transitions back to raw bytes: what the
+ * tape's data blocks hold, one after another, without their flags and
+ * checksums. A tape with no data block gives what its other blocks hold.
+ */
+export function spectrumDecode(transitions: Transition[], clockHz: number): Uint8Array {
+  // A Spectrum block is flag + payload + XOR checksum.
+  const blocks = spectrumDecodeBlocks(transitions, clockHz).filter((block) => block.length >= 2);
+  const data = blocks.filter((block) => block[0] >= 0x80);
+  const payloads = (data.length > 0 ? data : blocks).map((block) => block.subarray(1, block.length - 1));
+
+  const bytes = new Uint8Array(payloads.reduce((total, payload) => total + payload.length, 0));
+  let at = 0;
+  for (const payload of payloads) {
+    bytes.set(payload, at);
+    at += payload.length;
+  }
+  return bytes;
 }

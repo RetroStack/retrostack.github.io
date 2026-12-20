@@ -422,16 +422,17 @@ function z80ToI8080Transform(mnemonic: string, ops: Operand[]): MappedInstructio
   // I/O
   if (mn === "IN" && ops.length === 2) {
     const dst = String(ops[0].value).toUpperCase();
-    if (dst === "A") {
-      // IN A,(n) → IN n — extract port from indirect
+    // IN A,(n) → IN n. A port in a register, IN A,(C), is the Z80's alone:
+    // it was let through with the register for a port.
+    if (dst === "A" && ops[1].inner !== undefined) {
       return { mnemonic: "IN", operands: [extractIndirectValue(ops[1])] };
     }
     return null; // IN r,(C) — Z80 only
   }
   if (mn === "OUT" && ops.length === 2) {
     const src = String(ops[1].value).toUpperCase();
-    if (src === "A") {
-      // OUT (n),A → OUT n
+    // OUT (n),A → OUT n; OUT (C),A is the Z80's alone.
+    if (src === "A" && ops[0].inner !== undefined) {
       return { mnemonic: "OUT", operands: [extractIndirectValue(ops[0])] };
     }
     return null; // OUT (C),r — Z80 only

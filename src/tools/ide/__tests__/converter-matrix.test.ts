@@ -339,6 +339,23 @@ describe("Z80 loads through a 16-bit address reach the 8080", () => {
     expect(instructions(to8080(`\t${source}\n`).output)).toEqual([expected]);
   });
 
+  it.each([
+    ["IN A,(11111110B)", "IN 0FEH"],
+    ["IN A,(PORT+1)", "IN PORT+1"],
+  ])("reads a port written as %s", (source, expected) => {
+    expect(instructions(to8080(`\t${source}\n`).output)).toEqual([expected]);
+  });
+
+  it.each(["IN A,(C)", "OUT (C),A", "IN B,(C)", "OUT (C),B"])("has no 8080 instruction for %s, whose port is in a register, and says so", (source) => {
+    // With A it was let through with the register for a port: IN A,(C) became
+    // an IN of something called C, and no error.
+    const result = to8080(`\t${source}\n`);
+
+    expect(result.output).toContain("No 8080 equivalent");
+    expect(instructions(result.output)).toEqual([]);
+    expect(result.errors).toHaveLength(1);
+  });
+
   it("still maps the register-pair loads it does handle", () => {
     // The arms that do not go through an indirect operand work, which is why
     // this is a guard problem rather than a missing feature.

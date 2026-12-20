@@ -2,6 +2,23 @@ import type { BusComponent } from "@/tools/ide/lib/types/emulator";
 import { parseComponentRange } from "@/tools/ide/lib/core/emulator/components/config-utils";
 import { parseNum } from "@/tools/ide/lib/parse-num";
 
+/** Command register: which way ports A and B face, what port C is, and what the timer is told. */
+const COMMAND_PA_OUT = 0x01;
+const COMMAND_PB_OUT = 0x02;
+const COMMAND_PC_MASK = 0x0c;
+/** Port C as six inputs (ALT 1) and as six outputs (ALT 2). The two strobed modes between are not modelled. */
+const COMMAND_PC_IN = 0x00;
+const COMMAND_PC_OUT = 0x0c;
+const COMMAND_TIMER_MASK = 0xc0;
+const COMMAND_TIMER_STOP = 0x40;
+const COMMAND_TIMER_STOP_AFTER_TC = 0x80;
+const COMMAND_TIMER_START = 0xc0;
+/** Status register: the timer reached its terminal count. The other six bits belong to the strobed modes. */
+const STATUS_TIMER = 0x40;
+/** The timer's mode, in the top two bits of its high register: start again at the terminal count; pulse at it. */
+const TIMER_AUTO_RELOAD = 0x40;
+const TIMER_TC_PULSE = 0x80;
+
 /**
  * Intel 8155 RAM + I/O + Timer.
  * Used by: SDK-85
@@ -10,6 +27,12 @@ import { parseNum } from "@/tools/ide/lib/parse-num";
  * The RAM is in memory, from `start`. The six registers are I/O ports, from
  * `ioPortBase` (20H on the SDK-85): they used to sit in memory on top of the
  * RAM's first six bytes, which is where a program is loaded.
+ *
+ * The registers as MAME's i8155 device has them. Register 0 is the command
+ * when written and the status when read; a port reads its pins as an input
+ * and its latch as an output; and the timer is loaded and started by the
+ * command, counts the clock it is ticked with, and raises the status's timer
+ * flag at the terminal count of a pulse mode.
  */
 export class Chip8155 implements BusComponent {
   readonly id: string;
@@ -22,11 +45,14 @@ export class Chip8155 implements BusComponent {
 
   private ram: Uint8Array;
   private command = 0;
+  private status = 0;
   private portA = 0;
   private portB = 0;
   private portC = 0;
-  private timerLow = 0;
-  private timerHigh = 0;
+  /** The timer's two registers: fourteen bits of count under two of mode. */
+  private countLength = 0;
+  /** What the running count was started from. */
+  private countLoaded = 0;
   private timerCounter = 0;
   private timerRunning = false;
 
@@ -59,47 +85,91 @@ export class Chip8155 implements BusComponent {
 
   ioRead(port: number): number | undefined {
     switch (port - this.ioPortRange.start) {
-      case 0: return this.command; // Status
-      case 1: return (this.command & 0x01) ? this.portA : this.inputA; // Port A
-      case 2: return (this.command & 0x02) ? this.portB : this.inputB; // Port B
-      case 3: return this.portC;
-      case 4: return this.timerLow;
-      case 5: return this.timerHigh;
+      case 0: {
+        // The status, which reading clears the timer flag of. The command cannot be read back.
+        const status = this.status;
+        this.status &= ~STATUS_TIMER;
+        return status;
+      }
+      case 1: return (this.command & COMMAND_PA_OUT) ? this.portA : this.inputA; // Port A
+      case 2: return (this.command & COMMAND_PB_OUT) ? this.portB : this.inputB; // Port B
+      case 3: return 0xc0 | this.readPortC(); // six pins; the two bits it has not got read as ones
+      case 4: return this.count() & 0xff;
+      case 5: return ((this.count() >> 8) & 0x3f) | ((this.countLoaded >> 8) & 0xc0);
     }
     return undefined;
   }
 
+  private readPortC(): number {
+    switch (this.command & COMMAND_PC_MASK) {
+      case COMMAND_PC_IN: return this.inputC & 0x3f;
+      case COMMAND_PC_OUT: return this.portC;
+      default: return 0; // the strobed modes
+    }
+  }
+
+  /** What the timer's registers read as: what is left of a running count, or the count they were given. */
+  private count(): number {
+    return this.timerRunning ? this.timerCounter : this.countLength & 0x3fff;
+  }
+
   ioWrite(port: number, value: number): boolean {
     switch (port - this.ioPortRange.start) {
-      case 0: this.command = value; return true;
+      case 0: this.writeCommand(value); return true;
+      // A latch is written whichever way its port faces, and is on the pins once it faces out.
       case 1: this.portA = value; return true;
       case 2: this.portB = value; return true;
-      case 3: this.portC = value; return true;
-      case 4: this.timerLow = value; return true;
-      case 5:
-        this.timerHigh = value;
-        this.timerCounter = this.timerLow | ((value & 0x3f) << 8);
-        this.timerRunning = true;
-        return true;
+      case 3: this.portC = value & 0x3f; return true;
+      // The count is only kept here: the command starts the timer, and a running one takes it at its next start.
+      case 4: this.countLength = (this.countLength & 0xff00) | value; return true;
+      case 5: this.countLength = (value << 8) | (this.countLength & 0xff); return true;
     }
     return false;
   }
 
-  tick(tStates: number): void {
-    if (this.timerRunning) {
-      this.timerCounter -= tStates;
-      if (this.timerCounter <= 0) {
+  private writeCommand(value: number): void {
+    this.command = value;
+    switch (value & COMMAND_TIMER_MASK) {
+      case COMMAND_TIMER_STOP:
         this.timerRunning = false;
-        this.timerCounter = 0;
+        break;
+      case COMMAND_TIMER_START:
+        // A timer that is running goes on to its terminal count and takes the new count there.
+        if (!this.timerRunning) this.loadTimer();
+        break;
+      // No timer bits leave it as it is; STOP AFTER TC is acted on when the count ends.
+    }
+  }
+
+  /** Start a count from the registers. A count below 2 is none, and stops the timer. */
+  private loadTimer(): void {
+    this.countLoaded = this.countLength;
+    this.timerCounter = this.countLength & 0x3fff;
+    this.timerRunning = this.timerCounter >= 2;
+  }
+
+  tick(tStates: number): void {
+    if (!this.timerRunning) return;
+    this.timerCounter -= tStates;
+    while (this.timerRunning && this.timerCounter <= 0) {
+      const mode = (this.countLoaded >> 8) & 0xc0;
+      if (mode & TIMER_TC_PULSE) this.status |= STATUS_TIMER;
+      const over = -this.timerCounter;
+      if ((mode & TIMER_AUTO_RELOAD) && (this.command & COMMAND_TIMER_MASK) !== COMMAND_TIMER_STOP_AFTER_TC) {
+        this.loadTimer();
+        this.timerCounter -= over;
+      } else {
+        this.timerRunning = false;
       }
     }
   }
 
   reset(): void {
     this.ram.fill(0);
-    this.command = 0;
+    // RESET makes every port an input and stops the timer. The count registers are kept.
+    this.command &= ~(COMMAND_PA_OUT | COMMAND_PB_OUT | COMMAND_PC_MASK);
     this.portA = this.portB = this.portC = 0;
-    this.timerCounter = 0;
+    this.status &= ~STATUS_TIMER;
     this.timerRunning = false;
   }
 
@@ -108,6 +178,7 @@ export class Chip8155 implements BusComponent {
       command: this.command,
       portA: this.portA, portB: this.portB, portC: this.portC,
       timerCounter: this.timerCounter,
+      timerRunning: this.timerRunning,
     };
   }
 
