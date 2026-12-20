@@ -6,6 +6,7 @@
  * by whoever opens it, and nothing looked at those numbers before the pins
  * were built.
  */
+import { parseSchematicConfig } from "@/tools/logic/lib/devices/sheet/schematic-device";
 import { validateDevice } from "@/tools/logic/lib/schematic-parser";
 
 const read = (type: string, config: Record<string, unknown>) => validateDevice(1, { id: "d1", type, config }, 0, new Set());
@@ -50,5 +51,24 @@ describe("a size the editor offers, or a little more", () => {
   it("is not asked of a number that sizes nothing", () => {
     // A clock's period has no upper end, and is not how many of anything a device builds.
     expect(refusal("FREE_CLOCK", { period: 1_000_000 })).toBeNull();
+  });
+});
+
+describe("a circuit inside a sub-circuit device", () => {
+  // The device carries a whole circuit as text in its own config, and builds
+  // it without the file reader, at every level of nesting.
+  const inner = (config: Record<string, unknown>) =>
+    JSON.stringify({ nextDeviceId: 2, devices: [{ id: "D1", type: "DECODER", config, pinConfig: {} }], connections: [] });
+
+  it("is held to the same sizes", () => {
+    // Twelve bits, not thirty-two: over the limit, and small enough that nothing hangs if nobody looks.
+    expect(parseSchematicConfig(inner({ inputBits: 12 }))).toMatchObject({
+      parseError: "Device 'D1': 'inputBits' is 12; a file may ask for 8 at most",
+      serializedRuntime: null,
+    });
+  });
+
+  it("is still built when its sizes are ones the editor offers", () => {
+    expect(parseSchematicConfig(inner({ inputBits: 3 }))).toMatchObject({ parseError: null });
   });
 });

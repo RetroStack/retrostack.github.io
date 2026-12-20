@@ -23,7 +23,7 @@ import type {
 } from "@/tools/logic/lib/devices/index";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { NOT_A_SCHEMATIC_MESSAGE, unwrapRuntime } from "@/tools/logic/lib/saved-schematic";
-import { getDeviceDefinition } from "@/tools/logic/lib/devices";
+import { getDeviceDefinition, oversizedConfig } from "@/tools/logic/lib/devices";
 import { getDisplayValueColor } from "@/tools/logic/lib/utils";
 import { InputPinLine } from "@/tools/logic/components/InputPinLine";
 import { OutputPinLine } from "@/tools/logic/components/OutputPinLine";
@@ -122,6 +122,17 @@ function parseSchematicText(schematicJson: string): ParsedSchematicConfig {
           sheetInputs: [],
           sheetOutputs: [],
           parseError: `Unknown device type: ${device.type}`,
+          serializedRuntime: null,
+        };
+      }
+      // The circuit in here did not come through the file reader, so its
+      // sizes are looked at here, before a runtime is built from it.
+      const oversized = oversizedConfig(definition, device.config ?? {});
+      if (oversized) {
+        return {
+          sheetInputs: [],
+          sheetOutputs: [],
+          parseError: `Device '${device.id}': ${oversized}`,
           serializedRuntime: null,
         };
       }
