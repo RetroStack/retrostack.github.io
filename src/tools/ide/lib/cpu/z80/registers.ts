@@ -90,6 +90,39 @@ export class Z80Registers {
     this.l = v & 0xff;
   }
 
+  // The alternate set's pairs, which the debugger shows and edits as words.
+  get af_(): number {
+    return (this.a_ << 8) | this.f_;
+  }
+  set af_(v: number) {
+    this.a_ = (v >> 8) & 0xff;
+    this.f_ = v & 0xff;
+  }
+
+  get bc_(): number {
+    return (this.b_ << 8) | this.c_;
+  }
+  set bc_(v: number) {
+    this.b_ = (v >> 8) & 0xff;
+    this.c_ = v & 0xff;
+  }
+
+  get de_(): number {
+    return (this.d_ << 8) | this.e_;
+  }
+  set de_(v: number) {
+    this.d_ = (v >> 8) & 0xff;
+    this.e_ = v & 0xff;
+  }
+
+  get hl_(): number {
+    return (this.h_ << 8) | this.l_;
+  }
+  set hl_(v: number) {
+    this.h_ = (v >> 8) & 0xff;
+    this.l_ = v & 0xff;
+  }
+
   // IX high/low
   get ixh(): number {
     return (this.ix >> 8) & 0xff;

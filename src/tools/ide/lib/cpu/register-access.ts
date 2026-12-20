@@ -17,10 +17,20 @@
  * assignment goes through their setters.
  */
 
+import type { RegisterDisplayEntry } from "@/tools/ide/lib/types/cpu-definition";
+
 /** Register widths in bits. 1 means a boolean flag or flip-flop, not a one-bit number. */
 export type RegisterWidths = Readonly<Record<string, 1 | 8 | 16>>;
 
 const MASK: Record<8 | 16, number> = { 8: 0xff, 16: 0xffff };
+
+/**
+ * The CPU State panel's rows for a flags register: a row a flag, each saying
+ * which register it is a bit of, so an edit of the row can write it.
+ */
+export function flagRows(key: string, value: number, flags: readonly (readonly [name: string, bit: number])[]): RegisterDisplayEntry[] {
+  return flags.map(([name, bit]) => ({ name, value: (value >> bit) & 1 ? "1" : "0", width: "byte", key, bit }));
+}
 
 /**
  * Write one register by name, masked to its declared width.

@@ -156,3 +156,97 @@ describe("a register's value", () => {
     expect(send).not.toHaveBeenCalled();
   });
 });
+
+describe("a register whose row is not called what the processor calls it", () => {
+  let send: jest.Mock;
+
+  beforeEach(() => {
+    send = jest.fn();
+    useActionsStore.setState({ send });
+  });
+
+  /** Click the value of the row labelled `name`, type, and press Enter. */
+  function edit(name: string, text: string) {
+    const value = screen.getAllByTitle("Click to edit").find((span) => span.parentElement?.textContent?.startsWith(`${name}:`))!;
+    fireEvent.click(value);
+    enter(screen.getByDisplayValue(value.textContent!), text);
+  }
+
+  it("writes the 6800's ACCA to register a: it was sent as acca, which the processor has not got", () => {
+    useEditorStore.setState({ cpu: "m6800" });
+    useEmulatorStore.setState({ cpuState: { a: 0x11, b: 0x22, ccr: 0xc0, ix: 0, sp: 0xa07f, pc: 0x100 }, prevCpuState: {} });
+    render(<RegisterPanel />);
+
+    edit("ACCA", "42");
+    edit("ACCB", "43");
+
+    expect(send.mock.calls.map(([message]) => message)).toEqual([
+      { type: "writeRegister", register: "a", value: 0x42 },
+      { type: "writeRegister", register: "b", value: 0x43 },
+    ]);
+  });
+
+  it("writes the 8080's Flags to register f", () => {
+    useEditorStore.setState({ cpu: "i8080" });
+    useEmulatorStore.setState({ cpuState: { a: 0, f: 0x02, pc: 0, sp: 0 }, prevCpuState: {} });
+    render(<RegisterPanel />);
+
+    edit("Flags", "D7");
+
+    expect(send).toHaveBeenCalledWith({ type: "writeRegister", register: "f", value: 0xd7 });
+  });
+
+  describe("a flag", () => {
+    it("sets its own bit of the flags register and leaves the others: CY on an 8080", () => {
+      useEditorStore.setState({ cpu: "i8080" });
+      useEmulatorStore.setState({ cpuState: { a: 0, f: 0x82, pc: 0, sp: 0 }, prevCpuState: {} });
+      render(<RegisterPanel />);
+
+      edit("CY", "1");
+
+      expect(send).toHaveBeenCalledWith({ type: "writeRegister", register: "f", value: 0x83 });
+    });
+
+    it("clears it, too: N on a 6800, whose flags are in ccr", () => {
+      useEditorStore.setState({ cpu: "m6800" });
+      useEmulatorStore.setState({ cpuState: { a: 0, b: 0, ccr: 0xcd, ix: 0, sp: 0, pc: 0 }, prevCpuState: {} });
+      render(<RegisterPanel />);
+
+      edit("N", "0");
+
+      expect(send).toHaveBeenCalledWith({ type: "writeRegister", register: "ccr", value: 0xc5 });
+    });
+
+    it("is not the register of the same letter: the Z80's C flag was written to register C", () => {
+      useEditorStore.setState({ cpu: "z80" });
+      useEmulatorStore.setState({ cpuState: { a: 0, f: 0x40, b: 0x12, c: 0x34, pc: 0, sp: 0 }, prevCpuState: {} });
+      render(<RegisterPanel />);
+
+      edit("C", "1");
+
+      expect(send).toHaveBeenCalledWith({ type: "writeRegister", register: "f", value: 0x41 });
+    });
+
+    it("takes 0 or 1 and nothing else", () => {
+      useEditorStore.setState({ cpu: "m6502" });
+      useEmulatorStore.setState({ cpuState: { a: 0, x: 0, y: 0, sp: 0xfd, p: 0x24, pc: 0 }, prevCpuState: {} });
+      render(<RegisterPanel />);
+
+      edit("Z", "2");
+      expect(send).not.toHaveBeenCalled();
+
+      edit("Z", "1");
+      expect(send).toHaveBeenCalledWith({ type: "writeRegister", register: "p", value: 0x26 });
+    });
+  });
+
+  it("writes the Z80's AF' as the pair it is", () => {
+    useEditorStore.setState({ cpu: "z80" });
+    useEmulatorStore.setState({ cpuState: { a: 0, f: 0, a_: 0x12, f_: 0x34, pc: 0, sp: 0 }, prevCpuState: {} });
+    render(<RegisterPanel />);
+
+    edit("AF'", "ABCD");
+
+    expect(send).toHaveBeenCalledWith({ type: "writeRegister", register: "af_", value: 0xabcd });
+  });
+});

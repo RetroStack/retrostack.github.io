@@ -3,6 +3,7 @@
  * Covers forward references, ORG, DB/DW, expression evaluation.
  */
 import { assemble } from "@/tools/ide/lib/assembler-service";
+import type { SyntaxVariant } from "@/tools/ide/lib/types/assembler";
 
 describe("Z80 end-to-end assembly", () => {
   it("assembles a simple NOP", () => {
@@ -392,5 +393,61 @@ describe("directives the parser knows but the assembler does not implement", () 
     // The guard above must be about the directive, not about the file.
     const result = assemble("  NOP\n", "z80-zilog");
     expect(result.success).toBe(true);
+  });
+});
+
+describe("an equate written without a colon", () => {
+  /** Each syntax, with an instruction that loads the constant 10 and the bytes that makes. */
+  const LOADS: [variant: SyntaxVariant, load: string, bytes: number[]][] = [
+    ["z80-zilog", "LD A,COUNT", [0x3e, 0x0a]],
+    ["z80-modern", "LD A,COUNT", [0x3e, 0x0a]],
+    ["z80-edtasm", "LD A,COUNT", [0x3e, 0x0a]],
+    ["z80-tdl", "LD A,COUNT", [0x3e, 0x0a]],
+    ["z80-sjasm", "LD A,COUNT", [0x3e, 0x0a]],
+    ["z80-tasm", "LD A,COUNT", [0x3e, 0x0a]],
+    ["i8080-intel", "MVI A,COUNT", [0x3e, 0x0a]],
+    ["i8085-intel", "MVI A,COUNT", [0x3e, 0x0a]],
+    ["m6502-standard", "LDA #COUNT", [0xa9, 0x0a]],
+    ["m6502-ca65", "LDA #COUNT", [0xa9, 0x0a]],
+    ["m6502-dasm", "LDA #COUNT", [0xa9, 0x0a]],
+    ["m6502-merlin", "LDA #COUNT", [0xa9, 0x0a]],
+    ["m6800-motorola", "LDAA #COUNT", [0x86, 0x0a]],
+    ["m6800-as", "LDAA #COUNT", [0x86, 0x0a]],
+  ];
+  const built = (source: string, variant: SyntaxVariant) => {
+    const result = assemble(source, variant);
+    return { errors: result.errors.map((error) => error.message), bytes: [...result.binary], count: result.symbols.get("COUNT") };
+  };
+
+  // `COUNT EQU 10` is how every one of these assemblers' manuals writes it. In
+  // a syntax whose labels need a colon the name was taken for an instruction:
+  // "Unknown instruction or invalid operands: COUNT EQU,10". That is the
+  // default syntax of the Intel and TRS-80 machines.
+  it.each(LOADS)("%s: NAME EQU value", (variant, load, bytes) => {
+    expect(built(`COUNT EQU 10\n  ${load}\n`, variant)).toEqual({ errors: [], bytes, count: 10 });
+  });
+
+  it.each(LOADS)("%s: the same, indented", (variant, load, bytes) => {
+    expect(built(`  COUNT EQU 10\n  ${load}\n`, variant)).toEqual({ errors: [], bytes, count: 10 });
+  });
+
+  it.each(LOADS)("%s: NAME = value", (variant, load, bytes) => {
+    expect(built(`COUNT = 10\n  ${load}\n`, variant)).toEqual({ errors: [], bytes, count: 10 });
+  });
+
+  it("takes the value as it does after a colon: an expression, a name defined later", () => {
+    expect(built("COUNT EQU LAST-1\nLAST EQU 11\n  LD A,COUNT\n", "z80-zilog")).toEqual({ errors: [], bytes: [0x3e, 0x0a], count: 10 });
+    expect(built("COUNT = BASE+2\nBASE = 8\n  LDA #COUNT\n", "m6502-dasm")).toEqual({ errors: [], bytes: [0xa9, 0x0a], count: 10 });
+  });
+
+  it("reads the screen addresses the shipped machines' sources use", () => {
+    expect([...assemble("SCREEN EQU 3C00H\n  LD HL,SCREEN\n", "z80-zilog").binary]).toEqual([0x21, 0x00, 0x3c]);
+    expect([...assemble("SCREEN = $0400\n  LDA SCREEN\n", "m6502-dasm").binary]).toEqual([0xad, 0x00, 0x04]);
+    expect([...assemble("SCREEN = $0400\n  LDA SCREEN\n", "m6502-ca65").binary]).toEqual([0xad, 0x00, 0x04]);
+  });
+
+  it("still takes an instruction whose operand is a label called EQ for an instruction", () => {
+    // Nothing follows the EQ: an equate has a value.
+    expect(built("EQ: NOP\n  JR EQ\n  JR EQ ; again\n", "z80-zilog")).toEqual({ errors: [], bytes: [0x00, 0x18, 0xfd, 0x18, 0xfb], count: undefined });
   });
 });

@@ -61,6 +61,7 @@ export class Z80 implements CpuComponent {
     a: 8, f: 8, b: 8, c: 8, d: 8, e: 8, h: 8, l: 8,
     a_: 8, f_: 8, b_: 8, c_: 8, d_: 8, e_: 8, h_: 8, l_: 8,
     af: 16, bc: 16, de: 16, hl: 16,
+    af_: 16, bc_: 16, de_: 16, hl_: 16,
     ix: 16, iy: 16, ixh: 8, ixl: 8, iyh: 8, iyl: 8,
     sp: 16, pc: 16, i: 8, r: 8, im: 8,
     iff1: 1, iff2: 1,

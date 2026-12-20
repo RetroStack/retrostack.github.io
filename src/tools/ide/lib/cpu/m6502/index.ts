@@ -23,6 +23,7 @@ import { disassemble6502 } from './disassembler';
 import { m6502StandardProfile, m6502Ca65Profile, m6502DasmProfile, m6502MerlinProfile } from './syntax';
 import { m6502Instructions } from './docs';
 import { hexByteU as hexByte, hexWordU as hexWord } from '@/tools/ide/lib/hex';
+import { flagRows } from "@/tools/ide/lib/cpu/register-access";
 
 export const cpuDefinition: CpuDefinition = {
   id: "m6502",
@@ -104,14 +105,7 @@ export const cpuDefinition: CpuDefinition = {
       },
       {
         label: "Flags",
-        entries: [
-          { name: "N", value: (p >> 7) & 1 ? "1" : "0", width: "byte" },
-          { name: "V", value: (p >> 6) & 1 ? "1" : "0", width: "byte" },
-          { name: "D", value: (p >> 3) & 1 ? "1" : "0", width: "byte" },
-          { name: "I", value: (p >> 2) & 1 ? "1" : "0", width: "byte" },
-          { name: "Z", value: (p >> 1) & 1 ? "1" : "0", width: "byte" },
-          { name: "C", value: (p >> 0) & 1 ? "1" : "0", width: "byte" },
-        ],
+        entries: flagRows("p", p, [["N", 7], ["V", 6], ["D", 3], ["I", 2], ["Z", 1], ["C", 0]]),
       },
     ];
   },

@@ -26,9 +26,24 @@ export interface InstructionDoc {
   example?: string;
 }
 
+/** One row of the CPU State panel. */
+export interface RegisterDisplayEntry {
+  /** What the row is labelled: ACCA, AF', CY. */
+  name: string;
+  value: string;
+  width: "byte" | "word";
+  /**
+   * The register an edit of this row writes, as the emulator's `setRegister`
+   * names it. Left out where that is the label in lower case.
+   */
+  key?: string;
+  /** For a flag: which bit of `key` it is. An edit writes the register with that bit changed. */
+  bit?: number;
+}
+
 export interface RegisterDisplayGroup {
   label: string;
-  entries: { name: string; value: string; width: "byte" | "word" }[];
+  entries: RegisterDisplayEntry[];
 }
 
 export interface MonacoLanguageDef {

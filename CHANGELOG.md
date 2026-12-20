@@ -440,6 +440,16 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: `NAME EQU value` and `NAME = value` define a name in every
+  syntax, with or without a colon and wherever on the line they start. In
+  the default syntax of the Intel and TRS-80 machines the first was an
+  "Unknown instruction", and the second was read nowhere.
+- Assembly IDE: Format Document no longer changes a program. It took the
+  spaces out of strings (`DEFM "A  B"` lost one), ran a long label into its
+  instruction (`MAINLOOPLDA`), and lost track of the comment after `AF'`.
+- Assembly IDE: every row of CPU State can be edited. The 6800's ACCA and
+  ACCB, the 8080's Flags, the Z80's alternate pairs and every flag were
+  refused, and the Z80's C and H flags were written to registers C and H.
 - Tape Converter: a CoCo or Dragon BASIC listing has its real line numbers
   (10 was listed as 2560), names its functions and its Extended, Disk and
   CoCo 3 statements (`PRINT CHR$(65)` was listed as `PRINT {ff}NEXT(65)`),

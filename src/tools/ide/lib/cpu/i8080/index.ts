@@ -20,6 +20,7 @@ import { disassemble8080 } from './disassembler';
 import { i8080IntelProfile } from './syntax';
 import { i8080Instructions } from './docs';
 import { hexByteU as hexByte, hexWordU as hexWord } from '@/tools/ide/lib/hex';
+import { flagRows } from "@/tools/ide/lib/cpu/register-access";
 
 export const i8080MonacoLanguage: MonacoLanguageDef = {
   keywords: [
@@ -71,7 +72,7 @@ export function i8080FormatRegisters(state: Record<string, unknown>): RegisterDi
       label: "Main",
       entries: [
         { name: "A", value: hexByte(state.a), width: "byte" },
-        { name: "Flags", value: hexByte(f), width: "byte" },
+        { name: "Flags", value: hexByte(f), width: "byte", key: "f" },
       ],
     },
     {
@@ -91,13 +92,7 @@ export function i8080FormatRegisters(state: Record<string, unknown>): RegisterDi
     },
     {
       label: "Flags",
-      entries: [
-        { name: "S", value: (f >> 7) & 1 ? "1" : "0", width: "byte" },
-        { name: "Z", value: (f >> 6) & 1 ? "1" : "0", width: "byte" },
-        { name: "AC", value: (f >> 4) & 1 ? "1" : "0", width: "byte" },
-        { name: "P", value: (f >> 2) & 1 ? "1" : "0", width: "byte" },
-        { name: "CY", value: f & 1 ? "1" : "0", width: "byte" },
-      ],
+      entries: flagRows("f", f, [["S", 7], ["Z", 6], ["AC", 4], ["P", 2], ["CY", 0]]),
     },
   ];
 }

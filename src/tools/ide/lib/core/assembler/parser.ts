@@ -117,6 +117,21 @@ export class Parser {
         return { type: "label", label, line: token.line };
       }
 
+      // `NAME EQU value` and `NAME = value` define a name in every syntax, with
+      // or without the colon its labels need and wherever on the line it starts:
+      // it is how each of these assemblers' manuals writes an equate. Where
+      // labels need a colon the name was taken for an instruction, and "=" was
+      // never read at all. An equate has a value, which is what tells it from
+      // an instruction whose operand is a label called EQ.
+      const equate = this.equateAfterName();
+      if (equate) {
+        const label = token.value;
+        this.pos += 2; // the name, and EQU or "="
+        const inner = this.parseDirectiveInner(equate, token.line);
+        inner.label = label;
+        return inner;
+      }
+
       // An identifier at line start followed by a directive is unambiguously a label,
       // even in a profile that requires colons: no mnemonic is ever followed by a
       // directive. This is how `SCREEN  .EQ 0x3C00` is written in the shipped TRS-80
@@ -174,6 +189,16 @@ export class Parser {
       return null;
     }
 
+    return null;
+  }
+
+  /** The directive a name at the current token is being equated with, when what follows it is `EQU value`, `EQ value` or `= value`. */
+  private equateAfterName(): string | null {
+    const next = this.peek();
+    const value = this.tokens[this.pos + 2];
+    if (!next || !value || ["newline", "eof", "comment", "comma"].includes(value.type)) return null;
+    if (next.type === "operator" && next.value === "=") return "EQU";
+    if (next.type === "identifier" && /^EQU?$/i.test(next.value)) return next.value.toUpperCase();
     return null;
   }
 

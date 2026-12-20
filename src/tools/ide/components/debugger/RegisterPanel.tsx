@@ -11,7 +11,18 @@ import type { RegisterDisplayGroup } from "@/tools/ide/lib/types/cpu-definition"
 
 registerAllCpus();
 
-function RegisterEntry({ name, value, prevValue, color }: { name: string; value: string; prevValue?: string; color: string }) {
+interface RegisterEntryProps {
+  name: string;
+  value: string;
+  prevValue?: string;
+  color: string;
+  /** The register an edit writes, as the processor names it. */
+  register: string;
+  /** For a flag: which bit of that register it is, and what the register holds now. */
+  flag?: { bit: number; current: number };
+}
+
+function RegisterEntry({ name, value, prevValue, color, register, flag }: RegisterEntryProps) {
   const changed = prevValue !== undefined && prevValue !== value && prevValue !== "";
   const [editing, setEditing] = useState(false);
   const [editValue, setEditValue] = useState("");
@@ -23,13 +34,15 @@ function RegisterEntry({ name, value, prevValue, color }: { name: string; value:
 
   const handleSubmit = useCallback(() => {
     setEditing(false);
-    const parsed = parseHexInput(editValue, 0xffff);
+    // A flag is 0 or 1, and is written as its bit of the register it is in.
+    const parsed = parseHexInput(editValue, flag ? 1 : 0xffff);
     if (parsed === null) return;
     const send = useActionsStore.getState().send;
     if (send) {
-      send({ type: "writeRegister", register: name.toLowerCase(), value: parsed });
+      const written = flag ? (flag.current & ~(1 << flag.bit)) | (parsed << flag.bit) : parsed;
+      send({ type: "writeRegister", register, value: written });
     }
-  }, [editValue, name]);
+  }, [editValue, register, flag]);
 
   if (editing) {
     return (
@@ -69,7 +82,7 @@ function RegisterEntry({ name, value, prevValue, color }: { name: string; value:
   );
 }
 
-function RegisterGroup({ group, prevGroup }: { group: RegisterDisplayGroup; prevGroup?: RegisterDisplayGroup }) {
+function RegisterGroup({ group, prevGroup, cpuState }: { group: RegisterDisplayGroup; prevGroup?: RegisterDisplayGroup; cpuState: Record<string, unknown> }) {
   const prevMap = new Map(prevGroup?.entries.map((e) => [e.name, e.value]) ?? []);
   return (
     <div className="mb-1.5">
@@ -88,6 +101,11 @@ function RegisterGroup({ group, prevGroup }: { group: RegisterDisplayGroup; prev
               value={entry.value}
               prevValue={prevMap.get(entry.name)}
               color={color}
+              // The row's label is not always the register's name: ACCA is `a`,
+              // AF' is `af_`, and a flag is a bit of the flags register. The
+              // label was sent, and the processor had no register called that.
+              register={entry.key ?? entry.name.toLowerCase()}
+              flag={entry.bit === undefined || entry.key === undefined ? undefined : { bit: entry.bit, current: Number(cpuState[entry.key] ?? 0) }}
             />
           );
         })}
@@ -116,7 +134,7 @@ export default function RegisterPanel() {
     <div className="p-2">
       {groups.length > 0 ? (
         groups.map((group, i) => (
-          <RegisterGroup key={group.label} group={group} prevGroup={prevGroups[i]} />
+          <RegisterGroup key={group.label} group={group} prevGroup={prevGroups[i]} cpuState={cpuState} />
         ))
       ) : (
         Object.keys(cpuState).length === 0 && (

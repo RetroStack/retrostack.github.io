@@ -32,6 +32,7 @@ import { disassembleZ80 } from './disassembler';
 import { z80ZilogProfile, z80ModernProfile, z80EdtasmProfile, z80TdlProfile, z80SjasmProfile, z80TasmProfile } from './syntax';
 import { z80Instructions } from './docs';
 import { hexByteU as hexByte, hexWordU as hexWord } from '@/tools/ide/lib/hex';
+import { flagRows } from "@/tools/ide/lib/cpu/register-access";
 
 export const cpuDefinition: CpuDefinition = {
   id: "z80",
@@ -119,10 +120,10 @@ export const cpuDefinition: CpuDefinition = {
       {
         label: "Shadow",
         entries: [
-          { name: "AF'", value: pair(state.a_, state.f_), width: "word" },
-          { name: "BC'", value: pair(state.b_, state.c_), width: "word" },
-          { name: "DE'", value: pair(state.d_, state.e_), width: "word" },
-          { name: "HL'", value: pair(state.h_, state.l_), width: "word" },
+          { name: "AF'", value: pair(state.a_, state.f_), width: "word", key: "af_" },
+          { name: "BC'", value: pair(state.b_, state.c_), width: "word", key: "bc_" },
+          { name: "DE'", value: pair(state.d_, state.e_), width: "word", key: "de_" },
+          { name: "HL'", value: pair(state.h_, state.l_), width: "word", key: "hl_" },
         ],
       },
       {
@@ -143,14 +144,7 @@ export const cpuDefinition: CpuDefinition = {
       },
       {
         label: "Flags",
-        entries: [
-          { name: "S", value: (f >> 7) & 1 ? "1" : "0", width: "byte" },
-          { name: "Z", value: (f >> 6) & 1 ? "1" : "0", width: "byte" },
-          { name: "H", value: (f >> 4) & 1 ? "1" : "0", width: "byte" },
-          { name: "P/V", value: (f >> 2) & 1 ? "1" : "0", width: "byte" },
-          { name: "N", value: (f >> 1) & 1 ? "1" : "0", width: "byte" },
-          { name: "C", value: f & 1 ? "1" : "0", width: "byte" },
-        ],
+        entries: flagRows("f", f, [["S", 7], ["Z", 6], ["H", 4], ["P/V", 2], ["N", 1], ["C", 0]]),
       },
     ];
   },

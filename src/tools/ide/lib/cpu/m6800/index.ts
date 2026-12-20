@@ -24,6 +24,7 @@ import { disassemble6800 } from './disassembler';
 import { m6800MotorolaProfile, m6800AsProfile } from './syntax';
 import { m6800Instructions } from './docs';
 import { hexByteU as hexByte, hexWordU as hexWord } from '@/tools/ide/lib/hex';
+import { flagRows } from "@/tools/ide/lib/cpu/register-access";
 
 export const cpuDefinition: CpuDefinition = {
   id: "m6800",
@@ -96,8 +97,8 @@ export const cpuDefinition: CpuDefinition = {
       {
         label: "Accumulators",
         entries: [
-          { name: "ACCA", value: hexByte(state.a), width: "byte" },
-          { name: "ACCB", value: hexByte(state.b), width: "byte" },
+          { name: "ACCA", value: hexByte(state.a), width: "byte", key: "a" },
+          { name: "ACCB", value: hexByte(state.b), width: "byte", key: "b" },
         ],
       },
       {
@@ -110,14 +111,7 @@ export const cpuDefinition: CpuDefinition = {
       },
       {
         label: "Flags",
-        entries: [
-          { name: "H", value: (ccr >> 5) & 1 ? "1" : "0", width: "byte" },
-          { name: "I", value: (ccr >> 4) & 1 ? "1" : "0", width: "byte" },
-          { name: "N", value: (ccr >> 3) & 1 ? "1" : "0", width: "byte" },
-          { name: "Z", value: (ccr >> 2) & 1 ? "1" : "0", width: "byte" },
-          { name: "V", value: (ccr >> 1) & 1 ? "1" : "0", width: "byte" },
-          { name: "C", value: (ccr >> 0) & 1 ? "1" : "0", width: "byte" },
-        ],
+        entries: flagRows("ccr", ccr, [["H", 5], ["I", 4], ["N", 3], ["Z", 2], ["V", 1], ["C", 0]]),
       },
     ];
   },
