@@ -280,6 +280,11 @@ phase adds its line here.
   builds anything. Dependencies are installed and the site is built by a job
   with read access only, which hands the export to a second job that does
   nothing but publish it.
+- Tape images: a file may describe 20 million signal changes and four hours
+  of tape at most, in the IDE's tape deck and in the Tape Converter. Five
+  bytes of TZX are a tone of 65,535 pulses and four bytes of UEF a silence of
+  any length; a small file could ask for more than the tab has memory for.
+  Writing a WAV or CSW refuses the same four hours before it makes room.
 - Tape Converter: a BBC BASIC program whose line says it is shorter than its
   own header ends the listing. It was listed again and again until the tab
   ran out of memory.

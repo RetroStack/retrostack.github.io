@@ -29,6 +29,7 @@
 import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
 import type { CassetteFormat } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
 import { readU16, readU32 } from "./bytes";
+import { assertTapeBudget } from "@/tools/ide/lib/core/emulator/cassette/tape-budget";
 import { gunzipSync } from "fflate";
 import {
   halfPeriodTStates,
@@ -225,6 +226,10 @@ function uefToTransitions(data: Uint8Array, clockHz: number): Transition[] {
         // Unknown chunk — skip (already advanced offset)
         break;
     }
+
+    // A chunk can describe far more signal than it takes to write: a gap is
+    // four bytes for any length of silence.
+    assertTapeBudget(transitions.length, tState, clockHz);
   }
 
   return transitions;

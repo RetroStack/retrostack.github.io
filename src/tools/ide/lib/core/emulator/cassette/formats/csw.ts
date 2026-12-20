@@ -40,6 +40,8 @@ import { encodePulse } from "@/tools/ide/lib/core/emulator/cassette/encodings/fs
 
 import { readU16, readU32 } from "./bytes";
 import { unzlibSync } from "fflate";
+import { assertTapeDuration } from "@/tools/ide/lib/core/emulator/cassette/tape-budget";
+
 const CSW_SIGNATURE = "Compressed Square Wave";
 
 function cswToTransitions(data: Uint8Array, clockHz: number): Transition[] {
@@ -129,6 +131,7 @@ function transitionsToCsw(transitions: Transition[], clockHz: number): Uint8Arra
   if (transitions.length === 0) return new Uint8Array(0);
 
   const sampleRate = 44100;
+  assertTapeDuration(transitions[transitions.length - 1].tState / clockHz);
   const initialPolarity = transitions.length > 0 ? !transitions[0].level : false;
 
   // Build RLE pulse data

@@ -21,6 +21,8 @@ import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette
 import type { CassetteFormat } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
 
 import { readU16, readU32 } from "./bytes";
+import { assertTapeDuration } from "@/tools/ide/lib/core/emulator/cassette/tape-budget";
+
 function readI16(data: Uint8Array, offset: number): number {
   const val = data[offset] | (data[offset + 1] << 8);
   return val >= 0x8000 ? val - 0x10000 : val;
@@ -157,6 +159,8 @@ function transitionsToWav(transitions: Transition[], clockHz: number): Uint8Arra
   const numChannels = 1;
   const lastTState = transitions[transitions.length - 1].tState;
   const durationSec = lastTState / clockHz;
+  // The samples are allocated from this number alone.
+  assertTapeDuration(durationSec);
   const numSamples = Math.ceil(durationSec * sampleRate);
   const bytesPerSample = bitsPerSample / 8;
   const dataSize = numSamples * bytesPerSample;

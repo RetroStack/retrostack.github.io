@@ -33,6 +33,8 @@ import type { CassetteFormat } from "@/tools/ide/lib/core/emulator/cassette/cass
 import { scaleTStates, encodePulse } from "@/tools/ide/lib/core/emulator/cassette/encodings/fsk-utils";
 
 import { readU16, readU32 } from "./bytes";
+import { assertTapeBudget } from "@/tools/ide/lib/core/emulator/cassette/tape-budget";
+
 const TZX_SIGNATURE = [0x5a, 0x58, 0x54, 0x61, 0x70, 0x65, 0x21, 0x1a]; // "ZXTape!\x1A"
 const TZX_REF_CLOCK = 3500000;
 
@@ -365,6 +367,9 @@ function tzxToTransitions(data: Uint8Array, clockHz: number): Transition[] {
         break;
       }
     }
+
+    // A block can describe far more signal than it takes to write.
+    assertTapeBudget(transitions.length, tState, clockHz);
   }
 
   return transitions;
