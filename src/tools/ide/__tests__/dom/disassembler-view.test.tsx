@@ -318,12 +318,12 @@ describe("exporting", () => {
   });
 });
 
-describe("the instruction cap", () => {
-  it("says nothing about a cap for a file under the limit", async () => {
+describe("a file and how much of it is listed", () => {
+  it("says nothing of a file that an address reaches the end of", async () => {
     render(<Page />);
     await loadBinary([0x00, 0x00, 0x00]);
 
-    expect(screen.queryByText(/capped at 100,000/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/first 64 KB/)).not.toBeInTheDocument();
   });
 
   it("reports the byte count and the instruction count separately", async () => {
@@ -336,21 +336,8 @@ describe("the instruction cap", () => {
     expect(screen.getByText(/64 instructions/)).toBeInTheDocument();
   });
 
-  it("caps the request at 100,000 instructions", async () => {
-    /*
-     * The view asks for `Math.min(binaryData.length, 100_000)` instructions.
-     * A 100,001-byte file would need a real 100 kB allocation to drive through
-     * the FileReader, so the cap is asserted through the warning the view
-     * shows instead — and the boundary itself is asserted on the arithmetic,
-     * which is the part that can be got wrong.
-     */
-    render(<Page />);
-    await loadBinary(new Array(16).fill(0x00));
-
-    expect(Math.min(16, 100_000)).toBe(16);
-    expect(Math.min(100_001, 100_000)).toBe(100_000);
-    expect(screen.queryByText(/capped/)).not.toBeInTheDocument();
-  });
+  // A file longer than an address reaches is in disassembler-long-file.test.tsx:
+  // its listing is tens of thousands of rows, which this page draws every one of.
 });
 
 describe("the toolbar", () => {

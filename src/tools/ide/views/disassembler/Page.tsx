@@ -17,7 +17,7 @@ import {
   disassembleBinary,
   exportAsm,
   formatForSyntax,
-  MAX_INSTRUCTIONS,
+  ADDRESS_SPACE,
   parseAddress,
 } from "@/tools/ide/lib/disassembler/disassembly";
 import { useDisassemblerAgentTools } from "@/tools/ide/views/disassembler/useDisassemblerAgentTools";
@@ -321,8 +321,8 @@ export function Page() {
                   <span className="text-text-muted">
                     {disassembly.length.toLocaleString()} instructions
                   </span>
-                  {binaryData.length > MAX_INSTRUCTIONS && (
-                    <span className="text-status-warn">(capped at 100,000)</span>
+                  {binaryData.length > ADDRESS_SPACE && (
+                    <span className="text-status-warn">Only the first 64 KB is listed: that is all a 16-bit address reaches.</span>
                   )}
                 </>
               ) : (

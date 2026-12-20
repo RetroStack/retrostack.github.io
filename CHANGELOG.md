@@ -440,6 +440,11 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Disassembler: an 8080 or 8085 listing writes a number that starts with a
+  letter with a zero before it (`JMP 0C000H`), so the exported file
+  assembles again. An instruction the file ends inside is listed as its
+  bytes, not filled out with zeros; and a file longer than 64 KB is listed
+  as far as an address reaches, once, and the page says so.
 - Tape Converter: a tape saved as a WAV keeps its last edge. A Spectrum,
   TRS-80 or Apple I tape saved as WAV and opened again came back a byte
   short or not at all.

@@ -17,13 +17,18 @@ const I8080_REGS = ["B", "C", "D", "E", "H", "L", "M", "A"];
 const I8080_RPS = ["B", "D", "H", "SP"];
 const I8080_RPS_PSW = ["B", "D", "H", "PSW"];
 
-function intelHex8(n: number): string {
-  return (n & 0xff).toString(16).toUpperCase().padStart(2, "0") + "H";
+/**
+ * A number as Intel's assemblers write it: its hex digits and an H, with a
+ * zero in front when the first digit is a letter. Without the zero it is a
+ * name: `JMP C000H` was listed and exported, and would not assemble again.
+ */
+function intelHex(n: number, digits: number): string {
+  const hex = n.toString(16).toUpperCase().padStart(digits, "0");
+  return `${/^[A-F]/.test(hex) ? "0" : ""}${hex}H`;
 }
 
-function intelHex16(n: number): string {
-  return (n & 0xffff).toString(16).toUpperCase().padStart(4, "0") + "H";
-}
+const intelHex8 = (n: number): string => intelHex(n & 0xff, 2);
+const intelHex16 = (n: number): string => intelHex(n & 0xffff, 4);
 
 export function disassemble8080(
   startAddress: number,

@@ -14,7 +14,7 @@ import { pageText, readFileArgument, textOutput } from "@/core/agent/lib/files";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { DISASM_SPECS } from "@/tools/ide/lib/agent/disasm/specs";
 import { getCpu } from "@/tools/ide/lib/cpu/registry";
-import { asmFileName, exportAsm, formatListing, MAX_INSTRUCTIONS, parseAddress } from "@/tools/ide/lib/disassembler/disassembly";
+import { ADDRESS_SPACE, asmFileName, exportAsm, formatListing, parseAddress } from "@/tools/ide/lib/disassembler/disassembly";
 import { hexWord } from "@/tools/ide/lib/hex";
 import type { SyntaxProfile, SyntaxVariant } from "@/tools/ide/lib/types/assembler";
 import type { CpuDefinition, DisassembledInstruction } from "@/tools/ide/lib/types/cpu-definition";
@@ -51,7 +51,8 @@ export function useDisassemblerAgentTools(state: DisassemblerAgentState): void {
       syntax: profile.variant,
       address: hexWord(parseAddress(address)),
       instructions: instructions.length,
-      capped: (binary?.length ?? 0) > MAX_INSTRUCTIONS,
+      // The file is longer than an address reaches, and is listed as far as one does.
+      capped: (binary?.length ?? 0) > ADDRESS_SPACE,
     };
   };
 

@@ -1,3 +1,4 @@
+import { assemble } from "@/tools/ide/lib/assembler-service";
 import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
 import { getCpu } from "@/tools/ide/lib/cpu/registry";
 import {
@@ -7,7 +8,7 @@ import {
   formatForSyntax,
   formatHexValue,
   formatListing,
-  MAX_INSTRUCTIONS,
+  ADDRESS_SPACE,
   parseAddress,
 } from "@/tools/ide/lib/disassembler/disassembly";
 import type { SyntaxProfile } from "@/tools/ide/lib/types/assembler";
@@ -56,25 +57,59 @@ describe("disassembling a binary", () => {
     const listing = disassembleBinary(new Uint8Array(0x10000), z80, 0);
 
     // 65,536 NOPs, one to a byte, from 0000 to FFFF.
-    expect([listing.length, listing[0]?.address, (listing.at(-1)?.address ?? 0) & 0xffff]).toEqual([0x10000, 0, 0xffff]);
+    expect([listing.length, listing[0]?.address, (listing.at(-1)?.address ?? 0) & 0xffff]).toEqual([ADDRESS_SPACE, 0, 0xffff]);
   });
 
-  it("still reads 00 past the end of a file that wraps", () => {
-    // The last instruction is cut short by the end of the file, not by the top of memory.
+  it("lists the bytes of an instruction the file ends inside, where it made the rest of it up", () => {
+    // 21 34 is the start of LD HL,nn with one byte of nn missing. It was
+    // listed as LD HL,0034h, with a 00 the file does not have.
+    const listing = disassembleBinary(new Uint8Array([0x00, 0x21, 0x34]), z80, 0xc000);
+
+    expect(listing.map((instr) => [instr.address, instr.mnemonic, instr.operands, instr.bytes])).toEqual([
+      [0xc000, "NOP", "", [0x00]],
+      [0xc001, "DB", "0x21", [0x21]],
+      [0xc002, "DB", "0x34", [0x34]],
+    ]);
+  });
+
+  it("does the same for a file that wraps, whose end is not the top of memory", () => {
     const listing = disassembleBinary(new Uint8Array([0x00, 0x00, 0x00, 0x21, 0x34]), z80, 0xfffe);
 
     expect(listing.map((instr) => [instr.address & 0xffff, instr.mnemonic, instr.operands])).toEqual([
       [0xfffe, "NOP", ""],
       [0xffff, "NOP", ""],
       [0x0000, "NOP", ""],
-      [0x0001, "LD", "HL,0x0034"],
+      [0x0001, "DB", "0x21"],
+      [0x0002, "DB", "0x34"],
     ]);
   });
 
-  it(`asks for at most ${MAX_INSTRUCTIONS.toLocaleString("en")} instructions, however big the file`, () => {
+  it("writes those bytes in the syntax's own hex, and they assemble back to themselves", () => {
+    const bytes = [0x3e, 0x01, 0x21, 0xc4];
+    const listing = disassembleBinary(new Uint8Array(bytes), z80, 0x8000);
+    const exported = exportAsm({ instructions: listing, profile: ZILOG, address: 0x8000, fileName: "cut.bin", cpuName: z80.name });
+
+    expect(formatListing(listing, ZILOG).split("\n").at(-1)).toMatch(/DB\s+0C4h/);
+    expect([...assemble(exported, "z80-zilog").binary]).toEqual(bytes);
+  });
+
+  it("lists no more of a file than an address reaches, once", () => {
+    // 70,000 bytes at 0000: three-byte jumps all the way. Past FFFF the
+    // listing went round and gave the same addresses again.
+    const bytes = new Uint8Array(70_000);
+    for (let i = 0; i + 2 < bytes.length; i += 3) bytes.set([0xc3, 0x00, 0x00], i);
+    const listing = disassembleBinary(bytes, z80, 0);
+
+    // 21,845 whole jumps to FFFE, and the one byte at FFFF that begins another.
+    expect(listing.length).toBe(21_845 + 1);
+    expect(new Set(listing.map((instr) => instr.address)).size).toBe(listing.length);
+    expect([listing.at(-1)?.address, listing.at(-1)?.mnemonic]).toEqual([0xffff, "DB"]);
+  });
+
+  it("asks for no more instructions than an address space has bytes, however big the file", () => {
     const disassemble = jest.fn(() => []);
     disassembleBinary(new Uint8Array(200_000), { ...z80, disassemble }, 0);
-    expect(disassemble).toHaveBeenCalledWith(0, MAX_INSTRUCTIONS, expect.any(Function));
+    expect(disassemble).toHaveBeenCalledWith(0, ADDRESS_SPACE, expect.any(Function));
   });
 
   it("lists nothing for an empty file", () => {
@@ -150,5 +185,53 @@ describe("the listing and the export", () => {
     // A name with no extension had nothing to replace, and was downloaded as it was: "rom".
     expect(asmFileName("rom")).toBe("rom.asm");
     expect(asmFileName("my.game.bin")).toBe("my.game.asm");
+  });
+});
+
+describe("an 8080 or 8085 listing, exported and assembled again", () => {
+  // The Intel disassembler wrote a number as its digits and an H: C000H, FFH.
+  // A number that starts with a letter is a name to the assembler, so the
+  // exported file would not build: "Undefined symbol: C000H".
+  const PROGRAM_8080 = [
+    0xc3, 0x00, 0xc0, //  JMP  0C000H
+    0x3e, 0xff, //        MVI  A,0FFH
+    0x21, 0xcd, 0xab, //  LXI  H,0ABCDH
+    0xfe, 0xe5, //        CPI  0E5H
+    0x3a, 0x00, 0xf0, //  LDA  0F000H
+    0xd3, 0xfe, //        OUT  0FEH
+    0xcd, 0xdc, 0xfe, //  CALL 0FEDCH
+    0x06, 0x12, //        MVI  B,12H
+    0x32, 0x34, 0x12, //  STA  1234H
+  ];
+
+  it.each([
+    ["i8080", "i8080-intel", PROGRAM_8080],
+    ["i8085", "i8085-intel", [...PROGRAM_8080, 0x20, 0x30]], // RIM, SIM
+  ] as const)("builds to the bytes it was made from, on the %s", (cpuId, variant, bytes) => {
+    const cpu = getCpu(cpuId);
+    const profile = syntax(cpu, variant);
+    const instructions = disassembleBinary(new Uint8Array(bytes), cpu, 0xc000);
+    const exported = exportAsm({ instructions, profile, address: 0xc000, fileName: "rom.bin", cpuName: cpu.name });
+
+    const rebuilt = assemble(exported, variant);
+
+    expect(rebuilt.errors.map((error) => error.message)).toEqual([]);
+    expect([rebuilt.origin, [...rebuilt.binary]]).toEqual([0xc000, [...bytes]]);
+  });
+
+  it("writes a number that starts with a letter with a zero before it, and no other", () => {
+    const listing = disassembleBinary(new Uint8Array(PROGRAM_8080), getCpu("i8080"), 0xc000);
+
+    expect(listing.map((instr) => `${instr.mnemonic} ${instr.operands}`)).toEqual([
+      "JMP 0C000H",
+      "MVI A,0FFH",
+      "LXI H,0ABCDH",
+      "CPI 0E5H",
+      "LDA 0F000H",
+      "OUT 0FEH",
+      "CALL 0FEDCH",
+      "MVI B,12H",
+      "STA 1234H",
+    ]);
   });
 });

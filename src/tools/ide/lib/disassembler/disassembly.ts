@@ -11,7 +11,8 @@ import type { SyntaxProfile } from "@/tools/ide/lib/types/assembler";
 import type { CpuDefinition, DisassembledInstruction } from "@/tools/ide/lib/types/cpu-definition";
 
 /** The most instructions one disassembly lists. */
-export const MAX_INSTRUCTIONS = 100_000;
+/** What a 16-bit address reaches. A file longer than this is listed as far as it. */
+export const ADDRESS_SPACE = 0x10000;
 
 /** The address field's hex text as a number; empty or invalid text is 0. */
 export function parseAddress(hex: string): number {
@@ -63,21 +64,41 @@ export function formatForSyntax(text: string, profile: SyntaxProfile): string {
   return result;
 }
 
-/** Disassemble `bytes` loaded at `address`, up to `MAX_INSTRUCTIONS`, ending where the bytes end. */
+/**
+ * Disassemble `bytes` loaded at `address`: every instruction the file holds
+ * whole, and the bytes of one it ends inside.
+ *
+ * No more of a file is listed than an address reaches. A longer one used to
+ * be gone round again, the same addresses a second time.
+ */
 export function disassembleBinary(bytes: Uint8Array, cpu: CpuDefinition, address: number): DisassembledInstruction[] {
   if (bytes.length === 0) return [];
+  const data = bytes.length > ADDRESS_SPACE ? bytes.subarray(0, ADDRESS_SPACE) : bytes;
   try {
     // Where an address is in the file: how far round the address space it is
     // from the load address. A file loaded near the top goes on at 0000; those
-    // bytes were read as 00, and the listing ran on past the file's end.
-    const offsetOf = (a: number): number => (a - address) & 0xffff;
+    // bytes were read as 00.
     const readByte = (a: number): number => {
-      const offset = offsetOf(a);
-      return offset < bytes.length ? bytes[offset] : 0;
+      const offset = (a - address) & 0xffff;
+      return offset < data.length ? data[offset] : 0;
     };
-    const maxInstructions = Math.min(bytes.length, MAX_INSTRUCTIONS);
-    const result = cpu.disassemble(address, maxInstructions, readByte);
-    return result.filter((instr) => offsetOf(instr.address) < bytes.length);
+    const listing: DisassembledInstruction[] = [];
+    // How far into the file the listing has got.
+    let at = 0;
+    for (const instr of cpu.disassemble(address, data.length, readByte)) {
+      if (at >= data.length) break;
+      if (at + instr.bytes.length > data.length) {
+        // The file ends inside this instruction. What is there is listed as
+        // bytes: the rest was read as 00 and shown as if the file had it.
+        for (; at < data.length; at++) {
+          listing.push({ address: (address + at) & 0xffff, bytes: [data[at]], mnemonic: "DB", operands: `0x${hexByte(data[at])}`, size: 1 });
+        }
+        break;
+      }
+      listing.push(instr);
+      at += instr.bytes.length;
+    }
+    return listing;
   } catch {
     return [];
   }
