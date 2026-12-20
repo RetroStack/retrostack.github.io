@@ -187,6 +187,7 @@ export const romexportSetView = defineAgentTool({
   description: "Show a wizard step, as Next, Back and the step list do: 1 ROMs, 2 format, 3 options, 4 export. Returns the step.",
   inputSchema: s.object({ step: s.integer({ minimum: 1, maximum: 4 }) }, { required: ["step"] }),
   effect: "view",
+  untrustedOutput: false,
 });
 
 export const ROM_EXPORT_SPECS = [romexportListRoms, romexportSetRoms, romexportSetOptions, romexportGetExport, romexportExportRoms, romexportSetView] as const;

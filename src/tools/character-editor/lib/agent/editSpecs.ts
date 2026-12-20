@@ -47,6 +47,7 @@ export const charromReadCharacters = defineAgentTool({
     indices: s.array(INDEX, { minItems: 1, maxItems: MAX_READ_CHARACTERS, description: "These characters instead of a run" }),
   }),
   effect: "read",
+  untrustedOutput: false,
 });
 
 export const charromSelectCharacters = defineAgentTool({
@@ -59,6 +60,7 @@ export const charromSelectCharacters = defineAgentTool({
     move: s.enumOf(["next", "previous", "page-up", "page-down", "first", "last"], { description: "Move the shown character; page is 16" }),
   }),
   effect: "view",
+  untrustedOutput: false,
 });
 
 export const charromSetCharacters = defineAgentTool({
@@ -70,6 +72,7 @@ export const charromSetCharacters = defineAgentTool({
     { required: ["characters"] },
   ),
   effect: "edit",
+  untrustedOutput: false,
 });
 
 export const TRANSFORMS = [
@@ -104,6 +107,7 @@ export const charromTransformCharacters = defineAgentTool({
     { required: ["op"] },
   ),
   effect: "edit",
+  untrustedOutput: false,
 });
 
 export const charromEditCharacters = defineAgentTool({
@@ -122,6 +126,7 @@ export const charromEditCharacters = defineAgentTool({
     { required: ["op"] },
   ),
   effect: "edit",
+  untrustedOutput: false,
 });
 
 export const charromAddFromSet = defineAgentTool({
@@ -156,6 +161,7 @@ export const charromPasteBytes = defineAgentTool({
     { required: ["text"] },
   ),
   effect: "edit",
+  untrustedOutput: false,
 });
 
 export const charromResizeSet = defineAgentTool({
@@ -171,6 +177,7 @@ export const charromResizeSet = defineAgentTool({
     { required: ["width", "height"] },
   ),
   effect: "edit",
+  untrustedOutput: false,
 });
 
 export const charromSetView = defineAgentTool({
@@ -205,6 +212,7 @@ export const charromPreviewText = defineAgentTool({
   description: "Set text in the font and return it as rows of # and . As Text Preview shows it.",
   inputSchema: s.object({ text: s.string({ minLength: 1, maxLength: 400, description: "Each character drawn by its code; new lines start new rows" }) }, { required: ["text"] }),
   effect: "read",
+  untrustedOutput: false,
 });
 
 export const charromFindSimilar = defineAgentTool({
@@ -231,6 +239,7 @@ export const charromSaveSetAs = defineAgentTool({
   description: "Save the characters as a new set and open it. As Save As does, with the changes.",
   inputSchema: s.object({ name: s.string({ minLength: 1, maxLength: 200 }) }, { required: ["name"] }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const charromResetSet = defineAgentTool({
@@ -239,6 +248,7 @@ export const charromResetSet = defineAgentTool({
   description: "Go back to the set as last saved. As Reset does; undo cannot bring the changes back.",
   inputSchema: s.object({}),
   effect: "destructive",
+  untrustedOutput: false,
   confirm: () => ({
     title: "Reset to last saved?",
     message: "Every unsaved change and the history are discarded, and undo cannot bring them back.",
@@ -252,6 +262,7 @@ export const charromGetHistory = defineAgentTool({
   description: "List the editor's history and the current step. Oldest first, as the history slider shows.",
   inputSchema: s.object({}),
   effect: "read",
+  untrustedOutput: true,
 });
 
 export const charromMoveHistory = defineAgentTool({
@@ -263,6 +274,7 @@ export const charromMoveHistory = defineAgentTool({
     { required: ["action"] },
   ),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const charromClearHistory = defineAgentTool({
@@ -271,6 +283,7 @@ export const charromClearHistory = defineAgentTool({
   description: "Clear the undo and redo history. As Clear History does; the characters stay as they are.",
   inputSchema: s.object({}),
   effect: "destructive",
+  untrustedOutput: false,
   confirm: () => ({ title: "Clear the history?", message: "Undo and redo will have nothing to go back to.", confirmLabel: "Clear History" }),
 });
 
@@ -291,6 +304,7 @@ export const charromCreateSnapshot = defineAgentTool({
   description: "Save the characters as a named snapshot. As the Snapshots dialog does.",
   inputSchema: s.object({ name: s.string({ minLength: 1, maxLength: 100 }) }, { required: ["name"] }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const charromRestoreSnapshot = defineAgentTool({
@@ -318,6 +332,7 @@ export const charromDeleteSnapshot = defineAgentTool({
   description: "Delete a snapshot. As the Snapshots dialog does; undo cannot bring it back.",
   inputSchema: s.object({ id: SNAPSHOT }, { required: ["id"] }),
   effect: "destructive",
+  untrustedOutput: false,
   confirm: () => ({ title: "Delete this snapshot?", message: "Undo cannot bring it back.", confirmLabel: "Delete" }),
 });
 
@@ -345,6 +360,7 @@ export const charromDeleteNote = defineAgentTool({
   description: "Delete one of the set's notes. As the Notes dialog does; undo cannot bring it back.",
   inputSchema: s.object({ id: s.string({ minLength: 1, maxLength: 100 }) }, { required: ["id"] }),
   effect: "destructive",
+  untrustedOutput: false,
   confirm: () => ({ title: "Delete this note?", message: "Undo cannot bring it back.", confirmLabel: "Delete" }),
 });
 
@@ -354,6 +370,7 @@ export const charromShareSet = defineAgentTool({
   description: "Make a link that carries the characters. As Share does, or says why it would be too long.",
   inputSchema: s.object({}),
   effect: "export",
+  untrustedOutput: false,
 });
 
 export const charromRecoverChanges = defineAgentTool({
@@ -362,6 +379,7 @@ export const charromRecoverChanges = defineAgentTool({
   description: "Recover the unsaved changes kept from an earlier visit, or discard them. As the recovery question does.",
   inputSchema: s.object({ action: s.enumOf(["recover", "discard"]) }, { required: ["action"] }),
   effect: "destructive",
+  untrustedOutput: false,
   confirm: ({ action }) =>
     action === "discard"
       ? { title: "Discard the recovered changes?", message: "The changes kept from an earlier visit are deleted, and undo cannot bring them back.", confirmLabel: "Discard" }

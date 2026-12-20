@@ -56,6 +56,7 @@ export const charromGoTo = defineAgentTool({
   description: "Open the Character ROM Editor's library, its New page, an importer, or Export All. Returns where it is going.",
   inputSchema: s.object({ page: s.enumOf(CHARROM_PAGES) }, { required: ["page"] }),
   effect: "navigate",
+  untrustedOutput: false,
 });
 
 /** What narrows and orders the library, shared by the list and the view. */
@@ -114,6 +115,7 @@ export const charromOpenSet = defineAgentTool({
     { required: ["ids", "in"] },
   ),
   effect: "navigate",
+  untrustedOutput: false,
 });
 
 export const charromUpdateSet = defineAgentTool({
@@ -152,6 +154,7 @@ export const charromDuplicateSet = defineAgentTool({
     { required: ["id"] },
   ),
   effect: "edit",
+  untrustedOutput: false,
 });
 
 export const charromDeleteSets = defineAgentTool({
@@ -160,6 +163,7 @@ export const charromDeleteSets = defineAgentTool({
   description: "Delete character sets from the library, as Delete and Delete Selected do. Built-in sets cannot be deleted.",
   inputSchema: s.object({ ids: s.array(SET_REF, { minItems: 1, maxItems: 100 }) }, { required: ["ids"] }),
   effect: "destructive",
+  untrustedOutput: false,
   confirm: ({ ids }) => ({
     title: ids.length === 1 ? "Delete this character set?" : `Delete ${ids.length} character sets?`,
     message: "They are removed from this browser, and undo cannot bring them back.",
@@ -195,6 +199,7 @@ export const charromCreateSet = defineAgentTool({
     { required: ["name"] },
   ),
   effect: "edit",
+  untrustedOutput: false,
 });
 
 export const charromListCopySources = defineAgentTool({
