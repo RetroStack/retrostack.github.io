@@ -13,6 +13,7 @@ import { addTrack, setTempo } from "@/tools/chiptune/lib/model/reducers";
 import { createSong } from "@/tools/chiptune/lib/model/defaults";
 import { toSerializedSong, type IChiptuneStorage, type SerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
 import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
+import { CHIPTUNE_STORAGE_KEY_AUTOSAVE } from "@/tools/chiptune/lib/storage/keys";
 
 function memoryKv(): IKeyValueStorage {
   const map = new Map<string, string>();
@@ -216,6 +217,75 @@ describe("editing", () => {
 });
 
 describe("saving", () => {
+  describe("with an edit made while the write is still running", () => {
+    /** An editor whose next save finishes when the test says so. */
+    async function openWithSlowSave() {
+      const seedSong = toSerializedSong(createSong("Neon Arcade"));
+      const storage = memoryStorage([seedSong]);
+      const kvStorage = memoryKv();
+      let finish!: () => void;
+      const save = storage.save;
+      storage.save = (song: SerializedSong) =>
+        new Promise<string>((resolve) => {
+          finish = () => resolve(save(song));
+        });
+      const view = renderHook(() => useSongEditor({ songId: seedSong.metadata.id, storage, kvStorage }));
+      await waitFor(() => expect(view.result.current.loading).toBe(false));
+      return { ...view, storage, kvStorage, seedSong, finish: () => finish() };
+    }
+
+    it("stays unsaved, and keeps the crash copy that holds the edit", async () => {
+      // The save cleared the recovery copy when it finished, whatever had
+      // been typed meanwhile. The newest edit was then in no store at all:
+      // not in the saved song, and no longer in the copy a crash would
+      // have offered back.
+      const { result, storage, kvStorage, seedSong, finish } = await openWithSlowSave();
+      act(() => result.current.edit((song) => setTempo(song, 90)));
+
+      let saving!: Promise<void>;
+      act(() => {
+        saving = result.current.save();
+      });
+      act(() => result.current.edit((song) => setTempo(song, 120)));
+      // The crash copy as auto-save would have written it by now.
+      act(() => {
+        result.current.autoSave.saveNow();
+      });
+      const copy = kvStorage.getItem(CHIPTUNE_STORAGE_KEY_AUTOSAVE);
+      expect(copy).toContain('"bpm":120');
+
+      await act(async () => {
+        finish();
+        await saving;
+      });
+
+      expect(storage.records.get(seedSong.metadata.id)?.tempo.bpm).toBe(90);
+      expect(result.current.isDirty).toBe(true);
+      expect(kvStorage.getItem(CHIPTUNE_STORAGE_KEY_AUTOSAVE)).toBe(copy);
+    });
+
+    it("clears the crash copy when nothing was edited meanwhile", async () => {
+      const { result, kvStorage, finish } = await openWithSlowSave();
+      act(() => result.current.edit((song) => setTempo(song, 90)));
+      act(() => {
+        result.current.autoSave.saveNow();
+      });
+      expect(kvStorage.getItem(CHIPTUNE_STORAGE_KEY_AUTOSAVE)).not.toBeNull();
+
+      let saving!: Promise<void>;
+      act(() => {
+        saving = result.current.save();
+      });
+      await act(async () => {
+        finish();
+        await saving;
+      });
+
+      expect(result.current.isDirty).toBe(false);
+      expect(kvStorage.getItem(CHIPTUNE_STORAGE_KEY_AUTOSAVE)).toBeNull();
+    });
+  });
+
   it("writes the song back and stamps it modified", async () => {
     const { result, storage, seedSong } = await openEditor();
     const before = seedSong.metadata.updatedAt;

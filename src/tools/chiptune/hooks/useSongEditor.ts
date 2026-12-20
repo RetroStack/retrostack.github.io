@@ -208,7 +208,9 @@ export function useSongEditor(options: UseSongEditorOptions): UseSongEditorResul
       // This render's `markSaved`: it records the song that was written, so
       // an edit made while the write was running stays unsaved.
       markSaved();
-      clearAutoSave();
+      // The crash copy goes only when what was written is still what the
+      // editor holds. An edit made meanwhile is in that copy and nowhere else.
+      if (latestSong.current === song) clearAutoSave();
     } finally {
       setIsSaving(false);
     }
