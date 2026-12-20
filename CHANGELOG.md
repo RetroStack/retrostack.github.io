@@ -127,6 +127,14 @@ phase adds its line here.
   was opened shows it as saved. An edit made while a save is still running
   stays unsaved. Chiptune Studio already worked this way; both now share one
   hook (`useDirtyHistory`).
+- Character ROM Editor: restoring a whole snapshot is one step that Undo takes
+  back, and the set shows as unsaved afterwards. It used to empty the history
+  and show the set as saved, so the characters it replaced were gone and
+  leaving gave no warning. The assistant's restore no longer asks first, since
+  nothing is lost.
+- Character ROM Editor: recovered changes show as unsaved, so Save is on offer
+  and leaving warns. They used to show as saved although they were in no
+  store.
 
 ### Phase 8 - Test and CI safety net (the part needed before Phase 2)
 

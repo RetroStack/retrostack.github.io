@@ -12,7 +12,7 @@
 
 import { useLayoutEffect, useRef } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
-import { deleteQuestion, quoteName } from "@/core/agent/lib/confirmText";
+import { deleteQuestion } from "@/core/agent/lib/confirmText";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError, type AgentCallContext } from "@/core/agent/lib/registry";
 import { EDIT_DOCUMENT_SPECS } from "@/tools/character-editor/lib/agent/specs";
@@ -25,9 +25,6 @@ export function useDocumentAgentTools(state: EditAgentState): void {
   useLayoutEffect(() => {
     latest.current = state;
   });
-
-  /** Whether this call's restore was put to the user, so a restore of every character found only later is refused. */
-  const asked = useRef(false);
 
   const unavailable = (what: string): never => {
     throw new AgentToolError("unavailable", `Could not ${what}.`);
@@ -71,9 +68,6 @@ export function useDocumentAgentTools(state: EditAgentState): void {
     if (!found) throw new AgentToolError("not-found", `No note has the id "${id}" (see charrom_list_notes).`);
     return found;
   };
-  /** Whether a restore puts back every character, which the page does by replacing the history too. */
-  const restoresAll = (count: number, indices: number[] | undefined) => !indices || new Set(indices.filter((index) => index < count)).size >= count;
-
   useAgentTools(
     EDIT_DOCUMENT_SPECS,
     {
@@ -185,31 +179,17 @@ export function useDocumentAgentTools(state: EditAgentState): void {
         await ctx.waitFor(() => latest.current.snapshots.snapshots.some((entry) => !before.has(entry.id)), { what: "the new snapshot" });
         return { id: latest.current.snapshots.snapshots.find((entry) => !before.has(entry.id))!.id, name };
       },
-      charrom_restore_snapshot: {
-        run: async ({ id, indices }, ctx) => {
-          await loaded(ctx, "snapshots");
-          const found = snapshot(id);
-          const characters = await latest.current.snapshots.restore(found.id);
-          if (!characters) return unavailable("read the snapshot");
-          const past = indices?.find((index) => index >= characters.length);
-          if (past !== undefined) throw new AgentToolError("invalid-input", `The snapshot has ${characters.length} characters; there is no ${past}.`);
-          const chosen = new Set(indices ?? characters.map((_, index) => index));
-          // A restore of some characters is one undo step, so it needs no question; one of all of them replaces the history.
-          if (chosen.size === characters.length && !asked.current) throw new AgentToolError("conflict", "Restoring every character replaces the history; call again without indices to be asked.");
-          ctx.commit(() => latest.current.actions.applySnapshot(characters, chosen, found.name));
-          return { restored: found.name, characters: chosen.size };
-        },
-        // Ask for a restore of every character, and while the list loads; skip only when the loaded list proves there is no such snapshot.
-        needsConfirm: ({ id, indices }) => {
-          if (latest.current.snapshots.loading) return (asked.current = true);
-          const found = snapshotOrNull(id);
-          return (asked.current = found !== null && restoresAll(found.characterCount, indices));
-        },
-        confirmation: ({ id }) => ({
-          title: `Restore ${quoteName(snapshotOrNull(id)?.name ?? id)}?`,
-          message: "The set's characters and its history are replaced, and undo cannot bring them back.",
-          confirmLabel: "Restore",
-        }),
+      // All of the characters or some of them, it is one step of the history, so nothing is asked.
+      charrom_restore_snapshot: async ({ id, indices }, ctx) => {
+        await loaded(ctx, "snapshots");
+        const found = snapshot(id);
+        const characters = await latest.current.snapshots.restore(found.id);
+        if (!characters) return unavailable("read the snapshot");
+        const past = indices?.find((index) => index >= characters.length);
+        if (past !== undefined) throw new AgentToolError("invalid-input", `The snapshot has ${characters.length} characters; there is no ${past}.`);
+        const chosen = new Set(indices ?? characters.map((_, index) => index));
+        ctx.commit(() => latest.current.actions.applySnapshot(characters, chosen, found.name));
+        return { restored: found.name, characters: chosen.size };
       },
       charrom_rename_snapshot: async ({ id, name }, ctx) => {
         await loaded(ctx, "snapshots");

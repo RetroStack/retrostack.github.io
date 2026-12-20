@@ -516,16 +516,25 @@ runAgentContracts({
     ],
     charrom_restore_snapshot: [
       {
-        name: "puts every character back once the user confirms",
+        // It used to replace the history too, and asked first because undo
+        // could not bring the characters back. It is one step now.
+        name: "puts every character back as one undo step, without asking, and leaves the set unsaved",
         input: { id: "Clean" },
+        confirm: false,
         arrange: async (ctx) => {
           await ctx.call("charrom_create_snapshot", { name: "Clean" });
           await ctx.call("charrom_transform_characters", { op: "fill", indices: [6, 7] });
+          await ctx.call("charrom_save_set");
         },
         assert: async (outcome, ctx) => {
           expect(outcome).toEqual({ ok: true, result: { restored: "Clean", characters: 8 } });
           expect(await rowsOf(ctx, 7)).toEqual(new Array(8).fill(BLANK));
-          expect(result<{ steps: unknown[] }>(await ctx.call("charrom_get_history")).steps).toHaveLength(1);
+          // What is on screen is no longer what was saved.
+          expect((await opened(ctx)).unsavedChanges).toBe(true);
+
+          expect(await ctx.call("charrom_move_history", { action: "undo" })).toMatchObject({ ok: true });
+          expect(await rowsOf(ctx, 7)).toEqual(new Array(8).fill(FULL));
+          expect((await opened(ctx)).unsavedChanges).toBe(false);
         },
       },
       {
@@ -638,8 +647,10 @@ runAgentContracts({
         input: { action: "recover" },
         confirm: false,
         assert: async (outcome, ctx) => {
-          expect(outcome).toEqual({ ok: true, result: { action: "recover", characters: 1, unsavedChanges: false } });
+          // Recovered work is in no store yet: Save is on offer and leaving warns.
+          expect(outcome).toEqual({ ok: true, result: { action: "recover", characters: 1, unsavedChanges: true } });
           expect(await rowsOf(ctx, 0)).toEqual(new Array(8).fill(FULL));
+          expect(toasts).toContain("Changes recovered. They are not saved yet.");
         },
       },
     ],

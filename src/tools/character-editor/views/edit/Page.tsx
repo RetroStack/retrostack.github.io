@@ -322,12 +322,13 @@ export function Page() {
         const selectedCount = selectedIndices.size;
 
         if (selectedCount === characters.length) {
-          // Full restore - use existing reset
-          editor.reset({
-            ...characterSet,
-            characters,
-          });
-          toast.info(snapshotName ? `Restored: ${snapshotName}` : "Snapshot restored");
+          // Full restore: one step of the history, so undo brings back what it
+          // replaced, and the set reads as unsaved - which it now is.
+          editor.replaceState(
+            { characters, config: editor.config },
+            snapshotName ? `Restore snapshot: ${snapshotName}` : "Restore snapshot",
+          );
+          toast.info(snapshotName ? `Restored: ${snapshotName}. Not saved yet.` : "Snapshot restored. Not saved yet.");
         } else {
           // Partial restore - use replaceCharactersAtIndices
           editor.replaceCharactersAtIndices(characters, selectedIndices, "Partial snapshot restore");
@@ -513,13 +514,15 @@ export function Page() {
       try {
         const binary = base64ToBinary(data.binaryData);
         const characters = parseCharacterRom(binary, data.config);
-        editor.reset({
+        // Not `reset`: what autosave kept is in no store, so the set has to
+        // read as unsaved or Save stays off and leaving gives no warning.
+        editor.recover({
           ...characterSet,
           characters,
           config: data.config,
         });
         editor.setSelectedIndex(data.selectedIndex);
-        toast.success("Changes recovered");
+        toast.success("Changes recovered. They are not saved yet.");
       } catch (e) {
         console.error("Failed to recover:", e);
         autoSave.discard();

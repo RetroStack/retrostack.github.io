@@ -278,6 +278,8 @@ const EDITOR_ACTIONS: AgentCoverageMap<ActionsOf<UseCharacterEditorResult>, Tool
   clearHistory: { tool: "charrom_clear_history" },
   markSaved: { tool: "charrom_save_set" },
   reset: { tool: "charrom_reset_set" },
+  recover: { tool: "charrom_recover_changes", op: "recover" },
+  replaceState: { tool: "charrom_restore_snapshot" },
 };
 
 const SNAPSHOT_ACTIONS: AgentCoverageMap<ActionsOf<UseSnapshotsResult>, ToolName> = {

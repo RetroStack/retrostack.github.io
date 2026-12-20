@@ -98,7 +98,7 @@ test("imports a ROM dump, a font and an image sheet through the importers' tools
   await page.waitForURL(new RegExp(`/edit/?\\?id=${id}`));
 });
 
-test("draws, transforms and saves characters in the editor, and restores a snapshot the user confirms", async ({ page }) => {
+test("draws, transforms and saves characters in the editor, and restores a snapshot as a step undo takes back", async ({ page }) => {
   await gotoSettled(page, "/tools/character-rom-editor/add/");
   await waitForAgentTools(page, ["charrom_create_set", "charrom_go_to", "charrom_list_copy_sources"]);
   const created = await callAgentTool(page, "charrom_create_set", { name: "Agent drawing", characters: 4 });
@@ -113,11 +113,12 @@ test("draws, transforms and saves characters in the editor, and restores a snaps
   expect(await callAgentTool(page, "charrom_read_characters", { indices: [0] })).toMatchObject({ ok: true, result: { characters: [{ rows: [`##....##`, ...ring.slice(1).map((row) => row.replace(/[#.]/g, (pixel) => (pixel === "#" ? "." : "#")))] }] } });
   expect(await callAgentTool(page, "charrom_save_set", {})).toEqual({ ok: true, result: { name: "Agent drawing", unsavedChanges: false } });
 
-  // A restore of every character replaces the history, so the user is asked on the page.
-  const restoring = callAgentTool(page, "charrom_restore_snapshot", { id: "Ring" });
-  const dialog = page.getByRole("dialog");
-  await expect(dialog.getByText(`Restore "Ring"?`)).toBeVisible();
-  await dialog.getByRole("button", { name: "Restore" }).click();
-  expect(await restoring).toEqual({ ok: true, result: { restored: "Ring", characters: 4 } });
+  // A restore of every character is one step of the history, so nothing is asked - and undo takes it back.
+  expect(await callAgentTool(page, "charrom_restore_snapshot", { id: "Ring" })).toEqual({ ok: true, result: { restored: "Ring", characters: 4 } });
   expect(await callAgentTool(page, "charrom_read_characters", { indices: [0] })).toMatchObject({ ok: true, result: { characters: [{ rows: ring }] } });
+  expect(await callAgentTool(page, "charrom_get_set", {})).toMatchObject({ ok: true, result: { unsavedChanges: true } });
+
+  expect(await callAgentTool(page, "charrom_move_history", { action: "undo" })).toMatchObject({ ok: true });
+  expect(await callAgentTool(page, "charrom_read_characters", { indices: [0] })).toMatchObject({ ok: true, result: { characters: [{ rows: [`##....##`, ...ring.slice(1).map((row) => row.replace(/[#.]/g, (pixel) => (pixel === "#" ? "." : "#")))] }] } });
+  expect(await callAgentTool(page, "charrom_get_set", {})).toMatchObject({ ok: true, result: { unsavedChanges: false } });
 });

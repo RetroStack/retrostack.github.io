@@ -4,8 +4,8 @@
  * the open set's saving, history, snapshots, notes and sharing.
  *
  * What undo cannot restore asks the user first: resetting, clearing the
- * history, a full snapshot restore, deleting a snapshot or note, and
- * discarding recovered changes.
+ * history, deleting a snapshot or note, and discarding recovered changes. A
+ * snapshot restore, of every character or of some, is one step of the history.
  *
  * @module tools/character-editor/lib/agent/editSpecs
  */
@@ -296,14 +296,9 @@ export const charromCreateSnapshot = defineAgentTool({
 export const charromRestoreSnapshot = defineAgentTool({
   name: "charrom_restore_snapshot",
   title: "Restore a snapshot",
-  description: "Put a snapshot's characters back, all or some. All of them replaces the history too.",
-  inputSchema: s.object({ id: SNAPSHOT, indices: INDICES("Only these characters, as one undo step (default: all)") }, { required: ["id"] }),
-  effect: "destructive",
-  confirm: () => ({
-    title: "Restore this snapshot?",
-    message: "The set's characters and its history are replaced, and undo cannot bring them back.",
-    confirmLabel: "Restore",
-  }),
+  description: "Put a snapshot's characters back, all or some, as one undo step. The set is unsaved afterwards.",
+  inputSchema: s.object({ id: SNAPSHOT, indices: INDICES("Only these characters (default: all)") }, { required: ["id"] }),
+  effect: "edit",
   untrustedOutput: true,
 });
 

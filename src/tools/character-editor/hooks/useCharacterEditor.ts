@@ -44,12 +44,16 @@ export interface UseCharacterEditorResult
   canUndo: boolean;
   /** Can redo */
   canRedo: boolean;
-  /** Whether there are unsaved changes */
+  /** Whether what is on screen differs from what was last saved or opened */
   isDirty: boolean;
-  /** Mark as saved (clears dirty flag) */
+  /** Record the state of the render this came from as saved */
   markSaved: () => void;
-  /** Reset editor with new character set */
+  /** Open a set that was just read from the library: a fresh history, and saved */
   reset: (characterSet: CharacterSet) => void;
+  /** Open a recovered draft: a fresh history, and unsaved until it is saved */
+  recover: (characterSet: CharacterSet) => void;
+  /** Replace every character and the dimensions as one step of the history */
+  replaceState: (next: EditorState, label?: string) => void;
   /** Full history timeline for slider display */
   history: HistoryEntry<EditorState>[];
   /** Current position in history */
@@ -151,15 +155,34 @@ export function useCharacterEditor(initialCharacterSet: CharacterSet | null): Us
     onClearBatchSelection: selection.clearBatchSelection,
   });
 
-  const reset = useCallback(
-    (characterSet: CharacterSet) => {
-      resetEditorState({
-        characters: characterSet.characters.map(cloneCharacter),
-        config: { ...characterSet.config },
-      });
+  const open = useCallback(
+    (characterSet: CharacterSet, unsaved: boolean) => {
+      resetEditorState(
+        {
+          characters: characterSet.characters.map(cloneCharacter),
+          config: { ...characterSet.config },
+        },
+        { unsaved },
+      );
       selection.resetSelection(0);
     },
     [resetEditorState, selection],
+  );
+
+  const reset = useCallback((characterSet: CharacterSet) => open(characterSet, false), [open]);
+
+  // What autosave kept is in no store: Save has to be on offer, and leaving has to warn.
+  const recover = useCallback((characterSet: CharacterSet) => open(characterSet, true), [open]);
+
+  // A full snapshot restore. An edit like any other, so undo takes it back.
+  const replaceState = useCallback(
+    (next: EditorState, label?: string) => {
+      updateState(() => ({ characters: next.characters.map(cloneCharacter), config: { ...next.config } }), label);
+      // The replacement may be shorter than the set it replaces.
+      const last = Math.max(0, next.characters.length - 1);
+      if (selection.selectedIndex > last) selection.resetSelection(last);
+    },
+    [updateState, selection],
   );
 
   return {
@@ -220,5 +243,7 @@ export function useCharacterEditor(initialCharacterSet: CharacterSet | null): Us
     isDirty,
     markSaved,
     reset,
+    recover,
+    replaceState,
   };
 }

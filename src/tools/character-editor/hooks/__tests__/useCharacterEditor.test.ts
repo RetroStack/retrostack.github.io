@@ -1,11 +1,15 @@
 import { renderHook, act } from "@testing-library/react";
 import { useCharacterEditor } from "../useCharacterEditor";
-import { createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
+import { createMockCharacter, createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
 
 // The CRUD helpers toast on some operations; none of these tests reach them.
 jest.mock("@/core/components/toast/useToast", () => ({
   useToast: () => ({ showToast: jest.fn(), success: jest.fn(), error: jest.fn(), info: jest.fn(), warning: jest.fn() }),
 }));
+
+/** A set whose every pixel is on, so it cannot be mistaken for the blank default. */
+const filledSet = (characterCount: number) =>
+  createMockCharacterSet({ characters: Array.from({ length: characterCount }, () => createMockCharacter(8, 8, "filled")) });
 
 describe("useCharacterEditor", () => {
   it("clears the dirty flag with markSaved and keeps the edited data and its history", () => {
@@ -88,6 +92,84 @@ describe("useCharacterEditor", () => {
 
     // The second pixel is in no store. This used to read as saved.
     expect(result.current.isDirty).toBe(true);
+  });
+
+  it("opens a recovered draft as unsaved work, with a history of its own", () => {
+    // The draft is what autosave kept from an earlier visit. It is in no
+    // store, so Save has to be on offer and leaving has to warn. Opening it
+    // through `reset` showed it as saved.
+    const { result } = renderHook(() => useCharacterEditor(createMockCharacterSet({ characterCount: 4 })));
+
+    act(() => {
+      result.current.recover(filledSet(2));
+    });
+
+    expect(result.current.characters).toHaveLength(2);
+    expect(result.current.characters[0].pixels[0][0]).toBe(true);
+    expect(result.current.isDirty).toBe(true);
+    expect(result.current.canUndo).toBe(false);
+
+    act(() => {
+      result.current.markSaved();
+    });
+    expect(result.current.isDirty).toBe(false);
+  });
+
+  it("replaces every character as one step that undo takes back", () => {
+    // A full snapshot restore. It used to go through `reset`, which threw the
+    // history away: the characters it replaced could not be brought back, and
+    // the set read as saved.
+    const { result } = renderHook(() => useCharacterEditor(createMockCharacterSet({ characterCount: 4 })));
+    act(() => {
+      result.current.toggleSelectedPixel(0, 0);
+    });
+    const before = result.current.characters;
+    const snapshot = filledSet(4);
+
+    act(() => {
+      result.current.replaceState({ characters: snapshot.characters, config: snapshot.config }, "Restore snapshot");
+    });
+
+    expect(result.current.characters[3].pixels[7][7]).toBe(true);
+    expect(result.current.isDirty).toBe(true);
+    expect(result.current.history[result.current.historyIndex].label).toBe("Restore snapshot");
+
+    act(() => {
+      result.current.undo();
+    });
+    expect(result.current.characters).toBe(before);
+    expect(result.current.characters[0].pixels[0][0]).toBe(true);
+    expect(result.current.characters[3].pixels[7][7]).toBe(false);
+  });
+
+  it("keeps the selection on a character that exists when the replacement is shorter", () => {
+    const { result } = renderHook(() => useCharacterEditor(createMockCharacterSet({ characterCount: 8 })));
+    act(() => {
+      result.current.setSelectedIndex(6);
+    });
+    const shorter = createMockCharacterSet({ characterCount: 3 });
+
+    act(() => {
+      result.current.replaceState({ characters: shorter.characters, config: shorter.config });
+    });
+
+    expect(result.current.characters).toHaveLength(3);
+    expect(result.current.selectedIndex).toBe(2);
+  });
+
+  it("does not hand the editor the caller's own characters", () => {
+    const { result } = renderHook(() => useCharacterEditor(createMockCharacterSet({ characterCount: 2 })));
+    const source = createMockCharacterSet({ characterCount: 2 });
+
+    act(() => {
+      result.current.replaceState({ characters: source.characters, config: source.config });
+    });
+    act(() => {
+      result.current.toggleSelectedPixel(0, 0);
+    });
+
+    // The snapshot preview keeps showing what the snapshot holds.
+    expect(source.characters[0].pixels[0][0]).toBe(false);
   });
 
   it("reset loads a new set, clears dirty state and history", () => {
