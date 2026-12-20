@@ -15,8 +15,10 @@
  *   0x13 — Pulse Sequence
  *   0x14 — Pure Data Block
  *   0x15 — Direct Recording
- *   0x18 — CSW Recording (v1 RLE only)
+ *   0x18 — CSW Recording (RLE only; a Z-RLE one is refused, by name)
  *   0x20 — Pause / Stop the Tape
+ *   0x24 — Loop Start
+ *   0x25 — Loop End
  *   0x2B — Set Signal Level
  *   0x30 — Text Description (metadata, skipped)
  *   0x31 — Message Block (metadata, skipped)
@@ -24,6 +26,9 @@
  *   0x33 — Hardware Type (metadata, skipped)
  *   0x35 — Custom Info Block (skipped)
  *   0x5A — Glue Block (skipped)
+ *
+ * Not read, and refused by name so that the tape is not played with a hole in it:
+ *   0x19 — Generalized Data Block
  *
  * Systems: ZX Spectrum 48K/128K/+2/+3, Timex Sinclair 2068.
  */
@@ -120,6 +125,8 @@ function tzxToTransitions(data: Uint8Array, clockHz: number): Transition[] {
   }
 
   let offset = 10; // Skip header
+  // The loop being played: where its blocks begin, and how many more times they are due.
+  let loop: { start: number; remaining: number } | null = null;
 
   while (offset < data.length) {
     const blockId = data[offset];
@@ -249,24 +256,32 @@ function tzxToTransitions(data: Uint8Array, clockHz: number): Transition[] {
         const cswData = data.slice(offset + 14, offset + 4 + blockLen);
         offset += 4 + blockLen;
 
-        if (compressionType === 1) { // RLE
-          let si = 0;
-          while (si < cswData.length) {
-            assertTransitionCount(transitions.length);
-            let pulseSamples: number;
-            if (cswData[si] !== 0) {
-              pulseSamples = cswData[si];
-              si++;
-            } else {
-              if (si + 4 >= cswData.length) break;
-              pulseSamples = readU32(cswData, si + 1);
-              si += 5;
-            }
-            const duration = Math.round(pulseSamples * (clockHz / sampleRate));
-            ({ tState, level } = encodePulse(transitions, tState, level, duration));
-          }
+        // A recording that cannot be read is said. It was left out of the tape
+        // without a word, and a sample rate of 0 made every pulse endless.
+        if (compressionType === 2) {
+          throw new Error("TZX block 18 (CSW recording) is packed with Z-RLE, which is not read yet, so this tape cannot be played.");
         }
-        // Z-RLE (type 2) would need zlib decompression — skip for now
+        if (compressionType !== 1) {
+          throw new Error(`TZX block 18 (CSW recording) has compression type ${compressionType}, which the format does not define.`);
+        }
+        if (sampleRate === 0) throw new Error("TZX block 18 (CSW recording) gives a sample rate of 0.");
+
+        // RLE: a pulse's length in samples as one byte, or a zero and four bytes.
+        let si = 0;
+        while (si < cswData.length) {
+          assertTransitionCount(transitions.length);
+          let pulseSamples: number;
+          if (cswData[si] !== 0) {
+            pulseSamples = cswData[si];
+            si++;
+          } else {
+            if (si + 4 >= cswData.length) break;
+            pulseSamples = readU32(cswData, si + 1);
+            si += 5;
+          }
+          const duration = Math.round(pulseSamples * (clockHz / sampleRate));
+          ({ tState, level } = encodePulse(transitions, tState, level, duration));
+        }
 
         if (pauseMs > 0) {
           tState += Math.round((pauseMs / 1000) * clockHz);
@@ -304,12 +319,21 @@ function tzxToTransitions(data: Uint8Array, clockHz: number): Transition[] {
         offset += 2;
         break;
       }
-      case 0x24: { // Loop Start — not supported in linear parse
+      case 0x24: { // Loop Start: the blocks from here to the Loop End are played this many times
+        const repetitions = readU16(data, offset);
         offset += 2;
+        // Loops are not to be nested, the format says; a start inside one replaces it.
+        loop = { start: offset, remaining: Math.max(1, repetitions) };
         break;
       }
-      case 0x25: { // Loop End
+      case 0x25: { // Loop End: back to the start, until it has been played as often as asked
+        if (loop && --loop.remaining > 0) offset = loop.start;
+        else loop = null;
         break;
+      }
+      case 0x19: { // Generalized Data Block
+        // It was skipped by its length like a block of no consequence, and the tape played without it.
+        throw new Error("TZX block 19 (generalized data) is not read yet, so this tape cannot be played.");
       }
       case 0x26: { // Call Sequence
         const count = readU16(data, offset);

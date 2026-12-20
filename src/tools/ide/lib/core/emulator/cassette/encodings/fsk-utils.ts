@@ -92,8 +92,11 @@ export function encodeSerialByte(
     startBits: number;
     stopBits: number;
     parity: "none" | "even" | "odd";
+    /** How many bits of the byte are sent, from the low one up: 8 unless given. Parity is of those. */
+    dataBits?: number;
   },
 ): { tState: number; level: boolean } {
+  const dataBits = options.dataBits ?? 8;
   // Start bits (always 0)
   for (let i = 0; i < options.startBits; i++) {
     ({ tState, level } = encodeFskBit(
@@ -104,7 +107,7 @@ export function encodeSerialByte(
 
   // Data bits
   if (options.bitOrder === "lsb") {
-    for (let bit = 0; bit < 8; bit++) {
+    for (let bit = 0; bit < dataBits; bit++) {
       const b = ((byte >> bit) & 1) === 1;
       ({ tState, level } = encodeFskBit(
         transitions, b, tState, level,
@@ -112,7 +115,7 @@ export function encodeSerialByte(
       ));
     }
   } else {
-    for (let bit = 7; bit >= 0; bit--) {
+    for (let bit = dataBits - 1; bit >= 0; bit--) {
       const b = ((byte >> bit) & 1) === 1;
       ({ tState, level } = encodeFskBit(
         transitions, b, tState, level,
@@ -123,7 +126,7 @@ export function encodeSerialByte(
 
   // Parity bit
   if (options.parity !== "none") {
-    const p = parityBit(byte, options.parity);
+    const p = parityBit(byte & ((1 << dataBits) - 1), options.parity);
     ({ tState, level } = encodeFskBit(
       transitions, p, tState, level,
       zeroHalfPeriod, oneHalfPeriod, zeroCycles, oneCycles,

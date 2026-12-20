@@ -10,20 +10,22 @@
  *
  * Key chunks:
  *   0x0100 — Data block (bytes with implicit start/stop bit framing)
- *   0x0104 — Defined data block (custom framing)
+ *   0x0104 — Defined data block (its own data bits, parity and stop bits)
  *   0x0110 — Carrier tone (N cycles of high-frequency tone)
  *   0x0111 — Carrier tone with dummy byte
  *   0x0112 — Integer gap (silence in half-bit-period units)
  *   0x0113 — Change of base frequency (IEEE 754 float)
  *   0x0116 — Floating-point gap (IEEE 754 float, seconds)
+ *   0x0117 — Data encoding format change (300 or 1200 baud)
  *
  * Default encoding: BBC Micro 1200 baud FSK
  *   "0" = 1 cycle of 1200 Hz
  *   "1" = 2 cycles of 2400 Hz
  *   Carrier tone = continuous 2400 Hz
+ * At 300 baud each bit is four times as long: 4 cycles, and 8.
  *
  * Systems: BBC Micro Model A/B, Acorn Electron, BBC Master.
- * Reference: https://electrem.emuunlim.com/UEFspec.html
+ * Reference: http://electrem.emuunlim.com/UEFSpecs.html (draft 0.10)
  */
 
 import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
@@ -97,6 +99,10 @@ function uefToTransitions(data: Uint8Array, clockHz: number): Transition[] {
 
   // Default BBC Micro 1200 baud
   let baseFreq = 1200;
+  // The data encoding format, which chunk 0117 changes: a 0 is this many
+  // cycles at the base frequency and a 1 twice as many at twice the
+  // frequency. One at 1200 baud, four at 300.
+  let cyclesPerBit = 1;
 
   function zeroHalf() { return halfPeriodTStates(clockHz, baseFreq); }
   function oneHalf() { return halfPeriodTStates(clockHz, baseFreq * 2); }
@@ -118,7 +124,7 @@ function uefToTransitions(data: Uint8Array, clockHz: number): Transition[] {
           assertTransitionCount(transitions.length);
           ({ tState, level } = encodeSerialByte(
             transitions, uefData[chunkStart + i], tState, level,
-            zeroHalf(), oneHalf(), 1, 2,
+            zeroHalf(), oneHalf(), cyclesPerBit, 2 * cyclesPerBit,
             { bitOrder: "lsb", startBits: 1, stopBits: 1, parity: "none" },
           ));
         }
@@ -127,22 +133,29 @@ function uefToTransitions(data: Uint8Array, clockHz: number): Transition[] {
 
       case 0x0104: { // Defined data block
         if (chunkLen < 3) break;
-        const dataBitsPerPacket = uefData[chunkStart]; // usually 8
-        const parityType = uefData[chunkStart + 1]; // 0=N, 1=O, 2=E
-        const stopBitsSpec = uefData[chunkStart + 2];
-        // stopBitsSpec is encoded as: -log2(actual stop bits) but commonly just 1
-        // Simplified: treat as literal value clamped to [1,2]
-        const stopBits = Math.max(1, Math.min(2, stopBitsSpec || 1));
+        // How many data bits a packet has; the parity, as the letter N, E or
+        // O; and the stop bits, where a negative count asks for that many and
+        // one short wave more. The parity was looked for as 0, 1 or 2, which
+        // no letter is, so it was never sent; the data bits were not looked at.
+        const declaredBits = uefData[chunkStart];
+        const dataBits = declaredBits >= 1 && declaredBits <= 8 ? declaredBits : 8;
+        const parityType = uefData[chunkStart + 1];
         const parity: "none" | "even" | "odd" =
-          parityType === 1 ? "odd" : parityType === 2 ? "even" : "none";
+          parityType === 0x45 || parityType === 0x65 || parityType === 2 ? "even"
+          : parityType === 0x4f || parityType === 0x6f || parityType === 1 ? "odd"
+          : "none";
+        const stopCount = (uefData[chunkStart + 2] << 24) >> 24;
+        const stopBits = Math.abs(stopCount) || 1;
 
         for (let i = 3; i < chunkLen; i++) {
           assertTransitionCount(transitions.length);
           ({ tState, level } = encodeSerialByte(
             transitions, uefData[chunkStart + i], tState, level,
-            zeroHalf(), oneHalf(), 1, 2,
-            { bitOrder: "lsb", startBits: 1, stopBits, parity },
+            zeroHalf(), oneHalf(), cyclesPerBit, 2 * cyclesPerBit,
+            { bitOrder: "lsb", startBits: 1, stopBits, parity, dataBits },
           ));
+          // "a single wave ... at twice the base frequency"
+          if (stopCount < 0) ({ tState, level } = encodeFskCycles(transitions, tState, level, oneHalf(), 1));
         }
         break;
       }
@@ -169,7 +182,7 @@ function uefToTransitions(data: Uint8Array, clockHz: number): Transition[] {
         // Dummy byte 0xAA
         ({ tState, level } = encodeSerialByte(
           transitions, 0xaa, tState, level,
-          zeroHalf(), oneHalf(), 1, 2,
+          zeroHalf(), oneHalf(), cyclesPerBit, 2 * cyclesPerBit,
           { bitOrder: "lsb", startBits: 1, stopBits: 1, parity: "none" },
         ));
 
@@ -208,7 +221,13 @@ function uefToTransitions(data: Uint8Array, clockHz: number): Transition[] {
       }
 
       case 0x0117: { // Data encoding format change
-        // 0 = FM, 1 = Manchester — we only support FM (standard)
+        // A 16-bit value: 300 or 1200, the baud. Anything else the format
+        // leaves undefined, and it is left as it was. This was taken for a
+        // switch between two modulations, and ignored.
+        if (chunkLen < 2) break;
+        const baud = readU16(uefData, chunkStart);
+        if (baud === 300) cyclesPerBit = 4;
+        else if (baud === 1200) cyclesPerBit = 1;
         break;
       }
 

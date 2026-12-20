@@ -440,6 +440,12 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE and Tape Converter: a TZX tape's loops are played as many
+  times as they say (they played once), and a tape with a block that is not
+  read yet (a generalized data block, a Z-RLE CSW recording) is refused by
+  name where the block used to be left out without a word. A UEF tape's
+  defined data blocks are sent with the data bits, parity and stop bits they
+  ask for (parity was never sent), and its 300 baud sections at 300 baud.
 - Assembly IDE: switching machines empties the cassette deck, the floppy
   drives and the terminal. After TRS-80 to KIM-1 the deck still said Playing
   and the drives stayed loaded.
