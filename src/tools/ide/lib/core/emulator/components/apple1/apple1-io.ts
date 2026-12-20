@@ -1,4 +1,5 @@
 import type { BusComponent } from "@/tools/ide/lib/types/emulator";
+import { parseComponentRange } from "@/tools/ide/lib/core/emulator/components/config-utils";
 
 /**
  * Apple I I/O — PIA 6821 with built-in video display.
@@ -51,11 +52,7 @@ export class Apple1IO implements BusComponent {
 
   constructor(id: string, config: Record<string, unknown>) {
     this.id = id;
-    const start = config.start as string | number;
-    this.start = typeof start === "string"
-      ? parseInt(start, (start as string).startsWith("0x") ? 16 : 10)
-      : (start as number);
-    this.size = (config.size as number) ?? 4;
+    ({ start: this.start, size: this.size } = parseComponentRange(config, { size: 4 }));
     this.cols = (config.cols as number) ?? 40;
     this.rows = (config.rows as number) ?? 24;
     this.buffer = new Uint8Array(this.cols * this.rows);

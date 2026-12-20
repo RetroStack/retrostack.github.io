@@ -90,6 +90,27 @@ describe("buildMacroVars", () => {
     expect(vars.VIDSIZE).toBe("0x0400");
   });
 
+  it("reads a component's address in any form the machine configs take", () => {
+    // "3C00h" was read as decimal as far as it went: {$VIDRAM} came out 0x0003.
+    const written = {
+      ...config,
+      components: [
+        { type: "generic-rom", id: "rom", config: { start: "$0000", size: "3000h" } },
+        { type: "generic-ram", id: "ram", config: { start: "4000h", size: "0xC000" } },
+        { type: "video-ram", id: "vram", config: { start: "3C00h", size: "$400" } },
+      ],
+    } as MachineConfig;
+
+    expect(buildMacroVars("0x4000", written)).toMatchObject({
+      ROMSTART: "0x0000",
+      ROMSIZE: "0x3000",
+      RAMSTART: "0x4000",
+      RAMSIZE: "0xC000",
+      VIDRAM: "0x3C00",
+      VIDSIZE: "0x0400",
+    });
+  });
+
   it("handles null config gracefully", () => {
     const vars = buildMacroVars("0x8000", null);
     expect(vars.ORG).toBe("0x8000");

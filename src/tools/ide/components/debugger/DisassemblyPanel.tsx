@@ -4,6 +4,7 @@ import { useEffect, useRef, useMemo, useState, useCallback } from "react";
 import { breakpointMarks, useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { hexByte, hexWord } from "@/tools/ide/lib/hex";
+import { hexInputHint, parseHexInput } from "@/tools/ide/lib/parse-num";
 
 /** Check if a mnemonic is a branch/jump/call instruction */
 const JUMP_MNEMONICS = new Set([
@@ -29,6 +30,7 @@ export default function DisassemblyPanel() {
   const { disassembly, breakpoints, toggleBreakpointsAt } = useDebuggerStore();
   const trackPC = useDebuggerStore((s) => s.trackPC);
   const [gotoInput, setGotoInput] = useState("");
+  const [rejected, setRejected] = useState(false);
 
   const marks = useMemo(() => breakpointMarks(breakpoints), [breakpoints]);
 
@@ -46,9 +48,9 @@ export default function DisassemblyPanel() {
   }, [disassembly, trackPC]);
 
   const handleGoto = useCallback(() => {
-    const trimmed = gotoInput.trim().replace(/^0x/i, "").replace(/^\$/, "");
-    const address = parseInt(trimmed, 16);
-    if (isNaN(address) || address < 0 || address > 0xffff) return;
+    const address = parseHexInput(gotoInput, 0xffff);
+    setRejected(address === null);
+    if (address === null) return;
     const send = useActionsStore.getState().send;
     if (send) {
       send({ type: "getDisassembly", address, count: 40 });
@@ -69,9 +71,14 @@ export default function DisassemblyPanel() {
       <div className="flex items-center gap-1 px-2 py-1 border-b border-retro-grid/50 shrink-0">
         <input
           value={gotoInput}
-          onChange={(e) => setGotoInput(e.target.value)}
+          onChange={(e) => {
+            setGotoInput(e.target.value);
+            setRejected(false);
+          }}
           onKeyDown={(e) => { if (e.key === "Enter") handleGoto(); }}
-          placeholder="Go to address..."
+          placeholder="Address (hex)"
+          aria-label="Go to address (hex)"
+          aria-invalid={rejected || undefined}
           className="flex-1 bg-retro-dark text-text-primary text-[10px] font-mono px-1.5 py-0.5 rounded border border-retro-grid/50 outline-none focus:border-retro-cyan"
         />
         <button
@@ -88,6 +95,7 @@ export default function DisassemblyPanel() {
           PC
         </button>
       </div>
+      {rejected && <p role="alert" className="px-2 py-0.5 text-[10px] text-status-error shrink-0">{hexInputHint(0xffff)}</p>}
 
       {disassembly.length === 0 ? (
         <div className="p-2">

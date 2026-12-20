@@ -123,7 +123,7 @@ describe("DisassemblyPanel", () => {
     useActionsStore.setState({ send });
     render(<DisassemblyPanel />);
 
-    fireEvent.change(screen.getByPlaceholderText("Go to address..."), { target: { value: "8000" } });
+    fireEvent.change(screen.getByPlaceholderText("Address (hex)"), { target: { value: "8000" } });
     fireEvent.click(screen.getByRole("button", { name: "Go" }));
 
     expect(send).toHaveBeenCalledWith({ type: "getDisassembly", address: 0x8000, count: 40 });
@@ -133,7 +133,7 @@ describe("DisassemblyPanel", () => {
     const send = jest.fn();
     useActionsStore.setState({ send });
     render(<DisassemblyPanel />);
-    const field = screen.getByPlaceholderText("Go to address...");
+    const field = screen.getByPlaceholderText("Address (hex)");
 
     fireEvent.change(field, { target: { value: "$1234" } });
     fireEvent.keyDown(field, { key: "Enter" });
@@ -146,7 +146,7 @@ describe("DisassemblyPanel", () => {
     useActionsStore.setState({ send });
     render(<DisassemblyPanel />);
 
-    fireEvent.change(screen.getByPlaceholderText("Go to address..."), { target: { value: "1FFFF" } });
+    fireEvent.change(screen.getByPlaceholderText("Address (hex)"), { target: { value: "1FFFF" } });
     fireEvent.click(screen.getByRole("button", { name: "Go" }));
 
     expect(send).not.toHaveBeenCalled();
@@ -157,7 +157,7 @@ describe("DisassemblyPanel", () => {
     useActionsStore.setState({ send });
     render(<DisassemblyPanel />);
 
-    fireEvent.change(screen.getByPlaceholderText("Go to address..."), { target: { value: "zzz" } });
+    fireEvent.change(screen.getByPlaceholderText("Address (hex)"), { target: { value: "zzz" } });
     fireEvent.click(screen.getByRole("button", { name: "Go" }));
 
     expect(send).not.toHaveBeenCalled();
@@ -166,7 +166,7 @@ describe("DisassemblyPanel", () => {
   it("clears the field after a successful jump", () => {
     useActionsStore.setState({ send: jest.fn() });
     render(<DisassemblyPanel />);
-    const field = screen.getByPlaceholderText("Go to address...");
+    const field = screen.getByPlaceholderText("Address (hex)");
 
     fireEvent.change(field, { target: { value: "8000" } });
     fireEvent.click(screen.getByRole("button", { name: "Go" }));

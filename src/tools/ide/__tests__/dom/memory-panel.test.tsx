@@ -136,6 +136,43 @@ describe("going to an address", () => {
     expect(store().memoryViewAddress).toBe(0);
   });
 
+  it("takes the $ the assembler writes addresses with", () => {
+    // Only 0x and a trailing h were taken off: "$1F00" was not a number, and nothing happened.
+    open();
+
+    fireEvent.change(screen.getByPlaceholderText("Addr"), { target: { value: "$1F00" } });
+    fireEvent.click(screen.getByTitle("Go to address"));
+
+    expect(store().memoryViewAddress).toBe(0x1f00);
+  });
+
+  it("stays put for 12zz, where it used to go to 12H, and says what it takes", () => {
+    open(ramp(256), 0x0100);
+    const field = screen.getByPlaceholderText("Addr");
+
+    fireEvent.change(field, { target: { value: "12zz" } });
+    fireEvent.click(screen.getByTitle("Go to address"));
+
+    expect(store().memoryViewAddress).toBe(0x0100);
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter a hex address 0000–FFFF");
+
+    fireEvent.change(field, { target: { value: "12" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("refuses an address the space does not have, where it used to wrap it into one", () => {
+    // 1FFH in the 256 ports went to port FFH.
+    store().setActiveAddressSpace("io");
+    open(ramp(16), 0x10);
+
+    fireEvent.change(screen.getByPlaceholderText("Addr"), { target: { value: "1FF" } });
+    fireEvent.click(screen.getByTitle("Go to address"));
+
+    expect(store().memoryViewAddress).toBe(0x10);
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter a hex address 00–FF");
+  });
+
   it("asks for a fresh read after moving", () => {
     open();
     const before = refreshes;
@@ -365,17 +402,29 @@ describe("searching", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it("drops the bytes it cannot parse and searches for the rest", () => {
+  it("searches for nothing when one of the bytes cannot be read", () => {
+    // It dropped what it could not read and searched for the rest: "DE zz EF"
+    // found DE EF, a pattern nobody asked for, and "1FF" was left out the same way.
+    const send = jest.fn();
+    useActionsStore.setState({ send });
+    open();
+    const field = screen.getByPlaceholderText("Search hex...");
+
+    fireEvent.keyDown(field, { key: "Enter", target: { value: "DE zz EF" } });
+    fireEvent.keyDown(field, { key: "Enter", target: { value: "DE 1FF" } });
+    fireEvent.keyDown(field, { key: "Enter", target: { value: "DE EFzz" } });
+
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("takes each byte in any of the hex forms", () => {
     const send = jest.fn();
     useActionsStore.setState({ send });
     open();
 
-    fireEvent.keyDown(screen.getByPlaceholderText("Search hex..."), {
-      key: "Enter",
-      target: { value: "DE zz EF" },
-    });
+    fireEvent.keyDown(screen.getByPlaceholderText("Search hex..."), { key: "Enter", target: { value: "0x12, $34 56h 78" } });
 
-    expect(send.mock.calls[0][0].pattern).toEqual([0xde, 0xef]);
+    expect(send.mock.calls[0][0].pattern).toEqual([0x12, 0x34, 0x56, 0x78]);
   });
 });
 

@@ -1,4 +1,5 @@
 import type { BusComponent } from "@/tools/ide/lib/types/emulator";
+import { parseComponentRange } from "@/tools/ide/lib/core/emulator/components/config-utils";
 
 /**
  * Character-mapped video RAM.
@@ -17,11 +18,9 @@ export class VideoRAM implements BusComponent {
 
   constructor(id: string, config: Record<string, unknown>) {
     this.id = id;
-    const startVal = (config.start ?? config.startAddress) as string | number;
-    this.start = typeof startVal === "string" ? parseInt(startVal, startVal.startsWith("0x") ? 16 : 10) : (startVal as number);
     this.cols = (config.cols as number) ?? 80;
     this.rows = (config.rows as number) ?? 25;
-    this.size = (config.size as number) ?? this.cols * this.rows;
+    ({ start: this.start, size: this.size } = parseComponentRange(config, { size: this.cols * this.rows }));
     this.data = new Uint8Array(this.size);
     this.data.fill(0x20); // spaces
   }

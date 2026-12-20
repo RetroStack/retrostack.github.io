@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { breakpointMarks, useDebuggerStore, getWriteMemory, getRefreshMemory } from "@/tools/ide/store/debugger-store";
+import { hexInputHint, parseHexInput } from "@/tools/ide/lib/parse-num";
 import type { AddressSpace } from "@/tools/ide/store/debugger-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
@@ -50,6 +51,7 @@ export default function MemoryPanel() {
   const marks = useMemo(() => breakpointMarks(breakpoints), [breakpoints]);
 
   const [inputAddr, setInputAddr] = useState("");
+  const [addrRejected, setAddrRejected] = useState(false);
   const [selectedAddress, setSelectedAddress] = useState<number | null>(null);
   const [editingAddress, setEditingAddress] = useState<number | null>(null);
   const [editValue, setEditValue] = useState("");
@@ -158,12 +160,13 @@ export default function MemoryPanel() {
   }, [trackPC, pc, is8bit]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleGo = useCallback(() => {
-    const addr = parseInt(inputAddr.replace(/^0x/i, "").replace(/h$/i, ""), 16);
-    if (!isNaN(addr)) {
-      goToAddress(addr);
-      setInputAddr("");
-    }
-  }, [inputAddr, goToAddress]);
+    // An address the space does not have is refused: it used to be wrapped into one.
+    const addr = parseHexInput(inputAddr, addrMask);
+    setAddrRejected(addr === null);
+    if (addr === null) return;
+    goToAddress(addr);
+    setInputAddr("");
+  }, [inputAddr, goToAddress, addrMask]);
 
   const pageBack = useCallback(() => {
     const newAddr = Math.max(0, memoryViewAddress - (visibleRows * BYTES_PER_ROW));
@@ -197,8 +200,7 @@ export default function MemoryPanel() {
       if (asciiMatch) {
         byteVal = asciiMatch[1].charCodeAt(0) & 0xff;
       } else {
-        const parsed = parseInt(editValue, 16);
-        if (!isNaN(parsed)) byteVal = parsed & 0xff;
+        byteVal = parseHexInput(editValue, 0xff);
       }
       const wm = getWriteMemory();
       if (byteVal !== null && wm) {
@@ -374,9 +376,14 @@ export default function MemoryPanel() {
         <input
           type="text"
           value={inputAddr}
-          onChange={(e) => setInputAddr(e.target.value)}
+          onChange={(e) => {
+            setInputAddr(e.target.value);
+            setAddrRejected(false);
+          }}
           onKeyDown={(e) => e.key === "Enter" && handleGo()}
           placeholder="Addr"
+          aria-label="Memory address (hex)"
+          aria-invalid={addrRejected || undefined}
           className="bg-retro-grid/30 text-text-primary border border-retro-grid/50 rounded px-1 py-0.5 text-[10px] w-16 font-mono"
         />
         <button
@@ -416,8 +423,9 @@ export default function MemoryPanel() {
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               const val = (e.target as HTMLInputElement).value.trim();
-              const bytes = val.split(/[\s,]+/).map((s) => parseInt(s.replace(/^0x/i, ""), 16)).filter((n) => !isNaN(n) && n >= 0 && n <= 0xff);
-              if (bytes.length > 0) {
+              // Every byte, or no search: one that could not be read used to be left out, and the rest searched for.
+              const bytes = val.split(/[\s,]+/).map((s) => parseHexInput(s, 0xff));
+              if (bytes.every((byte): byte is number => byte !== null)) {
                 const send = useActionsStore.getState().send;
                 if (send) send({ type: "searchMemory", pattern: bytes, startAddress: memoryViewAddress, space: activeAddressSpace });
               }
@@ -465,6 +473,7 @@ export default function MemoryPanel() {
           <InspectIcon />
         </button>
       </div>
+      {addrRejected && <p role="alert" className="px-2 py-0.5 text-[10px] text-status-error shrink-0">{hexInputHint(addrMask)}</p>}
 
       {/* Region indicator */}
       {currentRegionLabel && (

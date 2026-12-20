@@ -56,9 +56,16 @@ describe("AssembleButton", () => {
     useActionsStore.setState({ onAssemble: jest.fn() });
     render(<AssembleButton />);
 
-    fireEvent.change(screen.getByTitle("Load address (hex)"), { target: { value: "8000" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Load address (0x4000, $4000, 4000h or decimal)" }), { target: { value: "8000" } });
 
     expect(useEditorStore.getState().loadAddress).toBe("8000");
+  });
+
+  it("says which forms the load address takes, where it said hex and read decimal", () => {
+    useActionsStore.setState({ onAssemble: jest.fn() });
+    render(<AssembleButton />);
+
+    expect(screen.getByRole("textbox")).toHaveAttribute("title", "Load address (0x4000, $4000, 4000h or decimal)");
   });
 
   it("does not throw with no assemble action wired up", () => {

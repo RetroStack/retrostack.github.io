@@ -440,6 +440,17 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: the load address is read as the assembler reads a number:
+  `0x4000`, `$4000`, `4000h`, or decimal. The field said "(hex)" and read
+  decimal unless it began `0x`; anything else was dropped without a word and
+  the program loaded at its origin, or at whatever digits the text began
+  with. A load address that is not a number now stops the build and says so.
+  A program loaded somewhere other than where it was assembled for says so
+  too, as a warning of the build.
+- Assembly IDE: the debugger's hex fields read hex one way. Breakpoint,
+  watchpoint, go-to, memory address, register and search fields take `4000`,
+  `0x4000`, `$4000` or `4000h`, and nothing else: `12zz` used to be 12H. An
+  address field that cannot read what was typed says what it takes.
 - Assembly IDE: Cancel in the ROM dialog goes back to the machine that was
   working. It only closed the dialog, on a machine that cannot boot, and the
   next page load put the dialog back up.

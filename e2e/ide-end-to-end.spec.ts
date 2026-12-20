@@ -272,7 +272,8 @@ test.describe("IDE emulator", () => {
       .click();
     await settle(page);
 
-    const address = page.getByPlaceholder("Address (hex)");
+    // By name: the watchpoint and go-to fields carry the same placeholder.
+    const address = page.getByRole("textbox", { name: "Breakpoint address (hex)" });
     await expect(address).toBeVisible({ timeout: 15_000 });
     await address.fill(BREAK_ADDRESS);
     await page.getByRole("button", { name: "Add", exact: true }).first().click();

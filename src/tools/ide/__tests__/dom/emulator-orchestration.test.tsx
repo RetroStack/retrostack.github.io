@@ -209,6 +209,79 @@ describe("build and run", () => {
     expect(segments.map((segment) => segment.address)).toEqual([0x5000, 0x5100]);
   });
 
+  describe("the load address", () => {
+    /** Build `source` with `loadAddress` in the field, from a clean slate. */
+    function build(source: string, loadAddress: string) {
+      act(() => {
+        useEditorStore.getState().setSource(source);
+        useEditorStore.getState().setLoadAddress(loadAddress);
+        useToastStore.setState({ toasts: [] });
+      });
+      resetWorkerCalls();
+      act(() => {
+        useActionsStore.getState().onAssemble!();
+      });
+    }
+    /** Where each segment went, or null when nothing was loaded. */
+    const loadedAt = () => {
+      const call = workerCalls.find((c) => c.name === "loadSegments");
+      return call ? (call.args[0] as { address: number }[]).map((segment) => segment.address) : null;
+    };
+    const toasts = () => useToastStore.getState().toasts.map((toast) => toast.message);
+    const problems = () => useEditorStore.getState().errors.map((e) => [e.severity, e.line, e.message]);
+
+    it.each([
+      ["$5000", 0x5000],
+      ["5000h", 0x5000],
+      ["0x5000", 0x5000],
+      ["20480", 0x5000],
+    ])("is read as the assembler reads a number: %s", (typed, address) => {
+      // The field said "(hex)" and read decimal unless it began 0x. "$5000" and
+      // "5000h" were not numbers to it, and the program went in at its origin.
+      build(".ORG 0x4000\n  NOP\n", typed);
+
+      expect(loadedAt()).toEqual([address]);
+    });
+
+    it.each([
+      ["C000", "it was dropped, and the program went in at its origin"],
+      ["12abc", "the program went in at 12"],
+    ])("stops the build when it is %s, where %s", (typed) => {
+      build(".ORG 0x4000\n  NOP\n", typed);
+
+      const message = `Load address "${typed}" is not a number. Write 0xC000, $C000, C000h or 49152.`;
+      expect(loadedAt()).toBeNull();
+      expect(toasts()).toEqual([message]);
+      expect(problems()).toEqual([["error", 0, message]]);
+      expect(useEditorStore.getState().assemblyResult).toMatchObject({ success: false });
+    });
+
+    it("says so when the program is loaded somewhere it was not assembled for", () => {
+      // A literal ORG other than the load address: every segment is moved, and
+      // the jumps inside still point where the program was assembled for.
+      build(".ORG 0x0400\n  JP 0x0400\n", "0x0200");
+
+      const message =
+        "Assembled for 0x0400 but loaded at 0x0200, the load address: its jumps and data addresses still point at 0x0400. Use {$ORG} as the origin, or set the load address to 0x0400.";
+      expect(loadedAt()).toEqual([0x0200]);
+      expect(toasts()).toContain(message);
+      // It is in the Problems panel too, and in what an agent reads of the build.
+      expect(problems()).toEqual([["warning", 0, message]]);
+      expect(useEditorStore.getState().assemblyResult).toMatchObject({ success: true });
+    });
+
+    it.each([
+      ["the origin is the load address", "0x4000"],
+      ["the origin is {$ORG}", "0x5000"],
+      ["no load address is given", ""],
+    ])("says nothing of it when %s", (_when, typed) => {
+      build(typed === "0x5000" ? ".ORG {$ORG}\n  NOP\n" : ".ORG 0x4000\n  NOP\n", typed);
+
+      expect(problems()).toEqual([]);
+      expect(toasts()).toEqual(["Assembled (1 bytes)"]);
+    });
+  });
+
   it("does not touch the machine when the build fails", () => {
     act(() => {
       useEditorStore.getState().setSource("THIS IS NOT AN INSTRUCTION\n");

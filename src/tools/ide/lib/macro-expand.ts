@@ -1,4 +1,5 @@
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
+import { parseNum } from "@/tools/ide/lib/parse-num";
 
 /** Replace {$NAME} macros in source with values from the provided map. */
 export function expandMacros(source: string, vars: Record<string, string>): string {
@@ -13,13 +14,9 @@ export function buildMacroVars(
   config: MachineConfig | null,
 ): Record<string, string> {
   const vars: Record<string, string> = {};
-  const hex = (v: string | number) => {
-    const n =
-      typeof v === "number"
-        ? v
-        : parseInt(String(v), String(v).startsWith("0x") ? 16 : 10);
-    return `0x${n.toString(16).toUpperCase().padStart(4, "0")}`;
-  };
+  // parseNum, as the components themselves read their config: "3C00h" used to
+  // be read as decimal as far as it went, and came out 0x0003.
+  const hex = (v: string | number) => `0x${parseNum(v).toString(16).toUpperCase().padStart(4, "0")}`;
 
   vars.ORG = loadAddress;
 

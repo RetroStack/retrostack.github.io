@@ -1,4 +1,5 @@
 import type { BusComponent } from "@/tools/ide/lib/types/emulator";
+import { parseComponentRange } from "@/tools/ide/lib/core/emulator/components/config-utils";
 import { CassetteTape } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
 import { apple1Encode, apple1Decode } from "./apple1-encoding";
 
@@ -25,11 +26,7 @@ export class Apple1ACI implements BusComponent {
 
   constructor(id: string, config: Record<string, unknown>) {
     this.id = id;
-    const start = config.start as string | number;
-    this.start = typeof start === "string"
-      ? parseInt(start, (start as string).startsWith("0x") ? 16 : 10)
-      : (start as number);
-    this.size = (config.size as number) ?? 0x100;
+    ({ start: this.start, size: this.size } = parseComponentRange(config, { size: 0x100 }));
     this.clockHz = (config.clockHz as number) ?? 1022727;
   }
 

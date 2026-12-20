@@ -13,6 +13,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { assemble } from "@/tools/ide/lib/assembler-service";
+import { resolveLoadAddress } from "@/tools/ide/lib/load-address";
 import type { MachineConfig, ExampleProgram } from "@/tools/ide/lib/types/machine-config";
 import type { SyntaxVariant } from "@/tools/ide/lib/types/assembler";
 
@@ -23,6 +24,8 @@ interface Case {
   title: string;
   source: string;
   syntax: SyntaxVariant;
+  /** Where the machine loads a program: what its load address field starts as. */
+  loadAddress: string;
 }
 
 function collectExamples(): Case[] {
@@ -38,6 +41,7 @@ function collectExamples(): Case[] {
         // apple1.json uses the array-of-lines form; every other machine uses one string.
         source: Array.isArray(example.source) ? example.source.join("\n") : example.source,
         syntax: config.defaultSyntax,
+        loadAddress: config.programLoad.address,
       });
     }
   }
@@ -77,6 +81,19 @@ describe("shipped example programs assemble", () => {
       expect(errors.map((e) => `line ${e.line}: ${e.message}`)).toEqual([]); // `assembling produced errors; binary was ${hex(result.binary)}`
       expect(result.success).toBe(true);
       expect(result.binary.length).toBeGreaterThan(0);
+    });
+  }
+});
+
+describe("shipped example programs are assembled for where their machine loads them", () => {
+  // A build loaded anywhere but at its origin is moved there whole, and says
+  // so: its jumps still point where it was assembled for. No example the app
+  // ships may be one of those.
+  for (const c of CASES) {
+    it(`${c.machine} — ${c.title}`, () => {
+      const result = assemble(c.source, c.syntax);
+
+      expect(resolveLoadAddress(c.loadAddress, result.origin)).toBe(result.origin);
     });
   }
 });

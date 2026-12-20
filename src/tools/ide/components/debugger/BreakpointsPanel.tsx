@@ -4,6 +4,7 @@ import { useState } from "react";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { hexWord } from "@/tools/ide/lib/hex";
+import { hexInputHint, parseHexInput } from "@/tools/ide/lib/parse-num";
 import { BreakpointDotIcon } from "@/tools/ide/components/ui/icons/BreakpointDotIcon";
 import { PencilIcon } from "@/tools/ide/components/ui/icons/PencilIcon";
 import { CloseIcon } from "@/tools/ide/components/ui/icons/CloseIcon";
@@ -27,16 +28,16 @@ export default function BreakpointsPanel() {
     setConditionAtAddress,
   } = useDebuggerStore();
   const [input, setInput] = useState("");
+  const [rejected, setRejected] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [conditionInput, setConditionInput] = useState("");
 
   const handleAdd = () => {
-    const trimmed = input.trim().replace(/^0x/i, "");
-    const address = parseInt(trimmed, 16);
-    if (!isNaN(address) && address >= 0 && address <= 0xffff) {
-      addBreakpointAtAddress(address);
-      setInput("");
-    }
+    const address = parseHexInput(input, 0xffff);
+    setRejected(address === null);
+    if (address === null) return;
+    addBreakpointAtAddress(address);
+    setInput("");
   };
 
   const handleToggle = (bp: (typeof breakpoints)[0]) => {
@@ -71,9 +72,14 @@ export default function BreakpointsPanel() {
         <input
           type="text"
           value={input}
-          onChange={(e) => setInput(e.target.value)}
+          onChange={(e) => {
+            setInput(e.target.value);
+            setRejected(false);
+          }}
           onKeyDown={(e) => e.key === "Enter" && handleAdd()}
           placeholder="Address (hex)"
+          aria-label="Breakpoint address (hex)"
+          aria-invalid={rejected || undefined}
           className="flex-1 bg-retro-dark border border-retro-grid/50 rounded px-1.5 py-0.5 text-[10px] font-mono text-text-primary placeholder-gray-600 focus:outline-none focus:border-retro-cyan"
         />
         <button
@@ -83,6 +89,7 @@ export default function BreakpointsPanel() {
           Add
         </button>
       </div>
+      {rejected && <p role="alert" className="-mt-1 mb-2 text-[10px] text-status-error">{hexInputHint(0xffff)}</p>}
 
       {/* Breakpoint list */}
       {breakpoints.length > 0 ? (
@@ -193,12 +200,13 @@ export default function BreakpointsPanel() {
 function WatchpointSection() {
   const { watchpoints, addWatchpoint, removeWatchpoint } = useDebuggerStore();
   const [wpInput, setWpInput] = useState("");
+  const [rejected, setRejected] = useState(false);
   const [wpType, setWpType] = useState<"write" | "read" | "readwrite">("write");
 
   const handleAddWatchpoint = () => {
-    const trimmed = wpInput.trim().replace(/^0x/i, "").replace(/^\$/, "");
-    const address = parseInt(trimmed, 16);
-    if (isNaN(address) || address < 0 || address > 0xffff) return;
+    const address = parseHexInput(wpInput, 0xffff);
+    setRejected(address === null);
+    if (address === null) return;
     addWatchpoint(address, wpType);
     setWpInput("");
   };
@@ -213,9 +221,14 @@ function WatchpointSection() {
         <input
           type="text"
           value={wpInput}
-          onChange={(e) => setWpInput(e.target.value)}
+          onChange={(e) => {
+            setWpInput(e.target.value);
+            setRejected(false);
+          }}
           onKeyDown={(e) => e.key === "Enter" && handleAddWatchpoint()}
-          placeholder="Address"
+          placeholder="Address (hex)"
+          aria-label="Watchpoint address (hex)"
+          aria-invalid={rejected || undefined}
           className="flex-1 bg-retro-dark border border-retro-grid/50 rounded px-1.5 py-0.5 text-[10px] font-mono text-text-primary placeholder-gray-600 focus:outline-none focus:border-retro-cyan"
         />
         <SingleSelectDropdown
@@ -233,6 +246,7 @@ function WatchpointSection() {
           Add
         </button>
       </div>
+      {rejected && <p role="alert" className="mb-1 text-[10px] text-status-error">{hexInputHint(0xffff)}</p>}
       {watchpoints.length > 0 ? (
         <div className="font-mono text-[10px] space-y-px">
           {watchpoints.map((wp) => (
@@ -242,6 +256,7 @@ function WatchpointSection() {
               <span className="text-text-muted flex-1">{wp.type}</span>
               <button
                 onClick={() => handleRemove(wp.id)}
+                aria-label={`Remove watchpoint at ${hexWord(wp.address)}`}
                 className="text-text-muted hover:text-status-error opacity-0 group-hover:opacity-100"
               >
                 <CloseIcon />

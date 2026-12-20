@@ -1,4 +1,5 @@
 import type { BusComponent } from "@/tools/ide/lib/types/emulator";
+import { parseComponentRange } from "@/tools/ide/lib/core/emulator/components/config-utils";
 
 /**
  * Memory-mapped keyboard matrix.
@@ -15,9 +16,7 @@ export class KeyboardMatrix implements BusComponent {
 
   constructor(id: string, config: Record<string, unknown>) {
     this.id = id;
-    const startVal = (config.start ?? config.startAddress) as string | number;
-    this.start = typeof startVal === "string" ? parseInt(startVal, startVal.startsWith("0x") ? 16 : 10) : (startVal as number ?? 0);
-    this.size = (config.size as number) ?? 256;
+    ({ start: this.start, size: this.size } = parseComponentRange(config, { size: 256 }));
     this.rows = (config.rows as number) ?? 8;
     this.keyState = new Uint8Array(this.rows);
   }

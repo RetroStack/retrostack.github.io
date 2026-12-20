@@ -24,6 +24,9 @@ import { relocateSegments } from "@/tools/ide/lib/core/assembler/segments";
 import { compileBasic } from "@/tools/ide/lib/core/basic/basic-compiler";
 import { getDialect } from "@/tools/ide/lib/core/basic/dialects";
 import { expandMacros, buildMacroVars } from "@/tools/ide/lib/macro-expand";
+import { loadedElsewhere, notALoadAddress, resolveLoadAddress } from "@/tools/ide/lib/load-address";
+import { parseNum } from "@/tools/ide/lib/parse-num";
+import type { AssemblerResult } from "@/tools/ide/lib/types/assembler";
 import { useAutoSave } from "@/tools/ide/lib/auto-save";
 import { downloadBuiltBinary, downloadProgram, showOpenedProgram } from "@/tools/ide/lib/programs";
 import { loadMachineRoms } from "@/tools/ide/lib/rom-loader";
@@ -292,10 +295,39 @@ export function Page() {
       return result.success;
     } else {
       // --- Assembly compilation path ---
+      // A load address that is not a number stops the build. It used to be
+      // dropped without a word, and the program went in at its origin - or,
+      // for one that began with digits, at whatever those digits were.
+      if (resolveLoadAddress(editorState.loadAddress, 0) === null) {
+        const message = notALoadAddress(editorState.loadAddress);
+        setAssemblyResult({
+          success: false,
+          binary: new Uint8Array(0),
+          origin: 0,
+          segments: [],
+          sourceMap: [],
+          symbols: new Map(),
+          errors: [{ message, line: 0, severity: "error" }],
+          cpu: editorState.cpu,
+        });
+        useToastStore.getState().addToast(message, "error");
+        return false;
+      }
       setAssembling(true);
       const vars = buildMacroVars(editorState.loadAddress, machineConfigRef.current);
       const expandedSource = expandMacros(source, vars);
-      const result = assemble(expandedSource, syntaxVariant);
+      const assembled = assemble(expandedSource, syntaxVariant);
+      const effectiveAddress = resolveLoadAddress(editorState.loadAddress, assembled.origin) ?? assembled.origin;
+      // Loaded anywhere but at its origin, the program is moved whole and nothing
+      // inside it is. That is a warning of the build: in Problems, and in what an
+      // agent reads of it, as well as said once here.
+      const elsewhere =
+        assembled.success && assembled.binary.length > 0 && effectiveAddress !== assembled.origin
+          ? loadedElsewhere(assembled.origin, effectiveAddress)
+          : null;
+      const result: AssemblerResult = elsewhere
+        ? { ...assembled, errors: [...assembled.errors, { message: elsewhere, line: 0, severity: "warning" }] }
+        : assembled;
       setAssemblyResult(result);
 
       if (!result.success) {
@@ -307,9 +339,7 @@ export function Page() {
         // A warning is something that assembled, and not as written: say there are some, the Problems panel has them.
         const warnings = result.errors.filter((e) => e.severity === "warning").length;
         useToastStore.getState().addToast(`Assembled (${result.binary.length} bytes)${warnings > 0 ? `, ${warnings} warning${warnings === 1 ? "" : "s"}` : ""}`, "success");
-        const addrStr = editorState.loadAddress;
-        const parsed = parseInt(addrStr, addrStr.toLowerCase().startsWith("0x") ? 16 : 10);
-        const effectiveAddress = !isNaN(parsed) ? parsed & 0xffff : result.origin;
+        if (elsewhere) useToastStore.getState().addToast(elsewhere, "info");
         if (resetFirst) worker.send({ type: "reset" });
         // Each segment at its own address. A load address other than the origin moves them all alike.
         worker.loadSegments(relocateSegments(result.segments, result.origin, effectiveAddress));
@@ -415,12 +445,10 @@ export function Page() {
     );
 
     if (machineConfig.memoryRegions) {
-      const parseHex = (v: string | number) =>
-        typeof v === "number" ? v : parseInt(v, v.startsWith("0x") ? 16 : 10);
       useDebuggerStore.getState().setNamedRegions(
         machineConfig.memoryRegions.map((r) => ({
           label: r.label,
-          address: parseHex(r.start),
+          address: parseNum(r.start),
         }))
       );
     } else {

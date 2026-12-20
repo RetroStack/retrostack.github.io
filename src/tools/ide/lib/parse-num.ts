@@ -22,3 +22,27 @@ export function parseNumOrNull(v: string): number | null {
   const n = parseNum(v);
   return isNaN(n) ? null : n;
 }
+
+/**
+ * What was typed into one of the debugger's hex fields - an address, a
+ * register, a byte: hex, with or without the 0x, $ or trailing h the
+ * assembler takes, and the whole of what was typed. Null for anything else,
+ * and for a value above `max`.
+ *
+ * Each field read its text in its own way, all of them with parseInt, which
+ * reads as far as it can: "12zz" was 12H, and a byte typed as "1FF" was cut
+ * to FFH.
+ */
+export function parseHexInput(text: string, max: number): number | null {
+  const typed = text.trim();
+  const digits = /^(?:0x|\$)?([0-9a-f]+)$/i.exec(typed) ?? /^([0-9a-f]+)h$/i.exec(typed);
+  if (!digits) return null;
+  const value = parseInt(digits[1], 16);
+  return value <= max ? value : null;
+}
+
+/** What a hex address field says when it cannot read what was typed, as wide as the field. */
+export function hexInputHint(max: number): string {
+  const top = max.toString(16).toUpperCase();
+  return `Enter a hex address ${"0".repeat(top.length)}–${top}`;
+}

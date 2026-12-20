@@ -2,6 +2,7 @@
 
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
+import { LOAD_ADDRESS_LABEL } from "@/tools/ide/lib/load-address";
 import { AssembleIcon } from "./icons/AssembleIcon";
 
 export default function AssembleButton() {
@@ -18,7 +19,8 @@ export default function AssembleButton() {
         onChange={(e) => setLoadAddress(e.target.value)}
         onDoubleClick={(e) => e.stopPropagation()}
         className="bg-retro-grid/30 text-text-primary border border-retro-grid/50 rounded px-1.5 py-0 text-xs w-16 font-mono h-5"
-        title="Load address (hex)"
+        title={LOAD_ADDRESS_LABEL}
+        aria-label={LOAD_ADDRESS_LABEL}
       />
       <button
         onClick={onAssemble ?? undefined}

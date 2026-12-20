@@ -5,6 +5,10 @@
  */
 import { parseComponentRange } from "@/tools/ide/lib/core/emulator/components/config-utils";
 import { TerminalBuffer } from "@/tools/ide/lib/core/emulator/components/generic/terminal-buffer";
+import { KeyboardMatrix } from "@/tools/ide/lib/core/emulator/components/generic/keyboard-matrix";
+import { VideoRAM } from "@/tools/ide/lib/core/emulator/components/generic/video-ram";
+import { Apple1ACI } from "@/tools/ide/lib/core/emulator/components/apple1/apple1-aci";
+import { Apple1IO } from "@/tools/ide/lib/core/emulator/components/apple1/apple1-io";
 import { WD1771 } from "@/tools/ide/lib/core/emulator/components/trs80/wd1771";
 import { registerAllPlugins } from "@/tools/ide/lib/core/register-plugins";
 
@@ -54,6 +58,33 @@ describe("parseComponentRange", () => {
     // zero times, so the component silently disappears from the address map.
     expect(() => parseComponentRange({ start: "banana", size: 4 })).toThrow(/start/);
     expect(() => parseComponentRange({ start: 0, size: {} as never })).toThrow(/size/);
+  });
+});
+
+describe("the components that read their own address", () => {
+  // Four of them parsed `start` by hand - decimal unless it began 0x - and
+  // took `size` as it came, so a size written "0x0400" stayed a string.
+  it.each([
+    ["the keyboard matrix", () => new KeyboardMatrix("kb", { start: "3800h", size: "0x0400" }), 0x3800, 0x0400],
+    ["the video RAM", () => new VideoRAM("vram", { start: "$3C00", size: "0x0400" }), 0x3c00, 0x0400],
+    ["the Apple I cassette interface", () => new Apple1ACI("aci", { start: "C000h", size: "0x0100" }), 0xc000, 0x0100],
+    ["the Apple I keyboard and display", () => new Apple1IO("io", { start: "$D010", size: "0x04" }), 0xd010, 4],
+  ] as const)("%s takes its start and size in any form a config is written in", (_name, make, start, size) => {
+    const component = make();
+    expect([component.start, component.size]).toStrictEqual([start, size]);
+  });
+
+  it.each([
+    ["the keyboard matrix", () => new KeyboardMatrix("kb", { start: "0x3800" }), 256],
+    ["the video RAM", () => new VideoRAM("vram", { start: "0x3C00", cols: 64, rows: 16 }), 1024],
+    ["the Apple I cassette interface", () => new Apple1ACI("aci", { start: "0xC000" }), 0x100],
+    ["the Apple I keyboard and display", () => new Apple1IO("io", { start: "0xD010" }), 4],
+  ] as const)("%s keeps its own size when the config gives none", (_name, make, size) => {
+    expect(make().size).toBe(size);
+  });
+
+  it("refuses an address that is not a number, where it used to sit at whatever the digits began with", () => {
+    expect(() => new KeyboardMatrix("kb", { start: "38zz", size: "0x0400" })).toThrow(/"start" is not a valid number/);
   });
 });
 

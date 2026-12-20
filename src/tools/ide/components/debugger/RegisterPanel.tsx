@@ -4,6 +4,7 @@ import { useState, useCallback } from "react";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
+import { parseHexInput } from "@/tools/ide/lib/parse-num";
 import { getCpu } from "@/tools/ide/lib/cpu/registry";
 import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
 import type { RegisterDisplayGroup } from "@/tools/ide/lib/types/cpu-definition";
@@ -22,11 +23,11 @@ function RegisterEntry({ name, value, prevValue, color }: { name: string; value:
 
   const handleSubmit = useCallback(() => {
     setEditing(false);
-    const parsed = parseInt(editValue.replace(/^0x/i, "").replace(/h$/i, ""), 16);
-    if (isNaN(parsed)) return;
+    const parsed = parseHexInput(editValue, 0xffff);
+    if (parsed === null) return;
     const send = useActionsStore.getState().send;
     if (send) {
-      send({ type: "writeRegister", register: name.toLowerCase(), value: parsed & 0xffff });
+      send({ type: "writeRegister", register: name.toLowerCase(), value: parsed });
     }
   }, [editValue, name]);
 
