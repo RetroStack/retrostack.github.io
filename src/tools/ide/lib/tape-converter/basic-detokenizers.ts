@@ -176,25 +176,93 @@ export const MSX_EXTENDED_TOKENS: Record<number, string> = {
   0xAE: "MKI$", 0xAF: "MKS$", 0xB0: "MKD$",
 };
 
-const COCO_TOKENS: Record<number, string> = {
-  0x80: "FOR", 0x81: "GO", 0x82: "REM", 0x83: "'", 0x84: "ELSE",
-  0x85: "IF", 0x86: "DATA", 0x87: "PRINT", 0x88: "ON", 0x89: "INPUT",
-  0x8A: "END", 0x8B: "NEXT", 0x8C: "DIM", 0x8D: "READ", 0x8E: "RUN",
-  0x8F: "RESTORE", 0x90: "RETURN", 0x91: "STOP", 0x92: "POKE", 0x93: "CONT",
-  0x94: "LIST", 0x95: "CLEAR", 0x96: "NEW", 0x97: "CLOAD", 0x98: "CSAVE",
-  0x99: "OPEN", 0x9A: "CLOSE", 0x9B: "LLIST", 0x9C: "SET", 0x9D: "RESET",
-  0x9E: "CLS", 0x9F: "MOTOR", 0xA0: "SOUND", 0xA1: "AUDIO", 0xA2: "EXEC",
-  0xA3: "SKIPF", 0xA4: "TAB(", 0xA5: "TO", 0xA6: "SUB", 0xA7: "THEN",
-  0xA8: "NOT", 0xA9: "STEP", 0xAA: "OFF", 0xAB: "+", 0xAC: "-",
-  0xAD: "*", 0xAE: "/", 0xAF: "^", 0xB0: "AND", 0xB1: "OR",
-  0xB2: ">", 0xB3: "=", 0xB4: "<",
-};
+/** Token names in order, as a table from `first` up. */
+function tokenTable(first: number, names: string): Record<number, string> {
+  return Object.fromEntries(names.split(" ").map((name, index) => [first + index, name]));
+}
+
+// The CoCo's and the Dragon's tables, in the order MAME's imgtool lists them
+// (src/tools/imgtool/filtbas.cpp). Statements are one byte from 80; functions
+// are FF and a second byte from 80. The two machines share the words and not
+// the order: the Dragon has LET at 8E and DEF at 98, and its operators come
+// after its graphics statements.
+
+/** Color BASIC, then Extended (from B5), Disk (from CE) and the CoCo 3's (from E2). */
+const COCO_TOKENS = tokenTable(0x80,
+  "FOR GO REM ' ELSE IF DATA PRINT ON INPUT END NEXT DIM READ RUN RESTORE " +
+  "RETURN STOP POKE CONT LIST CLEAR NEW CLOAD CSAVE OPEN CLOSE LLIST SET RESET CLS MOTOR " +
+  "SOUND AUDIO EXEC SKIPF TAB( TO SUB THEN NOT STEP OFF + - * / ^ " +
+  "AND OR > = < DEL EDIT TRON TROFF DEF LET LINE PCLS PSET PRESET SCREEN " +
+  "PCLEAR COLOR CIRCLE PAINT GET PUT DRAW PCOPY PMODE PLAY DLOAD RENUM FN USING DIR DRIVE " +
+  "FIELD FILES KILL LOAD LSET MERGE RENAME RSET SAVE WRITE VERIFY UNLOAD DSKINI BACKUP COPY DSKI$ " +
+  "DSKO$ DOS WIDTH PALETTE HSCREEN LPOKE HCLS HCOLOR HPAINT HCIRCLE HLINE HGET HPUT HBUFF HPRINT ERR " +
+  "BRK LOCATE HSTAT HSET HRESET HDRAW CMP RGB ATTR");
+
+const COCO_FUNCTIONS = tokenTable(0x80,
+  "SGN INT ABS USR RND SIN PEEK LEN STR$ VAL ASC CHR$ EOF JOYSTK LEFT$ RIGHT$ " +
+  "MID$ POINT INKEY$ MEM ATN COS TAN EXP FIX LOG POS SQR HEX$ VARPTR INSTR TIMER " +
+  "PPOINT STRING$ CVN FREE LOC LOF MKN$ AS LPEEK BUTTON HPOINT ERNO ERLIN");
+
+const DRAGON_TOKENS = tokenTable(0x80,
+  "FOR GO REM ' ELSE IF DATA PRINT ON INPUT END NEXT DIM READ LET RUN " +
+  "RESTORE RETURN STOP POKE CONT LIST CLEAR NEW DEF CLOAD CSAVE OPEN CLOSE LLIST SET RESET " +
+  "CLS MOTOR SOUND AUDIO EXEC SKIPF DEL EDIT TRON TROFF LINE PCLS PSET PRESET SCREEN PCLEAR " +
+  "COLOR CIRCLE PAINT GET PUT DRAW PCOPY PMODE PLAY DLOAD RENUM TAB( TO SUB FN THEN " +
+  "NOT STEP OFF + - * / ^ AND OR > = < USING AUTO BACKUP " +
+  "BEEP BOOT CHAIN COPY CREATE DIR DRIVE DSKINIT FREAD FWRITE ERROR KILL LOAD MERGE PROTECT WAIT " +
+  "RENAME SAVE SREAD SWRITE VERIFY FROM FLREAD SWAP");
+
+const DRAGON_FUNCTIONS = tokenTable(0x80,
+  "SGN INT ABS POS RND SQR LOG EXP SIN COS TAN ATN PEEK LEN STR$ VAL " +
+  "ASC CHR$ EOF JOYSTK FIX HEX$ LEFT$ RIGHT$ MID$ POINT INKEY$ MEM VARPTR INSTR TIMER PPOINT " +
+  "STRING$ USR LOF FREE ERL ERR HIMEM LOC FRE$");
+
+/** "=" on each machine: the one token every program has, and where the two tables part. */
+const COCO_EQUALS = 0xb3;
+const DRAGON_EQUALS = 0xcb;
+
+/** Whether this starts like a 6809 program: a next-line address in RAM and a line number, both high byte first. */
+function isColorBasicProgram(data: Uint8Array): boolean {
+  if (data.length < 6) return false;
+  const nextLine = (data[0] << 8) | data[1];
+  const lineNum = (data[2] << 8) | data[3];
+  return nextLine > 0 && nextLine < 0x8000 && lineNum < 64000;
+}
+
+/**
+ * Whether a 6809 program is a Dragon's and not a CoCo's. Nothing in the
+ * program says; its equals signs do. A Dragon's is CB, which on a CoCo is
+ * RENUM; a CoCo's is B3, which on a Dragon is GET. Whichever there is more of,
+ * outside quotes and remarks, is the equals sign.
+ */
+function isDragonProgram(data: Uint8Array): boolean {
+  let coco = 0;
+  let dragon = 0;
+  let pos = 0;
+  while (pos + 4 <= data.length && (data[pos] | data[pos + 1]) !== 0) {
+    pos += 4;
+    let inQuote = false;
+    let inRem = false;
+    for (; pos < data.length && data[pos] !== 0x00; pos++) {
+      const byte = data[pos];
+      if (inRem) continue;
+      if (byte === 0x22) inQuote = !inQuote;
+      else if (inQuote) continue;
+      else if (byte === 0xff) pos++; // a function: its second byte is no statement
+      else if (byte === 0x82 || byte === 0x83) inRem = true; // REM and ', the same on both
+      else if (byte === COCO_EQUALS) coco++;
+      else if (byte === DRAGON_EQUALS) dragon++;
+    }
+    pos++;
+  }
+  return dragon > coco;
+}
 
 // ─── Microsoft BASIC structure decoder (shared by TRS-80, C64, Applesoft, CoCo, MSX) ──
 
 /** Dialect extensions to the shared Microsoft BASIC line structure. */
 export interface MsBasicOptions {
-  /** Two-byte tokens introduced by 0xFF (MSX functions). */
+  /** Two-byte tokens introduced by 0xFF (MSX, CoCo and Dragon functions). */
   extendedTokens?: Record<number, string>;
   /** Decode the 0x0B–0x1F embedded numeric constants (MSX / GW-BASIC style). */
   numericLiterals?: boolean;
@@ -260,10 +328,11 @@ export function decodeMsBasic(
     const nextLine = data[pos] | (data[pos + 1] << 8);
     if (nextLine === 0) break;
 
-    // Line number (2 bytes)
+    // Line number (2 bytes). Both arms of this read it low byte first, so a
+    // 6809 program's line 10 was listed as 2560.
     const lineNum = littleEndianLineNum
       ? (data[pos + 2] | (data[pos + 3] << 8))
-      : (data[pos + 2] | (data[pos + 3] << 8));
+      : ((data[pos + 2] << 8) | data[pos + 3]);
 
     pos += 4;
     let line = `${lineNum} `;
@@ -527,18 +596,20 @@ const detokenizers: BasicDetokenizer[] = [
     },
     detokenize: (data) => decodeBbcBasic(data),
   },
+  // One tape encoding, two machines, and a table each: see `isDragonProgram`.
   {
-    id: "dragon-coco",
-    name: "Dragon / CoCo Color BASIC",
+    id: "coco-basic",
+    name: "Color BASIC (CoCo)",
     systemEncoding: "dragon-coco",
-    detect: (data) => {
-      if (data.length < 6) return false;
-      // CoCo/Dragon: MS BASIC structure starting at beginning
-      const nextLine = data[0] | (data[1] << 8);
-      const lineNum = data[2] | (data[3] << 8);
-      return nextLine > 0 && nextLine < 0x8000 && lineNum >= 0 && lineNum < 64000;
-    },
-    detokenize: (data) => decodeMsBasic(data, COCO_TOKENS, 0, true),
+    detect: (data) => isColorBasicProgram(data) && !isDragonProgram(data),
+    detokenize: (data) => decodeMsBasic(data, COCO_TOKENS, 0, false, { extendedTokens: COCO_FUNCTIONS }),
+  },
+  {
+    id: "dragon-basic",
+    name: "Dragon BASIC",
+    systemEncoding: "dragon-coco",
+    detect: (data) => isColorBasicProgram(data) && isDragonProgram(data),
+    detokenize: (data) => decodeMsBasic(data, DRAGON_TOKENS, 0, false, { extendedTokens: DRAGON_FUNCTIONS }),
   },
   {
     id: "basicode",

@@ -440,6 +440,14 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Tape Converter: a CoCo or Dragon BASIC listing has its real line numbers
+  (10 was listed as 2560), names its functions and its Extended, Disk and
+  CoCo 3 statements (`PRINT CHR$(65)` was listed as `PRINT {ff}NEXT(65)`),
+  and a Dragon program is listed with the Dragon's own tokens.
+- Disassembler: a file loaded near the top of memory is read on round to
+  0000, where those bytes were shown as 00 and the listing ran past the
+  file's end; and a file that fills all 64 KB is listed, where it listed
+  nothing.
 - Assembly IDE and Tape Converter: a TZX tape's loops are played as many
   times as they say (they played once), and a tape with a block that is not
   read yet (a generalized data block, a Z-RLE CSW recording) is refused by

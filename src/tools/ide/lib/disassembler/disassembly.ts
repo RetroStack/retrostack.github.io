@@ -67,18 +67,17 @@ export function formatForSyntax(text: string, profile: SyntaxProfile): string {
 export function disassembleBinary(bytes: Uint8Array, cpu: CpuDefinition, address: number): DisassembledInstruction[] {
   if (bytes.length === 0) return [];
   try {
+    // Where an address is in the file: how far round the address space it is
+    // from the load address. A file loaded near the top goes on at 0000; those
+    // bytes were read as 00, and the listing ran on past the file's end.
+    const offsetOf = (a: number): number => (a - address) & 0xffff;
     const readByte = (a: number): number => {
-      const offset = (a & 0xffff) - address;
-      return offset >= 0 && offset < bytes.length ? bytes[offset] : 0;
+      const offset = offsetOf(a);
+      return offset < bytes.length ? bytes[offset] : 0;
     };
     const maxInstructions = Math.min(bytes.length, MAX_INSTRUCTIONS);
     const result = cpu.disassemble(address, maxInstructions, readByte);
-    const endAddr = (address + bytes.length) & 0xffff;
-    // Handle address wrapping: if endAddr <= address, we've wrapped, include all
-    if (endAddr <= address && bytes.length < 0x10000) {
-      return result.filter(instr => instr.address >= address || instr.address < endAddr);
-    }
-    return result.filter(instr => instr.address < endAddr);
+    return result.filter((instr) => offsetOf(instr.address) < bytes.length);
   } catch {
     return [];
   }

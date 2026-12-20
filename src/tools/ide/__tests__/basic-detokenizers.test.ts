@@ -122,6 +122,110 @@ describe("MSX-BASIC detokenizer", () => {
   });
 });
 
+describe("Color BASIC and Dragon BASIC detokenizers", () => {
+  /**
+   * A program as the 6809 machines hold it: for each line the address of the
+   * next and its number, both high byte first, then the line and a 00; two
+   * zeros end it. Tokens as MAME's imgtool lists them (filtbas.cpp).
+   */
+  function program(lines: [number, number[]][], base = 0x2601): Uint8Array {
+    const out: number[] = [];
+    for (const [num, body] of lines) {
+      const next = base + out.length + 4 + body.length + 1;
+      out.push(next >> 8, next & 0xff, num >> 8, num & 0xff, ...body, 0x00);
+    }
+    return new Uint8Array([...out, 0x00, 0x00]);
+  }
+  const list = (data: Uint8Array) => detectAndDetokenize(data, "dragon-coco");
+
+  describe("on a CoCo", () => {
+    it("reads line numbers high byte first: 10 was listed as 2560", () => {
+      // The flag that says which way round they are was read the same way for both its values, and passed wrongly.
+      const listing = list(program([[10, [0x87]], [250, [0x87]], [1000, [0x87]], [63999, [0x8a]]]));
+
+      expect(listing).toEqual({ name: "Color BASIC (CoCo)", listing: "10 PRINT\n250 PRINT\n1000 PRINT\n63999 END" });
+    });
+
+    it("names the functions, which are FF and a second byte", () => {
+      // PRINT CHR$(65) was listed as PRINT {ff}NEXT(65): 8B on its own is NEXT.
+      const listing = list(program([
+        [10, [0x87, 0x20, 0xff, 0x8b, ...ascii("(65)")]],
+        [20, [...ascii("A"), 0xb3, 0xff, 0x84, ...ascii("(10)"), 0xab, 0xff, 0x87, ...ascii("(A$)")]],
+        [30, [...ascii("B$"), 0xb3, 0xff, 0x92, 0xab, 0xff, 0x90, ...ascii('(A$,2,1)')]],
+      ]));
+
+      expect(listing?.listing).toBe('10 PRINT CHR$(65)\n20 A=RND(10)+LEN(A$)\n30 B$=INKEY$+MID$(A$,2,1)');
+    });
+
+    it("names the Extended, Disk and CoCo 3 statements, which the table stopped short of", () => {
+      const listing = list(program([
+        [10, [0xc8, ...ascii("4,1:"), 0xbf, ...ascii("1,1:"), 0xbc]],
+        [20, [0xbb, ...ascii("(0,0)-(255,191),"), 0xbd]],
+        [30, [0xb9, 0xcc, ...ascii("A(X)"), 0xb3, ...ascii("X"), 0xad, ...ascii("2")]],
+        [40, [0xd3, ...ascii('"GAME"'), 0x3a, 0xce]],
+        [50, [0xe4, ...ascii("2:"), 0xe3, ...ascii("0,63:"), 0xf8, ...ascii("1,2")]],
+      ]));
+
+      expect(listing?.listing).toBe(
+        ['10 PMODE4,1:SCREEN1,1:PCLS', "20 LINE(0,0)-(255,191),PSET", "30 DEFFNA(X)=X*2", '40 LOAD"GAME":DIR', "50 HSCREEN2:PALETTE0,63:ATTR1,2"].join("\n"),
+      );
+    });
+
+    it("leaves what is in quotes and after REM as it is", () => {
+      const listing = list(program([[10, [0x87, ...ascii('"A=B"')]], [20, [0x82, ...ascii(" A=B")]], [30, [...ascii("A"), 0xb3, ...ascii("1")]]]));
+
+      expect(listing?.listing).toBe('10 PRINT"A=B"\n20 REM A=B\n30 A=1');
+    });
+
+    it("is recognised wherever in memory its lines sit", () => {
+      // The next line's address was read low byte first too: one ending in 80 or more was no program at all.
+      const data = program([[10, [...ascii("A"), 0xb3, ...ascii("1")]]], 0x267c);
+      expect([data[0], data[1]]).toEqual([0x26, 0x84]);
+
+      expect(list(data)?.listing).toBe("10 A=1");
+    });
+  });
+
+  describe("on a Dragon, whose tokens are in another order", () => {
+    // LET at 8E moves everything after it, DEF at 98 again, and the operators sit after the graphics statements.
+    const DRAGON = program([
+      [10, [0xb7, ...ascii("4,1:"), 0xae, ...ascii("1,1")]],
+      [20, [0x80, ...ascii("I"), 0xcb, ...ascii("1"), 0xbc, ...ascii("10")]],
+      [30, [0x87, 0x20, 0xff, 0x91, ...ascii("(65)"), 0xc3, 0xff, 0x96, ...ascii('(A$,1)')]],
+      [40, [0x85, ...ascii("I"), 0xcb, ...ascii("5"), 0xbf, 0x8f]],
+      [50, [0x8b]],
+    ], 0x1e01);
+
+    it("is told from a CoCo program by which token is its equals sign, and listed with its own table", () => {
+      expect(list(DRAGON)).toEqual({
+        name: "Dragon BASIC",
+        listing: ["10 PMODE4,1:SCREEN1,1", "20 FORI=1TO10", "30 PRINT CHR$(65)+LEFT$(A$,1)", "40 IFI=5THENRUN", "50 NEXT"].join("\n"),
+      });
+    });
+
+    it("leaves a CoCo program a CoCo program, with the same statements in it", () => {
+      const coco = program([
+        [10, [0xc8, ...ascii("4,1:"), 0xbf, ...ascii("1,1")]],
+        [20, [0x80, ...ascii("I"), 0xb3, ...ascii("1"), 0xa5, ...ascii("10")]],
+        [30, [0x8b]],
+      ]);
+
+      expect(list(coco)).toEqual({ name: "Color BASIC (CoCo)", listing: "10 PMODE4,1:SCREEN1,1\n20 FORI=1TO10\n30 NEXT" });
+    });
+
+    it("takes a program with no equals sign in it for a CoCo one", () => {
+      expect(list(program([[10, [0x87, ...ascii('"HI"')]]]))?.name).toBe("Color BASIC (CoCo)");
+    });
+
+    it("does not count an equals sign's byte inside quotes, after REM or as a function's second byte", () => {
+      // CB in a string, CB in a remark, and FF CB: none of them is Dragon's "=". The one B3 is the CoCo's.
+      const coco = program([[10, [0x87, 0x22, 0xcb, 0xcb, 0x22]], [20, [0x82, 0xcb, 0xcb]], [30, [...ascii("A"), 0xb3, 0xff, 0x84, ...ascii("(1)")]]]);
+
+      expect(list(coco)?.name).toBe("Color BASIC (CoCo)");
+    });
+  });
+});
+
 describe("token tables (spot checks against the published references)", () => {
   it("BBC BASIC II", () => {
     const expected: Record<number, string> = {

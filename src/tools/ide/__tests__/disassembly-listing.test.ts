@@ -40,6 +40,37 @@ describe("disassembling a binary", () => {
     expect(listing.map((instr) => instr.address & 0xffff)).toEqual([0xfffe, 0xffff, 0x0000, 0x0001]);
   });
 
+  it("reads the bytes that follow it round, where it read them as 00", () => {
+    // LD HL,1234h begins at FFFE and ends at 0000; LD A,41h follows at 0001.
+    // A byte below the load address was taken to be outside the file.
+    const listing = disassembleBinary(new Uint8Array([0x21, 0x34, 0x12, 0x3e, 0x41]), z80, 0xfffe);
+
+    expect(listing.map((instr) => [instr.address & 0xffff, instr.mnemonic, instr.operands])).toEqual([
+      [0xfffe, "LD", "HL,0x1234"],
+      [0x0001, "LD", "A,0x41"],
+    ]);
+  });
+
+  it("lists a file that fills the address space, where it listed nothing", () => {
+    // The end of a 64 KB file is its own start, and nothing is below that.
+    const listing = disassembleBinary(new Uint8Array(0x10000), z80, 0);
+
+    // 65,536 NOPs, one to a byte, from 0000 to FFFF.
+    expect([listing.length, listing[0]?.address, (listing.at(-1)?.address ?? 0) & 0xffff]).toEqual([0x10000, 0, 0xffff]);
+  });
+
+  it("still reads 00 past the end of a file that wraps", () => {
+    // The last instruction is cut short by the end of the file, not by the top of memory.
+    const listing = disassembleBinary(new Uint8Array([0x00, 0x00, 0x00, 0x21, 0x34]), z80, 0xfffe);
+
+    expect(listing.map((instr) => [instr.address & 0xffff, instr.mnemonic, instr.operands])).toEqual([
+      [0xfffe, "NOP", ""],
+      [0xffff, "NOP", ""],
+      [0x0000, "NOP", ""],
+      [0x0001, "LD", "HL,0x0034"],
+    ]);
+  });
+
   it(`asks for at most ${MAX_INSTRUCTIONS.toLocaleString("en")} instructions, however big the file`, () => {
     const disassemble = jest.fn(() => []);
     disassembleBinary(new Uint8Array(200_000), { ...z80, disassemble }, 0);
