@@ -1,4 +1,5 @@
 import { Trs80FdcBase, STATUS_RNF } from "./trs80-fdc-base";
+import { idCrc } from "@/tools/ide/lib/core/emulator/disk/crc";
 
 /**
  * WD1793 Double-Density Floppy Disk Controller.
@@ -75,14 +76,11 @@ export class WD1793 extends Trs80FdcBase {
       }
       // Build a 6-byte ID field: track, side, sector, length code, CRC1, CRC2
       const lengthCode = this.doubleDensity ? 1 : 0; // 0=128, 1=256
-      const idField = new Uint8Array([
-        this.headPosition[this.currentDrive],
-        this.sideSelect,
-        this.sectorReg || 1,
-        lengthCode,
-        0x00, 0x00, // CRC placeholder
-      ]);
-      this.sectorBuffer = idField;
+      const id = [this.headPosition[this.currentDrive], this.sideSelect, this.sectorReg || 1, lengthCode];
+      // The field ends with its CRC, high byte first. Two zero bytes stood
+      // here, so software that checks what it read saw an error on every one.
+      const crc = idCrc(id, this.doubleDensity);
+      this.sectorBuffer = new Uint8Array([...id, crc >> 8, crc & 0xff]);
       this.sectorBufferIndex = 0;
       this.busy = true;
       this.drq = true;

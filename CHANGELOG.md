@@ -440,6 +440,10 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: disks carry their CRCs. A DMK image written by the Disk
+  Converter has the CRC after every ID field and after every sector's data,
+  where it had zeros and nothing; the double-density controller's Read
+  Address ends the ID field with its CRC.
 - Assembly IDE: loads that fail say so. A machine whose config cannot be
   loaded (a chunk of the build, after a deploy or offline) raises a message
   instead of leaving the emulator empty; the list of machines shows the ones

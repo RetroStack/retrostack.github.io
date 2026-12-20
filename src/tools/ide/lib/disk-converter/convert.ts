@@ -10,6 +10,7 @@ import { JV3DiskImage } from "@/tools/ide/lib/core/emulator/components/trs80/dis
 import { DMKDiskImage } from "@/tools/ide/lib/core/emulator/components/trs80/disk/dmk";
 import type { DiskImage } from "@/tools/ide/lib/core/emulator/disk/types";
 import type { DiskInfo } from "./types";
+import { dataCrc, idCrc } from "@/tools/ide/lib/core/emulator/disk/crc";
 
 let registered = false;
 function ensureRegistered() {
@@ -237,13 +238,20 @@ export function convertDisk(
           output[base + 2] = 0; // head
           output[base + 3] = s; // sector
           output[base + 4] = 1; // size code (256 bytes)
-          output[base + 5] = 0; // CRC placeholder
-          output[base + 6] = 0;
+          // The ID field's CRC, high byte first. Both bytes were left zero,
+          // and a controller that checks the field read every sector as bad.
+          const idCheck = idCrc(output.subarray(base + 1, base + 5), false);
+          output[base + 5] = idCheck >> 8;
+          output[base + 6] = idCheck & 0xff;
           // Gap
           for (let g = 7; g < 7 + 22; g++) output[base + g] = 0x4e;
           output[base + 29] = 0xfb; // DAM
           // Sector data
           output.set(sectorData.subarray(0, 256), base + 30);
+          // And the data's, in the two bytes the layout already left for it.
+          const dataCheck = dataCrc(0xfb, output.subarray(base + 30, base + 30 + 256), false);
+          output[base + 30 + 256] = dataCheck >> 8;
+          output[base + 30 + 257] = dataCheck & 0xff;
           dataPos += 30 + 256 + 2; // IDAM(7) + gap(22) + DAM(1) + data(256) + CRC(2)
         }
       }
