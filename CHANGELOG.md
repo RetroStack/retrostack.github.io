@@ -421,6 +421,12 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: a symbol used before the line that defines it has its real
+  value in `EQU`, in a reserved size and in `ORG`. `COUNT: EQU TEND-TABLE`
+  above its table assembled as zero and reported success; a `DS SIZE` above
+  `SIZE` left every later label at one address in the symbol table and
+  another in the program. Symbols defined from each other are now an error
+  that names them.
 - Assembly IDE: a program with more than one `ORG` assembles and loads each
   stretch of code at the address it declares. It used to come out as one run
   of bytes at the last `ORG`, so a vector at `$FFFE` landed straight after

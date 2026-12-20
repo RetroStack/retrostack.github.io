@@ -10,11 +10,20 @@ import type { OpcodeTable, OpcodeEntry } from "./opcodes/types";
 import { processDirective } from "./directives";
 import { parseNum } from "@/tools/ide/lib/parse-num";
 
+/**
+ * How often the first pass may run. A symbol defined from ones that come
+ * later needs one more run for each step of the chain; symbols that still
+ * change after this many are defined from each other.
+ */
+const MAX_FIRST_PASSES = 8;
+
 export class CodeGenerator {
   private nodes: ASTNode[];
   private opcodeTable: OpcodeTable;
   private profile: SyntaxProfile;
   private symbols = new Map<string, number>();
+  /** The line each symbol was last given a value on. */
+  private definedAt = new Map<string, number>();
   private errors: AssemblerError[] = [];
   private output: number[] = [];
   private sourceMap: SourceMapEntry[] = [];
@@ -35,8 +44,27 @@ export class CodeGenerator {
   }
 
   generate(): AssemblerResult {
-    // Pass 1: collect labels and calculate addresses
-    this.pass1();
+    // Pass 1: collect labels and calculate addresses. A symbol used before the
+    // line that defines it counts as zero the first time through, which is a
+    // guess: `COUNT: EQU TEND-TABLE` above its table, a `DS SIZE` above SIZE.
+    // The pass used to run once, so the guess stood - in the symbol's value,
+    // and in the address of everything after a reserved size. It now runs
+    // again, with what the run before learned, until nothing changes.
+    let unsettled: string[] = [];
+    for (let run = 0; run < MAX_FIRST_PASSES; run++) {
+      const before = new Map(this.symbols);
+      this.pass1();
+      unsettled = [...this.symbols].filter(([name, value]) => before.get(name) !== value).map(([name]) => name);
+      if (unsettled.length === 0) break;
+    }
+    if (unsettled.length > 0) {
+      unsettled.sort((a, b) => this.definedAt.get(a)! - this.definedAt.get(b)!);
+      this.errors.push({
+        message: `These symbols never settle, because each is defined from another that changes with it: ${unsettled.join(", ")}`,
+        line: this.definedAt.get(unsettled[0])!,
+        severity: "error",
+      });
+    }
 
     // Pass 2: emit bytes
     this.output = [];
@@ -71,12 +99,14 @@ export class CodeGenerator {
     // Both passes start from zero and move at each ORG. Pass 2 used to start
     // at the last ORG pass 1 had seen, and wrote one run of bytes from there.
     this.address = 0;
+    this.firstOrg = undefined;
     for (const node of this.nodes) {
       if (node.type === "comment" || node.type === "blank") continue;
 
       // Register label at current address (case-insensitive)
       if (node.label) {
         this.symbols.set(node.label.toUpperCase(), this.address);
+        this.definedAt.set(node.label.toUpperCase(), node.line);
       }
 
       if (node.type === "directive") {
