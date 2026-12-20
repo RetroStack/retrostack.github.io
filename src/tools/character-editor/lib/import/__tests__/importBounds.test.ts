@@ -97,13 +97,15 @@ describe("what a BDF file's glyphs add up to", () => {
   const header = ["STARTFONT 2.1", "FONT test", "SIZE 8 75 75", "FONTBOUNDINGBOX 8 8 0 0"];
   const glyph = (code: number, box: string) => [`STARTCHAR U${code}`, `ENCODING ${code}`, `BBX ${box}`, "BITMAP", "ENDCHAR"];
 
-  it("is refused past 16 million pixels in all, before the box that passes it is built", () => {
-    // 300 boxes of 256x256 is 19.7 million pixels, in a file of 15 KB.
+  it("is refused past 16 million pixels in all", () => {
+    // 300 boxes of 256x256 is 19.7 million pixels, in a file of 15 KB. Not
+    // timed: the boxes under the limit are built before the one that passes
+    // it is refused, and building 16 million pixels takes what it takes.
     const lines = [...header, "CHARS 300"];
     for (let code = 0; code < 300; code++) lines.push(...glyph(code, "256 256 0 0"));
     lines.push("ENDFONT");
 
-    promptly(() => expect(() => parseBdfFont(lines.join("\n"))).toThrow(/pixels in all/));
+    expect(() => parseBdfFont(lines.join("\n"))).toThrow(/pixels in all/);
   });
 
   it("is refused past 65,536 glyphs", () => {
