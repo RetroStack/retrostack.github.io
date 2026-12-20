@@ -115,7 +115,7 @@ export const charromOpenSet = defineAgentTool({
     { required: ["ids", "in"] },
   ),
   effect: "navigate",
-  untrustedOutput: false,
+  untrustedOutput: true,
 });
 
 export const charromUpdateSet = defineAgentTool({
@@ -154,7 +154,7 @@ export const charromDuplicateSet = defineAgentTool({
     { required: ["id"] },
   ),
   effect: "edit",
-  untrustedOutput: false,
+  untrustedOutput: true,
 });
 
 export const charromDeleteSets = defineAgentTool({
@@ -163,7 +163,7 @@ export const charromDeleteSets = defineAgentTool({
   description: "Delete character sets from the library, as Delete and Delete Selected do. Built-in sets cannot be deleted.",
   inputSchema: s.object({ ids: s.array(SET_REF, { minItems: 1, maxItems: 100 }) }, { required: ["ids"] }),
   effect: "destructive",
-  untrustedOutput: false,
+  untrustedOutput: true,
   confirm: ({ ids }) => ({
     title: ids.length === 1 ? "Delete this character set?" : `Delete ${ids.length} character sets?`,
     message: "They are removed from this browser, and undo cannot bring them back.",
@@ -199,7 +199,7 @@ export const charromCreateSet = defineAgentTool({
     { required: ["name"] },
   ),
   effect: "edit",
-  untrustedOutput: false,
+  untrustedOutput: true,
 });
 
 export const charromListCopySources = defineAgentTool({

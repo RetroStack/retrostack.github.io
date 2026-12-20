@@ -113,7 +113,7 @@ export const binromOpenDocument = defineAgentTool({
     { required: ["id"] },
   ),
   effect: "navigate",
-  untrustedOutput: false,
+  untrustedOutput: true,
 });
 
 export const binromUpdateDocument = defineAgentTool({
@@ -147,7 +147,7 @@ export const binromDuplicateDocument = defineAgentTool({
     { required: ["id"] },
   ),
   effect: "edit",
-  untrustedOutput: false,
+  untrustedOutput: true,
 });
 
 export const binromDeleteDocuments = defineAgentTool({
@@ -156,7 +156,7 @@ export const binromDeleteDocuments = defineAgentTool({
   description: "Delete binary documents from the library; the user confirms first. Character ROMs are deleted in the Character Editor.",
   inputSchema: s.object({ ids: s.array(DOC_REF, { minItems: 1, maxItems: 100 }) }, { required: ["ids"] }),
   effect: "destructive",
-  untrustedOutput: false,
+  untrustedOutput: true,
   confirm: ({ ids }) => ({
     title: ids.length === 1 ? "Delete this document?" : `Delete ${ids.length} documents?`,
     message: "They are removed from this browser, and undo cannot bring them back.",
@@ -284,7 +284,7 @@ export const binromGetDifferences = defineAgentTool({
     limit: s.integer({ minimum: 1, maximum: 200, description: "Regions to return (default 50)" }),
   }),
   effect: "read",
-  untrustedOutput: false,
+  untrustedOutput: true,
 });
 
 export const binromSetCompareView = defineAgentTool({

@@ -47,7 +47,7 @@ export const charromReadCharacters = defineAgentTool({
     indices: s.array(INDEX, { minItems: 1, maxItems: MAX_READ_CHARACTERS, description: "These characters instead of a run" }),
   }),
   effect: "read",
-  untrustedOutput: false,
+  untrustedOutput: true,
 });
 
 export const charromSelectCharacters = defineAgentTool({
@@ -72,7 +72,7 @@ export const charromSetCharacters = defineAgentTool({
     { required: ["characters"] },
   ),
   effect: "edit",
-  untrustedOutput: false,
+  untrustedOutput: true,
 });
 
 export const TRANSFORMS = [
@@ -212,7 +212,7 @@ export const charromPreviewText = defineAgentTool({
   description: "Set text in the font and return it as rows of # and . As Text Preview shows it.",
   inputSchema: s.object({ text: s.string({ minLength: 1, maxLength: 400, description: "Each character drawn by its code; new lines start new rows" }) }, { required: ["text"] }),
   effect: "read",
-  untrustedOutput: false,
+  untrustedOutput: true,
 });
 
 export const charromFindSimilar = defineAgentTool({
@@ -332,7 +332,7 @@ export const charromDeleteSnapshot = defineAgentTool({
   description: "Delete a snapshot. As the Snapshots dialog does; undo cannot bring it back.",
   inputSchema: s.object({ id: SNAPSHOT }, { required: ["id"] }),
   effect: "destructive",
-  untrustedOutput: false,
+  untrustedOutput: true,
   confirm: () => ({ title: "Delete this snapshot?", message: "Undo cannot bring it back.", confirmLabel: "Delete" }),
 });
 
@@ -360,7 +360,7 @@ export const charromDeleteNote = defineAgentTool({
   description: "Delete one of the set's notes. As the Notes dialog does; undo cannot bring it back.",
   inputSchema: s.object({ id: s.string({ minLength: 1, maxLength: 100 }) }, { required: ["id"] }),
   effect: "destructive",
-  untrustedOutput: false,
+  untrustedOutput: true,
   confirm: () => ({ title: "Delete this note?", message: "Undo cannot bring it back.", confirmLabel: "Delete" }),
 });
 
@@ -370,7 +370,7 @@ export const charromShareSet = defineAgentTool({
   description: "Make a link that carries the characters. As Share does, or says why it would be too long.",
   inputSchema: s.object({}),
   effect: "export",
-  untrustedOutput: false,
+  untrustedOutput: true,
 });
 
 export const charromRecoverChanges = defineAgentTool({

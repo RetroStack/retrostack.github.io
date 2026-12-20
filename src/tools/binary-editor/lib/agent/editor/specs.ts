@@ -95,7 +95,7 @@ export const binromCopyBytes = defineAgentTool({
   description: "Return the selected bytes as hex text. What Copy puts on the clipboard.",
   inputSchema: s.object({}),
   effect: "read",
-  untrustedOutput: false,
+  untrustedOutput: true,
 });
 
 export const binromCutBytes = defineAgentTool({
@@ -104,7 +104,7 @@ export const binromCutBytes = defineAgentTool({
   description: "Remove the selected bytes and return them as hex. As Cut does: one undoable step; the document shrinks.",
   inputSchema: s.object({}),
   effect: "edit",
-  untrustedOutput: false,
+  untrustedOutput: true,
 });
 
 export const binromPasteBytes = defineAgentTool({
@@ -130,7 +130,7 @@ export const binromSearchBytes = defineAgentTool({
     { required: ["pattern"] },
   ),
   effect: "view",
-  untrustedOutput: false,
+  untrustedOutput: true,
 });
 
 export const binromSetSearchView = defineAgentTool({
@@ -333,7 +333,7 @@ export const binromDeleteSnapshot = defineAgentTool({
   description: "Delete a snapshot. As the Snapshots dialog does; undo cannot bring it back.",
   inputSchema: s.object({ id: SNAPSHOT }, { required: ["id"] }),
   effect: "destructive",
-  untrustedOutput: false,
+  untrustedOutput: true,
   confirm: () => ({ title: "Delete this snapshot?", message: "Undo cannot bring it back.", confirmLabel: "Delete" }),
 });
 
@@ -343,7 +343,7 @@ export const binromShareDocument = defineAgentTool({
   description: "Make a link that carries the document's bytes. As Share does, or says why it would be too long.",
   inputSchema: s.object({}),
   effect: "export",
-  untrustedOutput: false,
+  untrustedOutput: true,
 });
 
 export const binromDownloadDocument = defineAgentTool({
