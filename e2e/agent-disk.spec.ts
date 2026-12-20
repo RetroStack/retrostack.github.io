@@ -63,10 +63,11 @@ test("says what a conversion would leave behind, on the page and to the agent, a
 test("does not offer a format the disk cannot be written in, and refuses it with the page's reason", async ({ page }) => {
   const reason = "JV1 holds 10 sectors of 256 bytes on every track and nothing else. This disk has 18 sectors a track.";
   const opened = await callAgentTool(page, "disk_open_file", { file: { name: "double.jv3", base64: DOUBLE_DENSITY } });
-  expect(opened).toMatchObject({ ok: true, result: { convertsTo: [], conversions: [{ to: "jv1", refused: reason }, { to: "dmk" }] } });
+  // Eighteen double-density sectors a track: a DMK holds them, a JV1 cannot.
+  expect(opened).toMatchObject({ ok: true, result: { convertsTo: ["dmk"], conversions: [{ to: "jv1", refused: reason }, { to: "dmk", refused: null, losses: [] }] } });
 
   await expect(page.getByRole("button", { name: /JV1/ })).toBeDisabled();
-  await expect(page.getByRole("button", { name: /DMK/ })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /DMK/ })).toBeEnabled();
   await expect(page.getByText(reason)).toBeVisible();
 
   const refused = await callAgentTool(page, "disk_convert_image", { to: "jv1", download: true });

@@ -1,25 +1,30 @@
 /**
  * CAS file format parser — Atari 8-bit (FUJI format).
  *
- * The Atari CAS format uses a chunk-based structure starting with
- * a "FUJI" magic header. Each chunk describes baud rate changes,
- * data blocks, PWM turbo parameters, and tone gaps.
+ * A CAS file is a run of chunks, and nothing else:
  *
- * Header: "FUJI" (4 bytes)
- * Chunk: [4-byte type][2-byte length][1-byte aux1][1-byte aux2][data...]
+ *   [4-byte type][2-byte length][2-byte aux][data...]
+ *
+ * Numbers are low byte first and the length does not count the eight bytes
+ * of the header. The first chunk is FUJI.
  *
  * Chunk types:
- *   "baud" — Set baud rate (aux1+aux2 = 16-bit baud rate)
- *   "data" — Standard FSK data block
- *   "fsk " — Raw FSK modulated data
- *   "pwms" — Set PWM short pulse duration
- *   "pwml" — Set PWM long pulse duration
- *   "pwmc" — Set PWM sync pulse duration
- *   "pwmd" — PWM-encoded data block
- *   "tone" — Silence/tone gap (aux1+aux2 = duration in ms)
+ *   "FUJI" — The tape's description, as text. Nothing to play.
+ *   "baud" — aux is the baud rate of the data chunks after it (600 before any)
+ *   "data" — A standard record: aux is the gap before it in ms, the data its bytes
+ *   "fsk " — Signals that are no bytes: aux is the gap before them in ms, the
+ *            data 16-bit lengths in tenths of a ms, of 0 and 1 in turn
+ *   "pwms" — Turbo settings: the low two bits of aux say which edge a pulse
+ *            starts with, bit 2 the bit order, and the data is the sample rate
+ *   "pwmc" — Runs of pulses: aux is the silence before them in ms, the data
+ *            [1-byte pulse length][2-byte count] for each run
+ *   "pwmd" — Turbo data: aux's two bytes are the lengths of a 0 and of a 1
+ *   "pwml" — Raw levels: aux is the silence before them in ms, the data
+ *            16-bit lengths of each level
+ * Turbo lengths are in samples at the rate the last pwms gave.
  *
  * Systems: Atari 400, 800, 600XL, 800XL, 130XE, XEGS.
- * Reference: https://atari8.co.uk/data-storage/cas-files/
+ * Reference: http://a8cas.sourceforge.net/format-cas.html
  */
 
 import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
@@ -38,6 +43,10 @@ const FUJI_SIGNATURE = [0x46, 0x55, 0x4a, 0x49]; // "FUJI"
 const MARK_FREQ = 5327;
 const SPACE_FREQ = 3995;
 
+/** pwms: which edge a pulse starts with (aux bits 0-1), and the bit order (bit 2). */
+const PULSE_RISING_FIRST = 0b10;
+const PWM_MSB_FIRST = 0b100;
+
 function readU16(data: Uint8Array, offset: number): number {
   return data[offset] | (data[offset + 1] << 8);
 }
@@ -55,8 +64,8 @@ function casAtariToTransitions(data: Uint8Array, clockHz: number): Transition[] 
 
   // State
   let baudRate = 600;
-  let pwmsUs = 0; // PWM short pulse microseconds
-  let pwmlUs = 0; // PWM long pulse microseconds
+  /** The last pwms chunk: what a turbo length is measured in, and how its pulses and bits go. */
+  let pwm: { sampleRate: number; risingFirst: boolean; msbFirst: boolean } | null = null;
 
   function markHalf() { return halfPeriodTStates(clockHz, MARK_FREQ); }
   function spaceHalf() { return halfPeriodTStates(clockHz, SPACE_FREQ); }
@@ -67,33 +76,54 @@ function casAtariToTransitions(data: Uint8Array, clockHz: number): Transition[] 
   function markCycles() { return Math.max(1, Math.round(MARK_FREQ / baudRate)); }
   function spaceCycles() { return Math.max(1, Math.round(SPACE_FREQ / baudRate)); }
 
-  let offset = 4; // Skip "FUJI" header
+  /** One tone for a length of time: whole cycles of it, or the time alone when that is less than one. */
+  function tone(frequency: number, half: number, seconds: number) {
+    const cycles = Math.round(seconds * frequency);
+    if (cycles === 0) {
+      tState += Math.round(seconds * clockHz);
+      return;
+    }
+    for (let i = 0; i < cycles; i++) {
+      assertTransitionCount(transitions.length);
+      ({ tState, level } = encodeFskCycles(transitions, tState, level, half, 1));
+    }
+  }
+
+  /** The settings a turbo chunk is played by, and the line where its first edge leaves from. */
+  function turbo(chunkType: string, silenceMs: number) {
+    if (!pwm) throw new Error(`This tape has a ${chunkType} chunk before any pwms chunk, so its pulses have no length.`);
+    tState += Math.round((silenceMs / 1000) * clockHz);
+    level = !pwm.risingFirst;
+    return pwm;
+  }
+  const samples = (count: number, sampleRate: number) => (count / sampleRate) * clockHz;
+  /** A pulse: two edges, half its length apart. */
+  function pulse(length: number) {
+    ({ tState, level } = encodePulse(transitions, tState, level, Math.round(length / 2)));
+    ({ tState, level } = encodePulse(transitions, tState, level, Math.round(length / 2)));
+  }
+
+  // From the first byte: FUJI is a chunk like the rest. It was taken for a
+  // four-byte signature, and reading went on from the middle of its header.
+  let offset = 0;
 
   while (offset + 8 <= data.length) {
     const chunkType = readChunkType(data, offset);
     const chunkLen = readU16(data, offset + 4);
-    const aux1 = data[offset + 6];
-    const aux2 = data[offset + 7];
+    const aux = readU16(data, offset + 6);
     const chunkData = data.slice(offset + 8, offset + 8 + chunkLen);
     offset += 8 + chunkLen;
 
     switch (chunkType) {
       case "baud": {
-        baudRate = aux1 | (aux2 << 8);
+        baudRate = aux;
         if (baudRate === 0) baudRate = 600;
         break;
       }
 
       case "data": {
-        // Inter-record gap: mark tone
-        const gapMs = aux1 > 0 ? aux1 * 10 : 250; // aux1 in 10ms units, default 250ms
-        const gapBits = Math.round((gapMs / 1000) * baudRate);
-        for (let i = 0; i < gapBits; i++) {
-          assertTransitionCount(transitions.length);
-          ({ tState, level } = encodeFskCycles(
-            transitions, tState, level, markHalf(), markCycles(),
-          ));
-        }
+        // The gap before the record, in ms: the mark tone, left running.
+        tone(MARK_FREQ, markHalf(), aux / 1000);
 
         // Encode data bytes as serial frames. The baud rate is the file's: at
         // one baud a byte is a hundred thousand changes, so the count is
@@ -110,71 +140,66 @@ function casAtariToTransitions(data: Uint8Array, clockHz: number): Transition[] 
         break;
       }
 
-      case "fsk\x20":
       case "fsk ": {
-        // Raw FSK data — same encoding as "data" but potentially different meaning
-        for (let i = 0; i < chunkData.length; i++) {
-          assertTransitionCount(transitions.length);
-          ({ tState, level } = encodeSerialByte(
-            transitions, chunkData[i], tState, level,
-            spaceHalf(), markHalf(),
-            spaceCycles(), markCycles(),
-            { bitOrder: "lsb", startBits: 1, stopBits: 1, parity: "none" },
-          ));
+        // Signals that are no bytes: how long the line is 0, then 1, then 0
+        // again, each in tenths of a millisecond.
+        tone(MARK_FREQ, markHalf(), aux / 1000);
+        for (let i = 0; i + 2 <= chunkData.length; i += 2) {
+          const seconds = readU16(chunkData, i) / 10_000;
+          if ((i / 2) % 2 === 0) tone(SPACE_FREQ, spaceHalf(), seconds);
+          else tone(MARK_FREQ, markHalf(), seconds);
         }
         break;
       }
 
       case "pwms": {
-        pwmsUs = aux1 | (aux2 << 8);
-        break;
-      }
-
-      case "pwml": {
-        pwmlUs = aux1 | (aux2 << 8);
+        const sampleRate = chunkData.length >= 2 ? readU16(chunkData, 0) : 0;
+        if (sampleRate === 0) throw new Error("This tape's pwms chunk gives a sample rate of 0.");
+        pwm = { sampleRate, risingFirst: (aux & 0b11) === PULSE_RISING_FIRST, msbFirst: (aux & PWM_MSB_FIRST) !== 0 };
         break;
       }
 
       case "pwmc": {
-        // Sync pulse duration — generate a sync pulse
-        const syncUs = aux1 | (aux2 << 8);
-        if (syncUs > 0) {
-          const syncTStates = Math.round((syncUs / 1_000_000) * clockHz);
-          ({ tState, level } = encodePulse(transitions, tState, level, syncTStates));
-        }
-        break;
-      }
-
-      case "pwmd": {
-        // PWM-encoded data: each bit is a short or long pulse
-        if (pwmsUs === 0 || pwmlUs === 0) break;
-        const shortT = Math.round((pwmsUs / 1_000_000) * clockHz);
-        const longT = Math.round((pwmlUs / 1_000_000) * clockHz);
-
-        for (let i = 0; i < chunkData.length; i++) {
-          assertTransitionCount(transitions.length);
-          const byte = chunkData[i];
-          for (let bit = 7; bit >= 0; bit--) {
-            const isOne = ((byte >> bit) & 1) === 1;
-            ({ tState, level } = encodePulse(
-              transitions, tState, level, isOne ? longT : shortT,
-            ));
+        // Runs of one pulse: how long it is, and how many of it.
+        const { sampleRate } = turbo(chunkType, aux);
+        for (let i = 0; i + 3 <= chunkData.length; i += 3) {
+          const length = samples(chunkData[i], sampleRate);
+          const count = readU16(chunkData, i + 1);
+          for (let n = 0; n < count; n++) {
+            assertTransitionCount(transitions.length);
+            pulse(length);
           }
         }
         break;
       }
 
-      case "tone": {
-        // Gap/tone: aux1+aux2 = duration in milliseconds
-        const toneMs = aux1 | (aux2 << 8);
-        if (toneMs > 0) {
-          tState += Math.round((toneMs / 1000) * clockHz);
+      case "pwmd": {
+        // A pulse a bit: aux's low byte is how long a 0 is, its high byte a 1.
+        const { sampleRate, msbFirst } = turbo(chunkType, 0);
+        const zero = samples(aux & 0xff, sampleRate);
+        const one = samples(aux >> 8, sampleRate);
+        for (let i = 0; i < chunkData.length; i++) {
+          assertTransitionCount(transitions.length);
+          for (let n = 0; n < 8; n++) {
+            const bit = msbFirst ? 7 - n : n;
+            pulse((chunkData[i] >> bit) & 1 ? one : zero);
+          }
+        }
+        break;
+      }
+
+      case "pwml": {
+        // How long the line stays at each level, an edge between them.
+        const { sampleRate } = turbo(chunkType, aux);
+        for (let i = 0; i + 2 <= chunkData.length; i += 2) {
+          assertTransitionCount(transitions.length);
+          ({ tState, level } = encodePulse(transitions, tState, level, Math.round(samples(readU16(chunkData, i), sampleRate))));
         }
         break;
       }
 
       default:
-        // Unknown chunk — skip (already advanced offset)
+        // FUJI's description, or a chunk this does not know: nothing to play.
         break;
     }
     assertTapeBudget(transitions.length, tState, clockHz);

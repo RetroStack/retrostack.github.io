@@ -350,16 +350,30 @@ describe("the disk converter, with a disk", () => {
     const jv1Button = screen.getByRole("button", { name: /JV1/ });
     expect(jv1Button).toBeDisabled();
     expect(jv1Button).toHaveAccessibleDescription(/JV1 holds 10 sectors of 256 bytes on every track and nothing else\. This disk has 18 sectors a track\./);
-    expect(screen.getByRole("button", { name: /DMK/ })).toBeDisabled();
 
     fireEvent.click(jv1Button);
     expect(downloads).toEqual([]);
   });
 
+  it("offers a double-density disk as a DMK, which was refused while every DMK track was written single density", () => {
+    render(<DiskPage />);
+    seedDisk(jv3Image(sectorsOf(2, 18, { doubleDensity: true })), "double.jv3");
+
+    const dmk = screen.getByRole("button", { name: /DMK/ });
+    expect(dmk).toBeEnabled();
+    // The JV1 has its note; the DMK loses nothing, and has none.
+    expect(document.getElementById("conversion-note-jv1")).not.toBeNull();
+    expect(document.getElementById("conversion-note-dmk")).toBeNull();
+    expect(dmk).not.toHaveAccessibleDescription();
+
+    fireEvent.click(dmk);
+    expect(downloads.map((download) => download.name)).toEqual(["double.dmk"]);
+  });
+
   it("says what the converter writes, where it claimed the formats' own fidelity for itself", () => {
     render(<DiskPage />);
 
-    expect(screen.getByText(/one side, single density, in 256-byte sectors with normal data marks/)).toBeInTheDocument();
+    expect(screen.getByText(/one side, in 256-byte sectors with normal data marks; and single density, except a DMK, which keeps each sector's own/)).toBeInTheDocument();
     expect(screen.queryByText(/Highest fidelity/)).toBeNull();
   });
 

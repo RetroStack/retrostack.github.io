@@ -145,7 +145,7 @@ export function Page() {
               <span className="text-text-secondary font-medium">DMK</span> &mdash; Raw track-level format: each track as it was written, with its address marks, gaps and CRC bytes. It can hold what the other two cannot.
             </div>
             <div>
-              <span className="text-text-secondary font-medium">What the converter writes</span> &mdash; Whichever format it writes, the image is one side, single density, in 256-byte sectors with normal data marks. Where a disk holds more than that, the conversion says what it would lose before you make it, and is not offered where the result could not be read back.
+              <span className="text-text-secondary font-medium">What the converter writes</span> &mdash; Whichever format it writes, the image is one side, in 256-byte sectors with normal data marks; and single density, except a DMK, which keeps each sector&apos;s own. Where a disk holds more than that, the conversion says what it would lose before you make it, and is not offered where the result could not be read back.
             </div>
           </div>
         </div>

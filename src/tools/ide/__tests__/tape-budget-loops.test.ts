@@ -116,9 +116,15 @@ describe("the readers that play a file's bytes at their machine's own rate", () 
     expect(highestSeen).toBeLessThanOrEqual(8_063 + 2 + 16);
   });
 
+  // An Atari CAS file is chunks from its first byte, and the first is FUJI:
+  // type, length, aux. These files had the four letters alone, which is how
+  // the reader took them before it read the format's own layout.
+  const text = (word: string) => [...word].map((c) => c.charCodeAt(0));
+  const FUJI = [...text("FUJI"), 0, 0, 0, 0];
+
   it("stops an Atari CAS data chunk within a byte of the limit", () => {
-    // A 10 ms gap, then the data: a byte is ten bits of up to nine cycles at 600 baud.
-    const file = new Uint8Array([...[..."FUJI"].map((c) => c.charCodeAt(0)), ...[..."data"].map((c) => c.charCodeAt(0)), length & 0xff, length >> 8, 1, 0, ...data]);
+    // A 1 ms gap, then the data: a byte is ten bits of up to nine cycles at 600 baud.
+    const file = new Uint8Array([...FUJI, ...text("data"), length & 0xff, length >> 8, 1, 0, ...data]);
 
     expect(() => casAtariFormat.toTransitions(file, CLOCK)).toThrow("over the budget");
     expect(highestSeen).toBeLessThanOrEqual(LIMIT + 10 * 9 * 2);
@@ -126,8 +132,7 @@ describe("the readers that play a file's bytes at their machine's own rate", () 
 
   it("stops an Atari CAS chunk at a baud rate that makes one byte a hundred thousand changes", () => {
     // Twenty bytes are enough: without a look at the count they are two million changes.
-    const text = (word: string) => [...word].map((c) => c.charCodeAt(0));
-    const file = new Uint8Array([...text("FUJI"), ...text("baud"), 0, 0, 1, 0, ...text("data"), 20, 0, 1, 0, ...data.slice(0, 20)]);
+    const file = new Uint8Array([...FUJI, ...text("baud"), 0, 0, 1, 0, ...text("data"), 20, 0, 1, 0, ...data.slice(0, 20)]);
 
     expect(() => casAtariFormat.toTransitions(file, CLOCK)).toThrow("over the budget");
     // A byte at one baud is ten bits of 5,327 cycles: the reader may finish the byte it is in, and no more.
@@ -136,11 +141,18 @@ describe("the readers that play a file's bytes at their machine's own rate", () 
 
   it("stops an Atari CAS file whose baud rate is faster than the tones that carry it", () => {
     // At 65,535 baud a bit is less than one cycle of either tone. Rounded to
-    // none, a gap of 2.5 s was 167,000 turns of a loop that added nothing, so
-    // nothing was ever counted: a megabyte of empty chunks was 22 billion turns.
-    const text = (word: string) => [...word].map((c) => c.charCodeAt(0));
-    const emptyChunk = [...text("data"), 0, 0, 255, 0];
-    const file = new Uint8Array([...text("FUJI"), ...text("baud"), 0, 0, 0xff, 0xff, ...new Array<number[]>(50).fill(emptyChunk).flat()]);
+    // none, a bit added nothing to the tape and nothing was ever counted. A
+    // bit is one cycle at the least, so its bytes count like any others.
+    const file = new Uint8Array([...FUJI, ...text("baud"), 0, 0, 0xff, 0xff, ...text("data"), length & 0xff, length >> 8, 0, 0, ...data]);
+
+    expect(() => casAtariFormat.toTransitions(file, CLOCK)).toThrow("over the budget");
+    expect(highestSeen).toBeLessThanOrEqual(LIMIT + 10 * 2);
+  });
+
+  it("stops an Atari CAS file of gaps as the gaps are written, a cycle at a time", () => {
+    // Eight bytes of file are a chunk that asks for a minute of tone: 650,000 changes.
+    const gap = [...text("data"), 0, 0, 0xff, 0xff];
+    const file = new Uint8Array([...FUJI, ...new Array<number[]>(50).fill(gap).flat()]);
 
     expect(() => casAtariFormat.toTransitions(file, CLOCK)).toThrow("over the budget");
     expect(highestSeen).toBeLessThanOrEqual(LIMIT + 2);

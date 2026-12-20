@@ -83,15 +83,16 @@ runAgentContracts({
           expect(result).toMatchObject({
             ok: true,
             result: {
-              convertsTo: [],
+              // Eighteen double-density sectors a track: a DMK holds them, a JV1 cannot.
+              convertsTo: ["dmk"],
               conversions: [
                 { to: "jv1", refused: expect.stringContaining("This disk has 18 sectors a track."), losses: [] },
-                { to: "dmk", refused: expect.stringContaining("This disk has 18 sectors a track."), losses: [] },
+                { to: "dmk", refused: null, losses: [] },
               ],
             },
           });
           expect(screen.getByRole("button", { name: /JV1/ })).toBeDisabled();
-          expect(screen.getByRole("button", { name: /DMK/ })).toBeDisabled();
+          expect(screen.getByRole("button", { name: /DMK/ })).toBeEnabled();
         },
       },
       {

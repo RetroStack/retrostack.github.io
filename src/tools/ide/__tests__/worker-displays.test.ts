@@ -173,6 +173,55 @@ describe("the MPF-1's display", () => {
   });
 });
 
+describe("the MPF-1's memory", () => {
+  // As the board has it, and as MAME's mpf1 driver maps it: the monitor's 4K
+  // of ROM from 0000H and 2K of RAM at 1800H, where programs are keyed in and
+  // the monitor keeps its stack. The map here was the MPF-1 Plus's, with ROM
+  // all the way to 1FFFH: a program loaded at 1800H ran from a patch on that
+  // ROM, and nothing it stored there, a variable or a return address, was kept.
+  beforeEach(() => session.loadMachine(machine("mpf1")));
+
+  const run = (program: number[], steps: number) => {
+    session.loadProgram(new Uint8Array(program), 0x1800);
+    for (let i = 0; i < steps; i++) session.step();
+  };
+  const pc = () => (useEmulatorStore.getState().cpuState as { pc: number }).pc;
+  const read = async (address: number) => {
+    const answer = await session.request({ type: "readMemory", address, length: 1 });
+    return answer.type === "memoryData" ? new Uint8Array(answer.data)[0]! : -1;
+  };
+
+  it("keeps what a program stores where programs are loaded, to the top of the RAM", async () => {
+    // LD A,5AH / LD (1900H),A / LD (1FFFH),A
+    run([0x3e, 0x5a, 0x32, 0x00, 0x19, 0x32, 0xff, 0x1f], 3);
+
+    expect([await read(0x1900), await read(0x1fff)]).toEqual([0x5a, 0x5a]);
+  });
+
+  it("comes back from a subroutine with the stack where the monitor puts it", () => {
+    // LD SP,1F9FH / CALL 1808H / NOP / NOP / RET. The return address went into ROM, and RET went to 0000H.
+    run([0x31, 0x9f, 0x1f, 0xcd, 0x08, 0x18, 0x00, 0x00, 0xc9], 3);
+
+    expect(pc()).toBe(0x1806);
+  });
+
+  it("still has the monitor's ROM below it, which a program cannot write", async () => {
+    const before = await read(0x0800);
+
+    // LD A,5AH / LD (0800H),A
+    run([0x3e, 0x5a, 0x32, 0x00, 0x08], 2);
+
+    expect(await read(0x0800)).toBe(before);
+  });
+
+  it("has nothing between the ROM and the RAM", async () => {
+    // LD A,5AH / LD (1000H),A / LD (17FFH),A
+    run([0x3e, 0x5a, 0x32, 0x00, 0x10, 0x32, 0xff, 0x17], 3);
+
+    expect([await read(0x1000), await read(0x17ff)]).toEqual([0xff, 0xff]);
+  });
+});
+
 describe("the ET-3400's display", () => {
   // No port chip here either: every segment of every digit is a latch with an
   // address of its own, at $C1ds. d is the digit, 6 for the leftmost down to

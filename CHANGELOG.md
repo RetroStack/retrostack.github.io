@@ -440,6 +440,18 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: the MPF-1 has its own memory map, 4K of ROM and RAM at
+  1800H, where programs are loaded. It had the MPF-1 Plus's, ROM to 1FFFH:
+  nothing a program stored where it ran was kept, a return address included.
+- Tape Converter: an Atari CAS file is read as the format has it, chunks
+  from its first byte. The reader started in the middle of the first
+  chunk's header and misread most real files; it also took a record's gap
+  for tens of milliseconds, and the fsk and turbo (pwm) chunks for
+  something else.
+- Disk Converter: a double-density disk converts to DMK, with each sector
+  in its own density; the conversion was refused, and before that ran off
+  the end of the image. A disk whose sectors are numbered from 1 no longer
+  converts to an empty DMK.
 - Assembly IDE: stepping a BASIC program a line at a time works. Every step
   used to run a million instructions and stop on "line -1": the cell it
   watches holds the current line's number, and was compared with addresses.

@@ -1,7 +1,7 @@
 {
   "id": "mpf1",
   "name": "MicroProfessor MPF-1",
-  "description": "Multitech MicroProfessor MPF-1 single-board computer with Z80 CPU, 4KB RAM, and six-digit seven-segment LED display.",
+  "description": "Multitech MicroProfessor MPF-1 single-board computer with Z80 CPU, 2KB RAM, and six-digit seven-segment LED display.",
   "cpu": "z80",
   "cpuLabel": "Z80",
   "defaultSyntax": "z80-zilog",
@@ -13,7 +13,15 @@
       "id": "system-rom",
       "config": {
         "start": "0x0000",
-        "size": "0x2000"
+        "size": "0x1000"
+      }
+    },
+    {
+      "type": "generic-ram",
+      "id": "user-ram",
+      "config": {
+        "start": "0x1800",
+        "size": "0x0800"
       }
     },
     {
@@ -49,7 +57,7 @@
   "roms": [
     {
       "componentId": "system-rom",
-      "description": "MPF-1 Monitor ROM (8KB)",
+      "description": "MPF-1 Monitor ROM (4KB)",
       "optional": false,
       "file": "mpf1.rom"
     }

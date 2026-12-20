@@ -8,7 +8,7 @@ import { trs80DiskFormats } from "@/tools/ide/lib/core/emulator/components/trs80
 import { JV1DiskImage } from "@/tools/ide/lib/core/emulator/components/trs80/disk/jv1";
 import { JV3DiskImage } from "@/tools/ide/lib/core/emulator/components/trs80/disk/jv3";
 import { DMKDiskImage } from "@/tools/ide/lib/core/emulator/components/trs80/disk/dmk";
-import type { DiskImage } from "@/tools/ide/lib/core/emulator/disk/types";
+import type { DiskImage, StoredSector } from "@/tools/ide/lib/core/emulator/disk/types";
 import type { DiskInfo } from "./types";
 import { dataCrc, idCrc } from "@/tools/ide/lib/core/emulator/disk/crc";
 
@@ -148,11 +148,11 @@ const count = (sectors: readonly unknown[]) => (sectors.length === 1 ? "1 sector
  * be done at all.
  *
  * The converter carries a disk across as the drive reads it: side 0, in
- * 256-byte sectors, and writes it single density with normal data marks.
- * Whatever else the file held used to be dropped without a word. And two
- * conversions were written that could not be read back: a JV1 is ten
- * sectors a track end to end and nothing else, and the DMK tracks written
- * here have room for ten.
+ * 256-byte sectors, and writes it with normal data marks; single density,
+ * unless it is writing a DMK, where each sector keeps its own. Whatever else
+ * the file held used to be dropped without a word. And a JV1 was written
+ * that could not be read back: it is ten sectors a track end to end and
+ * nothing else.
  */
 export function conversionReport(source: DiskImage, targetFormat: string): ConversionReport {
   const all = source.sectors();
@@ -166,8 +166,9 @@ export function conversionReport(source: DiskImage, targetFormat: string): Conve
       return { refused: `JV1 holds 10 sectors of 256 bytes on every track and nothing else. This disk has ${has.join(" and ")}.`, losses: [] };
     }
   }
-  if (targetFormat === "dmk" && source.sectorsPerTrack > 10) {
-    return { refused: `The DMK images written here are single density, and a single-density track holds 10 sectors. This disk has ${perTrack}.`, losses: [] };
+  if (targetFormat === "dmk") {
+    const { refused } = dmkLayout(source);
+    if (refused) return { refused, losses: [] };
   }
 
   const side1 = all.filter((sector) => sector.side !== 0);
@@ -178,11 +179,112 @@ export function conversionReport(source: DiskImage, targetFormat: string): Conve
     refused: null,
     losses: [
       ...(side1.length > 0 ? [`Side 1 (${count(side1)}): left out. Only side 0 is converted.`] : []),
-      ...(double.length > 0 ? [`Double density (${count(double)}): written as single density.`] : []),
+      ...(double.length > 0 && targetFormat !== "dmk" ? [`Double density (${count(double)}): written as single density.`] : []),
       ...(otherSizes.length > 0 ? [`Sectors that are not 256 bytes (${count(otherSizes)}, of ${sizes.join(", ")} bytes): written as 256 bytes, cut short or filled out with zeros.`] : []),
       ...(special.length > 0 ? [`Deleted-data and other special data marks (${count(special)}): written as normal data marks.`] : []),
     ],
   };
+}
+
+/** A DMK track's table of pointers, which the track's bytes follow. */
+const DMK_TABLE = 128;
+/** The track of an image that is single density throughout, with every byte there once; and of one that is not. */
+const DMK_SINGLE_TRACK = 0x0c80;
+const DMK_TRACK = 0x1900;
+/** What a sector takes on a track. Single density: ID field, gap, mark, data, CRC. Double has sync before both marks and a gap after. */
+const DMK_SINGLE_SECTOR = 7 + 22 + 1 + 256 + 2;
+const DMK_DOUBLE_SECTOR = 12 + 3 + 7 + 22 + 12 + 3 + 1 + 256 + 2 + 24;
+
+/**
+ * How a disk goes into a DMK: side 0's sectors a track at a time, in the
+ * order the image has them and each in its own density, and whether every
+ * track has room for its own.
+ *
+ * A disk that is single density throughout is written as it always was: a
+ * track of C80H, marked as holding every byte once. Any other gets the full
+ * 1900H, where a single-density sector's bytes are there twice.
+ */
+function dmkLayout(source: DiskImage) {
+  const tracks: StoredSector[][] = Array.from({ length: source.tracks }, () => []);
+  for (const sector of source.sectors()) {
+    const track = sector.side === 0 ? tracks[sector.track] : undefined;
+    if (track && !track.some((other) => other.sector === sector.sector)) track.push(sector);
+  }
+  const single = tracks.every((track) => track.every((sector) => !sector.doubleDensity));
+  const trackLength = single ? DMK_SINGLE_TRACK : DMK_TRACK;
+  const taken = (sector: StoredSector) => (sector.doubleDensity ? DMK_DOUBLE_SECTOR : DMK_SINGLE_SECTOR * (single ? 1 : 2));
+  const full = tracks.findIndex((track) => track.reduce((sum, sector) => sum + taken(sector), 0) > trackLength - DMK_TABLE);
+
+  let refused: string | null = null;
+  if (full >= 0) {
+    const doubles = tracks[full]!.filter((sector) => sector.doubleDensity).length;
+    const total = tracks[full]!.length;
+    const has = doubles === total ? `${total} double-density sectors` : doubles === 0 ? `${total} single-density sectors` : `${total} sectors, ${doubles} of them double density`;
+    refused = `A DMK track holds 18 double-density sectors of 256 bytes, or 10 single-density ones. Track ${full} of this disk has ${has}.`;
+  }
+  return { tracks, single, trackLength, refused };
+}
+
+/** Write a disk as a DMK: a 16-byte header, then each track as its table of pointers and its bytes. */
+function writeDmk(source: DiskImage): Uint8Array {
+  const { tracks, single, trackLength } = dmkLayout(source);
+  const headerSize = 16;
+  const output = new Uint8Array(headerSize + source.tracks * trackLength);
+
+  output[0] = 0x00; // writable
+  output[1] = source.tracks;
+  output[2] = trackLength & 0xff;
+  output[3] = (trackLength >> 8) & 0xff;
+  // Single-sided is bit 4. 0x80 is "ignore density", so that once wrote an
+  // image that declared itself double-sided. Bit 6 says single density
+  // throughout, with every byte there once; without it a single-density
+  // sector is read as holding each byte twice, which is how one is written
+  // onto a disk that has double density too.
+  output[4] = single ? 0x50 : 0x10;
+
+  tracks.forEach((sectors, t) => {
+    const start = headerSize + t * trackLength;
+    let at = start + DMK_TABLE;
+    // The table is filled in order, not by sector number: its first empty
+    // entry is where a reader stops, so a disk numbered from 1 came out empty.
+    let entry = 0;
+
+    for (const { track, sector, doubleDensity } of sectors) {
+      const sectorData = source.readSector(track, sector);
+      if (!sectorData) continue;
+      const copies = doubleDensity || single ? 1 : 2;
+      const put = (bytes: ArrayLike<number>) => {
+        for (let i = 0; i < bytes.length; i++) for (let copy = 0; copy < copies; copy++) output[at++] = bytes[i]!;
+      };
+      /** The run of zeros and three A1 sync bytes a double-density mark follows, and its CRC starts from. */
+      const sync = () => {
+        if (doubleDensity) put([...new Array<number>(12).fill(0x00), 0xa1, 0xa1, 0xa1]);
+      };
+
+      sync();
+      // The pointer is to the ID's mark, with the top bit for double density.
+      const pointer = (at - start) | (doubleDensity ? 0x8000 : 0);
+      output[start + entry * 2] = pointer & 0xff;
+      output[start + entry * 2 + 1] = pointer >> 8;
+      entry++;
+
+      // The ID field and its CRC, high byte first. Both CRC bytes were once
+      // left zero, and a controller that checks the field read every sector as bad.
+      const id = [track, 0, sector, 1]; // track, head, sector, size code (256 bytes)
+      const idCheck = idCrc(id, doubleDensity);
+      put([0xfe, ...id, idCheck >> 8, idCheck & 0xff]);
+      put(new Array<number>(22).fill(0x4e));
+      sync();
+      const body = sectorData.subarray(0, 256);
+      const dataCheck = dataCrc(0xfb, body, doubleDensity);
+      put([0xfb]);
+      put(body);
+      put([dataCheck >> 8, dataCheck & 0xff]);
+      if (doubleDensity) put(new Array<number>(24).fill(0x4e));
+    }
+  });
+
+  return output;
 }
 
 /**
@@ -258,67 +360,8 @@ export function convertDisk(
       return output.subarray(0, dataOffset);
     }
 
-    case "dmk": {
-      // DMK: 16-byte header + raw tracks with IDAM tables
-      const trackLength = 0x0c80; // ~3200 bytes (single density 10 sectors)
-      const sides = 1;
-      const headerSize = 16;
-      const output = new Uint8Array(headerSize + source.tracks * sides * trackLength);
-
-      // Write header
-      output[0] = 0x00; // writable
-      output[1] = source.tracks;
-      output[2] = trackLength & 0xff;
-      output[3] = (trackLength >> 8) & 0xff;
-      // Single-sided is bit 4. 0x80 is "ignore density", so this wrote an image that
-      // declared itself double-sided. Bit 6 says single density throughout,
-      // with every byte there once, which is how the tracks below are laid
-      // out; without it a single-density track is read as holding each byte twice.
-      output[4] = 0x50; // single-sided, single density
-
-      // Write each track
-      for (let t = 0; t < source.tracks; t++) {
-        const trackOffset = headerSize + t * trackLength;
-        const idamTable = trackOffset;
-        const trackData = trackOffset + 128;
-        let dataPos = 0;
-
-        for (let s = 0; s < source.sectorsPerTrack && s < 64; s++) {
-          const sectorData = source.readSector(t, s);
-          if (!sectorData) continue;
-
-          // Write IDAM offset (relative to track start)
-          const idamPos = 128 + dataPos;
-          output[idamTable + s * 2] = idamPos & 0xff;
-          output[idamTable + s * 2 + 1] = (idamPos >> 8) & 0xff;
-
-          // Write IDAM + sector data
-          const base = trackData + dataPos;
-          output[base] = 0xfe; // IDAM marker
-          output[base + 1] = t; // track
-          output[base + 2] = 0; // head
-          output[base + 3] = s; // sector
-          output[base + 4] = 1; // size code (256 bytes)
-          // The ID field's CRC, high byte first. Both bytes were left zero,
-          // and a controller that checks the field read every sector as bad.
-          const idCheck = idCrc(output.subarray(base + 1, base + 5), false);
-          output[base + 5] = idCheck >> 8;
-          output[base + 6] = idCheck & 0xff;
-          // Gap
-          for (let g = 7; g < 7 + 22; g++) output[base + g] = 0x4e;
-          output[base + 29] = 0xfb; // DAM
-          // Sector data
-          output.set(sectorData.subarray(0, 256), base + 30);
-          // And the data's, in the two bytes the layout already left for it.
-          const dataCheck = dataCrc(0xfb, output.subarray(base + 30, base + 30 + 256), false);
-          output[base + 30 + 256] = dataCheck >> 8;
-          output[base + 30 + 257] = dataCheck & 0xff;
-          dataPos += 30 + 256 + 2; // IDAM(7) + gap(22) + DAM(1) + data(256) + CRC(2)
-        }
-      }
-
-      return output;
-    }
+    case "dmk":
+      return writeDmk(source);
 
     default:
       throw new Error(`Unsupported target format: ${targetFormat}`);
