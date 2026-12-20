@@ -235,57 +235,63 @@ export class Parser {
 
   private parseDirectiveInner(name: string, line: number): ASTNode {
     const args: DirectiveArg[] = [];
+    const ends = (t: Token | undefined): t is undefined => !t || t.type === "newline" || t.type === "eof" || t.type === "comment";
+    const isOperator = (t: Token | undefined) => !!t && Parser.EXPR_OPERATORS.has(t.type);
 
-    // Read directive arguments until newline.
-    // Consecutive non-comma tokens are concatenated into expression strings
-    // to support expressions like "1+2", "label*4", etc.
+    // Read directive arguments until newline. The tokens between two commas
+    // are one expression, handed on as text: "1+2", "label*4".
     while (this.pos < this.tokens.length) {
       const t = this.current();
-      if (!t || t.type === "newline" || t.type === "eof" || t.type === "comment") break;
+      if (ends(t)) break;
 
       if (t.type === "comma") {
         this.pos++;
         continue;
       }
 
-      // String literals are always standalone args
-      if (t.type === "string") {
+      // A string is an argument of its own, unless it is one character with
+      // an operator after it: that is the character's code in an expression,
+      // as it is in an operand. `"O"+80H` used to be two bytes, 4FH and 80H.
+      if (t.type === "string" && !(t.value.length === 1 && isOperator(this.peek()))) {
         args.push({ kind: "string", value: t.value });
         this.pos++;
         continue;
       }
 
-      // Collect consecutive tokens as an expression.
-      // Include operators (+, -, *, lparen, rparen) so "1+2" and "(2+3)*4" work.
-      const exprParts: string[] = [];
+      const start = this.pos;
+      const parts: string[] = [];
+      // Whether a value is what comes next: at the start, and after an operator or an opening bracket.
+      let expectsValue = true;
+      let last: Token | undefined;
+      let problem: string | undefined;
       while (this.pos < this.tokens.length) {
         const cur = this.current();
-        if (!cur || cur.type === "newline" || cur.type === "eof" || cur.type === "comment" || cur.type === "comma") break;
-        if (cur.type === "string") break; // strings are separate
+        if (ends(cur) || cur.type === "comma") break;
+        if (cur.type === "string" && !(cur.value.length === 1 && (isOperator(this.peek()) || (expectsValue && last)))) break;
 
-        if (cur.type === "number") {
-          exprParts.push(this.numericText(cur.value));
-        } else if (cur.type === "dollar") {
-          exprParts.push("$");
-        } else if (cur.type === "lparen" || cur.type === "rparen") {
-          exprParts.push(cur.value);
-        } else {
-          exprParts.push(cur.value);
+        // A star multiplies after a value, and is the current address where a value is expected.
+        const operator: boolean = cur.type === "star" ? !expectsValue : isOperator(cur) || cur.type === "hash";
+        const closes = cur.type === "rparen" || cur.type === "rbracket";
+        if (!operator && !closes && !expectsValue && last) {
+          // Two values and nothing between them. They used to be run together:
+          // `DEFB 10 20` was the one number 1020, cut to FCH.
+          problem ??= `These have nothing between them: ${last.value} ${cur.value}. Separate two values with a comma, or join them with an operator.`;
+          parts.push(" ");
         }
+
+        if (cur.type === "number") parts.push(this.numericText(cur.value));
+        else if (cur.type === "string") parts.push(String(cur.value.charCodeAt(0)));
+        else parts.push(cur.value);
+        expectsValue = operator || cur.type === "lparen" || cur.type === "lbracket";
+        last = cur;
         this.pos++;
       }
 
-      if (exprParts.length === 1) {
-        // Single token - try as number
-        const n = Number(exprParts[0]);
-        args.push({
-          kind: "expr",
-          value: !isNaN(n) && isFinite(n) ? n : exprParts[0],
-        });
-      } else if (exprParts.length > 0) {
-        // Multi-token expression - join as string for codegen to evaluate
-        args.push({ kind: "expr", value: exprParts.join("") });
-      }
+      // A number alone is its value. Read with Number(), which takes an
+      // exponent, `ORG 8E00` was 8; one that is no number goes on as written,
+      // for the code generator to name.
+      const alone = parts.length === 1 && this.tokens[start].type === "number" ? this.parseNumericValue(this.tokens[start].value) : NaN;
+      args.push({ kind: "expr", value: Number.isNaN(alone) ? parts.join("") : alone, ...(problem ? { problem } : {}) });
     }
 
     return { type: "directive", directive: name, directiveArgs: args, line };

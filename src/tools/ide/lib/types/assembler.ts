@@ -77,7 +77,8 @@ export interface Operand {
  */
 export type DirectiveArg =
   | { kind: "string"; value: string }
-  | { kind: "expr"; value: string | number };
+  /** `problem` is why the argument cannot be an expression at all: the directive is an error that says it. */
+  | { kind: "expr"; value: string | number; problem?: string };
 
 export interface ASTNode {
   type: "label" | "instruction" | "directive" | "comment" | "blank";

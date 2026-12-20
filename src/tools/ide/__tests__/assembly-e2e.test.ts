@@ -451,3 +451,124 @@ describe("an equate written without a colon", () => {
     expect(built("EQ: NOP\n  JR EQ\n  JR EQ ; again\n", "z80-zilog")).toEqual({ errors: [], bytes: [0x00, 0x18, 0xfd, 0x18, 0xfb], count: undefined });
   });
 });
+
+describe("a directive's arguments", () => {
+  const built = (source: string, variant: SyntaxVariant = "z80-zilog") => {
+    const result = assemble(source, variant);
+    return { success: result.success, origin: result.origin, bytes: [...result.binary], errors: result.errors.filter((error) => error.severity === "error").map((error) => error.message) };
+  };
+
+  describe("a number that is not one", () => {
+    // A lone argument was read with Number(), which takes an exponent: 8E00,
+    // an address with its H forgotten, is 8 times ten to the nought.
+    it("is an error that names it, where ORG 8E00 put the program at 8", () => {
+      const result = built("  ORG 8E00\n  NOP\n");
+
+      expect(result.success).toBe(false);
+      expect(result.errors).toEqual([expect.stringContaining("8E00")]);
+    });
+
+    it("is an error for a byte too, where DB 1E3 was a thousand", () => {
+      const result = built("  DB 1E3\n");
+
+      expect(result.success).toBe(false);
+      expect(result.errors).toEqual([expect.stringContaining("1E3")]);
+    });
+
+    it("is still a number with its H on, or in any of the forms a number takes", () => {
+      expect(built("  ORG 8E00H\n  DB 1EH,0x1E,30,00011110B\n")).toEqual({ success: true, origin: 0x8e00, bytes: [0x1e, 0x1e, 0x1e, 0x1e], errors: [] });
+    });
+  });
+
+  describe("two values with nothing between them", () => {
+    // The tokens of an argument were joined with nothing between: DEFB 10 20
+    // was the one number 1020, cut to FCH.
+    it.each([
+      ["DEFB 10 20", "10 20"],
+      ["DB 1 2 3", "1 2"],
+      ["DW 1000H 2", "1000H 2"],
+      ["DB 10H 20H", "10H 20H"],
+      ["DB COUNT 2", "COUNT 2"],
+      ["DB 2*(3+4) 5", ") 5"],
+      ["DB 1,2 3", "2 3"],
+    ])("are an error for %s, which names them", (line, pair) => {
+      const result = built(`COUNT: EQU 1\n  ${line}\n`);
+
+      expect(result.success).toBe(false);
+      expect(result.errors).toEqual([`These have nothing between them: ${pair}. Separate two values with a comma, or join them with an operator.`]);
+    });
+
+    it("are still one expression with an operator between them, spaces or no", () => {
+      expect(built("  DB 10 + 20, 2 * (3 + 4), -1, 10+20\n")).toEqual({ success: true, origin: 0, bytes: [30, 14, 0xff, 30], errors: [] });
+    });
+
+    it("are told from the star that is the address, in the syntaxes that write it so", () => {
+      // Two bytes in, a star is 0202H. At 0204H, star minus star is nothing and twice star is 0408H.
+      expect(built("  ORG $0200\n  FDB 1\n  FDB *\n  FDB *-*, 2**\n", "m6800-motorola").bytes).toEqual([0, 1, 0x02, 0x02, 0, 0, 0x04, 0x08]);
+    });
+  });
+
+  describe("a character in an expression", () => {
+    it("is its code: the last letter of a message with its top bit set", () => {
+      // "O"+80H was two bytes, 4FH and 80H.
+      expect(built('  DEFM "HELL","O"+80H\n').bytes).toEqual([0x48, 0x45, 0x4c, 0x4c, 0xcf]);
+      expect(built("  DB 'A'+1, 80H+'A', 'A'\n").bytes).toEqual([0x42, 0xc1, 0x41]);
+    });
+
+    it("is still a string when it stands alone, or has more than one character", () => {
+      expect(built('  DB "A", "AB", "A-B"\n').bytes).toEqual([0x41, 0x41, 0x42, 0x41, 0x2d, 0x42]);
+    });
+  });
+});
+
+describe("how much a directive may reserve", () => {
+  // A reserve is one byte of output for each byte of it, made on the page's
+  // own thread: `DS 1000000000` hung the tab and then ran out of memory. No
+  // machine here has more than 64 KB to reserve.
+  const errorsOf = (source: string, variant: SyntaxVariant = "z80-zilog") => {
+    const result = assemble(source, variant);
+    return { success: result.success, bytes: result.binary.length, errors: result.errors.filter((error) => error.severity === "error").map((error) => error.message) };
+  };
+
+  it.each([
+    ["DS 70000", "z80-zilog", "DS"],
+    ["DEFS 65537", "z80-zilog", "DEFS"],
+    ["RMB 70000", "m6800-motorola", "RMB"],
+  ] as const)("refuses %s, which is more than an address reaches", (line, variant, directive) => {
+    expect(errorsOf(`  ${line}\n  NOP\n`, variant)).toEqual({
+      success: false,
+      bytes: 1,
+      errors: [expect.stringMatching(new RegExp(`^${directive} reserves 65536 bytes at most.*${line.split(" ")[1]}`))],
+    });
+  });
+
+  it.each([
+    ["DS 1000000000", "z80-zilog"],
+    ["RMB 1<<30", "m6800-motorola"],
+    ["DS 1000000000,0FFH", "z80-zilog"],
+  ] as const)("refuses %s at once, where it used to hang", (line, variant) => {
+    const started = Date.now();
+
+    const result = errorsOf(`  ${line}\n`, variant);
+
+    expect(result.success).toBe(false);
+    expect(result.errors).toEqual([expect.stringContaining("reserves 65536 bytes at most")]);
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
+  it("refuses an ALIGN no address is a multiple of", () => {
+    expect(errorsOf("  NOP\n  ALIGN 0x40000000\n")).toEqual({ success: false, bytes: 1, errors: ["ALIGN takes 65536 at most, which is all a 16-bit address reaches: 1073741824 is too much."] });
+    // At an address that is a multiple of anything, too: it reserved nothing and said nothing.
+    expect(errorsOf("  ALIGN 0x40000\n").errors).toEqual(["ALIGN takes 65536 at most, which is all a 16-bit address reaches: 262144 is too much."]);
+  });
+
+  it("refuses a reserve that runs past the top of memory", () => {
+    expect(errorsOf("  ORG 0FFF0H\n  DS 100\n  NOP\n")).toEqual({ success: false, bytes: 1, errors: ["DS of 100 bytes at FFF0H runs past FFFFH, the last address there is."] });
+  });
+
+  it("still reserves up to the top of memory, and the whole of it", () => {
+    expect(errorsOf("  ORG 0FFF0H\n  DS 16\n")).toEqual({ success: true, bytes: 16, errors: [] });
+    expect(errorsOf("  DS 65536\n")).toEqual({ success: true, bytes: 0x10000, errors: [] });
+    expect(errorsOf("  NOP\n  ALIGN 256\n  NOP\n")).toEqual({ success: true, bytes: 257, errors: [] });
+  });
+});

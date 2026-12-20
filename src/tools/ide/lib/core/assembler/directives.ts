@@ -1,4 +1,5 @@
 import type { ASTNode, DirectiveArg } from "@/tools/ide/lib/types/assembler";
+import { hexWord } from "@/tools/ide/lib/hex";
 import { cutWarning } from "./value-range";
 
 export interface DirectiveResult {
@@ -15,6 +16,13 @@ export interface DirectiveResult {
   /** Things that assembled, and not as written: a value cut to fit its byte or word. */
   warnings?: string[];
 }
+
+/**
+ * What a 16-bit address reaches, and so the most a directive may reserve. A
+ * reserve is a byte of output for each byte of it: `DS 1000000000` hung the
+ * page and then ran out of memory.
+ */
+const ADDRESS_SPACE = 0x10000;
 
 /** Emit each character of a string literal. */
 function stringBytes(value: string): number[] {
@@ -38,6 +46,10 @@ export function processDirective(
     if (!arg) return 0;
     return arg.kind === "string" ? (arg.value.charCodeAt(0) & 0xff) : resolveExpr(arg.value);
   };
+
+  // An argument the parser could not read as one expression. Nothing is assembled from the others.
+  const problems = args.flatMap((arg) => (arg.kind === "expr" && arg.problem ? [arg.problem] : []));
+  if (problems.length > 0) return { errors: problems };
 
   const requireArgs = (n: number): string[] | null =>
     args.length < n ? [`${dir} expects ${n} argument${n === 1 ? "" : "s"}`] : null;
@@ -113,6 +125,12 @@ export function processDirective(
       if (!Number.isFinite(count) || count < 0) {
         return { errors: [`${dir}: invalid count`] };
       }
+      if (count > ADDRESS_SPACE) {
+        return { errors: [`${dir} reserves ${ADDRESS_SPACE} bytes at most, which is all a 16-bit address reaches: ${count} is too many.`] };
+      }
+      if (currentAddress + count > ADDRESS_SPACE) {
+        return { errors: [`${dir} of ${count} bytes at ${hexWord(currentAddress)}H runs past FFFFH, the last address there is.`] };
+      }
       return { reserve: { count, fill }, ...said() };
     }
 
@@ -132,6 +150,9 @@ export function processDirective(
       if (missing) return { errors: missing };
       const alignment = value(args[0]);
       if (alignment <= 0) return { errors: ["ALIGN: alignment must be positive"] };
+      if (alignment > ADDRESS_SPACE) {
+        return { errors: [`ALIGN takes ${ADDRESS_SPACE} at most, which is all a 16-bit address reaches: ${alignment} is too much.`] };
+      }
       const remainder = currentAddress % alignment;
       if (remainder !== 0) {
         return { reserve: { count: alignment - remainder, fill: 0 } };

@@ -440,6 +440,13 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembler: a directive's arguments are read strictly. `ORG 8E00`, an
+  address with its H forgotten, was 8, and is now an error that names it;
+  `DEFB 10 20` was the one number 1020 cut to FCH, and is now an error
+  that asks for a comma or an operator; `DEFM "HELL","O"+80H` ends in CFH,
+  where it ended in 4FH and 80H.
+- Assembler: DS, DEFS, FILL and RMB reserve 64 KB at most and not past
+  FFFFH, and ALIGN takes 65536 at most. `DS 1000000000` hung the page.
 - Disassembler: an 8080 or 8085 listing writes a number that starts with a
   letter with a zero before it (`JMP 0C000H`), so the exported file
   assembles again. An instruction the file ends inside is listed as its
