@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { useHistoryBase } from "@/core/editor/hooks/useHistoryBase";
+import { useDirtyHistory } from "@/core/editor/hooks/useDirtyHistory";
 import type { HistoryEntry } from "@/core/editor/lib/types";
 import { createLocalStorageWrapper, type IKeyValueStorage } from "@/core/lib/storage/interfaces";
 import { useSongAutoSave, type SongAutoSaveData } from "@/tools/chiptune/hooks/useSongAutoSave";
@@ -80,29 +80,16 @@ export function useSongEditor(options: UseSongEditorOptions): UseSongEditorResul
   const [isSaving, setIsSaving] = useState(false);
   const [isReadOnly, setIsReadOnly] = useState(false);
 
-  const history = useHistoryBase<Song | null>(null, MAX_HISTORY);
-  const { resetState, setState } = history;
+  /**
+   * The history also knows which of its songs is the one in storage, and
+   * `isDirty` is whether the song on screen is that one. Reducers always
+   * return a new object, so that is an identity comparison, with no deep
+   * compare per keystroke - and undo and redo are followed for free. The
+   * character editor tracks its unsaved state the same way.
+   */
+  const history = useDirtyHistory<Song | null>(null, MAX_HISTORY);
+  const { resetState, setState, isDirty, markSaved } = history;
   const song = history.state;
-
-  /**
-   * The song as it exists in storage.
-   *
-   * Reducers always return a new object, so an identity comparison against this
-   * is an accurate dirty check with no deep compare per keystroke.
-   */
-  const savedRef = useRef<Song | null>(null);
-  const [isDirty, setIsDirty] = useState(false);
-
-  /**
-   * The song on screen is now what is on disk.
-   *
-   * Named rather than an inline `setIsDirty(false)` so the one place that means
-   * "saved" is distinguishable from the places that mean "edited"; the character
-   * editor has the same seam for the same reason.
-   */
-  const markSaved = useCallback(() => {
-    setIsDirty(false);
-  }, []);
 
   useEffect(() => {
     if (!songId) {
@@ -139,10 +126,8 @@ export function useSongEditor(options: UseSongEditorOptions): UseSongEditorResul
         // `chipsKey` is a storage index, not part of the domain model; dropping
         // it here keeps the editor from carrying a stale copy around.
         const loaded = fromSerializedSong(stored);
-        savedRef.current = loaded;
         resetState(loaded);
         setIsReadOnly(loaded.metadata.isBuiltIn === true);
-        setIsDirty(false);
       } catch (caught) {
         if (!cancelled) setError(caught instanceof Error ? caught.message : "Could not open that song.");
       } finally {
@@ -173,7 +158,6 @@ export function useSongEditor(options: UseSongEditorOptions): UseSongEditorResul
     (edit: SongEdit) => {
       latestSong.current = edit.song;
       setState(edit.song, edit.label);
-      setIsDirty(edit.song !== savedRef.current);
     },
     [setState],
   );
@@ -221,7 +205,8 @@ export function useSongEditor(options: UseSongEditorOptions): UseSongEditorResul
     try {
       const stamped: Song = { ...song, metadata: { ...song.metadata, updatedAt: Date.now() } };
       await storage.save(toSerializedSong(stamped));
-      savedRef.current = song;
+      // This render's `markSaved`: it records the song that was written, so
+      // an edit made while the write was running stays unsaved.
       markSaved();
       clearAutoSave();
     } finally {
@@ -229,19 +214,8 @@ export function useSongEditor(options: UseSongEditorOptions): UseSongEditorResul
     }
   }, [song, isReadOnly, storage, markSaved, clearAutoSave]);
 
-  const recoverSong = useCallback(
-    (recovered: Song) => {
-      resetState(recovered);
-      setIsDirty(true);
-    },
-    [resetState],
-  );
-
-  // Undo and redo move the song back to a different object, so the dirty flag
-  // has to follow them rather than being set only where edits are applied.
-  useEffect(() => {
-    setIsDirty(song !== null && song !== savedRef.current);
-  }, [song]);
+  // A recovered draft is in no store until it is saved.
+  const recoverSong = useCallback((recovered: Song) => resetState(recovered, { unsaved: true }), [resetState]);
 
   return {
     song,

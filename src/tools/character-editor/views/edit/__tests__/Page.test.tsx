@@ -36,22 +36,28 @@ const getById = jest.fn();
 const save = jest.fn();
 const deleteSet = jest.fn();
 let libraryLoading = false;
+/** Render the page again, as the real hook's own state does whenever `loading` changes. */
+let libraryChanged: () => void = () => {};
 jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
-  useCharacterLibrary: () => ({
-    getById,
-    save,
-    deleteSet,
-    loading: libraryLoading,
-    characterSets: [...sets.values()],
-    error: null,
-    refresh: jest.fn(),
-  }),
+  useCharacterLibrary: () => {
+    const [, rerender] = jest.requireActual<typeof import("react")>("react").useReducer((n: number) => n + 1, 0);
+    libraryChanged = rerender;
+    return {
+      getById,
+      save,
+      deleteSet,
+      loading: libraryLoading,
+      characterSets: [...sets.values()],
+      error: null,
+      refresh: jest.fn(),
+    };
+  },
 }));
 
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
 import { ToolProvider } from "@/core/hooks/useToolContext";
@@ -92,6 +98,19 @@ async function open(id: string | null = "a") {
  */
 async function dirty(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getAllByRole("button", { name: "Invert Colors" })[0]);
+}
+
+/**
+ * A save as the real library does one: it reloads its list afterwards, and its
+ * `loading` flag goes up and comes back down while it does.
+ */
+async function savingAsTheLibraryDoes(): Promise<string> {
+  libraryLoading = true;
+  act(() => libraryChanged());
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  libraryLoading = false;
+  act(() => libraryChanged());
+  return "a";
 }
 
 /** Click a toolbar button by its accessible name. */
@@ -315,9 +334,64 @@ describe("undo and redo", () => {
     await toolbar(user, /^Undo$/);
 
     await waitFor(() => expect(screen.getByRole("button", { name: /^Redo$/ })).toBeEnabled());
-    // Undoing back to the original pixels does not make the document clean
-    // again: `isDirty` is a one-way latch set by any edit and cleared only by a
-    // save or a reset. Pinned as the current behaviour.
+    // Back at the pixels that were opened, there is nothing to save. This
+    // used to stay enabled: the unsaved flag was set by any edit and cleared
+    // only by a save or a reset.
+    expect(screen.getByRole("button", { name: /^Save Set$/ })).toBeDisabled();
+  });
+
+  it("offers Save again after undoing past a save", async () => {
+    seed("a", "Alpha");
+    const user = await open("a");
+    await dirty(user);
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Save Set$/ })).toBeEnabled());
+    await toolbar(user, /^Save Set$/);
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Save Set$/ })).toBeDisabled());
+
+    // The saved set holds the edit; the screen no longer does.
+    await toolbar(user, /^Undo$/);
+
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Save Set$/ })).toBeEnabled());
+  });
+
+  it("keeps the undo history and the selected character across a save", async () => {
+    // The library reloads its list after every save, and says so through its
+    // loading flag. The page read the set again when that flag came back
+    // down, which reset the editor: no undo, and back on the first character.
+    save.mockImplementation(savingAsTheLibraryDoes);
+    seed("a", "Alpha");
+    const user = await open("a");
+    await user.click(screen.getAllByRole("option")[3]);
+    await dirty(user);
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Save Set$/ })).toBeEnabled());
+
+    await toolbar(user, /^Save Set$/);
+    await waitFor(() => expect(toasts.some((t) => t.message === "Saved successfully")).toBe(true));
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Save Set$/ })).toBeDisabled());
+
+    expect(getById).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: /^Undo$/ })).toBeEnabled();
+    expect(screen.getAllByRole("option")[3]).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("keeps unsaved pixels when the set's info is edited", async () => {
+    // Edit Info saves the name and description, not the pixels on screen. The
+    // reload that followed it put the stored pixels back, so an unsaved edit
+    // was gone, with nothing left to undo.
+    save.mockImplementation(savingAsTheLibraryDoes);
+    seed("a", "Alpha");
+    const user = await open("a");
+    await dirty(user);
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Save Set$/ })).toBeEnabled());
+
+    await toolbar(user, /^Edit Info$/);
+    await user.click(await screen.findByRole("button", { name: "Save" }));
+    await waitFor(() => expect(toasts.some((t) => t.message === "Info updated")).toBe(true));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Save" })).toBeNull());
+
+    // The pixel edit is still there, still unsaved and still undoable.
     expect(screen.getByRole("button", { name: /^Save Set$/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /^Undo$/ })).toBeEnabled();
+    expect(getById).toHaveBeenCalledTimes(1);
   });
 });

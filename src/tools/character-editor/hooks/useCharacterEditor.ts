@@ -15,9 +15,9 @@
  */
 "use client";
 
-import { useState, useCallback } from "react";
+import { useCallback } from "react";
 import { Character, CharacterSet, CharacterSetConfig, cloneCharacter } from "@/tools/character-editor/lib/types";
-import { useHistoryBase } from "@/core/editor/hooks/useHistoryBase";
+import { useDirtyHistory } from "@/core/editor/hooks/useDirtyHistory";
 import { deepClone } from "@/core/lib/deepClone";
 import type { HistoryEntry } from "@/core/editor/lib/types";
 import { useCharacterSelection, UseCharacterSelectionResult } from "./useCharacterSelection";
@@ -99,7 +99,7 @@ export function useCharacterEditor(initialCharacterSet: CharacterSet | null): Us
         config: { width: 8, height: 8, padding: "right", bitDirection: "msb" },
       };
 
-  // Use history base hook for editor state
+  // The undo history, which also knows which of its states is the saved one
   const {
     state: editorState,
     setState: setEditorState,
@@ -115,17 +115,14 @@ export function useCharacterEditor(initialCharacterSet: CharacterSet | null): Us
     startBatch,
     endBatch,
     clearHistory,
-  } = useHistoryBase<EditorState>(initialState, MAX_HISTORY_ENTRIES);
+    isDirty,
+    markSaved,
+  } = useDirtyHistory<EditorState>(initialState, MAX_HISTORY_ENTRIES);
 
-  // Dirty state tracking
-  const [isDirty, setIsDirty] = useState(false);
-
-  // Helper to update state and mark dirty
+  // Every edit goes through here, as one step of the history
   const updateState = useCallback(
     (updater: (state: EditorState) => EditorState, label?: string) => {
-      const newState = updater(deepClone(editorState));
-      setEditorState(newState, label);
-      setIsDirty(true);
+      setEditorState(updater(deepClone(editorState)), label);
     },
     [editorState, setEditorState],
   );
@@ -154,10 +151,6 @@ export function useCharacterEditor(initialCharacterSet: CharacterSet | null): Us
     onClearBatchSelection: selection.clearBatchSelection,
   });
 
-  const markSaved = useCallback(() => {
-    setIsDirty(false);
-  }, []);
-
   const reset = useCallback(
     (characterSet: CharacterSet) => {
       resetEditorState({
@@ -165,7 +158,6 @@ export function useCharacterEditor(initialCharacterSet: CharacterSet | null): Us
         config: { ...characterSet.config },
       });
       selection.resetSelection(0);
-      setIsDirty(false);
     },
     [resetEditorState, selection],
   );

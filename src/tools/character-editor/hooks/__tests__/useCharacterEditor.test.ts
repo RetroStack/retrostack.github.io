@@ -28,15 +28,66 @@ describe("useCharacterEditor", () => {
     expect(result.current.canUndo).toBe(true);
   });
 
-  it("keeps markSaved referentially stable across edits", () => {
+  it("is unsaved again after undoing past a save, and saved on redoing back to it", () => {
     const { result } = renderHook(() => useCharacterEditor(createMockCharacterSet({ characterCount: 4 })));
-    const { markSaved } = result.current;
+    act(() => {
+      result.current.toggleSelectedPixel(0, 0);
+    });
+    act(() => {
+      result.current.markSaved();
+    });
 
+    // The pixel is in the saved set and no longer on screen.
+    act(() => {
+      result.current.undo();
+    });
+    expect(result.current.characters[0].pixels[0][0]).toBe(false);
+    expect(result.current.isDirty).toBe(true);
+
+    act(() => {
+      result.current.redo();
+    });
+    expect(result.current.isDirty).toBe(false);
+  });
+
+  it("is clean again once every edit since the set was opened is undone", () => {
+    const { result } = renderHook(() => useCharacterEditor(createMockCharacterSet({ characterCount: 4 })));
+    act(() => {
+      result.current.toggleSelectedPixel(0, 0);
+    });
+    act(() => {
+      result.current.invertSelected();
+    });
+    expect(result.current.isDirty).toBe(true);
+
+    act(() => {
+      result.current.undo();
+    });
+    act(() => {
+      result.current.undo();
+    });
+
+    expect(result.current.canUndo).toBe(false);
+    expect(result.current.isDirty).toBe(false);
+  });
+
+  it("marks what a save wrote, not an edit made while the save was running", () => {
+    const { result } = renderHook(() => useCharacterEditor(createMockCharacterSet({ characterCount: 4 })));
+    act(() => {
+      result.current.toggleSelectedPixel(0, 0);
+    });
+    // The page's save handler holds this render's editor while it awaits the library.
+    const savedFrom = result.current;
     act(() => {
       result.current.toggleSelectedPixel(1, 1);
     });
 
-    expect(result.current.markSaved).toBe(markSaved);
+    act(() => {
+      savedFrom.markSaved();
+    });
+
+    // The second pixel is in no store. This used to read as saved.
+    expect(result.current.isDirty).toBe(true);
   });
 
   it("reset loads a new set, clears dirty state and history", () => {

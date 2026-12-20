@@ -114,6 +114,20 @@ phase adds its line here.
   editor then moves the address on to the set's current id. These links
   answered "Character set not found".
 
+### Phase 2 - Editor document state and work-loss bugs
+
+- Character ROM Editor: saving keeps the undo history and the selected
+  character. The editor read the set again after every save, which emptied
+  the history and went back to the first character.
+- Character ROM Editor: editing a set's info (name, description, tags) no
+  longer throws away unsaved pixel edits. The same re-read put the stored
+  pixels back, with nothing left to undo.
+- Character ROM Editor: the unsaved marker follows undo and redo. Undoing
+  past a save shows the set as unsaved again, and undoing every edit since it
+  was opened shows it as saved. An edit made while a save is still running
+  stays unsaved. Chiptune Studio already worked this way; both now share one
+  hook (`useDirtyHistory`).
+
 ### Phase 8 - Test and CI safety net (the part needed before Phase 2)
 
 - `npm run test:e2e` no longer runs the visual specs, whose baselines exist

@@ -139,6 +139,8 @@ export function Page() {
 
   // Canvas container ref for zoom-to-fit
   const canvasContainerRef = useRef<HTMLDivElement>(null);
+  // The id of the set the editor holds, or is in the middle of reading
+  const openedIdRef = useRef<string | null>(null);
 
   // Overlay state (declared here so handleZoomToFit can access it)
   const [overlayCharacterSet, setOverlayCharacterSet] = useState<CharacterSet | null>(null);
@@ -380,31 +382,46 @@ export function Page() {
         return;
       }
 
-      let moving = false;
+      // The library reloads its list after every save and says so through
+      // `libraryLoading`, which brings this effect round again. The editor
+      // already holds the set the address names, and reading it again would
+      // reset the editor: the undo history, the selection, and - after an
+      // edit to the set's info - the unsaved pixels with them.
+      if (openedIdRef.current === id) return;
+      openedIdRef.current = id;
+
+      let loaded: CharacterSet | null = null;
+      let failure: unknown = null;
       try {
         // With `rethrow`, so a store that could not be read gives its reason
         // here instead of reading as "not found".
-        const loaded = await getById(id, { rethrow: true });
-        if (!loaded) {
-          setError("Character set not found");
-        } else if (loaded.metadata.id !== id) {
-          // Opened by an id from before sets were files: a bundled set's key,
-          // or the id an earlier release gave a saved set. The address moves
-          // on to the id the set has now, since autosave and snapshots are
-          // keyed on what the address says; this effect then runs again, and
-          // the page stays on its spinner until it does.
-          moving = true;
-          router.replace(`/tools/character-rom-editor/edit?id=${loaded.metadata.id}`);
-        } else {
-          setCharacterSet(loaded);
-          editor.reset(loaded);
-        }
+        loaded = await getById(id, { rethrow: true });
       } catch (e) {
-        console.error(`[character-editor] character set "${id}" could not be opened:`, e);
-        setError(e instanceof Error ? e.message : "Failed to load character set");
-      } finally {
-        if (!moving) setLoading(false);
+        failure = e;
       }
+      // The address moved on while this was being read; that read has the page now.
+      if (openedIdRef.current !== id) return;
+
+      if (failure !== null) {
+        openedIdRef.current = null;
+        console.error(`[character-editor] character set "${id}" could not be opened:`, failure);
+        setError(failure instanceof Error ? failure.message : "Failed to load character set");
+      } else if (!loaded) {
+        openedIdRef.current = null;
+        setError("Character set not found");
+      } else if (loaded.metadata.id !== id) {
+        // Opened by an id from before sets were files: a bundled set's key,
+        // or the id an earlier release gave a saved set. The address moves
+        // on to the id the set has now, since autosave and snapshots are
+        // keyed on what the address says; this effect then runs again, and
+        // the page stays on its spinner until it does.
+        router.replace(`/tools/character-rom-editor/edit?id=${loaded.metadata.id}`);
+        return;
+      } else {
+        setCharacterSet(loaded);
+        editor.reset(loaded);
+      }
+      setLoading(false);
     }
 
     loadCharacterSet();
