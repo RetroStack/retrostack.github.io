@@ -4,7 +4,15 @@ on:
   push:
     branches:
       - main
+  # A manual run can be started on any branch, and whatever it builds replaces
+  # the live site. That stays possible - it is how a fix is tried on the real
+  # host - but it has to be asked for: see the `guard` job.
   workflow_dispatch:
+    inputs:
+      allow_non_main:
+        description: "Publish a branch other than main to the live site"
+        type: boolean
+        default: false
 
 # Read access for the workflow: checkout, install and build need no more.
 # Write is granted to the deploy job alone, below.
@@ -12,15 +20,35 @@ permissions:
   contents: read
 
 # Two quick pushes to main would otherwise run two jobs that both force-replace
-# the gh-pages branch, and the slower one would win.
+# the gh-pages branch, and the slower one would win. A run on another branch
+# gets a group of its own, so starting one never cancels a deploy of main.
 concurrency:
-  group: pages-deploy
+  group: ${{ github.ref == 'refs/heads/main' && 'pages-deploy' || format('pages-deploy-{0}', github.ref) }}
   cancel-in-progress: true
 
 jobs:
+  # Stops a manual run on a branch other than main unless it was started with
+  # "Publish a branch other than main" ticked, before anything is built.
+  #
+  # This guards against the accident, not against intent: whoever can start
+  # the workflow can tick the box. The control that can be enforced is a
+  # deployment environment with required reviewers on the deploy job, which
+  # is a repository setting. It is not referenced here because the one that
+  # exists, `github-pages`, admits the gh-pages branch only and would refuse
+  # every run of this workflow.
+  guard:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Refuse a branch other than main unless asked for
+        if: github.ref != 'refs/heads/main' && !inputs.allow_non_main
+        run: |
+          echo "::error::This run is on ${GITHUB_REF}, not main, and would replace the live site. Start it again with 'Publish a branch other than main' ticked if that is what you mean."
+          exit 1
+
   # Reuses .github/workflows/ci.yml so the deploy cannot run unless typecheck,
   # lint, the unit tests, the build and the agent e2e specs pass.
   verify:
+    needs: guard
     uses: ./.github/workflows/ci.yml
 
   # Installs and builds with read access only. `npm ci` runs the install

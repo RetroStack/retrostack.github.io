@@ -280,6 +280,11 @@ phase adds its line here.
   builds anything. Dependencies are installed and the site is built by a job
   with read access only, which hands the export to a second job that does
   nothing but publish it.
+- Deploys: the publishing job takes only plain files and folders from what
+  the build job made, and refuses an archive with a link in it.
+- Deploys: a manual run on a branch other than main stops before it builds
+  unless it was started with "Publish a branch other than main" ticked, and
+  no longer cancels a running deploy of main.
 - CI checks the registry signatures of what it installs and prints the open
   advisories in what ships. Dependabot opens weekly update pull requests for
   the npm packages and for the pinned actions. `docs/follow-ups.md` lists the
