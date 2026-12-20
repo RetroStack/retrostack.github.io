@@ -440,12 +440,14 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
-- Assembly IDE: the KIM-1's and the MPF-1's keypads reach the machine. The
-  KIM-1's 21 matrix keys are read through the 6530 at $1740 as the monitor
-  scans them, and RS and ST reset and interrupt the CPU; the MPF-1's 32 are
-  read through the 8255, which is now at I/O ports 00-03 where the board
-  has it, with USER KEY, MONI and RS on their own lines. Nothing a key did
-  got there before.
+- Assembly IDE: the KIM-1's, the MPF-1's and the ET-3400's keypads reach
+  the machine. The KIM-1's 21 matrix keys are read through the 6530 at
+  $1740 as the monitor scans them, and RS and ST reset and interrupt the
+  CPU; the MPF-1's 32 are read through the 8255, which is now at I/O ports
+  00-03 where the board has it, with USER KEY, MONI and RS on their own
+  lines; the ET-3400's 16 are read at $C003, $C005 and $C006, with RESET on
+  the reset line. Nothing a key did got there before. **Changed:** the
+  ET-3400 no longer has a PIA at $C000, which the board never had.
 - Assembly IDE: a key pressed on the Apple I, or on any machine but the TRS-80
   with its Expansion Interface, no longer sends the CPU through its NMI
   vector as well as latching the key.

@@ -181,3 +181,52 @@ describe("the MPF-1's keypad", () => {
     expect(registers().pc).toBe(0x0000);
   });
 });
+
+describe("the ET-3400's keypad", () => {
+  // No port chip: three buffers put the keys on the data bus for a read at
+  // $C0xx, one for each of address lines A0-A2 that is low. The monitor reads
+  // $C006, $C005 and $C003 for one column each.
+  const COLUMN = [0xc006, 0xc005, 0xc003];
+
+  // Code as the keypad sends it → [column, the bit it pulls low].
+  const KEYS: [string, number, number, number][] = [
+    ["D", 0x0d, 0, 0x01], ["A", 0x0a, 0, 0x02], ["7", 0x07, 0, 0x04], ["4", 0x04, 0, 0x08], ["1", 0x01, 0, 0x10], ["0", 0x00, 0, 0x20],
+    ["E", 0x0e, 1, 0x01], ["B", 0x0b, 1, 0x02], ["8", 0x08, 1, 0x04], ["5", 0x05, 1, 0x08], ["2", 0x02, 1, 0x10],
+    ["F", 0x0f, 2, 0x01], ["C", 0x0c, 2, 0x02], ["9", 0x09, 2, 0x04], ["6", 0x06, 2, 0x08], ["3", 0x03, 2, 0x10],
+  ];
+
+  beforeEach(() => session.loadMachine(machine("et3400")));
+
+  it("reads every line high with no key down", async () => {
+    expect([await read(COLUMN[0]!), await read(COLUMN[1]!), await read(COLUMN[2]!), await read(0xc000)]).toEqual([0xff, 0xff, 0xff, 0xff]);
+  });
+
+  it.each(KEYS)("shows %s in its column and in no other", async (_name, code, column, bit) => {
+    press(code);
+
+    for (const scanned of [0, 1, 2]) expect([scanned, await read(COLUMN[scanned]!)]).toEqual([scanned, scanned === column ? 0xff & ~bit : 0xff]);
+
+    release(code);
+    expect(await read(COLUMN[column]!)).toBe(0xff);
+  });
+
+  it("shows any key at $C000, which enables all three columns, and none at $C007, which enables none", async () => {
+    press(0x0d);
+    press(0x03);
+
+    expect(await read(0xc000)).toBe(0xff & ~0x01 & ~0x10);
+    expect(await read(0xc007)).toBe(0xff);
+    // Only A0-A2 are decoded inside the page.
+    expect(await read(0xc0fe)).toBe(0xff & ~0x01);
+  });
+
+  it("resets the CPU on RESET, the seventeenth key, which is not in the matrix", async () => {
+    session.loadProgram(new Uint8Array([0x01, 0x01]), 0x0010);
+    expect(registers().pc).toBe(0x0010);
+    const vector = ((await read(0xfffe)) << 8) | (await read(0xffff));
+
+    press(0x10);
+
+    expect(registers().pc).toBe(vector);
+  });
+});
