@@ -289,10 +289,10 @@ phase adds its line here.
   holds the committed artefacts to what the importer is known to publish:
   no key it does not write (a claim's `quote` among them), no object where a
   value was, no description longer than a line, no stray file.
-- Local test servers: the static-export server Playwright starts and the
-  assistant evaluation's server listen on this machine only. Both served
-  `out/`, the gitignored ROMs with it, to the local network while a run
-  lasted.
+- Local test servers: the servers Playwright starts - the static export's
+  and the dev server - and the assistant evaluation's server listen on this
+  machine only. Each served the site, the gitignored ROMs with it, to the
+  local network while a run lasted. `npm run dev` itself is unchanged.
 - Binary ROM Editor: importing text no longer stalls on what its patterns
   cannot match. A listing with tens of thousands of blank lines held the page
   for minutes while the import asked which format it was; an unterminated

@@ -11,11 +11,16 @@ import { defineConfig, devices } from '@playwright/test';
 const staticExport = !!process.env.E2E_STATIC_EXPORT;
 const port = staticExport ? 3100 : 3000;
 /*
- * The static server is told to listen on this machine only. Python's server
- * listens on every interface unless told otherwise, which put `out/` - the
- * gitignored ROMs with it - on the local network for as long as a run lasted.
- * Named by address, because `localhost` may resolve to ::1, where a server
- * bound to 127.0.0.1 is not listening.
+ * Whichever server a run starts is told to listen on this machine only. Both
+ * Python's server and `next dev` listen on every interface unless told
+ * otherwise, which put the site - the gitignored ROMs with it - on the local
+ * network for as long as a run lasted.
+ *
+ * The static server is named by address, because `localhost` may resolve to
+ * ::1, where a server bound to 127.0.0.1 is not listening. The dev server
+ * keeps the name: Next refuses its dev-only assets to any origin but the
+ * hostname it was started with. A dev server that is already running is
+ * reused as it is, on whatever its owner bound it to.
  */
 const host = staticExport ? '127.0.0.1' : 'localhost';
 
@@ -155,7 +160,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: staticExport ? `python3 -m http.server ${port} --bind ${host} --directory out` : 'npm run dev',
+    command: staticExport ? `python3 -m http.server ${port} --bind ${host} --directory out` : `npm run dev -- --hostname ${host}`,
     url: `http://${host}:${port}`,
     reuseExistingServer: !process.env.CI,
     // Python's server writes a line per request to stderr, which buried the
