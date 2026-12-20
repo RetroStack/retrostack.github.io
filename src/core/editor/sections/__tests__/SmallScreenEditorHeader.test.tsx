@@ -82,4 +82,85 @@ describe("SmallScreenEditorHeader", () => {
     expect(heading).toHaveClass("truncate");
     expect(heading).toHaveAttribute("title", longName);
   });
+
+  describe("Back, with unsaved changes", () => {
+    // Below 1024px this header is the editor's only way out, and it left
+    // without a word. The large header asked; its question never got here.
+    it("asks before leaving, and leaves nothing behind when the answer is Stay", () => {
+      const onBack = jest.fn();
+      const onUnsavedConfirm = jest.fn();
+      render(<SmallScreenEditorHeader documentName="Test" isDirty onBack={onBack} onUnsavedConfirm={onUnsavedConfirm} />);
+
+      fireEvent.click(screen.getByLabelText("Go back"));
+
+      const question = screen.getByRole("alertdialog");
+      expect(question).toHaveTextContent("Unsaved Changes");
+      expect(onBack).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole("button", { name: "Stay" }));
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(onBack).not.toHaveBeenCalled();
+      expect(onUnsavedConfirm).not.toHaveBeenCalled();
+    });
+
+    it("leaves once confirmed, having told the page first", () => {
+      const order: string[] = [];
+      render(
+        <SmallScreenEditorHeader
+          documentName="Test"
+          isDirty
+          onBack={() => order.push("back")}
+          onUnsavedConfirm={() => order.push("confirmed")}
+        />,
+      );
+
+      fireEvent.click(screen.getByLabelText("Go back"));
+      fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+
+      expect(order).toEqual(["confirmed", "back"]);
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+    });
+
+    it("goes where Back goes without one: to the path, or back in history", () => {
+      const { unmount } = render(<SmallScreenEditorHeader documentName="Test" isDirty backPath="/library" />);
+      fireEvent.click(screen.getByLabelText("Go back"));
+      fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+      expect(mockPush).toHaveBeenCalledWith("/library");
+      unmount();
+
+      render(<SmallScreenEditorHeader documentName="Test" isDirty />);
+      fireEvent.click(screen.getByLabelText("Go back"));
+      fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+      expect(mockBack).toHaveBeenCalledTimes(1);
+    });
+
+    it("asks in the page's own words when it gives them", () => {
+      render(
+        <SmallScreenEditorHeader
+          documentName="Test"
+          isDirty
+          backPath="/library"
+          unsavedWarningTitle="Leave the editor?"
+          unsavedWarningMessage="Your changes are kept in the document."
+        />,
+      );
+
+      fireEvent.click(screen.getByLabelText("Go back"));
+
+      expect(screen.getByRole("alertdialog")).toHaveTextContent("Leave the editor?");
+      expect(screen.getByRole("alertdialog")).toHaveTextContent("Your changes are kept in the document.");
+    });
+
+    it("does not ask with nothing unsaved, or when the page turned the question off", () => {
+      const onBack = jest.fn();
+      const { rerender } = render(<SmallScreenEditorHeader documentName="Test" onBack={onBack} />);
+      fireEvent.click(screen.getByLabelText("Go back"));
+      expect(onBack).toHaveBeenCalledTimes(1);
+
+      rerender(<SmallScreenEditorHeader documentName="Test" isDirty showUnsavedWarning={false} onBack={onBack} />);
+      fireEvent.click(screen.getByLabelText("Go back"));
+      expect(onBack).toHaveBeenCalledTimes(2);
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+    });
+  });
 });

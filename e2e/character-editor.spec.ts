@@ -622,6 +622,34 @@ test.describe("Character Editor - Leaving with unsaved changes", () => {
   });
 });
 
+test.describe("Character Editor - Back on a small screen", () => {
+  test("asks before leaving a set with unsaved changes", async ({ page, viewport }) => {
+    // Under 1024px the editor has one way out, the compact header's Back, and
+    // it left without a word: the question was only ever given to the large
+    // header.
+    test.skip(!viewport || viewport.width >= 1024, "The small-screen layout");
+    await openFirstCharacterSet(page);
+    const editing = page.url();
+    const original = await canvasPixels(page);
+    await clickCanvas(page, 1 / 2, 1 / 2);
+    await expect.poll(() => canvasPixels(page)).not.toBe(original);
+
+    await page.getByRole("button", { name: "Go back" }).click();
+
+    const question = page.getByRole("alertdialog");
+    await expect(question).toBeVisible();
+    expect(page.url()).toBe(editing);
+
+    await question.getByRole("button", { name: "Stay" }).click();
+    await expect(question).toHaveCount(0);
+    expect(page.url()).toBe(editing);
+
+    await page.getByRole("button", { name: "Go back" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Leave" }).click();
+    await expect(page).toHaveURL(/\/tools\/character-rom-editor\/?$/);
+  });
+});
+
 test.describe("Character Editor - Mobile/Touch Support", () => {
   test("touch targets are adequately sized on mobile", async ({ page, isMobile, viewport }) => {
     // At 1024px and up the editor renders its large-screen layout with

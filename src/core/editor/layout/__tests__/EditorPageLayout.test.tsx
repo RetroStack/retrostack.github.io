@@ -409,6 +409,39 @@ describe("EditorPageLayout", () => {
     });
   });
 
+  describe("the unsaved-changes question", () => {
+    const guard = {
+      showUnsavedWarning: true,
+      unsavedWarningTitle: "Leave the editor?",
+      unsavedWarningMessage: "Your changes are kept.",
+      onUnsavedConfirm: jest.fn(),
+    };
+
+    it("reaches the small-screen layout, not only the large one", () => {
+      // The four props were forwarded to the large layout alone, so below
+      // 1024px Back left a document with unsaved changes without asking.
+      mockUseIsSmallScreen.mockReturnValue(true);
+
+      render(
+        <EditorPageLayout {...defaultProps} isDirty {...guard}>
+          <div>Content</div>
+        </EditorPageLayout>,
+      );
+
+      expect(MockSmallScreenEditorLayout).toHaveBeenCalledWith(expect.objectContaining(guard));
+    });
+
+    it("still reaches the large layout", () => {
+      render(
+        <EditorPageLayout {...defaultProps} isDirty {...guard}>
+          <div>Content</div>
+        </EditorPageLayout>,
+      );
+
+      expect(MockLargeScreenEditorLayout).toHaveBeenCalledWith(expect.objectContaining(guard));
+    });
+  });
+
   describe("small screen panels merging", () => {
     beforeEach(() => {
       mockUseIsSmallScreen.mockReturnValue(true);

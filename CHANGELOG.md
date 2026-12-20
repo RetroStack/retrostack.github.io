@@ -218,6 +218,10 @@ phase adds its line here.
   editors on the next visit. A built-in set, or a ROM whose size was changed,
   is refused with the reason and "use Save As"; for those the leave dialog
   says the changes are lost instead of promising to keep them.
+- Character ROM Editor, Binary ROM Editor and Chiptune Studio: on a small
+  screen Back asks before it leaves unsaved changes, as it does on a large
+  one. Under 1024px the compact header is the only way out of an editor, and
+  it left without a word.
 - Binary ROM Editor: edits that were saved under a character set's id before
   this, where nothing could read them, come back as documents of their own,
   named "<set> (binary edits)". A record holding exactly what its set holds is

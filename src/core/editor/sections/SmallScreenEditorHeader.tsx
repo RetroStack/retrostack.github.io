@@ -17,11 +17,13 @@
  */
 "use client";
 
-import type { ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
 
 import { useRouter } from "next/navigation";
 import { DirtyIndicator } from "@/core/editor/components/DirtyIndicator";
 import { ReadOnlyBadge } from "@/core/editor/components/ReadOnlyBadge";
+import { ConfirmDialog } from "@/core/components/ConfirmDialog";
+import { useUnsavedBackGuard } from "@/core/editor/hooks/useUnsavedBackGuard";
 
 export interface SmallScreenEditorHeaderProps {
   /** Document name (truncated on small screens) */
@@ -36,6 +38,14 @@ export interface SmallScreenEditorHeaderProps {
   backPath?: string;
   /** Custom back handler (overrides backPath) */
   onBack?: () => void;
+  /** Whether to ask before Back leaves unsaved changes. Defaults to true. */
+  showUnsavedWarning?: boolean;
+  /** The question's title */
+  unsavedWarningTitle?: string;
+  /** The question's text */
+  unsavedWarningMessage?: string;
+  /** Called when the user chooses to leave, before leaving */
+  onUnsavedConfirm?: () => void;
   /**
    * Controls rendered at the trailing edge of the header.
    *
@@ -67,12 +77,16 @@ export function SmallScreenEditorHeader({
   readOnlyLabel,
   backPath,
   onBack,
+  showUnsavedWarning,
+  unsavedWarningTitle,
+  unsavedWarningMessage,
+  onUnsavedConfirm,
   controlsSlot,
   className = "",
 }: SmallScreenEditorHeaderProps) {
   const router = useRouter();
 
-  const handleBackClick = () => {
+  const leave = useCallback(() => {
     if (onBack) {
       onBack();
     } else if (backPath) {
@@ -80,9 +94,21 @@ export function SmallScreenEditorHeader({
     } else {
       router.back();
     }
-  };
+  }, [onBack, backPath, router]);
+
+  // This header is the only way out of an editor on a small screen, so it
+  // asks what the large one asks before leaving unsaved changes behind.
+  const { handleBack: handleBackClick, dialogProps } = useUnsavedBackGuard({
+    isDirty,
+    showUnsavedWarning,
+    unsavedWarningTitle,
+    unsavedWarningMessage,
+    onUnsavedConfirm,
+    leave,
+  });
 
   return (
+    <>
     <header
       data-testid="small-screen-editor-header"
       className={`
@@ -148,5 +174,7 @@ export function SmallScreenEditorHeader({
           document name and anything past the viewport was unreachable. */}
       {controlsSlot && <div className="flex min-w-0 flex-1 basis-auto items-center justify-end">{controlsSlot}</div>}
     </header>
+    <ConfirmDialog {...dialogProps} />
+    </>
   );
 }

@@ -43,6 +43,14 @@ export interface SmallScreenEditorLayoutProps {
   backLabel?: string;
   /** Callback when back is clicked */
   onBack?: () => void;
+  /** Whether to ask before Back leaves unsaved changes. Defaults to true. */
+  showUnsavedWarning?: boolean;
+  /** The question's title */
+  unsavedWarningTitle?: string;
+  /** The question's text */
+  unsavedWarningMessage?: string;
+  /** Called when the user chooses to leave, before leaving */
+  onUnsavedConfirm?: () => void;
 
   // Toolbar
   /** Toolbar items */
@@ -144,6 +152,10 @@ export function SmallScreenEditorLayout({
   readOnlyLabel,
   backPath,
   onBack,
+  showUnsavedWarning,
+  unsavedWarningTitle,
+  unsavedWarningMessage,
+  onUnsavedConfirm,
   toolbarItems,
   leftSidebar,
   leftSidebarWidth = "220px",
@@ -203,6 +215,10 @@ export function SmallScreenEditorLayout({
           readOnlyLabel={readOnlyLabel}
           backPath={backPath}
           onBack={onBack}
+          showUnsavedWarning={showUnsavedWarning}
+          unsavedWarningTitle={unsavedWarningTitle}
+          unsavedWarningMessage={unsavedWarningMessage}
+          onUnsavedConfirm={onUnsavedConfirm}
         />
 
         {/* Main content area with sidebars as bottom sheets */}

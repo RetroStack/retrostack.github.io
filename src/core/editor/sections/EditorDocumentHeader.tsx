@@ -14,12 +14,13 @@
  */
 "use client";
 
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeftIcon } from "@/core/components/icons/ArrowIcons";
 import { DirtyIndicator } from "@/core/editor/components/DirtyIndicator";
 import { ReadOnlyBadge } from "@/core/editor/components/ReadOnlyBadge";
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
+import { useUnsavedBackGuard } from "@/core/editor/hooks/useUnsavedBackGuard";
 
 /** Literal class sets per breakpoint, so Tailwind's scanner can see them. */
 const REVEAL_CLASSES = {
@@ -92,45 +93,31 @@ export function EditorDocumentHeader({
   onBack,
   infoSlot,
   viewportControlsSlot,
-  showUnsavedWarning = true,
-  unsavedWarningTitle = "Unsaved Changes",
-  unsavedWarningMessage = "You have unsaved changes. Are you sure you want to leave? Your changes will be lost.",
+  showUnsavedWarning,
+  unsavedWarningTitle,
+  unsavedWarningMessage,
   onUnsavedConfirm,
   revealBreakpoint = "lg",
   className = "",
 }: EditorDocumentHeaderProps) {
   const reveal = REVEAL_CLASSES[revealBreakpoint];
   const router = useRouter();
-  const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
-
-  const handleBackClick = useCallback(() => {
-    // If dirty and warning enabled, show confirmation
-    if (isDirty && showUnsavedWarning) {
-      setShowUnsavedDialog(true);
-      return;
-    }
-
-    // Otherwise navigate directly
+  const leave = useCallback(() => {
     if (onBack) {
       onBack();
     } else if (backPath) {
       router.push(backPath);
     }
-  }, [isDirty, showUnsavedWarning, onBack, backPath, router]);
+  }, [onBack, backPath, router]);
 
-  const handleConfirmLeave = useCallback(() => {
-    setShowUnsavedDialog(false);
-    onUnsavedConfirm?.();
-    if (onBack) {
-      onBack();
-    } else if (backPath) {
-      router.push(backPath);
-    }
-  }, [onBack, backPath, router, onUnsavedConfirm]);
-
-  const handleCancelLeave = useCallback(() => {
-    setShowUnsavedDialog(false);
-  }, []);
+  const { handleBack: handleBackClick, dialogProps } = useUnsavedBackGuard({
+    isDirty,
+    showUnsavedWarning,
+    unsavedWarningTitle,
+    unsavedWarningMessage,
+    onUnsavedConfirm,
+    leave,
+  });
 
   return (
     <>
@@ -182,16 +169,7 @@ export function EditorDocumentHeader({
       </div>
 
       {/* Unsaved changes confirmation dialog */}
-      <ConfirmDialog
-        isOpen={showUnsavedDialog}
-        onCancel={handleCancelLeave}
-        onConfirm={handleConfirmLeave}
-        title={unsavedWarningTitle}
-        message={unsavedWarningMessage}
-        confirmLabel="Leave"
-        cancelLabel="Stay"
-        variant="danger"
-      />
+      <ConfirmDialog {...dialogProps} />
     </>
   );
 }

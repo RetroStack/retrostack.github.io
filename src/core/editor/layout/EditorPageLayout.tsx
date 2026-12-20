@@ -223,6 +223,10 @@ export function EditorPageLayout({
         readOnlyLabel={readOnlyLabel}
         backPath={backPath}
         onBack={onBack}
+        showUnsavedWarning={showUnsavedWarning}
+        unsavedWarningTitle={unsavedWarningTitle}
+        unsavedWarningMessage={unsavedWarningMessage}
+        onUnsavedConfirm={onUnsavedConfirm}
         toolbarItems={toolbarItems}
         leftSidebar={leftSidebar}
         leftSidebarWidth={leftSidebarWidth}
