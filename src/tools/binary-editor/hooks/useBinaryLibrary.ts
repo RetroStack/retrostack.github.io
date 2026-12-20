@@ -55,7 +55,9 @@ import {
 import {
   type ICharacterStorageAdapter,
   CharacterRomAdapter,
+  isCharacterRomDocument,
 } from "@/tools/binary-editor/lib/integration/characterRomAdapter";
+import type { EditorDocumentStorage } from "@/tools/binary-editor/hooks/useBinaryEditor";
 
 /**
  * Storage interface for dependency injection
@@ -245,6 +247,13 @@ export interface UseBinaryLibraryResult {
   getCharacterSetId: (doc: SerializedBinaryDocument) => string | null;
   /** Load a character ROM as a full binary document for editing */
   loadCharacterRom: (characterSetId: string, options?: OpenOptions) => Promise<BinaryDocument | null>;
+  /**
+   * Where the editor writes the open document. A character ROM goes into its
+   * character set and anything else into the binary store. Give this to
+   * `useBinaryEditor`, so save, auto-save and the save on leaving all go the
+   * same way.
+   */
+  documentStorage: EditorDocumentStorage;
 }
 
 /**
@@ -673,6 +682,23 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     }
   }, []);
 
+  // A character ROM is opened from its set and has to be written back to it.
+  // It was written to the binary store under `char-<id>`, which nothing reads:
+  // the edit was "saved" and gone from both editors on the next visit.
+  const documentStorage = useMemo<EditorDocumentStorage>(
+    () => ({
+      saveDocument: async (doc) => {
+        if (!isCharacterRomDocument(doc)) return storage.saveDocument(doc);
+        const adapter = await resolveAdapter(optionsRef.current?.characterStorage);
+        if (!adapter) {
+          throw new Error("Character sets are not available, so this ROM cannot be saved. Use Save As to keep your edits as a new document.");
+        }
+        await adapter.syncToCharacterSet(doc);
+      },
+    }),
+    [storage],
+  );
+
   // Filter setters
   const setSearchQuery = useCallback((query: string) => {
     setFilters((prev) => ({ ...prev, searchQuery: query }));
@@ -810,5 +836,6 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     isCharacterRom,
     getCharacterSetId,
     loadCharacterRom,
+    documentStorage,
   };
 }

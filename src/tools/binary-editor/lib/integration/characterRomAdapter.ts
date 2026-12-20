@@ -191,6 +191,32 @@ export function getCharacterConfigFromDocument(
 }
 
 /**
+ * Why a ROM's bytes could not be written into its character set. The message
+ * is for the user, and says how to keep the edits.
+ */
+export class CharacterRomSyncError extends Error {
+  constructor(
+    public readonly reason: "built-in" | "size-changed" | "missing",
+    message: string,
+  ) {
+    super(message);
+    this.name = "CharacterRomSyncError";
+  }
+}
+
+const KEEP_WITH_SAVE_AS = "Use Save As to keep your edits as a new document.";
+
+/**
+ * Whether a document is a character set seen as a ROM: the one the adapter
+ * makes, `char-<set id>`. A copy made with Save As has another id and no
+ * link, and is an ordinary document.
+ */
+export function isCharacterRomDocument(doc: BinaryDocument | SerializedBinaryDocument): boolean {
+  const setId = getLinkedCharacterSetId(doc);
+  return setId !== null && doc.metadata.id === `char-${setId}`;
+}
+
+/**
  * Adapter class for querying and syncing character sets
  */
 export class CharacterRomAdapter {
@@ -232,6 +258,7 @@ export class CharacterRomAdapter {
    * @param binaryDoc - The edited binary document
    * @returns The updated character set ID
    * @throws Error if the document is not linked to a character set
+   * @throws CharacterRomSyncError if the set is gone, built-in, or another size
    */
   async syncToCharacterSet(binaryDoc: BinaryDocument): Promise<string> {
     const characterSetId = getLinkedCharacterSetId(binaryDoc);
@@ -241,7 +268,20 @@ export class CharacterRomAdapter {
 
     const originalSet = await this.storage.getById(characterSetId);
     if (!originalSet) {
-      throw new Error(`Character set ${characterSetId} not found`);
+      throw new CharacterRomSyncError("missing", `The character set this ROM belongs to no longer exists. ${KEEP_WITH_SAVE_AS}`);
+    }
+    const name = originalSet.metadata.name;
+    if (originalSet.metadata.isBuiltIn) {
+      throw new CharacterRomSyncError("built-in", `"${name}" is a built-in character set and cannot be changed. ${KEEP_WITH_SAVE_AS}`);
+    }
+    // The set's characters are cut from these bytes by position. With bytes
+    // inserted or removed every character after them would be another one.
+    const size = base64ToBinary(originalSet.binaryData).length;
+    if (binaryDoc.data.length !== size) {
+      throw new CharacterRomSyncError(
+        "size-changed",
+        `The ROM is now ${binaryDoc.data.length} bytes and "${name}" holds ${size}, so it cannot be saved into the character set. ${KEEP_WITH_SAVE_AS}`,
+      );
     }
 
     const updatedSet = binaryDocumentToCharacterSet(binaryDoc, originalSet);

@@ -135,4 +135,27 @@ describe("the binary editor's character ROM listing", () => {
 
     expect(await adapter.getAllAsSerializedBinaryDocuments()).toEqual([]);
   });
+
+  describe("writing a ROM's edit back, against the real storage", () => {
+    it("stores the edited bytes in the same set, which then reads back from either tool", async () => {
+      const adapter = await withSets(["PET", "VIC"]);
+      const listed = await adapter.getAllAsSerializedBinaryDocuments();
+      const setId = listed.find((one) => one.metadata.name === "PET")!.metadata.linkedCharacterSetId!;
+      const rom = (await adapter.getAsBinaryDocument(setId))!;
+      const edited = new Uint8Array(rom.data);
+      edited[0] = 0x3c;
+
+      expect(await adapter.syncToCharacterSet({ ...rom, data: edited })).toBe(setId);
+
+      // One set per name still, under the id it had, with the new bytes.
+      const after = await adapter.getAllAsSerializedBinaryDocuments();
+      expect(after.map((one) => one.metadata.name).sort()).toEqual(["PET", "VIC"]);
+      const again = (await adapter.getAsBinaryDocument(setId))!;
+      expect(again.id).toBe(rom.id);
+      expect([again.data[0], again.data[1], again.data.length]).toEqual([0x3c, 0xaa, ROM_BYTES]);
+      // The other set is untouched.
+      const other = after.find((one) => one.metadata.name === "VIC")!;
+      expect(other.binaryData).toBe(characterSet("VIC").binaryData);
+    });
+  });
 });

@@ -212,6 +212,12 @@ phase adds its line here.
   undo history. It saved the document from before the edit and said "Metadata
   saved"; the details were gone after a reload. A save that fails is shown in
   the dialog.
+- Binary ROM Editor: a character set opened as a ROM is saved back into the
+  set. Save, auto-save and the save on leaving wrote it to the binary store
+  under an id nothing reads, so the edit was "saved" and gone from both
+  editors on the next visit. A built-in set, or a ROM whose size was changed,
+  is refused with the reason and "use Save As"; for those the leave dialog
+  says the changes are lost instead of promising to keep them.
 - Binary ROM Editor: Reset goes back to the last saved version, as its dialog
   said and as the Character ROM Editor's does ("Reset to Last Saved?"). It went
   back to the document as the page first loaded it: after a save that was

@@ -16,6 +16,7 @@ import { render, screen, fireEvent, waitFor, act, within } from "@testing-librar
 import { Page } from "../Page";
 import { ToolProvider } from "@/core/hooks/useToolContext";
 import { binaryEditorConfig } from "@/tools/binary-editor/lib/toolConfig";
+import { CharacterRomSyncError } from "@/tools/binary-editor/lib/integration/characterRomAdapter";
 import { DEFAULT_TIPS_PREFERENCES } from "@/core/lib/tips/types";
 import { BINARY_EDITOR_STORAGE_KEY_TIPS_OVERLAY } from "@/tools/binary-editor/lib/storage/keys";
 import {
@@ -58,6 +59,8 @@ const mockSaveAs = jest.fn<Promise<string>, [SavedDocument, string, { descriptio
 );
 const mockDeleteDocument = jest.fn();
 const mockNameExists = jest.fn(async () => false);
+// One object for the life of the file, as the real hook's is: the editor's effects depend on it.
+const mockDocumentStorage = { saveDocument: jest.fn<Promise<void>, [SavedDocument]>(async () => {}) };
 jest.mock("@/tools/binary-editor/hooks/useBinaryLibrary", () => ({
   useBinaryLibrary: () => ({
     getById: mockGetById,
@@ -66,6 +69,7 @@ jest.mock("@/tools/binary-editor/hooks/useBinaryLibrary", () => ({
     saveAs: mockSaveAs,
     deleteDocument: mockDeleteDocument,
     nameExists: mockNameExists,
+    documentStorage: mockDocumentStorage,
   }),
 }));
 
@@ -131,6 +135,7 @@ beforeEach(() => {
   mockPush.mockClear();
   mockSaveAs.mockClear();
   mockSaveAs.mockImplementation(async () => "new-doc-id");
+  mockDocumentStorage.saveDocument.mockReset().mockResolvedValue(undefined);
 });
 
 describe("shortcuts while a question is open over the editor", () => {
@@ -166,6 +171,85 @@ describe("shortcuts while a question is open over the editor", () => {
       fireEvent.keyDown(window, { code: "KeyZ", ctrlKey: true });
     });
     await waitFor(() => expect(hexCell(0)?.textContent).toBe("00"), { timeout: 10_000 });
+  }, PAGE_RENDER_TIMEOUT_MS);
+});
+
+describe("saving a character ROM", () => {
+  async function openRomWithAnEdit({ isBuiltIn = false } = {}) {
+    const bytes = ramp(64);
+    const doc = createDocumentFromFile(new File([new Uint8Array(bytes)], "font.bin"), bytes);
+    mockLoadCharacterRom = jest.fn(async () => ({
+      ...doc,
+      id: "char-cs-1",
+      metadata: { ...doc.metadata, id: "char-cs-1", origin: "character-editor" as const, linkedCharacterSetId: "cs-1", isBuiltIn },
+    })) as unknown as typeof mockLoadCharacterRom;
+    mockSearchParams = new URLSearchParams("charSetId=cs-1");
+    render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+    fireEvent.click(hexCell(0) as HTMLElement);
+    await screen.findByText("Selected:");
+    await act(async () => {
+      fireEvent.keyDown(window, { code: "KeyV", ctrlKey: true });
+    });
+    await waitFor(() => expect(hexCell(0)?.textContent).toBe("FF"));
+  }
+
+  it("saves through the library's storage, which is what sends it to the character set", async () => {
+    await openRomWithAnEdit();
+
+    await act(async () => {
+      fireEvent.keyDown(window, { code: "KeyS", ctrlKey: true });
+    });
+
+    await waitFor(() => expect(mockDocumentStorage.saveDocument).toHaveBeenCalledTimes(1));
+    const saved = mockDocumentStorage.saveDocument.mock.calls[0]![0];
+    expect([saved.id, saved.data[0]]).toEqual(["char-cs-1", 0xff]);
+    await waitFor(() => expect(dirtyBadge()).toBeNull());
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("does not promise to keep changes it cannot write: a built-in set's ROM says leaving loses them", async () => {
+    // The leave dialog says the changes are kept in the document, which is
+    // true of what the save on leaving can write. A built-in set refuses it.
+    await openRomWithAnEdit({ isBuiltIn: true });
+
+    fireEvent.click(screen.getAllByRole("button", { name: /back/i })[0]!);
+
+    const question = await screen.findByRole("alertdialog");
+    expect(question).toHaveTextContent(/cannot be saved into the character set/i);
+    expect(question).toHaveTextContent(/Save As/);
+    expect(question).not.toHaveTextContent(/kept in the document/i);
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("keeps its usual word for a set that can take the changes", async () => {
+    await openRomWithAnEdit();
+
+    fireEvent.click(screen.getAllByRole("button", { name: /back/i })[0]!);
+
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent(/kept in the document/i);
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("says why a ROM could not go into its set, and leaves it unsaved", async () => {
+    await openRomWithAnEdit();
+    mockDocumentStorage.saveDocument.mockRejectedValueOnce(
+      new CharacterRomSyncError("built-in", '"Font" is a built-in character set and cannot be changed. Use Save As to keep your edits as a new document.'),
+    );
+    const quiet = jest.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await act(async () => {
+        fireEvent.keyDown(window, { code: "KeyS", ctrlKey: true });
+      });
+
+      await waitFor(() =>
+        expect(mockShowToast).toHaveBeenCalledWith(
+          '"Font" is a built-in character set and cannot be changed. Use Save As to keep your edits as a new document.',
+          "error",
+        ),
+      );
+    } finally {
+      quiet.mockRestore();
+    }
+    expect(dirtyBadge()).not.toBeNull();
+    expect(mockShowToast).not.toHaveBeenCalledWith(expect.stringMatching(/^Saved/), "success");
   }, PAGE_RENDER_TIMEOUT_MS);
 });
 

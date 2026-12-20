@@ -21,6 +21,7 @@ import { useModalManager } from "@/core/hooks/useModalManager";
 import { useBinaryEditor } from "@/tools/binary-editor/hooks/useBinaryEditor";
 import { useBinarySnapshots } from "@/tools/binary-editor/hooks/useBinarySnapshots";
 import { useBinaryLibrary } from "@/tools/binary-editor/hooks/useBinaryLibrary";
+import { CharacterRomSyncError, isCharacterRomDocument } from "@/tools/binary-editor/lib/integration/characterRomAdapter";
 import {
   type BinaryDocument,
   createEmptyDocument,
@@ -85,11 +86,23 @@ const LEAVE_WARNING = {
   confirmLabel: "Leave",
 };
 
+/**
+ * For a character ROM the save on leaving cannot write: a built-in set, or a
+ * ROM whose size was changed. The usual warning would promise to keep the
+ * changes, and they would be gone.
+ */
+const LEAVE_WARNING_UNSAVABLE = {
+  title: "Leave the editor?",
+  message:
+    "These changes cannot be saved into the character set this ROM belongs to, so leaving loses them. To keep them, stay and use Save As.",
+  confirmLabel: "Leave",
+};
+
 export function Page() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { showToast } = useToast();
-  const { getById, loadCharacterRom, saveAs, deleteDocument, nameExists } = useBinaryLibrary();
+  const { getById, loadCharacterRom, saveAs, deleteDocument, nameExists, documentStorage } = useBinaryLibrary();
 
   // Initial document loading state
   const [isInitialLoading, setIsInitialLoading] = useState(true);
@@ -99,10 +112,22 @@ export function Page() {
   const editor = useBinaryEditor({
     initialDocument: initialDocument,
     autoSaveInterval: 30000,
+    // A character ROM is written into its character set, anything else into the binary store.
+    documentStorage,
     onSave: (doc) => {
       showToast(`Saved ${doc.name}`, "success");
     },
   });
+
+  // A character ROM is saved into its set, which takes the bytes only at the
+  // size it was opened with, and not at all when the set is built in.
+  const [openedSize, setOpenedSize] = useState<number | null>(null);
+  const openDocument = editor.document;
+  const cannotKeepChanges =
+    openDocument !== null &&
+    isCharacterRomDocument(openDocument) &&
+    (openDocument.metadata.isBuiltIn === true || (openedSize !== null && editor.data.length !== openedSize));
+  const leaveWarning = cannotKeepChanges ? LEAVE_WARNING_UNSAVABLE : LEAVE_WARNING;
 
   // Snapshots management
   const snapshots = useBinarySnapshots(editor.document?.id || null);
@@ -256,6 +281,7 @@ export function Page() {
   useEffect(() => {
     if (initialDocument && !isInitialLoading) {
       editor.loadDocument(initialDocument);
+      setOpenedSize(initialDocument.data.length);
     }
   }, [initialDocument, isInitialLoading]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -342,7 +368,8 @@ export function Page() {
       return true;
     } catch (error) {
       console.error("Failed to save:", error);
-      showToast("Failed to save document", "error");
+      // A character ROM that cannot go into its set says why, and what to do instead.
+      showToast(error instanceof CharacterRomSyncError ? error.message : "Failed to save document", "error");
       return false;
     } finally {
       setIsSaving(false);
@@ -577,7 +604,7 @@ export function Page() {
       renameSnapshot: handleRenameSnapshot,
       deleteSnapshot: handleDeleteSnapshot,
     },
-    leaveWarning: LEAVE_WARNING,
+    leaveWarning,
     push: router.push,
   });
 
@@ -705,8 +732,8 @@ export function Page() {
         isReadOnly={editor.document?.metadata.isBuiltIn}
         backPath="/tools/binary-rom-editor"
         showUnsavedWarning
-        unsavedWarningTitle={LEAVE_WARNING.title}
-        unsavedWarningMessage={LEAVE_WARNING.message}
+        unsavedWarningTitle={leaveWarning.title}
+        unsavedWarningMessage={leaveWarning.message}
         // The header has always revealed at 640px in this tool. The shared
         // default is `lg`, which would hide the filename on every phone and
         // tablet profile rather than just narrowing it.
