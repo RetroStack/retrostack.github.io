@@ -61,6 +61,28 @@ function resolveInstrument(song: Song, track: Track, note: Note): Instrument {
   return defaultInstrumentFor(track.chip);
 }
 
+/**
+ * The most notes a song may play.
+ *
+ * A pattern repeats until its clip ends, so the notes a song plays are not
+ * bounded by its size: a one-row pattern under ten thousand bars is millions
+ * of them from a few bytes, and every one is an object here. Measured: the
+ * largest built-in song plays 520; half a million take about a second and a
+ * half to lay out and a hundred megabytes, and a million four times that.
+ */
+export const MAX_SEQUENCED_NOTES = 500_000;
+
+/** Thrown for a song over the limit, with a message the page can show as it is. */
+export class SongHasTooManyNotes extends Error {
+  constructor() {
+    super(`The song plays more than ${MAX_SEQUENCED_NOTES.toLocaleString("en-US")} notes. Make it shorter, or loop its patterns over less of it.`);
+    this.name = "SongHasTooManyNotes";
+  }
+}
+
+/** How many notes are still to be had; one count for the whole song. */
+type NoteBudget = { left: number };
+
 /** The voice a note may be pinned to. */
 type VoiceLock = NonNullable<Note["voiceLock"]>;
 
@@ -106,8 +128,15 @@ function expandClip(song: Song, track: Track, scheduled: ScheduledClip, locks: M
 }
 
 /** Flatten one track. */
-export function sequenceTrack(song: Song, track: Track, songEndRow: number): SequencedTrack {
+export function sequenceTrack(song: Song, track: Track, songEndRow: number, budget: NoteBudget = { left: MAX_SEQUENCED_NOTES }): SequencedTrack {
   const timeline = resolveTrackTimeline(track, song.patterns, songEndRow);
+
+  // Counted before any is built: every pass of a clip's pattern plays the pattern's notes.
+  for (const { pattern, startRow, endRow } of timeline) {
+    if (pattern.lengthRows <= 0 || endRow <= startRow) continue;
+    budget.left -= Math.ceil((endRow - startRow) / pattern.lengthRows) * pattern.notes.length;
+    if (budget.left < 0) throw new SongHasTooManyNotes();
+  }
 
   // Kept beside the notes, not on them: what plays is the voice a note got.
   const locks = new Map<string, VoiceLock>();
@@ -145,9 +174,10 @@ export function sequenceTrack(song: Song, track: Track, songEndRow: number): Seq
 /** Flatten every track in a song. */
 export function sequenceSong(song: Song): SequencedSong {
   const songEndRow = resolveSongEndRow(song);
+  const budget: NoteBudget = { left: MAX_SEQUENCED_NOTES };
   return {
     songEndRow,
-    tracks: song.tracks.map((track) => sequenceTrack(song, track, songEndRow)),
+    tracks: song.tracks.map((track) => sequenceTrack(song, track, songEndRow, budget)),
   };
 }
 

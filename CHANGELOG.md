@@ -276,6 +276,11 @@ phase adds its line here.
 
 ### Phase 3 - Security hardening
 
+- Chiptune Studio: a song may play half a million notes at most. A pattern
+  repeats until its clip ends, so a shared song of a kilobyte could ask for
+  tens of millions of notes, laid out on the page's own thread for a MIDI
+  export or the VGM check. It is now refused by counting, with a message
+  that says what to change.
 - Logic Simulator: a schematic file can no longer ask a device for more pins
   than twice what the properties panel offers. A decoder with 32 input bits,
   or a gate with a hundred million inputs, was a file of a few bytes that
