@@ -143,6 +143,105 @@ function declaredByteSize(content: string): number | undefined {
   return match ? parseInt(match[1], 10) : undefined;
 }
 
+/*
+ * The three scanners below each replace a regular expression, and return
+ * what it returned. The expressions tried again from every position when no
+ * match was there, so their cost was the square of what they could not
+ * match: thousands of unclosed comments or braces, or one identifier of
+ * 200 KB, held the page for a minute and more.
+ */
+
+/** Drop every closed block comment. An unclosed one is no comment, and stays. */
+function stripBlockComments(content: string): string {
+  let out = "";
+  let from = 0;
+  for (;;) {
+    const open = content.indexOf("/*", from);
+    const close = open === -1 ? -1 : content.indexOf("*/", open + 2);
+    if (close === -1) return out + content.slice(from);
+    out += content.slice(from, open);
+    from = close + 2;
+  }
+}
+
+const isSpace = (char: string | undefined) => char !== undefined && /\s/.test(char);
+const isWord = (char: string | undefined) => char !== undefined && /\w/.test(char);
+const isDigit = (char: string | undefined) => char !== undefined && char >= "0" && char <= "9";
+
+/**
+ * The first `type name[n] = { values }`, with the type the word before the
+ * name. Found from each `[` outwards, so nothing is read twice.
+ */
+function findArrayDeclaration(text: string): { dataType: string; arrayName: string; values: string } | null {
+  for (let bracket = text.indexOf("["); bracket !== -1; bracket = text.indexOf("[", bracket + 1)) {
+    // Before it: a type, space, a name, and perhaps space.
+    let at = bracket;
+    while (isSpace(text[at - 1])) at--;
+    const nameEnd = at;
+    while (isWord(text[at - 1])) at--;
+    const nameStart = at;
+    if (nameStart === nameEnd) continue;
+    while (isSpace(text[at - 1])) at--;
+    const typeEnd = at;
+    if (typeEnd === nameStart) continue;
+    while (isWord(text[at - 1])) at--;
+    if (at === typeEnd) continue;
+
+    // After it: perhaps a size, then `] = {` and a list that is not empty.
+    let to = bracket + 1;
+    const skipSpace = () => {
+      while (isSpace(text[to])) to++;
+    };
+    skipSpace();
+    while (isDigit(text[to])) to++;
+    skipSpace();
+    if (text[to++] !== "]") continue;
+    skipSpace();
+    if (text[to++] !== "=") continue;
+    skipSpace();
+    if (text[to] !== "{") continue;
+    const close = text.indexOf("}", to + 1);
+    // Nothing closes this brace, so nothing closes a later one either.
+    if (close === -1) return null;
+    if (close === to + 1) continue;
+    return { dataType: text.slice(at, typeEnd), arrayName: text.slice(nameStart, nameEnd), values: text.slice(to + 1, close) };
+  }
+  return null;
+}
+
+/** What the first `{ … }` that is not empty holds. */
+function firstBracedList(text: string): string | null {
+  for (let open = text.indexOf("{"); open !== -1; open = text.indexOf("{", open + 1)) {
+    const close = text.indexOf("}", open + 1);
+    if (close === -1) return null;
+    if (close > open + 1) return text.slice(open + 1, close);
+  }
+  return null;
+}
+
+/**
+ * Whether `keyword`, then space, is followed on the line the space ends on
+ * by an empty-bracketed array being given a list: `const … [] = {`.
+ *
+ * As one expression (`\bconst\s+.*\[\s*\]\s*=\s*\{`) every `const` on a line
+ * searched the rest of that line, which is the square of a line that
+ * repeats it. Only the first on a line can find anything the others would.
+ */
+function keywordThenArray(content: string, keyword: string): boolean {
+  const start = new RegExp(`\\b${keyword}\\s+`, "g");
+  const array = /\[\s*\]\s*=\s*\{/y;
+  for (let found = start.exec(content); found; found = start.exec(content)) {
+    const lineEnd = content.slice(start.lastIndex).search(/[\r\n\u2028\u2029]/);
+    const end = lineEnd === -1 ? content.length : start.lastIndex + lineEnd;
+    for (let bracket = content.indexOf("[", start.lastIndex); bracket !== -1 && bracket < end; bracket = content.indexOf("[", bracket + 1)) {
+      array.lastIndex = bracket;
+      if (array.test(content)) return true;
+    }
+    start.lastIndex = Math.max(end, start.lastIndex);
+  }
+  return false;
+}
+
 /**
  * Extract array content from C source code
  */
@@ -152,29 +251,18 @@ function extractArrayContent(content: string): {
   dataType?: string;
 } {
   // Remove C-style comments
-  let cleaned = content.replace(/\/\*[\s\S]*?\*\//g, "");
+  let cleaned = stripBlockComments(content);
   // Remove C++ comments
   cleaned = cleaned.replace(/\/\/.*$/gm, "");
 
-  // Pattern for array declaration
-  // Matches: [modifiers] type name[] = { ... };
-  const arrayPattern =
-    /(?:(?:const|static|unsigned|signed)\s+)*(\w+)\s+(\w+)\s*\[\s*(?:\d+)?\s*\]\s*=\s*\{([^}]+)\}/;
-
-  const match = cleaned.match(arrayPattern);
-  if (match) {
-    return {
-      dataType: match[1],
-      arrayName: match[2],
-      values: match[3],
-    };
-  }
+  // [modifiers] type name[] = { ... };
+  const declaration = findArrayDeclaration(cleaned);
+  if (declaration) return declaration;
 
   // Try to find just the array content between braces
-  const bracesPattern = /\{([^}]+)\}/;
-  const bracesMatch = cleaned.match(bracesPattern);
-  if (bracesMatch) {
-    return { values: bracesMatch[1] };
+  const braced = firstBracedList(cleaned);
+  if (braced !== null) {
+    return { values: braced };
   }
 
   // Try to parse as comma-separated values
@@ -263,11 +351,9 @@ export function isCArray(content: string): boolean {
   // Check for common C array patterns
   const patterns = [
     /\b(uint8_t|char|unsigned\s+char)\s+\w+\s*\[\s*\]\s*=\s*\{/,
-    /\bconst\s+.*\[\s*\]\s*=\s*\{/,
-    /\bstatic\s+.*\[\s*\]\s*=\s*\{/,
     /\{\s*0x[0-9a-fA-F]{1,2}\s*,/,
     /\{\s*'\\x[0-9a-fA-F]{1,2}'\s*,/,
   ];
 
-  return patterns.some((p) => p.test(content));
+  return patterns.some((p) => p.test(content)) || keywordThenArray(content, "const") || keywordThenArray(content, "static");
 }

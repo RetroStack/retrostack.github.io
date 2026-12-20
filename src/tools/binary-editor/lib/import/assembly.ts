@@ -135,13 +135,20 @@ function parseValue(token: string): number {
 function parseStringLiteral(token: string): number[] {
   const bytes: number[] = [];
 
-  // Find the quoted string
-  const match = token.match(/["']([^"']*(?:\\.[^"']*)*)["']/);
-  if (!match) {
+  // The string runs from the first quote to the next quote of either kind,
+  // which is what the expression here always matched. It also had two ways
+  // to take every backslash, and tried them all when no quote closed the
+  // string: twice the time for each backslash more.
+  const isQuote = (char: string) => char === '"' || char === "'";
+  let open = 0;
+  while (open < token.length && !isQuote(token[open])) open++;
+  let close = open + 1;
+  while (close < token.length && !isQuote(token[close])) close++;
+  if (close >= token.length) {
     throw new AssemblyParseError(`Invalid string literal: ${token}`);
   }
 
-  const str = match[1];
+  const str = token.slice(open + 1, close);
   for (let i = 0; i < str.length; i++) {
     if (str[i] === "\\") {
       i++;
@@ -369,16 +376,20 @@ export function parseAssembly(content: string): AssemblyParseResult {
  * @returns True if content appears to be assembly
  */
 export function isAssembly(content: string): boolean {
-  // Check for common assembly patterns
+  // Check for common assembly patterns: a directive at the start of a line,
+  // after its indent. The indent is matched as space within the line. As
+  // `\s*` it also ran across line breaks, so every line of a run of blank
+  // lines was tried against all the lines after it: a listing with 40,000
+  // empty lines took minutes to be told from anything else.
   const patterns = [
-    /^\s*\.?byte\s+/im,
-    /^\s*\.?db\s+/im,
-    /^\s*defb\s+/im,
-    /^\s*dc\.b\s+/im,
-    /^\s*\.ascii\s+/im,
-    /^\s*\.word\s+/im,
-    /^\s*\.?dw\s+/im,
-    /^\s*\w+:\s*$/im, // Label on its own line
+    /^[^\S\r\n\u2028\u2029]*\.?byte\s+/im,
+    /^[^\S\r\n\u2028\u2029]*\.?db\s+/im,
+    /^[^\S\r\n\u2028\u2029]*defb\s+/im,
+    /^[^\S\r\n\u2028\u2029]*dc\.b\s+/im,
+    /^[^\S\r\n\u2028\u2029]*\.ascii\s+/im,
+    /^[^\S\r\n\u2028\u2029]*\.word\s+/im,
+    /^[^\S\r\n\u2028\u2029]*\.?dw\s+/im,
+    /^[^\S\r\n\u2028\u2029]*\w+:[^\S\r\n\u2028\u2029]*$/im, // Label on its own line
   ];
 
   return patterns.some((p) => p.test(content));

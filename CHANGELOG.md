@@ -285,6 +285,12 @@ phase adds its line here.
   of the source, and the editor's undo does not outlive a reload. Nothing is
   asked over an example nobody has changed or over what an agent itself
   wrote. The three tools are `destructive` where they were `edit`.
+- Binary ROM Editor: importing text no longer stalls on what its patterns
+  cannot match. A listing with tens of thousands of blank lines held the page
+  for minutes while the import asked which format it was; an unterminated
+  string of backslashes, a very long identifier, or thousands of unclosed
+  comments or braces did the same in the assembly and C-array readers. What
+  the importers return is unchanged.
 - Agent tools: every tool now says whether content the site did not write
   can reach an agent through it. 153 of 283 said nothing, which read as "no"
   unlooked-at; 95 of those do carry such content and are marked for a
