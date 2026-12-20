@@ -477,3 +477,93 @@ describe("the ? that opens the shortcuts sheet", () => {
     expect(keyDowns()).toEqual([]);
   });
 });
+
+describe("keys pressed while the machine runs", () => {
+  const sentKeys = (type: "keyDown" | "keyUp") =>
+    workerCalls.filter((c) => c.name === "send" && (c.args[0] as { type: string })?.type === type).map((c) => (c.args[0] as { key: string }).key);
+
+  const press = (key: string, target: EventTarget, type: "keydown" | "keyup" = "keydown") => {
+    const event = new KeyboardEvent(type, { key, bubbles: true, cancelable: true });
+    act(() => {
+      target.dispatchEvent(event);
+    });
+    return event;
+  };
+
+  async function renderRunningPage() {
+    await renderPage();
+    await waitFor(() => expect(commandsOf()).toContain("loadMachine"));
+    await act(async () => {
+      useEmulatorStore.setState({ runState: "running" });
+    });
+    resetWorkerCalls();
+  }
+
+  const added: HTMLElement[] = [];
+  const add = <T extends HTMLElement>(element: T, parent: HTMLElement = document.body) => {
+    parent.appendChild(element);
+    added.push(element);
+    return element;
+  };
+  afterEach(() => {
+    for (const element of added.splice(0)) element.remove();
+  });
+
+  it("reach the machine from the page", async () => {
+    await renderRunningPage();
+
+    const typed = press("a", document.body);
+
+    expect(sentKeys("keyDown")).toEqual(["a"]);
+    expect(typed.defaultPrevented).toBe(true);
+  });
+
+  it("stay in a field somebody is typing in", async () => {
+    // Every key went to the machine and was taken from the page: a name typed
+    // into Save As, or a breakpoint's condition, arrived with letters missing.
+    await renderRunningPage();
+    const field = add(document.createElement("input"));
+
+    const typed = ["s", "a", "v", "e", " ", "1", "Enter", "Backspace"].map((key) => press(key, field));
+
+    expect(sentKeys("keyDown")).toEqual([]);
+    expect(typed.map((event) => event.defaultPrevented)).toEqual(typed.map(() => false));
+  });
+
+  it("stay in a dialog, and stay off the machine while one is open", async () => {
+    await renderRunningPage();
+    const dialog = add(document.createElement("div"));
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
+    const ok = add(document.createElement("button"), dialog);
+
+    const inDialog = press("Enter", ok);
+    const behindIt = press("a", document.body);
+
+    expect(sentKeys("keyDown")).toEqual([]);
+    expect([inDialog.defaultPrevented, behindIt.defaultPrevented]).toEqual([false, false]);
+  });
+
+  it("press a button somebody tabbed to, on Space and Enter, and go to the machine otherwise", async () => {
+    await renderRunningPage();
+    const button = add(document.createElement("button"));
+    button.focus();
+
+    const pressed = [press("Enter", button), press(" ", button)];
+    press("a", button);
+
+    expect(pressed.map((event) => event.defaultPrevented)).toEqual([false, false]);
+    expect(sentKeys("keyDown")).toEqual(["a"]);
+  });
+
+  it("are let go on the machine wherever they are let go on the page", async () => {
+    // A key held on the machine and released in a field would stay down for good.
+    await renderRunningPage();
+    const field = add(document.createElement("input"));
+    press("a", document.body);
+
+    press("a", field, "keyup");
+
+    expect(sentKeys("keyUp")).toEqual(["a"]);
+  });
+});

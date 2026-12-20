@@ -24,6 +24,9 @@ export default function Modal({ onClose, children, title, maxWidth = 400 }: Moda
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
         className="bg-retro-navy/50 border border-retro-grid/50 rounded-lg p-6 text-text-primary max-h-[80vh] overflow-y-auto"
         style={{ maxWidth, width: "90%" }}
       >

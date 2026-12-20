@@ -31,6 +31,7 @@ const SHORTCUTS: AgentCoverageMap<IdeShortcutId, ToolName> = {
   stepInto: { tool: "ide_control", op: "step" },
   stepOut: { tool: "ide_control", op: "step_out" },
   help: { excluded: "the shortcut sheet; agents read the tools' descriptions instead" },
+  terminalTab: { tool: "ide_type_keys" },
 };
 
 const ACTIONS: AgentCoverageMap<ActionName, ToolName> = {

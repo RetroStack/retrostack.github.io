@@ -13,7 +13,7 @@ import ToastContainer from "@/tools/ide/components/ui/ToastContainer";
 import DockableLayout from "@/tools/ide/components/layout/DockableLayout";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
-import { isHelpKeyTarget } from "@/tools/ide/lib/shortcuts";
+import { isHelpKeyTarget, isMachineKey } from "@/tools/ide/lib/shortcuts";
 import { lineAddresses } from "@/tools/ide/lib/breakpoint-lines";
 import { useDebuggerStore, setWriteMemory, setRefreshMemory } from "@/tools/ide/store/debugger-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
@@ -567,7 +567,7 @@ export function Page() {
   useEffect(() => {
     if (runState !== "running" || !keyboardHandler) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.closest?.(".monaco-editor")) return;
+      if (!isMachineKey(e)) return;
       keyboardHandler.handleKeyDown(e, worker);
     };
     window.addEventListener("keydown", handleKeyDown);

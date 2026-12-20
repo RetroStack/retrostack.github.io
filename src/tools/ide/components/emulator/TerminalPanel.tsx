@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useId, useRef, useMemo, useState } from "react";
 import { useTerminalStore } from "@/tools/ide/store/terminal-store";
 import { useDisplayStore } from "@/tools/ide/store/display-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
@@ -21,6 +21,7 @@ export default function TerminalPanel() {
   const phosphorType = useDisplayStore((s) => s.phosphorType);
   const hasSerial = useEmulatorStore((s) => s.hasSerial);
   const containerRef = useRef<HTMLDivElement>(null);
+  const hintId = useId();
   const [selection, setSelection] = useState<{ startRow: number; startCol: number; endRow: number; endCol: number } | null>(null);
   const [selecting, setSelecting] = useState(false);
 
@@ -87,6 +88,10 @@ export default function TerminalPanel() {
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
+      // Tab moves the focus on, as everywhere. Taken for the machine, it kept
+      // whoever tabbed in here; Ctrl+I is the tab the machine gets.
+      if (e.key === "Tab") return;
+
       // Copy selection
       if ((e.ctrlKey || e.metaKey) && e.key === "c" && selection) {
         e.preventDefault();
@@ -120,8 +125,6 @@ export default function TerminalPanel() {
         sendInput(0x0d);
       } else if (e.key === "Backspace") {
         sendInput(0x08);
-      } else if (e.key === "Tab") {
-        sendInput(0x09);
       } else if (e.key === "Escape") {
         sendInput(0x1b);
       } else if (e.key === "ArrowUp") {
@@ -189,6 +192,8 @@ export default function TerminalPanel() {
       ref={containerRef}
       tabIndex={0}
       data-takes-typing
+      aria-label="Terminal"
+      aria-describedby={hintId}
       onKeyDown={handleKeyDown}
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
@@ -196,6 +201,9 @@ export default function TerminalPanel() {
       className="h-full w-full overflow-auto outline-none cursor-text select-none"
       style={{ background: colors.bg, padding: 8 }}
     >
+      <span id={hintId} className="sr-only">
+        What is typed here goes to the machine. Tab moves on; Ctrl+I sends it a tab.
+      </span>
       <pre
         style={{
           fontFamily: "'Courier New', Courier, monospace",

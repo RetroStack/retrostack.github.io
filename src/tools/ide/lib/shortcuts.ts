@@ -18,6 +18,36 @@ export function isHelpKeyTarget(target: EventTarget | null): boolean {
   return !target.closest('.monaco-editor, [role="textbox"], [data-takes-typing]');
 }
 
+/** What answers Space and Enter itself, once somebody has tabbed to it. */
+const PRESSABLE = 'button, a[href], summary, [role="button"], [role="tab"], [role="switch"], [role="checkbox"]';
+
+/**
+ * Whether a key pressed while the machine runs is the machine's. The page's
+ * listener is on the window, so it hears every key there is, and used to
+ * take every one the machine has a key for: a name typed into Save As
+ * arrived with letters missing.
+ *
+ * A key is the page's own in a field, the editor, the terminal, a dialog or
+ * an open menu, and anywhere at all while a dialog is open. Tab is never the
+ * machine's, or nobody at a keyboard could leave. Space and Enter press a
+ * control somebody tabbed to; on one that only kept the focus from a click
+ * they are the machine's, because Run was just clicked and what is typed
+ * next is for the machine.
+ */
+export function isMachineKey(event: Pick<KeyboardEvent, "key" | "target">): boolean {
+  if (event.key === "Tab") return false;
+  if (typeof document !== "undefined" && document.querySelector('[aria-modal="true"]')) return false;
+  const { target } = event;
+  if (!(target instanceof HTMLElement)) return true;
+  if (isInputField(target)) return false;
+  if (target.closest('.monaco-editor, [role="textbox"], [data-takes-typing], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]')) return false;
+  if (event.key === " " || event.key === "Enter") {
+    const control = target.closest(PRESSABLE);
+    if (control?.matches(":focus-visible")) return false;
+  }
+  return true;
+}
+
 export const IDE_SHORTCUTS = [
   { category: "Editing", items: [
     { id: "assemble", keys: "Ctrl+B", action: "Assemble / Compile BASIC" },
@@ -33,6 +63,7 @@ export const IDE_SHORTCUTS = [
   ]},
   { category: "General", items: [
     { id: "help", keys: "?", action: "Show this help" },
+    { id: "terminalTab", keys: "Ctrl+I", action: "Send a tab in the terminal (Tab moves on)" },
   ]},
 ] as const;
 

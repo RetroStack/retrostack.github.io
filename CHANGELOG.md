@@ -440,6 +440,11 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: a running machine no longer takes the keys typed elsewhere
+  on the page. A name typed into Save As or a breakpoint's condition arrived
+  with letters missing; keys in a field, a dialog or an open menu stay there,
+  Space and Enter press a button reached with Tab, and Tab always moves the
+  focus - out of the terminal too, where Ctrl+I sends the machine its tab.
 - Assembly IDE: a hex number that begins 0B is the number its H says it
   is. `DB 0B0H`, `EQU 0B0H` and `ORG 0B000H` were read as the binary number
   0B0 and assembled as zero, with no word of it. `0b12` is an error now
