@@ -280,6 +280,9 @@ phase adds its line here.
   builds anything. Dependencies are installed and the site is built by a job
   with read access only, which hands the export to a second job that does
   nothing but publish it.
+- Tape Converter: a BBC BASIC program whose line says it is shorter than its
+  own header ends the listing. It was listed again and again until the tab
+  ran out of memory.
 - Character ROM Editor: an export link cannot write code into the C header
   or assembly file it produces. The array name and label read from a link
   are made identifiers, the directive must be one the wizard offers, colours

@@ -392,6 +392,10 @@ export function decodeBbcBasic(data: Uint8Array): string {
     if (pos + 4 > data.length) break;
 
     const lineNum = (data[pos + 1] << 8) | data[pos + 2];
+    // The length counts these four header bytes, so anything under four is
+    // not a line. It would also put the next line at or before this one, and
+    // the same bytes would be listed until memory ran out.
+    if (data[pos + 3] < 4) break;
     const lineEnd = pos + data[pos + 3];
     pos += 4;
 

@@ -8,6 +8,7 @@ import {
   BBC_TOKENS,
   MSX_EXTENDED_TOKENS,
   MSX_TOKENS,
+  decodeBbcBasic,
   decodeMsBasic,
   detectAndDetokenize,
 } from "@/tools/ide/lib/tape-converter/basic-detokenizers";
@@ -48,6 +49,29 @@ describe("BBC BASIC detokenizer", () => {
       "255 END",
       "300 GOSUB 300",
     ]);
+  });
+
+  describe("a line whose length byte is shorter than its own header", () => {
+    // The length counts the four header bytes, so the next line starts
+    // `length` bytes on. A length of zero put the next line where this one
+    // began: the same line was listed again and again until memory ran out,
+    // on the page's own thread.
+    it("ends the listing instead of being read for ever", () => {
+      expect(decodeBbcBasic(new Uint8Array([0x0d, 0x00, 0x0a, 0x00]))).toBe("");
+      expect(decodeBbcBasic(new Uint8Array([0x0d, 0x00, 0x0a, 0x02, 0xf1, 0x0d, 0xff]))).toBe("");
+    });
+
+    it("keeps the lines before it", () => {
+      const data = new Uint8Array([...bbcLine(10, [0xf1, ...ascii(' "HI"')]), 0x0d, 0x00, 0x14, 0x03, 0xe0, 0x0d, 0xff]);
+
+      expect(decodeBbcBasic(data).split("\n")).toEqual(['10 PRINT "HI"']);
+    });
+
+    it("still lists a line of nothing but its header, and a last line the file cuts short", () => {
+      expect(decodeBbcBasic(new Uint8Array([...bbcLine(10, []), ...bbcLine(20, [0xe0]), 0x0d, 0xff])).split("\n")).toEqual(["10 ", "20 END"]);
+      // Says it is 20 bytes long; the file ends after the first of its body.
+      expect(decodeBbcBasic(new Uint8Array([0x0d, 0x00, 0x1e, 0x14, 0xe0]))).toBe("30 END");
+    });
   });
 
   it("stops at the 0D FF terminator, not at line number 255", () => {
