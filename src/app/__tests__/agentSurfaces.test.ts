@@ -132,7 +132,20 @@ describe("agent surfaces", () => {
     // Each of these hands back a name, a source or a converted listing that
     // came from the user, a file or a link. Without the flag a browser's
     // agent is told the text is the site's own.
-    const echoing = ["binrom_save_document", "chiptune_save", "gal_set_source", "gal_open_file", "gal_load_example", "asmconv_convert", "asmconv_swap"];
+    const echoing = [
+      "binrom_save_document",
+      "chiptune_save",
+      "chiptune_import_song",
+      "chiptune_get_issues",
+      "gal_set_source",
+      "gal_open_file",
+      "gal_load_example",
+      "asmconv_convert",
+      "asmconv_swap",
+      "files_create_folder",
+      "files_rename_item",
+      "files_set_flags",
+    ];
     const specs = new Map(SURFACES.flatMap((surface) => surface.specs).map((spec) => [spec.name, spec]));
     expect(echoing.filter((name) => !specs.has(name))).toEqual([]);
     expect(echoing.filter((name) => specs.get(name)?.untrustedOutput !== true)).toEqual([]);

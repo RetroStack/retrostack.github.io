@@ -325,6 +325,7 @@ export const chiptuneGetIssues = defineAgentTool({
     clipId: s.string({ minLength: 1, description: "Explain why this clip of it is silent" }),
   }),
   effect: "read",
+  untrustedOutput: true,
 });
 
 export const chiptuneSetView = defineAgentTool({

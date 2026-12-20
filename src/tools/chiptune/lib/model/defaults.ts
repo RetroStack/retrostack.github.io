@@ -34,6 +34,12 @@ export const DEFAULT_PATTERN_ROWS = DEFAULT_TEMPO.rowsPerBeat * DEFAULT_TEMPO.be
 
 /** A new song is eight bars, which is long enough to be a phrase. */
 export const DEFAULT_LENGTH_BARS = 8;
+/**
+ * The longest a song may be. One number for the control that sets a length
+ * and the validator that reads one back: with two, a song could be saved
+ * longer than it would open.
+ */
+export const MAX_LENGTH_BARS = 10_000;
 
 /** Master bus defaults. Named so a song stored before the field existed can borrow them. */
 export const DEFAULT_MASTER = { volume: 0.9, limiter: true } as const;

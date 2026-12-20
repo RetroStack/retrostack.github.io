@@ -280,6 +280,13 @@ phase adds its line here.
   builds anything. Dependencies are installed and the site is built by a job
   with read access only, which hands the export to a second job that does
   nothing but publish it.
+- Chiptune Studio: exporting a song too long to hold in memory says so and
+  suggests a shorter length or stems, instead of never finishing. A song's
+  length stops at 10,000 bars, the length a saved song is read back with.
+- Chiptune Studio: a song's issues quote at most 64 characters of a schema
+  version, pattern id or track name from the file. Five more tools that hand
+  back file names or repair notes mark their results as text the site did
+  not write.
 - Assembly Converter: an agent's call that would replace source the user
   typed asks first, since the page keeps no history. Converting over an empty
   pane or over an example nobody has changed asks nothing.

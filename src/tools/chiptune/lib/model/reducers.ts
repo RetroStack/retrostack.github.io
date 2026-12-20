@@ -31,7 +31,7 @@ import type {
 } from "@/tools/chiptune/lib/types";
 import { clampMidi } from "@/tools/chiptune/lib/theory/pitch";
 import { chordLabel } from "@/tools/chiptune/lib/theory/chords";
-import { createClip, createPattern, createTrack, generateId, songRowsPerBar } from "@/tools/chiptune/lib/model/defaults";
+import { createClip, createPattern, createTrack, generateId, MAX_LENGTH_BARS, songRowsPerBar } from "@/tools/chiptune/lib/model/defaults";
 import { defaultInstrumentFor } from "@/tools/chiptune/lib/audio/instruments/presets";
 import { midiToName } from "@/tools/chiptune/lib/theory/pitch";
 
@@ -313,7 +313,7 @@ export function setSwing(song: Song, swing: number): SongEdit {
 }
 
 export function setLengthBars(song: Song, bars: number): SongEdit {
-  const clamped = Math.max(0, Math.round(bars));
+  const clamped = Math.max(0, Math.min(MAX_LENGTH_BARS, Math.round(bars)));
   return edit({ ...song, lengthBars: clamped }, `Set song length to ${clamped} bars`);
 }
 

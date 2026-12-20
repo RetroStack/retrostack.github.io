@@ -113,8 +113,16 @@ export function renderSongInWorker(worker: EngineWorker, options: RenderJobOptio
           );
           return;
         }
-        left = new Float32Array(totalFrames);
-        right = new Float32Array(totalFrames);
+        // A very long song asks for more samples than can be allocated. That
+        // throws here, in a message handler nobody is waiting on, so without
+        // the catch the export neither finished nor failed.
+        try {
+          left = new Float32Array(totalFrames);
+          right = new Float32Array(totalFrames);
+        } catch {
+          finish(() => reject(new Error("The song is too long to export in one piece. Make it shorter, or export its tracks as stems.")));
+          return;
+        }
         requestNext();
         return;
       }

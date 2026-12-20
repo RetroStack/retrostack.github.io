@@ -11,7 +11,7 @@
  */
 
 import type { ChipConfig, ChipKind, Song, SongKey, SongMetadata } from "@/tools/chiptune/lib/types";
-import { createSong, defaultChipConfig, DEFAULT_TEMPO } from "@/tools/chiptune/lib/model/defaults";
+import { createSong, defaultChipConfig, DEFAULT_TEMPO, MAX_LENGTH_BARS } from "@/tools/chiptune/lib/model/defaults";
 import { SCALE_INTERVALS } from "@/tools/chiptune/lib/theory/scales";
 
 export interface ValidationIssue {
@@ -108,6 +108,16 @@ function readChipConfig(value: unknown, chip: ChipKind): ChipConfig {
   };
 }
 
+/** The most of a value from the file that an issue repeats. */
+const MAX_QUOTED = 64;
+
+/**
+ * A value from the file, as an issue repeats it. Issues are shown on the page
+ * and handed to agents, and a schema version, a pattern's id or a track's
+ * name is as long as whoever wrote the file made it.
+ */
+const quoted = (value: string) => (value.length > MAX_QUOTED ? `${value.slice(0, MAX_QUOTED)}…` : value);
+
 /**
  * Check and repair a parsed song.
  *
@@ -130,7 +140,7 @@ export function validateSong(input: unknown): ValidationResult {
   if (input.schemaVersion !== 1) {
     issues.push({
       path: "schemaVersion",
-      message: `Unknown schema version ${String(input.schemaVersion)}; loaded as version 1.`,
+      message: `Unknown schema version ${quoted(String(input.schemaVersion))}; loaded as version 1.`,
       repaired: true,
     });
   }
@@ -147,7 +157,7 @@ export function validateSong(input: unknown): ValidationResult {
     issues.push({ path: "tempo", message: "Missing tempo; used the default.", repaired: true });
   }
 
-  song.lengthBars = Math.round(numberOr(input.lengthBars, base.lengthBars, 0, 10000));
+  song.lengthBars = Math.round(numberOr(input.lengthBars, base.lengthBars, 0, MAX_LENGTH_BARS));
   song.master = {
     volume: numberOr(isRecord(input.master) ? input.master.volume : undefined, base.master.volume, 0, 1),
     limiter: isRecord(input.master) ? input.master.limiter !== false : true,
@@ -165,7 +175,7 @@ export function validateSong(input: unknown): ValidationResult {
   const patterns = isRecord(input.patterns) ? input.patterns : {};
   for (const [id, value] of Object.entries(patterns)) {
     if (!isRecord(value)) {
-      issues.push({ path: `patterns.${id}`, message: "Dropped a malformed pattern.", repaired: true });
+      issues.push({ path: `patterns.${quoted(id)}`, message: "Dropped a malformed pattern.", repaired: true });
       continue;
     }
     const lengthRows = Math.round(numberOr(value.lengthRows, 16, 1, 100000));
@@ -180,7 +190,7 @@ export function validateSong(input: unknown): ValidationResult {
     }));
 
     if (notes.length !== rawNotes.length) {
-      issues.push({ path: `patterns.${id}.notes`, message: "Dropped malformed notes.", repaired: true });
+      issues.push({ path: `patterns.${quoted(id)}.notes`, message: "Dropped malformed notes.", repaired: true });
     }
 
     song.patterns[id] = {
@@ -215,7 +225,7 @@ export function validateSong(input: unknown): ValidationResult {
     if (!isRecord(track.chipConfig) || track.chipConfig.kind !== chip) {
       issues.push({
         path: `tracks[${index}].chipConfig`,
-        message: `Rebuilt mismatched chip settings for ${name}.`,
+        message: `Rebuilt mismatched chip settings for ${quoted(name)}.`,
         repaired: true,
       });
     }

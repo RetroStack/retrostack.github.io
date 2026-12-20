@@ -79,6 +79,7 @@ export const filesCreateFolder = defineAgentTool({
   description: "Create a folder, as New folder does. Fails if something already has that name.",
   inputSchema: s.object({ path: path("The new folder's path, such as /Character ROMs/Fonts") }, { required: ["path"] }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const filesRenameItem = defineAgentTool({
@@ -87,6 +88,7 @@ export const filesRenameItem = defineAgentTool({
   description: "Rename a file or folder in its folder, as Rename does. Built-in items cannot be renamed, and a name in use is refused.",
   inputSchema: s.object({ path: path("The file or folder"), name: s.string({ minLength: 1, maxLength: 255, description: "The new name" }) }, { required: ["path", "name"] }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const filesDeleteItem = defineAgentTool({
@@ -108,6 +110,7 @@ export const filesSetFlags = defineAgentTool({
   description: "Lock a file against changes, or pin a file or folder, as the side panel's Lock and Pin do. Built-in files cannot be locked.",
   inputSchema: s.object({ path: path("The file or folder"), locked: s.boolean(), pinned: s.boolean() }, { required: ["path"] }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const filesOpenItem = defineAgentTool({

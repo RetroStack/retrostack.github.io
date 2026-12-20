@@ -305,6 +305,10 @@ describe("song settings", () => {
   it("clamps swing, length, and master volume", () => {
     expect(setSwing(createSong(), 5).song.tempo.swing).toBe(1);
     expect(setLengthBars(createSong(), -4).song.lengthBars).toBe(0);
+    // The limit a saved song is read back with: a longer one came back shorter than it was saved.
+    expect(setLengthBars(createSong(), 20_000).song.lengthBars).toBe(10_000);
+    expect(setLengthBars(createSong(), 20_000).label).toBe("Set song length to 10000 bars");
+    expect(setLengthBars(createSong(), 10_000).song.lengthBars).toBe(10_000);
     expect(setMasterVolume(createSong(), 9).song.master.volume).toBe(1);
   });
 

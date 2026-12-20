@@ -124,6 +124,29 @@ describe("renderSongInWorker", () => {
     ).rejects.toBeInstanceOf(RenderCancelled);
   });
 
+  it("says the song is too long to export in one piece when its audio cannot be allocated, instead of hanging", async () => {
+    // A very long song asks for more samples than a typed array can hold.
+    // The allocation threw inside the worker's message handler, where
+    // nothing was listening: the export never finished and never failed.
+    const song = audibleSong();
+    // Only the job's own two buffers are as long as the whole song; the
+    // renderer works a chunk at a time.
+    const wholeSong = renderSongToBuffers(song, { sampleRate: SAMPLE_RATE, quality: EXPORT_QUALITY }).left.length;
+    const real = globalThis.Float32Array;
+    const refusing = function (this: unknown, ...args: unknown[]) {
+      if (args[0] === wholeSong) throw new RangeError("Array buffer allocation failed");
+      return Reflect.construct(real, args);
+    } as unknown as typeof Float32Array;
+    globalThis.Float32Array = refusing;
+    try {
+      await expect(renderSongInWorker(autoFlushingWorker(), { song, sampleRate: SAMPLE_RATE })).rejects.toThrow(
+        /too long to export in one piece.*shorter.*stems/i,
+      );
+    } finally {
+      globalThis.Float32Array = real;
+    }
+  });
+
   it("surfaces a worker error rather than hanging", async () => {
     const worker = autoFlushingWorker();
     const post = worker.postMessage.bind(worker);

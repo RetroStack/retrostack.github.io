@@ -139,6 +139,7 @@ export const chiptuneImportSong = defineAgentTool({
     repair: s.boolean({ description: "Import a song that needed repairing (default false)" }),
   }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const chiptuneGetSharedSong = defineAgentTool({
