@@ -161,4 +161,12 @@ describe("what cannot be matched", () => {
     within(500, () => expect(isCArray(keywords)).toBe(false));
     within(500, () => expect(isCArray(`${"static ".repeat(20_000)}x[] = {`)).toBe(true));
   });
+
+  it("is passed over at once for a keyword on every line of a file with no bracket in it", () => {
+    // Each line's search for its `[` must stop at the line's end, not run on to the file's.
+    const lines = "const a;\n".repeat(200_000);
+
+    within(1000, () => expect(isCArray(lines)).toBe(false));
+    within(1000, () => expect(isCArray(`${lines}static b[] = {`)).toBe(true));
+  });
 });

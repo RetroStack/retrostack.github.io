@@ -229,15 +229,20 @@ function firstBracedList(text: string): string | null {
  */
 function keywordThenArray(content: string, keyword: string): boolean {
   const start = new RegExp(`\\b${keyword}\\s+`, "g");
+  const lineBreak = /[\r\n\u2028\u2029]/g;
   const array = /\[\s*\]\s*=\s*\{/y;
   for (let found = start.exec(content); found; found = start.exec(content)) {
-    const lineEnd = content.slice(start.lastIndex).search(/[\r\n\u2028\u2029]/);
-    const end = lineEnd === -1 ? content.length : start.lastIndex + lineEnd;
-    for (let bracket = content.indexOf("[", start.lastIndex); bracket !== -1 && bracket < end; bracket = content.indexOf("[", bracket + 1)) {
-      array.lastIndex = bracket;
+    lineBreak.lastIndex = start.lastIndex;
+    const end = lineBreak.exec(content)?.index ?? content.length;
+    // Only the rest of this line is searched for a `[`: looked for in the
+    // whole file, a file with the keyword on every line and no bracket
+    // anywhere was read to its end once for every line.
+    const line = content.slice(start.lastIndex, end);
+    for (let at = line.indexOf("["); at !== -1; at = line.indexOf("[", at + 1)) {
+      array.lastIndex = start.lastIndex + at;
       if (array.test(content)) return true;
     }
-    start.lastIndex = Math.max(end, start.lastIndex);
+    start.lastIndex = end;
   }
   return false;
 }
