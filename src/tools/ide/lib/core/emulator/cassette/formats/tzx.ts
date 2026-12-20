@@ -33,7 +33,7 @@ import type { CassetteFormat } from "@/tools/ide/lib/core/emulator/cassette/cass
 import { scaleTStates, encodePulse } from "@/tools/ide/lib/core/emulator/cassette/encodings/fsk-utils";
 
 import { readU16, readU32 } from "./bytes";
-import { assertTapeBudget } from "@/tools/ide/lib/core/emulator/cassette/tape-budget";
+import { assertTapeBudget, assertTransitionCount } from "@/tools/ide/lib/core/emulator/cassette/tape-budget";
 
 const TZX_SIGNATURE = [0x5a, 0x58, 0x54, 0x61, 0x70, 0x65, 0x21, 0x1a]; // "ZXTape!\x1A"
 const TZX_REF_CLOCK = 3500000;
@@ -84,6 +84,7 @@ function encodeDataBlock(
 
   // Data bits
   for (let i = 0; i < data.length; i++) {
+    assertTransitionCount(transitions.length);
     const byte = data[i];
     const bitsToEncode = (i === data.length - 1) ? usedBitsInLastByte : 8;
     for (let bit = 7; bit >= 8 - bitsToEncode; bit--) {
@@ -216,6 +217,7 @@ function tzxToTransitions(data: Uint8Array, clockHz: number): Transition[] {
         let prevBit: boolean = level;
 
         for (let i = 0; i < sampleData.length; i++) {
+          assertTransitionCount(transitions.length);
           const byte = sampleData[i];
           const bitsInByte = (i === sampleData.length - 1) ? usedBitsLast : 8;
           for (let bit = 7; bit >= 8 - bitsInByte; bit--) {
@@ -250,6 +252,7 @@ function tzxToTransitions(data: Uint8Array, clockHz: number): Transition[] {
         if (compressionType === 1) { // RLE
           let si = 0;
           while (si < cswData.length) {
+            assertTransitionCount(transitions.length);
             let pulseSamples: number;
             if (cswData[si] !== 0) {
               pulseSamples = cswData[si];

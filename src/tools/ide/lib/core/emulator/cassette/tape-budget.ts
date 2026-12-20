@@ -24,13 +24,22 @@ export function assertTapeDuration(seconds: number): void {
 }
 
 /**
- * Refuse a tape that has grown past either limit. For a parser, after each
- * block: one block can only add so much, so a tape is stopped a block late at
- * the most.
+ * Refuse a tape that has grown past the count. For a parser's inner loops,
+ * once for every byte it expands: a block of data may be megabytes, and each
+ * byte of it is sixteen changes or more, so counting between blocks alone
+ * lets one block build far past the limit.
  */
-export function assertTapeBudget(transitionCount: number, tState: number, clockHz: number): void {
+export function assertTransitionCount(transitionCount: number): void {
   if (transitionCount > MAX_TAPE_TRANSITIONS) {
     throw new Error(`The tape decodes to more than ${MAX_TAPE_TRANSITIONS.toLocaleString("en-US")} signal changes, which no tape holds`);
   }
+}
+
+/**
+ * Refuse a tape that has grown past either limit. For a parser, after each
+ * block, which is where the length of the tape so far is known.
+ */
+export function assertTapeBudget(transitionCount: number, tState: number, clockHz: number): void {
+  assertTransitionCount(transitionCount);
   assertTapeDuration(tState / clockHz);
 }

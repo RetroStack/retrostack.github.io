@@ -29,7 +29,7 @@
 import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
 import type { CassetteFormat } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
 import { readU16, readU32 } from "./bytes";
-import { assertTapeBudget } from "@/tools/ide/lib/core/emulator/cassette/tape-budget";
+import { assertTapeBudget, assertTransitionCount } from "@/tools/ide/lib/core/emulator/cassette/tape-budget";
 import { gunzipSync } from "fflate";
 import {
   halfPeriodTStates,
@@ -127,6 +127,7 @@ function uefToTransitions(data: Uint8Array, clockHz: number): Transition[] {
     switch (chunkId) {
       case 0x0100: { // Implicit start/stop bit tape data
         for (let i = 0; i < chunkLen; i++) {
+          assertTransitionCount(transitions.length);
           ({ tState, level } = encodeSerialByte(
             transitions, uefData[chunkStart + i], tState, level,
             zeroHalf(), oneHalf(), 1, 2,
@@ -148,6 +149,7 @@ function uefToTransitions(data: Uint8Array, clockHz: number): Transition[] {
           parityType === 1 ? "odd" : parityType === 2 ? "even" : "none";
 
         for (let i = 3; i < chunkLen; i++) {
+          assertTransitionCount(transitions.length);
           ({ tState, level } = encodeSerialByte(
             transitions, uefData[chunkStart + i], tState, level,
             zeroHalf(), oneHalf(), 1, 2,
