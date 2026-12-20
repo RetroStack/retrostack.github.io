@@ -9,6 +9,7 @@ import type { EmulatorSession } from "@/tools/ide/lib/emulator-session";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
+import { useToastStore } from "@/tools/ide/store/toast-store";
 
 const altair = readFileSync(path.join(process.cwd(), "src/tools/ide/lib/machines/altair8800.json"), "utf8");
 
@@ -59,6 +60,19 @@ describe("EmulatorSession", () => {
     const answer = await session.request({ type: "saveState", slotName: "one" }, { apply: true });
     expect(answer).toMatchObject({ type: "stateSaved", slotName: "one" });
     expect(useEditorStore.getState().basicLog).toContain("State saved: one");
+  });
+
+  it("says so when a save went over a slot that held a state, and not for a new slot", async () => {
+    // Writing over a slot is always asked about first, by the menu and by an
+    // agent's call alike, so this is the word that follows a confirmation.
+    const toasts = () => useToastStore.getState().toasts.map((t) => t.message);
+    useEmulatorStore.setState({ stateSlots: [] });
+
+    await session.request({ type: "saveState", slotName: "one" }, { apply: true });
+    expect(toasts()).toEqual([]);
+
+    await session.request({ type: "saveState", slotName: "one" }, { apply: true });
+    expect(toasts()).toEqual(['Replaced the state "one".']);
   });
 
   it("fails reads still waiting when it disconnects", async () => {

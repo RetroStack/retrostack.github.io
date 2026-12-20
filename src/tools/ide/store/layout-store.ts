@@ -213,7 +213,8 @@ interface LayoutState {
   addPanel: (componentId: string, targetTabsetId?: string, index?: number) => void;
   getVisiblePanelIds: () => string[];
   getHiddenPanels: () => string[];
-  saveConfigAs: (name: string) => void;
+  /** False, with a toast, for the name that means the built-in layout. */
+  saveConfigAs: (name: string) => boolean;
   loadConfig: (name: string) => void;
   deleteConfig: (name: string) => void;
 }
@@ -346,6 +347,14 @@ function togglePanelGroupFn(
   }
 }
 
+/**
+ * "Default" is not a layout that can be saved: loading that name resets the
+ * layout, so one stored under it could never be loaded.
+ */
+export function isReservedLayoutName(name: string): boolean {
+  return name.trim().toLowerCase() === "default";
+}
+
 export const useLayoutStore = create<LayoutState>((set, get) => {
   const togglePanelGroup = (groupKey: string, panelIds: readonly string[]) =>
     togglePanelGroupFn(groupKey, panelIds, get, set);
@@ -449,12 +458,17 @@ export const useLayoutStore = create<LayoutState>((set, get) => {
   },
 
   saveConfigAs: (name: string) => {
+    if (isReservedLayoutName(name)) {
+      useToastStore.getState().addToast('"Default" is the built-in layout. Save yours under another name.', "error");
+      return false;
+    }
     const { model, configs } = get();
     const json = model.toJson() as IJsonModel;
     const updated = configs.filter((c) => c.name !== name);
     updated.push({ name, json, version: LAYOUT_VERSION });
     set({ configs: updated, activeConfigName: name });
     persistConfigs({ configs: updated, activeConfig: name });
+    return true;
   },
 
   loadConfig: (name: string) => {

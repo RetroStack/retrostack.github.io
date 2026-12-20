@@ -169,6 +169,23 @@ describe("saved configurations", () => {
     expect(useLayoutStore.getState().activeConfigName).toBeNull();
   });
 
+  it.each(["Default", "default", " DEFAULT "])("refuses to save a layout as %j, the name that means a reset", (name) => {
+    // `loadConfig("Default")` resets the layout, so one saved under that name
+    // could never be loaded - and the View menu listed two entries called Default.
+    expect(useLayoutStore.getState().saveConfigAs(name)).toBe(false);
+
+    expect(useLayoutStore.getState().configs).toEqual([]);
+    expect(useLayoutStore.getState().activeConfigName).toBeNull();
+    expect(localStorage.getItem(CONFIGS_KEY)).toBeNull();
+    expect(useToastStore.getState().toasts.map((t) => [t.type, t.message])).toEqual([
+      ["error", '"Default" is the built-in layout. Save yours under another name.'],
+    ]);
+  });
+
+  it("says a layout was saved by answering true", () => {
+    expect(useLayoutStore.getState().saveConfigAs("mine")).toBe(true);
+  });
+
   it("stamps the layout version into a saved configuration", () => {
     useLayoutStore.getState().saveConfigAs("mine");
     expect(useLayoutStore.getState().configs[0]).toMatchObject({ name: "mine", version: LAYOUT_VERSION });

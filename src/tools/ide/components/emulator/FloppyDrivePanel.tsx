@@ -5,7 +5,7 @@ import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { useDiskStore } from "@/tools/ide/store/disk-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { readFileBytes, reportFileReadError } from "@/tools/ide/lib/read-file";
-import { blankDisk, diskFormatFromName, firstEmptyDrive, type BlankDiskFormat } from "@/tools/ide/lib/blank-disk";
+import { blankDisk, diskFormatFromName, emptyDrive, type BlankDiskFormat } from "@/tools/ide/lib/blank-disk";
 
 const DISK_FORMAT_OPTIONS = [
   { value: "jv1", label: "JV1" },
@@ -168,6 +168,8 @@ function NewDiskDialog({ onClose, onCreated }: { onClose: () => void; onCreated:
 
 export default function FloppyDrivePanel() {
   const [showNewDisk, setShowNewDisk] = useState(false);
+  // A new disk goes in an empty drive. With none, there is nowhere to put it.
+  const hasEmptyDrive = useDiskStore((s) => emptyDrive(s.drives) !== null);
 
   return (
     <div className="h-full flex flex-col gap-2 p-3 select-none" style={{ background: "var(--surface-secondary)" }}>
@@ -177,8 +179,9 @@ export default function FloppyDrivePanel() {
         </div>
         <button
           onClick={() => setShowNewDisk(true)}
-          className="px-2 py-0.5 text-[10px] bg-retro-grid/30 border border-retro-grid/50 text-text-secondary rounded hover:bg-retro-grid/50"
-          title="Create blank disk image"
+          disabled={!hasEmptyDrive}
+          className="px-2 py-0.5 text-[10px] bg-retro-grid/30 border border-retro-grid/50 text-text-secondary rounded hover:bg-retro-grid/50 disabled:opacity-40 disabled:cursor-not-allowed"
+          title={hasEmptyDrive ? "Create blank disk image" : "Every drive holds a disk. Eject one to make room for a new one."}
         >
           New Disk
         </button>
@@ -194,8 +197,9 @@ export default function FloppyDrivePanel() {
         <NewDiskDialog
           onClose={() => setShowNewDisk(false)}
           onCreated={(data, name, format) => {
-            // Load into first empty drive
-            const driveIdx = firstEmptyDrive(useDiskStore.getState().drives);
+            // Into the first empty drive. One may have been filled while the dialog was open.
+            const driveIdx = emptyDrive(useDiskStore.getState().drives);
+            if (driveIdx === null) return;
             useDiskStore.getState().setFileName(driveIdx, name);
             useActionsStore.getState().onDiskLoad?.(driveIdx, data, format);
           }}

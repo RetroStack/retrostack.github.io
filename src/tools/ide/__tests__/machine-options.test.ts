@@ -3,7 +3,7 @@
  * now that they live outside the panels: blank disks, character sets out of a
  * bank, peripherals plugged in, and examples per editor mode.
  */
-import { blankDisk, diskFormatFromName, firstEmptyDrive } from "@/tools/ide/lib/blank-disk";
+import { blankDisk, diskFormatFromName, emptyDrive } from "@/tools/ide/lib/blank-disk";
 import { charRomForChoice, loadCharRomBank, type CharRomBank } from "@/tools/ide/lib/char-rom-bank";
 import { registerAllPeripherals } from "@/tools/ide/lib/core/emulator/components/peripherals/register";
 import { examplesFor } from "@/tools/ide/lib/examples";
@@ -38,9 +38,10 @@ describe("blank disks", () => {
     expect([...data.subarray(400 * 3, 400 * 3 + 3)]).toEqual([0xff, 0xff, 0xfc]);
   });
 
-  it("goes in the first empty drive, or drive 0 when all are full", () => {
-    expect(firstEmptyDrive([{ loaded: true }, { loaded: false }, { loaded: false }])).toBe(1);
-    expect(firstEmptyDrive([{ loaded: true }, { loaded: true }])).toBe(0);
+  it("goes in the first empty drive, and nowhere when all are full", () => {
+    expect(emptyDrive([{ loaded: true }, { loaded: false }, { loaded: false }])).toBe(1);
+    // It answered drive 0, and the new disk went in over the one that was there.
+    expect(emptyDrive([{ loaded: true }, { loaded: true }])).toBeNull();
   });
 });
 

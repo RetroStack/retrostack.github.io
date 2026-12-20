@@ -18,7 +18,15 @@ import { downloadArgument, fileArgument, pageArguments } from "@/core/agent/lib/
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import { quoteName } from "@/core/agent/lib/confirmText";
-import { deleteProjectFileQuestion, deleteProjectQuestion, deleteSavedSourceQuestion } from "@/tools/ide/lib/delete-questions";
+import {
+  deleteLayoutQuestion,
+  deleteProjectFileQuestion,
+  deleteProjectQuestion,
+  deleteSavedSourceQuestion,
+  replaceLayoutQuestion,
+  replaceSavedSourceQuestion,
+  replaceStateQuestion,
+} from "@/tools/ide/lib/confirm-questions";
 import { BLANK_DISK_FORMATS } from "@/tools/ide/lib/blank-disk";
 import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
 import { getAllCpus } from "@/tools/ide/lib/cpu/registry";
@@ -191,7 +199,7 @@ export const ideManageSource = defineAgentTool({
       ? deleteSavedSourceQuestion(name)
       : op === "open"
         ? { title: `Open ${quoteName(name)}?`, message: "The editor has edits that are not saved yet, and opening another program may lose them.", confirmLabel: "Open" }
-        : { title: `Replace ${quoteName(name)}?`, message: "A program saved under this name is written over.", confirmLabel: "Replace" },
+        : replaceSavedSourceQuestion(name),
 });
 
 export const ideManageProject = defineAgentTool({
@@ -462,7 +470,7 @@ export const ideSaveState = defineAgentTool({
   description: "Save the machine's state in a named slot. Asks first before writing over a slot.",
   inputSchema: s.object({ slot: s.string({ minLength: 1, maxLength: 60 }) }, { required: ["slot"] }),
   effect: "destructive",
-  confirm: ({ slot }) => ({ title: `Replace the state ${quoteName(slot)}?`, message: "The machine state saved in this slot is written over.", confirmLabel: "Replace" }),
+  confirm: ({ slot }) => replaceStateQuestion(slot),
 });
 
 export const ideLoadState = defineAgentTool({
@@ -555,14 +563,12 @@ export const ideSetView = defineAgentTool({
 export const ideManageLayout = defineAgentTool({
   name: "ide_manage_layout",
   title: "Save or delete a layout",
-  description: "Save or delete a named panel layout.",
+  description: "Save or delete a named panel layout. Default is the built-in layout and cannot be saved over.",
   inputSchema: s.object({ op: s.enumOf(["save", "delete"]), name: s.string({ minLength: 1, maxLength: 60 }) }, { required: ["op", "name"] }),
   effect: "destructive",
   untrustedOutput: true,
   confirm: ({ op, name }) =>
-    op === "delete"
-      ? { title: `Delete the layout ${quoteName(name)}?`, message: "The saved layout is deleted for good.", confirmLabel: "Delete" }
-      : { title: `Replace the layout ${quoteName(name)}?`, message: "The layout saved under this name is written over.", confirmLabel: "Replace" },
+    op === "delete" ? deleteLayoutQuestion(name) : replaceLayoutQuestion(name),
 });
 
 export const ideGoTo = defineAgentTool({

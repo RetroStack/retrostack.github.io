@@ -3,7 +3,7 @@
 import { useState, useCallback } from "react";
 import TextPromptModal from "./TextPromptModal";
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
-import { deleteProjectFileQuestion, deleteProjectQuestion } from "@/tools/ide/lib/delete-questions";
+import { deleteProjectFileQuestion, deleteProjectQuestion } from "@/tools/ide/lib/confirm-questions";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import { useProjectStore } from "@/tools/ide/store/project-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";

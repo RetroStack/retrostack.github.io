@@ -17,6 +17,9 @@ import { ResetIcon } from "./icons/ResetIcon";
 import { PowerIcon } from "./icons/PowerIcon";
 import { TurboIcon } from "./icons/TurboIcon";
 import { useDisplayStore } from "@/tools/ide/store/display-store";
+import { ConfirmDialog } from "@/core/components/ConfirmDialog";
+import { replaceSavedSourceQuestion } from "@/tools/ide/lib/confirm-questions";
+import { listSavedSources } from "@/tools/ide/lib/persistence";
 import { openSavedProgram, saveProgramAs, shareLink } from "@/tools/ide/lib/programs";
 import LoadModal from "./LoadModal";
 import ExampleModal from "./ExampleModal";
@@ -54,6 +57,8 @@ export default function Toolbar() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [loadModalOpen, setLoadModalOpen] = useState(false);
   const [savePromptOpen, setSavePromptOpen] = useState(false);
+  /** A name Save was given that a saved program already has: nothing is written until the question is answered. */
+  const [pendingOverwrite, setPendingOverwrite] = useState<string | null>(null);
   const [exampleModalOpen, setExampleModalOpen] = useState(false);
   const [exampleList, setExampleList] = useState<Example[]>([]);
   const [exampleMachineName, setExampleMachineName] = useState("");
@@ -243,10 +248,29 @@ export default function Toolbar() {
           initialValue={editorMode === "basic" ? "" : (fileName ?? "")}
           placeholder="my-program"
           confirmLabel="Save"
-          onConfirm={(name) => reportStorageFailure(saveProgramAs(name), `"${name}"`)}
+          onConfirm={(name) => {
+            // As an agent's save is asked: writing over a program of that name needs a yes.
+            if (listSavedSources().includes(name)) setPendingOverwrite(name);
+            else reportStorageFailure(saveProgramAs(name), `"${name}"`);
+          }}
           onClose={() => setSavePromptOpen(false)}
         />
       )}
+
+      <ConfirmDialog
+        isOpen={pendingOverwrite !== null}
+        {...replaceSavedSourceQuestion(pendingOverwrite ?? "")}
+        variant="danger"
+        layer="above-overlays"
+        onConfirm={() => {
+          if (pendingOverwrite === null) return;
+          const result = saveProgramAs(pendingOverwrite);
+          reportStorageFailure(result, `"${pendingOverwrite}"`);
+          if (result.ok) useToastStore.getState().addToast(`Saved "${pendingOverwrite}".`, "success");
+          setPendingOverwrite(null);
+        }}
+        onCancel={() => setPendingOverwrite(null)}
+      />
 
       {loadModalOpen && (
         <LoadModal

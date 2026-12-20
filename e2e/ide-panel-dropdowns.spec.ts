@@ -37,6 +37,8 @@ async function openIde(page: Page): Promise<void> {
   await page.getByRole("button", { name: /^view$/i }).first().click();
   await settle(page);
   await page.locator("button", { hasText: /^Reset Layout$/ }).last().click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Reset", exact: true }).click();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await settle(page);
 }
 

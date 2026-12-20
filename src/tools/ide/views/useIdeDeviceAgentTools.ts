@@ -13,7 +13,7 @@ import { pageText, readFileArgument } from "@/core/agent/lib/files";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { IDE_DEVICE_SPECS } from "@/tools/ide/lib/agent/ide/specs";
-import { blankDisk, diskFormatFromName, firstEmptyDrive } from "@/tools/ide/lib/blank-disk";
+import { blankDisk, diskFormatFromName, emptyDrive } from "@/tools/ide/lib/blank-disk";
 import { peripheralRegistry } from "@/tools/ide/lib/core/peripheral-registry";
 import { clearUserRom, saveUserRom } from "@/tools/ide/lib/rom-loader";
 import { romForChoice } from "@/tools/ide/lib/rom-choice";
@@ -25,7 +25,7 @@ import { useDiskStore } from "@/tools/ide/store/disk-store";
 import { BUILT_IN_PRESETS, useDisplayStore } from "@/tools/ide/store/display-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
-import { useLayoutStore } from "@/tools/ide/store/layout-store";
+import { useLayoutStore, isReservedLayoutName } from "@/tools/ide/store/layout-store";
 import { useMachineOptionsStore } from "@/tools/ide/store/machine-options-store";
 import { usePrinterStore } from "@/tools/ide/store/printer-store";
 import { useTerminalStore } from "@/tools/ide/store/terminal-store";
@@ -166,7 +166,8 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
         const disks = useDiskStore.getState();
         if (op === "new") {
           const blank = blankDisk(format ?? "jv1", Number(tracks ?? "35"));
-          const target = firstEmptyDrive(disks.drives);
+          const target = emptyDrive(disks.drives);
+          if (target === null) throw new AgentToolError("conflict", "Every drive holds a disk; eject one first.");
           disks.setFileName(target, blank.name);
           actions.onDiskLoad?.(target, blank.data, format ?? "jv1");
           return { drive: target, disk: blank.name, drives: drivesNow() };
@@ -331,8 +332,10 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
       ide_manage_layout: {
         run: ({ op, name }) => {
           const layoutStore = useLayoutStore.getState();
-          if (op === "save") layoutStore.saveConfigAs(name);
-          else {
+          if (op === "save") {
+            if (isReservedLayoutName(name)) throw new AgentToolError("invalid-input", "Default is the built-in layout; save under another name.");
+            layoutStore.saveConfigAs(name);
+          } else {
             if (!layoutStore.configs.some((c) => c.name === name)) throw new AgentToolError("not-found", `There is no layout ${JSON.stringify(name)}.`);
             layoutStore.deleteConfig(name);
           }

@@ -53,7 +53,13 @@ export function blankDisk(format: BlankDiskFormat, tracks: number): { data: Uint
 }
 
 /** The drive New Disk loads into: the first empty one, or drive 0. */
-export function firstEmptyDrive(drives: readonly { loaded: boolean }[]): number {
+/**
+ * The first drive with no disk in it, or null when every drive holds one.
+ *
+ * It used to answer drive 0 for "none", and a new disk went in over the one
+ * there - with whatever the emulated program had written to it.
+ */
+export function emptyDrive(drives: readonly { loaded: boolean }[]): number | null {
   const emptyIdx = drives.findIndex((d) => !d.loaded);
-  return emptyIdx >= 0 ? emptyIdx : 0;
+  return emptyIdx >= 0 ? emptyIdx : null;
 }

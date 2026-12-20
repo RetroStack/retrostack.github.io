@@ -3,7 +3,7 @@
 import { useState, useCallback } from "react";
 import Modal from "./Modal";
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
-import { deleteSavedSourceQuestion } from "@/tools/ide/lib/delete-questions";
+import { deleteSavedSourceQuestion } from "@/tools/ide/lib/confirm-questions";
 import { listSavedSources, deleteSavedSource } from "@/tools/ide/lib/persistence";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 

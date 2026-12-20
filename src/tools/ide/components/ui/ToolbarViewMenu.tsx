@@ -4,6 +4,9 @@ import { useState } from "react";
 
 import { useSyncExternalStore } from "react";
 import TextPromptModal from "./TextPromptModal";
+import { ConfirmDialog } from "@/core/components/ConfirmDialog";
+import { deleteLayoutQuestion, replaceLayoutQuestion, RESET_LAYOUT_QUESTION } from "@/tools/ide/lib/confirm-questions";
+import { useToastStore } from "@/tools/ide/store/toast-store";
 import { useLayoutStore } from "@/tools/ide/store/layout-store";
 import { PANEL_LABELS, PANEL_CATEGORIES } from "@/tools/ide/lib/default-layout";
 import { useDropdown } from "@/tools/ide/hooks/useDropdown";
@@ -13,6 +16,23 @@ const subscribeNever = () => () => {};
 export default function ToolbarViewMenu() {
   const { open, setOpen, toggle, ref: menuRef } = useDropdown();
   const [layoutPromptOpen, setLayoutPromptOpen] = useState(false);
+  /** What a menu item asked to throw away or write over, until the question is answered. */
+  const [pending, setPending] = useState<{ op: "delete" | "replace"; name: string } | { op: "reset" } | null>(null);
+  const toast = (message: string) => useToastStore.getState().addToast(message, "success");
+
+  const confirmPending = () => {
+    if (!pending) return;
+    if (pending.op === "reset") {
+      resetLayout();
+      toast("Layout reset.");
+    } else if (pending.op === "delete") {
+      deleteConfig(pending.name);
+      toast(`Deleted "${pending.name}".`);
+    } else if (saveConfigAs(pending.name)) {
+      toast(`Saved the layout "${pending.name}".`);
+    }
+    setPending(null);
+  };
   const { getVisiblePanelIds, addPanel, resetLayout, configs, activeConfigName, saveConfigAs, loadConfig, deleteConfig } = useLayoutStore();
   // The layout store hydrates from localStorage on the client, so the server render and
   // the hydration pass show no panels and the first client render shows the real list.
@@ -60,8 +80,9 @@ export default function ToolbarViewMenu() {
           <div className="h-px bg-retro-grid/30 my-1" />
           <div className="px-3 py-1 text-xs text-text-muted uppercase tracking-wide">Layouts</div>
 
+          {/* Default is the reset under another name, so it asks what Reset Layout asks. */}
           <button
-            onClick={() => { loadConfig("Default"); setOpen(false); }}
+            onClick={() => { setPending({ op: "reset" }); setOpen(false); }}
             className="flex items-center w-full px-3 py-1.5 text-left text-sm hover:bg-retro-grid/30 text-text-primary"
           >
             <span className="w-5 text-center text-xs">{activeConfigName === null ? "\u2713" : ""}</span>
@@ -92,7 +113,7 @@ export default function ToolbarViewMenu() {
 
           {activeConfigName && (
             <button
-              onClick={() => { deleteConfig(activeConfigName); setOpen(false); }}
+              onClick={() => { setPending({ op: "delete", name: activeConfigName }); setOpen(false); }}
               className="flex items-center w-full px-3 py-1.5 text-left text-sm hover:bg-retro-grid/30 text-status-error"
             >
               <span className="w-5" /><span>Delete &ldquo;{activeConfigName}&rdquo;</span>
@@ -101,7 +122,7 @@ export default function ToolbarViewMenu() {
 
           <div className="h-px bg-retro-grid/30 my-1" />
           <button
-            onClick={() => { resetLayout(); setOpen(false); }}
+            onClick={() => { setPending({ op: "reset" }); setOpen(false); }}
             className="flex items-center w-full px-3 py-1.5 text-left text-sm hover:bg-retro-grid/30 text-text-primary"
           >
             <span className="w-5" /><span>Reset Layout</span>
@@ -115,10 +136,26 @@ export default function ToolbarViewMenu() {
           label="Layout name"
           placeholder="my-layout"
           confirmLabel="Save"
-          onConfirm={saveConfigAs}
+          onConfirm={(name) => {
+            // As an agent's save is asked: writing over a layout of that name needs a yes.
+            if (configs.some((c) => c.name === name)) setPending({ op: "replace", name });
+            else saveConfigAs(name);
+          }}
           onClose={() => setLayoutPromptOpen(false)}
         />
       )}
+      <ConfirmDialog
+        isOpen={pending !== null}
+        {...(pending === null || pending.op === "reset"
+          ? RESET_LAYOUT_QUESTION
+          : pending.op === "delete"
+            ? deleteLayoutQuestion(pending.name)
+            : replaceLayoutQuestion(pending.name))}
+        variant="danger"
+        layer="above-overlays"
+        onConfirm={confirmPending}
+        onCancel={() => setPending(null)}
+      />
     </div>
   );
 }

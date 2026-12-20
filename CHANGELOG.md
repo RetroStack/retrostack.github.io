@@ -200,6 +200,14 @@ phase adds its line here.
 - Assembly IDE: opening a saved program or a share link for the machine already
   selected no longer takes its BASIC away until the next machine switch, and a
   link the page opens on keeps the machine's other stored program.
+- Assembly IDE: the menus ask before they write over or throw away what an
+  agent's call was already asked about. Save under a name that is taken, Save
+  State into a slot that holds one and Save Layout As over a layout ask
+  "Replace ...?"; deleting a layout, Reset Layout and Default ask too, and each
+  says what it did once confirmed.
+- Assembly IDE: New Disk is not offered when every drive holds a disk. It went
+  into drive 0, over the disk there. A layout cannot be saved as "Default",
+  the name that means a reset, where it could never be loaded.
 - Assembly IDE, for agents: opening a share link asks about the program the
   link replaces. It asked about the assembly program only, so a link to a BASIC
   program went over a BASIC program of the user's without a word, as did a link

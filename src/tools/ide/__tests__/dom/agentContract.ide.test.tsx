@@ -15,6 +15,7 @@ import { encodeShareUrl } from "@/tools/ide/lib/url-share";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useDisplayStore } from "@/tools/ide/store/display-store";
+import { useDiskStore } from "@/tools/ide/store/disk-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useLayoutStore } from "@/tools/ide/store/layout-store";
@@ -898,6 +899,17 @@ runAgentContracts({
         assert: (outcome) => expect(result(outcome)).toMatchObject({ drive: 0, disk: "blank-40t.jv3" }),
       },
       {
+        name: "makes no blank disk when every drive holds one, rather than putting it over drive 0's",
+        input: { op: "new" },
+        arrange: () => {
+          useDiskStore.setState({ drives: [0, 1, 2, 3].map((drive) => ({ drive, track: 0, loaded: true, fileName: `disk${drive}.dsk` })) });
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } });
+          expect(useDiskStore.getState().drives.map((d) => d.fileName)).toEqual(["disk0.dsk", "disk1.dsk", "disk2.dsk", "disk3.dsk"]);
+        },
+      },
+      {
         name: "says which drive to load",
         input: { op: "load", file: { name: "a.dsk", base64: "AA==" } },
         assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
@@ -1025,9 +1037,20 @@ runAgentContracts({
       {
         name: "deletes a saved layout, once the user confirms",
         input: { op: "delete", name: "Mine" },
-        arrange: () => useLayoutStore.getState().saveConfigAs("Mine"),
+        arrange: () => {
+          useLayoutStore.getState().saveConfigAs("Mine");
+        },
         assert: (outcome) => {
           expect(result(outcome)).toEqual({ layouts: [] });
+          expect(useLayoutStore.getState().configs).toEqual([]);
+        },
+      },
+      {
+        name: "refuses to save a layout as Default, the name that means a reset",
+        input: { op: "save", name: "default" },
+        confirm: false,
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } });
           expect(useLayoutStore.getState().configs).toEqual([]);
         },
       },

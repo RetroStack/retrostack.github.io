@@ -272,6 +272,12 @@ export class EmulatorSession {
         break;
       }
       case "stateSaved": {
+        // Writing over a slot is asked about first, by the menu and by an
+        // agent's call, so this is the word that follows the confirmation -
+        // said once the worker has done it, not when it was asked to.
+        if (emuStore.stateSlots?.includes(msg.slotName)) {
+          useToastStore.getState().addToast(`Replaced the state "${msg.slotName}".`, "success");
+        }
         emuStore.addStateSlot(msg.slotName);
         useEditorStore.getState().appendBasicLog?.(`State saved: ${msg.slotName}`);
         break;

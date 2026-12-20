@@ -212,6 +212,11 @@ test.describe("IDE layout persistence", () => {
 
     await page.getByRole("button", { name: "View", exact: true }).click();
     await page.getByText("Reset Layout").click();
+    // Reset throws the arrangement away, so it asks first.
+    const question = page.getByRole("alertdialog");
+    await expect(question.getByText("Reset the Layout?")).toBeVisible();
+    await question.getByRole("button", { name: "Reset", exact: true }).click();
+    await expect(page.getByText("Layout reset.")).toBeVisible();
     await settle(page);
 
     await expect
