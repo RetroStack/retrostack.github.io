@@ -25,6 +25,7 @@ import { useAutoSave } from "@/tools/ide/lib/auto-save";
 import { downloadBinary, downloadSource } from "@/tools/ide/lib/persistence";
 import { loadMachineRoms } from "@/tools/ide/lib/rom-loader";
 import { createKeyboardHandler } from "@/tools/ide/lib/keyboard-handler";
+import { leaveBasicWithoutDialect } from "@/tools/ide/lib/editor-mode";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
 import { getCpu } from "@/tools/ide/lib/cpu/registry";
@@ -124,6 +125,7 @@ export function Page() {
       if (cancelled || !config) return;
       setMachineConfig(config);
       useEditorStore.getState().bindToMachineConfig(config);
+      leaveBasicWithoutDialect(config);
       if (config.programLoad?.address) {
         useEditorStore.getState().setDefaultLoadAddress(String(config.programLoad.address));
       }
@@ -223,6 +225,9 @@ export function Page() {
       const dialect = editorState.basicDialect ? getDialect(editorState.basicDialect) : undefined;
       if (!dialect) {
         setAssembling(false);
+        // Reached in the moment between a machine switch and its config
+        // arriving, or on a machine with no BASIC. It used to return in silence.
+        useToastStore.getState().addToast("Nothing was built: this machine has no BASIC, or it is still loading.", "error");
         return false;
       }
       const result = compileBasic(editorState.basicSource, dialect.id);

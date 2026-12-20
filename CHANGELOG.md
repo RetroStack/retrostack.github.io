@@ -166,6 +166,14 @@ phase adds its line here.
   from a field.
 - Character ROM Editor: M closes the ASCII map as well as opening it, as its
   footer always said.
+- Assembly IDE: switching machines saves the BASIC program as well as the
+  assembly one, and shows the new machine its own BASIC program. The last half
+  second of BASIC typing was dropped, and a machine with nothing stored kept
+  the previous machine's program and saved it as its own.
+- Assembly IDE: loading an example, a saved program, a tutorial step or a share
+  link first writes what was just typed into the buffer it replaces.
+- Assembly IDE: a machine without BASIC puts the editor back in assembly, and a
+  BASIC build that cannot run says so instead of doing nothing.
 
 ### Phase 8 - Test and CI safety net (the part needed before Phase 2)
 

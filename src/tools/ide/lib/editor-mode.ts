@@ -11,6 +11,7 @@ import {
   BASIC_PANEL_IDS,
   PANEL_IDS,
 } from "@/tools/ide/lib/default-layout";
+import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
 import type { EditorMode } from "@/tools/ide/store/editor-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { GROUP_ASSEMBLY, GROUP_BASIC, useLayoutStore } from "@/tools/ide/store/layout-store";
@@ -46,4 +47,19 @@ export function switchEditorMode(mode: EditorMode): void {
 
   layout.addPanel(PANEL_IDS.EDITOR);
   layout.selectPanel(PANEL_IDS.EDITOR);
+}
+
+/**
+ * Put the editor back in assembly when the machine it is now on has no BASIC.
+ *
+ * Called when a machine's config has loaded, which is when that is known.
+ * Switching from a machine with BASIC to one without, while in BASIC mode,
+ * left the editor in a mode the toolbar no longer offers and whose Build did
+ * nothing.
+ */
+export function leaveBasicWithoutDialect(config: MachineConfig): void {
+  const editor = useEditorStore.getState();
+  // The config import is async; one for a machine the editor has left says nothing about this one.
+  if (editor.machineId !== config.id) return;
+  if (editor.editorMode === "basic" && !config.basicDialect) switchEditorMode("assembly");
 }

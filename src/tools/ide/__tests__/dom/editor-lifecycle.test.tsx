@@ -7,7 +7,8 @@
 import "./setup";
 import { useEffect } from "react";
 import { render, act } from "@testing-library/react";
-import { useEditorStore } from "@/tools/ide/store/editor-store";
+import { useEditorStore, WELCOME_BASIC_SOURCE } from "@/tools/ide/store/editor-store";
+import { leaveBasicWithoutDialect } from "@/tools/ide/lib/editor-mode";
 import { useAutoSave } from "@/tools/ide/lib/auto-save";
 import { saveSource, saveSettings } from "@/tools/ide/lib/persistence";
 import { resetStorageReports } from "@/tools/ide/lib/storage-report";
@@ -178,6 +179,132 @@ describe("machine switching (BLOCKER 2)", () => {
     useEditorStore.setState({ machineId: "trs80-model1", source: "UNTOUCHED", dirty: false });
     useEditorStore.getState().switchMachine("c64", "m6502", "m6502-standard");
     expect(localStorage.getItem(srcKey("trs80-model1"))).toBeNull();
+  });
+});
+
+describe("what a switch or a replacement leaves behind (both buffers)", () => {
+  // The flush that guarded a machine switch covered the assembly buffer only,
+  // and nothing guarded a replacement at all. Each case below lost or
+  // misfiled something without a word.
+  const basicKey = (id: string) => `retro-asm-ide:basic-source:${id}`;
+
+  it("saves the outgoing BASIC program under the outgoing machine's key", () => {
+    useEditorStore.getState().hydrate();
+    useEditorStore.setState({ machineId: "trs80-model1", basicSource: "10 REM TRS-80", basicDirty: true });
+
+    useEditorStore.getState().switchMachine("c64", "m6502", "m6502-standard");
+
+    // It used to clear `basicDirty` and move on: the last half second of typing was gone.
+    expect(localStorage.getItem(basicKey("trs80-model1"))).toBe("10 REM TRS-80");
+    expect(localStorage.getItem(basicKey("c64"))).toBeNull();
+  });
+
+  it("shows the incoming machine its own BASIC program, never the outgoing one's", () => {
+    useEditorStore.getState().hydrate();
+    useEditorStore.setState({ machineId: "trs80-model1", basicSource: "10 REM TRS-80", basicDirty: false });
+
+    // The C64 has nothing stored. It kept showing the TRS-80's program, and
+    // the first edit saved that under the C64's key.
+    useEditorStore.getState().switchMachine("c64", "m6502", "m6502-standard");
+    expect(useEditorStore.getState().basicSource).toBe(WELCOME_BASIC_SOURCE);
+
+    localStorage.setItem(basicKey("trs80-model1"), "10 REM STORED");
+    useEditorStore.getState().switchMachine("trs80-model1", "z80", "z80-zilog");
+    expect(useEditorStore.getState().basicSource).toBe("10 REM STORED");
+  });
+
+  it("stays put when the outgoing BASIC program cannot be saved", () => {
+    useEditorStore.getState().hydrate();
+    useEditorStore.setState({ machineId: "trs80-model1", basicSource: "10 REM PRECIOUS", basicDirty: true });
+    const spy = jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    try {
+      expect(useEditorStore.getState().switchMachine("c64", "m6502", "m6502-standard")).toBe(false);
+      expect(useEditorStore.getState().machineId).toBe("trs80-model1");
+      expect(useEditorStore.getState().basicSource).toBe("10 REM PRECIOUS");
+      expect(useEditorStore.getState().basicDirty).toBe(true);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("writes an edit made just before the buffer is replaced", () => {
+    // Loading an example, a saved file or a tutorial step inside the 500 ms
+    // debounce: the pending write was cancelled and the edit never stored.
+    useEditorStore.getState().hydrate();
+    useEditorStore.setState({ machineId: "trs80-model1", source: "; TYPED A MOMENT AGO", dirty: true });
+
+    useEditorStore.getState().replaceSource("; AN EXAMPLE");
+
+    expect(localStorage.getItem(srcKey("trs80-model1"))).toBe("; TYPED A MOMENT AGO");
+    expect(useEditorStore.getState().source).toBe("; AN EXAMPLE");
+    expect(useEditorStore.getState().dirty).toBe(false);
+  });
+
+  it("does the same for the BASIC buffer", () => {
+    useEditorStore.getState().hydrate();
+    useEditorStore.setState({ machineId: "trs80-model1", basicSource: "10 REM TYPED", basicDirty: true });
+
+    useEditorStore.getState().replaceBasicSource("10 REM EXAMPLE");
+
+    expect(localStorage.getItem(basicKey("trs80-model1"))).toBe("10 REM TYPED");
+    expect(useEditorStore.getState().basicSource).toBe("10 REM EXAMPLE");
+  });
+
+  it("brings the other machine's BASIC along when a saved file or a share moves the editor there", () => {
+    localStorage.setItem(basicKey("c64"), "10 REM C64");
+    useEditorStore.getState().hydrate();
+    useEditorStore.setState({ machineId: "trs80-model1", basicSource: "10 REM TRS-80", basicDirty: true });
+
+    expect(useEditorStore.getState().openNamedSource("demo", "; C64 FILE", "c64")).toBe(true);
+    expect(useEditorStore.getState().basicSource).toBe("10 REM C64");
+    // The TRS-80's program was written before the editor left it.
+    expect(localStorage.getItem(basicKey("trs80-model1"))).toBe("10 REM TRS-80");
+
+    useEditorStore.setState({ basicSource: "10 REM C64, EDITED", basicDirty: true });
+    expect(
+      useEditorStore.getState().applyShare({ source: "; SHARED", machineId: "trs80-model1", cpu: "z80", syntax: "z80-zilog" }),
+    ).toBe(true);
+    expect(useEditorStore.getState().basicSource).toBe("10 REM TRS-80");
+    expect(localStorage.getItem(basicKey("c64"))).toBe("10 REM C64, EDITED");
+  });
+
+  it("writes nothing before hydrate has read what is stored", () => {
+    saveSource("trs80-model1", "STORED");
+    useEditorStore.setState({ source: "DEFAULT", dirty: true });
+
+    useEditorStore.getState().replaceSource("; AN EXAMPLE");
+
+    expect(localStorage.getItem(srcKey("trs80-model1"))).toBe("STORED");
+  });
+});
+
+describe("a machine that has no BASIC", () => {
+  it("puts the editor back in assembly when the machine's config says so", () => {
+    // Switching from a machine with BASIC to one without, in BASIC mode: the
+    // editor stayed in a mode whose Build does nothing and says nothing.
+    useEditorStore.setState({ machineId: "c64", editorMode: "basic" });
+
+    leaveBasicWithoutDialect({ id: "c64", basicDialect: undefined } as unknown as MachineConfig);
+
+    expect(useEditorStore.getState().editorMode).toBe("assembly");
+  });
+
+  it("leaves BASIC mode alone on a machine that has BASIC", () => {
+    useEditorStore.setState({ machineId: "trs80-model1", editorMode: "basic" });
+
+    leaveBasicWithoutDialect({ id: "trs80-model1", basicDialect: "trs80-level2" } as unknown as MachineConfig);
+
+    expect(useEditorStore.getState().editorMode).toBe("basic");
+  });
+
+  it("ignores a config for a machine the editor has already left", () => {
+    useEditorStore.setState({ machineId: "trs80-model1", editorMode: "basic" });
+
+    leaveBasicWithoutDialect({ id: "c64", basicDialect: undefined } as unknown as MachineConfig);
+
+    expect(useEditorStore.getState().editorMode).toBe("basic");
   });
 });
 

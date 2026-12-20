@@ -9,9 +9,11 @@ import {
   loadSettings,
   loadSource,
   loadBasicSource,
+  saveBasicSource,
   saveSource,
   type StoredSettings,
 } from "@/tools/ide/lib/persistence";
+import { STORAGE_OK, type StorageResult } from "@/core/lib/storage/storageErrors";
 import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
 import { getShareDataFromUrl, type ShareData } from "@/tools/ide/lib/url-share";
 import { useToastStore } from "@/tools/ide/store/toast-store";
@@ -59,6 +61,13 @@ interface EditorState {
 
   // Document lifecycle
   hydrate: () => void;
+  /**
+   * Write whatever of the two buffers has not been written yet, each under
+   * the machine it belongs to. Everything that replaces a buffer or leaves a
+   * machine calls this first: auto-save trails typing by half a second, and a
+   * replacement cancels the write it was about to make.
+   */
+  flushOutgoing: () => StorageResult;
   /** Take what the editor needs from the loaded machine config; the page calls it per load. */
   bindToMachineConfig: (config: MachineConfig) => void;
   switchMachine: (id: string, cpu: CpuType, syntax: SyntaxVariant) => boolean;
@@ -129,6 +138,20 @@ function isSyntaxFor(cpu: CpuType, syntax: unknown): syntax is SyntaxVariant {
  */
 function validPair(cpu: unknown, syntax: unknown): { cpu: CpuType; syntaxVariant: SyntaxVariant } | null {
   return isCpuType(cpu) && isSyntaxFor(cpu, syntax) ? { cpu, syntaxVariant: syntax } : null;
+}
+
+/**
+ * The BASIC buffer a machine starts with: its own stored program, or the
+ * welcome text. Never the previous machine's - that program would then be
+ * saved under this machine's key by the first edit.
+ */
+function basicFor(machineId: string): Pick<EditorState, "basicSource" | "basicDirty" | "basicCompileResult" | "basicErrors"> {
+  return {
+    basicSource: loadBasicSource(machineId) ?? WELCOME_BASIC_SOURCE,
+    basicDirty: false,
+    basicCompileResult: null,
+    basicErrors: [],
+  };
 }
 
 /** Load the first example for a machine and install it, if the user has not moved on. */
@@ -212,10 +235,27 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     });
   },
 
+  flushOutgoing: () => {
+    const s = get();
+    // Nothing may be written before hydrate() has read what is stored.
+    if (!s.hydrated) return STORAGE_OK;
+    if (s.dirty) {
+      const result = saveSource(s.machineId, s.source);
+      if (!result.ok) return result;
+      set({ dirty: false });
+    }
+    if (s.basicDirty) {
+      const result = saveBasicSource(s.machineId, s.basicSource);
+      if (!result.ok) return result;
+      set({ basicDirty: false });
+    }
+    return STORAGE_OK;
+  },
+
   /**
-   * The single owner of the buffer↔machine binding: flush the outgoing document, then
-   * load the incoming one, in one synchronous step. Returns false if the switch was
-   * abandoned because the outgoing program could not be saved.
+   * The single owner of the buffer↔machine binding: flush the outgoing documents, then
+   * load the incoming ones, in one synchronous step. Returns false if the switch was
+   * abandoned because an outgoing program could not be saved.
    */
   switchMachine: (id, cpu, syntax) => {
     const s = get();
@@ -224,23 +264,20 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       return true;
     }
 
-    // 1. Flush. Synchronous, so there is no window in which the debounce could write the
-    //    outgoing source under the incoming machine's key.
-    if (s.dirty && s.hydrated) {
-      const result = saveSource(s.machineId, s.source);
-      if (!result.ok) {
-        // Never trade a write failure for silent loss — stay put and say so.
-        reportStorageFailure(result, "the current program");
-        useToastStore
-          .getState()
-          .addToast("Could not save the current program — machine not switched.", "error");
-        return false;
-      }
+    // 1. Flush, both buffers. Synchronous, so there is no window in which the debounce
+    //    could write an outgoing program under the incoming machine's key.
+    const flushed = get().flushOutgoing();
+    if (!flushed.ok) {
+      // Never trade a write failure for silent loss — stay put and say so.
+      reportStorageFailure(flushed, "the current program");
+      useToastStore
+        .getState()
+        .addToast("Could not save the current program — machine not switched.", "error");
+      return false;
     }
 
-    // 2. Load the target's own document.
+    // 2. Load the target's own documents.
     const stored = loadSource(id);
-    const storedBasic = loadBasicSource(id);
 
     set({
       machineId: id,
@@ -248,9 +285,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       cpu,
       syntaxVariant: syntax,
       source: stored ?? WELCOME_SOURCE,
-      ...(storedBasic !== null ? { basicSource: storedBasic } : {}),
+      ...basicFor(id),
       dirty: false,
-      basicDirty: false,
       assemblyResult: null,
       errors: [],
       fileName: null,
@@ -264,17 +300,23 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     return true;
   },
 
-  replaceSource: (source, opts) =>
+  replaceSource: (source, opts) => {
+    // What was typed into the buffer being replaced is written first. If that
+    // fails it is reported, and the replacement the user asked for still happens.
+    reportStorageFailure(get().flushOutgoing(), "the current program");
     set({
       source,
       dirty: false,
       assemblyResult: null,
       errors: [],
       ...(opts && "fileName" in opts ? { fileName: opts.fileName ?? null } : {}),
-    }),
+    });
+  },
 
-  replaceBasicSource: (source) =>
-    set({ basicSource: source, basicDirty: false, basicCompileResult: null, basicErrors: [] }),
+  replaceBasicSource: (source) => {
+    reportStorageFailure(get().flushOutgoing(), "your BASIC program");
+    set({ basicSource: source, basicDirty: false, basicCompileResult: null, basicErrors: [] });
+  },
 
   openNamedSource: (name, source, machineId) => {
     if (!isKnownMachine(machineId)) {
@@ -283,18 +325,16 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         .addToast(`"${name}" was saved for a machine this build does not have ("${machineId}").`, "error");
       return false;
     }
-    const s = get();
-    if (s.dirty && s.hydrated) {
-      const result = saveSource(s.machineId, s.source);
-      reportStorageFailure(result, "the current program");
-    }
+    reportStorageFailure(get().flushOutgoing(), "the current program");
     // Set both together. Note this deliberately does NOT re-read the target machine's
-    // autosave — that would discard the file the user just chose to open. The cpu and
-    // syntax follow when the machine's config binds.
+    // assembly autosave — that would discard the file the user just chose to open. The
+    // BASIC buffer is not the file's, so it does become the target machine's. The cpu
+    // and syntax follow when the machine's config binds.
     set({
       machineId,
       basicDialect: null,
       source,
+      ...(machineId === get().machineId ? {} : basicFor(machineId)),
       fileName: name,
       dirty: false,
       assemblyResult: null,
@@ -326,10 +366,12 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         .addToast(`Shared link names an unknown machine ("${data.machineId}").`, "error");
       return false;
     }
+    reportStorageFailure(get().flushOutgoing(), "the current program");
     set({
       source: data.source,
       machineId: data.machineId,
       basicDialect: null,
+      ...(data.machineId === get().machineId ? {} : basicFor(data.machineId)),
       ...(validPair(data.cpu, data.syntax) ?? {}),
       fileName: "shared",
       dirty: false,
