@@ -440,6 +440,9 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: the KIM-1's keypad reaches the machine. Its 21 matrix keys
+  are read through the 6530 at $1740 as the monitor scans them, and RS and
+  ST reset and interrupt the CPU. Nothing a key did got there before.
 - Assembly IDE: a key pressed on the Apple I, or on any machine but the TRS-80
   with its Expansion Interface, no longer sends the CPU through its NMI
   vector as well as latching the key.

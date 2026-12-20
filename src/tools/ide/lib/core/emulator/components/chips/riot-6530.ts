@@ -1,10 +1,15 @@
 import type { BusComponent } from "@/tools/ide/lib/types/emulator";
 import { parseComponentRange } from "@/tools/ide/lib/core/emulator/components/config-utils";
+import { keypadFrom, type Keypad, type KeyLine } from "@/tools/ide/lib/core/emulator/components/generic/keypad";
 
 /**
  * MOS 6530 RIOT (RAM, I/O, Timer).
  * Used by: KIM-1 (2x RIOT)
  * Contains: 64 bytes RAM, 2 I/O ports, interval timer
+ *
+ * A `keypad` in the config hangs one off the ports as the KIM-1 does: port A
+ * reads the sense lines, and port B holds the number of the row to select
+ * (`rowSelect` says in which bits; on the KIM-1 they feed a 74145 decoder).
  */
 export class RIOT6530 implements BusComponent {
   readonly id: string;
@@ -31,11 +36,33 @@ export class RIOT6530 implements BusComponent {
   private inputA = 0;
   private inputB = 0;
 
+  private readonly keypad?: Keypad;
+  private readonly rowSelect: { shift: number; mask: number };
+
   constructor(id: string, config: Record<string, unknown>) {
     this.id = id;
     const range = parseComponentRange(config, { size: 64 });
     this.start = range.start;
     this.size = range.size;
+    this.keypad = keypadFrom(config);
+    this.rowSelect = (config.keypad as { rowSelect?: { shift: number; mask: number } } | undefined)?.rowSelect ?? { shift: 0, mask: 0xff };
+  }
+
+  /** Port A's input pins: the keypad's sense lines where one is wired, with the row port B's pins name selected. */
+  private senseA(): number {
+    if (!this.keypad) return this.inputA;
+    // A pin that is not driven is pulled high.
+    const pinsB = (this.portB & this.ddraB) | (~this.ddraB & 0xff);
+    const row = (pinsB >> this.rowSelect.shift) & this.rowSelect.mask;
+    return this.keypad.sense((candidate) => candidate === row);
+  }
+
+  keyDown(_row: number, code: number): KeyLine | undefined {
+    return this.keypad?.keyDown(code);
+  }
+
+  keyUp(_row: number, code: number): void {
+    this.keypad?.keyUp(code);
   }
 
   read(address: number): number | undefined {
@@ -45,7 +72,7 @@ export class RIOT6530 implements BusComponent {
     const reg = offset & 0x0f;
     switch (reg) {
       case 0x00: // Port A data
-        return (this.portA & this.ddraA) | (this.inputA & ~this.ddraA);
+        return (this.portA & this.ddraA) | (this.senseA() & ~this.ddraA);
       case 0x01: // Port A DDR
         return this.ddraA;
       case 0x02: // Port B data
@@ -119,6 +146,7 @@ export class RIOT6530 implements BusComponent {
     this.timerRunning = false;
     this.timerExpired = false;
     this.inputA = this.inputB = 0;
+    this.keypad?.reset();
   }
 
   getState(): Record<string, unknown> {

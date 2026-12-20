@@ -193,7 +193,8 @@ function rebuildBusHooks() {
 
 // Cached keyboard component — avoids getComponent() string lookup on every key event
 let cachedKeyboard: (import("@/tools/ide/lib/types/emulator").BusComponent & {
-  keyDown(row: number, bit: number): void;
+  /** A keypad answers with the CPU line a key is on, when it is on one and not in the matrix. */
+  keyDown(row: number, bit: number): void | import("@/tools/ide/lib/core/emulator/components/generic/keypad").KeyLine;
   keyUp(row: number, bit: number): void;
 }) | null = null;
 
@@ -639,7 +640,14 @@ function handleKeyDown(cmd: Cmd<"keyDown">) {
   if (!cachedKeyboard) return;
   const row = (cmd.code >> 8) & 0xff;
   const bit = cmd.code & 0xff;
-  cachedKeyboard.keyDown(row, bit);
+  const line = cachedKeyboard.keyDown(row, bit);
+  if (line) {
+    // The key is wired to the CPU and not to the keypad: RS and ST on a KIM-1.
+    if (line === "reset") handleCpuReset({ type: "cpuReset" });
+    else handleNmi({ type: "nmi" });
+    if (kickNextTick) kickNextTick();
+    return;
+  }
   activeKeyPresses.set((row << 8) | bit, performance.now());
   // Fire NMI on keypress for the machines that say a key does that: the TRS-80
   // with its Expansion Interface. It used to be every machine that did not
