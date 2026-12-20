@@ -171,3 +171,60 @@ describe("the MPF-1's display", () => {
     expect(digits()).toEqual([0, 0, 0, 0, 0, SEG[0]]);
   });
 });
+
+describe("the ET-3400's display", () => {
+  // No port chip here either: every segment of every digit is a latch with an
+  // address of its own, at $C1ds. d is the digit, 6 for the leftmost down to
+  // 1; s is the segment: 6 is a, 5 b, 4 c, 3 d, 2 e, 1 f, 0 g and 7 the
+  // point. Bit 0 of the byte written lights it.
+  const latch = (digit: number, segment: number) => 0xc100 | (digit << 4) | [6, 5, 4, 3, 2, 1, 0, 7][segment]!;
+
+  /** The monitor's OUTCH, more or less: every segment of a digit written in turn. */
+  const show = (digit: number, segments: number) => {
+    for (let segment = 0; segment < 8; segment++) write(latch(digit, segment), (segments >> segment) & 1);
+  };
+
+  beforeEach(() => session.loadMachine(machine("et3400")));
+
+  it("shows what is written to its latches, digit 6 on the left", () => {
+    // ACCA 3F., as the monitor shows a register.
+    const shown = [SEG[0xa]!, SEG[0xc]!, SEG[0xc]!, SEG[0xa]!, SEG[3]!, SEG[0xf]! | 0x80];
+
+    shown.forEach((segments, index) => show(6 - index, segments));
+
+    expect(digits()).toEqual(shown);
+  });
+
+  it("is dark before anything is written to it", () => {
+    expect(digits()).toEqual([0, 0, 0, 0, 0, 0]);
+  });
+
+  it("takes bit 0 of what is written and nothing else of it", () => {
+    write(latch(1, 0), 0xfe);
+    expect(digits()).toEqual([0, 0, 0, 0, 0, 0]);
+
+    write(latch(1, 0), 0x01);
+    expect(digits()).toEqual([0, 0, 0, 0, 0, 0x01]);
+
+    write(latch(1, 0), 0x00);
+    expect(digits()).toEqual([0, 0, 0, 0, 0, 0]);
+  });
+
+  it("decodes three address lines for the segment and three for the digit", () => {
+    // A3 is not decoded: $C11E is $C116, segment a of digit 1.
+    write(0xc11e, 1);
+    expect(digits()).toEqual([0, 0, 0, 0, 0, 0x01]);
+
+    // Digits 0 and 7 are outputs of the decoder with nothing on them.
+    write(0xc106, 1);
+    write(0xc176, 1);
+    expect(digits()).toEqual([0, 0, 0, 0, 0, 0x01]);
+  });
+
+  it("lights up with the example the machine ships with", () => {
+    runExample("et3400", 60);
+
+    // The count starts at 0, on the rightmost digit.
+    expect(digits()).toEqual([0, 0, 0, 0, 0, SEG[0]]);
+  });
+});

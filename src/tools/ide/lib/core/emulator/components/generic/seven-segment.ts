@@ -1,9 +1,16 @@
 import type { BusComponent } from "@/tools/ide/lib/types/emulator";
+import { parseComponentRange } from "@/tools/ide/lib/core/emulator/components/config-utils";
 
 /**
  * Seven-segment display controller.
- * Supports multiplexed display scanning.
- * Used by: MPF-1, SDK-85, KIM-1, ET-3400
+ * Used by: ET-3400
+ *
+ * Given an address range, it is a display written one segment at a time, as
+ * the Heathkit ET-3400's is: every segment of every digit is a latch with an
+ * address of its own, and bit 0 of what is written there lights it. Within
+ * the range, address lines A4-A6 name the digit and A0-A2 the segment's
+ * latch; `digitNumbers` says which number each digit has, the leftmost
+ * first, and `segmentLatches` which latch each segment is, a first.
  */
 export class SevenSegmentDisplay implements BusComponent {
   readonly id: string;
@@ -17,10 +24,40 @@ export class SevenSegmentDisplay implements BusComponent {
   /** Currently selected digit for multiplexing */
   private selectedDigit = 0;
 
+  readonly start?: number;
+  readonly size?: number;
+  private readonly digitNumbers: number[];
+  private readonly segmentLatches: number[];
+
   constructor(id: string, config: Record<string, unknown>) {
     this.id = id;
     this.digitCount = (config.digits as number) ?? 6;
     this.digits = new Uint8Array(this.digitCount);
+    if (config.start !== undefined) {
+      const range = parseComponentRange(config, { size: 256 });
+      this.start = range.start;
+      this.size = range.size;
+    }
+    this.digitNumbers = (config.digitNumbers as number[] | undefined) ?? [];
+    this.segmentLatches = (config.segmentLatches as number[] | undefined) ?? [0, 1, 2, 3, 4, 5, 6, 7];
+  }
+
+  /** A write to a segment's latch. The latches cannot be read back. */
+  write(address: number, value: number): boolean {
+    if (this.start === undefined || this.size === undefined) return false;
+    const offset = address - this.start;
+    if (offset < 0 || offset >= this.size) return false;
+    const digit = this.digitNumbers.indexOf((offset >> 4) & 7);
+    const segment = this.segmentLatches.indexOf(offset & 7);
+    if (digit >= 0 && segment >= 0) {
+      if (value & 1) this.digits[digit] |= 1 << segment;
+      else this.digits[digit] &= ~(1 << segment);
+    }
+    return true;
+  }
+
+  getFrameState(): Record<string, unknown> {
+    return this.start === undefined ? {} : { displayDigits: Array.from(this.digits) };
   }
 
   reset(): void {

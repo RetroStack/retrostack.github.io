@@ -440,11 +440,12 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
-- Assembly IDE: the KIM-1's and the MPF-1's displays light. Their six
-  digits show what a program scans onto them - through the 6530 at $1740
-  on the KIM-1, and through ports B and C of the 8255 on the MPF-1 - as
-  each monitor does, and each machine's example counts on the real
-  display. No digit ever lit.
+- Assembly IDE: the KIM-1's, the MPF-1's and the ET-3400's displays light.
+  Their six digits show what a program puts on them - scanned through the
+  6530 at $1740 on the KIM-1 and through ports B and C of the 8255 on the
+  MPF-1, written a segment at a time to the latches at $C110-$C16F on the
+  ET-3400 - as each monitor does, and each machine's example counts on the
+  real display. No digit ever lit.
 - Assembly IDE: the assembler says when it assembled something other than
   what was written, as warnings that do not stop the build: a value cut to
   fit a byte or a word (`LD A,300` loads 44), a label defined twice, a line
