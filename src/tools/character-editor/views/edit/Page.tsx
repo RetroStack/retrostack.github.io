@@ -127,8 +127,11 @@ export function Page() {
   // Drawing tools state
   const drawingTools = useDrawingTools({
     getCharacter: () => editor.characters[editor.selectedIndex] || { pixels: [] },
-    updateCharacter: (char) => {
-      editor.updateCharacter(editor.selectedIndex, char);
+    getCharacterIndex: () => editor.selectedIndex,
+    // A selection move names the character it was made on; everything else
+    // draws on the one being shown.
+    updateCharacter: (char, index) => {
+      editor.updateCharacter(index ?? editor.selectedIndex, char);
     },
     startBatch: editor.startBatch,
     endBatch: editor.endBatch,
@@ -686,10 +689,7 @@ export function Page() {
   // Copy From: the source character into the selected one and every batch-selected one
   const copyIntoSelection = useCallback(
     (sourceIndex: number) => {
-      const targetIndices = [editor.selectedIndex, ...Array.from(editor.batchSelection)];
-      targetIndices.forEach((targetIndex) => {
-        editor.copyCharacter(sourceIndex, targetIndex);
-      });
+      editor.copyCharacter(sourceIndex, [editor.selectedIndex, ...editor.batchSelection]);
     },
     [editor],
   );

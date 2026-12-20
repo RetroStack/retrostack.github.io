@@ -261,11 +261,15 @@ runAgentContracts({
         },
       },
       {
-        name: "copies a character into each selected one",
+        name: "copies a character into each selected one, as one undo step",
         input: { op: "copy", from: 1, indices: [4, 5] },
         assert: async (_outcome, ctx) => {
           expect(await rowsOf(ctx, 4)).toEqual(new Array(8).fill(FULL));
           expect(await rowsOf(ctx, 5)).toEqual(new Array(8).fill(FULL));
+          // One undo takes the whole copy back. It used to be a step per target.
+          expect(await ctx.call("charrom_move_history", { action: "undo" })).toMatchObject({ ok: true });
+          expect(await rowsOf(ctx, 4)).toEqual(new Array(8).fill(BLANK));
+          expect(await rowsOf(ctx, 5)).toEqual(new Array(8).fill(BLANK));
         },
       },
       {

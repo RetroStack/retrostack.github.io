@@ -94,6 +94,52 @@ describe("useCharacterEditor", () => {
     expect(result.current.isDirty).toBe(true);
   });
 
+  it("copies a character into every target at once, as one undo step", () => {
+    // Copy From with several characters selected. The page copied into them
+    // one call at a time, and every call started from the same render's
+    // state: only the last target changed, and the history gained a step for
+    // each of them.
+    const set = createMockCharacterSet({
+      characters: [createMockCharacter(), createMockCharacter(8, 8, "filled"), ...Array.from({ length: 3 }, () => createMockCharacter())],
+    });
+    const { result } = renderHook(() => useCharacterEditor(set));
+    const steps = result.current.history.length;
+
+    act(() => {
+      result.current.copyCharacter(1, [2, 3, 4]);
+    });
+
+    for (const target of [2, 3, 4]) {
+      expect(result.current.characters[target]).toEqual(result.current.characters[1]);
+      // A copy of its own, not the source again: editing one must not edit the other.
+      expect(result.current.characters[target]).not.toBe(result.current.characters[1]);
+    }
+    expect(result.current.characters[0].pixels[0][0]).toBe(false);
+    expect(result.current.history).toHaveLength(steps + 1);
+
+    act(() => {
+      result.current.undo();
+    });
+    for (const target of [2, 3, 4]) expect(result.current.characters[target].pixels[0][0]).toBe(false);
+  });
+
+  it("leaves out copy targets that are not in the set, and the source itself", () => {
+    const set = createMockCharacterSet({
+      characters: [createMockCharacter(8, 8, "filled"), createMockCharacter(), createMockCharacter()],
+    });
+    const { result } = renderHook(() => useCharacterEditor(set));
+    const source = result.current.characters[0];
+
+    act(() => {
+      result.current.copyCharacter(0, [0, 2, 7, -1]);
+    });
+
+    expect(result.current.characters).toHaveLength(3);
+    expect(result.current.characters[2].pixels[0][0]).toBe(true);
+    expect(result.current.characters[1].pixels[0][0]).toBe(false);
+    expect(result.current.characters[0]).toEqual(source);
+  });
+
   it("opens a recovered draft as unsaved work, with a history of its own", () => {
     // The draft is what autosave kept from an earlier visit. It is in no
     // store, so Save has to be on offer and leaving has to warn. Opening it

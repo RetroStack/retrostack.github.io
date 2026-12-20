@@ -709,4 +709,77 @@ describe("useDrawingTools - moving a selection", () => {
     const { result } = setup();
     expect(result.current.getSelectionMovePreview()).toBeNull();
   });
+
+  describe("when another character is shown before the move is committed", () => {
+    /**
+     * The editor shows one character of a set at a time. A move is a preview
+     * until it is committed, and the page commits it when the user goes to
+     * another character - by which time "the current character" is the other
+     * one. The move was written there: A's pixels over B, and A unchanged.
+     */
+    function twoCharacters() {
+      const a = createMockCharacter(SIZE, SIZE, "empty");
+      a.pixels[0][0] = true;
+      const b = createMockCharacter(SIZE, SIZE, "empty");
+      b.pixels[7][7] = true;
+      const characters = [a, b];
+      let shown = 0;
+      const { result } = renderHook(() =>
+        useDrawingTools({
+          getCharacter: () => characters[shown],
+          getCharacterIndex: () => shown,
+          // As the page does: the character the tools name, else the one on screen.
+          updateCharacter: (next, index) => {
+            characters[index ?? shown] = next;
+          },
+        }),
+      );
+      return {
+        result,
+        characters,
+        show(index: number) {
+          shown = index;
+        },
+      };
+    }
+
+    it("commits the move to the character it was made on", () => {
+      const { result, characters, show } = twoCharacters();
+      selectAndGrab(result, characters[0]);
+
+      show(1);
+      act(() => {
+        result.current.commitMove();
+      });
+
+      // A has its pixel moved...
+      expect(litPixels(characters[0])).toEqual(new Set(["2,2"]));
+      // ...and B is as it was.
+      expect(litPixels(characters[1])).toEqual(new Set(["7,7"]));
+    });
+
+    it("commits it there when the tool changes, too", () => {
+      const { result, characters, show } = twoCharacters();
+      selectAndGrab(result, characters[0]);
+
+      show(1);
+      withTool(result, "pencil");
+
+      expect(litPixels(characters[0])).toEqual(new Set(["2,2"]));
+      expect(litPixels(characters[1])).toEqual(new Set(["7,7"]));
+    });
+
+    it("cancels without touching the character now on screen", () => {
+      const { result, characters, show } = twoCharacters();
+      selectAndGrab(result, characters[0]);
+
+      show(1);
+      act(() => {
+        result.current.cancelMove();
+      });
+
+      expect(litPixels(characters[0])).toEqual(new Set(["0,0"]));
+      expect(litPixels(characters[1])).toEqual(new Set(["7,7"]));
+    });
+  });
 });

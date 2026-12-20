@@ -154,8 +154,7 @@ export function useCharacterAgentTools(state: EditAgentState): void {
         selectFirst(indices, ctx);
         if (op === "delete" && latest.current.editor.selectedIndices.size >= count) throw new AgentToolError("conflict", "A set keeps at least one character; leave one out.");
         if (op === "copy") {
-          // One commit per target: copies made in one tick read the same state, and all but the last are lost.
-          for (const target of selection(latest.current)) ctx.commit(() => latest.current.editor.copyCharacter(from!, target));
+          ctx.commit(() => latest.current.editor.copyCharacter(from!, selection(latest.current)));
         } else {
           ctx.commit(() => {
             const { editor: open, actions } = latest.current;

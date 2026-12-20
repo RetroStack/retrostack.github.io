@@ -6,7 +6,7 @@
  * - insertCharacterAfter: Insert empty character after current selection
  * - addCharacters: Add multiple characters (from import)
  * - deleteSelected: Delete selected character(s)
- * - copyCharacter: Copy character from one position to another
+ * - copyCharacter: Copy one character over one or more others
  * - resizeCharacters: Resize all characters with anchor positioning
  * - updateCharacter: Update a single character
  * - setCharacters: Replace all characters
@@ -58,8 +58,8 @@ export interface UseCharacterCRUDResult {
   duplicateSelected: () => void;
   /** Delete selected character(s) */
   deleteSelected: () => void;
-  /** Copy a character to another position */
-  copyCharacter: (fromIndex: number, toIndex: number) => void;
+  /** Copy a character over another, or over several at once as one undo step */
+  copyCharacter: (fromIndex: number, to: number | Iterable<number>) => void;
   /** Resize all characters */
   resizeCharacters: (newWidth: number, newHeight: number, anchor: AnchorPoint) => void;
   /** Update a specific character */
@@ -164,15 +164,22 @@ export function useCharacterCRUD({
     onClearBatchSelection();
   }, [updateState, selectedIndices, characterCount, selectedIndex, onSelectionChange, onClearBatchSelection]);
 
+  // Every target in one update. One call per target does not work: calls made
+  // in the same tick all start from the state of the same render, so the last
+  // one wins - and each would be an undo step of its own.
   const copyCharacter = useCallback(
-    (fromIndex: number, toIndex: number) => {
+    (fromIndex: number, to: number | Iterable<number>) => {
+      const targets = typeof to === "number" ? [to] : [...to];
       updateState((state) => {
         const source = state.characters[fromIndex];
-        if (source && toIndex >= 0 && toIndex < state.characters.length) {
-          state.characters[toIndex] = cloneCharacter(source);
+        if (!source) return state;
+        for (const target of targets) {
+          if (target !== fromIndex && target >= 0 && target < state.characters.length) {
+            state.characters[target] = cloneCharacter(source);
+          }
         }
         return state;
-      });
+      }, "Copy character");
     },
     [updateState],
   );

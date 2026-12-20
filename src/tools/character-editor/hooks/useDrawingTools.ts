@@ -39,6 +39,11 @@ export interface PendingMove {
   originalSelection: SelectionBounds;
   /** Current offset from original position */
   offset: Point;
+  /**
+   * Which character the move was made on, when the host says which one it
+   * shows. The move is committed there even if another is on screen by then.
+   */
+  characterIndex?: number;
 }
 
 export interface DrawingToolState {
@@ -73,8 +78,13 @@ export interface DrawingToolState {
 export interface UseDrawingToolsOptions {
   /** Callback to get current character */
   getCharacter: () => Character;
-  /** Callback to update character (will be batched) */
-  updateCharacter: (char: Character) => void;
+  /**
+   * Callback to update character (will be batched). `index` names the
+   * character a selection move was made on; without it, the one on screen.
+   */
+  updateCharacter: (char: Character, index?: number) => void;
+  /** Which character `getCharacter` returns, for a host that shows one of several */
+  getCharacterIndex?: () => number;
   /** Callback to start a batch operation */
   startBatch?: () => void;
   /** Callback to end a batch operation */
@@ -150,7 +160,7 @@ export interface UseDrawingToolsResult {
  * Hook for managing drawing tools in the character editor
  */
 export function useDrawingTools(options: UseDrawingToolsOptions): UseDrawingToolsResult {
-  const { getCharacter, updateCharacter, startBatch, endBatch } = options;
+  const { getCharacter, getCharacterIndex, updateCharacter, startBatch, endBatch } = options;
 
   // Tool state
   const [tool, setToolState] = useState<DrawingTool>("pencil");
@@ -223,7 +233,7 @@ export function useDrawingTools(options: UseDrawingToolsOptions): UseDrawingTool
           pendingMove.offset.row,
           pendingMove.offset.col,
         );
-        updateCharacter(newChar);
+        updateCharacter(newChar, pendingMove.characterIndex);
       }
       setPendingMove(null);
 
@@ -287,7 +297,10 @@ export function useDrawingTools(options: UseDrawingToolsOptions): UseDrawingTool
         pendingMove.offset.row,
         pendingMove.offset.col,
       );
-      updateCharacter(newChar);
+      // To the character the move was made on. The page commits a pending
+      // move when the user goes to another character, and by then "the
+      // current character" is that other one.
+      updateCharacter(newChar, pendingMove.characterIndex);
       setPendingMove(null);
       if (clearSelection) {
         setSelection(null);
@@ -306,7 +319,7 @@ export function useDrawingTools(options: UseDrawingToolsOptions): UseDrawingTool
     if (!pendingMove) return;
 
     // Restore original character
-    updateCharacter(pendingMove.originalCharacter);
+    updateCharacter(pendingMove.originalCharacter, pendingMove.characterIndex);
     // Clear selection
     setSelection(null);
     setPendingMove(null);
@@ -393,6 +406,7 @@ export function useDrawingTools(options: UseDrawingToolsOptions): UseDrawingTool
               originalCharacter: getCharacter(),
               originalSelection: selection,
               offset: { row: 0, col: 0 },
+              characterIndex: getCharacterIndex?.(),
             });
           }
         } else {
@@ -439,6 +453,7 @@ export function useDrawingTools(options: UseDrawingToolsOptions): UseDrawingTool
       brushSize,
       isShapeTool,
       getCharacter,
+      getCharacterIndex,
       updateCharacter,
       startBatch,
       selection,

@@ -142,6 +142,12 @@ phase adds its line here.
   preview draws the snapshot at its own size, a snapshot that cannot be read no
   longer leaves the previous one's preview in place to be restored under its
   name, and the count in the toast is the number of characters that went in.
+- Character ROM Editor: Copy From with several characters selected copies into
+  all of them, as one step Undo takes back. Only the last one changed, and the
+  history gained a step for each.
+- Character ROM Editor: a selection being moved is committed to the character
+  it was moved on. Going to another character first wrote the moved pixels
+  over that one and left the original untouched.
 
 ### Phase 8 - Test and CI safety net (the part needed before Phase 2)
 
