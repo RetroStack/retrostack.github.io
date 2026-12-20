@@ -1,6 +1,7 @@
 import type { BusComponent } from "@/tools/ide/lib/types/emulator";
 import { parseComponentRange } from "@/tools/ide/lib/core/emulator/components/config-utils";
 import { keypadFrom, type Keypad, type KeyLine } from "@/tools/ide/lib/core/emulator/components/generic/keypad";
+import { ScannedDisplay } from "@/tools/ide/lib/core/emulator/components/generic/scanned-display";
 
 /**
  * MOS 6530 RIOT (RAM, I/O, Timer).
@@ -10,6 +11,10 @@ import { keypadFrom, type Keypad, type KeyLine } from "@/tools/ide/lib/core/emul
  * A `keypad` in the config hangs one off the ports as the KIM-1 does: port A
  * reads the sense lines, and port B holds the number of the row to select
  * (`rowSelect` says in which bits; on the KIM-1 they feed a 74145 decoder).
+ *
+ * A `display` in the config hangs a row of seven-segment digits off the same
+ * lines, as the KIM-1 does too: port A's outputs are the segments, a on PA0,
+ * and the number port B holds selects the digit, from `digitSelect.first` up.
  */
 export class RIOT6530 implements BusComponent {
   readonly id: string;
@@ -38,6 +43,8 @@ export class RIOT6530 implements BusComponent {
 
   private readonly keypad?: Keypad;
   private readonly rowSelect: { shift: number; mask: number };
+  private readonly display?: ScannedDisplay;
+  private readonly digitSelect: { shift: number; mask: number; first: number };
 
   constructor(id: string, config: Record<string, unknown>) {
     this.id = id;
@@ -46,14 +53,31 @@ export class RIOT6530 implements BusComponent {
     this.size = range.size;
     this.keypad = keypadFrom(config);
     this.rowSelect = (config.keypad as { rowSelect?: { shift: number; mask: number } } | undefined)?.rowSelect ?? { shift: 0, mask: 0xff };
+    const display = config.display as { digits?: number; digitSelect?: { shift: number; mask: number; first: number } } | undefined;
+    if (display) this.display = new ScannedDisplay(display.digits ?? 6);
+    this.digitSelect = display?.digitSelect ?? { shift: 0, mask: 0xff, first: 0 };
+  }
+
+  /** Port B's pins: what it drives, and high where it drives nothing. */
+  private pinsB(): number {
+    return (this.portB & this.ddraB) | (~this.ddraB & 0xff);
+  }
+
+  /** The ports changed: tell the display which digit is selected and which segments port A drives. */
+  private driveDisplay(): void {
+    if (!this.display) return;
+    const digit = ((this.pinsB() >> this.digitSelect.shift) & this.digitSelect.mask) - this.digitSelect.first;
+    this.display.drive((candidate) => candidate === digit, this.portA & this.ddraA & 0x7f);
+  }
+
+  getFrameState(): Record<string, unknown> {
+    return this.display ? { displayDigits: this.display.digits() } : {};
   }
 
   /** Port A's input pins: the keypad's sense lines where one is wired, with the row port B's pins name selected. */
   private senseA(): number {
     if (!this.keypad) return this.inputA;
-    // A pin that is not driven is pulled high.
-    const pinsB = (this.portB & this.ddraB) | (~this.ddraB & 0xff);
-    const row = (pinsB >> this.rowSelect.shift) & this.rowSelect.mask;
+    const row = (this.pinsB() >> this.rowSelect.shift) & this.rowSelect.mask;
     return this.keypad.sense((candidate) => candidate === row);
   }
 
@@ -94,10 +118,10 @@ export class RIOT6530 implements BusComponent {
 
     const reg = offset & 0x0f;
     switch (reg) {
-      case 0x00: this.portA = value; break;
-      case 0x01: this.ddraA = value; break;
-      case 0x02: this.portB = value; break;
-      case 0x03: this.ddraB = value; break;
+      case 0x00: this.portA = value; this.driveDisplay(); break;
+      case 0x01: this.ddraA = value; this.driveDisplay(); break;
+      case 0x02: this.portB = value; this.driveDisplay(); break;
+      case 0x03: this.ddraB = value; this.driveDisplay(); break;
       case 0x04: // Timer /1
         this.startTimer(value, 1, !!(offset & 0x08));
         break;
@@ -124,6 +148,7 @@ export class RIOT6530 implements BusComponent {
   }
 
   tick(tStates: number): void {
+    this.display?.tick(tStates);
     if (!this.timerRunning) return;
     this.timerCycleAccum += tStates;
     while (this.timerCycleAccum >= this.timerDivider) {
@@ -147,6 +172,7 @@ export class RIOT6530 implements BusComponent {
     this.timerExpired = false;
     this.inputA = this.inputB = 0;
     this.keypad?.reset();
+    this.display?.reset();
   }
 
   getState(): Record<string, unknown> {

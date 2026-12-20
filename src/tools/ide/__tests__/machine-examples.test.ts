@@ -123,11 +123,18 @@ describe("shipped examples produce the correct bytes", () => {
     const c = caseFor("kim1", 0);
     const r = assemble(c.source, c.syntax);
     expect(r.origin).toBe(0x0200);
-    expect([...r.binary.slice(0, 8)]).toEqual([
-      0xa9, 0x00,
+    const at = (name: string) => r.symbols.get(name)!;
+    const from = (address: number, length: number) => [...r.binary.slice(address - 0x0200, address - 0x0200 + length)];
+    // LDA DIGITS,X / STA $1740 / JSR DELAY, from LOOP: the table and the subroutine by their addresses, low byte first.
+    expect(from(at("LOOP"), 9)).toEqual([
+      0xbd, at("DIGITS") & 0xff, at("DIGITS") >> 8,
       0x8d, 0x40, 0x17,
-      0x20, 0x10, 0x02,
+      0x20, at("DELAY") & 0xff, at("DELAY") >> 8,
     ]);
+    // JMP LOOP, just above DELAY.
+    expect(from(at("DELAY") - 3, 3)).toEqual([0x4c, at("LOOP") & 0xff, at("LOOP") >> 8]);
+    // Counted by hand: 17 bytes of set-up, 17 of loop, 6 of delay.
+    expect([at("LOOP"), at("DELAY"), at("DIGITS")]).toEqual([0x0211, 0x0222, 0x0228]);
   });
 
   it("sdk85 honours a prefix-less ORG", () => {

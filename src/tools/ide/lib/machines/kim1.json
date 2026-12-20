@@ -17,6 +17,7 @@
       "config": {
         "start": "0x1740",
         "size": 64,
+        "display": { "digits": 6, "digitSelect": { "shift": 1, "mask": 15, "first": 4 } },
         "keypad": {
           "rowSelect": { "shift": 1, "mask": 15 },
           "keys": { "0": [0, 6], "1": [0, 5], "2": [0, 4], "3": [0, 3], "4": [0, 2], "5": [0, 1], "6": [0, 0], "7": [1, 6], "8": [1, 5], "9": [1, 4], "0x0A": [1, 3], "0x0B": [1, 2], "0x0C": [1, 1], "0x0D": [1, 0], "0x0E": [2, 6], "0x0F": [2, 5], "0x10": [2, 4], "0x11": [2, 3], "0x12": [2, 2], "0x13": [2, 1], "0x14": [2, 0] },
@@ -36,7 +37,7 @@
     "address": "0x0200",
     "resetVector": "0xFFFC"
   },
-  "display": { "type": "seven-segment", "componentId": "riot1" },
+  "display": { "type": "seven-segment", "componentId": "riot2" },
   "keyboard": { "type": "hex-keypad", "componentId": "riot2" },
-  "examples": [{"title": "KIM-1 — LED Counter", "source": "; KIM-1 — Count on 7-segment display\n; Uses RIOT at $1740\n\n    .ORG $0200\n\nSTART:\n    LDA #$00          ; start at 0\nLOOP:\n    STA $1740         ; write to RIOT port A\n    JSR DELAY\n    CLC\n    ADC #$01          ; increment\n    AND #$0F          ; mask to 0-F\n    JMP LOOP\n\nDELAY:\n    LDX #$FF\nDLP:\n    DEX\n    BNE DLP\n    RTS\n"}]
+  "examples": [{"title": "KIM-1 — LED Counter", "source": "; KIM-1 — Count on the display\n; The six digits hang off the RIOT at $1740: port A drives the\n; segments of the digit that port B selects.\n\n    .ORG $0200\n\nSTART:\n    LDA #$7F\n    STA $1741         ; port A: seven segments out\n    LDA #$1E\n    STA $1743         ; port B: the digit number out\n    LDA #$12\n    STA $1742         ; digit 9, the rightmost\n    LDX #$00          ; start at 0\nLOOP:\n    LDA DIGITS,X      ; the segments of this number\n    STA $1740         ; light them\n    JSR DELAY\n    INX\n    TXA\n    AND #$0F          ; 0 to F, then round again\n    TAX\n    JMP LOOP\n\nDELAY:\n    LDY #$FF\nDLP:\n    DEY\n    BNE DLP\n    RTS\n\nDIGITS:\n    .BYTE $3F,$06,$5B,$4F,$66,$6D,$7D,$07\n    .BYTE $7F,$6F,$77,$7C,$39,$5E,$79,$71\n"}]
 }
