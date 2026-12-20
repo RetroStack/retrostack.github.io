@@ -72,6 +72,7 @@ export const chiptuneWriteNotes = defineAgentTool({
     { required: ["voices"] },
   ),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const chiptuneEditNotes = defineAgentTool({
@@ -99,6 +100,7 @@ export const chiptuneEditNotes = defineAgentTool({
     remove: s.array(s.string({ minLength: 1 }), { maxItems: 256 }),
   }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const chiptuneSetDrums = defineAgentTool({
@@ -116,6 +118,7 @@ export const chiptuneSetDrums = defineAgentTool({
     { required: ["lanes"] },
   ),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const chiptuneEditPattern = defineAgentTool({
@@ -128,6 +131,7 @@ export const chiptuneEditPattern = defineAgentTool({
     editorMode: s.enumOf(["piano", "drums"]),
   }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const chiptuneEditClip = defineAgentTool({
@@ -149,6 +153,7 @@ export const chiptuneEditClip = defineAgentTool({
     { required: ["op"] },
   ),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const chiptuneEditTrack = defineAgentTool({
@@ -168,6 +173,7 @@ export const chiptuneEditTrack = defineAgentTool({
     { required: ["op"] },
   ),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const chiptuneEditChords = defineAgentTool({
@@ -184,6 +190,7 @@ export const chiptuneEditChords = defineAgentTool({
     { required: ["op"] },
   ),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const chiptuneSetSong = defineAgentTool({
@@ -192,6 +199,7 @@ export const chiptuneSetSong = defineAgentTool({
   description: "Change the song's tempo, as the transport's BPM box does, or its master level, as the mixer does.",
   inputSchema: s.object({ bpm: s.integer({ minimum: 40, maximum: 300 }), masterVolume: s.number({ minimum: 0, maximum: 1 }) }),
   effect: "edit",
+  untrustedOutput: false,
 });
 
 export const chiptuneGetInstrument = defineAgentTool({
@@ -209,6 +217,7 @@ export const chiptuneListPresets = defineAgentTool({
   description: "List the preset sounds for a chip, by category, as the Sound tab's picker groups them.",
   inputSchema: s.object({ chip: s.enumOf(["ay", "sid"], { description: "Default: both" }) }),
   effect: "read",
+  untrustedOutput: false,
 });
 
 export const chiptuneSetInstrument = defineAgentTool({
@@ -220,6 +229,7 @@ export const chiptuneSetInstrument = defineAgentTool({
     { required: ["changes"] },
   ),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const chiptuneChoosePreset = defineAgentTool({
@@ -228,6 +238,7 @@ export const chiptuneChoosePreset = defineAgentTool({
   description: "Give a pattern a preset sound, as picking one in the Sound tab does. The song gets its own copy, which the notes then play.",
   inputSchema: s.object({ presetId: s.string({ minLength: 1 }), patternId }, { required: ["presetId"] }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const chiptuneHistory = defineAgentTool({
@@ -242,6 +253,7 @@ export const chiptuneHistory = defineAgentTool({
     { required: ["action"] },
   ),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const chiptuneClearHistory = defineAgentTool({
@@ -250,6 +262,7 @@ export const chiptuneClearHistory = defineAgentTool({
   description: "Clear the undo history, keeping the song as it is, as the history slider's bin does. The user confirms first.",
   inputSchema: s.object({}),
   effect: "destructive",
+  untrustedOutput: false,
   confirm: () => ({
     title: "Clear the undo history?",
     message: "The song stays as it is, but none of its changes can be undone afterwards.",
@@ -272,6 +285,7 @@ export const chiptuneSaveFile = defineAgentTool({
   description: "Get the song as a .rsong.json file, as Save as file does: its text a page at a time, or downloaded.",
   inputSchema: s.object({ ...pageArguments, download: downloadArgument }),
   effect: "export",
+  untrustedOutput: true,
 });
 
 export const chiptuneShareLink = defineAgentTool({
@@ -280,6 +294,7 @@ export const chiptuneShareLink = defineAgentTool({
   description: "Get a link that carries the whole song, as Share does, and whether it is short enough to send.",
   inputSchema: s.object({}),
   effect: "export",
+  untrustedOutput: true,
 });
 
 export const chiptuneTransport = defineAgentTool({
@@ -295,6 +310,7 @@ export const chiptuneTransport = defineAgentTool({
     { required: ["action"] },
   ),
   effect: "view",
+  untrustedOutput: false,
 });
 
 export const chiptuneAudition = defineAgentTool({
@@ -306,6 +322,7 @@ export const chiptuneAudition = defineAgentTool({
     instrumentId: s.string({ minLength: 1, description: "An instrument or preset id; default: the one the open clip draws with" }),
   }),
   effect: "view",
+  untrustedOutput: true,
 });
 
 export const chiptuneGetPlayback = defineAgentTool({
@@ -314,6 +331,7 @@ export const chiptuneGetPlayback = defineAgentTool({
   description: "Read the transport and meters: playing, looping, position, track levels, the scope and the quality.",
   inputSchema: s.object({}),
   effect: "read",
+  untrustedOutput: true,
 });
 
 export const chiptuneGetIssues = defineAgentTool({
@@ -348,6 +366,7 @@ export const chiptuneSetView = defineAgentTool({
     inspector: s.enumOf(INSPECTOR_TAB_IDS),
   }),
   effect: "view",
+  untrustedOutput: true,
 });
 
 export const chiptuneRecover = defineAgentTool({
@@ -356,6 +375,7 @@ export const chiptuneRecover = defineAgentTool({
   description: "Recover or discard the changes a previous session left unsaved, as the recovery dialog does. The user confirms first.",
   inputSchema: s.object({ action: s.enumOf(["recover", "discard"]) }, { required: ["action"] }),
   effect: "destructive",
+  untrustedOutput: false,
   confirm: ({ action }) =>
     action === "recover"
       ? { title: "Recover the unsaved changes?", message: "The song in the editor is replaced by the version a previous session left unsaved.", confirmLabel: "Recover" }

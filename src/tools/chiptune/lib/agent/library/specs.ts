@@ -74,6 +74,7 @@ export const chiptuneDuplicateSong = defineAgentTool({
     { required: ["id"] },
   ),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const chiptuneRenameSong = defineAgentTool({
@@ -82,6 +83,7 @@ export const chiptuneRenameSong = defineAgentTool({
   description: "Rename a song in the library. Built-in songs cannot be renamed; duplicate one first.",
   inputSchema: s.object({ id: SONG_REF, name: s.string({ minLength: 1, maxLength: 100 }) }, { required: ["id", "name"] }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const chiptunePinSong = defineAgentTool({
@@ -90,6 +92,7 @@ export const chiptunePinSong = defineAgentTool({
   description: "Pin a song to the top of the library, or unpin it.",
   inputSchema: s.object({ id: SONG_REF, pinned: s.boolean() }, { required: ["id", "pinned"] }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const chiptuneDeleteSongs = defineAgentTool({
@@ -98,6 +101,7 @@ export const chiptuneDeleteSongs = defineAgentTool({
   description: "Delete songs from the library; the user confirms first. Built-in songs cannot be deleted.",
   inputSchema: s.object({ ids: s.array(SONG_REF, { minItems: 1, maxItems: 100 }) }, { required: ["ids"] }),
   effect: "destructive",
+  untrustedOutput: true,
   confirm: ({ ids }) => ({
     title: ids.length === 1 ? "Delete this song?" : `Delete ${ids.length} songs?`,
     message: "They are removed from this browser, and undo cannot bring them back.",
@@ -111,6 +115,7 @@ export const chiptuneListTemplates = defineAgentTool({
   description: "List the templates a new song can start from, with what each arrangement holds.",
   inputSchema: s.object({}),
   effect: "read",
+  untrustedOutput: false,
 });
 
 export const chiptuneCreateSong = defineAgentTool({
@@ -126,6 +131,7 @@ export const chiptuneCreateSong = defineAgentTool({
     { required: ["template"] },
   ),
   effect: "edit",
+  untrustedOutput: false,
 });
 
 export const chiptuneImportSong = defineAgentTool({
@@ -157,6 +163,7 @@ export const chiptuneSaveSharedSong = defineAgentTool({
   description: "Add the song from this page's share link to the library, and open it in the editor.",
   inputSchema: s.object({}),
   effect: "edit",
+  untrustedOutput: false,
 });
 
 export const chiptuneGetExportOptions = defineAgentTool({
@@ -165,6 +172,7 @@ export const chiptuneGetExportOptions = defineAgentTool({
   description: "Read what exporting this song would produce: its length, each WAV size, and what a VGM holds.",
   inputSchema: s.object({}),
   effect: "read",
+  untrustedOutput: true,
 });
 
 export const chiptuneExportSong = defineAgentTool({
@@ -181,6 +189,7 @@ export const chiptuneExportSong = defineAgentTool({
     { required: ["format"] },
   ),
   effect: "export",
+  untrustedOutput: true,
 });
 
 export const LIBRARY_SPECS = [

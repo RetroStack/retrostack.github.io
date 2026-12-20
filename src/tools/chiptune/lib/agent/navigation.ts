@@ -30,6 +30,7 @@ export const chiptuneGoTo = defineAgentTool({
     { required: ["page"] },
   ),
   effect: "navigate",
+  untrustedOutput: true,
 });
 
 /** Where a Chiptune page lives. */
