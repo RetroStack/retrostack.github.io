@@ -29,6 +29,7 @@
       "id": "pia-8255",
       "config": {
         "portBase": "0x00",
+        "display": { "segmentBits": [3, 4, 5, 7, 0, 2, 1, 6], "digitLines": [5, 4, 3, 2, 1, 0] },
         "keypad": {
           "idle": 127,
           "keys": {
@@ -64,5 +65,5 @@
     "type": "hex-keypad",
     "componentId": "pia-8255"
   },
-  "examples": [{"title": "MPF-1 LED Counter", "source": "; MPF-1 — Seven-Segment Counter\n; Counts 0-F on the rightmost display\n\n    .ORG 0x1800\n\nSTART:\n    LD B,0            ; counter\nLOOP:\n    LD A,B            ; get counter value\n    OUT (0x82),A      ; write to display port\n    LD C,0xFF         ; delay counter\nDELAY:\n    DEC C\n    JR NZ,DELAY\n    INC B             ; increment counter\n    LD A,B\n    AND 0x0F          ; mask to 0-F\n    LD B,A\n    JR LOOP           ; repeat\n"}]
+  "examples": [{"title": "MPF-1 LED Counter", "source": "; MPF-1 — Count on the display\n; The 8255 at ports 0x00-0x03 drives the six digits: port B the\n; segments, port C which digit is lit.\n\n    .ORG 0x1800\n\nSTART:\n    LD A,0x90         ; 8255: port A in, ports B and C out\n    OUT (0x03),A\n    LD A,0x01\n    OUT (0x02),A      ; light the rightmost digit\n    LD B,0            ; counter\nLOOP:\n    LD HL,DIGITS\n    LD E,B\n    LD D,0\n    ADD HL,DE\n    LD A,(HL)         ; the segments of this number\n    OUT (0x01),A      ; light them\n    LD C,0xFF         ; delay counter\nDELAY:\n    DEC C\n    JR NZ,DELAY\n    INC B             ; increment counter\n    LD A,B\n    AND 0x0F          ; mask to 0-F\n    LD B,A\n    JR LOOP           ; repeat\n\nDIGITS:\n    .DB 0xBD,0x30,0x9B,0xBA,0x36,0xAE,0xAF,0x38\n    .DB 0xBF,0xBE,0x3F,0xA7,0x8D,0xB3,0x8F,0x0F\n"}]
 }

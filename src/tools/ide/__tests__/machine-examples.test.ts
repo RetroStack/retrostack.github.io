@@ -171,8 +171,8 @@ describe("shipped examples produce the correct bytes", () => {
     const c = caseFor("mpf1", 0);
     const r = assemble(c.source, c.syntax);
     expect(r.origin).toBe(0x1800);
-    // LD B,0 ; LD A,B ; OUT (0x82),A
-    expect([...r.binary.slice(0, 5)]).toEqual([0x06, 0x00, 0x78, 0xd3, 0x82]);
+    // LD A,0x90 ; OUT (0x03),A ; LD A,0x01 ; OUT (0x02),A
+    expect([...r.binary.slice(0, 8)]).toEqual([0x3e, 0x90, 0xd3, 0x03, 0x3e, 0x01, 0xd3, 0x02]);
   });
 
   it("altair8800 honours a prefix-less ORG of zero", () => {

@@ -115,3 +115,59 @@ describe("the KIM-1's display", () => {
     expect(digits()).toEqual([0, 0, 0, 0, 0, SEG[0]]);
   });
 });
+
+describe("the MPF-1's display", () => {
+  // The 8255 at I/O ports 00-03: port B drives the segments and port C's low
+  // six lines select the digits, high to light one, PC5 the leftmost. The
+  // segments are not in order on port B: a is PB3, b PB4, c PB5, d PB7,
+  // e PB0, f PB2, g PB1, and the point PB6.
+  const SEG7 = 0x01;
+  const DIGIT = 0x02;
+  const P8255 = 0x03;
+
+  /** Segments a-g as the frame has them → the byte the monitor's table holds for port B. */
+  const onPortB = (segments: number) =>
+    [3, 4, 5, 7, 0, 2, 1, 6].reduce((byte, portBit, segment) => (segments & (1 << segment) ? byte | (1 << portBit) : byte), 0);
+
+  /** The monitor's SCAN1: from the rightmost digit to the leftmost, one lit at a time. */
+  const scan = (shown: number[]) => {
+    write(P8255, 0x90, "io"); // port A in, B and C out
+    for (let line = 0; line < 6; line++) {
+      write(DIGIT, 0x00, "io");
+      write(SEG7, onPortB(shown[5 - line]!), "io");
+      write(DIGIT, 1 << line, "io");
+    }
+  };
+
+  beforeEach(() => session.loadMachine(machine("mpf1")));
+
+  it("knows the monitor's own table: BDH on port B is a 0", () => {
+    // The first entry of the monitor's segment table.
+    expect(onPortB(SEG[0]!)).toBe(0xbd);
+  });
+
+  it("shows what the monitor scans onto it, the leftmost digit on PC5", () => {
+    // 1800 3E, as the monitor shows an address and its byte.
+    const shown = [SEG[1]!, SEG[8]!, SEG[0]!, SEG[0]!, SEG[3]!, SEG[0xe]!];
+
+    scan(shown);
+
+    expect(digits()).toEqual(shown);
+  });
+
+  it("is dark before anything is written to it, and while port B is still an input", () => {
+    expect(digits()).toEqual([0, 0, 0, 0, 0, 0]);
+
+    // After a reset every port of an 8255 is an input.
+    write(SEG7, 0xff, "io");
+    write(DIGIT, 0x3f, "io");
+    expect(digits()).toEqual([0, 0, 0, 0, 0, 0]);
+  });
+
+  it("lights up with the example the machine ships with", () => {
+    runExample("mpf1", 12);
+
+    // The count starts at 0, on the rightmost digit.
+    expect(digits()).toEqual([0, 0, 0, 0, 0, SEG[0]]);
+  });
+});
