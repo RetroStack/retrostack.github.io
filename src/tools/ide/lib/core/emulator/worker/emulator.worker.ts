@@ -3,7 +3,7 @@
  * Runs the machine emulation loop off the main thread.
  */
 import { EXECUTION_LOG_CAP } from "./protocol";
-import type { WorkerCommand, WorkerEvent, ExecutionLogEntry } from "./protocol";
+import type { Requested, WorkerCommand, WorkerEvent, ExecutionLogEntry } from "./protocol";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
 import type { CpuComponent, CassetteCapable, DiskCapable } from "@/tools/ide/lib/types/emulator";
 import { isDebugWritable, isCassetteCapable, isDiskCapable } from "@/tools/ide/lib/types/emulator";
@@ -222,7 +222,12 @@ interface KeyEvent {
 const keyQueue: KeyEvent[] = [];
 
 
+/** The id of the last request that was answered, so the dispatcher can tell one that was not. */
+let answeredRequestId: number | undefined;
+
 function post(event: WorkerEvent) {
+  const { requestId } = event as Requested;
+  if (requestId !== undefined) answeredRequestId = requestId;
   self.postMessage(event);
 }
 
@@ -1148,8 +1153,13 @@ function handleCommand(cmd: WorkerCommand) {
   // The cast is the one place the union has to be collapsed: TypeScript cannot correlate
   // handlers[cmd.type] with cmd itself. Both sides are checked by CommandHandlers.
   const handler = handlers[cmd.type] as ((c: WorkerCommand) => void) | undefined;
+  // A command asked under an id is owed an answer under it. These errors went
+  // out without one, so whoever asked was never told and waited out its two
+  // minutes.
+  const { requestId } = cmd as Requested;
+  answeredRequestId = undefined;
   if (!handler) {
-    post({ type: "error", message: `Unknown worker command: ${(cmd as { type: string })?.type}` });
+    post({ type: "error", message: `Unknown worker command: ${(cmd as { type: string })?.type}`, requestId });
     return;
   }
   try {
@@ -1157,7 +1167,14 @@ function handleCommand(cmd: WorkerCommand) {
   } catch (e) {
     // Individual handlers were hardened one at a time; this catches the ones that were not,
     // so a bad payload produces an error event instead of killing the dispatcher.
-    post({ type: "error", message: `${cmd.type}: ${e instanceof Error ? e.message : String(e)}` });
+    post({ type: "error", message: `${cmd.type}: ${e instanceof Error ? e.message : String(e)}`, requestId });
+    return;
+  }
+  // Every handler answers before it returns. One that had nothing to answer
+  // with - no machine is loaded, or the machine has no such part - returned
+  // without a word.
+  if (requestId !== undefined && answeredRequestId !== requestId) {
+    post({ type: "error", message: `${cmd.type}: ${machine ? "this machine has nothing to answer that with" : "no machine is loaded"}`, requestId });
   }
 }
 

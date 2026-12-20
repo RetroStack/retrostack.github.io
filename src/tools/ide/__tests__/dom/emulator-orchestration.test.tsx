@@ -68,6 +68,19 @@ beforeEach(() => {
 });
 
 describe("machine boot", () => {
+  it("says so when the machine's config cannot be loaded", async () => {
+    // The config is a chunk of the build. When it failed to load the emulator
+    // stayed empty, and the only trace was an unhandled rejection in the console.
+    mockManifest.override = () => Promise.reject(new Error("Loading chunk 12 failed"));
+
+    await renderPage();
+
+    await waitFor(() =>
+      expect(useToastStore.getState().toasts.map((toast) => toast.message)).toContainEqual(expect.stringMatching(/^Could not load the machine [\w-]+: Loading chunk 12 failed$/)),
+    );
+    expect(commandsOf()).not.toContain("loadMachine");
+  });
+
   it("boots exactly one machine, and it is the persisted one", async () => {
     // The first render carries the store's DEFAULT machineId; hydrate() replaces it in a
     // later commit. Booting off the unhydrated value meant every page load started the

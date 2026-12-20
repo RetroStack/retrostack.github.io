@@ -48,6 +48,13 @@ export async function loadMachineRoms(
   sendToWorker: (componentId: string, data: Uint8Array) => void,
 ): Promise<RomLoadReport> {
   const report: RomLoadReport = { loaded: [], missing: [], errors: [] };
+  // Said once however many reads and writes fail: it is one store, and one
+  // cause. Every failure used to be caught and dropped, so a store that could
+  // be neither read nor written looked like one with nothing in it.
+  const storageFailed = (e: unknown) => {
+    const problem = `ROM storage unavailable: ${e instanceof Error ? e.message : String(e)}`;
+    if (!report.errors.includes(problem)) report.errors.push(problem);
+  };
 
   // ROMs are independent of one another; fetching them in sequence made machine load
   // take one network round-trip per ROM.
@@ -58,8 +65,9 @@ export async function loadMachineRoms(
       // 1. A user override always wins, including over a newer shipped ROM.
       try {
         data = await loadRom(romUserKey(config.id, rom.componentId));
-      } catch {
+      } catch (e) {
         // IndexedDB unavailable — fall through to the network.
+        storageFailed(e);
       }
 
       // 2. base64 ROMs are decoded by the worker from the config itself.
@@ -69,8 +77,8 @@ export async function loadMachineRoms(
       if (!data) {
         try {
           data = await loadRom(romCacheKey(config.id, rom.componentId));
-        } catch {
-          /* fall through */
+        } catch (e) {
+          storageFailed(e);
         }
       }
 
@@ -87,8 +95,9 @@ export async function loadMachineRoms(
               data = bytes;
               try {
                 await saveRom(romCacheKey(config.id, rom.componentId), bytes);
-              } catch {
+              } catch (e) {
                 // Caching is an optimisation; the ROM still works this session.
+                storageFailed(e);
               }
             }
           }
@@ -109,13 +118,12 @@ export async function loadMachineRoms(
   return report;
 }
 
-/** Does the user hold an override for this slot? */
+/**
+ * Does the user hold an override for this slot? Rejects when the store cannot
+ * be read: "no" would be an answer, and it drew an uploaded ROM as the shipped one.
+ */
 export async function hasUserRom(machineId: string, componentId: string): Promise<boolean> {
-  try {
-    return (await loadRom(romUserKey(machineId, componentId))) !== null;
-  } catch {
-    return false;
-  }
+  return (await loadRom(romUserKey(machineId, componentId))) !== null;
 }
 
 /** Store a user-supplied ROM. */
@@ -154,7 +162,11 @@ export async function clearUserRom(
     if (!resp.ok) return null;
     const bytes = new Uint8Array(await resp.arrayBuffer());
     if (validateRomResponse(resp, bytes, rom.file)) return null;
-    await saveRom(romCacheKey(config.id, componentId), bytes);
+    try {
+      await saveRom(romCacheKey(config.id, componentId), bytes);
+    } catch {
+      // The copy is an optimisation. The ROM was fetched, and that is what was asked for.
+    }
     return bytes;
   } catch {
     return null;

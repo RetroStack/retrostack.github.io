@@ -81,7 +81,7 @@ export function modeFor(mode: EditorMode | undefined): EditorMode {
 /** A worker answer of one type, or the error the worker sent instead. */
 export function expectAnswer<T extends WorkerEvent["type"]>(event: WorkerEvent, type: T): Extract<WorkerEvent, { type: T }> {
   if (event.type === type) return event as Extract<WorkerEvent, { type: T }>;
-  if (event.type === "stateError") throw new AgentToolError("failed", event.message);
+  if (event.type === "stateError" || event.type === "error") throw new AgentToolError("failed", event.message);
   throw new AgentToolError("failed", `The emulator answered ${event.type}, not ${type}.`);
 }
 

@@ -15,6 +15,7 @@ import {
   clearUserRom,
   romCacheKey,
 } from "@/tools/ide/lib/rom-loader";
+import * as persistence from "@/tools/ide/lib/persistence";
 import { loadRom, saveRom, closeRomDb } from "@/tools/ide/lib/persistence";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
 
@@ -116,5 +117,47 @@ describe("reset", () => {
 
     expect(restored).toEqual(SHIPPED);
     expect(await hasUserRom("testmachine", "rom")).toBe(false);
+  });
+});
+
+describe("when the browser's ROM storage does not work", () => {
+  const TWO = { id: "testmachine", roms: [{ componentId: "rom", file: "test.bin" }, { componentId: "chars", file: "chars.bin" }] } as unknown as MachineConfig;
+  const blocked = () => Promise.reject(new Error("upgrade blocked by another tab"));
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it("says so once, and still loads the ROMs from the network", async () => {
+    // Every failure was caught and dropped: a store that could be neither read nor written looked like one with nothing in it.
+    jest.spyOn(persistence, "loadRom").mockImplementation(blocked);
+    jest.spyOn(persistence, "saveRom").mockImplementation(blocked);
+    stubGlobal("fetch", mockFetch(SHIPPED));
+    const sent: string[] = [];
+
+    const report = await loadMachineRoms(TWO, (id) => sent.push(id));
+
+    expect(report.errors).toEqual(["ROM storage unavailable: upgrade blocked by another tab"]);
+    expect(sent.sort()).toEqual(["chars", "rom"]);
+    expect(report.missing).toEqual([]);
+  });
+
+  it("says nothing about storage when it works", async () => {
+    stubGlobal("fetch", mockFetch(SHIPPED));
+
+    expect((await loadMachineRoms(TWO, () => undefined)).errors).toEqual([]);
+  });
+
+  it("does not answer that the user holds no ROM of their own when it could not look", async () => {
+    // False meant "none": the dialog then drew an uploaded ROM as the shipped one.
+    jest.spyOn(persistence, "loadRom").mockImplementation(blocked);
+
+    await expect(hasUserRom("testmachine", "rom")).rejects.toThrow("upgrade blocked by another tab");
+  });
+
+  it("still hands back the shipped ROM it fetched when it cannot keep a copy", async () => {
+    await saveUserRom("testmachine", "rom", UPLOADED);
+    stubGlobal("fetch", mockFetch(SHIPPED));
+    jest.spyOn(persistence, "saveRom").mockImplementation(blocked);
+
+    expect(await clearUserRom(CONFIG, "rom")).toEqual(SHIPPED);
   });
 });

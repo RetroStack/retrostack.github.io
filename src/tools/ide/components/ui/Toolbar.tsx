@@ -76,8 +76,10 @@ export default function Toolbar() {
       setExampleList(examples);
       setExampleMachineName((config.name ?? machineId) + (currentMode === "basic" ? " BASIC" : ""));
       setExampleModalOpen(true);
-    } catch {
+    } catch (e) {
+      // The assembly example is loaded by the store, which says so itself if that fails too.
       if (editorMode !== "basic") loadExample(machineId);
+      else useToastStore.getState().addToast(`Could not load the examples for ${machineId}: ${e instanceof Error ? e.message : String(e)}`, "error");
     }
   }, [machineId, editorMode, loadExample]);
 

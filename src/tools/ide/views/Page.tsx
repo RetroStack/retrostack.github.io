@@ -135,6 +135,9 @@ export function Page() {
         useEditorStore.getState().setDefaultLoadAddress(String(config.programLoad.address));
       }
       worker.loadMachine(JSON.stringify(config));
+    }).catch((e) => {
+      // The config is a chunk of the build, which can fail to load after a deploy or offline.
+      if (!cancelled) useToastStore.getState().addToast(`Could not load the machine ${machineId}: ${e instanceof Error ? e.message : String(e)}`, "error");
     });
     return () => { cancelled = true; };
   }, [machineId, hydrated]); // eslint-disable-line react-hooks/exhaustive-deps

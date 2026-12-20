@@ -112,8 +112,12 @@ export type WorkerEvent =
    * pausing, while the machine was in fact executing.
    */
   | { type: "running" }
-  /** `fatal` means the emulation loop has stopped; the UI must drop to "stopped". */
-  | { type: "error"; message: string; fatal?: boolean }
+  /**
+   * `fatal` means the emulation loop has stopped; the UI must drop to "stopped".
+   * With a `requestId` it is the answer to the command asked under that id:
+   * the command failed, or there was nothing to answer it with.
+   */
+  | ({ type: "error"; message: string; fatal?: boolean } & Requested)
   /** `machineId` is the loaded config's id, so the main thread can tell which switch finished. */
   | { type: "machineLoaded"; machineId: string | null; missingRoms: string[] }
   | ({

@@ -440,6 +440,15 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: loads that fail say so. A machine whose config cannot be
+  loaded (a chunk of the build, after a deploy or offline) raises a message
+  instead of leaving the emulator empty; the list of machines shows the ones
+  that did load; a failed example says so. The browser's ROM storage failing
+  is reported once as "ROM storage unavailable", and a custom ROM that could
+  not be removed stays marked as custom.
+- Assembly IDE: the emulator answers every read it is asked, also when it has
+  nothing to answer with. An agent's read on a page with no machine loaded
+  waited two minutes and reported a timeout; it is told at once.
 - Assembly IDE: `IF`, `IFDEF` and `IFNDEF` see what the program defined
   above them. `DEBUG EQU 1` and then `IF DEBUG` left the block out without a
   word, because only the machine's own symbols were looked at; such blocks

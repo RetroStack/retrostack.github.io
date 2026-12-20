@@ -4,6 +4,7 @@
  */
 import type { WorkerCommand, WorkerEvent } from "@/tools/ide/lib/core/emulator/worker/protocol";
 import { WorkerRequests } from "@/tools/ide/lib/worker-requests";
+import { expectAnswer } from "@/tools/ide/views/ideAgentState";
 
 const memory = (requestId?: number): WorkerEvent => ({ type: "memoryData", address: 0x4000, data: new Uint8Array([1, 2]).buffer, space: "memory", requestId });
 
@@ -29,6 +30,19 @@ describe("WorkerRequests", () => {
 
   it("keeps an answer whose asker is gone from the panels too", () => {
     expect(new WorkerRequests().answer(memory(99))).toBe(true);
+  });
+
+  it("settles a read with the error the worker sent under its id", async () => {
+    // An error went out without the id, so nothing matched it to the read: the
+    // asker waited out its two minutes and reported a timeout.
+    const requests = new WorkerRequests();
+    const waiting = requests.ask(() => undefined, { type: "readMemory", address: 0, length: 1 });
+
+    expect(requests.answer({ type: "error", message: "readMemory: no machine is loaded", requestId: 1 })).toBe(true);
+
+    const answer = await waiting;
+    expect(answer).toMatchObject({ type: "error", message: "readMemory: no machine is loaded" });
+    expect(() => expectAnswer(answer, "memoryData")).toThrow("readMemory: no machine is loaded");
   });
 
   it("fails every waiting read when the worker goes away", async () => {

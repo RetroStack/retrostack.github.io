@@ -238,8 +238,9 @@ function loadExampleInto(
       reportStorageFailure(get().flushOutgoing(), "the current program");
       set({ source, dirty: false, assemblyResult: null, errors: [], fileName: null, projectFile: null });
     })
-    .catch(() => {
-      /* falls back to whatever placeholder switchMachine already set */
+    .catch((e) => {
+      // The editor keeps whatever placeholder switchMachine already set.
+      useToastStore.getState().addToast(`Could not load the example for ${machineId}: ${e instanceof Error ? e.message : String(e)}`, "error");
     });
 }
 

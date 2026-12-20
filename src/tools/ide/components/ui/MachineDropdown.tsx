@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import type { MachineManifestEntry } from "@/tools/ide/lib/machine-manifest";
 import { getMachineManifest } from "@/tools/ide/lib/machine-manifest";
 import { useDropdown } from "@/tools/ide/hooks/useDropdown";
+import { useToastStore } from "@/tools/ide/store/toast-store";
 
 export type MachineOption = MachineManifestEntry;
 
@@ -29,7 +30,17 @@ export default function MachineDropdown({ value, onChange }: MachineDropdownProp
   const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    getMachineManifest().then(setMachines);
+    let cancelled = false;
+    getMachineManifest()
+      .then((list) => {
+        if (!cancelled) setMachines(list);
+      })
+      .catch((e) => {
+        if (!cancelled) useToastStore.getState().addToast(`Could not load the list of machines: ${e instanceof Error ? e.message : String(e)}`, "error");
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const selected = machines.find((m) => m.id === value);

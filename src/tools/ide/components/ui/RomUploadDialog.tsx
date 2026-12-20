@@ -45,12 +45,19 @@ export default function RomUploadDialog({
 
   // Build ROM slot info
   useEffect(() => {
+    // The slots are read from storage one after another; a dialog for another
+    // machine may be up by the time the last answer is in.
+    let cancelled = false;
     async function checkSlots() {
       const slots: RomSlotInfo[] = [];
+      let unreadable: unknown = null;
       for (const rom of config.roms) {
         // Only the user namespace counts as "custom". Reading any key here labelled every
         // successfully-fetched default ROM as a user upload, forever.
-        const hasCustom = await hasUserRom(config.id, rom.componentId);
+        const hasCustom = await hasUserRom(config.id, rom.componentId).catch((e: unknown) => {
+          unreadable = e;
+          return false;
+        });
 
         const isMissing = missingRoms.includes(rom.componentId);
         const status: RomStatus = isMissing ? "missing" : hasCustom ? "custom" : "loaded";
@@ -63,9 +70,17 @@ export default function RomUploadDialog({
           hasFile: !!rom.file,
         });
       }
+      if (cancelled) return;
       setRomSlots(slots);
+      // Said once: the slots are drawn as if no ROM of the user's own were stored, which may not be so.
+      if (unreadable) {
+        useToastStore.getState().addToast(`ROM storage unavailable: ${unreadable instanceof Error ? unreadable.message : String(unreadable)}`, "error");
+      }
     }
-    checkSlots();
+    void checkSlots();
+    return () => {
+      cancelled = true;
+    };
   }, [config, missingRoms]);
 
   const handleFileSelect = useCallback(
@@ -107,8 +122,11 @@ export default function RomUploadDialog({
       let restored: Uint8Array | null = null;
       try {
         restored = await clearUserRom(config, componentId);
-      } catch {
-        /* reported via slot status below */
+      } catch (e) {
+        // The user's ROM could not be removed, so it is still the one in use:
+        // the slot stays as it is. It was drawn as missing, with the ROM still stored.
+        useToastStore.getState().addToast(`${componentId}: the custom ROM could not be removed: ${e instanceof Error ? e.message : String(e)}`, "error");
+        return;
       }
       if (restored) onRomLoaded(componentId, restored);
       setRomSlots((prev) =>
