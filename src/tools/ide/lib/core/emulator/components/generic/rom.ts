@@ -1,9 +1,12 @@
 import type { BusComponent } from "@/tools/ide/lib/types/emulator";
 import { parseComponentRange } from "@/tools/ide/lib/core/emulator/components/config-utils";
+import { parseNum } from "@/tools/ide/lib/parse-num";
 
 export interface RomConfig {
   start: string | number;
   size: string | number;
+  /** Further addresses the ROM is seen at, where the board does not decode every address line. */
+  mirrors?: (string | number)[];
 }
 
 export class GenericROM implements BusComponent {
@@ -12,6 +15,7 @@ export class GenericROM implements BusComponent {
   readonly category = "rom" as const;
   readonly start: number;
   readonly size: number;
+  readonly mirrors: readonly number[];
   private data: Uint8Array;
   private loaded = false;
 
@@ -22,31 +26,36 @@ export class GenericROM implements BusComponent {
     this.size = range.size;
     this.data = new Uint8Array(this.size);
     this.data.fill(0xff); // unprogrammed EPROM reads as 0xFF
+    this.mirrors = ((config.mirrors as (string | number)[] | undefined) ?? []).map(parseNum);
+  }
+
+  /** Where in the ROM an address is, at its own place or at a mirror; -1 where it is not the ROM's. */
+  private offsetOf(address: number): number {
+    let offset = address - this.start;
+    if (offset >= 0 && offset < this.size) return offset;
+    for (const mirror of this.mirrors) {
+      offset = address - mirror;
+      if (offset >= 0 && offset < this.size) return offset;
+    }
+    return -1;
   }
 
   read(address: number): number | undefined {
-    const offset = address - this.start;
-    if (offset >= 0 && offset < this.size) {
-      return this.data[offset];
-    }
-    return undefined;
+    const offset = this.offsetOf(address);
+    return offset < 0 ? undefined : this.data[offset];
   }
 
   private shadow: Uint8Array | null = null;
 
   write(_address: number, _value: number): boolean {
     // ROM is read-only — ignore writes but claim the address range
-    const offset = _address - this.start;
-    if (offset >= 0 && offset < this.size) {
-      return true; // address is in ROM range, write is silently ignored
-    }
-    return false;
+    return this.offsetOf(_address) >= 0;
   }
 
   /** Debugger-only write: creates a shadow overlay so ROM bytes can be patched */
   debugWrite(address: number, value: number): boolean {
-    const offset = address - this.start;
-    if (offset < 0 || offset >= this.size) return false;
+    const offset = this.offsetOf(address);
+    if (offset < 0) return false;
     if (!this.shadow) {
       this.shadow = new Uint8Array(this.data);
     }

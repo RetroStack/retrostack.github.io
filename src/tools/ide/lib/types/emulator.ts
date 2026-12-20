@@ -15,6 +15,11 @@ export interface BusComponent {
   start?: number;
   /** Memory-mapped size in bytes */
   size?: number;
+  /**
+   * Further addresses at which the same `size` bytes answer: where a board
+   * leaves address lines undecoded, a chip is seen again higher up.
+   */
+  mirrors?: readonly number[];
   /** I/O port range this component responds to (inclusive) */
   ioPortRange?: { start: number; end: number };
 

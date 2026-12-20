@@ -440,6 +440,14 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: Reset reaches the monitor on the KIM-1 and the SWTPC 6800.
+  Each monitor ROM answers at the top of memory as on the board, where the
+  CPU reads its vectors; nothing did, so Reset, NMI, IRQ and BRK went to
+  FFFF. Both also get the RAM their monitor keeps its stack and variables
+  in (1780-17FF on the KIM-1, A000-A07F on the SWTPC).
+- Assembly IDE: the 6530's timer counts as the chip does. It keeps counting
+  after it runs out, and a timer loaded to interrupt (registers C-F) is
+  loaded; before, such a write did nothing.
 - Assembly IDE: a running machine no longer takes the keys typed elsewhere
   on the page. A name typed into Save As or a breakpoint's condition arrived
   with letters missing; keys in a field, a dialog or an open menu stay there,

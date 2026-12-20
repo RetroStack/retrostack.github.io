@@ -8,6 +8,14 @@ import { ScannedDisplay } from "@/tools/ide/lib/core/emulator/components/generic
  * Used by: KIM-1 (2x RIOT)
  * Contains: 64 bytes RAM, 2 I/O ports, interval timer
  *
+ * The timer counts as the chip does (MAME's mos6530.cpp is the reference).
+ * A write to registers 4-7 loads it, with A0-A1 picking one count every 1,
+ * 8, 64 or 1024 clocks; A3 of the address, on a write or a read of it, says
+ * whether it may interrupt. It runs out one clock past zero and raises its
+ * flag, then goes on counting down from FF once a clock, so a program can
+ * read how long ago that was. Reading it drops the flag and puts it back on
+ * its prescaler.
+ *
  * A `keypad` in the config hangs one off the ports as the KIM-1 does: port A
  * reads the sense lines, and port B holds the number of the row to select
  * (`rowSelect` says in which bits; on the KIM-1 they feed a 74145 decoder).
@@ -16,6 +24,9 @@ import { ScannedDisplay } from "@/tools/ide/lib/core/emulator/components/generic
  * lines, as the KIM-1 does too: port A's outputs are the segments, a on PA0,
  * and the number port B holds selects the digit, from `digitSelect.first` up.
  */
+/** One count every 1, 8, 64 or 1024 clocks, as a shift. */
+const TIMER_SHIFTS = [0, 3, 6, 10];
+
 export class RIOT6530 implements BusComponent {
   readonly id: string;
   readonly type = "riot-6530";
@@ -30,10 +41,12 @@ export class RIOT6530 implements BusComponent {
   private ddraB = 0;
 
   // Timer
-  private timerValue = 0;
-  private timerDivider = 1;
-  private timerCycleAccum = 0;
-  private timerRunning = false;
+  /** Clocks until it next runs out. */
+  private timerRemaining = 256 << 10;
+  /** The prescaler as a shift: 0, 3, 6 or 10. */
+  private timerShift = 10;
+  /** It has run out and counts once a clock, whatever the prescaler. */
+  private timerSpinning = false;
   private timerIrqEnabled = false;
   private timerExpired = false;
 
@@ -94,6 +107,17 @@ export class RIOT6530 implements BusComponent {
     if (offset < 0 || offset >= this.size) return undefined;
 
     const reg = offset & 0x0f;
+    if (reg & 0x04) {
+      // Timer status, at the odd addresses: reading it changes nothing.
+      if (reg & 0x01) return this.timerExpired ? 0x80 : 0x00;
+      // The timer. Reading it drops the flag, and one that had run out goes
+      // back to its prescaler from the count just read.
+      const count = this.timerCount();
+      this.timerExpired = false;
+      this.timerIrqEnabled = (reg & 0x08) !== 0;
+      if (this.timerSpinning) this.startTimer(count, this.timerShift);
+      return count;
+    }
     switch (reg) {
       case 0x00: // Port A data
         return (this.portA & this.ddraA) | (this.senseA() & ~this.ddraA);
@@ -103,11 +127,6 @@ export class RIOT6530 implements BusComponent {
         return (this.portB & this.ddraB) | (this.inputB & ~this.ddraB);
       case 0x03: // Port B DDR
         return this.ddraB;
-      case 0x04: case 0x06: // Timer (read clears interrupt flag)
-        this.timerExpired = false;
-        return this.timerValue & 0xff;
-      case 0x05: case 0x07: // Timer status
-        return this.timerExpired ? 0x80 : 0x00;
     }
     return 0;
   }
@@ -117,58 +136,57 @@ export class RIOT6530 implements BusComponent {
     if (offset < 0 || offset >= this.size) return false;
 
     const reg = offset & 0x0f;
+    if (reg & 0x04) {
+      // The timer: A0-A1 pick the prescaler, and A3 says whether it may
+      // interrupt. Registers C-F matched nothing here, so a timer loaded to
+      // interrupt was never loaded at all.
+      this.startTimer(value, TIMER_SHIFTS[reg & 0x03]!);
+      this.timerExpired = false;
+      this.timerIrqEnabled = (reg & 0x08) !== 0;
+      return true;
+    }
     switch (reg) {
       case 0x00: this.portA = value; this.driveDisplay(); break;
       case 0x01: this.ddraA = value; this.driveDisplay(); break;
       case 0x02: this.portB = value; this.driveDisplay(); break;
       case 0x03: this.ddraB = value; this.driveDisplay(); break;
-      case 0x04: // Timer /1
-        this.startTimer(value, 1, !!(offset & 0x08));
-        break;
-      case 0x05: // Timer /8
-        this.startTimer(value, 8, !!(offset & 0x08));
-        break;
-      case 0x06: // Timer /64
-        this.startTimer(value, 64, !!(offset & 0x08));
-        break;
-      case 0x07: // Timer /1024
-        this.startTimer(value, 1024, !!(offset & 0x08));
-        break;
     }
     return true;
   }
 
-  private startTimer(value: number, divider: number, irqEnabled: boolean): void {
-    this.timerValue = value;
-    this.timerDivider = divider;
-    this.timerCycleAccum = 0;
-    this.timerIrqEnabled = irqEnabled;
-    this.timerRunning = true;
-    this.timerExpired = false;
+  private startTimer(value: number, shift: number): void {
+    this.timerShift = shift;
+    this.timerSpinning = false;
+    this.timerRemaining = 1 + (value << shift);
+  }
+
+  /** What the timer register reads now. */
+  private timerCount(): number {
+    const shift = this.timerSpinning ? 0 : this.timerShift;
+    const count = this.timerRemaining >> shift;
+    // It runs out at FF and not at 0, so a whole number of counts left reads one less.
+    return (this.timerRemaining & ((1 << shift) - 1) ? count : count - 1) & 0xff;
   }
 
   tick(tStates: number): void {
     this.display?.tick(tStates);
-    if (!this.timerRunning) return;
-    this.timerCycleAccum += tStates;
-    while (this.timerCycleAccum >= this.timerDivider) {
-      this.timerCycleAccum -= this.timerDivider;
-      this.timerValue--;
-      if (this.timerValue < 0) {
+    this.timerRemaining -= tStates;
+    while (this.timerRemaining <= 0) {
+      // Running out raises the flag once. After that it goes round every 256
+      // clocks without the prescaler, and without raising anything.
+      if (!this.timerSpinning) {
         this.timerExpired = true;
-        this.timerRunning = false;
-        this.timerValue = 0;
-        break;
+        this.timerSpinning = true;
       }
+      this.timerRemaining += 256;
     }
   }
 
   reset(): void {
     this.portA = this.portB = 0;
     this.ddraA = this.ddraB = 0;
-    this.timerValue = 0;
-    this.timerCycleAccum = 0;
-    this.timerRunning = false;
+    this.startTimer(0xff, 10);
+    this.timerIrqEnabled = false;
     this.timerExpired = false;
     this.inputA = this.inputB = 0;
     this.keypad?.reset();
@@ -179,7 +197,7 @@ export class RIOT6530 implements BusComponent {
     return {
       portA: this.portA, ddraA: this.ddraA,
       portB: this.portB, ddraB: this.ddraB,
-      timerValue: this.timerValue, timerExpired: this.timerExpired,
+      timerValue: this.timerCount(), timerExpired: this.timerExpired,
     };
   }
 

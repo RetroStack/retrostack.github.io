@@ -61,13 +61,14 @@ export class SystemBus implements Bus {
     for (let ci = this.components.length - 1; ci >= 0; ci--) {
       const c = this.components[ci];
       if (c.start === undefined || c.size === undefined) continue;
-      const start = Number(c.start);
-      const end = Math.min(start + Number(c.size), 65536);
-      if (this.components[ci].read) {
-        for (let addr = start; addr < end; addr++) this.readTable[addr] = ci;
-      }
-      if (this.components[ci].write) {
-        for (let addr = start; addr < end; addr++) this.writeTable[addr] = ci;
+      for (const start of [Number(c.start), ...(c.mirrors ?? [])]) {
+        const end = Math.min(start + Number(c.size), 65536);
+        if (this.components[ci].read) {
+          for (let addr = start; addr < end; addr++) this.readTable[addr] = ci;
+        }
+        if (this.components[ci].write) {
+          for (let addr = start; addr < end; addr++) this.writeTable[addr] = ci;
+        }
       }
     }
 

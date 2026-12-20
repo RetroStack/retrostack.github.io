@@ -8,8 +8,9 @@
   "clockSpeedHz": 1000000,
   "components": [
     { "type": "m6502-cpu", "id": "cpu", "config": {} },
-    { "type": "generic-rom", "id": "monitor", "config": { "start": "0x1800", "size": "0x0800" } },
+    { "type": "generic-rom", "id": "monitor", "config": { "start": "0x1800", "size": "0x0800", "mirrors": ["0xF800"] } },
     { "type": "generic-ram", "id": "ram", "config": { "start": "0x0000", "size": "0x0400" } },
+    { "type": "generic-ram", "id": "riot-ram", "config": { "start": "0x1780", "size": "0x0080" } },
     { "type": "riot-6530", "id": "riot1", "config": { "start": "0x1700", "size": 64 } },
     {
       "type": "riot-6530",
