@@ -101,6 +101,14 @@ describe("the tones of a standard tape", () => {
     expect(Math.abs(played[0]![1] / 5327 - 0.5) < 0.01).toBe(true);
   });
 
+  it("still takes a tone chunk for a silence of its aux in milliseconds, though the format has no such chunk", () => {
+    const CLOCK_MS = CLOCK / 1000;
+    const [first] = play(FUJI, chunk("tone", 250), record(0, 0x00));
+
+    // The silence, and then the first half cycle of the record's start bit.
+    expect(first).toBe(Math.round(250 * CLOCK_MS) + SPACE);
+  });
+
   it("steps over a chunk it does not know, and stops at one the file cuts short", () => {
     expect(bits(play(FUJI, chunk("zzzz", 7, [1, 2, 3]), record(0, 0x55)))).toBe("0" + "10101010" + "1");
     expect(play(FUJI, [...ascii("data"), ...u16(200), ...u16(0), 0x55]).length).toBeGreaterThan(0);

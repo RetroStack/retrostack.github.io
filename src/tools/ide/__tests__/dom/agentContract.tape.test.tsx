@@ -32,8 +32,12 @@ function wav(encoding: string, bytes: Uint8Array): string {
   return Buffer.from(transitionsToWav(adapter.encode(bytes, adapter.referenceClockHz), adapter.referenceClockHz)).toString("base64");
 }
 
-/** Bytes no BASIC detector claims; the Commodore one takes most data, letters included. */
-const PAYLOAD = new Uint8Array(Array.from({ length: 16 }, (_, index) => 0xff - index));
+/**
+ * Sixteen bytes that are no program. They were once picked for being bytes no
+ * BASIC lister would claim, when the Commodore one took most data, letters
+ * included; text is what they are now, to hold the listers to that.
+ */
+const PAYLOAD = new Uint8Array(Buffer.from("HELLO, TAPE 1982"));
 /** BBC BASIC: 10 PRINT "HI" (a line of ten bytes), then the end of the program. */
 const BBC_PROGRAM = new Uint8Array([0x0d, 0x00, 0x0a, 0x0a, 0xf1, ...Buffer.from(' "HI"'), 0x0d, 0xff]);
 

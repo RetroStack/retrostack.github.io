@@ -81,12 +81,23 @@ describe("BBC BASIC detokenizer", () => {
   });
 });
 
-// An MSX-BASIC line: next-line pointer (any non-zero), line number, body, 0x00.
-// Digits 0–9 are the single bytes 0x11–0x1A (0x12 = 1).
-function msxLine(num: number, body: number[]): number[] {
-  return [0x10, 0x80, num & 0xff, num >> 8, ...body, 0x00];
+/**
+ * A Microsoft BASIC program as the 8080, Z80 and 6502 machines hold it: for
+ * each line the address of the next and its number, low byte first, then the
+ * line and a 00; two zeros end it. `base` is where the first line sits.
+ */
+function msProgram(lines: [num: number, body: number[]][], base: number): number[] {
+  const out: number[] = [];
+  for (const [num, body] of lines) {
+    const next = base + out.length + 4 + body.length + 1;
+    out.push(next & 0xff, next >> 8, num & 0xff, num >> 8, ...body, 0x00);
+  }
+  return [...out, 0x00, 0x00];
 }
-const msxProgram = (lines: number[][]) => new Uint8Array([0xd3, ...lines.flat(), 0x00, 0x00]);
+
+// An MSX-BASIC line: its number and body. Digits 0–9 are the single bytes 0x11–0x1A (0x12 = 1).
+const msxLine = (num: number, body: number[]): [number, number[]] => [num, body];
+const msxProgram = (lines: [number, number[]][]) => new Uint8Array([0xd3, ...msProgram(lines, 0x8001)]);
 
 describe("MSX-BASIC detokenizer", () => {
   const program = msxProgram([
@@ -223,6 +234,83 @@ describe("Color BASIC and Dragon BASIC detokenizers", () => {
 
       expect(list(coco)?.name).toBe("Color BASIC (CoCo)");
     });
+  });
+});
+
+describe("what is taken for a BASIC program", () => {
+  // When the tape's own lister declined, every other one was tried, and three
+  // of them took almost any four bytes for the head of a program: HELLO was
+  // "Detected: Commodore BASIC 2.0", listed as "19532 O{0a}".
+  const SOURCES = ["kcs", "c64", "apple2", "trs80-cas", "msx-1200", "dragon-coco", "zx-spectrum", "bbc-micro", "basicode", null];
+
+  it.each([
+    ["a word", ascii("HELLO\n")],
+    ["a sentence", ascii("The quick brown fox jumps over the lazy dog.\r\n")],
+    ["bytes counting down", Array.from({ length: 16 }, (_, index) => 0xff - index)],
+    ["machine code", [0x21, 0x00, 0x40, 0x3e, 0x41, 0x77, 0x23, 0x10, 0xfc, 0xc9, 0x00, 0x00, 0x00, 0x00]],
+    ["a run of zeros", new Array<number>(64).fill(0)],
+  ])("is not %s, whatever the tape was", (_what, bytes) => {
+    for (const source of SOURCES) expect([source, detectAndDetokenize(new Uint8Array(bytes), source)]).toEqual([source, null]);
+  });
+
+  // 10 PRINT "HI" and 20 GOTO 10, in Commodore's tokens.
+  const C64_LINES: [number, number[]][] = [
+    [10, [0x99, 0x20, ...ascii('"HI"')]],
+    [20, [0x89, 0x20, ...ascii("10")]],
+    [30, [0x80]],
+  ];
+  const c64 = (lines = C64_LINES) => new Uint8Array([0x01, 0x08, ...msProgram(lines, 0x0801)]);
+  const LISTING = '10 PRINT "HI"\n20 GOTO 10\n30 END';
+
+  it("is a program whose lines follow one another: each address the last one's and the line's length on", () => {
+    expect(detectAndDetokenize(c64(), "c64")).toEqual({ name: "Commodore BASIC 2.0", listing: LISTING });
+    // And is known for what it is when the tape was decoded as something else.
+    expect(detectAndDetokenize(c64(), "kcs")).toEqual({ name: "Commodore BASIC 2.0", listing: LISTING });
+  });
+
+  it("is listed as far as its lines hold, and no further", () => {
+    // Three lines, then bytes that are no line: an address that goes backwards.
+    const program = [...c64().slice(0, -2), 0x05, 0x08, 0x28, 0x00, 0x99, 0x00, 0x00, 0x00];
+
+    expect(detectAndDetokenize(new Uint8Array(program), "c64")?.listing).toBe(LISTING);
+  });
+
+  it("stops at a line number that does not go up", () => {
+    const program = c64([...C64_LINES, [25, [0x80]], [40, [0x80]]]);
+
+    expect(detectAndDetokenize(program, "c64")?.listing).toBe(LISTING);
+  });
+
+  it("stops at a line the file cuts short", () => {
+    const whole = c64();
+    // Cut inside line 30: its 00 and the program's end are gone.
+    const cut = whole.slice(0, whole.length - 4);
+
+    expect(detectAndDetokenize(cut, "c64")?.listing).toBe('10 PRINT "HI"\n20 GOTO 10');
+  });
+
+  it("stops where the addresses stop adding up", () => {
+    const program = c64();
+    // Line 20's address of the next line, moved on by one.
+    const second = 2 + 4 + C64_LINES[0]![1].length + 1;
+    program[second]! += 1;
+
+    expect(detectAndDetokenize(program, "c64")?.listing).toBe('10 PRINT "HI"');
+  });
+
+  it("is a TRS-80 program after its D3, an Applesoft one from its first line", () => {
+    const trs80 = new Uint8Array([0xd3, ...msProgram([[10, [0xb2, 0x20, ...ascii('"HI"')]]], 0x42e9)]);
+    const apple = new Uint8Array(msProgram([[10, [0xba, ...ascii('"HI"')]], [20, [0x80]]], 0x0801));
+
+    expect(detectAndDetokenize(trs80, "trs80-cas")).toEqual({ name: "TRS-80 Level II BASIC", listing: '10 PRINT "HI"' });
+    expect(detectAndDetokenize(apple, "apple2")).toEqual({ name: "Applesoft BASIC", listing: '10 PRINT"HI"\n20 END' });
+  });
+
+  it("is BASICODE when it is text in numbered lines, and not text of any other kind", () => {
+    const basicode = ascii('1000 A=5:GOTO 20:REM BASICODE\r1010 PRINT "HI"\r');
+
+    expect(detectAndDetokenize(new Uint8Array(basicode), "basicode")).toEqual({ name: "BASICODE", listing: '1000 A=5:GOTO 20:REM BASICODE\n1010 PRINT "HI"\n' });
+    expect(detectAndDetokenize(new Uint8Array([0x02, ...basicode]), "kcs")?.name).toBe("BASICODE");
   });
 });
 

@@ -500,6 +500,115 @@ export function decodeBbcBasic(data: Uint8Array): string {
   return lines.join("\n");
 }
 
+// ─── What is a Microsoft BASIC program ──
+
+/**
+ * How far a Microsoft BASIC program runs from `start`: how many whole lines
+ * stand there one after another, and where the last of them ends.
+ *
+ * A line is the address of the next line, its number, its text and a 00.
+ * The numbers go up, and each line's address of the next is the line
+ * before's and this line's own length on, wherever in memory the program
+ * was. Bytes that are no program break one of those within a line or two.
+ * The first line has no line before it to be measured against, so it is
+ * asked where it says it sits: no machine keeps a program in its first
+ * kilobyte, which is its zero page, its stack and its own variables.
+ *
+ * Without this, the first four bytes were looked at and nothing else, and
+ * three of the listers took almost any four: HELLO was "Commodore BASIC".
+ */
+const LOWEST_PROGRAM = 0x0400;
+
+function msBasicExtent(data: Uint8Array, start: number, littleEndian: boolean, numericLiterals = false): { lines: number; end: number } {
+  const word = (at: number) => (littleEndian ? data[at] | (data[at + 1] << 8) : (data[at] << 8) | data[at + 1]);
+  /** The 00 that ends the line whose text begins at `from`, or -1. A number held in the line as bytes may have zeros of its own. */
+  const lineEnd = (from: number) => {
+    let inQuote = false;
+    for (let at = from; at < data.length; at++) {
+      const byte = data[at];
+      if (byte === 0x00) return at;
+      if (byte === 0x22) inQuote = !inQuote;
+      else if (numericLiterals && !inQuote && byte >= 0x0b && byte <= 0x1f) at += (decodeMsxNumber(data, at)?.size ?? 1) - 1;
+    }
+    return -1;
+  };
+
+  let pos = start;
+  let lines = 0;
+  let lastNumber = -1;
+  let lastNext = -1;
+  while (pos + 4 <= data.length) {
+    const next = word(pos);
+    if (next === 0) break; // the end of the program
+    const number = word(pos + 2);
+    const end = lineEnd(pos + 4);
+    if (number <= lastNumber || end < 0) break;
+    const length = end + 1 - pos;
+    if (lastNext >= 0 ? next - lastNext !== length : next - length < LOWEST_PROGRAM) break;
+    lines++;
+    lastNumber = number;
+    lastNext = next;
+    pos = end + 1;
+  }
+  return { lines, end: pos };
+}
+
+/**
+ * Whether the bytes of one line read as this dialect's BASIC: text, and
+ * tokens the dialect has. Asked of a program of a single line, which has no
+ * second line's address to prove it by.
+ */
+function readsAsBasic(line: Uint8Array, tokens: Record<number, string>, options: MsBasicOptions = {}): boolean {
+  let inQuote = false;
+  for (let at = 0; at < line.length; at++) {
+    const byte = line[at];
+    if (byte === 0x22) inQuote = !inQuote;
+    else if (inQuote || (byte >= 0x20 && byte <= 0x7e)) continue;
+    else if (byte === 0xff && options.extendedTokens?.[line[at + 1]]) at++;
+    else if (options.numericLiterals && byte >= 0x0b && byte <= 0x1f) at += (decodeMsxNumber(line, at)?.size ?? 1) - 1;
+    else if (!tokens[byte]) return false;
+    // The rest of a remark is whatever was typed.
+    else if (tokens[byte] === "REM" || tokens[byte] === "'") return true;
+  }
+  return true;
+}
+
+/**
+ * The detect and detokenize of a Microsoft BASIC dialect. A program is one
+ * whose chain of lines holds for a line at least, and it is listed as far as
+ * the chain holds.
+ */
+function msBasicDialect(
+  tokens: Record<number, string>,
+  dialect: {
+    littleEndian: boolean;
+    /** Where the first line is, past whatever the tape puts before it. */
+    start?: (data: Uint8Array) => number;
+    options?: MsBasicOptions;
+    /** What else must be so, of a program whose chain holds: the dialect's own mark, or where its lines sit in memory. */
+    accepts?: (data: Uint8Array, start: number) => boolean;
+  },
+): Pick<BasicDetokenizer, "detect" | "detokenize"> {
+  const extent = (data: Uint8Array) => {
+    const start = dialect.start?.(data) ?? 0;
+    return { start, ...msBasicExtent(data, start, dialect.littleEndian, dialect.options?.numericLiterals) };
+  };
+  return {
+    detect: (data) => {
+      const { start, lines, end } = extent(data);
+      if (lines === 0 || !(dialect.accepts?.(data, start) ?? true)) return false;
+      return lines > 1 || readsAsBasic(data.subarray(start + 4, end - 1), tokens, dialect.options);
+    },
+    detokenize: (data) => {
+      const { start, end } = extent(data);
+      return decodeMsBasic(data.subarray(0, end), tokens, start, dialect.littleEndian, dialect.options);
+    },
+  };
+}
+
+/** The address of a program's second line, low byte first: where in memory the program was. */
+const secondLineAt = (data: Uint8Array, start: number) => data[start] | (data[start + 1] << 8);
+
 // ─── Detokenizer registry ──
 
 const detokenizers: BasicDetokenizer[] = [
@@ -507,15 +616,8 @@ const detokenizers: BasicDetokenizer[] = [
     id: "trs80-level2",
     name: "TRS-80 Level II BASIC",
     systemEncoding: "trs80-cas",
-    detect: (data) => {
-      // TRS-80 BASIC: skip 1 byte (D3=binary flag), then MS BASIC structure
-      if (data.length < 6) return false;
-      if (data[0] !== 0xd3) return false;
-      // Check for plausible next-line pointer
-      const nextLine = data[1] | (data[2] << 8);
-      return nextLine > 0 && nextLine < data.length + 0x4000;
-    },
-    detokenize: (data) => decodeMsBasic(data, TRS80_TOKENS, 1, true),
+    // TRS-80 BASIC: skip 1 byte (D3=binary flag), then MS BASIC structure
+    ...msBasicDialect(TRS80_TOKENS, { littleEndian: true, start: () => 1, accepts: (data) => data[0] === 0xd3 }),
   },
   {
     id: "zx-spectrum",
@@ -539,52 +641,33 @@ const detokenizers: BasicDetokenizer[] = [
     id: "c64-basic",
     name: "Commodore BASIC 2.0",
     systemEncoding: "c64",
-    detect: (data) => {
-      // C64 BASIC: load address $0801, then MS BASIC structure
-      if (data.length < 6) return false;
-      if (data[0] === 0x01 && data[1] === 0x08) return true;
-      // Some files skip load address
-      const nextLine = data[0] | (data[1] << 8);
-      return nextLine > 0x0801 && nextLine < 0xa000;
-    },
-    detokenize: (data) => {
-      const start = (data[0] === 0x01 && data[1] === 0x08) ? 2 : 0;
-      return decodeMsBasic(data, C64_TOKENS, start, true);
-    },
+    // C64 BASIC: load address $0801, then MS BASIC structure. Some files skip
+    // the load address, and are known by where their lines sit.
+    ...msBasicDialect(C64_TOKENS, {
+      littleEndian: true,
+      start: (data) => (data[0] === 0x01 && data[1] === 0x08 ? 2 : 0),
+      accepts: (data, start) => start === 2 || (secondLineAt(data, 0) > 0x0801 && secondLineAt(data, 0) < 0xa000),
+    }),
   },
   {
     id: "applesoft",
     name: "Applesoft BASIC",
     systemEncoding: "apple2",
-    detect: (data) => {
-      if (data.length < 6) return false;
-      // Applesoft programs start at $0801 typically, check structure
-      const nextLine = data[0] | (data[1] << 8);
-      const lineNum = data[2] | (data[3] << 8);
-      return nextLine > 0 && lineNum >= 0 && lineNum < 64000;
-    },
-    detokenize: (data) => decodeMsBasic(data, APPLESOFT_TOKENS, 0, true),
+    // Applesoft programs start at $0801 typically, and carry no mark of their own.
+    ...msBasicDialect(APPLESOFT_TOKENS, { littleEndian: true }),
   },
   {
     id: "msx-basic",
     name: "MSX BASIC",
     systemEncoding: "msx-1200",
-    detect: (data) => {
-      if (data.length < 6) return false;
-      // MSX BASIC: header byte 0xD3 (binary) followed by MS BASIC
-      if (data[0] === 0xd3) return true;
-      // Or raw MS BASIC structure
-      const nextLine = data[0] | (data[1] << 8);
-      return nextLine > 0x8000 && nextLine < 0xf000;
-    },
-    detokenize: (data) => {
-      const start = data[0] === 0xd3 ? 1 : 0;
-      return decodeMsBasic(data, MSX_TOKENS, start, true, {
-        extendedTokens: MSX_EXTENDED_TOKENS,
-        numericLiterals: true,
-        apostropheToken: 0xe6,
-      });
-    },
+    // MSX BASIC: header byte 0xD3 (binary) followed by MS BASIC, or the raw
+    // structure, known by where its lines sit.
+    ...msBasicDialect(MSX_TOKENS, {
+      littleEndian: true,
+      start: (data) => (data[0] === 0xd3 ? 1 : 0),
+      options: { extendedTokens: MSX_EXTENDED_TOKENS, numericLiterals: true, apostropheToken: 0xe6 },
+      accepts: (data, start) => start === 1 || (secondLineAt(data, 0) > 0x8000 && secondLineAt(data, 0) < 0xf000),
+    }),
   },
   {
     id: "bbc-basic",
@@ -601,15 +684,13 @@ const detokenizers: BasicDetokenizer[] = [
     id: "coco-basic",
     name: "Color BASIC (CoCo)",
     systemEncoding: "dragon-coco",
-    detect: (data) => isColorBasicProgram(data) && !isDragonProgram(data),
-    detokenize: (data) => decodeMsBasic(data, COCO_TOKENS, 0, false, { extendedTokens: COCO_FUNCTIONS }),
+    ...msBasicDialect(COCO_TOKENS, { littleEndian: false, options: { extendedTokens: COCO_FUNCTIONS }, accepts: (data) => isColorBasicProgram(data) && !isDragonProgram(data) }),
   },
   {
     id: "dragon-basic",
     name: "Dragon BASIC",
     systemEncoding: "dragon-coco",
-    detect: (data) => isColorBasicProgram(data) && isDragonProgram(data),
-    detokenize: (data) => decodeMsBasic(data, DRAGON_TOKENS, 0, false, { extendedTokens: DRAGON_FUNCTIONS }),
+    ...msBasicDialect(DRAGON_TOKENS, { littleEndian: false, options: { extendedTokens: DRAGON_FUNCTIONS }, accepts: (data) => isColorBasicProgram(data) && isDragonProgram(data) }),
   },
   {
     id: "basicode",
@@ -625,7 +706,9 @@ const detokenizers: BasicDetokenizer[] = [
           printable++;
         }
       }
-      return printable > Math.min(data.length, 100) * 0.8;
+      if (printable <= Math.min(data.length, 100) * 0.8) return false;
+      // And it is a program: its first line, after the STX a tape opens with, has a number. Any text used to do.
+      return /^[\x02\s]*\d+\s*\S/.test(String.fromCharCode(...data.subarray(0, 32)));
     },
     detokenize: (data) => {
       // Plain ASCII — just decode as text

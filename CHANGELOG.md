@@ -440,6 +440,10 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Tape Converter: the BASIC tab no longer takes any bytes for a program.
+  A word of text was "Detected: Commodore BASIC 2.0", with a listing of
+  nonsense. A Microsoft BASIC program is now known by its chain of lines,
+  and listed as far as the chain holds; BASICODE by its numbered lines.
 - Tape Converter: a Spectrum TAP or TZX decodes to the program on it. Each
   block is read from its own pilot tone; the hex view and the BASIC listing
   showed the header and then garbage for every tape of more than one block,

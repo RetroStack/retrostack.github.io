@@ -23,6 +23,9 @@
  *            16-bit lengths of each level
  * Turbo lengths are in samples at the rate the last pwms gave.
  *
+ * One more is read that the format's description does not have, as this
+ * reader always has: "tone", a silence of aux ms.
+ *
  * Systems: Atari 400, 800, 600XL, 800XL, 130XE, XEGS.
  * Reference: http://a8cas.sourceforge.net/format-cas.html
  */
@@ -195,6 +198,12 @@ function casAtariToTransitions(data: Uint8Array, clockHz: number): Transition[] 
           assertTransitionCount(transitions.length);
           ({ tState, level } = encodePulse(transitions, tState, level, Math.round(samples(readU16(chunkData, i), sampleRate))));
         }
+        break;
+      }
+
+      case "tone": {
+        // Not one of the format's chunks; kept as this reader has always taken it.
+        tState += Math.round((aux / 1000) * clockHz);
         break;
       }
 
