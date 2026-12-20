@@ -13,6 +13,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { deleteQuestion } from "@/core/agent/lib/confirmText";
+import { describeRestore } from "@/tools/character-editor/lib/snapshotRestore";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError, type AgentCallContext } from "@/core/agent/lib/registry";
 import { EDIT_DOCUMENT_SPECS } from "@/tools/character-editor/lib/agent/specs";
@@ -183,13 +184,15 @@ export function useDocumentAgentTools(state: EditAgentState): void {
       charrom_restore_snapshot: async ({ id, indices }, ctx) => {
         await loaded(ctx, "snapshots");
         const found = snapshot(id);
-        const characters = await latest.current.snapshots.restore(found.id);
-        if (!characters) return unavailable("read the snapshot");
+        const restored = await latest.current.snapshots.restore(found.id);
+        if (!restored) return unavailable("read the snapshot");
+        const { characters } = restored;
         const past = indices?.find((index) => index >= characters.length);
         if (past !== undefined) throw new AgentToolError("invalid-input", `The snapshot has ${characters.length} characters; there is no ${past}.`);
         const chosen = new Set(indices ?? characters.map((_, index) => index));
-        ctx.commit(() => latest.current.actions.applySnapshot(characters, chosen, found.name));
-        return { restored: found.name, characters: chosen.size };
+        const plan = ctx.commit(() => latest.current.actions.applySnapshot(restored, chosen, found.name));
+        if (!plan) return unavailable("restore the snapshot");
+        return { restored: found.name, ...describeRestore(plan) };
       },
       charrom_rename_snapshot: async ({ id, name }, ctx) => {
         await loaded(ctx, "snapshots");

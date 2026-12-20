@@ -53,6 +53,11 @@ import {
   PasteHexIcon,
 } from "@/core/components/icons/FileIcons";
 import { MetadataEditModal } from "@/tools/character-editor/components/modals/MetadataEditModal";
+import {
+  planSnapshotRestore,
+  type RestoredSnapshot,
+  type SnapshotRestorePlan,
+} from "@/tools/character-editor/lib/snapshotRestore";
 import { ResizeModal } from "./modals/ResizeModal";
 import { ImportCharactersModal } from "./modals/ImportCharactersModal";
 import { CopyCharacterModal } from "./modals/CopyCharacterModal";
@@ -311,34 +316,38 @@ export function Page() {
     [snapshots, editor.characters, editor.config, toast],
   );
 
-  // Handle snapshot restore (partial or full)
+  // Handle snapshot restore (partial or full). Answers what was done, for the agent's result.
   const handleSnapshotRestore = useCallback(
-    (
-      characters: Character[],
-      selectedIndices: Set<number>,
-      snapshotName?: string,
-    ) => {
-      if (characterSet) {
-        const selectedCount = selectedIndices.size;
+    (restored: RestoredSnapshot, selectedIndices: Set<number>, snapshotName?: string): SnapshotRestorePlan | null => {
+      if (!characterSet) return null;
+      const plan = planSnapshotRestore(restored, selectedIndices, {
+        characters: editor.characters,
+        config: editor.config,
+      });
 
-        if (selectedCount === characters.length) {
-          // Full restore: one step of the history, so undo brings back what it
-          // replaced, and the set reads as unsaved - which it now is.
-          editor.replaceState(
-            { characters, config: editor.config },
-            snapshotName ? `Restore snapshot: ${snapshotName}` : "Restore snapshot",
-          );
-          toast.info(snapshotName ? `Restored: ${snapshotName}. Not saved yet.` : "Snapshot restored. Not saved yet.");
-        } else {
-          // Partial restore - use replaceCharactersAtIndices
-          editor.replaceCharactersAtIndices(characters, selectedIndices, "Partial snapshot restore");
-          toast.info(
-            snapshotName
-              ? `Restored ${selectedCount} character${selectedCount !== 1 ? "s" : ""} from: ${snapshotName}`
-              : `Restored ${selectedCount} character${selectedCount !== 1 ? "s" : ""}`,
-          );
-        }
+      if (plan.kind === "full") {
+        // One step of the history, so undo brings back what it replaced, and
+        // the set reads as unsaved - which it now is. The snapshot's own
+        // dimensions come with it: the set may have been resized since.
+        editor.replaceState(plan.state, snapshotName ? `Restore snapshot: ${snapshotName}` : "Restore snapshot");
+        toast.info(snapshotName ? `Restored: ${snapshotName}. Not saved yet.` : "Snapshot restored. Not saved yet.");
+        return plan;
       }
+
+      editor.replaceCharactersAtIndices(plan.characters, plan.indices, "Partial snapshot restore");
+      const count = `${plan.applied} character${plan.applied !== 1 ? "s" : ""}`;
+      toast.info(snapshotName ? `Restored ${count} from: ${snapshotName}` : `Restored ${count}`);
+      if (plan.resizedFrom) {
+        toast.warning(
+          `The snapshot's characters were resized from ${plan.resizedFrom.width}x${plan.resizedFrom.height} to fit this set.`,
+        );
+      }
+      if (plan.skipped > 0) {
+        toast.warning(
+          `${plan.skipped} character${plan.skipped !== 1 ? "s were" : " was"} left out: this set has only ${editor.characters.length}.`,
+        );
+      }
+      return plan;
     },
     [characterSet, editor, toast],
   );

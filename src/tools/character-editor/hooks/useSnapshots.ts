@@ -25,6 +25,7 @@ import {
   indexedDBSnapshotStorage,
 } from "@/tools/character-editor/lib/storage/snapshots";
 import type { ISnapshotStorage, Snapshot } from "@/tools/character-editor/lib/storage/interfaces";
+import type { RestoredSnapshot } from "@/tools/character-editor/lib/snapshotRestore";
 import { useSnapshotsBase } from "@/core/hooks/useSnapshotsBase";
 
 export interface UseSnapshotsOptions {
@@ -49,8 +50,8 @@ export interface UseSnapshotsResult {
   error: string | null;
   /** Save a new snapshot */
   saveNewSnapshot: (name: string, characters: Character[], config: CharacterSetConfig) => Promise<boolean>;
-  /** Restore a snapshot (returns the characters) */
-  restore: (snapshotId: string) => Promise<Character[] | null>;
+  /** Read a snapshot back: its characters, and the dimensions it was taken at */
+  restore: (snapshotId: string) => Promise<RestoredSnapshot | null>;
   /** Delete a snapshot */
   remove: (snapshotId: string) => Promise<boolean>;
   /** Rename a snapshot */
@@ -76,7 +77,7 @@ export function useSnapshots(options: UseSnapshotsOptions): UseSnapshotsResult {
   const storage = useMemo(() => providedStorage ?? indexedDBSnapshotStorage, [providedStorage]);
 
   // Use the base hook for common snapshot logic
-  const base = useSnapshotsBase<Snapshot, Character[]>({
+  const base = useSnapshotsBase<Snapshot, RestoredSnapshot>({
     entityId: characterSetId,
     enabled,
     storage,
@@ -94,10 +95,11 @@ export function useSnapshots(options: UseSnapshotsOptions): UseSnapshotsResult {
     [characterSetId, baseSaveNewSnapshot],
   );
 
-  // Wrap restore to provide character-editor-specific API
+  // The set may have been resized since the snapshot was taken, so its
+  // characters come back with the dimensions they were decoded with.
   const restore = useCallback(
-    async (snapshotId: string): Promise<Character[] | null> => {
-      return baseRestore(snapshotId, restoreSnapshot);
+    async (snapshotId: string): Promise<RestoredSnapshot | null> => {
+      return baseRestore(snapshotId, (snapshot) => ({ characters: restoreSnapshot(snapshot), config: snapshot.config }));
     },
     [baseRestore],
   );

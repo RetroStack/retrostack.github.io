@@ -135,6 +135,13 @@ phase adds its line here.
 - Character ROM Editor: recovered changes show as unsaved, so Save is on offer
   and leaving warns. They used to show as saved although they were in no
   store.
+- Character ROM Editor: a snapshot taken before the set was resized restores
+  correctly. Restoring all of it brings back the size the set had then;
+  restoring some characters resizes them to the size the set has now, and says
+  so. They used to go in at their old size, which the next save cropped. The
+  preview draws the snapshot at its own size, a snapshot that cannot be read no
+  longer leaves the previous one's preview in place to be restored under its
+  name, and the count in the toast is the number of characters that went in.
 
 ### Phase 8 - Test and CI safety net (the part needed before Phase 2)
 

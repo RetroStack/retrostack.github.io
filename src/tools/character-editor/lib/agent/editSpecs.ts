@@ -296,7 +296,8 @@ export const charromCreateSnapshot = defineAgentTool({
 export const charromRestoreSnapshot = defineAgentTool({
   name: "charrom_restore_snapshot",
   title: "Restore a snapshot",
-  description: "Put a snapshot's characters back, all or some, as one undo step. The set is unsaved afterwards.",
+  description:
+    "Put a snapshot's characters back, all or some, as one undo step. All of them brings back the size the set had then; some are resized to the size it has now. The set is unsaved afterwards.",
   inputSchema: s.object({ id: SNAPSHOT, indices: INDICES("Only these characters (default: all)") }, { required: ["id"] }),
   effect: "edit",
   untrustedOutput: true,

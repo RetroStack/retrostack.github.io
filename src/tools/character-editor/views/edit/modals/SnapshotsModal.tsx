@@ -5,6 +5,7 @@ import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { Button } from "@/core/components/Button";
 import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/core/components/Modal";
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
+import type { RestoredSnapshot } from "@/tools/character-editor/lib/snapshotRestore";
 import { findChangedCharacterIndices } from "@/tools/character-editor/lib/utils";
 import { formatRelativeTime } from "@/core/lib/utils/formatting";
 import { Snapshot } from "@/tools/character-editor/lib/storage/snapshots";
@@ -28,10 +29,11 @@ export interface SnapshotsModalProps {
   foregroundColor: string;
   backgroundColor: string;
   onSave: (name: string) => Promise<boolean>;
-  onRestore: (snapshotId: string) => Promise<Character[] | null>;
+  /** Read a snapshot for the preview: its characters and the dimensions it was taken at. */
+  onRestore: (snapshotId: string) => Promise<RestoredSnapshot | null>;
   onDelete: (snapshotId: string) => Promise<boolean>;
   onRename: (snapshotId: string, newName: string) => Promise<boolean>;
-  onRestoreApply: (characters: Character[], selectedIndices: Set<number>, snapshotName?: string) => void;
+  onRestoreApply: (restored: RestoredSnapshot, selectedIndices: Set<number>, snapshotName?: string) => void;
 }
 
 /**
@@ -58,7 +60,10 @@ export function SnapshotsModal({
   const [newSnapshotName, setNewSnapshotName] = useState("");
   const [saving, setSaving] = useState(false);
   const [selectedSnapshot, setSelectedSnapshot] = useState<string | null>(null);
-  const [previewCharacters, setPreviewCharacters] = useState<Character[] | null>(null);
+  // The snapshot being previewed. It has dimensions of its own: the set may
+  // have been resized since it was taken.
+  const [preview, setPreview] = useState<RestoredSnapshot | null>(null);
+  const previewCharacters = preview?.characters ?? null;
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -81,7 +86,7 @@ export function SnapshotsModal({
       });
       setNewSnapshotName(`Snapshot - ${timestamp}`);
       setSelectedSnapshot(null);
-      setPreviewCharacters(null);
+      setPreview(null);
       setEditingId(null);
       setConfirmDeleteId(null);
       // Reset selection step state
@@ -122,15 +127,15 @@ export function SnapshotsModal({
     async (snapshotId: string) => {
       if (selectedSnapshot === snapshotId) {
         setSelectedSnapshot(null);
-        setPreviewCharacters(null);
+        setPreview(null);
         return;
       }
 
       setSelectedSnapshot(snapshotId);
-      const characters = await onRestore(snapshotId);
-      if (characters) {
-        setPreviewCharacters(characters);
-      }
+      // Null when it could not be read. The preview is cleared then too: left
+      // on the snapshot chosen before, Restore would apply that one's
+      // characters under this one's name.
+      setPreview(await onRestore(snapshotId));
     },
     [selectedSnapshot, onRestore],
   );
@@ -155,12 +160,12 @@ export function SnapshotsModal({
 
   // Handle final restore with selected characters
   const handleConfirmRestore = useCallback(() => {
-    if (previewCharacters && selectedSnapshot && selectedIndices.size > 0) {
+    if (preview && selectedSnapshot && selectedIndices.size > 0) {
       const snapshot = snapshots.find((s) => s.id === selectedSnapshot);
-      onRestoreApply(previewCharacters, selectedIndices, snapshot?.name);
+      onRestoreApply(preview, selectedIndices, snapshot?.name);
       onClose();
     }
-  }, [previewCharacters, selectedSnapshot, selectedIndices, snapshots, onRestoreApply, onClose]);
+  }, [preview, selectedSnapshot, selectedIndices, snapshots, onRestoreApply, onClose]);
 
   // Handle character selection click
   const handleCharacterClick = useCallback(
@@ -266,7 +271,7 @@ export function SnapshotsModal({
       const deleted = await onDelete(snapshotId);
       if (deleted && selectedSnapshot === snapshotId) {
         setSelectedSnapshot(null);
-        setPreviewCharacters(null);
+        setPreview(null);
       }
       setConfirmDeleteId(null);
     },
@@ -485,12 +490,12 @@ export function SnapshotsModal({
             {/* Preview panel */}
             <div className="w-full md:w-72 p-4 bg-retro-dark/30 flex flex-col">
               <h3 className="text-sm font-medium text-gray-400 mb-3">Preview</h3>
-              {selectedSnapshot && previewCharacters ? (
+              {selectedSnapshot && preview && previewCharacters ? (
                 <>
                   <div className="flex-1 overflow-auto bg-retro-dark rounded border border-retro-grid/30 p-2 mb-3">
                     <CharacterPreviewGrid
                       characters={previewCharacters.slice(0, 64)}
-                      config={currentConfig}
+                      config={preview.config}
                       foregroundColor={foregroundColor}
                       backgroundColor={backgroundColor}
                       smallScale={2}
@@ -582,7 +587,7 @@ export function SnapshotsModal({
               <div
                 className="grid gap-2"
                 style={{
-                  gridTemplateColumns: `repeat(auto-fill, minmax(${currentConfig.width * 3 + 8}px, max-content))`,
+                  gridTemplateColumns: `repeat(auto-fill, minmax(${(preview?.config ?? currentConfig).width * 3 + 8}px, max-content))`,
                 }}
               >
                 {previewCharacters?.map((char, index) => (

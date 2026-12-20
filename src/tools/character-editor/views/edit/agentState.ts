@@ -12,6 +12,7 @@ import type { UseCharacterEditorResult } from "@/tools/character-editor/hooks/us
 import type { UseNotesResult } from "@/tools/character-editor/hooks/useNotes";
 import type { UseSnapshotsResult } from "@/tools/character-editor/hooks/useSnapshots";
 import type { CustomColors } from "@/tools/character-editor/lib/data/colorPresets";
+import type { RestoredSnapshot, SnapshotRestorePlan } from "@/tools/character-editor/lib/snapshotRestore";
 import type { Character, CharacterSet, SerializedCharacterSet } from "@/tools/character-editor/lib/types";
 
 export type OverlayMode = "stretch" | "pixel" | "side-by-side";
@@ -51,7 +52,8 @@ export interface EditAgentState {
     deleteCharacters(): void;
     addPastedCharacters(characters: Character[]): void;
     createSnapshot(name: string): Promise<boolean>;
-    applySnapshot(characters: Character[], indices: Set<number>, name: string): void;
+    /** Restore all or some of a snapshot's characters; answers what was done, or null with no set open. */
+    applySnapshot(restored: RestoredSnapshot, indices: Set<number>, name: string): SnapshotRestorePlan | null;
     renameSnapshot(id: string, name: string): Promise<boolean>;
     deleteSnapshot(id: string): Promise<boolean>;
   };

@@ -123,7 +123,8 @@ const result = <T,>(outcome: AgentResult) => (outcome.ok ? outcome.result : unde
 /** A character's rows, read back through the tool. */
 const rowsOf = async (ctx: AgentContractContext, index: number) =>
   result<{ characters: { rows: string[] }[] }>(await ctx.call("charrom_read_characters", { indices: [index] })).characters[0]!.rows;
-const opened = async (ctx: AgentContractContext) => result<{ characters: number; focused: number; selected: number[]; unsavedChanges: boolean }>(await ctx.call("charrom_get_set"));
+const opened = async (ctx: AgentContractContext) =>
+  result<{ characters: number; width: number; height: number; focused: number; selected: number[]; unsavedChanges: boolean }>(await ctx.call("charrom_get_set"));
 
 runAgentContracts({
   surface: "/tools/character-rom-editor/edit",
@@ -535,6 +536,55 @@ runAgentContracts({
           expect(await ctx.call("charrom_move_history", { action: "undo" })).toMatchObject({ ok: true });
           expect(await rowsOf(ctx, 7)).toEqual(new Array(8).fill(FULL));
           expect((await opened(ctx)).unsavedChanges).toBe(false);
+        },
+      },
+      {
+        // The snapshot keeps the size the set had when it was taken. Its
+        // characters used to go into the resized set at their old size.
+        name: "puts the set back at the snapshot's own size after a resize",
+        input: { id: "Clean" },
+        confirm: false,
+        arrange: async (ctx) => {
+          await ctx.call("charrom_create_snapshot", { name: "Clean" });
+          await ctx.call("charrom_resize_set", { width: 8, height: 16, anchor: "tl" });
+        },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toEqual({ ok: true, result: { restored: "Clean", characters: 8 } });
+          expect(await opened(ctx)).toMatchObject({ width: 8, height: 8 });
+          expect(await rowsOf(ctx, 0)).toEqual(DIAGONAL);
+        },
+      },
+      {
+        name: "resizes the characters named to the set as it is now, and says so",
+        input: { id: "Clean", indices: [1] },
+        confirm: false,
+        arrange: async (ctx) => {
+          await ctx.call("charrom_create_snapshot", { name: "Clean" });
+          await ctx.call("charrom_resize_set", { width: 8, height: 16, anchor: "tl" });
+          await ctx.call("charrom_transform_characters", { op: "clear", indices: [1] });
+        },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toEqual({ ok: true, result: { restored: "Clean", characters: 1, resizedFrom: "8x8" } });
+          expect(await opened(ctx)).toMatchObject({ width: 8, height: 16 });
+          // The block the snapshot had, in the top half of a character that is 16 rows now.
+          expect(await rowsOf(ctx, 1)).toEqual([...new Array(8).fill(FULL), ...new Array(8).fill(BLANK)]);
+          expect(toasts.some((message) => /resized from 8x8/i.test(message))).toBe(true);
+        },
+      },
+      {
+        name: "counts only the characters the set still has room for",
+        input: { id: "Clean", indices: [1, 7] },
+        confirm: false,
+        arrange: async (ctx) => {
+          await ctx.call("charrom_create_snapshot", { name: "Clean" });
+          await ctx.call("charrom_edit_characters", { op: "delete", indices: [6, 7] });
+          await ctx.call("charrom_transform_characters", { op: "clear", indices: [1] });
+        },
+        assert: async (outcome, ctx) => {
+          // The set has six characters now; the snapshot's eighth has nowhere to go.
+          expect(outcome).toEqual({ ok: true, result: { restored: "Clean", characters: 1, skipped: 1 } });
+          expect(await rowsOf(ctx, 1)).toEqual(new Array(8).fill(FULL));
+          expect((await opened(ctx)).characters).toBe(6);
         },
       },
       {
