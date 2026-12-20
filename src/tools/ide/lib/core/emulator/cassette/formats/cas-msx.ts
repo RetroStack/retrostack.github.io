@@ -25,6 +25,7 @@ import {
   encodeFskCycles,
   encodeSerialByte,
 } from "@/tools/ide/lib/core/emulator/cassette/encodings/fsk-utils";
+import { assertTapeBudget, assertTransitionCount } from "@/tools/ide/lib/core/emulator/cassette/tape-budget";
 
 const MSX_CAS_HEADER = [0x1f, 0xa6, 0xde, 0xba, 0xcc, 0x13, 0x7d, 0x74];
 
@@ -45,12 +46,15 @@ function casMsxToTransitions(data: Uint8Array, clockHz: number): Transition[] {
 
   function generateLeader(durationMs: number) {
     const leaderBits = Math.round((durationMs / 1000) * BAUD_RATE);
+    // Eight bytes of file are a marker, and every marker is seconds of leader.
     for (let i = 0; i < leaderBits; i++) {
+      assertTransitionCount(transitions.length);
       ({ tState, level } = encodeFskCycles(transitions, tState, level, oneHalf, 2));
     }
   }
 
   function encodeByte(byte: number) {
+    assertTransitionCount(transitions.length);
     ({ tState, level } = encodeSerialByte(
       transitions, byte, tState, level,
       zeroHalf, oneHalf, 1, 2,
@@ -72,6 +76,7 @@ function casMsxToTransitions(data: Uint8Array, clockHz: number): Transition[] {
     // No leader patterns — treat entire file as raw data with long header
     generateLeader(LONG_HEADER_MS);
     for (let i = 0; i < data.length; i++) encodeByte(data[i]);
+    assertTapeBudget(transitions.length, tState, clockHz);
     return transitions;
   }
 
@@ -94,6 +99,7 @@ function casMsxToTransitions(data: Uint8Array, clockHz: number): Transition[] {
     for (let i = dataStart; i < nextLeaderPos; i++) {
       encodeByte(data[i]);
     }
+    assertTapeBudget(transitions.length, tState, clockHz);
   }
 
   return transitions;

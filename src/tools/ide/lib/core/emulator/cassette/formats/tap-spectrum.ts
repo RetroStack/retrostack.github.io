@@ -27,6 +27,7 @@
 import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
 import type { CassetteFormat } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
 import { scaleTStates, encodePulse } from "@/tools/ide/lib/core/emulator/cassette/encodings/fsk-utils";
+import { assertTapeBudget, assertTransitionCount } from "@/tools/ide/lib/core/emulator/cassette/tape-budget";
 
 const TAP_REF_CLOCK = 3500000;
 const PILOT_PULSE = 2168;
@@ -72,9 +73,12 @@ function tapToTransitions(data: Uint8Array, clockHz: number): Transition[] {
     // Sync pulses
     ({ tState, level } = encodePulse(transitions, tState, level, s(SYNC_1)));
     ({ tState, level } = encodePulse(transitions, tState, level, s(SYNC_2)));
+    // Three bytes of file are a block with a pilot of thousands of pulses, so the count is looked at here too.
+    assertTransitionCount(transitions.length);
 
     // Data bits — MSB first, each bit = 2 equal pulses
     for (let i = 0; i < blockData.length; i++) {
+      assertTransitionCount(transitions.length);
       const byte = blockData[i];
       for (let bit = 7; bit >= 0; bit--) {
         const isOne = ((byte >> bit) & 1) === 1;
@@ -86,6 +90,7 @@ function tapToTransitions(data: Uint8Array, clockHz: number): Transition[] {
 
     // Pause between blocks
     tState += Math.round((PAUSE_MS / 1000) * clockHz);
+    assertTapeBudget(transitions.length, tState, clockHz);
   }
 
   return transitions;

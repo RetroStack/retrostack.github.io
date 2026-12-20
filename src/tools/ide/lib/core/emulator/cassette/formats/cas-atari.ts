@@ -30,6 +30,7 @@ import {
   encodeSerialByte,
   encodePulse,
 } from "@/tools/ide/lib/core/emulator/cassette/encodings/fsk-utils";
+import { assertTapeBudget, assertTransitionCount } from "@/tools/ide/lib/core/emulator/cassette/tape-budget";
 
 const FUJI_SIGNATURE = [0x46, 0x55, 0x4a, 0x49]; // "FUJI"
 
@@ -84,13 +85,17 @@ function casAtariToTransitions(data: Uint8Array, clockHz: number): Transition[] 
         const gapMs = aux1 > 0 ? aux1 * 10 : 250; // aux1 in 10ms units, default 250ms
         const gapBits = Math.round((gapMs / 1000) * baudRate);
         for (let i = 0; i < gapBits; i++) {
+          assertTransitionCount(transitions.length);
           ({ tState, level } = encodeFskCycles(
             transitions, tState, level, markHalf(), markCycles(),
           ));
         }
 
-        // Encode data bytes as serial frames
+        // Encode data bytes as serial frames. The baud rate is the file's: at
+        // one baud a byte is a hundred thousand changes, so the count is
+        // looked at before every one.
         for (let i = 0; i < chunkData.length; i++) {
+          assertTransitionCount(transitions.length);
           ({ tState, level } = encodeSerialByte(
             transitions, chunkData[i], tState, level,
             spaceHalf(), markHalf(),
@@ -105,6 +110,7 @@ function casAtariToTransitions(data: Uint8Array, clockHz: number): Transition[] 
       case "fsk ": {
         // Raw FSK data — same encoding as "data" but potentially different meaning
         for (let i = 0; i < chunkData.length; i++) {
+          assertTransitionCount(transitions.length);
           ({ tState, level } = encodeSerialByte(
             transitions, chunkData[i], tState, level,
             spaceHalf(), markHalf(),
@@ -142,6 +148,7 @@ function casAtariToTransitions(data: Uint8Array, clockHz: number): Transition[] 
         const longT = Math.round((pwmlUs / 1_000_000) * clockHz);
 
         for (let i = 0; i < chunkData.length; i++) {
+          assertTransitionCount(transitions.length);
           const byte = chunkData[i];
           for (let bit = 7; bit >= 0; bit--) {
             const isOne = ((byte >> bit) & 1) === 1;
@@ -166,6 +173,7 @@ function casAtariToTransitions(data: Uint8Array, clockHz: number): Transition[] 
         // Unknown chunk — skip (already advanced offset)
         break;
     }
+    assertTapeBudget(transitions.length, tState, clockHz);
   }
 
   return transitions;

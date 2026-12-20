@@ -276,6 +276,10 @@ phase adds its line here.
 
 ### Phase 3 - Security hardening
 
+- Assembly IDE: the Spectrum TAP, Atari CAS and MSX CAS readers count the
+  signal a tape asks for as they build it, as the TZX, UEF and CSW readers
+  already did. A file of a few kilobytes could ask for billions of signal
+  changes and take the page's memory with it.
 - Deploys: the job that can write to the repository no longer installs or
   builds anything. Dependencies are installed and the site is built by a job
   with read access only, which hands the export to a second job that does
