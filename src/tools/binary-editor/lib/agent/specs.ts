@@ -50,6 +50,7 @@ export const binromGoTo = defineAgentTool({
   description: "Open the Binary ROM Editor's library, its New page, its Import page or Compare. Returns where it is going.",
   inputSchema: s.object({ page: s.enumOf(["library", "add", "import", "compare"]) }, { required: ["page"] }),
   effect: "navigate",
+  untrustedOutput: false,
 });
 
 /** What narrows and orders the library, shared by the list and the view. */
@@ -112,6 +113,7 @@ export const binromOpenDocument = defineAgentTool({
     { required: ["id"] },
   ),
   effect: "navigate",
+  untrustedOutput: false,
 });
 
 export const binromUpdateDocument = defineAgentTool({
@@ -145,6 +147,7 @@ export const binromDuplicateDocument = defineAgentTool({
     { required: ["id"] },
   ),
   effect: "edit",
+  untrustedOutput: false,
 });
 
 export const binromDeleteDocuments = defineAgentTool({
@@ -153,6 +156,7 @@ export const binromDeleteDocuments = defineAgentTool({
   description: "Delete binary documents from the library; the user confirms first. Character ROMs are deleted in the Character Editor.",
   inputSchema: s.object({ ids: s.array(DOC_REF, { minItems: 1, maxItems: 100 }) }, { required: ["ids"] }),
   effect: "destructive",
+  untrustedOutput: false,
   confirm: ({ ids }) => ({
     title: ids.length === 1 ? "Delete this document?" : `Delete ${ids.length} documents?`,
     message: "They are removed from this browser, and undo cannot bring them back.",
@@ -166,6 +170,7 @@ export const binromOpenFile = defineAgentTool({
   description: "Open a ROM file in the editor without saving it to the library first, as Open File does. Returns where it is going.",
   inputSchema: s.object({ file: fileArgument("The ROM file, up to 16 MB") }, { required: ["file"] }),
   effect: "navigate",
+  untrustedOutput: true,
 });
 
 export const LIBRARY_SPECS = [
@@ -196,6 +201,7 @@ export const binromCreateDocument = defineAgentTool({
     { required: ["name"] },
   ),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const binromListCopySources = defineAgentTool({
@@ -278,6 +284,7 @@ export const binromGetDifferences = defineAgentTool({
     limit: s.integer({ minimum: 1, maximum: 200, description: "Regions to return (default 50)" }),
   }),
   effect: "read",
+  untrustedOutput: false,
 });
 
 export const binromSetCompareView = defineAgentTool({
@@ -290,6 +297,7 @@ export const binromSetCompareView = defineAgentTool({
     offset: s.integer({ minimum: 0, description: "A byte's offset" }),
   }),
   effect: "view",
+  untrustedOutput: false,
 });
 
 const BYTES_PER_LINE = s.integer({ minimum: 1, maximum: 32 });
@@ -355,6 +363,7 @@ export const binromOpenEditor = defineAgentTool({
   description: "Open the exported document in the editor, as Back to Editor does.",
   inputSchema: s.object({}),
   effect: "navigate",
+  untrustedOutput: true,
 });
 
 export const ADD_SPECS = [binromCreateDocument, binromListCopySources, binromGoTo] as const;

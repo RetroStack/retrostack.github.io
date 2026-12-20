@@ -62,6 +62,7 @@ export const binromWriteBytes = defineAgentTool({
     { required: ["offset", "hex"] },
   ),
   effect: "edit",
+  untrustedOutput: false,
 });
 
 export const binromSetCursor = defineAgentTool({
@@ -70,6 +71,7 @@ export const binromSetCursor = defineAgentTool({
   description: "Move the cursor to an offset, an end or a bookmark. As Go To Offset and the shortcuts do.",
   inputSchema: s.object({ offset: OFFSET, to: s.enumOf(["start", "end", "next-bookmark", "previous-bookmark"]) }),
   effect: "view",
+  untrustedOutput: false,
 });
 
 export const binromSelectBytes = defineAgentTool({
@@ -84,6 +86,7 @@ export const binromSelectBytes = defineAgentTool({
     region: s.integer({ minimum: 0, description: "A region's index from binrom_find_character_roms" }),
   }),
   effect: "view",
+  untrustedOutput: false,
 });
 
 export const binromCopyBytes = defineAgentTool({
@@ -92,6 +95,7 @@ export const binromCopyBytes = defineAgentTool({
   description: "Return the selected bytes as hex text. What Copy puts on the clipboard.",
   inputSchema: s.object({}),
   effect: "read",
+  untrustedOutput: false,
 });
 
 export const binromCutBytes = defineAgentTool({
@@ -100,6 +104,7 @@ export const binromCutBytes = defineAgentTool({
   description: "Remove the selected bytes and return them as hex. As Cut does: one undoable step; the document shrinks.",
   inputSchema: s.object({}),
   effect: "edit",
+  untrustedOutput: false,
 });
 
 export const binromPasteBytes = defineAgentTool({
@@ -108,6 +113,7 @@ export const binromPasteBytes = defineAgentTool({
   description: "Paste bytes over the selection or at the cursor. As Paste does; at the cursor it stops at the end. Hex text is read as bytes, other text as characters.",
   inputSchema: s.object({ text: s.string({ minLength: 1, maxLength: 65536, description: 'What would be on the clipboard, e.g. "C3 00 10" or "HELLO"' }) }, { required: ["text"] }),
   effect: "edit",
+  untrustedOutput: false,
 });
 
 export const binromSearchBytes = defineAgentTool({
@@ -124,6 +130,7 @@ export const binromSearchBytes = defineAgentTool({
     { required: ["pattern"] },
   ),
   effect: "view",
+  untrustedOutput: false,
 });
 
 export const binromSetSearchView = defineAgentTool({
@@ -132,6 +139,7 @@ export const binromSetSearchView = defineAgentTool({
   description: "Go to the next, previous or a numbered search match, or close the results. As the results panel does.",
   inputSchema: s.object({ step: s.enumOf(["next", "previous"]), match: s.integer({ minimum: 0 }), clear: s.boolean() }),
   effect: "view",
+  untrustedOutput: false,
 });
 
 export const binromListBookmarks = defineAgentTool({
@@ -166,6 +174,7 @@ export const binromRemoveBookmarks = defineAgentTool({
   description: "Remove bookmarks at offsets, or all of them. As the bookmarks panel does; undo does not bring them back.",
   inputSchema: s.object({ offsets: s.array(OFFSET, { minItems: 1, maxItems: 100 }), all: s.boolean() }),
   effect: "destructive",
+  untrustedOutput: false,
   confirm: ({ offsets, all }) => ({
     title: all ? "Remove every bookmark?" : offsets?.length === 1 ? "Remove this bookmark?" : `Remove ${offsets?.length ?? 0} bookmarks?`,
     message: "Undo does not bring bookmarks back.",
@@ -188,6 +197,7 @@ export const binromGetChecksums = defineAgentTool({
   description: "Calculate the document's CRC32, MD5, SHA-1 and SHA-256. As the File Info panel shows them.",
   inputSchema: s.object({}),
   effect: "read",
+  untrustedOutput: false,
 });
 
 export const binromFindCharacterRoms = defineAgentTool({
@@ -196,6 +206,7 @@ export const binromFindCharacterRoms = defineAgentTool({
   description: "Find character ROM regions in the document. As Character ROM Detection's Analyze does.",
   inputSchema: s.object({}),
   effect: "read",
+  untrustedOutput: false,
 });
 
 export const binromOpenCharacterRom = defineAgentTool({
@@ -204,6 +215,7 @@ export const binromOpenCharacterRom = defineAgentTool({
   description: "Open a found character ROM region in the Character ROM Editor. As the region's button does.",
   inputSchema: s.object({ region: s.integer({ minimum: 0, description: "A region's index from binrom_find_character_roms" }) }, { required: ["region"] }),
   effect: "navigate",
+  untrustedOutput: false,
 });
 
 export const binromSetView = defineAgentTool({
@@ -212,6 +224,7 @@ export const binromSetView = defineAgentTool({
   description: "Show bytes in hex, decimal, binary or octal, or order the bookmarks. As the header and panel do.",
   inputSchema: s.object({ mode: s.enumOf(DISPLAY_MODES), bookmarkSort: s.enumOf(BOOKMARK_SORTS) }),
   effect: "view",
+  untrustedOutput: false,
 });
 
 export const binromSaveDocument = defineAgentTool({
@@ -232,6 +245,7 @@ export const binromSaveDocumentAs = defineAgentTool({
     { required: ["name"] },
   ),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const binromResetDocument = defineAgentTool({
@@ -240,6 +254,7 @@ export const binromResetDocument = defineAgentTool({
   description: "Discard every change since the document was last saved. As Reset does; undo cannot bring them back.",
   inputSchema: s.object({}),
   effect: "destructive",
+  untrustedOutput: false,
   confirm: () => RESET_TO_LAST_SAVED,
 });
 
@@ -249,6 +264,7 @@ export const binromGetHistory = defineAgentTool({
   description: "List the editor's history and the current step. Oldest first, as the history slider shows.",
   inputSchema: s.object({}),
   effect: "read",
+  untrustedOutput: true,
 });
 
 export const binromMoveHistory = defineAgentTool({
@@ -260,6 +276,7 @@ export const binromMoveHistory = defineAgentTool({
     { required: ["action"] },
   ),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const binromClearHistory = defineAgentTool({
@@ -268,6 +285,7 @@ export const binromClearHistory = defineAgentTool({
   description: "Clear the undo and redo history. As Clear History does; the bytes stay as they are.",
   inputSchema: s.object({}),
   effect: "destructive",
+  untrustedOutput: false,
   confirm: () => ({ title: "Clear the history?", message: "Undo and redo will have nothing to go back to.", confirmLabel: "Clear History" }),
 });
 
@@ -288,6 +306,7 @@ export const binromCreateSnapshot = defineAgentTool({
   description: "Save the bytes as a named snapshot. As the Snapshots dialog does.",
   inputSchema: s.object({ name: s.string({ minLength: 1, maxLength: 100 }), description: s.string({ maxLength: 500 }) }, { required: ["name"] }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const binromRestoreSnapshot = defineAgentTool({
@@ -296,6 +315,7 @@ export const binromRestoreSnapshot = defineAgentTool({
   description: "Put a snapshot's bytes back. As Restore does: one step that undo takes back, and unsaved until saved.",
   inputSchema: s.object({ id: SNAPSHOT }, { required: ["id"] }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const binromRenameSnapshot = defineAgentTool({
@@ -313,6 +333,7 @@ export const binromDeleteSnapshot = defineAgentTool({
   description: "Delete a snapshot. As the Snapshots dialog does; undo cannot bring it back.",
   inputSchema: s.object({ id: SNAPSHOT }, { required: ["id"] }),
   effect: "destructive",
+  untrustedOutput: false,
   confirm: () => ({ title: "Delete this snapshot?", message: "Undo cannot bring it back.", confirmLabel: "Delete" }),
 });
 
@@ -322,6 +343,7 @@ export const binromShareDocument = defineAgentTool({
   description: "Make a link that carries the document's bytes. As Share does, or says why it would be too long.",
   inputSchema: s.object({}),
   effect: "export",
+  untrustedOutput: false,
 });
 
 export const binromDownloadDocument = defineAgentTool({
@@ -339,6 +361,7 @@ export const binromLoadFile = defineAgentTool({
   description: "Open a ROM file in place of the document. As Open File does; unsaved changes are lost.",
   inputSchema: s.object({ file: fileArgument("The ROM file, up to 16 MB") }, { required: ["file"] }),
   effect: "destructive",
+  untrustedOutput: true,
   confirm: () => OPEN_FILE_OVER_CHANGES,
 });
 
