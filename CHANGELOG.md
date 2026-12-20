@@ -285,6 +285,14 @@ phase adds its line here.
   of the source, and the editor's undo does not outlive a reload. Nothing is
   asked over an example nobody has changed or over what an agent itself
   wrote. The three tools are `destructive` where they were `edit`.
+- Datasheet corpus: `npm run import:corpus:check` now runs in CI, and also
+  holds the committed artefacts to what the importer is known to publish:
+  no key it does not write (a claim's `quote` among them), no object where a
+  value was, no description longer than a line, no stray file.
+- Local test servers: the static-export server Playwright starts and the
+  assistant evaluation's server listen on this machine only. Both served
+  `out/`, the gitignored ROMs with it, to the local network while a run
+  lasted.
 - Binary ROM Editor: importing text no longer stalls on what its patterns
   cannot match. A listing with tens of thousands of blank lines held the page
   for minutes while the import asked which format it was; an unterminated

@@ -30,6 +30,7 @@ import { partKey, spellingKey } from "../src/resources/catalog/lib/partKey";
 import { pinoutsAgree } from "../src/resources/catalog/lib/signalNames";
 import type { ComponentEntry } from "../src/resources/catalog/lib/types";
 import type { Overlay, PartFacts } from "./corpus/types";
+import { unpublishable, type PublishedFile } from "./corpus/publishable";
 
 function loadCatalog(): ComponentEntry[] {
   const entries: ComponentEntry[] = [];
@@ -274,6 +275,20 @@ function check(): void {
   const overlayBooks = new Set(overlay.databooks.map((b) => b.id));
   for (const book of index.databooks) {
     if (!overlayBooks.has(book.id)) problems.push(`evidence names databook ${book.id}, the overlay does not`);
+  }
+
+  // Nothing but citations and extracted facts: every key in every committed
+  // file is one the importer is known to write, and no file is there that it
+  // does not write. See scripts/corpus/publishable.ts.
+  problems.push(...unpublishable("overlay", overlay));
+  for (const entry of fs.readdirSync(EVIDENCE_DIR, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const file = path.join(entry.parentPath, entry.name);
+    const relative = path.relative(EVIDENCE_DIR, file).split(path.sep).join("/");
+    const kind: PublishedFile | null =
+      relative === "index.json" ? "index" : relative === "footprints.json" ? "footprints" : /^parts\/[0-9a-z]+\.json$/.test(relative) ? "shard" : null;
+    if (!kind) problems.push(`${relative} is in the evidence folder, and the importer writes no such file`);
+    else problems.push(...unpublishable(kind, JSON.parse(fs.readFileSync(file, "utf8"))).map((problem) => `${relative}: ${problem}`));
   }
 
   console.log(`overlay:  ${overlay.parts.length} parts, from ${overlay.corpus.devices} corpus devices`);

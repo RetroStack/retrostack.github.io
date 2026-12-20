@@ -10,6 +10,14 @@ import { defineConfig, devices } from '@playwright/test';
  */
 const staticExport = !!process.env.E2E_STATIC_EXPORT;
 const port = staticExport ? 3100 : 3000;
+/*
+ * The static server is told to listen on this machine only. Python's server
+ * listens on every interface unless told otherwise, which put `out/` - the
+ * gitignored ROMs with it - on the local network for as long as a run lasted.
+ * Named by address, because `localhost` may resolve to ::1, where a server
+ * bound to 127.0.0.1 is not listening.
+ */
+const host = staticExport ? '127.0.0.1' : 'localhost';
 
 /*
  * The visual specs run only when asked for: `npm run test:visual` sets
@@ -53,7 +61,7 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   reporter: 'html',
   use: {
-    baseURL: `http://localhost:${port}`,
+    baseURL: `http://${host}:${port}`,
     trace: 'on-first-retry',
   },
   projects: [
@@ -147,8 +155,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: staticExport ? `python3 -m http.server ${port} --directory out` : 'npm run dev',
-    url: `http://localhost:${port}`,
+    command: staticExport ? `python3 -m http.server ${port} --bind ${host} --directory out` : 'npm run dev',
+    url: `http://${host}:${port}`,
     reuseExistingServer: !process.env.CI,
     // Python's server writes a line per request to stderr, which buried the
     // test output in CI. The dev server's stderr is where its errors are.

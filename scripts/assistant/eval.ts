@@ -19,7 +19,7 @@
 import { createServer, type Server } from "node:http";
 import { cp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { cpus } from "node:os";
-import { extname, join, resolve } from "node:path";
+import { extname, isAbsolute, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { chromium, type Page } from "@playwright/test";
 import { ASSISTANT_MODELS } from "../../src/core/agent/assistant/lib/models";
@@ -32,7 +32,9 @@ const CACHE = join(ROOT, ".cache", "assistant-eval");
 const EXPORT = join(CACHE, "export");
 const POLYFILL = join(ROOT, "node_modules", "@mcp-b", "webmcp-polyfill", "dist", "index.iife.js");
 const PORT = 4317;
-const BASE = `http://localhost:${PORT}`;
+/** This machine only: the export holds the gitignored ROMs, and nothing else on the network has any business with it. */
+const HOST = "127.0.0.1";
+const BASE = `http://${HOST}:${PORT}`;
 const TURN_TIMEOUT_MS = 5 * 60_000;
 const LOAD_TIMEOUT_MS = 60 * 60_000;
 
@@ -64,7 +66,9 @@ const MIME: Record<string, string> = {
 function serveExport(): Promise<Server> {
   const server = createServer(async (request, response) => {
     const path = resolve(EXPORT, `.${decodeURIComponent(new URL(request.url ?? "/", BASE).pathname)}`);
-    if (!path.startsWith(EXPORT)) return void response.writeHead(403).end();
+    // Inside the export, by how the path relates to it. A prefix test also lets `<export>-other/` through.
+    const inside = relative(EXPORT, path);
+    if (inside.startsWith("..") || isAbsolute(inside)) return void response.writeHead(403).end();
     const directory = await stat(path).then((entry) => entry.isDirectory()).catch(() => false);
     for (const file of directory ? [join(path, "index.html")] : [path, `${path}.html`]) {
       const body = await readFile(file).catch(() => null);
@@ -72,7 +76,7 @@ function serveExport(): Promise<Server> {
     }
     response.writeHead(404, { "Content-Type": MIME[".html"] }).end(await readFile(join(EXPORT, "404.html")).catch(() => "Not found"));
   });
-  return new Promise((ready) => server.listen(PORT, () => ready(server)));
+  return new Promise((ready) => server.listen(PORT, HOST, () => ready(server)));
 }
 
 /** Call an agent tool through WebMCP, as a browser agent would. */

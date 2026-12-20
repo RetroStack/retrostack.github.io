@@ -9,6 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { announceSkippedSuite } from "@/core/lib/testing/skippedSuite";
 import { EVIDENCE_DIR, OVERLAY_PATH, shardOf } from "../emit";
+import { MAX_DESCRIPTION_LENGTH, unpublishable } from "../publishable";
 import type { Overlay, PartFacts } from "../types";
 
 const indexPath = path.join(EVIDENCE_DIR, "index.json");
@@ -87,5 +88,61 @@ describe("shardOf", () => {
       }
     }
     expect(bad).toEqual([]);
+  });
+});
+
+describe("what the importer may publish", () => {
+  // The datasheets are copyrighted. Citations and extracted facts cross
+  // over; a vendor's prose, and a claim's verbatim quote, never do.
+  const part = () => ({
+    key: "7400",
+    displayPart: "7400",
+    canonDescription: "Quad 2-input NAND gate",
+    tier: "silver",
+    equivalents: [{ part: "74LS00", vendor: "TI", basis: "pinout", claimKind: "equivalent", databook: "ti-ttl-1985", family: "74" }],
+    footprints: [{ part: "7400", vendor: "TI", databook: "ti-ttl-1985", pinCount: 14, names: ["1A", "1B"], rawNames: ["1A", "1B"], activeLow: [], fpHash: "abc", fpText: "1A|1B", minConfidence: 0.9, packageId: 1 }],
+    partNumbers: [{ part: "SN7400N", vendor: "TI", vendorRaw: "Texas Instruments", vendorSource: "book", databook: "ti-ttl-1985" }],
+  });
+
+  it("is what the importer writes today", () => {
+    expect(unpublishable("shard", { "7400": part() })).toEqual([]);
+    expect(unpublishable("overlay", { corpus: { devices: 1, claims: 2, packages: 3, pins: 4, maxDeviceId: 5 }, databooks: [], parts: [part()] })).toEqual([]);
+    expect(unpublishable("index", { databooks: [{ id: "a", title: "TTL Data Book", publisher: "TI", year: 1985, devices: 1 }], parts: [{ key: "7400", part: "7400", shard: "0a", tier: "silver", description: "Quad 2-input NAND gate", pins: 14, vendors: ["TI"], category: "logic", categoryClass: "gate" }] })).toEqual([]);
+    expect(unpublishable("footprints", [{ key: "7400", part: "7400", names: "1A|1B", pins: 14, code: "x", tier: "silver", vendors: 1, description: "Quad 2-input NAND gate", category: "logic", categoryClass: "gate", width: null, depth: null }])).toEqual([]);
+  });
+
+  it("is not a claim's quote, wherever it is put", () => {
+    const quoted = part();
+    Object.assign(quoted.equivalents[0], { quote: "The SN74LS00 is a direct replacement for the SN7400 in all applications." });
+
+    expect(unpublishable("shard", { "7400": quoted })).toEqual(["shard.7400.equivalents[0].quote is not a key the importer publishes"]);
+    expect(unpublishable("overlay", { corpus: {}, databooks: [], parts: [{ ...part(), claims: [{ quote: "x" }] }] })).toEqual(["overlay.parts[0].claims is not a key the importer publishes"]);
+  });
+
+  it("is not an object where a value was, which is where a list of claims would hide", () => {
+    expect(unpublishable("shard", { "7400": { ...part(), series: [{ quote: "x" }] } })).toEqual(["shard.7400.series holds an object where the importer writes a value"]);
+    expect(unpublishable("shard", { "7400": { ...part(), series: { quote: "x" } } })).toEqual(["shard.7400.series holds an object where the importer writes a value"]);
+  });
+
+  it("is not a paragraph in a description's place", () => {
+    const prose = "The device contains four independent 2-input NAND gates. ".repeat(9).trim();
+    expect(prose.length).toBeGreaterThanOrEqual(500);
+
+    expect(unpublishable("shard", { "7400": { ...part(), canonDescription: prose } })).toEqual([
+      `shard.7400.canonDescription is ${prose.length} characters; a description is a line of at most ${MAX_DESCRIPTION_LENGTH}`,
+    ]);
+    expect(unpublishable("index", { databooks: [], parts: [{ key: "7400", description: prose }] })).toHaveLength(1);
+    expect(unpublishable("footprints", [{ key: "7400", description: "x".repeat(MAX_DESCRIPTION_LENGTH) }])).toEqual([]);
+  });
+
+  (hasArtifacts ? it : it.skip)("holds for every file that is committed", () => {
+    const read = (file: string) => JSON.parse(fs.readFileSync(file, "utf8")) as unknown;
+    const shards = fs.readdirSync(path.join(EVIDENCE_DIR, "parts")).filter((name) => name.endsWith(".json"));
+    expect(shards.length).toBeGreaterThan(10);
+
+    expect(unpublishable("index", read(indexPath))).toEqual([]);
+    expect(unpublishable("footprints", read(path.join(EVIDENCE_DIR, "footprints.json")))).toEqual([]);
+    expect(unpublishable("overlay", read(OVERLAY_PATH))).toEqual([]);
+    for (const shard of shards) expect([shard, unpublishable("shard", read(path.join(EVIDENCE_DIR, "parts", shard)))]).toEqual([shard, []]);
   });
 });

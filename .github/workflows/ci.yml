@@ -78,6 +78,13 @@ jobs:
       - name: Unit tests
         run: npm run test
 
+      # The committed datasheet artefacts agree with each other, and hold
+      # nothing but citations and extracted facts: no key the importer does
+      # not write, no vendor prose. Reads only what is committed; the corpus
+      # itself is never here.
+      - name: Corpus artifacts agree
+        run: npm run import:corpus:check
+
       # Fails when the devices that actually fail drift from the allowlist in
       # src/tools/logic/__tests__/known-failing-devices.ts (regenerate with
       # `npm run test:devices:allowlist`).
