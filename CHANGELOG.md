@@ -280,6 +280,9 @@ phase adds its line here.
   builds anything. Dependencies are installed and the site is built by a job
   with read access only, which hands the export to a second job that does
   nothing but publish it.
+- On-device assistant: a failed call's message reaches the model fenced as
+  data, escaped and cut to the room the turn has left, as a result does. It
+  went in raw, though tools quote file names, zip paths and link fields in it.
 - Deploys: the publishing job takes only plain files and folders from what
   the build job made, and refuses an archive with a link in it.
 - Deploys: a manual run on a branch other than main stops before it builds

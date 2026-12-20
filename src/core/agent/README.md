@@ -132,8 +132,10 @@ Each of these ends the calls:
 - a turn whose results have filled the 4K context.
 
 Results go back fenced as data, not instructions, as compact JSON with `<`
-escaped. Each is cut once, when it arrives, to the room the turn has left,
-so every later step still fits and the conversation still only grows.
+escaped. A failed call's message goes back the same way: tools quote what
+they refused in it, so it is text from the page too. Each is cut once, when
+it arrives, to the room the turn has left, so every later step still fits
+and the conversation still only grows.
 
 **Who is offered it.** It needs a browser with WebGPU. It is never offered
 under `navigator.webdriver`, unless a spec sets
