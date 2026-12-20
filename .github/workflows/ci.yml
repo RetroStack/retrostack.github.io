@@ -16,12 +16,20 @@ on:
 permissions:
   contents: read
 
-# A push to a branch that also has an open pull request fires both triggers
-# with different refs. Keying the group on the pull request's head branch
-# (falling back to the ref for plain pushes) lets the second run cancel the
-# first instead of both running to completion.
+# A push to a branch that also has an open pull request fires both triggers.
+# Keying the group on the repository the branch lives in and its bare name -
+# `head_ref` for a pull request, `ref_name` for a push - puts the two in one
+# group, so the second run cancels the first instead of both running to
+# completion. The repository is part of the key because branch names are not
+# unique across forks: two forks' `patch-1` pull requests would otherwise
+# cancel each other.
+#
+# Nothing requires these checks to pass before a merge (main has no branch
+# protection), so a cancelled run cannot hold a pull request up. If required
+# checks are added, look at this again: the run that survives is the later
+# one, which may be the push's and not the pull request's.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
