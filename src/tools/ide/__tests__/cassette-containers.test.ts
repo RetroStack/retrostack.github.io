@@ -85,16 +85,36 @@ describe("WAV header validation", () => {
     expect(wavFormat.toTransitions(wav, CLOCK_HZ)).toEqual([]);
   }, 2000);
 
-  it("clamps a declared data size larger than the file", () => {
-    const wav = buildWav({
-      channels: 1,
-      bitsPerSample: 8,
-      sampleRate: 22050,
-      dataBytes: 100,
-      dataSizeOverride: 0x7fffffff,
+  describe("a data chunk whose declared size is not the size of what is there", () => {
+    /** Four hundred samples of a square wave, ten samples a half-cycle: forty edges to find. */
+    const recording = (dataSizeOverride: number) => {
+      const wav = buildWav({ channels: 1, bitsPerSample: 8, sampleRate: 22050, dataBytes: 400, dataSizeOverride });
+      for (let i = 0; i < 400; i++) wav[44 + i] = Math.floor(i / 10) % 2 === 0 ? 0xe0 : 0x20;
+      return wav;
+    };
+    const whole = () => wavFormat.toTransitions(recording(400), CLOCK_HZ);
+
+    it("has edges to find when it is whole", () => {
+      expect(whole().length).toBeGreaterThan(30);
     });
-    expect(() => wavFormat.toTransitions(wav, CLOCK_HZ)).not.toThrow();
-  }, 2000);
+
+    // A recording cut short, a recorder that never went back to fill the size in, and one that wrote "until the end".
+    it.each([
+      ["larger than the file", 0x7fffffff],
+      ["zero", 0],
+      ["the placeholder FFFFFFFFH", 0xffffffff],
+    ])("is read to the end of the file when the size is %s", (_what, size) => {
+      // The chunk was thrown out before it was seen to be the data: such a recording decoded to no audio at all.
+      expect(wavFormat.toTransitions(recording(size), CLOCK_HZ)).toEqual(whole());
+    }, 2000);
+
+    it("is read as far as it says when it says less than is there", () => {
+      const half = wavFormat.toTransitions(recording(200), CLOCK_HZ);
+
+      expect(half.length).toBeGreaterThan(10);
+      expect(half.length).toBeLessThan(whole().length);
+    });
+  });
 
   it("stops on a chunk size that would seek past the end", () => {
     const wav = buildWav({ channels: 1, bitsPerSample: 8, sampleRate: 22050, dataBytes: 100 });

@@ -196,6 +196,66 @@ describe("WD1771", () => {
     expect(fdc.read(TRACK)).toBe(15);
   });
 
+  describe("the step commands", () => {
+    // Bit 4 of a step command says whether the track register follows the head.
+    const head = (fdc: WD1771) => fdc.getDriveState()[0]!.track;
+    /** A controller with its head, and its track register, at track 10. */
+    const at10 = () => {
+      const fdc = makeFDC();
+      fdc.loadDisk(0, makeDisk(), "jv1");
+      fdc.write(DATA, 10);
+      fdc.write(CMD, 0x10);
+      fdc.tick(1_000_000);
+      expect([head(fdc), fdc.read(TRACK)]).toEqual([10, 10]);
+      return fdc;
+    };
+    const run = (fdc: WD1771, command: number) => {
+      fdc.write(CMD, command);
+      fdc.tick(1_000_000);
+      return [head(fdc), fdc.read(TRACK), fdc.read(CMD)! & 0x01];
+    };
+
+    it("step in and out with the flag, and take the track register along", () => {
+      // 50H and 70H matched no command at all: the head stayed where it was.
+      const fdc = at10();
+
+      expect(run(fdc, 0x50)).toEqual([11, 11, 0]);
+      expect(run(fdc, 0x70)).toEqual([10, 10, 0]);
+    });
+
+    it("step in and out without it, and leave the track register", () => {
+      const fdc = at10();
+
+      expect(run(fdc, 0x40)).toEqual([11, 10, 0]);
+      expect(run(fdc, 0x60)).toEqual([10, 10, 0]);
+      expect(run(fdc, 0x60)).toEqual([9, 10, 0]);
+    });
+
+    it("count the step in the track register, which is not told where the head is", () => {
+      // A program that puts its own number in the register: a step with the flag adds to that.
+      const fdc = at10();
+      fdc.write(TRACK, 40);
+
+      expect(run(fdc, 0x50)).toEqual([11, 41, 0]);
+    });
+
+    it("clear the track register when a step out ends on track 0", () => {
+      const fdc = makeFDC();
+      fdc.loadDisk(0, makeDisk(), "jv1");
+      fdc.write(TRACK, 5);
+
+      expect(run(fdc, 0x70)).toEqual([0, 0, 0]);
+    });
+
+    it("step again the way the last step went, with the flag and without", () => {
+      const fdc = at10();
+      run(fdc, 0x40);
+
+      expect(run(fdc, 0x30)).toEqual([12, 11, 0]);
+      expect(run(fdc, 0x20)).toEqual([13, 11, 0]);
+    });
+  });
+
   it("read sector provides data via DRQ", () => {
     const fdc = makeFDC();
     fdc.loadDisk(0, makeDisk(), "jv1");

@@ -527,20 +527,21 @@ export class Parser {
       return parseInt(value.substring(1), 16);
     }
     // 0xFF (C-style hex)
-    if (value.startsWith("0x") || value.startsWith("0X")) {
-      return parseInt(value.substring(2), 16);
+    if (/^0[xX]/.test(value)) {
+      return /^0[xX][0-9A-Fa-f]+$/.test(value) ? parseInt(value.substring(2), 16) : NaN;
     }
-    // 0b binary
-    if (value.startsWith("0b") || value.startsWith("0B")) {
+    // FFh (Z80/8080 hex suffix). Asked before the 0b prefix: 0B0H is the hex
+    // number B0, as its H says, and B is a hex digit.
+    if (/^[0-9][0-9A-Fa-f]*[hH]$/.test(value)) {
+      return parseInt(value.slice(0, -1), 16);
+    }
+    // 0b binary. Strict: parseInt read the longest valid prefix, so 0b12 was 1.
+    if (/^0[bB][01]+$/.test(value)) {
       return parseInt(value.substring(2), 2);
     }
     // % binary (6502/6800)
     if (value.startsWith("%")) {
       return parseInt(value.substring(1), 2);
-    }
-    // FFh (Z80/8080 hex suffix)
-    if (/^[0-9][0-9A-Fa-f]*[hH]$/.test(value)) {
-      return parseInt(value.slice(0, -1), 16);
     }
     // Binary suffix
     if (/^[01]+[bB]$/.test(value)) {

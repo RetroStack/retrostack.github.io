@@ -311,9 +311,13 @@ export abstract class Trs80FdcBase implements BusComponent {
   }
 
   private executeTypeI(cmd: number): void {
-    const cmdType = cmd & 0xf0;
-    const updateTrack = !!(cmd & 0x10) &&
-      (cmdType === 0x20 || cmdType === 0x40 || cmdType === 0x60);
+    // RESTORE and SEEK are told apart by bit 4. In the three step commands
+    // bit 4 is a flag - take the track register along with the head - and no
+    // part of which command it is: read as part of it, 30H, 50H and 70H
+    // were no command, and the head did not move.
+    const isStep = cmd >= 0x20;
+    const cmdType = isStep ? cmd & 0xe0 : cmd & 0xf0;
+    const updateTrack = isStep && (cmd & 0x10) !== 0;
 
     this.busy = true;
     this.drq = false;
@@ -349,10 +353,15 @@ export abstract class Trs80FdcBase implements BusComponent {
     const delayCycles = Math.max(SEEK_STEP_CYCLES, steps * SEEK_STEP_CYCLES);
 
     this.busyCyclesRemaining = delayCycles;
+    const stepped = this.stepDirection;
     this.pendingCommand = () => {
       this.headPosition[this.currentDrive] = targetTrack;
-      if (updateTrack || cmdType === CMD_RESTORE || cmdType === CMD_SEEK) {
+      if (cmdType === CMD_RESTORE || cmdType === CMD_SEEK) {
         this.trackReg = targetTrack;
+      } else if (updateTrack) {
+        // The register counts the step. The controller does not know where
+        // the head is, only that it reached track 0 when the drive says so.
+        this.trackReg = targetTrack === 0 && stepped < 0 ? 0 : (this.trackReg + stepped) & 0xff;
       }
       this.busy = false;
     };

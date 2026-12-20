@@ -148,7 +148,8 @@ export class Lexer {
     // anything else it multiplies, or stands for the current address: taken
     // for a comment there, `LDAA #4*8` assembled as `LDAA #4`.
     if (ch === "*" && !this.atLineStart()) return false;
-    return this.profile.commentPrefixes.includes(ch);
+    // A mark may be more than one character: `//` is one, and `/` is not.
+    return this.profile.commentPrefixes.some((prefix) => this.source.startsWith(prefix, this.pos));
   }
 
   /** Whether only blanks stand between the start of the line and here. */
@@ -242,51 +243,14 @@ export class Lexer {
       return;
     }
 
-    // 0x prefix hex
-    if (this.source[this.pos] === "0" && this.pos + 1 < this.source.length &&
-      (this.source[this.pos + 1] === "x" || this.source[this.pos + 1] === "X")) {
-      this.pos += 2;
-      this.col += 2;
-      while (this.pos < this.source.length && this.isHexDigit(this.source[this.pos])) {
-        this.pos++;
-        this.col++;
-      }
-      this.tokens.push({ type: "number", value: this.source.substring(startPos, this.pos), line: this.line, col: startCol });
-      return;
-    }
-
-    // 0b prefix binary
-    if (this.source[this.pos] === "0" && this.pos + 1 < this.source.length &&
-      (this.source[this.pos + 1] === "b" || this.source[this.pos + 1] === "B")) {
-      this.pos += 2;
-      this.col += 2;
-      while (this.pos < this.source.length && (this.source[this.pos] === "0" || this.source[this.pos] === "1")) {
-        this.pos++;
-        this.col++;
-      }
-      this.tokens.push({ type: "number", value: this.source.substring(startPos, this.pos), line: this.line, col: startCol });
-      return;
-    }
-
-    // Decimal or hex with H suffix
-    while (this.pos < this.source.length && this.isHexDigit(this.source[this.pos])) {
+    // Anything else is the whole run of letters and digits, and what kind of
+    // number that is is the parser's to say, from all of it. Deciding from the
+    // first two characters took 0B0H for the binary number 0B0 with an H left
+    // over, which is zero; and 0b12 for 0b1 with a 2 after it.
+    while (this.pos < this.source.length && /[0-9A-Za-z]/.test(this.source[this.pos])) {
       this.pos++;
       this.col++;
     }
-    // Check for H suffix (Z80/8080 style hex)
-    if (this.pos < this.source.length && (this.source[this.pos] === "h" || this.source[this.pos] === "H")) {
-      this.pos++;
-      this.col++;
-    }
-    // Check for B suffix (binary)
-    else if (this.pos < this.source.length && (this.source[this.pos] === "b" || this.source[this.pos] === "B")) {
-      const numStr = this.source.substring(startPos, this.pos);
-      if (/^[01]+$/.test(numStr)) {
-        this.pos++;
-        this.col++;
-      }
-    }
-
     this.tokens.push({ type: "number", value: this.source.substring(startPos, this.pos), line: this.line, col: startCol });
   }
 

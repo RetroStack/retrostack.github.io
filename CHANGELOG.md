@@ -440,6 +440,17 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: a hex number that begins 0B is the number its H says it
+  is. `DB 0B0H`, `EQU 0B0H` and `ORG 0B000H` were read as the binary number
+  0B0 and assembled as zero, with no word of it. `0b12` is an error now
+  instead of 1. `//` opens a comment in the two syntaxes that declare it.
+- Assembly IDE: a WAV recording whose data chunk says the wrong size - cut
+  short, or written by a recorder that left 0 or FFFFFFFFH there - is read
+  to the end of the file instead of decoding to no audio.
+- Assembly IDE: the floppy controller steps with the update flag. Step,
+  Step In and Step Out written as 30H, 50H and 70H matched no command, so
+  the head never moved; and the track register counts the step now rather
+  than being handed the head's position.
 - Assembly IDE: the KIM-1's, the MPF-1's and the ET-3400's displays light.
   Their six digits show what a program puts on them - scanned through the
   6530 at $1740 on the KIM-1 and through ports B and C of the 8255 on the

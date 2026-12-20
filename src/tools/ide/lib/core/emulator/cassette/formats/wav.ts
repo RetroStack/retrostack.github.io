@@ -59,6 +59,17 @@ function parseWavHeader(data: Uint8Array): WavInfo | null {
   let offset = 12;
   while (offset + 8 <= data.length) {
     const chunkSize = readU32(data, offset + 4);
+    if (matchTag(data, offset, "data")) {
+      // The data is the last thing that matters, and its declared size is the
+      // one most often wrong: a recording cut short says more than is there,
+      // and a recorder that streams writes 0 or FFFFFFFFH and never comes
+      // back. Asked before the bounds test below, which threw such a chunk
+      // out unseen: the recording then decoded to no audio at all.
+      dataOffset = offset + 8;
+      const present = data.length - dataOffset;
+      dataSize = chunkSize === 0 || chunkSize > present ? present : chunkSize;
+      break;
+    }
     if (chunkSize <= 0 || offset + 8 + chunkSize > data.length) {
       // Truncated or nonsensical chunk — stop rather than seek past the end.
       break;
@@ -72,9 +83,6 @@ function parseWavHeader(data: Uint8Array): WavInfo | null {
       numChannels = readU16(data, offset + 10);
       sampleRate = readU32(data, offset + 12);
       bitsPerSample = readU16(data, offset + 22);
-    } else if (matchTag(data, offset, "data")) {
-      dataOffset = offset + 8;
-      dataSize = chunkSize;
     }
 
     offset += 8 + chunkSize;
