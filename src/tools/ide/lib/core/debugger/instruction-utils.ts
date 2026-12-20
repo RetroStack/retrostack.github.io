@@ -100,3 +100,17 @@ export function getInstructionSize(cpu: string, opcode: number, bus: { readByte(
   }
   return 1;
 }
+
+/**
+ * The address of a byte on the stack: `index` 0 is the top, where the last
+ * push went, and each one after it was pushed earlier.
+ *
+ * A Z80's or an 8080's pointer is the top. A 6800's is the next free place,
+ * one below it. A 6502's is that too, and only a byte: the stack is page 1,
+ * and wraps within it.
+ */
+export function stackAddress(cpu: string, sp: number, index: number): number {
+  if (cpu === "m6502" || cpu === "m6510") return 0x100 | ((sp + 1 + index) & 0xff);
+  if (cpu === "m6800") return (sp + 1 + index) & 0xffff;
+  return (sp + index) & 0xffff;
+}

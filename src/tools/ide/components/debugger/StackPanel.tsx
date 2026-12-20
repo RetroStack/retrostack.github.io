@@ -47,7 +47,7 @@ export default function StackPanel() {
                 <span className={idx === 0 ? "text-status-warn" : "text-text-secondary"}>
                   {hexWord(word)}
                 </span>
-                {idx === 0 && <span className="text-text-muted">← SP</span>}
+                {idx === 0 && <span className="text-text-muted">← top</span>}
               </div>
             );
           })
@@ -59,7 +59,7 @@ export default function StackPanel() {
               <span className={i === 0 ? "text-status-warn" : "text-text-secondary"}>
                 {hexByte(entry.value)}
               </span>
-              {i === 0 && <span className="text-text-muted">← SP</span>}
+              {i === 0 && <span className="text-text-muted">← top</span>}
             </div>
           ))
         )}

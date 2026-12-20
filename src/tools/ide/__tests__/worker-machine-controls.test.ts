@@ -7,6 +7,7 @@ import path from "node:path";
 import { connectInProcessEmulator, loadInProcessWorker } from "@/tools/ide/__tests__/helpers/in-process-emulator";
 import { getInstructionSize } from "@/tools/ide/lib/core/debugger/instruction-utils";
 import type { EmulatorSession } from "@/tools/ide/lib/emulator-session";
+import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 
 const machine = (id: string) => readFileSync(path.join(process.cwd(), `src/tools/ide/lib/machines/${id}.json`), "utf8");
@@ -93,5 +94,67 @@ describe("Step Over on a 6502", () => {
     session.stepOver();
 
     expect(useEmulatorStore.getState().cpuState).toMatchObject({ pc: 0x0303 });
+  });
+});
+
+describe("the stack the debugger shows", () => {
+  /** The first bytes of the stack dump the worker sends with each step, top first. */
+  const stack = (count: number) => useDebuggerStore.getState().stackData.slice(0, count);
+  const asked = async (sp: number) => {
+    const answer = await session.request({ type: "getStack", sp, count: 2 });
+    return answer.type === "stackData" ? answer.entries : [];
+  };
+
+  it("starts at the return address on a 6502, whose pointer is a byte in page 1 and one below the top", async () => {
+    // LDX #$F0 / TXS / JSR $0210. The dump started at the pointer's own value: $00EE, in the zero page.
+    session.loadMachine(machine("kim1"));
+    session.loadProgram(new Uint8Array([0xa2, 0xf0, 0x9a, 0x20, 0x10, 0x02]), 0x0200);
+
+    session.step();
+    session.step();
+    session.step();
+
+    expect(registers()).toMatchObject({ pc: 0x0210, sp: 0xee });
+    // A JSR pushes the address of its own last byte: $0205, high byte first, so the low byte is on top.
+    expect(stack(2)).toEqual([{ address: 0x01ef, value: 0x05 }, { address: 0x01f0, value: 0x02 }]);
+    expect(await asked(0xee)).toEqual(stack(2));
+  });
+
+  it("stays in page 1 on a 6502 when the stack is nearly empty", async () => {
+    session.loadMachine(machine("kim1"));
+    session.loadProgram(new Uint8Array([0xa2, 0xfd, 0x9a, 0xea]), 0x0200);
+
+    session.step();
+    session.step();
+
+    // Pointer $FD: two bytes on the stack, $01FE and $01FF, and then round to $0100 - not on into $0200, where the program is.
+    expect(stack(3).map((entry) => entry.address)).toEqual([0x01fe, 0x01ff, 0x0100]);
+  });
+
+  it("starts at the return address on a 6800, whose pointer is one below the top", async () => {
+    // LDS #$00F0 / JSR $0020, from $0010.
+    session.loadMachine(machine("et3400"));
+    session.loadProgram(new Uint8Array([0x8e, 0x00, 0xf0, 0xbd, 0x00, 0x20]), 0x0010);
+
+    session.step();
+    session.step();
+
+    expect(registers()).toMatchObject({ pc: 0x0020, sp: 0x00ee });
+    // The return address is $0016, high byte on top.
+    expect(stack(2)).toEqual([{ address: 0x00ef, value: 0x00 }, { address: 0x00f0, value: 0x16 }]);
+    expect(await asked(0x00ee)).toEqual(stack(2));
+  });
+
+  it("starts at the pointer on a Z80, where the pointer is the top", async () => {
+    // LD SP,6000H / CALL 5010H, from 5000H.
+    session.loadMachine(machine("trs80-model1"));
+    session.loadProgram(new Uint8Array([0x31, 0x00, 0x60, 0xcd, 0x10, 0x50]), 0x5000);
+
+    session.step();
+    session.step();
+
+    expect(registers()).toMatchObject({ pc: 0x5010, sp: 0x5ffe });
+    expect(stack(2)).toEqual([{ address: 0x5ffe, value: 0x06 }, { address: 0x5fff, value: 0x50 }]);
+    expect(await asked(0x5ffe)).toEqual(stack(2));
   });
 });

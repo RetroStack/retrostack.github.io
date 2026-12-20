@@ -361,7 +361,7 @@ export const ideGetDebugger = defineAgentTool({
   name: "ide_get_debugger",
   title: "Read the debugger",
   description: "Read breakpoints, watches, the stack, the call stack and BASIC variables.",
-  inputSchema: s.object({ stackBytes: s.integer({ minimum: 2, maximum: 256, description: "Stack bytes to read from the stack pointer (default 32)" }) }),
+  inputSchema: s.object({ stackBytes: s.integer({ minimum: 2, maximum: 256, description: "Stack bytes to read, from the top of the stack down (default 32)" }) }),
   effect: "read",
   untrustedOutput: true,
 });

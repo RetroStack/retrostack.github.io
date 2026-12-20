@@ -440,6 +440,24 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: `?` opens the shortcuts sheet only where it is not a
+  character on its way somewhere. In a field, in the terminal and while a
+  machine with a keyboard runs it is typed - it never reached a running
+  TRS-80, where it is PRINT. It closes the open sheet too.
+- Assembly IDE: a breakpoint set on a line after a build stops the machine.
+  It had no address until the next build and was never armed. Run to Cursor
+  takes its breakpoint away again at the next stop, and the editor's gutter
+  sets no assembly breakpoint on a BASIC program.
+- Assembly IDE: the stack panel and the agent's stack dump start at the top
+  of the stack on a 6502 and a 6800. A 6502's was read out of the zero page,
+  and a 6800's a byte too low.
+- Assembly IDE: a breakpoint condition written with `==`, as the panel, the
+  agent tool and the README write it, is understood. It never fired.
+- Assembly Converter and Tape Converter: Copy says that it copied, or why it
+  could not. Neither page showed the message.
+- Assembly IDE: a character set chosen from a bank whose file is not in
+  `/roms` no longer blanks the screen. The machine's own set is drawn, and
+  the missing file is named once.
 - Assembly IDE: the KIM-1's, the MPF-1's and the ET-3400's keypads reach
   the machine. The KIM-1's 21 matrix keys are read through the 6530 at
   $1740 as the monitor scans them, and RS and ST reset and interrupt the

@@ -876,6 +876,23 @@ runAgentContracts({
         },
       },
       {
+        // It kept no address until the next build, and the machine was never told of it.
+        name: "arms a line breakpoint added after the build, and the machine stops at it",
+        input: { op: "add", kind: "line", line: 4 },
+        arrange: built(PROGRAM),
+        assert: async (outcome, { call }) => {
+          // Line 4 is STA 0100H, the second instruction.
+          expect(result(outcome)).toMatchObject({ line: 4, address: "0002", enabled: true });
+          expect(await call("ide_control", { op: "run" })).toMatchObject({ ok: true, result: { runState: "paused", pc: "0002" } });
+        },
+      },
+      {
+        name: "leaves a breakpoint on a line that made no code unarmed until a build gives it an address",
+        input: { op: "add", kind: "line", line: 2 },
+        arrange: built(PROGRAM),
+        assert: (outcome) => expect(result(outcome)).toMatchObject({ line: 2, address: null }),
+      },
+      {
         name: "adds a watchpoint",
         input: { op: "add", kind: "watchpoint", address: 0x100, access: "readwrite" },
         assert: () => expect(useDebuggerStore.getState().watchpoints).toEqual([expect.objectContaining({ address: 0x100, type: "readwrite", enabled: true })]),

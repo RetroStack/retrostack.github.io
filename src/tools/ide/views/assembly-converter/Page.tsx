@@ -11,6 +11,7 @@ import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
 import type { SyntaxVariant } from "@/tools/ide/lib/types/assembler";
 
 import { copyToClipboard } from "@/tools/ide/lib/clipboard";
+import ToastContainer from "@/tools/ide/components/ui/ToastContainer";
 import { CONVERTER_EXAMPLES, loadConverterExample } from "@/tools/ide/lib/converter-examples";
 import { useAssemblyConverterAgentTools } from "@/tools/ide/views/assembly-converter/useAssemblyConverterAgentTools";
 // Ensure CPUs are registered on load
@@ -311,6 +312,8 @@ export function Page() {
           }
         />
       </div>
+      {/* Copy reports through the IDE's toasts, which only a page that mounts this draws. */}
+      <ToastContainer />
     </ToolLayout>
   );
 }

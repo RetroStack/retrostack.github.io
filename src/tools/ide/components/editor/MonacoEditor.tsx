@@ -7,7 +7,7 @@ import type * as monaco from "monaco-editor";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
-import { useActionsStore } from "@/tools/ide/store/actions-store";
+import { runToLine } from "@/tools/ide/lib/run-to-line";
 import { getAllCpus, getCpu } from "@/tools/ide/lib/cpu/registry";
 import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
 import { hexByte, hexWord } from "@/tools/ide/lib/hex";
@@ -239,6 +239,8 @@ export default function MonacoEditor() {
             e.target.range?.startLineNumber;
           if (!lineNumber) return;
           if (e.event.rightButton) return;
+          // A BASIC program's breakpoints are on its own line numbers, in the BASIC Debug panel.
+          if (useEditorStore.getState().editorMode === "basic") return;
 
           useDebuggerStore.getState().toggleBreakpointAtLine(lineNumber);
         }
@@ -282,13 +284,7 @@ export default function MonacoEditor() {
         run: (ed) => {
           const pos = ed.getPosition();
           if (!pos) return;
-          // Add temporary breakpoint at this line and run
-          const debugStore = useDebuggerStore.getState();
-          const existing = debugStore.breakpoints.find((bp) => bp.line === pos.lineNumber);
-          if (!existing) {
-            debugStore.addBreakpointAtLine(pos.lineNumber);
-          }
-          useActionsStore.getState().onRun?.();
+          runToLine(pos.lineNumber);
         },
       });
 

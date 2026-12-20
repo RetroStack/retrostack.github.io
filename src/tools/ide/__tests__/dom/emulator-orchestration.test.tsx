@@ -4,7 +4,7 @@
  */
 import "./setup";
 import { workerMockModule, workerCalls, resetWorkerCalls } from "./helpers/worker-mock";
-import { render, act, waitFor } from "@testing-library/react";
+import { render, act, waitFor, screen } from "@testing-library/react";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
 
 /**
@@ -39,6 +39,8 @@ const mockManifest = (manifestModule as unknown as { manifestSwitch: ManifestSwi
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
+import { useMachineOptionsStore } from "@/tools/ide/store/machine-options-store";
+import { useToastStore } from "@/tools/ide/store/toast-store";
 
 const SETTINGS_KEY = "retro-asm-ide:settings";
 
@@ -378,5 +380,100 @@ describe("held keys are released when input can no longer reach the machine", ()
     resetWorkerCalls();
     await act(async () => { useEmulatorStore.setState({ runState: "paused" }); });
     expect(releaseAllCalls()).toHaveLength(1);
+  });
+});
+
+describe("a character set chosen from a bank that is not there", () => {
+  afterEach(() => useMachineOptionsStore.setState({ charRom: null }));
+
+  it("is said once, by the file's name, and the choice is left as it is", async () => {
+    // /roms is the user's to fill. Nothing was said, and the screen went blank.
+    const warned = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    await renderPage();
+    await waitFor(() => expect(commandsOf()).toContain("loadMachine"));
+
+    // As the Config panel's choice of a character set does.
+    await act(async () => {
+      useMachineOptionsStore.getState().setCharRom({ mode: "named", bits: 0, named: 1 });
+    });
+
+    await waitFor(() =>
+      expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual([expect.stringMatching(/\/roms\/trs80-charrom-bank\.bin could not be loaded/)]),
+    );
+    expect(useMachineOptionsStore.getState().charRom).toEqual({ mode: "named", bits: 0, named: 1 });
+    warned.mockRestore();
+  });
+});
+
+describe("the ? that opens the shortcuts sheet", () => {
+  const keyDowns = () => workerCalls.filter((c) => c.name === "send" && (c.args[0] as { type: string })?.type === "keyDown");
+  const sheet = () => screen.queryByText("Keyboard Shortcuts");
+
+  /** "?" as the browser delivers it to whatever has the focus. */
+  const press = (target: EventTarget = document.body) => {
+    const event = new KeyboardEvent("keydown", { key: "?", bubbles: true, cancelable: true });
+    act(() => {
+      target.dispatchEvent(event);
+    });
+    return event;
+  };
+
+  async function renderBootedPage() {
+    await renderPage();
+    await waitFor(() => expect(commandsOf()).toContain("loadMachine"));
+    await waitFor(() => expect(useEmulatorStore.getState().runState).toBeDefined());
+    resetWorkerCalls();
+  }
+
+  it("goes to the machine while the machine runs: it is PRINT on a TRS-80", async () => {
+    // The page took it at the window before anything else saw it, so the
+    // running machine never got a ? and the sheet opened over it instead.
+    await renderBootedPage();
+    await act(async () => {
+      useEmulatorStore.setState({ runState: "running" });
+    });
+    resetWorkerCalls();
+
+    press();
+
+    expect(keyDowns().length).toBeGreaterThan(0);
+    expect(sheet()).toBeNull();
+  });
+
+  it("opens the sheet when nothing is taking keys, and closes it again", async () => {
+    await renderBootedPage();
+
+    press();
+    expect(sheet()).not.toBeNull();
+
+    press();
+    expect(sheet()).toBeNull();
+  });
+
+  it("is a character in a field somebody is typing in", async () => {
+    await renderBootedPage();
+    const field = document.createElement("input");
+    document.body.appendChild(field);
+
+    const typed = press(field);
+
+    expect(typed.defaultPrevented).toBe(false);
+    expect(sheet()).toBeNull();
+    field.remove();
+  });
+
+  it("closes the open sheet whatever else would have taken it", async () => {
+    await renderBootedPage();
+    press();
+    expect(sheet()).not.toBeNull();
+    await act(async () => {
+      useEmulatorStore.setState({ runState: "running" });
+    });
+    resetWorkerCalls();
+
+    press();
+
+    expect(sheet()).toBeNull();
+    expect(keyDowns()).toEqual([]);
   });
 });

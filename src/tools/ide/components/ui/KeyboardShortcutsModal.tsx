@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import Modal from "./Modal";
 import { IDE_SHORTCUTS } from "@/tools/ide/lib/shortcuts";
 
@@ -9,18 +8,7 @@ interface KeyboardShortcutsModalProps {
 }
 
 export default function KeyboardShortcutsModal({ onClose }: KeyboardShortcutsModalProps) {
-  // Also close on "?" key (in addition to Escape handled by Modal)
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "?") {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
-  }, [onClose]);
-
+  // "?" closes the sheet as it opens it: the page's own key handler toggles it.
   return (
     <Modal onClose={onClose} title="Keyboard Shortcuts" maxWidth={420}>
       {IDE_SHORTCUTS.map((group) => (

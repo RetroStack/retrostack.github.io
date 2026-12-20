@@ -63,10 +63,36 @@ describe("character sets from a bank", () => {
   const bank: CharRomBank = { base64: btoa(String.fromCharCode(...Array.from({ length: 16 }, (_, i) => i))), slotSize: 4 };
 
   it("decodes an inline bank and fetches a served one", async () => {
-    expect([...(await loadCharRomBank(bank))]).toHaveLength(16);
+    expect([...(await loadCharRomBank(bank))!]).toHaveLength(16);
     const fetchFn = jest.fn(async () => ({ ok: true, arrayBuffer: async () => new Uint8Array([9, 9]).buffer })) as unknown as typeof fetch;
-    expect([...(await loadCharRomBank({ file: "set.bin" }, fetchFn))]).toEqual([9, 9]);
+    expect([...(await loadCharRomBank({ file: "set.bin" }, fetchFn))!]).toEqual([9, 9]);
     expect(fetchFn).toHaveBeenCalledWith("/roms/set.bin");
+  });
+
+  it("is no bank at all when its file is not there, and says which file", async () => {
+    // public/roms is not shipped. An empty bank was handed on as if it were one,
+    // and the screen drew every character from nothing: blank, and silent.
+    const warned = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    const missing = jest.fn(async () => ({ ok: false, status: 404 })) as unknown as typeof fetch;
+    const offline = jest.fn(async () => {
+      throw new TypeError("Failed to fetch");
+    }) as unknown as typeof fetch;
+
+    expect(await loadCharRomBank({ file: "set.bin" }, missing)).toBeNull();
+    expect(await loadCharRomBank({ file: "set.bin" }, offline)).toBeNull();
+
+    expect(warned.mock.calls.map((call) => String(call[0]))).toEqual([expect.stringMatching(/\/roms\/set\.bin.*404/), expect.stringMatching(/\/roms\/set\.bin.*Failed to fetch/)]);
+    warned.mockRestore();
+  });
+
+  it("is the machine's own set when the bank is too short to hold the chosen slot", () => {
+    // Slots of four bytes: a bank of ten holds slots 0 and 1, and not all of slot 2.
+    const short = new Uint8Array(10).fill(7);
+
+    expect([...charRomForChoice(short, bank, { mode: "named", bits: 0, named: 1 })!]).toEqual([7, 7, 7, 7]);
+    expect(charRomForChoice(short, bank, { mode: "named", bits: 0, named: 2 })).toBeNull();
+    expect(charRomForChoice(new Uint8Array(0), bank, { mode: "combinations", bits: 0, named: -1 })).toBeNull();
+    expect(charRomForChoice(null, bank, { mode: "combinations", bits: 0, named: -1 })).toBeNull();
   });
 
   it("is the machine's own set until one is chosen, and for the default named set", () => {

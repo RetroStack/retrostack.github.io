@@ -12,7 +12,7 @@ import { registerAllPlugins } from "@/tools/ide/lib/core/register-plugins";
 import { isOutputProvider } from "@/tools/ide/lib/types/peripheral-port";
 import { cassetteFormatRegistry } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
 import { disassemble } from "@/tools/ide/lib/core/debugger/disassembler";
-import { isCallInstruction, getInstructionSize } from "@/tools/ide/lib/core/debugger/instruction-utils";
+import { isCallInstruction, getInstructionSize, stackAddress } from "@/tools/ide/lib/core/debugger/instruction-utils";
 import { evaluateCondition } from "@/tools/ide/lib/core/debugger/condition-eval";
 import { evaluateWatch } from "@/tools/ide/lib/core/debugger/watch-eval";
 import { defaultRegistry } from "@/tools/ide/lib/core/emulator/registry";
@@ -694,7 +694,7 @@ function handleGetStack(cmd: Cmd<"getStack">) {
   if (!machine) return;
   const entries: { address: number; value: number }[] = [];
   for (let i = 0; i < cmd.count; i++) {
-    const addr = (cmd.sp + i) & 0xFFFF;
+    const addr = stackAddress(machine.config.cpu, cmd.sp, i);
     entries.push({ address: addr, value: machine.bus.readByte(addr) });
   }
   post({ type: "stackData", entries, requestId: cmd.requestId });
@@ -1514,10 +1514,12 @@ function sendDebugInfo() {
     // Disassembler error — skip
   }
 
-  // Send stack data (16 bytes from SP)
+  // Send stack data: the 16 bytes on top. Where the top is from the pointer is
+  // the CPU's: read from the pointer itself, a 6502's stack was shown out of
+  // the zero page and a 6800's a byte too low.
   const stackEntries: { address: number; value: number }[] = [];
   for (let i = 0; i < 16; i++) {
-    const addr = (sp + i) & 0xffff;
+    const addr = stackAddress(machine.config.cpu, sp, i);
     stackEntries.push({ address: addr, value: machine.bus.readByte(addr) });
   }
   post({ type: "stackData", entries: stackEntries });

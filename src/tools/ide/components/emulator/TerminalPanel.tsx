@@ -188,6 +188,7 @@ export default function TerminalPanel() {
     <div
       ref={containerRef}
       tabIndex={0}
+      data-takes-typing
       onKeyDown={handleKeyDown}
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}

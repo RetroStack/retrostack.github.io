@@ -13,6 +13,8 @@ import ToastContainer from "@/tools/ide/components/ui/ToastContainer";
 import DockableLayout from "@/tools/ide/components/layout/DockableLayout";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
+import { isHelpKeyTarget } from "@/tools/ide/lib/shortcuts";
+import { lineAddresses } from "@/tools/ide/lib/breakpoint-lines";
 import { useDebuggerStore, setWriteMemory, setRefreshMemory } from "@/tools/ide/store/debugger-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useDisplayStore } from "@/tools/ide/store/display-store";
@@ -147,13 +149,16 @@ export function Page() {
   // The character set chosen from the machine's bank, once the bank has loaded.
   const charRomChoice = useMachineOptionsStore((s) => s.charRom);
   const charRomBank = machineConfig?.display?.characterRomBank;
-  const [loadedBank, setLoadedBank] = useState<{ bank: CharRomBank; data: Uint8Array } | null>(null);
+  const [loadedBank, setLoadedBank] = useState<{ bank: CharRomBank; data: Uint8Array | null } | null>(null);
   const wantsBank = charRomChoice !== null;
   useEffect(() => {
     if (!wantsBank || !charRomBank || loadedBank?.bank === charRomBank) return;
     let cancelled = false;
     void loadCharRomBank(charRomBank).then((data) => {
-      if (!cancelled) setLoadedBank({ bank: charRomBank, data });
+      if (cancelled) return;
+      setLoadedBank({ bank: charRomBank, data });
+      // Said once for the bank: the choice stays, and the machine's own set is what is drawn.
+      if (!data) useToastStore.getState().addToast(`The character sets in /roms/${charRomBank.file ?? ""} could not be loaded. The machine's own set is shown.`, "error");
     });
     return () => { cancelled = true; };
   }, [wantsBank, charRomBank, loadedBank]);
@@ -305,13 +310,7 @@ export function Page() {
         worker.send({ type: "refreshDebugInfo" });
 
         // Re-resolve breakpoint addresses from the new sourceMap
-        const lineToAddr = new Map<number, number>();
-        for (const entry of result.sourceMap) {
-          if (!lineToAddr.has(entry.line)) {
-            lineToAddr.set(entry.line, entry.address);
-          }
-        }
-        useDebuggerStore.getState().resolveAddresses(lineToAddr);
+        useDebuggerStore.getState().resolveAddresses(lineAddresses(result.sourceMap));
       }
       return result.success;
     }
@@ -529,10 +528,16 @@ export function Page() {
         claim(e);
         downloadBuiltBinary();
       }
-      // Only outside the editor: "?" is a character there, not a shortcut.
-      if (e.key === "?" && !(e.target as HTMLElement)?.closest?.(".monaco-editor")) {
+      // "?" is the help key only where it is not a character on its way
+      // somewhere: not in a field, the editor or the terminal, and not while a
+      // machine with a keyboard runs - there it is the machine's (PRINT, on a
+      // TRS-80), and this listener used to take it first. An open sheet closes
+      // on it wherever it is pressed.
+      const machineTakesKeys =
+        useEmulatorStore.getState().runState === "running" && machineConfig?.keyboard !== undefined && machineConfig.keyboard.type !== "front-panel";
+      if (e.key === "?" && (shortcutsOpen || (isHelpKeyTarget(e.target) && !machineTakesKeys))) {
         claim(e);
-        setShortcutsOpen(true);
+        setShortcutsOpen(!shortcutsOpen);
       }
     };
     // Capture phase, and each branch claims the event.
@@ -545,7 +550,7 @@ export function Page() {
     // F10 and F11 were unaffected, which is what made it look intermittent.
     window.addEventListener("keydown", handler, true);
     return () => window.removeEventListener("keydown", handler, true);
-  }, [handleAssemble, handleBuildAndRun, handleRun, worker, source, machineId, assemblyResult]);
+  }, [handleAssemble, handleBuildAndRun, handleRun, worker, source, machineId, assemblyResult, machineConfig, shortcutsOpen]);
 
   // Machine keyboard input forwarding (config-driven). One handler instance serves both
   // directions, so the synthetic Shift a matrix handler presses is released by the same

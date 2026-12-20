@@ -82,4 +82,20 @@ describe("evaluateCondition agrees with evaluateWatch on pairs", () => {
   it("reports an unknown register", () => {
     expect(evaluateCondition("QQ = 1", z80).error).toMatch(/Unknown register/);
   });
+
+  it("takes == for equals, which is what the panel's placeholder, the agent's description and the README write", () => {
+    // It read the first = as the operator and "=0x10" as the value, which is no number:
+    // the breakpoint never fired and nothing said why.
+    expect(evaluateCondition(`A == ${z80.a}`, z80)).toEqual({ result: true });
+    expect(evaluateCondition(`A==${z80.a}`, z80)).toEqual({ result: true });
+    expect(evaluateCondition(`A == ${z80.a + 1}`, z80)).toEqual({ result: false });
+    expect(evaluateCondition("HL == 0x4000", z80)).toEqual({ result: true });
+  });
+
+  it("still tells one = from the comparisons that start or end with one", () => {
+    expect(evaluateCondition("HL <= 0x4000", z80)).toEqual({ result: true });
+    expect(evaluateCondition("HL >= 0x4001", z80)).toEqual({ result: false });
+    expect(evaluateCondition("HL != 0x4000", z80)).toEqual({ result: false });
+    expect(evaluateCondition("HL === 0x4000", z80).error).toMatch(/Invalid value/);
+  });
 });

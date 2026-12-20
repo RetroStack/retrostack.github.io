@@ -8,7 +8,7 @@ export interface ConditionResult {
 
 /**
  * Evaluate a breakpoint condition against CPU state.
- * Format: "REGISTER OP VALUE" e.g. "A = 0xFF", "HL >= 0x4000"
+ * Format: "REGISTER OP VALUE" e.g. "A = 0xFF", "HL >= 0x4000". Equals is written = or ==.
  * Returns { result, error? } — on parse error, result is false with an error message.
  */
 export function evaluateCondition(
@@ -19,7 +19,7 @@ export function evaluateCondition(
   if (!trimmed) return { result: true };
 
   const match = trimmed.match(
-    /^([a-zA-Z][a-zA-Z0-9_']{0,4})\s*(!=|<=|>=|=|<|>)\s*(.+)$/
+    /^([a-zA-Z][a-zA-Z0-9_']{0,4})\s*(!=|<=|>=|==|=|<|>)\s*(.+)$/
   );
   if (!match) return { result: false, error: `Invalid condition: ${trimmed}` };
 
@@ -32,7 +32,8 @@ export function evaluateCondition(
   if (targetValue === null) return { result: false, error: `Invalid value: ${valueStr.trim()}` };
 
   switch (op) {
-    case "=":  return { result: regValue === targetValue };
+    case "=":
+    case "==": return { result: regValue === targetValue };
     case "!=": return { result: regValue !== targetValue };
     case "<":  return { result: regValue < targetValue };
     case ">":  return { result: regValue > targetValue };

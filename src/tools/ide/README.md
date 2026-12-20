@@ -237,7 +237,7 @@ A hex dump view of system memory with configurable window size and base address.
 
 Manages all active breakpoints. Add breakpoints by address or source line number. Each breakpoint supports:
 - **Enable/disable toggle** — Temporarily disable a breakpoint without removing it.
-- **Conditional expressions** — Break only when a condition is true (e.g., `A == 0xFF` or `HL > 0x8000`). Conditions can reference any register or memory location.
+- **Conditional expressions** — Break only when a condition is true (e.g., `A == 0xFF` or `HL > 0x8000`). A condition compares one register with a number: `=` or `==`, `!=`, `<`, `>`, `<=`, `>=`.
 - **Hit counting** — Track how many times each breakpoint has been reached.
 
 ### Watch Panel

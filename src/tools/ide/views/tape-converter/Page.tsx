@@ -7,6 +7,7 @@ import InputFileInfo from "./components/InputFileInfo";
 import DirectConversion from "./components/DirectConversion";
 import CrossEncodingPanel from "./components/CrossEncodingPanel";
 import FormatReference from "./components/FormatReference";
+import ToastContainer from "@/tools/ide/components/ui/ToastContainer";
 import { useTapeConverterAgentTools } from "@/tools/ide/views/tape-converter/useTapeConverterAgentTools";
 
 export function Page() {
@@ -47,6 +48,8 @@ export function Page() {
         {/* Format reference */}
         <FormatReference />
       </div>
+      {/* Copy reports through the IDE's toasts, which only a page that mounts this draws. */}
+      <ToastContainer />
     </PageLayout>
   );
 }

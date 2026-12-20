@@ -40,22 +40,31 @@ export function extractSlot(bankData: Uint8Array, slot: number, slotSize: number
   return bankData.subarray(offset, offset + slotSize);
 }
 
-/** A bank's bytes: inline, or served from /roms/. Empty when it cannot be fetched. */
-export async function loadCharRomBank(bank: CharRomBank, fetchFn?: typeof fetch): Promise<Uint8Array> {
+/**
+ * A bank's bytes: inline, or served from /roms/. Null when the file cannot be
+ * fetched, with a warning that names it: /roms/ is the user's to fill, and
+ * an empty bank handed on as a bank drew every character blank.
+ */
+export async function loadCharRomBank(bank: CharRomBank, fetchFn?: typeof fetch): Promise<Uint8Array | null> {
   if (bank.base64) return base64ToUint8Array(bank.base64);
-  if (!bank.file) return new Uint8Array(0);
+  if (!bank.file) return null;
+  const url = `/roms/${bank.file}`;
   try {
-    const response = await (fetchFn ?? fetch)(`/roms/${bank.file}`);
-    return response.ok ? new Uint8Array(await response.arrayBuffer()) : new Uint8Array(0);
-  } catch {
-    return new Uint8Array(0);
+    const response = await (fetchFn ?? fetch)(url);
+    if (response.ok) return new Uint8Array(await response.arrayBuffer());
+    console.warn(`Character ROM bank ${url} could not be loaded: HTTP ${response.status}`);
+  } catch (error) {
+    console.warn(`Character ROM bank ${url} could not be loaded: ${error instanceof Error ? error.message : String(error)}`);
   }
+  return null;
 }
 
-/** The character ROM a choice selects, or null for the machine's own. */
-export function charRomForChoice(bankData: Uint8Array, bank: CharRomBank, choice: CharRomChoice | null): Uint8Array | null {
-  if (!choice) return null;
+/** The character ROM a choice selects, or null for the machine's own - which it also is when the bank does not hold the chosen set. */
+export function charRomForChoice(bankData: Uint8Array | null, bank: CharRomBank, choice: CharRomChoice | null): Uint8Array | null {
+  if (!choice || !bankData) return null;
   const slot = choice.mode === "combinations" ? choice.bits : choice.named;
   if (slot === -1) return null;
-  return extractSlot(bankData, slot, bank.slotSize ?? 1024);
+  const slotSize = bank.slotSize ?? 1024;
+  if (bankData.length < (slot + 1) * slotSize) return null;
+  return extractSlot(bankData, slot, slotSize);
 }

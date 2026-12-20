@@ -4,6 +4,7 @@ import type { Watchpoint } from "@/tools/ide/lib/core/debugger/watchpoints";
 import { EXECUTION_LOG_CAP } from "@/tools/ide/lib/core/emulator/worker/protocol";
 import type { MemoryRegion, AddressSpace, ExecutionLogEntry } from "@/tools/ide/lib/core/emulator/worker/protocol";
 import type { BasicSourceMapEntry, BasicVariable } from "@/tools/ide/lib/types/basic";
+import { builtAddressOfLine } from "@/tools/ide/lib/breakpoint-lines";
 
 export type { MemoryRegion, AddressSpace, ExecutionLogEntry };
 
@@ -172,7 +173,10 @@ export const useDebuggerStore = create<DebuggerState>((set) => ({
       if (state.breakpoints.some((bp) => bp.line === line)) return state;
       const bp: Breakpoint = {
         id: `bp-${Date.now()}-${line}`,
-        address: -1, // unresolved until assembly
+        // Where the line is in the program built last. With no address the
+        // machine is never told of the breakpoint: that was every one added
+        // after a build, until the next build.
+        address: builtAddressOfLine(line),
         line,
         enabled: true,
         condition,
@@ -194,7 +198,7 @@ export const useDebuggerStore = create<DebuggerState>((set) => ({
       }
       const bp: Breakpoint = {
         id: `bp-${Date.now()}-${line}`,
-        address: -1,
+        address: builtAddressOfLine(line),
         line,
         enabled: true,
         hitCount: 0,

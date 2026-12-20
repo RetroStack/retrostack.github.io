@@ -5,6 +5,19 @@
  * @module tools/ide/lib/shortcuts
  */
 
+import { isInputField } from "@/core/hooks/useKeyboardShortcuts";
+
+/**
+ * Whether a "?" pressed on this target can be the help key. It cannot where
+ * it is a character somebody is typing: a field, the editor, or anything
+ * that says it takes typing (the terminal's panel does).
+ */
+export function isHelpKeyTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return true;
+  if (isInputField(target)) return false;
+  return !target.closest('.monaco-editor, [role="textbox"], [data-takes-typing]');
+}
+
 export const IDE_SHORTCUTS = [
   { category: "Editing", items: [
     { id: "assemble", keys: "Ctrl+B", action: "Assemble / Compile BASIC" },
