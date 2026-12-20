@@ -66,7 +66,7 @@ export const trs80Level2Dialect: BasicDialect = {
 
   lineNumberRange: { min: 0, max: 65529 },
 
-  currentLinePointerAddress: 0x40a2, // BASIC interpreter's "current line" pointer
+  currentLineNumberAddress: 0x40a2, // the line being run; FFFFH while none is
 
   variableTablePointers: {
     startAddress: 0x40f9, // Start of simple variables

@@ -75,7 +75,8 @@ export type WorkerCommand =
   // BASIC program injection
   | { type: "loadBasicProgram"; binary: ArrayBuffer; address: number; patches: { address: number; value: number }[]; autoRun: boolean }
   // BASIC debugging
-  | { type: "stepBasicLine"; linePointerAddress: number; sourceMap: { lineNumber: number; address: number }[] }
+  /** Run to the program's next line: the cell the interpreter keeps the current line's number in, and the program's line numbers. */
+  | { type: "stepBasicLine"; lineNumberAddress: number; lineNumbers: number[] }
   | ({ type: "readBasicVariables"; varStartAddress: number; varEndAddress: number } & Requested)
   // Watch expressions
   | ({ type: "evalWatchExpressions"; expressions: { id: string; expr: string }[] } & Requested)

@@ -48,10 +48,10 @@ export interface BasicDialect {
   lineNumberRange: { min: number; max: number };
 
   /**
-   * Address in RAM where the BASIC interpreter stores its current line pointer.
-   * Used for BASIC-level stepping in the debugger.
+   * Address in RAM where the BASIC interpreter keeps the number of the line
+   * it is running (CURLIN). Used for BASIC-level stepping in the debugger.
    */
-  currentLinePointerAddress: number;
+  currentLineNumberAddress: number;
 
   /** Addresses for the variable table bounds (for variable inspection) */
   variableTablePointers: { startAddress: number; endAddress: number };

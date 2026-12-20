@@ -15,10 +15,7 @@ export function basicStepCommand(basicDialect: string | null, basicSourceMap: Ba
   if (!dialect || !basicSourceMap) return null;
   return {
     type: "stepBasicLine",
-    linePointerAddress: dialect.currentLinePointerAddress,
-    sourceMap: basicSourceMap.map((e) => ({
-      lineNumber: e.basicLineNumber,
-      address: e.memoryAddress,
-    })),
+    lineNumberAddress: dialect.currentLineNumberAddress,
+    lineNumbers: basicSourceMap.map((e) => e.basicLineNumber),
   };
 }

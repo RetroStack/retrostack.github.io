@@ -45,7 +45,7 @@ export const trs80Level1Dialect: BasicDialect = {
 
   lineNumberRange: { min: 1, max: 32767 }, // Level I uses 16-bit signed line numbers
 
-  currentLinePointerAddress: 0x40a2,
+  currentLineNumberAddress: 0x40a2,
 
   variableTablePointers: {
     startAddress: 0x40c8,

@@ -440,6 +440,17 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: stepping a BASIC program a line at a time works. Every step
+  used to run a million instructions and stop on "line -1": the cell it
+  watches holds the current line's number, and was compared with addresses.
+- Assembly IDE: a watchpoint stops the program for what the program does.
+  The debugger's own reads (the memory view, the stack, the disassembly, a
+  watch, a search) and its writes (a memory edit, a loaded program) set
+  watchpoints off too, so with a read watchpoint in the memory view Continue
+  stopped again before running an instruction.
+- Assembly IDE: a memory edit on the C64 changes what the processor has at
+  that address. An edit of $D020 went into the character ROM and the border
+  stayed as it was; one under a banked-out BASIC or KERNAL patched the ROM.
 - Assembly IDE: `NAME EQU value` and `NAME = value` define a name in every
   syntax, with or without a colon and wherever on the line they start. In
   the default syntax of the Intel and TRS-80 machines the first was an

@@ -125,7 +125,7 @@ export const c64V2Dialect: BasicDialect = {
 
   lineNumberRange: { min: 0, max: 63999 },
 
-  currentLinePointerAddress: 0x0039, // BASIC's "current line" pointer
+  currentLineNumberAddress: 0x0039, // CURLIN, $39/$3A: the line being run
 
   variableTablePointers: {
     startAddress: 0x002d,

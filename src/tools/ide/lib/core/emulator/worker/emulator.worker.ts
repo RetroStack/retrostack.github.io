@@ -14,6 +14,7 @@ import { isOutputProvider } from "@/tools/ide/lib/types/peripheral-port";
 import { cassetteFormatRegistry } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
 import { disassemble } from "@/tools/ide/lib/core/debugger/disassembler";
 import { isCallInstruction, getInstructionSize, stackAddress } from "@/tools/ide/lib/core/debugger/instruction-utils";
+import { runToNextBasicLine } from "@/tools/ide/lib/core/debugger/basic-line-step";
 import { evaluateCondition } from "@/tools/ide/lib/core/debugger/condition-eval";
 import { evaluateWatch } from "@/tools/ide/lib/core/debugger/watch-eval";
 import { defaultRegistry } from "@/tools/ide/lib/core/emulator/registry";
@@ -231,6 +232,32 @@ function post(event: WorkerEvent) {
   self.postMessage(event);
 }
 
+/**
+ * A read for the debugger's own eyes: the memory view, the stack, a
+ * disassembly, a watch. It is not the program reading, and trips no read
+ * watchpoint. These went through the hooked read, and every pause makes them:
+ * a read watchpoint in the memory view or near PC was armed again by the
+ * pause itself, and Continue stopped before it ran an instruction.
+ */
+const peek = (address: number): number => machine!.bus.readByteRaw(address);
+/** The same, as the bus the instruction helpers ask for. */
+const peekBus = { readByte: peek };
+
+/**
+ * Make the debugger's own writes: a memory edit, a program being loaded. They
+ * are not the program's, so no write watchpoint sees them and they are in no
+ * instruction's log.
+ */
+function asDebugger(m: Machine, write: () => void): void {
+  const hook = m.bus.onWrite;
+  m.bus.onWrite = null;
+  try {
+    write();
+  } finally {
+    m.bus.onWrite = hook;
+  }
+}
+
 /** Write a single byte using debug-write (bypasses ROM protection), falling back to bus.writeByte */
 function debugWriteByte(m: Machine, addr: number, value: number): void {
   for (const comp of m.bus.getComponents()) {
@@ -238,7 +265,7 @@ function debugWriteByte(m: Machine, addr: number, value: number): void {
       if (comp.debugWrite(addr & 0xffff, value)) return;
     }
   }
-  m.bus.writeByte(addr & 0xffff, value);
+  asDebugger(m, () => m.bus.writeByte(addr & 0xffff, value));
 }
 
 /** Write a block of bytes using debug-write */
@@ -313,9 +340,11 @@ function handleLoadProgram(cmd: Cmd<"loadProgram">) {
   if (cmd.debug !== false) {
     debugWriteBlock(machine, loadAddr, binary);
   } else {
-    for (let i = 0; i < binary.length; i++) {
-      machine.bus.writeByte((loadAddr + i) & 0xffff, binary[i]);
-    }
+    asDebugger(machine, () => {
+      for (let i = 0; i < binary.length; i++) {
+        machine!.bus.writeByte((loadAddr + i) & 0xffff, binary[i]);
+      }
+    });
   }
   // Only set PC when stopped — don't hijack a running machine. And only for the
   // segment a build starts at: the others are loaded after it.
@@ -342,6 +371,9 @@ function handleStart(cmd: Cmd<"start">) {
   const pc = machine.getCpu().pc;
   resumeSkipAddress = pausedAtBreakpoint === pc ? pc : null;
   pausedAtBreakpoint = null;
+  // A run stops for what the program touches while it runs. An access made
+  // by a single step before it has been seen, and is not this run's.
+  watchpointTriggered = null;
   running = true;
   // Announced before the loop starts, not after: `startEmulationLoop` runs its
   // first tick synchronously, and that tick can stop again immediately — on a
@@ -391,8 +423,7 @@ function handleStep(_cmd: Cmd<"step">) {
     const afterState = cpu.getState();
     try {
       const instrLines = disassemble(
-        machine.config.cpu as CpuType, stepPC, 1,
-        (a: number) => machine!.bus.readByte(a)
+        machine.config.cpu as CpuType, stepPC, 1, peek,
       );
       const instr = instrLines[0];
       const changes: { reg: string; from: number; to: number }[] = [];
@@ -429,6 +460,7 @@ function handleReset(_cmd: Cmd<"reset">) {
   keyQueue.length = 0;
   activeKeyPresses.clear();
   machine.reset();
+  watchpointTriggered = null;
   sendFrame();
   post({ type: "stopped" });
 }
@@ -502,7 +534,7 @@ function handleReadMemory(cmd: Cmd<"readMemory">) {
     }
   } else {
     for (let i = 0; i < cmd.length; i++) {
-      data[i] = machine.bus.readByte(cmd.address + i);
+      data[i] = peek(cmd.address + i);
     }
   }
   post({ type: "memoryData", address: cmd.address, data: data.buffer, space, requestId: cmd.requestId });
@@ -515,9 +547,11 @@ function handleWriteMemory(cmd: Cmd<"writeMemory">) {
       machine.bus.ioWrite((cmd.address + i) & 0xff, cmd.data[i]);
     }
   } else {
-    for (let i = 0; i < cmd.data.length; i++) {
-      machine.bus.writeByte(cmd.address + i, cmd.data[i]);
-    }
+    asDebugger(machine, () => {
+      for (let i = 0; i < cmd.data.length; i++) {
+        machine!.bus.writeByte(cmd.address + i, cmd.data[i]);
+      }
+    });
   }
 }
 
@@ -573,12 +607,12 @@ function handleStepOver(_cmd: Cmd<"stepOver">) {
     if (frameInterval) { clearTimeout(frameInterval); frameInterval = null; }
   }
   const cpu = machine.getCpu();
-  const opcode = machine.bus.readByte(cpu.pc);
+  const opcode = peek(cpu.pc);
   // Check if current instruction is a CALL-type
-  const isCall = isCallInstruction(machine.config.cpu, opcode, machine.bus, cpu.pc);
+  const isCall = isCallInstruction(machine.config.cpu, opcode, peekBus, cpu.pc);
   if (isCall) {
     // Run until PC reaches the instruction after the call
-    const returnAddr = (cpu.pc + getInstructionSize(machine.config.cpu, opcode, machine.bus, cpu.pc)) & 0xffff;
+    const returnAddr = (cpu.pc + getInstructionSize(machine.config.cpu, opcode, peekBus, cpu.pc)) & 0xffff;
     let safety = 100000;
     do {
       machine.step();
@@ -616,8 +650,7 @@ function handleGetDisassembly(cmd: Cmd<"getDisassembly">) {
   const cpuType = machine.config.cpu as CpuType;
   const pc = machine.getCpu().pc;
   try {
-    const lines = disassemble(cpuType, cmd.address, cmd.count,
-      (a: number) => machine!.bus.readByte(a));
+    const lines = disassemble(cpuType, cmd.address, cmd.count, peek);
     post({
       type: "disassembly",
       requestId: cmd.requestId,
@@ -720,7 +753,7 @@ function handleGetStack(cmd: Cmd<"getStack">) {
   const entries: { address: number; value: number }[] = [];
   for (let i = 0; i < cmd.count; i++) {
     const addr = stackAddress(machine.config.cpu, cmd.sp, i);
-    entries.push({ address: addr, value: machine.bus.readByte(addr) });
+    entries.push({ address: addr, value: peek(addr) });
   }
   post({ type: "stackData", entries, requestId: cmd.requestId });
 }
@@ -922,51 +955,30 @@ function handleLoadBasicProgram(cmd: Cmd<"loadBasicProgram">) {
 function handleStepBasicLine(cmd: Cmd<"stepBasicLine">) {
   if (!machine) return;
   const cpu = machine.getCpu();
-  const bus = machine.bus;
+  const cell = cmd.lineNumberAddress;
 
-  // Read the BASIC interpreter's current line pointer
-  const linePointerAddr = cmd.linePointerAddress;
-  const currentLinePtr = bus.readWord(linePointerAddr);
-
-  // Build address -> line number lookup
-  const addrToLine = new Map<number, number>();
-  for (const entry of cmd.sourceMap) {
-    addrToLine.set(entry.address, entry.lineNumber);
-  }
-
-  // Run until the line pointer changes to a different BASIC line
-  let safety = 1000000; // ~560ms at 1.78MHz — plenty for one BASIC line
-  while (safety > 0) {
-    machine.step();
-    safety--;
-
-    const newLinePtr = bus.readWord(linePointerAddr);
-    if (newLinePtr !== currentLinePtr && addrToLine.has(newLinePtr)) {
-      break; // Moved to a different BASIC line
-    }
-    if (cpu.halted) break;
-    // Also respect CPU breakpoints (with condition evaluation)
-    if (hasBreakpoints && breakpointAddresses.has(cpu.pc)) {
+  const line = runToNextBasicLine({
+    step: () => machine!.step(),
+    // The debugger's own look at the cell: no watchpoint on it is the program's.
+    currentLine: () => peek(cell) | (peek(cell + 1) << 8),
+    lines: new Set(cmd.lineNumbers),
+    interrupted: () => {
+      if (cpu.halted) return true;
+      // Also respect CPU breakpoints (with condition evaluation)
+      if (!hasBreakpoints || !breakpointAddresses.has(cpu.pc)) return false;
       const condition = breakpointConditions.get(cpu.pc);
-      const { result } = condition ? evaluateCondition(condition, cpu.getState()) : { result: true };
-      if (result) break;
-    }
-  }
+      return condition ? evaluateCondition(condition, cpu.getState()).result : true;
+    },
+  });
 
-  const finalLinePtr = bus.readWord(linePointerAddr);
   sendFrame();
   sendDebugInfo();
-  post({
-    type: "basicLinePaused",
-    basicLineNumber: addrToLine.get(finalLinePtr) ?? -1,
-    address: cpu.pc,
-  });
+  post({ type: "basicLinePaused", basicLineNumber: line, address: cpu.pc });
 }
 
 function handleReadBasicVariables(cmd: Cmd<"readBasicVariables">) {
   if (!machine) return;
-  const readByte = (addr: number) => machine!.bus.readByte(addr);
-  const variables = readBasicVariables(readByte, cmd.varStartAddress, cmd.varEndAddress);
+  const variables = readBasicVariables(peek, cmd.varStartAddress, cmd.varEndAddress);
   post({ type: "basicVariables", variables, requestId: cmd.requestId });
 }
 
@@ -1055,7 +1067,7 @@ function handleSearchMemory(cmd: Cmd<"searchMemory">) {
     for (let j = 0; j < pattern.length; j++) {
       const byte = spaceId === "io"
         ? machine.bus.ioRead((addr + j) % maxAddr)
-        : machine.bus.readByte((addr + j) % maxAddr);
+        : peek((addr + j) % maxAddr);
       if (byte !== pattern[j]) { match = false; break; }
     }
     if (match) {
@@ -1071,10 +1083,9 @@ function handleEvalWatchExpressions(cmd: Cmd<"evalWatchExpressions">) {
   if (!machine) return;
   const cpu = machine.getCpu();
   const cpuState = cpu.getState() as Record<string, unknown>;
-  const readByteFn = (addr: number) => machine!.bus.readByte(addr);
   const watchResults = cmd.expressions.map((e: { id: string; expr: string }) => ({
     id: e.id,
-    value: evaluateWatch(e.expr, cpuState, readByteFn, cpu.type),
+    value: evaluateWatch(e.expr, cpuState, peek, cpu.type),
   }));
   post({ type: "watchValues", values: watchResults, requestId: cmd.requestId });
 }
@@ -1275,18 +1286,21 @@ function startEmulationLoop() {
     const targetCycles = cyclesPerFrame * framesToRun;
     let cyclesRun = 0;
 
+    /** Stop for a watchpoint the instruction just run tripped. */
+    const stoppedAtWatchpoint = (): boolean => {
+      if (!hasWatchpoints || !watchpointTriggered) return false;
+      watchpointTriggered = null;
+      running = false;
+      pausedAtBreakpoint = cpu.pc;
+      sendFrame();
+      sendDebugInfo();
+      post({ type: "paused", reason: "breakpoint", address: cpu.pc });
+      return true;
+    };
+
     while (cyclesRun < targetCycles && running) {
-      // Check watchpoints from previous instruction's memory writes
-      if (hasWatchpoints && watchpointTriggered) {
-        const wp = watchpointTriggered;
-        watchpointTriggered = null;
-        running = false;
-        pausedAtBreakpoint = cpu.pc;
-        sendFrame();
-        sendDebugInfo();
-        post({ type: "paused", reason: "breakpoint", address: cpu.pc });
-        return;
-      }
+      // Check watchpoints from previous instruction's memory accesses
+      if (stoppedAtWatchpoint()) return;
 
       if (hasBreakpoints && breakpointAddresses.has(cpu.pc) && cpu.pc === resumeSkipAddress) {
         // The breakpoint the run was resumed from. Let this one instruction
@@ -1306,7 +1320,7 @@ function startEmulationLoop() {
             let logMsg = `BP@${cpu.pc.toString(16).toUpperCase().padStart(4, "0")}`;
             if (logExpr) {
               // With the processor's type, as the Watch panel passes it: without it a 6502's SP was printed as a word.
-              logMsg += `: ${logExpr}=${evaluateWatch(logExpr, cpuState, (a: number) => machine!.bus.readByte(a), cpu.type)}`;
+              logMsg += `: ${logExpr}=${evaluateWatch(logExpr, cpuState, peek, cpu.type)}`;
             }
             logPush({
               address: cpu.pc,
@@ -1360,8 +1374,7 @@ function startEmulationLoop() {
           try {
             const instrLines = disassemble(
               machine!.config.cpu as CpuType,
-              stepPC, 1,
-              (a: number) => machine!.bus.readByte(a)
+              stepPC, 1, peek,
             );
             const instr = instrLines[0];
             // Diff registers
@@ -1396,6 +1409,10 @@ function startEmulationLoop() {
         cyclesRun += total;
       }
     }
+
+    // The last instruction of the frame too: left for the next frame's first
+    // look, a pause that came in between would have had Continue drop it.
+    if (running && stoppedAtWatchpoint()) return;
 
     sendFrame();
 
@@ -1518,17 +1535,12 @@ function sendDebugInfo() {
   // then find PC in the result and take a window of ~10 before + ~10 after
   try {
     const startAddr = Math.max(0, pc - 30);
-    const allLines = disassemble(
-      cpuType,
-      startAddr,
-      40,
-      (addr: number) => machine!.bus.readByte(addr)
-    );
+    const allLines = disassemble(cpuType, startAddr, 40, peek);
     // Find PC index in the disassembled lines
     let pcIndex = allLines.findIndex((l) => l.address === pc);
     if (pcIndex === -1) {
       // PC not found in backward scan — fall back to disassembling from PC
-      const fallback = disassemble(cpuType, pc, 20, (addr: number) => machine!.bus.readByte(addr));
+      const fallback = disassemble(cpuType, pc, 20, peek);
       pcIndex = 0;
       allLines.length = 0;
       allLines.push(...fallback);
@@ -1559,7 +1571,7 @@ function sendDebugInfo() {
   const stackEntries: { address: number; value: number }[] = [];
   for (let i = 0; i < 16; i++) {
     const addr = stackAddress(machine.config.cpu, sp, i);
-    stackEntries.push({ address: addr, value: machine.bus.readByte(addr) });
+    stackEntries.push({ address: addr, value: peek(addr) });
   }
   post({ type: "stackData", entries: stackEntries });
 }

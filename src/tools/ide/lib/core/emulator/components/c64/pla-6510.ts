@@ -1,3 +1,4 @@
+import { isDebugWritable } from "@/tools/ide/lib/types/emulator";
 import type { Bus, BusComponent } from "@/tools/ide/lib/types/emulator";
 
 /**
@@ -170,6 +171,32 @@ export class C64Pla implements BusComponent {
     }
 
     return this.ram?.write?.(address, value) ?? false;
+  }
+
+  /**
+   * A debugger's write: it changes what the processor has at the address now.
+   * A ROM that is banked in is patched; everything else, the I/O chips and
+   * the RAM under a ROM that is banked out, is written as the processor
+   * writes it.
+   *
+   * Without this the write was offered to each chip in turn, and the three
+   * ROMs take their whole range whatever the port says: an edit of $D020 went
+   * into the character ROM and the border stayed as it was.
+   */
+  debugWrite(address: number, value: number): boolean {
+    let rom: BusComponent | null = null;
+    if (address >= 0xa000) {
+      const lines = this.lines();
+      if (address < 0xc000) {
+        if ((lines & (LORAM | HIRAM)) === (LORAM | HIRAM)) rom = this.basic;
+      } else if (address >= 0xd000 && address < 0xe000) {
+        if (this.d000Owner(lines) === "charrom") rom = this.charrom;
+      } else if (address >= 0xe000) {
+        if (lines & HIRAM) rom = this.kernal;
+      }
+    }
+    if (rom && isDebugWritable(rom)) return rom.debugWrite(address, value);
+    return this.write(address, value);
   }
 
   reset(): void {

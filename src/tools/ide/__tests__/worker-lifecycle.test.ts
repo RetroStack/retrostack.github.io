@@ -231,12 +231,18 @@ describe("the worker reports when it is running", () => {
   });
 });
 
+/** Z80 `LD (4010H),A` and then the self-loop: a program that writes one byte, once, to WRITTEN. */
+const WRITER = [0x32, 0x10, 0x40, ...SELF_LOOP];
+const WRITTEN = 0x4010;
+
 describe("watchpoints do not survive a machine load", () => {
   it("pauses on a watched write for the machine that is loaded", () => {
+    // The program's own write. This used to put the byte there with
+    // `writeMemory` and run NOPs: it was the debugger's write that tripped it.
     send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeMemory", address: RAM, data: WRITER });
     send({ type: "writeRegister", register: "pc", value: RAM });
-    send({ type: "setWatchpoints", watchpoints: [{ address: RAM, size: 1, type: "write" }] });
-    send({ type: "writeMemory", address: RAM, data: [0x00] });
+    send({ type: "setWatchpoints", watchpoints: [{ address: WRITTEN, size: 1, type: "write" }] });
     events = [];
 
     runOneFrame();
@@ -264,18 +270,247 @@ describe("watchpoints do not survive a machine load", () => {
     // the new bus had no hooks at all, and the watchpoints came back to life pointing at the
     // OLD machine's addresses the next time anything called rebuildBusHooks().
     send({ type: "loadMachine", configJson: trs80 });
-    send({ type: "setWatchpoints", watchpoints: [{ address: RAM, size: 1, type: "write" }] });
+    send({ type: "setWatchpoints", watchpoints: [{ address: WRITTEN, size: 1, type: "write" }] });
 
     send({ type: "loadMachine", configJson: trs80 });
     send({ type: "setExecutionLog", enabled: true }); // the innocent trigger
+    send({ type: "writeMemory", address: RAM, data: WRITER });
     send({ type: "writeRegister", register: "pc", value: RAM });
-    send({ type: "writeMemory", address: RAM, data: [0x00] });
     events = [];
 
     runOneFrame();
 
     expect(of("paused").filter((p) => p.reason === "breakpoint")).toHaveLength(0);
     expect(of("frame").length).toBeGreaterThan(0);
+  });
+});
+
+describe("what the debugger reads and writes is not the program's doing", () => {
+  // A watchpoint stops the program when the program touches an address. The
+  // debugger's own reads went through the same hooked read, and its writes
+  // through the hooked write: each pause reads the memory view, the stack and
+  // the code around PC, so a read watchpoint anywhere in those was armed again
+  // by the pause itself, and Continue stopped before running an instruction.
+  const WATCHED = RAM + 2;
+  const breakpointPauses = () => of("paused").filter((p) => p.reason === "breakpoint");
+
+  /** The CPU in its two-byte loop at RAM, which reads RAM and RAM+1 and nothing else, with WATCHED watched. */
+  function loopWithWatch(type: "read" | "write") {
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeMemory", address: RAM, data: SELF_LOOP });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    send({ type: "setWatchpoints", watchpoints: [{ address: WATCHED, size: 1, type }] });
+  }
+
+  it("lets Continue run after a pause, where the pause's own reads stopped it again", () => {
+    loopWithWatch("read");
+    runOneFrame();
+    events = [];
+
+    runOneFrame();
+
+    expect(breakpointPauses()).toEqual([]);
+    expect(of("frame").length).toBeGreaterThan(0);
+  });
+
+  const reads: [string, WorkerCommand][] = [
+    ["the memory view", { type: "readMemory", address: RAM, length: 16 }],
+    ["a disassembly", { type: "getDisassembly", address: RAM, count: 4 }],
+    ["the stack", { type: "getStack", sp: WATCHED, count: 4 }],
+    ["a memory search", { type: "searchMemory", pattern: [0xde, 0xad, 0xbe, 0xef], startAddress: 0 }],
+    ["a watch expression", { type: "evalWatchExpressions", expressions: [{ id: "w", expr: "$4002" }] }],
+    ["the BASIC variables", { type: "readBasicVariables", varStartAddress: WATCHED, varEndAddress: WATCHED + 2 }],
+    ["a refresh of the debug panels", { type: "refreshDebugInfo" }],
+  ];
+
+  it.each(reads)("does not trip a read watchpoint by reading %s", (_what, command) => {
+    loopWithWatch("read");
+    events = [];
+
+    send(command);
+    runOneFrame();
+
+    expect(breakpointPauses()).toEqual([]);
+  });
+
+  it("does not trip a write watchpoint by a memory edit, or by loading a program", () => {
+    loopWithWatch("write");
+    events = [];
+
+    send({ type: "writeMemory", address: WATCHED, data: [0x55] });
+    send({ type: "debugWriteMemory", address: WATCHED, data: [0x56] });
+    runOneFrame();
+    expect(breakpointPauses()).toEqual([]);
+
+    send({ type: "loadProgram", binary: Uint8Array.from([...SELF_LOOP, 0x00, 0x00]).buffer, address: RAM });
+    runOneFrame();
+    expect(breakpointPauses()).toEqual([]);
+  });
+
+  it("still makes the edit", () => {
+    loopWithWatch("write");
+    send({ type: "writeMemory", address: WATCHED, data: [0x55] });
+    events = [];
+
+    send({ type: "readMemory", address: WATCHED, length: 1 });
+
+    expect([...new Uint8Array(of("memoryData")[0].data)]).toEqual([0x55]);
+  });
+
+  it("does not stop a Continue for an access made by a single step before it", () => {
+    // LD A,(4005H) and then the loop. The step makes the read; the run after it makes none.
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeMemory", address: RAM, data: [0x3a, 0x05, 0x40, ...SELF_LOOP] });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    send({ type: "setWatchpoints", watchpoints: [{ address: RAM + 5, size: 1, type: "read" }] });
+    send({ type: "step" });
+    events = [];
+
+    runOneFrame();
+
+    expect(breakpointPauses()).toEqual([]);
+  });
+
+  it("still stops for the program's own read", () => {
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeMemory", address: RAM, data: [0x00, 0x3a, 0x05, 0x40, ...SELF_LOOP] });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    send({ type: "setWatchpoints", watchpoints: [{ address: RAM + 5, size: 1, type: "read" }] });
+    send({ type: "readMemory", address: RAM, length: 16 });
+    events = [];
+
+    runOneFrame();
+
+    expect(breakpointPauses()).toHaveLength(1);
+  });
+});
+
+describe("a memory edit on the C64 changes what the processor has at that address", () => {
+  // The 6510's port decides what answers A000-BFFF, D000-DFFF and E000-FFFF:
+  // a ROM, the I/O chips, or the RAM under them. A debugger write was handed
+  // to the first chip that would take it, and the three ROMs take their whole
+  // range whatever the port says. An edit of D020, the border colour, went
+  // into the character ROM; one under a banked-out BASIC went into BASIC.
+  const LORAM = 0x01;
+  const HIRAM = 0x02;
+  const CHAREN = 0x04;
+
+  /** Set the three lines the PLA goes by, as a program does through $00 and $01. */
+  function bank(lines: number) {
+    send({ type: "writeRegister", register: "iodirection", value: 0x07 });
+    send({ type: "writeRegister", register: "ioport", value: lines });
+  }
+  /** The byte at an address, as the processor would read it now. */
+  function byteAt(address: number): number {
+    events = [];
+    send({ type: "readMemory", address, length: 1 });
+    return new Uint8Array(of("memoryData")[0].data)[0];
+  }
+  const edit = (address: number, value: number) => send({ type: "debugWriteMemory", address, data: [value] });
+
+  beforeEach(() => {
+    send({ type: "loadMachine", configJson: c64 });
+  });
+
+  it("writes D020 to the VIC, and leaves the character ROM as it was", () => {
+    bank(LORAM | HIRAM);
+    const inRom = byteAt(0xd020);
+    bank(LORAM | HIRAM | CHAREN);
+
+    edit(0xd020, 0x05);
+
+    expect(byteAt(0xd020) & 0x0f).toBe(0x05);
+    bank(LORAM | HIRAM);
+    expect(byteAt(0xd020)).toBe(inRom);
+  });
+
+  it("writes the RAM under BASIC when BASIC is banked out, and leaves BASIC as it was", () => {
+    const inRom = byteAt(0xa000);
+    bank(HIRAM | CHAREN);
+    expect(byteAt(0xa000)).not.toBe(0x77);
+
+    edit(0xa000, 0x77);
+
+    expect(byteAt(0xa000)).toBe(0x77);
+    bank(LORAM | HIRAM | CHAREN);
+    expect(byteAt(0xa000)).toBe(inRom);
+  });
+
+  it("still patches a ROM that is banked in, and leaves the RAM under it", () => {
+    bank(CHAREN);
+    const inRam = [byteAt(0xa000), byteAt(0xe000)];
+    bank(LORAM | HIRAM | CHAREN);
+
+    edit(0xa000, 0x55);
+    edit(0xe000, 0x66);
+
+    expect([byteAt(0xa000), byteAt(0xe000)]).toEqual([0x55, 0x66]);
+    bank(CHAREN);
+    expect([byteAt(0xa000), byteAt(0xe000)]).toEqual(inRam);
+  });
+
+  it("patches the character ROM when that is what is banked in at D000", () => {
+    bank(LORAM | HIRAM);
+
+    edit(0xd020, 0x3c);
+
+    expect(byteAt(0xd020)).toBe(0x3c);
+  });
+});
+
+describe("a BASIC line step", () => {
+  // A stand-in for the interpreter: it puts 10 and then 20 in the cell Level II
+  // keeps the current line's number in, and stays on 20.
+  const CURLIN = 0x40a2;
+  const PROGRAM = RAM + 0x200;
+  const STAND_IN = [
+    0x21, 0x0a, 0x00, // LD HL,10
+    0x22, 0xa2, 0x40, // LD (40A2H),HL
+    0x00, //             NOP
+    0x21, 0x14, 0x00, // LD HL,20
+    0x22, 0xa2, 0x40, // LD (40A2H),HL
+    ...SELF_LOOP,
+  ];
+  const step: WorkerCommand = { type: "stepBasicLine", lineNumberAddress: CURLIN, lineNumbers: [10, 20] };
+
+  beforeEach(() => {
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeMemory", address: PROGRAM, data: STAND_IN });
+    send({ type: "writeMemory", address: CURLIN, data: [0xff, 0xff] });
+    send({ type: "writeRegister", register: "pc", value: PROGRAM });
+    events = [];
+  });
+
+  it("stops on each line as the interpreter reaches it, where it stopped on line -1", () => {
+    send(step);
+    send(step);
+
+    expect(of("basicLinePaused").map((paused) => [paused.basicLineNumber, paused.address])).toEqual([
+      [10, PROGRAM + 6],
+      [20, PROGRAM + 13],
+    ]);
+  });
+
+  it("stops at a breakpoint on the way, on the line it had reached", () => {
+    send({ type: "setBreakpoints", breakpoints: [{ address: PROGRAM + 7 }] });
+    send(step);
+    events = [];
+
+    send(step);
+
+    expect(of("basicLinePaused").map((paused) => [paused.basicLineNumber, paused.address])).toEqual([[10, PROGRAM + 7]]);
+    send({ type: "setBreakpoints", breakpoints: [] });
+  });
+
+  it("does not trip a read watchpoint on the cell by looking at it", () => {
+    send({ type: "setWatchpoints", watchpoints: [{ address: CURLIN, size: 1, type: "read" }] });
+    send(step);
+    send(step);
+    events = [];
+
+    runOneFrame();
+
+    expect(of("paused").filter((p) => p.reason === "breakpoint")).toEqual([]);
   });
 });
 
