@@ -46,7 +46,7 @@ const CB_SHIFTS: Record<string, number> = {
 
 // A structural subset of the canonical Operand in @/tools/ide/lib/types/assembler, kept local because
 // this table is also driven directly by unit tests with hand-built operand literals.
-type Operand = { type: string; value: string | number; inner?: string | number };
+type Operand = { type: string; value: string | number; inner?: string | number; displacement?: string | number };
 
 function isReg8(op: Operand): boolean {
   return (op.type === "register" || op.type === "indirect") &&
@@ -107,17 +107,39 @@ function ixPrefix(reg: "IX" | "IY"): number {
   return reg === "IX" ? 0xDD : 0xFD;
 }
 
+/** An (IX+d) or (IY+d) operand. `late` when the displacement is for codegen to fill in: `disp` is 0 until then. */
+interface Indexed {
+  reg: "IX" | "IY";
+  disp: number;
+  late: boolean;
+}
+
 /** Check if operand is (IX+d) or (IY+d), return { reg, displacement } or null */
-function parseIndexed(op: Operand): { reg: "IX" | "IY"; disp: number } | null {
+function parseIndexed(op: Operand): Indexed | null {
   if (op.type !== "indirect" || typeof op.value !== "string") return null;
-  const v = op.value.toUpperCase();
-  // Match patterns like (IX+5), (IX-3), (IY+0), (IX+d), (IX), etc.
-  const match = v.match(/^\(I([XY])\s*([+-]\s*\d+)?\)$/);
+  const match = op.value.toUpperCase().match(/^\(I([XY])(.*)\)$/);
   if (!match) return null;
   const reg = ("I" + match[1]) as "IX" | "IY";
-  const disp = match[2] ? parseInt(match[2].replace(/\s/g, "")) : 0;
-  if (disp < -128 || disp > 127) return null;
-  return { reg, disp };
+  if (match[2] === "") return { reg, disp: 0, late: false };
+  // The parser's reading of what is added, or - for an operand built without
+  // the parser - the decimal number written there.
+  const literal = match[2].match(/^\s*([+-]\s*\d+)$/);
+  const disp = op.displacement ?? (literal ? parseInt(literal[1].replace(/\s/g, ""), 10) : undefined);
+  if (disp === undefined) return null;
+  // A number that fits goes straight into the instruction. A symbol or an
+  // expression has no value yet, and a number that does not fit is codegen's
+  // to refuse by name; both leave a 0 there for it.
+  if (typeof disp === "number" && disp >= -128 && disp <= 127) return { reg, disp, late: false };
+  return op.displacement === undefined ? null : { reg, disp: 0, late: true };
+}
+
+/**
+ * An indexed instruction's entry. `bytes` has the displacement third: after
+ * the prefix and the opcode (or the CB). `operandIndex` is the indexed operand.
+ */
+function indexedEntry(idx: Indexed, operandIndex: number, bytes: number[], cycles: number, more: ImmediateSpec[] = []): OpcodeEntry {
+  const specs = idx.late ? [{ operandIndex, size: 0, displacementAt: 2 }, ...more] : more;
+  return entry(bytes, cycles, specs.length > 0 ? specs : undefined);
 }
 
 /** The register code of a DDCB copy target: any 8-bit register except (HL). */
@@ -564,7 +586,7 @@ export class Z80OpcodeTable implements OpcodeTable {
         const idx = parseIndexed(ops[1]);
         if (idx) {
           const r = REG8[regVal(ops[0])];
-          return entry([ixPrefix(idx.reg), 0x46 | (r << 3), idx.disp & 0xFF], 19);
+          return indexedEntry(idx, 1, [ixPrefix(idx.reg), 0x46 | (r << 3), idx.disp & 0xFF], 19);
         }
       }
       // LD (IX+d),r
@@ -572,11 +594,11 @@ export class Z80OpcodeTable implements OpcodeTable {
         const idx = parseIndexed(ops[0]);
         if (idx && isReg8(ops[1]) && regVal(ops[1]) !== "(HL)") {
           const r = REG8[regVal(ops[1])];
-          return entry([ixPrefix(idx.reg), 0x70 | r, idx.disp & 0xFF], 19);
+          return indexedEntry(idx, 0, [ixPrefix(idx.reg), 0x70 | r, idx.disp & 0xFF], 19);
         }
         // LD (IX+d),n
         if (idx && isImm(ops[1])) {
-          return entry([ixPrefix(idx.reg), 0x36, idx.disp & 0xFF], 19, imm8(1));
+          return indexedEntry(idx, 0, [ixPrefix(idx.reg), 0x36, idx.disp & 0xFF], 19, imm8(1));
         }
       }
     }
@@ -599,7 +621,7 @@ export class Z80OpcodeTable implements OpcodeTable {
       if (ix) return entry([ixPrefix(ix), m === "INC" ? 0x23 : 0x2B], 10);
       // INC (IX+d) / DEC (IX+d)
       const idx = parseIndexed(ops[0]);
-      if (idx) return entry([ixPrefix(idx.reg), m === "INC" ? 0x34 : 0x35, idx.disp & 0xFF], 23);
+      if (idx) return indexedEntry(idx, 0, [ixPrefix(idx.reg), m === "INC" ? 0x34 : 0x35, idx.disp & 0xFF], 23);
     }
 
     // ADD IX,rp / ADD IY,rp
@@ -629,11 +651,11 @@ export class Z80OpcodeTable implements OpcodeTable {
       const aluCode = ALU_OPS[m];
       if (n === 2 && regVal(ops[0]) === "A") {
         const idx = parseIndexed(ops[1]);
-        if (idx) return entry([ixPrefix(idx.reg), 0x86 | (aluCode << 3), idx.disp & 0xFF], 19);
+        if (idx) return indexedEntry(idx, 1, [ixPrefix(idx.reg), 0x86 | (aluCode << 3), idx.disp & 0xFF], 19);
       }
       if (n === 1) {
         const idx = parseIndexed(ops[0]);
-        if (idx) return entry([ixPrefix(idx.reg), 0x86 | (aluCode << 3), idx.disp & 0xFF], 19);
+        if (idx) return indexedEntry(idx, 0, [ixPrefix(idx.reg), 0x86 | (aluCode << 3), idx.disp & 0xFF], 19);
       }
     }
 
@@ -653,7 +675,7 @@ export class Z80OpcodeTable implements OpcodeTable {
           if (m === "BIT") base = 0x40;
           else if (m === "RES") base = 0x80;
           else base = 0xC0;
-          return entry([ixPrefix(idx.reg), 0xCB, idx.disp & 0xFF, base | (bit << 3) | target], m === "BIT" ? 20 : 23);
+          return indexedEntry(idx, 1, [ixPrefix(idx.reg), 0xCB, idx.disp & 0xFF, base | (bit << 3) | target], m === "BIT" ? 20 : 23);
         }
       }
     }
@@ -665,7 +687,7 @@ export class Z80OpcodeTable implements OpcodeTable {
         const shift = CB_SHIFTS[m];
         const target = n === 2 ? copyRegister(ops[1]) : 6;
         if (target === null) return null;
-        return entry([ixPrefix(idx.reg), 0xCB, idx.disp & 0xFF, target | (shift << 3)], 23);
+        return indexedEntry(idx, 0, [ixPrefix(idx.reg), 0xCB, idx.disp & 0xFF, target | (shift << 3)], 23);
       }
     }
 

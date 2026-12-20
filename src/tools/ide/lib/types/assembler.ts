@@ -58,6 +58,12 @@ export interface Operand {
    * be satisfied from parsed source, so those forms were unassemblable.
    */
   inner?: string | number;
+  /**
+   * For an indirect operand that is a register and something added to it —
+   * `(IX+5)`, `(IY-SPR_X)` — what is added, sign included: a number where it
+   * is written as one, otherwise the expression for codegen to resolve.
+   */
+  displacement?: string | number;
   type: OperandType;
   value: string | number;
   tokens: Token[];

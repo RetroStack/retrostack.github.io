@@ -7,6 +7,13 @@ export interface ImmediateSpec {
   relative?: boolean;
   /** Emit 16-bit values in big-endian byte order? (default: little-endian) */
   bigEndian?: boolean;
+  /**
+   * The value is the operand's displacement, as in `(IX+d)`: signed, -128 to
+   * 127, and it fills the byte at this index of `bytes` rather than
+   * following them, because the Z80 keeps it before the last opcode byte in
+   * some forms. Such a spec has a `size` of 0: the byte is already counted.
+   */
+  displacementAt?: number;
 }
 
 export interface OpcodeEntry {

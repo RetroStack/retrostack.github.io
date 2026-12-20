@@ -462,8 +462,28 @@ export class Parser {
       type: "indirect",
       value: `(${parts.join("").toUpperCase()})`,
       inner: this.indirectInner(innerTokens),
+      displacement: this.indirectDisplacement(innerTokens),
       tokens: [...tokens, ...innerTokens],
     };
+  }
+
+  /**
+   * What is added to the register in `(IX+d)`: everything after the register,
+   * sign included. A number where it is written as one, in any of the ways a
+   * number is written; otherwise an expression with its numbers in decimal, as
+   * codegen reads them. Undefined for an operand of any other shape.
+   */
+  private indirectDisplacement(innerTokens: Token[]): string | number | undefined {
+    const [base, sign, ...rest] = innerTokens;
+    if (base?.type !== "identifier" || !this.registerNameSet.has(base.value.toUpperCase())) return undefined;
+    if ((sign?.type !== "plus" && sign?.type !== "minus") || rest.length === 0) return undefined;
+    const negative = sign.type === "minus";
+    if (rest.length === 1 && rest[0].type === "number") {
+      const n = this.parseNumericValue(rest[0].value);
+      if (!Number.isNaN(n)) return negative ? -n : n;
+    }
+    const parts = rest.map((tok) => (tok.type === "number" ? this.numericText(tok.value) : tok.type === "dollar" ? "$" : tok.value));
+    return (negative ? "-" : "") + parts.join("");
   }
 
   /**

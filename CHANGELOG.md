@@ -440,6 +440,19 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: a Z80 indexed operand takes any displacement. `(IX+$10)`,
+  `(IX+10H)` and `(IY+SPR_X)` were "Unknown instruction"; only a decimal
+  number was understood. One that does not fit in -128 to 127 is refused by
+  name instead of as an unknown instruction.
+- Assembly IDE: BASIC keywords run up against a number are crunched -
+  `GOTO100`, `THEN20`, `TO10` - and a DATA statement's items are stored as
+  typed, so `DATA ON,TO` reads back as words. A keyword followed by a letter
+  is still left alone, so names such as FOREST stay names.
+- Assembly IDE: Commodore tapes decode. A TAP byte is a whole cycle of the
+  read line, from one falling edge to the next, and was read as a single
+  edge, which doubled every pulse; real TAP files decoded to nothing. The
+  C64 encoding writes whole cycles of 352, 512 and 672 microseconds, where
+  it wrote half of each.
 - Assembly IDE: the Altair 8800's and the IMSAI 8080's front panels work.
   The switches set the machine's sixteen switches and stand where it has
   them; EXAMINE, DEPOSIT and their NEXT forms, RUN, STOP, SINGLE STEP and

@@ -185,6 +185,7 @@ export function tokenize(source: string, dialect: BasicDialect): BasicCompileRes
  *   - Keyword matching (greedy, longest first)
  *   - String literals (quoted, pass through as-is)
  *   - REM: rest of line passes through as ASCII
+ *   - DATA: its items pass through as ASCII, up to a colon outside quotes
  *   - Numbers and variable names: pass through as ASCII
  *   - Abbreviation expansion (e.g. ? → PRINT token)
  */
@@ -197,12 +198,27 @@ function tokenizeLine(
   let pos = 0;
   const upper = body.toUpperCase();
   let inRem = false;
+  let inData = false;
 
   while (pos < body.length) {
     // After REM, everything is literal ASCII
     if (inRem) {
       output.push(body.charCodeAt(pos) & 0xff);
       pos++;
+      continue;
+    }
+
+    // A DATA statement's items are text for READ, not BASIC: ON and TO are
+    // words there. Crunched, READ handed the program a token's byte for each.
+    // The statement ends at a colon that is not inside quotes.
+    if (inData) {
+      let quoted = false;
+      while (pos < body.length && (quoted || body[pos] !== ":")) {
+        if (body[pos] === '"') quoted = !quoted;
+        output.push(body.charCodeAt(pos) & 0xff);
+        pos++;
+      }
+      inData = false;
       continue;
     }
 
@@ -241,11 +257,13 @@ function tokenizeLine(
     let matched = false;
     for (const kw of sortedKeywords) {
       if (upper.startsWith(kw, pos)) {
-        // Don't match if the keyword is immediately followed by a letter/digit
-        // (e.g., "FOREST" should not match "FOR")
+        // Don't match if the keyword is immediately followed by a letter
+        // (e.g., "FOREST" should not match "FOR"). A digit after it is no
+        // part of a name: GOTO100 and THEN20 are a keyword and a line number,
+        // which is how listings were typed to save memory.
         // Exception: operators like +, -, *, /, ^, <, >, = are always matched
         const afterKw = pos + kw.length;
-        if (kw.length > 1 && /[A-Z]$/.test(kw) && afterKw < upper.length && /[A-Z0-9]/.test(upper[afterKw])) {
+        if (kw.length > 1 && /[A-Z]$/.test(kw) && afterKw < upper.length && /[A-Z]/.test(upper[afterKw])) {
           continue; // Skip — would match inside a longer identifier
         }
 
@@ -255,6 +273,7 @@ function tokenizeLine(
           pos += kw.length;
           matched = true;
           if (kw === "REM") inRem = true;
+          if (kw === "DATA") inData = true;
           break;
         }
       }

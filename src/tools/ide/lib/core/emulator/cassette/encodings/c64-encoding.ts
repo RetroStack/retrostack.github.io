@@ -1,10 +1,12 @@
 /**
  * Commodore 64 / VIC-20 / C16 / Plus/4 cassette encoding.
  *
- * Uses a triple pulse-width modulation scheme (NOT frequency-shift keying):
- *   Short  pulse: ~176 µs (TAP value ~0x30)
- *   Medium pulse: ~256 µs (TAP value ~0x42)
- *   Long   pulse: ~336 µs (TAP value ~0x56)
+ * Uses a triple pulse-width modulation scheme (NOT frequency-shift keying).
+ * A pulse is one whole cycle, high for half of it and low for the other, and
+ * the datasette measures it from one falling edge to the next:
+ *   Short  pulse: 352 µs (2840 Hz; TAP value ~0x30)
+ *   Medium pulse: 512 µs (1953 Hz; TAP value ~0x42)
+ *   Long   pulse: 672 µs (1488 Hz; TAP value ~0x56)
  *
  * Bit encoding:
  *   "0" = Short + Medium pulse pair
@@ -25,12 +27,16 @@
  */
 
 import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
-import { encodePulse } from "./fsk-utils";
+import { encodeCycle } from "./fsk-utils";
 
-/** Pulse durations in microseconds (platform-independent reference) */
-const SHORT_US = 176;
-const MEDIUM_US = 256;
-const LONG_US = 336;
+/**
+ * Pulse durations in microseconds (platform-independent reference): whole
+ * cycles. These were the half-cycles, 176, 256 and 336, each written as a
+ * single edge: a tape twice too fast for a datasette.
+ */
+const SHORT_US = 352;
+const MEDIUM_US = 512;
+const LONG_US = 672;
 
 /** Convert microseconds to T-states at the given clock rate */
 function usToTStates(us: number, clockHz: number): number {
@@ -52,7 +58,7 @@ export function c64Encode(data: Uint8Array, clockHz: number): Transition[] {
   let level = false;
 
   function pulse(duration: number) {
-    ({ tState, level } = encodePulse(transitions, tState, level, duration));
+    ({ tState, level } = encodeCycle(transitions, tState, level, duration));
   }
 
   function encodeBitPair(bit: boolean) {
@@ -71,7 +77,7 @@ export function c64Encode(data: Uint8Array, clockHz: number): Transition[] {
     pulse(L); pulse(S); // long + short
   }
 
-  // Leader: ~20000 short pulses (~3.5 seconds at C64 PAL)
+  // Leader: ~10000 short pulses (~3.5 seconds)
   const leaderPulses = Math.round(3500000 / SHORT_US);
   for (let i = 0; i < leaderPulses; i++) {
     pulse(S);
@@ -135,11 +141,15 @@ export function c64Decode(transitions: Transition[], clockHz: number): Uint8Arra
   const smThreshold = (S + M) / 2;
   const mlThreshold = (M + L) / 2;
 
-  // Classify all pulses
+  // Classify all pulses. A pulse runs from one falling edge to the next, as
+  // the datasette's read line is measured; the first one starts with the tape.
   type PulseType = "S" | "M" | "L";
   const pulses: PulseType[] = [];
-  for (let i = 0; i < transitions.length - 1; i++) {
-    const dur = transitions[i + 1].tState - transitions[i].tState;
+  let lastFall = 0;
+  for (const edge of transitions) {
+    if (edge.level) continue;
+    const dur = edge.tState - lastFall;
+    lastFall = edge.tState;
     if (dur < smThreshold) pulses.push("S");
     else if (dur < mlThreshold) pulses.push("M");
     else pulses.push("L");

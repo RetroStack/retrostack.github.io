@@ -2,7 +2,10 @@
  * TAP file format parser — Commodore 64/VIC-20/C16 tape images.
  *
  * Commodore TAP files store raw pulse timing data from the datasette.
- * Each byte (or extended entry) represents the duration of one pulse.
+ * Each byte (or extended entry) represents the duration of one pulse: the
+ * time from one falling edge of the read line to the next, which is a whole
+ * cycle and so two transitions here. Read as one transition each, every
+ * pulse came out twice as long as it is and no tape decoded.
  *
  * Header (20 bytes):
  *   0x00: "C64-TAPE-RAW" signature (12 bytes)
@@ -21,7 +24,7 @@
 
 import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
 import type { CassetteFormat } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
-import { encodePulse } from "@/tools/ide/lib/core/emulator/cassette/encodings/fsk-utils";
+import { encodeCycle } from "@/tools/ide/lib/core/emulator/cassette/encodings/fsk-utils";
 
 import { readU16, readU32 } from "./bytes";
 const C64_TAP_SIGNATURE = [0x43, 0x36, 0x34, 0x2d, 0x54, 0x41, 0x50, 0x45, 0x2d, 0x52, 0x41, 0x57]; // "C64-TAPE-RAW"
@@ -75,7 +78,7 @@ function tapC64ToTransitions(data: Uint8Array, clockHz: number): Transition[] {
 
     // Scale from machine cycles to emulator T-states
     const duration = Math.round(pulseCycles * (clockHz / machineCycles));
-    ({ tState, level } = encodePulse(transitions, tState, level, duration));
+    ({ tState, level } = encodeCycle(transitions, tState, level, duration));
   }
 
   return transitions;

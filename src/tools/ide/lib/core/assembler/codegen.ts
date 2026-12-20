@@ -230,14 +230,20 @@ export class CodeGenerator {
       return;
     }
 
-    // Emit opcode bytes
-    for (const b of entry.bytes) {
+    // Emit opcode bytes. An indexed operand's displacement is one of them,
+    // filled in here now that every symbol has its value.
+    const bytes = [...entry.bytes];
+    for (const immSpec of entry.immediateBytes ?? []) {
+      if (immSpec.displacementAt !== undefined) bytes[immSpec.displacementAt] = this.resolveDisplacement(operands[immSpec.operandIndex], node.line);
+    }
+    for (const b of bytes) {
       this.emit(b);
     }
 
     // Emit operand bytes
     if (entry.immediateBytes) {
       for (const immSpec of entry.immediateBytes) {
+        if (immSpec.displacementAt !== undefined) continue;
         const value = this.resolveOperandValue(operands, immSpec.operandIndex, node.line);
         if (immSpec.relative) {
           // Relative offset: target - (current address + bytes remaining)
@@ -269,6 +275,16 @@ export class CodeGenerator {
 
     const size = this.address - startAddr;
     this.sourceMap.push({ line: node.line, address: startAddr, size });
+  }
+
+  /** The byte for what is added to the register in `(IX+d)`. It is signed, and one byte. */
+  private resolveDisplacement(operand: { displacement?: string | number } | undefined, line: number): number {
+    const raw = operand?.displacement ?? 0;
+    const value = typeof raw === "number" ? raw : this.resolveExpression(raw, false, line);
+    if (value < -128 || value > 127) {
+      this.errors.push({ message: `Displacement out of range: ${value}. An indexed operand reaches -128 to 127 from its register.`, line, severity: "error" });
+    }
+    return value & 0xff;
   }
 
   /** `LD A,300` assembled as `LD A,44`. It still does, and says so. */

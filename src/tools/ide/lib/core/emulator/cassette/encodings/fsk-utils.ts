@@ -365,6 +365,23 @@ export function encodePulse(
 }
 
 /**
+ * Generate one whole cycle of the given duration: an edge half way through
+ * it and another at its end, which leaves the level where it was. A
+ * Commodore pulse is one of these, measured from one fall of the line to
+ * the next.
+ */
+export function encodeCycle(
+  transitions: Transition[],
+  tState: number,
+  level: boolean,
+  duration: number,
+): { tState: number; level: boolean } {
+  transitions.push({ tState: tState + Math.round(duration / 2), level: !level });
+  transitions.push({ tState: tState + duration, level });
+  return { tState: tState + duration, level };
+}
+
+/**
  * Encode a silence/gap of the given duration in T-states.
  * Advances tState without generating any transitions.
  */

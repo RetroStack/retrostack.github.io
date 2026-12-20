@@ -138,6 +138,49 @@ describe("Level II BASIC tokenizer", () => {
     expect(body[2]).toBe(0x46); // F (not FOR token 0x81)
   });
 
+  describe("a keyword run up against a number", () => {
+    // Listings were typed without spaces to save memory. The line number
+    // after GOTO or THEN is not part of a name; the keyword is one all the same.
+    const bodyOf = (line: string) => {
+      const result = tokenize(line, dialect);
+      expect(result.success).toBe(true);
+      return [...getBodyBytes(result.binary, 0)];
+    };
+    const ascii = (text: string) => [...text].map((ch) => ch.charCodeAt(0));
+
+    it("is crunched: GOTO100", () => {
+      // It stayed the letters G, O, T, O, and the machine answered ?SN ERROR.
+      expect(bodyOf("10 GOTO100")).toEqual([0x8d, ...ascii("100")]);
+    });
+
+    it("is crunched: THEN20, TO10 and STEP2", () => {
+      expect(bodyOf("10 IF X=1THEN20")).toEqual([0x8f, ...ascii(" X"), 0xd5, ...ascii("1"), 0xca, ...ascii("20")]);
+      expect(bodyOf("10 FOR I=1TO10STEP2")).toEqual([0x81, ...ascii(" I"), 0xd5, ...ascii("1"), 0xbd, ...ascii("10"), 0xcc, ...ascii("2")]);
+    });
+
+    it("is still left alone inside a name, where a letter follows it", () => {
+      expect(bodyOf("10 A=FOREST")).toEqual([...ascii("A"), 0xd5, ...ascii("FOREST")]);
+    });
+  });
+
+  describe("a DATA statement", () => {
+    const bodyOf = (line: string) => [...getBodyBytes(tokenize(line, dialect).binary, 0)];
+    const ascii = (text: string) => [...text].map((ch) => ch.charCodeAt(0));
+
+    it("keeps its items as they were typed: ON and TO are words there", () => {
+      // They were stored as the tokens of ON and TO, and READ handed the program one odd character for each.
+      expect(bodyOf("10 DATA ON,TO,PRINT")).toEqual([0x88, ...ascii(" ON,TO,PRINT")]);
+    });
+
+    it("ends at a colon, and the statement after it is crunched again", () => {
+      expect(bodyOf("10 DATA ON,1:PRINT A")).toEqual([0x88, ...ascii(" ON,1:"), 0xb2, ...ascii(" A")]);
+    });
+
+    it("does not end at a colon inside quotes", () => {
+      expect(bodyOf('10 DATA "A:TO",ON:PRINT A')).toEqual([0x88, ...ascii(' "A:TO",ON:'), 0xb2, ...ascii(" A")]);
+    });
+  });
+
   it("multi-line program has correct next-line pointers", () => {
     const result = tokenize("10 A=1\n20 B=2\n30 C=3", dialect);
     expect(result.success).toBe(true);
