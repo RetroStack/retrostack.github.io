@@ -100,7 +100,7 @@ export const chiptuneDeleteSongs = defineAgentTool({
   effect: "destructive",
   confirm: ({ ids }) => ({
     title: ids.length === 1 ? "Delete this song?" : `Delete ${ids.length} songs?`,
-    message: "They are removed from your library, and undo cannot bring them back.",
+    message: "They are removed from this browser, and undo cannot bring them back.",
     confirmLabel: "Delete",
   }),
 });

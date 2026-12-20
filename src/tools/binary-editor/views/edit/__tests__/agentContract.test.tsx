@@ -327,6 +327,24 @@ runAgentContracts({
         },
       },
       {
+        name: "names the bookmarks it asks about, so the user can tell which ones",
+        // It asked "Remove 2 bookmarks?" and nothing else.
+        input: { offsets: [0x10, 0x20] },
+        arrange: async (ctx) => {
+          expect(await ctx.call("binrom_set_bookmark", { offset: 0x10, name: "Reset vector" })).toMatchObject({ ok: true });
+          expect(await ctx.call("binrom_set_bookmark", { offset: 0x20, name: "Greeting" })).toMatchObject({ ok: true });
+        },
+        assert: (outcome, ctx) => {
+          expect(outcome).toEqual({ ok: true, result: { removed: 2 } });
+          expect(ctx.asked).toHaveLength(1);
+          expect(ctx.asked[0]!.confirmation).toEqual({
+            title: "Remove 2 bookmarks?",
+            message: '"Reset vector" and "Greeting" are removed. Undo does not bring bookmarks back.',
+            confirmLabel: "Remove",
+          });
+        },
+      },
+      {
         name: "says there is no bookmark at an offset, without asking",
         input: { offsets: [0x11] },
         confirm: false,
@@ -526,6 +544,24 @@ runAgentContracts({
         },
       },
       {
+        name: "does nothing, and asks nothing, on a document with no unsaved changes: its history stays",
+        // The page's own Reset is disabled then. The call asked "discard your
+        // changes?" over none, and went on to drop the undo history.
+        input: {},
+        confirm: false,
+        arrange: async (ctx) => {
+          await writing(ctx);
+          expect(await ctx.call("binrom_save_document")).toMatchObject({ ok: true });
+        },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toEqual({ ok: true, result: { size: 64, unsavedChanges: false } });
+          expect(ctx.asked).toEqual([]);
+          expect(await bytesAt(ctx, 0, 1)).toBe("FF");
+          expect(result<{ canUndo: boolean }>(await ctx.call("binrom_get_history")).canUndo).toBe(true);
+          expect(toasts).not.toContain("Changes discarded");
+        },
+      },
+      {
         name: "goes back to the last save, not to the document as it was opened",
         // Reset kept the document from when the page loaded, so after a save
         // it put back bytes older than the stored ones.
@@ -588,6 +624,15 @@ runAgentContracts({
           expect(result<{ canUndo: boolean }>(await ctx.call("binrom_get_history")).canUndo).toBe(false);
           expect(await bytesAt(ctx, 0, 1)).toBe("FF");
           expect(toasts).toContain("History cleared");
+        },
+      },
+      {
+        name: "asks nothing when there is no history to lose",
+        input: {},
+        confirm: false,
+        assert: (outcome, ctx) => {
+          expect(outcome).toMatchObject({ ok: true });
+          expect(ctx.asked).toEqual([]);
         },
       },
     ],

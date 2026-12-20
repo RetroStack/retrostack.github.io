@@ -128,10 +128,16 @@ export function useDocumentAgentTools(state: EditAgentState): void {
         if (where === "editor") throw new AgentToolError("conflict", `"${set!.metadata.name}" is already open here.`);
         return navigateAfterCall(latest.current.push, exportHref([set!.metadata.id]));
       },
-      charrom_reset_set: (_input, ctx) => {
-        openSet(latest.current);
-        ctx.commit(() => latest.current.actions.reset());
-        return { characters: latest.current.editor.characters.length, unsavedChanges: latest.current.editor.isDirty };
+      charrom_reset_set: {
+        run: (_input, ctx) => {
+          openSet(latest.current);
+          // With nothing unsaved there is nothing to go back from, and the
+          // page's own Reset is disabled. Resetting anyway would only drop
+          // the undo history.
+          if (latest.current.editor.isDirty) ctx.commit(() => latest.current.actions.reset());
+          return { characters: latest.current.editor.characters.length, unsavedChanges: latest.current.editor.isDirty };
+        },
+        needsConfirm: () => latest.current.editor.isDirty,
       },
       charrom_get_history: () => {
         openSet(latest.current);
@@ -160,10 +166,14 @@ export function useDocumentAgentTools(state: EditAgentState): void {
         const { historyIndex, history: steps, characters } = latest.current.editor;
         return { current: historyIndex, label: steps[historyIndex]?.label, characters: characters.length };
       },
-      charrom_clear_history: (_input, ctx) => {
-        openSet(latest.current);
-        ctx.commit(() => latest.current.actions.clearHistory());
-        return { steps: latest.current.editor.history.length };
+      charrom_clear_history: {
+        run: (_input, ctx) => {
+          openSet(latest.current);
+          ctx.commit(() => latest.current.actions.clearHistory());
+          return { steps: latest.current.editor.history.length };
+        },
+        // One entry is the set as it stands: nothing to go back to, nothing to lose.
+        needsConfirm: () => latest.current.editor.history.length > 1,
       },
       charrom_list_snapshots: async (_input, ctx) => {
         await loaded(ctx, "snapshots");

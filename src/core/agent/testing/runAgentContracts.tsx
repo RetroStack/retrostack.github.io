@@ -21,12 +21,14 @@
 import { act, render, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { AgentContext } from "@/core/agent/hooks/agentContext";
-import { AgentRegistry, type AgentResult } from "@/core/agent/lib/registry";
+import { AgentRegistry, type AgentConfirmRequest, type AgentResult } from "@/core/agent/lib/registry";
 import type { AgentToolInput, AgentToolSpec } from "@/core/agent/lib/types";
 import { ToastProvider } from "@/core/components/toast/ToastProvider";
 
 export interface AgentContractContext {
   registry: AgentRegistry;
+  /** Every question put to the user so far, in order: what each asked, and in which words. */
+  asked: readonly AgentConfirmRequest[];
   /** Call a tool as an agent would and wait for its result. */
   call(name: string, input?: unknown): Promise<AgentResult>;
 }
@@ -66,7 +68,13 @@ export interface AgentContract<Specs extends readonly AgentToolSpec[]> {
 type AnyCase = AgentContractCase<unknown>;
 
 async function mount<Specs extends readonly AgentToolSpec[]>(contract: AgentContract<Specs>, confirm: boolean) {
-  const registry = new AgentRegistry({ confirm: async () => confirm });
+  const asked: AgentConfirmRequest[] = [];
+  const registry = new AgentRegistry({
+    confirm: async (request) => {
+      asked.push(request);
+      return confirm;
+    },
+  });
   const view = render(
     <ToastProvider>
       <AgentContext.Provider value={{ registry, pathname: contract.surface }}>{contract.render()}</AgentContext.Provider>
@@ -75,6 +83,7 @@ async function mount<Specs extends readonly AgentToolSpec[]>(contract: AgentCont
   await waitFor(() => expect(registry.isReady(contract.surface)).toBe(true), { timeout: contract.callTimeoutMs ?? 10_000 });
   const ctx: AgentContractContext = {
     registry,
+    asked,
     async call(name, input = {}) {
       let pending!: Promise<AgentResult>;
       act(() => {

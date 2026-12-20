@@ -482,6 +482,23 @@ runAgentContracts({
           expect(await rowsOf(ctx, 7)).toEqual(new Array(8).fill(BLANK));
         },
       },
+      {
+        name: "does nothing, and asks nothing, on a set with no unsaved changes: its history stays",
+        // The page's own Reset is disabled then. The call asked about
+        // changes there were none of, and went on to drop the undo history.
+        input: {},
+        confirm: false,
+        arrange: async (ctx) => {
+          await ctx.call("charrom_transform_characters", { op: "fill", indices: [7] });
+          expect(await ctx.call("charrom_save_set")).toMatchObject({ ok: true });
+        },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toEqual({ ok: true, result: { characters: 8, unsavedChanges: false } });
+          expect(ctx.asked).toEqual([]);
+          expect(await rowsOf(ctx, 7)).toEqual(new Array(8).fill(FULL));
+          expect(await ctx.call("charrom_get_history")).toMatchObject({ ok: true, result: { canUndo: true } });
+        },
+      },
     ],
     charrom_get_history: [
       {
@@ -522,6 +539,15 @@ runAgentContracts({
         assert: async (outcome, ctx) => {
           expect(outcome).toEqual({ ok: true, result: { steps: 1 } });
           expect(await rowsOf(ctx, 7)).toEqual(new Array(8).fill(FULL));
+        },
+      },
+      {
+        name: "asks nothing when there is no history to lose",
+        input: {},
+        confirm: false,
+        assert: (outcome, ctx) => {
+          expect(outcome).toEqual({ ok: true, result: { steps: 1 } });
+          expect(ctx.asked).toEqual([]);
         },
       },
     ],

@@ -178,7 +178,7 @@ export function useLibraryAgentTools(state: LibraryAgentState): void {
             const song = findOrNull(id);
             return song !== null && !song.isBuiltIn;
           }),
-        confirmation: ({ ids }) => deleteQuestion(ids.map((id) => findOrNull(id)?.name ?? id), "songs", "removed from your library, and undo cannot bring them back."),
+        confirmation: ({ ids }) => deleteQuestion(ids.map((id) => findOrNull(id)?.name ?? id), "songs", "removed from this browser, and undo cannot bring them back."),
       },
       // Built per call: the resolver reads the song list as it is then.
       chiptune_go_to: (input) => goToBinding(latest.current.push, (ref) => find(ref).id)(input),

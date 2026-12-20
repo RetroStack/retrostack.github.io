@@ -152,7 +152,8 @@ export function AgentHost({ children, llmClient }: AgentHostProps) {
   const answer = (entry: PendingConfirmation, confirmed: boolean) => {
     setPending((queue) => queue.filter((item) => item !== entry));
     entry.resolve(confirmed);
-    if (confirmed) success(`${entry.request.tool.title}: allowed`);
+    // Not for leaving a page: that is navigation, which gets no toast.
+    if (confirmed && entry.request.kind !== "leave") success(`${entry.request.tool.title}: allowed`);
   };
 
   const value = useMemo(() => ({ registry, pathname }), [registry, pathname]);

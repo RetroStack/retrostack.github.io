@@ -5,6 +5,7 @@ import type { AssistantDeps } from "@/core/agent/assistant/lib/assistantStore";
 import { scriptedModel } from "@/core/agent/assistant/testing/scriptedModel";
 import { AgentHost } from "@/core/agent/components/AgentHost";
 import { ARM_DELAY_MS } from "@/core/agent/components/AgentConfirmDialog";
+import { useAgentLeaveGuard } from "@/core/agent/hooks/useAgentLeaveGuard";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { s } from "@/core/agent/lib/schema";
 import { sitePages } from "@/core/agent/lib/siteTools";
@@ -209,6 +210,40 @@ describe("AgentHost confirmations", () => {
     expect(screen.getByTestId("draft")).toHaveTextContent("");
     expect(await screen.findByText("Discard the draft: allowed")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  describe("before a call leaves a page with unsaved work", () => {
+    function UnsavedPage() {
+      useAgentLeaveGuard(true, { title: "Leave without saving?", message: "This song has changes that have not been saved.", confirmLabel: "Leave" });
+      return <DraftPage />;
+    }
+
+    it("asks in the page's words, and leaves once allowed without a toast: leaving is navigation", async () => {
+      // It toasted "Open a page: allowed" over the page it had just opened.
+      // Confirmed navigation gets no toast anywhere else on the site.
+      renderHost(<UnsavedPage />);
+      const call = start("site_navigate", { route: "/systems" });
+      const dialog = await screen.findByRole("dialog", { name: "Leave without saving?" });
+      expect(dialog).toHaveTextContent("This song has changes that have not been saved.");
+      const leave = screen.getByRole("button", { name: "Leave" });
+      await waitFor(() => expect(leave).toBeEnabled(), { timeout: ARM_DELAY_MS * 3 });
+      fireEvent.click(leave);
+
+      await expect(settle(call)).resolves.toMatchObject({ ok: true, result: { route: "/systems" } });
+      expect(mockPush).toHaveBeenCalledWith("/systems");
+      expect(screen.queryByText(/allowed/)).not.toBeInTheDocument();
+    });
+
+    it("still toasts once for a destructive call the user allowed on that page", async () => {
+      renderHost(<UnsavedPage />);
+      const call = start("test_discard");
+      const confirm = await screen.findByRole("button", { name: "Discard" });
+      await waitFor(() => expect(confirm).toBeEnabled(), { timeout: ARM_DELAY_MS * 3 });
+      fireEvent.click(confirm);
+
+      await expect(settle(call)).resolves.toEqual({ ok: true, result: null });
+      expect(await screen.findAllByText("Discard the draft: allowed")).toHaveLength(1);
+    });
   });
 
   it("changes nothing and shows no toast when the user cancels", async () => {

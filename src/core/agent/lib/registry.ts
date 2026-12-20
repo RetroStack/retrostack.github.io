@@ -110,6 +110,12 @@ export interface AgentToolHandler<I = never> {
 export interface AgentConfirmRequest {
   caller: AgentCaller;
   tool: { name: string; title: string };
+  /**
+   * What is being asked: whether to leave a page with unsaved work, or
+   * whether to do something undo cannot take back. Leaving is navigation,
+   * which is answered without a toast.
+   */
+  kind: "leave" | "destructive";
   confirmation: AgentConfirmation;
   /** Aborted when the request expires or the call is cancelled; the dialog must close then. */
   signal: AbortSignal;
@@ -350,11 +356,11 @@ export class AgentRegistry {
       const ready = handler.ready?.bind(handler);
       if (ready && !ready()) await waitFor(ready, controller.signal, { timeoutMs: READY_TIMEOUT_MS, what: "the page to finish loading" });
       const guard = spec.effect === "navigate" ? [...this.leaveGuards].at(-1) : undefined;
-      if (guard && !(await this.ask(caller, spec, guard.confirmation, controller.signal))) {
+      if (guard && !(await this.ask(caller, spec, "leave", guard.confirmation, controller.signal))) {
         return failure("declined", "The user chose to stay on the page, so nothing changed.");
       }
       if (spec.effect === "destructive" && (handler.needsConfirm?.(input) ?? true)) {
-        const confirmed = await this.ask(caller, spec, handler.confirmation?.(input) ?? spec.confirm(input), controller.signal);
+        const confirmed = await this.ask(caller, spec, "destructive", handler.confirmation?.(input) ?? spec.confirm(input), controller.signal);
         if (!confirmed) return failure("declined", "The user did not confirm, so nothing changed.");
       }
       timer = setTimeout(
@@ -378,13 +384,19 @@ export class AgentRegistry {
   }
 
   /** Ask the user, giving up (as a refusal) when the request expires or the call is cancelled. */
-  private async ask(caller: AgentCaller, spec: AgentToolSpec, confirmation: AgentConfirmation, callSignal: AbortSignal): Promise<boolean> {
+  private async ask(
+    caller: AgentCaller,
+    spec: AgentToolSpec,
+    kind: AgentConfirmRequest["kind"],
+    confirmation: AgentConfirmation,
+    callSignal: AbortSignal,
+  ): Promise<boolean> {
     const expiry = new AbortController();
     const timer = setTimeout(() => expiry.abort(), this.options.confirmTimeoutMs);
     const cancel = () => expiry.abort();
     callSignal.addEventListener("abort", cancel, { once: true });
     try {
-      const answer = this.options.confirm({ caller, tool: { name: spec.name, title: spec.title }, confirmation, signal: expiry.signal });
+      const answer = this.options.confirm({ caller, tool: { name: spec.name, title: spec.title }, kind, confirmation, signal: expiry.signal });
       const expired = new Promise<false>((resolve) => expiry.signal.addEventListener("abort", () => resolve(false), { once: true }));
       const confirmed = await Promise.race([answer, expired]);
       if (callSignal.aborted) throw abortError(callSignal);

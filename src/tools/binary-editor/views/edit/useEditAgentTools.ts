@@ -12,7 +12,7 @@ import { useAgentLeaveGuard } from "@/core/agent/hooks/useAgentLeaveGuard";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { fileOutput, readFileArgument } from "@/core/agent/lib/files";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
-import { deleteQuestion } from "@/core/agent/lib/confirmText";
+import { deleteQuestion, quotedNames } from "@/core/agent/lib/confirmText";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import type { AgentConfirmation } from "@/core/agent/lib/types";
 import { formatInspectorValue, getDataTypesForEndian, inspectBytes } from "@/tools/binary-editor/hooks/useDataInspector";
@@ -20,7 +20,7 @@ import type { UseBinaryEditorResult } from "@/tools/binary-editor/hooks/useBinar
 import type { UseBinarySearchResult } from "@/tools/binary-editor/hooks/useBinarySearch";
 import type { UseBinarySnapshotsResult } from "@/tools/binary-editor/hooks/useBinarySnapshots";
 import { BOOKMARK_COLORS, type UseBookmarksResult } from "@/tools/binary-editor/hooks/useBookmarks";
-import { EDIT_SPECS, MAX_READ_BYTES } from "@/tools/binary-editor/lib/agent/editor/specs";
+import { binromRemoveBookmarks, EDIT_SPECS, MAX_READ_BYTES } from "@/tools/binary-editor/lib/agent/editor/specs";
 import { binromGoToBinding } from "@/tools/binary-editor/lib/agent/navigation";
 import { calculateAllChecksums } from "@/tools/binary-editor/lib/analysis/checksum";
 import { applyMetadataEdit, BINARY_EDITOR_PATH } from "@/tools/binary-editor/lib/library/documentActions";
@@ -315,6 +315,13 @@ export function useEditAgentTools(state: EditAgentState): void {
         // Ask only about bookmarks that are there; otherwise the call fails without a question.
         needsConfirm: ({ offsets, all }) =>
           all ? latest.current.bookmarks.count > 0 : (offsets ?? []).every((offset) => latest.current.bookmarks.hasBookmarkAt(offset)),
+        // By name, so the user can tell which ones. "Every bookmark" needs no list.
+        confirmation: ({ offsets, all }) => {
+          const asked = binromRemoveBookmarks.confirm?.({ offsets, all });
+          if (!asked || all || !offsets) return asked;
+          const names = offsets.map((offset) => latest.current.bookmarks.getBookmarkAtOffset(offset)?.name ?? hex(offset));
+          return { ...asked, message: `${quotedNames(names)} ${names.length === 1 ? "is" : "are"} removed. ${asked.message}` };
+        },
       },
       binrom_inspect_bytes: ({ offset }) => {
         const open = withBytes();
@@ -419,10 +426,15 @@ export function useEditAgentTools(state: EditAgentState): void {
         },
         confirmation: () => deleteQuestion([latest.current.editor.document?.name ?? "this document"], "documents", "removed from this browser, and undo cannot bring it back."),
       },
-      binrom_reset_document: (_input, ctx) => {
-        editor();
-        ctx.commit(() => latest.current.actions.reset());
-        return { size: latest.current.editor.data.length, unsavedChanges: latest.current.editor.isDirty };
+      binrom_reset_document: {
+        run: (_input, ctx) => {
+          // With nothing unsaved there is nothing to go back from, and the
+          // page's own Reset is disabled. Resetting anyway would only drop
+          // the undo history.
+          if (editor().isDirty) ctx.commit(() => latest.current.actions.reset());
+          return { size: latest.current.editor.data.length, unsavedChanges: latest.current.editor.isDirty };
+        },
+        needsConfirm: () => latest.current.editor.isDirty,
       },
       binrom_get_history: () => {
         const { history, historyIndex, canUndo, canRedo } = editor();
@@ -449,10 +461,14 @@ export function useEditAgentTools(state: EditAgentState): void {
         const { historyIndex, data } = latest.current.editor;
         return { current: historyIndex, label: latest.current.editor.history[historyIndex]?.label, size: data.length };
       },
-      binrom_clear_history: (_input, ctx) => {
-        editor();
-        ctx.commit(() => latest.current.actions.clearHistory());
-        return { steps: latest.current.editor.history.length };
+      binrom_clear_history: {
+        run: (_input, ctx) => {
+          editor();
+          ctx.commit(() => latest.current.actions.clearHistory());
+          return { steps: latest.current.editor.history.length };
+        },
+        // One entry is the document as it stands: nothing to go back to, nothing to lose.
+        needsConfirm: () => latest.current.editor.history.length > 1,
       },
       binrom_list_snapshots: async (_input, ctx) => {
         await loadedSnapshots(ctx);

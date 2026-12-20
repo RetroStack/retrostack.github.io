@@ -280,6 +280,12 @@ phase adds its line here.
   builds anything. Dependencies are installed and the site is built by a job
   with read access only, which hands the export to a second job that does
   nothing but publish it.
+- Agent confirmations: allowing a call to leave a page with unsaved work no
+  longer toasts "Open a page: allowed". Reset in the Character and Binary ROM
+  Editors asks only over unsaved changes, and does nothing without them
+  instead of dropping the undo history; Clear History asks only when there is
+  history. Removing bookmarks names them in the question. Chiptune Studio's
+  delete question says "removed from this browser", as the other libraries do.
 - Agent tools answer with the error code that says what happened: `failed`
   when a save, snapshot or note could not be written (it was `unavailable`,
   which means the browser cannot do it), and `conflict` when nothing is open
