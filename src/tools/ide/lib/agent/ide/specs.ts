@@ -18,6 +18,7 @@ import { downloadArgument, fileArgument, pageArguments } from "@/core/agent/lib/
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import { quoteName } from "@/core/agent/lib/confirmText";
+import { deleteProjectFileQuestion, deleteProjectQuestion, deleteSavedSourceQuestion } from "@/tools/ide/lib/delete-questions";
 import { BLANK_DISK_FORMATS } from "@/tools/ide/lib/blank-disk";
 import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
 import { getAllCpus } from "@/tools/ide/lib/cpu/registry";
@@ -187,7 +188,7 @@ export const ideManageSource = defineAgentTool({
   effect: "destructive",
   confirm: ({ op, name }) =>
     op === "delete"
-      ? { title: `Delete ${quoteName(name)}?`, message: "The saved program is deleted for good.", confirmLabel: "Delete" }
+      ? deleteSavedSourceQuestion(name)
       : op === "open"
         ? { title: `Open ${quoteName(name)}?`, message: "The editor has edits that are not saved yet, and opening another program may lose them.", confirmLabel: "Open" }
         : { title: `Replace ${quoteName(name)}?`, message: "A program saved under this name is written over.", confirmLabel: "Replace" },
@@ -210,9 +211,9 @@ export const ideManageProject = defineAgentTool({
   untrustedOutput: true,
   confirm: ({ op, project, file }) =>
     op === "delete"
-      ? { title: `Delete ${quoteName(project)}?`, message: "The project and all its files are deleted for good.", confirmLabel: "Delete" }
+      ? deleteProjectQuestion(project)
       : op === "delete_file"
-        ? { title: `Delete ${quoteName(file ?? "")}?`, message: `The file is deleted from ${quoteName(project)} for good.`, confirmLabel: "Delete" }
+        ? deleteProjectFileQuestion(file ?? "", project)
         : { title: "Replace the program?", message: "Unsaved edits in the editor are replaced by the file.", confirmLabel: "Open" },
 });
 

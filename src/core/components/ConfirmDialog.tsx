@@ -17,6 +17,7 @@
 
 import { useEffect, useRef } from "react";
 import { useFocusTrap } from "@/core/hooks/useFocusTrap";
+import { MODAL_LAYER_CLASSES, type ModalLayer } from "./Modal";
 
 export interface ConfirmDialogProps {
   /** Whether the dialog is open */
@@ -56,6 +57,12 @@ export interface ConfirmDialogProps {
    * "Discard" - so that leaving the dialog cannot mean the same thing.
    */
   onDismiss?: () => void;
+  /**
+   * Which overlays the dialog covers, as Modal's `layer`. Defaults to "page".
+   * "above-overlays" is for a question asked from inside another overlay -
+   * the IDE's own modals sit at z-[1000] - which would otherwise open under it.
+   */
+  layer?: ModalLayer;
 }
 
 const variantStyles = {
@@ -82,6 +89,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
   onDismiss = onCancel,
+  layer = "page",
 }: ConfirmDialogProps) {
   const confirmButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -118,7 +126,7 @@ export function ConfirmDialog({
   const threeChoices = Boolean(secondaryLabel && onSecondary);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className={`fixed inset-0 ${MODAL_LAYER_CLASSES[layer]} flex items-center justify-center p-4`}>
       {/* Backdrop */}
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onDismiss} aria-hidden="true" />
 

@@ -2,7 +2,13 @@
 
 import { useState, useCallback } from "react";
 import Modal from "./Modal";
+import { ConfirmDialog } from "@/core/components/ConfirmDialog";
+import { deleteSavedSourceQuestion } from "@/tools/ide/lib/delete-questions";
 import { listSavedSources, deleteSavedSource } from "@/tools/ide/lib/persistence";
+import { useToastStore } from "@/tools/ide/store/toast-store";
+
+/** Escape belongs to the question while one is open over the list. */
+const keepOpen = () => {};
 
 interface LoadModalProps {
   onLoad: (name: string) => void;
@@ -12,17 +18,21 @@ interface LoadModalProps {
 export default function LoadModal({ onLoad, onClose }: LoadModalProps) {
   const [sources, setSources] = useState<string[]>(() => listSavedSources());
 
-  const handleDelete = useCallback(
-    (name: string, e: React.MouseEvent) => {
-      e.stopPropagation();
-      deleteSavedSource(name);
-      setSources(listSavedSources());
-    },
-    []
-  );
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+
+  const confirmDelete = useCallback(() => {
+    if (pendingDelete === null) return;
+    const result = deleteSavedSource(pendingDelete);
+    const { addToast } = useToastStore.getState();
+    if (result.ok) addToast(`Deleted "${pendingDelete}".`, "success");
+    else addToast(`"${pendingDelete}" could not be deleted. ${result.message}`, "error");
+    setPendingDelete(null);
+    setSources(listSavedSources());
+  }, [pendingDelete]);
 
   return (
-    <Modal onClose={onClose} title="Load Saved Source">
+    <>
+    <Modal onClose={pendingDelete === null ? onClose : keepOpen} title="Load Saved Source">
       {sources.length === 0 ? (
         <p className="text-[13px] text-text-muted">No saved sources yet.</p>
       ) : (
@@ -35,9 +45,13 @@ export default function LoadModal({ onLoad, onClose }: LoadModalProps) {
             >
               <span>{name}</span>
               <button
-                onClick={(e) => handleDelete(name, e)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPendingDelete(name);
+                }}
                 className="text-text-muted hover:text-status-error text-[13px] px-1.5 py-0.5"
                 title={`Delete "${name}"`}
+                aria-label={`Delete "${name}"`}
               >
                 &times;
               </button>
@@ -55,5 +69,14 @@ export default function LoadModal({ onLoad, onClose }: LoadModalProps) {
         </button>
       </div>
     </Modal>
+    <ConfirmDialog
+      isOpen={pendingDelete !== null}
+      {...deleteSavedSourceQuestion(pendingDelete ?? "")}
+      variant="danger"
+      layer="above-overlays"
+      onConfirm={confirmDelete}
+      onCancel={() => setPendingDelete(null)}
+    />
+    </>
   );
 }

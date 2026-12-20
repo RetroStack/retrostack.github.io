@@ -129,7 +129,7 @@ const sizeClasses: Record<ModalSize, string> = {
 };
 
 // Above the onboarding tour (z-[100]) and the IDE's modals (z-[1000]); below tooltips (z-[9999]).
-const layerClasses: Record<ModalLayer, string> = {
+export const MODAL_LAYER_CLASSES: Record<ModalLayer, string> = {
   page: "z-50",
   "above-overlays": "z-[2000]",
 };
@@ -206,7 +206,7 @@ export function Modal({
 
   return (
     <div
-      className={`fixed inset-0 ${layerClasses[layer]} flex items-center justify-center p-4`}
+      className={`fixed inset-0 ${MODAL_LAYER_CLASSES[layer]} flex items-center justify-center p-4`}
       onKeyDown={handleKeyDown}
       role="dialog"
       aria-modal="true"

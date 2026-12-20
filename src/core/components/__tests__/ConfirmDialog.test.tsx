@@ -280,6 +280,19 @@ describe("ConfirmDialog", () => {
     });
   });
 
+  describe("Layer", () => {
+    it("covers the page by default, and every page overlay when asked to", () => {
+      // The IDE's own modals sit at z-[1000]. A confirmation asked from inside
+      // one opened underneath it, where nobody could answer.
+      const { rerender } = render(<ConfirmDialog {...defaultProps} />);
+      const layer = () => screen.getByRole("alertdialog").parentElement!;
+      expect(layer()).toHaveClass("z-50");
+      rerender(<ConfirmDialog {...defaultProps} layer="above-overlays" />);
+      expect(layer()).toHaveClass("z-[2000]");
+      expect(layer()).not.toHaveClass("z-50");
+    });
+  });
+
   describe("Edge Cases", () => {
     it("handles empty title", () => {
       render(<ConfirmDialog {...defaultProps} title="" />);

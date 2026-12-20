@@ -2,6 +2,9 @@
 
 import { useState, useCallback } from "react";
 import TextPromptModal from "./TextPromptModal";
+import { ConfirmDialog } from "@/core/components/ConfirmDialog";
+import { deleteProjectFileQuestion, deleteProjectQuestion } from "@/tools/ide/lib/delete-questions";
+import { useToastStore } from "@/tools/ide/store/toast-store";
 import { useProjectStore } from "@/tools/ide/store/project-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { deleteProject, deleteProjectFile, openProjectFile, selectProject } from "@/tools/ide/lib/project-files";
@@ -32,6 +35,17 @@ export default function ProjectTree() {
 
   const [addFilePromptOpen, setAddFilePromptOpen] = useState(false);
 
+  /** What a × asked to delete: a project, or one file of one. Nothing is deleted until the question is answered. */
+  const [pendingDelete, setPendingDelete] = useState<{ projectId: string; project: string; file?: string } | null>(null);
+
+  const confirmDelete = useCallback(() => {
+    if (!pendingDelete) return;
+    if (pendingDelete.file === undefined) deleteProject(pendingDelete.projectId);
+    else deleteProjectFile(pendingDelete.projectId, pendingDelete.file);
+    useToastStore.getState().addToast(`Deleted "${pendingDelete.file ?? pendingDelete.project}".`, "success");
+    setPendingDelete(null);
+  }, [pendingDelete]);
+
   const handleAddFile = useCallback(() => {
     if (!activeProject) return;
     setAddFilePromptOpen(true);
@@ -49,6 +63,16 @@ export default function ProjectTree() {
           onClose={() => setAddFilePromptOpen(false)}
         />
       )}
+      <ConfirmDialog
+        isOpen={pendingDelete !== null}
+        {...(pendingDelete?.file === undefined
+          ? deleteProjectQuestion(pendingDelete?.project ?? "")
+          : deleteProjectFileQuestion(pendingDelete.file, pendingDelete.project))}
+        variant="danger"
+        layer="above-overlays"
+        onConfirm={confirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
       {/* Header */}
       <div className="flex items-center gap-1 px-2 py-1 border-b border-retro-grid/50 shrink-0">
         <span className="text-text-muted font-medium flex-1">Projects</span>
@@ -114,9 +138,11 @@ export default function ProjectTree() {
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (confirm(`Delete project "${project.name}"?`)) deleteProject(project.id);
+                  setPendingDelete({ projectId: project.id, project: project.name });
                 }}
-                className="text-text-muted hover:text-status-error opacity-0 group-hover:opacity-100"
+                className="text-text-muted hover:text-status-error opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                title={`Delete project "${project.name}"`}
+                aria-label={`Delete project "${project.name}"`}
               >
                 ×
               </button>
@@ -145,9 +171,11 @@ export default function ProjectTree() {
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          deleteProjectFile(project.id, file.name);
+                          setPendingDelete({ projectId: project.id, project: project.name, file: file.name });
                         }}
-                        className="text-text-muted hover:text-status-error opacity-0 group-hover:opacity-100"
+                        className="text-text-muted hover:text-status-error opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                        title={`Delete file "${file.name}"`}
+                        aria-label={`Delete file "${file.name}"`}
                       >
                         ×
                       </button>

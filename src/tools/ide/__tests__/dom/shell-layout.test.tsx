@@ -16,7 +16,10 @@ import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { registerAllUiPlugins } from "@/tools/ide/components/emulator/register-ui-plugins";
 import SmallScreenDock from "@/tools/ide/components/layout/SmallScreenDock";
+import LoadModal from "@/tools/ide/components/ui/LoadModal";
 import ProjectTree from "@/tools/ide/components/ui/ProjectTree";
+import { listSavedSources, saveNamedSource } from "@/tools/ide/lib/persistence";
+import { useToastStore } from "@/tools/ide/store/toast-store";
 import EmulatorDisplay from "@/tools/ide/components/emulator/EmulatorDisplay";
 import { installScreenCanvas, uninstallScreenCanvas } from "./helpers/screen-canvas";
 import * as Icons from "./helpers/icon-modules";
@@ -246,17 +249,155 @@ describe("ProjectTree", () => {
     expect(useProjectStore.getState().projects[0].files.map((f) => f.name)).toContain("extra.asm");
   });
 
-  it("deletes a project", () => {
-    const id = useProjectStore.getState().createProject("Demo", "trs80-model1");
-    useProjectStore.getState().setActiveProject(id);
-    render(<ProjectTree />);
+  describe("deleting", () => {
+    const toasts = () => useToastStore.getState().toasts.map((t) => t.message);
 
-    const row = screen.getByText("Demo").closest("div")!;
-    const remove = within(row).queryAllByRole("button").pop();
-    if (remove) fireEvent.click(remove);
+    function openDemo() {
+      const id = useProjectStore.getState().createProject("Demo", "trs80-model1");
+      useProjectStore.getState().addFile(id, "utils.asm", "; UTILS");
+      render(<ProjectTree />);
+      return id;
+    }
 
-    // Deletion may be behind a confirmation; either way the store is the truth.
-    expect(useProjectStore.getState().projects.length).toBeLessThanOrEqual(1);
+    it("asks before deleting a project, in a dialog of the site's and not the browser's", () => {
+      const browserConfirm = jest.spyOn(window, "confirm").mockReturnValue(true);
+      try {
+        openDemo();
+
+        fireEvent.click(screen.getByRole("button", { name: 'Delete project "Demo"' }));
+
+        expect(browserConfirm).not.toHaveBeenCalled();
+        expect(within(screen.getByRole("alertdialog")).getByText('Delete "Demo"?')).toBeInTheDocument();
+        expect(useProjectStore.getState().projects).toHaveLength(1);
+      } finally {
+        browserConfirm.mockRestore();
+      }
+    });
+
+    it("keeps the project when the question is cancelled, and says nothing", () => {
+      openDemo();
+      fireEvent.click(screen.getByRole("button", { name: 'Delete project "Demo"' }));
+
+      fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(useProjectStore.getState().projects.map((p) => p.name)).toEqual(["Demo"]);
+      expect(toasts()).toEqual([]);
+    });
+
+    it("deletes the project once confirmed, and says so", () => {
+      openDemo();
+      fireEvent.click(screen.getByRole("button", { name: 'Delete project "Demo"' }));
+
+      fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
+
+      expect(useProjectStore.getState().projects).toEqual([]);
+      expect(toasts()).toEqual(['Deleted "Demo".']);
+      // The click on the project's row behind the question did not select it again.
+      expect(useProjectStore.getState().activeProjectId).toBeNull();
+    });
+
+    it("asks before deleting a file - one click used to delete it", () => {
+      const id = openDemo();
+
+      fireEvent.click(screen.getByRole("button", { name: 'Delete file "utils.asm"' }));
+
+      expect(useProjectStore.getState().getFileContent(id, "utils.asm")).toBe("; UTILS");
+      fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
+      expect(useProjectStore.getState().getFileContent(id, "utils.asm")).toBeNull();
+      expect(toasts()).toEqual(['Deleted "utils.asm".']);
+    });
+
+    it("offers no delete for the main file", () => {
+      openDemo();
+
+      expect(screen.queryByRole("button", { name: 'Delete file "main.asm"' })).toBeNull();
+    });
+  });
+});
+
+describe("LoadModal", () => {
+  const toasts = () => useToastStore.getState().toasts;
+
+  function open() {
+    saveNamedSource("blinker", "; BLINKER", "trs80-model1");
+    saveNamedSource("scroller", "; SCROLLER", "trs80-model1");
+    const onLoad = jest.fn();
+    const onClose = jest.fn();
+    render(<LoadModal onLoad={onLoad} onClose={onClose} />);
+    return { onLoad, onClose };
+  }
+
+  it("asks before deleting a saved program - one click on the × used to delete it", () => {
+    const { onLoad } = open();
+
+    fireEvent.click(screen.getByRole("button", { name: 'Delete "blinker"' }));
+
+    expect(within(screen.getByRole("alertdialog")).getByText('Delete "blinker"?')).toBeInTheDocument();
+    expect(listSavedSources()).toEqual(["blinker", "scroller"]);
+    // The × sits on the row that loads the program; the click is not also a load.
+    expect(onLoad).not.toHaveBeenCalled();
+  });
+
+  it("opens the question above the dialog it was asked from", () => {
+    open();
+
+    fireEvent.click(screen.getByRole("button", { name: 'Delete "blinker"' }));
+
+    // The IDE's dialogs sit at z-[1000]; at the default layer this opened underneath.
+    expect(screen.getByRole("alertdialog").parentElement).toHaveClass("z-[2000]");
+  });
+
+  it("keeps the program when the question is cancelled, and says nothing", () => {
+    open();
+    fireEvent.click(screen.getByRole("button", { name: 'Delete "blinker"' }));
+
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(listSavedSources()).toEqual(["blinker", "scroller"]);
+    expect(screen.getByText("blinker")).toBeInTheDocument();
+    expect(toasts()).toEqual([]);
+  });
+
+  it("closes only the question on Escape, not the list behind it", () => {
+    const { onClose } = open();
+    fireEvent.click(screen.getByRole("button", { name: 'Delete "blinker"' }));
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(listSavedSources()).toEqual(["blinker", "scroller"]);
+  });
+
+  it("deletes the program once confirmed, and says so", () => {
+    open();
+    fireEvent.click(screen.getByRole("button", { name: 'Delete "blinker"' }));
+
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
+
+    expect(listSavedSources()).toEqual(["scroller"]);
+    expect(screen.queryByText("blinker")).toBeNull();
+    expect(toasts().map((t) => [t.message, t.type])).toEqual([['Deleted "blinker".', "success"]]);
+  });
+
+  it("says so when the program could not be deleted, and keeps it listed", () => {
+    open();
+    fireEvent.click(screen.getByRole("button", { name: 'Delete "blinker"' }));
+    const spy = jest.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
+      throw new DOMException("denied", "SecurityError");
+    });
+    try {
+      fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
+    } finally {
+      spy.mockRestore();
+    }
+
+    expect(screen.getByText("blinker")).toBeInTheDocument();
+    expect(toasts()).toHaveLength(1);
+    expect(toasts()[0]).toMatchObject({ type: "error" });
+    expect(toasts()[0]!.message).toContain('"blinker" could not be deleted');
   });
 });
 

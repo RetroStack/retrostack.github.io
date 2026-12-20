@@ -182,6 +182,11 @@ phase adds its line here.
   includes what was typed a moment before.
 - Assembly IDE: Save no longer cancels the pending auto-save of the buffer it
   made a named copy of.
+- Assembly IDE: deleting a saved program, a project or a project file asks
+  first, in the site's own dialog, and says "Deleted" once confirmed. A saved
+  program and a project file were deleted by one click on their ×, and a
+  project through the browser's `confirm()`. The question uses the wording the
+  agent's confirmation already had.
 
 ### Phase 8 - Test and CI safety net (the part needed before Phase 2)
 
