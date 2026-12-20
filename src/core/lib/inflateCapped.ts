@@ -27,6 +27,22 @@ export class InflateLimitError extends Error {
  */
 const SLICE_BYTES = 4096;
 
+/**
+ * How many slices in a row may yield nothing before the input is taken for
+ * damaged.
+ *
+ * The inflater keeps the input it has not used and joins each new slice to
+ * it. Input it will never use - bytes after the stream's end, a gzip header
+ * that never closes - makes that join longer with every slice, so megabytes
+ * of rubbish cost their square in copying while nothing comes out for a size
+ * limit to count. Real data goes quiet for one reason: a stored block, which
+ * yields nothing until all of its 65,535 bytes at most have arrived. That is
+ * sixteen slices; this is twice it.
+ */
+const MAX_IDLE_SLICES = 32;
+
+const DAMAGED = "The compressed data is damaged: it goes on where nothing more unpacks";
+
 const megabytes = (bytes: number) => `${Math.round(bytes / (1024 * 1024))} MB`;
 
 function joined(chunks: Uint8Array[], total: number): Uint8Array {
@@ -49,11 +65,21 @@ export interface InflateOptions {
 
 /** Feed `data` to an inflater a slice at a time. `collect` may throw to stop it. */
 function inflateInSlices(data: Uint8Array, format: InflateOptions["format"], collect: (chunk: Uint8Array) => void): void {
-  const stream = format === "gzip" ? new Gunzip(collect) : format === "zlib" ? new Unzlib(collect) : new Inflate(collect);
+  let produced = 0;
+  const count = (chunk: Uint8Array) => {
+    produced += chunk.length;
+    collect(chunk);
+  };
+  const stream = format === "gzip" ? new Gunzip(count) : format === "zlib" ? new Unzlib(count) : new Inflate(count);
   if (data.length === 0) stream.push(data, true);
+
+  let idle = 0;
   for (let at = 0; at < data.length; at += SLICE_BYTES) {
     const end = Math.min(at + SLICE_BYTES, data.length);
+    const before = produced;
     stream.push(data.subarray(at, end), end === data.length);
+    idle = produced === before ? idle + 1 : 0;
+    if (idle > MAX_IDLE_SLICES) throw new Error(DAMAGED);
   }
 }
 
@@ -136,9 +162,13 @@ export function unzipCapped(data: Uint8Array, limits: UnzipLimits): Record<strin
 
     const chunks: Uint8Array[] = [];
     let size = 0;
+    let idle = 0;
     unfinished++;
     file.ondata = (error, chunk, final) => {
       if (error) throw error;
+      // An entry's inflater is fed a slice at a time and answers each, with nothing when it has nothing.
+      idle = chunk.length === 0 && !final ? idle + 1 : 0;
+      if (idle > MAX_IDLE_SLICES) throw new Error(DAMAGED);
       size += chunk.length;
       total += chunk.length;
       if (size > limits.maxEntryBytes) throw new InflateLimitError(`${file.name} unpacks to more than ${megabytes(limits.maxEntryBytes)}`);

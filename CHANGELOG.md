@@ -291,7 +291,9 @@ phase adds its line here.
   emulator's thread. A KiCad archive may hold 64 MB a file, 128 MB and 2,000
   files of KiCad data; an IDE project archive 8 MB a file, 32 MB and 2,000
   files. Each says so when it holds more. What an entry unpacks to is
-  measured, so a size the archive states for it is not taken on trust.
+  measured, so a size the archive states for it is not taken on trust. Input
+  that unpacks to nothing - bytes after a stream's end, a gzip header that
+  never closes - is given up on after 128 KB, not read to its end.
 - Offline cache: the service worker removes the hashed files of builds that
   are gone. It kept every deploy's chunks for good, about 15 MB each time,
   in the storage the user's files are written to. It now keeps this build's

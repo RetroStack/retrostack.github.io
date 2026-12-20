@@ -9,11 +9,14 @@
  * caller look afterwards, so a megabyte dropped on the page was a gigabyte
  * inflated on its thread. These read a slice at a time and stop.
  */
+import * as fflate from "fflate";
 import { deflateSync, gzipSync, unzipSync, zipSync, zlibSync } from "fflate";
 import { inflateCapped, InflateLimitError, inflatePrefix, unzipCapped } from "../inflateCapped";
 
 const MB = 1024 * 1024;
 const text = (value: string) => new TextEncoder().encode(value);
+/** Byte for byte. `toEqual` on a large typed array takes seconds. */
+const same = (a: Uint8Array, b: Uint8Array) => Buffer.from(a.buffer, a.byteOffset, a.length).equals(Buffer.from(b.buffer, b.byteOffset, b.length));
 /** Bytes that do not compress, so an entry's size in the archive is its real size. */
 function noise(length: number): Uint8Array {
   const bytes = new Uint8Array(length);
@@ -29,9 +32,9 @@ describe("inflateCapped", () => {
   const sample = noise(300_000);
 
   it("gives back what each of the three wrappings holds", () => {
-    expect(inflateCapped(deflateSync(sample), { format: "raw", maxBytes: MB })).toEqual(sample);
-    expect(inflateCapped(zlibSync(sample), { format: "zlib", maxBytes: MB })).toEqual(sample);
-    expect(inflateCapped(gzipSync(sample), { format: "gzip", maxBytes: MB })).toEqual(sample);
+    expect(same(inflateCapped(deflateSync(sample), { format: "raw", maxBytes: MB }), sample)).toBe(true);
+    expect(same(inflateCapped(zlibSync(sample), { format: "zlib", maxBytes: MB }), sample)).toBe(true);
+    expect(same(inflateCapped(gzipSync(sample), { format: "gzip", maxBytes: MB }), sample)).toBe(true);
   });
 
   it("gives back nothing for a stream that holds nothing", () => {
@@ -115,7 +118,10 @@ describe("unzipCapped", () => {
   it("reads an archive as the one-shot reader does, stored entries and packed ones alike", () => {
     for (const level of [0, 6] as const) {
       const archive = zipSync(files, { level });
-      expect(unzipCapped(archive, limits)).toEqual(unzipSync(archive));
+      const capped = unzipCapped(archive, limits);
+      const oneShot = unzipSync(archive);
+      expect(Object.keys(capped).sort()).toEqual(Object.keys(oneShot).sort());
+      for (const name of Object.keys(oneShot)) expect([name, same(capped[name], oneShot[name])]).toEqual([name, true]);
     }
   });
 
@@ -177,5 +183,74 @@ describe("unzipCapped", () => {
     }
     expect(failure).toBeInstanceOf(Error);
     expect(failure).not.toBeInstanceOf(InflateLimitError);
+  });
+});
+
+describe("input that yields nothing", () => {
+  // The inflater keeps what it has not used and joins every new slice to
+  // it. Input it never uses - bytes after the stream's end, a gzip header
+  // that never closes - grew that join with every slice: megabytes of
+  // rubbish cost their square in copying, and nothing came out to trip a
+  // limit on. Counted here in slices fed, which is what the cost follows.
+  const SLICES_IN_8_MB = (8 * MB) / 4096;
+  const fed = (spy: jest.SpyInstance) => spy.mock.calls.length;
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it("is not read to its end when it follows a stream that has finished", () => {
+    const stream = zlibSync(text("a short, honest stream"));
+    const padded = new Uint8Array(stream.length + 8 * MB).fill(0x41);
+    padded.set(stream);
+    const push = jest.spyOn(fflate.Unzlib.prototype, "push");
+
+    expect(() => inflateCapped(padded, { format: "zlib", maxBytes: MB })).toThrow(/damaged/);
+    expect(fed(push)).toBeLessThan(100);
+    expect(fed(push)).toBeLessThan(SLICES_IN_8_MB / 10);
+  });
+
+  it("is not read to its end when it is a gzip header that never closes", () => {
+    // Flags say a file name follows; the name never ends.
+    const endless = new Uint8Array(8 * MB).fill(0x41);
+    endless.set([0x1f, 0x8b, 8, 0x08, 0, 0, 0, 0, 0, 3]);
+    const push = jest.spyOn(fflate.Gunzip.prototype, "push");
+
+    expect(() => inflateCapped(endless, { format: "gzip", maxBytes: MB })).toThrow();
+    expect(fed(push)).toBeLessThan(100);
+    expect(inflatePrefix(endless, { format: "gzip", bytes: 12 })).toHaveLength(0);
+  });
+
+  it("is not read to its end inside an archive's entry", () => {
+    // An entry whose packed data is a finished stream and then 8 MB more.
+    const stream = deflateSync(text("short"));
+    const body = new Uint8Array(stream.length + 8 * MB).fill(0x41);
+    body.set(stream);
+    const name = text("a.kicad_sch");
+    const local = new Uint8Array(30 + name.length);
+    const view = new DataView(local.buffer);
+    view.setUint32(0, 0x04034b50, true);
+    view.setUint16(4, 20, true);
+    view.setUint16(8, 8, true); // deflate
+    view.setUint32(18, body.length, true); // packed size
+    view.setUint32(22, 5, true); // unpacked size
+    view.setUint16(26, name.length, true);
+    local.set(name, 30);
+    const end = new Uint8Array(22);
+    new DataView(end.buffer).setUint32(0, 0x06054b50, true);
+    const archive = new Uint8Array(local.length + body.length + end.length);
+    archive.set(local);
+    archive.set(body, local.length);
+    archive.set(end, local.length + body.length);
+    const push = jest.spyOn(fflate.Inflate.prototype, "push");
+
+    expect(() => unzipCapped(archive, { maxEntryBytes: MB, maxTotalBytes: MB, maxEntries: 10 })).toThrow(/damaged/);
+    expect(fed(push)).toBeLessThan(100);
+  });
+
+  it("is waited for when it is a stored block, which yields nothing until all of it has arrived", () => {
+    // Level 0 writes stored blocks of up to 65,535 bytes: sixteen slices with nothing out, then the block.
+    const data = noise(500_000);
+
+    expect(same(inflateCapped(zlibSync(data, { level: 0 }), { format: "zlib", maxBytes: MB }), data)).toBe(true);
+    expect(same(unzipCapped(zipSync({ "a.bin": data }, { level: 0 }), { maxEntryBytes: MB, maxTotalBytes: MB, maxEntries: 1 })["a.bin"], data)).toBe(true);
   });
 });
