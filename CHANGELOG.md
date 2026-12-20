@@ -440,6 +440,12 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: a Level II BASIC program is stored as the ROM stores it. An
+  apostrophe remark after a statement was `?SN ERROR` when run: it is now
+  a colon, REM and the apostrophe's token, and ELSE has its colon. A
+  program typed in small letters keeps them only in quotes, DATA and
+  remarks; on the C64, which has none, not in quotes or DATA either. The
+  Tape Converter lists such a program as the machine does.
 - Assembler: a directive's arguments are read strictly. `ORG 8E00`, an
   address with its H forgotten, was 8, and is now an error that names it;
   `DEFB 10 20` was the one number 1020 cut to FCH, and is now an error

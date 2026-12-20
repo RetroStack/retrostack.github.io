@@ -266,8 +266,10 @@ export interface MsBasicOptions {
   extendedTokens?: Record<number, string>;
   /** Decode the 0x0B–0x1F embedded numeric constants (MSX / GW-BASIC style). */
   numericLiterals?: boolean;
-  /** Token that marks `'` after `:REM` (0xE6 on MSX); the `:REM` is folded into the `'`. */
+  /** Token that marks `'` after `:REM` (0xE6 on MSX, 0xFB on Level II); the `:REM` is folded into the `'`. */
   apostropheToken?: number;
+  /** ELSE's token, where the ROM puts a colon before it that its LIST leaves out (0x95 on Level II). */
+  elseToken?: number;
 }
 
 /**
@@ -369,6 +371,7 @@ export function decodeMsBasic(
         line += `{${byte.toString(16).padStart(2, "0")}}`;
       } else if (byte >= 0x80 && tokens[byte]) {
         const keyword = tokens[byte];
+        if (byte === options.elseToken && line.endsWith(":")) line = line.slice(0, -1);
         line += keyword;
         if (keyword === "REM" || keyword === "'") inRem = true;
       } else if (byte >= 0x20 && byte <= 0x7e) {
@@ -617,7 +620,14 @@ const detokenizers: BasicDetokenizer[] = [
     name: "TRS-80 Level II BASIC",
     systemEncoding: "trs80-cas",
     // TRS-80 BASIC: skip 1 byte (D3=binary flag), then MS BASIC structure
-    ...msBasicDialect(TRS80_TOKENS, { littleEndian: true, start: () => 1, accepts: (data) => data[0] === 0xd3 }),
+    // As the ROM's LIST shows a program: without the colon it stores before
+    // ELSE, or the colon and REM it stores before an apostrophe.
+    ...msBasicDialect(TRS80_TOKENS, {
+      littleEndian: true,
+      start: () => 1,
+      options: { apostropheToken: 0xfb, elseToken: 0x95 },
+      accepts: (data) => data[0] === 0xd3,
+    }),
   },
   {
     id: "zx-spectrum",

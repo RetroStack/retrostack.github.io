@@ -186,7 +186,7 @@ export function tokenize(source: string, dialect: BasicDialect): BasicCompileRes
  *   - String literals (quoted, pass through as-is)
  *   - REM: rest of line passes through as ASCII
  *   - DATA: its items pass through as ASCII, up to a colon outside quotes
- *   - Numbers and variable names: pass through as ASCII
+ *   - Numbers and variable names: pass through as ASCII, a small letter as its capital
  *   - Abbreviation expansion (e.g. ? → PRINT token)
  */
 function tokenizeLine(
@@ -199,6 +199,10 @@ function tokenizeLine(
   const upper = body.toUpperCase();
   let inRem = false;
   let inData = false;
+  /** A small letter's capital. A name is in capitals to the ROM, which stores it so when it is typed in. */
+  const capital = (code: number) => (code >= 0x61 && code <= 0x7a ? code - 0x20 : code);
+  /** A character of a string or of DATA: as written, unless the machine has no small letters. */
+  const text = (at: number) => (dialect.capitalsOnly ? capital(body.charCodeAt(at) & 0xff) : body.charCodeAt(at) & 0xff);
 
   while (pos < body.length) {
     // After REM, everything is literal ASCII
@@ -215,7 +219,7 @@ function tokenizeLine(
       let quoted = false;
       while (pos < body.length && (quoted || body[pos] !== ":")) {
         if (body[pos] === '"') quoted = !quoted;
-        output.push(body.charCodeAt(pos) & 0xff);
+        output.push(text(pos));
         pos++;
       }
       inData = false;
@@ -227,7 +231,7 @@ function tokenizeLine(
       output.push(0x22); // opening quote
       pos++;
       while (pos < body.length && body[pos] !== '"') {
-        output.push(body.charCodeAt(pos) & 0xff);
+        output.push(text(pos));
         pos++;
       }
       if (pos < body.length) {
@@ -269,10 +273,10 @@ function tokenizeLine(
 
         const token = dialect.tokenMap.get(kw);
         if (token !== undefined) {
-          output.push(token);
+          output.push(...(dialect.storedAs?.get(kw) ?? [token]));
           pos += kw.length;
           matched = true;
-          if (kw === "REM") inRem = true;
+          if (kw === "REM" || kw === "'") inRem = true;
           if (kw === "DATA") inData = true;
           break;
         }
@@ -280,8 +284,8 @@ function tokenizeLine(
     }
     if (matched) continue;
 
-    // Default: pass through as ASCII
-    output.push(body.charCodeAt(pos) & 0xff);
+    // Default: pass through as ASCII, a small letter as its capital
+    output.push(capital(body.charCodeAt(pos) & 0xff));
     pos++;
   }
 }

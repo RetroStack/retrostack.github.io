@@ -4,6 +4,8 @@
  * Neither table has an in-repo oracle (the TRS-80 one is ROM-derived), so the byte vectors
  * here are hand-built from the published references and the tokens the review measured.
  */
+import { tokenize } from "@/tools/ide/lib/core/basic/tokenizer";
+import { trs80Level2Dialect } from "@/tools/ide/lib/core/basic/dialects/trs80-level2";
 import {
   BBC_TOKENS,
   MSX_EXTENDED_TOKENS,
@@ -357,5 +359,28 @@ describe("token tables (spot checks against the published references)", () => {
     expect(real([0x48, 0x12, 0x34, 0x56])).toBe("1 12345600");
     expect(real([0xc1, 0x15, 0x00, 0x00])).toBe("1 -1.5");
     expect(real([0x00, 0x00, 0x00, 0x00])).toBe("1 0");
+  });
+});
+
+describe("a Level II program as the ROM stores it", () => {
+  // The ROM stores an apostrophe as a colon, REM and a token of its own, and
+  // puts a colon before ELSE; its LIST shows neither colon, nor the REM. The
+  // listing here showed all three: `10 A=1 :REM'NOTE`.
+  const SOURCE = ["10 A=1 'NOTE", '20 IF A=1 THEN PRINT "Y" ELSE PRINT "N"', "30 'TOP", "40 A=1:'X", "50 IF A THEN 60:ELSE 70", "60 REM X", "80 IF A THEN 90ELSE 60", "90 PRINT\"A'B\":'C"];
+
+  it("is listed as the machine lists it", () => {
+    // What the IDE's tokenizer stores is what the ROM stores: basic-tokenizer-level2-rom.test.ts.
+    const tape = new Uint8Array([0xd3, ...tokenize(SOURCE.join("\n"), trs80Level2Dialect).binary]);
+
+    expect(detectAndDetokenize(tape, "trs80-cas")).toEqual({ name: "TRS-80 Level II BASIC", listing: SOURCE.join("\n") });
+  });
+
+  it("keeps a colon before ELSE that the program has of its own, and one before a REM", () => {
+    const line = (body: number[]) => new Uint8Array([0xd3, ...msProgram([[10, body]], 0x42e9)]);
+
+    // 3A 3A 95: the program's colon, then the ROM's.
+    expect(detectAndDetokenize(line([0x41, 0x3a, 0x3a, 0x95, 0x42]), "trs80-cas")?.listing).toBe("10 A:ELSEB");
+    // 3A 93 with no FB after it is a colon and a REM.
+    expect(detectAndDetokenize(line([0x41, 0x3a, 0x93, 0x20, 0x58]), "trs80-cas")?.listing).toBe("10 A:REM X");
   });
 });

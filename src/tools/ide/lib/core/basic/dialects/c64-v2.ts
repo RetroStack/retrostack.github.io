@@ -135,4 +135,7 @@ export const c64V2Dialect: BasicDialect = {
   abbreviations: new Map([
     ["?", "PRINT"],
   ]),
+
+  // 61H to 7AH are graphics in the character set the machine starts in.
+  capitalsOnly: true,
 };

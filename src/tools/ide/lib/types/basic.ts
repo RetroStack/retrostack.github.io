@@ -58,6 +58,20 @@ export interface BasicDialect {
 
   /** Abbreviation expansions (e.g. "?" → "PRINT") — optional */
   abbreviations?: Map<string, string>;
+
+  /**
+   * Keywords the machine's ROM stores as more than their token. Level II
+   * puts a colon before ELSE, and stores an apostrophe as a colon, REM and a
+   * token of its own.
+   */
+  storedAs?: Map<string, number[]>;
+
+  /**
+   * The machine has one case of letter, and the codes ASCII gives to small
+   * letters are graphics on it: a letter inside quotes or in a DATA statement
+   * is stored as its capital too. Elsewhere a letter always is.
+   */
+  capitalsOnly?: boolean;
 }
 
 /** A single line in the BASIC source map */

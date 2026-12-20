@@ -385,3 +385,41 @@ describe("compileBasic service", () => {
     expect(result.errors[0].message).toContain("Unknown");
   });
 });
+
+describe("small letters in the source", () => {
+  // A program typed in small letters was stored in them: `a=1` kept 61H for
+  // its name. To the Level II ROM a name is in capitals, and it stores one so
+  // however it is typed (basic-tokenizer-level2-rom.test.ts asks the ROM).
+  // On the C64, 61H to 7AH are not letters at all but graphics, the same
+  // characters as C1H to DAH.
+  const bodyOf = (source: string, dialectId: string) => {
+    const dialect = getDialect(dialectId)!;
+    const { binary } = tokenize(source, dialect);
+    return [...binary.slice(4, binary.indexOf(0x00, 4))].map((byte) => byte.toString(16).padStart(2, "0")).join(" ");
+  };
+
+  it("are capitals in a name, on both machines", () => {
+    expect(bodyOf("10 a=1", "trs80-l2")).toBe("41 d5 31");
+    expect(bodyOf("10 a=1", "c64-v2")).toBe("41 b2 31");
+    expect(bodyOf("10 for i=1 to n:next i", "c64-v2")).toBe("81 20 49 b2 31 20 a4 20 4e 3a 82 20 49");
+  });
+
+  it("are capitals inside quotes and in DATA on the C64, which has no small letters to print", () => {
+    expect(bodyOf('10 print "hi"', "c64-v2")).toBe("99 20 22 48 49 22");
+    expect(bodyOf("10 data abc,Def", "c64-v2")).toBe("83 20 41 42 43 2c 44 45 46");
+  });
+
+  it("stay as written inside quotes and in DATA on the TRS-80, whose lower case kit shows them", () => {
+    expect(bodyOf('10 print "hi"', "trs80-l2")).toBe("b2 20 22 68 69 22");
+    expect(bodyOf("10 data abc,Def", "trs80-l2")).toBe("88 20 61 62 63 2c 44 65 66");
+  });
+
+  it("stay as written in a remark, on both", () => {
+    expect(bodyOf("10 rem note", "trs80-l2")).toBe("93 20 6e 6f 74 65");
+    expect(bodyOf("10 rem note", "c64-v2")).toBe("8f 20 6e 6f 74 65");
+  });
+
+  it("are left alone where the program is stored as text, on Level I", () => {
+    expect(bodyOf("10 print a", "trs80-l1")).toBe([..."print a"].map((ch) => ch.charCodeAt(0).toString(16)).join(" "));
+  });
+});

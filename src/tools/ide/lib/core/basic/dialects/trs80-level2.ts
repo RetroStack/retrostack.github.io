@@ -41,7 +41,18 @@ const functions = TOKEN_TABLE.filter(([, tok]) => tok >= 0xd7).map(([kw]) => kw)
 
 const abbreviations = new Map<string, string>([
   ["?", "PRINT"],
-  ["'", "REM"],
+]);
+
+/**
+ * What the ROM's cruncher stores for these two, as it was seen to (the tests
+ * type each into the ROM): an apostrophe is a colon, REM and its own token,
+ * and ELSE has a colon put before it, one already there or not. LIST leaves
+ * those colons out. An apostrophe used to be stored as a bare REM, which
+ * after a statement is ?SN ERROR.
+ */
+const storedAs = new Map<string, number[]>([
+  ["'", [0x3a, 0x93, 0xfb]],
+  ["ELSE", [0x3a, 0x95]],
 ]);
 
 export const trs80Level2Dialect: BasicDialect = {
@@ -74,6 +85,7 @@ export const trs80Level2Dialect: BasicDialect = {
   },
 
   abbreviations,
+  storedAs,
 };
 
 /** Sorted keywords for greedy tokenization (longest first) */
