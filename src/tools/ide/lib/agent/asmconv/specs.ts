@@ -25,6 +25,7 @@ export const asmconvListSyntaxes = defineAgentTool({
   description: "List the CPUs and assembler syntaxes the converter knows, and which CPUs each converts to. Also returns the page's current choice.",
   inputSchema: s.object({}),
   effect: "read",
+  untrustedOutput: false,
 });
 
 /**
@@ -69,6 +70,7 @@ export const asmconvLoadExample = defineAgentTool({
   description: `Load a sample program as the source, with its syntax, and convert it. Asks first when it would replace text the user typed. Examples: ${EXAMPLE_NAMES.join("; ")}.`,
   inputSchema: s.object({ name: s.enumOf(EXAMPLE_NAMES) }, { required: ["name"] }),
   effect: "destructive",
+  untrustedOutput: false,
   confirm: () => REPLACE_SOURCE,
 });
 

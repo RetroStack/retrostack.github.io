@@ -26,6 +26,7 @@ export const tapeOpenFile = defineAgentTool({
   description: `Open a tape file (${ACCEPTED_EXTENSIONS.split(",").join(" ")}), as dropping it on the page does. It replaces the open tape; returns its format and what was decoded.`,
   inputSchema: s.object({ file: fileArgument("The tape file") }, { required: ["file"] }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const tapeGetTape = defineAgentTool({
@@ -44,6 +45,7 @@ export const tapeListFormats = defineAgentTool({
   description: "List the tape formats the page reads, its encodings, the systems' clocks and the output formats.",
   inputSchema: s.object({}),
   effect: "read",
+  untrustedOutput: false,
 });
 
 export const tapeSetEncoding = defineAgentTool({
@@ -55,6 +57,7 @@ export const tapeSetEncoding = defineAgentTool({
     { required: ["encoding"] },
   ),
   effect: "edit",
+  untrustedOutput: false,
 });
 
 export const tapeGetContent = defineAgentTool({
@@ -72,6 +75,7 @@ export const tapeSetView = defineAgentTool({
   description: "Show the waveform, the hex dump or the BASIC listing on the page, as its tabs do. A tab with nothing to show is refused.",
   inputSchema: s.object({ tab: s.enumOf(["waveform", "hex", "basic"]) }, { required: ["tab"] }),
   effect: "view",
+  untrustedOutput: false,
 });
 
 export const tapeConvertTape = defineAgentTool({
@@ -88,6 +92,7 @@ export const tapeConvertTape = defineAgentTool({
     { required: ["to"] },
   ),
   effect: "export",
+  untrustedOutput: true,
 });
 
 export const tapeConvertAll = defineAgentTool({
@@ -97,6 +102,7 @@ export const tapeConvertAll = defineAgentTool({
   inputSchema: s.object({}),
   // Not a read, though it returns no bytes: it builds each file and fills the page's list of them.
   effect: "export",
+  untrustedOutput: true,
 });
 
 export const TAPE_SPECS = [

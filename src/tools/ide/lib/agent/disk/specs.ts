@@ -23,6 +23,7 @@ export const diskOpenFile = defineAgentTool({
     "Open a TRS-80 disk image (JV1, JV3, DMK or DSK), as dropping it on the page does. It replaces the open image; returns its format and geometry, or why it is not a disk image.",
   inputSchema: s.object({ file: fileArgument("The disk image") }, { required: ["file"] }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const diskGetImage = defineAgentTool({
@@ -47,6 +48,7 @@ export const diskConvertImage = defineAgentTool({
     { required: ["to"] },
   ),
   effect: "export",
+  untrustedOutput: true,
 });
 
 export const diskClearImage = defineAgentTool({
@@ -55,6 +57,7 @@ export const diskClearImage = defineAgentTool({
   description: "Close the open disk image, as Clear does. The file it came from is untouched.",
   inputSchema: s.object({}),
   effect: "edit",
+  untrustedOutput: false,
 });
 
 export const DISK_SPECS = [diskOpenFile, diskGetImage, diskConvertImage, diskClearImage] as const;

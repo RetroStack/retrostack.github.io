@@ -32,6 +32,7 @@ export const disasmOpenFile = defineAgentTool({
     "Load a binary to disassemble, as Load Binary does; it replaces the one shown. Returns the instruction count; read the listing with disasm_get_listing.",
   inputSchema: s.object({ file: fileArgument("The binary: a ROM, a program or an object file") }, { required: ["file"] }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const disasmSetOptions = defineAgentTool({
@@ -45,6 +46,7 @@ export const disasmSetOptions = defineAgentTool({
     address: s.string({ pattern: "[0-9A-Fa-f]{1,4}", description: "Where the binary loads, in hex, such as C000" }),
   }),
   effect: "edit",
+  untrustedOutput: false,
 });
 
 export const disasmGetListing = defineAgentTool({

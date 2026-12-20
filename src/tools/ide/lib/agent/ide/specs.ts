@@ -90,6 +90,7 @@ export const ideWriteSource = defineAgentTool({
     { required: ["text"] },
   ),
   effect: "destructive",
+  untrustedOutput: false,
   confirm: () => ({ title: "Replace the program?", message: "The program in the editor is replaced. Undo cannot bring it back.", confirmLabel: "Replace" }),
 });
 
@@ -115,6 +116,7 @@ export const ideSwitchMachine = defineAgentTool({
     "Switch to another machine and wait until it is loaded. Its own program comes back; the current one is kept for when you return.",
   inputSchema: s.object({ machine: s.enumOf(IDE_MACHINES, { description: "The machine; ide_get_reference lists them" }) }, { required: ["machine"] }),
   effect: "edit",
+  untrustedOutput: false,
 });
 
 export const ideBuild = defineAgentTool({
@@ -184,6 +186,7 @@ export const ideLoadExample = defineAgentTool({
     step: s.integer({ minimum: 0, description: "The tutorial step, from 0" }),
   }),
   effect: "destructive",
+  untrustedOutput: true,
   confirm: () => ({ title: "Replace the program?", message: "The program in the editor is replaced by the example. Undo cannot bring it back.", confirmLabel: "Replace" }),
 });
 
@@ -197,6 +200,7 @@ export const ideManageSource = defineAgentTool({
     { required: ["op", "name"] },
   ),
   effect: "destructive",
+  untrustedOutput: true,
   confirm: ({ op, name }) =>
     op === "delete"
       ? deleteSavedSourceQuestion(name)
@@ -243,6 +247,7 @@ export const ideOpenShareLink = defineAgentTool({
   description: "Open a program from a share link. It replaces the assembly or the BASIC program in the editor, so it asks first.",
   inputSchema: s.object({ url: s.string({ minLength: 1, description: "A link with #share=, or just its hash" }) }, { required: ["url"] }),
   effect: "destructive",
+  untrustedOutput: true,
   confirm: () => ({
     title: "Open the shared program?",
     message: "It replaces the program in the editor, and editing it replaces the one saved for its machine.",
@@ -262,6 +267,7 @@ export const ideControl = defineAgentTool({
     { required: ["op"] },
   ),
   effect: "edit",
+  untrustedOutput: false,
 });
 
 export const ideSetRegister = defineAgentTool({
@@ -273,6 +279,7 @@ export const ideSetRegister = defineAgentTool({
     { required: ["register", "value"] },
   ),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const ideReadMemory = defineAgentTool({
@@ -305,6 +312,7 @@ export const ideWriteMemory = defineAgentTool({
     { required: ["address", "bytes"] },
   ),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const ideSearchMemory = defineAgentTool({
@@ -320,6 +328,7 @@ export const ideSearchMemory = defineAgentTool({
     { required: ["pattern"] },
   ),
   effect: "read",
+  untrustedOutput: false,
 });
 
 export const ideDisassemble = defineAgentTool({
@@ -396,6 +405,7 @@ export const ideEvaluate = defineAgentTool({
     "Evaluate expressions such as HL, (HL) or $4000 on the machine. As watches take them: registers and pairs, a byte at (HL) or $4000, a range $4000-$4003, a word w$4000; one it cannot read gives ??.",
   inputSchema: s.object({ expressions: s.array(s.string({ minLength: 1 }), { minItems: 1, maxItems: 20 }) }, { required: ["expressions"] }),
   effect: "read",
+  untrustedOutput: true,
 });
 
 // --- The machine's devices ---------------------------------------------------
@@ -418,6 +428,7 @@ export const ideClearOutput = defineAgentTool({
   description: "Clear the printer's paper or the BASIC output.",
   inputSchema: s.object({ device: s.enumOf(["printer", "basic_output"]) }, { required: ["device"] }),
   effect: "destructive",
+  untrustedOutput: false,
   confirm: ({ device }) => ({
     title: device === "printer" ? "Clear the printer's paper?" : "Clear the BASIC output?",
     message: "What is there now is gone for good.",
@@ -435,6 +446,7 @@ export const ideTypeKeys = defineAgentTool({
     { required: ["text"] },
   ),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const ideUseCassette = defineAgentTool({
@@ -473,6 +485,7 @@ export const ideSaveState = defineAgentTool({
   description: "Save the machine's state in a named slot. Asks first before writing over a slot.",
   inputSchema: s.object({ slot: s.string({ minLength: 1, maxLength: 60 }) }, { required: ["slot"] }),
   effect: "destructive",
+  untrustedOutput: true,
   confirm: ({ slot }) => replaceStateQuestion(slot),
 });
 
@@ -482,6 +495,7 @@ export const ideLoadState = defineAgentTool({
   description: "Restore the machine's state from a slot.",
   inputSchema: s.object({ slot: s.string({ minLength: 1, maxLength: 60 }) }, { required: ["slot"] }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const ideConfigureMachine = defineAgentTool({
@@ -506,6 +520,7 @@ export const ideConfigureMachine = defineAgentTool({
     lowercaseMod: s.boolean(),
   }),
   effect: "edit",
+  untrustedOutput: true,
 });
 
 export const ideLoadRom = defineAgentTool({
@@ -518,6 +533,7 @@ export const ideLoadRom = defineAgentTool({
     { required: ["component"] },
   ),
   effect: "destructive",
+  untrustedOutput: true,
   confirm: ({ component, restoreDefault }) => ({
     title: restoreDefault ? `Remove your ROM for ${quoteName(component)}?` : `Replace your ROM for ${quoteName(component)}?`,
     message: "The ROM image you supplied for this machine is gone for good.",
@@ -543,6 +559,7 @@ export const ideSetSettings = defineAgentTool({
     executionLog: s.boolean({ description: "Record each instruction for ide_get_trace" }),
   }),
   effect: "view",
+  untrustedOutput: false,
 });
 
 export const ideSetView = defineAgentTool({
@@ -580,6 +597,7 @@ export const ideGoTo = defineAgentTool({
   description: "Open the assembly, disassembler, tape or disk converter.",
   inputSchema: s.object({ page: s.enumOf(IDE_CONVERTERS) }, { required: ["page"] }),
   effect: "navigate",
+  untrustedOutput: false,
 });
 
 export const IDE_PROGRAM_SPECS = [
