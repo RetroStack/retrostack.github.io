@@ -860,7 +860,13 @@ export function Page() {
     ],
   );
 
-  useKeyboardShortcuts(shortcuts, { enabled: !modals.isOpen("shortcuts-help") });
+  // The shortcuts are the editor's, so they are off while anything is open
+  // over it: a dialog, the recovery question, the tips, a context menu.
+  // Otherwise "i" inverts the character behind a confirmation and "e" leaves
+  // for the export wizard from under a form.
+  useKeyboardShortcuts(shortcuts, {
+    enabled: modals.activeModal === null && !autoSave.hasRecoveryData && !tipsOverlay.isOpen && !contextMenu,
+  });
 
   // Context menu items
   const contextMenuItems = useMemo(() => {

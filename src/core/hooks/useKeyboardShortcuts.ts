@@ -79,6 +79,18 @@ export function isInputField(target: EventTarget | null): boolean {
 }
 
 /**
+ * Check if the event target is inside a modal dialog.
+ *
+ * A page's shortcuts listen on the window, so a key pressed in a dialog that
+ * is open over the page reaches them too. That key is the dialog's.
+ * @param target - The event target element
+ * @returns True if the target is in an element marked `aria-modal="true"`
+ */
+export function isInsideModal(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest('[aria-modal="true"]') !== null;
+}
+
+/**
  * Check if modifier keys allow shortcut execution in input fields
  * (Shortcuts with Ctrl/Cmd are typically allowed even in inputs)
  */

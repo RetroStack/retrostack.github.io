@@ -126,6 +126,43 @@ beforeEach(() => {
   mockSaveAs.mockImplementation(async () => "new-doc-id");
 });
 
+describe("shortcuts while a question is open over the editor", () => {
+  it("does not undo bytes behind a confirmation", async () => {
+    // The page listed the dialogs that switch its shortcuts off, and the
+    // three confirmations - Reset, Delete, Clear History - were not on the
+    // list. With one of them on screen, Ctrl+Z went on undoing the document
+    // behind it.
+    seedPendingFile(ramp(64), "fixture.bin");
+    render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+    fireEvent.click(hexCell(0) as HTMLElement);
+    await screen.findByText("Selected:");
+    await act(async () => {
+      fireEvent.keyDown(window, { code: "KeyV", ctrlKey: true });
+    });
+    await waitFor(() => expect(hexCell(0)?.textContent).toBe("FF"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear history" }));
+    await screen.findByRole("alertdialog");
+    await act(async () => {
+      fireEvent.keyDown(window, { code: "KeyZ", ctrlKey: true });
+    });
+
+    expect(hexCell(0)?.textContent).toBe("FF");
+
+    // With the question answered "Cancel", the same key undoes again.
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    // The listener comes back in an effect, after the render that removed the dialog.
+    await act(async () => {});
+    await act(async () => {
+      fireEvent.keyDown(window, { code: "KeyZ", ctrlKey: true });
+    });
+    // The whole grid re-renders for an undo, which takes its time under a full run.
+    await waitFor(() => expect(hexCell(0)?.textContent).toBe("00"), { timeout: 10_000 });
+  }, PAGE_RENDER_TIMEOUT_MS);
+});
+
 describe("edit page document load", () => {
   it("keeps an edit and the selection when useBinaryLibrary's callbacks change identity", async () => {
     seedPendingFile(ramp(64), "fixture.bin");

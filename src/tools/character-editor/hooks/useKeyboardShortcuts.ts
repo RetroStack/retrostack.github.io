@@ -24,6 +24,11 @@ export interface KeyboardShortcut extends KeyboardShortcutBase {
   action: () => void;
   /** Human-readable description (required in character editor) */
   description: string;
+  /**
+   * Works while typing in a field. Only saving does: every other Ctrl
+   * shortcut has a meaning of the field's own there - undo, select all.
+   */
+  allowInInput?: boolean;
 }
 
 export interface UseKeyboardShortcutsOptions {
@@ -32,6 +37,8 @@ export interface UseKeyboardShortcutsOptions {
   /** Element to attach listeners to (default: window) */
   target?: HTMLElement | null;
 }
+
+const isAllowedInInput = (shortcut: KeyboardShortcut) => shortcut.allowInInput === true;
 
 /**
  * Hook for managing keyboard shortcuts
@@ -47,6 +54,7 @@ export function useKeyboardShortcuts(shortcuts: KeyboardShortcut[], options: Use
     getAction: (s) => s.action,
     enabled,
     target,
+    isAllowedInInput,
   });
 }
 
@@ -149,6 +157,7 @@ export function createEditorShortcuts(actions: {
       action: actions.save,
       description: "Save",
       context: "Editor",
+      allowInInput: true,
     },
 
     // Transforms

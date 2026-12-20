@@ -207,4 +207,34 @@ describe("keys that appear more than once in the table", () => {
     expect(fired(actions)).toEqual([]);
     field.remove();
   });
+
+  it("leaves Ctrl+Z and Ctrl+Y in a text field to the field, and still saves from it", () => {
+    // Any shortcut with Ctrl used to fire from a field. Ctrl+Z in the Notes
+    // box undid the last pixel edit instead of the last word typed, and the
+    // field's own undo never ran.
+    const actions = allActions();
+    renderHook(() =>
+      useKeyboardShortcuts(
+        createEditorShortcuts(actions as unknown as Parameters<typeof createEditorShortcuts>[0]),
+      ),
+    );
+    const field = document.createElement("textarea");
+    document.body.appendChild(field);
+    const undo = new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true });
+
+    act(() => {
+      field.dispatchEvent(undo);
+      field.dispatchEvent(new KeyboardEvent("keydown", { key: "y", ctrlKey: true, bubbles: true, cancelable: true }));
+      field.dispatchEvent(new KeyboardEvent("keydown", { key: "a", ctrlKey: true, bubbles: true, cancelable: true }));
+    });
+    expect(fired(actions)).toEqual([]);
+    // Not prevented either, so the field's own undo runs.
+    expect(undo.defaultPrevented).toBe(false);
+
+    act(() => {
+      field.dispatchEvent(new KeyboardEvent("keydown", { key: "s", ctrlKey: true, bubbles: true, cancelable: true }));
+    });
+    expect(fired(actions)).toEqual(["save"]);
+    field.remove();
+  });
 });

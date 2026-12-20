@@ -18,6 +18,7 @@ import { useEffect, useCallback, useRef } from "react";
 import {
   type KeyboardShortcutBase,
   isInputField,
+  isInsideModal,
   hasAllowingModifier,
   matchesShortcut,
 } from "@/core/hooks/useKeyboardShortcuts";
@@ -146,10 +147,18 @@ export function useKeyboardShortcutsBase<T extends KeyboardShortcutBase>(
     if (!enabled) return;
 
     const eventTarget = target || window;
-    eventTarget.addEventListener("keydown", handleKeyDown as EventListener);
+    // Listening on the window, these are the page's shortcuts, and a key
+    // pressed inside a modal dialog over the page is not for them: it would
+    // edit the document behind the dialog. A caller that gives its own target
+    // has said where its keys come from.
+    const listener = (event: Event) => {
+      if (!target && isInsideModal(event.target)) return;
+      handleKeyDown(event as KeyboardEvent);
+    };
+    eventTarget.addEventListener("keydown", listener);
 
     return () => {
-      eventTarget.removeEventListener("keydown", handleKeyDown as EventListener);
+      eventTarget.removeEventListener("keydown", listener);
     };
   }, [enabled, target, handleKeyDown]);
 }

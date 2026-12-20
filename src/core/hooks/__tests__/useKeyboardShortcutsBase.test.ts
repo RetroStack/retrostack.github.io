@@ -1232,6 +1232,61 @@ describe("helper functions", () => {
     });
   });
 
+  describe("behind a modal dialog", () => {
+    // An editor's shortcuts listen on the window. A key pressed in a dialog
+    // that is open over the editor bubbles up to them: with a confirmation on
+    // screen, "i" inverted the character behind it and Ctrl+Z undid bytes
+    // behind "Reset?".
+    function modalWithButton(attributes: Record<string, string>) {
+      const dialog = document.createElement("div");
+      for (const [name, value] of Object.entries(attributes)) dialog.setAttribute(name, value);
+      const button = document.createElement("button");
+      dialog.appendChild(button);
+      document.body.appendChild(dialog);
+      return { dialog, button };
+    }
+
+    it("ignores a key pressed inside a modal dialog", () => {
+      const action = jest.fn();
+      renderHook(() => useKeyboardShortcutsBase({ shortcuts: [{ key: "i" }, { key: "z", ctrl: true }], getAction: () => action }));
+      const { dialog, button } = modalWithButton({ role: "alertdialog", "aria-modal": "true" });
+
+      act(() => {
+        button.dispatchEvent(createKeyboardEvent("i"));
+        button.dispatchEvent(createKeyboardEvent("z", { ctrlKey: true }));
+      });
+
+      expect(action).not.toHaveBeenCalled();
+      dialog.remove();
+    });
+
+    it("leaves such a key to the dialog: it is not swallowed", () => {
+      renderHook(() => useKeyboardShortcutsBase({ shortcuts: [{ key: "Escape" }], getAction: () => jest.fn() }));
+      const { dialog, button } = modalWithButton({ role: "dialog", "aria-modal": "true" });
+      const event = createKeyboardEvent("Escape");
+
+      act(() => {
+        button.dispatchEvent(event);
+      });
+
+      expect(event.defaultPrevented).toBe(false);
+      dialog.remove();
+    });
+
+    it("still handles a key pressed in a panel that is not modal", () => {
+      const action = jest.fn();
+      renderHook(() => useKeyboardShortcutsBase({ shortcuts: [{ key: "i" }], getAction: () => action }));
+      const { dialog, button } = modalWithButton({ role: "dialog" });
+
+      act(() => {
+        button.dispatchEvent(createKeyboardEvent("i"));
+      });
+
+      expect(action).toHaveBeenCalledTimes(1);
+      dialog.remove();
+    });
+  });
+
   describe("hasAllowingModifier", () => {
     it("returns true when ctrlKey is pressed", () => {
       const event = createKeyboardEvent("z", { ctrlKey: true });

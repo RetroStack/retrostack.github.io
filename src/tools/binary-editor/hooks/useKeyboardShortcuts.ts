@@ -225,8 +225,11 @@ export interface UseKeyboardShortcutsResult {
   matchesEvent: (shortcut: KeyboardShortcut, event: KeyboardEvent) => boolean;
 }
 
-/** Shortcuts that are allowed to trigger even when focused in input fields */
-const ALLOWED_IN_INPUT_IDS = ["save", "open", "undo", "redo"];
+/**
+ * Shortcuts that are allowed to trigger even when focused in input fields.
+ * Not undo or redo: in a field those are the field's own, for what was typed.
+ */
+const ALLOWED_IN_INPUT_IDS = ["save", "open"];
 
 /**
  * Transform binary editor shortcut for matching

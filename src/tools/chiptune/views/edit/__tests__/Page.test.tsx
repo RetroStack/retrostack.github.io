@@ -162,6 +162,31 @@ describe("the studio", () => {
     expect(await screen.findByText("Nothing to fix")).toBeInTheDocument();
   });
 
+  it("keeps its shortcuts off the song while a panel is open over it", async () => {
+    // The shortcuts listen on the window and were never switched off. With
+    // the mixer, the help, the share dialog or the issues open, Ctrl+Z went on
+    // undoing the song behind it, Space started it playing and Escape stopped
+    // it as well as closing the panel.
+    await open();
+    const tempo = () => screen.getByLabelText("Tempo in beats per minute") as HTMLInputElement;
+    const original = tempo().value;
+    fireEvent.change(tempo(), { target: { value: "150" } });
+    await waitFor(() => expect(tempo()).toHaveValue(150));
+
+    fireEvent.click(screen.getByRole("button", { name: /mixer/i }));
+    await screen.findByText("Master");
+    fireEvent.keyDown(window, { key: "z", ctrlKey: true });
+    expect(tempo()).toHaveValue(150);
+
+    // Closed again, the same key undoes.
+    fireEvent.click(screen.getByRole("button", { name: /close/i }));
+    await waitFor(() => expect(screen.queryByText("Master")).toBeNull());
+    // The listener comes back in an effect, after the render that removed the mixer.
+    await act(async () => {});
+    fireEvent.keyDown(window, { key: "z", ctrlKey: true });
+    await waitFor(() => expect(tempo().value).toBe(original));
+  });
+
   it("opens the help panel", async () => {
     await open();
 

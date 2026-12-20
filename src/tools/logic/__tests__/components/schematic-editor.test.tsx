@@ -244,6 +244,43 @@ describe("LogicSchematic", () => {
   it("renders an empty sheet, which is what the tool opens on", () => {
     expect(() => render(<LogicSchematic schematicData={empty()} />)).not.toThrow();
   });
+
+  describe("the Delete key", () => {
+    const devices = (container: HTMLElement) => container.querySelectorAll(".devices-layer > *");
+
+    function mountWithOneSelected() {
+      const { container } = render(<LogicSchematic schematicData={circuit().data} initialMode="edit" />);
+      expect(devices(container)).toHaveLength(4);
+      // Selecting is a press and a release on the device, without a drag.
+      const target = devices(container)[0];
+      fireEvent.mouseDown(target, { button: 0, clientX: 45, clientY: 65 });
+      fireEvent.mouseUp(target, { button: 0, clientX: 45, clientY: 65 });
+      fireEvent.click(target, { button: 0, clientX: 45, clientY: 65 });
+      return container;
+    }
+
+    it("deletes the selected device", () => {
+      const container = mountWithOneSelected();
+
+      fireEvent.keyDown(window, { key: "Delete" });
+
+      expect(devices(container)).toHaveLength(3);
+    });
+
+    it("leaves the sheet alone while the export dialog is open over it", () => {
+      // The handler listens on the window. With a dialog open, Delete or
+      // Backspace - pressed on its focused button, say - removed the selected
+      // device from the sheet behind it.
+      const container = mountWithOneSelected();
+      fireEvent.click(screen.getByRole("button", { name: "Export" }));
+      expect(screen.getByText("Export Schematic")).toBeInTheDocument();
+
+      fireEvent.keyDown(window, { key: "Delete" });
+      fireEvent.keyDown(window, { key: "Backspace" });
+
+      expect(devices(container)).toHaveLength(4);
+    });
+  });
 });
 
 describe("LogicSchematicLoader", () => {

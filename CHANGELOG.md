@@ -152,6 +152,20 @@ phase adds its line here.
   ask before leaving unsaved changes: Save, Don't Save or Cancel. Export says
   that the file is made from the saved set and offers "Save and Export"; it
   used to export without the unsaved drawing and say nothing.
+- Keyboard shortcuts no longer act on the document behind an open dialog. In
+  the Character ROM Editor "I" inverted and "R" rotated the character under
+  the ASCII map and "E" left for the export wizard; in the Binary ROM Editor
+  Ctrl+Z undid bytes behind "Reset?"; in Chiptune Studio it undid the song
+  behind the mixer, and Escape stopped playback as well as closing the panel;
+  in the Logic Simulator Delete removed the selected device behind the export
+  dialog. Each editor now switches its shortcuts off while anything is open
+  over it, and the shared shortcut hook ignores keys pressed inside a modal
+  dialog.
+- Character ROM Editor and Binary ROM Editor: Ctrl+Z and Ctrl+Y in a text field
+  undo and redo what was typed there, not the document. Ctrl+S still saves
+  from a field.
+- Character ROM Editor: M closes the ASCII map as well as opening it, as its
+  footer always said.
 
 ### Phase 8 - Test and CI safety net (the part needed before Phase 2)
 

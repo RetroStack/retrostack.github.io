@@ -183,15 +183,30 @@ describe("while typing in a field", () => {
   });
 
   it("still saves", () => {
-    // `save`, `open`, `undo` and `redo` are the four in `ALLOWED_IN_INPUT_IDS`:
-    // losing an unsaved document because focus was in the name box would be
-    // worse than the shortcut firing.
+    // `save` and `open` are the two in `ALLOWED_IN_INPUT_IDS`: losing an
+    // unsaved document because focus was in the name box would be worse than
+    // the shortcut firing.
     const save = jest.fn();
     mount({ save });
 
     press({ code: "KeyS", ctrlKey: true }, field);
 
     expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves undo and redo to the field", () => {
+    // Ctrl+Z in a bookmark's name or the search box used to undo the last
+    // byte edit, and never the last thing typed.
+    const undo = jest.fn();
+    const redo = jest.fn();
+    mount({ undo, redo });
+
+    press({ code: "KeyZ", ctrlKey: true }, field);
+    press({ code: "KeyY", ctrlKey: true }, field);
+    press({ code: "KeyZ", ctrlKey: true, shiftKey: true }, field);
+
+    expect(undo).not.toHaveBeenCalled();
+    expect(redo).not.toHaveBeenCalled();
   });
 
   it("does not run a shortcut that is not on the allow-list", () => {

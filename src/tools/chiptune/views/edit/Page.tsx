@@ -528,6 +528,11 @@ export function Page() {
   }, [isReadOnly, save, toast]);
 
   useChiptuneShortcuts({
+    // Off while a panel or the recovery question is open over the song. They
+    // were never switched off: Ctrl+Z undid the song behind the mixer, Space
+    // started it playing from under the help, and Escape stopped playback as
+    // well as closing whatever it was pressed to close.
+    enabled: !helpOpen && !mixerOpen && !shareOpen && !issuesOpen && !editor.autoSave.hasRecoveryData,
     handlers: {
       playPause: () => (playback.isPlaying ? playback.pause() : void playback.play()),
       stop: playback.stop,

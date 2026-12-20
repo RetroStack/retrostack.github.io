@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { Character } from "@/tools/character-editor/lib/types";
 import { isPrintableAscii, getControlCharInfo } from "@/tools/character-editor/lib/data/ascii";
 import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/core/components/Modal";
@@ -114,6 +114,20 @@ export function AsciiMapModal({
     },
     [onSelect, onClose],
   );
+
+  // M opens the map from the editor, and closes it from here: the footer says
+  // "toggle". The editor's own shortcuts are off while a dialog is open, so
+  // the second half is the map's to do.
+  useEffect(() => {
+    if (!isOpen) return;
+    const closeOnM = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== "m" || event.ctrlKey || event.metaKey || event.altKey) return;
+      event.preventDefault();
+      onClose();
+    };
+    window.addEventListener("keydown", closeOnM);
+    return () => window.removeEventListener("keydown", closeOnM);
+  }, [isOpen, onClose]);
 
   // Calculate grid dimensions
   const gridCols = 16; // Standard 16 columns for hex display

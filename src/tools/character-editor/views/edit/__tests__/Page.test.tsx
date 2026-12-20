@@ -63,6 +63,8 @@ import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasF
 import { ToolProvider } from "@/core/hooks/useToolContext";
 import { characterEditorConfig } from "@/tools/character-editor/lib/toolConfig";
 import { createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
+import { serializeCharacterSet } from "@/core/lib/rom/codec";
+import { CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE } from "@/tools/character-editor/lib/storage/keys";
 import type { CharacterSet } from "@/tools/character-editor/lib/types";
 import { Page } from "../Page";
 
@@ -431,6 +433,66 @@ describe("leaving through New, Import or Export with unsaved changes", () => {
     expect(screen.queryByRole("button", { name: "Save and Export" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Export Built-In Set" }));
     expect(push).toHaveBeenCalledWith(EXPORT);
+  });
+});
+
+describe("shortcuts while something is open over the editor", () => {
+  // The editor's shortcuts listen on the window, and were switched off only
+  // for the shortcut sheet. With any other dialog on screen "i" still
+  // inverted the character behind it, and "e" left for the export wizard.
+  const press = (key: string, init: KeyboardEventInit = {}) =>
+    act(() => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init }));
+    });
+
+  it("edits with a key when nothing is in the way", async () => {
+    seed("a", "Alpha");
+    await open("a");
+
+    press("i");
+
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Undo$/ })).toBeEnabled());
+  });
+
+  it("does not edit behind the Delete Set question", async () => {
+    seed("a", "Alpha");
+    const user = await open("a");
+    await toolbar(user, /^Delete Set$/);
+    // One of the page's own dialogs, with no dialog role for a key to be
+    // recognised by: it is the page that has to know it is open.
+    await screen.findByText("Delete Character Set?");
+
+    press("i");
+    press("r");
+
+    expect(screen.getByRole("button", { name: /^Undo$/ })).toBeDisabled();
+  });
+
+  it("does not leave for the export wizard behind a dialog", async () => {
+    seed("a", "Alpha");
+    const user = await open("a");
+    await toolbar(user, /^Edit Info$/);
+    await screen.findByRole("button", { name: "Save" });
+
+    press("e");
+
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("does not edit behind the question about recovering unsaved changes", async () => {
+    const stored = seed("a", "Alpha");
+    // What autosave kept from an earlier visit, so the page opens on the question.
+    const kept = serializeCharacterSet(stored);
+    localStorage.setItem(
+      CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE,
+      JSON.stringify({ entityId: "a", characterSetId: "a", binaryData: kept.binaryData, config: kept.config, selectedIndex: 0, timestamp: 1, isDirty: true }),
+    );
+    await open("a");
+    await screen.findByText("Recover Unsaved Changes?");
+
+    press("i");
+
+    expect(screen.getByRole("button", { name: /^Undo$/ })).toBeDisabled();
   });
 });
 

@@ -161,6 +161,19 @@ describe("the viewers", () => {
   });
 });
 
+describe("the ASCII map's own key", () => {
+  it("closes on M, as its footer says: \"Press M to toggle\"", async () => {
+    // M opened the map and the footer promised it would close it again, but
+    // pressing it with the map open only asked for the map to be opened.
+    const user = await open();
+    await openModal(user, "ASCII Map", "Character Map");
+
+    await user.keyboard("m");
+
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Character Map" })).toBeNull());
+  });
+});
+
 describe("Go to character", () => {
   it("jumps to the character that was typed", async () => {
     const user = await open();

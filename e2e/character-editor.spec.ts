@@ -559,6 +559,40 @@ test.describe("Character Editor - Undo/Redo", () => {
   });
 });
 
+test.describe("Character Editor - Shortcuts behind a dialog", () => {
+  test.beforeEach(async ({ page, viewport }) => {
+    test.skip(!viewport || viewport.width < 1024, "Keyboard shortcuts; large-screen layout");
+    await openFirstCharacterSet(page);
+  });
+
+  test("the ASCII map keeps the editor's keys off the character behind it, and closes on M", async ({ page }) => {
+    const original = await canvasPixels(page);
+
+    await page.keyboard.press("m");
+    const map = page.getByRole("dialog", { name: "Character Map" });
+    await expect(map).toBeVisible();
+
+    // R rotated and I inverted the character under the map, and E left for the
+    // export wizard, while the map was all that could be seen.
+    const editing = page.url();
+    await page.keyboard.press("r");
+    await page.keyboard.press("i");
+    await page.keyboard.press("e");
+    await expect(map).toBeVisible();
+    expect(page.url()).toBe(editing);
+
+    // "Press M to toggle", its footer says.
+    await page.keyboard.press("m");
+    await expect(map).toHaveCount(0);
+    expect(await canvasPixels(page)).toBe(original);
+    await expect(page.getByRole("button", { name: "Undo", exact: true }).first()).toBeDisabled();
+
+    // With the map gone the same key edits again.
+    await page.keyboard.press("i");
+    await expect.poll(() => canvasPixels(page)).not.toBe(original);
+  });
+});
+
 test.describe("Character Editor - Leaving with unsaved changes", () => {
   test.beforeEach(async ({ page }) => {
     await openFirstCharacterSet(page);

@@ -14,6 +14,7 @@
  */
 
 import { useState, useCallback, useEffect, useRef } from "react";
+import { isInsideModal } from "@/core/hooks/useKeyboardShortcuts";
 import type { ComponentMode, SchematicData, DeviceId, WireId, Point } from "@/tools/logic/lib/types";
 import { SchematicProvider, useSchematicMode, useSchematicSelection, useSchematicInteraction, useSchematicActions, useSchematicFile } from "@/tools/logic/lib/SchematicContext";
 import { SchematicToolbar } from "@/tools/logic/components/SchematicToolbar";
@@ -246,6 +247,13 @@ function LogicSchematicContent({
         return; // Let the input handle the key
       }
 
+      // The shortcuts are the sheet's. With the catalog or the export dialog
+      // open over it - or any modal dialog the key was pressed in - Backspace
+      // on a focused button deleted the selection behind it.
+      if (isCatalogOpen || isExportModalOpen || isInsideModal(e.target)) {
+        return;
+      }
+
       // Delete selected item
       if ((e.key === "Delete" || e.key === "Backspace") && mode === "edit" && selection) {
         e.preventDefault();
@@ -296,7 +304,7 @@ function LogicSchematicContent({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [mode, selection, deleteSelected, saveSchematic, requestLoadSchematic, undo, redo, copy, cut, paste]);
+  }, [mode, selection, deleteSelected, saveSchematic, requestLoadSchematic, undo, redo, copy, cut, paste, isCatalogOpen, isExportModalOpen]);
 
   return (
     <div

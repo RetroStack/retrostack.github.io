@@ -572,14 +572,9 @@ export function Page() {
 
   // Keyboard shortcuts
   const { shortcuts, formatShortcut } = useKeyboardShortcuts({
-    enabled:
-      !modals.isOpen("metadata") &&
-      !modals.isOpen("snapshots") &&
-      !modals.isOpen("share") &&
-      !modals.isOpen("keyboardShortcuts") &&
-      !modals.isOpen("saveAs") &&
-      !modals.isOpen("search") &&
-      !modals.isOpen("goToOffset"),
+    // Off while anything is open over the editor. The list this replaces
+    // left out the three confirmations, so Ctrl+Z behind "Reset?" undid bytes.
+    enabled: modals.activeModal === null && !tipsOverlay.isOpen,
     handlers: {
       open: handleOpenFile,
       save: handleSave,
