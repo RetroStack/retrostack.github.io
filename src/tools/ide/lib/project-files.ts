@@ -1,0 +1,67 @@
+/**
+ * A project's files and the editor.
+ *
+ * The Projects panel and the agent's project tool both open, select and
+ * delete through here, so the editor is told what it holds in one place:
+ * `editor-store.projectFile` is what sends edits back to the project instead
+ * of to the machine's own program.
+ *
+ * @module tools/ide/lib/project-files
+ */
+
+import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
+import { useEditorStore } from "@/tools/ide/store/editor-store";
+import { useProjectStore, type Project } from "@/tools/ide/store/project-store";
+
+/**
+ * Open one of a project's files in the editor. False when the project has no
+ * such file.
+ *
+ * What the editor held is written first - to the file it came from, or to the
+ * machine's program - by `replaceSource`.
+ */
+export function openProjectFile(projectId: string, name: string): boolean {
+  const projects = useProjectStore.getState();
+  const content = projects.getFileContent(projectId, name);
+  if (content === null) return false;
+  if (projects.activeProjectId !== projectId) projects.setActiveProject(projectId);
+  useProjectStore.getState().setActiveFile(name);
+  useEditorStore.getState().replaceSource(content, { fileName: name, projectFile: { projectId, name } });
+  return true;
+}
+
+/**
+ * Make a project the one the panel lists, and open its main file: the panel
+ * marks that file as the open one, and the editor has to agree.
+ */
+export function selectProject(projectId: string): void {
+  const projects = useProjectStore.getState();
+  projects.setActiveProject(projectId);
+  const project = projects.projects.find((p) => p.id === projectId);
+  const first = project?.files.some((f) => f.name === project.mainFile) ? project.mainFile : project?.files[0]?.name;
+  if (first !== undefined) openProjectFile(projectId, first);
+}
+
+/** Delete a file. If the editor holds it, the editor goes back to the machine's own program. */
+export function deleteProjectFile(projectId: string, name: string): void {
+  const open = useEditorStore.getState().projectFile;
+  useProjectStore.getState().deleteFile(projectId, name);
+  if (open?.projectId === projectId && open.name === name) useEditorStore.getState().closeProjectFile();
+}
+
+/** Delete a project. If the editor holds one of its files, the editor goes back to the machine's own program. */
+export function deleteProject(projectId: string): void {
+  const open = useEditorStore.getState().projectFile;
+  useProjectStore.getState().deleteProject(projectId);
+  if (open?.projectId === projectId) useEditorStore.getState().closeProjectFile();
+}
+
+/**
+ * The active project as it should leave the IDE - in a ZIP, say - with what
+ * was just typed into its open file already in it. Auto-save trails typing by
+ * half a second, and an export inside that window used to miss the edit.
+ */
+export function activeProjectWithEdits(): Project | null {
+  reportStorageFailure(useEditorStore.getState().flushOutgoing(), "your program");
+  return useProjectStore.getState().getActiveProject();
+}

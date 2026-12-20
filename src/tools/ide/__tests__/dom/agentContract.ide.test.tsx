@@ -19,6 +19,7 @@ import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useLayoutStore } from "@/tools/ide/store/layout-store";
 import { usePrinterStore } from "@/tools/ide/store/printer-store";
+import { openProjectFile } from "@/tools/ide/lib/project-files";
 import { useProjectStore } from "@/tools/ide/store/project-store";
 import { Page } from "@/tools/ide/views/Page";
 
@@ -422,16 +423,32 @@ runAgentContracts({
         },
       },
       {
-        name: "creates a project and selects it",
+        name: "creates a project, selects it and opens its main file",
         input: { op: "create", project: "Blinker" },
         confirm: false,
         assert: () => {
           const projects = useProjectStore.getState();
           expect(projects.getActiveProject()?.name).toBe("Blinker");
+          // The panel marks main.asm as the open file, and the editor now agrees.
+          expect(editor()).toMatchObject({ fileName: "main.asm" });
+          expect(editor().source).toContain("; Blinker");
         },
       },
       {
-        name: "opens a project's file in the editor",
+        name: "selects a project and says which file that opened",
+        input: { op: "select", project: "Blinker" },
+        confirm: false,
+        arrange: () => {
+          useProjectStore.getState().createProject("Blinker", "altair8800");
+          useProjectStore.getState().setActiveProject(null);
+        },
+        assert: (outcome) => {
+          expect(result(outcome)).toEqual({ selected: "Blinker", files: ["main.asm"], opened: "main.asm" });
+          expect(editor().source).toContain("; Blinker");
+        },
+      },
+      {
+        name: "opens a project's file in the editor, where edits are the file's",
         input: { op: "open_file", project: "Blinker", file: "main.asm" },
         confirm: false,
         arrange: () => {
@@ -441,6 +458,28 @@ runAgentContracts({
           expect(editor()).toMatchObject({ fileName: "main.asm" });
           expect(editor().source).toContain("; Blinker");
           expect(useProjectStore.getState().activeFileName).toBe("main.asm");
+
+          // Typing into it and opening something else leaves the edit in the
+          // project. It used to be saved over the machine's own program.
+          const projectId = useProjectStore.getState().projects[0]!.id;
+          useEditorStore.getState().setSource("; Blinker, edited by the agent");
+          useEditorStore.getState().replaceSource("; something else", { fileName: null });
+          expect(useProjectStore.getState().getFileContent(projectId, "main.asm")).toBe("; Blinker, edited by the agent");
+        },
+      },
+      {
+        name: "deletes a file, and the editor that held it goes back to the machine's program",
+        input: { op: "delete_file", project: "Blinker", file: "utils.asm" },
+        arrange: () => {
+          const projectId = useProjectStore.getState().createProject("Blinker", "altair8800");
+          useProjectStore.getState().addFile(projectId, "utils.asm", "; UTILS");
+          openProjectFile(projectId, "utils.asm");
+        },
+        assert: (outcome) => {
+          expect(result(outcome)).toEqual({ deleted: "utils.asm" });
+          expect(useProjectStore.getState().projects[0]!.files.map((f) => f.name)).toEqual(["main.asm"]);
+          expect(editor().source).not.toBe("; UTILS");
+          expect(editor().projectFile).toBeNull();
         },
       },
       {

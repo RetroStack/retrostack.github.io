@@ -16,9 +16,33 @@ import {
 import { STORAGE_OK, type StorageResult } from "@/core/lib/storage/storageErrors";
 import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
 import { getShareDataFromUrl, type ShareData } from "@/tools/ide/lib/url-share";
+import { useProjectStore } from "@/tools/ide/store/project-store";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 
 export type EditorMode = "assembly" | "basic";
+
+/** One file of one project. */
+export interface ProjectFileRef {
+  projectId: string;
+  name: string;
+}
+
+/**
+ * Store the assembly buffer where it belongs: in the project file it was
+ * opened from, or as the machine's own program.
+ *
+ * The one place that decides, for the flush and for auto-save alike. Without
+ * it a project file's edits were saved over the machine's program and never
+ * reached the project.
+ */
+export function saveAssemblyBuffer(
+  target: { machineId: string; projectFile: ProjectFileRef | null },
+  source: string,
+): StorageResult {
+  return target.projectFile
+    ? useProjectStore.getState().updateFileContent(target.projectFile.projectId, target.projectFile.name, source)
+    : saveSource(target.machineId, source);
+}
 
 /** What a machine with nothing saved starts with: nothing a user wrote. */
 export const WELCOME_SOURCE = "; Welcome to Retro Assembly IDE\n\n";
@@ -38,6 +62,11 @@ interface EditorState {
   assembling: boolean;
   dirty: boolean;
   fileName: string | null;
+  /**
+   * The project file the assembly buffer holds. Null when it is the machine's
+   * own program, which is what every way of loading something else makes it.
+   */
+  projectFile: ProjectFileRef | null;
   loadAddress: string;
   defaultLoadAddress: string;
 
@@ -71,7 +100,9 @@ interface EditorState {
   /** Take what the editor needs from the loaded machine config; the page calls it per load. */
   bindToMachineConfig: (config: MachineConfig) => void;
   switchMachine: (id: string, cpu: CpuType, syntax: SyntaxVariant) => boolean;
-  replaceSource: (source: string, opts?: { fileName?: string | null }) => void;
+  replaceSource: (source: string, opts?: { fileName?: string | null; projectFile?: ProjectFileRef | null }) => void;
+  /** The file the editor held is gone: show the machine's own program again. Writes nothing. */
+  closeProjectFile: () => void;
   replaceBasicSource: (source: string) => void;
   /** False, with a toast, when the file names a machine this build does not ship. */
   openNamedSource: (name: string, source: string, machineId: string) => boolean;
@@ -169,7 +200,8 @@ function loadExampleInto(
       const source = Array.isArray(example.source)
         ? example.source.join("\n")
         : example.source;
-      set({ source, dirty: false, assemblyResult: null, errors: [], fileName: null });
+      reportStorageFailure(get().flushOutgoing(), "the current program");
+      set({ source, dirty: false, assemblyResult: null, errors: [], fileName: null, projectFile: null });
     })
     .catch(() => {
       /* falls back to whatever placeholder switchMachine already set */
@@ -187,6 +219,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   assembling: false,
   dirty: false,
   fileName: null,
+  projectFile: null,
   loadAddress: "0x4000",
   defaultLoadAddress: "0x4000",
 
@@ -240,7 +273,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     // Nothing may be written before hydrate() has read what is stored.
     if (!s.hydrated) return STORAGE_OK;
     if (s.dirty) {
-      const result = saveSource(s.machineId, s.source);
+      const result = saveAssemblyBuffer(s, s.source);
       if (!result.ok) return result;
       set({ dirty: false });
     }
@@ -290,6 +323,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       assemblyResult: null,
       errors: [],
       fileName: null,
+      projectFile: null,
     });
 
     // 3. Nothing stored for this machine — fall back to its first example. Deliberately
@@ -310,6 +344,21 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       assemblyResult: null,
       errors: [],
       ...(opts && "fileName" in opts ? { fileName: opts.fileName ?? null } : {}),
+      // Whatever replaces the buffer, it is a project file only if the caller says which.
+      projectFile: opts?.projectFile ?? null,
+    });
+  },
+
+  closeProjectFile: () => {
+    const s = get();
+    if (!s.projectFile) return;
+    set({
+      source: loadSource(s.machineId) ?? WELCOME_SOURCE,
+      fileName: null,
+      projectFile: null,
+      dirty: false,
+      assemblyResult: null,
+      errors: [],
     });
   },
 
@@ -336,6 +385,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       source,
       ...(machineId === get().machineId ? {} : basicFor(machineId)),
       fileName: name,
+      projectFile: null,
       dirty: false,
       assemblyResult: null,
       errors: [],
@@ -374,6 +424,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       ...(data.machineId === get().machineId ? {} : basicFor(data.machineId)),
       ...(validPair(data.cpu, data.syntax) ?? {}),
       fileName: "shared",
+      projectFile: null,
       dirty: false,
       assemblyResult: null,
       errors: [],
@@ -419,7 +470,15 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   setLoadAddress: (address) => set({ loadAddress: address }),
   setDefaultLoadAddress: (address) => set({ defaultLoadAddress: address, loadAddress: address }),
   setFileName: (name) => set({ fileName: name }),
-  saveFile: (name) => set({ fileName: name, dirty: false }),
+  /**
+   * The program was stored under a name. That is a copy: the buffer is written
+   * where it belongs as well, since clearing `dirty` alone cancelled the
+   * auto-save that was about to do it. A project file keeps its own name.
+   */
+  saveFile: (name) => {
+    reportStorageFailure(get().flushOutgoing(), "your program");
+    if (!get().projectFile) set({ fileName: name });
+  },
   loadFile: (name, source) => get().replaceSource(source, { fileName: name }),
   loadExample: (machineId) => loadExampleInto(machineId, set, get),
 

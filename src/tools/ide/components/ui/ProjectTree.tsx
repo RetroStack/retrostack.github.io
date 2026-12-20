@@ -4,13 +4,15 @@ import { useState, useCallback } from "react";
 import TextPromptModal from "./TextPromptModal";
 import { useProjectStore } from "@/tools/ide/store/project-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
+import { deleteProject, deleteProjectFile, openProjectFile, selectProject } from "@/tools/ide/lib/project-files";
 import { exportActiveProject, pickProjectArchive } from "@/tools/ide/lib/project-transfer";
 
 export default function ProjectTree() {
   const projects = useProjectStore((s) => s.projects);
   const activeProjectId = useProjectStore((s) => s.activeProjectId);
-  const activeFileName = useProjectStore((s) => s.activeFileName);
-  const { createProject, deleteProject, setActiveProject, setActiveFile, addFile, deleteFile } = useProjectStore();
+  // The file the editor holds, which is what the tree marks as open.
+  const openFile = useEditorStore((s) => s.projectFile);
+  const { createProject, addFile } = useProjectStore();
   const machineId = useEditorStore((s) => s.machineId);
   const [showNewProject, setShowNewProject] = useState(false);
   const [newProjectName, setNewProjectName] = useState("");
@@ -19,20 +21,14 @@ export default function ProjectTree() {
 
   const handleCreate = useCallback(() => {
     if (!newProjectName.trim()) return;
-    const id = createProject(newProjectName.trim(), machineId);
-    setActiveProject(id);
+    selectProject(createProject(newProjectName.trim(), machineId));
     setShowNewProject(false);
     setNewProjectName("");
-  }, [newProjectName, machineId, createProject, setActiveProject]);
+  }, [newProjectName, machineId, createProject]);
 
   const handleOpenFile = useCallback((name: string) => {
-    if (!activeProject) return;
-    setActiveFile(name);
-    const file = activeProject.files.find((f) => f.name === name);
-    if (file) {
-      useEditorStore.getState().replaceSource(file.content, { fileName: name });
-    }
-  }, [activeProject, setActiveFile]);
+    if (activeProject) openProjectFile(activeProject.id, name);
+  }, [activeProject]);
 
   const [addFilePromptOpen, setAddFilePromptOpen] = useState(false);
 
@@ -107,8 +103,8 @@ export default function ProjectTree() {
           <div key={project.id}>
             {/* Project header */}
             <div
-              onClick={() => setActiveProject(project.id)}
-              className={`flex items-center gap-1 px-2 py-1 cursor-pointer ${
+              onClick={() => selectProject(project.id)}
+              className={`group flex items-center gap-1 px-2 py-1 cursor-pointer ${
                 activeProjectId === project.id ? "bg-retro-grid/30 text-white" : "text-text-muted hover:bg-retro-grid/30/50"
               }`}
             >
@@ -129,12 +125,15 @@ export default function ProjectTree() {
             {/* Files */}
             {activeProjectId === project.id && (
               <div className="pl-4">
-                {project.files.map((file) => (
+                {project.files.map((file) => {
+                  const isOpen = openFile?.projectId === project.id && openFile.name === file.name;
+                  return (
                   <div
                     key={file.name}
                     onClick={() => handleOpenFile(file.name)}
+                    aria-current={isOpen}
                     className={`flex items-center gap-1 px-2 py-0.5 cursor-pointer group ${
-                      activeFileName === file.name ? "bg-status-info/15 text-status-info" : "text-text-muted hover:bg-retro-grid/30/50"
+                      isOpen ? "bg-status-info/15 text-status-info" : "text-text-muted hover:bg-retro-grid/30/50"
                     }`}
                   >
                     <span className="text-text-muted text-[10px]">📄</span>
@@ -146,7 +145,7 @@ export default function ProjectTree() {
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          deleteFile(project.id, file.name);
+                          deleteProjectFile(project.id, file.name);
                         }}
                         className="text-text-muted hover:text-status-error opacity-0 group-hover:opacity-100"
                       >
@@ -154,7 +153,8 @@ export default function ProjectTree() {
                       </button>
                     )}
                   </div>
-                ))}
+                  );
+                })}
                 <button
                   onClick={handleAddFile}
                   className="w-full text-left px-2 py-0.5 text-text-muted hover:text-text-muted text-[10px]"

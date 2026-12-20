@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 import { reportDiscarded, reportStorageFailure } from "@/tools/ide/lib/storage-report";
-import { storageFailure } from "@/core/lib/storage/storageErrors";
+import { STORAGE_OK, storageFailure, type StorageResult } from "@/core/lib/storage/storageErrors";
 import { isRecord, readJsonList } from "@/tools/ide/lib/persistence";
 
 const PROJECT_STORAGE_KEY = "retro-asm-ide:projects";
@@ -42,7 +42,11 @@ interface ProjectState {
   addFile: (projectId: string, name: string, content?: string) => void;
   deleteFile: (projectId: string, name: string) => void;
   renameFile: (projectId: string, oldName: string, newName: string) => void;
-  updateFileContent: (projectId: string, name: string, content: string) => void;
+  /**
+   * Write the editor's text into a file. The result is the caller's to report:
+   * this is the editor's save, and it says "not saved" in its own words.
+   */
+  updateFileContent: (projectId: string, name: string, content: string) => StorageResult;
   getActiveProject: () => Project | null;
   getFileContent: (projectId: string, name: string) => string | null;
   persist: () => void;
@@ -78,12 +82,17 @@ function loadProjects(): Project[] {
   return stored.items;
 }
 
-function saveProjects(projects: Project[]) {
+function writeProjects(projects: Project[]): StorageResult {
   try {
     localStorage.setItem(PROJECT_STORAGE_KEY, JSON.stringify(projects));
+    return STORAGE_OK;
   } catch (e) {
-    reportStorageFailure(storageFailure(e), "your projects");
+    return storageFailure(e);
   }
+}
+
+function saveProjects(projects: Project[]) {
+  reportStorageFailure(writeProjects(projects), "your projects");
 }
 
 const newProjectId = () => crypto.randomUUID();
@@ -198,18 +207,18 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   updateFileContent: (projectId, name, content) => {
-    set((s) => {
-      const projects = s.projects.map((p) => {
-        if (p.id !== projectId) return p;
-        return {
-          ...p,
-          files: p.files.map((f) => f.name === name ? { ...f, content } : f),
-          updatedAt: Date.now(),
-        };
-      });
-      saveProjects(projects);
-      return { projects };
+    const projects = get().projects.map((p) => {
+      if (p.id !== projectId) return p;
+      return {
+        ...p,
+        files: p.files.map((f) => f.name === name ? { ...f, content } : f),
+        updatedAt: Date.now(),
+      };
     });
+    // The text is kept in memory either way: it is the user's latest, and a
+    // later write - with room freed - stores it.
+    set({ projects });
+    return writeProjects(projects);
   },
 
   getActiveProject: () => {

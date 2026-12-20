@@ -4,6 +4,7 @@
  */
 
 import { exportProjectAsZip, importProjectFromZip } from "@/tools/ide/lib/project-export";
+import { activeProjectWithEdits } from "@/tools/ide/lib/project-files";
 import { triggerDownload } from "@/core/lib/download";
 import { useProjectStore } from "@/tools/ide/store/project-store";
 import { useToastStore } from "@/tools/ide/store/toast-store";
@@ -15,7 +16,7 @@ export function projectArchiveName(project: { name: string }): string {
 
 /** Download the active project as a ZIP; false (with a hint) when none is selected. */
 export function exportActiveProject(): boolean {
-  const project = useProjectStore.getState().getActiveProject();
+  const project = activeProjectWithEdits();
   if (!project) {
     useToastStore.getState().addToast("Select a project to export.", "info");
     return false;

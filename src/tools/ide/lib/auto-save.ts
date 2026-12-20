@@ -7,8 +7,8 @@
  * the user's stored settings on every page load.
  */
 import { useEffect, useRef } from "react";
-import { useEditorStore } from "@/tools/ide/store/editor-store";
-import { saveSource, saveSettings, saveBasicSource } from "./persistence";
+import { saveAssemblyBuffer, useEditorStore } from "@/tools/ide/store/editor-store";
+import { saveSettings, saveBasicSource } from "./persistence";
 import { reportStorageFailure } from "./storage-report";
 
 const DEBOUNCE_MS = 500;
@@ -19,6 +19,7 @@ export function useAutoSave() {
   const syntaxVariant = useEditorStore((s) => s.syntaxVariant);
   const machineId = useEditorStore((s) => s.machineId);
   const dirty = useEditorStore((s) => s.dirty);
+  const projectFile = useEditorStore((s) => s.projectFile);
   const basicSource = useEditorStore((s) => s.basicSource);
   const basicDirty = useEditorStore((s) => s.basicDirty);
   const hydrated = useEditorStore((s) => s.hydrated);
@@ -26,17 +27,18 @@ export function useAutoSave() {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const basicTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Assembly source, debounced. The storage key is captured when the timer is armed
-  // rather than read when it fires, so a machine switch inside the debounce window
-  // cannot retarget an in-flight write. switchMachine's flush is synchronous and already
-  // prevents that; this keeps the invariant local and testable.
+  // Assembly source, debounced. Where it goes - a project file, or the machine's own
+  // program - is captured when the timer is armed rather than read when it fires, so a
+  // machine switch or another file opened inside the debounce window cannot retarget an
+  // in-flight write. The store's flush is synchronous and already prevents that; this
+  // keeps the invariant local and testable.
   useEffect(() => {
     if (!hydrated || !dirty) return;
-    const key = machineId;
+    const target = { machineId, projectFile };
     const text = source;
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
-      const result = saveSource(key, text);
+      const result = saveAssemblyBuffer(target, text);
       reportStorageFailure(result, "your program");
       if (result.ok && useEditorStore.getState().source === text) {
         useEditorStore.getState().markSaved();
@@ -45,7 +47,7 @@ export function useAutoSave() {
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [source, machineId, dirty, hydrated]);
+  }, [source, machineId, projectFile, dirty, hydrated]);
 
   // BASIC source, same shape.
   useEffect(() => {
@@ -74,7 +76,7 @@ export function useAutoSave() {
       const s = useEditorStore.getState();
       if (s.dirty) {
         if (timerRef.current) clearTimeout(timerRef.current);
-        const result = saveSource(s.machineId, s.source);
+        const result = saveAssemblyBuffer(s, s.source);
         reportStorageFailure(result, "your program");
         if (result.ok) s.markSaved();
       }

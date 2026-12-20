@@ -174,6 +174,14 @@ phase adds its line here.
   link first writes what was just typed into the buffer it replaces.
 - Assembly IDE: a machine without BASIC puts the editor back in assembly, and a
   BASIC build that cannot run says so instead of doing nothing.
+- Assembly IDE: a project file opened in the editor is saved back into the
+  project. Edits used to be saved over the machine's own program and never
+  reached the project, so reopening the file or exporting the project gave the
+  text as it was first written. Selecting a project opens its main file, the
+  Projects panel marks the file the editor actually holds, and an export
+  includes what was typed a moment before.
+- Assembly IDE: Save no longer cancels the pending auto-save of the buffer it
+  made a named copy of.
 
 ### Phase 8 - Test and CI safety net (the part needed before Phase 2)
 

@@ -13,6 +13,7 @@ import { IDE_FILE_SPECS } from "@/tools/ide/lib/agent/ide/specs";
 import { logCsv } from "@/tools/ide/lib/debugger-views";
 import { deleteSavedSource, listSavedSources, loadNamedSource, saveNamedSource } from "@/tools/ide/lib/persistence";
 import { exportProjectAsZip } from "@/tools/ide/lib/project-export";
+import { activeProjectWithEdits, deleteProject, deleteProjectFile, openProjectFile, selectProject } from "@/tools/ide/lib/project-files";
 import { importProjectArchive, projectArchiveName } from "@/tools/ide/lib/project-transfer";
 import { captureScreen } from "@/tools/ide/lib/screenshot";
 import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
@@ -71,7 +72,7 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
             return textOutput(listing, { name: "listing.lst", download, offset, limit });
           }
           case "project": {
-            const project = useProjectStore.getState().getActiveProject();
+            const project = activeProjectWithEdits();
             if (!project) throw new AgentToolError("conflict", "No project is selected; ide_manage_project with op select picks one.");
             const zip = new Uint8Array(await exportProjectAsZip(project).arrayBuffer());
             return fileOutput(zip, { name: projectArchiveName(project), type: "application/zip", download });
@@ -127,16 +128,16 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
           const projects = useProjectStore.getState();
           if (op === "create") {
             if (projects.projects.some((p) => p.name === name)) throw new AgentToolError("conflict", `A project is already called ${JSON.stringify(name)}.`);
-            projects.setActiveProject(projects.createProject(name, useEditorStore.getState().machineId));
+            selectProject(projects.createProject(name, useEditorStore.getState().machineId));
             return { created: name };
           }
           const project = findProject(name);
           if (op === "select") {
-            projects.setActiveProject(project.id);
-            return { selected: name, files: project.files.map((f) => f.name) };
+            selectProject(project.id);
+            return { selected: name, files: project.files.map((f) => f.name), opened: useProjectStore.getState().activeFileName };
           }
           if (op === "delete") {
-            projects.deleteProject(project.id);
+            deleteProject(project.id);
             return { deleted: name };
           }
           if (!file) throw new AgentToolError("invalid-input", `${op} needs file.`);
@@ -149,13 +150,11 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
           if (!existing) throw new AgentToolError("not-found", `${name} has no file ${JSON.stringify(file)}.`);
           if (op === "delete_file") {
             if (file === project.mainFile) throw new AgentToolError("conflict", `${file} is the project's main file and cannot be deleted.`);
-            projects.deleteFile(project.id, file);
+            deleteProjectFile(project.id, file);
             return { deleted: file };
           }
-          // The Projects panel opens a file of the project it lists, the active one.
-          projects.setActiveProject(project.id);
-          useProjectStore.getState().setActiveFile(file);
-          useEditorStore.getState().replaceSource(existing.content, { fileName: file });
+          // As the Projects panel does: the file's project becomes the one listed.
+          openProjectFile(project.id, file);
           return { opened: file, lines: existing.content.split("\n").length };
         },
         needsConfirm: ({ op }) => {

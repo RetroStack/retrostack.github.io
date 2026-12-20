@@ -8,7 +8,7 @@
  * a machine whose display type nothing handles.
  */
 import "./setup";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { Model } from "flexlayout-react";
 import { defaultLayoutJson, PANEL_IDS, PANEL_LABELS } from "@/tools/ide/lib/default-layout";
 import { useProjectStore } from "@/tools/ide/store/project-store";
@@ -179,17 +179,47 @@ describe("ProjectTree", () => {
     expect(useProjectStore.getState().projects).toHaveLength(0);
   });
 
-  it("opens a file into the editor", () => {
-    const replaceSource = jest.fn();
+  it("opens a file into the editor, as that project's file", () => {
     const id = useProjectStore.getState().createProject("Demo", "trs80-model1");
-    useProjectStore.getState().setActiveProject(id);
-    useEditorStore.setState({ replaceSource });
+    useProjectStore.getState().addFile(id, "utils.asm", "; UTILS");
 
     render(<ProjectTree />);
-    const file = useProjectStore.getState().projects[0].files[0];
-    fireEvent.click(screen.getByText(file.name));
+    fireEvent.click(screen.getByText("utils.asm"));
 
-    expect(replaceSource).toHaveBeenCalledWith(file.content, { fileName: file.name });
+    // Naming the file is what sends later edits to the project and not to the
+    // machine's own program.
+    expect(useEditorStore.getState()).toMatchObject({
+      source: "; UTILS",
+      fileName: "utils.asm",
+      projectFile: { projectId: id, name: "utils.asm" },
+    });
+  });
+
+  it("marks the file the editor holds, and stops when the editor holds something else", () => {
+    // The mark followed the last file clicked. After an example or a saved
+    // program was loaded over it, the tree still said the file was open.
+    const id = useProjectStore.getState().createProject("Demo", "trs80-model1");
+    useProjectStore.getState().addFile(id, "utils.asm", "; UTILS");
+    render(<ProjectTree />);
+    const row = (name: string) => screen.getByText(name).closest("[aria-current]");
+
+    fireEvent.click(screen.getByText("utils.asm"));
+    expect(row("utils.asm")).toHaveAttribute("aria-current", "true");
+    expect(row("main.asm")).toHaveAttribute("aria-current", "false");
+
+    act(() => useEditorStore.getState().replaceSource("; AN EXAMPLE", { fileName: null }));
+    expect(row("utils.asm")).toHaveAttribute("aria-current", "false");
+  });
+
+  it("opens the main file of the project that is selected", () => {
+    const first = useProjectStore.getState().createProject("First", "trs80-model1");
+    useProjectStore.getState().createProject("Second", "trs80-model1");
+
+    render(<ProjectTree />);
+    fireEvent.click(screen.getByText("First"));
+
+    expect(useEditorStore.getState().projectFile).toEqual({ projectId: first, name: "main.asm" });
+    expect(useEditorStore.getState().source).toContain("; First");
   });
 
   it("adds a file to the open project", () => {
