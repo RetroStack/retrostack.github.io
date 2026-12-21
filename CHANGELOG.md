@@ -440,6 +440,8 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Tape Converter: a UEF's explicit data blocks and security cycles are
+  played; both were stepped over, and the tape went on without them.
 - Tape Converter: a C16 tape image (TAP version 2) is read, as half waves
   under its own signature, and a TAP's times go by its machine's clock for
   the PET, the C5x0 and C6x0 and the two further C64 video standards. A TZX

@@ -10,11 +10,13 @@
  *
  * Key chunks:
  *   0x0100 — Data block (bytes with implicit start/stop bit framing)
+ *   0x0102 — Explicit data block (bits as they are, with no framing)
  *   0x0104 — Defined data block (its own data bits, parity and stop bits)
  *   0x0110 — Carrier tone (N cycles of high-frequency tone)
  *   0x0111 — Carrier tone with dummy byte
  *   0x0112 — Integer gap (silence in half-bit-period units)
  *   0x0113 — Change of base frequency (IEEE 754 float)
+ *   0x0114 — Security cycles (single cycles, slow or fast)
  *   0x0116 — Floating-point gap (IEEE 754 float, seconds)
  *   0x0117 — Data encoding format change (300 or 1200 baud)
  *
@@ -36,6 +38,7 @@ import { inflatePrefix } from "@/core/lib/inflateCapped";
 import {
   halfPeriodTStates,
   encodeFskCycles,
+  encodePulse,
   encodeSerialByte,
 } from "@/tools/ide/lib/core/emulator/cassette/encodings/fsk-utils";
 
@@ -127,6 +130,39 @@ function uefToTransitions(data: Uint8Array, clockHz: number): Transition[] {
             zeroHalf(), oneHalf(), cyclesPerBit, 2 * cyclesPerBit,
             { bitOrder: "lsb", startBits: 1, stopBits: 1, parity: "none" },
           ));
+        }
+        break;
+      }
+
+      case 0x0102: { // Explicit tape data block
+        // Bits as they are, each byte's from the lowest, with no start or
+        // stop bit. The first byte says how many of the chunk's bits, its
+        // own eight among them, are not used. The chunk was stepped over.
+        if (chunkLen < 2) break;
+        const bitCount = Math.min(chunkLen * 8 - uefData[chunkStart], (chunkLen - 1) * 8);
+        for (let bit = 0; bit < bitCount; bit++) {
+          if ((bit & 7) === 0) assertTransitionCount(transitions.length);
+          const one = ((uefData[chunkStart + 1 + (bit >> 3)] >> (bit & 7)) & 1) === 1;
+          ({ tState, level } = encodeFskCycles(transitions, tState, level, one ? oneHalf() : zeroHalf(), (one ? 2 : 1) * cyclesPerBit));
+        }
+        break;
+      }
+
+      case 0x0114: { // Security cycles
+        // A 24-bit count of single cycles, eight to a byte from the highest
+        // bit: a 0 is a cycle at the base frequency and a 1 one at twice it.
+        // The letter P in the fourth byte has only half of the first cycle
+        // sent, and in the fifth only half of the last. Stepped over, too.
+        if (chunkLen < 5) break;
+        const cycleCount = Math.min(uefData[chunkStart] | (uefData[chunkStart + 1] << 8) | (uefData[chunkStart + 2] << 16), (chunkLen - 5) * 8);
+        const firstIsPulse = uefData[chunkStart + 3] === 0x50;
+        const lastIsPulse = uefData[chunkStart + 4] === 0x50;
+        for (let cycle = 0; cycle < cycleCount; cycle++) {
+          if ((cycle & 7) === 0) assertTransitionCount(transitions.length);
+          const fast = ((uefData[chunkStart + 5 + (cycle >> 3)] >> (7 - (cycle & 7))) & 1) === 1;
+          const half = fast ? oneHalf() : zeroHalf();
+          const isPulse = (cycle === 0 && firstIsPulse) || (cycle === cycleCount - 1 && lastIsPulse);
+          ({ tState, level } = isPulse ? encodePulse(transitions, tState, level, half) : encodeFskCycles(transitions, tState, level, half, 1));
         }
         break;
       }

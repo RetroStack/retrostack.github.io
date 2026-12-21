@@ -158,6 +158,56 @@ describe("UEF", () => {
   const defined = (dataBits: number, parity: string | number, stop: number, ...bytes: number[]) =>
     chunk(0x0104, dataBits, typeof parity === "string" ? parity.charCodeAt(0) : parity, stop & 0xff, ...bytes);
 
+  describe("an explicit tape data block", () => {
+    // Chunk 0102: "there are no implicit start/stop bits", "the least
+    // significant bit of any byte is the first bit on the tape", and "only
+    // the first (chunk length * 8) - (value of first byte) bits are used"
+    // (the UEF specification, fetched). The chunk was stepped over, and the
+    // tape played without what it held.
+    it("sends its bits as they are, with nothing round a byte", () => {
+      // Two data bytes after the count: sixteen bits, so the count is 8 of the chunk's 24.
+      expect(bits(play(chunk(0x0102, 8, 0x01, 0xf0)))).toBe("10000000" + "00001111");
+    });
+
+    it("leaves off the bits its first byte says are not used", () => {
+      // Twelve of the sixteen: the count is 24 - 12.
+      expect(bits(play(chunk(0x0102, 12, 0x01, 0xf0)))).toBe("10000000" + "0000");
+    });
+
+    it("sends no more than it holds, whatever its first byte says", () => {
+      expect(bits(play(chunk(0x0102, 0, 0x01)))).toBe("10000000");
+    });
+
+    it("is sent at 300 baud after a change to it, as the other blocks are", () => {
+      expect(bits(play(chunk(0x0117, ...u16(300)), chunk(0x0102, 8 + 6, 0x01)), 4)).toBe("10");
+    });
+  });
+
+  describe("a block of security cycles", () => {
+    // Chunk 0114: a 24-bit count of cycles, two letters, and the cycles
+    // eight to a byte, "the most significant bit represents the first cycle
+    // on the tape"; "slow cycles (at the base frequency) are denoted by 0
+    // bits", fast ones by 1. A 'P' for the first letter has the first cycle
+    // "replaced by a single high pulse", and for the second the last by a
+    // low one. Stepped over as well.
+    const cyclesOf = (count: number, first: string, last: string, ...packed: number[]) =>
+      play(chunk(0x0114, ...u24(count), first.charCodeAt(0), last.charCodeAt(0), ...packed));
+
+    it("sends each cycle slow or fast, the first of a byte from its highest bit", () => {
+      // 1011 0000, and five of them: fast, slow, fast, fast, slow.
+      expect(cyclesOf(5, "W", "W", 0xb0)).toEqual([500, 500, 1000, 1000, 500, 500, 500, 500, 1000, 1000]);
+    });
+
+    it("sends half of its first cycle, or of its last, where the letter is P", () => {
+      expect(cyclesOf(3, "P", "W", 0xa0)).toEqual([500, 1000, 1000, 500, 500]);
+      expect(cyclesOf(3, "W", "P", 0xa0)).toEqual([500, 500, 1000, 1000, 500]);
+    });
+
+    it("sends no more cycles than it holds, whatever its count says", () => {
+      expect(cyclesOf(0xffffff, "W", "W", 0xff)).toHaveLength(16);
+    });
+  });
+
   describe("a defined format data block", () => {
     it("sends the parity bit the chunk asks for by letter", () => {
       // 01H has one bit set. Start, eight data bits low bit first, parity, stop.
