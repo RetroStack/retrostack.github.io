@@ -35,6 +35,9 @@ interface ANDArrayProps {
   detailLevel: DetailLevel;
 }
 
+/** The colour of a control row's stub and mark: the enable's cyan, as the macrocell block draws its EN. */
+const CONTROL_ROW_COLOR = '#06b6d4';
+
 export const ANDArray = memo(function ANDArray({
   layout,
   jedec,
@@ -189,8 +192,8 @@ export const ANDArray = memo(function ANDArray({
             </g>
           )}
 
-          {/* Line from AND gate to OR collection point */}
-          {term.isActive && (
+          {/* Line from AND gate to OR collection point: the output's own terms only */}
+          {term.isActive && !term.control && (
             <line
               x1={andGateX + andGateWidth}
               y1={centerY}
@@ -199,6 +202,33 @@ export const ANDArray = memo(function ANDArray({
               stroke="#3b82f6"
               strokeWidth={0.8}
             />
+          )}
+
+          {/* A control row is no term of the output. It leaves the array by a
+              stub marked with what it is, where it used to be wired into the
+              OR gate with the rest: an output with an enable equation was
+              drawn as the OR of its enable and its terms. */}
+          {term.isActive && term.control && detailLevel !== 'low' && (
+            <>
+              <line
+                x1={andGateX + andGateWidth}
+                y1={centerY}
+                x2={andGateX + andGateWidth + 3}
+                y2={centerY}
+                stroke={CONTROL_ROW_COLOR}
+                strokeWidth={0.8}
+              />
+              <text
+                data-control-row={term.control}
+                x={andGateX + andGateWidth + 4}
+                y={centerY}
+                fill={CONTROL_ROW_COLOR}
+                fontSize={3.5}
+                dominantBaseline="middle"
+              >
+                .{term.control}
+              </text>
+            </>
           )}
         </g>
       );
@@ -217,9 +247,11 @@ export const ANDArray = memo(function ANDArray({
       const endY = andArrayY + (olmc.startRow + olmc.numProductTerms) * cellHeight;
       const centerY = (startY + endY) / 2;
       const gateHeight = Math.min(endY - startY - 4, 24);
+      // The gate collects the output's own terms, which begin below the control rows
+      const firstTermY = startY + olmc.controlRows.length * cellHeight;
 
       const activeTermCount = productTermInfos.filter(
-        t => t.olmcIndex === olmc.index && t.isActive
+        t => t.olmcIndex === olmc.index && t.isActive && !t.control
       ).length;
 
       const isActive = activeTermCount > 0;
@@ -230,7 +262,7 @@ export const ANDArray = memo(function ANDArray({
           {/* Vertical collection bar */}
           <line
             x1={orGateX}
-            y1={startY + 2}
+            y1={firstTermY + 2}
             x2={orGateX}
             y2={endY - 2}
             stroke={color}
@@ -334,14 +366,21 @@ export const ANDArray = memo(function ANDArray({
   const renderOLMCSeparators = () => {
     if (detailLevel === 'low') return null;
 
-    return olmcDisplayInfos.map((olmc, idx) => {
-      if (idx === 0) return null;
+    // A line wherever a macrocell begins below the array's top edge, and one
+    // where the macrocells end if rows follow (the GAL22V10's SP term). The
+    // first macrocell used to be skipped as though it were the top block; it
+    // is the bottom one, so a line lay on the top edge and none divided
+    // macrocell 1 from macrocell 0.
+    const starts = olmcDisplayInfos.map((olmc) => olmc.startRow).filter((row) => row > 0);
+    const end = Math.max(...olmcDisplayInfos.map((olmc) => olmc.startRow + olmc.numProductTerms));
+    const rows = end < numRows ? [...starts, end] : starts;
 
-      const y = andArrayY + olmc.startRow * cellHeight;
+    return rows.map((row) => {
+      const y = andArrayY + row * cellHeight;
 
       return (
         <line
-          key={`sep-${olmc.index}`}
+          key={`sep-${row}`}
           x1={andArrayX - 5}
           y1={y}
           x2={andArrayX + andArrayWidth + andGateWidth + 5}

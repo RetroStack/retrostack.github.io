@@ -50,6 +50,8 @@ export function CodeEditor({
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
   const monacoRef = useRef<Monaco | null>(null);
   const pinNamesRef = useRef(pinNames);
+  /** The latest errors, for the mount handler: a compile can finish before the editor arrives. */
+  const errorsRef = useRef(errors);
   const releasePinNames = useRef<(() => void) | null>(null);
   useEffect(() => () => releasePinNames.current?.(), []);
   const resolvedTheme = useResolvedTheme();
@@ -99,6 +101,14 @@ export function CodeEditor({
       registerGalHoverProvider(monaco);
     }
 
+    // The errors of a compile that finished before the editor arrived: the
+    // source of the last visit is compiled as the page loads, well before
+    // Monaco has. They were marked only when they next changed.
+    const model = editor.getModel();
+    if (model) {
+      monaco.editor.setModelMarkers(model, 'gal-compiler', errorsToMarkers(errorsRef.current));
+    }
+
     // Focus editor
     editor.focus();
   }, []);
@@ -107,6 +117,7 @@ export function CodeEditor({
    * Update error markers when errors change.
    */
   useEffect(() => {
+    errorsRef.current = errors;
     if (!editorRef.current || !monacoRef.current) return;
 
     const model = editorRef.current.getModel();

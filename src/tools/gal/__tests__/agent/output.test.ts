@@ -109,6 +109,15 @@ describe("describeOutput on control rows and constant terms", () => {
     expect(terms.active.filter((term) => term.role === "E").every((term) => term.term === 0)).toBe(true);
   });
 
+  it("reports an active-low output with no term as 1: /Y = GND holds the pin high", () => {
+    // No term is ever true, and the output is inverted. It was reported as "Y = 0", polarity ignored.
+    const low = compile(["GAL16V8", "Const", "", "A  B  C  D  E  F  G  H  I  GND", "J  NC NC NC NC NC NC Z  Y  VCC", "", "/Y = GND", "Z = GND", "", "DESCRIPTION", ""].join("\n"));
+    const olmcs = describeOutput(low, "olmcs") as { name: string; equation: string | null }[];
+
+    expect(olmcs.find((olmc) => olmc.name === "Y")?.equation).toBe("Y = 1");
+    expect(olmcs.find((olmc) => olmc.name === "Z")?.equation).toBe("Z = 0");
+  });
+
   it("reports Y = VCC as 1, where it said 0, and counts its row as one in use", () => {
     const olmcs = describeOutput(constant, "olmcs") as { name: string; equation: string | null }[];
     const terms = describeOutput(constant, "terms") as { rows: number; unused: number; active: { expression: string | null; role: string }[] };

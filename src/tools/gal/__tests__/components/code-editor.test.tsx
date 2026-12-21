@@ -284,6 +284,39 @@ describe("CodeEditor - error markers", () => {
     ]);
   });
 
+  it("marks the errors that were found before the editor mounted", () => {
+    // The source of the last visit is compiled as the page loads, some time
+    // before Monaco has arrived. Its errors were listed in the output, and the
+    // editor showed no squiggle for them until the next edit: the markers were
+    // set only when the errors changed, and by then they did not.
+    const errors = [error];
+    render(<CodeEditor value="" onChange={jest.fn()} errors={errors} />);
+    const onMount = editorProps.at(-1)!.onMount as (e: unknown, m: unknown) => void;
+    const args = fakeMountArgs();
+    act(() => {
+      onMount(args.editor, args.monaco);
+    });
+
+    expect(args.monaco.editor.setModelMarkers).toHaveBeenCalledTimes(1);
+    const [model, owner, markers] = args.monaco.editor.setModelMarkers.mock.calls[0];
+    expect(model).toBe(args.editor.getModel());
+    expect(owner).toBe("gal-compiler");
+    expect(markers).toEqual([expect.objectContaining({ startLineNumber: 3, startColumn: 7, message: error.message })]);
+  });
+
+  it("marks the latest of them, when they changed before the editor mounted", () => {
+    const later = { code: 11, message: "Unknown pin name", line: 9, column: 2 };
+    const { rerender } = render(<CodeEditor value="" onChange={jest.fn()} errors={[error]} />);
+    rerender(<CodeEditor value="" onChange={jest.fn()} errors={[later]} />);
+    const onMount = editorProps.at(-1)!.onMount as (e: unknown, m: unknown) => void;
+    const args = fakeMountArgs();
+    act(() => {
+      onMount(args.editor, args.monaco);
+    });
+
+    expect(args.monaco.editor.setModelMarkers.mock.calls.at(-1)![2]).toEqual([expect.objectContaining({ startLineNumber: 9, message: later.message })]);
+  });
+
   it("clears the markers when the errors go away", () => {
     const { rerender } = render(
       <CodeEditor value="" onChange={jest.fn()} errors={[error]} />

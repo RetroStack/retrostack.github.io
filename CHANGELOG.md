@@ -918,6 +918,20 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- GAL Assembler: the editor marks the errors of the source it opens with.
+  A stored source is compiled before the editor has loaded, and its
+  errors got no squiggle until the next edit.
+- GAL Assembler: the Internals drawing wires only an output's own terms
+  into its OR gate. Its enable (and on the GAL20RA10 its clock, reset and
+  preset) leaves the array by a marked stub; a registered output with an
+  enable equation shows its EN; the dashed lines between macrocells sit
+  where the macrocells begin (one lay on the array's top edge and none
+  divided the last two), and the GAL22V10's SP row is set apart.
+- GAL Assembler: the editor colours keywords and suffixes in any case, as
+  the compiler reads them, and the text after DESCRIPTION as prose; a
+  half-typed suffix (`Y.CL`) completes to suffixes, not pin names.
+- GAL Assembler: the Internals view fits itself again when a design for
+  another device is loaded; `/Y = GND` is reported as `Y = 1`.
 - Catalogue: a section confirmed with `npm run confirm:component` stays
   confirmed. The corpus merge ran after the confirmation was carried
   forward and wrote over it, stamp and content, on the next

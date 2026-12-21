@@ -208,6 +208,14 @@ describe("active-path summaries", () => {
     expect(formatOLMCEquation(traced[0], "OUT")).toBe("OUT = A * /B\n       + B");
     expect(formatOLMCEquation(traced[1], "OTHER")).toBe("OTHER = 0");
   });
+
+  it("formats an output with no term by its polarity: never true, inverted, is always true", () => {
+    // OLMC 1 is active high and OLMC 0 is left active low; neither has a term.
+    const traced = trace(makeJedec(() => {}, [1]));
+
+    expect(formatOLMCEquation(traced[1], "HIGH")).toBe("HIGH = 0");
+    expect(formatOLMCEquation(traced[0], "LOW")).toBe("LOW = 1");
+  });
 });
 
 

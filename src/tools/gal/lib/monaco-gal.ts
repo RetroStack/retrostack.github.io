@@ -53,6 +53,10 @@ export function registerGalLanguage(monaco: typeof Monaco): void {
 
   // Set Monarch tokenizer for syntax highlighting
   monaco.languages.setMonarchTokensProvider(GAL_LANGUAGE_ID, {
+    // As the compiler reads a source: gal16v8, gnd and .r are the keywords
+    // and the suffix they spell, and were left uncoloured.
+    ignoreCase: true,
+
     // GAL keywords
     keywords: [
       'GAL16V8', 'GAL20V8', 'GAL22V10', 'GAL20RA10',
@@ -71,8 +75,10 @@ export function registerGalLanguage(monaco: typeof Monaco): void {
         // GAL type declaration (must be at start of file/line)
         [/GAL(16V8|20V8|22V10|20RA10)/, 'keyword.galtype'],
 
-        // DESCRIPTION keyword (starts comment section)
-        [/DESCRIPTION/, 'keyword.description'],
+        // DESCRIPTION keyword: the compiler reads nothing after it, so the
+        // rest of the file is prose. It was coloured as code, with any word
+        // of it that spelled a keyword picked out.
+        [/\bDESCRIPTION\b/, { token: 'keyword.description', next: '@description' }],
 
         // Special pins
         [/\bNC\b/, 'keyword.nc'],
@@ -104,6 +110,9 @@ export function registerGalLanguage(monaco: typeof Monaco): void {
         // Whitespace
         [/\s+/, 'white'],
       ],
+
+      // After DESCRIPTION, to the end of the file
+      description: [[/.+/, 'comment']],
     },
   } as Monaco.languages.IMonarchLanguage);
 }
@@ -158,9 +167,11 @@ export function registerGalCompletionProvider(
         endColumn: word.endColumn,
       };
 
-      // Check what character triggered completion
+      // What stands before the word being typed. Before the cursor itself
+      // stands the dot only until the first letter of a suffix is typed:
+      // asked for after "Y.CL", pin names were offered.
       const lineContent = model.getLineContent(position.lineNumber);
-      const charBefore = lineContent[position.column - 2];
+      const charBefore = lineContent[word.startColumn - 2];
 
       const suggestions: Monaco.languages.CompletionItem[] = [];
 

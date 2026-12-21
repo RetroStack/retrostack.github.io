@@ -127,7 +127,80 @@ describe("registerGalLanguage", () => {
   });
 });
 
+/**
+ * The colouring, run as Monaco runs it: at each place in a line the first
+ * rule of the current state that matches there wins, and a rule may move to
+ * another state. Enough of Monarch for a definition as plain as this one.
+ */
+function colour(lines: string[]): Array<Array<[string, string]>> {
+  let definition: { ignoreCase?: boolean; tokenizer: Record<string, Array<[RegExp, string | { token: string; next?: string }]>> } | undefined;
+  const { monaco } = fakeMonaco();
+  (monaco.languages as unknown as { setMonarchTokensProvider: (id: string, language: typeof definition) => void }).setMonarchTokensProvider = (_id, language) => {
+    definition = language;
+  };
+  registerGalLanguage(monaco);
+  const { ignoreCase, tokenizer } = definition!;
+
+  let state = "root";
+  return lines.map((line) => {
+    const tokens: Array<[string, string]> = [];
+    let at = 0;
+    while (at < line.length) {
+      const hit = tokenizer[state]
+        .map(([pattern, action]) => {
+          const sticky = new RegExp(pattern.source, `y${ignoreCase ? "i" : ""}`);
+          sticky.lastIndex = at;
+          const match = sticky.exec(line);
+          return match && match[0].length > 0 ? { text: match[0], action } : null;
+        })
+        .find((candidate) => candidate !== null);
+      if (!hit) throw new Error(`No rule of state "${state}" matches ${JSON.stringify(line.slice(at))}`);
+      const action = typeof hit.action === "string" ? { token: hit.action } : hit.action;
+      if (action.token !== "white") tokens.push([hit.text, action.token]);
+      if (action.next) state = action.next.replace(/^@/, "");
+      at += hit.text.length;
+    }
+    return tokens;
+  });
+}
+
+describe("the colouring", () => {
+  it("colours keywords and suffixes however they are cased, as the compiler reads them", () => {
+    // The compiler takes gal16v8, gnd and .r; the editor left them plain.
+    const [type, pins, equation] = colour(["gal16v8", "a nc gnd Vcc", "q0.r = /a * Ar"]);
+
+    expect(type).toEqual([["gal16v8", "keyword.galtype"]]);
+    expect(pins).toEqual([
+      ["a", "identifier"],
+      ["nc", "keyword.nc"],
+      ["gnd", "keyword.power"],
+      ["Vcc", "keyword.power"],
+    ]);
+    expect(equation).toContainEqual([".r", "keyword.suffix"]);
+    expect(equation).toContainEqual(["Ar", "keyword.control"]);
+  });
+
+  it("colours everything after DESCRIPTION as the comment it is", () => {
+    // The compiler reads nothing after the word. Its prose was coloured as code: "AR and SP" as keywords.
+    const [equation, heading, prose, more] = colour(["Y = A * B", "DESCRIPTION: what this does", "AR and SP are keywords; GAL22V10 = 1 * 2", "  /OE .T"]);
+
+    expect(equation.map(([, token]) => token)).toEqual(["identifier", "operator", "identifier", "operator", "identifier"]);
+    expect(heading[0]).toEqual(["DESCRIPTION", "keyword.description"]);
+    expect(heading.slice(1).every(([, token]) => token === "comment")).toBe(true);
+    expect(new Set([...prose, ...more].map(([, token]) => token))).toEqual(new Set(["comment"]));
+  });
+
+  it("does not take a longer word that begins with DESCRIPTION for it", () => {
+    expect(colour(["DESCRIPTIONS", "Y = A"])[1].map(([, token]) => token)).toEqual(["identifier", "operator", "identifier"]);
+  });
+});
+
 describe("the completion provider - suffixes", () => {
+  it("offers the suffixes for a suffix half typed, where it offered pin names", () => {
+    // Asked for after "Y.CL", the character before the cursor is L, not the dot.
+    expect(complete(["Y.CL"], { lineNumber: 1, column: 5 }, ["Clock", "Data"])).toEqual(["T", "R", "E", "CLK", "ARST", "APRST"]);
+  });
+
   it("offers every suffix after a dot", () => {
     expect(complete(["Q0."], { lineNumber: 1, column: 4 })).toEqual([
       "T",

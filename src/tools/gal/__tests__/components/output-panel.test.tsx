@@ -193,6 +193,40 @@ describe("OutputPanel - the content area", () => {
     expect(screen.getByRole("button", { name: "Download .jed" })).toBeInTheDocument();
   });
 
+  describe("the Internals view when the design changes", () => {
+    const zoom = () => screen.getByText(/^\d+%$/).textContent;
+    const OTHER_DEVICE = compile(EXAMPLES.find((example) => example.galType === "GAL22V10")!.code) as CompileResult;
+    const SAME_DEVICE = compile(EXAMPLES.find((example) => example.galType === RESULT.galType && example.code !== EXAMPLES[0].code)!.code) as CompileResult;
+
+    function zoomedIn() {
+      const view = render(<OutputPanel result={RESULT} isCompiling={false} />);
+      fireEvent.click(tab("Internals"));
+      const fitted = zoom();
+      fireEvent.click(screen.getByTitle("Zoom in"));
+      expect(zoom()).not.toBe(fitted);
+      return { ...view, fitted };
+    }
+
+    it("fits again when the new design is for another device", () => {
+      // The view fits once, when it mounts. A GAL22V10 loaded over a GAL16V8 is half as tall
+      // again, and kept the old scale: its lower half was off the screen until Fit was pressed.
+      const { rerender, fitted } = zoomedIn();
+
+      rerender(<OutputPanel result={OTHER_DEVICE} isCompiling={false} />);
+
+      expect(zoom()).toBe(fitted);
+    });
+
+    it("keeps the zoom when the new design is for the same device, as an edit must", () => {
+      const { rerender } = zoomedIn();
+      const chosen = zoom();
+
+      rerender(<OutputPanel result={SAME_DEVICE} isCompiling={false} />);
+
+      expect(zoom()).toBe(chosen);
+    });
+  });
+
   it("lists every error of a failed compile", () => {
     render(<OutputPanel result={FAILURE} isCompiling={false} />);
     expect(screen.getByText("Compilation Errors")).toBeInTheDocument();

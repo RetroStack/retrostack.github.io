@@ -168,6 +168,12 @@ export function OutputPanel({ result, isCompiling, activeTab: controlledTab, onT
       case 'internals':
         return (
           <ChipInternalsViewer
+            // A design for another device is another drawing: it mounts
+            // afresh, and so fits itself and lets go of the hover. The view
+            // fits once, on mounting, and a GAL22V10 loaded over a GAL16V8
+            // kept the smaller chip's scale, its lower half off the screen.
+            // Within one device the zoom stays, as an edit needs it to.
+            key={result.galType}
             galType={result.galType}
             mode={result.mode}
             jedec={result.jedec}

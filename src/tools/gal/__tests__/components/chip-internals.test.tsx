@@ -174,6 +174,136 @@ describe("ANDArray", () => {
   });
 });
 
+/**
+ * The first rows of a macrocell are not terms of its output: one is its
+ * enable, and on the GAL20RA10 four are its enable, clock, reset and preset.
+ * The drawing wired every row that an equation wrote into the OR gate, so the
+ * example's Y1 was shown as the OR of its enable, clock, reset, preset and D1.
+ */
+describe("ANDArray - a macrocell's control rows", () => {
+  const RA10 = compile(EXAMPLES.find((example) => example.galType === "GAL20RA10")!.code) as CompileResult;
+  const layout = calculateLayout(RA10.galType);
+  const olmcs = getOLMCDisplayInfos(RA10.galType, RA10.pinInfo, RA10.olmcConfigs, RA10.mode);
+  const y1 = olmcs.find((olmc) => olmc.pinName === "Y1")!;
+  /** The y of the middle of one of Y1's rows. */
+  const rowY = (offset: number) => layout.andArrayY + (y1.startRow + offset) * layout.cellHeight + layout.cellHeight / 2;
+
+  function renderRa10(detailLevel: DetailLevel = "high") {
+    return renderSvg(
+      <ANDArray layout={layout} jedec={RA10.jedec} inputColumns={getInputColumns(RA10.galType, RA10.mode, RA10.pinInfo)} olmcDisplayInfos={olmcs} onHover={jest.fn()} detailLevel={detailLevel} />,
+    );
+  }
+  /** The rows of Y1 that are wired into its OR gate, as offsets from its first row. */
+  const collected = (container: HTMLElement) =>
+    [...container.querySelectorAll(`line[x2="${layout.orGateX}"]`)]
+      // The lines that run across into the gate, not the gate's own upright bar.
+      .filter((line) => line.getAttribute("y1") === line.getAttribute("y2"))
+      .map((line) => (Number(line.getAttribute("y1")) - rowY(0)) / layout.cellHeight)
+      .filter((offset) => offset >= 0 && offset < y1.numProductTerms)
+      .map((offset) => Math.round(offset));
+
+  it("wires only the output's own terms into the OR gate: Y1.R = D1 is one term, in the fifth row", () => {
+    const { container } = renderRa10();
+
+    expect(collected(container)).toEqual([4]);
+  });
+
+  it("marks each control row an equation wrote with what it is, where it leaves the array", () => {
+    const { container } = renderRa10();
+    const stubs = [...container.querySelectorAll("text[data-control-row]")].filter((label) => {
+      const offset = (Number(label.getAttribute("y")) - rowY(0)) / layout.cellHeight;
+      return offset > -1 && offset < 4;
+    });
+
+    expect(stubs.map((label) => label.textContent)).toEqual([".E", ".CLK", ".ARST", ".APRST"]);
+  });
+
+  it("draws the OR gate's collecting bar beside the output's rows only", () => {
+    const { container } = renderRa10();
+    const top = layout.andArrayY + y1.startRow * layout.cellHeight;
+    const bar = [...container.querySelectorAll(`line[x1="${layout.orGateX}"][x2="${layout.orGateX}"]`)].find((line) => Number(line.getAttribute("y2")) === top + y1.numProductTerms * layout.cellHeight - 2)!;
+
+    expect(Number(bar.getAttribute("y1"))).toBe(top + 4 * layout.cellHeight + 2);
+  });
+
+  it("leaves the marks out at low detail, with the gates", () => {
+    expect(renderRa10("low").container.querySelectorAll("text[data-control-row]")).toHaveLength(0);
+  });
+
+  it("wires every row of a macrocell that has no control rows, as before", () => {
+    // Simple Gates is in mode 1: Z = H * I + J * K is two terms from the macrocell's first row.
+    const { container } = renderSvg(
+      <ANDArray layout={LAYOUT} jedec={RESULT.jedec} inputColumns={INPUT_COLUMNS} olmcDisplayInfos={OLMC_INFOS} onHover={jest.fn()} detailLevel="high" />,
+    );
+    const z = OLMC_INFOS.find((olmc) => olmc.pinName === "Z")!;
+    const first = LAYOUT.andArrayY + z.startRow * LAYOUT.cellHeight + LAYOUT.cellHeight / 2;
+    const rows = [...container.querySelectorAll(`line[x2="${LAYOUT.orGateX}"]`)]
+      .filter((line) => line.getAttribute("y1") === line.getAttribute("y2"))
+      .map((line) => Math.round((Number(line.getAttribute("y1")) - first) / LAYOUT.cellHeight))
+      .filter((offset) => offset >= 0 && offset < z.numProductTerms);
+
+    expect(rows).toEqual([0, 1]);
+    expect(container.querySelectorAll("text[data-control-row]")).toHaveLength(0);
+  });
+});
+
+describe("ANDArray - the lines between macrocells", () => {
+  // One line was skipped as though macrocell 0 were the top block. It is the
+  // bottom one, so a line lay on the array's top edge, where the top block
+  // begins, and none divided macrocell 1 from macrocell 0.
+  const families = EXAMPLES.map((example) => compile(example.code) as CompileResult).filter(
+    (result, index, all) => all.findIndex((other) => other.galType === result.galType) === index,
+  );
+
+  it.each(families.map((result) => [result.galType, result] as const))("divide the %s's array wherever a macrocell begins below its top edge", (_galType, result) => {
+    const layout = calculateLayout(result.galType);
+    const olmcs = getOLMCDisplayInfos(result.galType, result.pinInfo, result.olmcConfigs, result.mode);
+    const { container } = renderSvg(
+      <ANDArray layout={layout} jedec={result.jedec} inputColumns={getInputColumns(result.galType, result.mode, result.pinInfo)} olmcDisplayInfos={olmcs} onHover={jest.fn()} detailLevel="high" />,
+    );
+    const drawn = [...container.querySelectorAll('line[stroke-dasharray="2 2"]')].map((line) => Number(line.getAttribute("y1"))).sort((a, b) => a - b);
+
+    const starts = olmcs.map((olmc) => olmc.startRow).filter((row) => row > 0);
+    // Rows below the last macrocell are no macrocell's: the GAL22V10's SP term.
+    const end = Math.max(...olmcs.map((olmc) => olmc.startRow + olmc.numProductTerms));
+    const rows = [...starts, ...(end < layout.numRows ? [end] : [])].sort((a, b) => a - b);
+    expect(drawn).toEqual(rows.map((row) => layout.andArrayY + row * layout.cellHeight));
+    expect(drawn).not.toContain(layout.andArrayY);
+  });
+
+  it("sets the GAL22V10's AR and SP rows apart from the macrocells beside them", () => {
+    const result = families.find((family) => family.galType === "GAL22V10")!;
+    const layout = calculateLayout(result.galType);
+    const olmcs = getOLMCDisplayInfos(result.galType, result.pinInfo, result.olmcConfigs, result.mode);
+    const { container } = renderSvg(
+      <ANDArray layout={layout} jedec={result.jedec} inputColumns={getInputColumns(result.galType, result.mode, result.pinInfo)} olmcDisplayInfos={olmcs} onHover={jest.fn()} detailLevel="high" />,
+    );
+    const drawn = [...container.querySelectorAll('line[stroke-dasharray="2 2"]')].map((line) => Number(line.getAttribute("y1")));
+
+    // AR is row 0 and the first macrocell begins at row 1; SP is row 131, the last.
+    expect(drawn).toContain(layout.andArrayY + 1 * layout.cellHeight);
+    expect(drawn).toContain(layout.andArrayY + 131 * layout.cellHeight);
+  });
+});
+
+describe("OLMCBlock - the enable", () => {
+  const V10 = compile(EXAMPLES.find((example) => example.galType === "GAL22V10")!.code) as CompileResult;
+  const layout = calculateLayout(V10.galType);
+  const olmcs = getOLMCDisplayInfos(V10.galType, V10.pinInfo, V10.olmcConfigs, V10.mode);
+  const block = (pinName: string) => renderSvg(<OLMCBlock layout={layout} olmcInfo={olmcs.find((olmc) => olmc.pinName === pinName)!} onHover={jest.fn()} detailLevel="high" />);
+
+  it("is drawn on a registered output that has an enable equation: Y1.R with Y1.E", () => {
+    // EN was drawn for tristate outputs only, so a registered output's enable was not shown at all.
+    expect(olmcs.find((olmc) => olmc.pinName === "Y1")!.config).toMatchObject({ pinType: "REGOUT", triCon: "DEFINED" });
+
+    expect(block("Y1").getByText("EN")).toBeInTheDocument();
+  });
+
+  it("is not drawn on an output that has none to speak of", () => {
+    expect(olmcs.find((olmc) => olmc.pinName === "Y4")!.config.triCon).not.toBe("DEFINED");
+  });
+});
+
 describe("OLMCBlock", () => {
   function renderBlock(detailLevel: DetailLevel, index = 0, onHover = jest.fn()) {
     return renderSvg(

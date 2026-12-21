@@ -258,7 +258,9 @@ export function formatOLMCEquation(
   pinName: string
 ): string {
   if (tracedOLMC.activeTerms.length === 0) {
-    return `${pinName} = 0`;
+    // No term is ever true, so the sum is 0, and an active-low output inverts
+    // it: `/Y = GND` holds the pin high. It was reported as 0 either way.
+    return `${pinName} = ${tracedOLMC.isActiveHigh ? '0' : '1'}`;
   }
 
   const terms = tracedOLMC.activeTerms.map((t) => t.booleanExpression);

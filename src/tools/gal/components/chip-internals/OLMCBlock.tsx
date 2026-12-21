@@ -412,7 +412,7 @@ export const OLMCBlock = memo(function OLMCBlock({
             width={bufferWidth}
             height={bufferHeight}
             isActive={isActive}
-            hasEnable={isTristate}
+            hasEnable={isTristate || config.triCon === 'DEFINED'}
           />
 
           {/* Output line */}
