@@ -4,6 +4,7 @@ import { compile } from "@/tools/gal/lib/compiler/index";
 import { EXAMPLES } from "@/tools/gal/lib/examples";
 import { getChipConfig } from "@/tools/gal/lib/compiler/constants";
 import type { CompileResult, GalType } from "@/tools/gal/lib/compiler/types";
+import { PIN_COLORS, PIN_LEGEND } from "@/tools/gal/lib/pinColors";
 
 /**
  * The Chip Diagram tab: a DIP package with every pin labelled. Driven with a
@@ -63,6 +64,44 @@ describe("ChipVisualizer", () => {
       expect(container.querySelectorAll("rect").length).toBeGreaterThanOrEqual(config.numPins);
     }
   );
+
+  describe("the legend", () => {
+    /** The legend's entries as [label, swatch colour], read from the page. */
+    function legend(container: HTMLElement): [string, string][] {
+      return [...container.querySelectorAll<HTMLElement>("[data-pin-legend] > div")].map((entry) => [
+        entry.textContent ?? "",
+        entry.querySelector("span")!.style.backgroundColor,
+      ]);
+    }
+    /** A hex colour as jsdom reports a style's. */
+    const rgb = (hex: string) => `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(", ")})`;
+
+    it("explains every kind of pin the diagram draws: OE and NC pins were drawn and not explained", () => {
+      const { container } = renderChip();
+
+      expect(legend(container).map(([label]) => label)).toEqual(PIN_LEGEND.map((entry) => entry.label));
+      expect(PIN_LEGEND.map((entry) => entry.type).sort()).toEqual(Object.keys(PIN_COLORS).sort());
+      expect(PIN_LEGEND.map((entry) => entry.label)).toEqual(expect.arrayContaining(["OE", "NC"]));
+    });
+
+    it("shows each kind in the colour its pins are drawn in", () => {
+      // The 4-bit counter has a clock, an /OE, inputs, outputs, unused pins and both supplies.
+      const counter = compile(EXAMPLES.find((example) => /Counter/i.test(example.name))!.code) as CompileResult;
+      const { container } = renderChip(counter);
+      const swatch = new Map(legend(container));
+      const drawn = (pinNumber: number) => {
+        const number = [...container.querySelectorAll("svg g")].find((group) => group.querySelector("text")?.textContent === String(pinNumber))!;
+        return number.querySelector("rect")!.getAttribute("fill");
+      };
+
+      for (const pin of counter.pinInfo) {
+        const entry = PIN_LEGEND.find((candidate) => candidate.type === pin.type)!;
+        expect(drawn(pin.number)).toBe(PIN_COLORS[pin.type]);
+        expect(swatch.get(entry.label)).toBe(rgb(PIN_COLORS[pin.type]));
+      }
+      expect(new Set(counter.pinInfo.map((pin) => pin.type))).toEqual(new Set(["CLOCK", "OE", "INPUT", "OUTPUT", "NC", "GND", "VCC"]));
+    });
+  });
 
   it("scales the package height with the pin count", () => {
     const small = renderChip(BY_FAMILY.find((r) => r.galType === "GAL16V8")!);

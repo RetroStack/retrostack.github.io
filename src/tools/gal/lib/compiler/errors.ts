@@ -111,17 +111,3 @@ export function createError(
     length,
   };
 }
-
-/**
- * Format an error for display.
- */
-export function formatError(error: CompilerError): string {
-  return `Error in line ${error.line}: ${error.message}`;
-}
-
-/**
- * Format an error for display with pin number instead of line.
- */
-export function formatPinError(error: CompilerError, pinNumber: number): string {
-  return `Error, pin ${pinNumber}: ${error.message}`;
-}

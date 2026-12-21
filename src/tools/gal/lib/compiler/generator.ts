@@ -278,20 +278,18 @@ class Generator {
     } else {
       const terms = eq.expression.terms;
 
+      // A control equation is one term. Said first, and as that: behind the
+      // count below it could not be reached, and "Y.E = A + B" was refused
+      // as having too many terms for the output.
+      if (control && terms.length > 1) {
+        this.errors.push(createError(29, eq.line, 1));
+        return;
+      }
+
       // Check for too many product terms
       const maxTerms = this.getMaxProductTerms(olmcIndex, eq.suffix);
       if (terms.length > maxTerms) {
         this.errors.push(createError(30, eq.line, 1));
-        return;
-      }
-
-      // Check for single term restriction on control suffixes
-      if (
-        (eq.suffix === 'E' || eq.suffix === 'CLK' ||
-          eq.suffix === 'ARST' || eq.suffix === 'APRST') &&
-        terms.length > 1
-      ) {
-        this.errors.push(createError(29, eq.line, 1));
         return;
       }
 

@@ -1,7 +1,5 @@
 import { compile } from "@/tools/gal/lib/compiler/index";
-import { formatError } from "@/tools/gal/lib/compiler/errors";
-import type { CompileResult } from "@/tools/gal/lib/compiler/types";
-import { rowLiterals } from "@/tools/gal/__tests__/compiler/helpers/readBack";
+import { compiled, rowLiterals } from "@/tools/gal/__tests__/compiler/helpers/readBack";
 
 /**
  * AR and SP are the GAL22V10's asynchronous reset and synchronous preset: on
@@ -11,12 +9,6 @@ import { rowLiterals } from "@/tools/gal/__tests__/compiler/helpers/readBack";
  * GAL16V8, but its equation was set aside as "the SP term" of a chip that
  * has none, and nothing was burned for it.
  */
-
-function compiled(source: string): CompileResult {
-  const result = compile(source);
-  if (!result.success) throw new Error(result.errors.map(formatError).join("\n"));
-  return result;
-}
 
 const failure = (source: string) => {
   const result = compile(source);

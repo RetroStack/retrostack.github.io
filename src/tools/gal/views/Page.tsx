@@ -97,10 +97,13 @@ export function Page() {
     if (!file) return;
     try {
       setSource(await file.text());
-    } catch {
-      // Unreadable file: leave the editor as it was rather than blanking it.
+    } catch (error) {
+      // Unreadable file: leave the editor as it was rather than blanking it,
+      // and say so. Nothing at all happened, and the user was left to guess.
+      const reason = error instanceof Error && error.message ? `: ${error.message}` : '.';
+      showError(`"${file.name}" could not be read, so the source is as it was${reason}`);
     }
-  }, []);
+  }, [showError]);
 
   /**
    * Extract pin names for autocomplete.

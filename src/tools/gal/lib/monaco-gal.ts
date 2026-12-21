@@ -109,6 +109,37 @@ export function registerGalLanguage(monaco: typeof Monaco): void {
 }
 
 /**
+ * Monaco is loaded once and keeps a language and its providers for the life
+ * of the page, while the editor component mounts again each time the page is
+ * come back to. Every mount used to register the lot again: each suggestion
+ * and each hover was shown once more per visit, by providers that still read
+ * the pin names of an editor long gone. So the first editor to mount claims
+ * the registration for its Monaco, and the completion provider reads the pin
+ * names through `galPinNames`, which each mount points at itself.
+ */
+const registeredWith = new WeakSet<object>();
+
+/** True the first time it is asked about this Monaco, when the caller is to register; false after. */
+export function claimGalRegistration(monaco: object): boolean {
+  if (registeredWith.has(monaco)) return false;
+  registeredWith.add(monaco);
+  return true;
+}
+
+let pinNameSource: () => string[] = () => [];
+
+/** The pin names of the editor now on the page; none when there is no editor. */
+export const galPinNames = (): string[] => pinNameSource();
+
+/** Points `galPinNames` at the editor that is mounting; the function returned lets go of it again. */
+export function setGalPinNameSource(source: () => string[]): () => void {
+  pinNameSource = source;
+  return () => {
+    if (pinNameSource === source) pinNameSource = () => [];
+  };
+}
+
+/**
  * Register autocomplete provider for GAL language.
  */
 export function registerGalCompletionProvider(

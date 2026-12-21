@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { FuseCell } from "@/tools/gal/components/chip-internals/FuseCell";
 import { ANDArray } from "@/tools/gal/components/chip-internals/ANDArray";
 import { OLMCBlock } from "@/tools/gal/components/chip-internals/OLMCBlock";
+import { PIN_COLORS } from "@/tools/gal/lib/pinColors";
 import { ChipPackage } from "@/tools/gal/components/chip-internals/ChipPackage";
 import { ZoomControls } from "@/tools/gal/components/chip-internals/ZoomControls";
 import { ChipInternalsViewer } from "@/tools/gal/components/chip-internals/ChipInternalsViewer";
@@ -243,6 +244,24 @@ describe("ChipPackage", () => {
     renderPackage();
     const named = RESULT.pinInfo.find((pin) => pin.type === "INPUT")!;
     expect(screen.getAllByText(named.name).length).toBeGreaterThan(0);
+  });
+
+  it("draws each pin in the colour the chip diagram and its legend use for its kind", () => {
+    // The two drawings had a table each, and the two disagreed about GND.
+    const { container } = renderPackage();
+    const rectOf = (pinNumber: number) =>
+      [...container.querySelectorAll("g")].find((group) => group.querySelector("text")?.textContent === String(pinNumber) && group.querySelector("rect"))!.querySelector("rect")!;
+
+    for (const pin of RESULT.pinInfo) expect(rectOf(pin.number).getAttribute("fill")).toBe(PIN_COLORS[pin.type]);
+  });
+
+  it("keeps the ground pin's name readable: the name is drawn in the pin's colour, on a dark ground", () => {
+    renderPackage();
+    const gnd = screen.getAllByText("GND").find((label) => label.getAttribute("fill") !== null)!;
+
+    expect(gnd.getAttribute("fill")).toBe(PIN_COLORS.GND);
+    // Near-black on the near-black canvas could not be read.
+    expect(PIN_COLORS.GND).not.toBe("#111827");
   });
 
   it("draws less at low detail", () => {

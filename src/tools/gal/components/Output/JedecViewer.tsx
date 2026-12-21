@@ -38,27 +38,36 @@ export function JedecViewer({
    * Copy gave no confirmation at all: the button looked identical before and
    * after, so the only way to know it had worked was to paste somewhere.
    */
-  const [copied, setCopied] = useState(false);
+  const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle');
 
   useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 2000);
+    if (copy === 'idle') return;
+    const timer = setTimeout(() => setCopy('idle'), 2000);
     return () => clearTimeout(timer);
-  }, [copied]);
+  }, [copy]);
 
   const handleCopy = useCallback(async () => {
+    // "Copied" is said only of a copy that was made. It was said whatever
+    // had happened, a browser's refusal included.
+    let copied: boolean;
     try {
       await navigator.clipboard.writeText(jedecText);
+      copied = true;
     } catch {
-      // Fallback for older browsers
+      // Fallback for older browsers, which answers whether it copied
       const textarea = document.createElement('textarea');
       textarea.value = jedecText;
       document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textarea);
+      try {
+        textarea.select();
+        copied = document.execCommand('copy');
+      } catch {
+        copied = false;
+      } finally {
+        document.body.removeChild(textarea);
+      }
     }
-    setCopied(true);
+    setCopy(copied ? 'copied' : 'failed');
   }, [jedecText]);
 
   return (
@@ -75,12 +84,14 @@ export function JedecViewer({
             onClick={handleCopy}
             aria-live="polite"
             className={`px-3 py-1 text-sm rounded transition-colors ${
-              copied
+              copy === 'copied'
                 ? 'bg-status-ok/20 text-status-ok border border-status-ok/50'
-                : 'bg-retro-grid/30 hover:bg-retro-grid/50 text-text-primary'
+                : copy === 'failed'
+                  ? 'bg-status-error/20 text-status-error border border-status-error/50'
+                  : 'bg-retro-grid/30 hover:bg-retro-grid/50 text-text-primary'
             }`}
           >
-            {copied ? 'Copied' : 'Copy'}
+            {copy === 'copied' ? 'Copied' : copy === 'failed' ? 'Copy Failed' : 'Copy'}
           </button>
           <button
             onClick={handleDownload}

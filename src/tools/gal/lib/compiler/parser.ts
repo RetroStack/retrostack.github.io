@@ -79,7 +79,15 @@ export class Parser {
     try {
       const ir = this.parseProgram();
       return { ir: this.errors.length === 0 ? ir : null, errors: this.errors };
-    } catch {
+    } catch (caught) {
+      // Every refusal records its error before it throws. A throw with none
+      // recorded is a fault in the parser, and is said to be one: the page
+      // showed a failed compile with nothing under it.
+      if (this.errors.length === 0) {
+        const at = this.tokens[Math.min(this.current, this.tokens.length - 1)];
+        const detail = caught instanceof Error ? caught.message : String(caught);
+        this.error(50, at?.line ?? 1, at?.column ?? 1, `Internal compiler error: ${detail}`);
+      }
       return { ir: null, errors: this.errors };
     }
   }
@@ -222,9 +230,9 @@ export class Parser {
       // Build pin name lookup map (without negation prefix)
       const name = pin.name.startsWith('/') ? pin.name.substring(1) : pin.name;
       if (name !== 'NC' && name !== 'GND' && name !== 'VCC') {
-        // Check for duplicate names
+        // Check for duplicate names, at the second of them (it was reported at the pin after it)
         if (this.pinMap.has(name)) {
-          this.error(9, this.peek().line, this.peek().column);
+          this.error(9, pin.line, pin.column);
         }
         this.pinMap.set(name, pin.pinNumber);
       }
@@ -268,6 +276,18 @@ export class Parser {
         // the Chip Diagram and the Internals tooltip alike.
         if (isNegated) name = name.slice(1);
         this.advance();
+        // A negated name with no space before it is a "/" in the middle of
+        // this one ("A/B"). It was read as a pin of its own, which pushed
+        // every pin after it along by one and reported each of those.
+        while (
+          this.peek().type === 'IDENTIFIER' &&
+          this.peek().value.startsWith('/') &&
+          this.peek().line === token.line &&
+          this.peek().column === this.tokens[this.current - 1].column + this.tokens[this.current - 1].value.length
+        ) {
+          this.error(10, this.peek().line, this.peek().column);
+          this.advance();
+        }
         break;
 
       case 'NC':
@@ -289,6 +309,19 @@ export class Parser {
         }
         name = 'VCC';
         this.advance();
+        break;
+
+      case 'NOT':
+        // A "/" with no name after it. What follows is the pin it was written
+        // for, and is read as that pin: one slip is one error, and the pins
+        // after it keep their numbers.
+        this.error(3, token.line, token.column);
+        this.advance();
+        if (this.peek().type === 'IDENTIFIER' && this.peek().line === token.line) {
+          const pin = this.parsePinDeclaration(pinNumber, numPins, gndPin);
+          return { ...pin, isNegated: !pin.isNegated };
+        }
+        name = 'NC';
         break;
 
       case 'AR':
@@ -367,6 +400,10 @@ export class Parser {
     let suffix: Suffix | null = null;
     if (this.peek().type === 'SUFFIX') {
       suffix = this.parseSuffix(galType, output);
+    } else if (this.peek().type === 'DOT') {
+      // A "." with nothing after it: it was reported as a missing "="
+      this.error(13, this.peek().line, this.peek().column, 'Suffix expected after "." (valid suffixes: .T, .R, .E, .CLK, .ARST, .APRST)');
+      throw new Error('Parse error');
     }
 
     // Expect '='
@@ -419,7 +456,7 @@ export class Parser {
       // Throw rather than return null: the caller's recovery (synchronize)
       // only runs on a throw, and returning without consuming the token
       // would leave parseEquations looping on this line forever.
-      this.error(11, token.line, token.column);
+      this.error(token.type === 'NOT' ? 3 : 11, token.line, token.column);
       throw new Error('Parse error');
     }
 
@@ -554,6 +591,38 @@ export class Parser {
    * factor = [NOT] pinReference
    */
   private parseFactor(galType: GalType): PinReference {
+    const written = this.peek();
+    const factor = this.readFactor(galType);
+    this.expectOperatorOrEnd(written);
+    return factor;
+  }
+
+  /**
+   * What may follow a pin in an equation: an operator, the end of the line,
+   * or the next equation. Anything else on the line was taken for the next
+   * equation's output and reported as a missing "=" at the end of the line.
+   * A negated name with no space before it is a "/" in the middle of a name.
+   */
+  private expectOperatorOrEnd(written: Token): void {
+    const next = this.peek();
+    if (next.line !== written.line || ['AND', 'OR', 'NEWLINE', 'EOF', 'DESCRIPTION'].includes(next.type)) {
+      return;
+    }
+    // Another equation may begin on the same line: an output, then "=" or its suffix
+    const after = this.tokens[this.current + 1];
+    if (['IDENTIFIER', 'AR', 'SP'].includes(next.type) && ['EQUALS', 'SUFFIX', 'DOT'].includes(after.type)) {
+      return;
+    }
+    const glued =
+      next.type === 'IDENTIFIER' &&
+      next.value.startsWith('/') &&
+      next.column === written.column + written.value.length;
+    this.error(glued ? 10 : 49, next.line, next.column);
+    throw new Error('Parse error');
+  }
+
+  /** The pin, GND or VCC a factor names. */
+  private readFactor(galType: GalType): PinReference {
     const token = this.peek();
 
     // Handle GND (produces constant 0 - all fuses blown)
@@ -593,7 +662,7 @@ export class Parser {
 
     // Regular identifier (pin reference)
     if (token.type !== 'IDENTIFIER') {
-      this.error(11, token.line, token.column);
+      this.error(token.type === 'NOT' ? 3 : 11, token.line, token.column);
       throw new Error('Parse error');
     }
 

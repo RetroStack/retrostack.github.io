@@ -918,6 +918,26 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- GAL Assembler: slips in a source are reported as what they are, where
+  they are. A "/" with no name after it is error 3 and one in the middle
+  of a name error 10 (both were "unknown pin" or a missing "=" at the end
+  of the line, and in the pin rows one error for every pin after it); two
+  pins with nothing between them are error 49; a "." with no suffix says
+  a suffix is expected; `Y.E = A + B` is error 29, not 30; a pin named
+  twice is marked at the second name. A letter the language does not have
+  is reported, where it was dropped and the rest compiled as some other
+  design ("ÄB" was the pin B); a no-break space is still a space.
+- GAL Assembler: a file that cannot be read says so when opened; Copy on
+  the JEDEC tab says "Copy Failed" when nothing was copied; a fault in
+  the parser itself is reported as an internal error, where the page
+  showed a failed compile with no errors under it.
+- GAL Assembler: suggestions and hovers in the editor are no longer shown
+  once more for every return to the page, and pin-name suggestions come
+  from the design on screen.
+- GAL Assembler: the Fuse Table says what each macrocell is configured as
+  and an output's polarity. The Chip Diagram's legend explains every kind
+  of pin it draws (OE and NC were missing), and the diagram and the
+  Internals view draw GND in one colour.
 - GAL Assembler: an output with an enable equation is burned with its
   product terms. A control equation (.E, .CLK, .ARST, .APRST) cleared
   every row after its own in the macrocell, which erased the output's

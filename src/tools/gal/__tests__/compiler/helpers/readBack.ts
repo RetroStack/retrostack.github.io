@@ -1,4 +1,5 @@
 import { getChipConfig, getPinToFuseMapping } from "@/tools/gal/lib/compiler/constants";
+import { compile } from "@/tools/gal/lib/compiler/index";
 import type { CompileResult } from "@/tools/gal/lib/compiler/types";
 
 /**
@@ -7,6 +8,15 @@ import type { CompileResult } from "@/tools/gal/lib/compiler/types";
  * the chip would compute, which is how a recorded file that held a fault was
  * told from one that did not.
  */
+
+/** A source compiled; one that does not compile fails the test with what the compiler said about it. */
+export function compiled(source: string, name = "the source"): CompileResult {
+  const result = compile(source);
+  if (!result.success) {
+    throw new Error(`${name} failed to compile:\n${result.errors.map((error) => `line ${error.line}: ${error.message}`).join("\n")}`);
+  }
+  return result;
+}
 
 /** The fuses of one row of an output pin's macrocell; `offset` counts from the macrocell's first row. */
 function rowOf(result: CompileResult, pin: number, offset: number): number[] {

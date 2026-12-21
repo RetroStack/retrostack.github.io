@@ -1,6 +1,6 @@
 import { compile } from "@/tools/gal/lib/compiler/index";
-import { formatError } from "@/tools/gal/lib/compiler/errors";
 import { tokenize } from "@/tools/gal/lib/compiler/lexer";
+import { compiled } from "@/tools/gal/__tests__/compiler/helpers/readBack";
 
 /**
  * Line 2 of a source file is the signature: up to eight characters of free
@@ -16,8 +16,7 @@ const design = (line2: string, typeLine = "GAL16V8") =>
 
 /** The signature a design is burned with, read back from its sixty-four bits. */
 function burned(source: string): string {
-  const result = compile(source);
-  if (!result.success) throw new Error(result.errors.map(formatError).join("\n"));
+  const result = compiled(source);
   const bytes = Array.from({ length: 8 }, (_, i) => parseInt(result.jedec.signature.slice(i * 8, i * 8 + 8).join(""), 2));
   return String.fromCharCode(...bytes.filter((byte) => byte !== 0));
 }

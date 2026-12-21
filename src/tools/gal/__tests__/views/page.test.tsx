@@ -275,6 +275,30 @@ describe("Page - opening a .pld file", () => {
     expect(source().value).toBe(DEFAULT_CODE);
   });
 
+  it("says that the file could not be read, and why: nothing at all happened before", async () => {
+    renderPage();
+    const unreadable = {
+      name: "broken.pld",
+      text: () => Promise.reject(new Error("The file is in use")),
+    } as unknown as File;
+    await act(async () => {
+      fireEvent.change(fileInput(), { target: { files: [unreadable] } });
+    });
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent('"broken.pld" could not be read, so the source is as it was: The file is in use');
+  });
+
+  it("says nothing of the kind for a file that is read", async () => {
+    renderPage();
+    await act(async () => {
+      fireEvent.change(fileInput(), { target: { files: [new File(["GAL16V8"], "design.pld", { type: "text/plain" })] } });
+    });
+    await waitFor(() => expect(source().value).toBe("GAL16V8"));
+
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("leaves the editor untouched when the picker is dismissed", async () => {
     renderPage();
     await act(async () => {

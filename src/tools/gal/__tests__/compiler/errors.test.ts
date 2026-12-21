@@ -9,7 +9,7 @@
  * code must still produce a message rather than `undefined`, because the
  * output panel renders whatever it is handed.
  */
-import { ERROR_MESSAGES, createError, formatError, formatPinError } from "@/tools/gal/lib/compiler/errors";
+import { ERROR_MESSAGES, createError } from "@/tools/gal/lib/compiler/errors";
 
 describe("ERROR_MESSAGES", () => {
   it("covers every code the compiler documents, 1 through 50", () => {
@@ -27,7 +27,7 @@ describe("ERROR_MESSAGES", () => {
 
   it("never carries a line prefix in the message", () => {
     // The defect this pins: a message beginning "Line N:" renders twice,
-    // because formatError already prepends the line.
+    // because the output panel and the editor's marker both print the line.
     const prefixed = Object.entries(ERROR_MESSAGES).filter(([, message]) => /^\s*Line\b/i.test(message));
     expect(prefixed).toEqual([]);
   });
@@ -85,29 +85,5 @@ describe("createError", () => {
 
   it("treats an empty custom message as a real override rather than falling back", () => {
     expect(createError(1, 1, 1, undefined, "").message).toBe("");
-  });
-});
-
-describe("formatError", () => {
-  it("prepends the line once", () => {
-    expect(formatError(createError(1, 4))).toBe(`Error in line 4: ${ERROR_MESSAGES[1]}`);
-  });
-
-  it("does not double the prefix for any table message", () => {
-    // Guards the pairing of the two rules above: no message starts with
-    // "Line", so no formatted error can contain two line references.
-    for (const code of Object.keys(ERROR_MESSAGES).map(Number)) {
-      expect(formatError(createError(code, 9))).toMatch(/^Error in line 9: (?!Line)/);
-    }
-  });
-});
-
-describe("formatPinError", () => {
-  it("reports the pin instead of the line", () => {
-    expect(formatPinError(createError(15, 2), 23)).toBe(`Error, pin 23: ${ERROR_MESSAGES[15]}`);
-  });
-
-  it("does not mention a line at all", () => {
-    expect(formatPinError(createError(15, 2), 23)).not.toContain("line");
   });
 });

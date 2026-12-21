@@ -24,10 +24,9 @@
 import { readFileSync, writeFileSync } from "fs";
 import path from "path";
 import { compile } from "@/tools/gal/lib/compiler/index";
-import { formatError } from "@/tools/gal/lib/compiler/errors";
 import type { CompileResult, GalType, OperatingMode } from "@/tools/gal/lib/compiler/types";
 import { EXAMPLES } from "@/tools/gal/lib/examples";
-import { rowIsCleared, rowLiterals } from "@/tools/gal/__tests__/compiler/helpers/readBack";
+import { compiled, rowIsCleared, rowLiterals } from "@/tools/gal/__tests__/compiler/helpers/readBack";
 
 const FIXTURES = path.join(__dirname, "fixtures");
 const UPDATE_GOLDENS = process.env.UPDATE_GOLDENS === "1";
@@ -56,14 +55,7 @@ const CASES: GoldenCase[] = [
 ];
 
 function compileFixture(slug: string): CompileResult {
-  const source = readFileSync(path.join(FIXTURES, `${slug}.pld`), "utf8");
-  const result = compile(source);
-  if (!result.success) {
-    throw new Error(
-      `${slug}.pld failed to compile:\n${result.errors.map(formatError).join("\n")}`
-    );
-  }
-  return result;
+  return compiled(readFileSync(path.join(FIXTURES, `${slug}.pld`), "utf8"), `${slug}.pld`);
 }
 
 describe("golden JEDEC output", () => {

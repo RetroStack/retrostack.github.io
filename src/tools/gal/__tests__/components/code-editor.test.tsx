@@ -204,6 +204,53 @@ describe("CodeEditor - on mount", () => {
     expect(registerGalCompletionProvider).toHaveBeenCalledTimes(1);
   });
 
+  it("registers them once for the page, however often the editor is mounted", () => {
+    // Monaco is loaded once and keeps what is registered with it; the editor
+    // mounts again each time the page is come back to. Every mount registered
+    // the lot again, so each suggestion and each hover was shown once more
+    // per visit.
+    const { monaco } = fakeMountArgs();
+    const mount = (pinNames: string[]) => {
+      const view = render(<CodeEditor value="" onChange={jest.fn()} pinNames={pinNames} />);
+      const onMount = editorProps.at(-1)!.onMount as (e: unknown, m: unknown) => void;
+      act(() => {
+        onMount(fakeMountArgs().editor, monaco);
+      });
+      return view;
+    };
+
+    mount(["Clock"]).unmount();
+    mount(["Data"]);
+
+    expect(registerGalLanguage).toHaveBeenCalledTimes(1);
+    expect(registerGalCompletionProvider).toHaveBeenCalledTimes(1);
+    expect(registerGalHoverProvider).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives the one completion provider the pin names of the editor now on the page", () => {
+    // The provider registered by the first mount read that mount's names for good.
+    const { monaco } = fakeMountArgs();
+    const mount = (pinNames: string[]) => {
+      const view = render(<CodeEditor value="" onChange={jest.fn()} pinNames={pinNames} />);
+      const onMount = editorProps.at(-1)!.onMount as (e: unknown, m: unknown) => void;
+      act(() => {
+        onMount(fakeMountArgs().editor, monaco);
+      });
+      return view;
+    };
+
+    const first = mount(["Clock"]);
+    const getPinNames = registerGalCompletionProvider.mock.calls[0][1] as () => string[];
+    expect(getPinNames()).toEqual(["Clock"]);
+
+    first.unmount();
+    // No editor, no names: nothing is read from the one that has gone.
+    expect(getPinNames()).toEqual([]);
+
+    mount(["Data"]);
+    expect(getPinNames()).toEqual(["Data"]);
+  });
+
   it("applies the site theme explicitly rather than trusting the prop", () => {
     // The `theme` prop is read when the editor is created, before this
     // callback defines the theme it names, so Monaco would fall back to its

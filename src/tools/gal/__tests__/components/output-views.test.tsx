@@ -81,6 +81,56 @@ describe("JedecViewer - copying", () => {
     );
   });
 
+  describe("when the browser refuses the clipboard", () => {
+    const refused = () => jest.fn().mockRejectedValue(new DOMException("Not allowed", "NotAllowedError"));
+    /** The old way of copying, which jsdom does not have at all. */
+    function withExecCommand(result: boolean | Error) {
+      const execCommand = jest.fn(() => {
+        if (result instanceof Error) throw result;
+        return result;
+      });
+      Object.defineProperty(document, "execCommand", { value: execCommand, configurable: true });
+    }
+
+    afterEach(() => {
+      Reflect.deleteProperty(document, "execCommand");
+    });
+
+    it("says the copy failed, where it said Copied whatever had happened", async () => {
+      withClipboard(refused());
+      withExecCommand(false);
+      render(<JedecViewer {...jedecProps()} />);
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+      });
+
+      expect(screen.getByRole("button", { name: "Copy Failed" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Copied" })).toBeNull();
+    });
+
+    it("says so as well when the old way of copying throws", async () => {
+      withClipboard(refused());
+      withExecCommand(new Error("no"));
+      render(<JedecViewer {...jedecProps()} />);
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+      });
+
+      expect(screen.getByRole("button", { name: "Copy Failed" })).toBeInTheDocument();
+    });
+
+    it("leaves no helper element behind in the page", async () => {
+      withClipboard(refused());
+      withExecCommand(new Error("no"));
+      render(<JedecViewer {...jedecProps()} />);
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+      });
+
+      expect(document.querySelector("textarea")).toBeNull();
+    });
+  });
+
   it("returns to Copy after a couple of seconds", async () => {
     jest.useFakeTimers();
     try {
@@ -257,6 +307,27 @@ describe("FuseMatrixViewer", () => {
   it("shows the architecture bit on a device that has one", () => {
     renderMatrix();
     expect(screen.getAllByText(/^AC1 = [01]$/)).toHaveLength(8);
+  });
+
+  it("says what each macrocell is configured as, and an output's polarity", () => {
+    // Simple Gates: W = A * B * C on pin 18, /X = D * E on pin 17; pin 19 is the input A; pin 12 is not used.
+    // The viewer was handed every macrocell's configuration and showed none of it.
+    renderMatrix();
+    const header = (pin: number) => screen.getByText(new RegExp(`^Pin ${pin} = `)).parentElement as HTMLElement;
+
+    expect(header(18)).toHaveTextContent("Type = COMOUT");
+    expect(header(18)).toHaveTextContent("Polarity = HIGH");
+    expect(header(17)).toHaveTextContent("Polarity = LOW");
+    expect(header(19)).toHaveTextContent("Type = INPUT");
+    expect(header(19)).not.toHaveTextContent("Polarity");
+    expect(header(12)).toHaveTextContent("Type = NOTUSED");
+    expect(header(12)).not.toHaveTextContent("Polarity");
+  });
+
+  it.each<CompileResult["galType"]>(["GAL16V8", "GAL22V10", "GAL20RA10"])("has one block for each macrocell the %s has", (galType) => {
+    renderMatrix(galType);
+
+    expect(screen.getAllByText(/^Type = /)).toHaveLength(getChipConfig(galType).numOLMCs);
   });
 
   it("names each block after the pin the design assigned", () => {

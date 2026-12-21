@@ -565,12 +565,10 @@ describe("generate - product term limits", () => {
     (suffix) => {
       // A control row is a single term; an OR of two has nowhere to go.
       //
-      // The code reported is 30, "Too many product terms for this output",
-      // not the tailored 29, "Only one product term allowed (no OR) for .E,
-      // .CLK, .ARST, .APRST, AR, SP". getMaxProductTerms returns 1 for a
-      // control suffix and the count check runs first, so generateEquation's
-      // own 29 branch cannot be reached. Pinned as it behaves; error 29 is
-      // still reached for a multi-term AR or SP equation, covered below.
+      // Reported as 29, "Only one product term allowed (no OR) for .E, .CLK,
+      // .ARST, .APRST, AR, SP". It used to come out as 30, "Too many product
+      // terms for this output": the count check ran first and, with a limit
+      // of one for a control suffix, always caught it.
       const result = generate(
         ir("GAL20RA10", [
           equation(14, { suffix, terms: [term(ref(2)), term(ref(3))] }),
@@ -579,7 +577,7 @@ describe("generate - product term limits", () => {
           0: { pinType: "REGOUT", hasClock: true, hasARST: true, hasAPRST: true },
         })
       );
-      expect(codesOf(result)).toEqual([30]);
+      expect(codesOf(result)).toEqual([29]);
     }
   );
 

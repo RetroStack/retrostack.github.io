@@ -14,6 +14,7 @@
 import { useMemo, useState } from 'react';
 import type { GalType, PinInfo, OLMCConfig } from '@/tools/gal/lib/compiler/types';
 import { getChipConfig } from '@/tools/gal/lib/compiler/constants';
+import { PIN_COLORS, PIN_LEGEND } from '@/tools/gal/lib/pinColors';
 
 interface ChipVisualizerProps {
   galType: GalType;
@@ -62,30 +63,6 @@ export function ChipVisualizer({
   }, [halfPins]);
 
   /**
-   * Get pin color based on type.
-   */
-  const getPinColor = (type: PinInfo['type']): string => {
-    switch (type) {
-      case 'INPUT':
-        return '#22c55e'; // green
-      case 'OUTPUT':
-        return '#3b82f6'; // blue
-      case 'CLOCK':
-        return '#a855f7'; // purple
-      case 'OE':
-        return '#06b6d4'; // cyan
-      case 'GND':
-        return '#111827'; // dark gray
-      case 'VCC':
-        return '#dc2626'; // red
-      case 'NC':
-        return '#4b5563'; // gray
-      default:
-        return '#6b7280';
-    }
-  };
-
-  /**
    * Get OLMC info for a pin.
    */
   const getOlmcInfo = (pin: PinInfo): string | null => {
@@ -126,7 +103,7 @@ export function ChipVisualizer({
     const currentPin = pinInfo.find((p) => p.number === pinNumber) || pin;
 
     const isHovered = hoveredPin === pinNumber;
-    const color = getPinColor(currentPin.type);
+    const color = PIN_COLORS[currentPin.type];
 
     return (
       <g
@@ -187,27 +164,13 @@ export function ChipVisualizer({
   return (
     <div className="h-full overflow-auto p-4 bg-retro-navy/50 flex flex-col items-center">
       {/* Legend */}
-      <div className="flex gap-4 mb-4 text-xs">
-        <div className="flex items-center gap-1">
-          <span className="w-3 h-3 rounded" style={{ backgroundColor: '#22c55e' }} />
-          <span className="text-text-muted">Input</span>
-        </div>
-        <div className="flex items-center gap-1">
-          <span className="w-3 h-3 rounded" style={{ backgroundColor: '#3b82f6' }} />
-          <span className="text-text-muted">Output</span>
-        </div>
-        <div className="flex items-center gap-1">
-          <span className="w-3 h-3 rounded" style={{ backgroundColor: '#a855f7' }} />
-          <span className="text-text-muted">Clock</span>
-        </div>
-        <div className="flex items-center gap-1">
-          <span className="w-3 h-3 rounded" style={{ backgroundColor: '#dc2626' }} />
-          <span className="text-text-muted">VCC</span>
-        </div>
-        <div className="flex items-center gap-1">
-          <span className="w-3 h-3 rounded" style={{ backgroundColor: '#111827', border: '1px solid #374151' }} />
-          <span className="text-text-muted">GND</span>
-        </div>
+      <div data-pin-legend className="flex flex-wrap justify-center gap-4 mb-4 text-xs">
+        {PIN_LEGEND.map(({ type, label }) => (
+          <div key={type} className="flex items-center gap-1">
+            <span className="w-3 h-3 rounded" style={{ backgroundColor: PIN_COLORS[type] }} />
+            <span className="text-text-muted">{label}</span>
+          </div>
+        ))}
       </div>
 
       {/* Chip diagram */}

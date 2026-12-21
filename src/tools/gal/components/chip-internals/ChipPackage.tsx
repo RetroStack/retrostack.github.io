@@ -17,6 +17,7 @@ import type {
   OLMCDisplayInfo,
   DetailLevel,
 } from '@/tools/gal/lib/chip-internals/chipInternalsTypes';
+import { PIN_COLORS } from '@/tools/gal/lib/pinColors';
 
 interface ChipPackageProps {
   layout: ChipInternalsLayout;
@@ -26,16 +27,6 @@ interface ChipPackageProps {
   olmcDisplayInfos: OLMCDisplayInfo[];
   detailLevel: DetailLevel;
 }
-
-const PIN_COLORS: Record<PinInfo['type'], string> = {
-  INPUT: '#22c55e',
-  OUTPUT: '#3b82f6',
-  CLOCK: '#a855f7',
-  OE: '#06b6d4',
-  GND: '#374151',
-  VCC: '#dc2626',
-  NC: '#4b5563',
-};
 
 export const ChipPackage = memo(function ChipPackage({
   layout,

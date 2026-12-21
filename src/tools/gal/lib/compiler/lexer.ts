@@ -62,6 +62,12 @@ export class Lexer {
   /** Set by the type that opens the file: the next line is the signature. */
   private signatureNext = false;
 
+  /**
+   * Spaces that are not the ASCII one, and the byte-order mark: a no-break
+   * space comes along with text copied from a web page, and is still a space.
+   */
+  private static readonly OTHER_SPACE = /[\u00a0\u1680\u2000-\u200b\u2028\u2029\u202f\u205f\u3000\ufeff]/;
+
   constructor(source: string) {
     // Normalize line endings to LF only
     this.source = source.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
@@ -258,8 +264,16 @@ export class Lexer {
           this.errors.push(
             createError(5, startLine, startColumn, 1, `Unexpected character: '${char}'`)
           );
+        } else if (char.charCodeAt(0) > 126 && !Lexer.OTHER_SPACE.test(char)) {
+          // A letter or sign the language does not have. It was dropped, and
+          // what was left compiled as some other design: "ÄB" was the pin B.
+          // Named by its code point too, for the ones that cannot be seen.
+          const codePoint = char.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0');
+          this.errors.push(
+            createError(5, startLine, startColumn, 1, `Unexpected character: '${char}' (U+${codePoint})`)
+          );
         }
-        // Silently ignore non-printable characters
+        // Control characters, and spaces of other kinds, are passed over
         break;
     }
   }

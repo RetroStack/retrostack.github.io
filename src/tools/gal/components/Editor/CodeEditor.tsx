@@ -11,14 +11,17 @@
  * - Hover information
  */
 
-import { useRef, useEffect, useCallback, useState } from 'react';
+import { useRef, useEffect, useCallback } from 'react';
 import Editor, { loader, OnMount, Monaco } from '@monaco-editor/react';
 import type { editor } from 'monaco-editor';
 import {
   GAL_LANGUAGE_ID,
+  claimGalRegistration,
+  galPinNames,
   registerGalLanguage,
   registerGalCompletionProvider,
   registerGalHoverProvider,
+  setGalPinNameSource,
   errorsToMarkers,
 } from '@/tools/gal/lib/monaco-gal';
 import { useResolvedTheme } from '@/core/hooks/useResolvedTheme';
@@ -46,8 +49,9 @@ export function CodeEditor({
 }: CodeEditorProps) {
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
   const monacoRef = useRef<Monaco | null>(null);
-  const [isLanguageRegistered, setIsLanguageRegistered] = useState(false);
   const pinNamesRef = useRef(pinNames);
+  const releasePinNames = useRef<(() => void) | null>(null);
+  useEffect(() => () => releasePinNames.current?.(), []);
   const resolvedTheme = useResolvedTheme();
   const monacoTheme = monacoThemeFor(resolvedTheme);
 
@@ -86,17 +90,18 @@ export function CodeEditor({
     defineRetroMonacoThemes(monaco);
     monaco.editor.setTheme(monacoThemeRef.current);
 
-    // Register GAL language if not already registered
-    if (!isLanguageRegistered) {
+    // The language and its providers are registered once for the page, by the
+    // first editor to mount; every editor points the providers at its own pin names.
+    releasePinNames.current = setGalPinNameSource(() => pinNamesRef.current);
+    if (claimGalRegistration(monaco)) {
       registerGalLanguage(monaco);
-      registerGalCompletionProvider(monaco, () => pinNamesRef.current);
+      registerGalCompletionProvider(monaco, galPinNames);
       registerGalHoverProvider(monaco);
-      setIsLanguageRegistered(true);
     }
 
     // Focus editor
     editor.focus();
-  }, [isLanguageRegistered]);
+  }, []);
 
   /**
    * Update error markers when errors change.

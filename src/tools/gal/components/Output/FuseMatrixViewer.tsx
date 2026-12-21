@@ -44,12 +44,15 @@ export function FuseMatrixViewer({
       pinNumber: number;
       pinName: string;
       rows: Array<{ rowNum: number; fuses: number[] }>;
+      /** What the design made of the macrocell, and an output's polarity. */
+      type: OLMCConfig['pinType'];
+      polarity?: OLMCConfig['active'];
       xor: number;
       ac1?: number;
       s1?: number;
     }> = [];
 
-    const numOLMCs = galType === 'GAL22V10' || galType === 'GAL20RA10' ? 10 : 8;
+    const numOLMCs = config.numOLMCs;
 
     for (let i = 0; i < numOLMCs; i++) {
       const pinNumber = config.firstOLMCPin + (numOLMCs - 1 - i);
@@ -64,11 +67,16 @@ export function FuseMatrixViewer({
         rows.push({ rowNum: startRow + r, fuses });
       }
 
+      const olmc = olmcConfigs[numOLMCs - 1 - i];
+      const drivesPin = olmc.pinType !== 'NOTUSED' && olmc.pinType !== 'INPUT';
+
       result.push({
         olmcIndex: numOLMCs - 1 - i,
         pinNumber,
         pinName: pin?.name || `Pin ${pinNumber}`,
         rows,
+        type: olmc.pinType,
+        polarity: drivesPin ? olmc.active : undefined,
         xor: jedec.xorBits[i],
         ac1: (galType === 'GAL16V8' || galType === 'GAL20V8') ? jedec.ac1Bits[i] : undefined,
         s1: galType === 'GAL22V10' ? jedec.s1Bits[i] : undefined,
@@ -76,7 +84,7 @@ export function FuseMatrixViewer({
     }
 
     return result;
-  }, [galType, jedec, pinInfo, config, olmcRows]);
+  }, [galType, jedec, pinInfo, config, olmcRows, olmcConfigs]);
 
   return (
     <div className="h-full overflow-auto p-4 bg-retro-navy/50 text-text-secondary">
@@ -84,10 +92,13 @@ export function FuseMatrixViewer({
         {olmcData.map((olmc) => (
           <div key={olmc.olmcIndex} className="mb-6">
             {/* OLMC header */}
-            <div className="flex items-center gap-4 mb-2 text-text-muted">
+            {/* Each item stays whole and the row wraps: on a phone the items were squeezed until they broke inside. */}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-2 text-text-muted [&>span]:whitespace-nowrap">
               <span className="font-semibold text-text-primary">
                 Pin {olmc.pinNumber} = {olmc.pinName}
               </span>
+              <span>Type = {olmc.type}</span>
+              {olmc.polarity !== undefined && <span>Polarity = {olmc.polarity}</span>}
               <span>XOR = {olmc.xor}</span>
               {olmc.ac1 !== undefined && <span>AC1 = {olmc.ac1}</span>}
               {olmc.s1 !== undefined && <span>S1 = {olmc.s1}</span>}
