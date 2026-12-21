@@ -251,10 +251,17 @@ describe("tokenize - errors", () => {
   it.each([
     ["/GND", 25],
     ["!VCC", 25],
-    ["/AR", 32],
-    ["!SP", 32],
   ])("rejects %s, which cannot be negated", (source, code) => {
     expect(codesOf(source)).toEqual([code]);
+  });
+
+  it.each([
+    ["/AR", "AR"],
+    ["!SP", "SP"],
+  ])("passes %s on with its negation, for the parser to judge: only it knows whether the chip has an AR and an SP", (source, type) => {
+    // On a GAL22V10 a negated AR is error 32; on a GAL16V8 /AR is a pin like any other.
+    expect(codesOf(source)).toEqual([]);
+    expect(shapeOf(source)).toEqual([[type, `/${type}`]]);
   });
 
   it("emits the token anyway when a supply or control pin is negated", () => {

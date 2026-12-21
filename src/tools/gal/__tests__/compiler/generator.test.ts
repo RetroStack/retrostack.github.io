@@ -404,6 +404,69 @@ describe("generate - where an equation's rows start", () => {
   });
 });
 
+describe("generate - a control equation beside the output's own", () => {
+  // A control equation (.E, .CLK, .ARST, .APRST) is one row of its macrocell.
+  // It used to clear every row after its own, as an output equation clears
+  // the rows behind its last term: the rows after an enable are the output's
+  // terms, so every tristate output that had an enable equation was burned
+  // as constant false, whichever of the two equations came first.
+  const CLEARED = "0".repeat(32);
+
+  it.each<[string, Equation[]]>([
+    ["the output first", [equation(12, { suffix: "T", terms: [term(ref(2)), term(ref(3))] }), equation(12, { suffix: "E", single: term(ref(4)) })]],
+    ["the enable first", [equation(12, { suffix: "E", single: term(ref(4)) }), equation(12, { suffix: "T", terms: [term(ref(2)), term(ref(3))] })]],
+  ])("keeps a tristate output's terms and its enable, written with %s", (_order, equations) => {
+    const { jedec } = generate(ir("GAL16V8", equations), configs("GAL16V8", { 0: { pinType: "TRIOUT", triCon: "DEFINED" } }), "MODE2");
+    const links = (rowIndex: number) => linksIn("GAL16V8", jedec.fuseMatrix, rowIndex);
+
+    expect(links(56)).toEqual([columnOf("GAL16V8", 4, "MODE2")]);
+    expect(links(57)).toEqual([columnOf("GAL16V8", 2, "MODE2")]);
+    expect(links(58)).toEqual([columnOf("GAL16V8", 3, "MODE2")]);
+    // The rows the output did not fill are still cleared, by the output's own equation.
+    for (let rowIndex = 59; rowIndex < 64; rowIndex++) expect(row("GAL16V8", jedec.fuseMatrix, rowIndex)).toBe(CLEARED);
+  });
+
+  it("accepts an enable written as a sum of one term, and still leaves the output's rows alone", () => {
+    const { jedec, errors } = generate(
+      ir("GAL16V8", [equation(12, { suffix: "T", single: term(ref(2)) }), equation(12, { suffix: "E", terms: [term(ref(4))] })]),
+      configs("GAL16V8", { 0: { pinType: "TRIOUT", triCon: "DEFINED" } }),
+      "MODE2"
+    );
+
+    expect(errors).toEqual([]);
+    expect(linksIn("GAL16V8", jedec.fuseMatrix, 57)).toEqual([columnOf("GAL16V8", 2, "MODE2")]);
+  });
+
+  describe("on the GAL20RA10, where each macrocell has four control rows", () => {
+    const startRow = getChipConfig("GAL20RA10").olmcRows[0];
+    const column = (pin: number) => columnOf("GAL20RA10", pin);
+    const output = equation(14, { suffix: "R", terms: [term(ref(2)), term(ref(3))] });
+    const controls: Equation[] = [
+      equation(14, { suffix: "E", single: term(ref(4)) }),
+      equation(14, { suffix: "CLK", single: term(ref(5)) }),
+      equation(14, { suffix: "ARST", single: term(ref(6)) }),
+      equation(14, { suffix: "APRST", single: term(ref(7)) }),
+    ];
+    const used = configs("GAL20RA10", { 0: { pinType: "REGOUT", triCon: "DEFINED", hasClock: true, hasARST: true, hasAPRST: true } });
+
+    it.each<[string, Equation[]]>([
+      ["the output first", [output, ...controls]],
+      ["the output last", [...controls, output]],
+      ["the controls in reverse", [...[...controls].reverse(), output]],
+    ])("keeps all four control rows and the output's terms, written with %s", (_order, equations) => {
+      const { jedec } = generate(ir("GAL20RA10", equations), used);
+      const links = (offset: number) => linksIn("GAL20RA10", jedec.fuseMatrix, startRow + offset);
+
+      expect([links(0), links(1), links(2), links(3)]).toEqual([[column(4)], [column(5)], [column(6)], [column(7)]]);
+      expect([links(4), links(5)]).toEqual([[column(2)], [column(3)]]);
+      // Rows 6 and 7 are the output's unused terms.
+      const width = getChipConfig("GAL20RA10").numColumns;
+      expect(row("GAL20RA10", jedec.fuseMatrix, startRow + 6)).toBe("0".repeat(width));
+      expect(row("GAL20RA10", jedec.fuseMatrix, startRow + 7)).toBe("0".repeat(width));
+    });
+  });
+});
+
 describe("generate - product term limits", () => {
   it("accepts as many terms as the macrocell has output rows", () => {
     // Mode 1 gives all eight rows of the GAL16V8 macrocell to output terms.
@@ -445,6 +508,42 @@ describe("generate - product term limits", () => {
     );
     expect(codesOf(eight)).toEqual([30]);
     expect(codesOf(seven)).toEqual([]);
+  });
+
+  describe("in mode 3, where only a tristate output gives a row to its enable", () => {
+    const terms = (count: number) => Array.from({ length: count }, (_, i) => term(ref(2 + (i % 6))));
+
+    it("accepts eight terms for a registered output, which the /OE pin enables: all eight rows are its own", () => {
+      // The limit was seven for every output outside mode 1, though a
+      // registered output's terms start in the macrocell's first row: a
+      // design with eight terms, which fits the part, was refused.
+      const result = generate(ir("GAL16V8", [equation(12, { suffix: "R", terms: terms(8) })]), configs("GAL16V8", { 0: { pinType: "REGOUT" } }), "MODE3");
+
+      expect(codesOf(result)).toEqual([]);
+      for (let rowIndex = 56; rowIndex < 64; rowIndex++) expect(linksIn("GAL16V8", result.jedec.fuseMatrix, rowIndex)).toHaveLength(1);
+    });
+
+    it("still rejects a ninth", () => {
+      const result = generate(ir("GAL16V8", [equation(12, { suffix: "R", terms: terms(9) })]), configs("GAL16V8", { 0: { pinType: "REGOUT" } }), "MODE3");
+
+      expect(codesOf(result)).toEqual([30]);
+    });
+
+    it("allows a tristate output seven, its first row being the enable", () => {
+      const tristate = configs("GAL16V8", { 0: { pinType: "TRIOUT" } });
+
+      expect(codesOf(generate(ir("GAL16V8", [equation(12, { suffix: "T", terms: terms(8) })]), tristate, "MODE3"))).toEqual([30]);
+      expect(codesOf(generate(ir("GAL16V8", [equation(12, { suffix: "T", terms: terms(7) })]), tristate, "MODE3"))).toEqual([]);
+    });
+
+    it("does the same on the GAL20V8", () => {
+      const pin = getChipConfig("GAL20V8").firstOLMCPin;
+      const registered = generate(ir("GAL20V8", [equation(pin, { suffix: "R", terms: terms(8) })]), configs("GAL20V8", { 0: { pinType: "REGOUT" } }), "MODE3");
+      const tristate = generate(ir("GAL20V8", [equation(pin, { suffix: "T", terms: terms(8) })]), configs("GAL20V8", { 0: { pinType: "TRIOUT" } }), "MODE3");
+
+      expect(codesOf(registered)).toEqual([]);
+      expect(codesOf(tristate)).toEqual([30]);
+    });
   });
 
   it("writes no fuses at all when the term count is rejected", () => {

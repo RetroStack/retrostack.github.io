@@ -96,6 +96,17 @@ export class Parser {
     // Line 1: GAL type
     const galType = this.parseGalType();
 
+    // AR and SP are words of the language only on a chip that has the two
+    // terms. On any other they are names like any other: read as the words
+    // everywhere, a pin could be named SP on a GAL16V8, but its equation was
+    // set aside as the SP term of a chip that has none, and never burned.
+    const hasArSp = getChipConfig(galType).pseudoOlmcs !== null;
+    if (!hasArSp) {
+      this.tokens = this.tokens.map((token) =>
+        token.type === 'AR' || token.type === 'SP' ? { ...token, type: 'IDENTIFIER' } : token
+      );
+    }
+
     // Line 2: Signature
     const signature = this.parseSignature();
 
@@ -109,20 +120,23 @@ export class Parser {
     let arEquation: Equation | undefined;
     let spEquation: Equation | undefined;
 
-    if (getChipConfig(galType).pseudoOlmcs !== null) {
+    if (hasArSp) {
       for (const eq of equations) {
+        // One equation each: a second used to replace the first without a word.
         if (eq.output.name === 'AR') {
-          arEquation = eq;
+          if (arEquation) this.error(40, eq.line, 1);
+          else arEquation = eq;
         } else if (eq.output.name === 'SP') {
-          spEquation = eq;
+          if (spEquation) this.error(40, eq.line, 1);
+          else spEquation = eq;
         }
       }
     }
 
-    // Filter out AR/SP from main equations
-    const mainEquations = equations.filter(
-      (eq) => eq.output.name !== 'AR' && eq.output.name !== 'SP'
-    );
+    // Filter out AR/SP from main equations, where they are the two terms
+    const mainEquations = hasArSp
+      ? equations.filter((eq) => eq.output.name !== 'AR' && eq.output.name !== 'SP')
+      : equations;
 
     return {
       galType,
@@ -158,22 +172,20 @@ export class Parser {
    * It's stored as a 64-bit identifier in the chip.
    */
   private parseSignature(): string {
-    let signature = '';
-    const startLine = this.peek().line;
-
-    // Collect all tokens on this line as the signature
-    while (!this.isAtEnd() && this.peek().type !== 'NEWLINE' && this.peek().line === startLine) {
-      const token = this.advance();
-      signature += token.value;
+    // The lexer hands the line over whole; a file that ends with its first line has none.
+    if (this.peek().type !== 'SIGNATURE') {
+      return '';
     }
+    const line = this.advance().value;
 
     // Skip the newline
     if (this.peek().type === 'NEWLINE') {
       this.advance();
     }
 
-    // Signature is limited to 8 characters
-    return signature.substring(0, 8);
+    // The chip stores eight bytes: printable ASCII only, without the space
+    // around the text, and with no space left dangling where it is cut.
+    return line.replace(/[^\x20-\x7e]/g, '').trim().substring(0, 8).trimEnd();
   }
 
   /**
@@ -204,7 +216,7 @@ export class Parser {
         throw new Error('Parse error');
       }
 
-      const pin = this.parsePinDeclaration(i + 1, numPins, gndPin, galType);
+      const pin = this.parsePinDeclaration(i + 1, numPins, gndPin);
       this.pins.push(pin);
 
       // Build pin name lookup map (without negation prefix)
@@ -240,8 +252,7 @@ export class Parser {
   private parsePinDeclaration(
     pinNumber: number,
     numPins: number,
-    gndPin: number,
-    galType: GalType
+    gndPin: number
   ): PinDeclaration {
     const token = this.peek();
     let name = '';
@@ -282,11 +293,9 @@ export class Parser {
 
       case 'AR':
       case 'SP':
-        // AR and SP are reserved keywords on chips with AR/SP terms
-        if (getChipConfig(galType).pseudoOlmcs !== null) {
-          this.error(18, token.line, token.column);
-        }
-        name = token.value;
+        // Reserved words here: on a chip without AR/SP terms they arrive as identifiers
+        this.error(token.value.startsWith('/') ? 32 : 18, token.line, token.column);
+        name = token.type;
         this.advance();
         break;
 
@@ -386,6 +395,9 @@ export class Parser {
     let isNegated = false;
 
     // Handle AR and SP for GAL22V10
+    if ((token.type === 'AR' || token.type === 'SP') && token.value.startsWith('/')) {
+      this.error(32, token.line, token.column);
+    }
     if (token.type === 'AR') {
       this.advance();
       return {
@@ -574,9 +586,9 @@ export class Parser {
 
     // Handle AR/SP in equations (not allowed)
     if (token.type === 'AR' || token.type === 'SP') {
-      this.error(31, token.line, token.column);
+      this.error(token.value.startsWith('/') ? 32 : 31, token.line, token.column);
       this.advance();
-      return { name: token.value, pinNumber: 0, isNegated: false };
+      return { name: token.type, pinNumber: 0, isNegated: false };
     }
 
     // Regular identifier (pin reference)

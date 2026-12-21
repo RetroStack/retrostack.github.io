@@ -51,26 +51,18 @@ import type {
   Suffix,
 } from './types';
 import {
+  controlRows,
+  CONTROL_ROW_OFFSETS,
   getChipConfig,
   getPinToFuseMapping,
+  hasEnableRow,
+  OUTPUT_ROW_OFFSET,
   SIG_SIZE,
   AC1_SIZE,
   PT_SIZE,
+  type ControlSuffix,
 } from './constants';
 import { createError } from './errors';
-
-/**
- * Row offsets inside an OLMC on chips with per-OLMC control rows: the four
- * control terms come first, the output terms start at OUTPUT_ROW_OFFSET.
- */
-type ControlSuffix = 'E' | 'CLK' | 'ARST' | 'APRST';
-const CONTROL_ROW_OFFSETS: Readonly<Record<ControlSuffix, number>> = {
-  E: 0,
-  CLK: 1,
-  ARST: 2,
-  APRST: 3,
-};
-const OUTPUT_ROW_OFFSET = 4;
 
 function isControlSuffix(suffix: Suffix | null): suffix is ControlSuffix {
   return suffix !== null && suffix in CONTROL_ROW_OFFSETS;
@@ -271,11 +263,18 @@ class Generator {
     // Get starting row and max rows for this OLMC
     const { startRow, maxRows, rowOffset } = this.getOLMCRowInfo(olmcIndex, eq.suffix);
 
+    // A control equation (.E, .CLK, .ARST, .APRST) is one row and touches no
+    // other: the rows after it are the macrocell's other control rows and the
+    // output's own terms. Clearing "the rest" from a control row, as an output
+    // equation clears the rows behind its last term, burned every output that
+    // had an enable equation as constant false.
+    const control = isControlSuffix(eq.suffix);
+
     // Generate based on expression type
     if (eq.expression.type === 'product_term') {
       this.generateProductTerm(eq.expression, startRow + rowOffset, eq);
       // Clear remaining rows
-      this.clearRows(startRow + rowOffset + 1, startRow + maxRows);
+      if (!control) this.clearRows(startRow + rowOffset + 1, startRow + maxRows);
     } else {
       const terms = eq.expression.terms;
 
@@ -304,7 +303,7 @@ class Generator {
       }
 
       // Clear remaining rows
-      this.clearRows(currentRow, startRow + maxRows);
+      if (!control) this.clearRows(currentRow, startRow + maxRows);
     }
   }
 
@@ -332,21 +331,9 @@ class Generator {
     return { startRow, maxRows, rowOffset };
   }
 
-  /**
-   * Whether an OLMC's first row is its enable term rather than an output
-   * term. It is not in mode 1 (outputs are always driven), not for a
-   * registered output in mode 3 (enabled by the dedicated /OE pin), and not
-   * for the AR/SP pseudo-OLMCs (a single product term each).
-   */
+  /** Whether an OLMC's first row is its enable term (the rule is `hasEnableRow` in constants.ts). */
   private hasEnableRow(olmcIndex: number): boolean {
-    const pseudo = this.config.pseudoOlmcs;
-    if (pseudo !== null && (olmcIndex === pseudo.ar || olmcIndex === pseudo.sp)) {
-      return false;
-    }
-    if (this.mode === 'MODE1') {
-      return false;
-    }
-    return !(this.mode === 'MODE3' && this.olmcConfigs[olmcIndex].pinType === 'REGOUT');
+    return hasEnableRow(this.ir.galType, this.mode, olmcIndex, this.olmcConfigs[olmcIndex].pinType);
   }
 
   /**
@@ -357,11 +344,17 @@ class Generator {
       return 1;
     }
 
-    // Rows ahead of the output terms: the four control rows on chips with
-    // per-OLMC controls, otherwise the enable row (which mode 1 does without)
-    const reservedRows = this.config.perOlmcAsyncControls
-      ? OUTPUT_ROW_OFFSET
-      : this.mode === 'MODE1' ? 0 : 1;
+    // Rows ahead of the output terms, by the rule that places them: the four
+    // control rows on chips with per-OLMC controls, otherwise the enable row
+    // where the macrocell has one. A registered output in mode 3 has none,
+    // so all its rows are terms; it was counted as having one, and a design
+    // that fits was refused.
+    const reservedRows = controlRows(
+      this.ir.galType,
+      this.mode,
+      olmcIndex,
+      this.olmcConfigs[olmcIndex].pinType
+    ).length;
     return this.config.olmcSizes[olmcIndex] - reservedRows;
   }
 

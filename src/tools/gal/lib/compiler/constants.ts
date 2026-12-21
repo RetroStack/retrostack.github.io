@@ -22,7 +22,7 @@
  * - Blown fuses at all other columns in that row
  */
 
-import type { GalType, GalChipConfig, OLMCConfig, OperatingMode } from './types';
+import type { GalType, GalChipConfig, OLMCConfig, OLMCPinType, OperatingMode } from './types';
 
 /**
  * GAL16V8 FUSE LOCATIONS
@@ -459,6 +459,63 @@ export function getOLMCRowMapping(galType: GalType): readonly number[] {
  */
 export function getOLMCSize(galType: GalType, olmcIndex: number): number {
   return getChipConfig(galType).olmcSizes[olmcIndex];
+}
+
+/**
+ * Row offsets inside an OLMC on chips with per-OLMC control rows: the four
+ * control terms come first, the output terms start at OUTPUT_ROW_OFFSET.
+ */
+export type ControlSuffix = 'E' | 'CLK' | 'ARST' | 'APRST';
+export const CONTROL_ROW_OFFSETS: Readonly<Record<ControlSuffix, number>> = {
+  E: 0,
+  CLK: 1,
+  ARST: 2,
+  APRST: 3,
+};
+export const OUTPUT_ROW_OFFSET = 4;
+
+const PER_OLMC_CONTROL_ROWS: readonly ControlSuffix[] = ['E', 'CLK', 'ARST', 'APRST'];
+const ENABLE_ROW: readonly ControlSuffix[] = ['E'];
+const NO_CONTROL_ROWS: readonly ControlSuffix[] = [];
+
+/**
+ * Whether an OLMC's first row is its enable term rather than an output
+ * term. It is not in mode 1 (outputs are always driven), not for a
+ * registered output in mode 3 (enabled by the dedicated /OE pin), and not
+ * for the AR/SP pseudo-OLMCs (a single product term each).
+ */
+export function hasEnableRow(
+  galType: GalType,
+  mode: OperatingMode | undefined,
+  olmcIndex: number,
+  pinType: OLMCPinType
+): boolean {
+  const pseudo = getChipConfig(galType).pseudoOlmcs;
+  if (pseudo !== null && (olmcIndex === pseudo.ar || olmcIndex === pseudo.sp)) {
+    return false;
+  }
+  if (mode === 'MODE1') {
+    return false;
+  }
+  return !(mode === 'MODE3' && pinType === 'REGOUT');
+}
+
+/**
+ * The control terms an OLMC's first rows hold, in row order; the rows after
+ * them are the product terms of its output. The generator places equations
+ * by this, and whatever reads a fuse matrix back has to tell the two kinds
+ * of row apart by it: a control row is no term of the output.
+ */
+export function controlRows(
+  galType: GalType,
+  mode: OperatingMode | undefined,
+  olmcIndex: number,
+  pinType: OLMCPinType
+): readonly ControlSuffix[] {
+  if (getChipConfig(galType).perOlmcAsyncControls) {
+    return PER_OLMC_CONTROL_ROWS;
+  }
+  return hasEnableRow(galType, mode, olmcIndex, pinType) ? ENABLE_ROW : NO_CONTROL_ROWS;
 }
 
 /**

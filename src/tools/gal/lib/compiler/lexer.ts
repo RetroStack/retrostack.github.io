@@ -59,6 +59,9 @@ export class Lexer {
    */
   private static readonly SUFFIXES = ['T', 'R', 'E', 'CLK', 'ARST', 'APRST'];
 
+  /** Set by the type that opens the file: the next line is the signature. */
+  private signatureNext = false;
+
   constructor(source: string) {
     // Normalize line endings to LF only
     this.source = source.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
@@ -230,6 +233,10 @@ export class Lexer {
       // Newlines are significant for structure
       case '\n':
         this.addToken('NEWLINE', '\n', startLine, startColumn);
+        if (this.signatureNext) {
+          this.signatureNext = false;
+          this.scanSignature();
+        }
         break;
 
       // Skip whitespace
@@ -304,6 +311,10 @@ export class Lexer {
 
     // Check for keywords
     if (Lexer.GAL_TYPES.includes(value.toUpperCase())) {
+      // The line after the type that opens the file is the signature.
+      if (this.tokens.length === 0) {
+        this.signatureNext = true;
+      }
       this.addToken('GAL_TYPE', value.toUpperCase(), startLine, startColumn);
     } else if (value.toUpperCase() === 'DESCRIPTION') {
       this.addToken('DESCRIPTION', value, startLine, startColumn);
@@ -322,15 +333,11 @@ export class Lexer {
       }
       this.addToken('VCC', value, startLine, startColumn);
     } else if (value.toUpperCase() === 'AR') {
-      if (negated) {
-        this.errors.push(createError(32, startLine, startColumn));
-      }
-      this.addToken('AR', value, startLine, startColumn);
+      // The negation is kept for the parser, which knows the chip: only on one
+      // with AR and SP terms are these two words, and a negated one an error.
+      this.addToken('AR', fullValue, startLine, startColumn);
     } else if (value.toUpperCase() === 'SP') {
-      if (negated) {
-        this.errors.push(createError(32, startLine, startColumn));
-      }
-      this.addToken('SP', value, startLine, startColumn);
+      this.addToken('SP', fullValue, startLine, startColumn);
     } else {
       // Regular identifier (pin name)
       if (value.length > 8) {
@@ -338,6 +345,22 @@ export class Lexer {
       }
       this.addToken('IDENTIFIER', fullValue, startLine, startColumn);
     }
+  }
+
+  /**
+   * Take the signature line whole, as one token. It is free text, not code:
+   * read as code, a signature that was no legal pin name ("Counter16",
+   * "4-bit") failed the compile with errors about pin names, a space was
+   * dropped from one, and a semicolon cut it short.
+   */
+  private scanSignature(): void {
+    const line = this.line;
+    const column = this.column;
+    const start = this.pos;
+    while (!this.isAtEnd() && this.peek() !== '\n') {
+      this.advance();
+    }
+    this.addToken('SIGNATURE', this.source.substring(start, this.pos), line, column);
   }
 
   /**

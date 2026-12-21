@@ -918,6 +918,22 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- GAL Assembler: an output with an enable equation is burned with its
+  product terms. A control equation (.E, .CLK, .ARST, .APRST) cleared
+  every row after its own in the macrocell, which erased the output's
+  terms, so every tristate output with an enable was constant false; on
+  the GAL20RA10 a .CLK equation erased the reset, preset and output rows.
+  **JEDEC files made for such designs were wrong and should be made
+  again.** Four recorded goldens held the fault and are re-recorded.
+- GAL Assembler: a registered output in mode 3 of the GAL16V8 and GAL20V8
+  takes eight product terms, as the part does; the eighth was refused.
+- GAL Assembler: the signature line is free text. One that was no legal
+  pin name ("Counter16", "4-bit") failed the compile, a space in one was
+  dropped and a semicolon cut it short.
+- GAL Assembler: AR and SP are reserved only on the GAL22V10. On other
+  chips a pin may be named AR or SP and its equation is burned; it
+  compiled and was then left out. A second AR or SP equation on the
+  GAL22V10 is an error (40), where it replaced the first.
 - KiCad Viewer: a label that names its sheet is netlisted as it is drawn.
   The netlist expanded the project's text variables only, so a global
   label "${SHEETNAME}_CLK" on a sheet placed twice was one net named as

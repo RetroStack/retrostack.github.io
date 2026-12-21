@@ -43,6 +43,7 @@ export type GalType = 'GAL16V8' | 'GAL20V8' | 'GAL22V10' | 'GAL20RA10';
  */
 export type TokenType =
   | 'GAL_TYPE'
+  | 'SIGNATURE'
   | 'IDENTIFIER'
   | 'NC'
   | 'GND'

@@ -431,12 +431,6 @@ describe("analyze - GAL22V10 asynchronous reset and synchronous preset", () => {
     expect(codesOf(result)).toEqual([39]);
   });
 
-  it("rejects a second AR equation", () => {
-    // The parser hands one arEquation through, so the duplicate arrives as an
-    // ordinary equation on the pseudo-OLMC's internal pin number.
-    const result = analyze(
-      ir("GAL22V10", [equation(24)], { arEquation: arEquation() })
-    );
-    expect(codesOf(result)).toEqual([40]);
-  });
+  // A second AR or SP equation is refused by the parser, the only stage that
+  // sees two of them: see ar-sp.test.ts, which compiles one.
 });
