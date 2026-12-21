@@ -1,4 +1,5 @@
 import { M6502OpcodeTable } from "@/tools/ide/lib/cpu/m6502/assembler";
+import { assemble } from "@/tools/ide/lib/assembler-service";
 
 const table = new M6502OpcodeTable();
 
@@ -266,5 +267,44 @@ describe("M6502 Assembler Opcode Table", () => {
 
   it("INC $EE00 → [0xEE, 0x00, 0xEE] (absolute)", () => {
     expect(encode("INC", [{ type: "address", value: 0xee00 }])).toEqual([0xee, 0x00, 0xee]);
+  });
+});
+
+describe("an operand the 6502's instruction has no use for", () => {
+  // The mode was chosen from the first operand, and an index only where the
+  // second was X or Y. Anything else after it was dropped: `LDA #$10,X`
+  // assembled as `LDA #$10`, and `LDA $10,S` as `LDA $10`, without a word.
+  const build = (line: string) => {
+    const result = assemble(`  ${line}\nLOOP:\n`, "m6502-standard");
+    return { bytes: [...result.binary], said: result.errors.filter((error) => error.severity === "error").map((error) => error.message) };
+  };
+
+  it.each(["LDA #$10,X", "LDA $10,S", "BNE LOOP,S", "ASL A,X", "LDA ($10),Y,X", "JMP ($1234),X", "LDA $10,X,Y", "LDA $1234,X,Y"])("is an error in %s", (line) => {
+    const { bytes, said } = build(line);
+
+    expect(said).toEqual([expect.stringContaining("Unknown instruction or invalid operands")]);
+    // Not the instruction it would be without the operand.
+    expect(bytes.slice(0, 2)).not.toEqual(build(line.replace(/,[^,)]*$/, "")).bytes.slice(0, 2));
+  });
+
+  it.each([
+    ["LDA ($10),Y", [0xb1, 0x10]],
+    ["LDA ($10,X)", [0xa1, 0x10]],
+    ["ASL A", [0x0a]],
+    ["ASL", [0x0a]],
+    ["LDA $10,X", [0xb5, 0x10]],
+    ["LDA $1234,Y", [0xb9, 0x34, 0x12]],
+    ["LDX $10,Y", [0xb6, 0x10]],
+    ["LDA #$10", [0xa9, 0x10]],
+    ["BNE LOOP", [0xd0, 0x00]],
+    ["JMP ($1234)", [0x6c, 0x34, 0x12]],
+  ] as const)("is none in %s, which assembles as it did", (line, bytes) => {
+    expect(build(line)).toEqual({ bytes: [...bytes], said: [] });
+  });
+
+  it("is refused by the table itself", () => {
+    expect(table.lookup("LDA", [{ type: "immediate", value: 0x10 }, { type: "register", value: "X" }])).toBeNull();
+    expect(table.lookup("LDA", [{ type: "address", value: 0x10 }, { type: "register", value: "S" }])).toBeNull();
+    expect(table.lookup("BNE", [{ type: "expression", value: "LOOP" }, { type: "register", value: "S" }])).toBeNull();
   });
 });

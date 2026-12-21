@@ -22,7 +22,9 @@ export function detectSyntax(source: string): DetectionResult {
   // Z80-specific patterns
   if (/\b(IX|IY|EXX|DJNZ|LDIR|LDDR|CPIR|CPDR)\b/.test(upper)) scores["z80-zilog"] += 10;
   if (/\b(IXH|IXL|IYH|IYL)\b/.test(upper)) scores["z80-zilog"] += 5;
-  if (/\b(AF'|BC'|DE'|HL')\b/.test(upper)) scores["z80-zilog"] += 5;
+  // No boundary after the apostrophe: there is one only when a letter follows
+  // it, and none does. And no quote before the name: 'HL' is two letters in quotes.
+  if (/(?<!')\b(AF|BC|DE|HL)'/.test(upper)) scores["z80-zilog"] += 5;
   if (/\bLD\s+[A-Z],/.test(upper)) scores["z80-zilog"] += 3;
   if (/\b(JR|DJNZ)\b/.test(upper)) scores["z80-zilog"] += 5;
 

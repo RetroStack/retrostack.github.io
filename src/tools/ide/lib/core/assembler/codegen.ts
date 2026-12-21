@@ -418,8 +418,12 @@ export class CodeGenerator {
       // Symbol lookup (case-insensitive)
       const upperToken = token.toUpperCase();
       if (this.symbols.has(upperToken)) return this.symbols.get(upperToken)!;
-      // Number (supports hex: 0xFF, FFh, $FF; binary: 0b..., %...; decimal)
-      const n = parseNum(token);
+      // A number, which begins with a digit or with the $ of a hex one, as it
+      // does for the lexer: 0xFF, 0FFh, $FF or decimal. (A binary one is the
+      // lexer's, and is decimal by here.) A word that begins with a letter is
+      // a name: FFH was 255 here and an undefined symbol everywhere else, and
+      // a label never defined but spelled like hex was a number.
+      const n = /^[0-9$]/.test(token) ? parseNum(token) : NaN;
       if (!isNaN(n)) return n;
       // Unknown symbol in pass 1 is ok
       if (isPass1) return 0;

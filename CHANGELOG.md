@@ -440,6 +440,16 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: a MACRO defined in a branch of an IF that is left out is
+  not defined, and of two with one name in an IF and its ELSE the one
+  assembled is the one used; the second always won. An INCLUDE in a branch
+  that is left out is not read, so a file that is not there no longer stops
+  the build for it.
+- Assembly IDE: a word that begins with a letter is a name inside an
+  expression as it is outside one: `LD A,FFH+1` read FFH as 255, and a
+  label never defined but spelled like hex was a number. The 6502 assembler
+  reports an operand an instruction has no use for, where `LDA #$10,X`
+  assembled as `LDA #$10`. The syntax detector sees `EX AF,AF'`.
 - Assembly IDE: a character the machine does not have is reported in a
   BASIC program: an error where it is part of a statement, with a word
   about straight quotes for curly ones, and a warning inside a string or a

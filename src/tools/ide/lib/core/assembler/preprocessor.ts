@@ -78,6 +78,64 @@ function literal(text: string): number | undefined {
   return Number.isNaN(n) ? undefined : n;
 }
 
+/** The line that opens a macro's definition, as `NAME MACRO params` or `MACRO NAME params`: its name and its parameters. */
+function macroHeader(line: string): RegExpMatchArray | null {
+  // Without its comment: one on the MACRO line was part of the last
+  // parameter's name, which then matched nothing in the body.
+  const header = withoutComment(line);
+  return header.match(/^\s*(\w+)\s+MACRO\s*(.*)/i) ?? header.match(/^\s*MACRO\s+(\w+)\s*(.*)/i);
+}
+
+/** A line of conditional assembly: which directive it is, and for the three that test something, what. */
+type Conditional = { kind: "if" | "ifdef" | "ifndef"; operand: string } | { kind: "else" } | { kind: "endif" };
+
+function conditional(line: string): Conditional | null {
+  // IF takes a number or one name, with any comment after it left off.
+  const test = /^\s*IF\s+(.+)/i.exec(line);
+  if (test) return { kind: "if", operand: test[1].split(/;|\/\//)[0].trim() };
+  const whether = /^\s*(IFDEF|IFNDEF)\s+(\w+)/i.exec(line);
+  if (whether) return { kind: whether[1].toLowerCase() as "ifdef" | "ifndef", operand: whether[2] };
+  if (/^\s*ELSE\b/i.test(line)) return { kind: "else" };
+  if (/^\s*ENDIF\b/i.test(line)) return { kind: "endif" };
+  return null;
+}
+
+/**
+ * What a condition can see: the machine's own symbols, and what the program
+ * has defined above the line being read. Names are not case sensitive, as in
+ * the assembler. Only the machine's own were looked at: `DEBUG EQU 1` and
+ * then `IF DEBUG` left the block out without a word.
+ */
+function conditionScope(symbols: Record<string, string | number>) {
+  const defines = new Map(Object.entries(symbols).map(([name, value]) => [name.toUpperCase(), value]));
+  const defined = new Set(defines.keys());
+  const constants = new Map<string, number>();
+  const valueOf = (operand: string): number | undefined => {
+    const written = literal(operand);
+    if (written !== undefined) return written;
+    const name = operand.toUpperCase();
+    if (constants.has(name)) return constants.get(name);
+    if (!defines.has(name)) return undefined;
+    const value = defines.get(name)!;
+    return (typeof value === "number" ? value : literal(value)) ?? (value ? 1 : 0);
+  };
+  return {
+    valueOf,
+    isDefined: (name: string) => defined.has(name.toUpperCase()),
+    /** A constant or a label a line defines is one the conditions below it can see. */
+    learn(line: string): void {
+      const constant = /^\s*([A-Za-z_@?][\w']*)\s*:?\s*\.?EQU?\s+([^;]+)/i.exec(line);
+      const label = constant ?? /^\s*([A-Za-z_@?][\w']*):/.exec(line);
+      if (label) defined.add(label[1].toUpperCase());
+      if (constant) {
+        const value = valueOf(constant[2].trim());
+        if (value !== undefined) constants.set(constant[1].toUpperCase(), value);
+        else constants.delete(constant[1].toUpperCase());
+      }
+    },
+  };
+}
+
 export interface PreprocessorResult {
   source: string;
   errors: { message: string; line: number; severity: "error" | "warning" }[];
@@ -136,55 +194,109 @@ export function preprocess(
   const macros = new Map<string, MacroDef>();
   let macroCounter = 0;
 
-  // Phase 1: Resolve INCLUDEs (recursive with circular detection)
+  // Phase 1: Resolve INCLUDEs (recursive with circular detection), and leave
+  // out the MACRO definitions in branches that are not assembled.
+  //
+  // The conditionals are read here, in step with the lines, for those two
+  // things only. Every INCLUDE used to be read and every MACRO collected
+  // before any IF was looked at: a definition in a branch that is left out
+  // was a definition all the same, the second of two in an IF and its ELSE
+  // always won, and an INCLUDE that was never to be assembled stopped the
+  // build when its file was not there. The branches themselves are still
+  // dropped in phase 3, after the macros are expanded, where a condition
+  // can also be one a macro's own lines made.
   const includeStack = new Set<string>();
+  const includePhase: PhaseResult = { lines: [], srcIndex: [] };
+  const reading = conditionScope(symbols);
+  /** The IFs open at the line being read: whether each one's branch, and its ELSE, is assembled. */
+  const branches: { then: boolean; otherwise: boolean; inElse: boolean }[] = [];
+  const assembled = () => branches.every((branch) => (branch.inElse ? branch.otherwise : branch.then));
+  /** Inside a MACRO's definition, which is kept whole or left out whole: its lines are read when it is called. */
+  let definition: "kept" | "dropped" | null = null;
+
   /**
    * Included content has no line in the parent file, so every line it contributes maps
    * back to the INCLUDE directive itself — the nearest position that means anything to
    * someone reading the file they wrote.
    */
-  function resolveIncludes(src: string, depth: number, ownerIndex: number | null): PhaseResult {
+  function resolveIncludes(src: string, depth: number, ownerIndex: number | null): void {
     const lines = src.split("\n");
-    if (depth > 10) {
-      errors.push({ message: "INCLUDE nesting too deep (max 10)", line: 0, severity: "error" });
-      return { lines, srcIndex: lines.map((_, i) => (ownerIndex ?? i)) };
-    }
-    const result: string[] = [];
-    const srcIndex: number[] = [];
-    const attribute = (i: number) => (ownerIndex ?? i);
+    const tooDeep = depth > 10;
+    if (tooDeep) errors.push({ message: "INCLUDE nesting too deep (max 10)", line: 0, severity: "error" });
+
     for (let i = 0; i < lines.length; i++) {
-      const match = lines[i].match(/^\s*(?:INCLUDE|\.INCLUDE|#INCLUDE)\s+["']([^"']+)["']/i);
-      if (match && fileResolver) {
-        const filename = match[1];
+      const origin = ownerIndex ?? i;
+      const keep = (text: string) => {
+        includePhase.lines.push(text);
+        includePhase.srcIndex.push(origin);
+      };
+      const include = fileResolver && !tooDeep ? lines[i].match(/^\s*(?:INCLUDE|\.INCLUDE|#INCLUDE)\s+["']([^"']+)["']/i) : null;
+      const included = () => {
+        const filename = include![1];
         if (includeStack.has(filename)) {
           errors.push({ message: `Circular INCLUDE: ${filename}`, line: i + 1, severity: "error" });
-          continue;
+          return;
         }
-        const content = fileResolver(filename);
+        const content = fileResolver!(filename);
         if (content === null) {
           errors.push({ message: `File not found: ${filename}`, line: i + 1, severity: "error" });
-          continue;
+          return;
         }
         includeStack.add(filename);
-        result.push(`; --- INCLUDE "${filename}" ---`);
-        srcIndex.push(attribute(i));
-        const inner = resolveIncludes(content, depth + 1, attribute(i));
-        for (const line of inner.lines) {
-          result.push(line);
-          srcIndex.push(attribute(i));
-        }
-        result.push(`; --- END INCLUDE "${filename}" ---`);
-        srcIndex.push(attribute(i));
+        keep(`; --- INCLUDE "${filename}" ---`);
+        resolveIncludes(content, depth + 1, origin);
+        keep(`; --- END INCLUDE "${filename}" ---`);
         includeStack.delete(filename);
+      };
+
+      if (definition) {
+        if (definition === "kept") {
+          if (include) included();
+          else keep(lines[i]);
+        }
+        if (/^\s*ENDM\b/i.test(lines[i])) definition = null;
+        continue;
+      }
+
+      const directive = conditional(lines[i]);
+      if (directive) {
+        if (directive.kind === "else") {
+          if (branches.length > 0) branches[branches.length - 1].inElse = true;
+        } else if (directive.kind === "endif") {
+          branches.pop();
+        } else if (!assembled()) {
+          branches.push({ then: false, otherwise: false, inElse: false });
+        } else {
+          // A condition that cannot be told yet, one a macro's lines will
+          // settle, leaves both branches as they were before this was read.
+          const value = directive.kind === "if" ? reading.valueOf(directive.operand) : Number(reading.isDefined(directive.operand) === (directive.kind === "ifdef"));
+          branches.push({ then: value === undefined || value !== 0, otherwise: value === undefined || value === 0, inElse: false });
+        }
+        keep(lines[i]);
+        continue;
+      }
+
+      if (!assembled()) {
+        // The definition goes with its branch. Any other line is dropped in
+        // phase 3; an INCLUDE among them is not read.
+        if (macroHeader(lines[i])) definition = "dropped";
+        else keep(lines[i]);
+        continue;
+      }
+
+      if (include) {
+        included();
+      } else if (macroHeader(lines[i])) {
+        definition = "kept";
+        keep(lines[i]);
       } else {
-        result.push(lines[i]);
-        srcIndex.push(attribute(i));
+        reading.learn(lines[i]);
+        keep(lines[i]);
       }
     }
-    return { lines: result, srcIndex };
   }
 
-  const includePhase = resolveIncludes(source, 0, null);
+  resolveIncludes(source, 0, null);
 
   // Phase 2: Collect MACRO definitions and expand invocations
   function collectAndExpandMacros(lines: string[]): PhaseResult {
@@ -197,11 +309,7 @@ export function preprocess(
 
     // First pass: collect macro definitions
     while (i < lines.length) {
-      // Without its comment: one on the MACRO line was part of the last
-      // parameter's name, which then matched nothing in the body.
-      const header = withoutComment(lines[i]);
-      const macroMatch = header.match(/^\s*(\w+)\s+MACRO\s*(.*)/i) ??
-                         header.match(/^\s*MACRO\s+(\w+)\s*(.*)/i);
+      const macroMatch = macroHeader(lines[i]);
       if (macroMatch) {
         const name = macroMatch[1].toUpperCase();
         const params: string[] = [];
@@ -313,36 +421,19 @@ export function preprocess(
 
     const isActive = () => stack.length === 0 || stack.every((s) => s.active);
 
-    // What a condition can see: the machine's own symbols, and what the
-    // program has defined above the line being read. Names are not case
-    // sensitive, as in the assembler. Only the machine's own were looked at:
-    // `DEBUG EQU 1` and then `IF DEBUG` left the block out without a word.
-    const defines = new Map(Object.entries(symbols).map(([name, value]) => [name.toUpperCase(), value]));
-    const defined = new Set(defines.keys());
-    const constants = new Map<string, number>();
-    const valueOf = (operand: string): number | undefined => {
-      const written = literal(operand);
-      if (written !== undefined) return written;
-      const name = operand.toUpperCase();
-      if (constants.has(name)) return constants.get(name);
-      if (!defines.has(name)) return undefined;
-      const value = defines.get(name)!;
-      return (typeof value === "number" ? value : literal(value)) ?? (value ? 1 : 0);
-    };
+    const scope = conditionScope(symbols);
     /** The line the user wrote that line `i` of this phase came from. */
     const originalLine = (i: number) => (includePhase.srcIndex[macroPhase.srcIndex[i] ?? i] ?? i) + 1;
 
     for (let i = 0; i < lines.length; i++) {
-      const trimmed = lines[i].trimStart().toUpperCase();
+      const directive = conditional(lines[i]);
 
       // IF expr (evaluate as truthy: non-zero = true)
-      const ifMatch = lines[i].match(/^\s*IF\s+(.+)/i);
-      if (ifMatch && !trimmed.startsWith(";")) {
-        // A number or one name, with any comment after it left off.
-        const expr = ifMatch[1].split(/;|\/\//)[0].trim();
+      if (directive?.kind === "if") {
+        const expr = directive.operand;
         let val = false;
         if (isActive()) {
-          const value = valueOf(expr);
+          const value = scope.valueOf(expr);
           val = value !== undefined && value !== 0;
           if (value === undefined) {
             const why = /^[A-Za-z_@?][\w']*$/.test(expr)
@@ -355,24 +446,14 @@ export function preprocess(
         continue;
       }
 
-      // IFDEF symbol
-      const ifdefMatch = lines[i].match(/^\s*IFDEF\s+(\w+)/i);
-      if (ifdefMatch && !trimmed.startsWith(";")) {
-        const sym = ifdefMatch[1];
-        stack.push({ active: isActive() && defined.has(sym.toUpperCase()), elseSeen: false });
-        continue;
-      }
-
-      // IFNDEF symbol
-      const ifndefMatch = lines[i].match(/^\s*IFNDEF\s+(\w+)/i);
-      if (ifndefMatch && !trimmed.startsWith(";")) {
-        const sym = ifndefMatch[1];
-        stack.push({ active: isActive() && !defined.has(sym.toUpperCase()), elseSeen: false });
+      // IFDEF symbol, IFNDEF symbol
+      if (directive?.kind === "ifdef" || directive?.kind === "ifndef") {
+        stack.push({ active: isActive() && scope.isDefined(directive.operand) === (directive.kind === "ifdef"), elseSeen: false });
         continue;
       }
 
       // ELSE
-      if (/^\s*ELSE\b/i.test(lines[i]) && !trimmed.startsWith(";")) {
+      if (directive?.kind === "else") {
         if (stack.length > 0) {
           const top = stack[stack.length - 1];
           if (!top.elseSeen) {
@@ -386,7 +467,7 @@ export function preprocess(
       }
 
       // ENDIF
-      if (/^\s*ENDIF\b/i.test(lines[i]) && !trimmed.startsWith(";")) {
+      if (directive?.kind === "endif") {
         if (stack.length > 0) {
           stack.pop();
         } else {
@@ -397,15 +478,7 @@ export function preprocess(
 
       // Regular line — only emit if active
       if (isActive()) {
-        // A constant or a label it defines is one the conditions below can see.
-        const constant = /^\s*([A-Za-z_@?][\w']*)\s*:?\s*\.?EQU?\s+([^;]+)/i.exec(lines[i]);
-        const label = constant ?? /^\s*([A-Za-z_@?][\w']*):/.exec(lines[i]);
-        if (label) defined.add(label[1].toUpperCase());
-        if (constant) {
-          const value = valueOf(constant[2].trim());
-          if (value !== undefined) constants.set(constant[1].toUpperCase(), value);
-          else constants.delete(constant[1].toUpperCase());
-        }
+        scope.learn(lines[i]);
         output.push(lines[i]);
         srcIndex.push(i);
       }

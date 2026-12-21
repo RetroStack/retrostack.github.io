@@ -30,6 +30,12 @@ function detectAddressingMode(
   }
 
   const op0 = operands[0];
+  // An operand no mode has a use for is not dropped: the mode was chosen
+  // from the first, and `LDA #$10,X` assembled as `LDA #$10`, `LDA $10,S`
+  // as `LDA $10`, without a word. Only an address takes a second, and that
+  // one is X or Y.
+  const indexed = op0.type === "address" || op0.type === "expression";
+  if (operands.length > (indexed ? 2 : 1)) return null;
 
   // Accumulator
   if (op0.type === "register" && String(op0.value).toUpperCase() === "A") {
@@ -54,8 +60,9 @@ function detectAddressingMode(
     if (/\)\s*,\s*Y/.test(val)) {
       return AddressingMode.IndirectY;
     }
-    // (abs) — Indirect (JMP only)
-    return AddressingMode.Indirect;
+    // (abs) — Indirect (JMP only). With something after the bracket that is
+    // not the ,Y above, it is none of the three: `JMP ($1234),X` was `JMP ($1234)`.
+    return val.trimEnd().endsWith(")") ? AddressingMode.Indirect : null;
   }
 
   // Address-based modes. "expression" is an unresolved symbol used as an address; its
@@ -83,6 +90,7 @@ function detectAddressingMode(
         }
         return AddressingMode.AbsoluteY;
       }
+      return null;
     }
 
     // Relative mode (branches) — the table has relative, address operand resolves to it

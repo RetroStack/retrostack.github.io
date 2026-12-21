@@ -49,3 +49,29 @@ describe("a comment that opens with two characters", () => {
     expect(build("  NOP // not a remark here\n", "z80-zilog").said).not.toEqual([]);
   });
 });
+
+describe("a word that could be a hex number, inside an expression", () => {
+  // A number begins with a digit, or with the $ of a hex one: FFH is a name,
+  // and `LD A,FFH` says it is undefined. Inside an expression the same word
+  // was read as 255, so `LD A,FFH+1` was a different complaint, and a label
+  // that was never defined but is spelled like hex, BEEFH, was a number
+  // without a word.
+  it("is a name there too, and undefined when nothing defines it", () => {
+    expect(build("  LD A,FFH\n").said).toEqual(["error 1: Undefined symbol: FFH"]);
+    expect(build("  LD A,FFH+1\n").said).toEqual(["error 1: Invalid expression: FFH+1"]);
+    expect(build("  LD HL,BEEFH+1\n").said).toEqual(["error 1: Invalid expression: BEEFH+1"]);
+    expect(build("  LD A,1+AH\n").said).toEqual(["error 1: Invalid expression: 1+AH"]);
+  });
+
+  it("is the label it names when there is one", () => {
+    expect(build("BEEFH: EQU 1234H\n  LD HL,BEEFH+1\n")).toMatchObject({ bytes: [0x21, 0x35, 0x12], said: [] });
+    // Defined below the line that uses it.
+    expect(build("  LD HL,BEEFH+1\n  NOP\nBEEFH:\n")).toMatchObject({ bytes: [0x21, 0x05, 0x00, 0x00], said: [] });
+  });
+
+  it("is still a number with a digit before it, or written in one of the other ways", () => {
+    expect(build("  LD A,0FFH-1\n  LD A,$FF-1\n  LD A,0x10+1\n  LD A,10H+1\n")).toMatchObject({ bytes: [0x3e, 0xfe, 0x3e, 0xfe, 0x3e, 0x11, 0x3e, 0x11], said: [] });
+    expect(build("  LD A,%1010+1\n  LD A,0b101+1\n  LD A,1010B+1\n")).toMatchObject({ bytes: [0x3e, 0x0b, 0x3e, 0x06, 0x3e, 0x0b], said: [] });
+    expect(build("  LDA #$FF-1\n", "m6502-standard")).toMatchObject({ bytes: [0xa9, 0xfe], said: [] });
+  });
+});
