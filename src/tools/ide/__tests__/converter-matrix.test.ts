@@ -13,6 +13,7 @@
  */
 import { convert, getAvailableVariants, isCrossCpuSupported } from "@/tools/ide/lib/core/converter/converter";
 import { detectSyntax } from "@/tools/ide/lib/core/assembler/syntax/detect";
+import { assemble } from "@/tools/ide/lib/assembler-service";
 import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
 import type { SyntaxVariant } from "@/tools/ide/lib/types/assembler";
 
@@ -364,5 +365,62 @@ describe("Z80 loads through a 16-bit address reach the 8080", () => {
     expect(result.errors).toEqual([]);
     expect(result.output.toUpperCase()).toContain("LDAX");
     expect(result.output.toUpperCase()).toContain("SPHL");
+  });
+});
+
+describe("what the other processor has no instruction for", () => {
+  const to8080 = (source: string) => convert({ source, fromVariant: "z80-zilog", toVariant: "i8080-intel" });
+  const instructions = (output: string) => output.split("\n").map((line) => line.replace(/;.*$/, "").trim().replace(/\s+/g, " ")).filter(Boolean);
+
+  it.each(["AND (IX+5)", "SUB (IY+1)", "CP (IX+0)", "ADD A,(IY+2)", "ADC A,(IX+3)", "SBC A,(IY-1)"])("is not written as an 8080 instruction: %s", (source) => {
+    // `AND (IX+5)` came out as `ANA (IX+5)`, without a word: an 8080 has no IX.
+    const result = to8080(`\t${source}\n`);
+
+    expect(result.output).toContain("No 8080 equivalent");
+    expect(instructions(result.output)).toEqual([]);
+    expect(result.errors).toHaveLength(1);
+  });
+
+  it.each([
+    ["AND (HL)", "ANA M"],
+    ["ADD A,(HL)", "ADD M"],
+    ["SUB B", "SUB B"],
+    ["ADC A,C", "ADC C"],
+    ["CP 5", "CPI 5"],
+  ])("still maps %s, which an 8080 has, to %s", (source, expected) => {
+    const result = to8080(`\t${source}\n`);
+
+    expect(result.errors).toEqual([]);
+    expect(instructions(result.output)).toEqual([expected]);
+  });
+
+  it.each(["RIM", "SIM"])("is said of an 8085's %s on the way to a Z80, where it was passed on as if a Z80 had it", (mnemonic) => {
+    const result = convert({ source: `\t${mnemonic}\n`, fromVariant: "i8085-intel", toVariant: "z80-zilog" });
+
+    expect(result.errors).toEqual([`Line 1: Failed to convert: ${mnemonic}`]);
+  });
+});
+
+describe("a string through the converter", () => {
+  // The lexer reads \n, \r, \t, \0 and a backslash before any other
+  // character. The converter wrote the string back with only its double
+  // quotes escaped: a newline in it broke the line in two, and a backslash
+  // at its end took the closing quote for an escape.
+  it.each([
+    ["a newline", 'DB "Hi\\n",0'],
+    ["a backslash at its end", 'DB "C:\\\\",0'],
+    ["a quote", 'DB "say \\"hi\\"",0'],
+    ["a tab, a return and a NUL", 'DB "a\\tb\\r\\0c"'],
+  ])("assembles to the same bytes with %s in it", (_name, line) => {
+    const source = `\tORG 8000H\n\t${line}\n\tNOP\n`;
+    const original = assemble(source, "z80-zilog");
+    expect(original.errors).toEqual([]);
+
+    for (const toVariant of ["z80-zilog", "z80-modern", "i8080-intel"] as const) {
+      const converted = convert({ source, fromVariant: "z80-zilog", toVariant });
+      const rebuilt = assemble(converted.output, toVariant);
+
+      expect([toVariant, converted.errors, rebuilt.errors.map((error) => error.message), [...rebuilt.binary]]).toEqual([toVariant, [], [], [...original.binary]]);
+    }
   });
 });

@@ -75,6 +75,9 @@ function mapRP8080(op: Operand): Operand {
 // Z80 → 8080 register remapping
 // ---------------------------------------------------------------------------
 
+/** Whether an operand in brackets is (HL): the one memory operand an 8080's arithmetic takes, as M. */
+const isThroughHl = (op: Operand): boolean => String(op.value).toUpperCase().replace(/\s/g, "") === "(HL)";
+
 /** Z80 to 8080 single register: (HL) → M */
 function mapRegZ80(op: Operand): Operand {
   const v = String(op.value).toUpperCase();
@@ -219,9 +222,9 @@ const i8080ToZ80: Record<string, TransformFn> = {
     return { mnemonic: "RST", operands: ops };
   },
 
-  // 8085-specific
-  RIM: () => ({ mnemonic: "RIM", operands: [] }),
-  SIM: () => ({ mnemonic: "SIM", operands: [] }),
+  // 8085-specific, and nothing a Z80 has: passed on, they were Z80 output with two 8085 instructions in it.
+  RIM: () => null,
+  SIM: () => null,
 };
 
 // ---------------------------------------------------------------------------
@@ -336,6 +339,8 @@ function z80ToI8080Transform(mnemonic: string, ops: Operand[]): MappedInstructio
   // 8-bit ALU with 1 operand: SUB r, AND r, etc.
   if (mn in Z80_ALU1_TO_8080_REG && ops.length === 1) {
     const op = ops[0];
+    // Through IX or IY: an 8080 has neither, and `AND (IX+5)` came out as `ANA (IX+5)`.
+    if (op.type === "indirect" && !isThroughHl(op)) return null;
     if (op.type === "register" || op.type === "indirect") {
       return { mnemonic: Z80_ALU1_TO_8080_REG[mn], operands: [mapRegZ80(op)] };
     }
@@ -348,6 +353,7 @@ function z80ToI8080Transform(mnemonic: string, ops: Operand[]): MappedInstructio
     const first = String(ops[0].value).toUpperCase();
     if (first === "A") {
       const src = ops[1];
+      if (src.type === "indirect" && !isThroughHl(src)) return null;
       if (src.type === "register" || src.type === "indirect") {
         return { mnemonic: Z80_ALU2_TO_8080_REG[mn], operands: [mapRegZ80(src)] };
       }

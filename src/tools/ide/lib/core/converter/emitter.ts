@@ -188,7 +188,13 @@ export class ASTEmitter {
     // A tagged string literal is re-quoted verbatim; guessing from the text (as this used
     // to) turned a one-character string into a number and a hyphenated one into arithmetic.
     if (arg.kind === "string") {
-      return `"${arg.value.replace(/"/g, '\\"')}"`;
+      // Written so that the lexer reads the same string back: it takes \n,
+      // \r, \t and \0, and a backslash before any other character as that
+      // character. Only the double quote was escaped: a newline in the
+      // string broke the line in two, and a backslash at its end made an
+      // escape of the closing quote.
+      const escapes: Record<string, string> = { "\\": "\\\\", '"': '\\"', "\n": "\\n", "\r": "\\r", "\t": "\\t", "\0": "\\0" };
+      return `"${arg.value.replace(/[\\"\n\r\t\0]/g, (ch) => escapes[ch])}"`;
     }
     if (typeof arg.value === "number") {
       return this.formatNumber(arg.value);

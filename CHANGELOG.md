@@ -440,6 +440,11 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly Converter: a string comes out as the assembler reads it back, a
+  newline, a backslash or a quote in it escaped; it broke the line, or
+  swallowed its own closing quote. An ALU instruction through IX or IY is
+  reported as having no 8080 equivalent, where `AND (IX+5)` became
+  `ANA (IX+5)`; and an 8085's RIM and SIM are reported on the way to a Z80.
 - Tape Converter: an Apple II tape is the one the Monitor ROM reads. It
   goes from the header to the data by the sync bit, not by a byte of 16H,
   and its checksum starts from FFH; a tape a machine wrote is read by the
