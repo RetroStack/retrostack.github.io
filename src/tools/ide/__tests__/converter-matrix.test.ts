@@ -450,3 +450,37 @@ describe("a line with no 8080 equivalent", () => {
     expect(to8080("\tLDIR\n").output.trim()).toBe("; *** No 8080 equivalent: LDIR");
   });
 });
+
+describe("between the 8080 and the 8085", () => {
+  // The two are one instruction set, written one way; the 8085 has RIM and
+  // SIM besides. The converter says it can go between them, and then sent
+  // the program to the mapper, which knows only the way to and from a Z80:
+  // "not supported", and the text it was given back.
+  const PROGRAM = "\tORG 100H\nSTART:\tMVI A,42H\n\tSTA 2000H\n\tJMP START\n";
+  const go = (source: string, fromVariant: "i8080-intel" | "i8085-intel", toVariant: "i8080-intel" | "i8085-intel") => convert({ source, fromVariant, toVariant });
+
+  it.each([["i8080-intel", "i8085-intel"], ["i8085-intel", "i8080-intel"]] as const)("is the same program from %s to %s, and assembles to the same bytes", (from, to) => {
+    const result = go(PROGRAM, from, to);
+
+    expect(result.errors).toEqual([]);
+    expect([...assemble(result.output, to).binary]).toEqual([...assemble(PROGRAM, from).binary]);
+  });
+
+  it("keeps RIM and SIM on the way to an 8085, which has them", () => {
+    const result = go("\tRIM\n\tSIM\n", "i8080-intel", "i8085-intel");
+
+    expect(result.errors).toEqual([]);
+    expect([...assemble(result.output, "i8085-intel").binary]).toEqual([0x20, 0x30]);
+  });
+
+  it("says an 8080 has neither, and keeps the label and the comment of the line", () => {
+    const result = go("READ:\tRIM ; the masks\n\tSIM\n\tRET\n", "i8085-intel", "i8080-intel");
+
+    expect(result.errors).toEqual(["Line 1: No 8080 equivalent for RIM", "Line 2: No 8080 equivalent for SIM"]);
+    expect(result.output.split("\n").map((line) => line.trim()).filter(Boolean)).toEqual([
+      "READ: ; *** No 8080 equivalent: RIM ; the masks",
+      "; *** No 8080 equivalent: SIM",
+      "RET",
+    ]);
+  });
+});

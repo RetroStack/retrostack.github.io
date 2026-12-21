@@ -3,6 +3,9 @@ import { parseComponentRange } from "@/tools/ide/lib/core/emulator/components/co
 import type { KeyLine } from "@/tools/ide/lib/core/emulator/components/generic/keypad";
 import { parseNum } from "@/tools/ide/lib/parse-num";
 
+/** How many keys the 8279 holds for the program to take. */
+const FIFO_DEPTH = 8;
+
 /**
  * Intel 8279 Keyboard/Display Controller.
  * Used by: SDK-85
@@ -15,6 +18,13 @@ import { parseNum } from "@/tools/ide/lib/parse-num";
  * A `display` in the config says how the board wires the display RAM to its
  * digits: which bit is which segment (`segmentBits`, a first), and whether a
  * 0 lights it (`activeLow`), as the SDK-85's inverting drivers have it.
+ *
+ * The queue of keys and the status register are as MAME's i8279 device has
+ * them: eight keys at most; the count in bits 0 to 2, full in bit 3, a read
+ * with nothing there in bit 4, a key lost in bit 5. Bit 7, display
+ * unavailable, is clear: a clear takes no time here. The queue had no end,
+ * and its count was its length cut to three bits, so eight keys waiting read
+ * as none; and bit 7 was always set.
  */
 export class Chip8279 implements BusComponent {
   readonly id: string;
@@ -26,6 +36,14 @@ export class Chip8279 implements BusComponent {
 
   private displayRam = new Uint8Array(16);
   private fifo: number[] = [];
+  /** A key came with the queue full, and was lost. */
+  private overrun = false;
+  /** The queue was read with nothing in it. */
+  private underrun = false;
+  /** The key a read last took, which a read of an empty queue gives again. */
+  private lastKey = 0;
+  /** Which of the two a data read gives: the display's memory after Read Display RAM, the queue otherwise. */
+  private readsDisplay = false;
   private mode = 0;
   private writePointer = 0;
   private readPointer = 0;
@@ -93,13 +111,25 @@ export class Chip8279 implements BusComponent {
 
   /** `quiet` is a debugger's look: the key stays in the queue, and the read pointer where it is. */
   private readRegister(status: boolean, quiet: boolean): number {
-    // Status: bit 0-2 = FIFO count, bit 7 = display available
-    if (status) return (this.fifo.length & 0x07) | 0x80;
-    // Read display RAM or FIFO
-    if (this.fifo.length > 0) return quiet ? this.fifo[0] : this.fifo.shift()!;
-    const val = this.displayRam[this.readPointer & 0x0f];
-    if (this.readAdvances && !quiet) this.readPointer = (this.readPointer + 1) & 0x0f;
-    return val;
+    if (status) {
+      return Math.min(this.fifo.length, 7) | (this.fifo.length >= FIFO_DEPTH ? 0x08 : 0) | (this.underrun ? 0x10 : 0) | (this.overrun ? 0x20 : 0);
+    }
+    // The display's memory, where that is what was asked for. A key waiting
+    // used to be what every read gave, whatever the last command had been.
+    if (this.readsDisplay) {
+      const val = this.displayRam[this.readPointer & 0x0f];
+      if (this.readAdvances && !quiet) this.readPointer = (this.readPointer + 1) & 0x0f;
+      return val;
+    }
+    if (this.fifo.length === 0) {
+      if (!quiet) this.underrun = true;
+      return this.lastKey;
+    }
+    if (quiet) return this.fifo[0];
+    // A key taken makes room: the queue is not full, and the loss it reported is answered.
+    this.lastKey = this.fifo.shift()!;
+    this.overrun = false;
+    return this.lastKey;
   }
 
   private writeRegister(command: boolean, value: number): void {
@@ -116,7 +146,10 @@ export class Chip8279 implements BusComponent {
       case 1: // Clock divider
         break;
       case 2: // Read FIFO/sensor RAM
+        this.readsDisplay = false;
+        break;
       case 3: // Read display RAM
+        this.readsDisplay = true;
         this.readPointer = value & 0x0f;
         this.readAdvances = !!(value & 0x10);
         break;
@@ -127,14 +160,22 @@ export class Chip8279 implements BusComponent {
       case 6: // Clear
         // Bits 3 and 2 say what the display is cleared to: zeros, 20H or ones. Bit 0 clears both, to zeros unless bit 3 says otherwise.
         if (value & 0x11) this.displayRam.fill(!(value & 0x08) ? 0x00 : value & 0x04 ? 0xff : 0x20);
-        if (value & 0x03) this.fifo = [];
+        if (value & 0x03) this.emptyFifo();
         break;
     }
   }
 
+  private emptyFifo(): void {
+    this.fifo = [];
+    this.overrun = false;
+    this.underrun = false;
+  }
+
   reset(): void {
     this.displayRam.fill(this.blank);
-    this.fifo = [];
+    this.emptyFifo();
+    this.lastKey = 0;
+    this.readsDisplay = false;
     this.writePointer = 0;
     this.readPointer = 0;
   }
@@ -161,7 +202,12 @@ export class Chip8279 implements BusComponent {
    */
   keyDown(_row: number, code: number): KeyLine | undefined {
     if (code === this.resetKey) return "reset";
+    if (this.fifo.length >= FIFO_DEPTH) {
+      this.overrun = true;
+      return undefined;
+    }
     this.fifo.push(code & 0x3f);
+    this.underrun = false;
     return undefined;
   }
 

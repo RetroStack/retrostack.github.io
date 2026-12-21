@@ -440,6 +440,14 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Tape Converter: a BASICODE tape has every byte with its highest bit
+  inverted, as the format has it, so it opens with 82H and not 02H, and
+  ends with a second of tone; a tape written the old way is still read.
+- Assembly IDE: the SDK-85's 8279 holds eight keys and says when it is
+  full or has lost one, where eight waiting read as none; a read gives the
+  display's memory when that is what was asked for.
+- Assembly Converter: a program goes between the 8080 and the 8085
+  unchanged, but for RIM and SIM, which an 8080 has not.
 - Assembly IDE: a throttled machine runs at its clock whatever the
   keyboard is doing. Every key press bought a frame, and a key held down
   ran the machine half as fast again; and each frame was timed from the one

@@ -10,15 +10,23 @@
  *          Acorn, Amstrad CPC, and others. Originated in the Netherlands
  *          for NOS radio broadcast distribution.
  *
- * Serial framing: 1 start bit + 8 data bits + 2 stop bits, LSB first.
+ * Serial framing: 1 start bit + 8 data bits + 2 stop bits, LSB first. The
+ * highest bit of every byte is sent inverted, so an ASCII character goes out
+ * with it set.
  *
  * BASICODE adds a header/footer structure:
  *   - 5-second leader tone (2400 Hz continuous "1" bits)
- *   - STX byte (0x02) marks start of data
+ *   - STX byte (0x02, on the tape 0x82) marks start of data
  *   - ASCII text data (BASICODE-encoded BASIC program)
- *   - ETX byte (0x03) marks end of data
+ *   - ETX byte (0x03, on the tape 0x83) marks end of data
  *   - Checksum byte (XOR of all bytes including STX/ETX)
- *   - 5-second trailer tone
+ *   - 1-second trailer tone
+ *
+ * As the format is described (Wikipedia's BASICODE page). It does not say
+ * of which bytes the checksum is, as written or as sent: here it is of the
+ * bytes as sent, which is what a loader has in hand. This used to send every
+ * byte as it stood, 02H first, which no machine's loader looks for; a tape
+ * written that way is still read.
  */
 
 import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
@@ -36,16 +44,21 @@ export const BASICODE_PARAMS: KcsParams = {
   stopBits: 2,
   parity: "none",
   leaderDurationMs: 5000,
+  trailerDurationMs: 1000,
 };
 
-export function basicodeEncode(data: Uint8Array, clockHz: number): Transition[] {
-  // Wrap data in BASICODE framing: STX + data + ETX + checksum
-  const framed = new Uint8Array(data.length + 3);
-  framed[0] = 0x02; // STX
-  framed.set(data, 1);
-  framed[data.length + 1] = 0x03; // ETX
+/** The highest bit, which is sent inverted. */
+const INVERTED = 0x80;
+const STX = 0x02;
+const ETX = 0x03;
 
-  // Checksum: XOR of all bytes including STX and ETX
+export function basicodeEncode(data: Uint8Array, clockHz: number): Transition[] {
+  // STX + data + ETX, each as it is sent, and the XOR of those after them.
+  const framed = new Uint8Array(data.length + 3);
+  framed[0] = STX ^ INVERTED;
+  for (let i = 0; i < data.length; i++) framed[i + 1] = data[i] ^ INVERTED;
+  framed[data.length + 1] = ETX ^ INVERTED;
+
   let checksum = 0;
   for (let i = 0; i <= data.length + 1; i++) {
     checksum ^= framed[i];
@@ -59,19 +72,17 @@ export function basicodeDecode(transitions: Transition[], clockHz: number): Uint
   const framed = kcsDecode(transitions, clockHz, BASICODE_PARAMS);
   if (framed.length < 3) return new Uint8Array(0);
 
-  // Find STX (0x02) and ETX (0x03) boundaries
-  let stxIdx = -1;
-  for (let i = 0; i < framed.length; i++) {
-    if (framed[i] === 0x02) { stxIdx = i; break; }
+  // The block's start as it is on a tape: 82H. A tape this converter wrote
+  // before it inverted anything has 02H there, and its bytes as they stood.
+  let inverted = INVERTED;
+  let stxIdx = framed.indexOf(STX ^ INVERTED);
+  if (stxIdx < 0) {
+    inverted = 0;
+    stxIdx = framed.indexOf(STX);
   }
   if (stxIdx < 0) return framed; // No framing found, return raw
 
-  let etxIdx = -1;
-  for (let i = stxIdx + 1; i < framed.length; i++) {
-    if (framed[i] === 0x03) { etxIdx = i; break; }
-  }
-  if (etxIdx < 0) return framed.slice(stxIdx + 1); // No ETX, return after STX
-
-  // Extract data between STX and ETX
-  return framed.slice(stxIdx + 1, etxIdx);
+  const etxIdx = framed.indexOf(ETX ^ inverted, stxIdx + 1);
+  // Extract data between STX and ETX, or all that follows STX where there is no ETX
+  return framed.slice(stxIdx + 1, etxIdx < 0 ? undefined : etxIdx).map((byte) => byte ^ inverted);
 }

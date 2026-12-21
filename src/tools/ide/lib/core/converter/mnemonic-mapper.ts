@@ -561,7 +561,7 @@ export interface MapResult {
 
 /**
  * Map AST nodes from one CPU to another.
- * Currently supports i8080 ↔ z80 (and i8085 ↔ z80).
+ * Currently supports i8080 ↔ z80 (and i8085 ↔ z80), and i8080 ↔ i8085.
  */
 export function mapNodes(nodes: ASTNode[], fromCpu: CpuType, toCpu: CpuType): MapResult {
   const errors: string[] = [];
@@ -572,12 +572,18 @@ export function mapNodes(nodes: ASTNode[], fromCpu: CpuType, toCpu: CpuType): Ma
   const isFromZ80 = fromCpu === "z80";
   const isToZ80 = toCpu === "z80";
 
-  if (!(isFrom8080 && isToZ80) && !(isFromZ80 && isTo8080)) {
+  if (!(isFrom8080 && isToZ80) && !(isFromZ80 && isTo8080) && !(isFrom8080 && isTo8080)) {
     errors.push(`Cross-CPU conversion between ${fromCpu} and ${toCpu} is not supported`);
     return { nodes, errors };
   }
 
-  const mapFn = (isFrom8080 && isToZ80) ? mapNode8080ToZ80 : mapNodeZ80To8080;
+  // The 8080 and the 8085 are one instruction set, written one way: nothing
+  // is mapped, but for the two instructions an 8080 has not. This pair was
+  // called supported by the converter and "not supported" here.
+  const between8080s = (node: ASTNode): NodeMapResult =>
+    toCpu === "i8080" && node.type === "instruction" && /^(RIM|SIM)$/i.test(node.mnemonic ?? "") ? noEquivalent(node, node.mnemonic!.toUpperCase()) : { node };
+
+  const mapFn = isFrom8080 && isTo8080 ? between8080s : (isFrom8080 && isToZ80) ? mapNode8080ToZ80 : mapNodeZ80To8080;
   const mappedNodes = nodes.map(node => {
     const result = mapFn(node);
     if (result.error) errors.push(result.error);
@@ -623,6 +629,23 @@ function mapNode8080ToZ80(node: ASTNode): NodeMapResult {
   };
 }
 
+/** An instruction the 8080 has not: left as a comment that says so, with the line's label and its own comment. */
+function noEquivalent(node: ASTNode, mn: string): NodeMapResult {
+  const operandStr = (node.operands ?? []).map(o => String(o.value)).join(",");
+  // With the comment the line had: it went with the instruction, as its label did.
+  const commentText = `; *** No 8080 equivalent: ${mn}${operandStr ? " " + operandStr : ""}${node.comment ? " " + node.comment : ""}`;
+  return {
+    node: {
+      ...node,
+      type: "comment",
+      comment: commentText,
+      mnemonic: undefined,
+      operands: undefined,
+    },
+    error: `Line ${node.line}: No 8080 equivalent for ${mn}`,
+  };
+}
+
 function mapNodeZ80To8080(node: ASTNode): NodeMapResult {
   if (node.type !== "instruction" || !node.mnemonic) {
     return { node };
@@ -631,22 +654,8 @@ function mapNodeZ80To8080(node: ASTNode): NodeMapResult {
   const mn = node.mnemonic.toUpperCase();
   const result = z80ToI8080Transform(mn, node.operands ?? []);
 
-  if (!result) {
-    // Z80-only instruction — emit as comment
-    const operandStr = (node.operands ?? []).map(o => String(o.value)).join(",");
-    // With the comment the line had: it went with the instruction, as its label did.
-    const commentText = `; *** No 8080 equivalent: ${mn}${operandStr ? " " + operandStr : ""}${node.comment ? " " + node.comment : ""}`;
-    return {
-      node: {
-        ...node,
-        type: "comment",
-        comment: commentText,
-        mnemonic: undefined,
-        operands: undefined,
-      },
-      error: `Line ${node.line}: No 8080 equivalent for ${mn}`,
-    };
-  }
+  // Z80-only instruction — emit as comment
+  if (!result) return noEquivalent(node, mn);
 
   return {
     node: {

@@ -1,20 +1,27 @@
 /**
- * TI-99/4 and TI-99/4A cassette encoding.
+ * TI-99/4 and TI-99/4A cassette encoding, as this converter writes it.
  *
- * Uses FSK via hardware clock dividers:
- *   "1" bit = 8 cycles at 1379 Hz (half-period derived from CPU clock)
+ * FSK at the machine's two tones:
+ *   "1" bit = 8 cycles at 1379 Hz
  *   "0" bit = 4 cycles at 689.5 Hz
+ * Either is 5.8 ms: about 172 bits a second, and a lead-in of some 36 seconds.
  *
- * Data rate: ~700 bit/s (1379/2 effective).
+ * That is not the machine's own timing, and a TI-99 will not load this tape.
+ * Its format is described as two cycles of 1379 Hz for a 1 and one of 690 Hz
+ * for a 0, about 700 bits a second, with a header that counts the records
+ * and a lead-in and a mark before each one (Wikipedia's list of cassette
+ * formats, after Nouspikel's TI Tech Pages, which could not be read to check
+ * it or to settle the bit order, the mark and the checksum). None of that is
+ * written here. This comment used to say "about 700 bit/s" and "8 half-cycles
+ * (1) or 4 half-cycles (0)", which the constants below never were.
  *
- * Tape format:
- *   - Lead-in: 768 bytes of 0x00 (all-zero bits as mark tone)
+ * Tape layout, as written:
+ *   - Lead-in: 768 bytes of 0x00
  *   - Sync byte: 0xFF (all-one bits)
  *   - Data in 64-byte blocks, each block stored TWICE for error correction
- *   - Each block has: 64 data bytes + 1 checksum byte
+ *   - Each block has: 64 data bytes + 1 checksum byte (their sum)
  *
  * Serial framing: none — raw bit stream, MSB first.
- * Each bit occupies one bit-period of 8 half-cycles (1) or 4 half-cycles (0).
  *
  * Systems: TI-99/4, TI-99/4A.
  * TI-99/4A CPU clock: 3,000,000 Hz (TMS9900 at 3 MHz).

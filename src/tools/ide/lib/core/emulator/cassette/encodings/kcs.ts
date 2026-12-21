@@ -48,6 +48,8 @@ export interface KcsParams {
   leaderDurationMs: number;
   /** Leader tone bit value — true = "1" tone (most systems), false = "0" tone */
   leaderBitValue?: boolean;
+  /** How long the "1" tone after the data is, where the format says; a few bits of it otherwise. */
+  trailerDurationMs?: number;
 }
 
 /** Standard Kansas City Standard parameters (300 baud) */
@@ -107,9 +109,10 @@ export function kcsEncode(
     ));
   }
 
-  // Short trailer: a few "1" bits to ensure clean end
+  // Trailer: a few "1" bits to ensure clean end, or as long a tone as the format asks for
+  const trailerBits = params.trailerDurationMs ? Math.round((params.trailerDurationMs / 1000) * params.baudRate) : 4;
   ({ tState, level } = encodeLeader(
-    transitions, tState, level, oneHalf, params.oneCyclesPerBit, 4,
+    transitions, tState, level, oneHalf, params.oneCyclesPerBit, trailerBits,
   ));
 
   return transitions;
