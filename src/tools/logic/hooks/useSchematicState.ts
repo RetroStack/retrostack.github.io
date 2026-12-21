@@ -350,6 +350,41 @@ export function useSchematicState(
     setSchematicVersion((v) => v + 1);
   }, []);
 
+  // What entering a mode does to the simulation
+  const enterMode = useCallback(
+    (entered: ComponentMode) => {
+      if (entered === "run") {
+        // Run mode: reset, max speed, auto-start
+        runtime.reset();
+        runtime.setStepMode(false);
+        runtime.setTickInterval(0);
+        runtime.start();
+      }
+
+      if (entered === "debug") {
+        // Debug mode: keep state, start paused with 1 Hz default
+        runtime.stop();
+        runtime.setTickInterval(1000);
+        runtime.setStepMode(true);
+      }
+
+      if (entered === "edit") {
+        runtime.stop();
+        runtime.setStepMode(false);
+      }
+    },
+    [runtime]
+  );
+
+  // A sheet that opens in a mode has entered it. The mode it opens in only
+  // seeded the name: the device showcase, which opens in Run mode, sat at
+  // tick 0 with dark LEDs under captions that describe a running circuit.
+  useEffect(() => {
+    enterMode(initialMode);
+    // Once, for the mode the sheet opens in; a later change goes through setMode.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Mode change handler
   const setMode = useCallback(
     (newMode: ComponentMode) => {
@@ -363,34 +398,13 @@ export function useSchematicState(
         debugSlice.clearTickLogs();
       }
 
-      // Handle entering run mode
-      if (newMode === "run") {
-        // Run mode: reset, max speed, auto-start
-        runtime.reset();
-        runtime.setStepMode(false);
-        runtime.setTickInterval(0);
-        runtime.start();
-      }
-
-      // Handle entering debug mode
-      if (newMode === "debug") {
-        // Debug mode: keep state, start paused with 1 Hz default
-        runtime.stop();
-        runtime.setTickInterval(1000);
-        runtime.setStepMode(true);
-      }
-
-      // Handle entering edit mode
-      if (newMode === "edit") {
-        runtime.stop();
-        runtime.setStepMode(false);
-      }
+      enterMode(newMode);
 
       // Clear selection when switching modes
       setSelection(null);
       setModeInternal(newMode);
     },
-    [mode, runtime, debugSlice, setSelection]
+    [mode, runtime, debugSlice, setSelection, enterMode]
   );
 
   // Device position management

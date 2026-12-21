@@ -918,6 +918,12 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: a device showcase demo runs when it opens. It opened in
+  Run mode at tick 0 with dark LEDs, under captions that describe a running
+  circuit, and nothing on the page could start it. Run mode has Play and
+  Pause beside Reset, and the toolbar and the runtime panel use the same
+  two words for the state, Running and Paused (the panel said Stopped). A
+  sheet opened in Debug mode starts at the debug clock of one tick a second.
 - Logic Simulator: the two tool rails scroll on a window too short for
   them. Layer Order, Alignment and Distribution at 1280x720, and the Image
   tool on a phone, were below the fold with no way to reach them and no

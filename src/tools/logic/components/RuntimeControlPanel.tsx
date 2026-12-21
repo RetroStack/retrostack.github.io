@@ -22,6 +22,7 @@ import {
   pauseRuntime,
   playRuntime,
   resetRuntime,
+  runtimeStateLabel,
   STEP_SIZE_PRESETS,
   stepTicks,
 } from "@/tools/logic/lib/runtime-controls";
@@ -69,7 +70,7 @@ function RuntimeControlPanelComponent({
     setNewItemKeys(new Set());
   }, [runtime, clearSnifferHistory]);
 
-  // Handle play/pause for debug mode
+  // Handle play/pause
   const handlePlay = useCallback(() => playRuntime(runtime), [runtime]);
 
   const handlePause = useCallback(() => pauseRuntime(runtime), [runtime]);
@@ -82,18 +83,12 @@ function RuntimeControlPanelComponent({
   );
 
   const isDebugMode = mode === "debug";
-  const isDebugRunning = isDebugMode && status.isRunning && !status.isStepMode;
-  const isDebugPaused = isDebugMode && (!status.isRunning || status.isStepMode);
+  const statusText = runtimeStateLabel(status);
+  const isPaused = statusText === "Paused";
+  const isDebugPaused = isDebugMode && isPaused;
 
-  const statusColor = isDebugMode
-    ? isDebugRunning
-      ? "var(--status-ok)" // Green for running
-      : "var(--status-warn)" // Yellow for paused
-    : status.isRunning
-      ? "var(--status-ok)" // Green for running
-      : "var(--status-error)"; // Red for stopped
-
-  const statusText = isDebugMode ? (isDebugRunning ? "Running" : "Paused") : status.isRunning ? "Running" : "Stopped";
+  // Green for running, yellow for paused
+  const statusColor = isPaused ? "var(--status-warn)" : "var(--status-ok)";
 
   return (
     <>
@@ -187,25 +182,25 @@ function RuntimeControlPanelComponent({
       <div style={styles.section}>
         <div style={styles.sectionTitle}>Controls</div>
         <div style={{ display: "flex", gap: 8 }}>
+          {/* Play/Pause button: in Run mode too, which offered only Reset and so no way to hold a circuit still or start it again */}
+          {isPaused ? (
+            <button onClick={handlePlay} style={styles.primaryButton}>
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                <path d="M3 2L10 6L3 10V2Z" fill="currentColor" />
+              </svg>
+              <span>Play</span>
+            </button>
+          ) : (
+            <button onClick={handlePause} style={styles.primaryButton}>
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                <rect x="2" y="2" width="3" height="8" fill="currentColor" />
+                <rect x="7" y="2" width="3" height="8" fill="currentColor" />
+              </svg>
+              <span>Pause</span>
+            </button>
+          )}
           {isDebugMode && (
             <>
-              {/* Play/Pause button */}
-              {isDebugPaused ? (
-                <button onClick={handlePlay} style={styles.primaryButton}>
-                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                    <path d="M3 2L10 6L3 10V2Z" fill="currentColor" />
-                  </svg>
-                  <span>Play</span>
-                </button>
-              ) : (
-                <button onClick={handlePause} style={styles.primaryButton}>
-                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                    <rect x="2" y="2" width="3" height="8" fill="currentColor" />
-                    <rect x="7" y="2" width="3" height="8" fill="currentColor" />
-                  </svg>
-                  <span>Pause</span>
-                </button>
-              )}
               {/* Step button - only enabled when paused */}
               <button
                 onClick={handleStep}

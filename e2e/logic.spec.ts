@@ -48,6 +48,19 @@ async function selectPlacedDevice(page: import("@playwright/test").Page) {
   await page.locator(".devices-layer > *").first().click();
 }
 
+/**
+ * The runtime panel's tick figure: the value beside its "Tick" label.
+ *
+ * Below `lg` the side panel floats over the canvas and starts closed, so on a
+ * phone it is opened first.
+ */
+async function runtimeTick(page: import("@playwright/test").Page): Promise<number> {
+  const open = page.getByRole("button", { name: "Open panel" });
+  if (await open.isVisible()) await open.click();
+  const figure = page.locator("span", { hasText: /^Tick$/ }).first().locator("xpath=following-sibling::span[1]");
+  return Number(await figure.innerText());
+}
+
 /** Place a device from the catalogue at a point on the canvas. */
 async function placeDevice(
   page: import("@playwright/test").Page,
@@ -225,7 +238,28 @@ test.describe("Logic device showcase", () => {
     // mode the LED stayed dark until the reader pressed Run themselves. The
     // status label reads "Running"/"Paused" in run mode and "Edit Mode" in edit.
     await expect(page.getByText("Edit Mode")).toHaveCount(0);
-    await expect(page.getByText(/Running|Paused/).first()).toBeVisible();
+
+    // And running, not only in Run mode. Opening in the mode seeded its name
+    // and nothing else: the demo said "Paused", sat at tick 0, and Run mode
+    // had no control that could start it.
+    await expect(page.getByText("Running").first()).toBeVisible();
+    await expect(page.getByText("Paused")).toHaveCount(0);
+    await expect.poll(() => runtimeTick(page)).toBeGreaterThan(0);
+  });
+
+  test("can be paused and played again", async ({ page }) => {
+    await logic.gotoDevices(page);
+    await expect.poll(() => runtimeTick(page)).toBeGreaterThan(0);
+
+    await page.getByRole("button", { name: "Pause", exact: true }).click();
+    await expect(page.getByText("Running")).toHaveCount(0);
+    const held = await runtimeTick(page);
+    await page.waitForTimeout(300);
+    expect(await runtimeTick(page)).toBe(held);
+
+    await page.getByRole("button", { name: "Play", exact: true }).click();
+    await expect(page.getByText("Running").first()).toBeVisible();
+    await expect.poll(() => runtimeTick(page)).toBeGreaterThan(held);
   });
 
   test("does not expose the file toolbar that could empty it", async ({ page }) => {

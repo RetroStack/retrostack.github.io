@@ -15,6 +15,7 @@ import type { ComponentMode } from "@/tools/logic/lib/types";
 import { useSchematicMode, useSchematicRuntime } from "@/tools/logic/lib/SchematicContext";
 import { useRuntimeStatus } from "@/tools/logic/hooks/useRuntimeStatus";
 import { ON_FILL_COLOR } from "@/tools/logic/lib/constants";
+import { runtimeStateLabel } from "@/tools/logic/lib/runtime-controls";
 
 export type SchematicToolbarProps = Record<string, never>;
 
@@ -24,7 +25,7 @@ export type SchematicToolbarProps = Record<string, never>;
 function SchematicToolbarComponent({}: SchematicToolbarProps) {
   const { mode, setMode } = useSchematicMode();
   const { runtime } = useSchematicRuntime();
-  const isRunning = useRuntimeStatus(runtime.status, (s) => s.isRunning);
+  const runState = useRuntimeStatus(runtime.status, runtimeStateLabel);
 
   const handleSetEdit = useCallback(() => {
     setMode("edit");
@@ -93,7 +94,7 @@ function SchematicToolbarComponent({}: SchematicToolbarProps) {
             backgroundColor: getModeColor(mode),
           }}
         />
-        <span>{getModeLabel(mode, isRunning)}</span>
+        <span>{getModeLabel(mode, runState)}</span>
       </div>
     </div>
   );
@@ -156,10 +157,10 @@ function getModeColor(mode: ComponentMode): string {
 /**
  * Get mode status label
  */
-function getModeLabel(mode: ComponentMode, isRunning: boolean): string {
+function getModeLabel(mode: ComponentMode, runState: "Running" | "Paused"): string {
   switch (mode) {
     case "run":
-      return isRunning ? "Running" : "Paused";
+      return runState;
     case "debug":
       return "Debug Mode";
     case "edit":

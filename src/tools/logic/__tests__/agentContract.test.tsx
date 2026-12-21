@@ -719,6 +719,18 @@ runAgentContracts({
         },
       },
       {
+        name: "pauses a circuit running in run mode, and plays it again, as the panel's two buttons do",
+        input: { op: "pause" },
+        arrange: async (ctx) => {
+          await andGate(ctx);
+          await ok(ctx, "logic_set_mode", { mode: "run" });
+        },
+        assert: async (result, ctx) => {
+          expect(result).toMatchObject({ ok: true, result: { mode: "run", running: false } });
+          expect(await ok(ctx, "logic_control_runtime", { op: "play" })).toMatchObject({ mode: "run", running: true });
+        },
+      },
+      {
         name: "sets the clock",
         input: { op: "set_clock", intervalMs: 250 },
         arrange: async (ctx) => {

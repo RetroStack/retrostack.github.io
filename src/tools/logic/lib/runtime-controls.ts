@@ -70,7 +70,17 @@ export function resetRuntime(runtime: UseLogicRuntimeReturn, clearSnifferHistory
   clearSnifferHistory();
 }
 
-/** Run freely, as Play does in debug mode. */
+/**
+ * What the simulation is doing, in the one pair of words the toolbar and the
+ * runtime panel both use. Stepping counts as paused: nothing advances until
+ * the user says so. (The panel said "Stopped" where the toolbar beside it
+ * said "Paused".)
+ */
+export function runtimeStateLabel(status: { isRunning: boolean; isStepMode: boolean }): "Running" | "Paused" {
+  return status.isRunning && !status.isStepMode ? "Running" : "Paused";
+}
+
+/** Run freely, as Play does. */
 export function playRuntime(runtime: UseLogicRuntimeReturn): void {
   runtime.setStepMode(false);
   runtime.start();
