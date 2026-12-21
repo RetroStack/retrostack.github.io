@@ -12,6 +12,8 @@ import { createMemoryFileSystem } from "@/core/vfs/lib/instance";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { buildBundle } from "@/tools/schematics/lib/kicad/bundle/buildBundle";
 import { DEFAULT_DRAWING_SHEET } from "@/tools/schematics/lib/kicad/wks/defaultDrawingSheet";
+import { readProjectIndex } from "@/tools/schematics/lib/readProjectIndex";
+import type { LoadHostedIndex } from "@/tools/schematics/lib/storage/hostedIndex";
 import { embeddedProjectDocument, hostedProjectDocument } from "@/tools/schematics/lib/storage/projectDocument";
 import { PROJECT_TYPE_ID } from "@/tools/schematics/lib/storage/projectFiles";
 import { readMini } from "@/tools/schematics/lib/viewer/__tests__/miniProject";
@@ -41,6 +43,13 @@ const MINI = path.join(process.cwd(), "test-fixtures/schematics/kicad/mini");
 const miniEntries = (prefix: string) => Object.fromEntries(readdirSync(MINI).filter((name) => /\.kicad_(pro|sch)$/.test(name)).map((name) => [`${prefix}/${name}`, new Uint8Array(readFileSync(path.join(MINI, name)))]));
 const zip = (name: string, entries: Record<string, Uint8Array>) => new File([zipSync(entries)], name, { type: "application/zip" });
 const inPlace = (job: ImportJob): Promise<ImportResult> => runImport(job);
+/** The site's own list of hosted projects, as committed, less the ones named. */
+const hostedIndexWithout =
+  (...gone: string[]): LoadHostedIndex =>
+  async () => {
+    const index = readProjectIndex();
+    return { ...index, projects: index.projects.filter((project) => !gone.includes(project.id)) };
+  };
 /** The import as it runs, with nothing to report: the mini fixture itself notes that it has no board. */
 const clean = async (job: ImportJob): Promise<ImportResult> => {
   const result = await runImport(job);
@@ -133,8 +142,77 @@ describe("importing a KiCad project", () => {
     expect(saved.payload.data).toEqual(embeddedProjectDocument(mini));
   });
 
+  it("says so when a project file links to a hosted board the site no longer has", async () => {
+    // It said the library already lists the project, and linked to a page that is not there.
+    const { container } = renderPage({ fs, runJob: inPlace, loadHostedIndex: hostedIndexWithout("trs80-model-i-g-e1") });
+    await userEvent.upload(fileInput(container), new File([JSON.stringify(hostedProjectDocument("trs80-model-i-g-e1"))], "Rev G.kicad.json", { type: "application/json" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("This file links to a hosted project the site no longer has.");
+    expect(screen.queryByText(/links to a project the site hosts/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Open it" })).toBeNull();
+  });
+
+  it("still points at the board when the list of hosted projects cannot be loaded, since it cannot be said to be gone", async () => {
+    const offline = async () => {
+      throw new Error("offline");
+    };
+    const { container } = renderPage({ fs, runJob: inPlace, loadHostedIndex: offline });
+    await userEvent.upload(fileInput(container), new File([JSON.stringify(hostedProjectDocument("trs80-model-i-g-e1"))], "Rev G.kicad.json", { type: "application/json" }));
+
+    expect(await screen.findByText(/links to a project the site hosts/)).toBeInTheDocument();
+  });
+
+  it("saves and opens nothing when Cancel is pressed just as the import's answer arrives", async () => {
+    // The worker's answer and the press can cross: the answer was saved and opened all the same.
+    let finish: (() => void) | undefined;
+    const held = async (job: ImportJob) => {
+      const result = await clean(job);
+      await new Promise<void>((resolve) => (finish = resolve));
+      return result;
+    };
+    const { container } = renderPage({ fs, runJob: held });
+    await userEvent.upload(fileInput(container), zip("mini.zip", miniEntries("mini")));
+    await waitFor(() => expect(finish).toBeDefined());
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      finish!();
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+
+    expect(projectFiles()).toHaveLength(0);
+    expect(push).not.toHaveBeenCalled();
+    expect(toasts()).toHaveLength(0);
+  });
+
+  it("neither opens nor announces a project when Cancel is pressed while it is being saved", async () => {
+    // The page went to the viewer a moment after Cancel had put it back at the start.
+    const write = fs.writeFile.bind(fs);
+    let release: (() => void) | undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const writing = jest.spyOn(fs, "writeFile").mockImplementation(async (...args) => {
+      await gate;
+      return write(...args);
+    });
+    const { container } = renderPage({ fs, runJob: clean });
+    await userEvent.upload(fileInput(container), zip("mini.zip", miniEntries("mini")));
+    await waitFor(() => expect(writing).toHaveBeenCalled());
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await act(async () => {
+      release!();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+
+    expect(push).not.toHaveBeenCalled();
+    expect(toasts()).toHaveLength(0);
+    expect(screen.getByRole("button", { name: "Choose a file" })).toBeEnabled();
+  });
+
   it("points a project file that only links to a hosted board at the board", async () => {
-    const { container } = renderPage({ fs, runJob: inPlace });
+    const { container } = renderPage({ fs, runJob: inPlace, loadHostedIndex: hostedIndexWithout() });
     await userEvent.upload(fileInput(container), new File([JSON.stringify(hostedProjectDocument("trs80-model-i-g-e1"))], "Rev G.kicad.json", { type: "application/json" }));
     expect(await screen.findByText(/links to a project the site hosts/)).toBeInTheDocument();
     // Next's Link adds the trailing slash only under the site's build configuration.

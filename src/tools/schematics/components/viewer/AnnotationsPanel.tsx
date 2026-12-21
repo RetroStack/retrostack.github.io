@@ -32,7 +32,7 @@ export function AttachedAnnotations({ loaded, attached, resolve }: { loaded: Loa
   return (
     <div aria-label="Notes and captures">
       {attached.map(({ annotation, anchors }) => (
-        <AnnotationCard key={annotation.id} imageUrl={loaded.reader.annotations?.url} annotation={annotation} anchors={anchors} onAnchor={showAnchor}>
+        <AnnotationCard key={annotation.id} imageUrl={loaded.reader.annotations?.url} annotation={annotation} anchors={anchors} onAnchor={showAnchor} resolve={resolve}>
           {annotation.kind === "waveform" && <CaptureView loaded={loaded} annotation={annotation} resolve={resolve} />}
         </AnnotationCard>
       ))}
@@ -50,7 +50,7 @@ export function AnnotationIndex({ loaded, resolve }: { loaded: LoadedProject; re
       <h2 className="px-3 pt-2 text-xs text-text-muted">Notes and captures in this project</h2>
       {loaded.annotationsProblem && <p className="px-3 py-1 text-xs text-status-error">annotations/index.json could not be read: {loaded.annotationsProblem}</p>}
       {items.map((annotation) => (
-        <AnnotationCard key={annotation.id} imageUrl={loaded.reader.annotations?.url} annotation={annotation} anchors={annotationAnchors(annotation)} onAnchor={showAnchor} />
+        <AnnotationCard key={annotation.id} imageUrl={loaded.reader.annotations?.url} annotation={annotation} anchors={annotationAnchors(annotation)} onAnchor={showAnchor} resolve={resolve} />
       ))}
     </div>
   );

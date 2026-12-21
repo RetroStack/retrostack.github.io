@@ -1,9 +1,10 @@
 import { pointsBounds, rotatePoint } from "@/tools/schematics/lib/kicad/common/geometry";
 import { expandTextVariables, type VariableResolver } from "@/tools/schematics/lib/kicad/common/kicadText";
-import type { TitleBlock, Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
 import type { DrawingSheet, WksCoord, WksItem } from "@/tools/schematics/lib/kicad/wks/parseWks";
 import type { BatchStyle, DisplayListBuilder } from "@/tools/schematics/lib/render/core/displayList";
 import { effectiveTextPenWidth, layoutStrokeText, textBox, type StrokeTextAttributes } from "@/tools/schematics/lib/render/text/strokeText";
+import { sheetTextResolver, type SheetTextVariables } from "@/tools/schematics/lib/kicad/common/sheetTextVariables";
 
 export interface SheetPage {
   /** Paper size in millimetres. */
@@ -34,45 +35,29 @@ export interface SheetLayout {
   polygons: Vec2[][];
 }
 
-export interface SheetVariables {
-  titleBlock: TitleBlock;
+export interface SheetVariables extends SheetTextVariables {
   paper: string;
-  pageNumber: string;
-  sheetCount: number;
-  sheetName: string;
-  /** Human-readable path: "/" for the root sheet, "/Sub/" below it. */
-  sheetPath: string;
   fileName: string;
   kicadVersion: string;
   layer?: string;
   currentDate?: string;
-  project?: Record<string, string>;
 }
 
-/** Variables KiCad's drawing sheet resolves (`DS_DRAW_ITEM_LIST::BuildFullText`, `TITLE_BLOCK`). */
+/**
+ * Variables KiCad's drawing sheet resolves (`DS_DRAW_ITEM_LIST::BuildFullText`, `TITLE_BLOCK`):
+ * what only a drawing has, then the sheet's own, which the netlist resolves the same way.
+ */
 export function sheetVariableResolver(vars: SheetVariables): VariableResolver {
-  const fixed: Record<string, string | undefined> = {
+  const drawing: Record<string, string | undefined> = {
     KICAD_VERSION: vars.kicadVersion,
-    "#": vars.pageNumber,
-    "##": String(vars.sheetCount),
-    SHEETNAME: vars.sheetName,
-    SHEETPATH: vars.sheetPath,
     FILENAME: vars.fileName,
     FILEPATH: vars.fileName,
     PAPER: vars.paper,
     LAYER: vars.layer ?? "",
-    ISSUE_DATE: vars.titleBlock.date ?? "",
     CURRENT_DATE: vars.currentDate,
-    REVISION: vars.titleBlock.rev ?? "",
-    TITLE: vars.titleBlock.title ?? "",
-    COMPANY: vars.titleBlock.company ?? "",
   };
-  return (name) => {
-    if (fixed[name] !== undefined) return fixed[name];
-    const comment = /^COMMENT([1-9])$/.exec(name);
-    if (comment) return vars.titleBlock.comments[Number(comment[1])] ?? "";
-    return vars.project?.[name];
-  };
+  const sheet = sheetTextResolver(vars);
+  return (name) => (drawing[name] !== undefined ? drawing[name] : sheet(name));
 }
 
 /** `DS_DATA_ITEM_TEXT::IncrementLabel`: bumps the last character (digits count on as numbers). */

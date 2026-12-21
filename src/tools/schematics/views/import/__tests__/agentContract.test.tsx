@@ -12,6 +12,8 @@ import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
 import { createMemoryFileSystem } from "@/core/vfs/lib/instance";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { IMPORT_SPECS } from "@/tools/schematics/lib/agent/specs";
+import { readProjectIndex } from "@/tools/schematics/lib/readProjectIndex";
+import type { LoadHostedIndex } from "@/tools/schematics/lib/storage/hostedIndex";
 import { hostedProjectDocument } from "@/tools/schematics/lib/storage/projectDocument";
 import { PROJECT_TYPE_ID } from "@/tools/schematics/lib/storage/projectFiles";
 import { Page } from "@/tools/schematics/views/import/Page";
@@ -49,10 +51,13 @@ const hanging = (_job: ImportJob, { signal }: { signal: AbortSignal }) =>
 let fs: FileSystem;
 /** How the page's imports run; a case changes it in its arrangement. */
 let job: (job: ImportJob, options: { signal: AbortSignal }) => Promise<ImportResult>;
+/** The projects the site hosts: its committed list, unless a case's arrangement takes one away. */
+let hosted: LoadHostedIndex;
 
 beforeEach(async () => {
   fs = await createMemoryFileSystem();
   job = clean;
+  hosted = async () => readProjectIndex();
   push.mockReset();
 });
 
@@ -63,7 +68,7 @@ const opened = (id: string) => `/tools/schematics/view/?file=${encodeURIComponen
 runAgentContracts({
   surface: "/tools/schematics/import",
   specs: IMPORT_SPECS,
-  render: () => <Page fs={fs} runJob={(...args) => job(...args)} />,
+  render: () => <Page fs={fs} runJob={(...args) => job(...args)} loadHostedIndex={() => hosted()} />,
   snapshot: () => projectFiles().map((node) => node.path),
   callTimeoutMs: 20_000,
   cases: {
@@ -142,6 +147,21 @@ runAgentContracts({
         assert: (outcome) => {
           expect(outcome).toMatchObject({ ok: true, result: { linked: "trs80-model-i-g-e1" } });
           expect(screen.getByText(/links to a project the site hosts/)).toBeInTheDocument();
+          expect(projectFiles()).toHaveLength(0);
+        },
+      },
+      {
+        name: "says so when the file links to a hosted board the site no longer has, where it pointed at a page that is not there",
+        input: { file: { name: "Rev G.kicad.json", text: JSON.stringify(hostedProjectDocument("trs80-model-i-g-e1")) } },
+        arrange: () => {
+          hosted = async () => {
+            const index = readProjectIndex();
+            return { ...index, projects: index.projects.filter((project) => project.id !== "trs80-model-i-g-e1") };
+          };
+        },
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: false, error: { code: "failed", message: "This file links to a hosted project the site no longer has." } });
+          expect(screen.getByRole("alert")).toHaveTextContent("This file links to a hosted project the site no longer has.");
           expect(projectFiles()).toHaveLength(0);
         },
       },

@@ -57,6 +57,77 @@ describe("buildBundle", () => {
   });
 });
 
+describe("a label that names its sheet", () => {
+  // The page is drawn with a sheet's own variables expanded (its name, path,
+  // page and title block), and the netlist expanded the project's only. A
+  // global label "${SHEETNAME}_CLK" on a sheet placed twice was drawn as
+  // ChanA_CLK and ChanB_CLK, and netlisted as one net named as it is written.
+  const names = async (label: string, extra: Record<string, string> = {}) => {
+    const sub = read("sub.kicad_sch")!.replace('(global_label "CLK"', `(global_label "${label}"`);
+    const texts: Record<string, string> = { "sub.kicad_sch": sub, ...extra };
+    const { files } = await buildBundle({ ...input, read: (file) => texts[file] ?? read(file) });
+    return netlistFromFile(checkBundleFile(parsed(files, "netlist.json"), "netlist")).nets.map((net) => net.name);
+  };
+
+  it("is one net on each instance of the sheet, named as it is drawn", async () => {
+    const nets = await names("${SHEETNAME}_CLK");
+
+    expect(nets).toContain("ChanA_CLK");
+    expect(nets).toContain("ChanB_CLK");
+    expect(nets.filter((name) => name.includes("${"))).toEqual([]);
+  });
+
+  it("can take the sheet's path and page as well", async () => {
+    const nets = await names("P${#}_OF_${##}${SHEETPATH}");
+
+    // Pages 2 and 3 of 3; "/" in a label's text is kept escaped in a net's name, as KiCad keeps it.
+    expect(nets.filter((name) => name.startsWith("P2_OF_3") || name.startsWith("P3_OF_3"))).toHaveLength(2);
+    expect(nets.some((name) => name.startsWith("P2_OF_3") && name.includes("ChanA"))).toBe(true);
+    expect(nets.some((name) => name.startsWith("P3_OF_3") && name.includes("ChanB"))).toBe(true);
+  });
+
+  it("can take the sheet's title block, and still the project's own variables", async () => {
+    const pro = JSON.stringify({ ...(JSON.parse(read("mini.kicad_pro")!) as object), text_variables: { BOARD: "MAIN" } });
+
+    const nets = await names("${BOARD}_REV${REVISION}", { "mini.kicad_pro": pro });
+
+    // sub.kicad_sch's title block says (rev "1"); both instances share the one global net.
+    expect(nets).toContain("MAIN_REV1");
+  });
+
+  it("stays as written where it names what only a drawing has: the date and KiCad's version would change the bundle from run to run", async () => {
+    const nets = await names("${CURRENT_DATE}_${KICAD_VERSION}");
+
+    expect(nets).toContain("${CURRENT_DATE}_${KICAD_VERSION}");
+  });
+});
+
+describe("files that begin with a byte-order mark", () => {
+  // Some editors put U+FEFF at the start of a file they save as UTF-8, and
+  // the files are read with it in place so that their hashes match the
+  // site importer's. The mark was then an atom outside any list to the
+  // S-expression parser and a syntax error to JSON.parse: a project touched
+  // by such an editor would not import.
+  const BOM = "\uFEFF";
+  const marked: BundleInput = { ...input, read: (file) => (/\.kicad_(sch|pro)$/.test(file) && read(file) !== undefined ? BOM + read(file)! : read(file)) };
+
+  it("import as the same project", async () => {
+    const [plain, withMark] = [await buildBundle(input), await buildBundle(marked)];
+
+    expect(withMark.entry.stats).toEqual(plain.entry.stats);
+    expect(withMark.files.get("netlist.json")).toEqual(plain.files.get("netlist.json"));
+    expect(withMark.files.get("sheets/mini.json")).toEqual(plain.files.get("sheets/mini.json"));
+  });
+
+  it("are hashed as they are on disk, mark included", async () => {
+    const project = checkBundleFile(parsed((await buildBundle(marked)).files, "project.json"), "project");
+    const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+
+    expect(project.files.find((file) => file.path === "mini.kicad_sch")!.sha256).toBe(sha(BOM + read("mini.kicad_sch")!));
+    expect(project.files.find((file) => file.path === "mini.kicad_pro")!.sha256).toBe(sha(BOM + read("mini.kicad_pro")!));
+  });
+});
+
 describe("sheets kept in folders", () => {
   // KiCad writes a sheet's file relative to the file that places it. Every
   // sheet file was looked up from the top of the project instead, so a sheet

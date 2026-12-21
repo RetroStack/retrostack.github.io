@@ -54,6 +54,31 @@ describe("AnnotationCard", () => {
     expect(screen.getByRole("button", { name: "R11:1" })).toBeDisabled();
   });
 
+  it("shows an anchor the design no longer has as one that cannot be followed, and says why", () => {
+    // A click on such an anchor did nothing, with nothing to say that it could not.
+    const onAnchor = jest.fn();
+    const gone = { ref: "R99", pin: "1" };
+    const note: Annotation = { ...NOTE, anchors: [NOTE.anchors[0]!, gone] };
+    const resolve = (anchor: (typeof note.anchors)[number]) =>
+      "ref" in anchor && anchor.ref === "R99" ? ({ ok: false, reason: "no pin R99:1 in the schematic or on the board" } as const) : ({ ok: true, target: { sch: 0 } } as const);
+
+    render(<AnnotationCard annotation={note} anchors={note.anchors.map((anchor) => ({ anchor }))} onAnchor={onAnchor} resolve={resolve} />);
+
+    const missing = screen.getByRole("button", { name: /R99:1/ });
+    expect(missing).toBeDisabled();
+    expect(missing).toHaveAttribute("title", "no pin R99:1 in the schematic or on the board");
+    expect(missing).toHaveTextContent("not in the design");
+    fireEvent.click(missing);
+    expect(onAnchor).not.toHaveBeenCalled();
+
+    // One that is there is followed as before, and says nothing more.
+    const present = screen.getByRole("button", { name: "R11:1" });
+    expect(present).toBeEnabled();
+    expect(present).not.toHaveAttribute("title");
+    fireEvent.click(present);
+    expect(onAnchor).toHaveBeenCalledWith({ ref: "R11", pin: "1" });
+  });
+
   it("shows a picture from the project's own files, and none when the project keeps none", () => {
     const picture = { id: "p", kind: "image", title: "Scope screen", image: "images/p.png", provenance: "measured", anchors: [] } satisfies Annotation;
     const { rerender } = render(<AnnotationCard annotation={picture} anchors={[]} imageUrl={(file) => `/data/schematics/x/annotations/${file}`} />);
@@ -93,6 +118,23 @@ describe("Inspector", () => {
     expect(screen.getByText(/Click a pin, wire, label, pad or track/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Notes and captures in this project" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Clock source" })).toBeInTheDocument();
+  });
+
+  it("marks, in the project's notes, an anchor the design does not have, with the resolver's own reason", async () => {
+    const stale: Annotation = { id: "old", kind: "note", title: "Old probe point", text: "", anchors: [{ ref: "R99", pin: "1" }, { net: "NO_SUCH_NET" }, NOTE.anchors[0]!] };
+    const loaded = await loadWithAnnotations([stale]);
+    renderInView(<Inspector loaded={loaded} />, storeFor(loaded));
+    const card = screen.getByRole("heading", { name: "Old probe point" }).closest("article") as HTMLElement;
+
+    const pin = within(card).getByRole("button", { name: /R99:1/ });
+    expect(pin).toBeDisabled();
+    expect(pin).toHaveAttribute("title", "no pin R99:1 in the schematic or on the board");
+    const net = within(card).getByRole("button", { name: /NO_SUCH_NET/ });
+    expect(net).toBeDisabled();
+    expect(net).toHaveAttribute("title", "no net NO_SUCH_NET");
+    expect(within(card).getAllByText(/not in the design/)).toHaveLength(2);
+    // The anchor the design does have is still one to follow.
+    expect(within(card).getByRole("button", { name: "R11:1" })).toBeEnabled();
   });
 
   it("lists the selection, and the notes on it beside the tables", async () => {

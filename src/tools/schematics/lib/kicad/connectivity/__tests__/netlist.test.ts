@@ -1,7 +1,7 @@
 /** @jest-environment node */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { line, parseSheet, ROOT, symbol } from "@/tools/schematics/lib/kicad/connectivity/__tests__/schFixture";
+import { line, parseSheet, ROOT, sheetSymbol, symbol } from "@/tools/schematics/lib/kicad/connectivity/__tests__/schFixture";
 import { buildConnectionGraph } from "@/tools/schematics/lib/kicad/connectivity/connectionGraph";
 import { buildNetlist, type SchNetlist } from "@/tools/schematics/lib/kicad/connectivity/netlist";
 import { parseSchematic } from "@/tools/schematics/lib/kicad/schematic/parseSchematic";
@@ -67,5 +67,39 @@ describe("buildConnectionGraph", () => {
       ["unconnected-(R1-Pad2)", ["R1:2"]],
       ["unconnected-(R2-Pad2)", ["R2:2"]],
     ]);
+  });
+
+  it("numbers two bus groups of one name apart on the group's own name, members and all", () => {
+    // Two sheets each bring out a group DATA{A B} on a bus of its own. Neither
+    // is named by anything stronger, so KiCad numbers one apart: DATA_1{A B},
+    // with members DATA_1.A and DATA_1.B. The number was spliced into the name
+    // with its sheet path still on it, which gave "DATA_1A{A B}" and DATA_1A.A.
+    const file = parseSheet(
+      sheetSymbol("s1", [50, 10], [{ id: "p1", name: "DATA{A B}", shape: "bidirectional", at: [50, 15] }]) +
+        line("bus", "b1", [40, 15], [50, 15]) +
+        sheetSymbol("s2", [50, 40], [{ id: "p2", name: "DATA{A B}", shape: "bidirectional", at: [50, 45] }]) +
+        line("bus", "b2", [40, 45], [50, 45]),
+    );
+
+    const graph = buildConnectionGraph(new Map([["t.kicad_sch", file]]), [ROOT]);
+    const buses = graph.driven.map((sg) => sg.driverConnection!).filter((connection) => connection.isBus());
+
+    expect(buses.map((bus) => bus.name()).sort()).toEqual(["/DATA_1{A B}", "/DATA{A B}"]);
+    const numbered = buses.find((bus) => bus.name() === "/DATA_1{A B}")!;
+    expect(numbered.members.map((member) => member.name())).toEqual(["/DATA_1.A", "/DATA_1.B"]);
+  });
+
+  it("gives a group with no name of its own one, so that two of them are not shorted together", () => {
+    const file = parseSheet(
+      sheetSymbol("s1", [50, 10], [{ id: "p1", name: "{A B}", shape: "bidirectional", at: [50, 15] }]) +
+        line("bus", "b1", [40, 15], [50, 15]) +
+        sheetSymbol("s2", [50, 40], [{ id: "p2", name: "{A B}", shape: "bidirectional", at: [50, 45] }]) +
+        line("bus", "b2", [40, 45], [50, 45]),
+    );
+
+    const graph = buildConnectionGraph(new Map([["t.kicad_sch", file]]), [ROOT]);
+    const names = graph.driven.map((sg) => sg.driverConnection!).filter((connection) => connection.isBus()).map((bus) => bus.name());
+
+    expect(names.sort()).toEqual(["/BUS_1{A B}", "/{A B}"]);
   });
 });

@@ -918,6 +918,22 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- KiCad Viewer: a label that names its sheet is netlisted as it is drawn.
+  The netlist expanded the project's text variables only, so a global
+  label "${SHEETNAME}_CLK" on a sheet placed twice was one net named as
+  written; the sheet's name, path, page and title block are expanded now.
+  The date and KiCad's version are not, so a bundle stays byte-stable.
+- KiCad Viewer: a project file that links to a hosted project the site no
+  longer has says so, where it pointed at a page that is not there; and
+  an import cancelled, or left, just as it finishes or while it is being
+  saved no longer opens the viewer.
+- KiCad Viewer: files that begin with a UTF-8 byte-order mark import.
+- KiCad Viewer: two bus groups of one name that nothing stronger names
+  are numbered apart on the group's own name (DATA_1{A B}, with members
+  DATA_1.A); a piece of the sheet path was spliced in ("DATA_1A{A B}").
+- KiCad Viewer: a note's or capture's anchor that the design no longer
+  has is shown as one that cannot be followed, with the reason, where a
+  click on it did nothing.
 - KiCad Viewer: a project whose name has no ASCII letter or digit imports
   (it had no id and failed); either of two projects that share a folder
   imports (both failed); and a .KICAD_PRO in capitals is no longer offered

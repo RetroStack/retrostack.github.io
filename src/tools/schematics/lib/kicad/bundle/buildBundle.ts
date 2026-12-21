@@ -25,9 +25,10 @@ import { buildCrossRef } from "@/tools/schematics/lib/kicad/crossref/crossref";
 import { parseKicadPro } from "@/tools/schematics/lib/kicad/project/parseKicadPro";
 import { parseSchematic } from "@/tools/schematics/lib/kicad/schematic/parseSchematic";
 import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/SchematicTypes";
-import { buildSheetHierarchy, legacyInstanceMap, resolveSymbolInstance } from "@/tools/schematics/lib/kicad/schematic/sheetHierarchy";
+import { buildSheetHierarchy, legacyInstanceMap, resolveSymbolInstance, type SheetInstance } from "@/tools/schematics/lib/kicad/schematic/sheetHierarchy";
 import { parseWks } from "@/tools/schematics/lib/kicad/wks/parseWks";
 import { dirOf, resolvePath } from "@/tools/schematics/lib/kicad/common/paths";
+import { sheetTextResolver } from "@/tools/schematics/lib/kicad/common/sheetTextVariables";
 
 export interface BundleInput {
   id: string;
@@ -119,7 +120,20 @@ export async function buildBundle(input: BundleInput): Promise<ProjectBundle> {
 
   const legacyInstances = legacyInstanceMap(root);
   const naming = { separator: settings.subpartIdSeparator, firstId: settings.subpartFirstId };
-  const expandText = (text: string) => expandTextVariables(text, (name) => settings.textVariables[name]);
+  // As the page is drawn: a sheet's own variables (its name, path, page and title block), then the project's.
+  // Only the project's were expanded, so a label like "${SHEETNAME}_CLK" was netlisted as it is written.
+  const expandText = (text: string, sheet: SheetInstance) =>
+    expandTextVariables(
+      text,
+      sheetTextResolver({
+        titleBlock: files.get(sheet.file)!.titleBlock,
+        pageNumber: sheet.page,
+        sheetCount: instances.length,
+        sheetName: sheet.name,
+        sheetPath: sheet.humanPath,
+        project: settings.textVariables,
+      }),
+    );
   const netlist = buildNetlist(buildConnectionGraph(files, instances, { naming, legacyInstances, expandText }), instances);
 
   const refs = new Set<string>();

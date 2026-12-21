@@ -6,6 +6,7 @@ import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import type { VfsNode } from "@/core/vfs/lib/types";
 import { importInWorker } from "@/tools/schematics/lib/import/importInWorker";
 import { readProjectFiles, type ProjectCandidate } from "@/tools/schematics/lib/import/readProjectFiles";
+import { loadHostedIndex as loadSiteIndex, type LoadHostedIndex } from "@/tools/schematics/lib/storage/hostedIndex";
 import { saveImportedProject } from "@/tools/schematics/lib/storage/projectFiles";
 import type { ImportJob, ImportResult } from "@/tools/schematics/worker/protocol";
 
@@ -26,6 +27,8 @@ export interface UseProjectImportOptions {
   runJob?: (job: ImportJob, options: { signal: AbortSignal }) => Promise<ImportResult>;
   /** Told once, as a project is saved; `result` is absent for a project file saved as it was. */
   onImported?: (node: VfsNode, result?: ImportResult) => void;
+  /** Loads the list of the projects the site hosts, to check a file that only links to one. */
+  loadHostedIndex?: LoadHostedIndex;
 }
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -42,7 +45,7 @@ export function storageUnavailableMessage(storageError: string | null): string {
 }
 
 /** Reads what the user picked, imports the project in it, and saves it to the projects folder. */
-export function useProjectImport({ fs: provided, runJob = importInWorker, onImported }: UseProjectImportOptions = {}) {
+export function useProjectImport({ fs: provided, runJob = importInWorker, onImported, loadHostedIndex = loadSiteIndex }: UseProjectImportOptions = {}) {
   const { fs, error: storageError } = useFileSystem(provided);
   const [state, setState] = useState<ImportState>({ step: "idle" });
   const source = useRef<{ sourceName: string; texts: Record<string, string> } | null>(null);
@@ -59,7 +62,11 @@ export function useProjectImport({ fs: provided, runJob = importInWorker, onImpo
       setState({ step: "importing", name: candidate.name });
       try {
         const result = await runJob({ ...source.current, project: candidate.path }, { signal: controller.signal });
+        // Cancel, or leaving the page, can cross with the job's answer: an answer that comes after it is not saved.
+        if (controller.signal.aborted) return;
         const node = await saveImportedProject(fs, { entry: result.entry, files: new Map(Object.entries(result.files)) });
+        // Nor is a project announced or opened once the page has been put back to the start, or left, while it was being saved.
+        if (controller.signal.aborted) return;
         setState({ step: "imported", node, result });
         onImported?.(node, result);
       } catch (error) {
@@ -82,7 +89,17 @@ export function useProjectImport({ fs: provided, runJob = importInWorker, onImpo
         const read = await readProjectFiles(files);
         if (read.kind === "document") {
           const { bundle } = read.document;
-          if (bundle.location === "hosted") return setState({ step: "linked", projectId: bundle.projectId });
+          if (bundle.location === "hosted") {
+            // A link to a project the site has since dropped is said to be one. It was reported as a
+            // project the library lists, with a link to a page that is not there. When the list
+            // cannot be loaded (offline, say) the project cannot be said to be gone, and is linked.
+            const hosted = await loadHostedIndex().then(
+              (index) => index.projects.some((project) => project.id === bundle.projectId),
+              () => true,
+            );
+            if (!hosted) throw new Error("This file links to a hosted project the site no longer has.");
+            return setState({ step: "linked", projectId: bundle.projectId });
+          }
           const node = await saveImportedProject(fs, { entry: bundle.entry, files: new Map(Object.entries(bundle.files)) });
           setState({ step: "imported", node });
           return onImported?.(node);
@@ -94,7 +111,7 @@ export function useProjectImport({ fs: provided, runJob = importInWorker, onImpo
         setState({ step: "failed", message: messageOf(error) });
       }
     },
-    [fs, storageError, importCandidate, onImported],
+    [fs, storageError, importCandidate, onImported, loadHostedIndex],
   );
 
   const cancel = useCallback(() => {

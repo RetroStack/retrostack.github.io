@@ -356,7 +356,11 @@ function processSubGraphs(
           let next: string;
           if (connection.type === "busGroup") {
             // Named groups take the suffix on their prefix; unnamed ones become BUS_n.
-            next = `${connection.busPrefix || "BUS"}_${suffix}${connection.name().slice(connection.busPrefix.length)}`;
+            // The group is what follows the first "{" of the name (KiCad's `AfterFirst('{')`),
+            // taken without the sheet path: cut from the full name by the prefix's length, a
+            // piece of the path came along ("/DATA{A B}" gave "DATA_1A{A B}").
+            const group = connection.name(true);
+            next = `${connection.busPrefix || "BUS"}_${suffix}{${group.slice(group.indexOf("{") + 1)}`;
             connection.configureFromLabel(next);
           } else {
             next = `${connection.name()}_${suffix}`;

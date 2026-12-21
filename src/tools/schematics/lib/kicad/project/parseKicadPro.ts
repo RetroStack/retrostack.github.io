@@ -73,7 +73,8 @@ function parseCssColor(value: unknown): Rgba | undefined {
 
 /** Parses the JSON `.kicad_pro` file; missing keys fall back to KiCad defaults. */
 export function parseKicadPro(text: string, name: string): KicadProject {
-  const root = obj(JSON.parse(text));
+  // Without a byte-order mark an editor may have left at the start, which JSON.parse refuses.
+  const root = obj(JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text));
   const schematic = obj(root.schematic);
   const drawing = obj(schematic.drawing);
   const netSettings = obj(root.net_settings);

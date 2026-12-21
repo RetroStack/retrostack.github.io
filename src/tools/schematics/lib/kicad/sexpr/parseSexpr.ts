@@ -163,7 +163,10 @@ function toAtom(token: string): SAtom {
 export function parseSexpr(text: string): SNode {
   const stack: { head: string | undefined; items: SItem[]; offset: number }[] = [];
   let root: SNode | undefined;
-  let i = 0;
+  // A byte-order mark an editor left at the start of the file is stepped
+  // over. Files are read with it in place, so that their hashes are those of
+  // the bytes on disk; parsed, it was an atom outside of any list.
+  let i = text.charCodeAt(0) === 0xfeff ? 1 : 0;
 
   const push = (item: SItem, offset: number) => {
     const top = stack[stack.length - 1];
