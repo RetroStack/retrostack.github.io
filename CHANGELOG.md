@@ -440,6 +440,11 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: the C64's raster interrupt is held until the program
+  acknowledges it at D019. A match while interrupts were off was lost, and
+  a program waiting on D019 never saw one. The 6502's INC, DEC and shifts
+  on memory write the old value before the new, as the NMOS part does,
+  which is what makes `ASL $D019` an acknowledgement.
 - Assembler: a macro call keeps its label (`START: PUSHALL`, and
   `LOOP PUSHALL` where a label needs no colon). A comment beside a call or
   a MACRO line is no part of its arguments or parameters, arguments are

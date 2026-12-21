@@ -63,6 +63,9 @@ export class VicIISimple implements BusComponent {
 
     this.registers[offset] = value;
     switch (offset) {
+      case 0x19: // A one written to the raster bit says the match has been seen.
+        if (value & 0x01) this.rasterIrq = false;
+        break;
       case 0x18: // Memory setup
         this.screenMemOffset = ((value >> 4) & 0x0f) * 0x400;
         this.charMemOffset = ((value >> 1) & 0x07) * 0x800;
@@ -126,9 +129,12 @@ export class VicIISimple implements BusComponent {
   getBackgroundColor(): number { return this.backgroundColor; }
   getScreenMemOffset(): number { return this.screenMemOffset; }
 
+  /**
+   * The line is held from a raster match until D019 is written with its bit
+   * set. It used to be let go by being asked, which the processor does after
+   * every instruction: a program reading D019 never saw a match.
+   */
   interruptRequest(): boolean {
-    const active = this.rasterIrq;
-    this.rasterIrq = false;
-    return active && !!(this.registers[0x1a] & 0x01);
+    return this.rasterIrq && !!(this.registers[0x1a] & 0x01);
   }
 }

@@ -364,16 +364,12 @@ export class M6502 implements CpuComponent {
       }
 
       // --- INC/DEC memory ---
-      case "INC": {
-        const val = this.readByte(addr);
-        this.writeByte(addr, this.alu.inc(val));
+      case "INC":
+        this.modify(addr, (val) => this.alu.inc(val));
         break;
-      }
-      case "DEC": {
-        const val = this.readByte(addr);
-        this.writeByte(addr, this.alu.dec(val));
+      case "DEC":
+        this.modify(addr, (val) => this.alu.dec(val));
         break;
-      }
       case "INX":
         this.regs.x = this.alu.inc(this.regs.x);
         break;
@@ -409,8 +405,7 @@ export class M6502 implements CpuComponent {
         if (mode === AddressingMode.Accumulator) {
           this.regs.a = this.alu.asl(this.regs.a);
         } else {
-          const val = this.readByte(addr);
-          this.writeByte(addr, this.alu.asl(val));
+          this.modify(addr, (val) => this.alu.asl(val));
         }
         break;
       }
@@ -418,8 +413,7 @@ export class M6502 implements CpuComponent {
         if (mode === AddressingMode.Accumulator) {
           this.regs.a = this.alu.lsr(this.regs.a);
         } else {
-          const val = this.readByte(addr);
-          this.writeByte(addr, this.alu.lsr(val));
+          this.modify(addr, (val) => this.alu.lsr(val));
         }
         break;
       }
@@ -427,8 +421,7 @@ export class M6502 implements CpuComponent {
         if (mode === AddressingMode.Accumulator) {
           this.regs.a = this.alu.rol(this.regs.a);
         } else {
-          const val = this.readByte(addr);
-          this.writeByte(addr, this.alu.rol(val));
+          this.modify(addr, (val) => this.alu.rol(val));
         }
         break;
       }
@@ -436,8 +429,7 @@ export class M6502 implements CpuComponent {
         if (mode === AddressingMode.Accumulator) {
           this.regs.a = this.alu.ror(this.regs.a);
         } else {
-          const val = this.readByte(addr);
-          this.writeByte(addr, this.alu.ror(val));
+          this.modify(addr, (val) => this.alu.ror(val));
         }
         break;
       }
@@ -578,6 +570,19 @@ export class M6502 implements CpuComponent {
     }
   }
 
+  /**
+   * Change a byte of memory, as INC, DEC and the shifts do. The NMOS part
+   * writes twice: the byte as it was, while it works the new one out, and
+   * then the new one. To memory the first write is nothing. To a register
+   * that is cleared by writing a one to it, it is the write that counts:
+   * `ASL $D019` acknowledges the C64's raster interrupt by it.
+   */
+  private modify(addr: number, change: (value: number) => number): void {
+    const value = this.readByte(addr);
+    this.writeByte(addr, value);
+    this.writeByte(addr, change(value));
+  }
+
   // --- Interrupts ---
 
   handleInterrupts(): number {
@@ -589,8 +594,10 @@ export class M6502 implements CpuComponent {
       return this.triggerNmi();
     }
 
-    // IRQ (level-sensitive, masked by I flag)
-    if (this.bus.checkInterrupts() && !this.regs.flagI) {
+    // IRQ (level-sensitive, masked by I flag). The flag is asked first: a
+    // source that is asked may take it that it has been answered, and one
+    // asked while the flag was set lost its interrupt.
+    if (!this.regs.flagI && this.bus.checkInterrupts()) {
       return this.triggerIrq();
     }
 
