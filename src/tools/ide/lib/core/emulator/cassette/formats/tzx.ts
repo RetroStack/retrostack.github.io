@@ -300,9 +300,13 @@ function tzxToTransitions(data: Uint8Array, clockHz: number): Transition[] {
 
       case 0x2b: { // Set Signal Level
         const blockLen = readU32(data, offset);
-        const signalLevel = data[offset + 4];
+        const signalLevel = data[offset + 4] !== 0;
         offset += 4 + blockLen;
-        level = signalLevel !== 0;
+        // The line moves now, where it is not there already. The level was
+        // only noted: the next pulse then ended in an edge to the level the
+        // line had kept, which is no edge, and the rest played upside down.
+        if (signalLevel !== level) transitions.push({ tState, level: signalLevel });
+        level = signalLevel;
         break;
       }
 
@@ -382,6 +386,15 @@ function tzxToTransitions(data: Uint8Array, clockHz: number): Transition[] {
         offset += 9;
         break;
       }
+      // Two blocks from before version 1.10, which say their length their own
+      // way and not in the four bytes the rule below goes by.
+      case 0x34: // Emulation Info: eight bytes
+        offset += 8;
+        break;
+      case 0x40: // Snapshot: a type, three bytes of length, and the snapshot
+        offset += 4 + readU24(data, offset + 1);
+        break;
+
       default: {
         // Unknown block — try to skip using a 4-byte length field
         // This is a best-effort recovery for unknown blocks

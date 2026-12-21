@@ -440,6 +440,14 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Tape Converter: a C16 tape image (TAP version 2) is read, as half waves
+  under its own signature, and a TAP's times go by its machine's clock for
+  the PET, the C5x0 and C6x0 and the two further C64 video standards. A TZX
+  Set Signal Level block moves the line, where the pulse after it was lost
+  and the rest played upside down; two older TZX blocks no longer end the
+  tape. An MSX listing hides the colon the machine stores before ELSE.
+- Assembly IDE: a file no tape format claims, played as the machine's own
+  tape, is held to the same size as any other tape.
 - Assembly IDE: the C64's second CIA pulls NMI, as the machine's does,
   where both pulled IRQ. A CIA's control registers read back, its
   interrupt register has bit 7 when it is asking, a one-shot timer stops,

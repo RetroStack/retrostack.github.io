@@ -20,6 +20,7 @@
  * real Apple I read them with every bit inverted.
  */
 
+import { assertTransitionCount } from "@/tools/ide/lib/core/emulator/cassette/tape-budget";
 import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
 
 /** The Apple I's clock, which the phase lengths are counted in. */
@@ -58,6 +59,8 @@ export function apple1Encode(data: Uint8Array, clockHz: number): Transition[] {
   phase(t.zero);
 
   for (const byte of data) {
+    // Any file no tape format claims is played through here, and may be megabytes.
+    assertTransitionCount(transitions.length);
     for (let bit = 7; bit >= 0; bit--) {
       const length = (byte >> bit) & 1 ? t.one : t.zero;
       phase(length);

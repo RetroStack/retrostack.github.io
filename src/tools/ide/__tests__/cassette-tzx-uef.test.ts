@@ -57,6 +57,42 @@ describe("TZX", () => {
     });
   });
 
+  describe("a set signal level block", () => {
+    // ID 2B: "sets the current signal level to the specified value". The
+    // level was noted and no edge was written, so the next pulse's edge went
+    // to the level the line already had: that pulse was gone, and what
+    // followed played upside down.
+    const setLevel = (high: boolean) => [0x2b, ...u32(1), high ? 1 : 0];
+    const edges = (...blocks: number[][]) => tzxFormat.toTransitions(tzx(...blocks), CLOCK).map((t) => `${t.tState}${t.level ? "↑" : "↓"}`);
+
+    it("moves the line at once when it is at the other level", () => {
+      // Two pulses leave the line low. Set high, it rises there and the next pulse ends in a fall.
+      expect(edges(tone(1000, 2), setLevel(true), tone(500, 2))).toEqual(["1000↑", "2000↓", "2000↑", "2500↓", "3000↑"]);
+    });
+
+    it("moves nothing when the line is already there", () => {
+      expect(edges(tone(1000, 2), setLevel(false), tone(500, 2))).toEqual(["1000↑", "2000↓", "2500↑", "3000↓"]);
+    });
+
+    it("sets the level a tape begins at", () => {
+      expect(edges(setLevel(true), tone(500, 2))).toEqual(["0↑", "500↓", "1000↑"]);
+    });
+  });
+
+  describe("a block of an older version that says its length its own way", () => {
+    // Any block the reader does not know was stepped over by four bytes of
+    // length after its ID, which is the rule for blocks added since 1.10.
+    // These two are older and have none: the reader took their first bytes
+    // for a length and lost the rest of the tape.
+    it("steps over an emulation info block, which is eight bytes", () => {
+      expect(play(tone(1000, 2), [0x34, 0x01, 0x00, 0x00, 0x32, 0x00, 0, 0, 0], tone(500, 2))).toEqual([1000, 1000, 500, 500]);
+    });
+
+    it("steps over a snapshot block, which has a type and three bytes of length", () => {
+      expect(play(tone(1000, 2), [0x40, 0x00, ...u24(5), 1, 2, 3, 4, 5], tone(500, 2))).toEqual([1000, 1000, 500, 500]);
+    });
+  });
+
   describe("a block it cannot read", () => {
     it("is said, not left out of the tape: a generalized data block", () => {
       // ID 19. Its first four bytes are its length, so it was skipped, whole and unmentioned.

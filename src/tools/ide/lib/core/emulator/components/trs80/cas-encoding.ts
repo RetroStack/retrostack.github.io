@@ -17,6 +17,7 @@
  * bytes after the sync byte, as every other encoding's decoder does.
  */
 
+import { assertTransitionCount } from "@/tools/ide/lib/core/emulator/cassette/tape-budget";
 import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
 // Re-export the shared Transition type
 export type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
@@ -101,6 +102,8 @@ export function casToTransitions(
 
   // Data bytes, MSB first
   for (let i = 0; i < data.length; i++) {
+    // Any file no tape format claims is played through here, and may be megabytes.
+    assertTransitionCount(transitions.length);
     const byte = data[i];
     for (let bit = 7; bit >= 0; bit--) {
       const b = ((byte >> bit) & 1) === 1;

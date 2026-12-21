@@ -101,6 +101,25 @@ function msProgram(lines: [num: number, body: number[]][], base: number): number
 const msxLine = (num: number, body: number[]): [number, number[]] => [num, body];
 const msxProgram = (lines: [number, number[]][]) => new Uint8Array([0xd3, ...msProgram(lines, 0x8001)]);
 
+describe("MSX-BASIC's ELSE", () => {
+  // "The "ELSE" token (A1H) is preceded by a statement separator (3AH)", and
+  // on listing "the statement separator (3AH) preceding an "ELSE" token
+  // (A1H) is scrubbed out" (The MSX Red Book, the tokenizer at 42B2H and the
+  // detokenizer at 5284H). It was listed with the colon the machine hides.
+  it("is listed without the colon stored before it", () => {
+    // 10 IF A THEN 20 ELSE 30: IF, A, THEN, line 20, the hidden colon, ELSE, line 30.
+    const program = msxProgram([msxLine(10, [0x8b, 0x20, 0x41, 0x20, 0xda, 0x20, 0x0e, 0x14, 0x00, 0x20, 0x3a, 0xa1, 0x20, 0x0e, 0x1e, 0x00])]);
+
+    expect(detectAndDetokenize(program, "msx-1200")?.listing).toBe("10 IF A THEN 20 ELSE 30");
+  });
+
+  it("keeps a colon that separates two statements", () => {
+    const program = msxProgram([msxLine(10, [0x91, 0x20, 0x12, 0x3a, 0x91, 0x20, 0x13])]);
+
+    expect(detectAndDetokenize(program, "msx-1200")?.listing).toBe("10 PRINT 1:PRINT 2");
+  });
+});
+
 describe("MSX-BASIC detokenizer", () => {
   const program = msxProgram([
     msxLine(10, [0x82, 0x20, 0x49, 0xef, 0x12, 0x20, 0xd9, 0x20, 0x0f, 0x0a]), // FOR I=1 TO 10

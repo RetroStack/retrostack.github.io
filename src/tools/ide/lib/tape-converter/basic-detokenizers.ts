@@ -675,7 +675,8 @@ const detokenizers: BasicDetokenizer[] = [
     ...msBasicDialect(MSX_TOKENS, {
       littleEndian: true,
       start: (data) => (data[0] === 0xd3 ? 1 : 0),
-      options: { extendedTokens: MSX_EXTENDED_TOKENS, numericLiterals: true, apostropheToken: 0xe6 },
+      // The machine stores a colon before ELSE (A1H) and hides it on listing, as it does the :REM before an apostrophe.
+      options: { extendedTokens: MSX_EXTENDED_TOKENS, numericLiterals: true, apostropheToken: 0xe6, elseToken: 0xa1 },
       accepts: (data, start) => start === 1 || (secondLineAt(data, 0) > 0x8000 && secondLineAt(data, 0) < 0xf000),
     }),
   },

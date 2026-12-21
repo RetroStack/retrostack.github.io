@@ -90,6 +90,70 @@ describe("a Commodore TAP file", () => {
   });
 });
 
+describe("a TAP file of version 2", () => {
+  // "It is version 1, but each value represents a halfwave, starting with a
+  // '0'->'1' transition", and its signature is C16-TAPE-RAW (VICE's manual,
+  // "The raw tape image format"). The reader knew one signature, so such a
+  // file was no Commodore tape at all; and by its version it would have
+  // been read as whole cycles, at half its speed.
+  /** A C16 TAP, PAL, around `data`: half waves. */
+  const c16 = (data: number[], video = 0) =>
+    new Uint8Array([
+      ...[..."C16-TAPE-RAW"].map((ch) => ch.charCodeAt(0)),
+      2, 2, video, 0,
+      data.length & 0xff, (data.length >> 8) & 0xff, (data.length >> 16) & 0xff, 0,
+      ...data,
+    ]);
+  const C16_PAL = 886_724;
+
+  it("is a Commodore tape", () => {
+    expect(tapCommodoreFormat.detect(c16([0x30]))).toBe(true);
+  });
+
+  it("holds half waves: one edge to a value, the first of them a rise", () => {
+    expect(tapCommodoreFormat.toTransitions(c16([0x30, 0x30, 0x42, 0x42]), C16_PAL)).toEqual([
+      { tState: 0x30 * 8, level: true },
+      { tState: 0x30 * 16, level: false },
+      { tState: 0x30 * 16 + 0x42 * 8, level: true },
+      { tState: 0x30 * 16 + 0x42 * 16, level: false },
+    ]);
+  });
+
+  it("holds an exact count after a zero, as version 1 does, for one half wave", () => {
+    expect(tapCommodoreFormat.toTransitions(c16([0x00, 0x10, 0x27, 0x00, 0x30]), C16_PAL)).toEqual([
+      { tState: 10_000, level: true },
+      { tState: 10_000 + 0x30 * 8, level: false },
+    ]);
+  });
+});
+
+describe("the clock a TAP file's times are in", () => {
+  // The platform and the video standard in the header say it (VICE's table).
+  // A pair the reader did not know was taken for a PAL C64.
+  const header = (platform: number, video: number) =>
+    new Uint8Array([...[..."C64-TAPE-RAW"].map((ch) => ch.charCodeAt(0)), 1, platform, video, 0, 1, 0, 0, 0, 100]);
+  /** How long a value of 100 lasts, in seconds, read at a clock of a million. */
+  const seconds = (platform: number, video: number) => cycles(tapCommodoreFormat.toTransitions(header(platform, video), 1_000_000))[0]! / 1_000_000;
+
+  it.each([
+    ["a C64, PAL", 0, 0, 985_248],
+    ["a C64, old NTSC", 0, 2, 1_022_730],
+    ["a C64, PAL-N", 0, 3, 1_023_440],
+    ["a VIC-20, PAL", 1, 0, 1_108_405],
+    ["a C16, NTSC", 2, 1, 894_886],
+    ["a PET", 3, 0, 1_000_000],
+    ["a C5x0, NTSC", 4, 1, 1_022_730],
+    ["a C6x0", 5, 0, 2_000_000],
+  ])("is that of %s", (_name, platform, video, clock) => {
+    expect(seconds(platform, video)).toBeCloseTo(800 / clock, 6);
+  });
+
+  it("is the platform's own PAL clock where the video standard is none it knows", () => {
+    expect(seconds(1, 9)).toBeCloseTo(800 / 1_108_405, 6);
+    expect(seconds(5, 9)).toBeCloseTo(800 / 2_000_000, 6);
+  });
+});
+
 describe("the C64's tape encoding", () => {
   // At one T-state a microsecond, a cycle's length is its length in microseconds.
   const MICROSECONDS = 1_000_000;

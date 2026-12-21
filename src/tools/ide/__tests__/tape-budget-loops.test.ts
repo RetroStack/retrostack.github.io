@@ -30,6 +30,9 @@ import { tapSpectrumFormat } from "@/tools/ide/lib/core/emulator/cassette/format
 import { tzxFormat } from "@/tools/ide/lib/core/emulator/cassette/formats/tzx";
 import { uefFormat } from "@/tools/ide/lib/core/emulator/cassette/formats/uef";
 
+import { casToTransitions } from "@/tools/ide/lib/core/emulator/components/trs80/cas-encoding";
+import { apple1Encode } from "@/tools/ide/lib/core/emulator/components/apple1/apple1-encoding";
+
 const CLOCK = 3_500_000;
 const TZX_HEADER = [0x5a, 0x58, 0x54, 0x61, 0x70, 0x65, 0x21, 0x1a, 1, 20];
 /** The most one byte of data can add before the next look at the count. */
@@ -172,5 +175,31 @@ describe("the readers that play a file's bytes at their machine's own rate", () 
 
     expect(() => casMsxFormat.toTransitions(file, CLOCK)).toThrow("over the budget");
     expect(highestSeen).toBeLessThanOrEqual(LIMIT + 4);
+  });
+});
+
+describe("a file no tape format claims, played as the machine's own tape", () => {
+  // Any file that is none of the tape formats goes to the machine's own
+  // encoder: sixteen signal changes a byte and more. Neither encoder counted
+  // them, and a file may be sixteen megabytes.
+  const data = new Uint8Array(10_000).fill(0xaa);
+
+  it("is stopped within a byte of its leader as a TRS-80 tape", () => {
+    // The leader is 256 bytes of sixteen changes and the sync byte's twenty-four; a byte is at most thirty-two.
+    expect(() => casToTransitions(data, 1_774_080, 500)).toThrow("over the budget");
+    expect(highestSeen).toBeLessThanOrEqual(256 * 16 + 24 + 32);
+  });
+
+  it("is stopped within a byte of its leader where it brings its own", () => {
+    const own = new Uint8Array([...new Array<number>(255).fill(0x00), 0xa5, ...data]);
+
+    expect(() => casToTransitions(own, 1_774_080, 500)).toThrow("over the budget");
+    expect(highestSeen).toBeLessThanOrEqual(LIMIT + 32);
+  });
+
+  it("is stopped within a byte of its header as an Apple I tape", () => {
+    // The header is 16,384 changes, then the start bit's two; a byte is sixteen.
+    expect(() => apple1Encode(data, 1_022_727)).toThrow("over the budget");
+    expect(highestSeen).toBeLessThanOrEqual(64 * 256 + 2 + 16);
   });
 });
