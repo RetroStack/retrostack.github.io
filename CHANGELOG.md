@@ -934,7 +934,9 @@ phase adds its line here.
   copies a picture into the project: a note refused for its id had
   already overwritten the committed picture of the note that held it. A
   picture has to be a .png, .jpg, .jpeg or .webp, and replacing a note
-  takes away the picture it no longer names.
+  takes away the picture it no longer names, if it is one this command
+  wrote (images/<id>.<kind>): a path from the stored file is not followed
+  anywhere else.
 - GAL Assembler: slips in a source are reported as what they are, where
   they are. A "/" with no name after it is error 3 and one in the middle
   of a name error 10 (both were "unknown pin" or a missing "=" at the end

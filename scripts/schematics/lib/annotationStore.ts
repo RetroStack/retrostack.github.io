@@ -57,6 +57,15 @@ export interface NoteInput {
 const PICTURE_EXTENSIONS = [".png", ".jpg", ".jpeg", ".webp"];
 
 /**
+ * The path of a picture as this store writes one: images/<id>.<kind>, and
+ * nothing else. The path a stored annotation names comes from a file that is
+ * only checked to hold text there, so it is not followed anywhere it could
+ * lead: "../../…" in a hand-edited or contributed index would otherwise name
+ * any file for removal.
+ */
+const OWN_PICTURE = /^images\/[a-z0-9][a-z0-9-]*\.(png|jpe?g|webp)$/;
+
+/**
  * Saves a note, with its picture copied to annotations/images/<id>.<ext>.
  * Everything that can refuse the note is asked first, so a note that is
  * refused has written nothing. A picture the replaced note had, and the new
@@ -80,8 +89,9 @@ export function saveNote(project: string, note: NoteInput, replace: boolean): An
     copyFileSync(note.image, path.join(annotationsDir(project), annotation.image));
   }
   saveAnnotation(project, annotation, replace);
-  if (previous?.kind === "image" && (annotation.kind !== "image" || annotation.image !== previous.image)) {
-    rmSync(path.join(annotationsDir(project), previous.image), { force: true });
+  const leftBehind = previous?.kind === "image" && (annotation.kind !== "image" || annotation.image !== previous.image) ? previous.image : undefined;
+  if (leftBehind !== undefined && OWN_PICTURE.test(leftBehind)) {
+    rmSync(path.join(annotationsDir(project), leftBehind), { force: true });
   }
   return annotation;
 }

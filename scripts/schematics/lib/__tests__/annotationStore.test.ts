@@ -110,6 +110,29 @@ describe("saveNote", () => {
       expect(written()).toEqual(["images/screen.jpg", "index.json"]);
     });
 
+    // The annotations folder is five levels below the working folder: public/data/schematics/<project>/annotations.
+    it.each([["../../../../../keep.txt"], ["images/../../../../../../keep.txt"], ["images/sub/../../../../../../../keep.txt"], ["images/kept.svg"], ["images/sub/kept.png"]])(
+      "removes nothing for a stored picture path of %p: only a picture this store wrote is ever taken away",
+      (image) => {
+        // The index is a committed file anyone may have edited; its "image" is only checked to be text.
+        const named = path.join(annotationsDir(PROJECT), image);
+        mkdirSync(annotationsDir(PROJECT), { recursive: true });
+        mkdirSync(path.dirname(named), { recursive: true });
+        writeFileSync(named, "not a picture of this store");
+        // Inside this case's own folder (the working directory), wherever the path leads.
+        expect(path.resolve(named).startsWith(process.cwd() + path.sep)).toBe(true);
+        writeFileSync(
+          stored("index.json"),
+          JSON.stringify({ formatVersion: 1, kind: "annotations", items: [{ id: "screen", kind: "image", title: "Screen", anchors: ANCHORS, image, provenance: "measured" }] }),
+        );
+
+        saveNote(PROJECT, { id: "screen", title: "Just words now", anchors: ANCHORS }, true);
+
+        expect(existsSync(named)).toBe(true);
+        expect(index().items).toEqual([{ id: "screen", kind: "note", title: "Just words now", anchors: ANCHORS }]);
+      },
+    );
+
     it("takes the picture away when the note that replaces it has none", () => {
       saveNote(PROJECT, { id: "screen", title: "Screen", anchors: ANCHORS, image: picture("first.png", "first") }, false);
 
