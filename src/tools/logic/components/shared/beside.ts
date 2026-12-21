@@ -38,7 +38,7 @@ export function besideRect(rect: DOMRect, side: Side, align: "centre" | "start",
 }
 
 /** How far up a box that runs past the bottom of the window has to move to be inside it; 0 when it fits. */
-export function liftIntoWindow(box: DOMRect, margin = 8): number {
+export function liftIntoWindow(box: { top: number; bottom: number }, margin = 8): number {
   const overhang = box.bottom - (document.documentElement.clientHeight - margin);
   if (overhang <= 0) return 0;
   return Math.min(overhang, Math.max(0, box.top - margin));

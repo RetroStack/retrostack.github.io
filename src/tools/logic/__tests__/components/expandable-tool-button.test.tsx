@@ -1,0 +1,107 @@
+/** @jest-environment jsdom */
+
+/**
+ * A rail button's menu.
+ *
+ * It is placed against the window from where its button is, because the rail
+ * it stands on scrolls and would clip it. So when something scrolls, the menu
+ * has to go where the button went. It must not close: a browser reports a
+ * scroll a frame after it happened, and the scroll that brought the button
+ * into view then arrives after the click that opened the menu. That closed
+ * the Alignment menu under a user who had just scrolled to it.
+ */
+import { fireEvent, render, screen } from "@testing-library/react";
+import { ExpandableToolButton } from "@/tools/logic/components/shared/ExpandableToolButton";
+
+const rect = (left: number, top: number, width: number, height: number): DOMRect =>
+  ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
+
+beforeAll(() => {
+  Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: 1000 });
+  Object.defineProperty(document.documentElement, "clientHeight", { configurable: true, value: 600 });
+});
+
+function mount(onPick = jest.fn()) {
+  render(
+    <ExpandableToolButton
+      icon={<svg />}
+      tooltip="Alignment"
+      tooltipPosition="left"
+      options={[
+        { id: "top", icon: <svg />, label: "Align Top", onClick: onPick },
+        { id: "bottom", icon: <svg />, label: "Align Bottom", onClick: onPick, disabled: true },
+      ]}
+    />,
+  );
+  const button = screen.getByRole("button", { name: "Alignment" });
+  // Where the rail has the button: jsdom lays nothing out, so the test says.
+  const at = { top: 300 };
+  button.parentElement!.getBoundingClientRect = () => rect(940, at.top, 40, 40);
+  return { button, at, onPick };
+}
+
+const entry = () => screen.queryByRole("button", { name: "Align Top" });
+const menu = () => entry()!.parentElement!;
+
+describe("a rail button's menu", () => {
+  it("opens beside the button, against the window", () => {
+    const { button } = mount();
+    fireEvent.click(button);
+
+    expect(menu().style.position).toBe("fixed");
+    expect(menu().style.top).toBe("300px");
+    // 1000 wide, button at 940: 60 from the right edge, and 8 off the button.
+    expect(menu().style.right).toBe("68px");
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("stays open when something scrolls, and goes where the button went", () => {
+    const { button, at } = mount();
+    fireEvent.click(button);
+
+    at.top = 180;
+    fireEvent.scroll(window);
+
+    expect(entry()).not.toBeNull();
+    expect(menu().style.top).toBe("180px");
+  });
+
+  it("goes where the button went when the window is resized", () => {
+    const { button, at } = mount();
+    fireEvent.click(button);
+
+    at.top = 120;
+    fireEvent(window, new Event("resize"));
+
+    expect(menu().style.top).toBe("120px");
+  });
+
+  it("closes on Escape, on a press outside it, and on a second click of the button", () => {
+    const { button } = mount();
+
+    fireEvent.click(button);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(entry()).toBeNull();
+
+    fireEvent.click(button);
+    fireEvent.mouseDown(document.body);
+    expect(entry()).toBeNull();
+
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(entry()).toBeNull();
+  });
+
+  it("runs the entry picked and closes; a disabled entry does neither", () => {
+    const { button, onPick } = mount();
+    fireEvent.click(button);
+
+    fireEvent.click(screen.getByRole("button", { name: "Align Bottom" }));
+    expect(onPick).not.toHaveBeenCalled();
+    expect(entry()).not.toBeNull();
+
+    fireEvent.click(entry()!);
+    expect(onPick).toHaveBeenCalledTimes(1);
+    expect(entry()).toBeNull();
+  });
+});

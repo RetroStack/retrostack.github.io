@@ -119,22 +119,29 @@ export function ExpandableToolButton({
     setLift(0);
   }, []);
 
-  // Once the menu is drawn, lift it by however much of it is below the window.
+  // Once the menu is drawn, lift it by however much of it would be below the
+  // window where it stands unlifted.
   useLayoutEffect(() => {
-    if (openAt && overlayRef.current) setLift((current) => current || liftIntoWindow(overlayRef.current!.getBoundingClientRect()));
-  }, [openAt]);
+    if (!openAt || !overlayRef.current) return;
+    const box = overlayRef.current.getBoundingClientRect();
+    const needed = liftIntoWindow({ top: box.top + lift, bottom: box.bottom + lift });
+    if (needed !== lift) setLift(needed);
+  }, [openAt, lift]);
 
-  // The menu is placed where the button was when it opened: when the rail is
-  // scrolled, or the window resized, the button is somewhere else.
+  // The menu is placed from where the button is: when the rail is scrolled or
+  // the window resized the button is somewhere else, and the menu goes with
+  // it. It does not close: a browser reports a scroll a frame late, so the
+  // scroll that brought the button into view arrives after the click on it.
   useEffect(() => {
     if (!isExpanded) return;
-    window.addEventListener("scroll", close, true);
-    window.addEventListener("resize", close);
+    const follow = () => setOpenAt(containerRef.current?.getBoundingClientRect() ?? null);
+    window.addEventListener("scroll", follow, true);
+    window.addEventListener("resize", follow);
     return () => {
-      window.removeEventListener("scroll", close, true);
-      window.removeEventListener("resize", close);
+      window.removeEventListener("scroll", follow, true);
+      window.removeEventListener("resize", follow);
     };
-  }, [isExpanded, close]);
+  }, [isExpanded]);
 
   // Close overlay when clicking outside
   useEffect(() => {
