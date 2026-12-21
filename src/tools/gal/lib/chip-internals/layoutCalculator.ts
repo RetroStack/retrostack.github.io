@@ -9,6 +9,7 @@
 
 import type { GalType, OperatingMode, PinInfo } from '@/tools/gal/lib/compiler/types';
 import {
+  controlRows,
   getChipConfig,
   getPinToFuseMapping,
   getOLMCRowMapping,
@@ -222,7 +223,8 @@ export function getInputColumns(
 export function getOLMCDisplayInfos(
   galType: GalType,
   pinInfo: PinInfo[],
-  olmcConfigs: import('@/tools/gal/lib/compiler/types').OLMCConfig[]
+  olmcConfigs: import('@/tools/gal/lib/compiler/types').OLMCConfig[],
+  mode: OperatingMode | undefined
 ): OLMCDisplayInfo[] {
   const config = getChipConfig(galType);
   const rowMapping = getOLMCRowMapping(galType);
@@ -246,6 +248,7 @@ export function getOLMCDisplayInfos(
       config: olmcConfig,
       startRow,
       numProductTerms,
+      controlRows: controlRows(galType, mode, i, olmcConfig.pinType),
       hasActiveOutput,
     });
   }

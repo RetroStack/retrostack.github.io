@@ -85,3 +85,36 @@ describe("describeOutput", () => {
     expect(describeOutput(broken, "summary")).toMatchObject({ success: false });
   });
 });
+
+describe("describeOutput on control rows and constant terms", () => {
+  // Y1.T = B, Y1.E = /A; Y2.T = C + D; Y3.T = /G, Y3.E = E * F.
+  const tristate = compile(EXAMPLES.find((example) => /Y1\.E\s*=/.test(example.code))!.code);
+  const constant = compile(["GAL16V8", "Const", "", "A  B  C  D  E  F  G  H  I  GND", "J  NC NC NC NC NC NC NC Y  VCC", "", "Y = VCC", "", "DESCRIPTION", ""].join("\n"));
+
+  it("gives a tristate output's equation without its enable, which was ORed into it", () => {
+    const olmcs = describeOutput(tristate, "olmcs") as { name: string; equation: string | null }[];
+    const equation = (name: string) => olmcs.find((olmc) => olmc.name === name)?.equation;
+
+    expect(equation("Y1")).toBe("Y1 = B");
+    expect(equation("Y2")).toBe("Y2 = C + D");
+    expect(equation("Y3")).toBe("Y3 = /G");
+  });
+
+  it("says which of the active rows are an output's terms and which its enable", () => {
+    const terms = describeOutput(tristate, "terms") as { active: { olmc: number; term: number; expression: string | null; role: string }[] };
+    const byRole = (role: string) => terms.active.filter((term) => term.role === role).map((term) => term.expression).sort();
+
+    expect(byRole("output")).toEqual(["/G", "B", "C", "D"]);
+    expect(byRole("E")).toEqual(["/A", "E * F"]);
+    expect(terms.active.filter((term) => term.role === "E").every((term) => term.term === 0)).toBe(true);
+  });
+
+  it("reports Y = VCC as 1, where it said 0, and counts its row as one in use", () => {
+    const olmcs = describeOutput(constant, "olmcs") as { name: string; equation: string | null }[];
+    const terms = describeOutput(constant, "terms") as { rows: number; unused: number; active: { expression: string | null; role: string }[] };
+
+    expect(olmcs.find((olmc) => olmc.name === "Y")?.equation).toBe("Y = 1");
+    expect(terms.active).toEqual([expect.objectContaining({ expression: "1", role: "output" })]);
+    expect(terms.unused).toBe(terms.rows - 1);
+  });
+});

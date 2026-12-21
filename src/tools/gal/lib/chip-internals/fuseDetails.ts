@@ -37,9 +37,12 @@ export function fuseCellInfo(
 }
 
 /**
- * Every product term of every OLMC. A term is active when its row has some
- * fuses blown and some intact: all intact is an unprogrammed row, all blown
- * a disabled one.
+ * Every product term of every OLMC. A row with every link intact is never
+ * true, which is how an unused row is left; any other row of the output is a
+ * term in use, the row with no link left included, which is always true
+ * (`Y = VCC`). A control row (the enable; on the GAL20RA10 the clock, reset
+ * and preset too) is marked as one, and is in use when an equation wrote it:
+ * left with no link, it is the enable nobody defined.
  */
 export function productTermInfos(
   fuseMatrix: readonly number[],
@@ -57,13 +60,15 @@ export function productTermInfos(
         if (fuseState(fuseMatrix, numColumns, globalRow, column) === "intact") intact = true;
         else blown = true;
       }
+      const control = olmc.controlRows[termIndex];
       terms.push({
         olmcIndex: olmc.index,
         termIndex,
         globalRow,
         numFuses: numColumns,
-        isActive: blown && intact,
+        isActive: control ? blown && intact : blown,
         booleanExpression: termExpressions?.get(globalRow),
+        ...(control && { control }),
       });
     }
   }

@@ -6,8 +6,8 @@
  * Identifies which fuses form connections and generates Boolean expressions.
  */
 
-import type { GalType, JedecData, OperatingMode } from '@/tools/gal/lib/compiler/types';
-import { getChipConfig, getOLMCRowMapping, getOLMCSize } from '@/tools/gal/lib/compiler/constants';
+import type { GalType, JedecData, OLMCConfig, OperatingMode } from '@/tools/gal/lib/compiler/types';
+import { controlRows, getChipConfig, getOLMCRowMapping, getOLMCSize, type ControlSuffix } from '@/tools/gal/lib/compiler/constants';
 import type { InputColumnInfo } from './chipInternalsTypes';
 
 /**
@@ -26,12 +26,18 @@ export interface TracedProductTerm {
   isActive: boolean;
 }
 
+/** A row that is no term of the output: the OLMC's enable, clock, reset or preset. */
+export type TracedControlTerm = TracedProductTerm & { control: ControlSuffix };
+
 /**
  * Result of tracing an OLMC output.
  */
 export interface TracedOLMC {
   index: number;
+  /** The output's own terms: what `sumOfProducts` sums. */
   activeTerms: TracedProductTerm[];
+  /** The control rows an equation wrote (one left always true or never true is not listed). */
+  controlTerms: TracedControlTerm[];
   sumOfProducts: string;
   isActiveHigh: boolean;
   finalExpression: string;
@@ -39,12 +45,18 @@ export interface TracedOLMC {
 
 /**
  * Trace all active paths through the fuse matrix.
+ *
+ * `olmcConfigs` says which of an OLMC's first rows are control terms (its
+ * enable; on the GAL20RA10 its clock, reset and preset as well) rather than
+ * terms of its output. Those were ORed into the output with the rest, so an
+ * output with an enable equation was reported as `enable + terms`.
  */
 export function traceActivePaths(
   galType: GalType,
   mode: OperatingMode | undefined,
   jedec: JedecData,
-  inputColumns: InputColumnInfo[]
+  inputColumns: InputColumnInfo[],
+  olmcConfigs: readonly OLMCConfig[]
 ): TracedOLMC[] {
   const config = getChipConfig(galType);
   const rowMapping = getOLMCRowMapping(galType);
@@ -53,7 +65,9 @@ export function traceActivePaths(
   for (let olmcIdx = 0; olmcIdx < config.numOLMCs; olmcIdx++) {
     const startRow = rowMapping[olmcIdx];
     const numTerms = getOLMCSize(galType, olmcIdx);
+    const controls = controlRows(galType, mode, olmcIdx, olmcConfigs[olmcIdx].pinType);
     const activeTerms: TracedProductTerm[] = [];
+    const controlTerms: TracedControlTerm[] = [];
 
     // Trace each product term for this OLMC
     for (let termIdx = 0; termIdx < numTerms; termIdx++) {
@@ -67,7 +81,12 @@ export function traceActivePaths(
         inputColumns
       );
 
-      if (tracedTerm.isActive) {
+      if (termIdx < controls.length) {
+        // Listed when an equation wrote it: some links kept, some not.
+        if (tracedTerm.isActive && tracedTerm.activeInputs.length > 0) {
+          controlTerms.push({ ...tracedTerm, control: controls[termIdx] });
+        }
+      } else if (tracedTerm.isActive) {
         activeTerms.push(tracedTerm);
       }
     }
@@ -95,6 +114,7 @@ export function traceActivePaths(
     results.push({
       index: olmcIdx,
       activeTerms,
+      controlTerms,
       sumOfProducts,
       isActiveHigh,
       finalExpression,
@@ -116,7 +136,6 @@ function traceProductTerm(
   inputColumns: InputColumnInfo[]
 ): TracedProductTerm {
   const activeInputs: TracedProductTerm['activeInputs'] = [];
-  let allFusesBlown = true;
   let allFusesIntact = true;
 
   for (let col = 0; col < numColumns; col++) {
@@ -129,8 +148,6 @@ function traceProductTerm(
     const isIntact = fuseMatrix[fuseIndex] === 0;
 
     if (isIntact) {
-      allFusesBlown = false;
-
       // Find which signal this column represents
       const signal = findSignalForColumn(col, inputColumns);
       if (signal) {
@@ -145,10 +162,13 @@ function traceProductTerm(
     }
   }
 
-  // A product term is active if it has some fuses blown (programmed)
-  // and not all fuses are intact (unused/unprogrammed state)
-  // Note: In GAL logic, intact fuse = connection exists = input is part of term
-  const isActive = !allFusesBlown && !allFusesIntact;
+  // An intact link wires its input into the term. A row with every link
+  // intact ANDs each input with its own complement and is never true: that
+  // is how an unused row is left, and it is no term. Any other row is one,
+  // the row with no link left included: nothing is wired into it, so it is
+  // always true (`Y = VCC`). That row was read as unused, and `Y = VCC`
+  // was reported as `Y = 0`.
+  const isActive = !allFusesIntact;
 
   // Build Boolean expression
   const booleanExpression = buildBooleanExpression(activeInputs);

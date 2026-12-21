@@ -29,7 +29,7 @@ import type { DetailLevel } from "@/tools/gal/lib/chip-internals/chipInternalsTy
 const RESULT = compile(EXAMPLES[0].code) as CompileResult;
 const LAYOUT = calculateLayout(RESULT.galType);
 const INPUT_COLUMNS = getInputColumns(RESULT.galType, RESULT.mode, RESULT.pinInfo);
-const OLMC_INFOS = getOLMCDisplayInfos(RESULT.galType, RESULT.pinInfo, RESULT.olmcConfigs);
+const OLMC_INFOS = getOLMCDisplayInfos(RESULT.galType, RESULT.pinInfo, RESULT.olmcConfigs, RESULT.mode);
 
 /** Renders SVG children inside a root, since they are not valid standalone. */
 function renderSvg(children: React.ReactNode) {

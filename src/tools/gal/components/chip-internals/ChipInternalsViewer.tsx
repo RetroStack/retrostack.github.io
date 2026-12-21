@@ -10,7 +10,7 @@
 
 import { useRef, useState, useCallback, useEffect, useLayoutEffect, useMemo, type RefObject } from 'react';
 import type { GalType, JedecData, OLMCConfig, PinInfo, OperatingMode } from '@/tools/gal/lib/compiler/types';
-import { getChipConfig } from '@/tools/gal/lib/compiler/constants';
+import { getChipConfig, type ControlSuffix } from '@/tools/gal/lib/compiler/constants';
 import { useZoomPan } from '@/core/hooks/useZoomPan';
 import { useChipLayout } from '@/tools/gal/hooks/chip-internals/useChipLayout';
 import { getDetailLevel, type HoverTarget } from '@/tools/gal/lib/chip-internals/chipInternalsTypes';
@@ -19,6 +19,14 @@ import { ANDArray } from './ANDArray';
 import { OLMCBlock } from './OLMCBlock';
 import { ChipPackage } from './ChipPackage';
 import { ZoomControls } from './ZoomControls';
+
+/** What a row is called when it is no term of the output but one of the macrocell's controls. */
+const CONTROL_TERM_TITLES: Readonly<Record<ControlSuffix, string>> = {
+  E: 'Enable Term',
+  CLK: 'Clock Term',
+  ARST: 'Async Reset Term',
+  APRST: 'Async Preset Term',
+};
 
 /** The zoom controls, for a caller that drives the view without its buttons. */
 export interface InternalsZoomHandle {
@@ -65,14 +73,15 @@ export function ChipInternalsViewer({
   // Trace the active signal paths once per programming: per-term Boolean
   // expressions for the tooltips and per-OLMC equations.
   const tracedOLMCs = useMemo(
-    () => traceActivePaths(galType, mode, jedec, inputColumns),
-    [galType, mode, jedec, inputColumns],
+    () => traceActivePaths(galType, mode, jedec, inputColumns, olmcConfigs),
+    [galType, mode, jedec, inputColumns, olmcConfigs],
   );
 
   const termExpressions = useMemo(() => {
     const byRow = new Map<number, string>();
     for (const olmc of tracedOLMCs) {
-      for (const term of olmc.activeTerms) {
+      // The output's terms, and its control rows: each row's own expression, whatever it is for.
+      for (const term of [...olmc.controlTerms, ...olmc.activeTerms]) {
         byRow.set(term.globalRow, term.booleanExpression);
       }
     }
@@ -155,7 +164,7 @@ export function ChipInternalsViewer({
         const { info } = hoverTarget;
         return (
           <div>
-            <div className="font-semibold">Product Term {info.termIndex}</div>
+            <div className="font-semibold">{info.control ? CONTROL_TERM_TITLES[info.control] : `Product Term ${info.termIndex}`}</div>
             <div className="text-text-muted text-xs">
               OLMC {info.olmcIndex}, Row {info.globalRow}
             </div>

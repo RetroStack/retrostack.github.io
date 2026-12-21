@@ -11,7 +11,7 @@ import {
   getOLMCSize,
   getPinToFuseMapping,
 } from "@/tools/gal/lib/compiler/constants";
-import type { GalType, OLMCConfig, PinInfo } from "@/tools/gal/lib/compiler/types";
+import type { GalType, OLMCConfig, OperatingMode, PinInfo } from "@/tools/gal/lib/compiler/types";
 
 /**
  * The geometry behind the Internals tab: where the IC body, the AND array, the
@@ -238,13 +238,13 @@ describe("getInputColumns", () => {
 describe("getOLMCDisplayInfos", () => {
   it.each(ALL_TYPES)("returns one entry per real macrocell of the %s", (galType) => {
     // The GAL22V10's AR and SP pseudo-OLMCs are not drawn as macrocells.
-    const infos = getOLMCDisplayInfos(galType, [], olmcs(galType));
+    const infos = getOLMCDisplayInfos(galType, [], olmcs(galType), undefined);
     expect(infos).toHaveLength(getChipConfig(galType).numOLMCs);
   });
 
   it.each(ALL_TYPES)("takes each %s block's row and height from the fuse tables", (galType) => {
     const rows = getOLMCRowMapping(galType);
-    const infos = getOLMCDisplayInfos(galType, [], olmcs(galType));
+    const infos = getOLMCDisplayInfos(galType, [], olmcs(galType), undefined);
     for (const info of infos) {
       expect(info.startRow).toBe(rows[info.index]);
       expect(info.numProductTerms).toBe(getOLMCSize(galType, info.index));
@@ -252,7 +252,7 @@ describe("getOLMCDisplayInfos", () => {
   });
 
   it("gives the GAL22V10 blocks its uneven term counts", () => {
-    const infos = getOLMCDisplayInfos("GAL22V10", [], olmcs("GAL22V10"));
+    const infos = getOLMCDisplayInfos("GAL22V10", [], olmcs("GAL22V10"), undefined);
     expect(infos.map((info) => info.numProductTerms)).toEqual([
       9, 11, 13, 15, 17, 17, 15, 13, 11, 9,
     ]);
@@ -262,20 +262,21 @@ describe("getOLMCDisplayInfos", () => {
     const infos = getOLMCDisplayInfos(
       "GAL16V8",
       [pin(12, { name: "Sum", olmcIndex: 0 })],
-      olmcs("GAL16V8")
+      olmcs("GAL16V8"),
+      "MODE1"
     );
     expect(infos[0]).toMatchObject({ pinNumber: 12, pinName: "Sum" });
   });
 
   it("falls back to the macrocell's own pin when the design named nothing", () => {
-    const infos = getOLMCDisplayInfos("GAL16V8", [], olmcs("GAL16V8"));
+    const infos = getOLMCDisplayInfos("GAL16V8", [], olmcs("GAL16V8"), "MODE1");
     expect(infos[0]).toMatchObject({ pinNumber: 12, pinName: "OLMC0" });
   });
 
   it.each<OLMCConfig["pinType"]>(["COMOUT", "TRIOUT", "REGOUT"])(
     "treats a %s macrocell as driving its pin",
     (pinType) => {
-      const infos = getOLMCDisplayInfos("GAL16V8", [], olmcs("GAL16V8", { 0: { pinType } }));
+      const infos = getOLMCDisplayInfos("GAL16V8", [], olmcs("GAL16V8", { 0: { pinType } }), "MODE1");
       expect(infos[0].hasActiveOutput).toBe(true);
     }
   );
@@ -283,15 +284,42 @@ describe("getOLMCDisplayInfos", () => {
   it.each<OLMCConfig["pinType"]>(["NOTUSED", "INPUT"])(
     "treats a %s macrocell as not driving its pin",
     (pinType) => {
-      const infos = getOLMCDisplayInfos("GAL16V8", [], olmcs("GAL16V8", { 0: { pinType } }));
+      const infos = getOLMCDisplayInfos("GAL16V8", [], olmcs("GAL16V8", { 0: { pinType } }), "MODE1");
       expect(infos[0].hasActiveOutput).toBe(false);
     }
   );
 
   it("carries the macrocell's configuration through for rendering", () => {
     const configs = olmcs("GAL16V8", { 0: { pinType: "REGOUT", active: "LOW" } });
-    const infos = getOLMCDisplayInfos("GAL16V8", [], configs);
+    const infos = getOLMCDisplayInfos("GAL16V8", [], configs, "MODE3");
     expect(infos[0].config).toBe(configs[0]);
+  });
+
+  describe("which of a block's first rows are control terms, not terms of its output", () => {
+    const rowsOf = (galType: GalType, mode: OperatingMode | undefined, pinType: OLMCConfig["pinType"]) =>
+      getOLMCDisplayInfos(galType, [], olmcs(galType, { 0: { pinType } }), mode)[0].controlRows;
+
+    it("is none in mode 1, where outputs are always driven", () => {
+      expect(rowsOf("GAL16V8", "MODE1", "COMOUT")).toEqual([]);
+    });
+
+    it("is the enable in mode 2, and for a tristate output in mode 3", () => {
+      expect(rowsOf("GAL16V8", "MODE2", "TRIOUT")).toEqual(["E"]);
+      expect(rowsOf("GAL20V8", "MODE3", "TRIOUT")).toEqual(["E"]);
+    });
+
+    it("is none for a registered output in mode 3, which the /OE pin enables", () => {
+      expect(rowsOf("GAL16V8", "MODE3", "REGOUT")).toEqual([]);
+    });
+
+    it("is the enable on the GAL22V10, registered or not", () => {
+      expect(rowsOf("GAL22V10", undefined, "REGOUT")).toEqual(["E"]);
+      expect(rowsOf("GAL22V10", undefined, "COMOUT")).toEqual(["E"]);
+    });
+
+    it("is the enable, clock, reset and preset on the GAL20RA10", () => {
+      expect(rowsOf("GAL20RA10", undefined, "REGOUT")).toEqual(["E", "CLK", "ARST", "APRST"]);
+    });
   });
 });
 

@@ -934,6 +934,10 @@ phase adds its line here.
   chips a pin may be named AR or SP and its equation is burned; it
   compiled and was then left out. A second AR or SP equation on the
   GAL22V10 is an error (40), where it replaced the first.
+- GAL Assembler: the Internals view and `gal_get_output` no longer OR an
+  output's enable (or its clock, reset and preset) into its equation, and
+  report `Y = VCC` as 1 rather than 0. Each active row says what it is: a
+  control row is titled as one, and agents get its `role`.
 - KiCad Viewer: a label that names its sheet is netlisted as it is drawn.
   The netlist expanded the project's text variables only, so a global
   label "${SHEETNAME}_CLK" on a sheet placed twice was one net named as

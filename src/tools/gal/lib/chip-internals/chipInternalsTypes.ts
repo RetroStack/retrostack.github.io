@@ -5,6 +5,7 @@
  * TypeScript interfaces for the zoomable GAL chip internal visualization.
  */
 
+import type { ControlSuffix } from '@/tools/gal/lib/compiler/constants';
 import type { GalType, JedecData, OLMCConfig, PinInfo, OperatingMode } from '@/tools/gal/lib/compiler/types';
 
 /**
@@ -37,8 +38,10 @@ export interface ProductTermInfo {
   termIndex: number;       // Index within the OLMC
   globalRow: number;       // Row in the fuse matrix
   numFuses: number;        // Number of columns
-  isActive: boolean;       // Has at least one intact fuse creating connection
+  isActive: boolean;       // A term in use: see productTermInfos for what counts
   booleanExpression?: string;
+  /** Set on a row that is no term of the output: the OLMC's enable, clock, reset or preset. */
+  control?: ControlSuffix;
 }
 
 /**
@@ -62,6 +65,8 @@ export interface OLMCDisplayInfo {
   config: OLMCConfig;
   startRow: number;
   numProductTerms: number;
+  /** What its first rows hold instead of output terms, in row order. */
+  controlRows: readonly ControlSuffix[];
   hasActiveOutput: boolean;
   outputExpression?: string;
 }

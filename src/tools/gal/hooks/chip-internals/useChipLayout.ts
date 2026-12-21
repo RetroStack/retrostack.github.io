@@ -60,8 +60,8 @@ export function useChipLayout({
    * Calculate OLMC display information.
    */
   const olmcDisplayInfos = useMemo(
-    () => getOLMCDisplayInfos(galType, pinInfo, olmcConfigs),
-    [galType, pinInfo, olmcConfigs]
+    () => getOLMCDisplayInfos(galType, pinInfo, olmcConfigs, mode),
+    [galType, pinInfo, olmcConfigs, mode]
   );
 
   return {

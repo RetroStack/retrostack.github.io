@@ -34,6 +34,8 @@ beforeEach(() => {
 
 const editor = () => (screen.getByLabelText("Source") as HTMLTextAreaElement).value;
 const [gates, second, third] = EXAMPLES;
+/** The bundled example whose outputs have enable equations. */
+const TRISTATE = EXAMPLES.find((example) => /Y1\.E\s*=/.test(example.code) && example.galType === "GAL16V8")!;
 const BROKEN = "GAL16V8\nBroken\n\nA B C D E F G H I GND\nJ K L M N O P Q R VCC\n\nQ = A * NOPE\n\nDESCRIPTION:\n";
 const base64 = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
 
@@ -230,6 +232,24 @@ runAgentContracts({
         assert: (result) => {
           const olmcs = (result.ok ? result.result : []) as { name: string; equation: string | null }[];
           expect(olmcs.find((olmc) => olmc.name === "W")?.equation).toBe("W = C * B * A");
+        },
+      },
+      {
+        name: "gives a tristate output's equation without its enable, and says which rows are enables",
+        input: { part: "terms" },
+        arrange: async ({ call }) => {
+          // Y1.T = B with Y1.E = /A; Y2.T = C + D; Y3.T = /G with Y3.E = E * F.
+          expect(await call("gal_load_example", { name: TRISTATE.name })).toMatchObject({ ok: true });
+        },
+        assert: async (result, { call }) => {
+          const terms = (result.ok ? result.result : { active: [] }) as { active: { expression: string | null; role: string }[] };
+          const withRole = (role: string) => terms.active.filter((term) => term.role === role).map((term) => term.expression).sort();
+          expect(withRole("output")).toEqual(["/G", "B", "C", "D"]);
+          expect(withRole("E")).toEqual(["/A", "E * F"]);
+
+          const olmcs = await call("gal_get_output", { part: "olmcs" });
+          const equations = ((olmcs.ok ? olmcs.result : []) as { name: string; equation: string | null }[]).filter((olmc) => olmc.equation).map((olmc) => olmc.equation);
+          expect(equations.sort()).toEqual(["Y1 = B", "Y2 = C + D", "Y3 = /G"]);
         },
       },
       {

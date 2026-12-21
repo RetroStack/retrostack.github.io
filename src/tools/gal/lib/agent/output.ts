@@ -58,8 +58,8 @@ function compiled(result: CompilationResult): CompileResult {
 /** The traced equations, keyed by fuse-matrix row, as the internals view computes them. */
 function traced(result: CompileResult) {
   const inputColumns = getInputColumns(result.galType, result.mode, result.pinInfo);
-  const olmcs = getOLMCDisplayInfos(result.galType, result.pinInfo, result.olmcConfigs);
-  const paths = traceActivePaths(result.galType, result.mode, result.jedec, inputColumns);
+  const olmcs = getOLMCDisplayInfos(result.galType, result.pinInfo, result.olmcConfigs, result.mode);
+  const paths = traceActivePaths(result.galType, result.mode, result.jedec, inputColumns, result.olmcConfigs);
   return { inputColumns, olmcs, paths };
 }
 
@@ -103,14 +103,15 @@ export function describeOutput(result: CompilationResult, part: GalOutputPart, o
     }
     case "terms": {
       const { olmcs, paths } = traced(ok);
-      const expressions = new Map(paths.flatMap((path) => path.activeTerms.map((term) => [term.globalRow, term.booleanExpression] as const)));
+      const expressions = new Map(paths.flatMap((path) => [...path.controlTerms, ...path.activeTerms].map((term) => [term.globalRow, term.booleanExpression] as const)));
       const numColumns = getChipConfig(ok.galType).numColumns;
       const terms = productTermInfos(ok.jedec.fuseMatrix, numColumns, olmcs, expressions);
       const active = terms.filter((term) => term.isActive);
       return {
         rows: terms.length,
         unused: terms.length - active.length,
-        active: active.map((term) => ({ olmc: term.olmcIndex, term: term.termIndex, row: term.globalRow, expression: term.booleanExpression ?? null })),
+        // `role` tells an output's own terms from its control rows, named by the suffix that writes them (.E, .CLK, .ARST, .APRST).
+        active: active.map((term) => ({ olmc: term.olmcIndex, term: term.termIndex, row: term.globalRow, expression: term.booleanExpression ?? null, role: term.control ?? "output" })),
       };
     }
     case "fuse": {

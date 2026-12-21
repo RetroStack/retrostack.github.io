@@ -2,8 +2,10 @@
  * Fuse path tracer - the engine behind the chip-internals tooltips.
  *
  * Builds a GAL16V8 fuse matrix by hand. JEDEC polarity: 0 is an intact link and
- * 1 is blown, so an unprogrammed row is all 1s and a programmed term writes 0s
- * for the literals it uses.
+ * 1 is blown, so a programmed term writes 0s for the literals it uses and 1s
+ * everywhere else. A row of all 0s wires every input in with its complement
+ * and is never true, which is how the compiler leaves a row a design does not
+ * use; a row of all 1s has nothing wired in and is always true.
  *
  * These helpers used to say the opposite, and so did the tracer, so the two
  * agreed with each other and disagreed with the compiler. The last case in this
@@ -17,12 +19,12 @@ import {
   getActiveRows,
   formatOLMCEquation,
 } from "@/tools/gal/lib/chip-internals/fusePathTracer";
-import { getChipConfig, getOLMCRowMapping } from "@/tools/gal/lib/compiler/constants";
+import { createInitialOLMCConfigs, getChipConfig, getOLMCRowMapping } from "@/tools/gal/lib/compiler/constants";
 import { getInputColumns } from "@/tools/gal/lib/chip-internals/layoutCalculator";
 import { compile } from "@/tools/gal/lib/compiler/index";
 import { readFileSync } from "fs";
 import path from "path";
-import type { JedecData } from "@/tools/gal/lib/compiler/types";
+import type { JedecData, OLMCConfig } from "@/tools/gal/lib/compiler/types";
 import type { InputColumnInfo } from "@/tools/gal/lib/chip-internals/chipInternalsTypes";
 
 const GAL = "GAL16V8" as const;
@@ -35,11 +37,11 @@ const INPUTS: InputColumnInfo[] = [
 ];
 
 /**
- * A blank device, then program rows into it.
+ * Every row cleared, as the compiler leaves the rows a design does not use,
+ * then program rows into it.
  *
- * JEDEC polarity: **0 is an intact link, 1 is blown**. An unprogrammed device is
- * therefore all 1s, and programming a term writes 0s for the literals that take
- * part in it.
+ * JEDEC polarity: **0 is an intact link, 1 is blown**. Programming a term
+ * writes 0s for the literals that take part in it and 1s for the rest.
  *
  * These helpers used to have it the other way round — `fill(1)` labelled "all
  * fuses intact", and `programRow` writing 1 for the intact columns. That matched
@@ -50,7 +52,7 @@ const INPUTS: InputColumnInfo[] = [
  * `*L0256 01011101111111111111111111111111`, which has exactly three 0s.
  */
 function makeJedec(program: (matrix: number[]) => void, activeHighOlmcs?: number[]): JedecData {
-  const fuseMatrix = new Array(config.logicSize).fill(1);
+  const fuseMatrix = new Array(config.logicSize).fill(0);
   program(fuseMatrix);
   return {
     fuseMatrix,
@@ -84,11 +86,19 @@ function programRow(matrix: number[], row: number, intactColumns: number[]) {
   }
 }
 
+/**
+ * Eight combinational outputs in mode 1, where a macrocell's every row is a
+ * term of its output: the hand-built cases below put their terms in a
+ * macrocell's first row.
+ */
+const OUTPUTS: OLMCConfig[] = createInitialOLMCConfigs(config.numOLMCs).map((olmc) => ({ ...olmc, pinType: "COMOUT" }));
+const trace = (jedec: JedecData) => traceActivePaths(GAL, "MODE1", jedec, INPUTS, OUTPUTS);
+
 describe("traceActivePaths", () => {
   it("reads a programmed term's inputs and builds its Boolean expression", () => {
     const row = rowMapping[0];
     const jedec = makeJedec((m) => programRow(m, row, [0, 5])); // A and /B
-    const [olmc0] = traceActivePaths(GAL, undefined, jedec, INPUTS);
+    const [olmc0] = trace(jedec);
 
     expect(olmc0.activeTerms).toHaveLength(1);
     const term = olmc0.activeTerms[0];
@@ -102,12 +112,39 @@ describe("traceActivePaths", () => {
 
   it("treats all-intact rows as unused, not as gigantic product terms", () => {
     const jedec = makeJedec(() => {});
-    const traced = traceActivePaths(GAL, undefined, jedec, INPUTS);
+    const traced = trace(jedec);
 
     for (const olmc of traced) {
       expect(olmc.activeTerms).toHaveLength(0);
       expect(olmc.sumOfProducts).toBe("0");
     }
+  });
+
+  it("treats a row with no link left as a term that is always true, not as an unused one", () => {
+    // Nothing is wired into it, so the AND of nothing is true: this is `OUT = VCC`.
+    const row = rowMapping[0];
+    const jedec = makeJedec((m) => programRow(m, row, []));
+    const [olmc0, olmc1] = trace(jedec);
+
+    expect(olmc0.activeTerms.map((term) => [term.globalRow, term.booleanExpression])).toEqual([[row, "1"]]);
+    expect(olmc0.sumOfProducts).toBe("1");
+    expect(formatOLMCEquation(olmc0, "OUT")).toBe("OUT = 1");
+    expect(olmc1.sumOfProducts).toBe("0");
+  });
+
+  it("reads the first row as the enable where the macrocell has one, and leaves it out of the sum", () => {
+    const start = rowMapping[0];
+    const jedec = makeJedec((m) => {
+      programRow(m, start, [5]); // enable: /B
+      programRow(m, start + 1, [0]); // the output: A
+    });
+    const tristate = OUTPUTS.map((olmc) => ({ ...olmc, pinType: "TRIOUT" as const }));
+    const [olmc0] = traceActivePaths(GAL, "MODE2", jedec, INPUTS, tristate);
+
+    expect(olmc0.sumOfProducts).toBe("A");
+    expect(olmc0.controlTerms.map((term) => [term.control, term.globalRow, term.booleanExpression])).toEqual([["E", start, "/B"]]);
+    // In mode 1 the same fuses are two terms of the output.
+    expect(trace(jedec)[0].sumOfProducts).toBe("/B + A");
   });
 
   it("joins multiple programmed terms into a sum of products", () => {
@@ -116,7 +153,7 @@ describe("traceActivePaths", () => {
       programRow(m, startRow, [0]); // A
       programRow(m, startRow + 1, [4]); // B
     });
-    const [olmc0] = traceActivePaths(GAL, undefined, jedec, INPUTS);
+    const [olmc0] = trace(jedec);
 
     expect(olmc0.activeTerms).toHaveLength(2);
     expect(olmc0.sumOfProducts).toBe("A + B");
@@ -126,7 +163,7 @@ describe("traceActivePaths", () => {
     const row = rowMapping[0];
     // OLMC 1 is active high, so OLMC 0 is left low.
     const jedec = makeJedec((m) => programRow(m, row, [0]), [1]);
-    const traced = traceActivePaths(GAL, undefined, jedec, INPUTS);
+    const traced = trace(jedec);
 
     expect(traced[0].isActiveHigh).toBe(false);
     expect(traced[0].finalExpression).toBe("/(A)");
@@ -141,7 +178,7 @@ describe("traceActivePaths", () => {
       programRow(m, rowMapping[0], [0]);
       programRow(m, rowMapping[config.numOLMCs - 1], [0]);
     }, [0]);
-    const traced = traceActivePaths(GAL, undefined, jedec, INPUTS);
+    const traced = trace(jedec);
 
     expect(traced[0].isActiveHigh).toBe(true);
     expect(traced[config.numOLMCs - 1].isActiveHigh).toBe(false);
@@ -152,7 +189,7 @@ describe("active-path summaries", () => {
   it("collects exactly the fuses and rows on active paths", () => {
     const row = rowMapping[1];
     const jedec = makeJedec((m) => programRow(m, row, [0, 4]));
-    const traced = traceActivePaths(GAL, undefined, jedec, INPUTS);
+    const traced = trace(jedec);
 
     expect(getActiveRows(traced)).toEqual(new Set([row]));
     expect(getActiveFuseIndices(traced, config.numColumns)).toEqual(
@@ -166,7 +203,7 @@ describe("active-path summaries", () => {
       programRow(m, startRow, [0, 5]);
       programRow(m, startRow + 1, [4]);
     });
-    const traced = traceActivePaths(GAL, undefined, jedec, INPUTS);
+    const traced = trace(jedec);
 
     expect(formatOLMCEquation(traced[0], "OUT")).toBe("OUT = A * /B\n       + B");
     expect(formatOLMCEquation(traced[1], "OTHER")).toBe("OTHER = 0");
@@ -195,7 +232,7 @@ describe("traceActivePaths against a compiled design", () => {
     if (!result.success) return;
 
     const inputColumns = getInputColumns("GAL16V8", result.mode, result.pinInfo);
-    const traced = traceActivePaths("GAL16V8", result.mode, result.jedec, inputColumns);
+    const traced = traceActivePaths("GAL16V8", result.mode, result.jedec, inputColumns, result.olmcConfigs);
 
     // OLMC index to pin name, the same way `getOLMCDisplayInfos` does it — the
     // tracer works in OLMC indices and knows nothing about names.
@@ -218,5 +255,81 @@ describe("traceActivePaths against a compiled design", () => {
 
     // And the polarity belongs to this pin: `/X` is declared inverted, W is not.
     expect(formatOLMCEquation(olmcFor("X"), "X")).toBe("X = /(D * E)");
+  });
+});
+
+/**
+ * The first row of most macrocells is not a term of the output: it is the
+ * output's enable, and on the GAL20RA10 the first four rows are the enable,
+ * the clock, the reset and the preset. They were read as terms and ORed into
+ * the output, so `Y1.T = B` with `Y1.E = /A` was reported as `Y1 = /A + B`.
+ * And a term with nothing wired into it, which is always true, was read as
+ * one that is not there, so `Y = VCC` was reported as `Y = 0`.
+ */
+describe("traceActivePaths on control rows and constant terms", () => {
+  function traceOf(source: string) {
+    const result = compile(source);
+    if (!result.success) throw new Error(result.errors.map((error) => error.message).join("; "));
+    const traced = traceActivePaths(result.galType, result.mode, result.jedec, getInputColumns(result.galType, result.mode, result.pinInfo), result.olmcConfigs);
+    const olmc = (pinName: string) => traced[result.pinInfo.find((pin) => pin.name === pinName)!.olmcIndex!];
+    return { equation: (pinName: string) => formatOLMCEquation(olmc(pinName), pinName), olmc };
+  }
+  const fixture = (slug: string) => readFileSync(path.join(__dirname, "compiler", "fixtures", `${slug}.pld`), "utf8");
+
+  it("keeps a tristate output's enable out of its equation", () => {
+    const { equation, olmc } = traceOf(fixture("tristate-outputs-gal16v8"));
+
+    expect(equation("Y1")).toBe("Y1 = B");
+    expect(equation("Y2")).toBe("Y2 = C\n       + D");
+    expect(equation("Y3")).toBe("Y3 = /G");
+    // The enable is still read, as what it is.
+    expect(olmc("Y1").controlTerms.map((term) => [term.control, term.booleanExpression])).toEqual([["E", "/A"]]);
+    expect(olmc("Y3").controlTerms.map((term) => [term.control, term.booleanExpression])).toEqual([["E", "E * F"]]);
+    // Y2 has no enable equation: its enable row is left always true, and is no term to report.
+    expect(olmc("Y2").controlTerms).toEqual([]);
+  });
+
+  it("keeps the enable, clock, reset and preset of a GAL20RA10 macrocell out of its equation", () => {
+    const { equation, olmc } = traceOf(fixture("gal20ra10-example"));
+
+    expect(equation("Y1")).toBe("Y1 = D1");
+    expect(olmc("Y1").controlTerms.map((term) => term.control)).toEqual(["E", "CLK", "ARST", "APRST"]);
+    expect(olmc("Y1").controlTerms.map((term) => term.globalRow)).toEqual([0, 1, 2, 3].map((offset) => olmc("Y1").activeTerms[0]!.globalRow - 4 + offset));
+    expect(equation("Y4")).toBe("Y4 = /D1\n       + /D2");
+    expect(olmc("Y4").controlTerms.map((term) => [term.control, term.booleanExpression])).toEqual([["E", "/Enable2"]]);
+  });
+
+  it("keeps the enable of a GAL22V10 output out of its equation", () => {
+    const { equation, olmc } = traceOf(fixture("gal22v10-example"));
+
+    expect(olmc("Y1").activeTerms.map((term) => term.booleanExpression)).toEqual(["A * B"]);
+    expect(olmc("Y1").controlTerms.map((term) => [term.control, term.booleanExpression])).toEqual([["E", "Enable1"]]);
+    expect(olmc("Y4").activeTerms).toHaveLength(3);
+    expect(equation("Y3")).toMatch(/^Y3 = /);
+    expect(olmc("Y3").activeTerms).toHaveLength(1);
+  });
+
+  it("reads a registered output's first row as a term in mode 3, where the /OE pin enables it", () => {
+    // Q0.R has two terms and Q3.R five; the first of each sits in the macrocell's first row.
+    const { olmc } = traceOf(fixture("4-bit-counter-gal16v8"));
+
+    expect(olmc("Q0").activeTerms).toHaveLength(2);
+    expect(olmc("Q3").activeTerms).toHaveLength(5);
+    expect(olmc("Q0").activeTerms[0]!.termIndex).toBe(0);
+    expect(olmc("Q0").controlTerms).toEqual([]);
+  });
+
+  it("reads a term with nothing wired into it as true", () => {
+    const source = ["GAL16V8", "Const", "", "A  B  C  D  E  F  G  H  I  GND", "J  NC NC NC NC NC NC Z  Y  VCC", "", "Y = VCC", "Z = A + VCC", "", "DESCRIPTION", ""].join("\n");
+    const { equation } = traceOf(source);
+
+    expect(equation("Y")).toBe("Y = 1");
+    expect(equation("Z")).toBe("Z = A\n       + 1");
+  });
+
+  it("reads a term that is GND as one that is not there", () => {
+    const source = ["GAL16V8", "Const", "", "A  B  C  D  E  F  G  H  I  GND", "J  NC NC NC NC NC NC NC Y  VCC", "", "Y = GND", "", "DESCRIPTION", ""].join("\n");
+
+    expect(traceOf(source).equation("Y")).toBe("Y = 0");
   });
 });
