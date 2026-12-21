@@ -759,6 +759,22 @@ runAgentContracts({
         },
       },
       {
+        name: "clicks a second switch of a paused DIP package without losing the first, and says so at once",
+        input: { device: "D0", target: "sw1" },
+        arrange: async (ctx) => {
+          await place(ctx, "DIP_SWITCH", 40, 40);
+          await ok(ctx, "logic_set_mode", { mode: "debug" });
+          // Paused: nothing runs between this click and the one under test.
+          await ok(ctx, "logic_click_device", { device: "D0", target: "sw0" });
+        },
+        assert: async (result, ctx) => {
+          // The switches are the device's own state, which the click has already changed.
+          expect(result).toMatchObject({ ok: true, result: { device: "D0", state: { sw0: true, sw1: true } } });
+          await ok(ctx, "logic_control_runtime", { op: "step", steps: 2 });
+          expect(await signals(ctx, "D0")).toMatchObject({ Q0: "1", Q1: "1", Q2: "0" });
+        },
+      },
+      {
         name: "refuses in edit mode",
         input: { device: "D0" },
         assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "conflict" } }),

@@ -918,6 +918,15 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: a ROM whose contents are written with separators reads
+  one value to an address at any data width. "0 1 2 3" at 8 data bits read
+  01 and 23. A value wider than the data width keeps its low bits, so
+  "FF 00" at 4 bits is now F, 0 and no longer F, F, 0, 0. A string with no
+  separators is cut into values of the data width as before.
+- Logic Simulator: two clicks on a paused circuit both count. Two switches
+  of a DIP package clicked in a row left only the second on, and two clicks
+  on one switch left it on; the agent's click now reports the state the
+  click produced.
 - Logic Simulator: a device showcase demo runs when it opens. It opened in
   Run mode at tick 0 with dark LEDs, under captions that describe a running
   circuit, and nothing on the page could start it. Run mode has Play and

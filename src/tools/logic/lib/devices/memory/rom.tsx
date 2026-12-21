@@ -33,19 +33,24 @@ function calculateHeight(addrBits: number, dataBits: number): number {
 /**
  * Parse hex string to memory contents
  * Format: "00 01 02 03..." or "00,01,02,03..." or "00010203..."
+ *
+ * Separated values are one to an address, each kept to the data width's low
+ * bits. Only a string with no separator in it is cut into pieces of the data
+ * width. The separators used to be stripped first and everything cut, so
+ * "0 1 2 3" at 8 data bits read 0x01 at address 0 and 0x23 at address 1.
  */
 function parseHexContents(hexString: string, dataBits: number): number[] {
-  if (!hexString) return [];
+  // Space or a comma around the whole is not a separator between values
+  const text = (hexString ?? "").replace(/^[,\s]+|[,\s]+$/g, "");
+  if (!text) return [];
 
-  // Remove common separators and whitespace
-  const cleaned = hexString.replace(/[,\s]+/g, '');
-  const result: number[] = [];
   const charsPerValue = Math.ceil(dataBits / 4);
   const mask = (1 << dataBits) - 1;
+  const pieces = /[,\s]/.test(text) ? text.split(/[,\s]+/) : (text.match(new RegExp(`.{1,${charsPerValue}}`, "g")) ?? []);
 
-  for (let i = 0; i < cleaned.length; i += charsPerValue) {
-    const chunk = cleaned.slice(i, i + charsPerValue);
-    const value = parseInt(chunk, 16);
+  const result: number[] = [];
+  for (const piece of pieces) {
+    const value = parseInt(piece, 16);
     if (!isNaN(value)) {
       result.push(value & mask);
     }
@@ -235,6 +240,13 @@ export const ROM_DEFINITION: DeviceDefinition = {
         config: { addrBits: 2, dataBits: 4, contents: "5 A 3 F" },
         steps: [
           { tick: 0, inputs: { OE: false, A0: false, A1: false }, expectedOutputs: { Q0: null, Q1: null, Q2: null, Q3: null } },
+        ],
+      },
+      {
+        description: "Separated values are one to an address at any data width",
+        config: { addrBits: 2, dataBits: 8, contents: "0 1 2 3" },
+        steps: [
+          { tick: 0, inputs: { OE: true, A0: true, A1: false }, expectedOutputs: { Q0: true, Q1: false, Q2: false, Q3: false, Q4: false, Q5: false, Q6: false, Q7: false } },
         ],
       },
       {

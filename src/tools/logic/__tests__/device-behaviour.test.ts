@@ -584,3 +584,38 @@ describe("the demultiplexer", () => {
     expect(device.out("Y7")).toBe(false);
   });
 });
+
+describe("ROM contents", () => {
+  /** What the ROM puts out at each of its first addresses. */
+  function read(config: { dataBits: number; contents: string }, addresses: number): number[] {
+    const rom = bench("ROM", { addrBits: 2, ...config });
+    return Array.from({ length: addresses }, (_, address) =>
+      rom.drive({ OE: true, ...word(address, 2, "A") }).word(config.dataBits),
+    );
+  }
+
+  it("reads separated values one to an address, whatever the data width", () => {
+    // The separators were stripped and the rest cut into two-digit pieces:
+    // "0 1 2 3" at 8 bits was 0x01 at address 0 and 0x23 at address 1.
+    expect(read({ dataBits: 8, contents: "0 1 2 3" }, 4)).toEqual([0x00, 0x01, 0x02, 0x03]);
+    expect(read({ dataBits: 8, contents: "7F 1 80 A" }, 4)).toEqual([0x7f, 0x01, 0x80, 0x0a]);
+  });
+
+  it("takes commas, spaces and line breaks between values alike", () => {
+    expect(read({ dataBits: 8, contents: "1, 2,\n3\t4" }, 4)).toEqual([1, 2, 3, 4]);
+  });
+
+  it("keeps the low bits of a value wider than the data width", () => {
+    // One value to a token: "FF 00" at 4 bits is F then 0, where it used to be F, F, 0, 0.
+    expect(read({ dataBits: 4, contents: "FF 00 1A" }, 4)).toEqual([0xf, 0x0, 0xa, 0x0]);
+  });
+
+  it("still cuts a string without separators into values of the data width", () => {
+    expect(read({ dataBits: 8, contents: "00010203" }, 4)).toEqual([0, 1, 2, 3]);
+    expect(read({ dataBits: 4, contents: "5A3F" }, 4)).toEqual([0x5, 0xa, 0x3, 0xf]);
+  });
+
+  it("does not take space around an unseparated string for a separator", () => {
+    expect(read({ dataBits: 8, contents: "  00010203\n" }, 4)).toEqual([0, 1, 2, 3]);
+  });
+});

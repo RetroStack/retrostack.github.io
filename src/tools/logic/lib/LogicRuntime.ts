@@ -1724,11 +1724,21 @@ export class LogicRuntime {
     const results = this.safeCompute(deviceId, device);
     if (results) {
       for (const result of results) {
+        // What a click does to the device itself is written now. It is the
+        // device's own business and reaches nothing else; queued with the
+        // outputs it waited for the next loop, and a second click before
+        // that worked from the same old state as the first: two switches of
+        // a DIP package clicked in a row left only the second one on. A
+        // result due later keeps its state until it is due.
+        const now = result.ticks === 0 ? result.state : undefined;
+        for (const [key, value] of Object.entries(now ?? {})) {
+          device.context.state.set(key, value);
+        }
         this.enqueue({
           ticks: result.ticks,
           deviceId,
           output: result.output,
-          state: result.state,
+          state: now ? undefined : result.state,
         });
       }
     }
