@@ -918,6 +918,11 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: the 74LS167's demo counts. Its SET9 input was left
+  open, which a TTL input reads as HIGH, and held the count at 9; it is
+  tied low. Its test cases drive SET9 too, and the part leaves the
+  known-failing list. The model itself was not checked against a data
+  sheet, none being to hand.
 - Logic Simulator: the 74LS198 shifts the way its mode says. Shift right
   takes DSR in at Q0 and moves data toward Q7, and shift left takes DSL in
   at Q7; the two had each other's direction. It leaves the known-failing

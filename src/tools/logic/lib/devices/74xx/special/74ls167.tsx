@@ -124,18 +124,32 @@ export const IC_74LS167_DEFINITION = defineDipDevice({
         ],
       },
       {
+        // SET9 is driven: left open it floats HIGH, as a TTL input does, and
+        // holds the count at 9. This case left it open and so could not see
+        // count 0. The clock pin floats HIGH until driven, so the last clock
+        // level seen is HIGH.
         description: "Rate=1: Z high only when count=0",
-        initialState: { count: 0, prevClk: false },
+        initialState: { count: 0, prevClk: true },
         steps: [
-          { tick: 0, inputs: { CLR: true, EN: true, CLK: false, A: true, B: false, C: false, D: false }, expectedOutputs: { Z: true } },
-          { tick: 1, inputs: { CLR: true, EN: true, CLK: true, A: true, B: false, C: false, D: false }, expectedOutputs: { Z: false } },
+          { tick: 0, inputs: { SET9: false, CLR: true, EN: true, CLK: false, A: true, B: false, C: false, D: false }, expectedOutputs: { Z: true } },
+          { tick: 1, inputs: { SET9: false, CLR: true, EN: true, CLK: true, A: true, B: false, C: false, D: false }, expectedOutputs: { Z: false } },
         ],
       },
       {
+        // Counted to, with SET9 held low. This case too left SET9 open, and
+        // passed because the open input had set the count to 9 by itself.
         description: "UNITY high when count=9",
-        initialState: { count: 8, prevClk: false },
+        initialState: { count: 8, prevClk: true },
         steps: [
-          { tick: 0, inputs: { CLR: true, EN: true, CLK: true, A: false, B: false }, expectedOutputs: { UNITY: true } },
+          { tick: 0, inputs: { SET9: false, CLR: true, EN: true, CLK: false, A: false, B: false }, expectedOutputs: { UNITY: false } },
+          { tick: 1, inputs: { CLK: true }, expectedOutputs: { UNITY: true } },
+        ],
+      },
+      {
+        description: "SET9 high sets the count to 9, whatever the clock does",
+        initialState: { count: 3, prevClk: true },
+        steps: [
+          { tick: 0, inputs: { SET9: true, CLR: true, EN: true, CLK: false }, expectedOutputs: { UNITY: true } },
         ],
       },
     ],
@@ -148,8 +162,10 @@ export const IC_74LS167_DEFINITION = defineDipDevice({
     height: 350,
     schematic: {
       version: 1,
-      nextDeviceId: 7,
+      nextDeviceId: 8,
       devices: [
+        // SET9 is tied low: left open it floats HIGH and the count never leaves 9.
+        { id: "D6", type: "GND", x: 110, y: 300 },
         { id: "D0", type: "VCC", x: 300, y: 80 },
         { id: "D1", type: "FREE_CLOCK", x: 280, y: 180, config: { period: 4 } },
         { id: "D2", type: "DIP_SWITCH", x: 50, y: 120, config: { switchCount: 4 } },
@@ -158,6 +174,7 @@ export const IC_74LS167_DEFINITION = defineDipDevice({
         { id: "D5", type: "LED", x: 80, y: 250 },
       ],
       connections: [
+        { from: { deviceId: "D6", pinName: "OUT" }, to: { deviceId: "D3", pinName: "SET9" } },
         { from: { deviceId: "D0", pinName: "OUT" }, to: { deviceId: "D3", pinName: "CLR" } },
         { from: { deviceId: "D0", pinName: "OUT" }, to: { deviceId: "D3", pinName: "EN" } },
         { from: { deviceId: "D0", pinName: "OUT" }, to: { deviceId: "D3", pinName: "STRB" } },

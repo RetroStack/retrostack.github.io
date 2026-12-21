@@ -1421,7 +1421,7 @@ exports[`74xx behaviour 74LS167 1`] = `
 [
   "meta 74LS167|74xx-special|basic=0|ttl=1|fanout=10|role=-|Synchronous Decade Rate Multiplier (16-pin DIP)",
   "state {count=0,prevClk=0} config U",
-  "showcase 74LS167 Demo|400x350|devices=6|connections=10 tests sequences=3",
+  "showcase 74LS167 Demo|400x350|devices=7|connections=11 tests sequences=4",
   "empty 0:{CAS=0,UNITY=0,Y=0,Z=0}|{count=0,prevClk=0}",
   "null 0:{CAS=0,UNITY=0,Y=0,Z=0}|{count=0,prevClk=0}",
   "false 0:{CAS=0,UNITY=0,Y=0,Z=0}|{count=0,prevClk=0}",

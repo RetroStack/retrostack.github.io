@@ -132,6 +132,22 @@ describe("every showcase runs", () => {
     expect(runtime.getAllDevices().length).toBeGreaterThan(0);
   });
 
+  it("the 74LS167's counter counts: its SET9 input is tied low, not left to float HIGH", () => {
+    // Left open, SET9 reads HIGH as a TTL input does and holds the count at
+    // 9: the demo of a rate multiplier showed one state for ever.
+    const runtime = build(DEVICE_INDEX["74LS167"]!.showcaseSchematic!);
+    const part = runtime.getAllDevices().map((id) => runtime.getDevice(id)!).find((device) => device.type === "74LS167")!;
+
+    const counts = new Set<unknown>();
+    for (let i = 0; i < 60; i += 1) {
+      runtime.loop();
+      counts.add(part.context.state.get("count"));
+    }
+
+    // Every count of the decade, not 9 alone.
+    expect([...counts].sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  });
+
   it.each(SHOWCASES)("%s reports no runtime errors after settling", (_type, showcase) => {
     const runtime = build(showcase);
     for (let i = 0; i < 10; i += 1) runtime.loop();
