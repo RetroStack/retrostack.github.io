@@ -205,6 +205,14 @@ const toolbarStyles = {
     backgroundColor: "var(--surface-secondary)",
     borderRight: "1px solid var(--border-default)",
     flexShrink: 0,
+    // A window too short for the rail scrolls it. The row it stands in hides
+    // what does not fit, and the last actions, which have no shortcut, were
+    // below the fold with no way to them. No scrollbar is drawn: it would
+    // take its width from a rail that is one button wide.
+    overflowY: "auto" as const,
+    overflowX: "hidden" as const,
+    minHeight: 0,
+    scrollbarWidth: "none" as const,
   },
 };
 

@@ -7,8 +7,9 @@
  * Used to consolidate related toolbar actions into a single compact button.
  */
 
-import { useState, useCallback, useRef, useEffect, type ReactNode } from "react";
+import { useState, useCallback, useRef, useEffect, useLayoutEffect, type ReactNode } from "react";
 import { useIsTouchScreen } from "@/core/hooks/useMediaQuery";
+import { besideRect, liftIntoWindow } from "@/tools/logic/components/shared/beside";
 import { ON_FILL_COLOR } from "@/tools/logic/lib/constants";
 
 export interface ExpandableOption {
@@ -106,9 +107,34 @@ export function ExpandableToolButton({
 }: ExpandableToolButtonProps) {
   const isTouch = useIsTouchScreen();
   const edge = size ?? (isTouch ? 44 : 40);
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [showTooltip, setShowTooltip] = useState(false);
+  // Where the button is in the window while its menu is open; null while it is closed.
+  const [openAt, setOpenAt] = useState<DOMRect | null>(null);
+  const isExpanded = openAt !== null;
+  const [hoveredAt, setHoveredAt] = useState<DOMRect | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const [lift, setLift] = useState(0);
+  const close = useCallback(() => {
+    setOpenAt(null);
+    setLift(0);
+  }, []);
+
+  // Once the menu is drawn, lift it by however much of it is below the window.
+  useLayoutEffect(() => {
+    if (openAt && overlayRef.current) setLift((current) => current || liftIntoWindow(overlayRef.current!.getBoundingClientRect()));
+  }, [openAt]);
+
+  // The menu is placed where the button was when it opened: when the rail is
+  // scrolled, or the window resized, the button is somewhere else.
+  useEffect(() => {
+    if (!isExpanded) return;
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [isExpanded, close]);
 
   // Close overlay when clicking outside
   useEffect(() => {
@@ -116,14 +142,14 @@ export function ExpandableToolButton({
 
     const handleClickOutside = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setIsExpanded(false);
+        close();
       }
     };
 
     // Use capture phase to catch clicks before they're handled by other elements
     document.addEventListener("mousedown", handleClickOutside, true);
     return () => document.removeEventListener("mousedown", handleClickOutside, true);
-  }, [isExpanded]);
+  }, [isExpanded, close]);
 
   // Close on escape key
   useEffect(() => {
@@ -131,25 +157,26 @@ export function ExpandableToolButton({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setIsExpanded(false);
+        close();
       }
     };
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isExpanded]);
+  }, [isExpanded, close]);
 
   const handleMainClick = useCallback(() => {
     if (disabled) return;
-    setIsExpanded((prev) => !prev);
-    setShowTooltip(false);
-  }, [disabled]);
+    if (isExpanded) close();
+    else setOpenAt(containerRef.current?.getBoundingClientRect() ?? null);
+    setHoveredAt(null);
+  }, [disabled, isExpanded, close]);
 
   const handleOptionClick = useCallback((option: ExpandableOption) => {
     if (option.disabled) return;
     option.onClick();
-    setIsExpanded(false);
-  }, []);
+    close();
+  }, [close]);
 
   const getBackgroundColor = () => {
     if (disabled) return "var(--surface-secondary)";
@@ -163,64 +190,41 @@ export function ExpandableToolButton({
     return "var(--text-primary)";
   };
 
-  const getTooltipStyle = (): React.CSSProperties => {
-    const base: React.CSSProperties = {
-      position: "absolute",
-      padding: "6px 10px",
-      backgroundColor: "var(--retro-dark)",
-      color: "var(--text-primary)",
-      fontSize: 12,
-      borderRadius: 4,
-      whiteSpace: "nowrap",
-      boxShadow: "0 2px 8px rgba(0, 0, 0, 0.3)",
-      border: "1px solid var(--border-default)",
-      zIndex: 100,
-    };
-
-    switch (tooltipPosition) {
-      case "top":
-        return { ...base, bottom: "100%", left: "50%", transform: "translateX(-50%)", marginBottom: 8 };
-      case "bottom":
-        return { ...base, top: "100%", left: "50%", transform: "translateX(-50%)", marginTop: 8 };
-      case "left":
-        return { ...base, right: "100%", top: "50%", transform: "translateY(-50%)", marginRight: 8 };
-      case "right":
-        return { ...base, left: "100%", top: "50%", transform: "translateY(-50%)", marginLeft: 8 };
-    }
-  };
+  const tooltipStyle = (rect: DOMRect): React.CSSProperties => ({
+    padding: "6px 10px",
+    backgroundColor: "var(--retro-dark)",
+    color: "var(--text-primary)",
+    fontSize: 12,
+    borderRadius: 4,
+    whiteSpace: "nowrap",
+    boxShadow: "0 2px 8px rgba(0, 0, 0, 0.3)",
+    border: "1px solid var(--border-default)",
+    zIndex: 100,
+    pointerEvents: "none",
+    ...besideRect(rect, tooltipPosition, "centre"),
+  });
 
   // Check if any option is enabled
   const hasEnabledOption = options.some((opt) => !opt.disabled);
   const isButtonDisabled = disabled || !hasEnabledOption;
 
-  // Get overlay position style based on tooltip position
-  const getOverlayStyle = (): React.CSSProperties => {
-    const base: React.CSSProperties = {
-      position: "absolute",
-      backgroundColor: "var(--surface-secondary)",
-      border: "1px solid var(--border-default)",
-      borderRadius: 8,
-      padding: 6,
-      display: "flex",
-      flexDirection: "column",
-      gap: 2,
-      boxShadow: "0 4px 12px rgba(0, 0, 0, 0.4)",
-      zIndex: 200,
-      minWidth: 160,
-    };
-
-    switch (tooltipPosition) {
-      case "bottom":
-        return { ...base, top: "100%", left: "50%", transform: "translateX(-50%)", marginTop: 8 };
-      case "top":
-        return { ...base, bottom: "100%", left: "50%", transform: "translateX(-50%)", marginBottom: 8 };
-      case "right":
-        return { ...base, left: "100%", top: 0, marginLeft: 8 };
-      case "left":
-      default:
-        return { ...base, right: "100%", top: 0, marginRight: 8 };
-    }
-  };
+  // The menu, placed against the window from where the button is (see
+  // beside.ts): beside a rail it starts level with the button, and it is
+  // lifted where it would run past the bottom of the window.
+  const overlayStyle = (rect: DOMRect): React.CSSProperties => ({
+    backgroundColor: "var(--surface-secondary)",
+    border: "1px solid var(--border-default)",
+    borderRadius: 8,
+    padding: 6,
+    display: "flex",
+    flexDirection: "column",
+    gap: 2,
+    boxShadow: "0 4px 12px rgba(0, 0, 0, 0.4)",
+    zIndex: 200,
+    minWidth: 160,
+    marginTop: -lift,
+    ...besideRect(rect, tooltipPosition, tooltipPosition === "left" || tooltipPosition === "right" ? "start" : "centre"),
+  });
 
   // Get expansion indicator arrow based on position
   const getExpansionIndicator = () => {
@@ -251,8 +255,8 @@ export function ExpandableToolButton({
         aria-label={tooltip}
         aria-expanded={isExpanded}
         aria-haspopup="menu"
-        onMouseEnter={() => !isExpanded && setShowTooltip(true)}
-        onMouseLeave={() => setShowTooltip(false)}
+        onMouseEnter={(event) => !isExpanded && setHoveredAt(event.currentTarget.getBoundingClientRect())}
+        onMouseLeave={() => setHoveredAt(null)}
         style={{
           width: edge,
           height: edge,
@@ -286,13 +290,13 @@ export function ExpandableToolButton({
       </button>
 
       {/* Tooltip */}
-      {showTooltip && !isButtonDisabled && !isExpanded && (
-        <div style={getTooltipStyle()}>{tooltip}</div>
+      {hoveredAt && !isButtonDisabled && !isExpanded && (
+        <div style={tooltipStyle(hoveredAt)}>{tooltip}</div>
       )}
 
       {/* Expanded overlay - positioned based on tooltipPosition */}
-      {isExpanded && (
-        <div style={getOverlayStyle()}>
+      {openAt && (
+        <div ref={overlayRef} style={overlayStyle(openAt)}>
           {options.map((option) => (
             <OptionButton
               key={option.id}

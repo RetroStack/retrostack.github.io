@@ -918,6 +918,12 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: the two tool rails scroll on a window too short for
+  them. Layer Order, Alignment and Distribution at 1280x720, and the Image
+  tool on a phone, were below the fold with no way to reach them and no
+  shortcut. Their menus and tooltips are placed against the window, so the
+  scrolling rail does not cut them off, and a menu that would run past the
+  bottom of the window is lifted into it.
 - Logic Simulator: the Delete button shows its icon; it was the error
   colour on the error colour, a blank red square. The mode in use, an
   active tool and the primary buttons are readable in both themes; their

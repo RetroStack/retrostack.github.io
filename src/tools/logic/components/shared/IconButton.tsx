@@ -9,6 +9,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useIsTouchScreen } from "@/core/hooks/useMediaQuery";
+import { besideRect } from "@/tools/logic/components/shared/beside";
 import { DESTRUCTIVE_TINT, ON_FILL_COLOR } from "@/tools/logic/lib/constants";
 
 export type TooltipPosition = "top" | "bottom" | "left" | "right";
@@ -59,7 +60,8 @@ export function IconButton({
   size,
   ariaLabel,
 }: IconButtonProps) {
-  const [showTooltip, setShowTooltip] = useState(false);
+  // Where the button is in the window while it is hovered: the tooltip is placed from it (see beside.ts).
+  const [hoveredAt, setHoveredAt] = useState<DOMRect | null>(null);
   const isTouch = useIsTouchScreen();
   const edge = size ?? (isTouch ? 44 : 40);
 
@@ -77,61 +79,29 @@ export function IconButton({
     return "var(--text-primary)";
   };
 
-  const getTooltipStyle = (): React.CSSProperties => {
-    const base: React.CSSProperties = {
-      position: "absolute",
-      padding: "6px 10px",
-      backgroundColor: "var(--retro-dark)",
-      color: "var(--text-primary)",
-      fontSize: 12,
-      borderRadius: 4,
-      whiteSpace: "nowrap",
-      boxShadow: "0 2px 8px rgba(0, 0, 0, 0.3)",
-      border: "1px solid var(--border-default)",
-      zIndex: 100,
-    };
-
-    switch (tooltipPosition) {
-      case "top":
-        return {
-          ...base,
-          bottom: "100%",
-          left: "50%",
-          transform: "translateX(-50%)",
-          marginBottom: 8,
-        };
-      case "bottom":
-        return {
-          ...base,
-          top: "100%",
-          left: "50%",
-          transform: "translateX(-50%)",
-          marginTop: 8,
-        };
-      case "left":
-        return {
-          ...base,
-          right: "100%",
-          top: "50%",
-          transform: "translateY(-50%)",
-          marginRight: 8,
-        };
-      case "right":
-        return {
-          ...base,
-          left: "100%",
-          top: "50%",
-          transform: "translateY(-50%)",
-          marginLeft: 8,
-        };
-    }
-  };
+  const tooltipStyle = (rect: DOMRect): React.CSSProperties => ({
+    padding: "6px 10px",
+    backgroundColor: "var(--retro-dark)",
+    color: "var(--text-primary)",
+    fontSize: 12,
+    borderRadius: 4,
+    whiteSpace: "nowrap",
+    boxShadow: "0 2px 8px rgba(0, 0, 0, 0.3)",
+    border: "1px solid var(--border-default)",
+    zIndex: 100,
+    pointerEvents: "none",
+    ...besideRect(rect, tooltipPosition, "centre"),
+  });
 
   return (
     // The hover is watched on the wrapper: a disabled button is given no
     // mouse events of its own, so a tooltip that says what the button is
     // waiting for could never open from the button.
-    <div style={{ position: "relative" }} onMouseEnter={() => setShowTooltip(true)} onMouseLeave={() => setShowTooltip(false)}>
+    <div
+      style={{ position: "relative" }}
+      onMouseEnter={(event) => setHoveredAt(event.currentTarget.getBoundingClientRect())}
+      onMouseLeave={() => setHoveredAt(null)}
+    >
       <button
         onClick={onClick}
         disabled={disabled}
@@ -154,8 +124,8 @@ export function IconButton({
       >
         {children}
       </button>
-      {showTooltip && (!disabled || tooltipWhenDisabled) && (
-        <div style={getTooltipStyle()}>
+      {hoveredAt && (!disabled || tooltipWhenDisabled) && (
+        <div style={tooltipStyle(hoveredAt)}>
           {tooltip}
         </div>
       )}

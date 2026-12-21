@@ -126,3 +126,85 @@ test.describe("Logic toolbar touch targets", () => {
   });
 });
 
+
+/**
+ * The two tool rails on a window too short for them.
+ *
+ * Each rail is a column of fixed-size buttons in a row that hides what does
+ * not fit. On a 720px-high window the right rail's last actions, Layer Order,
+ * Alignment and Distribution, were below the fold with no way to scroll to
+ * them, and on a phone so was the left rail's Image tool. None of them has a
+ * shortcut. The rails scroll now; and since a scrolling box clips what hangs
+ * out of it sideways, their menus and tooltips are placed against the window.
+ */
+test.describe("Logic tool rails on a short window", () => {
+  /** Is the control showing: inside the window, and the thing a click at its centre would land on. */
+  async function reachable(page: import("@playwright/test").Page, name: string): Promise<boolean> {
+    return page.getByRole("button", { name, exact: true }).evaluate((button) => {
+      const box = button.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const y = box.top + box.height / 2;
+      if (y < 0 || y > window.innerHeight || x < 0 || x > window.innerWidth) return false;
+      const hit = document.elementFromPoint(x, y);
+      return hit !== null && (hit === button || button.contains(hit));
+    });
+  }
+  /** Turn the wheel over a control's rail, as a user would to bring the rest of it up. */
+  async function wheelOver(page: import("@playwright/test").Page, name: string, dy: number): Promise<void> {
+    const box = (await page.getByRole("button", { name, exact: true }).boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.wheel(0, dy);
+    await page.waitForTimeout(200);
+  }
+
+  for (const viewport of [
+    { width: 1280, height: 720 },
+    { width: 375, height: 667 },
+  ]) {
+    test(`every action can be scrolled to at ${viewport.width}×${viewport.height}`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== "chromium", "wheel scrolling is measured once, in a desktop browser");
+      await page.setViewportSize(viewport);
+      await logic.goto(page);
+
+      // The right rail's last action, from its first.
+      await wheelOver(page, "Add Device", 2000);
+      expect(await reachable(page, "Distribution")).toBe(true);
+
+      // The left rail's last tool, from its first.
+      await wheelOver(page, "Select", 2000);
+      expect(await reachable(page, "Image")).toBe(true);
+
+      // And the page itself did not move to make it so.
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    });
+
+    test(`a rail's menu opens whole, not cut off by the rail, at ${viewport.width}×${viewport.height}`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== "chromium", "measured once, in a desktop browser");
+      await page.setViewportSize(viewport);
+      await logic.goto(page);
+
+      // Layer Order needs a decoration selected: a rectangle is drawn, then clicked.
+      await page.getByRole("button", { name: "Rectangle", exact: true }).click();
+      const canvas = (await logic.canvas(page).boundingBox())!;
+      const at = (fx: number, fy: number) => [canvas.x + canvas.width * fx, canvas.y + canvas.height * fy] as const;
+      await page.mouse.move(...at(0.3, 0.3));
+      await page.mouse.down();
+      await page.mouse.move(...at(0.7, 0.55), { steps: 8 });
+      await page.mouse.up();
+      await page.mouse.click(...at(0.5, 0.42));
+
+      await wheelOver(page, "Add Device", 2000);
+      await page.getByRole("button", { name: "Layer Order", exact: true }).click();
+      const entry = page.getByRole("button", { name: "To Front", exact: true });
+      await expect(entry).toBeVisible();
+
+      const seen = await entry.evaluate((button) => {
+        const box = button.getBoundingClientRect();
+        const inWindow = box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight;
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return { inWindow, onTop: hit !== null && (hit === button || button.contains(hit)) };
+      });
+      expect(seen).toEqual({ inWindow: true, onTop: true });
+    });
+  }
+});
