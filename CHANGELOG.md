@@ -918,6 +918,10 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: the 74LS198 shifts the way its mode says. Shift right
+  takes DSR in at Q0 and moves data toward Q7, and shift left takes DSL in
+  at Q7; the two had each other's direction. It leaves the known-failing
+  list.
 - Logic Simulator: the 74LS196 and 74LS197 have a B data input of their
   own, and A, B, C and D load QA, QB, QC and QD. They had one "AB" pin for
   both, C loaded QB, D loaded QC and QD could not be loaded. AB is the A

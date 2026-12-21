@@ -90,16 +90,19 @@ export const IC_74LS198_DEFINITION = defineDipDevice({
       switch (mode) {
         case 0: // Hold
           break;
+        // Q0 is the first stage and bit 0. The two shifts had each other's
+        // arithmetic: "shift right" put DSR at Q7 and moved data toward Q0,
+        // against its own comment and its own test case.
         case 1: // Shift right (Q0 -> Q7, DSR enters at Q0)
           {
             const dsr = getSingleInput(context.input, "DSR") === true ? 1 : 0;
-            q = (q >> 1) | (dsr << 7);
+            q = ((q << 1) | dsr) & 0xFF;
           }
           break;
         case 2: // Shift left (Q7 -> Q0, DSL enters at Q7)
           {
             const dsl = getSingleInput(context.input, "DSL") === true ? 0x80 : 0;
-            q = ((q << 1) | dsl) & 0xFF;
+            q = (q >> 1) | dsl;
           }
           break;
         case 3: // Parallel load
@@ -153,6 +156,25 @@ export const IC_74LS198_DEFINITION = defineDipDevice({
         initialState: { q: 0x80, prevClk: false },
         steps: [
           { tick: 0, inputs: { CLR: true, S0: true, S1: false, CLK: true, DSR: true }, expectedOutputs: { Q0: true, Q7: false } },
+        ],
+      },
+      {
+        // The clock pin floats HIGH until it is driven, so the last clock level seen is HIGH.
+        description: "Shift right moves each stage on by one: Q0 to Q1",
+        initialState: { q: 0x01, prevClk: true },
+        steps: [
+          { tick: 0, inputs: { CLR: true, S0: true, S1: false, CLK: false, DSR: false }, expectedOutputs: { Q0: true, Q1: false } },
+          { tick: 1, inputs: { CLK: true }, expectedOutputs: { Q0: false, Q1: true, Q2: false } },
+          { tick: 2, inputs: { CLK: false } },
+          { tick: 3, inputs: { CLK: true }, expectedOutputs: { Q1: false, Q2: true } },
+        ],
+      },
+      {
+        description: "Shift left (S1=H, S0=L), DSL enters at Q7",
+        initialState: { q: 0x02, prevClk: true },
+        steps: [
+          { tick: 0, inputs: { CLR: true, S0: false, S1: true, CLK: false, DSL: true }, expectedOutputs: { Q1: true, Q7: false } },
+          { tick: 1, inputs: { CLK: true }, expectedOutputs: { Q0: true, Q1: false, Q7: true } },
         ],
       },
       {
