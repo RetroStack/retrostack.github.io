@@ -65,6 +65,9 @@ const EMPTY_SCHEMATIC: ParsedSchematicConfig = {
   serializedRuntime: null,
 };
 
+/** How many of a sub-sheet's problems its device lists on the parent before it counts the rest. */
+const MAX_REPORTED_PROBLEMS = 5;
+
 /** Parse results keyed on the JSON text; bounded, oldest entry evicted first. */
 const PARSE_CACHE_LIMIT = 64;
 const parseCache = new Map<string, ParsedSchematicConfig>();
@@ -145,6 +148,20 @@ function parseSchematicText(schematicJson: string): ParsedSchematicConfig {
 
     sheetInputs.sort((a, b) => a.label.localeCompare(b.label));
     sheetOutputs.sort((a, b) => a.label.localeCompare(b.label));
+
+    // A port is a pin of this device, and its pins are keyed by label: two
+    // ports with one label, on one side or across the two, were one pin, the
+    // second in place of the first without a word.
+    const labels = [...sheetInputs, ...sheetOutputs].map((port) => port.label);
+    const shared = labels.find((label, i) => labels.indexOf(label) !== i);
+    if (shared !== undefined) {
+      return {
+        sheetInputs: [],
+        sheetOutputs: [],
+        parseError: `Two sheet ports are labelled ${JSON.stringify(shared)}; each needs a label of its own.`,
+        serializedRuntime: null,
+      };
+    }
 
     return {
       sheetInputs,
@@ -423,10 +440,12 @@ export const SCHEMATIC_DEFINITION: DeviceDefinition = {
       }
     }
 
-    // 1. Push input values to SHEET_INPUT devices (a no-op when unchanged)
+    // 1. Push input values to SHEET_INPUT devices (a no-op when unchanged).
+    // A pin nothing is wired to, and one left floating, read LOW; a value the
+    // parent could not decide goes in as Invalid, not as a clean LOW.
     for (const { deviceId, label } of sheetInputs) {
-      const inputValue = context.input.get(label) ?? false;
-      internal.runtime.setSheetInputValue(deviceId, inputValue);
+      const inputValue = context.input.has(label) ? context.input.get(label) : false;
+      internal.runtime.setSheetInputValue(deviceId, inputValue === null ? false : inputValue);
     }
 
     // 2. Advance the sub-runtime once per parent tick - only on the
@@ -445,6 +464,23 @@ export const SCHEMATIC_DEFINITION: DeviceDefinition = {
     }
 
     return [{ ticks: 0, output: outputs }];
+  },
+
+  // What went wrong in the circuit this device stands for: its devices that
+  // faulted and its ticks that did not settle, which the parent's warnings
+  // would otherwise never show, since they look at the parent's own devices.
+  // A sheet inside this one reports the same way, so trouble comes up from
+  // any depth.
+  getDiagnostics: (context: DeviceContext): string[] => {
+    const internal = context.state.get("$internalRuntime") as InternalRuntime | null | undefined;
+    if (!internal) return [];
+    const name = (context.config.get("name") as string) || "SUB";
+    const inside = internal.runtime.getRuntimeDiagnostics();
+    const lines = [...inside.errors, ...inside.warnings].map(
+      (problem) => `Sheet ${name}: ${problem.deviceId ? `${problem.deviceId}: ` : ""}${problem.message}`,
+    );
+    if (lines.length <= MAX_REPORTED_PROBLEMS) return lines;
+    return [...lines.slice(0, MAX_REPORTED_PROBLEMS), `Sheet ${name}: and ${lines.length - MAX_REPORTED_PROBLEMS} more`];
   },
 
   Component: SchematicComponent,

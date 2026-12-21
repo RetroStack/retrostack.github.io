@@ -211,6 +211,14 @@ export type DeviceDefinition = {
   // Logic - required
   compute: (context: DeviceContext) => ComputeResults;
 
+  /**
+   * What is wrong inside the device, a line to a problem, for the warnings of
+   * the sheet it stands on. For a device that holds a circuit of its own: a
+   * device that faulted in there, or a tick that did not settle, is otherwise
+   * reported to nobody. Read after each of the device's computes.
+   */
+  getDiagnostics?: (context: DeviceContext) => string[];
+
   // Rendering - required
   Component: ComponentType<DeviceComponentProps>;
 

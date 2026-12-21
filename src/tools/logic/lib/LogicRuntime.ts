@@ -113,6 +113,8 @@ export class LogicRuntime {
   /** Devices whose compute threw. Skipped until reset, so one bad device
    *  cannot produce an error per propagation at frame rate. */
   private faultedDevices: Map<DeviceId, { message: string; deviceType: string }> = new Map();
+  /** What devices that hold a circuit of their own last reported from inside it (definition.getDiagnostics). */
+  private deviceReports: Map<DeviceId, string[]> = new Map();
   /** Bumped whenever runtime-state diagnostics change, so the UI can poll
    *  cheaply rather than re-validating the whole graph every tick. */
   private diagnosticsVersion = 0;
@@ -594,8 +596,10 @@ export class LogicRuntime {
     // Remove from tick-driven devices if present
     this.tickDrivenDevices.delete(deviceId);
 
-    // A removed device takes its fault record with it
-    if (this.faultedDevices.delete(deviceId)) {
+    // A removed device takes its fault record with it, and what it reported from inside
+    const hadFault = this.faultedDevices.delete(deviceId);
+    const hadReport = this.deviceReports.delete(deviceId);
+    if (hadFault || hadReport) {
       this.diagnosticsVersion++;
     }
 
@@ -1420,11 +1424,22 @@ export class LogicRuntime {
   private safeCompute(deviceId: DeviceId, device: RegisteredDevice): ComputeResults {
     if (this.faultedDevices.has(deviceId)) return null;
     try {
-      return device.definition.compute(device.context);
+      const results = device.definition.compute(device.context);
+      if (device.definition.getDiagnostics) this.noteDeviceReport(deviceId, device.definition.getDiagnostics(device.context));
+      return results;
     } catch (err) {
       this.faultDevice(deviceId, device, err);
       return null;
     }
+  }
+
+  /** Keep what a device reports from inside itself, and move the diagnostics version when it changes. */
+  private noteDeviceReport(deviceId: DeviceId, report: string[]): void {
+    const before = this.deviceReports.get(deviceId) ?? [];
+    if (before.length === report.length && before.every((line, i) => line === report[i])) return;
+    if (report.length === 0) this.deviceReports.delete(deviceId);
+    else this.deviceReports.set(deviceId, report);
+    this.diagnosticsVersion++;
   }
 
   /** Record a device fault and drive its outputs to Invalid. */
@@ -1535,6 +1550,11 @@ export class LogicRuntime {
       });
     }
     const warnings: ValidationWarning[] = [];
+    for (const [deviceId, report] of this.deviceReports) {
+      for (const message of report) {
+        warnings.push({ type: "warning", code: "SUB_SCHEMATIC_FAULT", message, deviceId });
+      }
+    }
     if (this.unsettled) {
       warnings.push({
         type: "warning",
@@ -1577,6 +1597,7 @@ export class LogicRuntime {
    */
   reset(): void {
     this.faultedDevices.clear();
+    this.deviceReports.clear();
     this.unsettled = null;
     this.diagnosticsVersion++;
     this.queue = [];
@@ -1620,6 +1641,7 @@ export class LogicRuntime {
    */
   clear(): void {
     this.faultedDevices.clear();
+    this.deviceReports.clear();
     this.unsettled = null;
     this.diagnosticsVersion++;
     this.devices.clear();
@@ -1671,6 +1693,7 @@ export class LogicRuntime {
     // Faults raised while the file's devices settled belong to the loaded
     // circuit; clear() already moved diagnosticsVersion.
     this.faultedDevices = other.faultedDevices;
+    this.deviceReports = other.deviceReports;
     // computeLogger and queuePositionCounter belong to this runtime's
     // lifetime, not the file's, so they are left alone.
   }

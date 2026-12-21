@@ -10,6 +10,7 @@ import type {
   DeviceContext,
   PinConfiguration,
   ComputeResults,
+  SignalValue,
 } from "@/tools/logic/lib/types";
 import type {
   DeviceDefinition,
@@ -116,8 +117,11 @@ export const SHEET_INPUT_DEFINITION: DeviceDefinition = {
   getInitialState: () => ({ value: false }),
 
   compute: (context: DeviceContext): ComputeResults => {
-    const value = (context.state.get("value") as boolean | undefined) ?? false;
-    return [{ ticks: 0, output: { OUT: value } }];
+    // High-Z reads LOW at the boundary, as a floating input does, and so does
+    // a port nothing has driven yet. Invalid stays Invalid: it was a clean
+    // LOW too, and the sheet then answered with confidence from a fault.
+    const held = context.state.has("value") ? (context.state.get("value") as SignalValue) : false;
+    return [{ ticks: 0, output: { OUT: held === null ? false : held } }];
   },
 
   Component: SheetInputComponent,

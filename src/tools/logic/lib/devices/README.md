@@ -72,6 +72,11 @@ The following have sensible defaults if omitted:
 - `getInitialConfig()` - defaults to `{}`
 - `getInitialState()` - defaults to `{}`
 - `verifyJSONConfig()` - defaults to `{ success: true }`
+- `getDiagnostics(context)` - for a device that holds a circuit of its own
+  (the `SCHEMATIC` device): one line for each thing wrong in there. The runtime
+  reads it after each of the device's computes and shows the lines as
+  `SUB_SCHEMATIC_FAULT` warnings on the device, so a fault inside a sub-sheet
+  is not reported to nobody.
 
 ## Layout System
 

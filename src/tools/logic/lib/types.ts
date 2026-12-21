@@ -456,7 +456,9 @@ export type ValidationWarningCode =
   | "ORPHAN_REFERENCE_POINT"
   | "FANOUT_EXCEEDED"
   | "MULTIPLE_DRIVERS"
-  | "QUEUE_OVERFLOW";
+  | "QUEUE_OVERFLOW"
+  /** Trouble inside the circuit a device stands for: a faulted device or an unsettled tick in a sub-sheet. */
+  | "SUB_SCHEMATIC_FAULT";
 
 /**
  * Validation error types

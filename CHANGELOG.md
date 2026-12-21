@@ -918,6 +918,13 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: a sub-sheet no longer turns an input its parent could
+  not decide into a clean LOW; Invalid goes in as Invalid (High-Z and an
+  unwired pin still read LOW). Two sheet ports with one label are a sheet
+  that cannot be read, where the second silently replaced the first. A
+  device that faults inside a sub-sheet, or a sub-sheet that does not
+  settle, is a warning on the device that stands for the sheet, at any
+  depth of nesting.
 - Logic Simulator: an agent can set a config key only to what the
   Properties panel could. A percentage is stored as its fraction from 0 to
   1 and a list of names as a list, where both were stored as text (a file
