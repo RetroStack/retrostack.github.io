@@ -150,8 +150,11 @@ export const FREE_CLOCK_DEFINITION: DeviceDefinition = {
       return { success: false, error: "Period must be at least 2" };
     }
     const dutyCycle = device.config?.dutyCycle;
-    if (dutyCycle !== undefined && (typeof dutyCycle !== "number" || dutyCycle <= 0 || dutyCycle >= 1)) {
-      return { success: false, error: "Duty cycle must be between 0 and 1 (exclusive)" };
+    // 0 and 1 are the two ends of the panel's slider, and compute keeps the
+    // output high for at least one tick and low for at least one either way.
+    // They were refused, so a sheet saved with one could not be opened again.
+    if (dutyCycle !== undefined && (typeof dutyCycle !== "number" || !(dutyCycle >= 0 && dutyCycle <= 1))) {
+      return { success: false, error: "Duty cycle must be between 0 and 1" };
     }
     return { success: true };
   },

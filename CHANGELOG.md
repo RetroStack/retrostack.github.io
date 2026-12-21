@@ -916,6 +916,13 @@ phase adds its line here.
   its own leader is played as it is instead of behind a second one. The
   file picker no longer offers `.t64`, which nothing reads.
 
+### Phase 5 - Logic, GAL, KiCad and corpus correctness
+
+- Logic Simulator: a sheet with a clock at 0 % or 100 % duty cycle, the two
+  ends of its slider, or a Truth Table Input with a label other than A to H,
+  opens again; it could be saved and then not opened. A label typed into a
+  Truth Table Input is kept to one of the eight letters.
+
 ### Phase 8 - Test and CI safety net (the part needed before Phase 2)
 
 - `npm run test:e2e` no longer runs the visual specs, whose baselines exist

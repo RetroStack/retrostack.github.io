@@ -9,7 +9,6 @@
 import type {
   DeviceContext,
   PinConfiguration,
-  ParsedJSONDevice,
   ComputeResults,
   TruthTableInputLabel,
 } from "@/tools/logic/lib/types";
@@ -126,12 +125,15 @@ export const TRUTH_TABLE_INPUT_DEFINITION: DeviceDefinition = {
 
   getInitialState: () => ({}),
 
-  verifyJSONConfig: (_version: number, device: ParsedJSONDevice) => {
-    const label = device.config?.label;
-    if (typeof label === "string" && !(VALID_LABELS as readonly string[]).includes(label)) {
-      return { success: false, error: `Invalid label: ${label}. Must be A-H.` };
-    }
-    return { success: true };
+  // The label field takes any text, and a file was refused for a label that
+  // was not one of A to H: the sheet could be saved and not opened again. An
+  // edit is brought to one of the eight letters here, and a file is taken
+  // with whatever label it has (the table goes by the labels as they are).
+  onConfigChange: (key, value) => {
+    if (key !== "label") return undefined;
+    const typed = typeof value === "string" ? value.toUpperCase() : "";
+    const label = [...typed].find((letter) => (VALID_LABELS as readonly string[]).includes(letter)) ?? "A";
+    return label === value ? undefined : { label };
   },
 
   compute: (context: DeviceContext): ComputeResults => {
