@@ -17,7 +17,7 @@
     { "type": "generic-rom", "id": "charrom", "config": { "start": "0xD000", "size": "0x1000" } },
     { "type": "vic-ii-simple", "id": "vic", "config": { "start": "0xD000", "size": "0x0400" } },
     { "type": "cia-6526", "id": "cia1", "config": { "start": "0xDC00", "size": "0x0100" } },
-    { "type": "cia-6526", "id": "cia2", "config": { "start": "0xDD00", "size": "0x0100" } },
+    { "type": "cia-6526", "id": "cia2", "config": { "start": "0xDD00", "size": "0x0100", "irqLine": "nmi" } },
     { "type": "sid-simple", "id": "sid", "config": { "start": "0xD400", "size": "0x0400" } }
   ],
   "roms": [

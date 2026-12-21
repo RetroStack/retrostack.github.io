@@ -68,7 +68,7 @@ const CASES: [string, () => Case][] = [
       cia.write(0xdc0d, 0x81);
       cia.write(0xdc0e, 0x11);
       cia.tick(0x20);
-      return { look: () => cia.peek(0xdc0d), read: () => cia.read(0xdc0d), waiting: () => cia.interruptRequest() };
+      return { look: () => cia.peek(0xdc0d), read: () => cia.read(0xdc0d), waiting: () => cia.interruptRequest?.() ?? false };
     },
   ],
   [

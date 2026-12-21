@@ -440,6 +440,15 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: the C64's second CIA pulls NMI, as the machine's does,
+  where both pulled IRQ. A CIA's control registers read back, its
+  interrupt register has bit 7 when it is asking, a one-shot timer stops,
+  timer B can count timer A, and a short latch no longer runs a timer below
+  zero for good. The colour RAM is its own four-bit memory and not the RAM
+  under it, and a write to the I/O area that no chip takes goes nowhere.
+- Assembly IDE: the SWTPC's 6850 keeps its interrupt for every byte of a
+  burst that is typed or pasted, where only the first raised it, and raises
+  one for the transmitter when asked.
 - Tape Converter: a BASICODE tape has every byte with its highest bit
   inverted, as the format has it, so it opens with 82H and not 02H, and
   ends with a second of tone; a tape written the old way is still read.

@@ -86,6 +86,13 @@ export class C64Pla implements BusComponent {
   private cia1: BusComponent | null = null;
   private cia2: BusComponent | null = null;
 
+  /**
+   * The colour RAM: a chip of its own, 1,024 cells of four bits at D800. It
+   * was the main RAM at those addresses, so what a program kept there with
+   * the I/O banked out was written over when it set a colour.
+   */
+  private readonly colourRam = new Uint8Array(0x400);
+
   constructor(id: string, config: Record<string, unknown>) {
     this.id = id;
     this.ids = { ...DEFAULT_IDS };
@@ -125,7 +132,7 @@ export class C64Pla implements BusComponent {
   private ioComponentFor(address: number): BusComponent | null {
     if (address < 0xd400) return this.vic;
     if (address < 0xd800) return this.sid;
-    if (address < 0xdc00) return this.ram; // colour RAM — static RAM on real hardware
+    if (address < 0xdc00) return null; // the colour RAM, which is read and written here
     if (address < 0xdd00) return this.cia1;
     if (address < 0xde00) return this.cia2;
     return null; // I/O 1 / I/O 2 expansion: nothing plugged in
@@ -155,6 +162,8 @@ export class C64Pla implements BusComponent {
           // ?? 0xff, not undefined: the PLA owns this window, so an unplugged expansion
           // slot has to read as open bus rather than fall through to the RAM behind it.
           case "io": {
+            // Four bits a cell; the upper four, which are whatever the bus last held, read as 0 here.
+            if (address >= 0xd800 && address < 0xdc00) return this.colourRam[address - 0xd800];
             const chip = this.ioComponentFor(address);
             return (quiet && chip?.peek ? chip.peek(address) : chip?.read?.(address)) ?? 0xff;
           }
@@ -177,9 +186,12 @@ export class C64Pla implements BusComponent {
     // I/O is the only thing that intercepts a write. Everywhere else — including under
     // BASIC, KERNAL and the character ROM — the write lands in RAM.
     if (address >= 0xd000 && address < 0xe000 && this.d000Owner(this.lines()) === "io") {
-      const target = this.ioComponentFor(address);
-      if (target === this.ram) return this.ram?.write?.(address, value) ?? false;
-      return target?.write?.(address, value) ?? false;
+      if (address >= 0xd800 && address < 0xdc00) this.colourRam[address - 0xd800] = value & 0x0f;
+      else this.ioComponentFor(address)?.write?.(address, value);
+      // Taken here whatever is there to take it. A write no chip took was
+      // offered on, and landed in the RAM behind the I/O, where a read is
+      // open bus.
+      return true;
     }
 
     return this.ram?.write?.(address, value) ?? false;
@@ -211,9 +223,19 @@ export class C64Pla implements BusComponent {
     return this.write(address, value);
   }
 
+  /** The colour RAM, for a saved state: it is memory the machine has and no other component holds. */
+  getData(): Uint8Array {
+    return this.colourRam;
+  }
+
+  loadData(data: Uint8Array, offset = 0): void {
+    this.colourRam.set(data.subarray(0, this.colourRam.length - offset), offset);
+  }
+
   reset(): void {
-    // Nothing of its own: the control lines live in the 6510's port, and the chips this
-    // routes to are reset by the bus in their own right.
+    // The control lines live in the 6510's port, and the chips this routes to are reset
+    // by the bus in their own right. The colour RAM is cleared as the main RAM is.
+    this.colourRam.fill(0);
   }
 
   getState(): Record<string, unknown> {

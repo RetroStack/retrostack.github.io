@@ -15,7 +15,21 @@ export class ACIA6850 implements BusComponent {
   // Status register bits
   private rdrf = false;  // Receive Data Register Full (bit 0)
   private tdre = true;   // Transmit Data Register Empty (bit 1)
-  private irq = false;   // IRQ flag (bit 7)
+
+  /**
+   * The IRQ output, and bit 7 of the status: a byte waiting with receive
+   * interrupts on (control bit 7), or room to send with transmit interrupts
+   * on (control bits 6 and 5 at 01). Worked out when it is asked for. It was
+   * a flag raised when a byte arrived in an empty receiver and dropped by
+   * the read that took it, which also brought in the next byte: after the
+   * first of a burst there were no more interrupts. And nothing raised it
+   * for the transmitter.
+   */
+  private get irq(): boolean {
+    // Held in master reset, it asks for nothing.
+    if ((this.control & 0x03) === 0x03) return false;
+    return (this.rdrf && (this.control & 0x80) !== 0) || (this.tdre && (this.control & 0x60) === 0x20);
+  }
 
   // Registers
   private receiveData = 0;
@@ -54,7 +68,6 @@ export class ACIA6850 implements BusComponent {
     } else {
       // Data register (receive)
       this.rdrf = false;
-      this.irq = false;
       const data = this.receiveData;
       // Load next byte from buffer
       if (this.rxBuffer.length > 0) {
@@ -76,7 +89,6 @@ export class ACIA6850 implements BusComponent {
         // Master reset
         this.rdrf = false;
         this.tdre = true;
-        this.irq = false;
       }
     } else {
       // Data register (transmit)
@@ -90,7 +102,6 @@ export class ACIA6850 implements BusComponent {
   reset(): void {
     this.rdrf = false;
     this.tdre = true;
-    this.irq = false;
     this.receiveData = 0;
     this.transmitData = 0;
     this.control = 0;
@@ -111,10 +122,6 @@ export class ACIA6850 implements BusComponent {
     if (!this.rdrf) {
       this.receiveData = byte & 0xff;
       this.rdrf = true;
-      // Generate IRQ if receive interrupt enabled
-      if (this.control & 0x80) {
-        this.irq = true;
-      }
     } else {
       this.rxBuffer.push(byte & 0xff);
     }

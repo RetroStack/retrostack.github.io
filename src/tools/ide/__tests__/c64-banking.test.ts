@@ -142,6 +142,58 @@ describe("the $D000 window", () => {
   });
 });
 
+describe("the colour RAM", () => {
+  // A chip of its own, 1,024 cells of four bits at D800 (C64-Wiki, Color
+  // RAM: a 2114, "the color values 0-15 are only used in the lower
+  // nibbles"). Here it was the main RAM at those addresses: what a program
+  // kept there with the I/O banked out was written over when it set a
+  // colour, and a colour was a whole byte.
+  it("is not the RAM that is under it", () => {
+    setPort(0x34); // all RAM
+    machine.bus.writeByte(0xd800, 0xe7);
+    setPort(0x37); // the I/O back
+    machine.bus.writeByte(0xd800, 0x05);
+
+    expect(machine.bus.readByte(0xd800)).toBe(0x05);
+    setPort(0x34);
+    expect(machine.bus.readByte(0xd800)).toBe(0xe7);
+  });
+
+  it("holds four bits", () => {
+    machine.bus.writeByte(0xdbff, 0xfe);
+
+    expect(machine.bus.readByte(0xdbff)).toBe(0x0e);
+  });
+
+  it("is in a saved state with the rest of the machine's memory", () => {
+    const pla = machine.bus.getComponent("pla") as unknown as { getData(): Uint8Array; loadData(data: Uint8Array): void };
+    machine.bus.writeByte(0xd801, 0x07);
+    const saved = Uint8Array.from(pla.getData());
+    machine.bus.writeByte(0xd801, 0x02);
+    pla.loadData(saved);
+
+    expect(machine.bus.readByte(0xd801)).toBe(0x07);
+  });
+});
+
+describe("a write to the I/O area that no chip takes", () => {
+  it("goes nowhere: DE00 to DFFF, with nothing plugged in", () => {
+    // The write was offered on to the RAM behind, though a read there is open bus.
+    machine.bus.writeByte(0xde00, 0x5a);
+    machine.bus.writeByte(0xdfff, 0xa5);
+
+    setPort(0x34);
+    expect([machine.bus.readByte(0xde00), machine.bus.readByte(0xdfff)]).toEqual([0x00, 0x00]);
+  });
+
+  it("still lands in the RAM when the I/O is banked out", () => {
+    setPort(0x34);
+    machine.bus.writeByte(0xde00, 0x5a);
+
+    expect(machine.bus.readByte(0xde00)).toBe(0x5a);
+  });
+});
+
 describe("register mirroring", () => {
   it("mirrors the VIC's 47 registers across its whole 1K page", () => {
     // The VIC decodes 6 address lines. The component declared 0x400 bytes and answered
