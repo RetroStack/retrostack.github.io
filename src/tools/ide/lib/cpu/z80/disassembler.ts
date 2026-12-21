@@ -87,6 +87,13 @@ export function disassembleZ80(
       ({ mnemonic, operands } = decodeCB(cb));
     } else if (opcode === 0xed) {
       ({ mnemonic, operands } = decodeED(read, readWordVal));
+    } else if ((opcode === 0xdd || opcode === 0xfd) && [0xdd, 0xfd, 0xed].includes(readByte(pc) & 0xff)) {
+      // A prefix that another prefix follows does nothing, and the CPU goes
+      // by the second. It is a byte of its own here, and the next line
+      // starts at the second: taken for this one's instruction, the second
+      // was no instruction, and what followed was listed without either.
+      mnemonic = "DB";
+      operands = hex8(opcode);
     } else if (opcode === 0xdd || opcode === 0xfd) {
       const ixiy = opcode === 0xdd ? "IX" : "IY";
       const next = read();

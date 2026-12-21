@@ -1,4 +1,6 @@
 import { GenericROM } from "@/tools/ide/lib/core/emulator/components/generic/rom";
+import { romSizeNote } from "@/tools/ide/lib/rom-loader";
+import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
 
 describe("GenericROM", () => {
   it("reads 0xFF when unprogrammed", () => {
@@ -82,5 +84,47 @@ describe("GenericROM", () => {
     for (let i = 0; i < 16; i++) {
       expect(rom.read(i)).toBe(i);
     }
+  });
+
+  it("holds nothing of the image before, where a shorter one is loaded over it", () => {
+    // An upload goes into the ROM that is there. The bytes past the end of
+    // a shorter image were left as the longer one's, and the ROM said it
+    // was loaded: a 4 KB image over a 12 KB one read as a blend of the two.
+    const rom = new GenericROM("rom", { start: 0x0000, size: 12 });
+    rom.loadFromBuffer(new Uint8Array(12).fill(0x11));
+    rom.loadFromBuffer(new Uint8Array(4).fill(0x22));
+
+    expect(Array.from({ length: 12 }, (_, address) => rom.read(address))).toEqual([0x22, 0x22, 0x22, 0x22, ...new Array(8).fill(0xff)]);
+  });
+
+  it("holds nothing of a patch made to the image before, either", () => {
+    const rom = new GenericROM("rom", { start: 0x0000, size: 8 });
+    rom.loadFromBuffer(new Uint8Array(8).fill(0x11));
+    rom.debugWrite(6, 0x99);
+    rom.loadFromBuffer(new Uint8Array(4).fill(0x22));
+
+    expect(rom.read(6)).toBe(0xff);
+    expect(rom.hasShadow()).toBe(false);
+  });
+});
+
+describe("an image that is not the size of the ROM it goes into", () => {
+  const config = {
+    name: "Test",
+    components: [{ type: "generic-rom", id: "rom", config: { start: "0x0000", size: "0x3000" } }],
+    roms: [{ componentId: "rom", description: "Level II BASIC ROM (12KB)" }],
+  } as unknown as MachineConfig;
+
+  it("is said to be short, and what the rest reads", () => {
+    expect(romSizeNote(config, "rom", 4096)).toBe("Level II BASIC ROM (12KB): the image is 4,096 bytes and the ROM holds 12,288. The rest of it reads FFH.");
+  });
+
+  it("is said to be long, and how much of it is used", () => {
+    expect(romSizeNote(config, "rom", 16384)).toBe("Level II BASIC ROM (12KB): the image is 16,384 bytes and the ROM holds 12,288. Only the first 12,288 are used.");
+  });
+
+  it("is not remarked on when it is the size, or when the ROM is not one whose size is known", () => {
+    expect(romSizeNote(config, "rom", 0x3000)).toBeNull();
+    expect(romSizeNote(config, "other", 16)).toBeNull();
   });
 });

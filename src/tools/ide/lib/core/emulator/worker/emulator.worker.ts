@@ -1369,6 +1369,14 @@ function startEmulationLoop() {
   // ~4ms minimum delay. 8 frames ≈ 2ms compute, so ~8 frames / ~6ms ≈ 50-80x.
   const BATCH_FRAMES = 8;
 
+  /**
+   * When the next throttled frame is due. Each frame moves it on by one
+   * frame's time, whenever the frame itself ran: a frame was timed from when
+   * the one before it began, so a timer that fired late was never made up
+   * for, and one run early for a key press bought a frame outright.
+   */
+  let nextDue = performance.now();
+
   // A throw inside a frame used to leave `running` true with no timer scheduled: the worker
   // believed it was running, the UI was told nothing, and no command could restart it.
   function tick() {
@@ -1388,7 +1396,6 @@ function startEmulationLoop() {
   function runTick() {
     if (!machine || !running) return;
 
-    const tickStart = performance.now();
     drainKeyQueue();
 
     const framesToRun = throttled ? 1 : BATCH_FRAMES;
@@ -1516,15 +1523,24 @@ function startEmulationLoop() {
     if (!running) return;
 
     if (throttled) {
-      const elapsed = performance.now() - tickStart;
-      frameInterval = setTimeout(tick, Math.max(1, msPerFrame - elapsed));
+      // A frame behind at most: a machine that was held up, or cannot keep
+      // up, does not run on to make up all it missed.
+      const now = performance.now();
+      nextDue = Math.max(nextDue + msPerFrame, now - msPerFrame);
+      frameInterval = setTimeout(tick, Math.max(0, nextDue - now));
     } else {
       frameInterval = setTimeout(tick, 0);
     }
   }
 
+  // A key press runs the frame that is waiting at once, so the machine sees
+  // the key without waiting it out. One such frame: the frame after it is
+  // due when it would have been, and until then another key runs nothing
+  // early. Every key used to: a key held down, which repeats, ran the
+  // machine half as fast again.
   kickNextTick = () => {
-    if (throttled && frameInterval) {
+    // (A timer's delay is whole milliseconds, so a frame can run a fraction of one before it is due.)
+    if (throttled && frameInterval && nextDue - performance.now() <= msPerFrame + 1) {
       clearTimeout(frameInterval);
       frameInterval = setTimeout(tick, 0);
     }

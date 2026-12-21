@@ -1042,6 +1042,117 @@ describe("Z80 CPU instructions", () => {
     expect(reg.iff2).toBe(true);
   });
 
+  describe("an EI that is still waiting when an interrupt comes", () => {
+    // EI holds maskable interrupts off for one more instruction. The flag
+    // for that was looked at by the next instruction alone: the interrupt
+    // handlers neither heeded it nor cleared it.
+    const EI = 0xfb;
+    const NOP = 0x00;
+
+    it("holds off an INT straight after a second EI, with interrupts already on", () => {
+      // IFF1 was already set, so the INT was taken straight after the EI.
+      reg.iff1 = true;
+      reg.iff2 = true;
+      reg.sp = 0x8000;
+      loadCode(bus, 0, [EI, NOP, NOP]);
+      cpu.step(); // EI
+      bus.setInterrupt();
+
+      expect(cpu.handleInterrupts()).toBe(0);
+      expect(reg.pc).toBe(1);
+
+      // It is taken after the instruction that follows.
+      cpu.step();
+      bus.setInterrupt();
+      expect(cpu.handleInterrupts()).toBe(13);
+      expect(reg.pc).toBe(0x0038);
+    });
+
+    it("lets one in after the instruction that follows, into a routine that runs with interrupts off", () => {
+      reg.iff1 = true;
+      reg.iff2 = true;
+      reg.sp = 0x8000;
+      loadCode(bus, 0, [EI, NOP]);
+      loadCode(bus, 0x0038, [NOP, NOP]);
+      cpu.step(); // EI
+      cpu.step(); // NOP
+      bus.setInterrupt();
+      cpu.handleInterrupts();
+      cpu.step(); // the routine's first instruction
+
+      expect([reg.pc, reg.iff1]).toEqual([0x0039, false]);
+    });
+
+    it("is not left to enable INT inside an NMI routine that follows it", () => {
+      reg.iff1 = false;
+      reg.iff2 = false;
+      reg.sp = 0x8000;
+      loadCode(bus, 0, [EI, NOP]);
+      loadCode(bus, 0x0066, [NOP, NOP]);
+      cpu.step(); // EI
+      bus.setNmi();
+      expect(cpu.handleInterrupts()).toBe(11);
+
+      // The EI had run: IFF2 remembers interrupts on, for RETN to put back.
+      expect([reg.pc, reg.iff1, reg.iff2]).toEqual([0x0066, false, true]);
+      cpu.step(); // the routine's first instruction
+      expect(reg.iff1).toBe(false);
+    });
+
+    it("is not left to enable INT after the NMI a HALT takes, either", () => {
+      reg.sp = 0x8000;
+      loadCode(bus, 0, [EI]);
+      loadCode(bus, 0x0066, [NOP]);
+      cpu.step(); // EI
+      cpu.triggerNmi();
+
+      expect([reg.iff1, reg.iff2]).toEqual([false, true]);
+      cpu.step();
+      expect(reg.iff1).toBe(false);
+    });
+
+    it("is part of a saved state, and of nothing a state without it is put back into", () => {
+      loadCode(bus, 0, [EI, NOP, NOP]);
+      cpu.step(); // EI
+      const saved = cpu.getState();
+
+      // Put back, the instruction after the EI turns interrupts on.
+      const other = createCpu();
+      loadCode(other.bus, 0, [EI, NOP, NOP]);
+      other.cpu.setState(saved);
+      other.cpu.step();
+      expect(other.reg.iff1).toBe(true);
+
+      // A state of a machine that ran no EI, into this one that did.
+      cpu.setState({ ...createCpu().cpu.getState(), pc: 1 });
+      cpu.step();
+      expect(reg.iff1).toBe(false);
+    });
+  });
+
+  describe("the interrupt mode", () => {
+    it("is 0, 1 or 2: a register write of anything else is refused", () => {
+      // IM was a byte like any other. Mode 3 is none, and with it an INT was
+      // taken for nothing: interrupts went off and no routine was entered.
+      expect(cpu.setRegister("im", 3)).toBe(false);
+      expect(cpu.setRegister("im", 0xff)).toBe(false);
+      expect(reg.im).toBe(0);
+      expect(cpu.setRegister("im", 2)).toBe(true);
+      expect(reg.im).toBe(2);
+    });
+
+    it("is one of them after a state is put back, whatever the state says", () => {
+      cpu.setState({ im: 7 });
+
+      expect(reg.im).toBeLessThanOrEqual(2);
+      // And an INT then enters a routine.
+      reg.iff1 = true;
+      reg.sp = 0x8000;
+      bus.setInterrupt();
+      expect(cpu.handleInterrupts()).toBeGreaterThan(0);
+    });
+  });
+
   // --- LD SP, HL ---
 
   it("LD SP, HL should copy HL to SP", () => {

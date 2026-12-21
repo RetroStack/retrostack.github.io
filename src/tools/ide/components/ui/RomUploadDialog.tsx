@@ -2,7 +2,7 @@
 
 import React, { useCallback, useState, useEffect } from "react";
 import type { MachineConfig, RomSource } from "@/tools/ide/lib/types/machine-config";
-import { hasUserRom, saveUserRom, clearUserRom } from "@/tools/ide/lib/rom-loader";
+import { hasUserRom, saveUserRom, clearUserRom, romSizeNote } from "@/tools/ide/lib/rom-loader";
 import { useFocusTrap } from "@/core/hooks/useFocusTrap";
 
 import { useToastStore } from "@/tools/ide/store/toast-store";
@@ -103,6 +103,8 @@ export default function RomUploadDialog({
             );
         }
         onRomLoaded(componentId, data);
+        const note = romSizeNote(config, componentId, data.length);
+        if (note) useToastStore.getState().addToast(note, "info");
         // Update slot status
         setRomSlots((prev) =>
           prev.map((s) =>
@@ -111,7 +113,7 @@ export default function RomUploadDialog({
         );
       }, reportFileReadError);
     },
-    [config.id, onRomLoaded],
+    [config, onRomLoaded],
   );
 
   const handleClearCustom = useCallback(

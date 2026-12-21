@@ -793,6 +793,18 @@ runAgentContracts({
       {
         // Every object has a constructor, the register state among them, so the
         // name passed for a register. The call then waited for a change that never came.
+        // A Z80 has three interrupt modes, and refuses a fourth. The call
+        // took any byte, and reported it set once the register read it back.
+        name: "refuses an interrupt mode that is none",
+        input: { register: "im", value: 3 },
+        arrange: () => {
+          steppedOnce();
+          // The registers of a Z80, as far as this call looks at them.
+          act(() => useEmulatorStore.setState({ cpuState: { ...emulator().cpuState, im: 0 } }));
+        },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input", message: "The interrupt mode is 0, 1 or 2." } }),
+      },
+      {
         name: "refuses a name that is on every object and is no register",
         input: { register: "constructor", value: 1 },
         arrange: steppedOnce,
@@ -1206,6 +1218,21 @@ runAgentContracts({
         assert: async (outcome) => {
           expect(result(outcome)).toEqual({ component: "wozmon", size: 256 });
           expect([...((await loadRom(romUserKey("apple1", "wozmon"))) ?? [])].slice(0, 2)).toEqual([2, 2]);
+        },
+      },
+      {
+        // Loaded all the same: the rest of the ROM reads FFH, and the answer says so.
+        name: "says when the image is not the size of the ROM it goes into",
+        input: { component: "wozmon", file: { name: "short.rom", base64: base64(new Uint8Array(16).fill(3)) } },
+        arrange: async ({ call }) => {
+          await call("ide_switch_machine", { machine: "apple1" });
+        },
+        assert: (outcome) => {
+          expect(result(outcome)).toEqual({
+            component: "wozmon",
+            size: 16,
+            note: expect.stringMatching(/the image is 16 bytes and the ROM holds 256\. The rest of it reads FFH\.$/),
+          });
         },
       },
       {

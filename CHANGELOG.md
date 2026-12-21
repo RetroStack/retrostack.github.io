@@ -440,6 +440,18 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: a throttled machine runs at its clock whatever the
+  keyboard is doing. Every key press bought a frame, and a key held down
+  ran the machine half as fast again; and each frame was timed from the one
+  before, so it ran some four per cent fast with no key at all.
+- Assembly IDE: a Z80's EI no longer lets an interrupt in straight after
+  it, or turns interrupts on inside the routine an NMI enters, and it is
+  kept in a saved state. The interrupt mode is 0, 1 or 2. A DD or FD that
+  another prefix follows is listed as a byte of its own, and the
+  instruction after it as the CPU runs it.
+- Assembly IDE: a ROM image shorter than the one before it leaves nothing
+  of that one behind, and an upload says when the image is not the size of
+  the ROM it goes into.
 - Assembly IDE: an 8080 state saved just after EI enables interrupts when
   it is loaded and run on, where it came back with them off. A flags
   register written by name, or restored, keeps the bits that are no flags.

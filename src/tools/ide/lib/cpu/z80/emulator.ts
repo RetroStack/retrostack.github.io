@@ -75,16 +75,27 @@ export class Z80 implements CpuComponent {
       ix: r.ix, iy: r.iy, sp: r.sp, pc: r.pc, i: r.i, r: r.r,
       iff1: r.iff1, iff2: r.iff2, im: r.im,
       halted: this.halted,
+      // An EI whose effect is one instruction off: a state saved between the
+      // two came back with interrupts off for good.
+      eiPending: this._eiPending,
     };
   }
 
   setRegister(name: string, value: number): boolean {
+    // The interrupt mode is 0, 1 or 2. It was a byte like any other, and in
+    // mode 3 an INT was taken for nothing: interrupts went off and no
+    // routine was entered.
+    if (name.toLowerCase() === "im" && (value < 0 || value > 2)) return false;
     return setNamedRegister(this.registers, Z80.REGISTERS, name, value);
   }
 
   setState(state: Record<string, unknown>): void {
     restoreRegisters(this.registers, Z80.REGISTERS, state);
+    this.registers.im = Math.min(this.registers.im, 2);
     this.halted = stateFlag(state, "halted", this.halted);
+    // The state's, and none where the state has no word of it: what this CPU
+    // was waiting to do is no part of the machine being put back.
+    this._eiPending = stateFlag(state, "eiPending", false);
   }
 
   // --- Memory helpers ---
@@ -1102,13 +1113,21 @@ export class Z80 implements CpuComponent {
   // --- Interrupt handling ---
 
   triggerNmi(): number {
+    const r = this.registers;
+    // An EI that is still waiting has run: its interrupts are on in IFF2,
+    // for RETN to put back, and it is not left to turn them on inside this
+    // routine, which its first instruction used to do.
+    if (this._eiPending) {
+      this._eiPending = false;
+      r.iff1 = true;
+    }
     this.halted = false;
-    this.registers.iff2 = this.registers.iff1;
-    this.registers.iff1 = false;
-    this.pushWord(this.registers.pc);
-    this.registers.pc = 0x0066;
-    this.registers.memptr = this.registers.pc;
-    this.registers.incR();
+    r.iff2 = r.iff1; // preserve IFF1 in IFF2
+    r.iff1 = false;
+    this.pushWord(r.pc);
+    r.pc = 0x0066;
+    r.memptr = r.pc;
+    r.incR();
     return 11;
   }
 
@@ -1116,19 +1135,12 @@ export class Z80 implements CpuComponent {
     const r = this.registers;
 
     // NMI check (edge-triggered, highest priority)
-    if (this.bus.checkNmi()) {
-      this.halted = false;
-      r.iff2 = r.iff1; // preserve IFF1 in IFF2
-      r.iff1 = false;
-      this.pushWord(r.pc);
-      r.pc = 0x0066;
-      r.memptr = r.pc;
-      r.incR();
-      return 11;
-    }
+    if (this.bus.checkNmi()) return this.triggerNmi();
 
-    // INT check
-    if (r.iff1 && this.bus.checkInterrupts()) {
+    // INT check. Not straight after an EI, which holds it off for one more
+    // instruction: with interrupts already on, one was taken there, and the
+    // routine's first instruction then turned them on again.
+    if (r.iff1 && !this._eiPending && this.bus.checkInterrupts()) {
       this.halted = false;
       r.iff1 = false;
       r.iff2 = false;

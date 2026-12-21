@@ -529,7 +529,7 @@ export const ideLoadRom = defineAgentTool({
   name: "ide_load_rom",
   title: "Supply a ROM",
   description:
-    "Supply a ROM image the machine needs, or restore the default. Asks first before replacing a ROM you supplied.",
+    "Supply a ROM image the machine needs, or restore the default. Asks first before replacing a ROM you supplied. The answer carries a note when the image is not the size of the ROM.",
   inputSchema: s.object(
     { component: s.string({ minLength: 1, description: "The ROM's component, as ide_get_state lists missing ones" }), file: fileArgument("The ROM image"), restoreDefault: s.boolean() },
     { required: ["component"] },

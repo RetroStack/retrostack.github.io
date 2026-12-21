@@ -17,7 +17,7 @@ import { blankDisk, diskFormatFromName, emptyDrive } from "@/tools/ide/lib/blank
 import { FRONT_PANEL_BUTTONS, isFrontPanelButton, pressFrontPanelButton, setFrontPanelSwitches } from "@/tools/ide/lib/front-panel";
 import { keypadCode, keypadLabels } from "@/tools/ide/lib/keypads";
 import { peripheralRegistry } from "@/tools/ide/lib/core/peripheral-registry";
-import { clearUserRom, saveUserRom } from "@/tools/ide/lib/rom-loader";
+import { clearUserRom, romSizeNote, saveUserRom } from "@/tools/ide/lib/rom-loader";
 import { romForChoice } from "@/tools/ide/lib/rom-choice";
 import { frontPanelText, screenText } from "@/tools/ide/lib/screen-text";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
@@ -307,7 +307,8 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
             useToastStore.getState().addToast(`${component} loaded, but could not be saved for next time: ${e instanceof Error ? e.message : String(e)}`, "error");
           }
           latest.current.romUploaded(component, bytes);
-          return { component, size: bytes.length };
+          const note = romSizeNote(config, component, bytes.length);
+          return { component, size: bytes.length, ...(note ? { note } : {}) };
         },
         // A ROM the machine is still asking for replaces nothing.
         needsConfirm: ({ component, restoreDefault }) => restoreDefault === true || !latest.current.romsAsked.includes(component),

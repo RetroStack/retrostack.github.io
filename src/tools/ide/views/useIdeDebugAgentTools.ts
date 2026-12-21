@@ -117,6 +117,8 @@ export function useIdeDebugAgentTools(state: IdeAgentState): void {
         if (!Object.hasOwn(useEmulatorStore.getState().cpuState, name)) {
           throw new AgentToolError("not-found", `There is no register ${register}; ide_get_state lists them.`);
         }
+        // A Z80's interrupt mode. The CPU refuses any other, and the wait below would be for a change that does not come.
+        if (name === "im" && value > 2) throw new AgentToolError("invalid-input", "The interrupt mode is 0, 1 or 2.");
         // As CPU State's edit does.
         latest.current.worker.send({ type: "writeRegister", register: name, value: value & 0xffff });
         await ctx.waitFor(() => useEmulatorStore.getState().cpuState[name] === (value & 0xffff), { what: "the register to change" });

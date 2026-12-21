@@ -91,6 +91,10 @@ export class GenericROM implements BusComponent {
   /** Load ROM data from a Uint8Array */
   loadFromBuffer(buffer: Uint8Array): void {
     this.shadow = null; // discard stale debug patches
+    // An image shorter than the ROM leaves the rest unprogrammed. It was left
+    // as the image before: a 4 KB image loaded over a 12 KB one read as a
+    // blend of the two.
+    this.data.fill(0xff);
     const copyLength = Math.min(buffer.length, this.size);
     this.data.set(buffer.subarray(0, copyLength));
     this.loaded = true;

@@ -10,6 +10,7 @@
 
 import type { MachineConfig, RomSource } from "@/tools/ide/lib/types/machine-config";
 import { loadRom, saveRom, deleteRom } from "@/tools/ide/lib/persistence";
+import { parseNum } from "@/tools/ide/lib/parse-num";
 
 /** A ROM the user supplied. Survives deploys; only the user clears it. */
 export const romUserKey = (machineId: string, componentId: string) =>
@@ -171,6 +172,19 @@ export async function clearUserRom(
   } catch {
     return null;
   }
+}
+
+/**
+ * What to say of an image that is not the size of the ROM it goes into; null
+ * when it is, or when the ROM's size is not known. It is loaded either way:
+ * a short one leaves the rest of the ROM reading FFH, and a long one is cut.
+ */
+export function romSizeNote(config: MachineConfig, componentId: string, bytes: number): string | null {
+  const component = config.components.find((c) => c.id === componentId);
+  const size = parseNum((component?.config?.size as string | number | undefined) ?? "");
+  if (Number.isNaN(size) || bytes === size) return null;
+  const sizes = `${getRomDescription(config, componentId)}: the image is ${bytes.toLocaleString("en-US")} bytes and the ROM holds ${size.toLocaleString("en-US")}.`;
+  return bytes < size ? `${sizes} The rest of it reads FFH.` : `${sizes} Only the first ${size.toLocaleString("en-US")} are used.`;
 }
 
 /** Get ROM description from config by componentId */

@@ -186,6 +186,31 @@ describe("Z80 disassembler", () => {
   });
 });
 
+describe("a Z80 prefix that another prefix follows", () => {
+  // The CPU takes a DD or an FD that DD, FD or ED follows for nothing, and
+  // goes by the second. The listing took the second for the first's
+  // instruction, found none, and went on without either: DD ED B0 was
+  // "DB 0xED" and "OR B" where LDIR runs, and DD FD 21 34 12 was
+  // "LD HL,0x1234" where IY is loaded.
+  const listed = (bytes: number[], count: number) =>
+    disassemble("z80", 0, count, memFrom(bytes)).map((line) => `${line.address}: ${line.mnemonic} ${line.operands}`.trim() + ` (${line.size})`);
+
+  it("is a byte of its own, and the instruction after it is the second prefix's", () => {
+    expect(listed([0xdd, 0xed, 0xb0, 0x76], 3)).toEqual(["0: DB 0xDD (1)", "1: LDIR (2)", "3: HALT (1)"]);
+    expect(listed([0xdd, 0xfd, 0x21, 0x34, 0x12, 0x76], 3)).toEqual(["0: DB 0xDD (1)", "1: LD IY,0x1234 (4)", "5: HALT (1)"]);
+    expect(listed([0xfd, 0xdd, 0x21, 0x34, 0x12], 2)).toEqual(["0: DB 0xFD (1)", "1: LD IX,0x1234 (4)"]);
+  });
+
+  it("is one each, however many there are in a row", () => {
+    expect(listed([0xdd, 0xdd, 0xfd, 0xe5], 3)).toEqual(["0: DB 0xDD (1)", "1: DB 0xDD (1)", "2: PUSH IY (2)"]);
+  });
+
+  it("is still the prefix of an instruction that takes it", () => {
+    expect(listed([0xdd, 0x21, 0x34, 0x12], 1)).toEqual(["0: LD IX,0x1234 (4)"]);
+    expect(listed([0xfd, 0xcb, 0x05, 0x46], 1)).toEqual(["0: BIT 0,(IY+5) (4)"]);
+  });
+});
+
 describe("6502 disassembler", () => {
   it("decodes LDA #$FF", () => {
     const result = disassemble("m6502", 0, 1, memFrom([0xa9, 0xff]));
