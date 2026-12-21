@@ -918,6 +918,11 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: the 74LS165 passes its own test cases and leaves the
+  known-failing list. Its model was right and one case was not (a bit
+  loaded at A cannot reach QH in two clocks). Its two clock inputs now
+  share one gate, as on the part: CLK INH clocks the register while CLK is
+  held low, where only CLK did.
 - Logic Simulator: deleting several devices at once takes a junction they
   met at with them when it is left on one wire. It was left standing, and
   saved with the file.

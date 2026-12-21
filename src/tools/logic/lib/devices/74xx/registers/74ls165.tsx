@@ -16,9 +16,12 @@
  * 8: GND      9: QH
  *
  * SH/LD = Shift/Load (low=load, high=shift)
- * CLK INH = Clock inhibit
- * SER = Serial input
- * A-H = Parallel inputs (A=MSB for serial out)
+ * CLK, CLK INH = the two clock inputs, which meet in one gate: either held
+ *   HIGH inhibits the other, and with one held LOW a LOW-to-HIGH on the
+ *   other shifts
+ * SER = Serial input, which enters at QA
+ * A-H = Parallel inputs, loaded into QA-QH; data shifts from QA toward QH,
+ *   so H is the first out and A the last
  */
 
 import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";
@@ -69,6 +72,8 @@ export const IC_74LS165_DEFINITION = defineDipDevice({
     const clk = getSingleInput(context.input, "CLK");
     const clkInh = getSingleInput(context.input, "CLKINH");
     const ser = getSingleInput(context.input, "SER");
+    // The two clock inputs through their one gate: HIGH while either is HIGH
+    const gatedClk = clk === true || clkInh === true;
 
     // Load mode (SH/LD low) - asynchronous parallel load
     if (shLd === false) {
@@ -82,8 +87,10 @@ export const IC_74LS165_DEFINITION = defineDipDevice({
       if (getSingleInput(context.input, "G") === true) reg |= 0x02;
       if (getSingleInput(context.input, "H") === true) reg |= 0x01;
     }
-    // Shift mode (SH/LD high) - shift on clock edge if not inhibited
-    else if (clkInh !== true && isRisingEdge(prevClk, clk)) {
+    // Shift mode (SH/LD high) - shift when the clock gate's output rises.
+    // That is CLK rising with CLK INH low and, the two being interchangeable,
+    // CLK INH rising with CLK low; this shifted on CLK alone.
+    else if (isRisingEdge(prevClk, gatedClk)) {
       const serialIn = ser === true ? 0x80 : 0;
       reg = ((reg >> 1) | serialIn) & 0xFF;
     }
@@ -98,7 +105,7 @@ export const IC_74LS165_DEFINITION = defineDipDevice({
       },
       state: {
         register: reg,
-        prevClk: clk,
+        prevClk: gatedClk,
       },
     }];
   },
@@ -112,13 +119,49 @@ export const IC_74LS165_DEFINITION = defineDipDevice({
         ],
       },
       {
-        description: "Shifts right on clock when SH/LD is high",
-        initialState: { register: 0x80, prevClk: false },
+        // The 1 starts in QF, two stages from the output. (This case started
+        // it in QA and still expected it at QH after two clocks; from QA it
+        // takes seven.) The clock gate's output is HIGH until the clock
+        // inputs are driven, as they float HIGH.
+        description: "Shifts toward QH on clock when SH/LD is high",
+        initialState: { register: 0x04, prevClk: true },
         steps: [
           { tick: 0, inputs: { "SH/LD": true, CLK: false, CLKINH: false, SER: false } },
           { tick: 1, inputs: { "SH/LD": true, CLK: true, CLKINH: false, SER: false }, expectedOutputs: { QH: false } },
           { tick: 2, inputs: { "SH/LD": true, CLK: false, CLKINH: false, SER: false } },
           { tick: 3, inputs: { "SH/LD": true, CLK: true, CLKINH: false, SER: false }, expectedOutputs: { QH: true } },
+        ],
+      },
+      {
+        // The datasheet's own example: H is out first, then G, F and E.
+        description: "Loaded data comes out H first",
+        initialState: { register: 0, prevClk: true },
+        steps: [
+          { tick: 0, inputs: { "SH/LD": false, CLK: false, CLKINH: false, SER: false, A: true, B: false, C: true, D: false, E: true, F: false, G: true, H: true }, expectedOutputs: { QH: true } },
+          { tick: 1, inputs: { "SH/LD": true }, expectedOutputs: { QH: true } },
+          { tick: 2, inputs: { CLK: true }, expectedOutputs: { QH: true } },
+          { tick: 3, inputs: { CLK: false } },
+          { tick: 4, inputs: { CLK: true }, expectedOutputs: { QH: false } },
+          { tick: 5, inputs: { CLK: false } },
+          { tick: 6, inputs: { CLK: true }, expectedOutputs: { QH: true } },
+        ],
+      },
+      {
+        description: "CLK INH clocks too, while CLK is held low",
+        initialState: { register: 0x02, prevClk: true },
+        steps: [
+          { tick: 0, inputs: { "SH/LD": true, CLK: false, CLKINH: false, SER: false }, expectedOutputs: { QH: false } },
+          { tick: 1, inputs: { CLKINH: true }, expectedOutputs: { QH: true } },
+        ],
+      },
+      {
+        description: "A clock input held high inhibits the other",
+        initialState: { register: 0x02, prevClk: true },
+        steps: [
+          { tick: 0, inputs: { "SH/LD": true, CLKINH: true, CLK: false, SER: false }, expectedOutputs: { QH: false } },
+          { tick: 1, inputs: { CLK: true }, expectedOutputs: { QH: false } },
+          { tick: 2, inputs: { CLK: false } },
+          { tick: 3, inputs: { CLK: true }, expectedOutputs: { QH: false } },
         ],
       },
     ],

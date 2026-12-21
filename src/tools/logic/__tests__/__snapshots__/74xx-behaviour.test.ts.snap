@@ -1397,7 +1397,7 @@ exports[`74xx behaviour 74LS165 1`] = `
 [
   "meta 74LS165|74xx-registers|basic=0|ttl=1|fanout=10|role=-|8-Bit Parallel-In Serial-Out Shift Register (16-pin DIP)",
   "state {prevClk=0,register=0} config U",
-  "showcase 74LS165 Demo|450x400|devices=6|connections=13 tests sequences=2",
+  "showcase 74LS165 Demo|450x400|devices=6|connections=13 tests sequences=5",
   "empty 0:{QH=0,QHB=1}|{prevClk=0,register=0}",
   "null 0:{QH=0,QHB=1}|{prevClk=0,register=0}",
   "false 0:{QH=0,QHB=1}|{prevClk=0,register=0}",
