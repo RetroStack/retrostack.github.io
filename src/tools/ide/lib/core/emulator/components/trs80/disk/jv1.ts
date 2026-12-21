@@ -16,20 +16,22 @@ export class JV1DiskImage implements DiskImage {
   readonly tracks: number;
   readonly sectorsPerTrack = 10;
   readonly bytesPerSector = 256;
+  /** The format has no header to say so in. */
+  readonly writeProtected = false;
 
   constructor(data: Uint8Array) {
     this.data = new Uint8Array(data);
     this.tracks = Math.floor(data.length / (this.sectorsPerTrack * this.bytesPerSector));
   }
 
-  readSector(track: number, sector: number): Uint8Array | null {
-    if (track >= this.tracks || sector >= this.sectorsPerTrack) return null;
+  readSector(track: number, sector: number, side = 0): Uint8Array | null {
+    if (side !== 0 || track >= this.tracks || sector >= this.sectorsPerTrack) return null;
     const offset = (track * this.sectorsPerTrack + sector) * this.bytesPerSector;
     return this.data.subarray(offset, offset + this.bytesPerSector);
   }
 
-  writeSector(track: number, sector: number, sectorData: Uint8Array): boolean {
-    if (track >= this.tracks || sector >= this.sectorsPerTrack) return false;
+  writeSector(track: number, sector: number, sectorData: Uint8Array, side = 0): boolean {
+    if (side !== 0 || track >= this.tracks || sector >= this.sectorsPerTrack) return false;
     const offset = (track * this.sectorsPerTrack + sector) * this.bytesPerSector;
     this.data.set(sectorData.subarray(0, this.bytesPerSector), offset);
     return true;

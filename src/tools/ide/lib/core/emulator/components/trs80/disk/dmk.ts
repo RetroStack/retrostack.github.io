@@ -47,11 +47,13 @@ export class DMKDiskImage implements DiskImage {
   private stored: StoredSector[] = [];
   readonly tracks: number;
   readonly sectorsPerTrack: number;
+  readonly writeProtected: boolean;
   private trackLength: number;
   private sides: number;
 
   constructor(data: Uint8Array) {
     this.data = new Uint8Array(data);
+    this.writeProtected = data[0] === 0xff;
 
     // Parse header
     this.tracks = data[1];
@@ -89,7 +91,7 @@ export class DMKDiskImage implements DiskImage {
           // Read IDAM: FE C H R N CRC CRC
           if (data[idamOffset] !== 0xfe) continue;
           const C = data[idamOffset + 1 * step]; // track
-          const H = data[idamOffset + 2 * step]; // head/side
+          // (The byte between them is H, the head the ID names.)
           const R = data[idamOffset + 3 * step]; // sector number
           const N = data[idamOffset + 4 * step]; // size code
           const sectorSize = 128 << N;
@@ -111,10 +113,11 @@ export class DMKDiskImage implements DiskImage {
           if (dataStart + sectorSize * step > data.length) continue;
           this.stored.push({ track: C, side, sector: R, size: sectorSize, doubleDensity, specialMark: data[damPos] !== 0xfb });
 
-          // Only index side 0 for Model 1
-          if (H !== 0 && side !== 0) continue;
-
-          const key = `${C}:${R}`;
+          // Under the side its track is on, which is the one a drive's head
+          // is on; what the ID says its head is, is not looked at. A second
+          // side whose IDs said head 0 was kept as side 0, where side 0 had
+          // no such sector, and no second side was kept as itself.
+          const key = `${side}:${C}:${R}`;
           if (!this.sectorIndex.has(key)) {
             this.sectorIndex.set(key, {
               track: C,
@@ -126,7 +129,7 @@ export class DMKDiskImage implements DiskImage {
               doubleDensity,
             });
           }
-          if (R > maxSector) maxSector = R;
+          if (side === 0 && R > maxSector) maxSector = R;
         }
       }
     }
@@ -134,8 +137,8 @@ export class DMKDiskImage implements DiskImage {
     this.sectorsPerTrack = maxSector + 1;
   }
 
-  readSector(track: number, sector: number): Uint8Array | null {
-    const entry = this.sectorIndex.get(`${track}:${sector}`);
+  readSector(track: number, sector: number, side = 0): Uint8Array | null {
+    const entry = this.sectorIndex.get(`${side}:${track}:${sector}`);
     if (!entry || entry.dataOffset + entry.size * entry.step > this.data.length) return null;
     // Always 256 bytes, padded or cut to what the controller expects.
     const sectorData = new Uint8Array(256);
@@ -143,8 +146,8 @@ export class DMKDiskImage implements DiskImage {
     return sectorData;
   }
 
-  writeSector(track: number, sector: number, sectorData: Uint8Array): boolean {
-    const entry = this.sectorIndex.get(`${track}:${sector}`);
+  writeSector(track: number, sector: number, sectorData: Uint8Array, side = 0): boolean {
+    const entry = this.sectorIndex.get(`${side}:${track}:${sector}`);
     if (!entry || entry.dataOffset + entry.size * entry.step > this.data.length) return false;
     const writeLen = Math.min(sectorData.length, entry.size);
     for (let i = 0; i < writeLen; i++) this.put(entry, i, sectorData[i]);

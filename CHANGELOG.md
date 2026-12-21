@@ -440,6 +440,12 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: the TRS-80's double-density disk controller reads and
+  writes the side its latch selects; with side 1 selected it read side 0,
+  and wrote over it. A write to a sector the track does not have ends in
+  Record Not Found, where it was taken and dropped. A disk image that says
+  it is write-protected (a JV3's byte after its table, a DMK's first) is
+  not written to, and the controller says why.
 - Tape Converter: the Dragon/CoCo encoding is the one those machines use,
   a cycle to a bit, each byte from its lowest bit and unframed, after 128
   bytes of 55H and a 3CH; it was the Kansas City encoding under another

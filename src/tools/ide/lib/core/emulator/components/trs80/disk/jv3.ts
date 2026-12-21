@@ -1,7 +1,8 @@
 /**
  * JV3 disk image format — flexible TRS-80 floppy format.
  *
- * Header: up to 2901 sector entries (3 bytes each), plus 1 write-protect byte.
+ * Header: up to 2901 sector entries (3 bytes each), plus 1 write-protect byte:
+ * FFH for a disk that can be written, 00H for a protected one.
  * Each entry: [track, sector, flags]
  *   - Free entry: track=0xFF, sector=0xFF, flags=0xFC
  *   - Flags bits 1-0: sector size. The mapping differs between used and free entries:
@@ -40,9 +41,11 @@ export class JV3DiskImage implements DiskImage {
   private stored: StoredSector[] = [];
   readonly tracks: number;
   readonly sectorsPerTrack: number;
+  readonly writeProtected: boolean;
 
   constructor(data: Uint8Array) {
     this.data = new Uint8Array(data);
+    this.writeProtected = data[JV3_HEADER_SIZE - 1] === 0x00;
 
     let maxTrack = 0;
     let maxSector = 0;
@@ -69,12 +72,14 @@ export class JV3DiskImage implements DiskImage {
       // Bit 7 is density; bits 6-5 the data mark, 00 for the normal FBH.
       this.stored.push({ track, side, sector, size, doubleDensity: (flags & 0x80) !== 0, specialMark: (flags & 0x60) !== 0 });
 
-      // Only index side 0 sectors for the Model 1 (single-sided)
+      // Each side's sectors under that side. Only side 0's were kept, so a
+      // controller with side 1 selected was given side 0's.
+      const key = `${side}:${track}:${sector}`;
+      if (!this.sectorIndex.has(key)) {
+        this.sectorIndex.set(key, { track, sector, size, offset: dataOffset });
+      }
+      // The size of the disk is still side 0's, which is what a converter lays out.
       if (side === 0) {
-        const key = `${track}:${sector}`;
-        if (!this.sectorIndex.has(key)) {
-          this.sectorIndex.set(key, { track, sector, size, offset: dataOffset });
-        }
         if (track > maxTrack) maxTrack = track;
         if (sector > maxSector) maxSector = sector;
       }
@@ -86,8 +91,8 @@ export class JV3DiskImage implements DiskImage {
     this.sectorsPerTrack = maxSector + 1;
   }
 
-  readSector(track: number, sector: number): Uint8Array | null {
-    const entry = this.sectorIndex.get(`${track}:${sector}`);
+  readSector(track: number, sector: number, side = 0): Uint8Array | null {
+    const entry = this.sectorIndex.get(`${side}:${track}:${sector}`);
     if (!entry || entry.offset + entry.size > this.data.length) return null;
     // Always return 256 bytes (pad or truncate to match WD1771 expectations)
     const raw = this.data.subarray(entry.offset, entry.offset + entry.size);
@@ -97,8 +102,8 @@ export class JV3DiskImage implements DiskImage {
     return padded;
   }
 
-  writeSector(track: number, sector: number, sectorData: Uint8Array): boolean {
-    const entry = this.sectorIndex.get(`${track}:${sector}`);
+  writeSector(track: number, sector: number, sectorData: Uint8Array, side = 0): boolean {
+    const entry = this.sectorIndex.get(`${side}:${track}:${sector}`);
     if (!entry || entry.offset + entry.size > this.data.length) return false;
     const writeLen = Math.min(sectorData.length, entry.size);
     this.data.set(sectorData.subarray(0, writeLen), entry.offset);

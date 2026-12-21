@@ -35,6 +35,11 @@ export class WD1793 extends Trs80FdcBase {
     return this.doubleDensity ? 18 : 10;
   }
 
+  /** The side the latch selects is the side that is read and written. */
+  protected override get side(): number {
+    return this.sideSelect;
+  }
+
   protected decodeDriveSelect(value: number): void {
     for (let i = 0; i < 4; i++) {
       if (value & (1 << i)) {

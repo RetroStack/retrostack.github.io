@@ -95,6 +95,11 @@ export abstract class Trs80FdcBase implements BusComponent {
     return 256;
   }
 
+  /** The side of the disk the head is on. A card with no side select has the first. */
+  protected get side(): number {
+    return 0;
+  }
+
   /** Decode drive select register write (drive number, side, density, etc.). */
   protected abstract decodeDriveSelect(value: number): void;
 
@@ -388,6 +393,14 @@ export abstract class Trs80FdcBase implements BusComponent {
       return;
     }
 
+    // A protected disk ends a write before a byte is asked for. The bit was
+    // only ever cleared, and a protected image was written to.
+    if (isWrite && disk.writeProtected) {
+      this.statusReg |= STATUS_WRITE_PROT;
+      this.busy = false;
+      return;
+    }
+
     this.busyCyclesRemaining = SECTOR_OP_CYCLES;
     this.pendingCommand = () => {
       if (isWrite) {
@@ -399,7 +412,7 @@ export abstract class Trs80FdcBase implements BusComponent {
   }
 
   private startReadSector(disk: DiskImage): void {
-    const data = disk.readSector(this.headPosition[this.currentDrive], this.sectorReg);
+    const data = disk.readSector(this.headPosition[this.currentDrive], this.sectorReg, this.side);
     if (!data) {
       this.statusReg |= STATUS_RNF;
       this.busy = false;
@@ -411,8 +424,11 @@ export abstract class Trs80FdcBase implements BusComponent {
   }
 
   private startWriteSector(disk: DiskImage): void {
-    if (this.headPosition[this.currentDrive] >= disk.tracks ||
-        this.sectorReg >= disk.sectorsPerTrack) {
+    // The controller looks for the sector's ID before it asks for a byte.
+    // This asked only whether the numbers were within the disk's size: a
+    // sector the track does not have was taken whole, dropped, and the
+    // command ended clean.
+    if (!disk.readSector(this.headPosition[this.currentDrive], this.sectorReg, this.side)) {
       this.statusReg |= STATUS_RNF;
       this.busy = false;
       return;
@@ -424,8 +440,9 @@ export abstract class Trs80FdcBase implements BusComponent {
 
   private finishWriteSector(): void {
     const disk = this.disks[this.currentDrive];
-    if (disk && this.sectorBuffer) {
-      disk.writeSector(this.headPosition[this.currentDrive], this.sectorReg, this.sectorBuffer);
+    // A write the image did not take is not one that happened.
+    if (disk && this.sectorBuffer && !disk.writeSector(this.headPosition[this.currentDrive], this.sectorReg, this.sectorBuffer, this.side)) {
+      this.statusReg |= STATUS_RNF;
     }
     this.sectorBuffer = null;
     this.busy = false;

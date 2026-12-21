@@ -4,13 +4,17 @@
 export interface DiskImage {
   readonly tracks: number;
   readonly sectorsPerTrack: number;
-  readSector(track: number, sector: number): Uint8Array | null;
-  writeSector(track: number, sector: number, data: Uint8Array): boolean;
+  /** The file says the disk is not to be written. */
+  readonly writeProtected: boolean;
+  /** A sector of the side given, 0 or 1; null where that side has no such sector. */
+  readSector(track: number, sector: number, side?: number): Uint8Array | null;
+  /** False where the side given has no such sector: nothing is written. */
+  writeSector(track: number, sector: number, data: Uint8Array, side?: number): boolean;
   toBytes(): Uint8Array;
   /**
    * Every sector the file holds. That can be more than `readSector` reaches:
-   * the drive reads side 0, in 256-byte sectors, and does not look at
-   * density or at the data mark.
+   * the drive reads 256-byte sectors, and does not look at density or at
+   * the data mark.
    */
   sectors(): StoredSector[];
 }
