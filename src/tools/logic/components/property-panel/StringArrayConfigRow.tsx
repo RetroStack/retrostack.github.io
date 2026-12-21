@@ -7,6 +7,7 @@
 
 import { memo, useState, useCallback } from "react";
 import type { ConfigFieldMetadata } from "@/tools/logic/lib/devices/index";
+import { isPinName } from "@/tools/logic/lib/config-values";
 
 export interface StringArrayConfigRowProps {
   label: string;
@@ -70,15 +71,6 @@ const styles = {
   },
 };
 
-/**
- * Validate a pin name - must be non-empty and valid identifier
- */
-function validatePinName(name: string): boolean {
-  if (!name.trim()) return false;
-  // Allow alphanumeric and underscore, must start with letter or underscore
-  return /^[A-Za-z_][A-Za-z0-9_]*$/.test(name);
-}
-
 function StringArrayConfigRowComponent({
   label,
   value,
@@ -106,7 +98,7 @@ function StringArrayConfigRowComponent({
 
       // Validate as user types
       const newInvalid = new Set(invalidIndices);
-      if (!validatePinName(newValue)) {
+      if (!isPinName(newValue)) {
         newInvalid.add(index);
       } else {
         newInvalid.delete(index);
@@ -119,7 +111,7 @@ function StringArrayConfigRowComponent({
   const handleBlur = useCallback(
     (index: number) => {
       const trimmed = localValues[index].trim();
-      if (validatePinName(trimmed)) {
+      if (isPinName(trimmed)) {
         // Commit if valid
         const updated = [...value];
         updated[index] = trimmed;

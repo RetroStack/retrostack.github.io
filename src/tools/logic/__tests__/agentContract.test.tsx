@@ -408,6 +408,62 @@ runAgentContracts({
         },
       },
       {
+        name: "stores a percentage as the fraction the slider stores, in a file the reader takes back",
+        input: { device: "D0", config: [{ key: "dutyCycle", value: "0.25" }] },
+        arrange: async (ctx) => {
+          await place(ctx, "FREE_CLOCK", 40, 40);
+        },
+        assert: async (result, ctx) => {
+          expect(resultOf<{ config: { dutyCycle: unknown } }>(result).config.dutyCycle).toBe(0.25);
+          const file = await ok<{ text: string }>(ctx, "logic_save_file", { kind: "circuit" });
+          expect((await ctx.call("logic_open_file", { file: { text: file.text, name: "again.json" } })).ok).toBe(true);
+        },
+      },
+      {
+        name: "refuses a number outside its field's range, and changes nothing",
+        input: { device: "D0", config: [{ key: "inputCount", value: "50" }] },
+        arrange: async (ctx) => {
+          await place(ctx, "AND", 200, 80);
+        },
+        assert: async (result, ctx) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "invalid-input" } });
+          expect((await schematic(ctx)).devices[0].config.inputCount).toBe(2);
+        },
+      },
+      {
+        name: "sets a bus's width and its signal names in one call, the names as a list",
+        input: { device: "D0", config: [{ key: "busWidth", value: "3" }, { key: "signalNames", value: "CLK, RST, EN" }] },
+        arrange: async (ctx) => {
+          await place(ctx, "BUS_MAKER", 200, 80);
+        },
+        assert: async (result, ctx) => {
+          expect(result).toMatchObject({ ok: true, result: { config: { busWidth: 3, signalNames: ["CLK", "RST", "EN"] } } });
+          // One input pin to a name, not one to a character of a string.
+          expect(Object.keys(await signals(ctx, "D0"))).toEqual(expect.arrayContaining(["CLK", "RST", "EN"]));
+          expect(Object.keys(await signals(ctx, "D0"))).not.toContain("C");
+        },
+      },
+      {
+        name: "refuses a list that is not as long as the one it replaces, and changes nothing before it",
+        input: { device: "D0", config: [{ key: "busWidth", value: "3" }, { key: "signalNames", value: "CLK,RST" }] },
+        arrange: async (ctx) => {
+          await place(ctx, "BUS_MAKER", 200, 80);
+          Object.assign(start, { x: (await schematic(ctx)).devices[0].config.busWidth });
+        },
+        assert: async (result, ctx) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "invalid-input" } });
+          expect((await schematic(ctx)).devices[0].config.busWidth).toBe(start.x);
+        },
+      },
+      {
+        name: "refuses a key the device sets itself",
+        input: { device: "D0", config: [{ key: "isTickDriven", value: "false" }] },
+        arrange: async (ctx) => {
+          await place(ctx, "FREE_CLOCK", 40, 40);
+        },
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
+      },
+      {
         name: "refuses a pin the device does not have",
         input: { device: "D0", pinOptions: [{ pin: "Q", option: "inverted", value: true }] },
         arrange: async (ctx) => {

@@ -8,6 +8,7 @@
 
 import { AgentToolError } from "@/core/agent/lib/registry";
 import type { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
+import { constrainNumber, isPinName } from "@/tools/logic/lib/config-values";
 import { createDecorationFromDraw } from "@/tools/logic/lib/decoration-geometry";
 import { DEVICE_INDEX, getDeviceDefinition, type DeviceDefinition } from "@/tools/logic/lib/devices";
 import type {
@@ -91,24 +92,74 @@ export function deviceType(type: string): DeviceDefinition {
 }
 
 /**
- * A config value from the text a call gives, as the key's field reads it:
- * the metadata's type where the device declares one, else the type of the
- * value it holds now.
+ * A config value from the text a call gives, as the key's field reads it and
+ * within what the field's control lets through: the metadata's type where the
+ * device declares one, else the type of the value it holds now. A value the
+ * Properties panel could not have stored is refused, not stored as text: a
+ * duty cycle of "0.25" made a file the reader would not take back, and a list
+ * of signal names kept as one string was a bus of one signal a character.
  */
 export function configValue(definition: DeviceDefinition, current: unknown, key: string, text: string): unknown {
-  const type = definition.getConfigMetadata?.()[key]?.type ?? typeof current;
+  const field = definition.getConfigMetadata?.()[key];
+  const type = field?.type ?? (Array.isArray(current) ? "string-array" : typeof current);
+  const refuse = (what: string) => new AgentToolError("invalid-input", `${key} is ${what}, not ${JSON.stringify(text)}.`);
+  if (type === "readonly") throw new AgentToolError("invalid-input", `${key} is read-only: the device sets it.`);
   if (type === "boolean") {
-    if (text !== "true" && text !== "false") throw new AgentToolError("invalid-input", `${key} is true or false, not ${JSON.stringify(text)}.`);
+    if (text !== "true" && text !== "false") throw refuse("true or false");
     return text === "true";
+  }
+  if (type === "percentage") {
+    // Stored as the fraction the panel's slider stores.
+    const value = Number(text);
+    if (text.trim() === "" || !Number.isFinite(value) || value < 0 || value > 1) throw refuse("a fraction from 0 to 1 (0.25 for 25%)");
+    return value;
   }
   if (type === "number" || type === "integer") {
     const value = Number(text);
     if (text.trim() === "" || !Number.isFinite(value) || (type === "integer" && !Number.isInteger(value))) {
-      throw new AgentToolError("invalid-input", `${key} is a${type === "integer" ? "n integer" : " number"}, not ${JSON.stringify(text)}.`);
+      throw refuse(type === "integer" ? "an integer" : "a number");
     }
+    // The panel's field brings a number into its range; a call is told the range.
+    if (constrainNumber(value, field, type === "integer") !== value) throw refuse(rangeOf(field));
     return value;
   }
+  if (type === "string-array") return nameList(key, current, text);
   return text;
+}
+
+function rangeOf(field: { min?: number; max?: number } | undefined): string {
+  if (field?.min !== undefined && field.max !== undefined) return `from ${field.min} to ${field.max}`;
+  return field?.min !== undefined ? `${field.min} or more` : `${field?.max} or less`;
+}
+
+/**
+ * A list of names from a JSON array or from names separated by commas: each a
+ * name the panel's field takes, and as many as the list holds now, since the
+ * panel edits the names in place and another key decides how many there are.
+ */
+function nameList(key: string, current: unknown, text: string): string[] {
+  const trimmed = text.trim();
+  let names: unknown[];
+  if (trimmed.startsWith("[")) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      parsed = undefined;
+    }
+    if (!Array.isArray(parsed)) throw new AgentToolError("invalid-input", `${key} is a list: a JSON array of names, or names separated by commas.`);
+    names = parsed;
+  } else {
+    names = trimmed === "" ? [] : trimmed.split(",").map((name) => name.trim());
+  }
+  const bad = names.findIndex((name) => typeof name !== "string" || !isPinName(name));
+  if (bad !== -1) {
+    throw new AgentToolError("invalid-input", `${JSON.stringify(names[bad])} in ${key} is not a name: a letter or an underscore, then letters, digits and underscores.`);
+  }
+  if (Array.isArray(current) && names.length !== current.length) {
+    throw new AgentToolError("invalid-input", `${key} holds ${current.length} names and ${names.length} were given; how many there are follows the device's other config.`);
+  }
+  return names as string[];
 }
 
 /** A device type as the catalogue shows it, with its pins and config when asked for. */

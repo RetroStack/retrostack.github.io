@@ -16,6 +16,7 @@
 import { memo, useState, useCallback } from "react";
 import { ToggleSwitch } from "@/tools/logic/components/property-panel/ToggleSwitch";
 import type { ConfigFieldMetadata, ConfigFieldType } from "@/tools/logic/lib/devices/index";
+import { constrainNumber } from "@/tools/logic/lib/config-values";
 
 export interface ConfigRowProps {
   label: string;
@@ -205,15 +206,8 @@ function ConfigRowComponent({
   const handleNumberBlur = useCallback(() => {
     const parsed = parseFloat(localValue);
     if (!isNaN(parsed)) {
-      // Apply min/max constraints from metadata
-      let constrained = parsed;
-      if (metadata?.min !== undefined) constrained = Math.max(constrained, metadata.min);
-      if (metadata?.max !== undefined) constrained = Math.min(constrained, metadata.max);
-
-      // For integer type, round to whole number
-      if (effectiveType === "integer") {
-        constrained = Math.round(constrained);
-      }
+      // Apply min/max constraints from metadata; an integer field rounds to a whole number
+      const constrained = constrainNumber(parsed, metadata, effectiveType === "integer");
 
       if (!validate || validate(constrained)) {
         onChange(constrained);

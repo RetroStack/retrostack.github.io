@@ -60,8 +60,16 @@ function requireEdit(latest: LatestSchematic) {
 function applyConfig(latest: LatestSchematic, deviceId: DeviceId, entries: readonly { key: string; value: string }[]): WireId[] {
   const device = latest.runtime.runtime.runtime.getDevice(deviceId);
   if (!device) throw new AgentToolError("not-found", `There is no device ${deviceId}.`);
-  // Read every value first, so one bad entry changes nothing.
-  const values = entries.map(({ key, value }) => [key, configValue(device.definition, device.context.config.get(key), key, value)] as const);
+  // Read every value first, so one bad entry changes nothing. Each is read
+  // against the config as the entries before it will have left it: a bus
+  // width given with its signal names decides how many names there are.
+  const config = new Map(device.context.config);
+  const values = entries.map(({ key, value }) => {
+    const read = configValue(device.definition, config.get(key), key, value);
+    config.set(key, read);
+    for (const [follows, to] of Object.entries(device.definition.onConfigChange?.(key, read, config) ?? {})) config.set(follows, to);
+    return [key, read] as const;
+  });
   const detached = new Set<WireId>();
   for (const [key, value] of values) {
     const { document } = latest;

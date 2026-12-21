@@ -41,7 +41,7 @@ const wireEnd = (description: string) =>
 
 /** Config as the Properties panel sets it: each value written as text, read as the key's type. */
 const configEntries = (description: string) =>
-  s.array(s.object({ key: s.string({ minLength: 1 }), value: s.string({ description: "true or false, a number, or text" }) }, { required: ["key", "value"] }), {
+  s.array(s.object({ key: s.string({ minLength: 1 }), value: s.string({ description: "As text: true or false; a number in the field's range; a fraction from 0 to 1 for a percentage; names separated by commas, or a JSON array, for a list; or text" }) }, { required: ["key", "value"] }), {
     maxItems: 64,
     description,
   });

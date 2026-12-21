@@ -918,6 +918,13 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: an agent can set a config key only to what the
+  Properties panel could. A percentage is stored as its fraction from 0 to
+  1 and a list of names as a list, where both were stored as text (a file
+  that would not reopen, and a bus of one signal a character). A number
+  outside its field's range, a name the panel's field would refuse, a list
+  of the wrong length and a read-only key are refused with the reason, and
+  nothing in the call is applied.
 - Logic Simulator: a ROM whose contents are written with separators reads
   one value to an address at any data width. "0 1 2 3" at 8 data bits read
   01 and 23. A value wider than the data width keeps its low bits, so
