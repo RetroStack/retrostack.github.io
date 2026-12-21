@@ -140,6 +140,8 @@ export interface LibraryCardBaseProps<T extends LibraryItemBase> extends Library
   showDates?: boolean;
   /** Custom class name for the preview container */
   previewClassName?: string;
+  /** How many lines the name may take before it is cut: 2 where names are long and differ only at the end (default 1) */
+  nameLines?: 1 | 2;
 }
 
 /**

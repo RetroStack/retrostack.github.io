@@ -27,6 +27,7 @@ import { parseSchematic } from "@/tools/schematics/lib/kicad/schematic/parseSche
 import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/SchematicTypes";
 import { buildSheetHierarchy, legacyInstanceMap, resolveSymbolInstance } from "@/tools/schematics/lib/kicad/schematic/sheetHierarchy";
 import { parseWks } from "@/tools/schematics/lib/kicad/wks/parseWks";
+import { dirOf, resolvePath } from "@/tools/schematics/lib/kicad/common/paths";
 
 export interface BundleInput {
   id: string;
@@ -87,7 +88,19 @@ export async function buildBundle(input: BundleInput): Promise<ProjectBundle> {
     const file = parseSchematic(text, path);
     files.set(path, file);
     await record(path, text, "schematic", file);
-    queue.push(...file.sheets.map((sheet) => sheet.file));
+    // A sheet's file is written relative to the file that places it. Each is
+    // brought to its path from the top of the project here, once, so the
+    // files are keyed one way and a file reached by two spellings is one
+    // file. They were all looked up from the top as written: a sheet in a
+    // folder could not find the sheets beside it, and its subtree was lost.
+    // A path that climbs out of the project, or names nothing, stays as it
+    // was written and is reported missing with the rest.
+    for (const sheet of file.sheets) {
+      const resolved = sheet.file === "" ? undefined : resolvePath(dirOf(path), sheet.file);
+      if (resolved === undefined) continue;
+      sheet.file = resolved;
+      queue.push(resolved);
+    }
   }
   const root = files.get(rootFile)!;
   const { instances, issues: hierarchy } = buildSheetHierarchy(files, rootFile);

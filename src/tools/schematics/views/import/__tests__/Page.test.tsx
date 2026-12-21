@@ -4,7 +4,7 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { strToU8, zipSync } from "fflate";
 import { ToastProvider } from "@/core/components/toast/ToastProvider";
@@ -24,6 +24,16 @@ jest.mock("@/tools/schematics/worker/importWorkerFactory", () => ({
     throw new Error("these tests run the import in place");
   },
 }));
+/** Set to make this browser's file store fail to open, as a closed private window's does. */
+let mockOpenFailure: Error | null = null;
+jest.mock("@/core/vfs/lib/instance", () => {
+  const actual = jest.requireActual<typeof import("@/core/vfs/lib/instance")>("@/core/vfs/lib/instance");
+  return {
+    ...actual,
+    getFileSystem: () => (mockOpenFailure ? Promise.reject(mockOpenFailure) : actual.getFileSystem()),
+    getOpenFileSystem: () => (mockOpenFailure ? null : actual.getOpenFileSystem()),
+  };
+});
 const push = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: jest.fn(), prefetch: jest.fn() }), useSearchParams: () => new URLSearchParams() }));
 
@@ -42,6 +52,7 @@ let fs: FileSystem;
 beforeEach(async () => {
   fs = await createMemoryFileSystem();
   push.mockReset();
+  mockOpenFailure = null;
 });
 
 /**
@@ -152,6 +163,81 @@ describe("importing a KiCad project", () => {
     expect(signal?.aborted).toBe(true);
     expect(screen.queryByText(/Importing mini/)).toBeNull();
     expect(projectFiles()).toHaveLength(0);
+  });
+
+  it("says why nothing can be imported when this browser's files cannot be opened", async () => {
+    // The reason went to agents only. A person saw two disabled buttons and nothing else.
+    mockOpenFailure = new Error("blocked");
+    renderPage({ runJob: inPlace });
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("This browser's files could not be opened, so nothing can be imported");
+    expect(alert).toHaveTextContent("The file store could not be opened.");
+    expect(screen.getByRole("button", { name: "Choose a file" })).toBeDisabled();
+  });
+
+  it("answers a drop with that reason, where the drop did nothing at all", async () => {
+    mockOpenFailure = new Error("blocked");
+    renderPage({ runJob: inPlace });
+    await screen.findByRole("alert");
+
+    act(() => {
+      fireEvent.drop(screen.getByRole("region", { name: "Choose a project" }), { dataTransfer: { items: [], files: [zip("mini.zip", miniEntries("mini"))] } });
+    });
+
+    // One alert, with the reason and a way back; not two saying the same thing.
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toHaveTextContent("This browser's files could not be opened, so nothing can be imported");
+    expect(within(alerts[0]!).getByRole("button", { name: "Try another" })).toBeInTheDocument();
+  });
+
+  it("ignores a drop while an import is running", async () => {
+    let jobs = 0;
+    const hanging = () => {
+      jobs += 1;
+      return new Promise<ImportResult>(() => {});
+    };
+    const { container } = renderPage({ fs, runJob: hanging });
+    await userEvent.upload(fileInput(container), zip("mini.zip", miniEntries("mini")));
+    expect(await screen.findByText(/Importing mini/)).toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.drop(screen.getByRole("region", { name: "Choose a project" }), { dataTransfer: { items: [], files: [zip("other.zip", miniEntries("other"))] } });
+    });
+
+    expect(screen.getByText(/Importing mini/)).toBeInTheDocument();
+    expect(jobs).toBe(1);
+  });
+
+  it("ends the import that is running when another is started", async () => {
+    const signals: AbortSignal[] = [];
+    const hanging = (_job: ImportJob, options: { signal: AbortSignal }) => {
+      signals.push(options.signal);
+      return new Promise<ImportResult>(() => {});
+    };
+    const { container } = renderPage({ fs, runJob: hanging });
+    await userEvent.upload(fileInput(container), zip("mini.zip", miniEntries("mini")));
+    await screen.findByText(/Importing mini/);
+
+    // Not through the buttons, which are disabled meanwhile: an agent's call, or a picker left open.
+    fireEvent.change(fileInput(container), { target: { files: [zip("again.zip", miniEntries("mini"))] } });
+    await waitFor(() => expect(signals).toHaveLength(2));
+
+    expect(signals[0]!.aborted).toBe(true);
+    expect(signals[1]!.aborted).toBe(false);
+  });
+
+  it("empties the picker after each choice, so the same file can be chosen again", async () => {
+    // A picker that still holds a file fires no change when the same file is picked again:
+    // after a failed import, choosing the corrected file under the same name did nothing.
+    const { container } = renderPage({ fs, runJob: inPlace });
+
+    await userEvent.upload(fileInput(container), zip("docs.zip", { "README.md": strToU8("# none") }));
+    await screen.findByRole("alert");
+
+    expect(fileInput(container).value).toBe("");
+    expect(fileInput(container).files).toHaveLength(0);
   });
 
   it("explains that a dropped folder has to be chosen instead", () => {

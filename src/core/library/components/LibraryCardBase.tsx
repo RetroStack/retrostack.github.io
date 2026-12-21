@@ -42,6 +42,7 @@ export function LibraryCardBase<T extends LibraryItemBase>({
   actionLabel = "Edit",
   showDates = true,
   previewClassName = "bg-black/30",
+  nameLines = 1,
 }: LibraryCardBaseProps<T>) {
   // Handle card click - only toggle selection in selection mode
   const handleCardClick = () => {
@@ -73,8 +74,12 @@ export function LibraryCardBase<T extends LibraryItemBase>({
       {/* Header with title and menu */}
       <div className={`flex items-start justify-between gap-2 ${selectionMode ? "ml-6" : ""}`}>
         <div className="flex-1 min-w-0">
-          <h3 className="text-sm font-semibold text-retro-cyan truncate flex items-center gap-1.5">
-            {item.isPinned && <PinIcon className="w-3.5 h-3.5 text-retro-yellow flex-shrink-0" />}
+          {/* The name in full as the title: a name the card cuts can still be read by pointing at it. */}
+          <h3
+            title={item.name}
+            className={`text-sm font-semibold text-retro-cyan ${nameLines === 2 ? "line-clamp-2 break-words" : "truncate flex items-center gap-1.5"}`}
+          >
+            {item.isPinned && <PinIcon className={`w-3.5 h-3.5 text-retro-yellow flex-shrink-0 ${nameLines === 2 ? "inline-block mr-1.5 align-[-2px]" : ""}`} />}
             {renderHeaderExtra && renderHeaderExtra(item)}
             {item.name}
           </h3>

@@ -918,6 +918,27 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- KiCad Viewer: a project whose name has no ASCII letter or digit imports
+  (it had no id and failed); either of two projects that share a folder
+  imports (both failed); and a .KICAD_PRO in capitals is no longer offered
+  as a choice that could only fail.
+- KiCad Viewer: the import page says why nothing can be imported when this
+  browser's files cannot be opened, and answers a drop with the same
+  reason. It showed two disabled buttons and let a drop vanish. A drop is
+  ignored while an import runs, starting an import ends the one running,
+  and the same file can be chosen twice in a row.
+- KiCad Viewer: a sheet kept in a folder finds the sheets beside it. Sheet
+  files were all looked up from the top of the project, so a nested
+  sheet's own sub-sheets went missing; a file reached by two spellings of
+  its path is one sheet. A sheet with an empty file name no longer stops
+  the site's importer.
+- KiCad Viewer: the sheets of a KiCad 6 project keep their page numbers
+  and are listed in page order. Every sheet but the root had none.
+- KiCad Viewer: built-in projects cannot be selected, since only imports
+  can be deleted; selecting one made the bulk delete fail part-way. A
+  project's name may take two lines on its card and is there in full as a
+  tooltip (two boards were cut to the same text), and the card's summary
+  is readable in the light theme.
 - Logic Simulator: a wire from a device's output back to its own input
   keeps both ends on their pins when the device is dragged, rotated,
   aligned or given more pins. The second end stayed where the pin had been.

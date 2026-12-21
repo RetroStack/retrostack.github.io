@@ -121,3 +121,51 @@ describe("the grid", () => {
     expect(onImport).toHaveBeenCalled();
   });
 });
+
+describe("a project's name on its card", () => {
+  const LONG: ProjectListItem = { ...REV_G, id: "n3", name: "TRS-80 Model I - Expansion Interface - Rev D - Reproduction A" };
+
+  it("is there in full for a pointer to read, however the card cuts it", () => {
+    render(<ProjectCard item={LONG} onOpen={jest.fn()} />);
+
+    expect(screen.getByRole("heading", { name: LONG.name })).toHaveAttribute("title", LONG.name);
+  });
+
+  it("may run onto a second line, where two boards' names differ only at the end", () => {
+    render(<ProjectCard item={LONG} onOpen={jest.fn()} />);
+
+    const heading = screen.getByRole("heading", { name: LONG.name });
+    // One line cut both of two such names at the same place.
+    expect(heading.className).not.toMatch(/\btruncate\b/);
+    expect(heading.className).toMatch(/\bline-clamp-2\b/);
+  });
+});
+
+describe("selecting projects in the grid", () => {
+  it("takes an import and leaves a built-in alone: only imports can be deleted", () => {
+    const onSelect = jest.fn();
+    render(<ProjectGrid projects={[REV_G, MINE]} selectionMode onSelect={onSelect} />);
+    const card = (name: string) => screen.getByRole("heading", { name }).closest(".card-retro") as HTMLElement;
+
+    fireEvent.click(card(REV_G.name));
+    expect(onSelect).not.toHaveBeenCalled();
+
+    fireEvent.click(card(MINE.name));
+    expect(onSelect).toHaveBeenCalledWith(MINE.id, true);
+  });
+
+  it("leaves a built-in alone in the list view as well", () => {
+    const onSelect = jest.fn();
+    const onOpen = jest.fn();
+    render(<ProjectGrid projects={[REV_G, MINE]} viewMode="list" selectionMode onSelect={onSelect} onOpen={onOpen} />);
+
+    fireEvent.click(screen.getByText(REV_G.name));
+
+    expect(onSelect).not.toHaveBeenCalled();
+    // Nor does the tap open it, in the middle of a selection.
+    expect(onOpen).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByText(MINE.name));
+    expect(onSelect).toHaveBeenCalledWith(MINE.id, true);
+  });
+});

@@ -1,5 +1,6 @@
 import { InflateLimitError, unzipCapped } from "@/core/lib/inflateCapped";
 import type { ProjectFolder } from "@/tools/schematics/lib/kicad/bundle/prepareBundleInput";
+import { dirOf, resolvePath } from "@/tools/schematics/lib/kicad/common/paths";
 import { checkProjectDocument, type ProjectDocument } from "@/tools/schematics/lib/storage/projectDocument";
 
 /** One KiCad project found among the files: a .kicad_pro and the folder around it. */
@@ -30,33 +31,24 @@ const isNoise = (path: string) => path.startsWith("__MACOSX/") || /(^|\/)\._/.te
  */
 const decode = (bytes: Uint8Array) => new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes);
 
-/** `path` joined onto `dir`, with "." and ".." resolved; undefined when it climbs out of the top. */
-function resolvePath(dir: string, path: string): string | undefined {
-  const parts: string[] = [];
-  for (const part of [...dir.split("/"), ...path.split("/")]) {
-    if (part === "" || part === ".") continue;
-    if (part === "..") {
-      if (parts.length === 0) return undefined;
-      parts.pop();
-    } else parts.push(part);
-  }
-  return parts.join("/");
-}
-
-const dirOf = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf("/")));
 const baseOf = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 
-/** Every .kicad_pro among the files, each with its folder as the importer sees one. */
+/**
+ * Every .kicad_pro among the files, each with its folder as the importer sees
+ * one. In lowercase, as KiCad writes it: the importer finds a project's files
+ * by their lowercase extensions, so a .KICAD_PRO was a choice that could only
+ * fail.
+ */
 export function projectCandidates(texts: ReadonlyMap<string, string>): ProjectCandidate[] {
   const paths = [...texts.keys()];
   return paths
-    .filter((path) => path.toLowerCase().endsWith(".kicad_pro"))
+    .filter((path) => path.endsWith(".kicad_pro"))
     .sort((a, b) => a.localeCompare(b))
     .map((pro) => {
       const dir = dirOf(pro);
       return {
         path: pro,
-        name: baseOf(pro).replace(/\.kicad_pro$/i, ""),
+        name: baseOf(pro).replace(/\.kicad_pro$/, ""),
         dir,
         folder: {
           names: paths.filter((path) => dirOf(path) === dir).map(baseOf),

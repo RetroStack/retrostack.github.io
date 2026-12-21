@@ -22,7 +22,7 @@ import type { ProjectCandidate } from "@/tools/schematics/lib/import/readProject
 import { reportLines } from "@/tools/schematics/lib/import/reportSummary";
 import { importedProjectHref } from "@/tools/schematics/lib/library/projectItems";
 import { PROJECTS_FOLDER } from "@/tools/schematics/lib/storage/projectFiles";
-import type { ImportState } from "@/tools/schematics/views/import/useProjectImport";
+import { storageUnavailableMessage, type ImportState } from "@/tools/schematics/views/import/useProjectImport";
 
 export interface KicadImportAgentState {
   state: ImportState;
@@ -107,7 +107,7 @@ export function useImportAgentTools(state: KicadImportAgentState): void {
     {
       kicad_import_project: async ({ file, files, project }, ctx) => {
         const { ready, storageError } = latest.current;
-        if (!ready) throw new AgentToolError("unavailable", `This browser's files could not be opened, so nothing can be imported: ${storageError}`);
+        if (!ready) throw new AgentToolError("unavailable", storageUnavailableMessage(storageError));
         if (file !== undefined && files !== undefined) throw new AgentToolError("invalid-input", "Give file or files, not both.");
         if (file === undefined && files === undefined) {
           // Choosing among the projects of files already read, as the page's list of them does.

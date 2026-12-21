@@ -94,6 +94,10 @@ export function ProjectCard({ item, isSelected = false, selectionMode = false, o
       onEdit={onOpen}
       actionLabel="Open"
       showDates={!item.isBuiltIn}
+      // Board names are long and differ at the end ("... Rev D", "... Rev E"): one line cut two of them to the same text.
+      nameLines={2}
+      // The summary is text, which the default near-black panel leaves hard to read in the light theme.
+      previewClassName="bg-retro-navy"
       renderMetadataLine={(project) => identityLine(project) || null}
       renderPreview={(project) => <ProjectSummary item={project} />}
       renderFooterBadges={(project) => <ProjectBadges item={project} />}

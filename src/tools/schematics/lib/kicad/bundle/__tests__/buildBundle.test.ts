@@ -57,6 +57,77 @@ describe("buildBundle", () => {
   });
 });
 
+describe("sheets kept in folders", () => {
+  // KiCad writes a sheet's file relative to the file that places it. Every
+  // sheet file was looked up from the top of the project instead, so a sheet
+  // in a folder could not find the sheets beside it and its whole subtree
+  // went missing.
+  const SHEET = (name: string, file: string, uuid: string) =>
+    `  (sheet (at 150 50) (size 20 10) (fields_autoplaced yes) (stroke (width 0.1524) (type solid)) (fill (color 0 0 0 0.0000)) (uuid "${uuid}")\n` +
+    `    (property "Sheetname" "${name}" (at 150 49 0) (effects (font (size 1.27 1.27)) (justify left bottom)))\n` +
+    `    (property "Sheetfile" "${file}" (at 150 61 0) (effects (font (size 1.27 1.27)) (justify left top))))\n`;
+  const EMPTY_SHEET = (uuid: string) => `(kicad_sch (version 20231120) (generator "eeschema") (generator_version "8.0")\n  (uuid "${uuid}")\n  (paper "A4")\n  (lib_symbols)\n)\n`;
+  /** A sheet's text with more sheet symbols placed on it. */
+  const withSheets = (text: string, sheets: string) => text.replace(/\)\s*$/, `${sheets})\n`);
+
+  /**
+   * mini, rearranged: its two channels are blocks/chan.kicad_sch, which places
+   * leaf.kicad_sch (beside it) and ../shared/io.kicad_sch (up and across).
+   */
+  function nested(extra: Record<string, string> = {}): BundleInput {
+    const root = read("mini.kicad_sch")!
+      .replace('"Sheetfile" "sub.kicad_sch"', '"Sheetfile" "blocks/chan.kicad_sch"')
+      .replace('"Sheetfile" "sub.kicad_sch"', '"Sheetfile" "./blocks/../blocks/chan.kicad_sch"');
+    const texts: Record<string, string> = {
+      "mini.kicad_pro": read("mini.kicad_pro")!,
+      "mini.kicad_sch": root,
+      "blocks/chan.kicad_sch": withSheets(
+        read("sub.kicad_sch")!,
+        SHEET("Leaf", "leaf.kicad_sch", "30000000-0000-4000-8000-000000000001") + SHEET("IO", "../shared/io.kicad_sch", "30000000-0000-4000-8000-000000000002"),
+      ),
+      "blocks/leaf.kicad_sch": EMPTY_SHEET("20000000-0000-4000-8000-000000000001"),
+      "shared/io.kicad_sch": EMPTY_SHEET("20000000-0000-4000-8000-000000000002"),
+      ...extra,
+    };
+    // Exact paths only, as a folder on disk answers: nothing here tidies a path for the builder.
+    return { ...input, read: (file) => texts[file] };
+  }
+
+  it("are found from the sheet that places them, at any depth", async () => {
+    const { files, report, entry } = await buildBundle(nested());
+    const project = checkBundleFile(parsed(files, "project.json"), "project");
+
+    expect(report.hierarchy).toEqual([]);
+    expect(project.files.filter((file) => file.kind === "schematic").map((file) => file.path)).toEqual([
+      "mini.kicad_sch",
+      "blocks/chan.kicad_sch",
+      "blocks/leaf.kicad_sch",
+      "shared/io.kicad_sch",
+    ]);
+    expect(new Set(project.instances.map((instance) => instance.humanPath))).toEqual(new Set(["/", "/ChanA/", "/ChanA/Leaf/", "/ChanA/IO/", "/ChanB/", "/ChanB/Leaf/", "/ChanB/IO/"]));
+    expect(entry.stats).toMatchObject({ sheets: 7, schematicFiles: 4 });
+  });
+
+  it("are one file however their path is written", async () => {
+    // "blocks/chan.kicad_sch" and "./blocks/../blocks/chan.kicad_sch" are the same file: read once, drawn once.
+    const { files } = await buildBundle(nested());
+    const project = checkBundleFile(parsed(files, "project.json"), "project");
+
+    expect(project.sheets.map((sheet) => sheet.file)).toEqual(["mini.kicad_sch", "blocks/chan.kicad_sch", "blocks/leaf.kicad_sch", "shared/io.kicad_sch"]);
+    expect(new Set(project.sheets.map((sheet) => sheet.slug)).size).toBe(4);
+  });
+
+  it("are reported missing, and the rest still imported, when a path climbs out of the project or names nothing", async () => {
+    const stray = withSheets(read("sub.kicad_sch")!, SHEET("Out", "../../outside.kicad_sch", "30000000-0000-4000-8000-000000000003") + SHEET("Blank", "", "30000000-0000-4000-8000-000000000004"));
+
+    const { report, entry } = await buildBundle(nested({ "blocks/chan.kicad_sch": stray }));
+
+    expect(report.hierarchy.map((issue) => issue.code)).toEqual(["missing-file", "missing-file", "missing-file", "missing-file"]);
+    expect(report.hierarchy[0]!.message).toContain("outside.kicad_sch");
+    expect(entry.stats).toMatchObject({ sheets: 3, schematicFiles: 2 });
+  });
+});
+
 describe("upsertProjectIndex", () => {
   it("replaces a project by id and keeps the list sorted", () => {
     const entry = (id: string, name = id): ProjectIndexEntry => ({ id, name, source: { kind: "directory", name: id }, stats: {} });

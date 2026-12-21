@@ -97,6 +97,20 @@ describe("reading a zip", () => {
   });
 });
 
+describe("what counts as a project", () => {
+  it("is a .kicad_pro in lowercase: one in capitals is not offered, since nothing could read it", () => {
+    // The importer finds a project's files by their lowercase extensions, as
+    // KiCad writes them. A .KICAD_PRO was offered as a choice that then failed.
+    const texts = new Map([
+      ["a/board.kicad_pro", "{}"],
+      ["b/OLD.KICAD_PRO", "{}"],
+      ["c/Mixed.Kicad_Pro", "{}"],
+    ]);
+
+    expect(projectCandidates(texts).map((candidate) => candidate.path)).toEqual(["a/board.kicad_pro"]);
+  });
+});
+
 describe("reading a folder", () => {
   it("reads the KiCad files the folder picker hands over, named after the folder", async () => {
     const files = [...miniFiles().map((name) => folderFile(`mini/${name}`, readFileSync(path.join(MINI, name)))), folderFile("mini/notes.txt", "x")];

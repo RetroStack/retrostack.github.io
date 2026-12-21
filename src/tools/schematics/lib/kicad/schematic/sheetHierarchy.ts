@@ -48,6 +48,13 @@ export function buildSheetHierarchy(
   const rootPage = root.sheetInstances.find((i) => i.path === "/")?.page ?? "1";
   instances.push({ path: rootPath, humanPath: "/", name: "Root", file: rootFile, page: rootPage, depth: 0 });
 
+  // KiCad 6 keeps every sheet's page in the root's sheet_instances, keyed by
+  // the sheet's path without the root's uuid; later versions give each sheet
+  // symbol its own. Only the root's own page ("/") was read from there, so
+  // every other sheet of a KiCad 6 project had no page.
+  const legacyPages = root.version < LEGACY_INSTANCES_BEFORE ? new Map(root.sheetInstances.map((i) => [i.path, i.page])) : undefined;
+  const legacyPage = (path: string) => legacyPages?.get(`/${path.split("/").slice(2).join("/")}`);
+
   const visit = (parent: SheetInstance, chain: string[]) => {
     const schematic = files.get(parent.file);
     if (!schematic) return;
@@ -64,7 +71,7 @@ export function buildSheetHierarchy(
         humanPath: `${parent.humanPath}${sheet.name}/`,
         name: sheet.name,
         file: sheet.file,
-        page: sheet.instances.find((i) => i.path === parent.path)?.page ?? "",
+        page: sheet.instances.find((i) => i.path === parent.path)?.page ?? legacyPage(path) ?? "",
         depth: parent.depth + 1,
         parentPath: parent.path,
         sheetUuid: sheet.uuid,

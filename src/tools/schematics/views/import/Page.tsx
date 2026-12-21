@@ -11,7 +11,7 @@ import { reportLines } from "@/tools/schematics/lib/import/reportSummary";
 import { importedProjectHref as openHref } from "@/tools/schematics/lib/library/projectItems";
 import { PROJECTS_FOLDER } from "@/tools/schematics/lib/storage/projectFiles";
 import { useImportAgentTools } from "@/tools/schematics/views/import/useImportAgentTools";
-import { useProjectImport, type UseProjectImportOptions } from "@/tools/schematics/views/import/useProjectImport";
+import { storageUnavailableMessage, useProjectImport, type UseProjectImportOptions } from "@/tools/schematics/views/import/useProjectImport";
 
 /**
  * Import a KiCad project into this browser's files: a .zip, a folder, or a .kicad.json saved
@@ -38,15 +38,23 @@ export function Page(options: Omit<UseProjectImportOptions, "onImported"> = {}) 
   const [folderDropped, setFolderDropped] = useState(false);
   const lines = state.step === "imported" && state.result ? reportLines(state.result.report) : [];
 
+  const busy = state.step === "reading" || state.step === "importing";
   const drop = (event: DragEvent) => {
     event.preventDefault();
     setDragging(false);
+    // The buttons are disabled while an import runs; a drop is no way round them.
+    if (busy) return;
     // A dropped folder arrives as one unreadable file; the folder picker reads folders.
     const folder = [...event.dataTransfer.items].some((item) => item.webkitGetAsEntry?.()?.isDirectory);
     setFolderDropped(folder);
     if (!folder) void importFiles([...event.dataTransfer.files]);
   };
-  const busy = state.step === "reading" || state.step === "importing";
+  /** A picker's choice, taken and then emptied: a picker that still holds a file says nothing when the same file is chosen again. */
+  const picked = (input: HTMLInputElement) => {
+    const files = [...(input.files ?? [])];
+    input.value = "";
+    void importFiles(files);
+  };
 
   return (
     <PageLayout title="Import KiCad Project" titleColor="amber" description="Bring in a KiCad project from a .zip, a folder, or a .kicad.json saved from the viewer" backUrl="/tools/schematics" backText="Back to Projects">
@@ -66,7 +74,7 @@ export function Page(options: Omit<UseProjectImportOptions, "onImported"> = {}) 
           </div>
           <h2 className="mb-2 text-lg font-medium text-text-primary">Drop a .zip or .kicad.json here</h2>
           <p className="mb-4 text-sm text-text-secondary">A KiCad archive, or a repository as GitHub&rsquo;s Download ZIP packs it. Folders are read with the button.</p>
-          <input ref={fileInput} type="file" accept=".zip,.json,application/zip,application/json" className="hidden" onChange={(event) => void importFiles([...(event.target.files ?? [])])} />
+          <input ref={fileInput} type="file" accept=".zip,.json,application/zip,application/json" className="hidden" onChange={(event) => picked(event.target)} />
           <input
             ref={(input) => {
               folderInput.current = input;
@@ -76,7 +84,7 @@ export function Page(options: Omit<UseProjectImportOptions, "onImported"> = {}) 
             type="file"
             multiple
             className="hidden"
-            onChange={(event) => void importFiles([...(event.target.files ?? [])])}
+            onChange={(event) => picked(event.target)}
           />
           <div className="flex flex-wrap justify-center gap-3">
             <Button onClick={() => fileInput.current?.click()} variant="cyan" disabled={!ready || busy}>
@@ -88,6 +96,13 @@ export function Page(options: Omit<UseProjectImportOptions, "onImported"> = {}) 
           </div>
           {folderDropped && <p className="mt-3 text-xs text-retro-amber">A dropped folder cannot be read here; use Choose a folder.</p>}
         </section>
+
+        {/* Why the two buttons are disabled. This was told to agents only; a person saw the buttons and no reason. */}
+        {storageError && state.step !== "failed" && (
+          <p role="alert" className="rounded border border-status-error/40 bg-status-error/10 px-4 py-3 text-sm text-status-error">
+            {storageUnavailableMessage(storageError)}
+          </p>
+        )}
 
         {state.step === "reading" && (
           <p role="status" className="text-sm text-text-muted">

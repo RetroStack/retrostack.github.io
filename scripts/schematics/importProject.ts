@@ -10,7 +10,7 @@
  * recorded as the folder name. The annotations/ folder next to generated/ is never touched.
  * The browser import prepares its input through the same prepareBundleInput.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { stableJson } from "@/tools/schematics/lib/stableJson";
 import { checkBundleFile, SCHEMATIC_PRECISION, type BundleSource } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
@@ -62,7 +62,8 @@ async function importFolder(folder: string, args: string[]) {
   const annotationsPath = path.join(PROJECTS_DIR, id, "annotations", "index.json");
   const read = (file: string) => {
     const full = path.join(folder, file);
-    return existsSync(full) ? readFileSync(full, "utf8") : undefined;
+    // A file, not a folder: a sheet with an empty file name named the project folder itself.
+    return existsSync(full) && statSync(full).isFile() ? readFileSync(full, "utf8") : undefined;
   };
   const bundle = await buildBundle(
     prepareBundleInput(

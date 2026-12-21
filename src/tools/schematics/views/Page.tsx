@@ -72,6 +72,14 @@ export function Page() {
   );
   // Only imports can be deleted, so only they are selected by Select all.
   const selectAll = useCallback(() => itemActions.handleSelectAll(page.items.filter((item) => !item.isBuiltIn).map((item) => item.id)), [page.items, itemActions]);
+  // And only they by a tap: a built-in's id never reaches a selection, and so never a bulk delete.
+  const select = useCallback(
+    (id: string, selected: boolean) => {
+      if (items.find((item) => item.id === id)?.isBuiltIn) return;
+      itemActions.handleSelect(id, selected);
+    },
+    [items, itemActions],
+  );
   const clearFilters = useCallback(() => setFilters(createEmptyProjectFilters()), []);
   const toDelete = pageState.deleteId ? items.find((item) => item.id === pageState.deleteId) : undefined;
 
@@ -144,7 +152,7 @@ export function Page() {
               loading={loading && items.length === 0}
               selectionMode={pageState.selectionMode}
               selectedIds={pageState.selectedIds}
-              onSelect={itemActions.handleSelect}
+              onSelect={select}
               onOpen={open}
               onRename={itemActions.handleRename}
               onDelete={itemActions.handleDelete}

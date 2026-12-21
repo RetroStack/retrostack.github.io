@@ -35,6 +35,11 @@ export function ProjectGrid({
   onImport,
   className = "",
 }: ProjectGridProps) {
+  // Only imports can be deleted, and deleting is all a selection is for, so a
+  // built-in takes no part in one: a tap on it used to select it, and the bulk
+  // delete then failed part-way, at the built-in.
+  const selectable = (project: ProjectListItem) => selectionMode && !project.isBuiltIn;
+
   return (
     <LibraryGridBase<ProjectListItem>
       items={projects}
@@ -46,8 +51,8 @@ export function ProjectGrid({
         <ProjectCard
           item={project}
           isSelected={selectedIds.has(project.id)}
-          selectionMode={selectionMode}
-          onSelect={onSelect ? (selected) => onSelect(project.id, selected) : undefined}
+          selectionMode={selectable(project)}
+          onSelect={onSelect && selectable(project) ? (selected) => onSelect(project.id, selected) : undefined}
           onOpen={onOpen ? () => onOpen(project.id) : undefined}
           onRename={onRename ? () => onRename(project.id) : undefined}
           onDelete={onDelete ? () => onDelete(project.id) : undefined}
@@ -58,9 +63,10 @@ export function ProjectGrid({
         <ProjectCardCompact
           item={project}
           isSelected={selectedIds.has(project.id)}
-          selectionMode={selectionMode}
-          onSelect={onSelect ? (selected) => onSelect(project.id, selected) : undefined}
-          onOpen={onOpen ? () => onOpen(project.id) : undefined}
+          selectionMode={selectable(project)}
+          onSelect={onSelect && selectable(project) ? (selected) => onSelect(project.id, selected) : undefined}
+          // While imports are being selected, a tap on a built-in's row does nothing: it would open the project mid-selection.
+          onOpen={onOpen && !(selectionMode && project.isBuiltIn) ? () => onOpen(project.id) : undefined}
           onDelete={onDelete ? () => onDelete(project.id) : undefined}
           onTogglePinned={onTogglePinned ? () => onTogglePinned(project.id) : undefined}
         />

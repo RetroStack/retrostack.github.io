@@ -47,6 +47,52 @@ describe("buildSheetHierarchy", () => {
   });
 });
 
+describe("a KiCad 6 project's pages", () => {
+  // KiCad 6 keeps every sheet's page in the root file's sheet_instances,
+  // keyed by the sheet's path without the root's uuid ("/" for the root,
+  // "/<sheet>" for a child, "/<sheet>/<sheet>" below that); from KiCad 7 on
+  // each sheet symbol carries its own. Only "/" was read from the root, so
+  // every child of a KiCad 6 project had no page and they were ordered by uuid.
+  const bare = (uuid: string, name: string, file: string) =>
+    `(sheet (at 0 0) (size 10 10) (uuid "${uuid}") (property "Sheet name" "${name}" (at 0 0 0)) (property "Sheet file" "${file}" (at 0 0 0)))`;
+  const kicad6 = project({
+    "root.kicad_sch": `(kicad_sch (version 20211123) (uuid "R")
+      ${bare("V", "Video", "video.kicad_sch")}
+      ${bare("C", "Clock", "clock.kicad_sch")}
+      (sheet_instances (path "/" (page "1")) (path "/V" (page "3")) (path "/C" (page "2")) (path "/V/L" (page "4"))))`,
+    "video.kicad_sch": `(kicad_sch (version 20211123) (uuid "VF") ${bare("L", "Latch", "latch.kicad_sch")})`,
+    "latch.kicad_sch": `(kicad_sch (version 20211123) (uuid "LF"))`,
+    "clock.kicad_sch": `(kicad_sch (version 20211123) (uuid "CF"))`,
+  });
+
+  it("are read from the root's sheet_instances, at every depth, and order the sheets", () => {
+    const { instances } = buildSheetHierarchy(kicad6, "root.kicad_sch");
+
+    expect(instances.map((i) => [i.page, i.humanPath])).toEqual([
+      ["1", "/"],
+      ["2", "/Clock/"],
+      ["3", "/Video/"],
+      ["4", "/Video/Latch/"],
+    ]);
+  });
+
+  it("are not taken from there by a newer file, whose sheets carry their own", () => {
+    // A KiCad 7 file may still hold an old sheet_instances block; its sheet symbols decide.
+    const newer = project({
+      "root.kicad_sch": `(kicad_sch (version 20231120) (uuid "R")
+        ${sheet("V", "Video", "video.kicad_sch", "/R", "7")}
+        ${bare("C", "Clock", "clock.kicad_sch")}
+        (sheet_instances (path "/" (page "1")) (path "/V" (page "3")) (path "/C" (page "2"))))`,
+      "video.kicad_sch": `(kicad_sch (version 20231120) (uuid "VF"))`,
+      "clock.kicad_sch": `(kicad_sch (version 20231120) (uuid "CF"))`,
+    });
+
+    const { instances } = buildSheetHierarchy(newer, "root.kicad_sch");
+
+    expect(Object.fromEntries(instances.map((i) => [i.humanPath, i.page]))).toEqual({ "/": "1", "/Video/": "7", "/Clock/": "" });
+  });
+});
+
 describe("a project whose sheets are reused at every level", () => {
   // Each file places the next one `width` times, so the instances multiply
   // with the depth: thirteen wide and three deep is 2,379 sheets from four

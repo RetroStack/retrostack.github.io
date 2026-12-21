@@ -45,6 +45,15 @@ describe("runImport", () => {
     await expect(runImport({ texts, project: "c/none.kicad_pro", sourceName: "boards.zip" })).rejects.toThrow("c/none.kicad_pro is not among the files that were read.");
   });
 
+  it("imports either of two projects that share a folder", async () => {
+    // Both were offered, and both failed: the folder was asked for its one project and has two.
+    const mini = textsOf(MINI, "p");
+    const texts = { ...mini, "p/second.kicad_pro": mini["p/mini.kicad_pro"]!, "p/second.kicad_sch": mini["p/mini.kicad_sch"]! };
+
+    expect((await runImport({ texts, project: "p/mini.kicad_pro", sourceName: "boards.zip" })).entry.name).toBe("mini");
+    expect((await runImport({ texts, project: "p/second.kicad_pro", sourceName: "boards.zip" })).entry).toMatchObject({ id: "second", name: "second" });
+  });
+
   it("explains itself on a page without the hashing an import needs", async () => {
     const original = Object.getOwnPropertyDescriptor(globalThis, "crypto")!;
     Object.defineProperty(globalThis, "crypto", { value: {}, configurable: true });

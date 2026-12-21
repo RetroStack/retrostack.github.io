@@ -56,6 +56,24 @@ describe("prepareBundleInput", () => {
     expect(input.annotations).toBe("{}");
   });
 
+  it("gives a project whose name has no ASCII letter or digit an id all the same", () => {
+    // The id is the name in lowercase with dashes for everything else, which
+    // for a name written in another script is nothing at all: the import
+    // threw on the empty id.
+    const named = (name: string) => ({ names: [`${name}.kicad_pro`, `${name}.kicad_sch`], read: () => undefined });
+
+    expect(prepareBundleInput(named("プロジェクト"), { source: { kind: "directory", name: "x" } })).toMatchObject({ id: "project", name: "プロジェクト" });
+    expect(prepareBundleInput(named("___"), { source: { kind: "directory", name: "x" } }).id).toBe("project");
+  });
+
+  it("takes the project's name when it is given one, in a folder that holds several projects", () => {
+    const folder = { names: ["a.kicad_pro", "a.kicad_sch", "b.kicad_pro", "b.kicad_sch"], read: () => undefined };
+
+    expect(prepareBundleInput(folder, { source: { kind: "directory", name: "x" }, name: "b" })).toMatchObject({ id: "b", name: "b" });
+    // Without a name there is still no telling which one is meant.
+    expect(() => prepareBundleInput(folder, { source: { kind: "directory", name: "x" } })).toThrow("found 2");
+  });
+
   it("rejects an explicit id that is not an id", () => {
     expect(() => prepareBundleInput(folder, { source: { kind: "directory", name: "x" }, id: "Not An Id" })).toThrow();
   });

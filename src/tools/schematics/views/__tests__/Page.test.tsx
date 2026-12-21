@@ -91,6 +91,33 @@ describe("the KiCad Viewer's library", () => {
     expect(fs.exists(`${PROJECTS_FOLDER}/Mini fixture.kicad.json`)).toBe(false);
   });
 
+  it("selects imports only, and a bulk delete removes every one of them", async () => {
+    // A tap on a built-in selected it, and the bulk delete then failed
+    // part-way, at the built-in, with the imports after it still there.
+    await importMini();
+    // The same design imported a second time, under an id of its own.
+    const again = await buildBundle({ id: "mini-two", name: "mini", source: { kind: "directory", name: "again.zip" }, read: readMini, defaultDrawingSheet: DEFAULT_DRAWING_SHEET });
+    await saveImportedProject(fs, again);
+    render(<Page />);
+    await waitFor(() => expect(headings()).toHaveLength(11));
+    const importedFiles = () => fs.list(PROJECTS_FOLDER).nodes.filter((node) => node.name.startsWith("Mini fixture"));
+    const imported = importedFiles().map((node) => node.name.replace(/\.kicad\.json$/, ""));
+    expect(imported).toHaveLength(2);
+    const card = (name: string) => screen.getAllByRole("heading", { name }).map((heading) => heading.closest(".card-retro")).find(Boolean) as HTMLElement;
+
+    fireEvent.click(screen.getByRole("button", { name: "Select" }));
+    fireEvent.click(card("TRS-80 Model I Rev G"));
+    expect(screen.queryByRole("button", { name: /^Delete \(/ })).toBeNull();
+
+    for (const name of imported) fireEvent.click(card(name));
+    fireEvent.click(screen.getByRole("button", { name: "Delete (2)" }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: /Delete/ }));
+
+    await waitFor(() => expect(headings()).toHaveLength(9));
+    expect(toasts.filter((message) => message.startsWith("error"))).toEqual([]);
+    expect(importedFiles()).toEqual([]);
+  });
+
   it("offers no delete for a hosted project", async () => {
     render(<Page />);
     await waitFor(() => expect(headings()).toHaveLength(9));

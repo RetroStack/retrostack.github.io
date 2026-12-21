@@ -14,6 +14,10 @@ export async function runImport(job: ImportJob): Promise<ImportResult> {
   }
   const candidate = projectCandidates(new Map(Object.entries(job.texts))).find((found) => found.path === job.project);
   if (!candidate) throw new Error(`${job.project} is not among the files that were read.`);
-  const bundle = await buildBundle(prepareBundleInput(candidate.folder, { source: { kind: "directory", name: job.sourceName }, where: job.sourceName }));
+  // The candidate is named: its folder may hold other projects beside it, and
+  // asked for "its one project" it then had none to give.
+  const bundle = await buildBundle(
+    prepareBundleInput(candidate.folder, { source: { kind: "directory", name: job.sourceName }, name: candidate.name, where: job.sourceName }),
+  );
   return { entry: bundle.entry, files: Object.fromEntries(bundle.files), report: bundle.report };
 }

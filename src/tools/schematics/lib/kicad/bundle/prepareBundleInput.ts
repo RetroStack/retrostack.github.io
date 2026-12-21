@@ -43,14 +43,24 @@ export function checkHostedProjectId(id: string): string {
   return id;
 }
 
-/** Everything buildBundle needs to import a project folder. */
+/** The id of a project whose name leaves nothing to make one from: a name with no ASCII letter or digit. */
+const FALLBACK_PROJECT_ID = "project";
+
+/**
+ * Everything buildBundle needs to import a project folder.
+ *
+ * `name` says which project is meant, for a folder that holds several
+ * .kicad_pro: without it the folder must hold exactly one. With no `id`, the
+ * id is made from the name, and is "project" where the name has nothing an id
+ * can be made of (a name in another script made the empty id, which threw).
+ */
 export function prepareBundleInput(
   folder: ProjectFolder,
-  options: { source: BundleSource; id?: string; annotations?: string; where?: string },
+  options: { source: BundleSource; id?: string; name?: string; annotations?: string; where?: string },
 ): BundleInput {
-  const name = findProjectName(folder.names, options.where);
+  const name = options.name ?? findProjectName(folder.names, options.where);
   return {
-    id: checkProjectId(options.id ?? projectIdFromName(name)),
+    id: checkProjectId(options.id ?? (projectIdFromName(name) || FALLBACK_PROJECT_ID)),
     name,
     source: options.source,
     read: folder.read,
