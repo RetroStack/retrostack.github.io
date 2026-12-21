@@ -20,7 +20,10 @@
  * RCLK = Storage register clock (rising edge latches)
  * SRCLR = Shift register clear (active-low)
  * OE = Output enable (active-low)
- * QH' = Serial output for cascading
+ * QH' = Serial output for cascading (the eighth stage, unlatched)
+ *
+ * SER enters at QA and moves toward QH. With SRCLK and RCLK tied together the
+ * outputs are one clock pulse behind the shift register.
  */
 
 import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";
@@ -80,15 +83,21 @@ export const IC_74LS595_DEFINITION = defineDipDevice({
     // Active-low shift register clear
     if (srclr === false) {
       shiftReg = 0;
-    } else if (isRisingEdge(prevSrclk, srclk)) {
-      // Shift in serial data
+    }
+    // What the storage register takes on an RCLK edge: the shift register as
+    // it stands before this edge shifts it. With the two clocks tied together
+    // the shift register is therefore one pulse ahead of the outputs; the
+    // shifted value was latched, so they showed the same byte.
+    const beforeShift = shiftReg;
+    if (srclr !== false && isRisingEdge(prevSrclk, srclk)) {
+      // Shift in serial data: SER enters the first stage (QA), bit 0
       const serialIn = ser === true ? 0x01 : 0;
       shiftReg = ((shiftReg << 1) | serialIn) & 0xFF;
     }
 
     // Latch to storage register on RCLK rising edge
     if (isRisingEdge(prevRclk, rclk)) {
-      storageReg = shiftReg;
+      storageReg = beforeShift;
     }
 
     // Output depends on OE (active-low)
@@ -101,9 +110,11 @@ export const IC_74LS595_DEFINITION = defineDipDevice({
         output[name] = null;
       }
     } else {
-      // Normal outputs from storage register
+      // Normal outputs from storage register: QA is the first stage (bit 0,
+      // the newest bit) and QH the eighth (bit 7), the stage QH' repeats.
+      // They were drawn the other way round, so a 1 clocked in lit QH.
       for (let i = 0; i < 8; i++) {
-        output[outputNames[i]] = (storageReg & (0x80 >> i)) !== 0;
+        output[outputNames[i]] = (storageReg & (1 << i)) !== 0;
       }
     }
 
@@ -125,26 +136,45 @@ export const IC_74LS595_DEFINITION = defineDipDevice({
   testCases: {
     sequences: [
       {
-        description: "Clear shift register (SRCLR=L)",
-        initialState: { shiftRegister: 0xFF, storageRegister: 0, prevSrclk: false, prevRclk: false },
+        description: "Clear shift register (SRCLR=L): QH' falls; the latched outputs keep their byte",
+        initialState: { shiftRegister: 0xFF, storageRegister: 0x05, prevSrclk: false, prevRclk: false },
         steps: [
-          { tick: 0, inputs: { SRCLR: false, SRCLK: false, RCLK: false, SER: false, OE: false } },
+          { tick: 0, inputs: { SRCLR: false, SRCLK: false, RCLK: false, SER: false, OE: false }, expectedOutputs: { QHB: false, QA: true, QB: false, QC: true, QD: false, QH: false } },
         ],
       },
       {
-        description: "Shift in serial data on SRCLK rising edge",
+        description: "SER shifts into QA: one 1 clocked in and latched lights QA",
         initialState: { shiftRegister: 0, storageRegister: 0, prevSrclk: false, prevRclk: false },
         steps: [
           { tick: 0, inputs: { SRCLR: true, SRCLK: false, RCLK: false, SER: true, OE: false } },
           { tick: 1, inputs: { SRCLR: true, SRCLK: true, RCLK: false, SER: true, OE: false } },
-          { tick: 2, inputs: { SRCLR: true, SRCLK: false, RCLK: true, SER: true, OE: false }, expectedOutputs: { QA: false, QB: false, QC: false, QD: false, QE: false, QF: false, QG: false, QH: true } },
+          { tick: 2, inputs: { SRCLR: true, SRCLK: false, RCLK: true, SER: true, OE: false }, expectedOutputs: { QA: true, QB: false, QC: false, QD: false, QE: false, QF: false, QG: false, QH: false } },
+        ],
+      },
+      {
+        description: "QH and QH' are the same stage: a 1 in the eighth stage shows on both once latched",
+        initialState: { shiftRegister: 0x40, storageRegister: 0, prevSrclk: false, prevRclk: false },
+        steps: [
+          { tick: 0, inputs: { SRCLR: true, SRCLK: true, RCLK: false, SER: false, OE: false }, expectedOutputs: { QHB: true, QH: false } },
+          { tick: 1, inputs: { SRCLR: true, SRCLK: false, RCLK: true, SER: false, OE: false }, expectedOutputs: { QHB: true, QH: true, QG: false, QA: false } },
+        ],
+      },
+      {
+        description: "Clocks tied together: the outputs are one pulse behind the shift register",
+        initialState: { shiftRegister: 0, storageRegister: 0, prevSrclk: false, prevRclk: false },
+        steps: [
+          { tick: 0, inputs: { SRCLR: true, SRCLK: true, RCLK: true, SER: true, OE: false }, expectedOutputs: { QA: false, QB: false } },
+          { tick: 1, inputs: { SRCLR: true, SRCLK: false, RCLK: false, SER: false, OE: false } },
+          { tick: 2, inputs: { SRCLR: true, SRCLK: true, RCLK: true, SER: false, OE: false }, expectedOutputs: { QA: true, QB: false } },
+          { tick: 3, inputs: { SRCLR: true, SRCLK: false, RCLK: false, SER: false, OE: false } },
+          { tick: 4, inputs: { SRCLR: true, SRCLK: true, RCLK: true, SER: false, OE: false }, expectedOutputs: { QA: false, QB: true } },
         ],
       },
       {
         description: "OE high puts outputs in high-Z",
         initialState: { shiftRegister: 0xFF, storageRegister: 0xFF, prevSrclk: true, prevRclk: true },
         steps: [
-          { tick: 0, inputs: { SRCLR: true, SRCLK: true, RCLK: true, SER: false, OE: true }, expectedOutputs: { QA: null, QB: null, QC: null, QD: null } },
+          { tick: 0, inputs: { SRCLR: true, SRCLK: true, RCLK: true, SER: false, OE: true }, expectedOutputs: { QA: null, QB: null, QC: null, QD: null, QHB: true } },
         ],
       },
     ],

@@ -91,10 +91,12 @@ export const IC_74LS192_DEFINITION = defineDipDevice({
       count = count <= 0 ? 9 : count - 1;
     }
 
-    // CO goes low when count=9 and UP is high
-    const co = !(count === 9 && up === true);
-    // BO goes low when count=0 and DOWN is high
-    const bo = !(count === 0 && down === true);
+    // CO repeats the LOW part of the UP clock at count 9, and BO that of the
+    // DOWN clock at count 0, so each rises as the count rolls over and clocks
+    // the next stage then. They were low during the HIGH part, half a period
+    // early: two of these chained read 19 between 09 and 10.
+    const co = !(count === 9 && up === false);
+    const bo = !(count === 0 && down === false);
 
     return [{
       ticks: 0,
@@ -117,6 +119,24 @@ export const IC_74LS192_DEFINITION = defineDipDevice({
         steps: [
           { tick: 0, inputs: { CLR: false, LOAD: true, UP: false, DOWN: true } },
           { tick: 1, inputs: { CLR: false, LOAD: true, UP: true, DOWN: true }, expectedOutputs: { QA: true, QB: false, QC: false, QD: false } },
+        ],
+      },
+      {
+        description: "CO repeats the LOW part of the UP clock at count 9, and rises as the count rolls over",
+        initialState: { count: 8, prevUp: false, prevDown: true },
+        steps: [
+          { tick: 0, inputs: { CLR: false, LOAD: true, UP: true, DOWN: true }, expectedOutputs: { QA: true, QD: true, CO: true, BO: true } },
+          { tick: 1, inputs: { CLR: false, LOAD: true, UP: false, DOWN: true }, expectedOutputs: { QA: true, QD: true, CO: false } },
+          { tick: 2, inputs: { CLR: false, LOAD: true, UP: true, DOWN: true }, expectedOutputs: { QA: false, QD: false, CO: true } },
+        ],
+      },
+      {
+        description: "BO repeats the LOW part of the DOWN clock at count 0",
+        initialState: { count: 1, prevUp: true, prevDown: false },
+        steps: [
+          { tick: 0, inputs: { CLR: false, LOAD: true, UP: true, DOWN: true }, expectedOutputs: { QA: false, BO: true, CO: true } },
+          { tick: 1, inputs: { CLR: false, LOAD: true, UP: true, DOWN: false }, expectedOutputs: { BO: false } },
+          { tick: 2, inputs: { CLR: false, LOAD: true, UP: true, DOWN: true }, expectedOutputs: { QA: true, QD: true, BO: true } },
         ],
       },
       {

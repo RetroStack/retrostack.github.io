@@ -17,7 +17,7 @@
  * U/D = Up/Down (H=up, L=down)
  * ENP, ENT = Enable inputs (both must be low to count)
  * LOAD = Load (active-low, synchronous)
- * RCO = Ripple Carry Out
+ * RCO = Ripple Carry Out (active-low: LOW at the terminal count while ENT is LOW)
  * Counts 0-9 in BCD
  */
 
@@ -90,15 +90,11 @@ export const IC_74LS168_DEFINITION = defineDipDevice({
       }
     }
 
-    // RCO active when terminal count and ENT low
-    let rco = false;
-    if (ent === false) {
-      if (ud === true && count === 9) {
-        rco = true;
-      } else if (ud === false && count === 0) {
-        rco = true;
-      }
-    }
+    // RCO is active-low, as the enables are: LOW at the terminal count (9
+    // counting up, 0 counting down) while ENT is LOW. It was driven HIGH
+    // there, so a stage enabled from it counted at every count but 9.
+    const terminal = ud === true ? count === 9 : ud === false && count === 0;
+    const rco = !(ent === false && terminal);
 
     return [{
       ticks: 0,
@@ -132,10 +128,37 @@ export const IC_74LS168_DEFINITION = defineDipDevice({
         ],
       },
       {
-        description: "RCO active when count=9 and U/D=H and ENT=L",
+        description: "RCO is LOW at count=9 when U/D=H and ENT=L (active-low, as the enables are)",
         initialState: { count: 9, prevClk: true },
         steps: [
+          { tick: 0, inputs: { "U/D": true, LOAD: true, ENP: false, ENT: false, CLK: true }, expectedOutputs: { RCO: false } },
+        ],
+      },
+      {
+        description: "RCO is LOW at count=0 when counting down",
+        initialState: { count: 0, prevClk: true },
+        steps: [
+          { tick: 0, inputs: { "U/D": false, LOAD: true, ENP: false, ENT: false, CLK: true }, expectedOutputs: { RCO: false } },
+        ],
+      },
+      {
+        description: "RCO stays HIGH away from the terminal count, and at it while ENT=H",
+        initialState: { count: 4, prevClk: true },
+        steps: [
           { tick: 0, inputs: { "U/D": true, LOAD: true, ENP: false, ENT: false, CLK: true }, expectedOutputs: { RCO: true } },
+          { tick: 1, inputs: { "U/D": true, LOAD: false, A: true, B: false, C: false, D: true, ENP: false, ENT: true, CLK: false } },
+          { tick: 2, inputs: { "U/D": true, LOAD: false, A: true, B: false, C: false, D: true, ENP: false, ENT: true, CLK: true }, expectedOutputs: { QA: true, QD: true, RCO: true } },
+        ],
+      },
+      {
+        description: "Cascades: a stage enabled by RCO counts only as the stage before it passes 9",
+        initialState: { count: 3, prevClk: false },
+        steps: [
+          // ENT and ENP fed from a first stage's RCO: HIGH (not at 9) holds this stage...
+          { tick: 0, inputs: { "U/D": true, LOAD: true, ENP: true, ENT: true, CLK: true }, expectedOutputs: { QA: true, QB: true, QC: false, QD: false } },
+          { tick: 1, inputs: { "U/D": true, LOAD: true, ENP: false, ENT: false, CLK: false } },
+          // ...and LOW (at 9) lets it take the next clock.
+          { tick: 2, inputs: { "U/D": true, LOAD: true, ENP: false, ENT: false, CLK: true }, expectedOutputs: { QA: false, QB: false, QC: true, QD: false } },
         ],
       },
     ],
@@ -148,7 +171,7 @@ export const IC_74LS168_DEFINITION = defineDipDevice({
     height: 380,
     schematic: {
       version: 1,
-      nextDeviceId: 7,
+      nextDeviceId: 8,
       devices: [
         { id: "D0", type: "VCC", x: 60, y: 240 },
         { id: "D1", type: "VCC", x: 320, y: 200 },
@@ -156,12 +179,14 @@ export const IC_74LS168_DEFINITION = defineDipDevice({
         { id: "D3", type: "74LS168", x: 180, y: 180 },
         { id: "D4", type: "LED", x: 320, y: 120 },
         { id: "D5", type: "LED", x: 320, y: 150 },
+        { id: "D6", type: "GND", x: 60, y: 290 },
       ],
       connections: [
         { from: { deviceId: "D0", pinName: "OUT" }, to: { deviceId: "D3", pinName: "U/D" } },
         { from: { deviceId: "D1", pinName: "OUT" }, to: { deviceId: "D3", pinName: "LOAD" } },
-        { from: { deviceId: "D0", pinName: "OUT" }, to: { deviceId: "D3", pinName: "ENP" } },
-        { from: { deviceId: "D0", pinName: "OUT" }, to: { deviceId: "D3", pinName: "ENT" } },
+        // The enables are active-low: tied to VCC the counter never counted
+        { from: { deviceId: "D6", pinName: "OUT" }, to: { deviceId: "D3", pinName: "ENP" } },
+        { from: { deviceId: "D6", pinName: "OUT" }, to: { deviceId: "D3", pinName: "ENT" } },
         { from: { deviceId: "D2", pinName: "OUT" }, to: { deviceId: "D3", pinName: "CLK" } },
         { from: { deviceId: "D3", pinName: "QA" }, to: { deviceId: "D4", pinName: "IN" } },
         { from: { deviceId: "D3", pinName: "QB" }, to: { deviceId: "D5", pinName: "IN" } },

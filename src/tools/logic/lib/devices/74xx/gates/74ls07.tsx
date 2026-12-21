@@ -48,11 +48,13 @@ export const IC_74LS07_DEFINITION = defineDipDevice({
   sublabel: "OC Buffer",
 
   compute: (context: DeviceContext): ComputeResults => {
-    // Buffer: output follows input (open collector, so can only sink current)
-    // For simulation, we treat open collector as: true input = false output (sinking), false input = null (high-Z)
+    // Buffer: output follows input. An open collector can only sink current,
+    // so a HIGH is the output released (high-Z, for a pull-up to raise) and a
+    // LOW is the output sinking. This had the two the other way round, which
+    // is the 74LS06 (the inverting part).
     const ocBuffer = (input: LogicValue): LogicValue => {
-      if (input === true) return false; // Sinking to ground
-      if (input === false) return null; // High impedance
+      if (input === true) return null; // Released
+      if (input === false) return false; // Sinking to ground
       return undefined;
     };
 
@@ -71,8 +73,9 @@ export const IC_74LS07_DEFINITION = defineDipDevice({
 
   testCases: {
     truthTable: [
-      { description: "OC Buffer: 0 -> high-Z", inputs: { "1A": false }, expectedOutputs: { "1Y": null } },
-      { description: "OC Buffer: 1 -> 0 (sinking)", inputs: { "1A": true }, expectedOutputs: { "1Y": false } },
+      { description: "OC Buffer: 1 -> high-Z (released; a pull-up makes it HIGH)", inputs: { "1A": true }, expectedOutputs: { "1Y": null } },
+      { description: "OC Buffer: 0 -> 0 (sinking)", inputs: { "1A": false }, expectedOutputs: { "1Y": false } },
+      { description: "OC Buffer: every section follows its own input", inputs: { "1A": true, "2A": false, "3A": true, "4A": false, "5A": true, "6A": false }, expectedOutputs: { "1Y": null, "2Y": false, "3Y": null, "4Y": false, "5Y": null, "6Y": false } },
     ],
   },
 

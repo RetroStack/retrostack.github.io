@@ -918,6 +918,21 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: the 74LS07 buffers. It inverted, which is the
+  74LS06: a HIGH through it and a pull-up read LOW.
+- Logic Simulator: the 74LS168's ripple carry is active-low, as its
+  enables are, and its demo counts (the enables were tied to VCC).
+- Logic Simulator: the 74LS191's ripple clock and the 74LS192's carry
+  and borrow repeat the low part of the clock, so the next stage steps
+  as the count rolls over. They pulsed half a period early: two 192s
+  read 19 between 09 and 10. The 191's MAX/MIN shows the terminal count
+  whether or not the counter is enabled.
+- Logic Simulator: the 74LS595's serial input enters at QA (its outputs
+  were mirrored, so QH and QH' disagreed), and with its two clocks tied
+  together the outputs are one pulse behind the shift register.
+- Logic Simulator: the 74LS299, 74LS323, 74LS199, 74LS178 and 74LS179
+  shift from their first stage. The serial bit entered at the far end
+  and moved back. Sheets that use these parts read differently now.
 - GAL Assembler: the editor marks the errors of the source it opens with.
   A stored source is compiled before the editor has loaded, and its
   errors got no squiggle until the next edit.

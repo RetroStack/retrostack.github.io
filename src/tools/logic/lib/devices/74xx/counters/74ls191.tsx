@@ -18,8 +18,8 @@
  * D/U = Down/Up (H=down, L=up)
  * E = Enable (active-low)
  * LOAD = Async load (active-low)
- * RCO = Ripple clock output (pulse at terminal count)
- * MAX/MIN = Terminal count output
+ * RCO = Ripple clock output (repeats the LOW part of the clock at the terminal count, while enabled)
+ * MAX/MIN = Terminal count output (HIGH at 15 counting up, at 0 counting down; enabled or not)
  */
 
 import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";
@@ -87,11 +87,15 @@ export const IC_74LS191_DEFINITION = defineDipDevice({
       }
     }
 
-    // MAX/MIN is high at terminal count
+    // MAX/MIN is high at the terminal count, enabled or not: it shows the
+    // count and the direction, nothing else.
     const terminalCount = du === true ? count === 0 : count === 15;
-    const maxMin = terminalCount && e === false;
-    // RCO pulses low at terminal count when CLK is high
-    const rco = !(terminalCount && e === false && clk === true);
+    const maxMin = terminalCount;
+    // RCO repeats the LOW part of the clock at the terminal count while the
+    // counter is enabled, so its rising edge comes as the count rolls over.
+    // It was low during the HIGH part, half a period early: the next stage
+    // stepped as this one reached its terminal count, not as it left it.
+    const rco = !(terminalCount && e === false && clk === false);
 
     return [{
       ticks: 0,
@@ -121,6 +125,22 @@ export const IC_74LS191_DEFINITION = defineDipDevice({
         initialState: { count: 5, prevClk: false },
         steps: [
           { tick: 0, inputs: { LOAD: true, E: false, "D/U": true, CLK: true }, expectedOutputs: { QA: false, QB: false, QC: true, QD: false } },
+        ],
+      },
+      {
+        description: "RCO repeats the LOW part of the clock at count 15; MAX/MIN stays HIGH through it",
+        initialState: { count: 14, prevClk: false },
+        steps: [
+          { tick: 0, inputs: { LOAD: true, E: false, "D/U": false, CLK: true }, expectedOutputs: { QA: true, QB: true, QC: true, QD: true, "MAX/MIN": true, RCO: true } },
+          { tick: 1, inputs: { LOAD: true, E: false, "D/U": false, CLK: false }, expectedOutputs: { "MAX/MIN": true, RCO: false } },
+          { tick: 2, inputs: { LOAD: true, E: false, "D/U": false, CLK: true }, expectedOutputs: { QA: false, QD: false, "MAX/MIN": false, RCO: true } },
+        ],
+      },
+      {
+        description: "Disabled at the terminal count: MAX/MIN still HIGH, RCO held HIGH",
+        initialState: { count: 0, prevClk: true },
+        steps: [
+          { tick: 0, inputs: { LOAD: true, E: true, "D/U": true, CLK: false }, expectedOutputs: { "MAX/MIN": true, RCO: true } },
         ],
       },
       {

@@ -148,6 +148,21 @@ describe("every showcase runs", () => {
     expect([...counts].sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
   });
 
+  it("the 74LS168's counter counts: its two enables are tied low, where they were tied to VCC", () => {
+    // ENP and ENT are active-low. Tied HIGH they held the count, and the demo
+    // of a decade counter showed 0 for ever.
+    const runtime = build(DEVICE_INDEX["74LS168"]!.showcaseSchematic!);
+    const part = runtime.getAllDevices().map((id) => runtime.getDevice(id)!).find((device) => device.type === "74LS168")!;
+
+    const counts = new Set<unknown>();
+    for (let i = 0; i < 60; i += 1) {
+      runtime.loop();
+      counts.add(part.context.state.get("count"));
+    }
+
+    expect([...counts].sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  });
+
   it.each(SHOWCASES)("%s reports no runtime errors after settling", (_type, showcase) => {
     const runtime = build(showcase);
     for (let i = 0; i < 10; i += 1) runtime.loop();

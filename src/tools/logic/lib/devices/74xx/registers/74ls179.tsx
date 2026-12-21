@@ -75,9 +75,10 @@ export const IC_74LS179_DEFINITION = defineDipDevice({
         if (getSingleInput(context.input, "D2") === true) q |= 4;
         if (getSingleInput(context.input, "D3") === true) q |= 8;
       } else if (se === true) {
-        // Shift right
-        const ds = getSingleInput(context.input, "DS") === true ? 8 : 0;
-        q = (q >> 1) | ds;
+        // Shift: DS enters at Q0, the first stage, and each stage moves
+        // toward Q3. It entered at Q3 and moved back.
+        const ds = getSingleInput(context.input, "DS") === true ? 1 : 0;
+        q = ((q << 1) | ds) & 0xF;
       }
     }
 
@@ -106,10 +107,19 @@ export const IC_74LS179_DEFINITION = defineDipDevice({
         ],
       },
       {
-        description: "SE=H shifts right on rising edge",
+        description: "SE=H shifts on rising edge: the last stage leaves at Q3",
         initialState: { q: 0x08, prevClk: false },
         steps: [
           { tick: 0, inputs: { PE: false, SE: true, CLK: true, DS: false }, expectedOutputs: { Q0: false, Q0N: true, Q3: false, Q3N: true } },
+        ],
+      },
+      {
+        description: "SE=H shifts on rising edge: DS enters at Q0, and the third stage reaches Q3",
+        initialState: { q: 0x04, prevClk: false },
+        steps: [
+          { tick: 0, inputs: { PE: false, SE: true, CLK: true, DS: true }, expectedOutputs: { Q0: true, Q0N: false, Q3: true, Q3N: false } },
+          { tick: 1, inputs: { PE: false, SE: true, CLK: false, DS: false } },
+          { tick: 2, inputs: { PE: false, SE: true, CLK: true, DS: false }, expectedOutputs: { Q0: false, Q0N: true, Q3: false, Q3N: true } },
         ],
       },
     ],

@@ -86,16 +86,18 @@ export const IC_74LS323_DEFINITION = defineDipDevice({
       switch (mode) {
         case 0: // Hold
           break;
-        case 1: // Shift right
+        // Q0 is the first stage and bit 0. The two shifts ran the other way
+        // round: the serial bit entered at the far end and moved back.
+        case 1: // Shift right (toward Q7): DSR enters at Q0
           {
-            const dsr = getSingleInput(context.input, "DSR") === true ? 0x80 : 0;
-            q = (q >> 1) | dsr;
+            const dsr = getSingleInput(context.input, "DSR") === true ? 1 : 0;
+            q = ((q << 1) | dsr) & 0xFF;
           }
           break;
-        case 2: // Shift left
+        case 2: // Shift left (toward Q0): DSL enters at Q7
           {
-            const dsl = getSingleInput(context.input, "DSL") === true ? 1 : 0;
-            q = ((q << 1) | dsl) & 0xFF;
+            const dsl = getSingleInput(context.input, "DSL") === true ? 0x80 : 0;
+            q = (q >> 1) | dsl;
           }
           break;
         case 3: // Parallel load
@@ -144,10 +146,21 @@ export const IC_74LS323_DEFINITION = defineDipDevice({
         ],
       },
       {
-        description: "Shift right (S1=L,S0=H): DSR enters at Q7",
+        description: "Shift right (S1=L,S0=H): DSR enters at Q0 and moves toward Q7",
         initialState: { q: 0, prevClk: false },
         steps: [
-          { tick: 0, inputs: { OE: false, CLK: true, S0: true, S1: false, DSR: true }, expectedOutputs: { Q0: false, Q7: true } },
+          { tick: 0, inputs: { OE: false, CLK: true, S0: true, S1: false, DSR: true }, expectedOutputs: { Q0: true, Q1: false, Q7: false } },
+          { tick: 1, inputs: { OE: false, CLK: false, S0: true, S1: false, DSR: false } },
+          { tick: 2, inputs: { OE: false, CLK: true, S0: true, S1: false, DSR: false }, expectedOutputs: { Q0: false, Q1: true, Q7: false } },
+        ],
+      },
+      {
+        description: "Shift left (S1=H,S0=L): DSL enters at Q7 and moves toward Q0",
+        initialState: { q: 0, prevClk: false },
+        steps: [
+          { tick: 0, inputs: { OE: false, CLK: true, S0: false, S1: true, DSL: true }, expectedOutputs: { Q7: true, Q6: false, Q0: false } },
+          { tick: 1, inputs: { OE: false, CLK: false, S0: false, S1: true, DSL: false } },
+          { tick: 2, inputs: { OE: false, CLK: true, S0: false, S1: true, DSL: false }, expectedOutputs: { Q7: false, Q6: true, Q0: false } },
         ],
       },
       {

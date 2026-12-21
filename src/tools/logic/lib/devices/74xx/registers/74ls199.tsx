@@ -105,7 +105,9 @@ export const IC_74LS199_DEFINITION = defineDipDevice({
             } else {
               newQ0 = !q0; // Toggle
             }
-            q = (q >> 1) | (newQ0 ? 0x80 : 0);
+            // The J/K result is the first stage's next value, and the rest
+            // move toward Q7. It was worked out from Q0 and written to Q7.
+            q = ((q << 1) & 0xFE) | (newQ0 ? 1 : 0);
           }
           break;
         case 2: // Shift left
@@ -124,7 +126,8 @@ export const IC_74LS199_DEFINITION = defineDipDevice({
             } else {
               newQ7 = !q7;
             }
-            q = ((q << 1) | (newQ7 ? 1 : 0)) & 0xFF;
+            // Likewise the other way: the result enters at Q7.
+            q = (q >> 1) | (newQ7 ? 0x80 : 0);
           }
           break;
         case 3: // Parallel load
@@ -174,10 +177,21 @@ export const IC_74LS199_DEFINITION = defineDipDevice({
         ],
       },
       {
-        description: "Shift right (S1=L, S0=H) with J=H, K=L (set)",
+        description: "Shift right (S1=L, S0=H) with J=H, K=L (set): the J/K result enters at Q0 and moves toward Q7",
         initialState: { q: 0, prevClk: false },
         steps: [
-          { tick: 0, inputs: { CLR: true, S0: true, S1: false, CLK: true, J: true, K: false }, expectedOutputs: { Q7: true } },
+          { tick: 0, inputs: { CLR: true, S0: true, S1: false, CLK: true, J: true, K: false }, expectedOutputs: { Q0: true, Q1: false, Q7: false } },
+          { tick: 1, inputs: { CLR: true, S0: true, S1: false, CLK: false, J: false, K: true } },
+          { tick: 2, inputs: { CLR: true, S0: true, S1: false, CLK: true, J: false, K: true }, expectedOutputs: { Q0: false, Q1: true, Q7: false } },
+        ],
+      },
+      {
+        description: "Shift left (S1=H, S0=L) with J=H, K=L (set): the J/K result enters at Q7 and moves toward Q0",
+        initialState: { q: 0, prevClk: false },
+        steps: [
+          { tick: 0, inputs: { CLR: true, S0: false, S1: true, CLK: true, J: true, K: false }, expectedOutputs: { Q7: true, Q6: false, Q0: false } },
+          { tick: 1, inputs: { CLR: true, S0: false, S1: true, CLK: false, J: false, K: true } },
+          { tick: 2, inputs: { CLR: true, S0: false, S1: true, CLK: true, J: false, K: true }, expectedOutputs: { Q7: false, Q6: true, Q0: false } },
         ],
       },
       {

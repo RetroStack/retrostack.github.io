@@ -94,11 +94,13 @@ export const IC_74LS299_DEFINITION = defineDipDevice({
       switch (mode) {
         case 0: // Hold
           break;
-        case 1: // Shift right (toward Q7)
-          reg = ((reg >> 1) | (ds0 === true ? 0x80 : 0)) & 0xFF;
+        // Q0 is the first stage and bit 0. The two shifts ran the other way
+        // round: the serial bit entered at the far end and moved back.
+        case 1: // Shift right (toward Q7): DS0 enters at Q0
+          reg = ((reg << 1) | (ds0 === true ? 0x01 : 0)) & 0xFF;
           break;
-        case 2: // Shift left (toward Q0)
-          reg = ((reg << 1) | (ds7 === true ? 0x01 : 0)) & 0xFF;
+        case 2: // Shift left (toward Q0): DS7 enters at Q7
+          reg = (reg >> 1) | (ds7 === true ? 0x80 : 0);
           break;
         case 3: // Parallel load
           reg = 0;
@@ -135,7 +137,23 @@ export const IC_74LS299_DEFINITION = defineDipDevice({
         initialState: { register: 0, prevClk: false },
         steps: [
           { tick: 0, inputs: { CLR: true, CLK: false, S0: true, S1: false, DS0: true } },
-          { tick: 1, inputs: { CLR: true, CLK: true, S0: true, S1: false, DS0: true }, expectedOutputs: { Q0: false, Q7: true } },
+          { tick: 1, inputs: { CLR: true, CLK: true, S0: true, S1: false, DS0: true }, expectedOutputs: { Q0: true, Q7: false } },
+        ],
+      },
+      {
+        description: "Shift right moves toward Q7: a bit in the seventh stage reaches Q7",
+        initialState: { register: 0x40, prevClk: false },
+        steps: [
+          { tick: 0, inputs: { CLR: true, CLK: true, S0: true, S1: false, DS0: false }, expectedOutputs: { Q0: false, Q7: true } },
+        ],
+      },
+      {
+        description: "Shift left (S1=1,S0=0): DS7 enters at Q7, and the second stage reaches Q0",
+        initialState: { register: 0x02, prevClk: false },
+        steps: [
+          { tick: 0, inputs: { CLR: true, CLK: true, S0: false, S1: true, DS7: true }, expectedOutputs: { Q0: true, Q7: true } },
+          { tick: 1, inputs: { CLR: true, CLK: false, S0: false, S1: true, DS7: false } },
+          { tick: 2, inputs: { CLR: true, CLK: true, S0: false, S1: true, DS7: false }, expectedOutputs: { Q0: false, Q7: false } },
         ],
       },
       {

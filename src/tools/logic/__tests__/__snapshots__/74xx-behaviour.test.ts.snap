@@ -115,13 +115,14 @@ exports[`74xx behaviour 74LS07 1`] = `
 [
   "meta 74LS07|74xx-gates|basic=0|ttl=1|fanout=10|role=-|Hex Buffers with Open Collector (14-pin DIP)",
   "state U config U",
-  "showcase 74LS07 Demo|400x300|devices=4|connections=3 tests truthTable=2",
+  "showcase 74LS07 Demo|400x300|devices=4|connections=3 tests truthTable=3",
   "empty 0:{1Y=U,2Y=U,3Y=U,4Y=U,5Y=U,6Y=U}|{}",
   "null 0:{1Y=U,2Y=U,3Y=U,4Y=U,5Y=U,6Y=U}|{}",
-  "false 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
-  "true 0:{1Y=0,2Y=0,3Y=0,4Y=0,5Y=0,6Y=0}|{}",
-  "case0 {1A=0} -> 0:{1Y=Z,2Y=U,3Y=U,4Y=U,5Y=U,6Y=U}|{}",
-  "case1 {1A=1} -> 0:{1Y=0,2Y=U,3Y=U,4Y=U,5Y=U,6Y=U}|{}",
+  "false 0:{1Y=0,2Y=0,3Y=0,4Y=0,5Y=0,6Y=0}|{}",
+  "true 0:{1Y=Z,2Y=Z,3Y=Z,4Y=Z,5Y=Z,6Y=Z}|{}",
+  "case0 {1A=1} -> 0:{1Y=Z,2Y=U,3Y=U,4Y=U,5Y=U,6Y=U}|{}",
+  "case1 {1A=0} -> 0:{1Y=0,2Y=U,3Y=U,4Y=U,5Y=U,6Y=U}|{}",
+  "case2 {1A=1,2A=0,3A=1,4A=0,5A=1,6A=0} -> 0:{1Y=Z,2Y=0,3Y=Z,4Y=0,5Y=Z,6Y=0}|{}",
 ]
 `;
 
@@ -1433,11 +1434,11 @@ exports[`74xx behaviour 74LS168 1`] = `
 [
   "meta 74LS168|74xx-counters|basic=0|ttl=1|fanout=10|role=-|Synchronous Up/Down Decade Counter (16-pin DIP)",
   "state {count=0,prevClk=0} config U",
-  "showcase 74LS168 Demo|400x380|devices=6|connections=7 tests sequences=3",
-  "empty 0:{QA=0,QB=0,QC=0,QD=0,RCO=0}|{count=0,prevClk=0}",
-  "null 0:{QA=0,QB=0,QC=0,QD=0,RCO=0}|{count=0,prevClk=0}",
-  "false 0:{QA=0,QB=0,QC=0,QD=0,RCO=1}|{count=0,prevClk=0}",
-  "true 0:{QA=0,QB=0,QC=0,QD=0,RCO=0}|{count=0,prevClk=0}",
+  "showcase 74LS168 Demo|400x380|devices=7|connections=7 tests sequences=6",
+  "empty 0:{QA=0,QB=0,QC=0,QD=0,RCO=1}|{count=0,prevClk=0}",
+  "null 0:{QA=0,QB=0,QC=0,QD=0,RCO=1}|{count=0,prevClk=0}",
+  "false 0:{QA=0,QB=0,QC=0,QD=0,RCO=0}|{count=0,prevClk=0}",
+  "true 0:{QA=0,QB=0,QC=0,QD=0,RCO=1}|{count=0,prevClk=0}",
 ]
 `;
 
@@ -1541,7 +1542,7 @@ exports[`74xx behaviour 74LS179 1`] = `
 [
   "meta 74LS179|74xx-registers|basic=0|ttl=1|fanout=10|role=-|4-Bit Parallel-Access Shift Register with Q/QN (14-pin DIP)",
   "state {prevClk=0,q=0} config U",
-  "showcase 74LS179 Demo|400x320|devices=6|connections=6 tests sequences=2",
+  "showcase 74LS179 Demo|400x320|devices=6|connections=6 tests sequences=3",
   "empty 0:{Q0=0,Q0N=1,Q3=0,Q3N=1}|{prevClk=0,q=0}",
   "null 0:{Q0=0,Q0N=1,Q3=0,Q3N=1}|{prevClk=0,q=0}",
   "false 0:{Q0=0,Q0N=1,Q3=0,Q3N=1}|{prevClk=0,q=0}",
@@ -1642,11 +1643,11 @@ exports[`74xx behaviour 74LS191 1`] = `
 [
   "meta 74LS191|74xx-counters|basic=0|ttl=1|fanout=10|role=-|Up/Down 4-Bit Binary Counter (16-pin DIP)",
   "state {count=0,prevClk=0} config U",
-  "showcase 74LS191 Demo|400x350|devices=7|connections=7 tests sequences=3",
+  "showcase 74LS191 Demo|400x350|devices=7|connections=7 tests sequences=5",
   "empty 0:{MAX/MIN=0,QA=0,QB=0,QC=0,QD=0,RCO=1}|{count=0,prevClk=0}",
   "null 0:{MAX/MIN=0,QA=0,QB=0,QC=0,QD=0,RCO=1}|{count=0,prevClk=0}",
   "false 0:{MAX/MIN=0,QA=0,QB=0,QC=0,QD=0,RCO=1}|{count=0,prevClk=0}",
-  "true 0:{MAX/MIN=0,QA=0,QB=0,QC=0,QD=0,RCO=1}|{count=0,prevClk=0}",
+  "true 0:{MAX/MIN=1,QA=0,QB=0,QC=0,QD=0,RCO=1}|{count=0,prevClk=0}",
 ]
 `;
 
@@ -1654,11 +1655,11 @@ exports[`74xx behaviour 74LS192 1`] = `
 [
   "meta 74LS192|74xx-counters|basic=0|ttl=1|fanout=10|role=-|Up/Down BCD Decade Counter (16-pin DIP)",
   "state {count=0,prevDown=0,prevUp=0} config U",
-  "showcase 74LS192 Demo|400x350|devices=7|connections=7 tests sequences=3",
+  "showcase 74LS192 Demo|400x350|devices=7|connections=7 tests sequences=5",
   "empty 0:{BO=1,CO=1,QA=0,QB=0,QC=0,QD=0}|{count=0,prevDown=0,prevUp=0}",
   "null 0:{BO=1,CO=1,QA=0,QB=0,QC=0,QD=0}|{count=0,prevDown=0,prevUp=0}",
-  "false 0:{BO=1,CO=1,QA=0,QB=0,QC=0,QD=0}|{count=0,prevDown=0,prevUp=0}",
-  "true 0:{BO=0,CO=1,QA=0,QB=0,QC=0,QD=0}|{count=0,prevDown=0,prevUp=0}",
+  "false 0:{BO=0,CO=1,QA=0,QB=0,QC=0,QD=0}|{count=0,prevDown=0,prevUp=0}",
+  "true 0:{BO=1,CO=1,QA=0,QB=0,QC=0,QD=0}|{count=0,prevDown=0,prevUp=0}",
 ]
 `;
 
@@ -1738,7 +1739,7 @@ exports[`74xx behaviour 74LS199 1`] = `
 [
   "meta 74LS199|74xx-registers|basic=0|ttl=1|fanout=10|role=-|8-Bit Bidirectional Shift Register with JK (24-pin DIP)",
   "state {prevClk=0,q=0} config U",
-  "showcase 74LS199 Demo|400x420|devices=5|connections=7 tests sequences=4",
+  "showcase 74LS199 Demo|400x420|devices=5|connections=7 tests sequences=5",
   "empty 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{prevClk=0,q=0}",
   "null 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{prevClk=0,q=0}",
   "false 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{prevClk=0,q=0}",
@@ -2170,7 +2171,7 @@ exports[`74xx behaviour 74LS299 1`] = `
 [
   "meta 74LS299|74xx-registers|basic=0|ttl=1|fanout=10|role=-|8-Bit Universal Shift/Storage Register (20-pin DIP)",
   "state {prevClk=0,register=0} config U",
-  "showcase 74LS299 Demo|500x450|devices=7|connections=11 tests sequences=3",
+  "showcase 74LS299 Demo|500x450|devices=7|connections=11 tests sequences=5",
   "empty 0:{Q0=0,Q7=0}|{prevClk=0,register=0}",
   "null 0:{Q0=0,Q7=0}|{prevClk=0,register=0}",
   "false 0:{Q0=0,Q7=0}|{prevClk=0,register=0}",
@@ -2194,7 +2195,7 @@ exports[`74xx behaviour 74LS323 1`] = `
 [
   "meta 74LS323|74xx-registers|basic=0|ttl=1|fanout=10|role=-|8-Bit Universal Shift Register with Tri-State (20-pin DIP)",
   "state {prevClk=0,q=0} config U",
-  "showcase 74LS323 Demo|400x380|devices=5|connections=6 tests sequences=3",
+  "showcase 74LS323 Demo|400x380|devices=5|connections=6 tests sequences=4",
   "empty 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{prevClk=0,q=0}",
   "null 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{prevClk=0,q=0}",
   "false 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{prevClk=0,q=0}",
@@ -2574,7 +2575,7 @@ exports[`74xx behaviour 74LS595 1`] = `
 [
   "meta 74LS595|74xx-registers|basic=0|ttl=1|fanout=10|role=-|8-Bit Shift Register with Output Latch (16-pin DIP)",
   "state {prevRclk=0,prevSrclk=0,shiftRegister=0,storageRegister=0} config U",
-  "showcase 74LS595 Demo|450x400|devices=9|connections=9 tests sequences=3",
+  "showcase 74LS595 Demo|450x400|devices=9|connections=9 tests sequences=5",
   "empty 0:{QA=0,QB=0,QC=0,QD=0,QE=0,QF=0,QG=0,QH=0,QHB=0}|{prevRclk=0,prevSrclk=0,shiftRegister=0,storageRegister=0}",
   "null 0:{QA=0,QB=0,QC=0,QD=0,QE=0,QF=0,QG=0,QH=0,QHB=0}|{prevRclk=0,prevSrclk=0,shiftRegister=0,storageRegister=0}",
   "false 0:{QA=0,QB=0,QC=0,QD=0,QE=0,QF=0,QG=0,QH=0,QHB=0}|{prevRclk=0,prevSrclk=0,shiftRegister=0,storageRegister=0}",
