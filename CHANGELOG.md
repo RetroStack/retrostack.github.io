@@ -440,6 +440,15 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: a saved state is the machine's memory, taken from and put
+  back into the chips that hold it. Loading one wrote every address back
+  through the bus: the disk controller's status became a command, the
+  Apple I printed its last character again, and on the C64 the RAM under
+  a ROM was neither saved nor restored. The cycle count is restored too.
+- Assembly IDE: Step Over, Step Out and the BASIC step stop for a
+  breakpoint by the rules a run does: its condition, a logpoint, a
+  watchpoint. Continue runs on from a breakpoint a step ended on. Two
+  breakpoints on one address both count.
 - Assembly IDE: Step Out runs to the routine's return, where it stopped at
   the first pull off the stack; Step Over comes back from the call it is
   on, through recursion and past data put after the call; and either says

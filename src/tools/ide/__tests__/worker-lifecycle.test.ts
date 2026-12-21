@@ -21,6 +21,7 @@ const c64 = readFileSync(path.join(MACHINES_DIR, "c64.json"), "utf8");
 const apple1 = readFileSync(path.join(MACHINES_DIR, "apple1.json"), "utf8");
 const trs80Ei = readFileSync(path.join(MACHINES_DIR, "trs80-model1-ei.json"), "utf8");
 const kim1 = readFileSync(path.join(MACHINES_DIR, "kim1.json"), "utf8");
+const sdk85 = readFileSync(path.join(MACHINES_DIR, "sdk85.json"), "utf8");
 
 /** 0x4000 is the base of main-ram on the Model I — writable, and not the reset PC. */
 const RAM = 0x4000;
@@ -534,9 +535,8 @@ describe("savestates are namespaced per machine", () => {
   });
 
   it("hides a state saved on another machine", () => {
-    // A savestate is a 64KB dump of one machine's address space plus that CPU's register
-    // file. Restoring a Model I dump into a C64 writes 64KB of unrelated bytes over its
-    // memory and calls it a restore.
+    // A savestate is one machine's memory, component by component, plus that CPU's
+    // register file. A Model I's has nothing in it that a C64 could take.
     send({ type: "loadMachine", configJson: trs80 });
     send({ type: "saveState", slotName: "slot-a" });
 
@@ -1132,5 +1132,231 @@ describe("Machine Reset", () => {
     expect(of("paused")).toMatchObject([{ reason: "breakpoint", address: RESET_TO }]);
     expect(of("frame").at(-1)!.totalCycles).toBe(cycles);
     send({ type: "setBreakpoints", breakpoints: [] });
+  });
+});
+
+describe("a saved state is the machine's memory, and is put back as memory", () => {
+  // A state was every address read through the bus, and was put back by
+  // writing every address. An address that is a register is not memory: what
+  // was read from it was written into it, and a register does something with
+  // what is written. And what the bus shows at an address is not always the
+  // RAM that is there.
+  const byteAt = (address: number) => {
+    events = [];
+    send({ type: "readMemory", address, length: 1 });
+    return new Uint8Array(of("memoryData")[0].data)[0];
+  };
+  const edit = (address: number, ...data: number[]) => send({ type: "debugWriteMemory", address, data });
+  const saveAndLoad = (slotName: string) => {
+    send({ type: "saveState", slotName });
+    events = [];
+    send({ type: "loadState", slotName });
+    expect(of("stateLoaded")).toHaveLength(1);
+  };
+
+  it("prints nothing on the Apple I: its last character went to the screen a second time", () => {
+    send({ type: "loadMachine", configJson: apple1 });
+    // The display's half of the PIA as the monitor sets it up, and then an A.
+    edit(0xd012, 0x7f);
+    edit(0xd013, 0xa7);
+    edit(0xd012, 0xc1);
+    events = [];
+    send({ type: "refreshDebugInfo" });
+    send({ type: "step" });
+    const screen = () => [...new Uint8Array(of("frame").at(-1)!.displayBuffer)].slice(0, 4);
+    const before = screen();
+    expect(before[0]).not.toBe(before[1]);
+
+    saveAndLoad("apple-screen");
+
+    expect(screen()).toEqual(before);
+  });
+
+  it("gives the disk controller no command: the head stays on the track it was on", () => {
+    // What is read at 37ECH is the status, and what is written there is a
+    // command: the status put back was a STEP.
+    const TRACK = 3;
+    const disk = Uint8Array.from({ length: 35 * 10 * 256 }, (_, index) => Math.floor(index / 2560));
+    /** Read sector 0 where the head is, and give its first byte: the track's number, on this disk. */
+    const trackUnderHead = () => {
+      edit(0x37ee, 0x00);
+      edit(0x37ec, 0x88);
+      runOneFrame();
+      return byteAt(0x37ef);
+    };
+    send({ type: "loadMachine", configJson: trs80Ei });
+    send({ type: "writeMemory", address: RAM, data: SELF_LOOP });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    send({ type: "diskLoad", drive: 0, data: disk.buffer, format: "jv1" });
+    edit(0x37e0, 0x01);
+    edit(0x37ef, TRACK);
+    edit(0x37ec, 0x10); // SEEK
+    runOneFrame();
+    edit(0x37ec, 0xd0); // and nothing in hand
+    runOneFrame();
+
+    saveAndLoad("on-track-3");
+    runOneFrame();
+
+    expect(trackUnderHead()).toBe(TRACK);
+  });
+
+  it("puts back the RAM under a ROM on the C64, and leaves the ROM alone", () => {
+    const LORAM = 0x01, HIRAM = 0x02, CHAREN = 0x04;
+    const bank = (lines: number) => {
+      send({ type: "writeRegister", register: "iodirection", value: 0x07 });
+      send({ type: "writeRegister", register: "ioport", value: lines });
+    };
+    send({ type: "loadMachine", configJson: c64 });
+    const inRom = byteAt(0xa000);
+    bank(HIRAM | CHAREN);
+    edit(0xa000, 0x77);
+    bank(LORAM | HIRAM | CHAREN);
+    send({ type: "saveState", slotName: "under-basic" });
+    bank(HIRAM | CHAREN);
+    edit(0xa000, 0x11);
+    bank(LORAM | HIRAM | CHAREN);
+    events = [];
+
+    send({ type: "loadState", slotName: "under-basic" });
+
+    expect(byteAt(0xa000)).toBe(inRom);
+    bank(HIRAM | CHAREN);
+    expect(byteAt(0xa000)).toBe(0x77);
+  });
+
+  it("puts back the count of cycles the machine had run", () => {
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeMemory", address: RAM, data: SELF_LOOP });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    runOneFrame();
+    const saved = of("frame").at(-1)!.totalCycles;
+    expect(saved).toBeGreaterThan(0);
+    send({ type: "saveState", slotName: "cycles" });
+    runOneFrame();
+    expect(of("frame").at(-1)!.totalCycles).toBeGreaterThan(saved);
+    events = [];
+
+    send({ type: "loadState", slotName: "cycles" });
+
+    expect(of("frame").at(-1)!.totalCycles).toBe(saved);
+  });
+
+  it.each([
+    ["the Model I's screen", trs80, 0x3c00],
+    ["the Model I's program memory", trs80, RAM + 0x100],
+    ["the RAM inside the SDK-85's 8155, where its programs are", sdk85, 0x2010],
+  ])("still puts back %s", (_name, config, address) => {
+    send({ type: "loadMachine", configJson: config });
+    edit(address, 0x5a);
+    send({ type: "saveState", slotName: "memory" });
+    edit(address, 0x11);
+
+    send({ type: "loadState", slotName: "memory" });
+
+    expect(byteAt(address)).toBe(0x5a);
+  });
+});
+
+describe("a step stops for a breakpoint by the rules a run does", () => {
+  // CALL routine / NOP, and the routine: NOP / LD (4100H),A / NOP / RET.
+  const ROUTINE = RAM + 0x10;
+  const INSIDE = ROUTINE + 1;
+  const MAIN = [0xcd, ROUTINE & 0xff, ROUTINE >> 8, 0x00, ...SELF_LOOP];
+  const BODY = [0x00, 0x32, 0x00, 0x41, 0x00, 0xc9];
+  function load(a = 0) {
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeMemory", address: RAM, data: MAIN });
+    send({ type: "writeMemory", address: ROUTINE, data: BODY });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    send({ type: "writeRegister", register: "sp", value: 0x5000 });
+    send({ type: "writeRegister", register: "a", value: a });
+    events = [];
+  }
+  const stops = () => of("paused").map((event) => [event.reason, event.address]);
+
+  afterEach(() => {
+    send({ type: "pause" });
+    send({ type: "setBreakpoints", breakpoints: [] });
+    send({ type: "setWatchpoints", watchpoints: [] });
+  });
+
+  describe.each([
+    ["Step Over", () => send({ type: "stepOver" }), RAM + 3],
+    ["Step Out", () => { send({ type: "step" }); events = []; send({ type: "stepOut" }); }, RAM + 3],
+  ] as const)("%s", (_name, step, comesBackTo) => {
+    it("goes through a breakpoint whose condition does not hold", () => {
+      // It stopped at any address that had a breakpoint, whatever the breakpoint asked.
+      load(0);
+      send({ type: "setBreakpoints", breakpoints: [{ address: INSIDE, condition: "A == 5" }] });
+
+      step();
+
+      expect(stops()).toEqual([["step", comesBackTo]]);
+    });
+
+    it("goes through one that only logs", () => {
+      load(0);
+      send({ type: "setBreakpoints", breakpoints: [{ address: INSIDE, action: "log", logExpression: "A" }] });
+
+      step();
+
+      expect(stops()).toEqual([["step", comesBackTo]]);
+    });
+
+    it("stops at one whose condition holds, and says it is a breakpoint", () => {
+      load(5);
+      send({ type: "setBreakpoints", breakpoints: [{ address: INSIDE, condition: "A == 5" }] });
+
+      step();
+
+      expect(stops()).toEqual([["breakpoint", INSIDE]]);
+    });
+
+    it("stops when the routine trips a watchpoint, on the instruction after", () => {
+      load(0);
+      send({ type: "setWatchpoints", watchpoints: [{ address: 0x4100, size: 1, type: "write" }] });
+
+      step();
+
+      expect(stops()).toEqual([["breakpoint", ROUTINE + 4]]);
+    });
+  });
+
+  it("is run on from by Continue: it stopped there again, having run nothing", () => {
+    load(5);
+    send({ type: "setBreakpoints", breakpoints: [{ address: INSIDE, condition: "A == 5" }] });
+    send({ type: "stepOver" });
+    expect(stops()).toEqual([["breakpoint", INSIDE]]);
+    events = [];
+
+    send({ type: "start" });
+
+    expect(stops()).toEqual([]);
+  });
+
+  it("is run on from by Continue after a single step onto it, too", () => {
+    load(0);
+    send({ type: "setBreakpoints", breakpoints: [{ address: ROUTINE }] });
+    send({ type: "step" }); // the CALL, onto the breakpoint
+    events = [];
+
+    send({ type: "start" });
+
+    expect(stops()).toEqual([]);
+  });
+
+  it.each([
+    ["the plain one first", [{ address: INSIDE }, { address: INSIDE, condition: "A == 5" }]],
+    ["the conditional one first", [{ address: INSIDE, condition: "A == 5" }, { address: INSIDE }]],
+  ])("stops where two breakpoints are on one address and one of them holds: %s", (_name, breakpoints) => {
+    // One address had room for one breakpoint: the later of two replaced the
+    // earlier, its condition with it.
+    load(0);
+    send({ type: "setBreakpoints", breakpoints });
+
+    send({ type: "start" });
+
+    expect(stops()).toEqual([["breakpoint", INSIDE]]);
   });
 });

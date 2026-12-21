@@ -151,6 +151,18 @@ export interface DebugWritable {
   debugWrite(address: number, value: number): boolean;
 }
 
+/**
+ * A component that holds memory a saved state keeps: RAM, the RAM a screen
+ * is drawn from, the RAM inside an 8155. A state takes it and puts it back
+ * as it is, and not through the bus: there the bytes around it are
+ * registers, and what the bus shows at an address is not always the RAM
+ * that is there.
+ */
+export interface MemoryHolder {
+  getData(): Uint8Array;
+  loadData(data: Uint8Array, offset?: number): void;
+}
+
 /** Component that can load ROM data. */
 export interface RomLoadable {
   loadFromBuffer(data: Uint8Array): void;

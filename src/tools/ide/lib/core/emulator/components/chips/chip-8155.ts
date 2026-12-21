@@ -88,6 +88,15 @@ export class Chip8155 implements BusComponent {
     return this.ioRead(port, true);
   }
 
+  /** Its 256 bytes of RAM as they are, for a saved state: on an SDK-85 that is where the program is. */
+  getData(): Uint8Array {
+    return this.ram;
+  }
+
+  loadData(data: Uint8Array, offset = 0): void {
+    this.ram.set(data, offset);
+  }
+
   ioRead(port: number, quiet = false): number | undefined {
     switch (port - this.ioPortRange.start) {
       case 0: {

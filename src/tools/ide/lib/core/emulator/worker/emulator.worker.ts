@@ -5,7 +5,7 @@
 import { EXECUTION_LOG_CAP } from "./protocol";
 import type { Requested, WorkerCommand, WorkerEvent, ExecutionLogEntry } from "./protocol";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
-import type { CpuComponent, CassetteCapable, DiskCapable } from "@/tools/ide/lib/types/emulator";
+import type { BusComponent, CpuComponent, CassetteCapable, DiskCapable, MemoryHolder } from "@/tools/ide/lib/types/emulator";
 import { isDebugWritable, isCassetteCapable, isDiskCapable } from "@/tools/ide/lib/types/emulator";
 import { Machine } from "@/tools/ide/lib/core/emulator/machine";
 import { FrontPanel } from "@/tools/ide/lib/core/emulator/components/generic/front-panel";
@@ -44,10 +44,14 @@ let pausedAtBreakpoint: number | null = null;
 
 /** The address `handleStart` agreed to let through once. Consumed by the loop. */
 let resumeSkipAddress: number | null = null;
-let breakpointAddresses = new Set<number>();
-let breakpointConditions = new Map<number, string | undefined>();
-let breakpointActions = new Map<number, "pause" | "log">();
-let breakpointLogExprs = new Map<number, string>();
+/** What one breakpoint asks: to pause or to log, always or when its condition holds. */
+interface Breakpoint { condition?: string; action: "pause" | "log"; logExpression?: string }
+/**
+ * The breakpoints at each address. A list, because two can be at one: a
+ * line's and an address's that come to the same place. One address had room
+ * for one, and the later replaced the earlier, its condition with it.
+ */
+let breakpointsAt = new Map<number, Breakpoint[]>();
 let breakpointHitCounts = new Map<number, number>();
 let hasBreakpoints = false;
 let watchpointAddresses = new Map<number, "read" | "write" | "readwrite">();
@@ -56,7 +60,8 @@ let watchpointTriggered: { address: number; type: "read" | "write" } | null = nu
 const MAX_SAVED_STATES = 20;
 // Keyed by `${machineId}::${slotName}` — a state captured on one machine is a 64KB dump of
 // that machine's address space, and restoring it into a different one writes garbage.
-const savedStates = new Map<string, { cpuState: Record<string, unknown>; memory: number[]; totalCycles: number; timestamp: number }>();
+/** `memory` is each memory-holding component's bytes, under the component's id. */
+const savedStates = new Map<string, { cpuState: Record<string, unknown>; memory: Map<string, Uint8Array>; totalCycles: number; timestamp: number }>();
 let currentMachineId: string | null = null;
 let frameInterval: ReturnType<typeof setTimeout> | null = null;
 let throttled = true; // When true, run at real hardware speed
@@ -128,10 +133,7 @@ function resetWorkerStateForMachine(): void {
   running = false;
   if (frameInterval) { clearTimeout(frameInterval); frameInterval = null; }
 
-  breakpointAddresses.clear();
-  breakpointConditions.clear();
-  breakpointActions.clear();
-  breakpointLogExprs.clear();
+  breakpointsAt.clear();
   breakpointHitCounts.clear();
   hasBreakpoints = false;
   // The breakpoints are gone, so being "stopped on one" means nothing. Left
@@ -449,10 +451,7 @@ function handleStep(_cmd: Cmd<"step">) {
   } else {
     machine.step();
   }
-  sendFrame();
-  sendDebugInfo();
-  flushExecutionLog();
-  post({ type: "paused", reason: "step", address: machine.getCpu().pc });
+  endStep(machine.getCpu());
 }
 
 function handleReset(_cmd: Cmd<"reset">) {
@@ -511,21 +510,69 @@ function handleCpuReset(_cmd: Cmd<"cpuReset">) {
   afterReset();
 }
 
+/**
+ * Whether the machine stops for a breakpoint at the address it has come to.
+ * Every breakpoint there whose condition holds is hit: one that logs is
+ * logged, and the machine stops if any of them pauses. The run loop, Step
+ * Over, Step Out and the BASIC step all ask this. The steps had rules of
+ * their own: any address with a breakpoint stopped them, whatever it asked.
+ *
+ * `arriving` is false for a look that is not an arrival, which counts no hit
+ * and logs nothing.
+ */
+function breaksAt(cpu: CpuComponent, arriving = true): boolean {
+  const here = hasBreakpoints ? breakpointsAt.get(cpu.pc) : undefined;
+  if (!here) return false;
+  let hit = false;
+  let pauses = false;
+  for (const breakpoint of here) {
+    if (breakpoint.condition && !evaluateCondition(breakpoint.condition, cpu.getState()).result) continue;
+    hit = true;
+    if (breakpoint.action !== "log") {
+      pauses = true;
+    } else if (arriving) {
+      let message = `BP@${cpu.pc.toString(16).toUpperCase().padStart(4, "0")}`;
+      // With the processor's type, as the Watch panel passes it: without it a 6502's SP was printed as a word.
+      if (breakpoint.logExpression) message += `: ${breakpoint.logExpression}=${evaluateWatch(breakpoint.logExpression, cpu.getState(), peek, cpu.type)}`;
+      logPush({ address: cpu.pc, cycle: machine!.getTotalCycles(), bytes: [], mnemonic: "LOG", operands: message, changes: [], memWrites: [] });
+    }
+  }
+  if (hit && arriving) breakpointHitCounts.set(cpu.pc, (breakpointHitCounts.get(cpu.pc) ?? 0) + 1);
+  return pauses;
+}
+
+/** Whether the instruction just run tripped a watchpoint. Asked once: asking forgets it. */
+function watchpointTripped(): boolean {
+  if (!hasWatchpoints || !watchpointTriggered) return false;
+  watchpointTriggered = null;
+  return true;
+}
+
+/**
+ * A step has ended at this address. `stopped` says a breakpoint or a
+ * watchpoint is what ended it. Either way, a breakpoint the machine now sits
+ * on is one Continue runs on from: no step said so, and Continue stopped
+ * there again, having run nothing.
+ */
+function endStep(cpu: CpuComponent, stopped = false): void {
+  pausedAtBreakpoint = stopped || breaksAt(cpu, false) ? cpu.pc : null;
+  sendFrame();
+  sendDebugInfo();
+  flushExecutionLog();
+  post({ type: "paused", reason: stopped ? "breakpoint" : "step", address: cpu.pc });
+}
+
 function handleSetBreakpoints(cmd: Cmd<"setBreakpoints">) {
-  breakpointAddresses = new Set(cmd.breakpoints.map((b) => b.address));
-  breakpointConditions = new Map(
-    cmd.breakpoints.map((b) => [b.address, b.condition])
-  );
-  breakpointActions = new Map(
-    cmd.breakpoints.filter((b) => b.action).map((b) => [b.address, b.action!])
-  );
-  breakpointLogExprs = new Map(
-    cmd.breakpoints.filter((b) => b.logExpression).map((b) => [b.address, b.logExpression!])
-  );
-  hasBreakpoints = breakpointAddresses.size > 0;
+  breakpointsAt = new Map();
+  for (const b of cmd.breakpoints) {
+    const here = breakpointsAt.get(b.address) ?? [];
+    here.push({ condition: b.condition, action: b.action ?? "pause", logExpression: b.logExpression });
+    breakpointsAt.set(b.address, here);
+  }
+  hasBreakpoints = breakpointsAt.size > 0;
   // Preserve hit counts for addresses that still exist, clear removed ones
   const newHits = new Map<number, number>();
-  for (const addr of breakpointAddresses) {
+  for (const addr of breakpointsAt.keys()) {
     const prev = breakpointHitCounts.get(addr);
     if (prev !== undefined) newHits.set(addr, prev);
   }
@@ -633,6 +680,8 @@ function handleStepOver(_cmd: Cmd<"stepOver">) {
   const opcode = peek(cpu.pc);
   // Check if current instruction is a CALL-type
   const isCall = isCallInstruction(machine.config.cpu, opcode, peekBus, cpu.pc);
+  // Whether a breakpoint or a watchpoint in the routine ended the step before the routine did.
+  let stopped = false;
   if (isCall) {
     // Run until the stack is back where the call found it: the routine has
     // returned, wherever to. It used to wait for the address after the call,
@@ -644,16 +693,15 @@ function handleStepOver(_cmd: Cmd<"stepOver">) {
     do {
       machine.step();
       safety--;
-    } while (getStackPointer(cpu) < startSP && safety > 0 && !cpu.halted && !breakpointAddresses.has(cpu.pc));
-    if (safety === 0 && getStackPointer(cpu) < startSP) {
+      stopped = watchpointTripped() || breaksAt(cpu);
+    } while (!stopped && getStackPointer(cpu) < startSP && safety > 0 && !cpu.halted);
+    if (!stopped && safety === 0 && getStackPointer(cpu) < startSP) {
       post({ type: "error", message: `Step Over ran ${STEP_OVER_LIMIT.toLocaleString("en-US")} instructions without coming back from the call, and stopped there.` });
     }
   } else {
     machine.step();
   }
-  sendFrame();
-  sendDebugInfo();
-  post({ type: "paused", reason: "step", address: cpu.pc });
+  endStep(cpu, stopped);
 }
 
 function handleStepOut(_cmd: Cmd<"stepOut">) {
@@ -670,18 +718,18 @@ function handleStepOut(_cmd: Cmd<"stepOut">) {
   const startSP = getStackPointer(cpuRef);
   let safety = STEP_OUT_LIMIT;
   let returned = false;
+  let stopped = false;
   do {
     const isReturn = isReturnInstruction(cpuType, peek(cpuRef.pc), peekBus, cpuRef.pc);
     machine.step();
     safety--;
     returned = isReturn && getStackPointer(cpuRef) > startSP;
-  } while (!returned && safety > 0 && !cpuRef.halted && !breakpointAddresses.has(cpuRef.pc));
-  if (safety === 0 && !returned) {
+    stopped = watchpointTripped() || breaksAt(cpuRef);
+  } while (!returned && !stopped && safety > 0 && !cpuRef.halted);
+  if (safety === 0 && !returned && !stopped) {
     post({ type: "error", message: `Step Out ran ${STEP_OUT_LIMIT.toLocaleString("en-US")} instructions without reaching a return, and stopped there.` });
   }
-  sendFrame();
-  sendDebugInfo();
-  post({ type: "paused", reason: "step", address: cpuRef.pc });
+  endStep(cpuRef, stopped);
 }
 
 function handleGetDisassembly(cmd: Cmd<"getDisassembly">) {
@@ -699,7 +747,7 @@ function handleGetDisassembly(cmd: Cmd<"getDisassembly">) {
         mnemonic: l.mnemonic,
         operands: l.operands,
         isCurrentPC: l.address === pc,
-        hasBreakpoint: breakpointAddresses.has(l.address),
+        hasBreakpoint: breakpointsAt.has(l.address),
       })),
     });
   } catch {
@@ -1001,14 +1049,10 @@ function handleStepBasicLine(cmd: Cmd<"stepBasicLine">) {
     // The debugger's own look at the cell: no watchpoint on it is the program's.
     currentLine: () => peek(cell) | (peek(cell + 1) << 8),
     lines: new Set(cmd.lineNumbers),
-    interrupted: () => {
-      if (cpu.halted) return true;
-      // Also respect CPU breakpoints (with condition evaluation)
-      if (!hasBreakpoints || !breakpointAddresses.has(cpu.pc)) return false;
-      const condition = breakpointConditions.get(cpu.pc);
-      return condition ? evaluateCondition(condition, cpu.getState()).result : true;
-    },
+    // A breakpoint or a watchpoint ends it as it ends a run.
+    interrupted: () => cpu.halted || watchpointTripped() || breaksAt(cpu),
   });
+  pausedAtBreakpoint = breaksAt(cpu, false) ? cpu.pc : null;
 
   sendFrame();
   sendDebugInfo();
@@ -1021,20 +1065,22 @@ function handleReadBasicVariables(cmd: Cmd<"readBasicVariables">) {
   post({ type: "basicVariables", variables, requestId: cmd.requestId });
 }
 
+/** The components whose bytes are the machine's memory: RAM, a screen's RAM, the RAM inside an I/O chip. */
+function memoryHolders(m: Machine): (BusComponent & MemoryHolder)[] {
+  return m.bus.getComponents().filter((component): component is BusComponent & MemoryHolder => "getData" in component && "loadData" in component);
+}
+
 function handleSaveState(cmd: Cmd<"saveState">) {
   if (!machine) { post({ type: "stateError", message: "No machine loaded", requestId: cmd.requestId }); return; }
   try {
     const cpu = machine.getCpu();
     const cpuState = cpu.getState();
-    // Dump all 64KB of memory. readByteRaw, not readByte: the hooked read fires a read
-    // watchpoint on every address in the space, and a chip's own read takes what is
-    // waiting in a register that changes by being read. The raw read goes by the chip's
-    // peek, so saving a state neither pauses the machine nor changes the thing it saves.
-    const memDump = new Uint8Array(0x10000);
-    for (let i = 0; i < 0x10000; i++) memDump[i] = machine.bus.readByteRaw(i);
+    // The machine's memory, from the components that hold it. It used to be
+    // every address read through the bus: the registers among them, and at an
+    // address the C64 has a ROM banked in, the ROM and not the RAM under it.
     const state = {
       cpuState,
-      memory: Array.from(memDump),
+      memory: new Map(memoryHolders(machine).map((holder) => [holder.id, Uint8Array.from(holder.getData())])),
       totalCycles: machine.getTotalCycles(),
       timestamp: Date.now(),
     };
@@ -1060,10 +1106,17 @@ function handleLoadState(cmd: Cmd<"loadState">) {
   if (!state) { post({ type: "stateError", message: `State "${cmd.slotName}" not found`, requestId: cmd.requestId }); return; }
   try {
     const cpu = machine.getCpu();
-    // Restore memory
-    debugWriteBlock(machine, 0, state.memory, Math.min(state.memory.length, 0x10000));
+    // Restore memory, into the components that hold it. It used to be written
+    // back address by address, and an address that is a register did what a
+    // register does with a write: the disk controller's status, put back,
+    // was a command, and the Apple I printed its last character again.
+    for (const holder of memoryHolders(machine)) {
+      const bytes = state.memory.get(holder.id);
+      if (bytes && bytes.length === holder.getData().length) holder.loadData(bytes);
+    }
     // Restore CPU state
     cpu.setState(state.cpuState);
+    machine.setTotalCycles(state.totalCycles);
     running = false;
     sendFrame();
     sendDebugInfo();
@@ -1328,8 +1381,7 @@ function startEmulationLoop() {
 
     /** Stop for a watchpoint the instruction just run tripped. */
     const stoppedAtWatchpoint = (): boolean => {
-      if (!hasWatchpoints || !watchpointTriggered) return false;
-      watchpointTriggered = null;
+      if (!watchpointTripped()) return false;
       running = false;
       pausedAtBreakpoint = cpu.pc;
       sendFrame();
@@ -1344,45 +1396,19 @@ function startEmulationLoop() {
       // Check watchpoints from previous instruction's memory accesses
       if (stoppedAtWatchpoint()) return;
 
-      if (hasBreakpoints && breakpointAddresses.has(cpu.pc) && cpu.pc === resumeSkipAddress) {
+      if (hasBreakpoints && cpu.pc === resumeSkipAddress && breakpointsAt.has(cpu.pc)) {
         // The breakpoint the run was resumed from. Let this one instruction
         // through and arm it again, so an instruction that jumps to itself still
         // stops on the next pass rather than spinning.
         resumeSkipAddress = null;
-      } else if (hasBreakpoints && breakpointAddresses.has(cpu.pc)) {
-        const condition = breakpointConditions.get(cpu.pc);
-        const { result } = condition ? evaluateCondition(condition, cpu.getState()) : { result: true };
-        if (result) {
-          breakpointHitCounts.set(cpu.pc, (breakpointHitCounts.get(cpu.pc) ?? 0) + 1);
-          const action = breakpointActions.get(cpu.pc) ?? "pause";
-          if (action === "log") {
-            // Log and continue — don't pause
-            const logExpr = breakpointLogExprs.get(cpu.pc) ?? "";
-            const cpuState = cpu.getState();
-            let logMsg = `BP@${cpu.pc.toString(16).toUpperCase().padStart(4, "0")}`;
-            if (logExpr) {
-              // With the processor's type, as the Watch panel passes it: without it a 6502's SP was printed as a word.
-              logMsg += `: ${logExpr}=${evaluateWatch(logExpr, cpuState, peek, cpu.type)}`;
-            }
-            logPush({
-              address: cpu.pc,
-              cycle: machine!.getTotalCycles(),
-              bytes: [],
-              mnemonic: "LOG",
-              operands: logMsg,
-              changes: [],
-              memWrites: [],
-            });
-          } else {
-            running = false;
-            pausedAtBreakpoint = cpu.pc;
-            sendFrame();
-            sendDebugInfo();
-            flushExecutionLog();
-            post({ type: "paused", reason: "breakpoint", address: cpu.pc });
-            return;
-          }
-        }
+      } else if (breaksAt(cpu)) {
+        running = false;
+        pausedAtBreakpoint = cpu.pc;
+        sendFrame();
+        sendDebugInfo();
+        flushExecutionLog();
+        post({ type: "paused", reason: "breakpoint", address: cpu.pc });
+        return;
       }
 
       if (cpu.halted) {
@@ -1606,7 +1632,7 @@ function sendDebugInfo() {
         mnemonic: l.mnemonic,
         operands: l.operands,
         isCurrentPC: l.address === pc,
-        hasBreakpoint: breakpointAddresses.has(l.address),
+        hasBreakpoint: breakpointsAt.has(l.address),
       })),
     });
   } catch {

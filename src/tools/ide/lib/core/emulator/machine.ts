@@ -198,6 +198,11 @@ export class Machine {
     return this.totalCycles;
   }
 
+  /** For a saved state being put back: the count it was saved with. */
+  setTotalCycles(cycles: number): void {
+    this.totalCycles = cycles;
+  }
+
   addCycles(n: number): void {
     this.totalCycles += n;
   }

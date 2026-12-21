@@ -67,4 +67,14 @@ export class VideoRAM implements BusComponent {
   isDirty(): boolean {
     return this.dirty;
   }
+
+  /** The screen's memory as it is, for a saved state. */
+  getData(): Uint8Array {
+    return this.data;
+  }
+
+  loadData(data: Uint8Array, offset = 0): void {
+    this.data.set(data, offset);
+    this.dirty = true;
+  }
 }
