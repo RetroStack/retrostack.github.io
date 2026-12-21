@@ -57,6 +57,9 @@ function checkAnchor(value: unknown, where: string): Anchor {
   throw new Error(`${where}: an anchor needs "ref" and "pin", or "net"`);
 }
 
+/** Whether a text can be an annotation's id: lowercase letters, digits and dashes, not starting with a dash. An id names files, so it holds nothing else. */
+export const isAnnotationId = (id: string): boolean => /^[a-z0-9][a-z0-9-]*$/.test(id);
+
 /** Checks an annotations file as loaded from JSON; the message names the first problem. */
 export function checkAnnotationsFile(data: unknown): AnnotationsFile {
   const file = (data ?? {}) as Record<string, unknown>;
@@ -66,7 +69,7 @@ export function checkAnnotationsFile(data: unknown): AnnotationsFile {
   for (const [i, value] of file.items.entries()) {
     const item = (value ?? {}) as Record<string, unknown>;
     const where = `item ${i + 1}${isString(item.id) ? ` (${item.id})` : ""}`;
-    if (!isString(item.id) || !/^[a-z0-9][a-z0-9-]*$/.test(item.id)) throw new Error(`${where}: "id" must be lowercase letters, digits and dashes`);
+    if (!isString(item.id) || !isAnnotationId(item.id)) throw new Error(`${where}: "id" must be lowercase letters, digits and dashes`);
     if (ids.has(item.id)) throw new Error(`${where}: the id is used twice`);
     ids.add(item.id);
     if (!isString(item.title)) throw new Error(`${where}: "title" is missing`);

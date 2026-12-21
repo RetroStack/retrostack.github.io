@@ -40,7 +40,7 @@
     "schematics:examples": "tsx scripts/schematics/makeExampleCaptures.ts",
     "schematics:font": "tsx scripts/schematics/buildNewstroke.ts",
     "schematics:compare-svg": "tsx scripts/schematics/compareSvg.ts",
-    "check:datasheets": "node scripts/check-datasheet-links.mjs",
+    "check:datasheets": "tsx scripts/check-datasheet-links.ts",
     "assistant:pin": "node scripts/assistant/pin-models.mjs",
     "assistant:eval": "tsx scripts/assistant/eval.ts",
     "test:visual": "PW_VISUAL=1 playwright test e2e/visual",

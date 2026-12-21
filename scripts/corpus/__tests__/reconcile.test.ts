@@ -212,3 +212,97 @@ describe("citations", () => {
     expect(e.provenance.citations?.status).toBe("unconfirmed");
   });
 });
+
+/**
+ * `npm run confirm:component <slug> <section>` freezes a section: its content
+ * and its stamp are the operator's from then on, and the generator carries
+ * both forward. The merge ran after that and wrote over them like any other
+ * section, stamp included, so a confirmation lasted until the next run.
+ */
+describe("a section an operator confirmed", () => {
+  const CONFIRMED = { status: "confirmed", confirmedBy: "manual", date: "2026-11-01" } as const;
+  const swapped = (() => {
+    const copy = [...LS00];
+    [copy[9], copy[10]] = [copy[10], copy[9]];
+    return copy;
+  })();
+  const twoVendors = (names: string[]) => overlayOf([facts({ footprints: [footprint("NATIONAL", names), footprint("SGS-THOMSON", names, BOOK_B.id)] })]);
+
+  it("keeps its stamp when the corpus agrees with a confirmed pinout", () => {
+    const e = entry({ pinout: LS00, provenance: { pinout: CONFIRMED } });
+
+    const { stats } = mergeOverlay([e], twoVendors(LS00));
+
+    expect(e.pinout).toEqual(LS00);
+    expect(e.provenance.pinout).toEqual(CONFIRMED);
+    expect(stats.pinoutsConfirmed).toBe(0);
+  });
+
+  it("keeps a confirmed pinout that two vendors agree against, which is the one case the corpus overrules the catalogue in", () => {
+    const e = entry({ pinout: swapped, provenance: { pinout: CONFIRMED } });
+
+    const { stats, conflicts } = mergeOverlay([e], twoVendors(LS00));
+
+    expect(e.pinout).toEqual(swapped);
+    expect(e.provenance.pinout).toEqual(CONFIRMED);
+    expect(stats.pinoutsReplaced).toBe(0);
+    expect(conflicts).toEqual([]);
+  });
+
+  it("reports no conflict for a confirmed pinout: the page was read, and the report lists what still has to be", () => {
+    const e = entry({ pinout: swapped, provenance: { pinout: CONFIRMED } });
+
+    const { stats, conflicts } = mergeOverlay([e], overlayOf([facts()]));
+
+    expect(conflicts).toEqual([]);
+    expect(stats.conflicts).toBe(0);
+    expect(e.provenance.pinout).toEqual(CONFIRMED);
+  });
+
+  it("keeps confirmed specs, where the corpus would write its supply range and fill in a speed", () => {
+    const specs = [{ label: "Supply voltage", value: "5 V" }];
+    const e = entry({ specs, provenance: { specs: CONFIRMED } });
+
+    const { stats } = mergeOverlay([e], overlayOf([facts({ supplyMinV: 4.75, supplyMaxV: 5.25, speedNs: 10 })]));
+
+    expect(e.specs).toEqual([{ label: "Supply voltage", value: "5 V" }]);
+    expect(e.provenance.specs).toEqual(CONFIRMED);
+    expect([stats.supplyRangesWritten, stats.specsFilled]).toEqual([0, 0]);
+  });
+
+  it("keeps confirmed citations", () => {
+    const citations = [{ id: "mine", title: "My Book", publisher: "ME", part: "74LS00" }];
+    const e = entry({ citations, provenance: { citations: CONFIRMED } });
+
+    const { stats } = mergeOverlay([e], overlayOf([facts()]));
+
+    expect(e.citations).toEqual([{ id: "mine", title: "My Book", publisher: "ME", part: "74LS00" }]);
+    expect(e.provenance.citations).toEqual(CONFIRMED);
+    expect(stats.citationsAdded).toBe(0);
+  });
+
+  it("keeps confirmed replacements as they were confirmed, the corpus's own rows among them", () => {
+    // Unconfirmed, a row from an earlier run is dropped and derived again; confirmed, the list is the operator's.
+    const replacements = [
+      { part: "74HCT00", kind: "drop-in" as const, note: "hand-written" },
+      { part: "GONE00", kind: "functional" as const, note: "from a previous run", attested: true },
+    ];
+    const e = entry({ replacements, provenance: { replacements: CONFIRMED } });
+
+    const { stats } = mergeOverlay([e], overlayOf([facts({ equivalents: [{ part: "74AC00", basis: "same-function", databook: BOOK_A.id }] })]));
+
+    expect(e.replacements.map((r) => r.part)).toEqual(["74HCT00", "GONE00"]);
+    expect(e.provenance.replacements).toEqual(CONFIRMED);
+    expect(stats.replacementsAdded).toBe(0);
+  });
+
+  it("still merges the sections of the same entry that are not confirmed", () => {
+    const e = entry({ pinout: LS00, provenance: { pinout: CONFIRMED } });
+
+    mergeOverlay([e], overlayOf([facts({ supplyMinV: 4.75, supplyMaxV: 5.25 })]));
+
+    expect(e.specs).toEqual([{ label: "Supply voltage", value: "4.75–5.25 V" }]);
+    expect(e.citations).toHaveLength(1);
+    expect(e.partNumbers.map((p) => p.part)).toContain("DM54LS00");
+  });
+});

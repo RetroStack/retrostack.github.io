@@ -17,10 +17,11 @@ import { partKey, spellingKey } from "../../src/resources/catalog/lib/partKey";
 import { canonicalSignal, pinoutsAgree, signalsAgree } from "../../src/resources/catalog/lib/signalNames";
 import { citeDatabook } from "./databooks";
 import { signalContextFor } from "./select";
-import type { Databook, Footprint, Overlay, PartFacts } from "./types";
+import { byCodeUnit, type Databook, type Footprint, type Overlay, type PartFacts } from "./types";
 import type {
   ComponentEntry,
   DatabookCitation,
+  ProvenanceSection,
   Replacement,
   SectionProvenance,
 } from "../../src/resources/catalog/lib/types";
@@ -186,6 +187,11 @@ export function mergeOverlay(
     const matched = [...hits];
     entry.corpusKey = matched[0].key;
     const bookIds = matched.flatMap((f) => f.partNumbers.map((p) => p.databook)).filter(Boolean);
+    // A section an operator confirmed is frozen, content and stamp: the
+    // generator carries both forward, and this merge, which runs after it,
+    // leaves them as they are. It used to write over them like any other
+    // section, so a confirmation lasted until the next run.
+    const frozen = (section: ProvenanceSection) => entry.provenance[section]?.status === "confirmed";
 
     // --- part numbers: union, and say which ones a page actually prints -----
     const known = new Set(entry.partNumbers.map((p) => spellingKey(p.part)));
@@ -218,14 +224,14 @@ export function mergeOverlay(
         });
       }
     }
-    if (citations.length > 0) {
-      entry.citations = citations.sort((a, b) => (a.year ?? 0) - (b.year ?? 0) || a.id.localeCompare(b.id));
+    if (citations.length > 0 && !frozen("citations")) {
+      entry.citations = citations.sort((a, b) => (a.year ?? 0) - (b.year ?? 0) || byCodeUnit(a.id, b.id));
       entry.provenance.citations = unconfirmed("high", sourceOf(books, bookIds));
       stats.citationsAdded += citations.length;
     }
 
     // --- specs: a real supply range, and holes filled ----------------------
-    const ranged = matched.find((f) => f.supplyMinV !== undefined && f.supplyMaxV !== undefined);
+    const ranged = frozen("specs") ? undefined : matched.find((f) => f.supplyMinV !== undefined && f.supplyMaxV !== undefined);
     const specs = entry.specs ? [...entry.specs] : [];
     let specsTouched = false;
     if (ranged) {
@@ -239,7 +245,7 @@ export function mergeOverlay(
       specsTouched = true;
       stats.supplyRangesWritten++;
     }
-    const speed = matched.find((f) => f.speedNs !== undefined)?.speedNs;
+    const speed = frozen("specs") ? undefined : matched.find((f) => f.speedNs !== undefined)?.speedNs;
     if (speed !== undefined && !specs.some((s) => s.label === "Speed")) {
       specs.push({ label: "Speed", value: `${speed} ns` });
       specsTouched = true;
@@ -261,10 +267,11 @@ export function mergeOverlay(
 
     // --- replacements: append what the corpus can stand behind -------------
     // Drop last run's attested rows first: one the corpus stops documenting
-    // must stop being listed, and hand-authored rows are never touched.
-    entry.replacements = entry.replacements.filter((r) => !r.attested);
+    // must stop being listed, and hand-authored rows are never touched. A
+    // confirmed list is the operator's as it stands, its attested rows too.
+    if (!frozen("replacements")) entry.replacements = entry.replacements.filter((r) => !r.attested);
     const haveReplacement = new Set(entry.replacements.map((r) => spellingKey(r.part)));
-    for (const facts of matched) {
+    for (const facts of frozen("replacements") ? [] : matched) {
       for (const equivalent of facts.equivalents) {
         const key = spellingKey(equivalent.part);
         if (!key || haveReplacement.has(key) || key === spellingKey(entry.id)) continue;
@@ -288,7 +295,9 @@ export function mergeOverlay(
     }
 
     // --- pinout: the one place the corpus may overrule the catalogue -------
-    if (!entry.pinCount) continue;
+    // Not a confirmed one: the page was read. It is neither corroborated,
+    // nor replaced, nor listed among the conflicts still to be read.
+    if (!entry.pinCount || frozen("pinout")) continue;
     const context = signalContextFor(matched[0].categoryClass);
     const allFootprints = matched.flatMap((f) => f.footprints).filter((f) => f.pinCount === entry.pinCount);
     if (allFootprints.length === 0) continue;

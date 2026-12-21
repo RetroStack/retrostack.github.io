@@ -15,7 +15,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { spellingKey } from "../../src/resources/catalog/lib/partKey";
-import type { PartFacts } from "./types";
+import { byCodeUnit, type PartFacts } from "./types";
 
 export const ROM_CHIPS_PATH = path.join(
   process.cwd(),
@@ -109,7 +109,7 @@ export function buildRomChips(parts: PartFacts[]): CorpusRomChip[] {
     if (facts.canonDescription) chip.description = facts.canonDescription;
     chips.push(chip);
   }
-  return chips.sort((a, b) => a.id.localeCompare(b.id));
+  return chips.sort((a, b) => byCodeUnit(a.id, b.id));
 }
 
 export function emitRomChips(chips: CorpusRomChip[]): void {

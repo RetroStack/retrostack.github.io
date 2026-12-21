@@ -1,5 +1,5 @@
 {
-  "description": "Datasheet URLs pruned from the generated catalog after live vetting with scripts/check-datasheet-links.mjs (hard 404/400 responses; aggregator 403s are kept). The generator drops these on top of download-report.json failures so regeneration stays byte-stable.",
+  "description": "Datasheet URLs pruned from the generated catalog after live vetting with scripts/check-datasheet-links.ts (hard 404/400 responses; aggregator 403s are kept). The generator drops these on top of download-report.json failures so regeneration stays byte-stable.",
   "urls": [
     "https://archive.org/details/bitsavers_intelMCS4_1702",
     "https://archive.org/details/bitsavers_intelMCS4_27010",

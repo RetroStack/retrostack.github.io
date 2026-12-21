@@ -7,10 +7,8 @@
  * Every anchor is checked against the project's last import. An image is copied into
  * annotations/images/.
  */
-import { copyFileSync, existsSync, mkdirSync } from "node:fs";
-import path from "node:path";
-import { parseAnchor, type Annotation } from "@/tools/schematics/lib/annotations/annotationTypes";
-import { annotationsDir, checkAnchors, saveAnnotation } from "./lib/annotationStore";
+import { parseAnchor } from "@/tools/schematics/lib/annotations/annotationTypes";
+import { checkAnchors, saveNote } from "./lib/annotationStore";
 import { flag, option, options, slug } from "./lib/cliArgs";
 
 const USAGE = "usage: npm run schematics:note -- --project <id> --anchor REF:PIN|net:<name> [--anchor …] --title <title> [--text <text>] [--image <file> [--synthetic]] [--id <id>] [--date YYYY-MM-DD] [--replace]";
@@ -25,19 +23,11 @@ function main() {
   }
   checkAnchors(project, anchors);
   const id = option(args, "--id") ?? slug(title);
-  const text = option(args, "--text");
-  const date = option(args, "--date");
-  const image = option(args, "--image");
-  const details = { title, ...(text && { text }), ...(date && { date }), anchors };
-  let annotation: Annotation = { id, kind: "note", ...details };
-  if (image) {
-    if (!existsSync(image)) throw new Error(`${image} not found`);
-    const target = `images/${id}${path.extname(image).toLowerCase()}`;
-    mkdirSync(path.join(annotationsDir(project), "images"), { recursive: true });
-    copyFileSync(image, path.join(annotationsDir(project), target));
-    annotation = { id, kind: "image", ...details, image: target, provenance: flag(args, "--synthetic") ? "synthetic" : "measured" };
-  }
-  saveAnnotation(project, annotation, flag(args, "--replace"));
+  const annotation = saveNote(
+    project,
+    { id, title, text: option(args, "--text"), date: option(args, "--date"), anchors, image: option(args, "--image"), synthetic: flag(args, "--synthetic") },
+    flag(args, "--replace"),
+  );
   console.log(`Added ${annotation.kind} "${id}" to ${project}`);
 }
 

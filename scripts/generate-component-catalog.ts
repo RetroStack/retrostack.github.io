@@ -93,7 +93,7 @@ function loadFailedUrls(): Set<string> {
   for (const result of report.results ?? []) {
     if (result.status === "failed" && result.url) failed.add(result.url);
   }
-  // URLs the live vetting run (check-datasheet-links.mjs) found hard-dead.
+  // URLs the live vetting run (check-datasheet-links.ts) found hard-dead.
   // Without this the prune would resurrect on every regeneration.
   const pruned = JSON.parse(fs.readFileSync(PRUNED_JSON, "utf8"));
   for (const url of pruned.urls ?? []) failed.add(url);

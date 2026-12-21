@@ -9,6 +9,17 @@
  * @module scripts/corpus/types
  */
 
+/**
+ * Orders two strings by their UTF-16 code units: the same on every machine.
+ *
+ * Everything the importer and the merge write is sorted with this.
+ * `localeCompare` asks the machine's locale and the ICU data its Node was
+ * built with, so the order of committed output depended on where it was
+ * produced, and the re-run contract (an unchanged corpus gives byte-identical
+ * files) held only on one machine.
+ */
+export const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
 /** How a pinout's agreement stands across the sheets that document a part. */
 export type ConsensusTier =
   /** Two or more independent vendors, all agreeing pin for pin */

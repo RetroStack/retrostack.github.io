@@ -918,6 +918,23 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Catalogue: a section confirmed with `npm run confirm:component` stays
+  confirmed. The corpus merge ran after the confirmation was carried
+  forward and wrote over it, stamp and content, on the next
+  `generate:catalog`; a confirmed pinout is no longer listed as a
+  conflict either. Nothing is confirmed yet, so no entry changes.
+- `npm run check:datasheets` runs. It crashed on a generated file that is
+  no list of entries before it had probed a link. It reads the catalogue
+  through the generator's own readers now, prints why it stopped rather
+  than a stack trace, and refuses a `--limit` that is not a whole number.
+- Corpus importer: every query states its order and every sort is by code
+  unit, so the committed output no longer depends on the machine's locale
+  or on SQLite's query plan. The output is unchanged.
+- `npm run schematics:note` checks that the note can be saved before it
+  copies a picture into the project: a note refused for its id had
+  already overwritten the committed picture of the note that held it. A
+  picture has to be a .png, .jpg, .jpeg or .webp, and replacing a note
+  takes away the picture it no longer names.
 - GAL Assembler: slips in a source are reported as what they are, where
   they are. A "/" with no name after it is error 3 and one in the middle
   of a name error 10 (both were "unknown pin" or a missing "=" at the end

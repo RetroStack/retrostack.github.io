@@ -29,7 +29,7 @@ import { listExistingCategories, readDataFile } from "./catalog-emit";
 import { partKey, spellingKey } from "../src/resources/catalog/lib/partKey";
 import { pinoutsAgree } from "../src/resources/catalog/lib/signalNames";
 import type { ComponentEntry } from "../src/resources/catalog/lib/types";
-import type { Overlay, PartFacts } from "./corpus/types";
+import { byCodeUnit, type Overlay, type PartFacts } from "./corpus/types";
 import { unpublishable, type PublishedFile } from "./corpus/publishable";
 
 function loadCatalog(): ComponentEntry[] {
@@ -137,7 +137,7 @@ function matchedParts(catalog: ComponentEntry[], parts: PartFacts[]): PartFacts[
     const keys = new Set([entry.id, ...entry.partNumbers.map((p) => p.part)].map(partKey));
     for (const key of keys) for (const facts of index.get(key) ?? []) wanted.add(facts);
   }
-  return [...wanted].sort((a, b) => a.key.localeCompare(b.key));
+  return [...wanted].sort((a, b) => byCodeUnit(a.key, b.key));
 }
 
 function run(write: boolean): void {

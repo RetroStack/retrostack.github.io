@@ -21,7 +21,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pinoutsAgree } from "../../src/resources/catalog/lib/signalNames";
 import { signalContextFor } from "./select";
-import type { Databook, Footprint, Overlay, PartFacts } from "./types";
+import { byCodeUnit, type Databook, type Footprint, type Overlay, type PartFacts } from "./types";
 
 export const OVERLAY_PATH = path.join(process.cwd(), "scripts", "corpus-overlay.json");
 export const EVIDENCE_DIR = path.join(process.cwd(), "public", "data", "corpus");
@@ -160,7 +160,7 @@ export function buildFootprintTable(parts: PartFacts[]): FootprintRow[] {
       rows.push(row);
     }
   }
-  return rows.sort((a, b) => a.key.localeCompare(b.key) || a.pins - b.pins);
+  return rows.sort((a, b) => byCodeUnit(a.key, b.key) || a.pins - b.pins);
 }
 
 export interface EvidenceStats {
@@ -186,8 +186,8 @@ export function writeEvidence(parts: PartFacts[], databooks: Databook[]): Eviden
   }
 
   let shardBytes = 0;
-  for (const [shard, bucket] of [...buckets].sort((a, b) => a[0].localeCompare(b[0]))) {
-    bucket.sort((a, b) => a.key.localeCompare(b.key));
+  for (const [shard, bucket] of [...buckets].sort((a, b) => byCodeUnit(a[0], b[0]))) {
+    bucket.sort((a, b) => byCodeUnit(a.key, b.key));
     const body = stable(Object.fromEntries(bucket.map((f) => [f.key, f])));
     fs.writeFileSync(path.join(partsDir, `${shard}.json`), body);
     shardBytes += Buffer.byteLength(body);
@@ -195,7 +195,7 @@ export function writeEvidence(parts: PartFacts[], databooks: Databook[]): Eviden
 
   const indexBody = stable({
     databooks,
-    parts: parts.map(indexRow).sort((a, b) => a.key.localeCompare(b.key)),
+    parts: parts.map(indexRow).sort((a, b) => byCodeUnit(a.key, b.key)),
   });
   fs.writeFileSync(path.join(EVIDENCE_DIR, "index.json"), indexBody);
 

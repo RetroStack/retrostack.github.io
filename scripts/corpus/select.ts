@@ -11,12 +11,13 @@ import type { DatabaseSync } from "node:sqlite";
 import { partKey } from "../../src/resources/catalog/lib/partKey";
 import { pinoutsAgree, type SignalContext } from "../../src/resources/catalog/lib/signalNames";
 
-import type {
-  AttestedPartNumber,
-  ConsensusTier,
-  Equivalent,
-  Footprint,
-  PartFacts,
+import {
+  byCodeUnit,
+  type AttestedPartNumber,
+  type ConsensusTier,
+  type Equivalent,
+  type Footprint,
+  type PartFacts,
 } from "./types";
 
 /**
@@ -120,6 +121,7 @@ const DEVICE_SQL = `
    WHERE p.fp_complete = 1 AND p.informative = 1
      AND (UPPER(p.type) LIKE 'DIP%' OR UPPER(p.type) LIKE 'DUAL-IN%' OR UPPER(p.type) LIKE '%DIL%')
      AND d.category_class IN (${CLASSES.map(() => "?").join(", ")})
+   ORDER BY d.id, p.id
 `;
 
 export interface GateCounts {
@@ -141,7 +143,7 @@ export interface Selection {
 function commonest(values: string[]): string {
   const tally = new Map<string, number>();
   for (const v of values) tally.set(v, (tally.get(v) ?? 0) + 1);
-  return [...tally.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? "";
+  return [...tally.entries()].sort((a, b) => b[1] - a[1] || byCodeUnit(a[0], b[0]))[0]?.[0] ?? "";
 }
 
 /**
@@ -235,7 +237,7 @@ export function selectCandidates(db: DatabaseSync): Selection {
   const tiers: Record<ConsensusTier, number> = { unanimous: 0, single: 0, contested: 0, split: 0 };
   const parts: PartFacts[] = [];
 
-  for (const [key, { rows: devices, footprints }] of [...grouped].sort((a, b) => a[0].localeCompare(b[0]))) {
+  for (const [key, { rows: devices, footprints }] of [...grouped].sort((a, b) => byCodeUnit(a[0], b[0]))) {
     const first = devices[0];
     const context = signalContextFor(first.categoryClass);
     const tier = classifyTier(footprints, context);
@@ -339,7 +341,8 @@ function buildEquivalents(db: DatabaseSync): Map<string, Equivalent[]> {
               vendor_norm vendor, rel
          FROM devices
         WHERE function_code IS NOT NULL AND function_code <> ''
-          AND function_code_method = 'part_number_corpus_consensus'`,
+          AND function_code_method = 'part_number_corpus_consensus'
+        ORDER BY id`,
     )
     .all() as unknown as Array<{
     code: string;
@@ -380,7 +383,8 @@ function buildEquivalents(db: DatabaseSync): Map<string, Equivalent[]> {
               c.target_vendor targetVendor
          FROM claims c JOIN devices d ON d.id = c.device_id
         WHERE c.verified = 1 AND c.target_match = 'exact'
-          AND c.target_part IS NOT NULL AND c.target_part <> ''`,
+          AND c.target_part IS NOT NULL AND c.target_part <> ''
+        ORDER BY c.id`,
     )
     .all() as unknown as Array<{
     name: string;
