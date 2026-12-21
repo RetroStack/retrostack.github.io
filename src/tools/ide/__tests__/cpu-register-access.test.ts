@@ -37,10 +37,11 @@ const CPUS: { name: string; make: () => CpuComponent; registers: string[] }[] = 
 
 describe.each(CPUS)("$name register access", ({ make, registers }) => {
   it("writes every register it reports", () => {
+    // A value a flags register can hold whole: the 6800's has its top two bits always set.
     const cpu = make();
     for (const name of registers) {
-      expect(cpu.setRegister(name, 0x12)).toBe(true); // name
-      expect(cpu.getState()[name]).toBe(0x12); // name
+      expect(cpu.setRegister(name, 0xd2)).toBe(true); // name
+      expect(cpu.getState()[name]).toBe(0xd2); // name
     }
   });
 
@@ -54,6 +55,19 @@ describe.each(CPUS)("$name register access", ({ make, registers }) => {
     // The old chain had no way to say "there is no such register" — every path ended in a
     // silent return, so a typo in the debugger looked exactly like a successful write.
     expect(make().setRegister("zz", 1)).toBe(false);
+  });
+
+  it.each(["constructor", "__proto__", "toString", "hasOwnProperty"])("has no register called %s, which every object has", (name) => {
+    // The name was looked up on a plain object, and a plain object has
+    // these. The write was let through: a 0 was stored on the register file
+    // under that name, and the caller was told the register was set.
+    const cpu = make();
+    const before = cpu.getState();
+    const file = (cpu as unknown as { regs?: object; registers?: object }).regs ?? (cpu as unknown as { registers: object }).registers;
+
+    expect(cpu.setRegister(name, 1)).toBe(false);
+    expect(Object.hasOwn(file, name)).toBe(false);
+    expect(cpu.getState()).toEqual(before);
   });
 
   it("round-trips its whole state", () => {
@@ -119,6 +133,84 @@ describe("8085 interrupt state", () => {
     const restored = new I8085("cpu", bus());
     restored.setState(saved);
     expect(restored.getState()).toEqual(saved);
+  });
+});
+
+describe("the bits of a flags register that are not flags", () => {
+  // In the 8080's F, bit 1 is always 1 and bits 3 and 5 always 0; in the
+  // 6800's CCR, bits 6 and 7 are always 1. PUSH PSW and TPA keep to that. A
+  // register written by name, or a state put back, stored the byte as given.
+  it.each([["8080", () => new I8080("cpu", bus())], ["8085", () => new I8085("cpu", bus())]] as const)("are kept in the %s's F, written by name or restored", (_name, make) => {
+    const cpu = make();
+
+    cpu.setRegister("f", 0x00);
+    expect(cpu.getState().f).toBe(0x02);
+    cpu.setRegister("f", 0xff);
+    expect(cpu.getState().f).toBe(0xd7);
+    cpu.setState({ f: 0x28 });
+    expect(cpu.getState().f).toBe(0x02);
+  });
+
+  it("are kept in the 6800's CCR, written by name or restored", () => {
+    const cpu = new M6800CPU("cpu", bus());
+
+    cpu.setRegister("ccr", 0x00);
+    expect(cpu.getState().ccr).toBe(0xc0);
+    cpu.setRegister("ccr", 0x15);
+    expect(cpu.getState().ccr).toBe(0xd5);
+    cpu.setState({ ccr: 0x01 });
+    expect(cpu.getState().ccr).toBe(0xc1);
+  });
+});
+
+describe("an 8080 state saved just after EI", () => {
+  // EI takes effect after the instruction that follows it, and what was
+  // waiting was no part of the state: saved between the two, the state came
+  // back with interrupts off for good, and `EI; HLT` never woke.
+  const EI = 0xfb;
+  const NOP = 0x00;
+  function afterEi(make: () => I8080) {
+    const memory = bus();
+    memory.writeByte(0, EI);
+    memory.writeByte(1, NOP);
+    const cpu = make();
+    cpu.setBus(memory);
+    cpu.step();
+    return { cpu, memory };
+  }
+
+  it.each([["8080", () => new I8080("cpu", bus())], ["8085", () => new I8085("cpu", bus())]] as const)("enables interrupts after the next instruction, on the %s it is put back into", (_name, make) => {
+    const { cpu, memory } = afterEi(make);
+    expect(cpu.getState().inte).toBe(false);
+
+    const restored = make();
+    restored.setBus(memory);
+    restored.setState(cpu.getState());
+    restored.step();
+
+    expect(restored.getState().inte).toBe(true);
+  });
+
+  it("does not leave its EI behind in a machine that then loads a state with interrupts off", () => {
+    // The state is of a machine that had not run EI: what this one was waiting to do is not its.
+    const { cpu } = afterEi(() => new I8080("cpu", bus()));
+    const quiet = new I8080("cpu", bus()).getState();
+
+    cpu.setState({ ...quiet, pc: 1 });
+    cpu.step();
+
+    expect(cpu.getState().inte).toBe(false);
+  });
+
+  it("is not left waiting by a state from before this was saved, which has no word of it", () => {
+    const { cpu } = afterEi(() => new I8080("cpu", bus()));
+    const old: Record<string, unknown> = { ...new I8080("cpu", bus()).getState(), pc: 1 };
+    delete old.eiPending;
+
+    cpu.setState(old);
+    cpu.step();
+
+    expect(cpu.getState().inte).toBe(false);
   });
 });
 

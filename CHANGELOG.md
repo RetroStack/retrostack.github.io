@@ -440,6 +440,13 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: an 8080 state saved just after EI enables interrupts when
+  it is loaded and run on, where it came back with them off. A flags
+  register written by name, or restored, keeps the bits that are no flags.
+  An 8085's AND sets the auxiliary carry, as the chip does. The 8080
+  listing shows CBH as the jump the CPU makes. The execution log of a 6502
+  no longer has FLAGS:00→00 on every line. A name every object has, such as
+  `constructor`, is no register.
 - Assembly IDE: a MACRO defined in a branch of an IF that is left out is
   not defined, and of two with one name in an IF and its ELSE the one
   assembled is the one used; the second always won. An INCLUDE in a branch

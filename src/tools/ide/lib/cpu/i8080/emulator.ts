@@ -60,13 +60,20 @@ export class I8080 implements CpuComponent {
   };
 
   setRegister(name: string, value: number): boolean {
-    return setNamedRegister(this.regs, I8080.REGISTERS, name, value);
+    const set = setNamedRegister(this.regs, I8080.REGISTERS, name, value);
+    // F has bits that are no flags, as POP PSW keeps them: written by name it was stored as given.
+    this.regs.sanitizeFlags();
+    return set;
   }
 
   setState(state: Record<string, unknown>): void {
     restoreRegisters(this.regs, I8080.REGISTERS, state);
+    this.regs.sanitizeFlags();
     this.halted = stateFlag(state, "halted", this.halted);
     this.interruptEnabled = stateFlag(state, "inte", this.interruptEnabled);
+    // The state's, and off where an older state has no word of it: what this
+    // CPU was waiting to do is no part of the machine being put back.
+    this.eiPending = stateFlag(state, "eiPending", false);
   }
 
   getState(): Record<string, unknown> {
@@ -83,6 +90,10 @@ export class I8080 implements CpuComponent {
       pc: this.regs.pc,
       halted: this.halted,
       inte: this.interruptEnabled,
+      // An EI whose instruction has run and whose effect is one instruction
+      // off. Left out, a state saved between the two came back with
+      // interrupts off for good.
+      eiPending: this.eiPending,
     };
   }
 

@@ -690,6 +690,56 @@ describe("execution logging", () => {
     expect(changed(1, "a")).toBeUndefined();
   });
 
+  describe("on a 6502, whose state holds its flags as an object as well", () => {
+    // The log compared each value as a number, and an object is not one: it
+    // was never equal to itself. Every instruction recorded a change of
+    // "flags", which the panel showed as FLAGS:00→00 ahead of what did change.
+    /** LDA #1 : NOP : CLC : SEC, by single steps or by a run to the address after them. */
+    function logged(machineConfig: string, by: "step" | "run") {
+      const at = 0x0200;
+      send({ type: "loadMachine", configJson: machineConfig });
+      send({ type: "writeMemory", address: at, data: [0xa9, 0x01, 0xea, 0x18, 0x38, 0xea] });
+      send({ type: "writeRegister", register: "pc", value: at });
+      send({ type: "setExecutionLog", enabled: true });
+      events = [];
+      if (by === "step") {
+        for (let i = 0; i < 4; i++) send({ type: "step" });
+      } else {
+        send({ type: "setBreakpoints", breakpoints: [{ address: at + 5 }] });
+        send({ type: "start" });
+        runOneFrame();
+      }
+      return entries().slice(0, 4).map((entry) => entry.changes.map((change) => `${change.reg}:${change.from}>${change.to}`));
+    }
+
+    it.each([["apple1", apple1], ["c64", c64]] as const)("records what a step changed on the %s, and no flags that did not", (_name, config) => {
+      const changes = logged(config, "step");
+
+      // LDA #1 changes A, and P where it clears Z. NOP changes nothing. CLC changes nothing here, and SEC sets C.
+      expect(changes.flat().filter((change) => change.startsWith("flags"))).toEqual([]);
+      expect(changes[0]).toContain("a:0>1");
+      expect(changes[1]).toEqual([]);
+      expect(changes[3].filter((change) => change.startsWith("p:"))).toHaveLength(1);
+    });
+
+    it("records the same from a run", () => {
+      expect(logged(apple1, "run")).toEqual(logged(apple1, "step"));
+    });
+  });
+
+  it("still records a flip-flop, which is a yes or a no: the Z80's EI", () => {
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeMemory", address: RAM, data: [0xfb, 0x00] }); // EI : NOP
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    send({ type: "setExecutionLog", enabled: true });
+    events = [];
+    send({ type: "step" });
+    send({ type: "step" });
+
+    // It takes effect after the instruction that follows it.
+    expect(entries().flatMap((entry) => entry.changes)).toEqual(expect.arrayContaining([{ reg: "iff1", from: 0, to: 1 }]));
+  });
+
   it("stops recording when logging is switched off", () => {
     runProgram(1);
     expect(entries().length).toBeGreaterThan(0);

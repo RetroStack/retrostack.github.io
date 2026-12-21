@@ -245,13 +245,18 @@ describe("illegal opcodes", () => {
     expect(listing()).toMatch(/00h/i);
   });
 
-  it("emits a DB on the 8080 too, for its own undefined bytes", async () => {
+  it("lists the 8080's undocumented jump as the jump the CPU makes, with its address", async () => {
+    // CBH was listed as a byte of data, and its address as two instructions:
+    // the listing fell out of step with what runs. (This test loaded 08H,
+    // which is a NOP, and asked only that something was listed.)
     render(<Page />);
-    await loadBinary([0x08]); // undocumented NOP on the 8080
+    await loadBinary([0xcb, 0x00, 0x10, 0x76]);
 
     await choose("CPU", /8080/);
 
-    await waitFor(() => expect(listing().length).toBeGreaterThan(0));
+    await waitFor(() => expect(listing()).toMatch(/JMP\s*0?1000H/i));
+    expect(listing()).toMatch(/HLT/i);
+    expect(listing()).not.toMatch(/\bDB\b/i);
   });
 });
 

@@ -144,6 +144,11 @@ export function disassemble8080(
         operands = intelHex16(readWordVal());
       } else if (z === 3) {
         if (y === 0) { mnemonic = "JMP"; operands = intelHex16(readWordVal()); }
+        // CBH. An 8080 runs it as JMP, as it runs D9H as RET and DDH, EDH and
+        // FDH as CALL, which are listed so above and below: listed as a byte,
+        // its address was read as two instructions and the listing fell out
+        // of step with the machine. On an 8085 it is no jump.
+        else if (y === 1 && !is8085) { mnemonic = "JMP"; operands = intelHex16(readWordVal()); }
         else if (y === 1) { mnemonic = "DB"; operands = intelHex8(opcode); }
         else if (y === 2) { mnemonic = "OUT"; operands = intelHex8(read()); }
         else if (y === 3) { mnemonic = "IN"; operands = intelHex8(read()); }

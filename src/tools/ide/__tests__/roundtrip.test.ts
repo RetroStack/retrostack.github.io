@@ -144,6 +144,8 @@ describe("round-trip: 8080", () => {
     d9: "c9",
     // Undocumented CALLs, canonical 0xCD.
     dd: "cd", ed: "cd", fd: "cd",
+    // Undocumented JMP, canonical 0xC3.
+    cb: "c3",
   };
 
   it("re-assembles every decoded opcode, modulo documented aliases", () => {

@@ -413,6 +413,28 @@ function handlePause(_cmd: Cmd<"pause">) {
   }
 }
 
+/**
+ * The registers an instruction changed, for the execution log: the numbers
+ * in the CPU's state, and its flip-flops, which are a yes or a no.
+ *
+ * Every value was compared as a number. The 6502's state also holds its
+ * flags as an object, which is no number and so was never equal to itself:
+ * every instruction recorded a change of "flags" that the panel showed as
+ * FLAGS:00→00.
+ */
+function registerChanges(before: Record<string, unknown>, after: Record<string, unknown>): { reg: string; from: number; to: number }[] {
+  const changes: { reg: string; from: number; to: number }[] = [];
+  const counted = (value: unknown) => typeof value === "number" || typeof value === "boolean";
+  for (const key of Object.keys(before)) {
+    if (key === "halted" || key === "interruptsEnabled" || key === "pc") continue;
+    if (!counted(before[key]) || !counted(after[key])) continue;
+    const from = Number(before[key]);
+    const to = Number(after[key]);
+    if (from !== to) changes.push({ reg: key, from, to });
+  }
+  return changes;
+}
+
 function handleStep(_cmd: Cmd<"step">) {
   if (!machine) return;
   if (running) {
@@ -431,13 +453,7 @@ function handleStep(_cmd: Cmd<"step">) {
         machine.config.cpu as CpuType, stepPC, 1, peek,
       );
       const instr = instrLines[0];
-      const changes: { reg: string; from: number; to: number }[] = [];
-      for (const key of Object.keys(beforeState)) {
-        if (key === "halted" || key === "interruptsEnabled" || key === "pc") continue;
-        const bv = Number(beforeState[key]);
-        const av = Number(afterState[key]);
-        if (bv !== av) changes.push({ reg: key, from: bv, to: av });
-      }
+      const changes = registerChanges(beforeState, afterState);
       logPush({
         address: stepPC,
         cycle: stepCycle,
@@ -1447,15 +1463,7 @@ function startEmulationLoop() {
             );
             const instr = instrLines[0];
             // Diff registers
-            const changes: { reg: string; from: number; to: number }[] = [];
-            for (const key of Object.keys(beforeState)) {
-              if (key === "halted" || key === "interruptsEnabled" || key === "pc") continue;
-              const bv = Number(beforeState[key]);
-              const av = Number(afterState[key]);
-              if (bv !== av) {
-                changes.push({ reg: key, from: bv, to: av });
-              }
-            }
+            const changes = registerChanges(beforeState, afterState);
             logPush({
               address: stepPC,
               cycle: stepCycle,

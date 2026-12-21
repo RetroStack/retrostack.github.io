@@ -43,8 +43,10 @@ export function setNamedRegister(
   value: number,
 ): boolean {
   const key = name.toLowerCase();
+  // Its own names only: every object has a `constructor` and a `__proto__`,
+  // and neither is a register.
+  if (!Object.hasOwn(widths, key)) return false;
   const width = widths[key];
-  if (width === undefined) return false;
   (registers as Record<string, unknown>)[key] = width === 1 ? value !== 0 : value & MASK[width];
   return true;
 }

@@ -114,7 +114,7 @@ export function useIdeDebugAgentTools(state: IdeAgentState): void {
       ide_set_register: async ({ register, value }, ctx) => {
         notRunning("set a register");
         const name = register.toLowerCase();
-        if (!(name in useEmulatorStore.getState().cpuState)) {
+        if (!Object.hasOwn(useEmulatorStore.getState().cpuState, name)) {
           throw new AgentToolError("not-found", `There is no register ${register}; ide_get_state lists them.`);
         }
         // As CPU State's edit does.

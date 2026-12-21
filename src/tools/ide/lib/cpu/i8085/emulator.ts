@@ -79,6 +79,16 @@ export class I8085 extends I8080 {
     this.sod = stateFlag(state, "sod", this.sod);
   }
 
+  /**
+   * AND, as the 8085 does it: the auxiliary carry is set, whatever the
+   * operands. The 8080's rule, the OR of their bit 3, was inherited with the
+   * rest, and a DAA after an ANI went by it.
+   */
+  protected override ana(value: number): void {
+    super.ana(value);
+    this.regs.flagAC = true;
+  }
+
   override getState(): Record<string, unknown> {
     return {
       ...super.getState(),

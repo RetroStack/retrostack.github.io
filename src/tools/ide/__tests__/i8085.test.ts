@@ -11,6 +11,7 @@
  * It is the seam the emulator calls between instructions, and calling it is the
  * only way to assert priority without booting a machine that needs a ROM.
  */
+import { disassemble8080 } from "@/tools/ide/lib/cpu/i8080/disassembler";
 import { I8085 } from "@/tools/ide/lib/cpu/i8085/emulator";
 import { OPCODES_8085 } from "@/tools/ide/lib/cpu/i8085/decoder";
 import { I8085OpcodeTable } from "@/tools/ide/lib/cpu/i8085/assembler";
@@ -432,11 +433,57 @@ describe("the CPU definition", () => {
     expect(cpuDefinition.defaultSyntax).toBe(cpuDefinition.syntaxProfiles[0]);
   });
 
+  it("leaves CBH a byte of data, which is no jump on an 8085 as it is on an 8080", () => {
+    const bytes = [0xcb, 0x00, 0x10];
+    const read = (address: number) => bytes[address] ?? 0x76;
+    const text = (list: { mnemonic: string; operands: string; bytes: number[] }[]) => list.map((line) => `${line.mnemonic} ${line.operands}`.trim().toUpperCase() + ` (${line.bytes.length})`);
+
+    // On the 8080 the core runs it as JMP a16, and the listing follows the core.
+    expect(text(disassemble8080(0, 2, read, false))).toEqual(["JMP 1000H (3)", "HLT (1)"]);
+    expect(text(cpuDefinition.disassemble(0, 1, read))).toEqual(["DB 0CBH (1)"]);
+  });
+
   it("disassembles RIM rather than showing the 8080's undocumented NOP", () => {
     // `disassemble8080` takes an `is8085` flag; the definition must pass it,
     // or 0x20 renders as NOP on a machine that can execute it.
     const [first] = cpuDefinition.disassemble(0, 1, () => 0x20);
     expect(first.mnemonic.toUpperCase()).toBe("RIM");
+  });
+});
+
+describe("the auxiliary carry after an AND", () => {
+  // An 8080 leaves in AC the OR of the operands' bit 3. An 8085 sets it,
+  // whatever the operands (MAME's i8085 op_ana, fetched: HF is set outright
+  // when the chip is an 8085). The core took the 8080's rule with the rest.
+  const AC = 0x10;
+  /** The flags after `bytes` run from 0100H with A as given. */
+  function flagsAfter(a: number, bytes: number[], b = 0): number {
+    bus.memory.set(bytes, 0x0100);
+    cpu.regs.pc = 0x0100;
+    cpu.regs.a = a;
+    cpu.regs.b = b;
+    cpu.regs.f = 0;
+    for (let at = 0x0100; cpu.regs.pc < 0x0100 + bytes.length && at < 0x0110; at++) cpu.step();
+    return cpu.regs.f;
+  }
+
+  it("is set by ANI and by ANA, with no bit 3 in either operand", () => {
+    expect(flagsAfter(0x00, [0xe6, 0x00]) & AC).toBe(AC); // ANI 00H
+    expect(flagsAfter(0x01, [0xa0], 0x01) & AC).toBe(AC); // ANA B
+    expect(flagsAfter(0xf7, [0xe6, 0xf7]) & AC).toBe(AC);
+  });
+
+  it("is what DAA then works from: 00H and ANI 00H is 06H after it", () => {
+    flagsAfter(0x00, [0xe6, 0x00, 0x27]); // ANI 00H : DAA
+
+    expect(cpu.regs.a).toBe(0x06);
+  });
+
+  it("leaves the other flags as an AND leaves them: carry clear, and S, Z and P from the result", () => {
+    // 00H: zero, even parity and AC, of the five that are flags.
+    expect(flagsAfter(0xff, [0xe6, 0x00]) & 0xd5).toBe(0x40 | 0x04 | AC);
+    // 80H: sign and AC.
+    expect(flagsAfter(0xff, [0xe6, 0x80]) & 0xd5).toBe(0x80 | AC);
   });
 });
 

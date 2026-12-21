@@ -83,11 +83,15 @@ export class M6800CPU implements CpuComponent {
   };
 
   setRegister(name: string, value: number): boolean {
-    return setNamedRegister(this.regs, M6800CPU.REGISTERS, name, value);
+    const set = setNamedRegister(this.regs, M6800CPU.REGISTERS, name, value);
+    // The CCR's top two bits are always 1, as TAP keeps them: written by name they could be cleared.
+    this.regs.normalizeCCR();
+    return set;
   }
 
   setState(state: Record<string, unknown>): void {
     restoreRegisters(this.regs, M6800CPU.REGISTERS, state);
+    this.regs.normalizeCCR();
     this.halted = stateFlag(state, "halted", this.halted);
     this.waiPending = stateFlag(state, "wai", this.waiPending);
   }

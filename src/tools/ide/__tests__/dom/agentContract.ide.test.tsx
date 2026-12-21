@@ -790,6 +790,14 @@ runAgentContracts({
         arrange: steppedOnce,
         assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "not-found" } }),
       },
+      {
+        // Every object has a constructor, the register state among them, so the
+        // name passed for a register. The call then waited for a change that never came.
+        name: "refuses a name that is on every object and is no register",
+        input: { register: "constructor", value: 1 },
+        arrange: steppedOnce,
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "not-found", message: "There is no register constructor; ide_get_state lists them." } }),
+      },
     ],
 
     ide_read_memory: [
