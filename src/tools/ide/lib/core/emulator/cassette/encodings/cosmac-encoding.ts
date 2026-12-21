@@ -5,8 +5,12 @@
  *   "0" bit = 1 cycle at 2000 Hz (high frequency = space)
  *   "1" bit = 1 cycle at 800 Hz  (low frequency = mark)
  *
- * Serial framing per byte: 1 mark bit + 8 data bits + odd parity bit.
- * A 4-second header of mark tone (800 Hz) precedes data.
+ * Serial framing per byte: 1 start bit, which is a 1, + 8 data bits + odd
+ * parity bit. Four seconds of 0s (2000 Hz) precede the data, as the VIP's
+ * manual has it (Appendix A): the first 1 there is, is the first byte's
+ * start bit. The leader here used to be the 1's tone, and a start bit that
+ * is a 1 cannot be told from it: a tape whose first byte was 80H or more
+ * was read a bit late.
  *
  * Data rate: ~250 bit/s (limited by the slow 800 Hz mark frequency).
  *
@@ -41,9 +45,9 @@ export function cosmacEncode(data: Uint8Array, clockHz: number): Transition[] {
   let tState = 0;
   let level = false;
 
-  // Header: 4 seconds of mark tone (800 Hz)
-  const headerCycles = Math.round(HEADER_DURATION_S * MARK_FREQ);
-  ({ tState, level } = encodeFskCycles(transitions, tState, level, markHalf, headerCycles));
+  // Header: 4 seconds of 0s (2000 Hz)
+  const headerCycles = Math.round(HEADER_DURATION_S * SPACE_FREQ);
+  ({ tState, level } = encodeFskCycles(transitions, tState, level, spaceHalf, headerCycles));
 
   // Data bytes
   for (let i = 0; i < data.length; i++) {
@@ -72,8 +76,8 @@ export function cosmacEncode(data: Uint8Array, clockHz: number): Transition[] {
     ));
   }
 
-  // Short trailer
-  ({ tState, level } = encodeFskCycles(transitions, tState, level, markHalf, 10));
+  // Short trailer, of 0s: a 1 after the last byte would be a start bit.
+  ({ tState, level } = encodeFskCycles(transitions, tState, level, spaceHalf, 10));
 
   return transitions;
 }
@@ -102,34 +106,31 @@ export function cosmacDecode(transitions: Transition[], clockHz: number): Uint8A
     bits.push(!isShort[i]); // long = true = "1" (mark)
   }
 
-  // Find end of header (transition from run of 1s to data)
-  // Header is continuous "1" bits. Data starts with mark bit (1) + data bits.
-  // Look for first "0" bit after a long run of "1"s
-  let headerEnd = -1;
-  let onesRun = 0;
-  for (let j = 0; j < bits.length; j++) {
-    if (bits[j]) {
-      onesRun++;
+  // Find the end of the header: the first bit that is not the header's, after
+  // a run of them too long to be data. A header of 0s ends at the first
+  // byte's start bit. One of 1s is a tape this encoder wrote before: its
+  // start bit is taken to be the last 1 before the first 0, which is right
+  // for a first byte under 80H and was all that could be said of it.
+  let dataStart = -1;
+  let run = 1;
+  for (let j = 1; j < bits.length; j++) {
+    if (bits[j] === bits[j - 1]) {
+      run++;
+    } else if (run > 50) {
+      dataStart = bits[j] ? j : j - 1;
+      break;
     } else {
-      if (onesRun > 50) { // Header should be hundreds of "1" bits
-        headerEnd = j;
-        break;
-      }
-      onesRun = 0;
+      run = 1;
     }
   }
 
-  if (headerEnd < 0) return new Uint8Array(0);
-
-  // Back up to the start mark bit before the first data byte
-  // The last "1" before the first "0" is the start mark bit
-  const dataStart = headerEnd - 1; // the mark bit is part of byte framing
+  if (dataStart < 0) return new Uint8Array(0);
 
   // Decode bytes: 1 mark bit + 8 data bits + 1 parity bit = 10 bits per byte
   const bytes: number[] = [];
   let i = dataStart;
   while (i + 10 <= bits.length) {
-    // Skip mark bit (should be "1")
+    // Skip the start bit (should be "1")
     if (!bits[i]) break; // no more valid framing
     i++;
 

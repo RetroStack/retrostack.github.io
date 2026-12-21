@@ -1,23 +1,25 @@
 /**
- * Apple II cassette encoding.
+ * Apple II cassette encoding, as the Monitor ROM writes and reads it (WRITE
+ * at $FECD, READ at $FEFD, HEADR at $FCC9).
  *
- * Uses FSK similar to Apple 1 ACI but with differences in header and checksums:
- *   "0" bit = 1 cycle at ~2000 Hz (short period)
- *   "1" bit = 1 cycle at ~1000 Hz (long period)
+ *   "0" bit = 1 cycle at ~2000 Hz (two half cycles of ~250 µs)
+ *   "1" bit = 1 cycle at ~1000 Hz (two half cycles of ~500 µs)
  *
  * Tape format:
- *   - Header: ~4 seconds at ~770 Hz (sync tone)
- *   - Sync byte: 0x16 (marks transition from header to data)
+ *   - Header: a tone of ~770 Hz (half cycles of ~650 µs). WRITE makes about
+ *     ten seconds of it; four are written here, which is past the 3.6 READ
+ *     waits out before it looks for the sync bit.
+ *   - Sync bit: one half cycle of ~200 µs and one of ~250 µs
  *   - Data bytes: 8 bits each, MSB first
- *   - Checksum: XOR of all data bytes (8-bit)
+ *   - Checksum: FFH exclusive-ored with every data byte
+ *
+ * There is no sync byte. READ loads 16H before it calls HEADR, and that is
+ * the count of its wait: a byte of 16H written after the header, as it was
+ * here, put a real machine seven bits out for the whole tape.
  *
  * Systems: Apple II, II+, IIe, IIc.
  *
  * Apple II CPU clock: 1,020,484 Hz (≈1.02 MHz).
- *
- * The Apple II Monitor ROM tape routines (WRITE/READ at $FECD/$FEFD)
- * use cycle counting for timing. The encoding is derived from those
- * firmware delay loops.
  */
 
 import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
@@ -26,22 +28,23 @@ import {
   encodeFskCycles,
   encodeFskBit,
   measureHalfCycles,
-  classifyHalfCycles,
   bitsToBytes,
-  findSyncPattern,
 } from "./fsk-utils";
 
-const REF_CLOCK = 1020484;
 const HEADER_FREQ = 770;
 const ZERO_FREQ = 2000;
 const ONE_FREQ = 1000;
-const SYNC_BYTE = 0x16;
+/** The first half cycle of the sync bit: 200 µs, half a cycle of this. */
+const SYNC_FREQ = 2500;
+/** What the checksum starts from: HEADR leaves it in A. */
+const CHECKSUM_SEED = 0xff;
+/** How many of the header's half cycles in a row are a header: a run of 1s in the data is two for each. */
+const HEADER_RUN = 64;
 
 /**
  * Encode raw bytes into Apple II FSK transitions.
  */
 export function apple2Encode(data: Uint8Array, clockHz: number): Transition[] {
-  const scale = clockHz / REF_CLOCK;
   const headerHalf = halfPeriodTStates(clockHz, HEADER_FREQ);
   const zeroHalf = halfPeriodTStates(clockHz, ZERO_FREQ);
   const oneHalf = halfPeriodTStates(clockHz, ONE_FREQ);
@@ -53,17 +56,15 @@ export function apple2Encode(data: Uint8Array, clockHz: number): Transition[] {
   const headerCycles = Math.round(4 * HEADER_FREQ);
   ({ tState, level } = encodeFskCycles(transitions, tState, level, headerHalf, headerCycles));
 
-  // Sync byte: 0x16 (MSB first)
-  for (let bit = 7; bit >= 0; bit--) {
-    const b = ((SYNC_BYTE >> bit) & 1) === 1;
-    ({ tState, level } = encodeFskBit(
-      transitions, b, tState, level,
-      zeroHalf, oneHalf, 1, 1,
-    ));
+  // Sync bit: one short half cycle, and one of a 0's.
+  for (const half of [halfPeriodTStates(clockHz, SYNC_FREQ), zeroHalf]) {
+    level = !level;
+    tState += half;
+    transitions.push({ tState, level });
   }
 
   // Data bytes (MSB first)
-  let checksum = 0;
+  let checksum = CHECKSUM_SEED;
   for (let i = 0; i < data.length; i++) {
     const byte = data[i];
     checksum ^= byte;
@@ -107,23 +108,33 @@ export function apple2Decode(transitions: Transition[], clockHz: number): Uint8A
 
   // Measure half-cycles
   const durations = measureHalfCycles(transitions);
-  const isShort = classifyHalfCycles(durations, threshold);
 
-  // Each bit = 2 half-cycles (1 full cycle). Pair them into bits.
+  // The sync bit is the first short half cycle after the header: a half
+  // cycle of the header's tone is longer than a 1's, and there are thousands
+  // of them. The eight bits of 16H used to be looked for, which are in no
+  // tape a machine wrote and can be anywhere in one's data.
+  const headerThreshold = (oneHalf + halfPeriodTStates(clockHz, HEADER_FREQ)) / 2;
+  let run = 0;
+  let sync = -1;
+  for (let i = 0; i < durations.length; i++) {
+    if (durations[i] > headerThreshold) run++;
+    else if (run >= HEADER_RUN && durations[i] < threshold) {
+      sync = i;
+      break;
+    } else run = 0;
+  }
+  if (sync < 0) return new Uint8Array(0);
+
+  // Each bit = 2 half-cycles (1 full cycle), after the sync bit's two.
   // Short half-cycles → "0" bit (high frequency = 2000 Hz)
   // Long half-cycles → "1" bit (low frequency = 1000 Hz)
   const bits: boolean[] = [];
-  for (let i = 0; i < isShort.length - 1; i += 2) {
-    bits.push(!isShort[i]); // long = true = "1", short = false = "0"
+  for (let i = sync + 2; i < durations.length - 1; i += 2) {
+    bits.push(durations[i] + durations[i + 1] > threshold * 2);
   }
 
-  // Find sync byte 0x16 = 00010110
-  const syncPattern = [false, false, false, true, false, true, true, false];
-  const dataStart = findSyncPattern(bits, syncPattern);
-  if (dataStart < 0) return new Uint8Array(0);
-
-  // Assemble remaining bits into bytes (MSB first), excluding checksum
-  const allBytes = bitsToBytes(bits, dataStart, "msb");
+  // Assemble the bits into bytes (MSB first), excluding checksum
+  const allBytes = bitsToBytes(bits, 0, "msb");
   if (allBytes.length <= 1) return new Uint8Array(0);
 
   // Last byte is checksum — return data without it

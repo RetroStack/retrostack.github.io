@@ -440,6 +440,12 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Tape Converter: an Apple II tape is the one the Monitor ROM reads. It
+  goes from the header to the data by the sync bit, not by a byte of 16H,
+  and its checksum starts from FFH; a tape a machine wrote is read by the
+  same rule. A COSMAC VIP tape opens with four seconds of 0s, as the VIP's
+  manual has it, so a first byte of 80H or more is no longer read a bit
+  late.
 - Assembly IDE: a saved state is the machine's memory, taken from and put
   back into the chips that hold it. Loading one wrote every address back
   through the bus: the disk controller's status became a command, the

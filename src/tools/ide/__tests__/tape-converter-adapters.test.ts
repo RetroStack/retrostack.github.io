@@ -102,6 +102,12 @@ it("keeps the not-byte-identical list to the one adapter that earns it", () => {
 });
 
 describe.each(IDENTICAL.map((a) => [a.id, a] as const))("%s", (_id, adapter) => {
+  it.each([[[0x80, 0x01, 0x02]], [[0xa2, 0x55, 0x00, 0xff]]])("round-trips %j, whose first byte has its top bit set", (data) => {
+    const back = adapter.decode(adapter.encode(Uint8Array.from(data), adapter.referenceClockHz), adapter.referenceClockHz);
+
+    expect([...back]).toEqual(data);
+  });
+
   it.each([1, 8, 40])("round-trips %i byte(s) at its own reference clock", (n) => {
     const data = sample(n);
 

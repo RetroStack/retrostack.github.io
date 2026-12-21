@@ -67,6 +67,18 @@ describe("decode(encode(x)) === x", () => {
   }
 });
 
+describe("a first byte with its top bit set", () => {
+  // The samples above begin with 01H and 00H, and a decoder that finds where
+  // the data begins by its first 0, or its first 1, is only shown up by a
+  // first byte that begins with the other.
+  for (const codec of CODECS) {
+    it.each([[[0x80, 0x01, 0x02]], [[0xa2, 0x55, 0x00, 0xff]], [[0xff, 0x00]]])(`${codec.name} round-trips %j`, (data) => {
+      const back = codec.decode(codec.encode(Uint8Array.from(data), CLOCK_HZ), CLOCK_HZ);
+      expect([...back]).toEqual(data);
+    });
+  }
+});
+
 describe("edge values survive", () => {
   const EDGE = new Uint8Array([0x00, 0xff, 0x80, 0x01, 0x55, 0xaa, 0x7f, 0xfe]);
   for (const codec of CODECS) {
