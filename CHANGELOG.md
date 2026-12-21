@@ -918,6 +918,12 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: the 74LS196 and 74LS197 have a B data input of their
+  own, and A, B, C and D load QA, QB, QC and QD. They had one "AB" pin for
+  both, C loaded QB, D loaded QC and QD could not be loaded. AB is the A
+  input and keeps its name, so saved sheets still open; a sheet that
+  loads one of these parts now reads QB from B, which floats HIGH until it
+  is wired. The 74LS197 leaves the known-failing list.
 - Logic Simulator: the 74LS165 passes its own test cases and leaves the
   known-failing list. Its model was right and one case was not (a bit
   loaded at A cannot reach QH in two clocks). Its two clock inputs now

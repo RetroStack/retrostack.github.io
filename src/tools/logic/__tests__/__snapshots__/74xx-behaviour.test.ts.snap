@@ -1702,7 +1702,7 @@ exports[`74xx behaviour 74LS196 1`] = `
 [
   "meta 74LS196|74xx-counters|basic=0|ttl=1|fanout=10|role=-|Presettable Decade Counter/Latch (14-pin DIP)",
   "state {countB=0,prevClk1=0,prevClk2=0,qa=0} config U",
-  "showcase 74LS196 Demo|400x320|devices=5|connections=6 tests sequences=3",
+  "showcase 74LS196 Demo|400x320|devices=5|connections=6 tests sequences=4",
   "empty 0:{QA=0,QB=0,QC=0,QD=0}|{countB=0,prevClk1=0,prevClk2=0,qa=0}",
   "null 0:{QA=0,QB=0,QC=0,QD=0}|{countB=0,prevClk1=0,prevClk2=0,qa=0}",
   "false 0:{QA=0,QB=0,QC=0,QD=0}|{countB=0,prevClk1=0,prevClk2=0,qa=0}",
@@ -1714,7 +1714,7 @@ exports[`74xx behaviour 74LS197 1`] = `
 [
   "meta 74LS197|74xx-counters|basic=0|ttl=1|fanout=10|role=-|Presettable Binary Counter/Latch (14-pin DIP)",
   "state {countB=0,prevClk1=0,prevClk2=0,qa=0} config U",
-  "showcase 74LS197 Demo|400x320|devices=5|connections=6 tests sequences=3",
+  "showcase 74LS197 Demo|400x320|devices=5|connections=6 tests sequences=4",
   "empty 0:{QA=0,QB=0,QC=0,QD=0}|{countB=0,prevClk1=0,prevClk2=0,qa=0}",
   "null 0:{QA=0,QB=0,QC=0,QD=0}|{countB=0,prevClk1=0,prevClk2=0,qa=0}",
   "false 0:{QA=0,QB=0,QC=0,QD=0}|{countB=0,prevClk1=0,prevClk2=0,qa=0}",
