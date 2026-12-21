@@ -448,8 +448,27 @@ export function findNearestPointOnLineSegment(
 }
 
 /**
+ * A point of a segment, brought to the grid without leaving the segment.
+ *
+ * Where the grid point nearest to it is on the segment, that is the answer,
+ * as it always was. It is not on a wire that is itself off the grid, which
+ * is every wire seeded between two pins: there the point is brought to the
+ * grid along the wire only, and kept between the segment's ends. Snapped
+ * both ways it left the wire, and a junction dropped on such a wire could
+ * not be placed.
+ */
+function snapOntoSegment(point: Point, start: Point, end: Point): Point {
+  const snapped = snapPointToGrid(point);
+  if (pointNearLineSegment(snapped, start, end, 2)) return snapped;
+  const between = (value: number, a: number, b: number) => Math.max(Math.min(a, b), Math.min(Math.max(a, b), value));
+  if (start.y === end.y) return { x: between(snapped.x, start.x, end.x), y: start.y };
+  if (start.x === end.x) return { x: start.x, y: between(snapped.y, start.y, end.y) };
+  return findNearestPointOnLineSegment(point, start, end);
+}
+
+/**
  * Find the nearest point on a wire to a given click point
- * Returns the snapped point on the wire and the segment index
+ * Returns the point on the wire, snapped to the grid along it, and the segment index
  */
 export function findNearestPointOnWire(
   clickPoint: Point,
@@ -478,8 +497,7 @@ export function findNearestPointOnWire(
 
   if (bestPoint === null) return null;
 
-  // Snap the result to grid
-  const snappedPoint = snapPointToGrid(bestPoint);
+  const snappedPoint = snapOntoSegment(bestPoint, wire.points[bestSegmentIndex], wire.points[bestSegmentIndex + 1]);
 
   return {
     point: snappedPoint,
@@ -510,14 +528,17 @@ export function splitWireAtPointForJunction(
   newId1: WireId,
   newId2: WireId
 ): SplitWireResult {
-  const snappedPoint = snapPointToGrid(splitPoint);
+  const gridPoint = snapPointToGrid(splitPoint);
 
   // Find which segment contains the split point
   for (let i = 0; i < wire.points.length - 1; i++) {
     const start = wire.points[i];
     const end = wire.points[i + 1];
 
-    // Check if the split point is on this segment
+    // The grid point nearest the split point where that is on this segment;
+    // or the split point as it is, on a wire that is off the grid (see
+    // snapOntoSegment, which is where such a point comes from).
+    const snappedPoint = pointNearLineSegment(gridPoint, start, end, 2) ? gridPoint : splitPoint;
     if (!pointNearLineSegment(snappedPoint, start, end, 2)) {
       continue;
     }

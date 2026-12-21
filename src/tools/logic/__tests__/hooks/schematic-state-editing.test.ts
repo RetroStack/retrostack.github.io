@@ -291,29 +291,36 @@ describe("junctions", () => {
   });
 
   /*
-   * Defect, pinned rather than fixed.
-   *
-   * `findNearestPointOnWire` (`lib/wire-utils.ts:482`) snaps its result to the
-   * grid but reports the distance measured *before* snapping. On a wire that
-   * is not grid-aligned — every wire seeded from a runtime connection, since
-   * pin positions are wherever the device layout puts them — the snapped point
-   * is no longer on the wire, the split finds nothing there, and the junction
-   * is created and then removed again. The user sees a click that did nothing.
+   * `findNearestPointOnWire` snapped its result to the grid. On a wire that
+   * is not on the grid, every wire seeded from a runtime connection, since
+   * pin positions are wherever the device layout puts them, the snapped
+   * point was off the wire: the split found nothing there, and the junction
+   * was created and removed again. The user saw a click that did nothing.
    */
-  it("cannot place a junction on a wire that is not grid-aligned", () => {
+  it("places a junction on a wire that is not grid-aligned, on the wire", () => {
     const { result } = mount();
     const wireId = [...result.current.document.wires.keys()][0];
+    const wire = result.current.document.wires.get(wireId)!;
     const onTheWire = firstSegmentMidpoint(result, wireId);
-    // Genuinely on the wire: the hit test agrees.
+    // Genuinely off the grid.
     expect(onTheWire.y % 10).not.toBe(0);
 
-    let created: unknown = "unset";
+    let created: { junctionId: JunctionId; position: Point } | null = null;
     act(() => {
       created = result.current.document.createJunctionOnWire(onTheWire, wireId);
     });
 
-    expect(created).toBeNull();
-    expect(result.current.document.junctions.size).toBe(0);
+    expect(created).not.toBeNull();
+    expect(result.current.document.junctions.size).toBe(1);
+    // On the segment it was dropped on: the same y, and an x between its ends.
+    const { position } = created!;
+    expect(position.y).toBe(wire.points[0].y);
+    expect(position.x).toBeGreaterThan(Math.min(wire.points[0].x, wire.points[1].x));
+    expect(position.x).toBeLessThan(Math.max(wire.points[0].x, wire.points[1].x));
+    // And the wire is two wires that meet there.
+    const halves = [...result.current.document.wires.values()].filter((w) => w.toJunction === created!.junctionId || w.fromJunction === created!.junctionId);
+    expect(halves).toHaveLength(2);
+    expect(halves.map((w) => (w.toJunction ? w.points.at(-1) : w.points[0]))).toEqual([position, position]);
   });
 
   it("removes a junction", () => {
@@ -1172,18 +1179,16 @@ describe("the file slice", () => {
   });
 
   /*
-   * Defect, pinned rather than fixed.
-   *
-   * Wires seeded from the runtime's connections are given ids of the form
-   * `wire-connection-<n>` (`lib/connection-wires.ts:91`), but the save-file
-   * validator requires `W<number>`. So a document whose wires came from
-   * seeding — every device showcase, and any circuit opened through
-   * `LogicSchematicLoader` — writes a file the tool then refuses to open,
-   * naming the wire id as the reason.
+   * Wires seeded from the runtime's connections were given ids of the form
+   * `wire-connection-<n>`, and the save-file reader takes `W<number>` only.
+   * A document whose wires came from seeding, every device showcase and any
+   * circuit opened through `LogicSchematicLoader`, wrote a file the tool then
+   * refused to open, naming the wire id as the reason.
    */
-  it("writes a file it cannot read back, for a circuit whose wires were seeded", async () => {
+  it("reads back the file it writes for a circuit whose wires were seeded", async () => {
     const { result } = mount();
-    expect([...result.current.document.wires.keys()][0]).toMatch(/^wire-connection-/);
+    const seeded = [...result.current.document.wires.keys()];
+    expect(seeded).toEqual(["W0", "W1", "W2"]);
 
     act(() => result.current.file.saveSchematic());
     const text = await savedText();
@@ -1193,7 +1198,51 @@ describe("the file slice", () => {
       outcome = await result.current.file.loadSchematic(fileOf(text));
     });
 
-    expect(outcome.ok).toBe(false);
-    expect(outcome.ok === false && outcome.error).toMatch(/must have an id of the form/);
+    expect(outcome).toMatchObject({ ok: true });
+    expect([...result.current.document.wires.keys()]).toEqual(seeded);
+  });
+
+  it("gives a wire drawn on a seeded circuit an id of its own", () => {
+    // The counter began at 0 whatever was seeded, which was harmless while the seeded ids had another form.
+    const { result } = mount();
+    const before = new Map(result.current.document.wires);
+    const wireId = [...before.keys()][0]!;
+
+    // Dropping a junction on a wire makes two new wires, each with a fresh id.
+    act(() => {
+      result.current.document.createJunctionOnWire(firstSegmentMidpoint(result, wireId), wireId);
+    });
+
+    const made = [...result.current.document.wires.keys()].filter((id) => !before.has(id));
+    expect(made).toEqual(["W3", "W4"]);
+    // And the two it did not touch are as they were.
+    for (const id of ["W1", "W2"] as WireId[]) expect(result.current.document.wires.get(id)).toBe(before.get(id));
+  });
+
+  it("opens a file saved with the old ids, giving each such wire a free one and telling its junction", async () => {
+    const { result } = mount();
+    act(() => result.current.file.saveSchematic());
+    const saved = JSON.parse(await savedText()) as { wires: { id: string }[]; junctions: unknown[]; nextWireId?: number };
+    // As an older build wrote it: the seeded wires under their old ids, a junction listing one, and a drawn wire beside them.
+    saved.wires.forEach((wire, index) => (wire.id = `wire-connection-${index}`));
+    saved.wires.push({ id: "W0", points: [{ x: 0, y: 0 }, { x: 40, y: 0 }] } as never);
+    saved.junctions.push({ id: "J0", position: { x: 0, y: 0 }, wireIds: ["wire-connection-1", "W0"] });
+    delete saved.nextWireId;
+
+    let outcome!: Awaited<ReturnType<typeof result.current.file.loadSchematic>>;
+    await act(async () => {
+      outcome = await result.current.file.loadSchematic(fileOf(JSON.stringify(saved)));
+    });
+
+    expect(outcome).toMatchObject({ ok: true });
+    const ids = [...result.current.document.wires.keys()];
+    expect(ids).toHaveLength(4);
+    expect(ids.every((id) => /^W\d+$/.test(id))).toBe(true);
+    expect(new Set(ids).size).toBe(4);
+    // The drawn wire keeps its id; the junction lists it and the wire that was wire-connection-1 under its new id.
+    const junction = result.current.document.junctions.get("J0" as JunctionId)!;
+    expect(junction.wireIds).toHaveLength(2);
+    expect(junction.wireIds).toContain("W0");
+    expect(junction.wireIds.every((id) => result.current.document.wires.has(id))).toBe(true);
   });
 });

@@ -64,6 +64,7 @@ import {
 import { getDeviceDefinition } from "@/tools/logic/lib/devices";
 import { translateDecoration } from "@/tools/logic/lib/decoration-geometry";
 import { connectionFailureNotice } from "@/tools/logic/lib/notices";
+import { nextIdFrom } from "@/tools/logic/lib/id-generators";
 
 export interface UseSchematicStateOptions {
   initialMode?: ComponentMode;
@@ -265,9 +266,10 @@ export function useSchematicState(
       runtime.runtime,
     ),
   );
-  const [nextWireId, setNextWireId] = useState(0);
+  // Past the seeded wires, which have ids of the same form as a drawn one.
+  const [nextWireId, setNextWireId] = useState(() => nextIdFrom(wires.keys(), "W"));
   // Ref to track wire ID synchronously (for operations that generate multiple wires in same event)
-  const nextWireIdRef = useRef(0);
+  const nextWireIdRef = useRef(nextWireId);
 
   // Selection and highlights
   const { selection: selectionSlice, getSelectedDeviceIds } = useSelectionState();

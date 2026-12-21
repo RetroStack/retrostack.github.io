@@ -33,7 +33,7 @@
  * wires have never worked that way.
  */
 
-import { createOrthogonalPath, getPinAbsolutePosition } from "@/tools/logic/lib/wire-utils";
+import { createOrthogonalPath, generateWireId, getPinAbsolutePosition } from "@/tools/logic/lib/wire-utils";
 import { getEffectiveTransform } from "@/tools/logic/lib/transform-utils";
 import type {
   CompositePin,
@@ -83,12 +83,15 @@ export function wiresFromConnections(
     );
   };
 
-  connections.forEach((connection, index) => {
+  connections.forEach((connection) => {
     const from = pinPoint(connection.from);
     const to = pinPoint(connection.to);
     if (!from || !to) return;
 
-    const id = `wire-connection-${index}` as WireId;
+    // An id of the form every other wire has. These were `wire-connection-<n>`,
+    // which the reader of a saved file refuses: a sheet seeded this way, every
+    // device showcase among them, was saved to a file that would not open.
+    const id = generateWireId(wires.size);
     wires.set(id, {
       id,
       points: createOrthogonalPath(from, to),

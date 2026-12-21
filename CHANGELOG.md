@@ -918,6 +918,17 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: a sheet whose wires came from a showcase or a loaded
+  circuit saves to a file that opens again. Those wires had ids the reader
+  refuses; they have proper ones now, and a file saved with the old ids is
+  opened with each such wire renamed.
+- Logic Simulator: a junction can be dropped on a wire that is not on the
+  grid, which is every wire of a showcase. The click did nothing.
+- Logic Simulator: the Sheet Test tab appears when a Sheet Input is placed,
+  where it took a reload, and its columns follow a renamed input. The test
+  script and its log survive a switch of tab and a collapse of the panel.
+  Clear is Clear Script, and asks before it empties a script that has rows.
+  The item list's connections follow the wires drawn since it was opened.
 - Logic Simulator: the side panel's Properties tab edits a bus's signal
   names as a list, a field to a name. It showed them as one text and wrote
   that text back when the field lost focus, which renamed the pins after

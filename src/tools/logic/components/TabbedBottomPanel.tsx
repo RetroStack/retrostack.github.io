@@ -33,7 +33,7 @@ const TABS: Tab[] = [
  */
 function TabbedBottomPanelComponent() {
   const { mode } = useSchematicMode();
-  const { runtime } = useSchematicRuntime();
+  const { runtime, schematicVersion, configVersion } = useSchematicRuntime();
   const { sniffers } = useSchematicDebug();
   const [activeTab, setActiveTab] = useState<TabId>("analyzer");
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -45,10 +45,14 @@ function TabbedBottomPanelComponent() {
   const snifferCount = sniffers.size;
   const hasSniffers = snifferCount > 0;
 
-  // Check for sheet input devices
+  // Check for sheet input devices. The runtime is one object, changed in
+  // place: the two versions are what move when a device is placed or removed
+  // or a sheet is loaded. Keyed on the object alone this was worked out once,
+  // and placing a Sheet Input on a sheet without one never brought the tab.
   const sheetInputs = useMemo(() => {
     return runtime.runtime.getSheetInputDevices();
-  }, [runtime.runtime]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runtime.runtime, schematicVersion, configVersion]);
   const hasSheetInputs = sheetInputs.length > 0;
 
   // Filter tabs based on conditions
@@ -105,11 +109,18 @@ function TabbedBottomPanelComponent() {
       </div>
 
       {/* Tab content */}
-      {!isCollapsed && (
+      {!isCollapsed && effectiveActiveTab !== "sheettest" && (
         <div style={styles.content}>
           {effectiveActiveTab === "analyzer" && <DigitalAnalyzerContent />}
           {effectiveActiveTab === "truthtable" && <TruthTablePanel />}
-          {effectiveActiveTab === "sheettest" && <SheetTestPanel />}
+        </div>
+      )}
+      {/* The Sheet Test stays mounted while its tab is offered, shown or not:
+          the script and the log are its own, and a look at another tab or a
+          collapse of the panel used to throw them away. */}
+      {hasSheetInputs && (
+        <div style={!isCollapsed && effectiveActiveTab === "sheettest" ? styles.content : { display: "none" }}>
+          <SheetTestPanel />
         </div>
       )}
     </div>

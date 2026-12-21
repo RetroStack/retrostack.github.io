@@ -44,7 +44,7 @@ function getDecorationTypeLabel(decoration: Decoration): string {
  * ItemListPanel component
  */
 function ItemListPanelComponent() {
-  const { runtime } = useSchematicRuntime();
+  const { runtime, schematicVersion } = useSchematicRuntime();
   const { decorations } = useSchematicDocument();
   const { selection, setSelection, addToSelection, removeFromSelection, isDeviceSelected, isDecorationSelected, highlightedConnection, setHighlightedConnection } = useSchematicSelection();
 
@@ -99,9 +99,13 @@ function ItemListPanelComponent() {
   }, [allDecorations, filterText]);
 
   // Get all connections from the runtime (memoized)
+  // The runtime is one object, changed in place; the schematic version is
+  // what moves when a wire is drawn or removed. Keyed on the object alone
+  // the list was the connections the panel first saw.
   const allConnections = useMemo(() => {
     return runtime.runtime.getConnections();
-  }, [runtime.runtime]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runtime.runtime, schematicVersion]);
 
   // Get connections for a device
   const getDeviceConnections = useCallback(

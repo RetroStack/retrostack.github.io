@@ -7,7 +7,9 @@
  * Provides a table for defining input sequences and tracks output changes.
  */
 
-import { memo, useCallback, useMemo } from "react";
+import { memo, useCallback, useContext, useMemo, useState } from "react";
+import { ConfirmDialog } from "@/core/components/ConfirmDialog";
+import { ToastContext } from "@/core/components/toast/ToastProvider";
 import { useSchematicRuntime } from "@/tools/logic/lib/SchematicContext";
 import { useSheetTest } from "@/tools/logic/hooks/useSheetTest";
 import type { OutputChangeEntry, TestScriptRow } from "@/tools/logic/lib/sheet-test";
@@ -32,9 +34,11 @@ function getValueColor(value: SignalValue): string {
  * SheetTestPanel component
  */
 function SheetTestPanelComponent() {
-  const { runtime } = useSchematicRuntime();
+  const { runtime, schematicVersion, configVersion } = useSchematicRuntime();
+  // Read rather than required: the panel is also mounted where no toasts are.
+  const toast = useContext(ToastContext);
 
-  const sheetTest = useSheetTest({ runtime: runtime.runtime });
+  const sheetTest = useSheetTest({ runtime: runtime.runtime, version: `${schematicVersion}|${configVersion}` });
 
   const {
     sheetInputs,
@@ -66,6 +70,18 @@ function SheetTestPanelComponent() {
     [testScript, updateTestRow]
   );
 
+  // Clear empties the script, which nothing brings back: it asks first.
+  const [confirmingClear, setConfirmingClear] = useState(false);
+  const handleClear = useCallback(() => {
+    if (testScript.length === 0) clearAll();
+    else setConfirmingClear(true);
+  }, [testScript.length, clearAll]);
+  const handleConfirmClear = useCallback(() => {
+    setConfirmingClear(false);
+    clearAll();
+    toast?.success("Test script cleared.");
+  }, [clearAll, toast]);
+
   // Handle tick edit
   const handleTickChange = useCallback(
     (rowIndex: number, e: React.ChangeEvent<HTMLInputElement>) => {
@@ -90,6 +106,15 @@ function SheetTestPanelComponent() {
 
   return (
     <div style={styles.container}>
+      <ConfirmDialog
+        isOpen={confirmingClear}
+        title="Clear Test Script?"
+        message={`The script's ${testScript.length === 1 ? "row" : `${testScript.length} rows`} and the output log will be removed. This cannot be undone.`}
+        confirmLabel="Clear Script"
+        variant="danger"
+        onConfirm={handleConfirmClear}
+        onCancel={() => setConfirmingClear(false)}
+      />
       {/* Left section: Test Script Table */}
       <div style={styles.leftSection}>
         <div style={styles.sectionHeader}>
@@ -157,8 +182,8 @@ function SheetTestPanelComponent() {
           <button onClick={resetTest} style={styles.controlButton}>
             Reset
           </button>
-          <button onClick={clearAll} style={styles.controlButton}>
-            Clear
+          <button onClick={handleClear} style={styles.controlButton}>
+            Clear Script
           </button>
           <span style={styles.tickDisplay}>Tick: {currentTestTick}</span>
         </div>

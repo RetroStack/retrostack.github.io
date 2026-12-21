@@ -143,14 +143,27 @@ describe("hit testing", () => {
     expect(findNearestPointOnWire(at(0, 0), wire([at(0, 0)]))).toBeNull();
   });
 
-  it("reports the distance before snapping, which is not the distance to the point it returns", () => {
-    // Pinned, not endorsed: the caller that places a junction accepts the
-    // result on this distance and then fails to split at the snapped point.
-    // See the junction test in schematic-state-editing.
-    const result = findNearestPointOnWire(at(50, 45), wire([at(0, 45), at(100, 45)]))!;
+  it("returns a point that is on the wire, on the grid along it where the wire itself is off the grid", () => {
+    // The point was snapped to the grid in both directions: on a wire at
+    // y = 45 it came back as (50, 50), which is not on the wire, and the
+    // caller that places a junction could not split the wire there.
+    const horizontal = findNearestPointOnWire(at(52, 45), wire([at(0, 45), at(100, 45)]))!;
+    expect(horizontal.distance).toBe(0);
+    expect(horizontal.point).toEqual(at(50, 45));
 
-    expect(result.distance).toBe(0);
-    expect(result.point).toEqual(at(50, 50));
+    const vertical = findNearestPointOnWire(at(33, 48), wire([at(33, 0), at(33, 100)]))!;
+    expect(vertical.point).toEqual(at(33, 50));
+  });
+
+  it("keeps the point within the segment when the grid point along it lies past its end", () => {
+    // A stub shorter than a grid step: the grid point along it, x = 10, is beyond its end.
+    const result = findNearestPointOnWire(at(8, 45), wire([at(7, 45), at(9, 45)]))!;
+
+    expect(result.point).toEqual(at(9, 45));
+  });
+
+  it("returns the grid point on a wire that is on the grid, as before", () => {
+    expect(findNearestPointOnWire(at(52, 43), wire([at(0, 40), at(100, 40)]))!.point).toEqual(at(50, 40));
   });
 
   it("finds which segment was clicked, and its axis", () => {

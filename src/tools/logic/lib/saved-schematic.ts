@@ -70,6 +70,7 @@ import {
   type ParseOutcome,
 } from "@/tools/logic/lib/schematic-parser";
 import { getDeviceDefinition, getLayoutForConfigRecord } from "@/tools/logic/lib/devices";
+import { nextIdFrom } from "@/tools/logic/lib/id-generators";
 
 export const SAVED_SCHEMATIC_FORMAT = "webgal-schematic";
 export const SAVED_SCHEMATIC_VERSION = 2;
@@ -193,11 +194,12 @@ function readDocument(version: number, raw: Record<string, unknown>): ParseOutco
     return fail(`'kind' is "circuit" but the devices carry state; a circuit starts from power-on values`);
   }
 
-  const { wires, junctions, decorations, groups } = raw;
-  if (!Array.isArray(wires)) return fail("'wires' must be an array");
-  if (!Array.isArray(junctions)) return fail("'junctions' must be an array");
+  const { decorations, groups } = raw;
+  if (!Array.isArray(raw.wires)) return fail("'wires' must be an array");
+  if (!Array.isArray(raw.junctions)) return fail("'junctions' must be an array");
   if (!Array.isArray(decorations)) return fail("'decorations' must be an array");
   if (!Array.isArray(groups)) return fail("'groups' must be an array");
+  const { wires, junctions } = renameSeededWires(raw.wires, raw.junctions);
 
   // Every section may refer to the others, so ids are collected first and
   // the bodies checked against the complete sets afterwards.
@@ -244,6 +246,33 @@ function readDocument(version: number, raw: Record<string, unknown>): ParseOutco
   }
 
   return { success: true, data: document };
+}
+
+/**
+ * Wires seeded from a circuit's connections used to have ids of the form
+ * `wire-connection-<n>`, and were saved under them, in files the reader then
+ * refused for the id. Each is given a free id of the proper form here, past
+ * every `W<number>` the file has, and the junctions that list it are told.
+ */
+function renameSeededWires(wires: unknown[], junctions: unknown[]): { wires: unknown[]; junctions: unknown[] } {
+  const seeded = /^wire-connection-\d+$/;
+  const idOf = (wire: unknown) => (isPlainObject(wire) && typeof wire.id === "string" ? wire.id : "");
+  if (!wires.some((wire) => seeded.test(idOf(wire)))) return { wires, junctions };
+
+  let next = nextIdFrom(wires.map(idOf), "W");
+  const renamed = new Map<string, string>();
+  const renamedWires = wires.map((wire) => {
+    const id = idOf(wire);
+    if (!seeded.test(id) || renamed.has(id)) return wire;
+    renamed.set(id, `W${next++}`);
+    return { ...(wire as Record<string, unknown>), id: renamed.get(id) };
+  });
+  const renamedJunctions = junctions.map((junction) =>
+    isPlainObject(junction) && Array.isArray(junction.wireIds)
+      ? { ...junction, wireIds: junction.wireIds.map((wireId) => (typeof wireId === "string" ? (renamed.get(wireId) ?? wireId) : wireId)) }
+      : junction,
+  );
+  return { wires: renamedWires, junctions: renamedJunctions };
 }
 
 function isPoint(value: unknown): value is Point {

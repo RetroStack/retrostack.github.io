@@ -18,6 +18,11 @@ import {
 
 export interface UseSheetTestOptions {
   runtime: LogicRuntime;
+  /**
+   * Changes whenever the sheet's devices or their config may have: the
+   * runtime is one object, changed in place, so it cannot say so itself.
+   */
+  version?: unknown;
 }
 
 export interface UseSheetTestReturn {
@@ -52,7 +57,7 @@ export interface UseSheetTestReturn {
  * Hook for managing sheet I/O test scripts
  */
 export function useSheetTest(options: UseSheetTestOptions): UseSheetTestReturn {
-  const { runtime } = options;
+  const { runtime, version } = options;
 
   // Sheet device info
   const [sheetInputs, setSheetInputs] = useState<SheetDeviceInfo[]>(() => runtime.getSheetInputDevices());
@@ -94,10 +99,12 @@ export function useSheetTest(options: UseSheetTestOptions): UseSheetTestReturn {
     setSheetOutputs(outputs);
   }, [runtime]);
 
-  // Re-read when the runtime instance changes (previous-value pattern, during render).
-  const [devicesFromRuntime, setDevicesFromRuntime] = useState(runtime);
-  if (devicesFromRuntime !== runtime) {
-    setDevicesFromRuntime(runtime);
+  // Re-read when the runtime instance changes, or its devices may have
+  // (previous-value pattern, during render). Only the instance was watched:
+  // a Sheet Input that was added or renamed did not reach the script's columns.
+  const [devicesFrom, setDevicesFrom] = useState({ runtime, version });
+  if (devicesFrom.runtime !== runtime || devicesFrom.version !== version) {
+    setDevicesFrom({ runtime, version });
     setSheetInputs(runtime.getSheetInputDevices());
     setSheetOutputs(runtime.getSheetOutputDevices());
   }
