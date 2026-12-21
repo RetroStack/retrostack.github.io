@@ -162,6 +162,12 @@ function readOutput(
     : null;
 }
 
+/** Why the device under test stopped computing, if its compute threw. */
+function faultOf(runtime: LogicRuntime, deviceId: DeviceId): string | undefined {
+  const fault = runtime.getFaultedDevices().get(deviceId);
+  return fault ? `Device faulted: ${fault.message}` : undefined;
+}
+
 /**
  * Apply one step's inputs to the device under test.
  *
@@ -180,7 +186,10 @@ function applyTestInputs(
       if (value) runtime.triggerClick(deviceId, click[1]);
       continue;
     }
-    if (value === undefined) continue;
+    // A key that is there with the value `undefined` is an Invalid input,
+    // which is how this codebase writes Invalid, and is applied as one. It
+    // used to be skipped, so an "Undefined input" case ran on the pin's
+    // resting value. A pin the case does not name is simply not in `inputs`.
     runtime.triggerInput(deviceId, pinName, value);
   }
 }
@@ -212,6 +221,21 @@ function runSingleTruthTableTest(
         actual: {},
         ticksRun: ticksToSettle,
         error: "Device not found after creation",
+      };
+    }
+
+    // A device whose compute threw has its outputs driven Invalid, which a
+    // case that expects Invalid would take for a pass.
+    const fault = faultOf(runtime, deviceId);
+    if (fault) {
+      return {
+        description: testCase.description,
+        passed: false,
+        inputs: testCase.inputs,
+        expected: testCase.expectedOutputs,
+        actual: {},
+        ticksRun: ticksToSettle,
+        error: fault,
       };
     }
 
@@ -283,6 +307,15 @@ function runSequenceTest(
       // Run one more tick to process inputs
       runtime.loop();
       currentTick++;
+
+      // A device whose compute threw has its outputs driven Invalid, which a
+      // step that expects Invalid would take for a pass.
+      const fault = faultOf(runtime, deviceId);
+      if (fault) {
+        stepResults.push({ tick: step.tick, passed: false, error: fault });
+        allPassed = false;
+        continue;
+      }
 
       // Check expected outputs if specified
       if (step.expectedOutputs) {

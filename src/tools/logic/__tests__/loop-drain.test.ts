@@ -114,3 +114,63 @@ describe("loop() drains to quiescence", () => {
     expect(runtime.getDiagnosticsVersion()).toBe(versionBefore + 2);
   });
 });
+
+describe("updates dropped at the queue's limit", () => {
+  // The queue holds 10,000 items; one more is dropped. A drop was reported
+  // only as "unsettled", which the next tick that drains clears again, and
+  // which blames an oscillation. So updates could be lost for good - the
+  // circuit left computing from values that never arrived - with nothing
+  // on screen to say so by the time anyone looked.
+  const LIMIT = 10_000;
+
+  /** A buffer whose input is flipped `times` times with no tick in between: one queued update a flip. */
+  function flood(times: number) {
+    const runtime = new LogicRuntime();
+    const buffer = runtime.addDevice("BUFFER");
+    for (let i = 0; i < 6; i += 1) runtime.loop();
+    for (let i = 0; i < times; i += 1) runtime.triggerInput(buffer, "IN", i % 2 === 0);
+    return runtime;
+  }
+  const dropped = (runtime: LogicRuntime) => runtime.getRuntimeDiagnostics().warnings.filter((warning) => warning.code === "UPDATES_DROPPED");
+
+  it("are counted and reported, and the report outlasts the tick that drains the queue", () => {
+    const runtime = flood(LIMIT + 25);
+    expect(dropped(runtime)).toHaveLength(1);
+
+    for (let i = 0; i < 4; i += 1) runtime.loop();
+
+    // The queue is empty and the circuit reads as settled; what was lost is still lost.
+    expect(runtime.getQueueSize()).toBe(0);
+    expect(runtime.getRuntimeDiagnostics().warnings.some((warning) => warning.code === "QUEUE_OVERFLOW")).toBe(false);
+    const [warning] = dropped(runtime);
+    expect(warning?.message).toContain("25 updates were dropped");
+    expect(warning?.message).toContain("10000");
+  });
+
+  it("move the diagnostics version each time, so the count on screen is the count", () => {
+    const runtime = flood(LIMIT);
+    const before = runtime.getDiagnosticsVersion();
+
+    runtime.triggerInput(runtime.getAllDevices()[0]!, "IN", LIMIT % 2 === 0);
+
+    expect(runtime.getDiagnosticsVersion()).toBeGreaterThan(before);
+    expect(dropped(runtime)[0]?.message).toContain("1 update was dropped");
+  });
+
+  it("are not reported when nothing was dropped", () => {
+    const runtime = flood(LIMIT - 5);
+    for (let i = 0; i < 4; i += 1) runtime.loop();
+
+    expect(dropped(runtime)).toEqual([]);
+  });
+
+  it("are forgotten on a reset, and on a clear", () => {
+    const runtime = flood(LIMIT + 3);
+    runtime.reset();
+    expect(dropped(runtime)).toEqual([]);
+
+    const cleared = flood(LIMIT + 3);
+    cleared.clear();
+    expect(dropped(cleared)).toEqual([]);
+  });
+});

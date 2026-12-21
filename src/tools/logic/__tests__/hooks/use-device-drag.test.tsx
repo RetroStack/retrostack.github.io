@@ -1,0 +1,99 @@
+/** @jest-environment jsdom */
+
+/**
+ * Dragging a device takes its wires with it.
+ *
+ * The drag moved a wire's end onto its pin with a loop of its own, a copy of
+ * what `reattachWiresToDevice` does for Align, Rotate and the rest, and both
+ * copies looked at one end of a wire only. A wire from a device's output back
+ * to its own input kept its second end where the pin had been.
+ */
+import { act, renderHook } from "@testing-library/react";
+import { useDeviceDrag } from "@/tools/logic/hooks/useDeviceDrag";
+import { getDeviceDefinition, getInitialLayout } from "@/tools/logic/lib/devices";
+import { getPinAbsolutePosition } from "@/tools/logic/lib/wire-utils";
+import { getEffectiveTransform } from "@/tools/logic/lib/transform-utils";
+import type { DeviceId, DevicePosition, Point, WireId, WireSegment } from "@/tools/logic/lib/types";
+
+const GATE = "D0" as DeviceId;
+const LAYOUT = getInitialLayout(getDeviceDefinition("AND")!);
+const pinAt = (position: Point, pinName: string) =>
+  getPinAbsolutePosition(position, LAYOUT.pins, pinName, LAYOUT.width, LAYOUT.height, getEffectiveTransform(undefined))!;
+
+/** An AND gate at `start` with the given wires, dragged by `by`. Returns where each wire ended up. */
+function dragGate(start: Point, by: Point, wires: WireSegment[]) {
+  let position: DevicePosition = { ...start };
+  const written = new Map<WireId, Point[]>();
+  const { result } = renderHook(() =>
+    useDeviceDrag({
+      onPositionChange: (_id, next) => (position = { ...position, ...next }),
+      getWiresConnectedToDevice: () => wires,
+      onWireUpdate: (wireId, points) => written.set(wireId, points),
+      getDeviceType: () => "AND",
+      getDevicePosition: () => position,
+      getDeviceLayout: () => LAYOUT,
+    }),
+  );
+  act(() => result.current.startDrag(GATE, { x: start.x + 5, y: start.y + 5 }));
+  act(() => result.current.updateDrag({ x: start.x + 5 + by.x, y: start.y + 5 + by.y }));
+  act(() => result.current.endDrag());
+  return { position, written };
+}
+
+describe("dragging a device", () => {
+  const START = { x: 100, y: 100 };
+  const BY = { x: 60, y: 40 };
+  const END = { x: 160, y: 140 };
+
+  it("moves the end of a wire that is on it, and leaves the far end", () => {
+    const far = { x: 400, y: 100 };
+    const wire: WireSegment = { id: "W0" as WireId, points: [pinAt(START, "Y"), far], fromPin: { deviceId: GATE, pinName: "Y" }, toPin: { deviceId: "D9" as DeviceId, pinName: "IN" } };
+
+    const { position, written } = dragGate(START, BY, [wire]);
+
+    expect(position).toMatchObject(END);
+    expect(written.get(wire.id)![0]).toEqual(pinAt(END, "Y"));
+    expect(written.get(wire.id)!.at(-1)).toEqual(far);
+  });
+
+  it("moves both ends of a wire from its output back to its own input", () => {
+    const out = pinAt(START, "Y");
+    const back = pinAt(START, "IN0");
+    const wire: WireSegment = {
+      id: "W1" as WireId,
+      points: [out, { x: out.x + 20, y: out.y }, { x: out.x + 20, y: back.y - 40 }, { x: back.x - 20, y: back.y - 40 }, { x: back.x - 20, y: back.y }, back],
+      fromPin: { deviceId: GATE, pinName: "Y" },
+      toPin: { deviceId: GATE, pinName: "IN0" },
+    };
+
+    const { written } = dragGate(START, BY, [wire]);
+
+    expect(written.get(wire.id)![0]).toEqual(pinAt(END, "Y"));
+    // This end stayed at the pin's old place.
+    expect(written.get(wire.id)!.at(-1)).toEqual(pinAt(END, "IN0"));
+  });
+
+  it("puts a wire back where it was when the drag is cancelled", () => {
+    const original = [pinAt(START, "Y"), { x: 400, y: 100 }];
+    const wire: WireSegment = { id: "W0" as WireId, points: original, fromPin: { deviceId: GATE, pinName: "Y" }, toPin: { deviceId: "D9" as DeviceId, pinName: "IN" } };
+    let position: DevicePosition = { ...START };
+    const written = new Map<WireId, Point[]>();
+    const { result } = renderHook(() =>
+      useDeviceDrag({
+        onPositionChange: (_id, next) => (position = { ...position, ...next }),
+        getWiresConnectedToDevice: () => [wire],
+        onWireUpdate: (wireId, points) => written.set(wireId, points),
+        getDeviceType: () => "AND",
+        getDevicePosition: () => position,
+        getDeviceLayout: () => LAYOUT,
+      }),
+    );
+
+    act(() => result.current.startDrag(GATE, { x: 105, y: 105 }));
+    act(() => result.current.updateDrag({ x: 165, y: 145 }));
+    act(() => result.current.cancelDrag());
+
+    expect(position).toMatchObject(START);
+    expect(written.get(wire.id)).toEqual(original);
+  });
+});

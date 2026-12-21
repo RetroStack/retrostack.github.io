@@ -918,6 +918,14 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: a wire from a device's output back to its own input
+  keeps both ends on their pins when the device is dragged, rotated,
+  aligned or given more pins. The second end stayed where the pin had been.
+- Logic Simulator: updates lost at the simulation queue's 10,000-item
+  limit are counted and stay reported until the simulation is reset. The
+  only sign was an "unsettled" warning that went away with the next tick.
+- Logic Simulator: the device test runner applies an Invalid input a case
+  gives, and fails a device whose compute threw. No device fails for it.
 - Logic Simulator: a file whose device ids have a hyphen in them (U1-A) is
   refused, with the reason and a name to use instead. Such a device was
   read as the one before the hyphen, so deleting U1 took U1-A's wires. A

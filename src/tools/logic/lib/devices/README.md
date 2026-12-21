@@ -609,6 +609,11 @@ runtime reports a `QUEUE_OVERFLOW` warning through `getRuntimeDiagnostics()`
 until the circuit settles again. Stepping in the UI runs one level at a time
 and completes the tick only when the level drains the queue.
 
+The queue holds 10,000 items. An update that arrives when it is full is
+dropped and counted, and the count is an `UPDATES_DROPPED` warning that stays
+until the simulation is reset: the queue draining does not bring a dropped
+update back.
+
 ### Logic Values
 - `true` - HIGH signal
 - `false` - LOW signal

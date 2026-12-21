@@ -70,22 +70,23 @@ export function reattachWiresToDevice({
 
   const effective = getEffectiveTransform(transform);
 
+  const positionOf = (pin: WireSegment["fromPin"]) =>
+    pin?.deviceId === deviceId
+      ? getPinAbsolutePosition(position, layout.pins, pin.pinName, layout.width, layout.height, effective)
+      : undefined;
+
   for (const wire of wires) {
-    const isFromPin = wire.fromPin?.deviceId === deviceId;
-    const isToPin = wire.toPin?.deviceId === deviceId;
-    const pin = isFromPin ? wire.fromPin : isToPin ? wire.toPin : undefined;
-    if (!pin) continue;
+    // Each end that is on this device, the start and then the end. A wire
+    // from the device back to itself has both: only the first that matched
+    // used to be moved, and a feedback wire's other end stayed at the old
+    // pin, in mid-air beside the device.
+    const start = positionOf(wire.fromPin);
+    const end = positionOf(wire.toPin);
+    if (!start && !end) continue;
 
-    const pinPosition = getPinAbsolutePosition(
-      position,
-      layout.pins,
-      pin.pinName,
-      layout.width,
-      layout.height,
-      effective,
-    );
-    if (!pinPosition) continue;
-
-    onWireUpdate(wire.id, updateWireForDeviceMove(wire, deviceId, pinPosition, isFromPin));
+    let points = wire.points;
+    if (start) points = updateWireForDeviceMove({ ...wire, points }, deviceId, start, true);
+    if (end) points = updateWireForDeviceMove({ ...wire, points }, deviceId, end, false);
+    onWireUpdate(wire.id, points);
   }
 }

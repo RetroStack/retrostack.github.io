@@ -12,9 +12,9 @@
 
 import { useState, useCallback, useRef, useMemo } from "react";
 import type { DeviceId, Point, WireSegment, WireId, DevicePosition } from "@/tools/logic/lib/types";
-import { snapPointToGrid, GRID_SIZE, getPinAbsolutePosition, updateWireForDeviceMove } from "@/tools/logic/lib/wire-utils";
+import { snapPointToGrid, GRID_SIZE } from "@/tools/logic/lib/wire-utils";
 import { getDeviceDefinition, getInitialLayout, type DeviceLayout } from "@/tools/logic/lib/devices";
-import { getEffectiveTransform } from "@/tools/logic/lib/transform-utils";
+import { reattachWiresToDevice } from "@/tools/logic/lib/reattach-wires";
 
 export interface DeviceDragState {
   /** Whether a device is currently being dragged */
@@ -160,44 +160,19 @@ export function useDeviceDrag(options: UseDeviceDragOptions = {}): UseDeviceDrag
         // for callers without a runtime. Config does not change during a drag.
         const layout = getDeviceLayout?.(deviceId) ?? getInitialLayout(definition);
 
-        // Get the transform from the current device position (transform doesn't change during drag)
-        const currentDevicePosition = getDevicePosition?.(deviceId);
-        const transform = getEffectiveTransform(currentDevicePosition?.transform);
-
-        for (const wire of connectedWires) {
-          const isFromPin = wire.fromPin?.deviceId === deviceId;
-          const isToPin = wire.toPin?.deviceId === deviceId;
-
-          if (isFromPin && wire.fromPin) {
-            // Get new pin position with transform
-            const pinPos = getPinAbsolutePosition(
-              newPosition,
-              layout.pins,
-              wire.fromPin.pinName,
-              layout.width,
-              layout.height,
-              transform
-            );
-            if (pinPos) {
-              const newPoints = updateWireForDeviceMove(wire, deviceId, pinPos, true);
-              onWireUpdate(wire.id, newPoints);
-            }
-          } else if (isToPin && wire.toPin) {
-            // Get new pin position with transform
-            const pinPos = getPinAbsolutePosition(
-              newPosition,
-              layout.pins,
-              wire.toPin.pinName,
-              layout.width,
-              layout.height,
-              transform
-            );
-            if (pinPos) {
-              const newPoints = updateWireForDeviceMove(wire, deviceId, pinPos, false);
-              onWireUpdate(wire.id, newPoints);
-            }
-          }
-        }
+        // The transform comes from the current device position (it does not
+        // change during a drag). One helper moves the ends, the same one
+        // Align, Rotate and a config change use: the drag had a loop of its
+        // own that moved one end of a wire only, and so left the second end
+        // of a wire from the device back to itself at the old pin.
+        reattachWiresToDevice({
+          deviceId,
+          position: newPosition,
+          layout,
+          transform: getDevicePosition?.(deviceId)?.transform,
+          wires: connectedWires,
+          onWireUpdate,
+        });
       }
     },
     [

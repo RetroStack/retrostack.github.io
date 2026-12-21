@@ -113,6 +113,8 @@ export class LogicRuntime {
   /** Devices whose compute threw. Skipped until reset, so one bad device
    *  cannot produce an error per propagation at frame rate. */
   private faultedDevices: Map<DeviceId, { message: string; deviceType: string }> = new Map();
+  /** Updates lost at the queue's limit since the last reset() or clear(). */
+  private droppedUpdates = 0;
   /** What devices that hold a circuit of their own last reported from inside it (definition.getDiagnostics). */
   private deviceReports: Map<DeviceId, string[]> = new Map();
   /** Bumped whenever runtime-state diagnostics change, so the UI can poll
@@ -1021,6 +1023,12 @@ export class LogicRuntime {
       // Dropping work is the symptom of a circuit that will not settle;
       // report it as such rather than to the console.
       this.markUnsettled(this.queue.length);
+      // And count it, in a report of its own that a later tick does not
+      // take back. "Unsettled" clears as soon as the queue drains, while the
+      // update that was dropped never arrives: the circuit goes on from
+      // values it should not have, with nothing left on screen to say so.
+      this.droppedUpdates++;
+      this.diagnosticsVersion++;
       return;
     }
     if (item.ticks >= 2) {
@@ -1560,6 +1568,14 @@ export class LogicRuntime {
         warnings.push({ type: "warning", code: "SUB_SCHEMATIC_FAULT", message, deviceId });
       }
     }
+    if (this.droppedUpdates > 0) {
+      const lost = this.droppedUpdates === 1 ? "1 update was" : `${this.droppedUpdates} updates were`;
+      warnings.push({
+        type: "warning",
+        code: "UPDATES_DROPPED",
+        message: `${lost} dropped at the ${MAX_QUEUE_SIZE}-item queue limit; values may be wrong until the simulation is reset`,
+      });
+    }
     if (this.unsettled) {
       warnings.push({
         type: "warning",
@@ -1603,6 +1619,7 @@ export class LogicRuntime {
   reset(): void {
     this.faultedDevices.clear();
     this.deviceReports.clear();
+    this.droppedUpdates = 0;
     this.unsettled = null;
     this.diagnosticsVersion++;
     this.queue = [];
@@ -1647,6 +1664,7 @@ export class LogicRuntime {
   clear(): void {
     this.faultedDevices.clear();
     this.deviceReports.clear();
+    this.droppedUpdates = 0;
     this.unsettled = null;
     this.diagnosticsVersion++;
     this.devices.clear();
@@ -1699,6 +1717,7 @@ export class LogicRuntime {
     // circuit; clear() already moved diagnosticsVersion.
     this.faultedDevices = other.faultedDevices;
     this.deviceReports = other.deviceReports;
+    this.droppedUpdates = other.droppedUpdates;
     // computeLogger and queuePositionCounter belong to this runtime's
     // lifetime, not the file's, so they are left alone.
   }
