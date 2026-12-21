@@ -9,9 +9,9 @@
  *
  * A device with no declared cases passes both existing suites silently.
  */
-import { DEVICE_INDEX, getShowcaseSchematicsByCategory } from "@/tools/logic/lib/devices";
+import { DEVICE_INDEX, getDeviceDefinition, getShowcaseSchematicsByCategory } from "@/tools/logic/lib/devices";
 import { getDevicesWithTests } from "@/tools/logic/lib/testing/DeviceTestRunner";
-import { parseSchematicJson } from "@/tools/logic/lib/schematic-parser";
+import { parseSchematicJson, validateSerializedRuntime } from "@/tools/logic/lib/schematic-parser";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import type { DeviceCategory } from "@/tools/logic/lib/types";
 
@@ -155,5 +155,38 @@ describe("every showcase runs", () => {
     }
 
     expect(maxQueue).toBeLessThan(10_000);
+  });
+});
+
+describe("looking a device type up", () => {
+  // The registry is an object literal, and every object answers to
+  // "constructor", "toString" and the rest of what it inherits. Those counted
+  // as device types: a file naming one got a TypeError from deep in the
+  // reader where it should have been told the type is unknown.
+  const inherited = ["constructor", "toString", "hasOwnProperty", "valueOf", "__proto__"];
+
+  it.each(inherited)("finds nothing for %s", (name) => {
+    expect(getDeviceDefinition(name)).toBeUndefined();
+  });
+
+  it("still finds what is registered", () => {
+    expect(getDeviceDefinition("AND")?.displayName).toBe("AND");
+    expect(getDeviceDefinition("NO_SUCH_DEVICE")).toBeUndefined();
+  });
+
+  it("tells a file that names one that the type is unknown", () => {
+    const runtime = new LogicRuntime();
+    runtime.addDevice("AND");
+    const serialized = JSON.parse(JSON.stringify(runtime.serialize()));
+    serialized.devices[0].type = "toString";
+
+    const result = validateSerializedRuntime(2, serialized);
+
+    expect(result.success).toBe(false);
+    expect(JSON.stringify(result)).toContain("Unknown device type");
+  });
+
+  it("refuses to place one", () => {
+    expect(() => new LogicRuntime().addDevice("constructor")).toThrow(/Unknown device type/);
   });
 });

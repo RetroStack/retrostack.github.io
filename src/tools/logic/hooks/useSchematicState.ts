@@ -1016,13 +1016,21 @@ export function useSchematicState(
       for (const junctionId of junctionIds) {
         deleteJunction(junctionId, junctionIds.length === 1, doomedWires);
       }
-      // Delete all selected devices
+      // Every wire that goes, the selected ones and those of the selected
+      // devices, in one removal. Deleted item by item, each worked from the
+      // sheet as it was when the key was pressed: a junction that lost two of
+      // its three wires to two devices was asked twice to rebuild itself
+      // around two wires, and was left standing on one.
+      applyWireRemoval([...doomedWires]);
       for (const deviceId of selection.deviceIds) {
-        deleteDevice(deviceId);
+        runtime.removeDevice(deviceId);
       }
-      // Delete all selected wires
-      for (const wireId of selection.wireIds) {
-        deleteWire(wireId);
+      if (selection.deviceIds.length > 0) {
+        setPositions((prev) => {
+          const next = new Map(prev);
+          for (const deviceId of selection.deviceIds) next.delete(deviceId);
+          return next;
+        });
       }
       // Delete all selected decorations
       if (selection.decorationIds) {
@@ -1030,11 +1038,13 @@ export function useSchematicState(
           removeDecoration(decorationId);
         }
       }
+      // Once, to trigger re-validation
+      if (selection.deviceIds.length > 0 || doomedWires.size > 0) incrementSchematicVersion();
     }
 
     // Clear selection
     setSelection(null);
-  }, [selection, deleteDevice, deleteWire, deleteJunction, wires, removeDecoration, setSelection]);
+  }, [selection, deleteDevice, deleteWire, deleteJunction, wires, applyWireRemoval, runtime, incrementSchematicVersion, removeDecoration, setSelection]);
 
   // Duplicate selected device(s) and decoration(s) - supports multi-select
   const duplicateSelected = useCallback((): DeviceId[] | null => {

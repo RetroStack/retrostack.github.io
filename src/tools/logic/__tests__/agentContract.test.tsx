@@ -298,6 +298,29 @@ runAgentContracts({
         },
       },
       {
+        name: "deletes two devices that met at a junction, and the junction left on one wire with them",
+        input: { ids: ["D1", "D2"] },
+        arrange: async (ctx) => {
+          await place(ctx, "VALUE_TOGGLE", 40, 40);
+          await place(ctx, "LED", 300, 40);
+          await place(ctx, "LED", 300, 200);
+          const trunk = await connect(ctx, "D0.OUT", "D1.IN");
+          await ok(ctx, "logic_connect", { from: { wire: trunk.id, x: 180, y: 60 }, to: { device: "D2", pin: "IN" } });
+          expect((await schematic(ctx)).junctions).toHaveLength(1);
+        },
+        assert: async (result, ctx) => {
+          expect(result).toEqual({ ok: true, result: { deleted: ["D1", "D2"] } });
+          const sheet = await schematic(ctx);
+          expect(sheet.junctions).toEqual([]);
+          // The toggle's half of the trunk is what is left, with its other end on nothing.
+          expect(sheet.wires).toHaveLength(1);
+          expect(sheet.wires[0]).toMatchObject({ from: "D0.OUT", to: null });
+          // And the sheet is one the reader takes back.
+          const file = await ok<{ text: string }>(ctx, "logic_save_file", { kind: "circuit" });
+          expect((await ctx.call("logic_open_file", { file: { text: file.text, name: "again.json" } })).ok).toBe(true);
+        },
+      },
+      {
         name: "refuses an id the sheet does not hold",
         input: { ids: ["D99"] },
         assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "not-found" } }),

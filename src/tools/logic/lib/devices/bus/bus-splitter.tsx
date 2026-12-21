@@ -251,8 +251,10 @@ export const BUS_SPLITTER_DEFINITION: DeviceDefinition = {
     // Create output record with individual signals
     const output: Record<string, LogicValue> = {};
     for (const name of signalNames) {
-      // Get the signal from the bus, default to null if not present
-      output[name] = busValue[name] ?? null;
+      // Get the signal from the bus, default to null if not present. A line
+      // that is there and Invalid stays Invalid: `?? null` made it High-Z, and
+      // a conflict up the bus stopped here as a floating line.
+      output[name] = name in busValue ? busValue[name] : null;
     }
 
     return [

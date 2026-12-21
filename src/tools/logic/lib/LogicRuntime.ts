@@ -1243,7 +1243,12 @@ export class LogicRuntime {
     wireValue: SignalValue
   ): SignalValue {
     const pinOpts = device.context.pinConfig.get(pinName) ?? {};
-    const rested = this.applyTtlFloating(device, wireValue);
+    // A bus pin with nothing driving it is a bus of High-Z lines, as
+    // restingPinValues seeds it. It was left a bare High-Z here, so a bus pin
+    // read one way after losing its last wire and another after a reset.
+    const width = wireValue === null ? this.getDevicePinConfiguration(device)[pinName]?.width : undefined;
+    const undriven = isPinBus(width) ? createEmptyBusValue(width!) : wireValue;
+    const rested = this.applyTtlFloating(device, undriven);
     return applySignalInversion(rested, pinOpts.inverted ?? false);
   }
 

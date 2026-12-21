@@ -1032,6 +1032,48 @@ describe("deleting a junction", () => {
     expect(drivenBy(result, ids.a)).not.toContain(`${ids.gate}.IN0`);
   });
 
+  it("goes when the devices on all but one of its wires are deleted together", () => {
+    // Each device used to be deleted on its own, from the sheet as it was
+    // when the key was pressed: each saw a junction that would still have two
+    // wires and asked for it to be rebuilt. It was left standing on one wire,
+    // and saved with the file.
+    const { result, ids, junctionId } = wireWithJunction();
+    addBranch(result, ids, junctionId);
+
+    act(() => result.current.selection.setSelection({ type: "multi", deviceIds: [ids.led, ids.gate], wireIds: [] }));
+    act(() => result.current.actions.deleteSelected());
+    settleJunctions();
+
+    expect(result.current.document.junctions.size).toBe(0);
+    expect(junctionEnds(result)).toBe(0);
+    // The toggle's half of the wire is still there, loose at the end the junction was on.
+    const left = [...result.current.document.wires.values()].filter((wire) => wire.fromPin?.deviceId === ids.a || wire.toPin?.deviceId === ids.a);
+    expect(left).toHaveLength(1);
+    expect(result.current.document.positions.has(ids.led)).toBe(false);
+    expect(result.current.document.positions.has(ids.gate)).toBe(false);
+    expect(rt(result).getConnections()).toEqual([]);
+  });
+
+  it("stays, rebuilt, when two of its four wires go with their devices", () => {
+    const { result, ids, junctionId } = wireWithJunction();
+    addBranch(result, ids, junctionId);
+    // A fourth wire, to the gate's other input.
+    act(() => {
+      result.current.document.addWire({ id: "W902" as WireId, points: [{ x: 200, y: 100 }, { x: 200, y: 260 }], fromJunction: junctionId, toPin: { deviceId: ids.gate, pinName: "IN1" } });
+      result.current.document.addWireToJunction(junctionId, "W902" as WireId);
+    });
+    act(() => result.current.document.rebuildConnectionsForJunction(junctionId));
+    settleJunctions();
+
+    act(() => result.current.selection.setSelection({ type: "multi", deviceIds: [ids.gate], wireIds: [] }));
+    act(() => result.current.actions.deleteSelected());
+    settleJunctions();
+
+    // Two wires left at it, to the toggle and to the LED: still a junction, still connecting them.
+    expect(result.current.document.junctions.get(junctionId)?.wireIds).toHaveLength(2);
+    expect(drivenBy(result, ids.a)).toEqual([`${ids.led}.IN`]);
+  });
+
   it("leaves no wire pointing at a junction that is gone when two that share a wire go together", () => {
     const { result, ids, junctionId } = wireWithJunction();
     // A second junction on the half that runs on to the LED.

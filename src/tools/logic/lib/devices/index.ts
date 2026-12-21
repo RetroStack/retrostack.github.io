@@ -267,10 +267,15 @@ export const DEVICE_INDEX: Record<string, DeviceDefinition> = {
 };
 
 /**
- * Get a device definition by type
+ * Get a device definition by type.
+ *
+ * Only what is registered: the registry is an object, and every object also
+ * answers to "constructor", "toString" and the rest of what it inherits.
+ * Those counted as device types, so a file naming one was read as a device
+ * with a function for a definition.
  */
 export function getDeviceDefinition(deviceType: string): DeviceDefinition | undefined {
-  return DEVICE_INDEX[deviceType];
+  return Object.hasOwn(DEVICE_INDEX, deviceType) ? DEVICE_INDEX[deviceType] : undefined;
 }
 
 /**

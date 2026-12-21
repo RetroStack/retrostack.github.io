@@ -360,7 +360,9 @@ export function resolveDrivers(values: SignalValue[]): SignalValue {
   const keys = new Set<string>();
   for (const bus of buses) for (const key of Object.keys(bus)) keys.add(key);
   for (const key of keys) {
-    result[key] = resolveLogicDrivers(buses.map((bus) => bus[key] ?? null));
+    // A line a bus does not carry is High-Z; a line it carries as Invalid is
+    // Invalid, which `?? null` used to turn into High-Z as well.
+    result[key] = resolveLogicDrivers(buses.map((bus) => (key in bus ? bus[key] : null)));
   }
   return result;
 }

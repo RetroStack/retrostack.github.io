@@ -918,6 +918,16 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: deleting several devices at once takes a junction they
+  met at with them when it is left on one wire. It was left standing, and
+  saved with the file.
+- Logic Simulator: a file that names "toString", "constructor" or another
+  name every object answers to as a device type is told the type is
+  unknown. It was read as a device.
+- Logic Simulator: a bus input that loses its last wire reads as a bus of
+  floating lines, as it does after a reset, and no longer as one floating
+  value. An Invalid line on a bus stays Invalid through the wire and the
+  bus splitter, where it became a floating line.
 - Logic Simulator: a sub-sheet no longer turns an input its parent could
   not decide into a clean LOW; Invalid goes in as Invalid (High-Z and an
   unwired pin still read LOW). Two sheet ports with one label are a sheet
