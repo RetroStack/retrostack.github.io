@@ -634,7 +634,8 @@ function mapNodeZ80To8080(node: ASTNode): NodeMapResult {
   if (!result) {
     // Z80-only instruction — emit as comment
     const operandStr = (node.operands ?? []).map(o => String(o.value)).join(",");
-    const commentText = `; *** No 8080 equivalent: ${mn}${operandStr ? " " + operandStr : ""}`;
+    // With the comment the line had: it went with the instruction, as its label did.
+    const commentText = `; *** No 8080 equivalent: ${mn}${operandStr ? " " + operandStr : ""}${node.comment ? " " + node.comment : ""}`;
     return {
       node: {
         ...node,

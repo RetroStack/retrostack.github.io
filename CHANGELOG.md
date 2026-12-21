@@ -440,6 +440,14 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Tape Converter: the Dragon/CoCo encoding is the one those machines use,
+  a cycle to a bit, each byte from its lowest bit and unframed, after 128
+  bytes of 55H and a 3CH; it was the Kansas City encoding under another
+  name. FSK tapes are read whatever the length of their leader: a UEF's
+  data was lost after a carrier of an odd number of cycles.
+- Assembly Converter: a line with no 8080 equivalent keeps its label and
+  its comment; both went with the instruction, and jumps to the label
+  named nothing.
 - Assembly Converter: a string comes out as the assembler reads it back, a
   newline, a backslash or a quote in it escaped; it broke the line, or
   swallowed its own closing quote. An ALU instruction through IX or IY is

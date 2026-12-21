@@ -239,6 +239,40 @@ export function findSyncPattern(
 }
 
 /**
+ * How many times the length that parts the two tones a half cycle is, to be
+ * silence. The low tone's own is never twice it.
+ */
+const SILENCE_FACTOR = 3;
+
+/**
+ * The bits of an FSK tape, from its half cycles: a short one is the high
+ * tone, which is a 1.
+ *
+ * A run of one tone is as many bits as it is long, to the nearest whole bit,
+ * so the count starts afresh at every change of tone. Half cycles used to be
+ * taken in fixed groups from the first one on. A leader that is not a whole
+ * number of groups, which is any real one, put every group after it across
+ * two bits: a UEF's data was read after a carrier of two cycles and not
+ * after one of three.
+ *
+ * A null is a silence, which is no bit and ends the run before it.
+ */
+export function bitsFromRuns(isShort: (boolean | null)[], halfCyclesPerOne: number, halfCyclesPerZero: number): boolean[] {
+  const bits: boolean[] = [];
+  for (let start = 0; start < isShort.length; ) {
+    const tone = isShort[start];
+    let end = start + 1;
+    while (end < isShort.length && isShort[end] === tone) end++;
+    if (tone !== null) {
+      const count = Math.round((end - start) / (tone ? halfCyclesPerOne : halfCyclesPerZero));
+      for (let n = 0; n < count; n++) bits.push(tone);
+    }
+    start = end;
+  }
+  return bits;
+}
+
+/**
  * Decode serial-framed FSK data from half-cycle durations.
  *
  * This handles the common case of:
@@ -265,25 +299,14 @@ export function decodeFskSerialFrames(
     parity: "none" | "even" | "odd";
   },
 ): { bytes: Uint8Array; parityErrors: number } {
-  // Classify half-cycles
-  const isShort = classifyHalfCycles(durations, shortThreshold);
+  // Classify half-cycles. One far longer than the low tone's is the silence
+  // between two blocks of a tape, and is no bit of either.
+  const isShort = durations.map((duration) => (duration > shortThreshold * SILENCE_FACTOR ? null : duration < shortThreshold));
 
   // Group half-cycles into bits:
   //   "0" bit = zeroCycles full cycles = zeroCycles*2 consecutive long (false) half-cycles
   //   "1" bit = oneCycles  full cycles = oneCycles*2  consecutive short (true) half-cycles
-  const bits: boolean[] = [];
-  let i = 0;
-  while (i < isShort.length) {
-    if (isShort[i]) {
-      // Short half-cycle → "1" bit, consume oneCycles*2 half-cycles
-      bits.push(true);
-      i += oneCycles * 2;
-    } else {
-      // Long half-cycle → "0" bit, consume zeroCycles*2 half-cycles
-      bits.push(false);
-      i += zeroCycles * 2;
-    }
-  }
+  const bits = bitsFromRuns(isShort, oneCycles * 2, zeroCycles * 2);
 
   // Strip framing and assemble bytes.
   //

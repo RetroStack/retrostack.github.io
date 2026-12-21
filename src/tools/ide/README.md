@@ -373,13 +373,13 @@ These are the modulation schemes used by different computers to store digital da
 | **Acorn Atom** | 300 | The Acorn Atom's 300-baud FSK encoding with 1 stop bit. |
 | **MSX** | 1200/2400 | MSX tape encoding with selectable baud rate. |
 | **BASICODE** | 1200 | A cross-platform broadcast standard that allowed BASIC programs to be transmitted over radio and loaded on multiple computer brands. |
-| **Dragon/CoCo** | 1500 | The Dragon and Tandy CoCo encoding at 1500 baud, MSB-first bit ordering. |
+| **Dragon/CoCo** | ~1500 | The Dragon and Tandy CoCo encoding: one cycle of 1200 Hz for a 0 and one of 2400 Hz for a 1, each byte from its lowest bit with no start or stop bit, after 128 bytes of 55H and a 3CH to synchronise on. |
 | **ZX Spectrum** | — | A unique pulse-pair width modulation scheme using T-state-counted timing (855/1710 T-states per pulse pair) rather than FSK. |
 | **Commodore C64/VIC-20** | — | Triple pulse-width encoding using short, medium, and long pulses to represent different bit patterns. |
 | **Atari 8-bit** | 600 | FSK at 3995/5327 Hz, a distinctive high-frequency encoding unique to Atari computers. |
-| **Apple II** | — | FSK at 1000/2000 Hz with sync bytes and checksums for error detection. |
+| **Apple II** | — | FSK at 1000/2000 Hz after a 770 Hz header and a sync bit, with a checksum for error detection, as the Monitor ROM writes it. |
 | **TI-99/4A** | — | FSK at 690/1379 Hz with error-correction doubling — every byte is written twice for reliability. |
-| **COSMAC VIP/ELF** | — | FSK at 800/2000 Hz with parity bits for the RCA COSMAC-based hobby computers. |
+| **COSMAC VIP/ELF** | — | FSK at 800/2000 Hz after four seconds of 0s, each byte with a start bit and a parity bit, for the RCA COSMAC-based hobby computers. |
 | **TRS-80 CAS** | 500 | FSK at 735/1470 Hz, the encoding used by the TRS-80's built-in cassette system. Handled directly by the TRS-80 I/O emulation. |
 
 ---

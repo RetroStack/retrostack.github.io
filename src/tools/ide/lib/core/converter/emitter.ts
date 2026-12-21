@@ -76,7 +76,10 @@ export class ASTEmitter {
 
   private emitComment(node: ASTNode): string {
     const text = this.stripCommentPrefix(node.comment ?? "");
-    return `${this.profile.commentPrefixes[0]} ${text}`;
+    const comment = `${this.profile.commentPrefixes[0]} ${text}`;
+    // An instruction that could not be converted is left as a comment. Its
+    // label stays where it was: a jump to it would otherwise name nothing.
+    return node.label ? `${this.formatLabel(node.label)} ${comment}` : comment;
   }
 
   private stripCommentPrefix(comment: string): string {

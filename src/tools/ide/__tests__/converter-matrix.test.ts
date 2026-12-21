@@ -424,3 +424,29 @@ describe("a string through the converter", () => {
     }
   });
 });
+
+describe("a line with no 8080 equivalent", () => {
+  const to8080 = (source: string) => convert({ source, fromVariant: "z80-zilog", toVariant: "i8080-intel" });
+
+  it("keeps its label and its comment: both went with the instruction", () => {
+    // `L1: DJNZ L1 ; c` became `; *** No 8080 equivalent: DJNZ L1`, and nothing else.
+    const result = to8080("L1:\tDJNZ L1 ; count down\n");
+
+    expect(result.output.trim()).toBe("L1: ; *** No 8080 equivalent: DJNZ L1 ; count down");
+    expect(result.errors).toEqual(["Line 1: No 8080 equivalent for DJNZ"]);
+  });
+
+  it("leaves a jump to that label with somewhere to go", () => {
+    const result = to8080("\tORG 100H\nCOPY:\tLDIR ; move the screen\n\tJP COPY\n");
+    const rebuilt = assemble(result.output, "i8080-intel");
+
+    // The LDIR is still missing, and said to be. The jump is to a label that is there.
+    expect(result.errors).toEqual(["Line 2: No 8080 equivalent for LDIR"]);
+    expect(rebuilt.errors.map((error) => error.message)).toEqual([]);
+    expect([...rebuilt.binary]).toEqual([0xc3, 0x00, 0x01]);
+  });
+
+  it("is as it was without a label or a comment", () => {
+    expect(to8080("\tLDIR\n").output.trim()).toBe("; *** No 8080 equivalent: LDIR");
+  });
+});

@@ -26,6 +26,7 @@ import {
   encodeFskBit,
   measureHalfCycles,
   classifyHalfCycles,
+  bitsFromRuns,
   bitsToBytes,
 } from "./fsk-utils";
 
@@ -107,17 +108,7 @@ export function ti99Decode(transitions: Transition[], clockHz: number): Uint8Arr
   // Group half-cycles into bits
   // Short (high freq) = "1": ONE_CYCLES*2 = 16 half-cycles
   // Long (low freq) = "0": ZERO_CYCLES*2 = 8 half-cycles
-  const bits: boolean[] = [];
-  let i = 0;
-  while (i < isShort.length) {
-    if (isShort[i]) {
-      bits.push(true);
-      i += ONE_CYCLES * 2;
-    } else {
-      bits.push(false);
-      i += ZERO_CYCLES * 2;
-    }
-  }
+  const bits = bitsFromRuns(isShort, ONE_CYCLES * 2, ZERO_CYCLES * 2);
 
   // Find sync byte 0xFF (8 consecutive "1" bits after leader of "0" bits)
   let syncIdx = -1;
