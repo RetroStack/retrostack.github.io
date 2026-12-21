@@ -26,7 +26,7 @@ function CircleDecorationComponentImpl({
   onClick,
   onResizeStart,
 }: CircleDecorationComponentProps) {
-  const { id, center, radius, style, startAngle, endAngle, rotation, flipH, flipV } = decoration;
+  const { id, center, radius, style, startAngle, endAngle, rotation, flipH, flipV, locked } = decoration;
   return (
     <RadialDecoration
       id={id}
@@ -39,6 +39,7 @@ function CircleDecorationComponentImpl({
       rotation={rotation}
       flipH={flipH}
       flipV={flipV}
+      locked={locked}
       isSelected={isSelected}
       handles={[{ handle: "radius", x: center.x + radius, y: center.y, cursor: "ew-resize" }]}
       onMouseDown={onMouseDown}

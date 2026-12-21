@@ -22,6 +22,7 @@ import type {
   RectangleDecoration,
   DecorationStyle,
   DeviceId,
+  JunctionId,
   Point,
   SchematicData,
   WireId,
@@ -877,6 +878,20 @@ describe("gestures in progress", () => {
     expect(resized.width).toBeGreaterThan(40);
     expect(result.current.interaction.decorationResizeState.isResizing).toBe(false);
   });
+
+  it("does not resize a locked decoration, as it does not drag one", () => {
+    // The lock stopped a drag and not a resize: a locked shape still grew by its handles.
+    const { result } = mount();
+    const id = addRect(result, { x: 100, y: 100 });
+    act(() => result.current.document.updateDecoration(id, { locked: true }));
+
+    act(() => result.current.interaction.startDecorationResize(id, "se", { x: 140, y: 120 }));
+    expect(result.current.interaction.decorationResizeState.isResizing).toBe(false);
+    act(() => result.current.interaction.updateDecorationResize({ x: 200, y: 200 }));
+    act(() => result.current.interaction.completeDecorationResize());
+
+    expect(result.current.document.decorations.get(id)).toMatchObject({ width: 40, height: 20 });
+  });
 });
 
 describe("undo and redo", () => {
@@ -911,6 +926,128 @@ describe("undo and redo", () => {
     act(() => result.current.file.redo());
 
     expect(result.current.document.positions.get(ids.led)).toMatchObject({ x: 700, y: 700 });
+  });
+});
+
+describe("deleting a junction", () => {
+  // A junction can be selected, and Delete with one selected did nothing but
+  // drop the selection: `deleteSelected` had no branch for it, though the
+  // function that deletes a junction was written and never called.
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+  /** Let the junction's connections be rebuilt, which is queued for after the state has settled. */
+  const settleJunctions = () => act(() => jest.runOnlyPendingTimers());
+
+  /** Toggle A wired to the LED along y = 100, with a junction dropped in the middle of the wire. */
+  function wireWithJunction() {
+    const { data, ids } = circuit();
+    const mounted = mount(data);
+    const { result } = mounted;
+    act(() => rt(result).removeConnection({ deviceId: ids.gate, pinName: "Y" }, { deviceId: ids.led, pinName: "IN" }));
+    act(() => {
+      result.current.runtime.runtime.addConnection({ deviceId: ids.a, pinName: "OUT" }, { deviceId: ids.led, pinName: "IN" });
+      result.current.document.addWire({
+        id: "W900" as WireId,
+        points: [{ x: 100, y: 100 }, { x: 300, y: 100 }],
+        fromPin: { deviceId: ids.a, pinName: "OUT" },
+        toPin: { deviceId: ids.led, pinName: "IN" },
+      });
+    });
+    let junctionId!: JunctionId;
+    act(() => {
+      junctionId = result.current.document.createJunctionOnWire({ x: 200, y: 100 }, "W900" as WireId)!.junctionId;
+    });
+    settleJunctions();
+    return { result, ids, junctionId };
+  }
+  /** A third wire from the junction down to the gate's first input. */
+  function addBranch(result: State, ids: Record<string, DeviceId>, junctionId: JunctionId): WireId {
+    const branch = "W901" as WireId;
+    act(() => {
+      result.current.document.addWire({ id: branch, points: [{ x: 200, y: 100 }, { x: 200, y: 200 }], fromJunction: junctionId, toPin: { deviceId: ids.gate, pinName: "IN0" } });
+      result.current.document.addWireToJunction(junctionId, branch);
+    });
+    act(() => result.current.document.rebuildConnectionsForJunction(junctionId));
+    settleJunctions();
+    return branch;
+  }
+  const drivenBy = (result: State, source: DeviceId) => rt(result).getConnections().filter(({ from }) => from.deviceId === source).map(({ to }) => `${to.deviceId}.${to.pinName}`).sort();
+  const junctionEnds = (result: State) => [...result.current.document.wires.values()].filter((wire) => wire.fromJunction || wire.toJunction).length;
+
+  it("joins the two wires that met at it into one, still connected", () => {
+    const { result, ids, junctionId } = wireWithJunction();
+    const wiresBefore = result.current.document.wires.size;
+
+    act(() => result.current.selection.setSelection({ type: "junction", junctionId }));
+    act(() => result.current.actions.deleteSelected());
+    settleJunctions();
+
+    expect(result.current.document.junctions.size).toBe(0);
+    expect(result.current.document.wires.size).toBe(wiresBefore - 1);
+    const joined = [...result.current.document.wires.values()].find((wire) => wire.fromPin?.deviceId === ids.a && wire.toPin?.deviceId === ids.led);
+    expect(joined?.points[0]).toEqual({ x: 100, y: 100 });
+    expect(joined?.points.at(-1)).toEqual({ x: 300, y: 100 });
+    expect(drivenBy(result, ids.a)).toContain(`${ids.led}.IN`);
+    expect(result.current.selection.selection).toBeNull();
+  });
+
+  it("lets go of three wires that met at it: they stay, loose at that end, and nothing is connected through it", () => {
+    const { result, ids, junctionId } = wireWithJunction();
+    addBranch(result, ids, junctionId);
+    expect(drivenBy(result, ids.a)).toEqual(expect.arrayContaining([`${ids.led}.IN`, `${ids.gate}.IN0`]));
+    const wiresBefore = result.current.document.wires.size;
+
+    act(() => result.current.selection.setSelection({ type: "junction", junctionId }));
+    act(() => result.current.actions.deleteSelected());
+    settleJunctions();
+
+    expect(result.current.document.junctions.size).toBe(0);
+    expect(result.current.document.wires.size).toBe(wiresBefore);
+    expect(junctionEnds(result)).toBe(0);
+    expect(drivenBy(result, ids.a)).not.toContain(`${ids.led}.IN`);
+  });
+
+  it("goes with a wire selected beside it, and joins the two that are left", () => {
+    const { result, ids, junctionId } = wireWithJunction();
+    const branch = addBranch(result, ids, junctionId);
+    const wiresBefore = result.current.document.wires.size;
+
+    act(() => result.current.selection.setSelection({ type: "multi", deviceIds: [], wireIds: [branch], junctionIds: [junctionId] }));
+    act(() => result.current.actions.deleteSelected());
+    settleJunctions();
+
+    expect(result.current.document.junctions.size).toBe(0);
+    expect(result.current.document.wires.has(branch)).toBe(false);
+    // The branch is gone and the two halves are one wire again.
+    expect(result.current.document.wires.size).toBe(wiresBefore - 2);
+    expect(junctionEnds(result)).toBe(0);
+    expect(drivenBy(result, ids.a)).toContain(`${ids.led}.IN`);
+    expect(drivenBy(result, ids.a)).not.toContain(`${ids.gate}.IN0`);
+  });
+
+  it("leaves no wire pointing at a junction that is gone when two that share a wire go together", () => {
+    const { result, ids, junctionId } = wireWithJunction();
+    // A second junction on the half that runs on to the LED.
+    const half = [...result.current.document.wires.values()].find((wire) => wire.fromJunction === junctionId)!;
+    let second!: JunctionId;
+    act(() => {
+      second = result.current.document.createJunctionOnWire({ x: 250, y: 100 }, half.id)!.junctionId;
+    });
+    settleJunctions();
+    // The first junction is told of the wire that replaced the one it listed. Splitting does not
+    // tell it yet (ADD-139), and that is not what this case is about.
+    const between = [...result.current.document.wires.values()].find((wire) => wire.fromJunction === junctionId && wire.toJunction === second)!;
+    act(() => {
+      result.current.document.removeWireFromJunction(junctionId, half.id);
+      result.current.document.addWireToJunction(junctionId, between.id);
+    });
+
+    act(() => result.current.selection.setSelection({ type: "multi", deviceIds: [], wireIds: [], junctionIds: [junctionId, second] }));
+    act(() => result.current.actions.deleteSelected());
+    settleJunctions();
+
+    expect(result.current.document.junctions.size).toBe(0);
+    expect(junctionEnds(result)).toBe(0);
   });
 });
 

@@ -142,8 +142,9 @@ function RectangleDecorationComponentImpl({
         />
       )}
 
-      {/* Resize handles */}
+      {/* Resize handles: none on a locked shape */}
       {isSelected &&
+        !decoration.locked &&
         handles.map(({ handle, x, y, cursor }) => (
           <rect
             key={handle}

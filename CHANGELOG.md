@@ -918,6 +918,16 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: the side panel's Properties tab edits a bus's signal
+  names as a list, a field to a name. It showed them as one text and wrote
+  that text back when the field lost focus, which renamed the pins after
+  its characters.
+- Logic Simulator: Delete removes a selected junction, and so does
+  `logic_delete_items`, which reported one deleted that was still there.
+  Two wires that met at it become one wire; three or more are left where
+  they are, loose at that end.
+- Logic Simulator: a locked rectangle, circle, ellipse or line shows no
+  resize handles and cannot be resized, as it cannot be dragged.
 - Logic Simulator: a config value or a pin option set on a device is an
   undo step. It made none, so Undo passed it by, and undoing the next
   change took the edit with it. What a simulation sets, a switch clicked

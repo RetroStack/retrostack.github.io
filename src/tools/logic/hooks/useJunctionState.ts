@@ -25,7 +25,13 @@ export interface UseJunctionStateReturn {
   nextJunctionId: number;
   addJunction: (position: Point, initialWireIds?: WireId[]) => JunctionId;
   removeJunction: (junctionId: JunctionId) => void;
-  deleteJunction: (junctionId: JunctionId, mergeWires?: boolean) => void;
+  /**
+   * Take a junction away. Two wires that met at it are joined into one when
+   * `mergeWires` is not false; otherwise each wire is left where it is drawn
+   * with that end loose. `alsoRemoved` names wires that the same action is
+   * deleting: they do not count as meeting here any more.
+   */
+  deleteJunction: (junctionId: JunctionId, mergeWires?: boolean, alsoRemoved?: ReadonlySet<WireId>) => void;
   addWireToJunction: (junctionId: JunctionId, wireId: WireId) => void;
   removeWireFromJunction: (junctionId: JunctionId, wireId: WireId) => void;
   createJunctionOnWire: (clickPoint: Point, targetWireId: WireId) => { junctionId: JunctionId; position: Point } | null;
@@ -171,9 +177,10 @@ export function useJunctionState({ wires, setWires, runtime, generateNextWireId,
   // If mergeWires is true and exactly 2 wires are connected, they will be merged into one
   // If mergeWires is false or more/fewer than 2 wires, wires will be left floating
   const deleteJunction = useCallback(
-    (junctionId: JunctionId, mergeWires: boolean = true) => {
+    (junctionId: JunctionId, mergeWires: boolean = true, alsoRemoved?: ReadonlySet<WireId>) => {
       const junction = junctions.get(junctionId);
       if (!junction) return;
+      const remaining = junction.wireIds.filter((wireId) => !alsoRemoved?.has(wireId));
 
       // First, remove all LogicRuntime connections that go through this junction
       // Collect all pins connected through this junction
@@ -198,9 +205,9 @@ export function useJunctionState({ wires, setWires, runtime, generateNextWireId,
       }
 
       // Handle wire merging or floating
-      if (mergeWires && junction.wireIds.length === 2) {
+      if (mergeWires && remaining.length === 2) {
         // Exactly 2 wires - merge them into one
-        const [wireId1, wireId2] = junction.wireIds;
+        const [wireId1, wireId2] = remaining;
         const wire1 = wires.get(wireId1);
         const wire2 = wires.get(wireId2);
 

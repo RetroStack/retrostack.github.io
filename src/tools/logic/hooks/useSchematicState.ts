@@ -481,7 +481,7 @@ export function useSchematicState(
     incrementSchematicVersion,
     showNotice,
   });
-  const { junctions, nextJunctionId, addWireToJunction, removeWireFromJunction } = junctionState;
+  const { junctions, nextJunctionId, addWireToJunction, removeWireFromJunction, deleteJunction } = junctionState;
 
   // Wire drawing
   const startWireDraw = useCallback((startPin: CompositePin, startPoint: Point) => {
@@ -980,7 +980,26 @@ export function useSchematicState(
       deleteWire(selection.wireId);
     } else if (selection.type === "decoration") {
       removeDecoration(selection.decorationId);
+    } else if (selection.type === "junction") {
+      // A junction can be selected, and Delete did nothing with one but drop
+      // the selection: there was no branch for it here.
+      deleteJunction(selection.junctionId);
     } else if (selection.type === "multi") {
+      // Junctions first, and told which wires go in the same action. Each
+      // of these works from the sheet as it was when the key was pressed, so
+      // a junction deleted after its wire would join that wire to another
+      // and bring it back. Two junctions that go together are not joined
+      // across at all: each would rebuild the wire between them from its own
+      // copy, and leave it pointing at the other.
+      const junctionIds = selection.junctionIds ?? [];
+      const doomedDevices = new Set(selection.deviceIds);
+      const doomedWires = new Set(selection.wireIds);
+      for (const wire of wires.values()) {
+        if ((wire.fromPin && doomedDevices.has(wire.fromPin.deviceId)) || (wire.toPin && doomedDevices.has(wire.toPin.deviceId))) doomedWires.add(wire.id);
+      }
+      for (const junctionId of junctionIds) {
+        deleteJunction(junctionId, junctionIds.length === 1, doomedWires);
+      }
       // Delete all selected devices
       for (const deviceId of selection.deviceIds) {
         deleteDevice(deviceId);
@@ -999,7 +1018,7 @@ export function useSchematicState(
 
     // Clear selection
     setSelection(null);
-  }, [selection, deleteDevice, deleteWire, removeDecoration, setSelection]);
+  }, [selection, deleteDevice, deleteWire, deleteJunction, wires, removeDecoration, setSelection]);
 
   // Duplicate selected device(s) and decoration(s) - supports multi-select
   const duplicateSelected = useCallback((): DeviceId[] | null => {

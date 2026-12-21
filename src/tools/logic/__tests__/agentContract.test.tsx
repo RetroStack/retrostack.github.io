@@ -276,6 +276,28 @@ runAgentContracts({
         },
       },
       {
+        name: "deletes a junction, and the two wires it joined are one again",
+        input: { ids: ["J0"] },
+        arrange: async (ctx) => {
+          await place(ctx, "VALUE_TOGGLE", 40, 40);
+          await place(ctx, "LED", 300, 40);
+          await place(ctx, "LED", 300, 200);
+          const trunk = await connect(ctx, "D0.OUT", "D1.IN");
+          // A branch off the trunk, which makes the junction; then the branch is taken away again.
+          const branch = await ok<{ id: string }>(ctx, "logic_connect", { from: { wire: trunk.id, x: 180, y: 60 }, to: { device: "D2", pin: "IN" } });
+          await ok(ctx, "logic_delete_items", { ids: [branch.id] });
+          expect((await schematic(ctx)).junctions.map((junction: { id: string }) => junction.id)).toEqual(["J0"]);
+        },
+        assert: async (result, ctx) => {
+          expect(result).toEqual({ ok: true, result: { deleted: ["J0"] } });
+          const sheet = await schematic(ctx);
+          expect(sheet.junctions).toEqual([]);
+          // The two halves are one wire again, from the toggle to the LED, and it still carries the signal.
+          expect(sheet.wires).toHaveLength(1);
+          expect(sheet.wires[0]).toMatchObject({ from: "D0.OUT", to: "D1.IN" });
+        },
+      },
+      {
         name: "refuses an id the sheet does not hold",
         input: { ids: ["D99"] },
         assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "not-found" } }),

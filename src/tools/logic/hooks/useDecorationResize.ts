@@ -37,7 +37,8 @@ export function useDecorationResize({ decorations, updateDecoration, restoreDeco
   const startDecorationResize = useCallback(
     (decorationId: DecorationId, handle: ResizeHandle, startPoint: Point) => {
       const decoration = decorations.get(decorationId);
-      if (!decoration) return;
+      // A locked decoration is not resized, as it is not dragged.
+      if (!decoration || decoration.locked) return;
 
       setDecorationResizeState({
         isResizing: true,

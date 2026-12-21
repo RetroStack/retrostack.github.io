@@ -20,6 +20,7 @@ import { TickLogPanel } from "@/tools/logic/components/TickLogPanel";
 import { DecorationProperties } from "@/tools/logic/components/property-panel/DecorationProperties";
 import { formatDeviceId, formatDeviceIdentifier } from "@/tools/logic/lib/utils";
 import { ConfigRow } from "@/tools/logic/components/property-panel/ConfigRow";
+import { StringArrayConfigRow } from "@/tools/logic/components/property-panel/StringArrayConfigRow";
 import { applyDeviceConfigChange } from "@/tools/logic/hooks/apply-device-config-change";
 import type { ConfigMetadata } from "@/tools/logic/lib/devices/index";
 import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
@@ -232,15 +233,29 @@ function PropertiesContent() {
               placeholder="e.g., U1"
             />
             {/* Other editable device-specific config entries */}
-            {editableConfigEntries.map(([key, value]) => (
-              <ConfigRow
-                key={key}
-                label={key}
-                value={value}
-                onChange={handleConfigChange(key)}
-                metadata={configMetadata[key]}
-              />
-            ))}
+            {editableConfigEntries.map(([key, value]) =>
+              // A list of strings has a row of its own, a field to a string.
+              // The row for one text value showed the list joined with
+              // commas and committed that on blur, typed in or not: a bus
+              // maker's pin names became one string.
+              configMetadata[key]?.type === "string-array" && Array.isArray(value) ? (
+                <StringArrayConfigRow
+                  key={key}
+                  label={key}
+                  value={value as string[]}
+                  onChange={handleConfigChange(key)}
+                  metadata={configMetadata[key]}
+                />
+              ) : (
+                <ConfigRow
+                  key={key}
+                  label={key}
+                  value={value}
+                  onChange={handleConfigChange(key)}
+                  metadata={configMetadata[key]}
+                />
+              ),
+            )}
             {/* Read-only config entries */}
             {readOnlyConfigEntries.map(([key, value]) => (
               <div key={key} style={styles.row}>

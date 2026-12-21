@@ -103,6 +103,33 @@ describe("decoration index", () => {
     }
   });
 
+  // Text has no handles, and the curve's show only in an edit mode this file's context does not give.
+  const resizable = samples.filter((d) => d.type !== "text" && d.type !== "bezier");
+  it.each(resizable.map((d) => [d.type, d] as const))("draws no resize handle on a selected %s that is locked", (_type, decoration) => {
+    // The image and the curve hid theirs; the rectangle, the circle, the
+    // ellipse and the line drew them, and they worked.
+    const { Component } = getDecorationDefinition(decoration);
+    const onResizeStart = jest.fn();
+    const handlesOf = (locked: boolean) => {
+      const { container, unmount } = render(
+        <svg>
+          <Component decoration={{ ...decoration, locked }} isSelected={true} onResizeStart={onResizeStart} />
+        </svg>
+      );
+      const handles = [...container.querySelectorAll("rect, circle")].filter((node) => (node as SVGElement).style.cursor !== "");
+      handles.forEach((handle) => fireEvent.mouseDown(handle));
+      unmount();
+      return handles.length;
+    };
+
+    expect(handlesOf(false)).toBeGreaterThan(0);
+    expect(onResizeStart).toHaveBeenCalled();
+    onResizeStart.mockClear();
+
+    expect(handlesOf(true)).toBe(0);
+    expect(onResizeStart).not.toHaveBeenCalled();
+  });
+
   it.each(types)("renders a %s draw preview", (type) => {
     const { container } = render(
       <svg>

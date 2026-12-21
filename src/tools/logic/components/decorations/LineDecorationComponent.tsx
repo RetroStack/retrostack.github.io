@@ -124,8 +124,8 @@ function LineDecorationComponentImpl({
         />
       )}
 
-      {/* Resize handles */}
-      {isSelected && (
+      {/* Resize handles: none on a locked line */}
+      {isSelected && !decoration.locked && (
         <g data-export-exclude>
           {/* Start handle */}
           <rect

@@ -32,7 +32,7 @@ export interface RadialHandle {
 }
 
 export interface RadialDecorationProps
-  extends Pick<EllipseDecoration, "id" | "center" | "style" | "startAngle" | "endAngle" | "rotation" | "flipH" | "flipV"> {
+  extends Pick<EllipseDecoration, "id" | "center" | "style" | "startAngle" | "endAngle" | "rotation" | "flipH" | "flipV" | "locked"> {
   radiusX: number;
   radiusY: number;
   isSelected: boolean;
@@ -110,6 +110,7 @@ export function RadialDecoration({
   rotation,
   flipH,
   flipV,
+  locked,
   isSelected,
   handles,
   onMouseDown,
@@ -243,8 +244,9 @@ export function RadialDecoration({
         />
       )}
 
-      {/* Resize handles */}
+      {/* Resize handles: none on a locked shape */}
       {isSelected &&
+        !locked &&
         handles.map(({ handle, x, y, cursor }) => (
           <rect
             key={handle}
@@ -272,7 +274,7 @@ function EllipseDecorationComponentImpl({
   onClick,
   onResizeStart,
 }: EllipseDecorationComponentProps) {
-  const { id, center, radiusX, radiusY, style, startAngle, endAngle, rotation, flipH, flipV } = decoration;
+  const { id, center, radiusX, radiusY, style, startAngle, endAngle, rotation, flipH, flipV, locked } = decoration;
   return (
     <RadialDecoration
       id={id}
@@ -285,6 +287,7 @@ function EllipseDecorationComponentImpl({
       rotation={rotation}
       flipH={flipH}
       flipV={flipV}
+      locked={locked}
       isSelected={isSelected}
       handles={[
         { handle: "radiusX", x: center.x + radiusX, y: center.y, cursor: "ew-resize" },
