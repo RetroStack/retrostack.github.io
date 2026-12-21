@@ -76,6 +76,19 @@ describe("convertAll", () => {
   });
 });
 
+describe("convertAll, for a tape that decoded to no bytes", () => {
+  it("makes the two files of the tape itself, and no re-encodings of nothing", async () => {
+    // It asked whether there were decoded bytes, and an empty array is one:
+    // every encoding got a tape of its leader alone.
+    useTapeConverterStore.setState({ decodedBytes: new Uint8Array(0), conversionCache: new Map(), conversionErrors: new Map() });
+
+    await useTapeConverterStore.getState().convertAll();
+
+    const s = useTapeConverterStore.getState();
+    expect([...s.conversionCache.keys(), ...s.conversionErrors.keys()].sort()).toEqual(["direct-csw", "direct-wav"]);
+  });
+});
+
 describe("convertAll, when another tape is opened while it runs", () => {
   /** The store as it is once another tape has been opened: its own transitions, and nothing converted yet. */
   function openAnother() {

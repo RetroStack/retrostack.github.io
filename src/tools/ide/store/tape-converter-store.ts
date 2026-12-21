@@ -284,7 +284,8 @@ export const useTapeConverterStore = create<TapeConverterState>((set, get) => ({
     const tape = get()._transitions;
     if (!tape) return;
     const keys = ["direct-wav", "direct-csw"];
-    if (get().decodedBytes) {
+    // Bytes, and not an empty array of them, which is what a tape that decoded to nothing has.
+    if (get().decodedBytes?.length) {
       for (const adapter of encodingAdapters) keys.push(`re-${adapter.id}-wav`, `re-${adapter.id}-csw`);
     }
     for (const key of keys) {

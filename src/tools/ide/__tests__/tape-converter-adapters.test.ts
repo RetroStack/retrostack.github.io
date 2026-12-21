@@ -216,16 +216,49 @@ describe("the container formats", () => {
 
       const result = detectAndParse(prose, `prose${format.extensions[0]}`);
 
-      // Either detection refuses it, or parsing does - both are honest. What
-      // must not happen is a plausible-looking tape coming back.
-      if (!("error" in result)) {
-        expect(result.formatId).toBe(id);
-        expect(result.transitions.length).toBe(0);
-      } else {
-        expect(result.error.length).toBeGreaterThan(0);
-      }
+      // Detection refuses it, or parsing does, or it parses to nothing, which
+      // is refused too: a tape of no signal used to be opened, and converted
+      // to a file of no bytes.
+      expect("error" in result ? result.error.length : 0).toBeGreaterThan(0);
+      expect(id).toBe(format.id);
     },
   );
+
+  describe("a file that is its format and holds no signal", () => {
+    /** A WAV header for one second of silence-shaped data at `bits` a sample. */
+    function wav(bits: number): Uint8Array {
+      const dataSize = 44_100 * (bits / 8);
+      const file = new Uint8Array(44 + dataSize);
+      const view = new DataView(file.buffer);
+      file.set(new TextEncoder().encode("RIFF"), 0);
+      view.setUint32(4, 36 + dataSize, true);
+      file.set(new TextEncoder().encode("WAVEfmt "), 8);
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, 44_100, true);
+      view.setUint32(28, 44_100 * (bits / 8), true);
+      view.setUint16(32, bits / 8, true);
+      view.setUint16(34, bits, true);
+      file.set(new TextEncoder().encode("data"), 36);
+      view.setUint32(40, dataSize, true);
+      // A square wave in the top byte of each sample, so that a reader of this width would find a tone.
+      for (let sample = 0; sample < 44_100; sample++) file[44 + sample * (bits / 8) + bits / 8 - 1] = Math.floor(sample / 18) % 2 ? 0x60 : 0xa0;
+      return file;
+    }
+
+    it("is refused, and said to have decoded to no audio: a 24-bit WAV, which is not read", () => {
+      const result = detectAndParse(wav(24), "tape.wav");
+
+      expect(result).toEqual({ error: expect.stringMatching(/^"tape\.wav" was detected as WAV.* but decoded to no audio\.$/) });
+    });
+
+    it("is still opened when it holds a signal: the same tone at 16 bits", () => {
+      const result = detectAndParse(wav(16), "tape.wav");
+
+      expect("error" in result ? result.error : result.transitions.length).toBeGreaterThan(1000);
+    });
+  });
 
   it("refuses an unrecognised file outright", () => {
     const result = detectAndParse(new TextEncoder().encode("hello"), "notes.txt");

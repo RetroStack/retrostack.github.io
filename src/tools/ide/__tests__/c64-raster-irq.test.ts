@@ -23,6 +23,7 @@ import { Machine } from "@/tools/ide/lib/core/emulator/machine";
 import { registerAllPlugins } from "@/tools/ide/lib/core/register-plugins";
 import { M6502 } from "@/tools/ide/lib/cpu/m6502/emulator";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
+import { VicIISimple } from "@/tools/ide/lib/core/emulator/components/c64/vic-ii-simple";
 import type { Bus, RomLoadable } from "@/tools/ide/lib/types/emulator";
 
 registerAllPlugins();
@@ -32,8 +33,8 @@ const PROGRAM = 0xc000;
 const HANDLER = 0xc100;
 /** Where the handler counts its calls. */
 const CALLS = 0x02;
-/** One frame of the PAL machine: 312 lines of 63 cycles. */
-const FRAME = 312 * 63;
+/** One frame of the NTSC machine, which is the clock this C64 has: 263 lines of 65 cycles. */
+const FRAME = 263 * 65;
 
 /** A C64 whose KERNAL is only its vectors: reset to the program, IRQ to the handler. */
 function c64(program: number[], handler: number[] = [0x40]): Machine {
@@ -189,5 +190,57 @@ describe("a 6502 instruction that changes a byte of memory", () => {
 
   it("writes once where it only stores", () => {
     expect(writesOf([0x8d, 0x00, 0x40], 0x41)).toEqual([0x07]); // STA $4000
+  });
+});
+
+describe("what D019 reads", () => {
+  /** A VIC that has just matched its raster line. */
+  function matched(enabled: boolean): VicIISimple {
+    const vic = new VicIISimple("vic", { start: 0xd000, size: 0x400 });
+    vic.write(0xd012, 1);
+    vic.write(0xd01a, enabled ? 0x01 : 0x00);
+    vic.tick(65);
+    return vic;
+  }
+
+  it("has bit 7 with the match when the raster interrupt is on: the VIC is asking", () => {
+    // What a handler shared with the CIA tests, with BIT $D019 and BMI.
+    expect(matched(true).read(0xd019)).toBe(0x81);
+  });
+
+  it("has the match alone when it is off", () => {
+    expect(matched(false).read(0xd019)).toBe(0x01);
+  });
+
+  it("has neither once the match is acknowledged", () => {
+    const vic = matched(true);
+    vic.write(0xd019, 0x01);
+
+    expect(vic.read(0xd019)).toBe(0x00);
+  });
+});
+
+describe("the raster's count of lines", () => {
+  const line = (vic: VicIISimple) => vic.read(0xd012)! | ((vic.read(0xd011)! & 0x80) << 1);
+
+  it("is an NTSC machine's by default, as the clock is: 263 lines of 65 cycles", () => {
+    // It was 312 lines of 63, a PAL machine's, on a clock of 1,022,727 Hz.
+    const vic = new VicIISimple("vic", { start: 0xd000, size: 0x400 });
+
+    vic.tick(65 * 262);
+    expect(line(vic)).toBe(262);
+    vic.tick(64);
+    expect(line(vic)).toBe(262);
+    vic.tick(1);
+    expect(line(vic)).toBe(0);
+  });
+
+  it("is a PAL machine's where the machine says so", () => {
+    const vic = new VicIISimple("vic", { start: 0xd000, size: 0x400, cyclesPerScanline: 63, totalScanlines: 312 });
+
+    vic.tick(63 * 311);
+    expect(line(vic)).toBe(311);
+    vic.tick(63);
+    expect(line(vic)).toBe(0);
   });
 });

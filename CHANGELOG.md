@@ -440,6 +440,13 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: the C64's raster counts an NTSC machine's lines, 263 of 65
+  cycles, which is the clock it has; it counted a PAL machine's. D019 has
+  bit 7 when the VIC is asking for an interrupt.
+- Tape Converter: a file that is its format and holds no signal, such as
+  a 24-bit WAV, is refused with the reason; it opened as a tape of nothing
+  and converted to an empty file. Convert All makes no re-encodings of a
+  tape that decoded to no bytes.
 - Assembly IDE: the TRS-80's double-density disk controller reads and
   writes the side its latch selects; with side 1 selected it read side 0,
   and wrote over it. A write to a sector the track does not have ends in

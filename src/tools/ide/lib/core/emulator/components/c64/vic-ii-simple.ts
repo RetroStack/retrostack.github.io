@@ -17,7 +17,7 @@ export class VicIISimple implements BusComponent {
   readonly size: number;
 
   private readonly totalScanlines: number;
-  private readonly cyclesPerScanline = 63;
+  private readonly cyclesPerScanline: number;
   private registers = new Uint8Array(0x40);
   private rasterLine = 0;
   private rasterCycleAccum = 0;
@@ -37,7 +37,11 @@ export class VicIISimple implements BusComponent {
     const range = parseComponentRange(config, { size: 0x400 });
     this.start = range.start;
     this.size = range.size;
-    this.totalScanlines = (config.totalScanlines as number) ?? 312;
+    // An NTSC machine's lines unless the machine says otherwise: 263 of 65
+    // cycles. They were a PAL machine's, 312 of 63, on the NTSC clock the
+    // C64 here has.
+    this.totalScanlines = (config.totalScanlines as number) ?? 263;
+    this.cyclesPerScanline = (config.cyclesPerScanline as number) ?? 65;
   }
 
   read(address: number): number | undefined {
@@ -50,7 +54,8 @@ export class VicIISimple implements BusComponent {
     switch (offset) {
       case 0x11: return (this.registers[0x11] & 0x7f) | ((this.rasterLine >> 1) & 0x80);
       case 0x12: return this.rasterLine & 0xff;
-      case 0x19: return this.rasterIrq ? 0x01 : 0x00;
+      // The match, and with it bit 7 when the VIC is asking for an interrupt on its account.
+      case 0x19: return this.rasterIrq ? (this.registers[0x1a] & 0x01 ? 0x81 : 0x01) : 0x00;
       case 0x20: return this.borderColor;
       case 0x21: return this.backgroundColor;
       default: return this.registers[offset] ?? 0;
