@@ -6,6 +6,7 @@
   "cpuLabel": "6502",
   "defaultSyntax": "m6502-standard",
   "clockSpeedHz": 1000000,
+  "resetType": "cpu-reset",
   "components": [
     { "type": "m6502-cpu", "id": "cpu", "config": {} },
     { "type": "generic-rom", "id": "monitor", "config": { "start": "0x1800", "size": "0x0800", "mirrors": ["0xF800"] } },

@@ -118,7 +118,12 @@ export interface MachineConfig {
   haltTriggersNmi?: boolean;
   /** A key press raises NMI: the TRS-80 with its Expansion Interface. No other machine's keyboard does. */
   keyTriggersNmi?: boolean;
-  /** What the reset button does: "nmi" (default, TRS-80) or "cpu-reset" (Apple I, KIM-1) */
+  /**
+   * What the reset button does: "nmi" (default; the TRS-80's is wired to it)
+   * or "cpu-reset", the processor's own (Apple I, KIM-1, MPF-1, C64). On a
+   * KIM-1 or an MPF-1 the NMI is another key, ST or MONI, and on a C64 it is
+   * RESTORE, which alone does nothing.
+   */
   resetType?: "nmi" | "cpu-reset";
 
   components: ComponentConfig[];

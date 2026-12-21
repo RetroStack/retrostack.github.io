@@ -440,6 +440,14 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: Step Out runs to the routine's return, where it stopped at
+  the first pull off the stack; Step Over comes back from the call it is
+  on, through recursion and past data put after the call; and either says
+  so when it gives up. The execution log arrives while the machine runs
+  with Track PC on, and before the pause a breakpoint or watchpoint makes.
+- Assembly IDE: Machine Reset is the processor's reset on the KIM-1, the
+  MPF-1 and the C64, where it was the NMI: the ST key, the MONI key and
+  RESTORE. A reset while paused shows where the machine now is.
 - Assembler: the 6800 takes the accumulator written after the mnemonic, as
   Motorola writes it (`NEG A`, `LDA A #5`, `STA B 0,X`), and refuses
   `INCA B`, which assembled as INCA. The Z80 refuses `SET 8,(IX+0)`, which

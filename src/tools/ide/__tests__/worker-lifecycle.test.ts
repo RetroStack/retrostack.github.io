@@ -20,6 +20,7 @@ const trs80 = readFileSync(path.join(MACHINES_DIR, "trs80-model1.json"), "utf8")
 const c64 = readFileSync(path.join(MACHINES_DIR, "c64.json"), "utf8");
 const apple1 = readFileSync(path.join(MACHINES_DIR, "apple1.json"), "utf8");
 const trs80Ei = readFileSync(path.join(MACHINES_DIR, "trs80-model1-ei.json"), "utf8");
+const kim1 = readFileSync(path.join(MACHINES_DIR, "kim1.json"), "utf8");
 
 /** 0x4000 is the base of main-ram on the Model I — writable, and not the reset PC. */
 const RAM = 0x4000;
@@ -986,5 +987,150 @@ describe("the debugger looks at a register without using up what is in it", () =
     send({ type: "searchMemory", pattern: [0x12, 0x34], startAddress: 0, space: "io" });
 
     expect(byteAt(0xe0, "io")).toBe(beat);
+  });
+});
+
+describe("the execution log reaches the page", () => {
+  // LD A,5AH : LD B,1 : LD (4100H),A : JR to itself.
+  const PROGRAM = [0x3e, 0x5a, 0x06, 0x01, 0x32, 0x00, 0x41, ...SELF_LOOP];
+  const logged = () => of("executionLog").flatMap((event) => event.entries);
+
+  function load() {
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeMemory", address: RAM, data: PROGRAM });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    send({ type: "setExecutionLog", enabled: true });
+  }
+
+  afterEach(() => {
+    send({ type: "pause" });
+    send({ type: "setLiveDebugInfo", enabled: false });
+    send({ type: "setBreakpoints", breakpoints: [] });
+    send({ type: "setWatchpoints", watchpoints: [] });
+  });
+
+  it("while the machine runs with Track PC on, which is how the debugger starts", () => {
+    // The log was sent only when the disassembly had not been for a fifth of
+    // a second, and was asked that just after the disassembly had been sent.
+    load();
+    send({ type: "setLiveDebugInfo", enabled: true });
+    events = [];
+
+    send({ type: "start" });
+
+    // Still running, and the log has come: the last of a frame of instructions,
+    // which by then is the loop the program ends in.
+    expect(of("paused")).toEqual([]);
+    expect(logged().length).toBeGreaterThan(0);
+    expect(logged().at(-1)).toMatchObject({ address: RAM + 7, mnemonic: "JR" });
+  });
+
+  it("when a breakpoint stops the run: what led to it is there before the pause is", () => {
+    load();
+    send({ type: "setLiveDebugInfo", enabled: true });
+    send({ type: "setBreakpoints", breakpoints: [{ address: RAM + 4 }] });
+    events = [];
+
+    send({ type: "start" });
+
+    expect(of("paused")).toMatchObject([{ reason: "breakpoint", address: RAM + 4 }]);
+    expect(logged().map((entry) => entry.address)).toEqual([RAM, RAM + 2]);
+    expect(events.findIndex((event) => event.type === "executionLog")).toBeLessThan(events.findIndex((event) => event.type === "paused"));
+  });
+
+  it("when a watchpoint stops it, with the instruction that tripped it", () => {
+    load();
+    send({ type: "setLiveDebugInfo", enabled: true });
+    send({ type: "setWatchpoints", watchpoints: [{ address: 0x4100, size: 1, type: "write" }] });
+    events = [];
+
+    send({ type: "start" });
+
+    expect(of("paused")).toMatchObject([{ reason: "breakpoint" }]);
+    expect(logged().map((entry) => entry.address)).toEqual([RAM, RAM + 2, RAM + 4]);
+    expect(logged()[2]!.memWrites).toEqual([{ address: 0x4100, from: 0x00, value: 0x5a }]);
+    expect(events.findIndex((event) => event.type === "executionLog")).toBeLessThan(events.findIndex((event) => event.type === "paused"));
+  });
+
+  it("without the bytes a load put into memory, which no instruction wrote", () => {
+    // Whatever was written while the log was on was put down to the next
+    // instruction it logged: here the program itself, to its own first one.
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "setExecutionLog", enabled: true });
+    send({ type: "loadProgram", binary: Uint8Array.from(PROGRAM).buffer, address: RAM });
+    events = [];
+
+    send({ type: "step" });
+
+    expect(logged()).toMatchObject([{ address: RAM, memWrites: [] }]);
+  });
+});
+
+describe("Machine Reset", () => {
+  // A KIM-1 whose monitor is only its vectors: NMI to 0300H, reset to 0200H.
+  const RESET_TO = 0x0200;
+  const NMI_TO = 0x0300;
+  function kim() {
+    const monitor = new Uint8Array(0x800).fill(0xea);
+    monitor.set([NMI_TO & 0xff, NMI_TO >> 8, RESET_TO & 0xff, RESET_TO >> 8], 0x7fa);
+    send({ type: "loadMachine", configJson: kim1 });
+    send({ type: "loadRom", componentId: "monitor", data: monitor.buffer });
+    // NOP : JMP 0200H, at both addresses.
+    send({ type: "writeMemory", address: RESET_TO, data: [0xea, 0x4c, 0x00, 0x02] });
+    send({ type: "writeMemory", address: NMI_TO, data: [0xea, 0x4c, 0x00, 0x03] });
+  }
+  const pc = () => (of("frame").at(-1)?.cpuState as { pc: number } | undefined)?.pc;
+
+  it.each(["kim1", "c64", "mpf1", "apple1"])("is the %s's reset, the processor's own, and not its NMI", (id) => {
+    // The page sends an NMI unless the machine asks for the other. On a KIM-1
+    // that is the ST key, and on a C64 it is RESTORE, which alone does nothing.
+    const config = JSON.parse(readFileSync(path.join(MACHINES_DIR, `${id}.json`), "utf8")) as { resetType?: string };
+
+    expect(config.resetType).toBe("cpu-reset");
+  });
+
+  it("is still the TRS-80's NMI, which is what its reset button is wired to", () => {
+    expect((JSON.parse(trs80) as { resetType?: string }).resetType ?? "nmi").toBe("nmi");
+  });
+
+  it("puts a KIM-1 at its reset vector, where an NMI put it at the ST key's", () => {
+    kim();
+    events = [];
+
+    send({ type: "cpuReset" });
+    expect(pc()).toBe(RESET_TO);
+
+    send({ type: "nmi" });
+    expect(pc()).toBe(NMI_TO);
+  });
+
+  it("shows where the machine now is when it is paused: the panels kept the address it was at", () => {
+    kim();
+    send({ type: "writeRegister", register: "pc", value: 0x0280 });
+    events = [];
+
+    send({ type: "cpuReset" });
+
+    expect(pc()).toBe(RESET_TO);
+    expect(of("disassembly").at(-1)?.lines.find((line) => line.isCurrentPC)?.address).toBe(RESET_TO);
+  });
+
+  it("stops at a breakpoint on the address it resets to, having run nothing", () => {
+    // Paused on a breakpoint, Continue lets the one instruction under it
+    // through. After a reset the machine has arrived there afresh.
+    kim();
+    send({ type: "cpuReset" });
+    send({ type: "setBreakpoints", breakpoints: [{ address: RESET_TO }] });
+    send({ type: "start" });
+    expect(of("paused").at(-1)).toMatchObject({ reason: "breakpoint", address: RESET_TO });
+    send({ type: "cpuReset" });
+    const cycles = of("frame").at(-1)!.totalCycles;
+    events = [];
+
+    send({ type: "start" });
+
+    expect(of("paused")).toMatchObject([{ reason: "breakpoint", address: RESET_TO }]);
+    expect(of("frame").at(-1)!.totalCycles).toBe(cycles);
+    send({ type: "setBreakpoints", breakpoints: [] });
   });
 });

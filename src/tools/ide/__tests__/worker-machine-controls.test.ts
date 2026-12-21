@@ -5,10 +5,11 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { connectInProcessEmulator, loadInProcessWorker } from "@/tools/ide/__tests__/helpers/in-process-emulator";
-import { getInstructionSize } from "@/tools/ide/lib/core/debugger/instruction-utils";
+import { getInstructionSize, isReturnInstruction } from "@/tools/ide/lib/core/debugger/instruction-utils";
 import type { EmulatorSession } from "@/tools/ide/lib/emulator-session";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
+import { useToastStore } from "@/tools/ide/store/toast-store";
 
 const machine = (id: string) => readFileSync(path.join(process.cwd(), `src/tools/ide/lib/machines/${id}.json`), "utf8");
 
@@ -94,6 +95,130 @@ describe("Step Over on a 6502", () => {
     session.stepOver();
 
     expect(useEmulatorStore.getState().cpuState).toMatchObject({ pc: 0x0303 });
+  });
+});
+
+describe("Step Over and Step Out go by the stack and the return, not by an address", () => {
+  // Z80 programs on the Model I, in RAM at 4000H, with the stack below 5000H.
+  const MAIN = 0x4000;
+  const ROUTINE = 0x4010;
+  const place = (main: number[], routine: number[]) => {
+    session.loadMachine(machine("trs80-model1"));
+    session.loadProgram(new Uint8Array(routine), ROUTINE);
+    session.loadProgram(new Uint8Array(main), MAIN);
+    session.send({ type: "writeRegister", register: "sp", value: 0x5000 });
+  };
+  const CALL_ROUTINE = [0xcd, ROUTINE & 0xff, ROUTINE >> 8];
+  const toasts = () => useToastStore.getState().toasts.map((toast) => toast.message);
+
+  beforeEach(() => useToastStore.setState({ toasts: [] }));
+
+  describe("Step Out", () => {
+    it("runs to the return, not to the first thing taken off the stack", () => {
+      // PUSH AF / POP AF / NOP / RET. It stopped as soon as the stack was
+      // higher than where it began: after the POP, still inside the routine.
+      place([...CALL_ROUTINE, 0x00], [0xf5, 0xf1, 0x00, 0xc9]);
+      session.step(); // the CALL
+      session.step(); // PUSH AF
+      expect(registers().pc).toBe(ROUTINE + 1);
+
+      session.stepOut();
+
+      expect(registers()).toMatchObject({ pc: MAIN + 3, sp: 0x5000 });
+    });
+
+    it("goes past the return of a routine called on the way", () => {
+      // CALL inner / RET, and inner is a RET of its own.
+      place([...CALL_ROUTINE, 0x00], [0xcd, 0x20, 0x40, 0xc9]);
+      session.loadProgram(new Uint8Array([0xc9]), 0x4020, false);
+      session.step();
+      expect(registers().pc).toBe(ROUTINE);
+
+      session.stepOut();
+
+      expect(registers()).toMatchObject({ pc: MAIN + 3, sp: 0x5000 });
+    });
+
+    it("goes past a conditional return that is not taken", () => {
+      // XOR A / RET NZ / NOP / RET.
+      place([...CALL_ROUTINE, 0x00], [0xaf, 0xc0, 0x00, 0xc9]);
+      session.step();
+
+      session.stepOut();
+
+      expect(registers()).toMatchObject({ pc: MAIN + 3, sp: 0x5000 });
+    });
+
+    it("says so when the routine does not return", () => {
+      // JR to itself.
+      place([...CALL_ROUTINE, 0x00], [0x18, 0xfe]);
+      session.step();
+
+      session.stepOut();
+
+      expect(toasts()).toEqual(["Step Out ran 1,000,000 instructions without reaching a return, and stopped there."]);
+      expect(registers().pc).toBe(ROUTINE);
+    });
+  });
+
+  describe("Step Over", () => {
+    it("comes back from the call it is on, not from one made at the same place further in", () => {
+      // DEC B / CALL NZ to itself / RET. The call at 4011H calls the routine
+      // it is in, and the first return to 4014H is the innermost one's.
+      place([...CALL_ROUTINE, 0x00], [0x05, 0xc4, ROUTINE & 0xff, ROUTINE >> 8, 0xc9]);
+      session.send({ type: "writeRegister", register: "b", value: 3 });
+      session.step(); // the CALL
+      session.step(); // DEC B
+      const before = registers();
+      expect(before.pc).toBe(ROUTINE + 1);
+
+      session.stepOver();
+
+      expect(registers()).toMatchObject({ pc: ROUTINE + 4, sp: before.sp });
+    });
+
+    it("comes back from a routine that returns past data put after the call", () => {
+      // EX (SP),HL / INC HL three times / EX (SP),HL / RET: three bytes of
+      // data follow the call, and the routine returns to what is after them.
+      place([...CALL_ROUTINE, 0x01, 0x02, 0x03, 0x00], [0xe3, 0x23, 0x23, 0x23, 0xe3, 0xc9]);
+
+      session.stepOver();
+
+      expect(registers()).toMatchObject({ pc: MAIN + 6, sp: 0x5000 });
+      expect(toasts()).toEqual([]);
+    });
+
+    it("is one step on a conditional call that is not taken", () => {
+      // XOR A / CALL NZ.
+      place([0xaf, 0xc4, ROUTINE & 0xff, ROUTINE >> 8, 0x00], [0xc9]);
+      session.step();
+
+      session.stepOver();
+
+      expect(registers()).toMatchObject({ pc: MAIN + 4, sp: 0x5000 });
+    });
+
+    it("says so when the routine does not return", () => {
+      place([...CALL_ROUTINE, 0x00], [0x18, 0xfe]);
+
+      session.stepOver();
+
+      expect(toasts()).toEqual(["Step Over ran 100,000 instructions without coming back from the call, and stopped there."]);
+    });
+  });
+
+  it("knows a return on each processor", () => {
+    const at = (bytes: number[]) => ({ readByte: (address: number) => bytes[address] ?? 0 });
+    const returns = (cpu: string, ...programs: number[][]) => programs.map((bytes) => isReturnInstruction(cpu, bytes[0]!, at(bytes), 0));
+
+    // RET, RET NZ, RET C, RETI, RETN; and not CALL, JP or another ED instruction.
+    expect(returns("z80", [0xc9], [0xc0], [0xd8], [0xed, 0x4d], [0xed, 0x45], [0xcd], [0xc3], [0xed, 0xb0])).toEqual([true, true, true, true, true, false, false, false]);
+    expect(returns("i8080", [0xc9], [0xc0], [0xcd], [0xed, 0x4d])).toEqual([true, true, false, false]);
+    expect(returns("i8085", [0xc9], [0xf8], [0xc3])).toEqual([true, true, false]);
+    // RTS and RTI; not JSR.
+    expect(returns("m6502", [0x60], [0x40], [0x20])).toEqual([true, true, false]);
+    expect(returns("m6510", [0x60], [0x40], [0x4c])).toEqual([true, true, false]);
+    expect(returns("m6800", [0x39], [0x3b], [0xbd])).toEqual([true, true, false]);
   });
 });
 

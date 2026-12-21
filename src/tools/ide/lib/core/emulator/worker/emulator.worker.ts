@@ -13,7 +13,7 @@ import { registerAllPlugins } from "@/tools/ide/lib/core/register-plugins";
 import { isOutputProvider } from "@/tools/ide/lib/types/peripheral-port";
 import { cassetteFormatRegistry } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
 import { disassemble } from "@/tools/ide/lib/core/debugger/disassembler";
-import { isCallInstruction, getInstructionSize, stackAddress } from "@/tools/ide/lib/core/debugger/instruction-utils";
+import { isCallInstruction, isReturnInstruction, stackAddress } from "@/tools/ide/lib/core/debugger/instruction-utils";
 import { runToNextBasicLine } from "@/tools/ide/lib/core/debugger/basic-line-step";
 import { evaluateCondition } from "@/tools/ide/lib/core/debugger/condition-eval";
 import { evaluateWatch } from "@/tools/ide/lib/core/debugger/watch-eval";
@@ -62,6 +62,8 @@ let frameInterval: ReturnType<typeof setTimeout> | null = null;
 let throttled = true; // When true, run at real hardware speed
 let liveDebugInfo = false; // When true, send debug info while running
 let lastDebugInfoTime = 0;
+/** When the execution log was last sent. Its own clock: it went by the disassembly's, which had always just been reset. */
+let lastLogFlushTime = 0;
 let kickNextTick: (() => void) | null = null;
 let executionLogEnabled = false;
 let executionLogBuf: (ExecutionLogEntry | null)[] = []; // lazily allocated
@@ -144,6 +146,7 @@ function resetWorkerStateForMachine(): void {
   logClear();
   memWriteBuf.length = 0;
   lastDebugInfoTime = 0;
+  lastLogFlushTime = 0;
 
   keyQueue.length = 0;
   activeKeyPresses.clear();
@@ -477,6 +480,21 @@ function handleNmi(_cmd: Cmd<"nmi">) {
     // no NMI to answer it with, so on an Altair, an SDK-85 or an ET-3400 the
     // button did nothing: their reset is the CPU's own.
     handleCpuReset({ type: "cpuReset" });
+    return;
+  }
+  afterReset();
+}
+
+/**
+ * The machine is somewhere else now. A breakpoint it was paused on is one it
+ * has arrived at afresh, and a paused page is shown where it is: nothing was
+ * sent, and the panels kept the address it had been at.
+ */
+function afterReset(): void {
+  pausedAtBreakpoint = null;
+  if (!running) {
+    sendFrame();
+    sendDebugInfo();
   }
 }
 
@@ -490,6 +508,7 @@ function handleCpuReset(_cmd: Cmd<"cpuReset">) {
   }
   // Reset the CPU — reads reset vector and sets PC
   machine.getCpu().reset();
+  afterReset();
 }
 
 function handleSetBreakpoints(cmd: Cmd<"setBreakpoints">) {
@@ -600,6 +619,10 @@ function handleGetMemoryMap(_cmd: Cmd<"getMemoryMap">) {
   post({ type: "memoryMap", regions });
 }
 
+/** How long Step Over and Step Out go on for before they give up, and say so. */
+const STEP_OVER_LIMIT = 100_000;
+const STEP_OUT_LIMIT = 1_000_000;
+
 function handleStepOver(_cmd: Cmd<"stepOver">) {
   if (!machine) return;
   if (running) {
@@ -611,13 +634,20 @@ function handleStepOver(_cmd: Cmd<"stepOver">) {
   // Check if current instruction is a CALL-type
   const isCall = isCallInstruction(machine.config.cpu, opcode, peekBus, cpu.pc);
   if (isCall) {
-    // Run until PC reaches the instruction after the call
-    const returnAddr = (cpu.pc + getInstructionSize(machine.config.cpu, opcode, peekBus, cpu.pc)) & 0xffff;
-    let safety = 100000;
+    // Run until the stack is back where the call found it: the routine has
+    // returned, wherever to. It used to wait for the address after the call,
+    // which a call of the same routine from the same place further in
+    // reaches first, and a routine that returns past data put after the
+    // call never reaches at all.
+    const startSP = getStackPointer(cpu);
+    let safety = STEP_OVER_LIMIT;
     do {
       machine.step();
       safety--;
-    } while (cpu.pc !== returnAddr && safety > 0 && !cpu.halted && !breakpointAddresses.has(cpu.pc));
+    } while (getStackPointer(cpu) < startSP && safety > 0 && !cpu.halted && !breakpointAddresses.has(cpu.pc));
+    if (safety === 0 && getStackPointer(cpu) < startSP) {
+      post({ type: "error", message: `Step Over ran ${STEP_OVER_LIMIT.toLocaleString("en-US")} instructions without coming back from the call, and stopped there.` });
+    }
   } else {
     machine.step();
   }
@@ -632,14 +662,23 @@ function handleStepOut(_cmd: Cmd<"stepOut">) {
     running = false;
     if (frameInterval) { clearTimeout(frameInterval); frameInterval = null; }
   }
-  // Run until RET-type instruction executes
+  // Run until a return has taken the stack above where it is now. It used to
+  // stop as soon as the stack was above that, by any instruction: paused
+  // after a push, that was the pull that matches it, inside the routine still.
   const cpuRef = machine.getCpu();
+  const cpuType = machine.config.cpu;
   const startSP = getStackPointer(cpuRef);
-  let safety = 1000000;
+  let safety = STEP_OUT_LIMIT;
+  let returned = false;
   do {
+    const isReturn = isReturnInstruction(cpuType, peek(cpuRef.pc), peekBus, cpuRef.pc);
     machine.step();
     safety--;
-  } while (getStackPointer(cpuRef) <= startSP && safety > 0 && !cpuRef.halted && !breakpointAddresses.has(cpuRef.pc));
+    returned = isReturn && getStackPointer(cpuRef) > startSP;
+  } while (!returned && safety > 0 && !cpuRef.halted && !breakpointAddresses.has(cpuRef.pc));
+  if (safety === 0 && !returned) {
+    post({ type: "error", message: `Step Out ran ${STEP_OUT_LIMIT.toLocaleString("en-US")} instructions without reaching a return, and stopped there.` });
+  }
   sendFrame();
   sendDebugInfo();
   post({ type: "paused", reason: "step", address: cpuRef.pc });
@@ -1295,6 +1334,8 @@ function startEmulationLoop() {
       pausedAtBreakpoint = cpu.pc;
       sendFrame();
       sendDebugInfo();
+      // What led here, before the pause it explains.
+      flushExecutionLog();
       post({ type: "paused", reason: "breakpoint", address: cpu.pc });
       return true;
     };
@@ -1337,6 +1378,7 @@ function startEmulationLoop() {
             pausedAtBreakpoint = cpu.pc;
             sendFrame();
             sendDebugInfo();
+            flushExecutionLog();
             post({ type: "paused", reason: "breakpoint", address: cpu.pc });
             return;
           }
@@ -1426,8 +1468,13 @@ function startEmulationLoop() {
     }
 
     if (executionLogEnabled && logCount > 0) {
+      // Five times a second while the disassembly is being sent as well, and
+      // every frame when it is not. It used to ask how long since the
+      // disassembly was sent, just after sending it: with Track PC on, which
+      // is how the debugger starts, a running machine's log never arrived.
       const now = performance.now();
-      if (now - lastDebugInfoTime >= 200 || !liveDebugInfo) {
+      if (now - lastLogFlushTime >= 200 || !liveDebugInfo) {
+        lastLogFlushTime = now;
         flushExecutionLog();
       }
     }

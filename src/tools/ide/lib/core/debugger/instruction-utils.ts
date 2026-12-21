@@ -22,6 +22,30 @@ export function isCallInstruction(cpu: string, opcode: number, bus: { readByte(a
   return false;
 }
 
+/**
+ * Whether the instruction at `pc` is a return: from a subroutine or from an
+ * interrupt, conditional ones included. Step Out runs until one of these has
+ * taken the stack above where it began.
+ */
+export function isReturnInstruction(cpu: string, opcode: number, bus: { readByte(a: number): number }, pc: number): boolean {
+  if (cpu === "z80" || cpu === "i8080" || cpu === "i8085") {
+    if (opcode === 0xC9) return true; // RET
+    if ((opcode & 0xC7) === 0xC0) return true; // RET cc
+    if (cpu === "z80" && opcode === 0xED) {
+      const next = bus.readByte((pc + 1) & 0xffff);
+      return next === 0x4D || next === 0x45; // RETI, RETN
+    }
+    return false;
+  }
+  if (cpu === "m6502" || cpu === "m6510") {
+    return opcode === 0x60 || opcode === 0x40; // RTS, RTI
+  }
+  if (cpu === "m6800") {
+    return opcode === 0x39 || opcode === 0x3B; // RTS, RTI
+  }
+  return false;
+}
+
 /** Get instruction size for step-over calculation */
 export function getInstructionSize(cpu: string, opcode: number, bus: { readByte(a: number): number }, pc: number): number {
   if (cpu === "z80") {
