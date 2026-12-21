@@ -195,3 +195,39 @@ describe("Z80 DDCB copy-to-register forms", () => {
     expect(Array.from(result.binary)).toEqual([0xDD, 0xCB, 0x05, 0x80]);
   });
 });
+
+describe("the bit a BIT, SET or RES names at (IX+d)", () => {
+  // The plain form asks that the bit is 0 to 7. The indexed one did not, and
+  // put whatever it was given into the opcode: SET 8,(IX+0) was SET 0,(IX+0).
+  it.each([
+    ["SET", 8, "(IX+0)"],
+    ["BIT", 9, "(IY+1)"],
+    ["RES", -1, "(IX+2)"],
+    ["BIT", -1, "(IY+0)"],
+    ["SET", 1.5, "(IX+0)"],
+  ])("is refused when it is not one a byte has: %s %d,%s", (mnemonic, bit, operand) => {
+    expect(table.lookup(mnemonic, [imm(bit), indirect(operand)])).toBeNull();
+  });
+
+  it("is refused in the form that copies the result to a register too", () => {
+    expect(table.lookup("SET", [imm(8), indirect("(IX+0)"), reg("B")])).toBeNull();
+  });
+
+  it("is an error in a program, where it assembled as another bit", () => {
+    const result = assemble("  SET 8,(IX+0)\n", "z80-zilog");
+
+    expect(result.success).toBe(false);
+    expect(result.errors.map((error) => error.message)).toEqual([expect.stringMatching(/SET/)]);
+    // DD CB 00 C6 is what it was: SET 0,(IX+0).
+    expect([...result.binary]).not.toEqual([0xdd, 0xcb, 0x00, 0xc6]);
+  });
+
+  it.each([
+    ["SET", 0, "(IX+0)", [0xdd, 0xcb, 0x00, 0xc6]],
+    ["SET", 7, "(IX+0)", [0xdd, 0xcb, 0x00, 0xfe]],
+    ["BIT", 7, "(IY+1)", [0xfd, 0xcb, 0x01, 0x7e]],
+    ["RES", 3, "(IX-1)", [0xdd, 0xcb, 0xff, 0x9e]],
+  ])("is still taken from 0 to 7: %s %d,%s", (mnemonic, bit, operand, bytes) => {
+    expect(table.lookup(mnemonic, [imm(bit), indirect(operand)])?.bytes).toEqual(bytes);
+  });
+});

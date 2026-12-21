@@ -667,6 +667,9 @@ export class Z80OpcodeTable implements OpcodeTable {
         if (idx) {
           if (typeof ops[0].value !== "number") return null;
           const bit = ops[0].value;
+          // A byte has bits 0 to 7, as the plain form asks. Any other went
+          // into the opcode as it was: SET 8,(IX+0) assembled as SET 0.
+          if (!Number.isInteger(bit) || bit < 0 || bit > 7) return null;
           const target = n === 3 ? copyRegister(ops[2]) : 6;
           if (target === null) return null;
           // Group bits only; the register field (6 = memory form, else the copy target)

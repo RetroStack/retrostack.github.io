@@ -121,3 +121,45 @@ describe("assembler and decoder agree on cycle counts", () => {
     });
   }
 });
+
+describe("the accumulator written as an operand", () => {
+  // Motorola's own way: the accumulator is a word after the mnemonic, where
+  // this table has it in the mnemonic. `NEG A` and `LDA A #5` were unknown
+  // instructions, and the A or B after a mnemonic that names its own was not
+  // looked at: `INCA B` assembled as INCA.
+  const errors = (text: string) => assemble(`    ORG $1000\n    ${text}\n`, "m6800-motorola").errors.filter((e) => e.severity === "error").map((e) => e.message);
+
+  it.each([
+    ["NEG A", [0x40]],
+    ["NEG B", [0x50]],
+    ["CLR A", [0x4f]],
+    ["TST B", [0x5d]],
+    ["INC B", [0x5c]],
+    ["PSH A", [0x36]],
+    ["PUL B", [0x33]],
+    ["LDA A #5", [0x86, 0x05]],
+    ["LDA B $12", [0xd6, 0x12]],
+    ["LDA B $1234", [0xf6, 0x12, 0x34]],
+    ["STA B 0,X", [0xe7, 0x00]],
+    ["ADD A #1", [0x8b, 0x01]],
+    ["ORA B #$80", [0xca, 0x80]],
+    ["CMP A 2,X", [0xa1, 0x02]],
+  ])("%s is the instruction with that accumulator", (text, expected) => {
+    expect([errors(text), bytes(text)]).toEqual([[], expected]);
+  });
+
+  it.each([["NEGA", [0x40]], ["LDAA #5", [0x86, 0x05]], ["STAB 0,X", [0xe7, 0x00]], ["INCA A", [0x4c]]])("%s, the accumulator in the mnemonic, is as it was", (text, expected) => {
+    expect([errors(text), bytes(text)]).toEqual([[], expected]);
+  });
+
+  it.each(["INCA B", "NEGB A", "PSHA B"])("%s names two accumulators, and is an error", (text) => {
+    expect(errors(text)).toEqual([expect.stringMatching(/Unknown instruction or invalid operands/)]);
+  });
+
+  it("is looked up the same way in the table", () => {
+    expect(table.lookup("NEG", [reg("A")])?.bytes).toEqual([0x40]);
+    expect(table.lookup("LDA", [reg("A"), imm(5)])?.bytes).toEqual([0x86]);
+    expect(table.lookup("INCA", [reg("B")])).toBeNull();
+    expect(table.lookup("LDAA", [reg("B")])).toBeNull();
+  });
+});

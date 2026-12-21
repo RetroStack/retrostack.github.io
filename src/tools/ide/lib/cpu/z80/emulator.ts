@@ -308,8 +308,10 @@ export class Z80 implements CpuComponent {
       const newPrefix = decodePrefix(opcode, prefix);
       if (newPrefix !== null) {
         // If we already had a DD or FD prefix that is now being overridden,
-        // that overridden prefix still cost 4 T-states for its fetch.
-        if (prefix === Prefix.DD || prefix === Prefix.FD) {
+        // that overridden prefix still cost 4 T-states for its fetch. A CB
+        // after it overrides nothing: the two are one instruction, whose
+        // count is the whole of it, and the 4 was added to that as well.
+        if ((prefix === Prefix.DD || prefix === Prefix.FD) && newPrefix !== Prefix.DDCB && newPrefix !== Prefix.FDCB) {
           tStates += 4;
         }
 

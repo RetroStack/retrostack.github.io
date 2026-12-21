@@ -440,6 +440,11 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembler: the 6800 takes the accumulator written after the mnemonic, as
+  Motorola writes it (`NEG A`, `LDA A #5`, `STA B 0,X`), and refuses
+  `INCA B`, which assembled as INCA. The Z80 refuses `SET 8,(IX+0)`, which
+  assembled as `SET 0`; and BIT, SET, RES and the shifts at (IX+d) cost 20
+  and 23 T-states where they cost 24 and 27.
 - Assembly IDE: the memory view, watches, search and saved states look at
   a register without using up what is in it. A saved state on the Apple I
   took the key that was waiting, and a memory view on the C64's CIA took

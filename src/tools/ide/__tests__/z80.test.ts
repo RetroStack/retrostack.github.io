@@ -1462,6 +1462,14 @@ describe("Z80 DD/FD prefix semantics", () => {
     ["inert DD before NOP (DD 00)", [0xdd, 0x00], 8],
     ["inert DD before LD BC,nn (DD 01)", [0xdd, 0x01, 0x34, 0x12], 14],
     ["overridden DD then FD (DD FD 7C)", [0xdd, 0xfd, 0x7c], 12],
+    // The CB after a DD or FD is part of the one instruction, and overrides nothing:
+    // these cost 27 and 24, the prefix counted once as itself and once as overridden.
+    ["RLC (IX+d) (DD CB d 06)", [0xdd, 0xcb, 0x05, 0x06], 23],
+    ["BIT 0,(IY+d) (FD CB d 46)", [0xfd, 0xcb, 0x05, 0x46], 20],
+    ["BIT 7,(IX+d) (DD CB d 7E)", [0xdd, 0xcb, 0x02, 0x7e], 20],
+    ["SET 0,(IX+d) (DD CB d C6)", [0xdd, 0xcb, 0x05, 0xc6], 23],
+    ["RES 1,(IY+d) (FD CB d 8E)", [0xfd, 0xcb, 0x05, 0x8e], 23],
+    ["overridden DD, then SET 0,(IY+d) (DD FD CB d C6)", [0xdd, 0xfd, 0xcb, 0x05, 0xc6], 27],
     ["unprefixed ADD HL,BC (09)", [0x09], 11],
     ["unprefixed LD HL,nn (21)", [0x21, 0x34, 0x12], 10],
     ["unprefixed PUSH HL (E5)", [0xe5], 11],

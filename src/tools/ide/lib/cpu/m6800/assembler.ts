@@ -22,17 +22,18 @@ import {
   AddressingMode, BY_MNEMONIC, operandBytes, type M6800Instruction,
 } from "./spec";
 /**
- * The seven operand shapes the assembler can resolve from written syntax. Narrower than
- * the spec's mode list on purpose: "A"/"B" collapse to ACC, since the accumulator is part
- * of the mnemonic (NEGA, NEGB), and IMM covers both widths, since which one an instruction
+ * The operand shapes the assembler can resolve from written syntax. Narrower than the
+ * spec's mode list on purpose: IMM covers both widths, since which one an instruction
  * takes is a property of the instruction rather than of how the operand was written.
  */
-type AddrMode = "INH" | "ACC" | "IMM" | "DIR" | "EXT" | "IDX" | "REL";
+type AddrMode = "INH" | "ACCA" | "ACCB" | "IMM" | "DIR" | "EXT" | "IDX" | "REL";
 
 /** Spec modes each resolved operand shape may select, in preference order. */
 const MODE_CANDIDATES: Record<AddrMode, AddressingMode[]> = {
   INH: [AddressingMode.Inherent, AddressingMode.AccumulatorA, AddressingMode.AccumulatorB],
-  ACC: [AddressingMode.AccumulatorA, AddressingMode.AccumulatorB],
+  // An accumulator that is named is that one: either used to do, and `INCA B` was INCA.
+  ACCA: [AddressingMode.AccumulatorA],
+  ACCB: [AddressingMode.AccumulatorB],
   IMM: [AddressingMode.Immediate, AddressingMode.Immediate16],
   // Relative trails the address modes: a branch target is written like any other address,
   // and only the branch instructions have a relative form, so nothing else can claim it.
@@ -70,7 +71,7 @@ function resolveAddrMode(
 
   if (t === "register") {
     const v = String(op.value).toUpperCase();
-    if (v === "A" || v === "B") return { mode: "ACC", operandIndex: 0 };
+    if (v === "A" || v === "B") return { mode: `ACC${v}`, operandIndex: 0 };
     // Check for indexed mode: second operand is X register
     if (operands.length >= 2 && String(operands[1].value).toUpperCase() === "X") {
       return { mode: "IDX", operandIndex: 0 };
@@ -111,6 +112,17 @@ export class M6800OpcodeTable implements OpcodeTable {
     mnemonic: string,
     operands: { type: string; value: string | number }[]
   ): OpcodeEntry | null {
+    // Motorola writes the accumulator as a word of its own: NEG A, LDA A #5,
+    // STA B 0,X. Here it is the mnemonic's last letter, so those are looked
+    // up as NEGA, LDAA #5 and STAB 0,X.
+    const first = operands[0];
+    const accumulator = first?.type.toLowerCase() === "register" ? String(first.value).toUpperCase() : "";
+    if ((accumulator === "A" || accumulator === "B") && BY_MNEMONIC.has(mnemonic.toUpperCase() + accumulator)) {
+      const entry = this.lookup(mnemonic + accumulator, operands.slice(1));
+      // The operand its bytes come from is one further along in what was written.
+      return entry && { ...entry, immediateBytes: entry.immediateBytes?.map((spec) => ({ ...spec, operandIndex: spec.operandIndex + 1 })) };
+    }
+
     const resolved = resolveAddrMode(operands);
     if (!resolved) return null;
 
