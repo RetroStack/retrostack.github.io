@@ -918,6 +918,10 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: a config value or a pin option set on a device is an
+  undo step. It made none, so Undo passed it by, and undoing the next
+  change took the edit with it. What a simulation sets, a switch clicked
+  while running or the inputs of a truth-table run, makes no step.
 - Logic Simulator: the monostables (74LS121, 122, 123, 221) end their pulse
   after its ticks with the inputs held, where it lasted until the inputs
   had changed a few times more, and one half's pulse no longer depends on

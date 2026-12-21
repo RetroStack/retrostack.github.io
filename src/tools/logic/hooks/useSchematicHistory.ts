@@ -133,8 +133,28 @@ export function useSchematicHistory({
     setDepth({ past: past.current.length, future: 0 });
   }, []);
 
+  /** Set while history is off (the sheet is running), so what changed meanwhile can be told from an edit. */
+  const suspended = useRef(false);
+
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      // An edit still inside the settle window is an edit, and a step.
+      commitPending();
+      suspended.current = true;
+      return;
+    }
+    if (suspended.current) {
+      // Back from running. What the simulation set, a switch that was
+      // clicked or the inputs of a truth-table run, is the document now and
+      // not an edit: it is taken as the present, and makes no step.
+      suspended.current = false;
+      if (signature !== presentSignature.current) {
+        present.current = captureRef.current();
+        presentSignature.current = signature;
+        pendingSignature.current = null;
+      }
+      return;
+    }
     if (signature === presentSignature.current) return;
 
     if (applying.current) {

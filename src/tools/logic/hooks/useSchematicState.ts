@@ -1333,7 +1333,10 @@ export function useSchematicState(
   const history = useSchematicHistory({
     captureDocument: fileOps.captureDocument,
     applyDocument: fileOps.applyDocument,
-    signature: documentSignature,
+    // The drawing, and what is set on a device or a pin. The second was
+    // missing: a config edit made no step, so Undo passed it by, and undoing
+    // the next thing that was a step took the edit with it.
+    signature: `${configVersion}|${documentSignature}`,
     // Editing only. Running a simulation changes device state constantly and
     // none of it belongs on an undo stack.
     enabled: mode === "edit",

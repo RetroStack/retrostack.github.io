@@ -914,6 +914,115 @@ describe("undo and redo", () => {
   });
 });
 
+describe("undo of what is set on a device", () => {
+  // A config value or a pin option is in the document and moves nothing on
+  // the drawing, and the drawing was all the history watched. The edit made
+  // no step: Undo passed it by, and undoing the next thing that was a step
+  // took the edit with it, because the step before held the sheet as it was
+  // before both.
+  /** Let an edit become a step, as it does once the sheet has held still. */
+  const settleStep = () => act(() => jest.advanceTimersByTime(400));
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it("takes back a config edit, and puts it back", () => {
+    const { data, ids } = circuit();
+    const { result } = mount(data);
+
+    act(() => result.current.runtime.runtime.setConfig(ids.gate, "inputCount", 4));
+    settleStep();
+    expect(result.current.file.canUndo).toBe(true);
+
+    act(() => result.current.file.undo());
+    expect(rt(result).getConfig(ids.gate, "inputCount")).toBe(2);
+    expect(result.current.file.canRedo).toBe(true);
+
+    act(() => result.current.file.redo());
+    expect(rt(result).getConfig(ids.gate, "inputCount")).toBe(4);
+  });
+
+  it("takes back a pin option", () => {
+    const { data, ids } = circuit();
+    const { result } = mount(data);
+
+    act(() => result.current.runtime.runtime.setPinConfigOption(ids.gate, "IN0", "inverted", true));
+    settleStep();
+    act(() => result.current.file.undo());
+
+    expect(rt(result).getPinConfig(ids.gate, "IN0")?.inverted ?? false).toBe(false);
+  });
+
+  it("keeps a config edit when the move made after it is undone", () => {
+    const { data, ids } = circuit();
+    const { result } = mount(data);
+
+    act(() => result.current.runtime.runtime.setConfig(ids.gate, "inputCount", 4));
+    settleStep();
+    act(() => result.current.document.setDevicePosition(ids.led, { x: 700, y: 700 }));
+    settleStep();
+    act(() => result.current.file.undo());
+
+    expect(result.current.document.positions.get(ids.led)).not.toMatchObject({ x: 700, y: 700 });
+    expect(rt(result).getConfig(ids.gate, "inputCount")).toBe(4);
+  });
+
+  it("is one step back and one forward: an undo does not count as an edit of its own", () => {
+    const { data, ids } = circuit();
+    const { result } = mount(data);
+    act(() => result.current.runtime.runtime.setConfig(ids.gate, "inputCount", 4));
+    settleStep();
+    act(() => result.current.document.setDevicePosition(ids.led, { x: 700, y: 700 }));
+    settleStep();
+
+    act(() => result.current.file.undo());
+    settleStep();
+    act(() => result.current.file.undo());
+    settleStep();
+
+    expect(result.current.file.canUndo).toBe(false);
+    expect(rt(result).getConfig(ids.gate, "inputCount")).toBe(2);
+    act(() => result.current.file.redo());
+    settleStep();
+    act(() => result.current.file.redo());
+    expect(result.current.file.canRedo).toBe(false);
+    expect(rt(result).getConfig(ids.gate, "inputCount")).toBe(4);
+    expect(result.current.document.positions.get(ids.led)).toMatchObject({ x: 700, y: 700 });
+  });
+
+  it("makes no step of what a simulation sets: a switch clicked while running is not an edit", () => {
+    const { data, ids } = circuit();
+    const { result } = mount(data);
+    act(() => result.current.document.setDevicePosition(ids.led, { x: 700, y: 700 }));
+    settleStep();
+
+    act(() => result.current.mode.setMode("run"));
+    act(() => result.current.runtime.runtime.setConfig(ids.a, "value", true));
+    settleStep();
+    act(() => result.current.mode.setMode("edit"));
+    settleStep();
+
+    // One step, the move; and undoing it leaves the switch as the run left it.
+    act(() => result.current.file.undo());
+    expect(result.current.document.positions.get(ids.led)).not.toMatchObject({ x: 700, y: 700 });
+    expect(result.current.file.canUndo).toBe(false);
+  });
+
+  it("still makes a step of an edit made just before the sheet is run", () => {
+    const { data, ids } = circuit();
+    const { result } = mount(data);
+
+    act(() => result.current.document.setDevicePosition(ids.led, { x: 700, y: 700 }));
+    act(() => result.current.mode.setMode("run"));
+    settleStep();
+    act(() => result.current.mode.setMode("edit"));
+    settleStep();
+
+    expect(result.current.file.canUndo).toBe(true);
+    act(() => result.current.file.undo());
+    expect(result.current.document.positions.get(ids.led)).not.toMatchObject({ x: 700, y: 700 });
+  });
+});
+
 describe("the file slice", () => {
   it("clears the sheet for a new schematic", () => {
     const { result } = mount();

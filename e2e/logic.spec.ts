@@ -103,6 +103,42 @@ test.describe("Logic editor history", () => {
     await expect.poll(() => logic.deviceCount(page)).toBe(1);
   });
 
+  test("undo takes back a change made in the Properties panel, and redo makes it again", async ({ page }) => {
+    // A config edit is in the document and moves nothing on the drawing,
+    // which was all the history watched: it made no step.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await logic.goto(page);
+    await placeDevice(page, "AND", FIRST_SPOT);
+    await expect.poll(() => logic.deviceCount(page)).toBe(1);
+    await selectPlacedDevice(page);
+
+    const undo = page.getByRole("button", { name: "Undo" });
+    const redo = page.getByRole("button", { name: "Redo" });
+    const inputs = page.locator('input[type="number"]').first();
+    await expect(inputs).toHaveValue("2");
+    // The placing has settled into its step: an edit made inside that window would be one step with it.
+    await expect(undo).toBeEnabled();
+
+    await inputs.fill("4");
+    await inputs.press("Enter");
+    await expect(inputs).toHaveValue("4");
+    // The edit settles into a step of its own; the redo stack is empty after it.
+    await expect(redo).toBeDisabled();
+
+    await undo.click();
+    // The device is still there: the undo took back the edit and not the placing.
+    await expect(redo).toBeEnabled();
+    expect(await logic.deviceCount(page)).toBe(1);
+    // Undo puts a whole document back, and nothing is selected in it.
+    await selectPlacedDevice(page);
+    await expect(inputs).toHaveValue("2");
+
+    await redo.click();
+    await expect(redo).toBeDisabled();
+    await selectPlacedDevice(page);
+    await expect(inputs).toHaveValue("4");
+  });
+
   test("a new edit clears the redo stack", async ({ page }) => {
     await logic.goto(page);
     await placeDevice(page, "AND", FIRST_SPOT);
