@@ -16,6 +16,7 @@ import type { DeviceDefinition, DeviceComponentProps, ConfigMetadata } from "@/t
 import { InputPinLine } from "@/tools/logic/components/InputPinLine";
 import { OutputPinLine } from "@/tools/logic/components/OutputPinLine";
 import { getRawInput, getSingleInput, isRisingEdge, isFallingEdge } from "@/tools/logic/lib/utils";
+import { TICK_DRIVEN_CONFIG, TICK_DRIVEN_METADATA } from "@/tools/logic/lib/devices/shared/tick-driven";
 
 const PIN_LENGTH = 20;
 const BODY_WIDTH = 50;
@@ -80,9 +81,13 @@ export const EDGE_DETECTOR_DEFINITION: DeviceDefinition = {
     return { width: BODY_WIDTH, height: BODY_HEIGHT, pins };
   },
 
-  getInitialConfig: () => ({ mode: "rising" }),
+  // Computed once a tick as well: a pass on which nothing has changed sees
+  // no edge, and that is what ends the pulse. It stood until the input next
+  // changed.
+  getInitialConfig: () => ({ mode: "rising", ...TICK_DRIVEN_CONFIG }),
 
   getConfigMetadata: (): ConfigMetadata => ({
+    ...TICK_DRIVEN_METADATA,
     mode: {
       type: "string",
       label: "Edge Type",
@@ -90,14 +95,13 @@ export const EDGE_DETECTOR_DEFINITION: DeviceDefinition = {
     },
   }),
 
-  getInitialState: () => ({ prevIn: null, pulseActive: false }),
+  getInitialState: () => ({ prevIn: null }),
 
   compute: (context: DeviceContext): ComputeResults => {
     const detectMode = (context.config.get("mode") ?? "rising") as string;
 
     const input = getSingleInput(context.input, "IN");
     const prevIn = context.state.get("prevIn") as LogicValue;
-    const pulseActive = (context.state.get("pulseActive") as boolean) ?? false;
 
     let output: LogicValue = false;
 
@@ -121,7 +125,7 @@ export const EDGE_DETECTOR_DEFINITION: DeviceDefinition = {
     return [{
       ticks: 0,
       output: { OUT: output },
-      state: { prevIn: input, pulseActive: output === true },
+      state: { prevIn: input },
     }];
   },
 

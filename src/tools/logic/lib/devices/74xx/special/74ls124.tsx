@@ -26,6 +26,7 @@ import type { ConfigMetadata } from "@/tools/logic/lib/devices/index";
 import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
 import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
+import { TICK_DRIVEN_CONFIG, TICK_DRIVEN_METADATA, TICK_INPUT } from "@/tools/logic/lib/devices/shared/tick-driven";
 
 const PIN_TABLE: DipPinTable = {
   pinCount: 16,
@@ -77,16 +78,25 @@ export const IC_74LS124_DEFINITION = defineDipDevice({
     const halfPeriod1 = Math.floor(period1 / 2);
     const halfPeriod2 = Math.floor(period2 / 2);
 
+    // The oscillators advance on the tick, and their state is handed back
+    // only by the compute that advanced it (see tick-driven.ts). They
+    // advanced on every compute, and a result a tick later is not a compute:
+    // with the inputs held nothing ran, and the outputs stood still.
+    const tick = context.input.has(TICK_INPUT);
+    const state: Record<string, unknown> = {};
+
     // VCO1: FC=L enables oscillation
-    if (fc1 === false) {
+    if (tick && fc1 === false) {
       counter1 = (counter1 + 1) % period1;
       out1 = counter1 < halfPeriod1;
+      Object.assign(state, { counter1, out1 });
     }
 
     // VCO2: FC=L enables oscillation
-    if (fc2 === false) {
+    if (tick && fc2 === false) {
       counter2 = (counter2 + 1) % period2;
       out2 = counter2 < halfPeriod2;
+      Object.assign(state, { counter2, out2 });
     }
 
     // Output enable (active-low)
@@ -96,19 +106,14 @@ export const IC_74LS124_DEFINITION = defineDipDevice({
     const z2b: LogicValue = oe2 === false ? !out2 : null;
 
     return [{
-      ticks: 1, // Always schedule next tick for oscillation
+      ticks: 0,
       output: {
         "1Z": z1,
         "1ZB": z1b,
         "2Z": z2,
         "2ZB": z2b,
       },
-      state: {
-        counter1,
-        counter2,
-        out1,
-        out2,
-      },
+      state,
     }];
   },
 
@@ -119,6 +124,29 @@ export const IC_74LS124_DEFINITION = defineDipDevice({
         initialState: { counter1: 0, counter2: 0, out1: true, out2: true },
         steps: [
           { tick: 0, inputs: { "1OE": true, "1FC": false, "2OE": true, "2FC": false }, expectedOutputs: { "1Z": null, "2Z": null } },
+        ],
+      },
+      {
+        description: "Oscillates by itself with the inputs held: two ticks high and two low at a period of four",
+        config: { period1: 4, period2: 10 },
+        initialState: { counter1: 0, counter2: 0, out1: false, out2: false },
+        steps: [
+          { tick: 0, inputs: { "1OE": false, "1FC": false, "2OE": true, "2FC": true }, expectedOutputs: { "1Z": false, "1ZB": true } },
+          { tick: 3, expectedOutputs: { "1Z": false } },
+          { tick: 4, expectedOutputs: { "1Z": true, "1ZB": false } },
+          { tick: 5, expectedOutputs: { "1Z": true } },
+          { tick: 6, expectedOutputs: { "1Z": false } },
+          { tick: 7, expectedOutputs: { "1Z": false } },
+          { tick: 8, expectedOutputs: { "1Z": true } },
+        ],
+      },
+      {
+        description: "FC=H holds the oscillator where it is",
+        config: { period1: 4, period2: 10 },
+        initialState: { counter1: 0, counter2: 0, out1: true, out2: false },
+        steps: [
+          { tick: 0, inputs: { "1OE": false, "1FC": true, "2OE": true, "2FC": true }, expectedOutputs: { "1Z": true } },
+          { tick: 5, expectedOutputs: { "1Z": true } },
         ],
       },
       {
@@ -162,8 +190,10 @@ export const IC_74LS124_DEFINITION = defineDipDevice({
     getInitialConfig: () => ({
       period1: 10,
       period2: 10,
+      ...TICK_DRIVEN_CONFIG,
     }),
     getConfigMetadata: (): ConfigMetadata => ({
+      ...TICK_DRIVEN_METADATA,
       period1: { type: "integer", min: 2, max: 1000, label: "VCO1 Period", description: "Oscillation period for VCO1 in ticks" },
       period2: { type: "integer", min: 2, max: 1000, label: "VCO2 Period", description: "Oscillation period for VCO2 in ticks" },
     }),

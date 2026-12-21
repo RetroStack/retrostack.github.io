@@ -37,6 +37,30 @@ describe("truth table", () => {
     ]);
   });
 
+  it("leaves each input at the value it had: the values are part of the sheet, and a run only borrows them", () => {
+    // The run set them row by row and left them at the last row's, all high.
+    const { runtime, sniffers, setConfig } = andCircuit();
+    const [b, a] = runtime.getAllDevices();
+    runtime.setConfig(a!, "value", true);
+    runtime.setConfig(b!, "value", false);
+
+    expect(evaluateTruthTable(runtime, sniffers, setConfig).ok).toBe(true);
+
+    expect([runtime.getConfig(a!, "value"), runtime.getConfig(b!, "value")]).toEqual([true, false]);
+  });
+
+  it("leaves the circuit showing those values, and not the last row", () => {
+    const { runtime, sniffers, setConfig } = andCircuit();
+    const [b, a, and] = runtime.getAllDevices();
+    runtime.setConfig(a!, "value", true);
+    runtime.setConfig(b!, "value", false);
+
+    evaluateTruthTable(runtime, sniffers, setConfig);
+    for (let i = 0; i < 5; i++) runtime.loop();
+
+    expect(runtime.getDevice(and!)!.context.output.get("Y")).toBe(false);
+  });
+
   it("says why a circuit cannot be tabulated", () => {
     expect(truthTableProblem(0, 1)).toMatch(/No Truth Table Input/);
     expect(truthTableProblem(2, 0)).toMatch(/No sniffers/);

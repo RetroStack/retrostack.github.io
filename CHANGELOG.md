@@ -918,6 +918,15 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: the monostables (74LS121, 122, 123, 221) end their pulse
+  after its ticks with the inputs held, where it lasted until the inputs
+  had changed a few times more, and one half's pulse no longer depends on
+  the other half's inputs. The 74LS124 oscillates. An Edge Detector's
+  pulse, and a Breakpoint's in edge mode, lasts one tick.
+- Logic Simulator: a truth-table run stops when its panel is closed, a
+  second Run replaces the first, and the Truth Table Inputs are put back to
+  the values they had; the run left them all high, and they are saved with
+  the sheet. The agent's `logic_run_truth_table` does the same.
 - Logic Simulator: changing a device's config brings the device in line
   with it. A pin that goes takes its connection with it, and its wire stays
   on the sheet with that end loose and a notice saying so; such a sheet

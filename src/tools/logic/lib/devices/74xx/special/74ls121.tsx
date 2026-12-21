@@ -22,6 +22,7 @@ import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
 import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
 import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
+import { TICK_DRIVEN_CONFIG, TICK_DRIVEN_METADATA, TICK_INPUT } from "@/tools/logic/lib/devices/shared/tick-driven";
 
 const PIN_TABLE: DipPinTable = {
   pinCount: 14,
@@ -71,30 +72,32 @@ export const IC_74LS121_DEFINITION = defineDipDevice({
     const a1Falling = prevA1 && !a1;
     const a2Falling = prevA2 && !a2;
 
+    // The pulse is counted on the tick, and its count handed back only by the
+    // compute that changed it (see tick-driven.ts). It was counted on every
+    // compute: the pulse lasted until the inputs had changed twice more, and
+    // for good while they were held.
+    const state: Record<string, unknown> = { prevA1: a1, prevA2: a2, prevB: b };
+    const tick = context.input.has(TICK_INPUT);
     if (!triggered) {
       if ((bothALow && bRising) || (b && (a1Falling || a2Falling))) {
         triggered = true;
         pulseCount = 3; // Simplified pulse duration (3 ticks)
+        Object.assign(state, { triggered, pulseCount });
       }
-    }
-
-    // Pulse timing (simplified)
-    if (triggered && pulseCount > 0) {
-      pulseCount--;
-      if (pulseCount === 0) {
-        triggered = false;
-      }
+    } else if (tick) {
+      pulseCount = Math.max(0, pulseCount - 1);
+      triggered = pulseCount > 0;
+      Object.assign(state, { triggered, pulseCount });
     }
 
     const q = triggered;
+    // An input change that decides nothing during the pulse leaves the outputs out.
+    const speaks = tick || "triggered" in state || !triggered;
 
     return [{
       ticks: 0,
-      output: {
-        Q: q,
-        QN: !q,
-      },
-      state: { triggered, pulseCount, prevA1: a1, prevA2: a2, prevB: b },
+      output: speaks ? { Q: q, QN: !q } : {},
+      state,
     }];
   },
 
@@ -105,6 +108,17 @@ export const IC_74LS121_DEFINITION = defineDipDevice({
         initialState: { triggered: false, pulseCount: 0, prevA1: false, prevA2: false, prevB: false },
         steps: [
           { tick: 0, inputs: { A1: false, A2: false, B: true }, expectedOutputs: { Q: true, QN: false } },
+        ],
+      },
+      {
+        description: "The pulse ends by itself: three ticks high with the inputs held, then low",
+        initialState: { triggered: false, pulseCount: 0, prevA1: false, prevA2: false, prevB: false },
+        steps: [
+          { tick: 0, inputs: { A1: false, A2: false, B: true }, expectedOutputs: { Q: true, QN: false } },
+          { tick: 1, expectedOutputs: { Q: true, QN: false } },
+          { tick: 2, expectedOutputs: { Q: true, QN: false } },
+          { tick: 3, expectedOutputs: { Q: false, QN: true } },
+          { tick: 6, expectedOutputs: { Q: false, QN: true } },
         ],
       },
       {
@@ -140,5 +154,10 @@ export const IC_74LS121_DEFINITION = defineDipDevice({
         { from: { deviceId: "D3", pinName: "Q" }, to: { deviceId: "D4", pinName: "IN" } },
       ],
     },
+  },
+
+  extra: {
+    getInitialConfig: () => ({ ...TICK_DRIVEN_CONFIG }),
+    getConfigMetadata: () => TICK_DRIVEN_METADATA,
   },
 });

@@ -955,8 +955,8 @@ exports[`74xx behaviour 74LS116 1`] = `
 exports[`74xx behaviour 74LS121 1`] = `
 [
   "meta 74LS121|74xx-special|basic=0|ttl=1|fanout=10|role=-|Monostable Multivibrator (14-pin DIP)",
-  "state {prevA1=0,prevA2=0,prevB=0,pulseCount=0,triggered=0} config U",
-  "showcase 74LS121 Demo|400x320|devices=5|connections=5 tests sequences=2",
+  "state {prevA1=0,prevA2=0,prevB=0,pulseCount=0,triggered=0} config {isTickDriven=1}",
+  "showcase 74LS121 Demo|400x320|devices=5|connections=5 tests sequences=3",
   "empty 0:{Q=0,QN=1}|{prevA1=0,prevA2=0,prevB=0,pulseCount=0,triggered=0}",
   "null 0:{Q=0,QN=1}|{prevA1=0,prevA2=0,prevB=0,pulseCount=0,triggered=0}",
   "false 0:{Q=0,QN=1}|{prevA1=0,prevA2=0,prevB=0,pulseCount=0,triggered=0}",
@@ -967,8 +967,8 @@ exports[`74xx behaviour 74LS121 1`] = `
 exports[`74xx behaviour 74LS122 1`] = `
 [
   "meta 74LS122|74xx-special|basic=0|ttl=1|fanout=10|role=-|Retriggerable Monostable Multivibrator (14-pin DIP)",
-  "state {prevB=0,pulseCount=0} config U",
-  "showcase 74LS122 Demo|400x320|devices=5|connections=5 tests sequences=2",
+  "state {prevB=0,pulseCount=0} config {isTickDriven=1}",
+  "showcase 74LS122 Demo|400x320|devices=5|connections=5 tests sequences=4",
   "empty 0:{Q=0,QN=1}|{prevB=0,pulseCount=0}",
   "null 0:{Q=0,QN=1}|{prevB=0,pulseCount=0}",
   "false 0:{Q=0,QN=1}|{prevB=0,pulseCount=0}",
@@ -979,8 +979,8 @@ exports[`74xx behaviour 74LS122 1`] = `
 exports[`74xx behaviour 74LS123 1`] = `
 [
   "meta 74LS123|74xx-special|basic=0|ttl=1|fanout=10|role=-|Dual Retriggerable Monostable Multivibrator (16-pin DIP)",
-  "state {prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0} config U",
-  "showcase 74LS123 Demo|400x340|devices=5|connections=4 tests sequences=2",
+  "state {prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0} config {isTickDriven=1}",
+  "showcase 74LS123 Demo|400x340|devices=5|connections=4 tests sequences=4",
   "empty 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0}",
   "null 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0}",
   "false 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0}",
@@ -991,12 +991,12 @@ exports[`74xx behaviour 74LS123 1`] = `
 exports[`74xx behaviour 74LS124 1`] = `
 [
   "meta 74LS124|74xx-special|basic=0|ttl=1|fanout=10|role=-|Dual Voltage-Controlled Oscillator (16-pin DIP)",
-  "state {counter1=0,counter2=0,out1=0,out2=0} config {period1=10,period2=10}",
-  "showcase 74LS124 Demo|400x350|devices=5|connections=7 tests sequences=2",
-  "empty 1:{1Z=Z,1ZB=Z,2Z=Z,2ZB=Z}|{counter1=0,counter2=0,out1=0,out2=0}",
-  "null 1:{1Z=Z,1ZB=Z,2Z=Z,2ZB=Z}|{counter1=0,counter2=0,out1=0,out2=0}",
-  "false 1:{1Z=1,1ZB=0,2Z=1,2ZB=0}|{counter1=0,counter2=0,out1=0,out2=0}",
-  "true 1:{1Z=Z,1ZB=Z,2Z=Z,2ZB=Z}|{counter1=0,counter2=0,out1=0,out2=0}",
+  "state {counter1=0,counter2=0,out1=0,out2=0} config {isTickDriven=1,period1=10,period2=10}",
+  "showcase 74LS124 Demo|400x350|devices=5|connections=7 tests sequences=4",
+  "empty 0:{1Z=Z,1ZB=Z,2Z=Z,2ZB=Z}|{counter1=0,counter2=0,out1=0,out2=0}",
+  "null 0:{1Z=Z,1ZB=Z,2Z=Z,2ZB=Z}|{counter1=0,counter2=0,out1=0,out2=0}",
+  "false 0:{1Z=0,1ZB=1,2Z=0,2ZB=1}|{counter1=0,counter2=0,out1=0,out2=0}",
+  "true 0:{1Z=Z,1ZB=Z,2Z=Z,2ZB=Z}|{counter1=0,counter2=0,out1=0,out2=0}",
 ]
 `;
 
@@ -1761,8 +1761,8 @@ exports[`74xx behaviour 74LS219 1`] = `
 exports[`74xx behaviour 74LS221 1`] = `
 [
   "meta 74LS221|74xx-special|basic=0|ttl=1|fanout=10|role=-|Dual Monostable Multivibrator with Schmitt Trigger (16-pin DIP)",
-  "state {locked1=0,locked2=0,prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0} config U",
-  "showcase 74LS221 Demo|400x340|devices=5|connections=4 tests sequences=2",
+  "state {locked1=0,locked2=0,prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0} config {isTickDriven=1}",
+  "showcase 74LS221 Demo|400x340|devices=5|connections=4 tests sequences=5",
   "empty 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{locked1=0,locked2=0,prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0}",
   "null 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{locked1=0,locked2=0,prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0}",
   "false 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{locked1=0,locked2=0,prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0}",

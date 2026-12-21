@@ -21,6 +21,7 @@ import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
 import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
 import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
+import { TICK_DRIVEN_CONFIG, TICK_DRIVEN_METADATA, TICK_INPUT } from "@/tools/logic/lib/devices/shared/tick-driven";
 
 const PIN_TABLE: DipPinTable = {
   pinCount: 14,
@@ -59,34 +60,36 @@ export const IC_74LS122_DEFINITION = defineDipDevice({
     const b2 = getSingleInput(context.input, "B2") === true;
     const clr = getSingleInput(context.input, "CLR");
 
+    const bCurrent = b1 || b2;
+    // The pulse is counted on the tick, and its count handed back only by the
+    // compute that changed it (see tick-driven.ts). It was counted on every
+    // compute, so it did not end while the inputs were held.
+    const state: Record<string, unknown> = { prevB: bCurrent };
+
     // Clear overrides everything
     if (clr !== true) {
-      pulseCount = 0;
+      pulseCount = state.pulseCount = 0;
     } else {
       // Trigger: A1 AND A2 low, B1 OR B2 rising
       const bothALow = !a1 && !a2;
-      const bCurrent = b1 || b2;
       const bRising = !prevB && bCurrent;
 
       if (bothALow && bRising) {
         // Retrigger - reset pulse count
-        pulseCount = 4; // Simplified pulse duration
-      } else if (pulseCount > 0) {
-        pulseCount--;
+        pulseCount = state.pulseCount = 4; // Simplified pulse duration
+      } else if (context.input.has(TICK_INPUT) && pulseCount > 0) {
+        pulseCount = state.pulseCount = pulseCount - 1;
       }
     }
 
     const q = pulseCount > 0;
-    const bCurrent = (getSingleInput(context.input, "B1") === true) ||
-                     (getSingleInput(context.input, "B2") === true);
+    // An input change that decides nothing during the pulse leaves the outputs out.
+    const speaks = context.input.has(TICK_INPUT) || "pulseCount" in state || !q;
 
     return [{
       ticks: 0,
-      output: {
-        Q: q,
-        QN: !q,
-      },
-      state: { pulseCount, prevB: bCurrent },
+      output: speaks ? { Q: q, QN: !q } : {},
+      state,
     }];
   },
 
@@ -104,6 +107,28 @@ export const IC_74LS122_DEFINITION = defineDipDevice({
         initialState: { pulseCount: 0, prevB: false },
         steps: [
           { tick: 0, inputs: { CLR: true, A1: false, A2: false, B1: true, B2: false }, expectedOutputs: { Q: true, QN: false } },
+        ],
+      },
+      {
+        description: "The pulse ends by itself: four ticks high with the inputs held, then low",
+        initialState: { pulseCount: 0, prevB: true },
+        steps: [
+          { tick: 0, inputs: { CLR: true, A1: false, A2: false, B1: false, B2: false } },
+          { tick: 1, inputs: { B1: true }, expectedOutputs: { Q: true, QN: false } },
+          { tick: 4, expectedOutputs: { Q: true, QN: false } },
+          { tick: 5, expectedOutputs: { Q: false, QN: true } },
+        ],
+      },
+      {
+        description: "A trigger during the pulse starts it again from there",
+        initialState: { pulseCount: 0, prevB: true },
+        steps: [
+          { tick: 0, inputs: { CLR: true, A1: false, A2: false, B1: false, B2: false } },
+          { tick: 1, inputs: { B1: true }, expectedOutputs: { Q: true } },
+          { tick: 2, inputs: { B1: false }, expectedOutputs: { Q: true } },
+          { tick: 3, inputs: { B1: true }, expectedOutputs: { Q: true } },
+          { tick: 6, expectedOutputs: { Q: true } },
+          { tick: 7, expectedOutputs: { Q: false } },
         ],
       },
     ],
@@ -132,5 +157,10 @@ export const IC_74LS122_DEFINITION = defineDipDevice({
         { from: { deviceId: "D3", pinName: "Q" }, to: { deviceId: "D4", pinName: "IN" } },
       ],
     },
+  },
+
+  extra: {
+    getInitialConfig: () => ({ ...TICK_DRIVEN_CONFIG }),
+    getConfigMetadata: () => TICK_DRIVEN_METADATA,
   },
 });

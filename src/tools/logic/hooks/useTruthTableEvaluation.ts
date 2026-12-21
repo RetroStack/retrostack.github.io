@@ -6,10 +6,10 @@
  * and evaluates the circuit for each input combination.
  */
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import type { DeviceId, Sniffer, SnifferId, TruthTableEvaluationState, TruthTableInputLabel, TruthTableRow } from "@/tools/logic/lib/types";
 import type { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
-import { evaluateTruthTableRow, rowInputValues, truthTableInputs, truthTableProblem } from "@/tools/logic/lib/truth-table";
+import { evaluateTruthTableRow, holdTruthTableInputs, rowInputValues, truthTableInputs, truthTableProblem } from "@/tools/logic/lib/truth-table";
 
 export interface UseTruthTableEvaluationOptions {
   runtime: LogicRuntime;
@@ -39,7 +39,20 @@ export function useTruthTableEvaluation({
   const [evaluationState, setEvaluationState] = useState<TruthTableEvaluationState>({
     status: "idle",
   });
-  const cancelledRef = useRef(false);
+  // The run that is going: its timer between rows, and how to put the
+  // inputs back. Ending it, by its last row, Cancel, another Run or the
+  // panel going away, clears the timer, so no row of it runs afterwards.
+  // A flag that Cancel set and Run cleared let the chain outlive the panel
+  // and let a second Run start a second chain beside the first.
+  const runRef = useRef<{ timer: ReturnType<typeof setTimeout> | null; restore: () => void } | null>(null);
+  const endRun = useCallback(() => {
+    const run = runRef.current;
+    if (!run) return;
+    runRef.current = null;
+    if (run.timer !== null) clearTimeout(run.timer);
+    run.restore();
+  }, []);
+  useEffect(() => endRun, [endRun]);
 
   const getTruthTableInputs = useCallback(() => truthTableInputs(runtime), [runtime]);
 
@@ -61,7 +74,9 @@ export function useTruthTableEvaluation({
 
     // Generate all input combinations
     const totalRows = Math.pow(2, inputs.length);
-    cancelledRef.current = false;
+    endRun();
+    const run = { timer: null as ReturnType<typeof setTimeout> | null, restore: holdTruthTableInputs(runtime, onSetConfig) };
+    runRef.current = run;
 
     setEvaluationState({
       status: "running",
@@ -71,13 +86,12 @@ export function useTruthTableEvaluation({
 
     // Use setTimeout to allow UI updates between rows
     const evaluateNextRow = (rowIndex: number, results: TruthTableRow[]) => {
-      if (cancelledRef.current) {
-        setEvaluationState({ status: "idle" });
-        return;
-      }
+      run.timer = null;
+      if (runRef.current !== run) return;
 
       if (rowIndex >= totalRows) {
         // All rows evaluated
+        endRun();
         const inputLabels = inputs.map((i) => i.label);
         const outputNames = snifferList.map((s) => s.name);
 
@@ -106,18 +120,18 @@ export function useTruthTableEvaluation({
       });
 
       // Schedule next row
-      setTimeout(() => evaluateNextRow(rowIndex + 1, results), 0);
+      run.timer = setTimeout(() => evaluateNextRow(rowIndex + 1, results), 0);
     };
 
     // Start evaluation
     evaluateNextRow(0, []);
-  }, [getTruthTableInputs, sniffers, evaluateRow]);
+  }, [getTruthTableInputs, sniffers, evaluateRow, endRun, runtime, onSetConfig]);
 
   // Cancel evaluation
   const cancelEvaluation = useCallback(() => {
-    cancelledRef.current = true;
+    endRun();
     setEvaluationState({ status: "idle" });
-  }, []);
+  }, [endRun]);
 
   return {
     evaluationState,

@@ -19,6 +19,4 @@ export const KNOWN_FAILING_DEVICES: ReadonlySet<string> = new Set([
   "74LS197",
   "74LS198",
   "74LS636",
-  "BREAKPOINT",
-  "EDGE_DETECTOR",
 ]);

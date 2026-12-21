@@ -52,6 +52,7 @@ import {
   isHighZ,
   resolveDrivers,
 } from "@/tools/logic/lib/utils";
+import { TICK_INPUT } from "@/tools/logic/lib/devices/shared/tick-driven";
 
 const MAX_QUEUE_SIZE = 10000;
 
@@ -62,8 +63,6 @@ const MAX_QUEUE_SIZE = 10000;
  */
 export const MAX_PASSES_PER_TICK = 1000;
 
-/** Virtual input present only during a tick-driven device's per-tick compute. */
-export const TICK_INPUT = "<TICK>";
 
 /**
  * State keys starting with "$" are runtime-only: they hold live objects (a

@@ -16,6 +16,7 @@ import type { DeviceDefinition, DeviceComponentProps, ConfigMetadata } from "@/t
 import { InputPinLine } from "@/tools/logic/components/InputPinLine";
 import { OutputPinLine } from "@/tools/logic/components/OutputPinLine";
 import { isRisingEdge, getRawInput, getSingleInput } from "@/tools/logic/lib/utils";
+import { TICK_DRIVEN_CONFIG, TICK_DRIVEN_METADATA } from "@/tools/logic/lib/devices/shared/tick-driven";
 
 const PIN_LENGTH = 20;
 const BODY_WIDTH = 60;
@@ -91,11 +92,16 @@ export const BREAKPOINT_DEFINITION: DeviceDefinition = {
     return { width: BODY_WIDTH, height: BODY_HEIGHT, pins };
   },
 
+  // Computed once a tick as well: in edge mode a pass on which nothing has
+  // changed sees no edge, and that is what ends the pulse. It stood until
+  // the condition next changed.
   getInitialConfig: () => ({
     edgeMode: "level", // "level" = trigger while high, "edge" = trigger on rising edge only
+    ...TICK_DRIVEN_CONFIG,
   }),
 
   getConfigMetadata: (): ConfigMetadata => ({
+    ...TICK_DRIVEN_METADATA,
     edgeMode: { type: "string", label: "Trigger Mode", description: "level: while high, edge: on rising edge" },
   }),
 

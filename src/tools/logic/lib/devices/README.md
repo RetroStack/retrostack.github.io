@@ -449,6 +449,18 @@ change no output and no state is dropped, so a circuit containing an idle
 tick-driven device still reads as settled. Nested sheets settle at any depth;
 each level of nesting adds one tick of latency.
 
+A device that times something — a monostable's pulse, an oscillator's period,
+an edge detector's one-tick pulse — is tick-driven too, and
+`shared/tick-driven.ts` has the pieces (`TICK_INPUT`, `TICK_DRIVEN_CONFIG`,
+`TICK_DRIVEN_METADATA`) and the two rules it must keep:
+
+- **Count on the tick pass only.** A count taken on every compute moves with
+  each input change and stands still while the inputs are held.
+- **Return a count, and an output that follows it, only from the compute that
+  changed it.** A result is applied a level after it was computed, so an input
+  change can be computed from a count the tick pass has already moved on;
+  handing that count back would undo the tick.
+
 ### Interactive Devices (Click Handling)
 
 #### Basic Click

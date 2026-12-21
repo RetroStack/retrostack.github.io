@@ -48,6 +48,23 @@ export function truthTableInputs(runtime: LogicRuntime): Array<{ deviceId: Devic
   return inputs;
 }
 
+/**
+ * Note each Truth Table Input's value before a run; the function returned
+ * puts them back and brings the circuit to power-on with them.
+ *
+ * A run sets the inputs row by row. They were left at the last row's
+ * values, all high, and they are config: saved with the sheet. A run only
+ * borrows them.
+ */
+export function holdTruthTableInputs(runtime: LogicRuntime, setConfig: SetDeviceConfig): () => void {
+  const held = truthTableInputs(runtime).map(({ deviceId }) => [deviceId, runtime.getConfig(deviceId, "value") === true] as const);
+  return () => {
+    for (const [deviceId, value] of held) setConfig(deviceId, "value", value);
+    // As each row does: a reset computes every input from its config.
+    runtime.reset();
+  };
+}
+
 /** Detect oscillation in output values */
 export function detectOscillation(history: SignalValue[]): boolean {
   if (history.length < 4) return false;
@@ -231,8 +248,13 @@ export function evaluateTruthTable(
   const problem = truthTableProblem(inputs.length, snifferList.length);
   if (problem) return { ok: false, message: problem };
   const rows: TruthTableRow[] = [];
-  for (let row = 0; row < 2 ** inputs.length; row++) {
-    rows.push(evaluateTruthTableRow(runtime, sniffers, rowInputValues(inputs, row), setConfig));
+  const restore = holdTruthTableInputs(runtime, setConfig);
+  try {
+    for (let row = 0; row < 2 ** inputs.length; row++) {
+      rows.push(evaluateTruthTableRow(runtime, sniffers, rowInputValues(inputs, row), setConfig));
+    }
+  } finally {
+    restore();
   }
   return { ok: true, results: { inputs: inputs.map((i) => i.label), outputs: snifferList.map((s) => s.name), rows } };
 }
