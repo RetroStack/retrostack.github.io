@@ -187,7 +187,9 @@ export const logicSelect = defineAgentTool({
 export const logicConfigureDevice = defineAgentTool({
   name: "logic_configure_device",
   title: "Configure a device",
-  description: "Set a device's config and its pins' options, as the Properties panel does. Pin options are inverted, openCollector and terminated.",
+  description:
+    "Set a device's config and its pins' options, as the Properties panel does. Pin options are inverted, openCollector and terminated. " +
+    "A config that takes pins away leaves their wires on the sheet with that end loose, and returns them as detachedWires.",
   inputSchema: s.object(
     {
       device: id("The device"),

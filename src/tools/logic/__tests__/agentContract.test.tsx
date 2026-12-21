@@ -363,6 +363,29 @@ runAgentContracts({
         },
       },
       {
+        name: "leaves a wire on the sheet, loose at that end, when its pin is configured away",
+        input: { device: "D1", config: [{ key: "inputCount", value: "2" }] },
+        arrange: async (ctx) => {
+          await place(ctx, "VCC", 40, 40);
+          await place(ctx, "AND", 200, 80, [{ key: "inputCount", value: "3" }]);
+          await place(ctx, "LED", 360, 80);
+          await connect(ctx, "D0.OUT", "D1.IN0");
+          await connect(ctx, "D0.OUT", "D1.IN2");
+          await connect(ctx, "D1.Y", "D2.IN");
+        },
+        assert: async (result, ctx) => {
+          const saved = await schematic(ctx);
+          const loose = saved.wires.filter((wire: { to: string | null }) => wire.to === null);
+          expect(loose).toHaveLength(1);
+          expect(result).toMatchObject({ ok: true, result: { device: "D1", config: { inputCount: 2 }, detachedWires: [loose[0].id] } });
+          // The circuit has let go of it too: what is left is what the two pins still there are wired to.
+          expect(saved.wires.map((wire: { to: string | null }) => wire.to).filter(Boolean).sort()).toEqual(["D1.IN0", "D2.IN"]);
+          // And what was saved is a file the reader takes.
+          const file = await ok<{ text: string }>(ctx, "logic_save_file", { kind: "circuit" });
+          expect((await ctx.call("logic_open_file", { file: { text: file.text, name: "again.json" } })).ok).toBe(true);
+        },
+      },
+      {
         name: "refuses a pin the device does not have",
         input: { device: "D0", pinOptions: [{ pin: "Q", option: "inverted", value: true }] },
         arrange: async (ctx) => {

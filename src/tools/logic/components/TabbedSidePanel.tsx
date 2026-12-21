@@ -11,7 +11,8 @@
 
 import { memo, useState, useCallback, type ReactNode } from "react";
 import type { ComponentMode, DeviceId, CompositePin, PinConfigInfo, RegisteredDevice, WireId, WireSegment } from "@/tools/logic/lib/types";
-import { useSchematicMode, useSchematicRuntime, useSchematicDocument, useSchematicSelection } from "@/tools/logic/lib/SchematicContext";
+import { useSchematicMode, useSchematicRuntime, useSchematicDocument, useSchematicSelection, useSchematicFile } from "@/tools/logic/lib/SchematicContext";
+import { detachedWiresNotice } from "@/tools/logic/lib/notices";
 import { PropertyPanel } from "@/tools/logic/components/PropertyPanel";
 import { ItemListPanel } from "@/tools/logic/components/ItemListPanel";
 import { RuntimeControlPanel } from "@/tools/logic/components/RuntimeControlPanel";
@@ -135,7 +136,8 @@ function TabbedSidePanelComponent({ floating = false }: { floating?: boolean }) 
 function PropertiesContent() {
   const { mode } = useSchematicMode();
   const { runtime } = useSchematicRuntime();
-  const { wires, positions, updateWirePoints } = useSchematicDocument();
+  const { wires, positions, updateWirePoints, updateWire } = useSchematicDocument();
+  const { showNotice } = useSchematicFile();
   const { selection, setHighlightedPin } = useSchematicSelection();
 
   const handlePinClick = useCallback(
@@ -181,11 +183,14 @@ function PropertiesContent() {
     // Handler for config changes - applies the definition's dependent updates
     // too, exactly as the PropertyPanel path does
     const handleConfigChange = (key: string) => (value: unknown) => {
-      applyDeviceConfigChange(runtime, selection.deviceId, key, value, {
+      const result = applyDeviceConfigChange(runtime, selection.deviceId, key, value, {
         positions,
         wires,
         updateWirePoints,
+        updateWire,
       });
+      const notice = detachedWiresNotice(result);
+      if (notice) showNotice(notice);
     };
 
     return (

@@ -10,7 +10,7 @@
  * cascade re-run on top of it.
  */
 
-import type { DeviceId, DevicePosition, Point, WireId, WireSegment } from "@/tools/logic/lib/types";
+import type { DeviceId, DevicePosition, PinName, Point, WireId, WireSegment } from "@/tools/logic/lib/types";
 import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
 import { reattachWiresToDevice } from "@/tools/logic/lib/reattach-wires";
 
@@ -26,6 +26,13 @@ export interface ConfigChangeDrawing {
   positions: ReadonlyMap<DeviceId, DevicePosition>;
   wires: ReadonlyMap<WireId, WireSegment>;
   updateWirePoints: (wireId: WireId, points: Point[]) => void;
+  updateWire: (wireId: WireId, updates: Partial<WireSegment>) => void;
+}
+
+/** What a config edit took away: the pins the device no longer has, and the drawn wires that were on them. */
+export interface ConfigChangeResult {
+  removedPins: PinName[];
+  detachedWires: WireId[];
 }
 
 /**
@@ -39,9 +46,12 @@ export function applyDeviceConfigChange(
   key: string,
   value: unknown,
   drawing?: ConfigChangeDrawing
-): void {
+): ConfigChangeResult {
+  const result: ConfigChangeResult = { removedPins: [], detachedWires: [] };
   const device = api.runtime.getDevice(deviceId);
-  if (!device) return;
+  if (!device) return result;
+
+  const pinsBefore = Object.keys(api.runtime.getDeviceLayout(deviceId)?.pins ?? {});
 
   api.setConfig(deviceId, key, value);
 
@@ -57,9 +67,25 @@ export function applyDeviceConfigChange(
   // leaving them ending in mid-air beside the device they belong to. Same
   // silent-wrongness as Align: the connections survive, so the simulation is
   // right and only the picture is wrong.
-  if (!drawing) return;
+  const layout = api.runtime.getDeviceLayout(deviceId);
+  result.removedPins = pinsBefore.filter((pinName) => !(pinName in (layout?.pins ?? {})));
+  if (!drawing) return result;
+
+  // The runtime has let go of a removed pin's connections. The drawn wire
+  // stays where it is, with that end on nothing: it is still there to see and
+  // to put on another pin, and a floating end is something a saved file may
+  // have, where an end on a pin the device lacks makes the file unopenable.
+  const gone = (pin: WireSegment["fromPin"]) => pin?.deviceId === deviceId && result.removedPins.includes(pin.pinName);
+  for (const wire of drawing.wires.values()) {
+    const fromGone = gone(wire.fromPin);
+    const toGone = gone(wire.toPin);
+    if (!fromGone && !toGone) continue;
+    drawing.updateWire(wire.id, { ...(fromGone && { fromPin: undefined }), ...(toGone && { toPin: undefined }) });
+    result.detachedWires.push(wire.id);
+  }
+
   const position = drawing.positions.get(deviceId);
-  if (!position) return;
+  if (!position) return result;
 
   reattachWiresToDevice({
     deviceId,
@@ -71,4 +97,5 @@ export function applyDeviceConfigChange(
     ),
     onWireUpdate: drawing.updateWirePoints,
   });
+  return result;
 }

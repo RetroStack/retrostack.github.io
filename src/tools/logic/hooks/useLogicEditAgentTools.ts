@@ -56,16 +56,19 @@ function requireEdit(latest: LatestSchematic) {
   if (latest.mode.mode !== "edit") throw new AgentToolError("conflict", ON_SHEET);
 }
 
-/** The config entries a call gives, applied as the Properties panel applies each. */
-function applyConfig(latest: LatestSchematic, deviceId: DeviceId, entries: readonly { key: string; value: string }[]) {
+/** The config entries a call gives, applied as the Properties panel applies each; the wires that lost their pin to it. */
+function applyConfig(latest: LatestSchematic, deviceId: DeviceId, entries: readonly { key: string; value: string }[]): WireId[] {
   const device = latest.runtime.runtime.runtime.getDevice(deviceId);
   if (!device) throw new AgentToolError("not-found", `There is no device ${deviceId}.`);
   // Read every value first, so one bad entry changes nothing.
   const values = entries.map(({ key, value }) => [key, configValue(device.definition, device.context.config.get(key), key, value)] as const);
+  const detached = new Set<WireId>();
   for (const [key, value] of values) {
     const { document } = latest;
-    applyDeviceConfigChange(latest.runtime.runtime, deviceId, key, value, { positions: document.positions, wires: document.wires, updateWirePoints: document.updateWirePoints });
+    const result = applyDeviceConfigChange(latest.runtime.runtime, deviceId, key, value, { positions: document.positions, wires: document.wires, updateWirePoints: document.updateWirePoints, updateWire: document.updateWire });
+    for (const wireId of result.detachedWires) detached.add(wireId);
   }
+  return [...detached];
 }
 
 export interface LogicEditAgentToolsOptions {
@@ -278,12 +281,19 @@ export function useLogicEditAgentTools({ getSvg, viewportRef }: LogicEditAgentTo
       const deviceId = device as DeviceId;
       if (!state().document.positions.has(deviceId)) throw new AgentToolError("not-found", `There is no device ${device} on the sheet.`);
       for (const { pin } of pinOptions ?? []) pinOf(device, pin);
-      if (config?.length) ctx.commit(() => applyConfig(state(), deviceId, config));
+      let detachedWires: WireId[] = [];
+      if (config?.length) ctx.commit(() => (detachedWires = applyConfig(state(), deviceId, config)));
       for (const { pin, option, value } of pinOptions ?? []) {
         ctx.commit(() => state().runtime.runtime.setPinConfigOption(deviceId, pin, option, value));
       }
       const runtime = state().runtime.runtime.runtime;
-      return { device, config: Object.fromEntries(runtime.getDevice(deviceId)!.context.config) as Record<string, unknown>, pinConfig: runtime.getDevicePinConfigs(deviceId) };
+      return {
+        device,
+        config: Object.fromEntries(runtime.getDevice(deviceId)!.context.config) as Record<string, unknown>,
+        pinConfig: runtime.getDevicePinConfigs(deviceId),
+        // Wires on a pin the device no longer has: still drawn, with that end loose.
+        ...(detachedWires.length > 0 && { detachedWires }),
+      };
     },
 
     logic_add_decoration: async ({ kind, x, y, x2, y2, width, height, radius, text, fontSize, image, style }, ctx) => {

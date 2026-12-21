@@ -217,9 +217,9 @@ export const REFERENCE_POINT_DEFINITION: DeviceDefinition = {
   },
 
   compute: (context: DeviceContext): ComputeResults => {
-    // Reference points are pass-through devices
-    // The actual synchronization between matching reference points
-    // happens in the runtime via propagateToReferencePointGroup
+    // Reference points are pass-through devices. The runtime gives every
+    // point of one name the same input: what all their drivers come to
+    // together (LogicRuntime.netPinsOf).
     const inputValue = context.input.get("P");
 
     return [

@@ -4,7 +4,7 @@
  * wording is tested and the components stay thin.
  */
 
-import type { ConnectResult, EditorNotice, LoadResult } from "@/tools/logic/lib/types";
+import type { ConnectResult, EditorNotice, LoadResult, PinName } from "@/tools/logic/lib/types";
 
 /** The notice for a refused file; null when the file opened. */
 export function loadFailureNotice(result: LoadResult): EditorNotice | null {
@@ -20,4 +20,23 @@ export function loadFailureNotice(result: LoadResult): EditorNotice | null {
 export function connectionFailureNotice(result: ConnectResult): EditorNotice | null {
   if (result.ok) return null;
   return { kind: "error", title: "Wire not connected", detail: result.message };
+}
+
+/**
+ * The notice for a config edit that took pins with wires on them; null when
+ * no drawn wire lost its pin. The wires are left on the sheet with that end
+ * loose, so the user is told where to look.
+ */
+export function detachedWiresNotice(result: { removedPins: readonly PinName[]; detachedWires: readonly unknown[] }): EditorNotice | null {
+  const count = result.detachedWires.length;
+  if (count === 0) return null;
+  const pins = result.removedPins.join(", ");
+  return {
+    kind: "warning",
+    title: count === 1 ? "1 wire is no longer attached" : `${count} wires are no longer attached`,
+    detail:
+      `The device no longer has ${result.removedPins.length === 1 ? "pin" : "pins"} ${pins}. ` +
+      `${count === 1 ? "The wire that ended there is" : "The wires that ended there are"} still on the sheet: ` +
+      `drag ${count === 1 ? "its" : "each"} loose end to another pin, or delete ${count === 1 ? "it" : "them"}.`,
+  };
 }

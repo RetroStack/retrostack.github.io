@@ -4,7 +4,7 @@
  * silently).
  */
 
-import { connectionFailureNotice, loadFailureNotice } from "@/tools/logic/lib/notices";
+import { connectionFailureNotice, detachedWiresNotice, loadFailureNotice } from "@/tools/logic/lib/notices";
 
 describe("loadFailureNotice", () => {
   it("names the file and carries the reader's reason", () => {
@@ -36,5 +36,28 @@ describe("connectionFailureNotice", () => {
 
   it("is null for a wire that connected", () => {
     expect(connectionFailureNotice({ ok: true })).toBeNull();
+  });
+});
+
+describe("detachedWiresNotice", () => {
+  it("says nothing when no drawn wire lost its pin", () => {
+    expect(detachedWiresNotice({ removedPins: ["IN2"], detachedWires: [] })).toBeNull();
+    expect(detachedWiresNotice({ removedPins: [], detachedWires: [] })).toBeNull();
+  });
+
+  it("names the pin and says where the wire is and what to do with it", () => {
+    expect(detachedWiresNotice({ removedPins: ["IN2"], detachedWires: ["W1"] })).toEqual({
+      kind: "warning",
+      title: "1 wire is no longer attached",
+      detail: "The device no longer has pin IN2. The wire that ended there is still on the sheet: drag its loose end to another pin, or delete it.",
+    });
+  });
+
+  it("counts several", () => {
+    expect(detachedWiresNotice({ removedPins: ["IN2", "IN3"], detachedWires: ["W1", "W4", "W5"] })).toEqual({
+      kind: "warning",
+      title: "3 wires are no longer attached",
+      detail: "The device no longer has pins IN2, IN3. The wires that ended there are still on the sheet: drag each loose end to another pin, or delete them.",
+    });
   });
 });

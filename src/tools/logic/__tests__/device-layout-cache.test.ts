@@ -142,6 +142,9 @@ describe("device layout cache", () => {
         ],
       ]),
       updateWirePoints: (wireId, points) => updates.push({ wireId, points }),
+      updateWire: () => {
+        throw new Error("no pin went, so no wire is to be let go of");
+      },
     });
 
     // The pin did move, so this is not a vacuous pass.

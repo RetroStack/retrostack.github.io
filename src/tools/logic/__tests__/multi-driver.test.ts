@@ -189,3 +189,166 @@ describe("multiple drivers on one pin", () => {
     if (!result.ok) expect(result.reason).toBe("width-mismatch");
   });
 });
+
+describe("which way a wire runs", () => {
+  // A wire is stored from the pin that drives to the pin that reads, however
+  // it was drawn. Adding turned a wire drawn from an input to an output
+  // round; removing did not, so it took out an edge that was not there and
+  // left the real one live. And a wire drawn from an input to a pin that
+  // goes both ways was not turned at all: the input "drove" the other pin.
+  it("is taken out again when it was drawn from the input", () => {
+    const runtime = new LogicRuntime();
+    const vcc = runtime.addDevice("VCC");
+    const load = runtime.addDevice("BUFFER");
+    runtime.addConnection(pin(load, "IN"), pin(vcc, "OUT"));
+    settle(runtime);
+    expect(inputOf(runtime, load, "IN")).toBe(true);
+
+    runtime.removeConnection(pin(load, "IN"), pin(vcc, "OUT"));
+    settle(runtime);
+
+    expect(inputOf(runtime, load, "IN")).toBeNull();
+    expect(runtime.getConnections()).toEqual([]);
+  });
+
+  it("runs from a pin that goes both ways to an input, drawn from either end", () => {
+    for (const drawnFromInput of [true, false]) {
+      const runtime = new LogicRuntime();
+      const pullUp = runtime.addDevice("PULL_UP_RESISTOR");
+      const load = runtime.addDevice("BUFFER");
+      const ends: [CompositePin, CompositePin] = [pin(load, "IN"), pin(pullUp, "IO")];
+      if (!drawnFromInput) ends.reverse();
+      runtime.addConnection(...ends);
+      settle(runtime);
+
+      expect(inputOf(runtime, load, "IN")).toBe(true);
+      expect(runtime.getConnections()).toEqual([{ from: pin(pullUp, "IO"), to: pin(load, "IN") }]);
+    }
+  });
+
+  it("runs from an output to a pin that goes both ways, drawn from either end", () => {
+    for (const drawnFromOutput of [true, false]) {
+      const runtime = new LogicRuntime();
+      const gnd = runtime.addDevice("GND");
+      const ref = runtime.addDevice("REFERENCE_POINT", { name: "A" });
+      const ends: [CompositePin, CompositePin] = [pin(gnd, "OUT"), pin(ref, "P")];
+      if (!drawnFromOutput) ends.reverse();
+      runtime.addConnection(...ends);
+      settle(runtime);
+
+      expect(inputOf(runtime, ref, "P")).toBe(false);
+      expect(runtime.getConnections()).toEqual([{ from: pin(gnd, "OUT"), to: pin(ref, "P") }]);
+
+      runtime.removeConnection(...ends);
+      expect(runtime.getConnections()).toEqual([]);
+    }
+  });
+});
+
+describe("Reference Points of one name", () => {
+  // They are one net: what any of them is wired to drives all of them, and
+  // the drivers are weighed once, strong before weak, as on any pin. Each
+  // point used to pass on its own value by writing it over the others', so
+  // two that disagreed wrote over each other without end, and a pull-up on
+  // one never gave way to a driver on another.
+  function labelled(runtime: LogicRuntime, name: string, driverType: string, driverPin = "OUT") {
+    const driver = runtime.addDevice(driverType);
+    const label = runtime.addDevice("REFERENCE_POINT", { name });
+    runtime.addConnection(pin(driver, driverPin), pin(label, "P"));
+    return { driver, label };
+  }
+  function reader(runtime: LogicRuntime, name: string) {
+    const label = runtime.addDevice("REFERENCE_POINT", { name });
+    const load = runtime.addDevice("BUFFER");
+    runtime.addConnection(pin(label, "P"), pin(load, "IN"));
+    return { label, load };
+  }
+  const overflowed = (runtime: LogicRuntime) => runtime.getRuntimeDiagnostics().warnings.some((w) => w.code === "QUEUE_OVERFLOW");
+
+  it("read Invalid, and settle, when two of them are driven against each other", () => {
+    const runtime = new LogicRuntime();
+    const high = labelled(runtime, "N", "VCC");
+    const low = labelled(runtime, "N", "GND");
+    const { load } = reader(runtime, "N");
+    settle(runtime, 30);
+
+    expect(overflowed(runtime)).toBe(false);
+    expect(runtime.getDevice(load)!.context.input.has("IN")).toBe(true);
+    expect(inputOf(runtime, load, "IN")).toBeUndefined();
+    expect(inputOf(runtime, high.label, "P")).toBeUndefined();
+    expect(inputOf(runtime, low.label, "P")).toBeUndefined();
+  });
+
+  it("are reported as one pin with several drivers", () => {
+    const runtime = new LogicRuntime();
+    const high = labelled(runtime, "N", "VCC");
+    labelled(runtime, "N", "GND");
+    labelled(runtime, "ALONE", "VCC");
+
+    const warnings = runtime.validate().warnings.filter((w) => w.code === "MULTIPLE_DRIVERS");
+
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatchObject({ deviceId: high.label, pinName: "P" });
+    expect(warnings[0]!.message).toContain('"N"');
+  });
+
+  it("let a pull-up on one give way to a driver on another", () => {
+    const runtime = new LogicRuntime();
+    labelled(runtime, "BUS", "PULL_UP_RESISTOR", "IO");
+    const { load } = reader(runtime, "BUS");
+    settle(runtime);
+    // Nothing else on the net: the pull-up has it.
+    expect(inputOf(runtime, load, "IN")).toBe(true);
+
+    const low = labelled(runtime, "BUS", "GND");
+    settle(runtime, 30);
+
+    expect(inputOf(runtime, load, "IN")).toBe(false);
+    expect(inputOf(runtime, low.label, "P")).toBe(false);
+    expect(overflowed(runtime)).toBe(false);
+    // One driver that drives and one that only pulls: nothing to warn of.
+    expect(runtime.validate().warnings.filter((w) => w.code === "MULTIPLE_DRIVERS")).toEqual([]);
+  });
+
+  it("do so whichever of the two was put on the net first", () => {
+    const runtime = new LogicRuntime();
+    labelled(runtime, "BUS", "GND");
+    const { load } = reader(runtime, "BUS");
+    settle(runtime);
+    expect(inputOf(runtime, load, "IN")).toBe(false);
+
+    // The pull-up arrives last, and its value was the last one written over the others'.
+    labelled(runtime, "BUS", "PULL_UP_RESISTOR", "IO");
+    settle(runtime, 30);
+
+    expect(inputOf(runtime, load, "IN")).toBe(false);
+    expect(overflowed(runtime)).toBe(false);
+  });
+
+  it("go on reading the driver that is left when the one with another is removed", () => {
+    const runtime = new LogicRuntime();
+    const high = labelled(runtime, "N", "VCC");
+    const low = labelled(runtime, "N", "GND");
+    const { load } = reader(runtime, "N");
+    settle(runtime, 30);
+
+    runtime.removeDevice(low.label);
+    settle(runtime);
+    expect(inputOf(runtime, load, "IN")).toBe(true);
+
+    runtime.removeDevice(high.label);
+    settle(runtime);
+    expect(inputOf(runtime, load, "IN")).toBeNull();
+  });
+
+  it("give a point that joins them the value the net already has", () => {
+    const runtime = new LogicRuntime();
+    labelled(runtime, "N", "VCC");
+    settle(runtime);
+
+    const { load } = reader(runtime, "N");
+    settle(runtime);
+
+    expect(inputOf(runtime, load, "IN")).toBe(true);
+  });
+});

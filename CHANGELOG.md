@@ -918,6 +918,19 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: changing a device's config brings the device in line
+  with it. A pin that goes takes its connection with it, and its wire stays
+  on the sheet with that end loose and a notice saying so; such a sheet
+  could be saved and then not opened. A pin that comes starts at the value
+  it rests at, where the device read it as Invalid. A Reference Point that
+  is renamed, or copied, is on the net of the name it shows.
+- Logic Simulator: Reference Points of one name are one net. What drives
+  any of them is weighed once for all of them, so two driven against each
+  other read Invalid and settle, where they wrote over each other until
+  the tick gave up, and a pull-up on one gives way to a driver on another.
+- Logic Simulator: a wire drawn from an input to an output is taken out of
+  the circuit when it is deleted, where it stayed live; and a wire from an
+  input to a pin that goes both ways runs towards the input.
 - Logic Simulator: a sheet with a clock at 0 % or 100 % duty cycle, the two
   ends of its slider, or a Truth Table Input with a label other than A to H,
   opens again; it could be saved and then not opened. A label typed into a

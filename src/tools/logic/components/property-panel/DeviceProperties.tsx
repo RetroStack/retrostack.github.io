@@ -13,7 +13,8 @@ import { PinConfigRow } from "@/tools/logic/components/property-panel/PinConfigR
 import { ConfigRow } from "@/tools/logic/components/property-panel/ConfigRow";
 import { StringArrayConfigRow } from "@/tools/logic/components/property-panel/StringArrayConfigRow";
 import { applyDeviceConfigChange } from "@/tools/logic/hooks/apply-device-config-change";
-import { useSchematicDocument } from "@/tools/logic/lib/SchematicContext";
+import { useSchematicDocument, useSchematicFile } from "@/tools/logic/lib/SchematicContext";
+import { detachedWiresNotice } from "@/tools/logic/lib/notices";
 import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
 
 export interface DevicePropertiesProps {
@@ -77,7 +78,8 @@ function DevicePropertiesComponent({
   // Straight from the document rather than through two more props: this panel
   // already renders inside the provider, and the config handler below needs the
   // wires so a pin-count change can take them with it.
-  const { wires, updateWirePoints } = useSchematicDocument();
+  const { wires, updateWirePoints, updateWire } = useSchematicDocument();
+  const { showNotice } = useSchematicFile();
   const device = runtime.runtime.getDevice(deviceId);
   const position = positions.get(deviceId);
   const pinConfigs = runtime.runtime.getDevicePinConfigs(deviceId);
@@ -87,13 +89,16 @@ function DevicePropertiesComponent({
   // definition's onConfigChange asks for
   const handleConfigChange = useCallback(
     (key: string) => (value: unknown) => {
-      applyDeviceConfigChange(runtime, deviceId, key, value, {
+      const result = applyDeviceConfigChange(runtime, deviceId, key, value, {
         positions,
         wires,
         updateWirePoints,
+        updateWire,
       });
+      const notice = detachedWiresNotice(result);
+      if (notice) showNotice(notice);
     },
-    [runtime, deviceId, positions, wires, updateWirePoints]
+    [runtime, deviceId, positions, wires, updateWirePoints, updateWire, showNotice]
   );
 
   // Get config metadata from device definition (if available)

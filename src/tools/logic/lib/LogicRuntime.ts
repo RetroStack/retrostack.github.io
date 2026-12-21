@@ -162,44 +162,25 @@ export class LogicRuntime {
   }
 
   /**
-   * Propagate a value to all reference points in a group (except the source)
-   * Handles contention when multiple sources drive different values
+   * The pins that read as one with `target`: for a net label's pin every
+   * label of that name, which are one net, and for any other pin the pin
+   * alone. Each label used to hand its own value on by writing it over the
+   * others' inputs: two that were driven against each other wrote over each
+   * other until the tick gave up, and a pull-up on one never gave way to a
+   * driver on another.
    */
-  private propagateToReferencePointGroup(
-    name: string,
-    sourceDeviceId: DeviceId,
-    value: SignalValue
-  ): void {
-    const group = this.referencePointGroups.get(name);
-    if (!group || group.size <= 1) return;
-
-    for (const targetDeviceId of group) {
-      if (targetDeviceId === sourceDeviceId) continue;
-
-      const targetDevice = this.devices.get(targetDeviceId);
-      if (!targetDevice) continue;
-
-      // Set the input on the target label's net pin
-      const targetPin = this.netLabelPin(targetDevice);
-      if (targetPin === undefined) continue;
-      const currentInput = targetDevice.context.input.get(targetPin);
-      if (this.signalValuesEqual(currentInput, value)) continue;
-
-      targetDevice.context.input.set(targetPin, value);
-
-      // Compute and enqueue results
-      const results = this.safeCompute(targetDeviceId, targetDevice);
-      if (results) {
-        for (const result of results) {
-          this.enqueue({
-            ticks: result.ticks,
-            deviceId: targetDeviceId,
-            output: result.output,
-            state: result.state,
-          });
-        }
-      }
+  private netPinsOf(target: CompositePin): CompositePin[] {
+    const device = this.devices.get(target.deviceId);
+    const name = device && target.pinName === this.netLabelPin(device) ? this.netLabelName(device) : undefined;
+    const group = name ? this.referencePointGroups.get(name) : undefined;
+    if (!group || group.size <= 1) return [target];
+    const pins: CompositePin[] = [];
+    for (const deviceId of group) {
+      const member = this.devices.get(deviceId);
+      const pinName = member && this.netLabelPin(member);
+      if (pinName !== undefined) pins.push({ deviceId, pinName });
     }
+    return pins;
   }
 
   /**
@@ -211,6 +192,16 @@ export class LogicRuntime {
   private netLabelPin(device: RegisteredDevice): PinName | undefined {
     const role = device.definition.role;
     return role?.kind === "net-label" ? role.pin : undefined;
+  }
+
+  /** One label's pin on the net of `name`, through which the whole net is reached; undefined when no label has the name. */
+  private labelOfNet(name: string): CompositePin | undefined {
+    for (const deviceId of this.referencePointGroups.get(name) ?? []) {
+      const member = this.devices.get(deviceId);
+      const pinName = member && this.netLabelPin(member);
+      if (pinName !== undefined) return { deviceId, pinName };
+    }
+    return undefined;
   }
 
   /** The net name a net-label device is registered under, if it is one. */
@@ -402,6 +393,11 @@ export class LogicRuntime {
     // Trigger initiators for this device
     this.settleDevice(deviceId);
 
+    // A label that joins a net reads what the net already carries
+    if (definition.role?.kind === "net-label") {
+      this.refreshTargetInput({ deviceId, pinName: definition.role.pin });
+    }
+
     return deviceId;
   }
 
@@ -546,10 +542,13 @@ export class LogicRuntime {
     const device = this.devices.get(deviceId);
     if (!device) return;
 
-    // Unregister net labels
+    // Unregister net labels, remembering one that stays: with this label go
+    // the drivers wired to it, and the rest of its net reads what is left.
     const labelName = this.netLabelName(device);
+    let labelPeer: CompositePin | undefined;
     if (labelName) {
       this.unregisterReferencePoint(deviceId, labelName);
+      labelPeer = this.labelOfNet(labelName);
     }
 
     // Remove connections from this device
@@ -608,6 +607,7 @@ export class LogicRuntime {
     for (const target of orphanedTargets) {
       this.refreshTargetInput(target);
     }
+    if (labelPeer) this.refreshTargetInput(labelPeer);
   }
 
   /**
@@ -635,21 +635,28 @@ export class LogicRuntime {
   }
 
   /**
-   * Set a config value for a device
+   * Set a config value for a device, and bring the device in line with it
+   * (see updateDeviceConfig, which also says what changed).
    */
   setConfig(deviceId: DeviceId, key: string, value: unknown): void {
-    const device = this.devices.get(deviceId);
-    if (!device) return;
-    device.context.config.set(key, value);
-    this.layoutCache.delete(device);
+    this.updateDeviceConfig(deviceId, key, value);
   }
 
   /**
-   * Update a device config value and handle pin count changes
-   * This method properly handles variable-pin devices where config changes
-   * can add or remove pins.
+   * Set a config value and bring the device in line with it: a net label
+   * moves to the net of its new name, pins the new layout lacks go with
+   * their wires, and pins it gains start at the value they rest at.
    *
-   * @returns Object with arrays of removed and added pin names, or null if device not found
+   * Every config write comes through here. Writing the value alone left a
+   * removed pin's wire in the circuit, and a file saved like that names a
+   * pin its device does not have, which the reader refuses whole; a new pin
+   * was in no map, so the device read it as Invalid; and a label stayed on
+   * the net of the name it was made with, which for a copy is the default.
+   *
+   * Pin options of a pin that went are kept, as they are on load, so they
+   * are there again when the pin comes back.
+   *
+   * @returns The pins that went and came and the connections that went with them, or null if device not found
    */
   updateDeviceConfig(
     deviceId: DeviceId,
@@ -659,141 +666,64 @@ export class LogicRuntime {
     const device = this.devices.get(deviceId);
     if (!device) return null;
 
-    // Get current layout before change
-    const oldConfig = Object.fromEntries(device.context.config);
-    const oldLayout = device.definition.getLayout(device.context.config);
-    const oldPins = new Set(Object.keys(oldLayout.pins));
+    const oldLayout = this.layoutOf(device);
+    const oldName = this.netLabelName(device);
+    const labelPin = this.netLabelPin(device);
 
-    // Handle net label name changes
-    if (device.definition.role?.kind === "net-label" && key === "name") {
-      const oldName = oldConfig.name as string;
-      const newName = value as string;
-      if (oldName !== newName) {
-        if (oldName) {
-          this.unregisterReferencePoint(deviceId, oldName);
-        }
-        if (newName) {
-          this.registerReferencePoint(deviceId, newName);
-        }
-      }
-    }
-
-    // Apply the config change
     device.context.config.set(key, value);
     this.layoutCache.delete(device);
 
-    // Get new layout after change
-    const newLayout = device.definition.getLayout(device.context.config);
-    const newPins = new Set(Object.keys(newLayout.pins));
-
-    // Find removed and added pins
-    const removedPins: PinName[] = [];
-    const addedPins: PinName[] = [];
+    const newLayout = this.layoutOf(device);
+    const removedPins = Object.keys(oldLayout.pins).filter((pinName) => !(pinName in newLayout.pins));
+    const addedPins = Object.keys(newLayout.pins).filter((pinName) => !(pinName in oldLayout.pins));
     const disconnectedWires: Array<{ from: CompositePin; to: CompositePin }> = [];
 
-    // Check for removed pins
-    for (const pinName of oldPins) {
-      if (!newPins.has(pinName)) {
-        removedPins.push(pinName);
-      }
-    }
-
-    // Check for added pins
-    for (const pinName of newPins) {
-      if (!oldPins.has(pinName)) {
-        addedPins.push(pinName);
-      }
-    }
-
-    // Handle removed pins
     for (const pinName of removedPins) {
-      const pinDef = oldLayout.pins[pinName];
+      const pin: CompositePin = { deviceId, pinName };
+      const pinRef = this.makePinRef(deviceId, pinName);
 
-      // Find and remove connections involving this pin
-      const pinRef = `${deviceId}-${pinName}` as PinRef;
-
-      // Remove outgoing connections (if this was an output pin)
-      const targets = this.connections.get(pinRef);
-      if (targets) {
-        for (const target of targets) {
-          disconnectedWires.push({ from: { deviceId, pinName }, to: target });
-
-          // Reset target's input
-          const targetDevice = this.devices.get(target.deviceId);
-          if (targetDevice) {
-            targetDevice.context.input.set(target.pinName, this.restInput(targetDevice, target.pinName));
-            // Compute the target with the new null input
-            const results = this.safeCompute(target.deviceId, targetDevice);
-            if (results) {
-              for (const result of results) {
-                this.enqueue({
-                  ticks: result.ticks,
-                  deviceId: target.deviceId,
-                  output: result.output,
-                  state: result.state,
-                });
-              }
-            }
-          }
-
-          // Remove reverse connection tracking
-          const targetPinRef = `${target.deviceId}-${target.pinName}` as PinRef;
-          this.removeSource(targetPinRef, { deviceId, pinName });
-        }
-        this.connections.delete(pinRef);
+      // What the pin drove reads the drivers it has left
+      const targets = this.connections.get(pinRef) ?? [];
+      this.connections.delete(pinRef);
+      for (const target of targets) {
+        disconnectedWires.push({ from: pin, to: target });
+        this.removeSource(this.makePinRef(target.deviceId, target.pinName), pin);
+        this.refreshTargetInput(target);
       }
 
-      // Remove incoming connections (if this was an input pin)
-      for (const sourcePin of this.reverseConnections.get(pinRef) ?? []) {
-        disconnectedWires.push({ from: sourcePin, to: { deviceId, pinName } });
-        this.removeEdge(`${sourcePin.deviceId}-${sourcePin.pinName}` as PinRef, { deviceId, pinName });
+      // What drove the pin no longer does. A wire between two pins that go
+      // both ways is stored each way, and is reported once.
+      for (const source of this.reverseConnections.get(pinRef) ?? []) {
+        if (!targets.some((target) => this.samePin(target, source))) disconnectedWires.push({ from: source, to: pin });
+        this.removeEdge(this.makePinRef(source.deviceId, source.pinName), pin);
       }
       this.reverseConnections.delete(pinRef);
 
-      // Remove pin from context
-      if (pinDef.direction === "input") {
-        device.context.input.delete(pinName);
-        device.context.pinConfig.delete(pinName);
-      } else if (pinDef.direction === "output") {
-        device.context.output.delete(pinName);
-        device.context.pinConfig.delete(pinName);
-      } else if (pinDef.direction === "bidirectional") {
-        device.context.input.delete(pinName);
-        device.context.output.delete(pinName);
-      }
+      device.context.input.delete(pinName);
+      device.context.output.delete(pinName);
     }
 
-    // Handle added pins
     for (const pinName of addedPins) {
       const pinDef = newLayout.pins[pinName];
-      const emptyPinConfig: PinConfigOptions = {};
-
-      if (pinDef.direction === "input") {
-        device.context.input.set(pinName, this.restInput(device, pinName));
-        device.context.pinConfig.set(pinName, emptyPinConfig);
-      } else if (pinDef.direction === "output") {
-        device.context.output.set(pinName, null);
-        device.context.pinConfig.set(pinName, emptyPinConfig);
-      } else if (pinDef.direction === "bidirectional") {
-        device.context.input.set(pinName, this.restInput(device, pinName));
-        device.context.output.set(pinName, null);
-        device.context.pinConfig.set(pinName, emptyPinConfig);
-      }
+      const pinOpts = device.context.pinConfig.get(pinName) ?? {};
+      const resting = this.restingPinValues(device.definition, pinDef, pinOpts);
+      if (pinDef.direction !== "output") device.context.input.set(pinName, resting.input);
+      if (pinDef.direction !== "input") device.context.output.set(pinName, resting.output);
+      device.context.pinConfig.set(pinName, pinOpts);
     }
 
-    // If pins changed, recompute the device
-    if (removedPins.length > 0 || addedPins.length > 0) {
-      const results = this.safeCompute(deviceId, device);
-      if (results) {
-        for (const result of results) {
-          this.enqueue({
-            ticks: result.ticks,
-            deviceId,
-            output: result.output,
-            state: result.state,
-          });
-        }
-      }
+    // A device with other pins than it had is run again on what it has now
+    if (removedPins.length > 0 || addedPins.length > 0) this.settleDevice(deviceId);
+
+    // A net label under a new name: the net it left reads what is left on
+    // it, and the label reads the net it has joined.
+    const newName = this.netLabelName(device);
+    if (labelPin !== undefined && newName !== oldName) {
+      if (oldName) this.unregisterReferencePoint(deviceId, oldName);
+      if (newName) this.registerReferencePoint(deviceId, newName);
+      const left = oldName ? this.labelOfNet(oldName) : undefined;
+      if (left) this.refreshTargetInput(left);
+      this.refreshTargetInput({ deviceId, pinName: labelPin });
     }
 
     return { removedPins, addedPins, disconnectedWires };
@@ -883,25 +813,19 @@ export class LogicRuntime {
   /**
    * Add a connection between two pins
    * Propagates current value from source to target
-   * Automatically swaps direction if input->output (should be output->input)
+   * Stored from the pin that drives to the pin that reads (see orientEdge)
    * Returns false if the target pin already has a connection or bus widths mismatch
    */
   addConnection(from: CompositePin, to: CompositePin): ConnectResult {
-    // Auto-swap direction if needed: input->output becomes output->input
-    let fromDevice = this.devices.get(from.deviceId);
-    let toDevice = this.devices.get(to.deviceId);
+    [from, to] = this.orientEdge(from, to);
+    const fromDevice = this.devices.get(from.deviceId);
+    const toDevice = this.devices.get(to.deviceId);
     if (fromDevice && toDevice) {
       const fromPinConfig = this.getDevicePinConfiguration(fromDevice);
       const toPinConfig = this.getDevicePinConfiguration(toDevice);
       const fromDef = fromPinConfig[from.pinName];
       const toDef = toPinConfig[to.pinName];
       if (fromDef && toDef) {
-        // If from is input and to is output, swap them
-        if (fromDef.direction === "input" && toDef.direction === "output") {
-          [from, to] = [to, from];
-          [fromDevice, toDevice] = [toDevice, fromDevice];
-        }
-
         // Validate bus width compatibility after potential swap
         const fromWidth = fromPinConfig[from.pinName]?.width;
         const toWidth = toPinConfig[to.pinName]?.width;
@@ -949,6 +873,25 @@ export class LogicRuntime {
     return { ok: true };
   }
 
+  /**
+   * A wire's two ends, from the pin that drives to the pin that reads: an
+   * output before anything, a pin that goes both ways before an input. Both
+   * adding and removing go by it, so a wire is found again however it was
+   * drawn. Removing did not, and a wire drawn from an input stayed live
+   * after it was deleted; and an input wired to a pin that goes both ways
+   * was left driving it.
+   */
+  private orientEdge(from: CompositePin, to: CompositePin): [CompositePin, CompositePin] {
+    const rank = (pin: CompositePin): number | undefined => {
+      const device = this.devices.get(pin.deviceId);
+      const direction = device && this.getDevicePinConfiguration(device)[pin.pinName]?.direction;
+      return direction === "output" ? 2 : direction === "bidirectional" ? 1 : direction === "input" ? 0 : undefined;
+    };
+    const fromRank = rank(from);
+    const toRank = rank(to);
+    return fromRank !== undefined && toRank !== undefined && fromRank < toRank ? [to, from] : [from, to];
+  }
+
   private samePin(a: CompositePin, b: CompositePin): boolean {
     return a.deviceId === b.deviceId && a.pinName === b.pinName;
   }
@@ -994,6 +937,7 @@ export class LogicRuntime {
    * Also removes reverse connection for bidirectional pins
    */
   removeConnection(from: CompositePin, to: CompositePin): void {
+    [from, to] = this.orientEdge(from, to);
     const fromPinRef = `${from.deviceId}-${from.pinName}` as PinRef;
     const toPinRef = `${to.deviceId}-${to.pinName}` as PinRef;
 
@@ -1251,14 +1195,6 @@ export class LogicRuntime {
         for (const target of targets) {
           this.refreshTargetInput(target, { deviceId: item.deviceId, pinName });
         }
-
-        // Propagate to the label's net if this is a net label's net pin
-        if (pinName === this.netLabelPin(device)) {
-          const refName = this.netLabelName(device);
-          if (refName) {
-            this.propagateToReferencePointGroup(refName, item.deviceId, newValue);
-          }
-        }
       }
     }
   }
@@ -1361,18 +1297,21 @@ export class LogicRuntime {
    * label pair would hold its last value forever after the real driver left.
    */
   private resolveDriversFor(target: CompositePin, pusher?: CompositePin): SignalValue {
-    const targetPinRef = this.makePinRef(target.deviceId, target.pinName);
     const strong: SignalValue[] = [];
     const weak: SignalValue[] = [];
-    for (const source of this.reverseConnections.get(targetPinRef) ?? []) {
-      const sourceDevice = this.devices.get(source.deviceId);
-      if (!sourceDevice) continue;
-      const role = sourceDevice.definition.role;
-      const isPusher = pusher !== undefined && this.samePin(source, pusher);
-      if (role?.kind === "net-label" && !isPusher && this.hasEdge(targetPinRef, source)) continue;
-      const outputs = sourceDevice.context.output;
-      const value: SignalValue = outputs.has(source.pinName) ? outputs.get(source.pinName) : null;
-      (role?.kind === "weak-driver" ? weak : strong).push(value);
+    // Every pin of the net: the drivers of all of a name's labels are weighed together, once.
+    for (const netPin of this.netPinsOf(target)) {
+      const netPinRef = this.makePinRef(netPin.deviceId, netPin.pinName);
+      for (const source of this.reverseConnections.get(netPinRef) ?? []) {
+        const sourceDevice = this.devices.get(source.deviceId);
+        if (!sourceDevice) continue;
+        const role = sourceDevice.definition.role;
+        const isPusher = pusher !== undefined && this.samePin(source, pusher);
+        if (role?.kind === "net-label" && !isPusher && this.hasEdge(netPinRef, source)) continue;
+        const outputs = sourceDevice.context.output;
+        const value: SignalValue = outputs.has(source.pinName) ? outputs.get(source.pinName) : null;
+        (role?.kind === "weak-driver" ? weak : strong).push(value);
+      }
     }
     const strongValue = resolveDrivers(strong);
     if (!isHighZ(strongValue) || weak.length === 0) return strongValue;
@@ -1386,10 +1325,15 @@ export class LogicRuntime {
    * and when a driving device is removed.
    */
   private refreshTargetInput(target: CompositePin, pusher?: CompositePin): void {
+    const wireValue = this.resolveDriversFor(target, pusher);
+    for (const netPin of this.netPinsOf(target)) this.writeInput(netPin, wireValue);
+  }
+
+  /** Give a pin what its wire carries and, if that is a change, run its device. */
+  private writeInput(target: CompositePin, wireValue: SignalValue): void {
     const targetDevice = this.devices.get(target.deviceId);
     if (!targetDevice) return;
 
-    const wireValue = this.resolveDriversFor(target, pusher);
     const value = this.resolveInputValue(targetDevice, target.pinName, wireValue);
 
     const currentInput = targetDevice.context.input.get(target.pinName);
@@ -2048,24 +1992,39 @@ export class LogicRuntime {
 
     // Check: several push-pull outputs driving one pin. Open-collector outputs
     // wired together are the wired-AND idiom and are not reported.
-    for (const [targetPinRef, sources] of this.reverseConnections) {
-      const strong = sources.filter((source) => {
-        const role = this.devices.get(source.deviceId)?.definition.role;
-        return role?.kind !== "weak-driver" && role?.kind !== "net-label";
-      });
+    // The labels of one name are one pin for this: their drivers are counted
+    // together, and reported once, at the first of them.
+    const countedNets = new Set<string>();
+    for (const targetPinRef of this.reverseConnections.keys()) {
+      const [deviceId, pinName] = this.parsePinRef(targetPinRef);
+      const netPins = this.netPinsOf({ deviceId, pinName });
+      const first = netPins[0];
+      const netRef = this.makePinRef(first.deviceId, first.pinName);
+      if (countedNets.has(netRef)) continue;
+      countedNets.add(netRef);
+
+      const strong = netPins
+        .flatMap((netPin) => this.reverseConnections.get(this.makePinRef(netPin.deviceId, netPin.pinName)) ?? [])
+        .filter((source) => {
+          const role = this.devices.get(source.deviceId)?.definition.role;
+          return role?.kind !== "weak-driver" && role?.kind !== "net-label";
+        });
       if (strong.length < 2) continue;
       const allOpenCollector = strong.every(
         (source) =>
           this.devices.get(source.deviceId)?.context.pinConfig.get(source.pinName)?.openCollector === true
       );
       if (allOpenCollector) continue;
-      const [deviceId, pinName] = this.parsePinRef(targetPinRef);
+      const firstDevice = this.devices.get(first.deviceId);
+      const netName = netPins.length > 1 && firstDevice ? this.netLabelName(firstDevice) : undefined;
       warnings.push({
         type: "warning",
         code: "MULTIPLE_DRIVERS",
-        message: `Pin "${pinName}" is driven by ${strong.length} outputs; it reads Invalid whenever they disagree`,
-        deviceId,
-        pinName,
+        message: netName
+          ? `Reference point "${netName}" is driven by ${strong.length} outputs; it reads Invalid whenever they disagree`
+          : `Pin "${first.pinName}" is driven by ${strong.length} outputs; it reads Invalid whenever they disagree`,
+        deviceId: first.deviceId,
+        pinName: first.pinName,
       });
     }
 
