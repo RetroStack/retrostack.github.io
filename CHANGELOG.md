@@ -918,6 +918,11 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: a file whose device ids have a hyphen in them (U1-A) is
+  refused, with the reason and a name to use instead. Such a device was
+  read as the one before the hyphen, so deleting U1 took U1-A's wires. A
+  hand-made file with such ids opened before and no longer does; ids
+  without a hyphen (U1, IC_2) still open.
 - Logic Simulator: the 74LS167's demo counts. Its SET9 input was left
   open, which a TTL input reads as HIGH, and held the count at 9; it is
   tied low. Its test cases drive SET9 too, and the part leaves the

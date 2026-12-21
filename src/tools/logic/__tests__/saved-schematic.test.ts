@@ -266,6 +266,36 @@ describe("validation on load", () => {
     expect(parseError(documentAround(runtimeWith([device, { ...device }])))).toMatch(/Duplicate device ID: 'D0'/);
   });
 
+  it("refuses a device id with a hyphen in it, and says why", () => {
+    // The runtime keys a pin as "<device>-<pin>" and reads the device back
+    // as everything before the first hyphen. A device called U1-A was
+    // therefore read as U1: deleting U1 took U1-A's connections with it.
+    const device = (id: string) => ({ id, type: "AND", config: {}, pinConfig: {} });
+
+    const refusal = parseError(documentAround(runtimeWith([device("U1"), device("U1-A")])));
+
+    expect(refusal).toContain("'U1-A'");
+    expect(refusal).toContain("-");
+    expect(refusal).toMatch(/hyphen/i);
+  });
+
+  it("still takes a device id that is not of the editor's own D<number> form", () => {
+    const device = (id: string) => ({ id, type: "AND", config: {}, pinConfig: {} });
+
+    const parsed = parseOk(documentAround(runtimeWith([device("U1"), device("IC_2"), device("gate.a")])));
+
+    expect(parsed.document.runtime.devices.map((entry: { id: string }) => entry.id)).toEqual(["U1", "IC_2", "gate.a"]);
+  });
+
+  it("refuses a hyphenated id in a showcase schematic too", () => {
+    const showcase = JSON.stringify({ version: 1, nextDeviceId: 1, devices: [{ id: "U1-A", type: "AND", x: 0, y: 0 }], connections: [] });
+
+    const parsed = parseSchematicJson(showcase);
+
+    expect(parsed.success).toBe(false);
+    expect(parsed.success ? "" : parsed.error).toMatch(/hyphen/i);
+  });
+
   it("refuses a connection to a pin the device does not have", () => {
     const runtime = buildCircuit().runtime.serialize();
     runtime.connections.push({

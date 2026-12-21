@@ -203,6 +203,15 @@ export function validateDevice(
     return fail(`Device at index ${index} must have a string 'id'`);
   }
 
+  // The runtime keys a pin as "<device>-<pin>" and reads the device back as
+  // everything before the first hyphen, so a device called U1-A is read as
+  // U1: deleting U1 takes U1-A's connections with it, and U1-A's pins are
+  // counted as U1's. The editor's own ids have no hyphen; other ids without
+  // one (U1, IC_2) are taken as they are.
+  if (raw.id.includes("-")) {
+    return fail(`Device ID '${raw.id}' has a hyphen in it, which a device ID cannot have: the hyphen is what separates a device from its pin. Rename it, for example to '${raw.id.replaceAll("-", "_")}'.`);
+  }
+
   if (!raw.type || typeof raw.type !== "string") {
     return fail(`Device '${raw.id}' must have a string 'type'`);
   }
