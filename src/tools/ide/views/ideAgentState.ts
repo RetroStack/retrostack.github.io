@@ -23,6 +23,7 @@ export interface IdeAgentState {
   worker: {
     send(cmd: WorkerCommand): void;
     request(cmd: WorkerRequest, options?: { apply?: boolean }): Promise<WorkerEvent>;
+    refreshWatches(): Promise<void>;
     screen(): Uint8Array | null;
   };
   /** The loaded machine's config, once it has loaded. */

@@ -67,6 +67,7 @@ export function useInProcessEmulatorWorker() {
       sendSerialInput: session.sendSerialInput,
       send: session.send,
       request: session.request,
+      refreshWatches: session.refreshWatches,
       screen: session.screen,
     }),
     [session],

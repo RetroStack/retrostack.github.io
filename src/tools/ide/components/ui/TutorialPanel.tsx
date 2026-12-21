@@ -1,13 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useEditorStore } from "@/tools/ide/store/editor-store";
+import { openTutorialStep } from "@/tools/ide/lib/programs";
 import { TUTORIALS } from "@/tools/ide/lib/tutorials";
 
 export default function TutorialPanel() {
   const [selectedTutorial, setSelectedTutorial] = useState<string | null>(null);
   const [currentStep, setCurrentStep] = useState(0);
-  const replaceSource = useEditorStore((s) => s.replaceSource);
 
   const tutorial = TUTORIALS.find((t) => t.id === selectedTutorial);
   const step = tutorial?.steps[currentStep];
@@ -64,7 +63,7 @@ export default function TutorialPanel() {
                   {step.code}
                 </pre>
                 <button
-                  onClick={() => replaceSource(step.code!)}
+                  onClick={() => openTutorialStep(step.code!)}
                   className="mt-1 px-2 py-0.5 text-[10px] bg-retro-cyan/30 text-white rounded hover:bg-retro-cyan/20"
                 >
                   Load into Editor

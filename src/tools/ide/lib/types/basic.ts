@@ -67,6 +67,13 @@ export interface BasicDialect {
   storedAs?: Map<string, number[]>;
 
   /**
+   * Characters outside ASCII that the machine's own keyboard has, and the
+   * code each is stored as. Any other character outside ASCII is none of the
+   * machine's.
+   */
+  characters?: Map<string, number>;
+
+  /**
    * The machine has one case of letter, and the codes ASCII gives to small
    * letters are graphics on it: a letter inside quotes or in a DATA statement
    * is stored as its capital too. Elsewhere a letter always is.

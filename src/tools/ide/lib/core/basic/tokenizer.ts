@@ -96,9 +96,40 @@ export function tokenize(source: string, dialect: BasicDialect): BasicCompileRes
   // Phase 1: Tokenize each line (with placeholder next-pointers)
   const lineOffsets: number[] = []; // byte offset of each line's start in output
 
-  for (const { lineNum, body, editorLine } of parsedLines) {
+  for (const { lineNum, body: written, editorLine } of parsedLines) {
     const lineStart = output.length;
     lineOffsets.push(lineStart);
+
+    // The line with the machine's own characters as the codes it has for
+    // them: a C64's up arrow is where ASCII has its caret. Still a character
+    // to a character, so a place in one is the same place in the other.
+    const body = dialect.characters ? written.replace(/[^\x00-\x7e]/g, (ch) => (dialect.characters!.has(ch) ? String.fromCharCode(dialect.characters!.get(ch)!) : ch)) : written;
+
+    /**
+     * Say so where a character is none of the machine's. Each used to go in
+     * as the low byte of its code: an é as E9H, which is a token, and a
+     * curly quote as 1CH, which opens no string. Where the line is a
+     * statement that is an error. In a string or a remark the byte is only
+     * what is shown, and it is a warning.
+     */
+    const told = new Set<string>();
+    const note = (pos: number, inText: boolean) => {
+      const code = written.charCodeAt(pos);
+      if (code <= 0x7e || (code >= 0xdc00 && code <= 0xdfff)) return;
+      const character = String.fromCodePoint(written.codePointAt(pos)!);
+      if (dialect.characters?.has(character) || told.has(character)) return;
+      told.add(character);
+      const curly = character === "\u201c" || character === "\u201d";
+      errors.push({
+        message:
+          `"${character}" is not a character ${dialect.name} has.` +
+          (inText ? ` It is stored as ${(code & 0xff).toString(16).toUpperCase().padStart(2, "0")}H.` : curly ? ' A string is opened and closed with a straight quote (").' : ""),
+        line: editorLine,
+        basicLineNumber: lineNum,
+        col: rawLines[editorLine - 1].trimEnd().length - written.length + pos + 1,
+        severity: inText ? "warning" : "error",
+      });
+    };
 
     // Next-line pointer placeholder (will be back-patched)
     output.push(0x00, 0x00);
@@ -108,10 +139,15 @@ export function tokenize(source: string, dialect: BasicDialect): BasicCompileRes
 
     // Tokenize body
     if (dialect.tokenize) {
-      tokenizeLine(body, dialect, sortedKeywords, output);
+      tokenizeLine(body, dialect, sortedKeywords, output, note);
     } else {
-      // ASCII mode: store body bytes as-is
+      // ASCII mode: store body bytes as-is. What is in quotes, or after REM, is text.
+      let inText = false;
+      let quoted = false;
       for (let j = 0; j < body.length; j++) {
+        if (body[j] === '"') quoted = !quoted;
+        else if (!quoted && /^REM/i.test(body.slice(j, j + 3))) inText = true;
+        note(j, inText || quoted);
         output.push(body.charCodeAt(j) & 0xff);
       }
     }
@@ -126,6 +162,11 @@ export function tokenize(source: string, dialect: BasicDialect): BasicCompileRes
       memoryAddress: dialect.programStartAddress + lineStart,
       memorySize: output.length - lineStart,
     });
+  }
+
+  // A character that is no part of a statement: the line is not what was meant, and nothing is stored.
+  if (errors.some((error) => error.severity === "error")) {
+    return { success: false, binary: new Uint8Array(0), loadAddress: dialect.programStartAddress, sourceMap: [], errors, systemPatches: [] };
   }
 
   // End-of-program marker: null next-pointer
@@ -174,7 +215,8 @@ export function tokenize(source: string, dialect: BasicDialect): BasicCompileRes
     binary: new Uint8Array(output),
     loadAddress: loadAddr,
     sourceMap,
-    errors: [],
+    // Warnings only, by now.
+    errors,
     systemPatches,
   };
 }
@@ -194,9 +236,13 @@ function tokenizeLine(
   dialect: BasicDialect,
   sortedKeywords: string[],
   output: number[],
+  /** Told of every character stored as it stands, and whether it is text: in a string, a DATA statement or a remark. */
+  note: (pos: number, inText: boolean) => void,
 ): void {
   let pos = 0;
-  const upper = body.toUpperCase();
+  // In capitals, a letter at a time: toUpperCase makes SS of a ß, and every
+  // keyword after one was looked for a character out.
+  const upper = body.replace(/[a-z]/g, (letter) => letter.toUpperCase());
   let inRem = false;
   let inData = false;
   /** A small letter's capital. A name is in capitals to the ROM, which stores it so when it is typed in. */
@@ -207,6 +253,7 @@ function tokenizeLine(
   while (pos < body.length) {
     // After REM, everything is literal ASCII
     if (inRem) {
+      note(pos, true);
       output.push(body.charCodeAt(pos) & 0xff);
       pos++;
       continue;
@@ -219,6 +266,7 @@ function tokenizeLine(
       let quoted = false;
       while (pos < body.length && (quoted || body[pos] !== ":")) {
         if (body[pos] === '"') quoted = !quoted;
+        note(pos, true);
         output.push(text(pos));
         pos++;
       }
@@ -231,6 +279,7 @@ function tokenizeLine(
       output.push(0x22); // opening quote
       pos++;
       while (pos < body.length && body[pos] !== '"') {
+        note(pos, true);
         output.push(text(pos));
         pos++;
       }
@@ -285,6 +334,7 @@ function tokenizeLine(
     if (matched) continue;
 
     // Default: pass through as ASCII, a small letter as its capital
+    note(pos, false);
     output.push(capital(body.charCodeAt(pos) & 0xff));
     pos++;
   }

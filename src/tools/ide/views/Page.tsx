@@ -265,7 +265,7 @@ export function Page() {
       setAssembling(false);
 
       if (!result.success) {
-        useToastStore.getState().addToast(`BASIC: ${result.errors.length} error(s)`, "error");
+        useToastStore.getState().addToast(`BASIC: ${result.errors.filter((e) => e.severity === "error").length} error(s)`, "error");
       }
 
       if (result.success && result.binary.length > 0) {

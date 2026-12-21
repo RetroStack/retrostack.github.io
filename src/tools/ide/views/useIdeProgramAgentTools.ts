@@ -25,7 +25,7 @@ import { useEditorStore, type EditorMode } from "@/tools/ide/store/editor-store"
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useMachineOptionsStore } from "@/tools/ide/store/machine-options-store";
 import { useProjectStore } from "@/tools/ide/store/project-store";
-import { programText } from "@/tools/ide/lib/programs";
+import { openTutorialStep, programText } from "@/tools/ide/lib/programs";
 import { actUntil, expectAnswer, hex, loadedMachine, machineLoaded, modeFor, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
 
 const MAX_ERRORS = 20;
@@ -41,7 +41,9 @@ export function buildSummary(): JsonValue {
       ok: result.success,
       bytes: result.binary.length,
       loadAddress: hex(result.loadAddress),
-      errorCount: result.errors.length,
+      // As for assembly below: a warning does not stop a build, and is not counted as what did.
+      errorCount: result.errors.filter((e) => e.severity === "error").length,
+      warningCount: result.errors.filter((e) => e.severity === "warning").length,
       errors: result.errors.slice(0, MAX_ERRORS).map((e) => ({ line: e.line, severity: e.severity, message: e.message })),
     };
   }
@@ -304,7 +306,7 @@ export function useIdeProgramAgentTools(state: IdeAgentState): void {
             if (!found) throw new AgentToolError("not-found", `There is no tutorial ${tutorial}; ide_get_reference lists them.`);
             const code = found.steps[step ?? 0]?.code;
             if (code === undefined) throw new AgentToolError("not-found", `Step ${step ?? 0} of ${tutorial} has no code.`);
-            editor.replaceSource(code);
+            openTutorialStep(code);
             latest.current.programs.wrote("assembly", code);
             return { mode: "assembly", tutorial, step: step ?? 0, lines: code.split("\n").length };
           }

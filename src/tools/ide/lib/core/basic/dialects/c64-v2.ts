@@ -138,4 +138,8 @@ export const c64V2Dialect: BasicDialect = {
 
   // 61H to 7AH are graphics in the character set the machine starts in.
   capitalsOnly: true,
+
+  // Keys the C64 has and ASCII has not: pi is a token, and the up arrow is
+  // where ASCII has its caret, which is the power operator.
+  characters: new Map([["π", 0xff], ["£", 0x5c], ["↑", 0x5e], ["←", 0x5f]]),
 };

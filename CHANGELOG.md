@@ -440,6 +440,16 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: a character the machine does not have is reported in a
+  BASIC program: an error where it is part of a statement, with a word
+  about straight quotes for curly ones, and a warning inside a string or a
+  remark. Each went in as the low byte of its code, an é as a token. A
+  C64's π, £, ↑ and ← are stored as the machine's own.
+- Assembly IDE: a tutorial's Load into Editor shows the assembly buffer it
+  loads into, under no other file's name; in BASIC mode nothing was seen to
+  change. A watch added while the machine is paused has its value at once,
+  in the panel and in an agent's answer, where it showed a dash until the
+  next step.
 - Assembly IDE: the C64's raster counts an NTSC machine's lines, 263 of 65
   cycles, which is the clock it has; it counted a PAL machine's. D019 has
   bit 7 when the VIC is asking for an interrupt.

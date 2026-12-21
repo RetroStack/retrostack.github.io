@@ -82,6 +82,19 @@ export class EmulatorSession {
       }
     });
 
+    // A watch added to a paused machine is asked for at once. The values were
+    // asked for when the machine paused and at no other time, so a watch
+    // added at a breakpoint showed a dash until the next step, which changes
+    // the state it was added to look at.
+    let prevWatchCount = useDebuggerStore.getState().watchExpressions.length;
+    const unsubWatches = useDebuggerStore.subscribe((state) => {
+      const count = state.watchExpressions.length;
+      const added = count > prevWatchCount;
+      prevWatchCount = count;
+      // It fails only when the emulator stops before answering, which is reported where it stops.
+      if (added) this.refreshWatches().catch(() => undefined);
+    });
+
     // Wire terminal store's sendInput to our sendSerialInput
     useTerminalStore.getState().setSendInput((byte: number) => this.sendSerialInput(byte));
 
@@ -90,6 +103,7 @@ export class EmulatorSession {
       unsub();
       unsubTrackPC();
       unsubExecLog();
+      unsubWatches();
       useTerminalStore.getState().setSendInput(null);
       this.requests.rejectAll("The emulator stopped before it answered.");
       this.post = null;
@@ -379,6 +393,17 @@ export class EmulatorSession {
       this.handle({ ...event, requestId: undefined } as WorkerEvent);
       return event;
     });
+  };
+
+  /**
+   * Ask a paused machine what the watches are worth now, and put the answer
+   * in the Watch panel. A machine that is not paused is not asked: the pause
+   * it comes to asks, and until then a value would be one it has left behind.
+   */
+  refreshWatches = async (): Promise<void> => {
+    const watches = useDebuggerStore.getState().watchExpressions;
+    if (watches.length === 0 || useEmulatorStore.getState().runState !== "paused") return;
+    await this.request({ type: "evalWatchExpressions", expressions: watches.map((w) => ({ id: w.id, expr: w.expr })) }, { apply: true });
   };
 
   /** What the machine's display showed in the last frame, whether or not a panel shows it. */

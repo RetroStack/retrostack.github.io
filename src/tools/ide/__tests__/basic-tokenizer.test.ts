@@ -423,3 +423,72 @@ describe("small letters in the source", () => {
     expect(bodyOf("10 print a", "trs80-l1")).toBe([..."print a"].map((ch) => ch.charCodeAt(0).toString(16)).join(" "));
   });
 });
+
+describe("a character that is not ASCII", () => {
+  // Each character went into the program as the low byte of its code,
+  // whatever it was. An é is E9H, which is a token; an arrow → is 92H,
+  // which is RETURN; a curly quote is 1CH, and opens no string. And the
+  // keywords were looked for in a copy of the line in capitals, which is
+  // longer than the line where a ß became SS: every keyword after one was
+  // looked for a character out.
+  const l2 = getDialect("trs80-l2")!;
+  const c64 = getDialect("c64-v2")!;
+  const bodyOf = (source: string, dialect = l2) => {
+    const { binary } = tokenize(source, dialect);
+    return [...binary.slice(4, binary.indexOf(0x00, 4))].map((byte) => byte.toString(16).padStart(2, "0")).join(" ");
+  };
+
+  it("is an error outside a string, which names it and its line", () => {
+    const result = tokenize("10 PRINT 1\n20 PRINT é", l2);
+
+    expect(result.success).toBe(false);
+    expect(result.binary.length).toBe(0);
+    expect(result.errors).toEqual([{ message: '"é" is not a character TRS-80 Level II BASIC has.', line: 2, basicLineNumber: 20, col: 10, severity: "error" }]);
+  });
+
+  it.each(["→", "≠", "×"])("is an error for %s too, where a statement was stored in its place", (character) => {
+    expect(tokenize(`10 A=1${character}2`, l2)).toMatchObject({ success: false, errors: [{ message: `"${character}" is not a character TRS-80 Level II BASIC has.` }] });
+  });
+
+  it("says to use straight quotes for curly ones", () => {
+    const result = tokenize("10 PRINT \u201cHI\u201d", l2);
+
+    expect(result.success).toBe(false);
+    expect(result.errors[0]).toMatchObject({ line: 1, severity: "error", message: '"\u201c" is not a character TRS-80 Level II BASIC has. A string is opened and closed with a straight quote (").' });
+  });
+
+  it("is a warning inside a string or a remark, and the program is still stored", () => {
+    const result = tokenize('10 PRINT "caf\u00e9"\n20 REM na\u00efve\n30 \'d\u00e9j\u00e0 vu', l2);
+
+    expect(result.success).toBe(true);
+    expect(result.binary.length).toBeGreaterThan(0);
+    expect(result.errors).toEqual([
+      { message: '"é" is not a character TRS-80 Level II BASIC has. It is stored as E9H.', line: 1, basicLineNumber: 10, col: 14, severity: "warning" },
+      { message: '"ï" is not a character TRS-80 Level II BASIC has. It is stored as EFH.', line: 2, basicLineNumber: 20, col: 10, severity: "warning" },
+      { message: '"é" is not a character TRS-80 Level II BASIC has. It is stored as E9H.', line: 3, basicLineNumber: 30, col: 6, severity: "warning" },
+      { message: '"à" is not a character TRS-80 Level II BASIC has. It is stored as E0H.', line: 3, basicLineNumber: 30, col: 8, severity: "warning" },
+    ]);
+  });
+
+  it("does not put the keywords after a ß out of step", () => {
+    // PRINT was looked for one character late: a P, the token, and the space after it gone.
+    expect(bodyOf('10 A$="\u00df":PRINT A$')).toBe("41 24 d5 22 df 22 3a b2 20 41 24");
+  });
+
+  it("is the machine's own on a C64, where the keyboard has it: π, £, ↑ and ←", () => {
+    // π is FFH, the pound is 5CH, and the arrows are 5EH and 5FH: the up one is the power operator, a token.
+    expect(tokenize('10 PRINT π↑2:PRINT "£←"', c64)).toMatchObject({ success: true, errors: [] });
+    expect(bodyOf('10 PRINT π↑2:PRINT "£←"', c64)).toBe("99 20 ff ae 32 3a 99 20 22 5c 5f 22");
+  });
+
+  it("is still an error on a C64 when it is not one of those", () => {
+    expect(tokenize("10 PRINT é", c64)).toMatchObject({ success: false, errors: [{ message: '"é" is not a character Commodore 64 BASIC V2 has.' }] });
+  });
+
+  it("is told of in a Level I program, which is stored as text", () => {
+    const l1 = getDialect("trs80-l1")!;
+
+    expect(tokenize("10 P. é", l1)).toMatchObject({ success: false, errors: [{ severity: "error", line: 1 }] });
+    expect(tokenize('10 P. "é"\n20 REM é', l1)).toMatchObject({ success: true, errors: [{ severity: "warning", line: 1 }, { severity: "warning", line: 2 }] });
+  });
+});

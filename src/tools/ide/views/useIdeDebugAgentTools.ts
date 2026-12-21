@@ -271,11 +271,13 @@ export function useIdeDebugAgentTools(state: IdeAgentState): void {
         return bp ? { line: bp.line ?? null, address: bp.address >= 0 ? hex(bp.address) : null, enabled: bp.enabled, condition: bp.condition ?? null } : { removed: true };
       },
 
-      ide_edit_watches: ({ op, expression, id }) => {
+      ide_edit_watches: async ({ op, expression, id }) => {
         const debug = useDebuggerStore.getState();
         if (op === "add") {
           if (!expression) throw new AgentToolError("invalid-input", "add needs expression.");
           debug.addWatch(expression);
+          // On a paused machine the watch has a value now, and the answer below carries it.
+          await latest.current.worker.refreshWatches();
         } else {
           if (!id || !debug.watchExpressions.some((w) => w.id === id)) throw new AgentToolError("not-found", "remove needs the id of a watch; ide_get_debugger lists them.");
           debug.removeWatch(id);

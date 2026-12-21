@@ -57,6 +57,18 @@ export function openSavedProgram(name: string): "opened" | "not-found" | "unknow
   return "opened";
 }
 
+/**
+ * Put a tutorial's step in the editor, and show it.
+ *
+ * A tutorial is assembly. Its step was written into the assembly buffer
+ * whatever the editor was showing: in BASIC mode nothing was seen to change,
+ * and the step kept the tab title of the file that had been there.
+ */
+export function openTutorialStep(code: string): void {
+  useEditorStore.getState().replaceSource(code, { fileName: null });
+  switchEditorMode("assembly");
+}
+
 /** A link that opens the program the editor shows, on this machine. */
 export function shareLink(): string {
   const editor = useEditorStore.getState();

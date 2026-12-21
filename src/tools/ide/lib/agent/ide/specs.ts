@@ -389,7 +389,7 @@ export const ideEditBreakpoints = defineAgentTool({
 export const ideEditWatches = defineAgentTool({
   name: "ide_edit_watches",
   title: "Edit watches",
-  description: "Add or remove a watch expression. Values update each time the machine pauses.",
+  description: "Add or remove a watch expression. Values update each time the machine pauses; one added to a paused machine has its value at once.",
   inputSchema: s.object(
     { op: s.enumOf(["add", "remove"]), expression: s.string({ minLength: 1, description: "For add, such as HL, (HL), $4000 or w$4000" }), id: s.string({ description: "For remove; ide_get_debugger lists them" }) },
     { required: ["op"] },

@@ -447,6 +447,19 @@ runAgentContracts({
           expect(editor().source).toContain("START:  LD      A, 0x42");
         },
       },
+      {
+        // A tutorial is assembly. In BASIC mode it went into the buffer the
+        // editor was not showing, under the name of the file that had been there.
+        name: "shows the assembly buffer a tutorial step went into, under no other file's name",
+        input: { tutorial: "hello-z80", step: 0 },
+        confirm: false,
+        arrange: () => useEditorStore.setState({ editorMode: "basic", fileName: "kept" }),
+        assert: (outcome) => {
+          expect(result(outcome)).toMatchObject({ mode: "assembly", tutorial: "hello-z80", step: 0 });
+          expect(editor()).toMatchObject({ editorMode: "assembly", fileName: null });
+          expect(editor().source).toContain("START:  LD      A, 0x42");
+        },
+      },
     ],
 
     ide_manage_source: [
@@ -923,6 +936,16 @@ runAgentContracts({
           expect(watch).toMatchObject({ expression: "A" });
           await call("ide_edit_watches", { op: "remove", id: watch.id });
           expect(useDebuggerStore.getState().watchExpressions).toEqual([]);
+        },
+      },
+      {
+        // The value came back empty: a watch's was only asked for at the next pause.
+        name: "adds a watch to a paused machine with its value",
+        input: { op: "add", expression: "A" },
+        arrange: steppedOnce,
+        assert: (outcome) => {
+          expect(result(outcome).watches).toEqual([expect.objectContaining({ expression: "A", value: "42" })]);
+          expect(useDebuggerStore.getState().watchExpressions).toEqual([expect.objectContaining({ expr: "A", value: "42" })]);
         },
       },
     ],

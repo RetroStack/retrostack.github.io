@@ -81,3 +81,60 @@ describe("EmulatorSession", () => {
     await expect(idle.request({ type: "listStates" })).rejects.toThrow("The emulator is not running.");
   });
 });
+
+describe("a watch added while the machine is paused", () => {
+  // The values were asked for when the machine paused, and at no other time.
+  // A watch added at a breakpoint showed a dash until the next step, which
+  // changes the very state it was added to look at.
+  const watches = () => useDebuggerStore.getState().watchExpressions.map((w) => [w.expr, w.value]);
+  /** The worker's answer is a promise's: it is in by the next turn. */
+  const answered = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  beforeEach(() => {
+    useDebuggerStore.setState({ watchExpressions: [] });
+    session.loadProgram(new Uint8Array([0x3e, 0x42, 0x76]), 0); // MVI A,42H; HLT
+  });
+
+  it("has its value at once", async () => {
+    session.step();
+    useDebuggerStore.getState().addWatch("A");
+    await answered();
+
+    expect(watches()).toEqual([["A", "42"]]);
+  });
+
+  it("has it beside the ones that were there, which keep theirs", async () => {
+    useDebuggerStore.getState().addWatch("PC");
+    session.step();
+    useDebuggerStore.getState().addWatch("$0001");
+    await answered();
+
+    expect(watches()).toEqual([["PC", "0002"], ["$0001", "42"]]);
+  });
+
+  it("is not asked for while the machine is not paused: the next pause asks", async () => {
+    useDebuggerStore.getState().addWatch("A");
+    await answered();
+
+    expect(watches()).toEqual([["A", ""]]);
+    session.step();
+    expect(watches()).toEqual([["A", "42"]]);
+  });
+
+  it("answers the one who asks, once the values are in", async () => {
+    session.step();
+    useDebuggerStore.setState({ watchExpressions: [{ id: "w1", label: "A", expr: "A", value: "", prevValue: "" }] });
+
+    await session.refreshWatches();
+
+    expect(watches()).toEqual([["A", "42"]]);
+  });
+
+  it("answers at once, having asked nothing, when the machine is not paused", async () => {
+    useDebuggerStore.setState({ watchExpressions: [{ id: "w1", label: "A", expr: "A", value: "", prevValue: "" }] });
+
+    await session.refreshWatches();
+
+    expect(watches()).toEqual([["A", ""]]);
+  });
+});
