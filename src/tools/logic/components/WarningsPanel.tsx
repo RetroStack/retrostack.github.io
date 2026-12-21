@@ -20,6 +20,7 @@ import { useSchematicMode, useSchematicRuntime, useSchematicSelection } from "@/
 import { useRuntimeStatus } from "@/tools/logic/hooks/useRuntimeStatus";
 import { mergeValidationResults } from "@/tools/logic/lib/diagnostics";
 import { formatDeviceIdentifier } from "@/tools/logic/lib/utils";
+import { ON_FILL_COLOR } from "@/tools/logic/lib/constants";
 
 export interface WarningsPanelProps {
   /** Whether the panel starts collapsed (default: true) */
@@ -199,7 +200,7 @@ function WarningsPanelComponent({ initialCollapsed = true }: WarningsPanelProps)
                     padding: "2px 8px",
                     fontSize: 10,
                     backgroundColor: groupMode === "type" ? "var(--retro-cyan)" : "var(--retro-dark)",
-                    color: groupMode === "type" ? "var(--text-primary)" : "var(--text-secondary)",
+                    color: groupMode === "type" ? ON_FILL_COLOR : "var(--text-secondary)",
                     border: "none",
                     borderRadius: 3,
                     cursor: "pointer",
@@ -213,7 +214,7 @@ function WarningsPanelComponent({ initialCollapsed = true }: WarningsPanelProps)
                     padding: "2px 8px",
                     fontSize: 10,
                     backgroundColor: groupMode === "device" ? "var(--retro-cyan)" : "var(--retro-dark)",
-                    color: groupMode === "device" ? "var(--text-primary)" : "var(--text-secondary)",
+                    color: groupMode === "device" ? ON_FILL_COLOR : "var(--text-secondary)",
                     border: "none",
                     borderRadius: 3,
                     cursor: "pointer",

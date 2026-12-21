@@ -15,6 +15,7 @@ import { useSheetTest } from "@/tools/logic/hooks/useSheetTest";
 import type { OutputChangeEntry, TestScriptRow } from "@/tools/logic/lib/sheet-test";
 import type { SignalValue } from "@/tools/logic/lib/types";
 import { formatSignalValue, getSignalValueColor } from "@/tools/logic/lib/utils";
+import { ON_FILL_COLOR } from "@/tools/logic/lib/constants";
 
 /**
  * Format a signal value for display (wrapper for utils function)
@@ -328,7 +329,7 @@ const styles: Record<string, React.CSSProperties> = {
     padding: "4px 8px",
     fontSize: 11,
     backgroundColor: "var(--retro-cyan)",
-    color: "white",
+    color: ON_FILL_COLOR,
     border: "none",
     borderRadius: 4,
     cursor: "pointer",
@@ -427,11 +428,11 @@ const styles: Record<string, React.CSSProperties> = {
   },
   runButton: {
     backgroundColor: "var(--status-ok)",
-    color: "white",
+    color: ON_FILL_COLOR,
   },
   stopButton: {
     backgroundColor: "var(--status-error)",
-    color: "white",
+    color: ON_FILL_COLOR,
   },
   tickDisplay: {
     marginLeft: "auto",

@@ -27,6 +27,7 @@ import type {
 import { useSchematicDocument } from "@/tools/logic/lib/SchematicContext";
 import { getDecorationGeometry, type DecorationOfType } from "@/tools/logic/lib/decoration-geometry";
 import { ToggleSwitch } from "@/tools/logic/components/property-panel/ToggleSwitch";
+import { ON_FILL_COLOR } from "@/tools/logic/lib/constants";
 
 /** SVG Icons for text alignment */
 
@@ -126,7 +127,7 @@ function AlignButton({
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: active ? "var(--retro-cyan)" : "var(--border-default)",
-        color: active ? "var(--text-primary)" : "var(--text-secondary)",
+        color: active ? ON_FILL_COLOR : "var(--text-secondary)",
         border: "none",
         borderRadius: 4,
         cursor: "pointer",
@@ -166,7 +167,7 @@ function FormatButton({
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: active ? "var(--retro-cyan)" : "var(--border-default)",
-        color: active ? "var(--text-primary)" : "var(--text-primary)",
+        color: active ? ON_FILL_COLOR : "var(--text-primary)",
         border: "none",
         borderRadius: 4,
         cursor: "pointer",

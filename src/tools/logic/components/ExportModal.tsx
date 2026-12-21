@@ -12,6 +12,7 @@ import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { useSchematicExport } from "@/tools/logic/hooks/useSchematicExport";
 import { useContentBounds } from "@/tools/logic/hooks/useContentBounds";
 import type { ExportFormat, ExportOptions } from "@/tools/logic/lib/types";
+import { DESTRUCTIVE_TINT, ON_FILL_COLOR } from "@/tools/logic/lib/constants";
 
 export interface ExportModalProps {
   isOpen: boolean;
@@ -290,6 +291,7 @@ const styles = {
   formatButtonActive: {
     backgroundColor: "var(--retro-cyan)",
     borderColor: "var(--retro-cyan)",
+    color: ON_FILL_COLOR,
   },
   input: {
     width: "100%",
@@ -304,7 +306,7 @@ const styles = {
     margin: "0 20px",
     padding: "8px 12px",
     borderRadius: 4,
-    backgroundColor: "var(--status-error)",
+    backgroundColor: DESTRUCTIVE_TINT,
     color: "var(--status-error)",
     fontSize: 13,
   },
@@ -327,7 +329,7 @@ const styles = {
   exportButton: {
     padding: "8px 16px",
     backgroundColor: "var(--retro-cyan)",
-    color: "var(--text-primary)",
+    color: ON_FILL_COLOR,
     border: "none",
     borderRadius: 6,
     cursor: "pointer",

@@ -12,6 +12,7 @@ import type { TruthTableResults, TruthTableRow, SignalValue } from "@/tools/logi
 import { useSchematicMode, useSchematicRuntime, useSchematicDebug } from "@/tools/logic/lib/SchematicContext";
 import { useTruthTableEvaluation } from "@/tools/logic/hooks/useTruthTableEvaluation";
 import { formatSignalValue, getSignalValueColor } from "@/tools/logic/lib/utils";
+import { ON_FILL_COLOR } from "@/tools/logic/lib/constants";
 
 /**
  * Format a signal value for display (wrapper for utils function)
@@ -270,7 +271,7 @@ const styles = {
   },
   evaluateButton: {
     backgroundColor: "var(--retro-cyan)",
-    color: "var(--text-primary)",
+    color: ON_FILL_COLOR,
     border: "none",
     borderRadius: 4,
     padding: "6px 12px",
@@ -280,7 +281,7 @@ const styles = {
   },
   cancelButton: {
     backgroundColor: "var(--status-error)",
-    color: "var(--text-primary)",
+    color: ON_FILL_COLOR,
     border: "none",
     borderRadius: 4,
     padding: "6px 12px",

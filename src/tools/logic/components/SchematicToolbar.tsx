@@ -14,6 +14,7 @@ import { memo, useCallback } from "react";
 import type { ComponentMode } from "@/tools/logic/lib/types";
 import { useSchematicMode, useSchematicRuntime } from "@/tools/logic/lib/SchematicContext";
 import { useRuntimeStatus } from "@/tools/logic/hooks/useRuntimeStatus";
+import { ON_FILL_COLOR } from "@/tools/logic/lib/constants";
 
 export type SchematicToolbarProps = Record<string, never>;
 
@@ -120,7 +121,7 @@ function ModeButton({
       style={{
         padding: "6px 12px",
         backgroundColor: isActive ? activeColor : "var(--border-default)",
-        color: isActive ? "var(--text-primary)" : "var(--text-muted)",
+        color: isActive ? ON_FILL_COLOR : "var(--text-muted)",
         border: "none",
         borderRadius: 4,
         cursor: "pointer",

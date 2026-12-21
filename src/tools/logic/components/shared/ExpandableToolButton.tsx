@@ -9,6 +9,7 @@
 
 import { useState, useCallback, useRef, useEffect, type ReactNode } from "react";
 import { useIsTouchScreen } from "@/core/hooks/useMediaQuery";
+import { ON_FILL_COLOR } from "@/tools/logic/lib/constants";
 
 export interface ExpandableOption {
   id: string;
@@ -158,7 +159,7 @@ export function ExpandableToolButton({
 
   const getColor = () => {
     if (disabled) return "var(--border-strong)";
-    if (isExpanded) return "var(--text-primary)";
+    if (isExpanded) return ON_FILL_COLOR;
     return "var(--text-primary)";
   };
 

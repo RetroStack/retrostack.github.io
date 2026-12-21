@@ -9,6 +9,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useIsTouchScreen } from "@/core/hooks/useMediaQuery";
+import { DESTRUCTIVE_TINT, ON_FILL_COLOR } from "@/tools/logic/lib/constants";
 
 export type TooltipPosition = "top" | "bottom" | "left" | "right";
 
@@ -20,6 +21,8 @@ export interface IconButtonProps {
   destructive?: boolean;
   isActive?: boolean;
   tooltipPosition?: TooltipPosition;
+  /** Show the tooltip on a disabled button too, where it says what the button is waiting for. */
+  tooltipWhenDisabled?: boolean;
   /**
    * Edge length in pixels.
    *
@@ -52,6 +55,7 @@ export function IconButton({
   destructive,
   isActive,
   tooltipPosition = "left",
+  tooltipWhenDisabled,
   size,
   ariaLabel,
 }: IconButtonProps) {
@@ -62,13 +66,13 @@ export function IconButton({
   const getBackgroundColor = () => {
     if (disabled) return "var(--surface-secondary)";
     if (isActive) return "var(--retro-cyan)";
-    if (destructive) return "var(--status-error)";
+    if (destructive) return DESTRUCTIVE_TINT;
     return "var(--border-default)";
   };
 
   const getColor = () => {
     if (disabled) return "var(--border-strong)";
-    if (isActive) return "var(--text-primary)";
+    if (isActive) return ON_FILL_COLOR;
     if (destructive) return "var(--status-error)";
     return "var(--text-primary)";
   };
@@ -124,14 +128,15 @@ export function IconButton({
   };
 
   return (
-    <div style={{ position: "relative" }}>
+    // The hover is watched on the wrapper: a disabled button is given no
+    // mouse events of its own, so a tooltip that says what the button is
+    // waiting for could never open from the button.
+    <div style={{ position: "relative" }} onMouseEnter={() => setShowTooltip(true)} onMouseLeave={() => setShowTooltip(false)}>
       <button
         onClick={onClick}
         disabled={disabled}
         aria-label={ariaLabel ?? tooltip}
         title={ariaLabel ?? tooltip}
-        onMouseEnter={() => setShowTooltip(true)}
-        onMouseLeave={() => setShowTooltip(false)}
         style={{
           width: edge,
           height: edge,
@@ -149,7 +154,7 @@ export function IconButton({
       >
         {children}
       </button>
-      {showTooltip && !disabled && (
+      {showTooltip && (!disabled || tooltipWhenDisabled) && (
         <div style={getTooltipStyle()}>
           {tooltip}
         </div>

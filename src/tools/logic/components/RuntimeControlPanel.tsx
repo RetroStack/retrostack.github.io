@@ -25,6 +25,7 @@ import {
   STEP_SIZE_PRESETS,
   stepTicks,
 } from "@/tools/logic/lib/runtime-controls";
+import { ON_FILL_COLOR } from "@/tools/logic/lib/constants";
 
 export interface RuntimeControlPanelProps {
   /** Whether panel starts collapsed */
@@ -143,7 +144,7 @@ function RuntimeControlPanelComponent({
                   padding: "4px 8px",
                   fontSize: 11,
                   backgroundColor: status.tickInterval === preset.value ? "var(--retro-cyan)" : "var(--retro-dark)",
-                  color: status.tickInterval === preset.value ? "var(--text-primary)" : "var(--text-secondary)",
+                  color: status.tickInterval === preset.value ? ON_FILL_COLOR : "var(--text-secondary)",
                   border: "none",
                   borderRadius: 4,
                   cursor: "pointer",
@@ -169,7 +170,7 @@ function RuntimeControlPanelComponent({
                   padding: "4px 8px",
                   fontSize: 11,
                   backgroundColor: stepSize === preset.value ? "var(--retro-cyan)" : "var(--retro-dark)",
-                  color: stepSize === preset.value ? "var(--text-primary)" : "var(--text-secondary)",
+                  color: stepSize === preset.value ? ON_FILL_COLOR : "var(--text-secondary)",
                   border: "none",
                   borderRadius: 4,
                   cursor: "pointer",
@@ -243,7 +244,7 @@ function RuntimeControlPanelComponent({
                 padding: "2px 8px",
                 fontSize: 10,
                 backgroundColor: showAllQueueItems ? "var(--retro-cyan)" : "var(--retro-dark)",
-                color: showAllQueueItems ? "var(--text-primary)" : "var(--text-secondary)",
+                color: showAllQueueItems ? ON_FILL_COLOR : "var(--text-secondary)",
                 border: "none",
                 borderRadius: 3,
                 cursor: "pointer",
@@ -440,7 +441,7 @@ const styles = {
     padding: "8px 12px",
     fontSize: 12,
     backgroundColor: "var(--retro-cyan)",
-    color: "var(--text-primary)",
+    color: ON_FILL_COLOR,
     border: "none",
     borderRadius: 4,
     cursor: "pointer",

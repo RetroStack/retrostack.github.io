@@ -8,7 +8,8 @@
  * Sniffers are probe points for monitoring signals like a digital logic analyzer.
  */
 
-import { memo, useState, type ReactNode } from "react";
+import { memo } from "react";
+import { IconButton } from "@/tools/logic/components/shared/IconButton";
 import { useSchematicMode, useSchematicSelection, useSchematicDebug } from "@/tools/logic/lib/SchematicContext";
 
 export type DebugToolbarProps = Record<string, never>;
@@ -65,10 +66,13 @@ function DebugToolbarComponent({}: DebugToolbarProps) {
 
   return (
     <div style={toolbarStyles.container}>
+      {/* The shared button, sized as this toolbar always was; a disabled one still says what it is waiting for. */}
       <IconButton
         tooltip={canAddSniffer ? "Add Sniffer" : "Highlight a pin to add sniffer"}
         onClick={handleAddSniffer}
         disabled={!canAddSniffer}
+        tooltipWhenDisabled
+        size={40}
       >
         <AddSnifferIcon />
       </IconButton>
@@ -76,69 +80,12 @@ function DebugToolbarComponent({}: DebugToolbarProps) {
         tooltip="Delete Sniffer"
         onClick={handleDeleteSniffer}
         disabled={!hasSnifferSelection}
+        tooltipWhenDisabled
         destructive
+        size={40}
       >
         <DeleteSnifferIcon />
       </IconButton>
-    </div>
-  );
-}
-
-/**
- * Icon button with tooltip
- */
-function IconButton({
-  children,
-  tooltip,
-  onClick,
-  disabled,
-  destructive,
-}: {
-  children: ReactNode;
-  tooltip: string;
-  onClick?: () => void;
-  disabled?: boolean;
-  destructive?: boolean;
-}) {
-  const [showTooltip, setShowTooltip] = useState(false);
-
-  return (
-    <div style={{ position: "relative" }}>
-      <button
-        onClick={onClick}
-        disabled={disabled}
-        onMouseEnter={() => setShowTooltip(true)}
-        onMouseLeave={() => setShowTooltip(false)}
-        style={{
-          width: 40,
-          height: 40,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: disabled
-            ? "var(--surface-secondary)"
-            : destructive
-              ? "var(--status-error)"
-              : "var(--border-default)",
-          color: disabled
-            ? "var(--border-strong)"
-            : destructive
-              ? "var(--status-error)"
-              : "var(--text-primary)",
-          border: "none",
-          borderRadius: 6,
-          cursor: disabled ? "not-allowed" : "pointer",
-          opacity: disabled ? 0.5 : 1,
-          transition: "background-color 0.15s ease",
-        }}
-      >
-        {children}
-      </button>
-      {showTooltip && (
-        <div style={toolbarStyles.tooltip}>
-          {tooltip}
-        </div>
-      )}
     </div>
   );
 }
@@ -152,22 +99,6 @@ const toolbarStyles = {
     padding: 8,
     backgroundColor: "var(--surface-secondary)",
     borderLeft: "1px solid var(--border-default)",
-  },
-  tooltip: {
-    position: "absolute" as const,
-    right: "100%",
-    top: "50%",
-    transform: "translateY(-50%)",
-    marginRight: 8,
-    padding: "6px 10px",
-    backgroundColor: "var(--retro-dark)",
-    color: "var(--text-primary)",
-    fontSize: 12,
-    borderRadius: 4,
-    whiteSpace: "nowrap" as const,
-    boxShadow: "0 2px 8px rgba(0, 0, 0, 0.3)",
-    border: "1px solid var(--border-default)",
-    zIndex: 100,
   },
 };
 

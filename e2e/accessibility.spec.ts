@@ -122,6 +122,8 @@ const CONTRAST_TARGETS = [
   { path: "/tools/gal", text: "Source Code (*.pld)" },
   { path: "/tools/ide", text: "Assemble" },
   { path: "/tools/logic", text: "No selection" },
+  // The mode in use: text on a solid accent fill. It was the page's text colour, on cyan.
+  { path: "/tools/logic", text: "Edit", was: { dark: 1.16, light: 3.35 } },
   { path: "/tools/assembly-converter", text: "Source" },
   { path: "/tools/disassembler", text: "No file loaded" },
 

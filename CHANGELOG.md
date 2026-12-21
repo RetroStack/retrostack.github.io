@@ -918,6 +918,12 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: the Delete button shows its icon; it was the error
+  colour on the error colour, a blank red square. The mode in use, an
+  active tool and the primary buttons are readable in both themes; their
+  labels were the page's text colour on a solid fill, 1.2 to 1 on cyan in
+  the dark theme. The debug toolbar's two buttons have names, and say what
+  they are waiting for while disabled.
 - Logic Simulator: a sheet whose wires came from a showcase or a loaded
   circuit saves to a file that opens again. Those wires had ids the reader
   refuses; they have proper ones now, and a file saved with the old ids is

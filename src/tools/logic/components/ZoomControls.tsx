@@ -11,6 +11,7 @@
 
 import { memo, useState, useCallback, useRef, useEffect } from "react";
 import { ZOOM_PRESETS } from "@/core/hooks/useZoomPan";
+import { ON_FILL_COLOR } from "@/tools/logic/lib/constants";
 
 export interface ZoomControlsProps {
   /** Current zoom percentage (0-100+) */
@@ -132,7 +133,7 @@ function ZoomControlsComponent({
                     width: "100%",
                     padding: "6px 16px",
                     backgroundColor: isActive ? "var(--retro-cyan)" : "transparent",
-                    color: isActive ? "var(--text-primary)" : "var(--text-primary)",
+                    color: isActive ? ON_FILL_COLOR : "var(--text-primary)",
                     border: "none",
                     cursor: "pointer",
                     fontSize: 12,

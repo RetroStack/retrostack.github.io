@@ -11,6 +11,22 @@ export const SIGNAL_COLORS = {
   edit: "#6b7280", // gray for edit mode (all signals shown as low)
 } as const;
 
+/**
+ * Text and icons that stand on a solid accent or status fill: the mode in
+ * use, an active tool, a primary button. It is the page's own background
+ * colour, which is dark where the fills are bright and white where they are
+ * deep, so it reads on each of them in either theme. The page's text colour
+ * does not: on cyan it is about 1.2 to 1 in the dark theme.
+ */
+export const ON_FILL_COLOR = "var(--retro-dark)";
+
+/**
+ * The fill behind something destructive or failed: a tint of the error
+ * colour, which leaves the colour itself for the icon or the text on it.
+ * Both were the colour, and an enabled Delete was a blank red square.
+ */
+export const DESTRUCTIVE_TINT = "color-mix(in srgb, var(--status-error) 18%, transparent)";
+
 /** Radius of the input inversion bubble */
 export const INPUT_BUBBLE_RADIUS = 5;
 
