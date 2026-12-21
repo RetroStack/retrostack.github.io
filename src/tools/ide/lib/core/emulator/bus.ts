@@ -124,14 +124,22 @@ export class SystemBus implements Bus {
     return undefined;
   }
 
-  /** Read without triggering onRead hooks. Use when capturing state (e.g. "from" value
-   *  in write hooks) to avoid false watchpoint triggers. */
+  /**
+   * Read as a debugger looks at memory: no onRead hook, so no watchpoint,
+   * and by a chip's `peek` where it has one, so nothing in it changes. It
+   * used to go by the chip's `read`, which on some registers drops a flag or
+   * takes a byte: a saved state reads all of memory, and took them all.
+   */
   readByteRaw(address: number): number {
     address = address & 0xffff;
     const ci = this.readTable[address];
     if (ci !== 0xff) {
-      let value = this.components[ci].read!(address);
-      if (value === undefined) value = this.readFallback(address, ci);
+      const first = this.components[ci];
+      let value = first.peek ? first.peek(address) : first.read!(address);
+      for (let i = ci + 1; value === undefined && i < this.components.length; i++) {
+        const c = this.components[i];
+        value = c.peek ? c.peek(address) : c.read?.(address);
+      }
       if (value !== undefined) return value & 0xff;
     }
     return 0xff; // open bus
@@ -177,6 +185,18 @@ export class SystemBus implements Bus {
     // Fallback: scan components without declared ioPortRange
     for (const c of this.ioReadFallback) {
       const value = c.ioRead!(port);
+      if (value !== undefined) return value & 0xff;
+    }
+    return 0xff;
+  }
+
+  /** A port, as a debugger looks at it: by a chip's `ioPeek` where it has one. */
+  ioReadRaw(port: number): number {
+    port = port & 0xff;
+    const ci = this.ioReadTable[port];
+    const declared = ci !== 0xff ? [this.components[ci]] : [];
+    for (const c of [...declared, ...this.ioReadFallback]) {
+      const value = c.ioPeek ? c.ioPeek(port) : c.ioRead!(port);
       if (value !== undefined) return value & 0xff;
     }
     return 0xff;

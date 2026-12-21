@@ -50,7 +50,12 @@ export class CIA6526 implements BusComponent {
     this.size = range.size;
   }
 
-  read(address: number): number | undefined {
+  /** What a read would give, with nothing changed by it: for a debugger looking at the register. */
+  peek(address: number): number | undefined {
+    return this.read(address, true);
+  }
+
+  read(address: number, quiet = false): number | undefined {
     // 16 registers behind 4 address lines, so they repeat every 16 bytes across the chip's
     // page ($DC00-$DCFF and $DD00-$DDFF on the C64).
     const offset = (address - this.start) & 0x0f;
@@ -67,7 +72,7 @@ export class CIA6526 implements BusComponent {
       case 0x07: return (this.timerBCounter >> 8) & 0xff;
       case 0x0d: {
         const val = this.icrData;
-        this.icrData = 0;
+        if (!quiet) this.icrData = 0;
         return val;
       }
       default: return 0;

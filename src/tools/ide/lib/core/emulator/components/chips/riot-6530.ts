@@ -102,7 +102,12 @@ export class RIOT6530 implements BusComponent {
     this.keypad?.keyUp(code);
   }
 
-  read(address: number): number | undefined {
+  /** What a read would give, with nothing changed by it: for a debugger looking at the register. */
+  peek(address: number): number | undefined {
+    return this.read(address, true);
+  }
+
+  read(address: number, quiet = false): number | undefined {
     const offset = address - this.start;
     if (offset < 0 || offset >= this.size) return undefined;
 
@@ -113,6 +118,7 @@ export class RIOT6530 implements BusComponent {
       // The timer. Reading it drops the flag, and one that had run out goes
       // back to its prescaler from the count just read.
       const count = this.timerCount();
+      if (quiet) return count;
       this.timerExpired = false;
       this.timerIrqEnabled = (reg & 0x08) !== 0;
       if (this.timerSpinning) this.startTimer(count, this.timerShift);

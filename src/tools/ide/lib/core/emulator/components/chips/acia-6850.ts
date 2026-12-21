@@ -33,7 +33,12 @@ export class ACIA6850 implements BusComponent {
     this.size = range.size;
   }
 
-  read(address: number): number | undefined {
+  /** What a read would give, with nothing changed by it: for a debugger looking at the register. */
+  peek(address: number): number | undefined {
+    return this.read(address, true);
+  }
+
+  read(address: number, quiet = false): number | undefined {
     const offset = address - this.start;
     if (offset < 0 || offset >= this.size) return undefined;
 
@@ -44,6 +49,8 @@ export class ACIA6850 implements BusComponent {
       if (this.tdre) status |= 0x02;
       if (this.irq) status |= 0x80;
       return status;
+    } else if (quiet) {
+      return this.receiveData;
     } else {
       // Data register (receive)
       this.rdrf = false;

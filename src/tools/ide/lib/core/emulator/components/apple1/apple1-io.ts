@@ -61,7 +61,12 @@ export class Apple1IO implements BusComponent {
 
   // ── BusComponent ────────────────────────────────────────────────
 
-  read(address: number): number | undefined {
+  /** What a read would give, with nothing changed by it: for a debugger looking at the register. */
+  peek(address: number): number | undefined {
+    return this.read(address, true);
+  }
+
+  read(address: number, quiet = false): number | undefined {
     const offset = address - this.start;
     if (offset < 0 || offset >= this.size) return undefined;
 
@@ -69,7 +74,7 @@ export class Apple1IO implements BusComponent {
       case 0: // $D010 — Port A data / DDR A
         if (this.craA & 0x04) {
           // Data register — return input lines (keyboard data)
-          this.craA &= ~0xc0; // clear IRQ flags (key-available cleared)
+          if (!quiet) this.craA &= ~0xc0; // clear IRQ flags (key-available cleared)
           return (this.oraA & this.ddraA) | (this.iraA & ~this.ddraA);
         }
         return this.ddraA;
@@ -80,7 +85,7 @@ export class Apple1IO implements BusComponent {
       case 2: // $D012 — Port B data / DDR B
         if (this.craB & 0x04) {
           // Data register — bit 7 comes from iraB (display ready = 0)
-          this.craB &= ~0xc0;
+          if (!quiet) this.craB &= ~0xc0;
           return (this.oraB & this.ddraB) | (this.iraB & ~this.ddraB);
         }
         return this.ddraB;

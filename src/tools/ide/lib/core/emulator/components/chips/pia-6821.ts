@@ -36,7 +36,12 @@ export class PIA6821 implements BusComponent {
     this.size = range.size;
   }
 
-  read(address: number): number | undefined {
+  /** What a read would give, with nothing changed by it: for a debugger looking at the register. */
+  peek(address: number): number | undefined {
+    return this.read(address, true);
+  }
+
+  read(address: number, quiet = false): number | undefined {
     const offset = address - this.start;
     if (offset < 0 || offset >= this.size) return undefined;
 
@@ -44,7 +49,7 @@ export class PIA6821 implements BusComponent {
       case 0: // Port A data or DDR
         if (this.craA & 0x04) {
           // Data register: output bits come from ORA, input bits from IRA
-          this.craA &= ~0xc0; // Clear IRQ flags on read
+          if (!quiet) this.craA &= ~0xc0; // Clear IRQ flags on read
           return (this.oraA & this.ddraA) | (this.iraA & ~this.ddraA);
         }
         return this.ddraA;
@@ -54,7 +59,7 @@ export class PIA6821 implements BusComponent {
 
       case 2: // Port B data or DDR
         if (this.craB & 0x04) {
-          this.craB &= ~0xc0;
+          if (!quiet) this.craB &= ~0xc0;
           return (this.oraB & this.ddraB) | (this.iraB & ~this.ddraB);
         }
         return this.ddraB;

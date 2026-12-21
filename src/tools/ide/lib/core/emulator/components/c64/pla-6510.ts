@@ -132,6 +132,15 @@ export class C64Pla implements BusComponent {
   }
 
   read(address: number): number | undefined {
+    return this.readAt(address, false);
+  }
+
+  /** As `read`, and by the I/O chip's own `peek`: reading DC0D takes a CIA's interrupt flags. */
+  peek(address: number): number | undefined {
+    return this.readAt(address, true);
+  }
+
+  private readAt(address: number, quiet: boolean): number | undefined {
     // The 6510 port itself. Reading $00/$01 never reaches the RAM underneath.
     if (address <= 0x0001) {
       return this.port?.readPort(address);
@@ -145,7 +154,10 @@ export class C64Pla implements BusComponent {
         switch (this.d000Owner(lines)) {
           // ?? 0xff, not undefined: the PLA owns this window, so an unplugged expansion
           // slot has to read as open bus rather than fall through to the RAM behind it.
-          case "io": return this.ioComponentFor(address)?.read?.(address) ?? 0xff;
+          case "io": {
+            const chip = this.ioComponentFor(address);
+            return (quiet && chip?.peek ? chip.peek(address) : chip?.read?.(address)) ?? 0xff;
+          }
           case "charrom": return this.charrom?.read?.(address);
           case "ram": break;
         }

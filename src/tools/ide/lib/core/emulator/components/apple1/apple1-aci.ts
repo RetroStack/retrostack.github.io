@@ -38,13 +38,20 @@ export class Apple1ACI implements BusComponent {
   get mode() { return this.tape.mode; }
   get tStateCounter() { return this.tape.tStateCounter; }
 
-  read(address: number): number | undefined {
+  /** What a read would give, with nothing changed by it: for a debugger looking at the register. */
+  peek(address: number): number | undefined {
+    return this.read(address, true);
+  }
+
+  read(address: number, quiet = false): number | undefined {
     const offset = address - this.start;
     if (offset < 0 || offset >= this.size) return undefined;
 
-    this.flip();
+    // A look flips nothing, and puts no edge on a tape being recorded. It
+    // shows the level a read would flip the output to.
+    if (!quiet) this.flip();
     // $C080–$C0FF: TAPEIN, the tape input level in bit 7.
-    const level = offset < 0x80 ? this.flipLevel : this.tape.getInputLevel();
+    const level = offset < 0x80 ? this.flipLevel !== quiet : this.tape.getInputLevel();
     return level ? 0x80 : 0x00;
   }
 

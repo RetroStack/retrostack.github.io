@@ -70,7 +70,12 @@ export class StringyFloppy implements BusComponent {
     this.cyclesPerByte = Math.round(clockHz / 300);
   }
 
-  ioRead(port: number): number | undefined {
+  /** What a read of the port would give, with nothing changed by it: for a debugger looking at it. */
+  ioPeek(port: number): number | undefined {
+    return this.ioRead(port, true);
+  }
+
+  ioRead(port: number, quiet = false): number | undefined {
     if (port === this.statusPort) {
       let status = 0;
       if (this.dataReady) status |= 0x01;
@@ -82,7 +87,7 @@ export class StringyFloppy implements BusComponent {
       return status;
     }
     if (port === this.dataPort) {
-      this.dataReady = false;
+      if (!quiet) this.dataReady = false;
       return this.readByte;
     }
     return undefined;

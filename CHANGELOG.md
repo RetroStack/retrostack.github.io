@@ -440,6 +440,11 @@ phase adds its line here.
 
 ### Phase 4 - IDE, emulator and media formats
 
+- Assembly IDE: the memory view, watches, search and saved states look at
+  a register without using up what is in it. A saved state on the Apple I
+  took the key that was waiting, and a memory view on the C64's CIA took
+  its interrupts. Twelve chips whose read changes something now have a
+  look that does not.
 - Assembly IDE: the C64's raster interrupt is held until the program
   acknowledges it at D019. A match while interrupts were off was lost, and
   a program waiting on D019 never saw one. The 6502's INC, DEC and shifts

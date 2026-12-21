@@ -65,14 +65,19 @@ export class Trs80EI implements BusComponent {
     return this.cassetteSelect;
   }
 
-  ioRead(port: number): number | undefined {
+  /** What a read of the port would give, with nothing changed by it: for a debugger looking at it. */
+  ioPeek(port: number): number | undefined {
+    return this.ioRead(port, true);
+  }
+
+  ioRead(port: number, quiet = false): number | undefined {
     const p = port & 0xff;
     if (p === 0xe0) {
       let value = 0;
       // Bit 2: heartbeat flag (cleared on read)
       if (this.heartbeatFlag) {
         value |= 0x04;
-        this.heartbeatFlag = false;
+        if (!quiet) this.heartbeatFlag = false;
       }
       // Bit 5: interrupt enabled
       if (this.interruptEnabled) {

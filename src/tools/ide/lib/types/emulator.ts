@@ -30,6 +30,16 @@ export interface BusComponent {
 
   /** I/O port read (Z80/8080/8085 only) */
   ioRead?(port: number): number | undefined;
+
+  /**
+   * What `read` would return, with nothing in the chip changed by it. Only a
+   * chip whose read changes something has one: a flag that drops, a received
+   * byte that is taken. A debugger looking at memory goes by it, so that
+   * looking is not the program reading.
+   */
+  peek?(address: number): number | undefined;
+  /** The same for `ioRead`. */
+  ioPeek?(port: number): number | undefined;
   /** I/O port write (Z80/8080/8085 only) */
   ioWrite?(port: number, value: number): boolean;
 
@@ -101,6 +111,8 @@ export interface Bus {
    * stand-in for one need not.
    */
   readByteRaw?(address: number): number;
+  /** The same for a port: read as a debugger looks at it, with nothing in a chip changed. */
+  ioReadRaw?(port: number): number;
   /** Write a byte to memory address */
   writeByte(address: number, value: number): void;
   /** Read a 16-bit word in little-endian byte order (lo at address, hi at address+1).

@@ -18,6 +18,8 @@ import { defaultRegistry } from "@/tools/ide/lib/core/emulator/registry";
 const MACHINES_DIR = path.join(process.cwd(), "src/tools/ide/lib/machines");
 const trs80 = readFileSync(path.join(MACHINES_DIR, "trs80-model1.json"), "utf8");
 const c64 = readFileSync(path.join(MACHINES_DIR, "c64.json"), "utf8");
+const apple1 = readFileSync(path.join(MACHINES_DIR, "apple1.json"), "utf8");
+const trs80Ei = readFileSync(path.join(MACHINES_DIR, "trs80-model1-ei.json"), "utf8");
 
 /** 0x4000 is the base of main-ram on the Model I — writable, and not the reset PC. */
 const RAM = 0x4000;
@@ -946,5 +948,43 @@ describe("reads asked under a request id", () => {
   it("names the machine it loaded", () => {
     send({ type: "loadMachine", configJson: c64 });
     expect(of("machineLoaded")[0]).toMatchObject({ machineId: JSON.parse(c64).id });
+  });
+});
+
+describe("the debugger looks at a register without using up what is in it", () => {
+  // Some registers change by being read. The debugger read them the way the
+  // program does (debugger-peek.test.ts has each chip): a saved state reads
+  // all of memory, and took the key that was waiting on an Apple I with it.
+  const byteAt = (address: number, space?: "io") => {
+    events = [];
+    send({ type: "readMemory", address, length: 1, ...(space ? { space } : {}) });
+    return new Uint8Array(of("memoryData")[0].data)[0];
+  };
+
+  it("keeps a key that is waiting on the Apple I through a saved state", () => {
+    send({ type: "loadMachine", configJson: apple1 });
+    // As the monitor sets the keyboard's half of the PIA up: D010 is its data.
+    send({ type: "debugWriteMemory", address: 0xd011, data: [0xa7] });
+    send({ type: "keyDown", key: "A", code: 0xc1 });
+    expect(byteAt(0xd011) & 0x80).toBe(0x80);
+
+    send({ type: "saveState", slotName: "with-a-key" });
+
+    expect(byteAt(0xd011) & 0x80).toBe(0x80);
+    expect(byteAt(0xd010)).toBe(0xc1);
+    expect(byteAt(0xd011) & 0x80).toBe(0x80);
+  });
+
+  it("keeps the expansion interface's heartbeat through a look at its port, and a search of the ports", () => {
+    send({ type: "loadMachine", configJson: trs80Ei });
+    // Two frames are more than the fortieth of a second between two beats.
+    runOneFrame();
+    runOneFrame();
+    const beat = byteAt(0xe0, "io");
+    expect(beat & 0x04).toBe(0x04);
+
+    send({ type: "searchMemory", pattern: [0x12, 0x34], startAddress: 0, space: "io" });
+
+    expect(byteAt(0xe0, "io")).toBe(beat);
   });
 });

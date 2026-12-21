@@ -375,11 +375,20 @@ describe("the SDK-85", () => {
       ["0", 0x00], ["7", 0x07], ["8", 0x08], ["F", 0x0f],
       ["EXEC", 0x10], ["NEXT", 0x11], ["GO", 0x12], ["SUBST", 0x13], ["EXAM", 0x14], ["SINGLE", 0x15],
     ])("hands the monitor %s as the key it is", async (label, code) => {
+      // The monitor's read of the key, kept where the test can see it: LDA 1800H, STA 2080H.
+      session.loadProgram(new Uint8Array([0x3a, 0x00, 0x18, 0x32, 0x80, 0x20]), 0x2000);
       press(label);
 
-      // One key waiting, and it is this one.
+      // One key waiting, and it is this one. Looking at it in the memory view leaves it waiting.
       expect((await read(CONTROL)) & 0x07).toBe(1);
       expect(await read(DATA)).toBe(code);
+      expect((await read(CONTROL)) & 0x07).toBe(1);
+
+      session.step();
+      session.step();
+
+      // The program has it, and the queue is empty.
+      expect(await read(0x2080)).toBe(code);
       expect((await read(CONTROL)) & 0x07).toBe(0);
     });
 

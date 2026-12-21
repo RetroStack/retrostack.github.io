@@ -56,13 +56,19 @@ export class Trs80UART implements BusComponent, PortProvider {
     this.id = id;
   }
 
-  ioRead(port: number): number | undefined {
+  /** What a read of the port would give, with nothing changed by it: for a debugger looking at it. */
+  ioPeek(port: number): number | undefined {
+    return this.ioRead(port, true);
+  }
+
+  ioRead(port: number, quiet = false): number | undefined {
     const p = port & 0xff;
 
     switch (p) {
       case 0xe8: {
         // Receive data register — read clears rxReady
         const data = this.rxData;
+        if (quiet) return data;
         this.rxReady = false;
         // Load next byte from buffer if available
         if (this.rxBuffer.length > 0) {

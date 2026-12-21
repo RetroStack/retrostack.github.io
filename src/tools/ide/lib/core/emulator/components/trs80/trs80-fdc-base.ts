@@ -109,7 +109,12 @@ export abstract class Trs80FdcBase implements BusComponent {
     return {};
   }
 
-  read(address: number): number | undefined {
+  /** What a read would give, with nothing changed by it: for a debugger looking at the register. */
+  peek(address: number): number | undefined {
+    return this.read(address, true);
+  }
+
+  read(address: number, quiet = false): number | undefined {
     const offset = address - this.start;
     if (offset < 0 || offset >= this.size) return undefined;
 
@@ -133,6 +138,8 @@ export abstract class Trs80FdcBase implements BusComponent {
         return this.sectorReg;
 
       case 0x0f: // Data register
+        // A look shows the byte a read would take, and leaves it to be taken.
+        if (quiet) return this.sectorBuffer && this.drq ? this.sectorBuffer[this.sectorBufferIndex] : this.dataReg;
         if (this.sectorBuffer && this.drq) {
           this.dataReg = this.sectorBuffer[this.sectorBufferIndex++];
           if (this.sectorBufferIndex >= this.sectorBuffer.length) {

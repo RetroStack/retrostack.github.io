@@ -83,12 +83,17 @@ export class Chip8155 implements BusComponent {
     return true;
   }
 
-  ioRead(port: number): number | undefined {
+  /** What a read of the port would give, with nothing changed by it: for a debugger looking at it. */
+  ioPeek(port: number): number | undefined {
+    return this.ioRead(port, true);
+  }
+
+  ioRead(port: number, quiet = false): number | undefined {
     switch (port - this.ioPortRange.start) {
       case 0: {
         // The status, which reading clears the timer flag of. The command cannot be read back.
         const status = this.status;
-        this.status &= ~STATUS_TIMER;
+        if (!quiet) this.status &= ~STATUS_TIMER;
         return status;
       }
       case 1: return (this.command & COMMAND_PA_OUT) ? this.portA : this.inputA; // Port A

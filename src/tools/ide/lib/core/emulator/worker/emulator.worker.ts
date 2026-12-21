@@ -530,7 +530,7 @@ function handleReadMemory(cmd: Cmd<"readMemory">) {
   const data = new Uint8Array(cmd.length);
   if (space === "io") {
     for (let i = 0; i < cmd.length; i++) {
-      data[i] = machine.bus.ioRead((cmd.address + i) & 0xff);
+      data[i] = machine.bus.ioReadRaw((cmd.address + i) & 0xff);
     }
   } else {
     for (let i = 0; i < cmd.length; i++) {
@@ -988,8 +988,9 @@ function handleSaveState(cmd: Cmd<"saveState">) {
     const cpu = machine.getCpu();
     const cpuState = cpu.getState();
     // Dump all 64KB of memory. readByteRaw, not readByte: the hooked read fires a read
-    // watchpoint on every address in the space and side-effects read-sensitive I/O
-    // registers, so saving state would pause the machine and corrupt the thing it saves.
+    // watchpoint on every address in the space, and a chip's own read takes what is
+    // waiting in a register that changes by being read. The raw read goes by the chip's
+    // peek, so saving a state neither pauses the machine nor changes the thing it saves.
     const memDump = new Uint8Array(0x10000);
     for (let i = 0; i < 0x10000; i++) memDump[i] = machine.bus.readByteRaw(i);
     const state = {
@@ -1066,7 +1067,7 @@ function handleSearchMemory(cmd: Cmd<"searchMemory">) {
     let match = true;
     for (let j = 0; j < pattern.length; j++) {
       const byte = spaceId === "io"
-        ? machine.bus.ioRead((addr + j) % maxAddr)
+        ? machine.bus.ioReadRaw((addr + j) % maxAddr)
         : peek((addr + j) % maxAddr);
       if (byte !== pattern[j]) { match = false; break; }
     }

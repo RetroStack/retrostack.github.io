@@ -55,11 +55,16 @@ export class Chip8279 implements BusComponent {
     this.resetKey = config.resetKey !== undefined ? parseNum(config.resetKey as string | number) : undefined;
   }
 
-  read(address: number): number | undefined {
+  /** What a read would give, with nothing changed by it: for a debugger looking at the register. */
+  peek(address: number): number | undefined {
+    return this.read(address, true);
+  }
+
+  read(address: number, quiet = false): number | undefined {
     if (this.start === undefined || this.size === undefined) return undefined;
     const offset = address - this.start;
     if (offset < 0 || offset >= this.size) return undefined;
-    return this.readRegister((offset & 0x100) !== 0);
+    return this.readRegister((offset & 0x100) !== 0, quiet);
   }
 
   write(address: number, value: number): boolean {
@@ -70,9 +75,14 @@ export class Chip8279 implements BusComponent {
     return true;
   }
 
-  ioRead(port: number): number | undefined {
+  /** What a read of the port would give, with nothing changed by it: for a debugger looking at it. */
+  ioPeek(port: number): number | undefined {
+    return this.ioRead(port, true);
+  }
+
+  ioRead(port: number, quiet = false): number | undefined {
     if (!this.ioPortRange || port < this.ioPortRange.start || port > this.ioPortRange.end) return undefined;
-    return this.readRegister((port & 1) !== 0);
+    return this.readRegister((port & 1) !== 0, quiet);
   }
 
   ioWrite(port: number, value: number): boolean {
@@ -81,13 +91,14 @@ export class Chip8279 implements BusComponent {
     return true;
   }
 
-  private readRegister(status: boolean): number {
+  /** `quiet` is a debugger's look: the key stays in the queue, and the read pointer where it is. */
+  private readRegister(status: boolean, quiet: boolean): number {
     // Status: bit 0-2 = FIFO count, bit 7 = display available
     if (status) return (this.fifo.length & 0x07) | 0x80;
     // Read display RAM or FIFO
-    if (this.fifo.length > 0) return this.fifo.shift()!;
+    if (this.fifo.length > 0) return quiet ? this.fifo[0] : this.fifo.shift()!;
     const val = this.displayRam[this.readPointer & 0x0f];
-    if (this.readAdvances) this.readPointer = (this.readPointer + 1) & 0x0f;
+    if (this.readAdvances && !quiet) this.readPointer = (this.readPointer + 1) & 0x0f;
     return val;
   }
 
