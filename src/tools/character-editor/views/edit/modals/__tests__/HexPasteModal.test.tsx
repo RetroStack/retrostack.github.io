@@ -1,0 +1,50 @@
+/**
+ * Paste Hex reads bytes at a size of its own choosing, and the set has its
+ * size too. Characters of another size went into the set as they came: the
+ * editor showed them whole, and Save wrote only the set's width and height
+ * of each.
+ */
+import { fireEvent, render, screen } from "@testing-library/react";
+import type { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
+import { HexPasteModal } from "../HexPasteModal";
+
+const CONFIG: CharacterSetConfig = { width: 8, height: 8, padding: "right", bitDirection: "msb" };
+const SIXTEEN_ROWS = [...new Array(8).fill("0xFF"), ...new Array(8).fill("0x00")].join(", ");
+
+function open() {
+  const imported: Character[][] = [];
+  render(<HexPasteModal isOpen onClose={() => {}} currentConfig={CONFIG} onImport={(characters) => imported.push(characters)} />);
+  const [width, height] = screen.getAllByRole("spinbutton") as HTMLInputElement[];
+  return { imported, width: width!, height: height! };
+}
+
+describe("pasting hex at a size that is not the set's", () => {
+  it("says the characters will be fitted to the set, and how", () => {
+    const { height } = open();
+    expect(screen.queryByText(/fitted to the set/)).not.toBeInTheDocument();
+
+    fireEvent.change(height, { target: { value: "16" } });
+
+    expect(screen.getByText("These are read as 8×16 and the set is 8×8: each is fitted to the set from its top left, cropped or padded.")).toBeInTheDocument();
+  });
+
+  it("says nothing while the size is the set's", () => {
+    const { height } = open();
+
+    fireEvent.change(height, { target: { value: "16" } });
+    fireEvent.change(height, { target: { value: "8" } });
+
+    expect(screen.queryByText(/fitted to the set/)).not.toBeInTheDocument();
+  });
+
+  it("hands over what was read, at the size it was read at: the fitting is the editor's", () => {
+    const { imported, height } = open();
+    fireEvent.change(height, { target: { value: "16" } });
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: SIXTEEN_ROWS } });
+
+    fireEvent.click(screen.getByRole("button", { name: /^Import/ }));
+
+    expect(imported).toHaveLength(1);
+    expect(imported[0]![0]!.pixels).toHaveLength(16);
+  });
+});

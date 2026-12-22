@@ -110,6 +110,11 @@ export function HexPasteModal({ isOpen, onClose, currentConfig, onImport }: HexP
           {summary && (
             <p className={`text-xs mt-1 ${parseResult?.error ? "text-red-400" : "text-gray-400"}`}>{summary}</p>
           )}
+          {(options.charWidth !== currentConfig.width || options.charHeight !== currentConfig.height) && (
+            <p className="text-xs mt-1 text-retro-amber-text">
+              {`These are read as ${options.charWidth}×${options.charHeight} and the set is ${currentConfig.width}×${currentConfig.height}: each is fitted to the set from its top left, cropped or padded.`}
+            </p>
+          )}
         </div>
 
         {/* Configuration options */}

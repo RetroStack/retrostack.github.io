@@ -81,6 +81,7 @@ import { AutoSaveFailedBadge } from "@/core/editor/components/AutoSaveFailedBadg
 import { RECOVERY_COPY_NOT_SAVED, useAutoSaveFailureNotice } from "@/core/editor/hooks/useAutoSaveFailureNotice";
 import { useKeyboardShortcuts, createEditorShortcuts, EDITOR_SHORTCUT_HINTS } from "@/tools/character-editor/hooks/useKeyboardShortcuts";
 import { KEEPS_ONE_CHARACTER } from "@/tools/character-editor/hooks/useCharacterCRUD";
+import { fitCharacters } from "@/tools/character-editor/lib/transforms";
 import { useSnapshots } from "@/tools/character-editor/hooks/useSnapshots";
 import { useNotes } from "@/tools/character-editor/hooks/useNotes";
 import { useToolTipsOverlay } from "@/core/hooks/useToolContext";
@@ -741,7 +742,8 @@ export function Page() {
   // Paste Hex: the parsed characters are added at the end
   const addPastedCharacters = useCallback(
     (chars: Character[]) => {
-      editor.addCharacters(chars);
+      // Paste Hex reads at a size of its own; what joins the set is fitted to the set's.
+      editor.addCharacters(fitCharacters(chars, editor.config.width, editor.config.height));
       toast.success(`Imported ${chars.length} character${chars.length !== 1 ? "s" : ""}`);
     },
     [editor, toast],

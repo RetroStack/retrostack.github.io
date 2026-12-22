@@ -318,6 +318,15 @@ runAgentContracts({
           expect(toasts).toContain("Imported 1 character");
         },
       },
+      {
+        // The set is 8 x 8. A character of sixteen rows was added as it came, and Save kept its first eight without a word.
+        name: "fits characters of another size to the set, from the top left",
+        input: { text: "0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00", height: 16 },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toMatchObject({ ok: true, result: { added: 1, first: 8 } });
+          expect(await rowsOf(ctx, 8)).toEqual(new Array(8).fill(FULL));
+        },
+      },
     ],
     charrom_resize_set: [
       {

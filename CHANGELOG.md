@@ -1460,6 +1460,11 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Character ROM Editor: characters pasted as hex at another size than
+  the set's are fitted to the set, from their top left, and Paste Hex
+  says so while its size differs. They were added as read, and Save
+  kept only the set's rows and columns of each without a word. The
+  agent's `charrom_paste_bytes` fits them the same way.
 - Character ROM Editor: Select All and Delete no longer empties a set.
   A set keeps at least one character, and the editor now says so in
   place of "N characters deleted". The dialog counts what is selected

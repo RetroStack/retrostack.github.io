@@ -111,6 +111,17 @@ export function resizeCharacter(
 }
 
 /**
+ * Characters at a set's size: one of another size is cropped or padded from its
+ * top left. What is added to a set has the set's size, since Save writes that
+ * many rows and columns of each character and no more.
+ */
+export function fitCharacters(characters: readonly Character[], width: number, height: number): Character[] {
+  return characters.map((character) =>
+    character.pixels.length === height && character.pixels.every((row) => row.length === width) ? character : resizeCharacter(character, width, height, "tl"),
+  );
+}
+
+/**
  * Invert all pixels in character
  */
 export function invertCharacter(character: Character): Character {

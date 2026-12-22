@@ -27,6 +27,7 @@ import {
   batchTogglePixel,
   clearCharacter,
   fillCharacter,
+  fitCharacters,
 } from "@/tools/character-editor/lib/transforms";
 import type { Character, AnchorPoint } from "@/tools/character-editor/lib/types";
 import { createMockCharacter, charactersEqual } from "./testUtils";
@@ -1542,3 +1543,30 @@ describe("combined operations", () => {
     expect(charactersEqual(result, input)).toBe(true);
   });
 });
+
+describe("fitCharacters", () => {
+  const filled = (width: number, height: number) => ({ pixels: Array.from({ length: height }, () => new Array<boolean>(width).fill(true)) });
+
+  it("crops a taller character to the set's height, keeping its top", () => {
+    const tall = { pixels: [...filled(8, 8).pixels, ...Array.from({ length: 8 }, () => new Array<boolean>(8).fill(false))] };
+
+    const [fitted] = fitCharacters([tall], 8, 8);
+
+    expect(fitted!.pixels).toEqual(filled(8, 8).pixels);
+  });
+
+  it("pads a smaller character to the set's size, from its top left", () => {
+    const [fitted] = fitCharacters([filled(4, 4)], 8, 8);
+
+    expect(fitted!.pixels).toHaveLength(8);
+    expect(fitted!.pixels[0]).toEqual([true, true, true, true, false, false, false, false]);
+    expect(fitted!.pixels[7]).toEqual(new Array(8).fill(false));
+  });
+
+  it("leaves a character of the set's size as it is", () => {
+    const same = filled(8, 8);
+
+    expect(fitCharacters([same], 8, 8)[0]).toBe(same);
+  });
+});
+
