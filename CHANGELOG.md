@@ -1460,6 +1460,11 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Character ROM Editor: a pinch on the character canvas no longer draws
+  along the first finger, and a stroke under way ends when a second
+  finger comes down. A touch the system cancels ends the stroke too; it
+  used to leave the undo step open, so every later edit was undone with
+  it.
 - Character ROM Editor: Ctrl or Cmd with the wheel over the character
   canvas zooms the canvas alone. The page zoomed along with it, and so
   did a trackpad pinch.

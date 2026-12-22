@@ -402,9 +402,24 @@ export function PixelGrid({
       return null;
     };
 
+    const endDrag = () => {
+      if (!isDraggingRef.current) return;
+      isDraggingRef.current = false;
+      setIsDragging(false);
+      lastPixelRef.current = null;
+      onDragEndRef.current?.();
+    };
+
     const handleTouchStart = (e: TouchEvent) => {
       if (!interactiveRef.current) return;
       e.preventDefault();
+
+      // Two fingers are a pinch, which zooms: the first one is not a pen. A stroke
+      // under way when the second comes down ends there.
+      if (e.touches.length > 1) {
+        endDrag();
+        return;
+      }
 
       const pixel = getPixelFromTouchEvent(e);
       if (pixel && onPixelClickRef.current) {
@@ -417,6 +432,7 @@ export function PixelGrid({
     const handleTouchMove = (e: TouchEvent) => {
       if (!interactiveRef.current || !isDraggingRef.current || !onPixelDragRef.current) return;
       e.preventDefault();
+      if (e.touches.length > 1) return;
 
       const pixel = getPixelFromTouchEvent(e);
       if (pixel) {
@@ -431,23 +447,19 @@ export function PixelGrid({
       }
     };
 
-    const handleTouchEnd = () => {
-      if (isDraggingRef.current) {
-        setIsDragging(false);
-        lastPixelRef.current = null;
-        onDragEndRef.current?.();
-      }
-    };
-
     // Add listeners with { passive: false } to allow preventDefault
     canvas.addEventListener("touchstart", handleTouchStart, { passive: false });
     canvas.addEventListener("touchmove", handleTouchMove, { passive: false });
-    canvas.addEventListener("touchend", handleTouchEnd);
+    canvas.addEventListener("touchend", endDrag);
+    // A touch the system takes away sends this and no touchend. Without it the stroke
+    // never ended, and the caller's undo batch stayed open over every later edit.
+    canvas.addEventListener("touchcancel", endDrag);
 
     return () => {
       canvas.removeEventListener("touchstart", handleTouchStart);
       canvas.removeEventListener("touchmove", handleTouchMove);
-      canvas.removeEventListener("touchend", handleTouchEnd);
+      canvas.removeEventListener("touchend", endDrag);
+      canvas.removeEventListener("touchcancel", endDrag);
     };
   }, [scale, showGrid, gridThickness, gridOffset, height, width]);
 
