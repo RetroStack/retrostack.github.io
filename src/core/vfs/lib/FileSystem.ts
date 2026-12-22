@@ -23,7 +23,7 @@
 import { VfsError, codeForDomException, isVfsError } from "@/core/vfs/lib/errors";
 import { VfsIndex } from "@/core/vfs/lib/VfsIndex";
 import { isVfsChannelMessage, type VfsChannel } from "@/core/vfs/lib/channel";
-import { VfsJournal, deserializePayload, serializePayload } from "@/core/vfs/lib/journal";
+import { VfsJournal, deserializePayload, isTooLargeToJournal, serializePayload } from "@/core/vfs/lib/journal";
 import type { VfsJournalEntry } from "@/core/vfs/lib/journal";
 import type { VfsBackend, VfsCommitBatch, VfsPut } from "@/core/vfs/lib/backend";
 import {
@@ -1065,14 +1065,13 @@ export class FileSystem {
       else this.pendingKeepsNotes.delete(put.record.id);
     }
 
-    const entry = this.journal.put(
-      put.record,
-      put.content
-        ? serializePayload(put.content as { encoding: "bytes" | "text" | "json"; data: unknown })
-        : undefined,
-      put.meta,
-      put.keepNotes,
-    );
+    // A payload its size already says is too large is not encoded just to be
+    // measured and thrown away: every byte to base64, then the entry to JSON.
+    const payload = put.content as { encoding: "bytes" | "text" | "json"; data: unknown } | undefined;
+    const entry =
+      payload && isTooLargeToJournal(payload)
+        ? this.journal.skip(put.record.id)
+        : this.journal.put(put.record, payload ? serializePayload(payload) : undefined, put.meta, put.keepNotes);
 
     const path = this.index.pathOf(put.record.id) ?? "/";
     // A rename or move is reported as "moved" and carries where it came from,

@@ -6,6 +6,7 @@ import {
   journalKeys,
   serializePayload,
   type VfsJournalEntry,
+  isTooLargeToJournal,
 } from "../journal";
 import { fileRecord, resetTestIds } from "./helpers/records";
 
@@ -265,6 +266,25 @@ describe("VfsJournal", () => {
       expect(journal.size).toBe(1);
 
       warn.mockRestore();
+    });
+  });
+
+  describe("telling from its size that a payload is too large", () => {
+    const limit = 1024 * 1024;
+
+    it("counts bytes as the base64 they become: four characters for every three bytes", () => {
+      // 786,432 bytes are exactly the limit in base64; one more is over it.
+      expect(isTooLargeToJournal({ encoding: "bytes", data: new Uint8Array((limit / 4) * 3) })).toBe(false);
+      expect(isTooLargeToJournal({ encoding: "bytes", data: new Uint8Array((limit / 4) * 3 + 1) })).toBe(true);
+    });
+
+    it("counts text as at least its own length", () => {
+      expect(isTooLargeToJournal({ encoding: "text", data: "x".repeat(limit) })).toBe(false);
+      expect(isTooLargeToJournal({ encoding: "text", data: "x".repeat(limit + 1) })).toBe(true);
+    });
+
+    it("never refuses JSON unseen, which has no size short of encoding it", () => {
+      expect(isTooLargeToJournal({ encoding: "json", data: { rows: new Array(200_000).fill("row") } })).toBe(false);
     });
   });
 

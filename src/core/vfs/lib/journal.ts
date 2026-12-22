@@ -85,6 +85,24 @@ export function serializePayload(payload: {
   }
 }
 
+/**
+ * Whether a payload is too large to journal, told from its size alone.
+ *
+ * A floor under what the entry will measure: base64 makes four characters of
+ * every three bytes, and text is at least its own length. JSON has no bound
+ * that is cheaper than encoding it, so it is never refused here; `put` still
+ * measures every entry it is given.
+ */
+export function isTooLargeToJournal(payload: { encoding: "bytes" | "text" | "json"; data: unknown }): boolean {
+  const floor =
+    payload.encoding === "bytes"
+      ? Math.ceil((payload.data as Uint8Array).byteLength / 3) * 4
+      : payload.encoding === "text"
+        ? (payload.data as string).length
+        : 0;
+  return floor > VFS_JOURNAL_MAX_ENTRY_BYTES;
+}
+
 /** Turn a journal payload back into a content record. */
 export function deserializePayload(id: string, payload: SerializedPayload): VfsContentRecord {
   switch (payload.encoding) {
@@ -239,6 +257,19 @@ export class VfsJournal {
     this.evictToBudget(record.id);
     this.flush();
     return entry;
+  }
+
+  /**
+   * Take a write that is too large to journal: what `put` does with such an
+   * entry, for a caller that could tell from the payload's size and so never
+   * built one. The node's stale entry goes, so that a replay cannot bring an
+   * older version back over the file about to be written.
+   */
+  skip(id: string): null {
+    this.ensureLoaded();
+    this.entries.delete(id);
+    this.flush();
+    return null;
   }
 
   /** Record a delete, including every descendant removed with it. */

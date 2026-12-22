@@ -12,6 +12,7 @@ import type { IEnumerableKeyValueStorage } from "@/core/lib/storage/interfaces";
 import { VfsError } from "../errors";
 import { FileSystem } from "../FileSystem";
 import { MemoryBackend } from "../MemoryBackend";
+import * as journalModule from "../journal";
 import { VfsJournal, journalKeys, type VfsJournalEntry } from "../journal";
 import { VFS_JOURNAL_MAX_ENTRY_BYTES } from "../keys";
 import type { VfsChangeEvent, VfsPayload } from "../types";
@@ -205,6 +206,64 @@ describe("recovering an interrupted session", () => {
       fs.writeFileSync("/small.bin", bytes(1, 2, 3));
 
       expect(journalContents()).toHaveLength(1);
+    });
+
+    /*
+     * A file over the limit was still encoded for the journal in full - every
+     * byte to base64, then the whole entry to JSON to measure it - before the
+     * measurement threw the result away. Its size says as much beforehand.
+     */
+    describe("a file that its size already says is too large", () => {
+      let encode: jest.SpyInstance;
+
+      beforeEach(() => {
+        encode = jest.spyOn(journalModule, "serializePayload");
+      });
+
+      afterEach(() => {
+        encode.mockRestore();
+      });
+
+      it("is not encoded for a journal that will not take it, and is stored all the same", async () => {
+        const fs = await session();
+
+        await fs.writeFile("/big.rom", oversized());
+
+        expect(encode).not.toHaveBeenCalled();
+        expect(journalContents()).toEqual([]);
+        expect((await fs.readFile("/big.rom")).node.size).toBe(VFS_JOURNAL_MAX_ENTRY_BYTES);
+      });
+
+      it("is not encoded when it is text, either", async () => {
+        const fs = await session();
+
+        await fs.writeFile("/big.asm", text("x".repeat(VFS_JOURNAL_MAX_ENTRY_BYTES + 1)));
+
+        expect(encode).not.toHaveBeenCalled();
+        expect(journalContents()).toEqual([]);
+      });
+
+      it("still drops the entry of the smaller version it replaces", async () => {
+        const fs = await session();
+        backend.failNextCommit = new Error("tab closed");
+        const error = jest.spyOn(console, "error").mockImplementation(() => {});
+        await expect(fs.writeFile("/grows.rom", bytes(1, 2, 3))).rejects.toBeDefined();
+        expect(journalContents()).toHaveLength(1);
+
+        await fs.writeFile("/grows.rom", oversized());
+        error.mockRestore();
+
+        // The small version must not be replayed over the large one at the next start.
+        expect(journalContents()).toEqual([]);
+      });
+
+      it("encodes a file that fits, once", async () => {
+        const fs = await session();
+
+        await fs.writeFile("/small.bin", bytes(1, 2, 3));
+
+        expect(encode).toHaveBeenCalledTimes(1);
+      });
     });
 
     it("refuses to journal one over it, and says so by returning no entry", () => {
