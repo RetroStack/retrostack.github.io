@@ -108,25 +108,32 @@ export const IC_74LS181_DEFINITION = defineDipDevice({
       }
       cout = 0; // No carry in logic mode
     } else {
-      // Arithmetic mode (M = LOW) - with carry
+      // Arithmetic mode (M = LOW) - with carry.
+      // Every row is one 4-bit addition, X plus Y plus the carry in, and
+      // Cn+4 is its carry. NOT B and "minus 1" are therefore 4-bit words
+      // (nb, and 1111). They were JavaScript negatives, so no row that
+      // subtracts could ever carry: A minus B with nothing borrowed reported
+      // a borrow.
+      const nb = ~b & 0xF;
+      const minusOne = 0xF;
       let result: number;
       switch (s) {
         case 0x0: result = a + cn; break;                           // A
         case 0x1: result = (a | b) + cn; break;                     // A OR B
-        case 0x2: result = (a | ~b) + cn; break;                    // A OR NOT B
-        case 0x3: result = -1 + cn; break;                          // -1 (all 1s)
-        case 0x4: result = a + (a & ~b) + cn; break;                // A plus A AND NOT B
-        case 0x5: result = (a | b) + (a & ~b) + cn; break;          // (A OR B) plus (A AND NOT B)
-        case 0x6: result = a - b - 1 + cn; break;                   // A minus B minus 1
-        case 0x7: result = (a & ~b) - 1 + cn; break;                // A AND NOT B minus 1
+        case 0x2: result = (a | nb) + cn; break;                    // A OR NOT B
+        case 0x3: result = minusOne + cn; break;                    // -1 (all 1s)
+        case 0x4: result = a + (a & nb) + cn; break;                // A plus A AND NOT B
+        case 0x5: result = (a | b) + (a & nb) + cn; break;          // (A OR B) plus (A AND NOT B)
+        case 0x6: result = a + nb + cn; break;                      // A minus B minus 1
+        case 0x7: result = (a & nb) + minusOne + cn; break;         // A AND NOT B minus 1
         case 0x8: result = a + (a & b) + cn; break;                 // A plus A AND B
         case 0x9: result = a + b + cn; break;                       // A plus B
-        case 0xA: result = (a | ~b) + (a & b) + cn; break;          // (A OR NOT B) plus (A AND B)
-        case 0xB: result = (a & b) - 1 + cn; break;                 // A AND B minus 1
+        case 0xA: result = (a | nb) + (a & b) + cn; break;          // (A OR NOT B) plus (A AND B)
+        case 0xB: result = (a & b) + minusOne + cn; break;          // A AND B minus 1
         case 0xC: result = a + a + cn; break;                       // A plus A (shift left)
         case 0xD: result = (a | b) + a + cn; break;                 // (A OR B) plus A
-        case 0xE: result = (a | ~b) + a + cn; break;                // (A OR NOT B) plus A
-        case 0xF: result = a - 1 + cn; break;                       // A minus 1
+        case 0xE: result = (a | nb) + a + cn; break;                // (A OR NOT B) plus A
+        case 0xF: result = a + minusOne + cn; break;                // A minus 1
         default: result = 0;
       }
       f = result & 0xF;
@@ -162,6 +169,16 @@ export const IC_74LS181_DEFINITION = defineDipDevice({
       { description: "Logic mode: S=0xF outputs A (A=5)", inputs: { M: true, S0: true, S1: true, S2: true, S3: true, A0: true, A1: false, A2: true, A3: false, B0: false, B1: false, B2: false, B3: false, Cn: true }, expectedOutputs: { F0: true, F1: false, F2: true, F3: false } },
       { description: "Logic mode: S=0x6 XOR (A=5, B=3)", inputs: { M: true, S0: false, S1: true, S2: true, S3: false, A0: true, A1: false, A2: true, A3: false, B0: true, B1: true, B2: false, B3: false, Cn: true }, expectedOutputs: { F0: false, F1: true, F2: true, F3: false } },
       { description: "Arithmetic mode: S=0x9 A+B (5+3=8, Cn active-low)", inputs: { M: false, S0: true, S1: false, S2: false, S3: true, A0: true, A1: false, A2: true, A3: false, B0: true, B1: true, B2: false, B3: false, Cn: true }, expectedOutputs: { F0: false, F1: false, F2: false, F3: true } },
+      // Every arithmetic row is a 4-bit addition, and Cn+4 (active-low) is its carry:
+      // B-bar and 'minus 1' are 4-bit words, so a subtraction that does not borrow carries.
+      { description: "Arithmetic S=0x6, A minus B (5-3, Cn=L): 2, and a carry because nothing was borrowed", inputs: { M: false, S0: false, S1: true, S2: true, S3: false, A0: true, A1: false, A2: true, A3: false, B0: true, B1: true, B2: false, B3: false, Cn: false }, expectedOutputs: { F0: false, F1: true, F2: false, F3: false, Cn4: false } },
+      { description: "Arithmetic S=0x6, A minus B (3-5, Cn=L): 14 (-2), and no carry: a borrow", inputs: { M: false, S0: false, S1: true, S2: true, S3: false, A0: true, A1: true, A2: false, A3: false, B0: true, B1: false, B2: true, B3: false, Cn: false }, expectedOutputs: { F0: false, F1: true, F2: true, F3: true, Cn4: true } },
+      { description: "Arithmetic S=0x6, A minus B minus 1 (5-3-1, Cn=H): 1, with a carry", inputs: { M: false, S0: false, S1: true, S2: true, S3: false, A0: true, A1: false, A2: true, A3: false, B0: true, B1: true, B2: false, B3: false, Cn: true }, expectedOutputs: { F0: true, F1: false, F2: false, F3: false, Cn4: false } },
+      { description: "Arithmetic S=0x3, minus 1 plus the carry in (Cn=L): 0, with a carry", inputs: { M: false, S0: true, S1: true, S2: false, S3: false, A0: true, A1: false, A2: true, A3: false, B0: true, B1: true, B2: false, B3: false, Cn: false }, expectedOutputs: { F0: false, F1: false, F2: false, F3: false, Cn4: false } },
+      { description: "Arithmetic S=0x3, minus 1 (Cn=H): 15, without one", inputs: { M: false, S0: true, S1: true, S2: false, S3: false, A0: true, A1: false, A2: true, A3: false, B0: true, B1: true, B2: false, B3: false, Cn: true }, expectedOutputs: { F0: true, F1: true, F2: true, F3: true, Cn4: true } },
+      { description: "Arithmetic S=0xF, A minus 1 (5-1, Cn=H): 4, with a carry", inputs: { M: false, S0: true, S1: true, S2: true, S3: true, A0: true, A1: false, A2: true, A3: false, B0: false, B1: false, B2: false, B3: false, Cn: true }, expectedOutputs: { F0: false, F1: false, F2: true, F3: false, Cn4: false } },
+      { description: "Arithmetic S=0xF, A minus 1 (0-1, Cn=H): 15, without one", inputs: { M: false, S0: true, S1: true, S2: true, S3: true, A0: false, A1: false, A2: false, A3: false, B0: false, B1: false, B2: false, B3: false, Cn: true }, expectedOutputs: { F0: true, F1: true, F2: true, F3: true, Cn4: true } },
+      { description: "Arithmetic S=0x2, A OR NOT B (A=1, B=3, Cn=H): 13, a 4-bit word", inputs: { M: false, S0: false, S1: true, S2: false, S3: false, A0: true, A1: false, A2: false, A3: false, B0: true, B1: true, B2: false, B3: false, Cn: true }, expectedOutputs: { F0: true, F1: false, F2: true, F3: true, Cn4: true } },
     ],
   },
 

@@ -94,15 +94,22 @@ export const IC_74LS381_DEFINITION = defineDipDevice({
       case 0: // Clear
         f = 0;
         break;
+      // The carry of a subtraction is HIGH when nothing was borrowed, as on
+      // the 74LS382. It was HIGH for every subtraction: a negative result
+      // masked to five bits is above 15, which the first test took for a carry.
       case 1: // B minus A
-        f = (b - a - (1 - cn)) & 0x1F;
-        cout = f > 15 || (b >= a + (1 - cn));
-        f = f & 0xF;
+        {
+          const result = b - a - (1 - cn);
+          f = result & 0xF;
+          cout = result >= 0;
+        }
         break;
       case 2: // A minus B
-        f = (a - b - (1 - cn)) & 0x1F;
-        cout = f > 15 || (a >= b + (1 - cn));
-        f = f & 0xF;
+        {
+          const result = a - b - (1 - cn);
+          f = result & 0xF;
+          cout = result >= 0;
+        }
         break;
       case 3: // A plus B
         f = a + b + cn;
@@ -153,6 +160,13 @@ export const IC_74LS381_DEFINITION = defineDipDevice({
       { description: "S=011: A+B (5+3=8)", inputs: { S2: false, S1: true, S0: true, A0: true, A1: false, A2: true, A3: false, B0: true, B1: true, B2: false, B3: false, CN: false }, expectedOutputs: { F0: false, F1: false, F2: false, F3: true, CN4: false } },
       // S=3: A plus B with carry out (1111 + 0001 + 0 = 10000)
       { description: "S=011: A+B with carry out (15+1=16)", inputs: { S2: false, S1: true, S0: true, A0: true, A1: true, A2: true, A3: true, B0: true, B1: false, B2: false, B3: false, CN: false }, expectedOutputs: { F0: false, F1: false, F2: false, F3: false, CN4: true } },
+      // S=2: A minus B. CN4 is the carry of the subtraction: HIGH when nothing was borrowed.
+      { description: "S=010: A-B without a borrow (5-3=2): CN4 high", inputs: { S2: false, S1: true, S0: false, A0: true, A1: false, A2: true, A3: false, B0: true, B1: true, B2: false, B3: false, CN: true }, expectedOutputs: { F0: false, F1: true, F2: false, F3: false, CN4: true } },
+      { description: "S=010: A-B with a borrow (3-5=-2): CN4 low", inputs: { S2: false, S1: true, S0: false, A0: true, A1: true, A2: false, A3: false, B0: true, B1: false, B2: true, B3: false, CN: true }, expectedOutputs: { F0: false, F1: true, F2: true, F3: true, CN4: false } },
+      { description: "S=010: A-B-1 with equal words and CN low (5-5-1=-1): CN4 low", inputs: { S2: false, S1: true, S0: false, A0: true, A1: false, A2: true, A3: false, B0: true, B1: false, B2: true, B3: false, CN: false }, expectedOutputs: { F0: true, F1: true, F2: true, F3: true, CN4: false } },
+      // S=1: B minus A
+      { description: "S=001: B-A with a borrow (3-5=-2): CN4 low", inputs: { S2: false, S1: false, S0: true, A0: true, A1: false, A2: true, A3: false, B0: true, B1: true, B2: false, B3: false, CN: true }, expectedOutputs: { F0: false, F1: true, F2: true, F3: true, CN4: false } },
+      { description: "S=001: B-A without a borrow (5-3=2): CN4 high", inputs: { S2: false, S1: false, S0: true, A0: true, A1: true, A2: false, A3: false, B0: true, B1: false, B2: true, B3: false, CN: true }, expectedOutputs: { F0: false, F1: true, F2: false, F3: false, CN4: true } },
       // S=6: A AND B (1010 AND 1100 = 1000)
       { description: "S=110: A AND B (10&12=8)", inputs: { S2: true, S1: true, S0: false, A0: false, A1: true, A2: false, A3: true, B0: false, B1: false, B2: true, B3: true, CN: false }, expectedOutputs: { F0: false, F1: false, F2: false, F3: true } },
       // S=5: A OR B (1010 OR 0101 = 1111)

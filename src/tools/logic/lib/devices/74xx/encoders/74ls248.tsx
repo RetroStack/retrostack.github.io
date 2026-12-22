@@ -14,8 +14,8 @@
  * 7: A      10: d
  * 8: GND     9: e
  *
- * Internal pull-up resistor outputs (can drive LEDs directly)
- * Active-low segment outputs
+ * Internal pull-up resistor outputs
+ * Active-high segment outputs (a lit segment is HIGH); the 6 and the 9 have tails
  * LT = Lamp Test (active-low)
  * BI/RBO = Blanking Input/Ripple Blanking Output
  * RBI = Ripple Blanking Input
@@ -26,24 +26,15 @@ import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-dev
 import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
 
-const SEGMENT_PATTERNS: boolean[][] = [
-  [false, false, false, false, false, false, true],  // 0
-  [true, false, false, true, true, true, true],       // 1
-  [false, false, true, false, false, true, false],    // 2
-  [false, false, false, false, true, true, false],    // 3
-  [true, false, false, true, true, false, false],     // 4
-  [false, true, false, false, true, false, false],    // 5
-  [false, true, false, false, false, false, false],   // 6
-  [false, false, false, true, true, true, true],      // 7
-  [false, false, false, false, false, false, false],  // 8
-  [false, false, false, false, true, false, false],   // 9
-  [true, true, true, false, false, true, false],      // 10
-  [true, true, false, false, true, true, false],      // 11
-  [true, false, true, true, true, false, false],      // 12
-  [false, true, false, true, true, false, false],     // 13
-  [true, true, true, false, false, false, false],     // 14
-  [true, true, true, true, true, true, true],         // 15
-];
+/**
+ * The segments that are lit for each input, a to g: TI's function table for
+ * the 'LS248 (SDLS083, table T2). The 6 and the 9 have their tails, which is
+ * what sets this part apart from the 74LS48.
+ */
+const LIT = ["abcdef", "bc", "abdeg", "abcdg", "bcfg", "acdfg", "acdefg", "abc", "abcdefg", "abcdfg", "deg", "cdg", "bfg", "adfg", "defg", ""];
+const SEGMENTS = ["a", "b", "c", "d", "e", "f", "g"] as const;
+/** Every segment at one level. */
+const all = (level: boolean) => Object.fromEntries(SEGMENTS.map((segment) => [segment, level]));
 
 const PIN_TABLE: DipPinTable = {
   pinCount: 16,
@@ -79,20 +70,17 @@ export const IC_74LS248_DEFINITION = defineDipDevice({
     const bi = getSingleInput(context.input, "BI");
     const rbi = getSingleInput(context.input, "RBI");
 
-    // Blanking input (active-low) - all segments off (high)
+    // The outputs are active-high: a lit segment is HIGH. They were driven as
+    // the 74LS247's are, LOW for lit, which is the other part of the pair.
+
+    // Blanking input (active-low) - every segment off (LOW), whatever else is set
     if (bi === false) {
-      return [{
-        ticks: 0,
-        output: { a: true, b: true, c: true, d: true, e: true, f: true, g: true },
-      }];
+      return [{ ticks: 0, output: all(false) }];
     }
 
-    // Lamp test (active-low) - all segments on (low)
+    // Lamp test (active-low) - every segment on (HIGH)
     if (lt === false) {
-      return [{
-        ticks: 0,
-        output: { a: false, b: false, c: false, d: false, e: false, f: false, g: false },
-      }];
+      return [{ ticks: 0, output: all(true) }];
     }
 
     const aIn = getSingleInput(context.input, "A") === true ? 1 : 0;
@@ -103,34 +91,28 @@ export const IC_74LS248_DEFINITION = defineDipDevice({
 
     // Ripple blanking (zero suppression)
     if (rbi === false && value === 0) {
-      return [{
-        ticks: 0,
-        output: { a: true, b: true, c: true, d: true, e: true, f: true, g: true },
-      }];
+      return [{ ticks: 0, output: all(false) }];
     }
 
-    const pattern = SEGMENT_PATTERNS[value];
     return [{
       ticks: 0,
-      output: {
-        a: pattern[0],
-        b: pattern[1],
-        c: pattern[2],
-        d: pattern[3],
-        e: pattern[4],
-        f: pattern[5],
-        g: pattern[6],
-      },
+      output: Object.fromEntries(SEGMENTS.map((segment) => [segment, LIT[value].includes(segment)])),
     }];
   },
 
   testCases: {
+    // TI's function table for the 'LS248 (SDLS083, table T2): outputs are active-high.
     truthTable: [
-      { description: "BI=L blanks all segments (high)", inputs: { BI: false, LT: true, RBI: true, A: false, B: false, C: false, D: false }, expectedOutputs: { a: true, b: true, c: true, d: true, e: true, f: true, g: true } },
-      { description: "LT=L lights all segments (low)", inputs: { BI: true, LT: false, RBI: true, A: false, B: false, C: false, D: false }, expectedOutputs: { a: false, b: false, c: false, d: false, e: false, f: false, g: false } },
-      { description: "BCD 0: a-f on (low), g off (high)", inputs: { BI: true, LT: true, RBI: true, A: false, B: false, C: false, D: false }, expectedOutputs: { a: false, b: false, c: false, d: false, e: false, f: false, g: true } },
-      { description: "BCD 1: b,c on (low)", inputs: { BI: true, LT: true, RBI: true, A: true, B: false, C: false, D: false }, expectedOutputs: { a: true, b: false, c: false, d: true, e: true, f: true, g: true } },
-      { description: "BCD 8: all segments on (low)", inputs: { BI: true, LT: true, RBI: true, A: false, B: false, C: false, D: true }, expectedOutputs: { a: false, b: false, c: false, d: false, e: false, f: false, g: false } },
+      { description: "BI=L blanks: every segment LOW, whatever else is set", inputs: { BI: false, LT: false, RBI: true, A: false, B: false, C: false, D: true }, expectedOutputs: { a: false, b: false, c: false, d: false, e: false, f: false, g: false } },
+      { description: "LT=L lights every segment (HIGH)", inputs: { BI: true, LT: false, RBI: true, A: false, B: false, C: false, D: false }, expectedOutputs: { a: true, b: true, c: true, d: true, e: true, f: true, g: true } },
+      { description: "RBI=L with 0 blanks it (LOW)", inputs: { BI: true, LT: true, RBI: false, A: false, B: false, C: false, D: false }, expectedOutputs: { a: false, b: false, c: false, d: false, e: false, f: false, g: false } },
+      { description: "RBI=L does not blank another digit", inputs: { BI: true, LT: true, RBI: false, A: true, B: false, C: false, D: false }, expectedOutputs: { a: false, b: true, c: true, d: false, e: false, f: false, g: false } },
+      { description: "BCD 0: a-f HIGH, g LOW", inputs: { BI: true, LT: true, RBI: true, A: false, B: false, C: false, D: false }, expectedOutputs: { a: true, b: true, c: true, d: true, e: true, f: true, g: false } },
+      { description: "BCD 1: b,c HIGH", inputs: { BI: true, LT: true, RBI: true, A: true, B: false, C: false, D: false }, expectedOutputs: { a: false, b: true, c: true, d: false, e: false, f: false, g: false } },
+      { description: "BCD 6 has its tail: a HIGH", inputs: { BI: true, LT: true, RBI: true, A: false, B: true, C: true, D: false }, expectedOutputs: { a: true, b: false, c: true, d: true, e: true, f: true, g: true } },
+      { description: "BCD 8: every segment HIGH", inputs: { BI: true, LT: true, RBI: true, A: false, B: false, C: false, D: true }, expectedOutputs: { a: true, b: true, c: true, d: true, e: true, f: true, g: true } },
+      { description: "BCD 9 has its tail: d HIGH", inputs: { BI: true, LT: true, RBI: true, A: true, B: false, C: false, D: true }, expectedOutputs: { a: true, b: true, c: true, d: true, e: false, f: true, g: true } },
+      { description: "15 is blank", inputs: { BI: true, LT: true, RBI: true, A: true, B: true, C: true, D: true }, expectedOutputs: { a: false, b: false, c: false, d: false, e: false, f: false, g: false } },
     ],
   },
 

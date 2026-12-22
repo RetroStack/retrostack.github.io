@@ -143,7 +143,9 @@ export const IC_74LS247_DEFINITION = defineDipDevice({
         { id: "D0", type: "VCC", x: 60, y: 140 },
         { id: "D1", type: "DIP_SWITCH", x: 50, y: 230, config: { switchCount: 4 } },
         { id: "D2", type: "74LS247", x: 180, y: 180 },
-        { id: "D3", type: "SEVEN_SEGMENT_DISPLAY", x: 320, y: 180 },
+        // These outputs sink a lit segment LOW, as a common-anode display wants: the
+        // display's inputs are inverted, so that LOW lights and a released output does not.
+        { id: "D3", type: "SEVEN_SEGMENT_DISPLAY", x: 320, y: 180, pinConfig: { a: { inverted: true }, b: { inverted: true }, c: { inverted: true }, d: { inverted: true }, e: { inverted: true }, f: { inverted: true }, g: { inverted: true } } },
       ],
       connections: [
         { from: { deviceId: "D0", pinName: "OUT" }, to: { deviceId: "D2", pinName: "LT" } },

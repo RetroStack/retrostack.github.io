@@ -562,14 +562,17 @@ exports[`74xx behaviour 74LS49 1`] = `
 [
   "meta 74LS49|74xx-encoders|basic=0|ttl=1|fanout=10|role=-|BCD to 7-Segment Decoder Open Collector (14-pin DIP)",
   "state U config U",
-  "showcase 74LS49 Demo|400x350|devices=4|connections=12 tests truthTable=3",
-  "empty 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=Z}|{}",
-  "null 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=Z}|{}",
-  "false 0:{a=Z,b=Z,c=Z,d=Z,e=Z,f=Z,g=Z}|{}",
-  "true 0:{a=Z,b=Z,c=Z,d=Z,e=Z,f=Z,g=Z}|{}",
-  "case0 {A=0,B=0,BI=1,C=0,D=0} -> 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=Z}|{}",
-  "case1 {A=1,B=0,BI=1,C=0,D=0} -> 0:{a=Z,b=0,c=0,d=Z,e=Z,f=Z,g=Z}|{}",
-  "case2 {A=0,B=0,BI=0,C=0,D=0} -> 0:{a=Z,b=Z,c=Z,d=Z,e=Z,f=Z,g=Z}|{}",
+  "showcase 74LS49 Demo|500x350|devices=11|connections=19 tests truthTable=6",
+  "empty 0:{a=Z,b=Z,c=Z,d=Z,e=Z,f=Z,g=0}|{}",
+  "null 0:{a=Z,b=Z,c=Z,d=Z,e=Z,f=Z,g=0}|{}",
+  "false 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=0}|{}",
+  "true 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=0}|{}",
+  "case0 {A=0,B=0,BI=1,C=0,D=0} -> 0:{a=Z,b=Z,c=Z,d=Z,e=Z,f=Z,g=0}|{}",
+  "case1 {A=1,B=0,BI=1,C=0,D=0} -> 0:{a=0,b=Z,c=Z,d=0,e=0,f=0,g=0}|{}",
+  "case2 {A=0,B=1,BI=1,C=1,D=0} -> 0:{a=0,b=0,c=Z,d=Z,e=Z,f=Z,g=Z}|{}",
+  "case3 {A=1,B=0,BI=1,C=0,D=1} -> 0:{a=Z,b=Z,c=Z,d=0,e=0,f=Z,g=Z}|{}",
+  "case4 {A=1,B=1,BI=1,C=1,D=1} -> 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=0}|{}",
+  "case5 {A=0,B=0,BI=0,C=0,D=1} -> 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=0}|{}",
 ]
 `;
 
@@ -1572,7 +1575,7 @@ exports[`74xx behaviour 74LS181 1`] = `
 [
   "meta 74LS181|74xx-arithmetic|basic=0|ttl=1|fanout=10|role=-|4-Bit Arithmetic Logic Unit (ALU) (24-pin DIP)",
   "state U config U",
-  "showcase 74LS181 Demo|500x500|devices=10|connections=18 tests truthTable=3",
+  "showcase 74LS181 Demo|500x500|devices=10|connections=18 tests truthTable=11",
   "empty 0:{AEB=0,Cn4=1,F0=0,F1=0,F2=0,F3=0,G=1,P=0}|{}",
   "null 0:{AEB=0,Cn4=1,F0=0,F1=0,F2=0,F3=0,G=1,P=0}|{}",
   "false 0:{AEB=0,Cn4=1,F0=1,F1=0,F2=0,F3=0,G=1,P=0}|{}",
@@ -1580,6 +1583,14 @@ exports[`74xx behaviour 74LS181 1`] = `
   "case0 {A0=1,A1=0,A2=1,A3=0,B0=0,B1=0,B2=0,B3=0,Cn=1,M=1,S0=1,S1=1,S2=1,S3=1} -> 0:{AEB=0,Cn4=1,F0=1,F1=0,F2=1,F3=0,G=1,P=0}|{}",
   "case1 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=1,B2=0,B3=0,Cn=1,M=1,S0=0,S1=1,S2=1,S3=0} -> 0:{AEB=0,Cn4=1,F0=0,F1=1,F2=1,F3=0,G=1,P=1}|{}",
   "case2 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=1,B2=0,B3=0,Cn=1,M=0,S0=1,S1=0,S2=0,S3=1} -> 0:{AEB=0,Cn4=1,F0=0,F1=0,F2=0,F3=1,G=1,P=1}|{}",
+  "case3 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=1,B2=0,B3=0,Cn=0,M=0,S0=0,S1=1,S2=1,S3=0} -> 0:{AEB=0,Cn4=0,F0=0,F1=1,F2=0,F3=0,G=1,P=1}|{}",
+  "case4 {A0=1,A1=1,A2=0,A3=0,B0=1,B1=0,B2=1,B3=0,Cn=0,M=0,S0=0,S1=1,S2=1,S3=0} -> 0:{AEB=0,Cn4=1,F0=0,F1=1,F2=1,F3=1,G=1,P=1}|{}",
+  "case5 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=1,B2=0,B3=0,Cn=1,M=0,S0=0,S1=1,S2=1,S3=0} -> 0:{AEB=0,Cn4=0,F0=1,F1=0,F2=0,F3=0,G=1,P=1}|{}",
+  "case6 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=1,B2=0,B3=0,Cn=0,M=0,S0=1,S1=1,S2=0,S3=0} -> 0:{AEB=0,Cn4=0,F0=0,F1=0,F2=0,F3=0,G=1,P=1}|{}",
+  "case7 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=1,B2=0,B3=0,Cn=1,M=0,S0=1,S1=1,S2=0,S3=0} -> 0:{AEB=1,Cn4=1,F0=1,F1=1,F2=1,F3=1,G=1,P=1}|{}",
+  "case8 {A0=1,A1=0,A2=1,A3=0,B0=0,B1=0,B2=0,B3=0,Cn=1,M=0,S0=1,S1=1,S2=1,S3=1} -> 0:{AEB=0,Cn4=0,F0=0,F1=0,F2=1,F3=0,G=1,P=0}|{}",
+  "case9 {A0=0,A1=0,A2=0,A3=0,B0=0,B1=0,B2=0,B3=0,Cn=1,M=0,S0=1,S1=1,S2=1,S3=1} -> 0:{AEB=1,Cn4=1,F0=1,F1=1,F2=1,F3=1,G=1,P=0}|{}",
+  "case10 {A0=1,A1=0,A2=0,A3=0,B0=1,B1=1,B2=0,B3=0,Cn=1,M=0,S0=0,S1=1,S2=0,S3=0} -> 0:{AEB=0,Cn4=1,F0=1,F1=0,F2=1,F3=1,G=1,P=1}|{}",
 ]
 `;
 
@@ -1887,16 +1898,21 @@ exports[`74xx behaviour 74LS248 1`] = `
 [
   "meta 74LS248|74xx-encoders|basic=0|ttl=1|fanout=10|role=-|BCD to 7-Segment Decoder Internal Pull-Up (16-pin DIP)",
   "state U config U",
-  "showcase 74LS248 Demo|400x380|devices=4|connections=14 tests truthTable=5",
-  "empty 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=1}|{}",
-  "null 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=1}|{}",
-  "false 0:{a=1,b=1,c=1,d=1,e=1,f=1,g=1}|{}",
-  "true 0:{a=1,b=1,c=1,d=1,e=1,f=1,g=1}|{}",
-  "case0 {A=0,B=0,BI=0,C=0,D=0,LT=1,RBI=1} -> 0:{a=1,b=1,c=1,d=1,e=1,f=1,g=1}|{}",
-  "case1 {A=0,B=0,BI=1,C=0,D=0,LT=0,RBI=1} -> 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=0}|{}",
-  "case2 {A=0,B=0,BI=1,C=0,D=0,LT=1,RBI=1} -> 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=1}|{}",
-  "case3 {A=1,B=0,BI=1,C=0,D=0,LT=1,RBI=1} -> 0:{a=1,b=0,c=0,d=1,e=1,f=1,g=1}|{}",
-  "case4 {A=0,B=0,BI=1,C=0,D=1,LT=1,RBI=1} -> 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=0}|{}",
+  "showcase 74LS248 Demo|400x380|devices=4|connections=14 tests truthTable=10",
+  "empty 0:{a=1,b=1,c=1,d=1,e=1,f=1,g=0}|{}",
+  "null 0:{a=1,b=1,c=1,d=1,e=1,f=1,g=0}|{}",
+  "false 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=0}|{}",
+  "true 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=0}|{}",
+  "case0 {A=0,B=0,BI=0,C=0,D=1,LT=0,RBI=1} -> 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=0}|{}",
+  "case1 {A=0,B=0,BI=1,C=0,D=0,LT=0,RBI=1} -> 0:{a=1,b=1,c=1,d=1,e=1,f=1,g=1}|{}",
+  "case2 {A=0,B=0,BI=1,C=0,D=0,LT=1,RBI=0} -> 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=0}|{}",
+  "case3 {A=1,B=0,BI=1,C=0,D=0,LT=1,RBI=0} -> 0:{a=0,b=1,c=1,d=0,e=0,f=0,g=0}|{}",
+  "case4 {A=0,B=0,BI=1,C=0,D=0,LT=1,RBI=1} -> 0:{a=1,b=1,c=1,d=1,e=1,f=1,g=0}|{}",
+  "case5 {A=1,B=0,BI=1,C=0,D=0,LT=1,RBI=1} -> 0:{a=0,b=1,c=1,d=0,e=0,f=0,g=0}|{}",
+  "case6 {A=0,B=1,BI=1,C=1,D=0,LT=1,RBI=1} -> 0:{a=1,b=0,c=1,d=1,e=1,f=1,g=1}|{}",
+  "case7 {A=0,B=0,BI=1,C=0,D=1,LT=1,RBI=1} -> 0:{a=1,b=1,c=1,d=1,e=1,f=1,g=1}|{}",
+  "case8 {A=1,B=0,BI=1,C=0,D=1,LT=1,RBI=1} -> 0:{a=1,b=1,c=1,d=1,e=0,f=1,g=1}|{}",
+  "case9 {A=1,B=1,BI=1,C=1,D=1,LT=1,RBI=1} -> 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=0}|{}",
 ]
 `;
 
@@ -2385,7 +2401,7 @@ exports[`74xx behaviour 74LS381 1`] = `
 [
   "meta 74LS381|74xx-arithmetic|basic=0|ttl=1|fanout=10|role=-|4-Bit ALU/Function Generator (20-pin DIP)",
   "state U config U",
-  "showcase 74LS381 Demo|400x400|devices=5|connections=7 tests truthTable=7",
+  "showcase 74LS381 Demo|400x400|devices=5|connections=7 tests truthTable=12",
   "empty 0:{CN4=0,F0=0,F1=0,F2=0,F3=0,G=0,P=0}|{}",
   "null 0:{CN4=0,F0=0,F1=0,F2=0,F3=0,G=0,P=0}|{}",
   "false 0:{CN4=0,F0=0,F1=0,F2=0,F3=0,G=0,P=0}|{}",
@@ -2394,9 +2410,14 @@ exports[`74xx behaviour 74LS381 1`] = `
   "case1 {A0=0,A1=0,B0=0,B1=0,CN=0,S0=1,S1=1,S2=1} -> 0:{CN4=0,F0=1,F1=1,F2=1,F3=1,G=0,P=0}|{}",
   "case2 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=1,B2=0,B3=0,CN=0,S0=1,S1=1,S2=0} -> 0:{CN4=0,F0=0,F1=0,F2=0,F3=1,G=0,P=0}|{}",
   "case3 {A0=1,A1=1,A2=1,A3=1,B0=1,B1=0,B2=0,B3=0,CN=0,S0=1,S1=1,S2=0} -> 0:{CN4=1,F0=0,F1=0,F2=0,F3=0,G=0,P=1}|{}",
-  "case4 {A0=0,A1=1,A2=0,A3=1,B0=0,B1=0,B2=1,B3=1,CN=0,S0=0,S1=1,S2=1} -> 0:{CN4=0,F0=0,F1=0,F2=0,F3=1,G=0,P=0}|{}",
-  "case5 {A0=0,A1=1,A2=0,A3=1,B0=1,B1=0,B2=1,B3=0,CN=0,S0=1,S1=0,S2=1} -> 0:{CN4=0,F0=1,F1=1,F2=1,F3=1,G=0,P=1}|{}",
-  "case6 {A0=0,A1=1,A2=0,A3=1,B0=0,B1=0,B2=1,B3=1,CN=0,S0=0,S1=0,S2=1} -> 0:{CN4=0,F0=0,F1=1,F2=1,F3=0,G=0,P=0}|{}",
+  "case4 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=1,B2=0,B3=0,CN=1,S0=0,S1=1,S2=0} -> 0:{CN4=1,F0=0,F1=1,F2=0,F3=0,G=0,P=0}|{}",
+  "case5 {A0=1,A1=1,A2=0,A3=0,B0=1,B1=0,B2=1,B3=0,CN=1,S0=0,S1=1,S2=0} -> 0:{CN4=0,F0=0,F1=1,F2=1,F3=1,G=0,P=0}|{}",
+  "case6 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=0,B2=1,B3=0,CN=0,S0=0,S1=1,S2=0} -> 0:{CN4=0,F0=1,F1=1,F2=1,F3=1,G=0,P=0}|{}",
+  "case7 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=1,B2=0,B3=0,CN=1,S0=1,S1=0,S2=0} -> 0:{CN4=0,F0=0,F1=1,F2=1,F3=1,G=0,P=0}|{}",
+  "case8 {A0=1,A1=1,A2=0,A3=0,B0=1,B1=0,B2=1,B3=0,CN=1,S0=1,S1=0,S2=0} -> 0:{CN4=1,F0=0,F1=1,F2=0,F3=0,G=0,P=0}|{}",
+  "case9 {A0=0,A1=1,A2=0,A3=1,B0=0,B1=0,B2=1,B3=1,CN=0,S0=0,S1=1,S2=1} -> 0:{CN4=0,F0=0,F1=0,F2=0,F3=1,G=0,P=0}|{}",
+  "case10 {A0=0,A1=1,A2=0,A3=1,B0=1,B1=0,B2=1,B3=0,CN=0,S0=1,S1=0,S2=1} -> 0:{CN4=0,F0=1,F1=1,F2=1,F3=1,G=0,P=1}|{}",
+  "case11 {A0=0,A1=1,A2=0,A3=1,B0=0,B1=0,B2=1,B3=1,CN=0,S0=0,S1=0,S2=1} -> 0:{CN4=0,F0=0,F1=1,F2=1,F3=0,G=0,P=0}|{}",
 ]
 `;
 

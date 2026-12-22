@@ -918,6 +918,15 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: the 74LS181's carry out is right when it subtracts
+  (A minus B with nothing borrowed reported a borrow), and the
+  74LS381's is no longer HIGH for every subtraction.
+- Logic Simulator: the 74LS248 and the 74LS49 drive their segments
+  active-high, as their data sheets have it; both drove them as the
+  active-low parts do. The 49's outputs are open collectors: a lit
+  segment is released, and its demo has the pull-ups it needs.
+- Logic Simulator: the demos of the 74LS46, 47, 49, 247 and 248 show
+  the digit that is set. The display was dark or showed the inverse.
 - Logic Simulator: the 74LS07 buffers. It inverted, which is the
   74LS06: a HIGH through it and a pull-up read LOW.
 - Logic Simulator: the 74LS168's ripple carry is active-low, as its

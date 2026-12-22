@@ -163,6 +163,28 @@ describe("every showcase runs", () => {
     expect([...counts].sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
   });
 
+  describe("the seven-segment decoder demos show the digit that is set", () => {
+    // The display lights a segment whose input is HIGH. The 46, 47 and 247
+    // sink a lit segment LOW and went straight in, so 0 lit the middle bar
+    // alone or nothing at all; the 248 and the 49 drove the wrong level.
+    const lit = (type: string, clicks: string[]) => {
+      const runtime = build(DEVICE_INDEX[type]!.showcaseSchematic!);
+      const find = (wanted: string) => runtime.getAllDevices().find((id) => runtime.getDevice(id)!.type === wanted)!;
+      for (let i = 0; i < 10; i += 1) runtime.loop();
+      for (const region of clicks) {
+        runtime.triggerClick(find("DIP_SWITCH"), region);
+        for (let i = 0; i < 10; i += 1) runtime.loop();
+      }
+      const display = runtime.getDevice(find("SEVEN_SEGMENT_DISPLAY"))!;
+      return ["a", "b", "c", "d", "e", "f", "g"].filter((segment) => display.context.input.get(segment) === true).join("");
+    };
+
+    // The 74LS48's demo shows four of its outputs on LEDs and has no display.
+    it.each(["74LS46", "74LS47", "74LS49", "74LS247", "74LS248"])("%s: 0 with nothing switched, 1 with the first switch, 7 with three", (type) => {
+      expect([lit(type, []), lit(type, ["sw0"]), lit(type, ["sw0", "sw1", "sw2"])]).toEqual(["abcdef", "bc", "abc"]);
+    });
+  });
+
   it.each(SHOWCASES)("%s reports no runtime errors after settling", (_type, showcase) => {
     const runtime = build(showcase);
     for (let i = 0; i < 10; i += 1) runtime.loop();

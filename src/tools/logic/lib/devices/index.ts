@@ -16,6 +16,7 @@ import type {
   DeviceCategory,
   DeviceContext,
   PinConfiguration,
+  PinConfigOptions,
   ParsedJSONDevice,
   ComputeResults,
   CompositePin,
@@ -83,7 +84,7 @@ export type ShowcaseSchematic = {
       x: number;
       y: number;
       config?: Record<string, unknown>;
-      pinConfig?: Record<string, boolean>;
+      pinConfig?: Record<string, PinConfigOptions | boolean>;
     }>;
     connections: Array<{
       from: CompositePin;
