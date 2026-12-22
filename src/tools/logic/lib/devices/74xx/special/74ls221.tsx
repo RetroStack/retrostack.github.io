@@ -83,7 +83,9 @@ export const IC_74LS221_DEFINITION = defineDipDevice({
     const state: Record<string, unknown> = { prev1A: a1, prev1B: b1, prev2A: a2, prev2B: b2 };
 
     // Monostable 1 (non-retriggerable)
-    if (clr1 !== true) {
+    // Clear is asserted at low and at nothing else: an Invalid clear cut
+    // the pulse short, where most parts take an Invalid control for released.
+    if (clr1 === false) {
       pulse1 = state.pulse1 = 0;
       locked1 = state.locked1 = false;
     } else if (pulse1 > 0) {
@@ -101,7 +103,7 @@ export const IC_74LS221_DEFINITION = defineDipDevice({
     }
 
     // Monostable 2 (non-retriggerable)
-    if (clr2 !== true) {
+    if (clr2 === false) {
       pulse2 = state.pulse2 = 0;
       locked2 = state.locked2 = false;
     } else if (pulse2 > 0) {

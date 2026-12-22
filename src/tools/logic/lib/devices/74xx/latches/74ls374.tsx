@@ -85,8 +85,9 @@ export const IC_74LS374_DEFINITION = defineDipDevice({
     // Output depends on OE
     const output: Record<string, LogicValue> = {};
     for (let i = 0; i < 8; i++) {
-      if (oe === true) {
-        // High impedance when OE is high
+      if (oe !== false) {
+        // High impedance unless OE is low: an Invalid OE enabled the
+        // outputs, where an enable asserts at its one level only
         output[`Q${i}`] = null;
       } else {
         // Normal output

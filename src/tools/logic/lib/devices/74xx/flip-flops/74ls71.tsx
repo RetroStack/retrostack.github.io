@@ -62,7 +62,10 @@ export const IC_74LS71_DEFINITION = defineDipDevice({
     const clr = getSingleInput(context.input, "CLR");
 
     // Asynchronous clear (active-low)
-    if (clr !== true) {
+    // Asserted at low, and at nothing else: an Invalid input is a conflict,
+    // not a level, and was taken for an assertion here where most parts take
+    // it for released.
+    if (clr === false) {
       q = false;
     } else if (isFallingEdge(prevClk, clk)) {
       // Master-slave: captures on falling edge

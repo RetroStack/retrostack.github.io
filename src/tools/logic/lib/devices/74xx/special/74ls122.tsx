@@ -71,8 +71,10 @@ export const IC_74LS122_DEFINITION = defineDipDevice({
     // compute, so it did not end while the inputs were held.
     const state: Record<string, unknown> = { prevGate: gate };
 
-    // Clear overrides everything
-    if (clr !== true) {
+    // Clear overrides everything. It is asserted at low and at nothing
+    // else: an Invalid clear cut the pulse short, where most parts take an
+    // Invalid control for released.
+    if (clr === false) {
       pulseCount = state.pulseCount = 0;
     } else {
       if (gate && !prevGate) {

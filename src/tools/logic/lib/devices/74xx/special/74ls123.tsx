@@ -86,7 +86,9 @@ export const IC_74LS123_DEFINITION = defineDipDevice({
     const state: Record<string, unknown> = { prevGate1: gate1, prevGate2: gate2 };
 
     // Monostable 1
-    if (clr1 !== true) {
+    // Clear is asserted at low and at nothing else: an Invalid clear cut
+    // the pulse short, where most parts take an Invalid control for released.
+    if (clr1 === false) {
       pulse1 = state.pulse1 = 0;
     } else {
       if (gate1 && !prevGate1) {
@@ -97,7 +99,7 @@ export const IC_74LS123_DEFINITION = defineDipDevice({
     }
 
     // Monostable 2
-    if (clr2 !== true) {
+    if (clr2 === false) {
       pulse2 = state.pulse2 = 0;
     } else {
       if (gate2 && !prevGate2) {

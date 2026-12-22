@@ -641,8 +641,8 @@ exports[`74xx behaviour 74LS72 1`] = `
   "meta 74LS72|74xx-flip-flops|basic=0|ttl=1|fanout=10|role=-|AND-Gated JK Master-Slave Flip-Flop (14-pin DIP)",
   "state {prevClk=0,q=0} config U",
   "showcase 74LS72 Demo|400x320|devices=5|connections=7 tests sequences=2",
-  "empty 0:{Q=1,QN=0}|{prevClk=0,q=0}",
-  "null 0:{Q=1,QN=0}|{prevClk=0,q=0}",
+  "empty 0:{Q=0,QN=1}|{prevClk=0,q=0}",
+  "null 0:{Q=0,QN=1}|{prevClk=0,q=0}",
   "false 0:{Q=1,QN=0}|{prevClk=0,q=0}",
   "true 0:{Q=0,QN=1}|{prevClk=0,q=0}",
 ]
@@ -2320,8 +2320,8 @@ exports[`74xx behaviour 74LS373 1`] = `
   "meta 74LS373|74xx-latches|basic=0|ttl=1|fanout=10|role=-|Octal Transparent Latch with Tri-State (20-pin DIP)",
   "state {latch=0} config U",
   "showcase 74LS373 Demo|450x450|devices=9|connections=11 tests sequences=3",
-  "empty 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{latch=0}",
-  "null 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{latch=0}",
+  "empty 0:{Q0=Z,Q1=Z,Q2=Z,Q3=Z,Q4=Z,Q5=Z,Q6=Z,Q7=Z}|{latch=0}",
+  "null 0:{Q0=Z,Q1=Z,Q2=Z,Q3=Z,Q4=Z,Q5=Z,Q6=Z,Q7=Z}|{latch=0}",
   "false 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{latch=0}",
   "true 0:{Q0=Z,Q1=Z,Q2=Z,Q3=Z,Q4=Z,Q5=Z,Q6=Z,Q7=Z}|{latch=0}",
 ]
@@ -2332,8 +2332,8 @@ exports[`74xx behaviour 74LS374 1`] = `
   "meta 74LS374|74xx-latches|basic=0|ttl=1|fanout=10|role=-|Octal D-Type Flip-Flop with Tri-State (20-pin DIP)",
   "state {prevClk=0,register=0} config U",
   "showcase 74LS374 Demo|450x450|devices=8|connections=10 tests sequences=2",
-  "empty 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{prevClk=0,register=0}",
-  "null 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{prevClk=0,register=0}",
+  "empty 0:{Q0=Z,Q1=Z,Q2=Z,Q3=Z,Q4=Z,Q5=Z,Q6=Z,Q7=Z}|{prevClk=0,register=0}",
+  "null 0:{Q0=Z,Q1=Z,Q2=Z,Q3=Z,Q4=Z,Q5=Z,Q6=Z,Q7=Z}|{prevClk=0,register=0}",
   "false 0:{Q0=0,Q1=0,Q2=0,Q3=0,Q4=0,Q5=0,Q6=0,Q7=0}|{prevClk=0,register=0}",
   "true 0:{Q0=Z,Q1=Z,Q2=Z,Q3=Z,Q4=Z,Q5=Z,Q6=Z,Q7=Z}|{prevClk=0,register=0}",
 ]

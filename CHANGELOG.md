@@ -918,6 +918,10 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: seven 74xx parts take an Invalid clear, preset or
+  output enable for released, as the other parts do. The 74LS71 cleared
+  and the 74LS72 preset on a conflict, the 74LS122, 123 and 221 cut
+  their pulse short, and the 74LS373 and 374 drove their outputs.
 - Logic Simulator: 22 of the 74xx gates pass an Invalid input on to the
   output it decides, as the 74LS00 and its like did. A conflict on an
   input of a 74LS05, a 74LS132 or a 74LS38 came out as a clean level.
