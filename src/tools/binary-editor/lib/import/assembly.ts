@@ -168,15 +168,16 @@ function parseValue(token: string): number {
 function parseStringLiteral(token: string): number[] {
   const bytes: number[] = [];
 
-  // The string runs from the first quote to the next quote of either kind,
-  // which is what the expression here always matched. It also had two ways
-  // to take every backslash, and tried them all when no quote closed the
-  // string: twice the time for each backslash more.
+  // The string runs from its first quote to the next quote of the same kind,
+  // which is where the line was split into tokens: closing it at either kind
+  // cut "it's" down to "it" and moved every later byte one place back. (The
+  // expression this replaced also had two ways to take every backslash, and
+  // tried them all when no quote closed the string.)
   const isQuote = (char: string) => char === '"' || char === "'";
   let open = 0;
   while (open < token.length && !isQuote(token[open])) open++;
   let close = open + 1;
-  while (close < token.length && !isQuote(token[close])) close++;
+  while (close < token.length && token[close] !== token[open]) close++;
   if (close >= token.length) {
     throw new AssemblyParseError(`Invalid string literal: ${token}`);
   }

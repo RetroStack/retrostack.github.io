@@ -35,10 +35,13 @@ describe("an assembly string, as it has always been read", () => {
     expect(between('""')).toEqual({ data: [1, 3], warnings: [] });
   });
 
-  it("ends at the first quote of either kind, so an apostrophe cuts it short", () => {
-    // A quirk, kept: the string is split off by its own quote and then closed by any.
-    expect(db('"it\'s"')).toEqual(bytes("it"));
-    expect(db("'say \"hi\"'")).toEqual(bytes("say "));
+  it("ends at the quote it began with, so the other kind is a character in it", () => {
+    // The line was split into tokens by the string's own quote, and the string
+    // then closed at the next quote of either kind: "it's" came in as "it", and
+    // every byte after it sat one place early, with no warning.
+    expect(db('"it\'s"')).toEqual(bytes("it's"));
+    expect(db("'say \"hi\"'")).toEqual(bytes('say "hi"'));
+    expect(db('"don\'t", 0, "can\'t"')).toEqual([...bytes("don't"), 0, ...bytes("can't")]);
   });
 
   it("ends at a quote even after a backslash, and drops a backslash that ends it", () => {

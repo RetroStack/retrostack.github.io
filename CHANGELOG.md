@@ -1460,6 +1460,9 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Binary ROM Editor: importing assembly reads a string up to the quote
+  it began with. `DB "it's"` came in as "it", and every byte after it
+  sat one place early.
 - Character ROM Editor: a shared character set's page has a title and
   description of its own ("Shared Character Set - RetroStack"), where
   the tab and link previews showed the site's default. A tool page
