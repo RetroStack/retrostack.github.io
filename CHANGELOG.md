@@ -1460,6 +1460,9 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Character ROM Editor: Ctrl or Cmd with the wheel over the character
+  canvas zooms the canvas alone. The page zoomed along with it, and so
+  did a trackpad pinch.
 - ROM Export: the padding, bit order and byte order chosen on the
   options step are kept when the wizard comes back to it. Each return
   applied the first ROM's chip's layout again, and Download used that.

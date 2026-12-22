@@ -522,22 +522,26 @@ export function EditorCanvas({
   }, [isDragging, onDragEnd]);
 
   // Handle scroll wheel zoom
-  const handleWheel = useCallback(
-    (e: React.WheelEvent<HTMLDivElement>) => {
-      // Only zoom if Ctrl/Cmd is held
-      if (e.ctrlKey || e.metaKey) {
-        e.preventDefault();
-        if (onZoomChange) {
-          const delta = e.deltaY > 0 ? -4 : 4;
-          const newZoom = Math.min(maxZoom, Math.max(minZoom, zoom + delta));
-          if (newZoom !== zoom) {
-            onZoomChange(newZoom);
-          }
-        }
-      }
-    },
-    [zoom, minZoom, maxZoom, onZoomChange],
-  );
+  // Ctrl or Cmd with the wheel zooms the canvas, and only the canvas. The listener is on the
+  // element itself and not React's onWheel: React listens for the wheel as a passive listener,
+  // where preventDefault does nothing, so the page zoomed along (a trackpad pinch included).
+  const wheelZoomRef = useRef({ zoom, minZoom, maxZoom, onZoomChange });
+  useEffect(() => {
+    wheelZoomRef.current = { zoom, minZoom, maxZoom, onZoomChange };
+  }, [zoom, minZoom, maxZoom, onZoomChange]);
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const handleWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const now = wheelZoomRef.current;
+      const newZoom = Math.min(now.maxZoom, Math.max(now.minZoom, now.zoom + (e.deltaY > 0 ? -4 : 4)));
+      if (newZoom !== now.zoom) now.onZoomChange?.(newZoom);
+    };
+    container.addEventListener("wheel", handleWheel, { passive: false });
+    return () => container.removeEventListener("wheel", handleWheel);
+  }, [containerRef]);
 
 
   if (!character) {
@@ -567,7 +571,6 @@ export function EditorCanvas({
       role="application"
       aria-label="Pixel editor canvas"
       aria-roledescription="Pixel editor"
-      onWheel={handleWheel}
       onTouchStart={pinchHandlers.onTouchStart}
       onTouchMove={pinchHandlers.onTouchMove}
       onTouchEnd={pinchHandlers.onTouchEnd}
