@@ -1460,6 +1460,10 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Binary ROM Editor: the Data Inspector's LE and BE buttons switch the
+  byte order, and it is kept for the next visit. They were on the page
+  and did nothing, so big-endian values could not be read.
+  `binrom_set_view` takes `endian` and returns it.
 - Binary ROM Editor: when Import to Library cannot save, the import
   page says why ("Could not add it to the library: ..."), and for a full
   browser storage what helps. The button came back on and nothing else

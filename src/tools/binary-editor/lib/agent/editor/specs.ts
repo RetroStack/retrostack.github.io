@@ -22,7 +22,7 @@ import {
   binromGoTo,
   binromUpdateDocument,
 } from "@/tools/binary-editor/lib/agent/specs";
-import type { DisplayMode, SearchQueryType } from "@/tools/binary-editor/lib/types";
+import type { DisplayMode, EndianMode, SearchQueryType } from "@/tools/binary-editor/lib/types";
 
 const OFFSET = s.integer({ minimum: 0, description: "A byte's offset from the start of the document" });
 const SEARCH_TYPES = ["hex", "text", "wildcard"] as const satisfies readonly SearchQueryType[];
@@ -31,6 +31,7 @@ export const AGENT_BOOKMARK_COLORS = BOOKMARK_COLORS.map((color) => color.name.t
 export const MAX_READ_BYTES = 4096;
 const DISPLAY_MODES = ["hex", "decimal", "binary", "octal"] as const satisfies readonly DisplayMode[];
 const BOOKMARK_SORTS = ["offset", "name", "created"] as const satisfies readonly BookmarkSortBy[];
+const ENDIAN_MODES = ["little", "big"] as const satisfies readonly EndianMode[];
 
 export const binromGetDocument = defineAgentTool({
   name: "binrom_get_document",
@@ -221,8 +222,13 @@ export const binromOpenCharacterRom = defineAgentTool({
 export const binromSetView = defineAgentTool({
   name: "binrom_set_view",
   title: "Change the editor's view",
-  description: "Show bytes in hex, decimal, binary or octal, or order the bookmarks. As the header and panel do.",
-  inputSchema: s.object({ mode: s.enumOf(DISPLAY_MODES), bookmarkSort: s.enumOf(BOOKMARK_SORTS) }),
+  description:
+    "Show bytes in hex, decimal, binary or octal, or order the bookmarks. As the header and panels do; `endian` is the Data Inspector's LE and BE.",
+  inputSchema: s.object({
+    mode: s.enumOf(DISPLAY_MODES),
+    endian: s.enumOf(ENDIAN_MODES, { description: "The byte order multi-byte values are read in (binrom_inspect_bytes)" }),
+    bookmarkSort: s.enumOf(BOOKMARK_SORTS),
+  }),
   effect: "view",
   untrustedOutput: false,
 });

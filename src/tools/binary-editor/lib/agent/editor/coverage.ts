@@ -200,7 +200,7 @@ const EDITOR_FEATURES: AgentCoverageMap<EditorFeature, ToolName> = {
   "file-info": { tool: "binrom_get_document" },
   checksums: { tool: "binrom_get_checksums" },
   "data-inspector": { tool: "binrom_inspect_bytes" },
-  "inspector-endian-toggle": { excluded: "The inspector's LE/BE buttons are not wired to anything, so they change nothing (reported)." },
+  "inspector-endian-toggle": { tool: "binrom_set_view", op: "endian" },
   "character-rom-analyze": { tool: "binrom_find_character_roms" },
   "character-rom-select-region": { tool: "binrom_select_bytes", op: "region" },
   "character-rom-open-region": { tool: "binrom_open_character_rom" },

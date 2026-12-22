@@ -366,13 +366,15 @@ export function useEditAgentTools(state: EditAgentState): void {
         }
         return navigateAfterCall(push, href);
       },
-      binrom_set_view: ({ mode, bookmarkSort }, ctx) => {
+      binrom_set_view: ({ mode, endian, bookmarkSort }, ctx) => {
         editor();
         ctx.commit(() => {
           if (mode) latest.current.editor.setDisplaySettings({ mode });
+          if (endian) latest.current.editor.setDisplaySettings({ endianMode: endian });
           if (bookmarkSort) latest.current.bookmarks.setSortBy(bookmarkSort);
         });
-        return { mode: latest.current.editor.displaySettings.mode, bookmarkSort: latest.current.bookmarks.sortBy };
+        const { mode: shown, endianMode } = latest.current.editor.displaySettings;
+        return { mode: shown, endian: endianMode, bookmarkSort: latest.current.bookmarks.sortBy };
       },
       binrom_save_document: async (_input, ctx) => {
         editor();

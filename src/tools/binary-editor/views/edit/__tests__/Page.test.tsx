@@ -18,7 +18,7 @@ import { ToolProvider } from "@/core/hooks/useToolContext";
 import { binaryEditorConfig } from "@/tools/binary-editor/lib/toolConfig";
 import { CharacterRomSyncError } from "@/tools/binary-editor/lib/integration/characterRomAdapter";
 import { DEFAULT_TIPS_PREFERENCES } from "@/core/lib/tips/types";
-import { BINARY_EDITOR_STORAGE_KEY_TIPS_OVERLAY } from "@/tools/binary-editor/lib/storage/keys";
+import { BINARY_EDITOR_STORAGE_KEY_DISPLAY, BINARY_EDITOR_STORAGE_KEY_TIPS_OVERLAY } from "@/tools/binary-editor/lib/storage/keys";
 import {
   ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
   ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
@@ -348,6 +348,59 @@ describe("Open File over changes that are not saved", () => {
     await waitFor(() => expect(hexCell(0)?.textContent).toBe("AA"), { timeout: 10_000 });
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(mockShowToast).not.toHaveBeenCalledWith('Opened "other.bin"', "success");
+  }, PAGE_RENDER_TIMEOUT_MS);
+});
+
+/*
+ * The Data Inspector's LE and BE buttons are always on the page. They called a
+ * prop the page never passed, so the byte order stayed little-endian and a
+ * big-endian reading of the bytes could not be had.
+ */
+describe("the Data Inspector's byte order", () => {
+  /** What the inspector shows in the row labelled `label`. */
+  const inspected = (label: string) => screen.getByText(label).parentElement!.querySelector("[title]")!.textContent;
+
+  beforeEach(() => localStorage.removeItem(BINARY_EDITOR_STORAGE_KEY_DISPLAY));
+
+  it("reads the bytes the other way round once BE is chosen, and back with LE", async () => {
+    seedPendingFile(ramp(64), "fixture.bin");
+    render(
+      <ToolProvider config={binaryEditorConfig}>
+        <Page />
+      </ToolProvider>,
+    );
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+    // Bytes 02 03: 0x0302 little-endian, 0x0203 big-endian.
+    fireEvent.click(hexCell(2) as HTMLElement);
+    await waitFor(() => expect(inspected("Unsigned 16-bit")).toBe("770"));
+
+    fireEvent.click(screen.getByRole("button", { name: "BE" }));
+    await waitFor(() => expect(inspected("Unsigned 16-bit")).toBe("515"));
+    expect(screen.getByRole("button", { name: "BE" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "LE" })).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(screen.getByRole("button", { name: "LE" }));
+    await waitFor(() => expect(inspected("Unsigned 16-bit")).toBe("770"));
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("keeps the byte order for the next visit", async () => {
+    seedPendingFile(ramp(64), "fixture.bin");
+    const wrap = () => (
+      <ToolProvider config={binaryEditorConfig}>
+        <Page />
+      </ToolProvider>
+    );
+    const first = render(wrap());
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "BE" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "BE" })).toHaveAttribute("aria-pressed", "true"));
+    first.unmount();
+
+    seedPendingFile(ramp(64), "fixture.bin");
+    render(wrap());
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "BE" })).toHaveAttribute("aria-pressed", "true"));
   }, PAGE_RENDER_TIMEOUT_MS);
 });
 

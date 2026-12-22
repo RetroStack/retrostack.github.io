@@ -191,6 +191,7 @@ export const DataInspectorPanel = memo(function DataInspectorPanel({
           <div className="flex items-center bg-retro-dark rounded overflow-hidden border border-retro-grid/30">
             <button
               onClick={() => onEndianChange?.("little")}
+              aria-pressed={displaySettings.endianMode === "little"}
               className={`px-2 py-0.5 text-xs transition-colors ${
                 displaySettings.endianMode === "little"
                   ? "bg-retro-cyan/20 text-retro-cyan"
@@ -202,6 +203,7 @@ export const DataInspectorPanel = memo(function DataInspectorPanel({
             </button>
             <button
               onClick={() => onEndianChange?.("big")}
+              aria-pressed={displaySettings.endianMode === "big"}
               className={`px-2 py-0.5 text-xs transition-colors ${
                 displaySettings.endianMode === "big"
                   ? "bg-retro-cyan/20 text-retro-cyan"

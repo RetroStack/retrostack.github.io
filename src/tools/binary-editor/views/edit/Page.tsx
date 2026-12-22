@@ -810,6 +810,7 @@ export function Page() {
               selection={editor.selection}
               cursorOffset={editor.cursorOffset}
               displaySettings={editor.displaySettings}
+              onEndianChange={(endianMode) => editor.setDisplaySettings({ endianMode })}
             />
             {editor.document && editor.data.length > 0 && (
               <div className="border-t border-retro-grid/30">

@@ -41,6 +41,7 @@ import { runAgentContracts, type AgentContractContext } from "@/core/agent/testi
 import { ToolProvider } from "@/core/hooks/useToolContext";
 import { getCharacterEditorNavData } from "@/core/lib/rom/handoff";
 import { deleteAllSnapshotsForDocument, getSnapshotsForDocument } from "@/tools/binary-editor/lib/storage/snapshots";
+import { BINARY_EDITOR_STORAGE_KEY_DISPLAY } from "@/tools/binary-editor/lib/storage/keys";
 import { indexedDBDocumentStorage } from "@/tools/binary-editor/lib/storage/storage";
 import { EDIT_SPECS } from "@/tools/binary-editor/lib/agent/editor/specs";
 import { binaryEditorConfig } from "@/tools/binary-editor/lib/toolConfig";
@@ -76,6 +77,8 @@ beforeEach(async () => {
   library.saveAs.mockClear();
   library.deleteDocument.mockClear();
   sessionStorage.clear();
+  // The view a case chose is kept for the next visit, which here is the next case.
+  localStorage.removeItem(BINARY_EDITOR_STORAGE_KEY_DISPLAY);
   await deleteAllSnapshotsForDocument("doc-1");
   await indexedDBDocumentStorage.deleteDocument("doc-1");
 });
@@ -409,10 +412,21 @@ runAgentContracts({
     ],
     binrom_set_view: [
       {
+        // The inspector's LE and BE buttons called nothing, and no tool reached the setting.
+        name: "reads multi-byte values big-endian, as the Data Inspector's BE button does",
+        input: { endian: "big" },
+        assert: async (outcome, { call }) => {
+          expect(outcome).toEqual({ ok: true, result: { mode: "hex", endian: "big", bookmarkSort: "offset" } });
+          expect(screen.getByRole("button", { name: "BE" })).toHaveAttribute("aria-pressed", "true");
+          // 48 45 at 0x20: 0x4548 the one way, 0x4845 the other.
+          expect(await call("binrom_inspect_bytes", { offset: 0x20 })).toMatchObject({ ok: true, result: { endian: "big", values: { "Unsigned 16-bit": "18501" } } });
+        },
+      },
+      {
         name: "shows the bytes in binary, as the header's selector does",
         input: { mode: "binary" },
         assert: async (outcome) => {
-          expect(outcome).toEqual({ ok: true, result: { mode: "binary", bookmarkSort: "offset" } });
+          expect(outcome).toEqual({ ok: true, result: { mode: "binary", endian: "little", bookmarkSort: "offset" } });
           expect(await screen.findAllByText("00000000")).not.toHaveLength(0);
         },
       },
