@@ -14,7 +14,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
-import { useVfsListing } from "@/core/vfs/hooks/useFileSystem";
+import { useFileSystem, useVfsListing } from "@/core/vfs/hooks/useFileSystem";
 import { normalizePath, ROOT_PATH, splitPath } from "@/core/vfs/lib/path";
 import type { VfsNode } from "@/core/vfs/lib/types";
 
@@ -63,9 +63,16 @@ export function useVfsBrowser({
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(
     () => new Set(ancestorsOf(normalizePath(initialPath))),
   );
-  const [selected, setSelected] = useState<VfsNode | null>(null);
+  const [picked, setPicked] = useState<VfsNode | null>(null);
 
+  const { fs: open } = useFileSystem(fs);
   const { nodes: listed, ready } = useVfsListing(path, BROWSE_ORDER, fs);
+
+  // The selection as the filesystem holds it now, not as it was when it was
+  // picked: a lock, a pin or a rename since then is in it, and a deleted file
+  // is no selection. An id outlives a rename; the listing above re-renders
+  // this on every change.
+  const selected = picked && open ? open.statById(picked.id) : picked;
 
   const navigate = useCallback((next: string) => {
     const normalized = normalizePath(next);
@@ -74,7 +81,7 @@ export function useVfsBrowser({
     // showing a branch that no longer relates to the contents beside it.
     setExpanded((current) => new Set([...current, ...ancestorsOf(normalized)]));
     // A selection belongs to the folder it was made in.
-    setSelected(null);
+    setPicked(null);
   }, []);
 
   const toggleExpanded = useCallback((target: string) => {
@@ -94,5 +101,5 @@ export function useVfsBrowser({
     return listed.filter((node) => node.kind === "folder" || allowed.has(node.typeId));
   }, [listed, typeKey]);
 
-  return { path, navigate, expanded, toggleExpanded, selected, select: setSelected, nodes, ready };
+  return { path, navigate, expanded, toggleExpanded, selected, select: setPicked, nodes, ready };
 }

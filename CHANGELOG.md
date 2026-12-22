@@ -1460,6 +1460,10 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Files: the details show the file as it is after Lock, Pin or Rename.
+  They kept the file as it was when it was selected: Lock went on
+  reading "Lock" and locked again, Delete stayed on for a locked file,
+  and a renamed file was acted on under its old path.
 - Files: for a file whose tool does not read Files yet (binary and
   machine ROMs, songs, assembly and GAL sources, logic schematics) the
   button reads "Go to <tool>" and says that the file is not loaded,

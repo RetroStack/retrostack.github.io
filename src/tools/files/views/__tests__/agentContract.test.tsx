@@ -143,6 +143,16 @@ runAgentContracts({
         },
       },
       {
+        name: "keeps the renamed file selected, under its new path",
+        input: { path: "/Songs/notes.txt", name: "bridge.txt" },
+        arrange: async ({ call }) => {
+          await call("files_set_view", { folder: "/Songs", select: "/Songs/notes.txt" });
+        },
+        assert: async (_outcome, { call }) => {
+          expect(await call("files_set_view", {})).toMatchObject({ ok: true, result: { selected: "/Songs/bridge.txt" } });
+        },
+      },
+      {
         name: "refuses a name already in use, with the file system's reason",
         input: { path: "/Songs/notes.txt", name: "intro.rsong.json" },
         assert: (outcome) => {

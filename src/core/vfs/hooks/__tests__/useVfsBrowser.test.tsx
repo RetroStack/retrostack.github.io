@@ -68,6 +68,54 @@ describe("useVfsBrowser", () => {
     expect(result.current.selected).toBeNull();
   });
 
+  /*
+   * The selection was the node as it was when it was picked. After a lock, a pin
+   * or a rename it still said unlocked, unpinned and the old path, and whatever
+   * acted on it next acted on a file that was no longer like that, or no longer there.
+   */
+  describe("the selection, after the file changes", () => {
+    async function withIntroSelected() {
+      const fs = await makeFileSystem();
+      const hook = renderHook(() => useVfsBrowser({ fs, initialPath: "/Songs" }));
+      act(() => hook.result.current.select(hook.result.current.nodes[1]));
+      expect(hook.result.current.selected?.path).toBe("/Songs/intro.rsong.json");
+      return { fs, ...hook };
+    }
+
+    it("shows the lock and the pin it was given", async () => {
+      const { fs, result } = await withIntroSelected();
+      expect(result.current.selected).toMatchObject({ locked: false, isPinned: false });
+
+      await act(async () => {
+        await fs.setLocked("/Songs/intro.rsong.json", true);
+        await fs.setUserMeta("/Songs/intro.rsong.json", { isPinned: true });
+      });
+
+      expect(result.current.selected).toMatchObject({ locked: true, isPinned: true });
+    });
+
+    it("follows a rename to the new name and path", async () => {
+      const { fs, result } = await withIntroSelected();
+      const id = result.current.selected?.id;
+
+      await act(async () => {
+        await fs.rename("/Songs/intro.rsong.json", "opening.rsong.json");
+      });
+
+      expect(result.current.selected).toMatchObject({ id, name: "opening.rsong.json", path: "/Songs/opening.rsong.json" });
+    });
+
+    it("is empty once the file has been deleted", async () => {
+      const { fs, result } = await withIntroSelected();
+
+      await act(async () => {
+        await fs.remove("/Songs/intro.rsong.json");
+      });
+
+      expect(result.current.selected).toBeNull();
+    });
+  });
+
   it("toggles a branch open and closed", async () => {
     const fs = await makeFileSystem();
     const { result } = renderHook(() => useVfsBrowser({ fs }));

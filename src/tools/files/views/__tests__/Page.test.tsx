@@ -249,6 +249,58 @@ describe("the Files browser", () => {
       expect(listing().getByText("Locked")).toBeInTheDocument();
     });
 
+    describe("the details, after the file changes", () => {
+      async function selectIntro() {
+        const fs = await makeFileSystem();
+        renderPage(fs);
+        await userEvent.dblClick(listing().getByRole("option", { name: /Songs/ }));
+        await userEvent.click(listing().getByRole("option", { name: /intro\.rsong\.json/ }));
+        return fs;
+      }
+
+      it("offers Unlock after Lock, and will not delete what is now locked", async () => {
+        const fs = await selectIntro();
+
+        await userEvent.click(details().getByRole("button", { name: "Lock" }));
+
+        expect(await details().findByRole("button", { name: "Unlock" })).toBeInTheDocument();
+        const remove = details().getByRole("button", { name: "Delete" });
+        expect(remove).toBeDisabled();
+        expect(remove).toHaveAttribute("title", "Unlock it first");
+
+        // And back: the second click unlocks, where it used to lock again.
+        await userEvent.click(details().getByRole("button", { name: "Unlock" }));
+        await waitFor(() => expect(fs.stat("/Songs/intro.rsong.json")?.locked).toBe(false));
+        expect(await details().findByRole("button", { name: "Lock" })).toBeInTheDocument();
+      });
+
+      it("offers Unpin after Pin, and unpins with the next click", async () => {
+        const fs = await selectIntro();
+
+        await userEvent.click(details().getByRole("button", { name: "Pin" }));
+        await userEvent.click(await details().findByRole("button", { name: "Unpin" }));
+
+        await waitFor(() => expect(fs.stat("/Songs/intro.rsong.json")?.isPinned).toBe(false));
+      });
+
+      it("shows the new name after Rename, and downloads the file under it", async () => {
+        const fs = await selectIntro();
+
+        await userEvent.click(details().getByRole("button", { name: "Rename" }));
+        await userEvent.clear(screen.getByLabelText("Name"));
+        await userEvent.type(screen.getByLabelText("Name"), "opening.rsong.json");
+        await userEvent.click(dialog().getByRole("button", { name: "Rename" }));
+        await waitFor(() => expect(fs.exists("/Songs/opening.rsong.json")).toBe(true));
+
+        expect(await details().findByText("/Songs/opening.rsong.json")).toBeInTheDocument();
+        triggerDownload.mockClear();
+        await userEvent.click(details().getByRole("button", { name: "Download" }));
+
+        await waitFor(() => expect(triggerDownload).toHaveBeenCalled());
+        expect(triggerDownload.mock.calls[0][1]).toBe("opening.rsong.json");
+      });
+    });
+
     it("will not delete a locked file, and says why", async () => {
       const fs = await makeFileSystem();
       await fs.setLocked("/Songs/intro.rsong.json", true);
