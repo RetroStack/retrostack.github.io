@@ -117,12 +117,15 @@ describe("keys that appear more than once in the table", () => {
 
   function pressWith(key: string, init: KeyboardEventInit = {}) {
     const actions = allActions();
-    renderHook(() =>
+    const { unmount } = renderHook(() =>
       useKeyboardShortcuts(
         createEditorShortcuts(actions as unknown as Parameters<typeof createEditorShortcuts>[0]),
       ),
     );
     act(() => press(key, init));
+    // One page to a press. Left mounted, this table would take the next press
+    // of a test that makes two, and a key once taken is nobody else's shortcut.
+    unmount();
     return actions;
   }
 

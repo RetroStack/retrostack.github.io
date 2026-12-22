@@ -1460,6 +1460,15 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Character ROM Editor: the arrow keys in the character list move by a
+  row or a column of the grid, once. The sidebar and the page's own
+  shortcuts each handled the same press again, so ArrowDown landed one
+  character on. Delete with every character selected says that a set
+  keeps one, and no longer asks first.
+- Editors: a key that the focused control has taken is not a page
+  shortcut as well (Character ROM Editor, Binary ROM Editor, Chiptune
+  Studio). In the Binary ROM Editor's hex grid, Cmd+Home and Cmd+End go
+  to the start and the end of the file, as Ctrl does.
 - Character ROM Editor: the PSF importer reads gzipped fonts (`.psf.gz`
   and `.psfu.gz`), which is how Linux ships its console fonts. It took
   the file by its name and then failed on the packed bytes with "Not a

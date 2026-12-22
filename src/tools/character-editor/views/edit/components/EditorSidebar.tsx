@@ -91,43 +91,17 @@ export function EditorSidebar({
     onSelect,
   });
 
+  // The arrow keys are the grid's own: it moves by a column or a row. Ctrl+A is the
+  // page's shortcut. Handling either here as well made one press do two things.
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
-      const charCount = characters.length;
-      if (charCount === 0) return;
-
-      switch (e.key) {
-        case "ArrowUp":
-        case "ArrowLeft": {
-          e.preventDefault();
-          const newIndex = selectedIndex > 0 ? selectedIndex - 1 : charCount - 1;
-          onSelect(newIndex, e.shiftKey, e.metaKey || e.ctrlKey);
-          break;
-        }
-        case "ArrowDown":
-        case "ArrowRight": {
-          e.preventDefault();
-          const newIndex = selectedIndex < charCount - 1 ? selectedIndex + 1 : 0;
-          onSelect(newIndex, e.shiftKey, e.metaKey || e.ctrlKey);
-          break;
-        }
-        case "Delete":
-        case "Backspace": {
-          e.preventDefault();
-          onDeleteSelected?.();
-          break;
-        }
-        case "a":
-        case "A": {
-          if (e.ctrlKey || e.metaKey) {
-            e.preventDefault();
-            // Select all - handled by parent
-          }
-          break;
-        }
+      if (characters.length === 0) return;
+      if (e.key === "Delete" || e.key === "Backspace") {
+        e.preventDefault();
+        onDeleteSelected?.();
       }
     },
-    [characters.length, selectedIndex, onSelect, onDeleteSelected],
+    [characters.length, onDeleteSelected],
   );
 
   return (

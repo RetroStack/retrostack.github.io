@@ -748,6 +748,13 @@ export function Page() {
   }, [duplicateName, duplicateOpenSet, router, modals]);
 
   // Delete Character's confirm: the selected characters go, as one undoable step
+  // Every way of asking to delete characters comes through here. With all of them
+  // selected there is nothing to ask: a set keeps at least one.
+  const askToDeleteCharacters = useCallback(() => {
+    if (editor.selectedIndices.size >= editor.characters.length) toast.error(KEEPS_ONE_CHARACTER);
+    else modals.open("delete-character-confirm");
+  }, [editor.selectedIndices, editor.characters.length, modals, toast]);
+
   const confirmDeleteCharacters = useCallback(() => {
     const count = editor.selectedIndices.size;
     const deleted = editor.deleteSelected();
@@ -824,7 +831,7 @@ export function Page() {
         flipHorizontal: editor.flipSelectedHorizontal,
         flipVertical: editor.flipSelectedVertical,
         selectAll: editor.selectAll,
-        deleteSelected: () => modals.open("delete-character-confirm"),
+        deleteSelected: askToDeleteCharacters,
         addCharacter: editor.addCharacter,
         duplicateSelected: editor.duplicateSelected,
         showHelp: () => modals.open("shortcuts-help"),
@@ -879,6 +886,7 @@ export function Page() {
       }),
     [
       editor,
+      askToDeleteCharacters,
       handleSave,
       handleExport,
       handleReset,
@@ -939,13 +947,11 @@ export function Page() {
       {
         label: `Delete${isMultiSelect ? ` (${selectedCount})` : ""}`,
         shortcut: EDITOR_SHORTCUT_HINTS.deleteSelected,
-        onClick: () => {
-          modals.open("delete-character-confirm");
-        },
+        onClick: askToDeleteCharacters,
         danger: true,
       },
     ];
-  }, [contextMenu, editor, modals]);
+  }, [contextMenu, editor, modals, askToDeleteCharacters]);
 
   // Toolbar actions using shared document actions hook
   const { toolbarItems: toolbarActions } = useEditorDocumentActions({
@@ -1257,7 +1263,7 @@ export function Page() {
           batchSelection={editor.batchSelection}
           onSelect={editor.toggleBatchSelection}
           onAddCharacter={editor.addCharacter}
-          onDeleteSelected={() => modals.open("delete-character-confirm")}
+          onDeleteSelected={askToDeleteCharacters}
           onSelectAll={editor.selectAll}
           onSelectNone={() => editor.toggleBatchSelection(editor.selectedIndex, false)}
           onContextMenu={showContextMenu}
@@ -1281,7 +1287,7 @@ export function Page() {
           onFill={editor.fillSelected}
           onCenter={editor.centerSelected}
           onScale={() => modals.open("scale")}
-          onDelete={() => modals.open("delete-character-confirm")}
+          onDelete={askToDeleteCharacters}
           onCopy={() => modals.open("copy")}
           onAdd={editor.insertCharacterAfter}
           onDuplicate={editor.duplicateSelected}

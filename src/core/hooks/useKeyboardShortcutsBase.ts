@@ -117,6 +117,10 @@ export function useKeyboardShortcutsBase<T extends KeyboardShortcutBase>(
   }, [shortcuts, getAction, isAllowedInInput, transformForMatching]);
 
   const handleKeyDown = useCallback((event: KeyboardEvent) => {
+    // A key that whatever has focus already took (a grid that moved by a row, a button
+    // that took Space) is not a shortcut as well: one press does one thing.
+    if (event.defaultPrevented) return;
+
     // Check if in input field
     const inInput = isInputField(event.target);
 

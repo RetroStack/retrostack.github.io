@@ -483,6 +483,39 @@ describe("when the recovery copy cannot be written", () => {
   });
 });
 
+/*
+ * A set keeps at least one character. With all of them selected the question
+ * "Delete 8 selected characters?" was still asked, and only its answer was
+ * refused.
+ */
+describe("Delete with every character selected", () => {
+  const press = (key: string, init: KeyboardEventInit = {}) =>
+    act(() => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init }));
+    });
+
+  it("says that a set keeps one, and asks nothing", async () => {
+    seed("a", "Alpha");
+    await open("a");
+
+    press("a", { ctrlKey: true });
+    press("Delete");
+
+    await waitFor(() => expect(toasts).toContainEqual({ kind: "error", message: "A set keeps at least one character; leave one out." }));
+    expect(screen.queryByText("Delete Characters?")).not.toBeInTheDocument();
+  });
+
+  it("asks as before when one is left out", async () => {
+    seed("a", "Alpha");
+    await open("a");
+
+    press("Delete");
+
+    expect(await screen.findByText("Delete Character?")).toBeInTheDocument();
+    expect(toasts.filter((toast) => toast.kind === "error")).toEqual([]);
+  });
+});
+
 describe("shortcuts while something is open over the editor", () => {
   // The editor's shortcuts listen on the window, and were switched off only
   // for the shortcut sheet. With any other dialog on screen "i" still

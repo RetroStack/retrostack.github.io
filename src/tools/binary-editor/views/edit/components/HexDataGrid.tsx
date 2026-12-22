@@ -257,7 +257,8 @@ export const HexDataGrid = memo(function HexDataGrid({
           newOffset = Math.min(data.length - 1, cursorOffset + 1);
           break;
         case "Home":
-          if (e.ctrlKey) {
+          // Ctrl, or Cmd on a Mac, as the page's own shortcut takes either.
+          if (e.ctrlKey || e.metaKey) {
             newOffset = 0;
           } else {
             // Start of current row
@@ -265,7 +266,7 @@ export const HexDataGrid = memo(function HexDataGrid({
           }
           break;
         case "End":
-          if (e.ctrlKey) {
+          if (e.ctrlKey || e.metaKey) {
             newOffset = data.length - 1;
           } else {
             // End of current row

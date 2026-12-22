@@ -121,6 +121,38 @@ describe("HexDataGrid virtual scrolling", () => {
   });
 });
 
+/*
+ * The grid went to the start or the end of the file on Ctrl+Home and Ctrl+End,
+ * and to the start or end of the row on anything else - Cmd included, which is
+ * how a Mac says it. The page's own shortcut, which takes either, then moved
+ * the cursor a second time and hid the difference.
+ */
+describe("HexDataGrid Home and End with Ctrl or Cmd", () => {
+  function at(cursorOffset: number) {
+    const moves: number[] = [];
+    const { container } = render(<Grid cursorOffset={cursorOffset} onCursorChange={(offset) => moves.push(offset)} />);
+    return { moves, scroller: scrollerOf(container) };
+  }
+
+  it("goes to the start of the file with Cmd+Home, as with Ctrl+Home", () => {
+    const mac = at(40);
+    fireEvent.keyDown(mac.scroller, { key: "Home", metaKey: true });
+    expect(mac.moves).toEqual([0]);
+  });
+
+  it("goes to the end of the file with Cmd+End, as with Ctrl+End", () => {
+    const mac = at(40);
+    fireEvent.keyDown(mac.scroller, { key: "End", metaKey: true });
+    expect(mac.moves).toEqual([LAST_OFFSET]);
+  });
+
+  it("goes to the start of the row with Home alone", () => {
+    const plain = at(40);
+    fireEvent.keyDown(plain.scroller, { key: "Home" });
+    expect(plain.moves).toEqual([40 - (40 % DEFAULT_DISPLAY_SETTINGS.bytesPerRow)]);
+  });
+});
+
 /**
  * The grid reported every edit into `onByteEdit?.()`, and the edit page did not
  * pass the handler — so the optional chaining swallowed it. The input opened and

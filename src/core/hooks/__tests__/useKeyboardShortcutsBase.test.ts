@@ -1115,6 +1115,43 @@ describe("useKeyboardShortcutsBase", () => {
   });
 });
 
+/*
+ * The page's shortcuts listen on the window, after whatever has focus. A grid
+ * that moves by a row on ArrowDown, a button that takes Space, say so by
+ * preventing the key's default; the page ran its own shortcut for the same key
+ * on top, so one press did two things.
+ */
+describe("a key that a focused control has already taken", () => {
+  it("is not also a page shortcut", () => {
+    const action = jest.fn();
+    renderHook(() => useKeyboardShortcutsBase({ shortcuts: [{ key: "ArrowDown" }], getAction: () => action }));
+    const grid = document.createElement("div");
+    document.body.appendChild(grid);
+    grid.addEventListener("keydown", (event) => event.preventDefault());
+
+    act(() => {
+      grid.dispatchEvent(createKeyboardEvent("ArrowDown"));
+    });
+
+    expect(action).not.toHaveBeenCalled();
+    grid.remove();
+  });
+
+  it("is a page shortcut when the control it came from leaves it alone", () => {
+    const action = jest.fn();
+    renderHook(() => useKeyboardShortcutsBase({ shortcuts: [{ key: "ArrowDown" }], getAction: () => action }));
+    const panel = document.createElement("div");
+    document.body.appendChild(panel);
+
+    act(() => {
+      panel.dispatchEvent(createKeyboardEvent("ArrowDown"));
+    });
+
+    expect(action).toHaveBeenCalledTimes(1);
+    panel.remove();
+  });
+});
+
 describe("useKeyboardShortcutsWithActions", () => {
   it("triggers action from shortcut with inline action", () => {
     const action = jest.fn();
