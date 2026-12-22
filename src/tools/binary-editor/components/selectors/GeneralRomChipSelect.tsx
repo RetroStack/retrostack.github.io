@@ -19,6 +19,8 @@ import {
   type GeneralRomChip,
   getChipTypeName,
   formatChipSize,
+  chipValue,
+  isChipValue,
 } from "@/tools/binary-editor/lib/data/romChips";
 import {
   ChipSelectBase,
@@ -46,11 +48,8 @@ const renderProps: ChipRenderProps<GeneralRomChip> = {
   getLabel: (chip) => chip.partNumbers[0],
   getTooltip: (chip) =>
     `${getChipTypeName(chip.type)} - ${chip.organization}${chip.description ? ` - ${chip.description}` : ""}`,
-  isSelected: (chip, currentValue) =>
-    chip.partNumbers.some(
-      (pn) => currentValue === `${chip.manufacturer} ${pn}` || currentValue === pn || currentValue.includes(pn),
-    ),
-  getValue: (chip) => `${chip.manufacturer} ${chip.partNumbers[0]}`,
+  isSelected: isChipValue,
+  getValue: chipValue,
 };
 
 /**

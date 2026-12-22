@@ -1460,6 +1460,9 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Binary ROM Editor: the ROM chip picker marks only the chip that was
+  chosen. Choosing AMD's AM2716 also put the selected ring on Intel's
+  2716 and ST's M2716, whose part numbers are inside that text.
 - Binary ROM Editor: search results go when the bytes they were found
   in change. After Open File the new document showed the old one's
   matches, and after an edit or an undo the highlights stayed on bytes

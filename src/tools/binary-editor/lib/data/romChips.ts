@@ -1159,6 +1159,18 @@ function withCorpusChips(curated: GeneralRomChip[], corpus: GeneralRomChip[]): G
 /** All ROM chips: the curated list, extended by the corpus. */
 export const GENERAL_ROM_CHIPS: GeneralRomChip[] = withCorpusChips(CURATED_ROM_CHIPS, CORPUS_ROM_CHIPS);
 
+/** The value the picker gives a field for a chip: its maker and its first part number. */
+export const chipValue = (chip: GeneralRomChip) => `${chip.manufacturer} ${chip.partNumbers[0]}`;
+
+/**
+ * Whether a field's value names this chip: its maker with one of its part
+ * numbers, or one of its part numbers alone. The whole value, not a part of
+ * it: "AMD AM2716" contains Intel's "2716" and does not name Intel's chip.
+ */
+export function isChipValue(chip: GeneralRomChip, value: string): boolean {
+  return chip.partNumbers.some((partNumber) => value === `${chip.manufacturer} ${partNumber}` || value === partNumber);
+}
+
 /**
  * Format chip size for display
  */
