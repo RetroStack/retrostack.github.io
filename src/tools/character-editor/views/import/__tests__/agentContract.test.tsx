@@ -166,6 +166,22 @@ runAgentContracts({
         },
       },
       {
+        // A .64c starts with the two bytes of its load address. Read as ROM, they shift every character by two rows.
+        name: "leaves out the load address a .64c starts with, so that its characters are aligned",
+        input: { file: { name: "font.64c", base64: base64(new Uint8Array([0x00, 0x38, ...ROM])) }, preview: true, glyphLimit: 1 },
+        assert: (outcome) => expect(outcome).toEqual({ ok: true, result: { name: "font", characters: 2, width: 8, height: 8, bytes: 16, glyphs: [{ index: 0, rows: A_ROWS }] } }),
+      },
+      {
+        name: "skips as many bytes as it is told to, of a file of any name",
+        input: { file: { name: "901225-01.u5", base64: base64(new Uint8Array([9, 9, 9, ...ROM])) }, skipBytes: 3, preview: true, glyphLimit: 1 },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { name: "901225-01", characters: 2, bytes: 16, glyphs: [{ index: 0, rows: A_ROWS }] } }),
+      },
+      {
+        name: "reads a .64c from its first byte when told to skip none",
+        input: { file: { name: "font.64c", base64: base64(ROM) }, skipBytes: 0, preview: true, glyphLimit: 1 },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { characters: 2, bytes: 16, glyphs: [{ index: 0, rows: A_ROWS }] } }),
+      },
+      {
         name: "previews the glyphs as rows without saving",
         input: { file: { name: "font.rom", base64: base64(ROM) }, preview: true, glyphLimit: 1 },
         assert: (outcome) => {

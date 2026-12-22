@@ -8,6 +8,8 @@ import {
   MAX_IMAGE_FILE_SIZE,
   readBdfFile,
   readPsfFile,
+  skipLeadingBytes,
+  suggestedSkipBytes,
 } from "@/tools/character-editor/lib/import/importFiles";
 import { importedSet } from "@/tools/character-editor/lib/library/newSets";
 import { gzipSync } from "fflate";
@@ -117,6 +119,32 @@ describe("readPsfFile, of a gzipped font", () => {
     const cut = packed.slice(0, packed.length - 20);
 
     await expect(readPsfFile(new File([cut], "cut.psf.gz"))).rejects.toThrow("This gzipped PSF font is damaged and could not be unpacked.");
+  });
+});
+
+/*
+ * A .64c or a .prg starts with the two bytes of the address it loads at.
+ * Read as part of the ROM they push every character two rows down and into
+ * the next one, and the importer had no way to leave them out.
+ */
+describe("the bytes at a ROM file's start that are not the ROM", () => {
+  it("are two for a .64c or a .prg, which start with their load address, and none for any other file", () => {
+    expect(suggestedSkipBytes("chargen.64c")).toBe(2);
+    expect(suggestedSkipBytes("FONT.PRG")).toBe(2);
+    expect(suggestedSkipBytes("901225-01.u5")).toBe(0);
+    expect(suggestedSkipBytes("font.bin")).toBe(0);
+    expect(suggestedSkipBytes("64c")).toBe(0);
+  });
+
+  it("are left out of what is parsed", () => {
+    const file = new Uint8Array([0x00, 0x38, 1, 2, 3, 4]).buffer;
+
+    expect([...new Uint8Array(skipLeadingBytes(file, 2))]).toEqual([1, 2, 3, 4]);
+    expect(skipLeadingBytes(file, 0)).toBe(file);
+  });
+
+  it("leave nothing when there are more of them than the file has", () => {
+    expect(skipLeadingBytes(new Uint8Array(3).buffer, 10).byteLength).toBe(0);
   });
 });
 

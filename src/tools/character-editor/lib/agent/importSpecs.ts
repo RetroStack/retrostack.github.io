@@ -66,6 +66,7 @@ export const charromImportBinary = defineAgentTool({
   inputSchema: s.object({
     file: fileArgument("The ROM dump; leave out for example or the bytes the Binary ROM Editor sent"),
     example: s.enumOf(EXAMPLE_FILES.map((example) => example.name) as [string, ...string[]], { description: "A sample ROM to import instead of a file" }),
+    skipBytes: s.integer({ minimum: 0, maximum: 1_048_576, description: "Bytes before the ROM to leave out (default 2 for a .64c or .prg file, which start with a load address; else 0)" }),
     ...ENCODING,
     ...COMMON,
   }),

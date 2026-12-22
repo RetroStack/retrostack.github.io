@@ -27,6 +27,8 @@ import {
   readBdfFile,
   readImageFile,
   readPsfFile,
+  skipLeadingBytes,
+  suggestedSkipBytes,
 } from "@/tools/character-editor/lib/import/importFiles";
 import { getDefaultPsfImportOptions, getPsfFontInfo, psfToCharacters, type PsfImportOptions } from "@/tools/character-editor/lib/import/psfImport";
 import { getDefaultTextImportOptions, parseTextToCharacters } from "@/tools/character-editor/lib/import/textImport";
@@ -145,6 +147,8 @@ export interface HandedOffBytes {
 export interface BinaryImportInput extends ImportCommonInput, EncodingInput {
   file?: FileArgument;
   example?: string;
+  /** Bytes before the ROM to leave out; a file's name suggests them when not given. */
+  skipBytes?: number;
 }
 
 export async function importBinary(input: BinaryImportInput, deps: ImportDeps & { handedOff: HandedOffBytes | null }) {
@@ -153,10 +157,12 @@ export async function importBinary(input: BinaryImportInput, deps: ImportDeps & 
   let suggestedName: string;
   let start = createDefaultConfig();
   let description = input.description;
+  let skip = input.skipBytes ?? 0;
   if (input.file) {
     const file = await fileFrom(input.file);
     bytes = await file.arrayBuffer();
     suggestedName = fileBaseName(file.name);
+    skip = input.skipBytes ?? suggestedSkipBytes(file.name);
   } else if (input.example) {
     const example = EXAMPLE_FILES.find((entry) => entry.name === input.example)!;
     bytes = await reading(() => fetchExample(example));
@@ -170,8 +176,10 @@ export async function importBinary(input: BinaryImportInput, deps: ImportDeps & 
     throw new AgentToolError("invalid-input", "Give a file or an example; no bytes were sent here from the Binary ROM Editor.");
   }
   const config = encodingConfig(input, start);
-  const characters = await reading(() => parseCharacterRom(bytes, config));
-  return finish({ ...input, description }, { origin: "binary", characters, config, suggestedName, info: { bytes: bytes.byteLength } }, deps);
+  // As the page's Skip Leading Bytes does.
+  const rom = skipLeadingBytes(bytes, skip);
+  const characters = await reading(() => parseCharacterRom(rom, config));
+  return finish({ ...input, description }, { origin: "binary", characters, config, suggestedName, info: { bytes: rom.byteLength } }, deps);
 }
 
 export interface TextImportInput extends ImportCommonInput, EncodingInput {

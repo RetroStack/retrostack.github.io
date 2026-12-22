@@ -81,19 +81,6 @@ export function getSuggestedFilename(name: string): string {
 }
 
 /**
- * Validate file type for import
- */
-export function isValidBinaryFile(file: File): boolean {
-  // Accept common ROM extensions and generic binary
-  const validExtensions = [".bin", ".rom", ".chr", ".fnt", ".dat"];
-  const ext = file.name.toLowerCase().substring(file.name.lastIndexOf("."));
-
-  // Also accept files without extension or with unknown extension
-  // as binary files don't have a standard extension
-  return validExtensions.includes(ext) || !ext || ext === file.name.toLowerCase();
-}
-
-/**
  * Calculate character count from file size and config
  */
 export function calculateCharacterCount(fileSize: number, config: CharacterSetConfig): number {

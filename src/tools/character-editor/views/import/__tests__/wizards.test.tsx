@@ -205,6 +205,43 @@ describe("the binary wizard", () => {
   });
 });
 
+/*
+ * A .64c starts with the two bytes of the address it loads at. The wizard
+ * took only five extensions, .64c not among them, and had no way to leave
+ * bytes out: read as ROM, the two shift every character by two rows.
+ */
+describe("the binary wizard, of a file with a header before its ROM", () => {
+  /** The wizard at its configure step, for `file`. */
+  async function configuring(file: File) {
+    const user = userEvent.setup({ applyAccept: false });
+    renderPage(<BinaryImport />);
+    await upload(user, file);
+    await waitFor(() => expect(screen.getAllByText(file.name).length).toBeGreaterThan(0));
+    await user.click(screen.getByRole("button", { name: /^next$/i }));
+    await waitFor(() => expect(screen.getByText("Character Set Details")).toBeInTheDocument());
+    fireEvent.change(screen.getAllByRole("textbox")[0], { target: { value: "Chargen" } });
+    await user.click(screen.getByRole("button", { name: /^next$/i }));
+    return screen.findByLabelText("Skip Leading Bytes") as Promise<HTMLInputElement>;
+  }
+
+  it("skips the load address of a .64c, and counts the characters of what is left", async () => {
+    const skip = await configuring(new File([new Uint8Array([0x00, 0x38, ...rom(64)])], "chargen.64c"));
+
+    expect(skip.value).toBe("2");
+    // 514 bytes in the file, 512 of them ROM: 64 characters, where 514 bytes made 64 and a remainder.
+    expect(screen.getByText(/8 bytes\/char = 64 characters/)).toBeInTheDocument();
+  });
+
+  it("skips nothing of a file with no such header, until told to", async () => {
+    const skip = await configuring(new File([new Uint8Array(rom(64))], "901225-01.u5"));
+    expect(skip.value).toBe("0");
+
+    fireEvent.change(skip, { target: { value: "8" } });
+
+    expect(screen.getByText(/8 bytes\/char = 63 characters/)).toBeInTheDocument();
+  });
+});
+
 describe("the text wizard", () => {
   it("starts on its first step", () => {
     renderPage(<TextImport />);

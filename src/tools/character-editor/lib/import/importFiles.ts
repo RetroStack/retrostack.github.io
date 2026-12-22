@@ -22,6 +22,16 @@ export const MAX_IMAGE_FILE_SIZE = 10 * 1024 * 1024;
 /** A file's name without its extension, which an importer offers as the set's name. */
 export const fileBaseName = (name: string, extension: RegExp = /\.[^/.]+$/) => name.replace(extension, "");
 
+/**
+ * How many bytes at the start of a ROM file are not the ROM, going by its
+ * name: a .64c or a .prg starts with the two bytes of the address it loads
+ * at. Read as ROM they shift every character by two rows.
+ */
+export const suggestedSkipBytes = (fileName: string): number => (/\.(64c|prg)$/i.test(fileName) ? 2 : 0);
+
+/** `bytes` without its first `skip`, which is what the binary importer parses. */
+export const skipLeadingBytes = (bytes: ArrayBuffer, skip: number): ArrayBuffer => (skip > 0 ? bytes.slice(Math.min(skip, bytes.byteLength)) : bytes);
+
 /** The sample ROMs the binary importer offers. */
 export const EXAMPLE_FILES = [
   {

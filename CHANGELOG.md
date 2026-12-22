@@ -1460,6 +1460,13 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Character ROM Editor: the binary ROM importer takes a file of any
+  name, up to 1 MB. It took five extensions and refused dumps named
+  after their socket (`901225-01.u5`) or made as `.64c`, though its own
+  comment said otherwise. A new "Skip Leading Bytes" field leaves out a
+  header before the ROM and starts at 2 for a `.64c` or `.prg`, which
+  begin with their load address; `charrom_import_binary` takes it as
+  `skipBytes`.
 - ROM Export: one PNG of several sets draws its cells as large as the
   largest set's characters, where a taller or wider set than the first
   lost rows or columns. It carries the description of its grid that a

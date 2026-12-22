@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { isValidBinaryFile, formatFileSize } from "@/tools/character-editor/lib/utils";
+import { formatFileSize } from "@/tools/character-editor/lib/utils";
 import { FileIcon, FileWithLinesIcon } from "@/core/components/icons/FileIcons";
 import { ErrorIcon } from "@/core/components/icons/StatusIcons";
 import { FileDropZone } from "@/core/components/FileDropZone";
@@ -38,11 +38,8 @@ export function ImportDropZone({
       const file = files[0];
       setLocalError(null);
 
-      // Validate file type
-      if (!isValidBinaryFile(file)) {
-        setLocalError("Invalid file type. Please select a binary ROM file (.bin, .rom, .chr, .fnt, .dat)");
-        return;
-      }
+      // A file of any name: a ROM dump has no extension of its own. It is called after its
+      // socket (901225-01.u5), after the tool that made it (.64c), or nothing at all.
 
       // Validate file size (max 1MB for character ROMs)
       if (file.size > 1024 * 1024) {
@@ -65,7 +62,6 @@ export function ImportDropZone({
     <div className={className}>
       <FileDropZone
         onFiles={handleFiles}
-        accept=".bin,.rom,.chr,.fnt,.dat"
         ariaLabel="Drop a ROM file or click to browse"
         className={(isDragging) => `
           relative flex flex-col items-center justify-center
@@ -121,7 +117,7 @@ export function ImportDropZone({
             </div>
 
             {/* Accepted formats */}
-            <div className="text-[10px] text-gray-400">Accepts: .bin, .rom, .chr, .fnt, .dat</div>
+            <div className="text-[10px] text-gray-400">Any ROM dump, whatever its extension, up to 1 MB</div>
           </div>
         )}
       </FileDropZone>

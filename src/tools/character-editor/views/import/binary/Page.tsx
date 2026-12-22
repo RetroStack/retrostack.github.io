@@ -26,7 +26,7 @@ import {
   createDefaultConfig,
 } from "@/tools/character-editor/lib/types";
 import { parseCharacterRom } from "@/tools/character-editor/lib/import/binary";
-import { EXAMPLE_FILES, fetchExample, fileBaseName, type ExampleFile } from "@/tools/character-editor/lib/import/importFiles";
+import { EXAMPLE_FILES, fetchExample, fileBaseName, type ExampleFile, skipLeadingBytes, suggestedSkipBytes } from "@/tools/character-editor/lib/import/importFiles";
 import { importedSet } from "@/tools/character-editor/lib/library/newSets";
 import { saveUnderFreeName } from "@/tools/character-editor/lib/library/setActions";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
@@ -78,6 +78,8 @@ export function Page() {
   // Step 1: File state
   const [file, setFile] = useState<File | null>(null);
   const [fileData, setFileData] = useState<ArrayBuffer | null>(null);
+  // Bytes at the file's start that are not the ROM: a load address, a header.
+  const [skipBytes, setSkipBytes] = useState(0);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   // Step 2: Metadata state
@@ -138,21 +140,24 @@ export function Page() {
     }
   }, [searchParams]);
 
+  // The ROM in the file: what follows the bytes to skip
+  const romData = useMemo(() => (fileData ? skipLeadingBytes(fileData, skipBytes) : null), [fileData, skipBytes]);
+
   // Parse characters from file data
   const characters = useMemo(() => {
-    if (!fileData) return [];
+    if (!romData) return [];
     try {
-      return parseCharacterRom(fileData, config);
+      return parseCharacterRom(romData, config);
     } catch {
       return [];
     }
-  }, [fileData, config]);
+  }, [romData, config]);
 
   // Calculate character count for preview info
   const characterCount = useMemo(() => {
-    if (!file?.size) return 0;
-    return calculateCharacterCount(file.size, config);
-  }, [file?.size, config]);
+    if (!romData?.byteLength) return 0;
+    return calculateCharacterCount(romData.byteLength, config);
+  }, [romData, config]);
 
   const bytesPerChar = useMemo(() => {
     const bytesPerLine = Math.ceil(config.width / 8);
@@ -168,6 +173,8 @@ export function Page() {
   const handleFileSelect = useCallback((selectedFile: File, data: ArrayBuffer) => {
     setFile(selectedFile);
     setFileData(data);
+    // A .64c or a .prg starts with its load address; the field says so and can be changed.
+    setSkipBytes(suggestedSkipBytes(selectedFile.name));
     setUploadError(null);
 
     setName(fileBaseName(selectedFile.name));
@@ -227,6 +234,7 @@ export function Page() {
 
       setFile(exampleFile);
       setFileData(data);
+      setSkipBytes(0);
 
       // Pre-fill metadata
       setName(example.suggestedName);
@@ -495,6 +503,26 @@ export function Page() {
                         onSelect={handlePresetClick}
                       />
                     </div>
+                  </div>
+
+                  {/* Bytes before the ROM */}
+                  <div className="max-w-xs">
+                    <label htmlFor="skip-bytes" className="block text-xs text-gray-400 mb-1">
+                      Skip Leading Bytes
+                    </label>
+                    <input
+                      type="number"
+                      id="skip-bytes"
+                      min={0}
+                      max={file ? file.size : 0}
+                      value={skipBytes}
+                      onChange={(e) => {
+                        const value = parseInt(e.target.value, 10);
+                        setSkipBytes(Number.isNaN(value) ? 0 : Math.max(0, Math.min(value, file?.size ?? 0)));
+                      }}
+                      className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
+                    />
+                    <p className="text-[10px] text-gray-400 mt-1">A header before the ROM: 2 for a .64c or .prg, which start with their load address.</p>
                   </div>
 
                   {/* Binary options row */}
