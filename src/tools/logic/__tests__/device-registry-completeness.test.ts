@@ -13,7 +13,7 @@ import { DEVICE_INDEX, getDeviceDefinition, getShowcaseSchematicsByCategory } fr
 import { getDevicesWithTests } from "@/tools/logic/lib/testing/DeviceTestRunner";
 import { parseSchematicJson, validateSerializedRuntime } from "@/tools/logic/lib/schematic-parser";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
-import type { DeviceCategory } from "@/tools/logic/lib/types";
+import type { DeviceCategory, DeviceId } from "@/tools/logic/lib/types";
 
 const ALL_TYPES = Object.keys(DEVICE_INDEX);
 const WITH_TESTS = new Set(getDevicesWithTests());
@@ -182,6 +182,163 @@ describe("every showcase runs", () => {
     // The 74LS48's demo shows four of its outputs on LEDs and has no display.
     it.each(["74LS46", "74LS47", "74LS49", "74LS247", "74LS248"])("%s: 0 with nothing switched, 1 with the first switch, 7 with three", (type) => {
       expect([lit(type, []), lit(type, ["sw0"]), lit(type, ["sw0", "sw1", "sw2"])]).toEqual(["abcdef", "bc", "abc"]);
+    });
+  });
+
+  /**
+   * A demo has a caption that says what clicking does. Eight of them clock
+   * their part from a push button wired between VCC and the clock: released,
+   * the button drives nothing, the clock rests at High-Z, and a step from
+   * High-Z to HIGH is no rising edge. Nothing ever counted, latched or shifted.
+   */
+  describe("the demos do what their captions say", () => {
+    function demo(type: string) {
+      const runtime = build(DEVICE_INDEX[type]!.showcaseSchematic!);
+      const all = (wanted: string) => runtime.getAllDevices().filter((id) => runtime.getDevice(id)!.type === wanted);
+      const settle = () => {
+        for (let i = 0; i < 8; i += 1) runtime.loop();
+      };
+      settle();
+      const part = runtime.getDevice(all(type)[0])!;
+      return {
+        runtime,
+        part,
+        all,
+        settle,
+        /** One click, as on a switch. */
+        click: (id: DeviceId, region?: string) => {
+          runtime.triggerClick(id, region);
+          settle();
+        },
+        /** Down and up again, as on a button. */
+        press: (id: DeviceId) => {
+          runtime.triggerClick(id);
+          settle();
+          runtime.triggerClick(id);
+          settle();
+        },
+        out: (pinName: string) => part.context.output.get(pinName),
+      };
+    }
+
+    it("D flip-flop: a press of CLK captures the HIGH on D", () => {
+      const { all, press, out } = demo("D_FLIP_FLOP");
+      expect(out("Q")).not.toBe(true);
+
+      press(all("PUSH_BUTTON")[0]);
+
+      expect([out("Q"), out("QB")]).toEqual([true, false]);
+    });
+
+    it.each(["JK_FLIP_FLOP", "T_FLIP_FLOP"])("%s: each press of CLK toggles Q", (type) => {
+      const { all, press, out } = demo(type);
+      const seen: unknown[] = [];
+
+      for (let i = 0; i < 3; i += 1) {
+        press(all("PUSH_BUTTON")[0]);
+        seen.push(out("Q"));
+      }
+
+      expect(seen).toEqual([true, false, true]);
+    });
+
+    it("counter: each press of CLK counts one up", () => {
+      const { all, press, part } = demo("COUNTER");
+      const seen: unknown[] = [];
+
+      for (let i = 0; i < 3; i += 1) {
+        press(all("PUSH_BUTTON")[0]);
+        seen.push(part.context.state.get("count"));
+      }
+
+      expect(seen).toEqual([1, 2, 3]);
+    });
+
+    it("shift register: each press of CLK shifts another 1 in", () => {
+      const { all, press, part } = demo("SHIFT_REGISTER");
+      const seen: unknown[] = [];
+
+      for (let i = 0; i < 3; i += 1) {
+        press(all("PUSH_BUTTON")[0]);
+        seen.push(part.context.state.get("data"));
+      }
+
+      expect(new Set(seen).size).toBe(3);
+      expect(seen).not.toContain(0);
+    });
+
+    it.each([
+      ["FIFO", "queue"],
+      ["STACK", "stack"],
+    ])("%s: the first button puts a word in and the second takes it out", (type, held) => {
+      const { all, press, part } = demo(type);
+      const [put, take] = all("PUSH_BUTTON");
+      const words = () => (part.context.state.get(held) as unknown[]).length;
+      expect(words()).toBe(0);
+
+      press(put);
+      press(put);
+      expect(words()).toBe(2);
+
+      press(take);
+      expect(words()).toBe(1);
+    });
+
+    it("edge detector: a press gives one pulse, and a second press another", () => {
+      const { runtime, all, out } = demo("EDGE_DETECTOR");
+      const pulsesAfterClick = () => {
+        runtime.triggerClick(all("PUSH_BUTTON")[0]);
+        let pulses = 0;
+        for (let i = 0; i < 8; i += 1) {
+          runtime.loop();
+          if (out("OUT") === true) pulses += 1;
+        }
+        return pulses;
+      };
+
+      // Down gives the rising edge; up gives none.
+      expect([pulsesAfterClick(), pulsesAfterClick(), pulsesAfterClick()]).toEqual([1, 0, 1]);
+    });
+
+    it("RAM: a word set on the switches is written by a press of WE and read back at its address", () => {
+      // The two banks of switches were on the sheet and wired to nothing: the outputs read Invalid.
+      const { all, click, press, out } = demo("RAM");
+      const [address, data] = all("DIP_SWITCH");
+      expect([out("Q0"), out("Q1")]).toEqual([false, false]);
+
+      click(data, "sw0");
+      press(all("PUSH_BUTTON")[0]);
+      expect([out("Q0"), out("Q1")]).toEqual([true, false]);
+
+      // Another address holds nothing yet; back at the first, the word is still there.
+      click(address, "sw0");
+      expect(out("Q0")).toBe(false);
+      click(address, "sw0");
+      expect(out("Q0")).toBe(true);
+    });
+
+    it("2-to-1 MUX: the output is D0 with the SEL switch open, and D1 with it closed", () => {
+      // An open switch drives nothing; SEL floated and the output was High-Z, where the caption says LOW.
+      const { all, click, out } = demo("MUX_2TO1");
+      expect(out("Y")).toBe(false);
+
+      click(all("SPST_SWITCH")[0]);
+
+      expect(out("Y")).toBe(true);
+    });
+
+    it("gated D latch: Q follows D while EN is HIGH, and holds once EN is LOW", () => {
+      // The caption's EN switch was not on the sheet: EN and D were both tied to VCC.
+      const { all, click, out } = demo("GATED_D_LATCH");
+      const [data, enable] = all("VALUE_TOGGLE");
+      expect(out("Q")).toBe(true);
+
+      click(data);
+      expect(out("Q")).toBe(false);
+
+      click(enable);
+      click(data);
+      expect(out("Q")).toBe(false);
     });
   });
 

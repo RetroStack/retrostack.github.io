@@ -180,17 +180,21 @@ export const EDGE_DETECTOR_DEFINITION: DeviceDefinition = {
     height: 200,
     schematic: {
       version: 1,
-      nextDeviceId: 6,
+      nextDeviceId: 7,
       devices: [
         { id: "D0", type: "VCC", x: 70, y: 80 },
         { id: "D1", type: "PUSH_BUTTON", x: 110, y: 110 },
         { id: "D2", type: "EDGE_DETECTOR", x: 200, y: 100, config: { mode: "rising" } },
         { id: "D3", type: "LED", x: 310, y: 80 },
+        // A released button drives nothing: without the pull-down the clock rests at High-Z,
+        // and a step from High-Z to HIGH is no rising edge, so a click never clocked the part.
+        { id: "D4", type: "PULL_DOWN_RESISTOR", x: 150, y: 140 },
       ],
       connections: [
         { from: { deviceId: "D0", pinName: "OUT" }, to: { deviceId: "D1", pinName: "A" } },
         { from: { deviceId: "D1", pinName: "B" }, to: { deviceId: "D2", pinName: "IN" } },
         { from: { deviceId: "D2", pinName: "OUT" }, to: { deviceId: "D3", pinName: "IN" } },
+        { from: { deviceId: "D4", pinName: "IO" }, to: { deviceId: "D2", pinName: "IN" } },
       ],
     },
   },

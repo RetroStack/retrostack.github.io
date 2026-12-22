@@ -918,6 +918,14 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: eleven catalogue demos do what their captions say.
+  The D, JK and T flip-flops, the counter, the shift register, the FIFO,
+  the stack and the edge detector are clocked by a push button that
+  drove nothing when released, so a click never clocked them; each
+  button's net now has a pull-down. The RAM demo's two banks of switches
+  are wired to the address and data inputs and a button pulses WE. The
+  2-to-1 MUX's SEL is pulled LOW while its switch is open. The gated D
+  latch has toggles on D and EN.
 - Logic Simulator: an image frame with no picture in it yet survives
   Undo, Redo, Save and Open; it vanished at the next undo and was not in
   the saved file. A file chosen as its picture that is no image is

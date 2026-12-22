@@ -144,12 +144,12 @@ export const MUX_2TO1_DEFINITION: DeviceDefinition = {
 
   showcaseSchematic: {
     title: "2-to-1 MUX Demo",
-    description: "Selects between D0 (GND) and D1 (VCC) based on SEL. With SEL=LOW (GND), output is D0. Toggle SEL to switch inputs.",
+    description: "Selects between D0 (GND) and D1 (VCC) based on SEL. With the SEL switch open, SEL is pulled LOW and the output is D0. Close the switch to select D1.",
     width: 500,
     height: 350,
     schematic: {
       version: 1,
-      nextDeviceId: 7,
+      nextDeviceId: 8,
       devices: [
         { id: "D0", type: "GND", x: 90, y: 90 },
         { id: "D1", type: "VCC", x: 90, y: 150 },
@@ -157,6 +157,8 @@ export const MUX_2TO1_DEFINITION: DeviceDefinition = {
         { id: "D3", type: "SPST_SWITCH", x: 160, y: 225 },
         { id: "D4", type: "MUX_2TO1", x: 200, y: 140 },
         { id: "D5", type: "LED", x: 300, y: 120 },
+        // An open switch drives nothing: without the pull-down SEL floats and the output is High-Z
+        { id: "D6", type: "PULL_DOWN_RESISTOR", x: 260, y: 220 },
       ],
       connections: [
         { from: { deviceId: "D0", pinName: "OUT" }, to: { deviceId: "D4", pinName: "D0" } },
@@ -164,6 +166,7 @@ export const MUX_2TO1_DEFINITION: DeviceDefinition = {
         { from: { deviceId: "D2", pinName: "OUT" }, to: { deviceId: "D3", pinName: "B" } },
         { from: { deviceId: "D3", pinName: "A" }, to: { deviceId: "D4", pinName: "SEL" } },
         { from: { deviceId: "D4", pinName: "Y" }, to: { deviceId: "D5", pinName: "IN" } },
+        { from: { deviceId: "D6", pinName: "IO" }, to: { deviceId: "D4", pinName: "SEL" } },
       ],
     },
   },

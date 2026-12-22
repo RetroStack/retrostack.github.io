@@ -184,7 +184,7 @@ export const JK_FLIP_FLOP_DEFINITION: DeviceDefinition = {
     height: 350,
     schematic: {
       version: 1,
-      nextDeviceId: 10,
+      nextDeviceId: 11,
       devices: [
         { id: "D0", type: "VCC", x: 90, y: 30 },
         { id: "D1", type: "VCC", x: 60, y: 90 },
@@ -195,6 +195,9 @@ export const JK_FLIP_FLOP_DEFINITION: DeviceDefinition = {
         { id: "D6", type: "JK_FLIP_FLOP", x: 250, y: 160 },
         { id: "D7", type: "LED", x: 380, y: 140 },
         { id: "D8", type: "LED", x: 380, y: 180 },
+        // A released button drives nothing: without the pull-down the clock rests at High-Z,
+        // and a step from High-Z to HIGH is no rising edge, so a click never clocked the part.
+        { id: "D9", type: "PULL_DOWN_RESISTOR", x: 190, y: 280 },
       ],
       connections: [
         { from: { deviceId: "D0", pinName: "OUT" }, to: { deviceId: "D6", pinName: "J" } },
@@ -205,6 +208,7 @@ export const JK_FLIP_FLOP_DEFINITION: DeviceDefinition = {
         { from: { deviceId: "D5", pinName: "OUT" }, to: { deviceId: "D6", pinName: "PRE" } },
         { from: { deviceId: "D6", pinName: "Q" }, to: { deviceId: "D7", pinName: "IN" } },
         { from: { deviceId: "D6", pinName: "QB" }, to: { deviceId: "D8", pinName: "IN" } },
+        { from: { deviceId: "D9", pinName: "IO" }, to: { deviceId: "D6", pinName: "CLK" } },
       ],
     },
   },

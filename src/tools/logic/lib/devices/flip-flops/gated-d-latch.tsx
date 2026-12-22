@@ -122,15 +122,16 @@ export const GATED_D_LATCH_DEFINITION: DeviceDefinition = {
 
   showcaseSchematic: {
     title: "Gated D Latch Demo",
-    description: "Level-sensitive latch. When EN=HIGH (VCC), Q follows D. Toggle EN switch to latch/hold.",
+    description: "Level-sensitive latch. While EN is HIGH, Q follows D: click D (top) to change it. Click EN (bottom) to make it LOW, and Q holds whatever D does.",
     width: 450,
     height: 250,
     schematic: {
       version: 1,
       nextDeviceId: 7,
       devices: [
-        { id: "D0", type: "VCC", x: 80, y: 70 },
-        { id: "D1", type: "VCC", x: 80, y: 135 },
+        // Clicked, each toggles between HIGH and LOW: D to change the data, EN to open and close the latch
+        { id: "D0", type: "VALUE_TOGGLE", x: 70, y: 60 },
+        { id: "D1", type: "VALUE_TOGGLE", x: 70, y: 120 },
         { id: "D2", type: "GATED_D_LATCH", x: 200, y: 105 },
         { id: "D3", type: "LED", x: 320, y: 75 },
         { id: "D4", type: "LED", x: 320, y: 115 },

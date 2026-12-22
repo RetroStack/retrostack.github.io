@@ -284,7 +284,7 @@ export const FIFO_DEFINITION: DeviceDefinition = {
     height: 350,
     schematic: {
       version: 1,
-      nextDeviceId: 8,
+      nextDeviceId: 10,
       devices: [
         { id: "D0", type: "VCC", x: 100, y: 30 },
         { id: "D1", type: "PUSH_BUTTON", x: 70, y: 60 },
@@ -294,6 +294,10 @@ export const FIFO_DEFINITION: DeviceDefinition = {
         { id: "D5", type: "FIFO", x: 160, y: 180, config: { depth: 8, dataBits: 4 } },
         { id: "D6", type: "LED", x: 300, y: 270 },
         { id: "D7", type: "LED", x: 340, y: 270 },
+        // A released button drives nothing: without the pull-down the clock rests at High-Z,
+        // and a step from High-Z to HIGH is no rising edge, so a click never clocked the part.
+        { id: "D8", type: "PULL_DOWN_RESISTOR", x: 30, y: 130 },
+        { id: "D9", type: "PULL_DOWN_RESISTOR", x: 70, y: 130 },
       ],
       connections: [
         { from: { deviceId: "D0", pinName: "OUT" }, to: { deviceId: "D1", pinName: "A" } },
@@ -303,6 +307,8 @@ export const FIFO_DEFINITION: DeviceDefinition = {
         { from: { deviceId: "D4", pinName: "OUT" }, to: { deviceId: "D5", pinName: "CLR" } },
         { from: { deviceId: "D5", pinName: "FULL" }, to: { deviceId: "D6", pinName: "IN" } },
         { from: { deviceId: "D5", pinName: "EMPTY" }, to: { deviceId: "D7", pinName: "IN" } },
+        { from: { deviceId: "D8", pinName: "IO" }, to: { deviceId: "D5", pinName: "WR" } },
+        { from: { deviceId: "D9", pinName: "IO" }, to: { deviceId: "D5", pinName: "RD" } },
       ],
     },
   },

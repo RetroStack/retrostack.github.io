@@ -260,7 +260,7 @@ export const COUNTER_DEFINITION: DeviceDefinition = {
     height: 350,
     schematic: {
       version: 1,
-      nextDeviceId: 10,
+      nextDeviceId: 11,
       devices: [
         { id: "D0", type: "VCC", x: 60, y: 30 },
         { id: "D1", type: "PUSH_BUTTON", x: 80, y: 60 },
@@ -271,6 +271,9 @@ export const COUNTER_DEFINITION: DeviceDefinition = {
         { id: "D6", type: "LED", x: 280, y: 105 },
         { id: "D7", type: "LED", x: 280, y: 155 },
         { id: "D8", type: "LED", x: 280, y: 205 },
+        // A released button drives nothing: without the pull-down the clock rests at High-Z,
+        // and a step from High-Z to HIGH is no rising edge, so a click never clocked the part.
+        { id: "D9", type: "PULL_DOWN_RESISTOR", x: 40, y: 120 },
       ],
       connections: [
         { from: { deviceId: "D0", pinName: "OUT" }, to: { deviceId: "D1", pinName: "A" } },
@@ -281,6 +284,7 @@ export const COUNTER_DEFINITION: DeviceDefinition = {
         { from: { deviceId: "D5", pinName: "Q0" }, to: { deviceId: "D6", pinName: "IN" } },
         { from: { deviceId: "D5", pinName: "Q1" }, to: { deviceId: "D7", pinName: "IN" } },
         { from: { deviceId: "D5", pinName: "TC" }, to: { deviceId: "D8", pinName: "IN" } },
+        { from: { deviceId: "D9", pinName: "IO" }, to: { deviceId: "D5", pinName: "CLK" } },
       ],
     },
   },
