@@ -10,12 +10,13 @@
  * - Each signal shows its logic value over time
  */
 
-import { memo, useState, useCallback } from "react";
+import { memo, useState, useCallback, useMemo } from "react";
 import type { SnifferData, LogicValue, SignalValue, SnifferId, BusValue } from "@/tools/logic/lib/types";
 import { isBusValue } from "@/tools/logic/lib/types";
 import { useSchematicMode, useSchematicRuntime, useSchematicDebug } from "@/tools/logic/lib/SchematicContext";
 import { useRuntimeStatus } from "@/tools/logic/hooks/useRuntimeStatus";
 import { formatBusValue } from "@/tools/logic/lib/utils";
+import { tickColumns } from "@/tools/logic/lib/sniffer-timeline";
 
 /** Height of each signal row */
 const ROW_HEIGHT = 40;
@@ -57,10 +58,11 @@ function DigitalAnalyzerComponent({ embedded = false }: DigitalAnalyzerProps) {
 
   // Calculate dimensions
   const snifferCount = sniffers.size;
-  const maxTicks = Math.max(
-    10,
-    ...Array.from(snifferData.values()).map((d) => d.samples.length)
-  );
+  // A sample is drawn in the column of the tick it was taken at. It was drawn
+  // in the column of its number in its own sniffer's list, so a sniffer that
+  // was added later was drawn from the left edge, under earlier ticks.
+  const columns = useMemo(() => tickColumns(snifferData.values()), [snifferData]);
+  const maxTicks = Math.max(10, columns.size);
 
   // Handle rename
   const handleStartRename = useCallback((id: string, currentName: string) => {
@@ -289,6 +291,7 @@ function DigitalAnalyzerComponent({ embedded = false }: DigitalAnalyzerProps) {
                     key={data.sniffer.id}
                     data={data}
                     rowIndex={index}
+                    columns={columns}
                     tickWidth={TICK_WIDTH}
                     rowHeight={ROW_HEIGHT}
                     totalWidth={maxTicks * TICK_WIDTH}
@@ -449,17 +452,21 @@ function getBusValueColor(value: BusValue): string {
 function SignalWaveform({
   data,
   rowIndex,
+  columns,
   tickWidth,
   rowHeight,
   totalWidth,
 }: {
   data: SnifferData;
   rowIndex: number;
+  /** The column of each sampled tick (tickColumns). */
+  columns: ReadonlyMap<number, number>;
   tickWidth: number;
   rowHeight: number;
   totalWidth: number;
 }) {
   const { sniffer, samples } = data;
+  const leftOf = (tick: number) => (columns.get(tick) ?? 0) * tickWidth;
   const y = rowIndex * rowHeight;
   const highY = y + WAVEFORM_PADDING;
   const lowY = y + rowHeight - WAVEFORM_PADDING;
@@ -499,7 +506,7 @@ function SignalWaveform({
 
         {/* Bus value rectangles for each sample */}
         {samples.map((sample, i) => {
-          const x = i * tickWidth;
+          const x = leftOf(sample.tick);
           const busValue = sample.value as BusValue;
           const color = getBusValueColor(busValue);
           const displayValue = formatBusValue(busValue);
@@ -539,7 +546,7 @@ function SignalWaveform({
   let lastValue: LogicValue = null;
 
   samples.forEach((sample, i) => {
-    const x = i * tickWidth;
+    const x = leftOf(sample.tick);
     const singleValue = sample.value as LogicValue;
     const valueY = getValueY(singleValue, highY, lowY, midY);
 
@@ -576,7 +583,7 @@ function SignalWaveform({
 
       {/* Value indicators at each sample point (colored by logic value) */}
       {samples.map((sample, i) => {
-        const x = i * tickWidth + tickWidth / 2;
+        const x = leftOf(sample.tick) + tickWidth / 2;
         const singleValue = sample.value as LogicValue;
         const color = getValueColor(singleValue);
         return (

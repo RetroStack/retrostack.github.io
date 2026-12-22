@@ -918,6 +918,9 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: the Digital Analyzer draws each sample under the tick
+  it was taken at. A sniffer added after others had run was drawn from
+  the left edge, its first sample under their first.
 - Logic Simulator: a sniffer, the truth table and the agent's signal
   reads show a conflict between drivers as Invalid (X in the table,
   amber in the analyzer, `?` to an agent) where they showed High-Z, and

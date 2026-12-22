@@ -13,10 +13,10 @@
  * pass a bare smoke test and fail these.
  */
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { SchematicProvider } from "@/tools/logic/lib/SchematicContext";
+import { createRef, useImperativeHandle, type ReactNode, type Ref } from "react";
+import { SchematicProvider, useSchematicDebug, useSchematicRuntime } from "@/tools/logic/lib/SchematicContext";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
-import type { SchematicData } from "@/tools/logic/lib/types";
+import type { DeviceId, SchematicData } from "@/tools/logic/lib/types";
 import { RuntimeControlPanel } from "@/tools/logic/components/RuntimeControlPanel";
 import { WarningsPanel } from "@/tools/logic/components/WarningsPanel";
 import { TickLogPanel } from "@/tools/logic/components/TickLogPanel";
@@ -61,6 +61,16 @@ function circuit(): { data: SchematicData; runtime: LogicRuntime; ids: Record<st
     [a, b, gate, led].map((id, i) => [id, { x: 40 + i * 80, y: 40 }]),
   );
   return { data: { version: 1, runtime: runtime.serialize(), positions }, runtime, ids: { a, b, gate, led } };
+}
+
+type Sheet = { debug: ReturnType<typeof useSchematicDebug>; runtime: ReturnType<typeof useSchematicRuntime>["runtime"] };
+
+/** Hands the sheet's probes and runtime to a test, from inside the provider. */
+function SheetHandle({ handle }: { handle: Ref<Sheet> }) {
+  const debug = useSchematicDebug();
+  const { runtime } = useSchematicRuntime();
+  useImperativeHandle(handle, () => ({ debug, runtime }), [debug, runtime]);
+  return null;
 }
 
 /** An empty schematic, for the "nothing here yet" states. */
@@ -229,6 +239,43 @@ describe("DigitalAnalyzer", () => {
 
   it("renders on an empty schematic", () => {
     expect(() => mount(<DigitalAnalyzer />, empty())).not.toThrow();
+  });
+
+  it("draws a sniffer that was added later under the ticks it was sampled at", () => {
+    // Sample number i of every sniffer was drawn in column i, so the first
+    // sample of a sniffer added after three steps sat under the first sample
+    // of the one that had been there from the start.
+    const { data, ids } = circuit();
+    const sheet = createRef<Sheet>();
+    const { container } = mountDebug(
+      <>
+        <SheetHandle handle={sheet} />
+        <DigitalAnalyzer />
+      </>,
+      data,
+    );
+    const step = (times: number) => {
+      for (let i = 0; i < times; i += 1) {
+        act(() => sheet.current!.runtime.step());
+        act(() => sheet.current!.debug.recordSnifferValues());
+      }
+    };
+
+    act(() => {
+      sheet.current!.debug.addSniffer({ deviceId: ids.a as DeviceId, pinName: "OUT" });
+    });
+    step(3);
+    act(() => {
+      sheet.current!.debug.addSniffer({ deviceId: ids.b as DeviceId, pinName: "OUT" });
+    });
+    step(2);
+
+    // One dot a sample; the first sniffer's row is the upper forty pixels.
+    const dots = [...container.querySelectorAll('circle[r="3"]')].map((dot) => ({ x: Number(dot.getAttribute("cx")), y: Number(dot.getAttribute("cy")) }));
+    const first = dots.filter((dot) => dot.y < 40).map((dot) => dot.x);
+    const second = dots.filter((dot) => dot.y >= 40).map((dot) => dot.x);
+    expect(first).toEqual([12, 36, 60, 84, 108]);
+    expect(second).toEqual([84, 108]);
   });
 });
 
