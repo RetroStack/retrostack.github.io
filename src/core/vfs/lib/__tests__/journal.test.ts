@@ -280,6 +280,22 @@ describe("VfsJournal", () => {
       expect(journal.size).toBe(0);
       expect(journalKeys(storage)).toEqual([]);
     });
+
+    it("forgets what the other tabs journaled too, which a reopened store would replay", () => {
+      const storage = createMemoryStorage();
+      const mine = new VfsJournal(storage);
+      const theirs = new VfsJournal(storage);
+      // Both tabs are open before either writes; a journal takes over what it finds when it loads.
+      mine.load();
+      theirs.load();
+      mine.put(fileRecord({ id: "a" }));
+      theirs.put(fileRecord({ id: "b" }));
+      expect(journalKeys(storage)).toHaveLength(2);
+
+      mine.reset();
+
+      expect(journalKeys(storage)).toEqual([]);
+    });
   });
 
   describe("two tabs on one browser", () => {

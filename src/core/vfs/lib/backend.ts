@@ -62,6 +62,9 @@ export interface VfsBackend {
   /** Apply a batch atomically, or reject having applied none of it. */
   commit(batch: VfsCommitBatch): Promise<void>;
 
-  /** Drop everything. Used by tests and by the corruption reset path. */
+  /**
+   * Drop everything. Behind `FileSystem.clear()`, which only tests call: the
+   * corruption reset deletes the stores themselves (`resetFileSystem`).
+   */
   clear(): Promise<void>;
 }

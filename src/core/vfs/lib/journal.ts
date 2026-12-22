@@ -274,10 +274,14 @@ export class VfsJournal {
     if (changed) this.flush();
   }
 
-  /** Forget everything this tab holds. Used by `clear()`. */
+  /**
+   * Forget everything: this tab's entries, and the journals the other tabs
+   * keep under their own keys. For `FileSystem.clear()`, which empties the
+   * store that those entries would otherwise be replayed into when it reopens.
+   */
   reset(): void {
     this.entries.clear();
-    this.storage.removeItem(this.key);
+    for (const key of journalKeys(this.storage)) this.storage.removeItem(key);
   }
 
   private ensureLoaded(): void {

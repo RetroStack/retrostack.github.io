@@ -154,6 +154,45 @@ describe("recovering an interrupted session", () => {
     expect((await next.readFile("/main.asm")).payload.data).toBe("ORG $8000");
   });
 
+  /*
+   * clear() drops everything and opens again, and opening replays the journal
+   * of every tab. It removed only its own tab's entries first, so a write
+   * another tab had not landed came straight back into the store that had
+   * just been emptied.
+   */
+  describe("clearing the filesystem", () => {
+    it("leaves nothing behind, another tab's unlanded write included", async () => {
+      const mine = await session();
+      const other = await session();
+      backend.failNextCommit = new Error("quota");
+      const error = jest.spyOn(console, "error").mockImplementation(() => {});
+      await expect(other.writeFile("/theirs.asm", text("X"))).rejects.toBeDefined();
+      error.mockRestore();
+      expect(journalContents()).toHaveLength(1);
+
+      await mine.clear();
+
+      expect(mine.stat("/theirs.asm")).toBeNull();
+      expect(journalContents()).toEqual([]);
+      expect((await backend.load()).filter((record) => record.kind === "file")).toEqual([]);
+
+      // And nothing comes back at the next start.
+      const next = await session();
+      expect(next.stat("/theirs.asm")).toBeNull();
+    });
+
+    it("still opens ready for use", async () => {
+      const mine = await session();
+      await mine.writeFile("/a.asm", text("A"));
+
+      await mine.clear();
+      await mine.writeFile("/b.asm", text("B"));
+
+      expect(mine.stat("/a.asm")).toBeNull();
+      expect((await mine.readFile("/b.asm")).payload.data).toBe("B");
+    });
+  });
+
   describe("the journal's size ceiling", () => {
     /** A payload that serialises past the per-entry limit once base64'd. */
     function oversized(): VfsPayload {

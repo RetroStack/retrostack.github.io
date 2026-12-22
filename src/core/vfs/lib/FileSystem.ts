@@ -91,6 +91,9 @@ export class FileSystem {
   private readonly newId: () => string;
   private readonly listeners = new Set<VfsChangeListener>();
 
+  /** Stops hearing the other tabs; set while the filesystem is open on a channel. */
+  private stopListening: (() => void) | null = null;
+
   /** Written but not yet committed. Reads consult these first. */
   private pendingContent = new Map<string, VfsContentRecord>();
   private pendingMeta = new Map<string, VfsMetaRecord>();
@@ -138,7 +141,7 @@ export class FileSystem {
 
     await this.replayJournal();
     this.ready = true;
-    this.channel?.listen((message) => this.applyFromOtherTab(message));
+    this.stopListening = this.channel?.listen((message) => this.applyFromOtherTab(message)) ?? null;
   }
 
   /**
@@ -251,8 +254,18 @@ export class FileSystem {
     return { ...record, name, nameKey: foldKey(name) };
   }
 
-  /** Drop everything, in the backend and in memory. */
+  /**
+   * Drop everything, in the backend and in memory, and open again empty.
+   *
+   * Everything includes what other tabs have journaled and not landed: opening
+   * replays every tab's journal, and theirs would come straight back into the
+   * store that was just emptied. Opening also starts listening to the other
+   * tabs, so the listener from before is stopped first; left running, each
+   * clear added one, and every message was taken in once more.
+   */
   async clear(): Promise<void> {
+    this.stopListening?.();
+    this.stopListening = null;
     await this.run(() => this.backend.clear());
     this.index.clear();
     this.pendingContent.clear();

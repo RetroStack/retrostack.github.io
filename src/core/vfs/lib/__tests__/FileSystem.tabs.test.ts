@@ -69,6 +69,24 @@ describe("two tabs on one database", () => {
 
   const stored = async (id: string) => (await backend.load()).find((record) => record.id === id);
 
+  // clear() opens the filesystem again, and opening is what starts listening
+  // to the other tabs. The first listener was never stopped, so after a clear
+  // every message from another tab was taken in twice.
+  it("hears another tab once after a clear, not once more for every clear", async () => {
+    const tabA = await tab();
+    const tabB = await tab();
+    await tabB.clear();
+    await tabB.clear();
+    const heardByB: VfsChangeEvent[] = [];
+    tabB.subscribe((event) => heardByB.push(event));
+
+    await tabA.writeFile("/new.asm", text("x"), { typeId: "assembly" });
+
+    // One message, one event: taken in again, the file would be announced as updated as well.
+    expect(heardByB.filter((event) => "path" in event && event.path === "/new.asm").map((event) => event.type)).toEqual(["created"]);
+    expect(tabB.stat("/new.asm")).not.toBeNull();
+  });
+
   it("keeps a rename made in one tab when the other tab saves the same file", async () => {
     const { tabA, tabB, id } = await twoTabs();
 
