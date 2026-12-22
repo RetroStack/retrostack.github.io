@@ -90,6 +90,8 @@ const selecting =
 const writing = async ({ call }: AgentContractContext) => {
   expect(await call("binrom_write_bytes", { offset: 0, hex: "FF" })).toMatchObject({ ok: true });
 };
+/** The id the first of two same-named snapshots came back with. */
+let olderSnapshotId = "";
 const snapshotting =
   (name: string) =>
   async ({ call }: AgentContractContext) => {
@@ -652,6 +654,23 @@ runAgentContracts({
           expect(outcome).toMatchObject({ ok: true, result: { name: "Clean" } });
           expect(toasts).toContain('Snapshot "Clean" created');
           expect((await getSnapshotsForDocument("doc-1")).map((entry) => entry.description)).toEqual(["As dumped"]);
+        },
+      },
+      {
+        // It looked for the first snapshot of that name, and with two of one name
+        // gave back the older one's id: a restore or a delete then acted on that.
+        name: "gives the new snapshot's id when an older one has the same name",
+        input: { name: "Clean" },
+        arrange: async ({ call }) => {
+          const first = await call("binrom_create_snapshot", { name: "Clean" });
+          olderSnapshotId = first.ok ? (first.result as { id: string }).id : "";
+        },
+        assert: async (outcome) => {
+          const stored = await getSnapshotsForDocument("doc-1");
+          expect(stored.map((entry) => entry.name)).toEqual(["Clean", "Clean"]);
+          const newer = stored.find((entry) => entry.id !== olderSnapshotId)!;
+          expect(olderSnapshotId).not.toBe("");
+          expect(outcome).toMatchObject({ ok: true, result: { id: newer.id, name: "Clean" } });
         },
       },
     ],

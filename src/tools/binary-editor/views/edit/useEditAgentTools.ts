@@ -481,9 +481,11 @@ export function useEditAgentTools(state: EditAgentState): void {
       binrom_create_snapshot: async ({ name, description }, ctx) => {
         await loadedSnapshots(ctx);
         if (latest.current.snapshots.isAtCapacity) throw new AgentToolError("conflict", `The document has its ${latest.current.snapshots.maxSnapshots} snapshots; delete one first.`);
+        // The new one is the one that was not there before: an older snapshot may have its name.
+        const before = new Set(latest.current.snapshots.snapshots.map((entry) => entry.id));
         if (!(await latest.current.actions.createSnapshot(name, description))) return failed("create the snapshot");
-        await ctx.waitFor(() => latest.current.snapshots.snapshots.some((entry) => entry.name === name), { what: "the new snapshot" });
-        return { id: latest.current.snapshots.snapshots.find((entry) => entry.name === name)!.id, name };
+        await ctx.waitFor(() => latest.current.snapshots.snapshots.some((entry) => !before.has(entry.id)), { what: "the new snapshot" });
+        return { id: latest.current.snapshots.snapshots.find((entry) => !before.has(entry.id))!.id, name };
       },
       binrom_restore_snapshot: async ({ id }, ctx) => {
         await loadedSnapshots(ctx);

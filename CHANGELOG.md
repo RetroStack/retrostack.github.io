@@ -1460,6 +1460,9 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Binary ROM Editor: `binrom_create_snapshot` returns the id of the
+  snapshot it made. With an older snapshot of the same name it returned
+  that one's, so a restore or delete that followed acted on the old one.
 - Binary ROM Editor: a Motorola S-Record export no longer writes data
   over itself. S19 addresses stop at 0xFFFF, and anything past that was
   written at 0000 again, so a 128 KB image came out with its second half
