@@ -106,7 +106,7 @@ exports[`74xx layouts 74LS86 1`] = `"60x112 1A@-20,-48:input 1B@-20,-32:input 1Y
 
 exports[`74xx layouts 74LS90 1`] = `"60x112 A@80,-48:input B@-20,-48:input QA@80,-32:output QB@80,16:output QC@80,32:output QD@80,-16:output R01@-20,-32:input R02@-20,-16:input R91@-20,16:input R92@-20,32:input"`;
 
-exports[`74xx layouts 74LS91 1`] = `"60x112 A@-20,0:input B@-20,32:input CLK@-20,-32:input QH@80,0:output"`;
+exports[`74xx layouts 74LS91 1`] = `"60x112 A@-20,0:input B@-20,32:input CLK@-20,-32:input QH@80,0:output QHB@80,32:output"`;
 
 exports[`74xx layouts 74LS92 1`] = `"60x112 CLKA@-20,-16:input CLKB@-20,-48:input QA@80,-48:output QB@80,0:output QC@80,16:output QD@80,-32:output R01@-20,16:input R02@-20,32:input"`;
 

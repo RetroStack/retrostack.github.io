@@ -13,8 +13,10 @@
  * 6: QN       9: RINT
  * 7: GND      8: NC
  *
- * Trigger: A1 AND A2 must be low, then B goes high
- *         OR: B is high, then A1 or A2 goes low
+ * Trigger: the gate (A1 low OR A2 low) AND B high going from false to true,
+ * whichever input makes it: B rising with an A low, or an A falling from
+ * both high with B high (the function table of the National and Signetics
+ * data sheets).
  * Output pulse width determined by external RC (simplified in simulation)
  */
 
@@ -48,38 +50,33 @@ export const IC_74LS121_DEFINITION = defineDipDevice({
   getInitialState: () => ({
     triggered: false,
     pulseCount: 0,
-    prevA1: false,
-    prevA2: false,
-    prevB: false,
+    prevGate: false,
   }),
 
   compute: (context: DeviceContext): ComputeResults => {
     let triggered = (context.state.get("triggered") as boolean) ?? false;
     let pulseCount = (context.state.get("pulseCount") as number) ?? 0;
-    const prevA1 = context.state.get("prevA1") as boolean | undefined;
-    const prevA2 = context.state.get("prevA2") as boolean | undefined;
-    const prevB = context.state.get("prevB") as boolean | undefined;
+    const prevGate = context.state.get("prevGate") === true;
 
     const a1 = getSingleInput(context.input, "A1") === true;
     const a2 = getSingleInput(context.input, "A2") === true;
     const b = getSingleInput(context.input, "B") === true;
 
-    // Trigger conditions:
-    // 1. A1 and A2 both low, B rising edge
-    // 2. B high, A1 or A2 falling edge
-    const bothALow = !a1 && !a2;
-    const bRising = !prevB && b;
-    const a1Falling = prevA1 && !a1;
-    const a2Falling = prevA2 && !a2;
+    // The trigger gate of the function table: one A low is enough, and B
+    // high. A pulse starts where the gate opens. It was "both A low and B
+    // rising, or any A falling with B high": one A high blocked a B edge the
+    // table triggers on, and an A falling with the other already low, which
+    // opens nothing, started a pulse.
+    const gate = (!a1 || !a2) && b;
 
     // The pulse is counted on the tick, and its count handed back only by the
     // compute that changed it (see tick-driven.ts). It was counted on every
     // compute: the pulse lasted until the inputs had changed twice more, and
     // for good while they were held.
-    const state: Record<string, unknown> = { prevA1: a1, prevA2: a2, prevB: b };
+    const state: Record<string, unknown> = { prevGate: gate };
     const tick = context.input.has(TICK_INPUT);
     if (!triggered) {
-      if ((bothALow && bRising) || (b && (a1Falling || a2Falling))) {
+      if (gate && !prevGate) {
         triggered = true;
         pulseCount = 3; // Simplified pulse duration (3 ticks)
         Object.assign(state, { triggered, pulseCount });
@@ -101,18 +98,21 @@ export const IC_74LS121_DEFINITION = defineDipDevice({
     }];
   },
 
+  // A step's inputs are applied one at a time, each to a part whose other
+  // pins still rest HIGH. B comes first where the gate is to stay shut, so
+  // that no order of arrival opens it on the way.
   testCases: {
     sequences: [
       {
         description: "Trigger: A1 AND A2 low, B rising → Q pulse",
-        initialState: { triggered: false, pulseCount: 0, prevA1: false, prevA2: false, prevB: false },
+        initialState: { triggered: false, pulseCount: 0, prevGate: false },
         steps: [
           { tick: 0, inputs: { A1: false, A2: false, B: true }, expectedOutputs: { Q: true, QN: false } },
         ],
       },
       {
         description: "The pulse ends by itself: three ticks high with the inputs held, then low",
-        initialState: { triggered: false, pulseCount: 0, prevA1: false, prevA2: false, prevB: false },
+        initialState: { triggered: false, pulseCount: 0, prevGate: false },
         steps: [
           { tick: 0, inputs: { A1: false, A2: false, B: true }, expectedOutputs: { Q: true, QN: false } },
           { tick: 1, expectedOutputs: { Q: true, QN: false } },
@@ -122,10 +122,40 @@ export const IC_74LS121_DEFINITION = defineDipDevice({
         ],
       },
       {
-        description: "No trigger when A1 or A2 high",
-        initialState: { triggered: false, pulseCount: 0, prevA1: false, prevA2: false, prevB: false },
+        // The table's rows "L X ↑" and "X L ↑": the other A does not matter.
+        description: "One A low is enough: A2 low with A1 high, B rising → Q pulse",
+        initialState: { triggered: false, pulseCount: 0, prevGate: false },
         steps: [
-          { tick: 0, inputs: { A1: true, A2: false, B: true }, expectedOutputs: { Q: false, QN: true } },
+          { tick: 0, inputs: { B: false, A1: true, A2: false }, expectedOutputs: { Q: false, QN: true } },
+          { tick: 1, inputs: { B: true }, expectedOutputs: { Q: true, QN: false } },
+        ],
+      },
+      {
+        // The table's row "H H X": no pulse, whatever B does.
+        description: "No trigger with both A high: B rising → no pulse",
+        initialState: { triggered: false, pulseCount: 0, prevGate: false },
+        steps: [
+          { tick: 0, inputs: { B: false, A1: true, A2: true }, expectedOutputs: { Q: false, QN: true } },
+          { tick: 1, inputs: { B: true }, expectedOutputs: { Q: false, QN: true } },
+        ],
+      },
+      {
+        // The table's rows "H ↓ H" and "↓ H H".
+        description: "An A falling from both high, with B high → Q pulse",
+        initialState: { triggered: false, pulseCount: 0, prevGate: false },
+        steps: [
+          { tick: 0, inputs: { A1: true, A2: true, B: true }, expectedOutputs: { Q: false, QN: true } },
+          { tick: 1, inputs: { A2: false }, expectedOutputs: { Q: true, QN: false } },
+        ],
+      },
+      {
+        // With one A low the gate is open already: the other A falling opens nothing.
+        description: "The second A falling with the first already low → no new pulse",
+        initialState: { triggered: false, pulseCount: 0, prevGate: false },
+        steps: [
+          { tick: 0, inputs: { A1: false, A2: true, B: true }, expectedOutputs: { Q: true, QN: false } },
+          { tick: 3, expectedOutputs: { Q: false, QN: true } },
+          { tick: 4, inputs: { A2: false }, expectedOutputs: { Q: false, QN: true } },
         ],
       },
     ],

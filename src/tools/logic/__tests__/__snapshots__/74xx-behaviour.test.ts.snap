@@ -664,10 +664,10 @@ exports[`74xx behaviour 74LS74 1`] = `
 [
   "meta 74LS74|74xx-flip-flops|basic=0|ttl=1|fanout=10|role=-|Dual D Flip-Flop with Preset and Clear (14-pin DIP)",
   "state {prevClk1=0,prevClk2=0,q1=0,q2=0} config U",
-  "showcase 74LS74 Demo|400x320|devices=8|connections=7 tests sequences=3",
+  "showcase 74LS74 Demo|400x320|devices=8|connections=7 tests sequences=4",
   "empty 0:{1Q=0,1QB=1,2Q=0,2QB=1}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
   "null 0:{1Q=0,1QB=1,2Q=0,2QB=1}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
-  "false 0:{1Q=1,1QB=0,2Q=1,2QB=0}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
+  "false 0:{1Q=1,1QB=1,2Q=1,2QB=1}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
   "true 0:{1Q=1,1QB=0,2Q=1,2QB=0}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
 ]
 `;
@@ -688,10 +688,10 @@ exports[`74xx behaviour 74LS76 1`] = `
 [
   "meta 74LS76|74xx-flip-flops|basic=0|ttl=1|fanout=10|role=-|Dual JK Flip-Flops with Preset and Clear (16-pin DIP)",
   "state {prevClk1=1,prevClk2=1,q1=0,q2=0} config U",
-  "showcase 74LS76 Demo|400x380|devices=7|connections=7 tests sequences=4",
+  "showcase 74LS76 Demo|400x380|devices=7|connections=7 tests sequences=5",
   "empty 0:{1Q=0,1QB=1,2Q=0,2QB=1}|{prevClk1=1,prevClk2=1,q1=0,q2=0}",
   "null 0:{1Q=0,1QB=1,2Q=0,2QB=1}|{prevClk1=1,prevClk2=1,q1=0,q2=0}",
-  "false 0:{1Q=1,1QB=0,2Q=1,2QB=0}|{prevClk1=1,prevClk2=1,q1=0,q2=0}",
+  "false 0:{1Q=1,1QB=1,2Q=1,2QB=1}|{prevClk1=1,prevClk2=1,q1=0,q2=0}",
   "true 0:{1Q=0,1QB=1,2Q=0,2QB=1}|{prevClk1=1,prevClk2=1,q1=0,q2=0}",
 ]
 `;
@@ -804,11 +804,11 @@ exports[`74xx behaviour 74LS91 1`] = `
 [
   "meta 74LS91|74xx-registers|basic=0|ttl=1|fanout=10|role=-|8-Bit Shift Register (14-pin DIP)",
   "state {prevClk=0,shift=0} config U",
-  "showcase 74LS91 Demo|400x300|devices=4|connections=4 tests sequences=2",
-  "empty 0:{QH=0}|{prevClk=0,shift=0}",
-  "null 0:{QH=0}|{prevClk=0,shift=0}",
-  "false 0:{QH=0}|{prevClk=0,shift=0}",
-  "true 0:{QH=0}|{prevClk=0,shift=0}",
+  "showcase 74LS91 Demo|400x300|devices=4|connections=4 tests sequences=3",
+  "empty 0:{QH=0,QHB=1}|{prevClk=0,shift=0}",
+  "null 0:{QH=0,QHB=1}|{prevClk=0,shift=0}",
+  "false 0:{QH=0,QHB=1}|{prevClk=0,shift=0}",
+  "true 0:{QH=0,QHB=1}|{prevClk=0,shift=0}",
 ]
 `;
 
@@ -900,10 +900,10 @@ exports[`74xx behaviour 74LS109 1`] = `
 [
   "meta 74LS109|74xx-flip-flops|basic=0|ttl=1|fanout=10|role=-|Dual JK Positive-Edge Flip-Flop (16-pin DIP)",
   "state {prevClk1=0,prevClk2=0,q1=0,q2=0} config U",
-  "showcase 74LS109 Demo|400x350|devices=6|connections=7 tests sequences=5",
+  "showcase 74LS109 Demo|400x350|devices=6|connections=7 tests sequences=6",
   "empty 0:{1Q=0,1QB=1,2Q=0,2QB=1}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
   "null 0:{1Q=0,1QB=1,2Q=0,2QB=1}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
-  "false 0:{1Q=1,1QB=0,2Q=1,2QB=0}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
+  "false 0:{1Q=1,1QB=1,2Q=1,2QB=1}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
   "true 0:{1Q=1,1QB=0,2Q=1,2QB=0}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
 ]
 `;
@@ -912,10 +912,10 @@ exports[`74xx behaviour 74LS112 1`] = `
 [
   "meta 74LS112|74xx-flip-flops|basic=0|ttl=1|fanout=10|role=-|Dual JK Negative-Edge Flip-Flop (16-pin DIP)",
   "state {prevClk1=0,prevClk2=0,q1=0,q2=0} config U",
-  "showcase 74LS112 Demo|400x350|devices=5|connections=7 tests sequences=3",
+  "showcase 74LS112 Demo|400x350|devices=5|connections=7 tests sequences=4",
   "empty 0:{1Q=0,1QB=1,2Q=0,2QB=1}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
   "null 0:{1Q=0,1QB=1,2Q=0,2QB=1}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
-  "false 0:{1Q=1,1QB=0,2Q=1,2QB=0}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
+  "false 0:{1Q=1,1QB=1,2Q=1,2QB=1}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
   "true 0:{1Q=0,1QB=1,2Q=0,2QB=1}|{prevClk1=0,prevClk2=0,q1=0,q2=0}",
 ]
 `;
@@ -936,10 +936,10 @@ exports[`74xx behaviour 74LS114 1`] = `
 [
   "meta 74LS114|74xx-flip-flops|basic=0|ttl=1|fanout=10|role=-|Dual JK Flip-Flops with Preset/Clear/Common Clock (14-pin DIP)",
   "state {prevClk=0,q1=0,q2=0} config U",
-  "showcase 74LS114 Demo|400x350|devices=5|connections=7 tests sequences=4",
+  "showcase 74LS114 Demo|400x350|devices=5|connections=7 tests sequences=5",
   "empty 0:{1Q=0,1QN=1,2QN=1}|{prevClk=0,q1=0,q2=0}",
   "null 0:{1Q=0,1QN=1,2QN=1}|{prevClk=0,q1=0,q2=0}",
-  "false 0:{1Q=1,1QN=0,2QN=0}|{prevClk=0,q1=0,q2=0}",
+  "false 0:{1Q=1,1QN=1,2QN=1}|{prevClk=0,q1=0,q2=0}",
   "true 0:{1Q=0,1QN=1,2QN=1}|{prevClk=0,q1=0,q2=0}",
 ]
 `;
@@ -959,36 +959,36 @@ exports[`74xx behaviour 74LS116 1`] = `
 exports[`74xx behaviour 74LS121 1`] = `
 [
   "meta 74LS121|74xx-special|basic=0|ttl=1|fanout=10|role=-|Monostable Multivibrator (14-pin DIP)",
-  "state {prevA1=0,prevA2=0,prevB=0,pulseCount=0,triggered=0} config {isTickDriven=1}",
-  "showcase 74LS121 Demo|400x320|devices=5|connections=5 tests sequences=3",
-  "empty 0:{Q=0,QN=1}|{prevA1=0,prevA2=0,prevB=0,pulseCount=0,triggered=0}",
-  "null 0:{Q=0,QN=1}|{prevA1=0,prevA2=0,prevB=0,pulseCount=0,triggered=0}",
-  "false 0:{Q=0,QN=1}|{prevA1=0,prevA2=0,prevB=0,pulseCount=0,triggered=0}",
-  "true 0:{Q=0,QN=1}|{prevA1=0,prevA2=0,prevB=0,pulseCount=0,triggered=0}",
+  "state {prevGate=0,pulseCount=0,triggered=0} config {isTickDriven=1}",
+  "showcase 74LS121 Demo|400x320|devices=5|connections=5 tests sequences=6",
+  "empty 0:{Q=0,QN=1}|{prevGate=0,pulseCount=0,triggered=0}",
+  "null 0:{Q=0,QN=1}|{prevGate=0,pulseCount=0,triggered=0}",
+  "false 0:{Q=0,QN=1}|{prevGate=0,pulseCount=0,triggered=0}",
+  "true 0:{Q=0,QN=1}|{prevGate=0,pulseCount=0,triggered=0}",
 ]
 `;
 
 exports[`74xx behaviour 74LS122 1`] = `
 [
   "meta 74LS122|74xx-special|basic=0|ttl=1|fanout=10|role=-|Retriggerable Monostable Multivibrator (14-pin DIP)",
-  "state {prevB=0,pulseCount=0} config {isTickDriven=1}",
-  "showcase 74LS122 Demo|400x320|devices=5|connections=5 tests sequences=4",
-  "empty 0:{Q=0,QN=1}|{prevB=0,pulseCount=0}",
-  "null 0:{Q=0,QN=1}|{prevB=0,pulseCount=0}",
-  "false 0:{Q=0,QN=1}|{prevB=0,pulseCount=0}",
-  "true 0:{Q=0,QN=1}|{prevB=0,pulseCount=0}",
+  "state {prevGate=0,pulseCount=0} config {isTickDriven=1}",
+  "showcase 74LS122 Demo|400x320|devices=5|connections=5 tests sequences=8",
+  "empty 0:{Q=0,QN=1}|{prevGate=0,pulseCount=0}",
+  "null 0:{Q=0,QN=1}|{prevGate=0,pulseCount=0}",
+  "false 0:{Q=0,QN=1}|{prevGate=0,pulseCount=0}",
+  "true 0:{Q=0,QN=1}|{prevGate=0,pulseCount=0}",
 ]
 `;
 
 exports[`74xx behaviour 74LS123 1`] = `
 [
   "meta 74LS123|74xx-special|basic=0|ttl=1|fanout=10|role=-|Dual Retriggerable Monostable Multivibrator (16-pin DIP)",
-  "state {prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0} config {isTickDriven=1}",
-  "showcase 74LS123 Demo|400x340|devices=5|connections=4 tests sequences=4",
-  "empty 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0}",
-  "null 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0}",
-  "false 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0}",
-  "true 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0}",
+  "state {prevGate1=0,prevGate2=0,pulse1=0,pulse2=0} config {isTickDriven=1}",
+  "showcase 74LS123 Demo|400x340|devices=5|connections=4 tests sequences=6",
+  "empty 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prevGate1=0,prevGate2=0,pulse1=0,pulse2=0}",
+  "null 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prevGate1=0,prevGate2=0,pulse1=0,pulse2=0}",
+  "false 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prevGate1=0,prevGate2=0,pulse1=0,pulse2=0}",
+  "true 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prevGate1=0,prevGate2=0,pulse1=0,pulse2=0}",
 ]
 `;
 
@@ -2074,7 +2074,7 @@ exports[`74xx behaviour 74LS279 1`] = `
 [
   "meta 74LS279|74xx-latches|basic=0|ttl=1|fanout=10|role=-|Quad S-R Latch (16-pin DIP)",
   "state {q1=0,q2=0,q3=0,q4=0} config U",
-  "showcase 74LS279 Demo|400x350|devices=6|connections=6 tests sequences=4",
+  "showcase 74LS279 Demo|400x350|devices=6|connections=6 tests sequences=7",
   "empty 0:{1Q=0,2Q=0,3Q=0,4Q=0}|{q1=0,q2=0,q3=0,q4=0}",
   "null 0:{1Q=0,2Q=0,3Q=0,4Q=0}|{q1=0,q2=0,q3=0,q4=0}",
   "false 0:{1Q=1,2Q=1,3Q=1,4Q=1}|{q1=0,q2=0,q3=0,q4=0}",

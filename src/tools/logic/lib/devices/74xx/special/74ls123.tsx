@@ -18,6 +18,9 @@
  * A = Trigger input (active-low)
  * B = Trigger input (active-high)
  * CLR = Clear (active-low)
+ * A pulse starts where CLR high AND A low AND B high becomes true: on B
+ * rising, on A falling, and on CLR rising (the function table of the
+ * National data sheet).
  */
 
 import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
@@ -54,19 +57,15 @@ export const IC_74LS123_DEFINITION = defineDipDevice({
   getInitialState: () => ({
     pulse1: 0,
     pulse2: 0,
-    prev1A: false,
-    prev1B: false,
-    prev2A: false,
-    prev2B: false,
+    prevGate1: false,
+    prevGate2: false,
   }),
 
   compute: (context: DeviceContext): ComputeResults => {
     let pulse1 = (context.state.get("pulse1") as number) ?? 0;
     let pulse2 = (context.state.get("pulse2") as number) ?? 0;
-    const prev1A = context.state.get("prev1A") as boolean | undefined;
-    const prev1B = context.state.get("prev1B") as boolean | undefined;
-    const prev2A = context.state.get("prev2A") as boolean | undefined;
-    const prev2B = context.state.get("prev2B") as boolean | undefined;
+    const prevGate1 = context.state.get("prevGate1") === true;
+    const prevGate2 = context.state.get("prevGate2") === true;
 
     const a1 = getSingleInput(context.input, "1A") === true;
     const b1 = getSingleInput(context.input, "1B") === true;
@@ -79,16 +78,18 @@ export const IC_74LS123_DEFINITION = defineDipDevice({
     // every compute: one half's pulse was cut short by the other half's
     // inputs, and neither ended while the inputs were held.
     const tick = context.input.has(TICK_INPUT);
-    const state: Record<string, unknown> = { prev1A: a1, prev1B: b1, prev2A: a2, prev2B: b2 };
+    // The trigger gate of the function table: clear high, A low, B high. A
+    // pulse starts, or starts again, where the gate opens: on B rising, on A
+    // falling, and on clear rising, which the model did not trigger on.
+    const gate1 = clr1 === true && !a1 && b1;
+    const gate2 = clr2 === true && !a2 && b2;
+    const state: Record<string, unknown> = { prevGate1: gate1, prevGate2: gate2 };
 
     // Monostable 1
     if (clr1 !== true) {
       pulse1 = state.pulse1 = 0;
     } else {
-      // Trigger: A falling edge while B high, or B rising edge while A low
-      const aFalling = prev1A && !a1;
-      const bRising = !prev1B && b1;
-      if ((aFalling && b1) || (bRising && !a1)) {
+      if (gate1 && !prevGate1) {
         pulse1 = state.pulse1 = 4;
       } else if (tick && pulse1 > 0) {
         pulse1 = state.pulse1 = pulse1 - 1;
@@ -99,9 +100,7 @@ export const IC_74LS123_DEFINITION = defineDipDevice({
     if (clr2 !== true) {
       pulse2 = state.pulse2 = 0;
     } else {
-      const aFalling = prev2A && !a2;
-      const bRising = !prev2B && b2;
-      if ((aFalling && b2) || (bRising && !a2)) {
+      if (gate2 && !prevGate2) {
         pulse2 = state.pulse2 = 4;
       } else if (tick && pulse2 > 0) {
         pulse2 = state.pulse2 = pulse2 - 1;
@@ -128,21 +127,39 @@ export const IC_74LS123_DEFINITION = defineDipDevice({
     sequences: [
       {
         description: "1CLR=L clears output 1",
-        initialState: { pulse1: 3, pulse2: 0, prev1A: false, prev1B: true, prev2A: false, prev2B: false },
+        initialState: { pulse1: 3, pulse2: 0, prevGate1: false, prevGate2: false },
         steps: [
           { tick: 0, inputs: { "1CLR": false, "1A": false, "1B": false }, expectedOutputs: { "1Q": false, "1QN": true } },
         ],
       },
       {
         description: "Trigger mono 1: A low, B rising",
-        initialState: { pulse1: 0, pulse2: 0, prev1A: false, prev1B: false, prev2A: false, prev2B: false },
+        initialState: { pulse1: 0, pulse2: 0, prevGate1: false, prevGate2: false },
         steps: [
           { tick: 0, inputs: { "1CLR": true, "1A": false, "1B": true }, expectedOutputs: { "1Q": true, "1QN": false } },
         ],
       },
       {
+        // The table's row "↑ L H": letting go of clear with the trigger inputs set starts a pulse.
+        description: "Trigger mono 1: CLR rising with A low and B high",
+        initialState: { pulse1: 0, pulse2: 0, prevGate1: false, prevGate2: false },
+        steps: [
+          { tick: 0, inputs: { "1CLR": false, "1A": false, "1B": true }, expectedOutputs: { "1Q": false, "1QN": true } },
+          { tick: 1, inputs: { "1CLR": true }, expectedOutputs: { "1Q": true, "1QN": false } },
+        ],
+      },
+      {
+        // The table's row "H ↓ H".
+        description: "Trigger mono 1: A falling with B high",
+        initialState: { pulse1: 0, pulse2: 0, prevGate1: false, prevGate2: false },
+        steps: [
+          { tick: 0, inputs: { "1CLR": true, "1A": true, "1B": true }, expectedOutputs: { "1Q": false, "1QN": true } },
+          { tick: 1, inputs: { "1A": false }, expectedOutputs: { "1Q": true, "1QN": false } },
+        ],
+      },
+      {
         description: "The pulse ends by itself: four ticks high with the inputs held, then low",
-        initialState: { pulse1: 0, pulse2: 0, prev1A: true, prev1B: true, prev2A: true, prev2B: true },
+        initialState: { pulse1: 0, pulse2: 0, prevGate1: false, prevGate2: false },
         steps: [
           { tick: 0, inputs: { "1CLR": true, "1B": false, "1A": false, "2CLR": true, "2B": false, "2A": false } },
           { tick: 1, inputs: { "1B": true }, expectedOutputs: { "1Q": true, "1QN": false } },
@@ -152,7 +169,7 @@ export const IC_74LS123_DEFINITION = defineDipDevice({
       },
       {
         description: "One half's pulse is as long whatever the other half's inputs do",
-        initialState: { pulse1: 0, pulse2: 0, prev1A: true, prev1B: true, prev2A: true, prev2B: true },
+        initialState: { pulse1: 0, pulse2: 0, prevGate1: false, prevGate2: false },
         steps: [
           { tick: 0, inputs: { "1CLR": true, "1B": false, "1A": false, "2CLR": true, "2B": false, "2A": true } },
           { tick: 1, inputs: { "1B": true }, expectedOutputs: { "1Q": true } },

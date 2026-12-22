@@ -918,6 +918,16 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: ten 74xx parts follow their data sheets' function
+  tables where they did not. The 74LS121, 122 and 123 start a pulse when
+  their trigger gate opens, whichever input opens it: one A low is
+  enough on the 121 and 122, both B inputs must be high on the 122, and
+  the 122 and 123 trigger on clear rising. The 74LS279's two-input
+  latches set when either S is low. The 74LS74, 76, 109, 112 and 114
+  drive both outputs HIGH while preset and clear are both low. The
+  74LS91 shifts in A AND B, where it shifted in their NAND, and has its
+  complement output QHB. Sheets that use these parts behave differently
+  now.
 - Logic Simulator: twenty-three 74xx catalogue demos can show what
   their part does. In seventeen the switch changed nothing, because its
   other side was open, or was VCC on an input that reads HIGH when open

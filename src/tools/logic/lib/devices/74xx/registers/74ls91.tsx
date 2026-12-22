@@ -4,18 +4,18 @@
  * 74LS91 - 8-Bit Shift Register
  * 14-pin DIP package
  *
- * Pinout:
- * 1: NC     14: VCC (not simulated)
- * 2: NC     13: A
- * 3: NC     12: B
- * 4: NC     11: QH
- * 5: NC     10: GND (note: pins 9 and 10 are swapped vs normal)
+ * Pinout (SGS-Thomson T74LS91; power is on pins 5 and 10, not 14 and 7):
+ * 1: NC     14: QHB (QH complement)
+ * 2: NC     13: QH
+ * 3: NC     12: A
+ * 4: NC     11: B
+ * 5: VCC (not simulated)   10: GND
  * 6: NC      9: CLK
  * 7: NC      8: NC
  *
  * Simple 8-bit serial-in serial-out shift register
- * Data input is NAND of A and B
- * Shifts on positive edge of clock
+ * Data input is A AND B: both high shift a 1 in
+ * Shifts on positive edge of clock; QH and its complement are the outputs
  */
 
 import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
@@ -32,6 +32,7 @@ const PIN_TABLE: DipPinTable = {
   ],
   right: [
     { name: "QH", slot: 0, kind: "output" },
+    { name: "QHB", slot: 2, kind: "output" },
   ],
 };
 
@@ -56,8 +57,10 @@ export const IC_74LS91_DEFINITION = defineDipDevice({
     const b = getSingleInput(context.input, "B");
 
     if (isRisingEdge(prevClk, clk)) {
-      // Input is NAND of A and B
-      const input = !(a === true && b === true);
+      // The serial input is A AND B (the data sheet's truth table: both high
+      // give QH high eight clocks on). It was their NAND, so the register
+      // filled with the complement of what was put in.
+      const input = a === true && b === true;
       // Shift left, new bit enters at LSB
       shift = ((shift << 1) | (input ? 1 : 0)) & 0xFF;
     }
@@ -67,28 +70,79 @@ export const IC_74LS91_DEFINITION = defineDipDevice({
 
     return [{
       ticks: 0,
-      output: { QH: qh },
+      output: { QH: qh, QHB: !qh },
       state: { shift, prevClk: clk },
     }];
   },
 
+  // The data sheet's truth table: A and B both high at one clock give QH high
+  // and its complement low eight clocks later; A low or B low gives QH low.
   testCases: {
     sequences: [
       {
-        description: "Shift register: data enters at LSB, exits at MSB after 8 clocks",
+        description: "A and B both high shift a 1 in, which reaches QH at the eighth clock and not before",
         initialState: { shift: 0, prevClk: false },
         steps: [
-          // NAND input: A=H, B=H → input=L (0)
-          { tick: 0, inputs: { CLK: true, A: true, B: true }, expectedOutputs: { QH: false } },
-          // After 8 shifts with input=0, QH should still be 0
-          { tick: 1, inputs: { CLK: false, A: true, B: true }, expectedOutputs: { QH: false } },
+          { tick: 0, inputs: { CLK: false, A: true, B: true }, expectedOutputs: { QH: false, QHB: true } },
+          { tick: 1, inputs: { CLK: true } },
+          { tick: 2, inputs: { CLK: false } },
+          { tick: 3, inputs: { CLK: true } },
+          { tick: 4, inputs: { CLK: false } },
+          { tick: 5, inputs: { CLK: true } },
+          { tick: 6, inputs: { CLK: false } },
+          { tick: 7, inputs: { CLK: true } },
+          { tick: 8, inputs: { CLK: false } },
+          { tick: 9, inputs: { CLK: true } },
+          { tick: 10, inputs: { CLK: false } },
+          { tick: 11, inputs: { CLK: true } },
+          { tick: 12, inputs: { CLK: false } },
+          { tick: 13, inputs: { CLK: true }, expectedOutputs: { QH: false, QHB: true } },
+          { tick: 14, inputs: { CLK: false } },
+          { tick: 15, inputs: { CLK: true }, expectedOutputs: { QH: true, QHB: false } },
         ],
       },
       {
-        description: "NAND input: A=L or B=L → input=H (1)",
-        initialState: { shift: 0, prevClk: false },
+        description: "A low shifts a 0 in, B high or not: a register of ones reads QH low at the eighth clock",
+        initialState: { shift: 0xff, prevClk: false },
         steps: [
-          { tick: 0, inputs: { CLK: true, A: false, B: true }, expectedOutputs: { QH: false } },
+          { tick: 0, inputs: { CLK: false, A: false, B: true }, expectedOutputs: { QH: true, QHB: false } },
+          { tick: 1, inputs: { CLK: true } },
+          { tick: 2, inputs: { CLK: false } },
+          { tick: 3, inputs: { CLK: true } },
+          { tick: 4, inputs: { CLK: false } },
+          { tick: 5, inputs: { CLK: true } },
+          { tick: 6, inputs: { CLK: false } },
+          { tick: 7, inputs: { CLK: true } },
+          { tick: 8, inputs: { CLK: false } },
+          { tick: 9, inputs: { CLK: true } },
+          { tick: 10, inputs: { CLK: false } },
+          { tick: 11, inputs: { CLK: true } },
+          { tick: 12, inputs: { CLK: false } },
+          { tick: 13, inputs: { CLK: true }, expectedOutputs: { QH: true, QHB: false } },
+          { tick: 14, inputs: { CLK: false } },
+          { tick: 15, inputs: { CLK: true }, expectedOutputs: { QH: false, QHB: true } },
+        ],
+      },
+      {
+        description: "B low shifts a 0 in as well",
+        initialState: { shift: 0xff, prevClk: false },
+        steps: [
+          { tick: 0, inputs: { CLK: false, A: true, B: false }, expectedOutputs: { QH: true, QHB: false } },
+          { tick: 1, inputs: { CLK: true } },
+          { tick: 2, inputs: { CLK: false } },
+          { tick: 3, inputs: { CLK: true } },
+          { tick: 4, inputs: { CLK: false } },
+          { tick: 5, inputs: { CLK: true } },
+          { tick: 6, inputs: { CLK: false } },
+          { tick: 7, inputs: { CLK: true } },
+          { tick: 8, inputs: { CLK: false } },
+          { tick: 9, inputs: { CLK: true } },
+          { tick: 10, inputs: { CLK: false } },
+          { tick: 11, inputs: { CLK: true } },
+          { tick: 12, inputs: { CLK: false } },
+          { tick: 13, inputs: { CLK: true } },
+          { tick: 14, inputs: { CLK: false } },
+          { tick: 15, inputs: { CLK: true }, expectedOutputs: { QH: false, QHB: true } },
         ],
       },
     ],
@@ -96,7 +150,7 @@ export const IC_74LS91_DEFINITION = defineDipDevice({
 
   showcaseSchematic: {
     title: "74LS91 Demo",
-    description: "8-bit shift register with NAND gated input.",
+    description: "8-bit shift register with AND gated input. A and B are high, so ones shift in and QH goes high at the eighth clock.",
     width: 400,
     height: 300,
     schematic: {

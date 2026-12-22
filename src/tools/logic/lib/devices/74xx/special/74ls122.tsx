@@ -47,12 +47,12 @@ export const IC_74LS122_DEFINITION = defineDipDevice({
 
   getInitialState: () => ({
     pulseCount: 0,
-    prevB: false,
+    prevGate: false,
   }),
 
   compute: (context: DeviceContext): ComputeResults => {
     let pulseCount = (context.state.get("pulseCount") as number) ?? 0;
-    const prevB = context.state.get("prevB") as boolean | undefined;
+    const prevGate = context.state.get("prevGate") === true;
 
     const a1 = getSingleInput(context.input, "A1") === true;
     const a2 = getSingleInput(context.input, "A2") === true;
@@ -60,21 +60,22 @@ export const IC_74LS122_DEFINITION = defineDipDevice({
     const b2 = getSingleInput(context.input, "B2") === true;
     const clr = getSingleInput(context.input, "CLR");
 
-    const bCurrent = b1 || b2;
+    // The trigger gate of the function table: clear high, one A low, and
+    // both B high. A pulse starts, or starts again, where the gate opens,
+    // whichever input opens it. It was "both A low and either B rising": one
+    // A high blocked the trigger, one B high was taken for both, and neither
+    // an A falling nor clear rising started a pulse.
+    const gate = clr === true && (!a1 || !a2) && b1 && b2;
     // The pulse is counted on the tick, and its count handed back only by the
     // compute that changed it (see tick-driven.ts). It was counted on every
     // compute, so it did not end while the inputs were held.
-    const state: Record<string, unknown> = { prevB: bCurrent };
+    const state: Record<string, unknown> = { prevGate: gate };
 
     // Clear overrides everything
     if (clr !== true) {
       pulseCount = state.pulseCount = 0;
     } else {
-      // Trigger: A1 AND A2 low, B1 OR B2 rising
-      const bothALow = !a1 && !a2;
-      const bRising = !prevB && bCurrent;
-
-      if (bothALow && bRising) {
+      if (gate && !prevGate) {
         // Retrigger - reset pulse count
         pulseCount = state.pulseCount = 4; // Simplified pulse duration
       } else if (context.input.has(TICK_INPUT) && pulseCount > 0) {
@@ -93,27 +94,67 @@ export const IC_74LS122_DEFINITION = defineDipDevice({
     }];
   },
 
+  // A step's inputs are applied one at a time, each to a part whose other
+  // pins still rest HIGH. The B inputs come first where the gate is to stay
+  // shut, so that no order of arrival opens it on the way.
   testCases: {
     sequences: [
       {
         description: "CLR=L clears output",
-        initialState: { pulseCount: 3, prevB: true },
+        initialState: { pulseCount: 3, prevGate: true },
         steps: [
-          { tick: 0, inputs: { CLR: false, A1: false, A2: false, B1: false, B2: false }, expectedOutputs: { Q: false, QN: true } },
+          { tick: 0, inputs: { CLR: false, A1: false, A2: false, B1: true, B2: true }, expectedOutputs: { Q: false, QN: true } },
         ],
       },
       {
-        description: "Trigger: A1 AND A2 low, B rising → Q pulse",
-        initialState: { pulseCount: 0, prevB: false },
+        description: "Trigger: A1 AND A2 low, B2 high, B1 rising → Q pulse",
+        initialState: { pulseCount: 0, prevGate: false },
         steps: [
-          { tick: 0, inputs: { CLR: true, A1: false, A2: false, B1: true, B2: false }, expectedOutputs: { Q: true, QN: false } },
+          { tick: 0, inputs: { B1: false, B2: true, CLR: true, A1: false, A2: false }, expectedOutputs: { Q: false, QN: true } },
+          { tick: 1, inputs: { B1: true }, expectedOutputs: { Q: true, QN: false } },
+        ],
+      },
+      {
+        // The table's rows "H L X ↑ H" and "H X L ↑ H": the other A does not matter.
+        description: "One A low is enough: A2 low with A1 high, B1 rising → Q pulse",
+        initialState: { pulseCount: 0, prevGate: false },
+        steps: [
+          { tick: 0, inputs: { B1: false, B2: true, CLR: true, A1: true, A2: false }, expectedOutputs: { Q: false, QN: true } },
+          { tick: 1, inputs: { B1: true }, expectedOutputs: { Q: true, QN: false } },
+        ],
+      },
+      {
+        // The table's rows "X X X L X" and "X X X X L": either B low holds the output low.
+        description: "Both B must be high: B1 rising with B2 low → no pulse",
+        initialState: { pulseCount: 0, prevGate: false },
+        steps: [
+          { tick: 0, inputs: { B1: false, B2: false, CLR: true, A1: false, A2: false }, expectedOutputs: { Q: false, QN: true } },
+          { tick: 1, inputs: { B1: true }, expectedOutputs: { Q: false, QN: true } },
+        ],
+      },
+      {
+        // The table's rows "H H ↓ H H" and "H ↓ H H H".
+        description: "An A falling from both high, with both B high → Q pulse",
+        initialState: { pulseCount: 0, prevGate: false },
+        steps: [
+          { tick: 0, inputs: { CLR: true, A1: true, A2: true, B1: true, B2: true }, expectedOutputs: { Q: false, QN: true } },
+          { tick: 1, inputs: { A1: false }, expectedOutputs: { Q: true, QN: false } },
+        ],
+      },
+      {
+        // The table's rows "↑ L X H H" and "↑ X L H H".
+        description: "CLR rising with an A low and both B high → Q pulse",
+        initialState: { pulseCount: 0, prevGate: false },
+        steps: [
+          { tick: 0, inputs: { CLR: false, A1: false, A2: true, B1: true, B2: true }, expectedOutputs: { Q: false, QN: true } },
+          { tick: 1, inputs: { CLR: true }, expectedOutputs: { Q: true, QN: false } },
         ],
       },
       {
         description: "The pulse ends by itself: four ticks high with the inputs held, then low",
-        initialState: { pulseCount: 0, prevB: true },
+        initialState: { pulseCount: 0, prevGate: false },
         steps: [
-          { tick: 0, inputs: { CLR: true, A1: false, A2: false, B1: false, B2: false } },
+          { tick: 0, inputs: { B1: false, B2: true, CLR: true, A1: false, A2: false } },
           { tick: 1, inputs: { B1: true }, expectedOutputs: { Q: true, QN: false } },
           { tick: 4, expectedOutputs: { Q: true, QN: false } },
           { tick: 5, expectedOutputs: { Q: false, QN: true } },
@@ -121,9 +162,9 @@ export const IC_74LS122_DEFINITION = defineDipDevice({
       },
       {
         description: "A trigger during the pulse starts it again from there",
-        initialState: { pulseCount: 0, prevB: true },
+        initialState: { pulseCount: 0, prevGate: false },
         steps: [
-          { tick: 0, inputs: { CLR: true, A1: false, A2: false, B1: false, B2: false } },
+          { tick: 0, inputs: { B1: false, B2: true, CLR: true, A1: false, A2: false } },
           { tick: 1, inputs: { B1: true }, expectedOutputs: { Q: true } },
           { tick: 2, inputs: { B1: false }, expectedOutputs: { Q: true } },
           { tick: 3, inputs: { B1: true }, expectedOutputs: { Q: true } },

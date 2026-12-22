@@ -108,12 +108,17 @@ export const IC_74LS114_DEFINITION = defineDipDevice({
       }
     }
 
+    // With preset and clear both low, both outputs are HIGH (the function
+    // table's row "L L"); the complement was driven as !Q, which is LOW.
+    const bothLow1 = pre1 === false && clr1 === false;
+    const bothLow2 = pre2 === false && clr2 === false;
+
     return [{
       ticks: 0,
       output: {
         "1Q": q1,
-        "1QN": !q1,
-        "2QN": !q2,
+        "1QN": bothLow1 || !q1,
+        "2QN": bothLow2 || !q2,
       },
       state: { q1, q2, prevClk: clk },
     }];
@@ -121,6 +126,13 @@ export const IC_74LS114_DEFINITION = defineDipDevice({
 
   testCases: {
     sequences: [
+      {
+        // The function table's row "L L": both outputs HIGH for as long as both are held low.
+        description: "PRE=CLR=L: Q and QN both high",
+        steps: [
+          { tick: 0, inputs: { "1CLR": false, "1PRE": false, "2CLR": false, "2PRE": false }, expectedOutputs: { "1Q": true, "1QN": true, "2QN": true } },
+        ],
+      },
       {
         description: "1CLR=L (active-low): clears 1Q",
         initialState: { q1: true, q2: false, prevClk: true },

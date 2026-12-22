@@ -16,7 +16,8 @@
  * 7: 2S2     10: 3Q
  * 8: GND      9: 2Q
  *
- * S and R are active-low
+ * S and R are active-low. On a latch with two S inputs, S is low when one
+ * or both of them are.
  * S=0,R=1: Q=1 (Set)
  * S=1,R=0: Q=0 (Reset)
  * S=1,R=1: No change (Hold)
@@ -70,11 +71,13 @@ export const IC_74LS279_DEFINITION = defineDipDevice({
     let q3 = context.state.get("q3") as boolean;
     let q4 = context.state.get("q4") as boolean;
 
-    // Latch 1 (dual S inputs - both must be low to set)
+    // Latch 1 (dual S inputs: S is low when one or both are, as the data
+    // sheets' note says and as a NAND latch does. Both had to be low here, so
+    // one S low with the other high held where it sets.)
     const r1 = getSingleInput(context.input, "1R");
     const s1_1 = getSingleInput(context.input, "1S1");
     const s1_2 = getSingleInput(context.input, "1S2");
-    const s1 = s1_1 === false && s1_2 === false;
+    const s1 = s1_1 === false || s1_2 === false;
 
     if (s1 && r1 === false) {
       q1 = true; // Invalid - both high
@@ -88,7 +91,7 @@ export const IC_74LS279_DEFINITION = defineDipDevice({
     const r2 = getSingleInput(context.input, "2R");
     const s2_1 = getSingleInput(context.input, "2S1");
     const s2_2 = getSingleInput(context.input, "2S2");
-    const s2 = s2_1 === false && s2_2 === false;
+    const s2 = s2_1 === false || s2_2 === false;
 
     if (s2 && r2 === false) {
       q2 = true;
@@ -147,6 +150,26 @@ export const IC_74LS279_DEFINITION = defineDipDevice({
         initialState: { q1: true, q2: false, q3: false, q4: false },
         steps: [
           { tick: 0, inputs: { "1S1": true, "1S2": true, "1R": false }, expectedOutputs: { "1Q": false } },
+        ],
+      },
+      {
+        // The data sheets' note for the double-S latches: S is LOW when one or both of its inputs are.
+        description: "Latch 1: one S low is enough to set (S1=L, S2=H, R=H)",
+        steps: [
+          { tick: 0, inputs: { "1S1": false, "1S2": true, "1R": true }, expectedOutputs: { "1Q": true } },
+        ],
+      },
+      {
+        description: "Latch 2: the other S alone sets as well (S1=H, S2=L, R=H)",
+        steps: [
+          { tick: 0, inputs: { "2S1": true, "2S2": false, "2R": true }, expectedOutputs: { "2Q": true } },
+        ],
+      },
+      {
+        // The table's row "L L": Q is HIGH for as long as an S is LOW, R or no R.
+        description: "Latch 1: one S low holds Q high against R low (S1=L, S2=H, R=L)",
+        steps: [
+          { tick: 0, inputs: { "1S1": false, "1S2": true, "1R": false }, expectedOutputs: { "1Q": true } },
         ],
       },
       {
