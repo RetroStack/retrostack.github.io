@@ -20,6 +20,7 @@ describe("useLongPress", () => {
       expect(result.current.onMouseLeave).toBeInstanceOf(Function);
       expect(result.current.onTouchStart).toBeInstanceOf(Function);
       expect(result.current.onTouchEnd).toBeInstanceOf(Function);
+      expect(result.current.onTouchCancel).toBeInstanceOf(Function);
       expect(result.current.onTouchMove).toBeInstanceOf(Function);
       expect(result.current.onContextMenu).toBeInstanceOf(Function);
     });
@@ -191,6 +192,32 @@ describe("useLongPress", () => {
       });
 
       expect(onLongPress).toHaveBeenCalledTimes(1);
+    });
+
+    /*
+     * The system can take a touch away: a gesture of its own, a call, the page
+     * being scrolled by the browser. That arrives as a cancel, not an end, and
+     * nothing handled it: the timer that the touch had armed ran out and fired
+     * a long press for a finger that was no longer there.
+     */
+    it("does not fire for a touch the system took away", () => {
+      const onLongPress = jest.fn();
+      const onPress = jest.fn();
+      const { result } = renderHook(() => useLongPress({ onLongPress, onPress }));
+
+      act(() => {
+        result.current.onTouchStart({ touches: [{ clientX: 100, clientY: 100 }] } as unknown as React.TouchEvent);
+      });
+      act(() => {
+        result.current.onTouchCancel();
+      });
+      act(() => {
+        jest.advanceTimersByTime(1000);
+      });
+
+      expect(onLongPress).not.toHaveBeenCalled();
+      // A cancelled touch is no tap either.
+      expect(onPress).not.toHaveBeenCalled();
     });
 
     it("fires onPress for short taps when provided", () => {

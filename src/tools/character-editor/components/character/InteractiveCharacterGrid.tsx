@@ -186,6 +186,7 @@ export function InteractiveCharacterGrid({
         onTouchStartCapture={dragSelect.onTouchStart}
         onTouchMoveCapture={dragSelect.onTouchMove}
         onTouchEndCapture={dragSelect.onTouchEnd}
+        onTouchCancelCapture={dragSelect.onTouchCancel}
         onMouseDownCapture={dragSelect.onMouseDown}
         onMouseMoveCapture={dragSelect.onMouseMove}
         onMouseUpCapture={dragSelect.onMouseUp}

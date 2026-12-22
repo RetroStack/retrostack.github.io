@@ -245,6 +245,40 @@ describe("usePinchZoom", () => {
     expect(result.current.isPinching).toBe(false);
   });
 
+  // A pinch the system takes away ends with a cancel. Unhandled, the canvas
+  // stayed in its pinching state, with the last distance between the fingers
+  // kept for the next gesture to be measured against.
+  it("stops pinching when the system takes the touch away", () => {
+    const onZoomChange = jest.fn();
+    const { result } = renderHook(() => usePinchZoom({ zoom: 20, onZoomChange }));
+    act(() => {
+      result.current.handlers.onTouchStart(
+        createTouchEvent([
+          { clientX: 0, clientY: 0 },
+          { clientX: 100, clientY: 0 },
+        ]),
+      );
+    });
+    expect(result.current.isPinching).toBe(true);
+
+    act(() => {
+      result.current.handlers.onTouchCancel();
+    });
+
+    expect(result.current.isPinching).toBe(false);
+
+    // A move after it measures nothing against the pinch that was cancelled.
+    act(() => {
+      result.current.handlers.onTouchMove(
+        createTouchEvent([
+          { clientX: 0, clientY: 0 },
+          { clientX: 300, clientY: 0 },
+        ]),
+      );
+    });
+    expect(onZoomChange).not.toHaveBeenCalled();
+  });
+
   it("should not snap to integer when disabled", () => {
     const onZoomChange = jest.fn();
     const { result } = renderHook(() =>

@@ -423,6 +423,41 @@ describe("useDragSelect", () => {
       expect(result.current.isDragging).toBe(false);
     });
 
+    // A touch the system takes away ends with a cancel, not an end. Unhandled,
+    // it left the drag going: the grid stayed in its dragging state, and the
+    // items already touched stayed remembered for a drag that was over.
+    it("ends the drag when the system takes the touch away", () => {
+      const onItemTouched = jest.fn();
+      const onDragEnd = jest.fn();
+      const getIndexFromPoint = jest.fn().mockReturnValue(0);
+      const { result } = renderHook(() => useDragSelect({ enabled: true, onItemTouched, onDragEnd, getIndexFromPoint }));
+
+      act(() => {
+        result.current.onTouchStart({ touches: [{ clientX: 100, clientY: 100 }] } as unknown as React.TouchEvent);
+      });
+      act(() => {
+        result.current.onTouchMove({ touches: [{ clientX: 110, clientY: 100 }] } as unknown as React.TouchEvent);
+      });
+      expect(result.current.isDragging).toBe(true);
+
+      act(() => {
+        result.current.onTouchCancel();
+      });
+
+      expect(result.current.isDragging).toBe(false);
+      expect(onDragEnd).toHaveBeenCalledTimes(1);
+
+      // The next drag starts clean: the item under the finger is touched again.
+      onItemTouched.mockClear();
+      act(() => {
+        result.current.onTouchStart({ touches: [{ clientX: 100, clientY: 100 }] } as unknown as React.TouchEvent);
+      });
+      act(() => {
+        result.current.onTouchMove({ touches: [{ clientX: 110, clientY: 100 }] } as unknown as React.TouchEvent);
+      });
+      expect(onItemTouched).toHaveBeenCalledWith(0);
+    });
+
     it("cancels drag when multiple touches are detected on start", () => {
       const onItemTouched = jest.fn();
       const getIndexFromPoint = jest.fn().mockReturnValue(0);

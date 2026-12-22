@@ -1788,6 +1788,10 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Touch: a touch the system takes away (a gesture of its own, a call) no
+  longer leaves a long press armed, a drag selection going or a pinch
+  stuck in the Character ROM Editor. The grid went into selection for a
+  finger that was no longer there.
 - Tips: the "Show on startup" switch does what it says. It was bound to
   the first-visit setting, which the first close overrides for good:
   the switch read "on" and the tips never came back. It now starts off,

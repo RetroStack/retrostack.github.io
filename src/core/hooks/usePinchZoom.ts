@@ -39,6 +39,8 @@ export interface UsePinchZoomResult {
     onTouchStart: (e: React.TouchEvent) => void;
     onTouchMove: (e: React.TouchEvent) => void;
     onTouchEnd: (e: React.TouchEvent) => void;
+    /** For a touch the system takes away; wire it wherever `onTouchEnd` is wired. */
+    onTouchCancel: () => void;
   };
   /** Whether a pinch gesture is currently active */
   isPinching: boolean;
@@ -151,6 +153,8 @@ export function usePinchZoom({
       onTouchStart: handleTouchStart,
       onTouchMove: handleTouchMove,
       onTouchEnd: handleTouchEnd,
+      // A pinch the system takes away ends with a cancel and no end.
+      onTouchCancel: handleTouchEnd,
     },
     isPinching,
     containerRef,

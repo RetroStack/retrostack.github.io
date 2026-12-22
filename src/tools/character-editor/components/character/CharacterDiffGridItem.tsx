@@ -103,6 +103,7 @@ export function CharacterDiffGridItem({
       onMouseLeave={longPressHandlers.onMouseLeave}
       onTouchStart={longPressHandlers.onTouchStart}
       onTouchEnd={longPressHandlers.onTouchEnd}
+      onTouchCancel={longPressHandlers.onTouchCancel}
       onTouchMove={longPressHandlers.onTouchMove}
       role="option"
       aria-selected={isSelected}

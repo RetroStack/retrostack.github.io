@@ -574,6 +574,7 @@ export function EditorCanvas({
       onTouchStart={pinchHandlers.onTouchStart}
       onTouchMove={pinchHandlers.onTouchMove}
       onTouchEnd={pinchHandlers.onTouchEnd}
+      onTouchCancel={pinchHandlers.onTouchCancel}
     >
       <div className="inline-block" onMouseLeave={handleDragEnd} onMouseUp={handleDragEnd}>
         <div className="relative">

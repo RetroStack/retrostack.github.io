@@ -72,6 +72,7 @@ function CharacterButton({
       onMouseLeave={longPressHandlers.onMouseLeave}
       onTouchStart={longPressHandlers.onTouchStart}
       onTouchEnd={longPressHandlers.onTouchEnd}
+      onTouchCancel={longPressHandlers.onTouchCancel}
       onTouchMove={longPressHandlers.onTouchMove}
       onContextMenu={longPressHandlers.onContextMenu}
       data-grid-index={index}
@@ -437,6 +438,7 @@ export function ImportCharactersModal({ isOpen, onClose, currentConfig, onImport
                 onTouchStartCapture={dragSelect.onTouchStart}
                 onTouchMoveCapture={dragSelect.onTouchMove}
                 onTouchEndCapture={dragSelect.onTouchEnd}
+                onTouchCancelCapture={dragSelect.onTouchCancel}
                 onMouseDownCapture={dragSelect.onMouseDown}
                 onMouseMoveCapture={dragSelect.onMouseMove}
                 onMouseUpCapture={dragSelect.onMouseUp}

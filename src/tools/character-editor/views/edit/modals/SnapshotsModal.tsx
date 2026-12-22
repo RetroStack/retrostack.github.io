@@ -579,6 +579,7 @@ export function SnapshotsModal({
               onTouchStart={dragSelect.onTouchStart}
               onTouchMove={dragSelect.onTouchMove}
               onTouchEnd={dragSelect.onTouchEnd}
+              onTouchCancel={dragSelect.onTouchCancel}
               onMouseDown={dragSelect.onMouseDown}
               onMouseMove={dragSelect.onMouseMove}
               onMouseUp={dragSelect.onMouseUp}

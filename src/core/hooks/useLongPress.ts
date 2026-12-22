@@ -37,6 +37,8 @@ export interface UseLongPressResult {
   onMouseLeave: (e: React.MouseEvent) => void;
   onTouchStart: (e: React.TouchEvent) => void;
   onTouchEnd: (e: React.TouchEvent) => void;
+  /** For a touch the system takes away; wire it wherever `onTouchEnd` is wired. */
+  onTouchCancel: () => void;
   onTouchMove: (e: React.TouchEvent) => void;
   onContextMenu: (e: React.MouseEvent | React.TouchEvent) => void;
 }
@@ -162,6 +164,13 @@ export function useLongPress({
     [checkMove, cancel],
   );
 
+  // The system took the touch away - a gesture of its own, a call. No end
+  // follows a cancel, so without this the armed timer ran out and fired a long
+  // press for a finger that was no longer there.
+  const onTouchCancel = useCallback(() => {
+    cancel();
+  }, [cancel]);
+
   const onContextMenu = useCallback((e: React.MouseEvent | React.TouchEvent) => {
     // Prevent context menu if we're in a long press
     if (preventContextMenuRef.current) {
@@ -175,6 +184,7 @@ export function useLongPress({
     onMouseLeave,
     onTouchStart,
     onTouchEnd,
+    onTouchCancel,
     onTouchMove,
     onContextMenu,
   };

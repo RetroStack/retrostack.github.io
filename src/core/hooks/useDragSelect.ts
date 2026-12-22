@@ -42,6 +42,8 @@ export interface UseDragSelectResult {
   onTouchMove: (e: React.TouchEvent) => void;
   /** Touch end handler - attach to container */
   onTouchEnd: (e: React.TouchEvent) => void;
+  /** For a touch the system takes away; wire it wherever `onTouchEnd` is wired. */
+  onTouchCancel: () => void;
   /** Mouse down handler - attach to container */
   onMouseDown: (e: React.MouseEvent) => void;
   /** Mouse move handler - attach to container */
@@ -231,6 +233,11 @@ export function useDragSelect({
     endDrag();
   }, [endDrag]);
 
+  // A touch the system takes away ends with a cancel and no end: the drag is over all the same.
+  const onTouchCancel = useCallback(() => {
+    endDrag();
+  }, [endDrag]);
+
   // Mouse handlers (for desktop testing and hybrid devices)
   const onMouseDown = useCallback(
     (e: React.MouseEvent) => {
@@ -272,6 +279,7 @@ export function useDragSelect({
     onTouchStart,
     onTouchMove,
     onTouchEnd,
+    onTouchCancel,
     onMouseDown,
     onMouseMove,
     onMouseUp,
