@@ -1460,6 +1460,13 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Binary ROM Editor: the assembly importer reads Motorola sources.
+  `fdb` words are written high byte first, a label without a colon
+  (`TABLE FCB $01`) no longer makes its line vanish, `.word -1` is
+  FFFF, and a `;`, `#`, `//` or `*` inside a string is not taken for a
+  comment. Lines that are no data directives are listed as warnings
+  where they were passed over in silence; symbol definitions and `org`
+  are not.
 - Binary ROM Editor: the Snapshots dialog has Delete All, which asks
   first and says how many. `binrom_delete_snapshot` takes `all`.
 - Binary ROM Editor and Character ROM Editor: deleting a document or a

@@ -6,7 +6,7 @@
  *
  * Supported directives:
  * - .byte, .db, db (Intel/generic)
- * - dc.b, dc.w (Motorola 68k)
+ * - dc.b, dc.w (Motorola 68k), fcb, fdb (Motorola 6800/6809): words high byte first
  * - defb, defw (Z80)
  * - .ascii, .asciz, .string (string data)
  * - .word, dw, .dw (16-bit words, converted to bytes)
@@ -76,6 +76,42 @@ const STRING_DIRECTIVES = [
  */
 const LABEL_PATTERN = /^(\w+):\s*/;
 
+const DATA_DIRECTIVES = [...BYTE_DIRECTIVES, ...WORD_DIRECTIVES, ...STRING_DIRECTIVES];
+const isDataDirective = (line: string) => DATA_DIRECTIVES.some((pattern) => pattern.test(line));
+
+/** The word directives of the big-endian assemblers: the 68k's `dc.w`, and `fdb` of the 6800 and 6809. */
+const BIG_ENDIAN_WORD = /^\s*(?:dc\.w|fdb)\s/i;
+
+/** A line that holds no bytes for any assembler: a symbol's definition, or an origin. */
+const NO_DATA_LINE = /^\s*(?:\w+\s*=|\w+\s+(?:equ|set)\b|\.(?:equ|set)\b|\.?org\b)/i;
+
+/** How many skipped lines are named one by one; the rest are counted. */
+const MAX_SKIPPED_NAMED = 20;
+
+/**
+ * The line without its comment: a `;`, a `#`, `//`, or Motorola's `*` at the
+ * start of the line or after the operands. A mark inside a string is part of
+ * the string, by the same reading of quotes as `parseDirectiveValues`. The cut
+ * used to be made at the first mark wherever it stood, so `.ascii "a;b"` lost
+ * its closing quote.
+ */
+function stripComment(line: string): string {
+  if (/^\s*\*/.test(line)) return "";
+
+  let quote = "";
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i];
+    if (quote) {
+      if (char === quote) quote = "";
+    } else if (char === '"' || char === "'") {
+      quote = char;
+    } else if (char === ";" || char === "#" || (char === "/" && line[i + 1] === "/") || (char === "*" && /\s/.test(line[i - 1] ?? ""))) {
+      return line.slice(0, i);
+    }
+  }
+  return line;
+}
+
 /**
  * Parse a single numeric value from assembly syntax
  */
@@ -117,13 +153,10 @@ function parseValue(token: string): number {
     return trimmed.charCodeAt(1);
   }
 
-  // Decimal
+  // Decimal. A negative number stays one: the directive says how wide it is, and as a
+  // byte made here `.word -1` came out as 00FF.
   if (/^-?\d+$/.test(trimmed)) {
-    const value = parseInt(trimmed, 10);
-    if (value < 0) {
-      return (value + 256) & 0xff;
-    }
-    return value;
+    return parseInt(trimmed, 10);
   }
 
   throw new AssemblyParseError(`Cannot parse value: ${trimmed}`);
@@ -269,15 +302,10 @@ export function parseAssembly(content: string): AssemblyParseResult {
 
   const lines = content.split(/\r?\n/);
 
-  for (let i = 0; i < lines.length; i++) {
-    let line = lines[i];
+  let skipped = 0;
 
-    // Remove comments (various styles)
-    line = line.replace(/;.*$/, ""); // Semicolon comment
-    line = line.replace(/\/\/.*$/, ""); // C++ style
-    line = line.replace(/#.*$/, ""); // Hash comment (some assemblers)
-    line = line.replace(/^\s*\*.*$/, ""); // Motorola: a line starting with * is a comment
-    line = line.replace(/\s\*.*$/, ""); // Motorola: so is a * after the operands
+  for (let i = 0; i < lines.length; i++) {
+    let line = stripComment(lines[i]);
 
     // Skip empty lines
     if (!line.trim()) continue;
@@ -294,62 +322,53 @@ export function parseAssembly(content: string): AssemblyParseResult {
     // Skip if only whitespace after label
     if (!line.trim()) continue;
 
-    // Check for byte directives
-    for (const pattern of BYTE_DIRECTIVES) {
-      if (pattern.test(line)) {
-        const operands = line.replace(pattern, "");
-        try {
-          bytes.push(...parseDirectiveValues(operands));
-        } catch (e) {
-          if (e instanceof AssemblyParseError) {
-            warnings.push(`Line ${i + 1}: ${e.message}`);
-          } else {
-            throw e;
-          }
-        }
-        break;
+    // A label without a colon, as Motorola sources write it: `TABLE FCB $01`. The line
+    // matched no directive with it in front, and was dropped without a word.
+    if (!isDataDirective(line) && !NO_DATA_LINE.test(line)) {
+      const bare = line.match(/^\s*(\w+)\s+/);
+      if (bare && isDataDirective(line.slice(bare[0].length))) {
+        label ??= bare[1];
+        line = line.slice(bare[0].length);
       }
     }
 
-    // Check for word directives
-    for (const pattern of WORD_DIRECTIVES) {
-      if (pattern.test(line)) {
-        const operands = line.replace(pattern, "");
-        // Detect Motorola 68k vs Intel byte order
-        const isBigEndian = /dc\.w/i.test(line);
-        try {
-          bytes.push(...parseWordValues(operands, isBigEndian));
-        } catch (e) {
-          if (e instanceof AssemblyParseError) {
-            warnings.push(`Line ${i + 1}: ${e.message}`);
-          } else {
-            throw e;
-          }
+    // The bytes of one directive; what it cannot read is a warning, not the end.
+    const read = (parse: () => number[]) => {
+      try {
+        bytes.push(...parse());
+      } catch (e) {
+        if (e instanceof AssemblyParseError) {
+          warnings.push(`Line ${i + 1}: ${e.message}`);
+        } else {
+          throw e;
         }
-        break;
       }
-    }
+    };
 
-    // Check for string directives
-    for (const pattern of STRING_DIRECTIVES) {
-      if (pattern.test(line)) {
-        const operands = line.replace(pattern, "");
-        try {
-          bytes.push(...parseStringLiteral(operands));
-          // .asciz adds null terminator
-          if (/\.asciz/i.test(line)) {
-            bytes.push(0);
-          }
-        } catch (e) {
-          if (e instanceof AssemblyParseError) {
-            warnings.push(`Line ${i + 1}: ${e.message}`);
-          } else {
-            throw e;
-          }
-        }
-        break;
-      }
+    const byteDirective = BYTE_DIRECTIVES.find((pattern) => pattern.test(line));
+    const wordDirective = WORD_DIRECTIVES.find((pattern) => pattern.test(line));
+    const stringDirective = STRING_DIRECTIVES.find((pattern) => pattern.test(line));
+    const directive = line;
+
+    if (byteDirective) {
+      read(() => parseDirectiveValues(directive.replace(byteDirective, "")));
+    } else if (wordDirective) {
+      // Motorola's word directives write the high byte first; the others the low.
+      read(() => parseWordValues(directive.replace(wordDirective, ""), BIG_ENDIAN_WORD.test(directive)));
+    } else if (stringDirective) {
+      // .asciz adds null terminator
+      read(() => [...parseStringLiteral(directive.replace(stringDirective, "")), ...(/\.asciz/i.test(directive) ? [0] : [])]);
+    } else if (!NO_DATA_LINE.test(line)) {
+      // Anything else holds no bytes for this importer. It was passed over in silence,
+      // so a source that was half understood imported as if it were whole.
+      skipped++;
+      if (skipped <= MAX_SKIPPED_NAMED) warnings.push(`Line ${i + 1}: skipped, not a data directive: ${lines[i].trim()}`);
     }
+  }
+
+  if (skipped > MAX_SKIPPED_NAMED) {
+    const more = skipped - MAX_SKIPPED_NAMED;
+    warnings.push(`${more} more ${more === 1 ? "line was" : "lines were"} skipped for the same reason.`);
   }
 
   if (bytes.length === 0) {
