@@ -53,3 +53,44 @@ test("starts a built-in set's export from the byte layout the set is stored with
   expect(read.result).not.toHaveProperty("byteLayoutNote");
 });
 
+/*
+ * A sheet exported with a transparent background carries its ink and nothing
+ * else. The importer laid every image over white before reading it, and was
+ * told the ink's polarity against a background the sheet does not have: white
+ * ink came back as solid blocks, and dark ink on a dark setting inverted.
+ */
+test("re-imports a PNG exported with a transparent background as the glyphs it was drawn from", async ({ page }) => {
+  const listed = await callAgentTool(page, "romexport_list_roms", { limit: 1 });
+  const [set] = (listed.result as { available: { id: string }[] }).available;
+  expect(await callAgentTool(page, "romexport_set_roms", { add: [set!.id] })).toMatchObject({ ok: true });
+
+  /** The sheet as exported with these PNG options, small enough to come back inline. */
+  const sheet = async (png: Record<string, unknown>) => {
+    expect(await callAgentTool(page, "romexport_set_options", { format: "png", png: { scale: 1, showGrid: false, bloom: false, scanlines: false, ...png } })).toMatchObject({ ok: true });
+    const exported = await callAgentTool(page, "romexport_export_roms", {});
+    expect(exported).toMatchObject({ ok: true });
+    return (exported.result as { base64: string }).base64;
+  };
+  const opaque = await sheet({ transparent: false });
+  const whiteInk = await sheet({ transparent: true });
+  const darkInkOnDark = await sheet({ transparent: true, foregroundColor: "#202020", backgroundColor: "#000000" });
+  expect(whiteInk).not.toBe(opaque);
+
+  await gotoSettled(page, "/tools/character-rom-editor/import/image/");
+  await waitForAgentTools(page, ["charrom_go_to", "charrom_import_image"]);
+  const glyphs = async (base64: string) => {
+    const read = await callAgentTool(page, "charrom_import_image", { file: { name: "sheet.png", base64 }, preview: true, glyphLimit: 64 });
+    expect(read).toMatchObject({ ok: true });
+    return (read.result as { characters: number; glyphs: { rows: string[] }[] });
+  };
+
+  const original = await glyphs(opaque);
+  // The premise: the opaque sheet reads back as glyphs, some lit and some not.
+  const ink = original.glyphs.flatMap((glyph) => glyph.rows).join("");
+  expect(ink).toContain("#");
+  expect(ink).toContain(".");
+
+  expect(await glyphs(whiteInk)).toEqual(original);
+  expect(await glyphs(darkInkOnDark)).toEqual(original);
+});
+

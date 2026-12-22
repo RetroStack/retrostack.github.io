@@ -1460,6 +1460,12 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Character ROM Editor: a PNG exported with a transparent background
+  imports again as the glyphs it was drawn from. The importer laid it
+  over white and read the ink's polarity against a background the sheet
+  does not have, so white ink came back as solid blocks. The export now
+  marks such a sheet, and the importer reads its ink from the alpha.
+  Sheets exported before this are read as they were.
 - ROM Export: **changed default output.** A binary or source export
   starts from the padding, bit order and byte order its first ROM's set
   is stored with. It started from right padding and the top bit first

@@ -8,6 +8,7 @@ import {
   parseImageToCharacters,
   createGridOverlayImage,
   ImageImportOptions,
+  inkFromAlpha,
 } from "@/tools/character-editor/lib/import/imageImport";
 
 /**
@@ -1277,6 +1278,12 @@ describe("readImportOptionsFromPng", () => {
     expect(options?.invert).toBe(false);
   });
 
+  it("does not invert a sheet drawn without paper, whose ink is loaded dark whatever its colour", async () => {
+    const options = await readImportOptionsFromPng(pngFile({ ...GRID, lightOnDark: true, transparent: true } as typeof GRID));
+
+    expect(options?.invert).toBe(false);
+  });
+
   it("expects no gap when the export drew no grid", async () => {
     const options = await readImportOptionsFromPng(pngFile({ ...GRID, gridThickness: 0 }));
 
@@ -1317,3 +1324,25 @@ function minimalPng(): Uint8Array {
   chunk("IEND", []);
   return new Uint8Array(bytes);
 }
+
+/*
+ * A sheet exported without paper holds its ink and nothing else. Laid over
+ * white, as every image was, white ink is gone: the glyphs came back as solid
+ * blocks, or as nothing.
+ */
+describe("inkFromAlpha", () => {
+  const pixels = (...rgba: number[][]) => ({ width: rgba.length, height: 1, data: new Uint8ClampedArray(rgba.flat()) });
+
+  it("makes ink of what is opaque, whatever its colour, and paper of what is clear", () => {
+    const sheet = pixels([255, 255, 255, 255], [32, 32, 32, 255], [0, 0, 0, 0], [255, 0, 0, 0]);
+
+    expect([...inkFromAlpha(sheet).data]).toEqual([0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255]);
+  });
+
+  it("takes a pixel that is more opaque than not for ink: the soft edge of a glow is paper", () => {
+    const sheet = pixels([255, 255, 255, 128], [255, 255, 255, 127]);
+
+    expect([...inkFromAlpha(sheet).data]).toEqual([0, 0, 0, 255, 255, 255, 255, 255]);
+  });
+});
+

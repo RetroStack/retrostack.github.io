@@ -113,14 +113,7 @@ export interface ImageParseResult {
  * reported success.
  */
 export async function readImportOptionsFromPng(file: File): Promise<ImageImportOptions | null> {
-  let metadata: PngGridMetadata | null = null;
-  try {
-    metadata = readGridMetadata(new Uint8Array(await file.arrayBuffer()));
-  } catch {
-    // Unreadable file: the caller falls back to the manual pickers, and
-    // whatever is actually wrong with it surfaces there.
-    return null;
-  }
+  const metadata = await exportedGrid(file);
   if (!metadata) return null;
 
   return {
@@ -140,9 +133,39 @@ export async function readImportOptionsFromPng(file: File): Promise<ImageImportO
     forceRows: Math.ceil(metadata.characterCount / metadata.columns),
     maxCharacters: metadata.characterCount,
     // `invert` means "light pixels are on"; the exporter drew light ink on dark
-    // paper, so it has to be set for those sheets and not for the reverse.
-    invert: metadata.lightOnDark,
+    // paper, so it has to be set for those sheets and not for the reverse. A
+    // sheet without paper is loaded with its ink dark on white, whatever colour
+    // the ink was drawn in.
+    invert: metadata.transparent ? false : metadata.lightOnDark,
   };
+}
+
+/** The grid a PNG this tool exported says it holds, or null for any other file. */
+async function exportedGrid(file: File): Promise<PngGridMetadata | null> {
+  try {
+    return readGridMetadata(new Uint8Array(await file.arrayBuffer()));
+  } catch {
+    // Unreadable file: the caller falls back to the manual pickers, and
+    // whatever is actually wrong with it surfaces there.
+    return null;
+  }
+}
+
+/**
+ * A sheet's ink, read from its alpha: black where a pixel is more opaque than
+ * not, white elsewhere. For a sheet exported without paper, whose ink may be
+ * any colour: laid over white, white ink is gone and the glyphs with it.
+ */
+export function inkFromAlpha<T extends { data: Uint8ClampedArray }>(image: T): T {
+  const { data } = image;
+  for (let i = 0; i < data.length; i += 4) {
+    const shade = data[i + 3]! >= 128 ? 0 : 255;
+    data[i] = shade;
+    data[i + 1] = shade;
+    data[i + 2] = shade;
+    data[i + 3] = 255;
+  }
+  return image;
 }
 
 /**
@@ -171,6 +194,8 @@ export function gridFitsImage(
 export const MAX_IMAGE_PIXELS = 16_777_216;
 
 export async function loadImageData(file: File): Promise<ImageData> {
+  // Said by the sheet itself, in the chunk this tool's export writes.
+  const withoutPaper = (await exportedGrid(file))?.transparent === true;
   return new Promise((resolve, reject) => {
     const img = new Image();
     const url = URL.createObjectURL(file);
@@ -192,6 +217,12 @@ export async function loadImageData(file: File): Promise<ImageData> {
 
       if (!ctx) {
         reject(new Error("Failed to create canvas context"));
+        return;
+      }
+
+      if (withoutPaper) {
+        ctx.drawImage(img, 0, 0);
+        resolve(inkFromAlpha(ctx.getImageData(0, 0, canvas.width, canvas.height)));
         return;
       }
 

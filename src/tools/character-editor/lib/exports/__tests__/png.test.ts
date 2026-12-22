@@ -296,6 +296,24 @@ describe("exportToPng - the geometry handed to the importer", () => {
     expect(readGridMetadata(await bytesOf(light))?.lightOnDark).toBe(false);
   });
 
+  it("marks a sheet drawn without paper, and says nothing of it otherwise", async () => {
+    const withPaper = await exportToPng(twoCharacters(), CONFIG, options({ transparent: false }));
+    expect(readGridMetadata(await bytesOf(withPaper))).not.toHaveProperty("transparent");
+
+    const paperless = await exportToPng(twoCharacters(), CONFIG, options({ transparent: true }));
+    expect(readGridMetadata(await bytesOf(paperless))?.transparent).toBe(true);
+  });
+
+  it("calls a paperless sheet's ink light or dark against white, which a reader lays it over, and not against a background it does not have", async () => {
+    // Dark grey on a black that is never drawn: lighter than the setting, and dark on the page.
+    const grey = await exportToPng(twoCharacters(), CONFIG, options({ transparent: true, foregroundColor: "#202020", backgroundColor: "#000000" }));
+    expect(readGridMetadata(await bytesOf(grey))?.lightOnDark).toBe(false);
+
+    // With its paper drawn the same pair is light on dark, as it was.
+    const drawn = await exportToPng(twoCharacters(), CONFIG, options({ transparent: false, foregroundColor: "#202020", backgroundColor: "#000000" }));
+    expect(readGridMetadata(await bytesOf(drawn))?.lightOnDark).toBe(true);
+  });
+
   it("records the character count, so a partial last row can be trimmed", async () => {
     const five = Array.from({ length: 5 }, () => createMockCharacter(8, 8, "empty"));
     const blob = await exportToPng(five, CONFIG, options({ columns: 4 }));

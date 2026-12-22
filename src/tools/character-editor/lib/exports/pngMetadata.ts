@@ -52,6 +52,12 @@ export interface PngGridMetadata {
   lightOnDark: boolean;
   /** How many glyphs the sheet holds, so the importer does not over-read. */
   characterCount: number;
+  /**
+   * True when the sheet has no paper: only the ink is drawn, and the rest is
+   * transparent. The importer then reads the ink from the alpha, since laid
+   * over any one colour some ink would vanish into it.
+   */
+  transparent?: boolean;
 }
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -181,6 +187,7 @@ function isGridMetadata(value: unknown): value is PngGridMetadata {
     whole(v.scale, 1, 64) &&
     whole(v.gridThickness, 0, 64) &&
     typeof v.lightOnDark === "boolean" &&
-    whole(v.characterCount, 1, 65_536)
+    whole(v.characterCount, 1, 65_536) &&
+    (v.transparent === undefined || typeof v.transparent === "boolean")
   );
 }

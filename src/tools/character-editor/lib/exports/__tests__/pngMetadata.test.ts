@@ -94,6 +94,14 @@ describe("PNG grid metadata", () => {
     expect(readGridMetadata(broken)).toBeNull();
   });
 
+  it("carries the mark of a sheet drawn without paper, and refuses one that is not yes or no", () => {
+    const paperless = { ...GRID, transparent: true };
+    expect(readGridMetadata(embedGridMetadata(makePng(), paperless))).toEqual(paperless);
+
+    const rubbish = embedGridMetadata(makePng(), { ...GRID, transparent: "yes" as unknown as boolean });
+    expect(readGridMetadata(rubbish)).toBeNull();
+  });
+
   it("carries a grid-less export too", () => {
     // `showGrid: false` is a valid export, and zero thickness has to survive
     // the validity check that rejects zero widths.

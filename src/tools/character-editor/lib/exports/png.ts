@@ -169,9 +169,12 @@ export async function exportToPng(
     scale,
     gridThickness,
     // The sheet is drawn with `foregroundColor` ink on `backgroundColor` paper,
-    // so this is what the importer's `invert` has to match.
-    lightOnDark: isLighter(foregroundColor, backgroundColor),
+    // so this is what the importer's `invert` has to match. A transparent sheet
+    // has no paper: a reader that does not know the flag below lays it over
+    // white, and that is what its ink is then light or dark against.
+    lightOnDark: isLighter(foregroundColor, transparent ? "#ffffff" : backgroundColor),
     characterCount: characters.length,
+    ...(transparent ? { transparent: true } : {}),
   });
 
   // `new Uint8Array(...)` re-wraps into a plain ArrayBuffer, which is what
