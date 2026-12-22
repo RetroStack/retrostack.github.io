@@ -27,6 +27,7 @@
  */
 
 import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
+import { DIVIDE_BY_5 } from "@/tools/logic/lib/devices/shared/decade-states";
 import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
 import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput, isFallingEdge } from "@/tools/logic/lib/utils";
@@ -96,7 +97,9 @@ export const IC_74LS196_DEFINITION = defineDipDevice({
         qa = !qa;
       }
       if (isFallingEdge(prevClk2, clk2)) {
-        countB = countB >= 4 ? 0 : countB + 1;
+        // 5, 6 and 7, which only a preset reaches, go to 1, 2 and 3 by the
+        // sheet's state diagram. They went to 0.
+        countB = DIVIDE_BY_5[countB]!;
       }
     }
 

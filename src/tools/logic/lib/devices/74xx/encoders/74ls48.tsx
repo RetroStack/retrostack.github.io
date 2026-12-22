@@ -22,27 +22,12 @@
 
 import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
 import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import { LIT_WITHOUT_TAILS, segmentLevels } from "@/tools/logic/lib/devices/shared/seven-segment-glyphs";
 import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
 
-const SEGMENTS: Record<number, boolean[]> = {
-  0:  [true,  true,  true,  true,  true,  true,  false],  // 0
-  1:  [false, true,  true,  false, false, false, false],  // 1
-  2:  [true,  true,  false, true,  true,  false, true],   // 2
-  3:  [true,  true,  true,  true,  false, false, true],   // 3
-  4:  [false, true,  true,  false, false, true,  true],   // 4
-  5:  [true,  false, true,  true,  false, true,  true],   // 5
-  6:  [true,  false, true,  true,  true,  true,  true],   // 6
-  7:  [true,  true,  true,  false, false, false, false],  // 7
-  8:  [true,  true,  true,  true,  true,  true,  true],   // 8
-  9:  [true,  true,  true,  true,  false, true,  true],   // 9
-  10: [false, false, false, true,  true,  true,  true],   // Special
-  11: [false, false, true,  true,  true,  false, true],   // Special
-  12: [false, true,  false, false, true,  true,  true],   // Special
-  13: [true,  false, true,  false, true,  true,  true],   // Special
-  14: [false, false, false, true,  true,  true,  true],   // Special
-  15: [false, false, false, false, false, false, false],  // Blank
-};
+/** For each input, the levels of a to g: HIGH where the segment is lit. The 6 and the 9 have no tails. */
+const SEGMENTS = segmentLevels(LIT_WITHOUT_TAILS, true);
 
 const PIN_TABLE: DipPinTable = {
   pinCount: 16,
@@ -121,6 +106,9 @@ export const IC_74LS48_DEFINITION = defineDipDevice({
     truthTable: [
       { description: "BCD 0 displays 0 (active high)", inputs: { A: false, B: false, C: false, D: false, LT: true, BI: true, RBI: true }, expectedOutputs: { a: true, b: true, c: true, d: true, e: true, f: true, g: false } },
       { description: "BCD 1 displays 1 (segments b,c on)", inputs: { A: true, B: false, C: false, D: false, LT: true, BI: true, RBI: true }, expectedOutputs: { a: false, b: true, c: true, d: false, e: false, f: false, g: false } },
+      { description: "BCD 6 has no tail on this part: a is off", inputs: { A: false, B: true, C: true, D: false, LT: true, BI: true, RBI: true }, expectedOutputs: { a: false, b: false, c: true, d: true, e: true, f: true, g: true } },
+      { description: "BCD 9 has no tail on this part: d is off", inputs: { A: true, B: false, C: false, D: true, LT: true, BI: true, RBI: true }, expectedOutputs: { a: true, b: true, c: true, d: false, e: false, f: true, g: true } },
+      { description: "BCD 10 lights d, e and g", inputs: { A: false, B: true, C: false, D: true, LT: true, BI: true, RBI: true }, expectedOutputs: { a: false, b: false, c: false, d: true, e: true, f: false, g: true } },
       { description: "Lamp test (LT=L): all segments on", inputs: { A: false, B: false, C: false, D: false, LT: false, BI: true, RBI: true }, expectedOutputs: { a: true, b: true, c: true, d: true, e: true, f: true, g: true } },
       { description: "Blanking (BI=L): all segments off", inputs: { A: true, B: true, C: true, D: true, LT: true, BI: false, RBI: true }, expectedOutputs: { a: false, b: false, c: false, d: false, e: false, f: false, g: false } },
     ],

@@ -22,6 +22,7 @@
  */
 
 import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";
+import { SYNCHRONOUS_DECADE_UP } from "@/tools/logic/lib/devices/shared/decade-states";
 import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
 import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { isRisingEdge, getSingleInput } from "@/tools/logic/lib/utils";
@@ -85,11 +86,13 @@ export const IC_74LS160_DEFINITION = defineDipDevice({
     // Synchronous operations on rising edge
     else if (isRisingEdge(prevClk, clk)) {
       if (load === false) {
-        // Parallel load (active-low) - limit to BCD range
-        count = Math.min(loadData, 9);
+        // Parallel load (active-low). The flip-flops take what is on the
+        // inputs, past 9 as well: it was clamped to 9, so a preset of 12
+        // showed 9 (see decade-states.ts)
+        count = loadData;
       } else if (enp === true && ent === true) {
-        // Count (BCD: 0-9)
-        count = count >= 9 ? 0 : count + 1;
+        // Count: 0 to 9, and from a state past 9 as the state diagram has it
+        count = SYNCHRONOUS_DECADE_UP[count]!;
       }
     }
 

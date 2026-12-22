@@ -23,6 +23,7 @@
  */
 
 import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
+import { UP_DOWN_DECADE_DOWN, UP_DOWN_DECADE_UP, isQ0AndQ3 } from "@/tools/logic/lib/devices/shared/decade-states";
 import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
 import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput, isRisingEdge } from "@/tools/logic/lib/utils";
@@ -78,21 +79,23 @@ export const IC_74LS190_DEFINITION = defineDipDevice({
       if (getSingleInput(context.input, "B") === true) loadVal |= 2;
       if (getSingleInput(context.input, "C") === true) loadVal |= 4;
       if (getSingleInput(context.input, "D") === true) loadVal |= 8;
-      // BCD: limit to 0-9
-      count = loadVal > 9 ? 9 : loadVal;
+      // The flip-flops take what is on the inputs, past 9 as well: it was
+      // clamped to 9, so a preset of 12 showed 9 (see decade-states.ts)
+      count = loadVal;
     } else if (clkRising && cten === false) {
       // Count on rising edge when enabled (CTEN active-low)
       if (du === false) {
         // Count up
-        count = count >= 9 ? 0 : count + 1;
+        count = UP_DOWN_DECADE_UP[count]!;
       } else {
         // Count down
-        count = count <= 0 ? 9 : count - 1;
+        count = UP_DOWN_DECADE_DOWN[count]!;
       }
     }
 
     // Terminal count detection
-    const atMax = count === 9 && du === false;
+    // Counting up, the sheet's equation is Q0 and Q3: 9, and 11, 13 and 15
+    const atMax = isQ0AndQ3(count) && du === false;
     const atMin = count === 0 && du === true;
     const terminalCount = atMax || atMin;
 

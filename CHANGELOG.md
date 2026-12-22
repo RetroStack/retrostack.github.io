@@ -918,6 +918,18 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: seven decade counters (74LS160, 162, 168, 176, 190,
+  192, 196) show a preset past 9 as it was loaded and count on from it
+  as their data sheets' state diagrams have it. A preset of 12 showed 9
+  on five of them and 2 on a sixth. The carry of the 168, 190 and 192 is
+  given at 11, 13 and 15 as well, as on the parts.
+- Logic Simulator: the 74LS180 puts both outputs HIGH with both parity
+  inputs LOW, and both LOW with both HIGH. It had the two the other way
+  round.
+- Logic Simulator: the 74LS46, 47 and 48 draw the 6 and the 9 without
+  tails and the 74LS247 with them, and all six decoders light the same
+  segments for 10 to 15. The 46 and the 47 had disagreed on four of
+  those.
 - Logic Simulator: seven 74xx parts take an Invalid clear, preset or
   output enable for released, as the other parts do. The 74LS71 cleared
   and the 74LS72 preset on a conflict, the 74LS122, 123 and 221 cut

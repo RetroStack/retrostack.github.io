@@ -22,6 +22,7 @@
  */
 
 import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";
+import { UP_DOWN_DECADE_DOWN, UP_DOWN_DECADE_UP, isQ0AndQ3 } from "@/tools/logic/lib/devices/shared/decade-states";
 import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
 import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { isRisingEdge, getSingleInput } from "@/tools/logic/lib/utils";
@@ -72,7 +73,9 @@ export const IC_74LS192_DEFINITION = defineDipDevice({
     const b = getSingleInput(context.input, "B") === true ? 2 : 0;
     const c = getSingleInput(context.input, "C") === true ? 4 : 0;
     const d = getSingleInput(context.input, "D") === true ? 8 : 0;
-    const loadData = Math.min(a | b | c | d, 9);
+    // The flip-flops take what is on the inputs, past 9 as well: it was
+    // clamped to 9, so a preset of 12 showed 9 (see decade-states.ts)
+    const loadData = a | b | c | d;
 
     // Async clear
     if (clr === true) {
@@ -84,18 +87,20 @@ export const IC_74LS192_DEFINITION = defineDipDevice({
     }
     // Count up
     else if (isRisingEdge(prevUp, up) && down === true) {
-      count = count >= 9 ? 0 : count + 1;
+      count = UP_DOWN_DECADE_UP[count]!;
     }
     // Count down
     else if (isRisingEdge(prevDown, down) && up === true) {
-      count = count <= 0 ? 9 : count - 1;
+      count = UP_DOWN_DECADE_DOWN[count]!;
     }
 
     // CO repeats the LOW part of the UP clock at count 9, and BO that of the
     // DOWN clock at count 0, so each rises as the count rolls over and clocks
     // the next stage then. They were low during the HIGH part, half a period
     // early: two of these chained read 19 between 09 and 10.
-    const co = !(count === 9 && up === false);
+    // CO is decoded from Q0 and Q3 (the sheet's equation), so it is given
+    // at 11, 13 and 15 as it is at 9.
+    const co = !(isQ0AndQ3(count) && up === false);
     const bo = !(count === 0 && down === false);
 
     return [{

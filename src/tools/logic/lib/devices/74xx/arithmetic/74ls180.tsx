@@ -68,17 +68,19 @@ export const IC_74LS180_DEFINITION = defineDipDevice({
     let sout: LogicValue;
     let eout: LogicValue;
 
-    // Truth table based on EVEN and ODD control inputs
-    // EVEN=L, ODD=L: SOUT=L, EOUT=L
+    // The function table, by the EVEN and ODD inputs:
     // EVEN=H, ODD=L: SOUT=sum mod 2, EOUT=complement
     // EVEN=L, ODD=H: SOUT=complement, EOUT=sum mod 2
-    // EVEN=H, ODD=H: SOUT=H, EOUT=H
+    // EVEN=H, ODD=H: SOUT=L, EOUT=L
+    // EVEN=L, ODD=L: SOUT=H, EOUT=H
+    // The last two were the other way round: both outputs low for L/L and
+    // high for H/H, against the sheets of three vendors.
 
     const sumOdd = (count % 2) === 1;
 
     if (even === false && odd === false) {
-      sout = false;
-      eout = false;
+      sout = true;
+      eout = true;
     } else if (even === true && odd === false) {
       sout = sumOdd;
       eout = !sumOdd;
@@ -86,8 +88,8 @@ export const IC_74LS180_DEFINITION = defineDipDevice({
       sout = !sumOdd;
       eout = sumOdd;
     } else {
-      sout = true;
-      eout = true;
+      sout = false;
+      eout = false;
     }
 
     return [{ ticks: 0, output: { SOUT: sout, EOUT: eout } }];
@@ -95,8 +97,12 @@ export const IC_74LS180_DEFINITION = defineDipDevice({
 
   testCases: {
     truthTable: [
-      { description: "EVEN=L, ODD=L: Both outputs low", inputs: { EVEN: false, ODD: false, A: true, B: false }, expectedOutputs: { SOUT: false, EOUT: false } },
-      { description: "EVEN=H, ODD=H: Both outputs high", inputs: { EVEN: true, ODD: true, A: true, B: false }, expectedOutputs: { SOUT: true, EOUT: true } },
+      // The last two rows of the function table, whatever the data: the
+      // National, Signetics and ITT sheets agree on them.
+      { description: "EVEN=L, ODD=L: both outputs high, odd count (1)", inputs: { EVEN: false, ODD: false, A: true, B: false, C: false, D: false, E: false, F: false, G: false, H: false }, expectedOutputs: { SOUT: true, EOUT: true } },
+      { description: "EVEN=L, ODD=L: both outputs high, even count (2)", inputs: { EVEN: false, ODD: false, A: true, B: true, C: false, D: false, E: false, F: false, G: false, H: false }, expectedOutputs: { SOUT: true, EOUT: true } },
+      { description: "EVEN=H, ODD=H: both outputs low, odd count (1)", inputs: { EVEN: true, ODD: true, A: true, B: false, C: false, D: false, E: false, F: false, G: false, H: false }, expectedOutputs: { SOUT: false, EOUT: false } },
+      { description: "EVEN=H, ODD=H: both outputs low, even count (2)", inputs: { EVEN: true, ODD: true, A: true, B: true, C: false, D: false, E: false, F: false, G: false, H: false }, expectedOutputs: { SOUT: false, EOUT: false } },
       { description: "EVEN=H, ODD=L: Odd count of 1s (1) → SOUT=H, EOUT=L", inputs: { EVEN: true, ODD: false, A: true, B: false, C: false, D: false }, expectedOutputs: { SOUT: true, EOUT: false } },
       { description: "EVEN=H, ODD=L: Even count of 1s (2) → SOUT=L, EOUT=H", inputs: { EVEN: true, ODD: false, A: true, B: true, C: false, D: false }, expectedOutputs: { SOUT: false, EOUT: true } },
       { description: "EVEN=L, ODD=H: Odd count (1) → SOUT=L, EOUT=H (inverted)", inputs: { EVEN: false, ODD: true, A: true, B: false, C: false, D: false }, expectedOutputs: { SOUT: false, EOUT: true } },

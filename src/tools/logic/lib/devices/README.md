@@ -281,6 +281,17 @@ strobes and blanking inputs: those keep the rule that anything but the
 asserting level is "not asserted". `74xx-invalid-inputs.test.ts` holds every
 part in `arithmetic/`, `buffers/`, `encoders/`, `gates/` and `mux/` to it.
 
+Two families take a table from `devices/shared/` instead of keeping one each,
+because the copies had come apart:
+
+- A decade counter loads whatever is on its data inputs, the values past 9
+  as well, and counts on from there by its sheet's state diagram
+  (`decade-states.ts`, one table per diagram, with the sheet it is from).
+- A BCD-to-seven-segment decoder lights the segments of
+  `seven-segment-glyphs.ts`: one list without tails on the 6 and the 9 (the
+  46 to 49) and one with them (the 246 to 249), turned into the part's own
+  output levels by `segmentLevels`.
+
 **Table fields:**
 - `pinCount` - 14, 16, 20 or 24; sets the body height (one slot per pin per side).
 - `left` / `right` - pins top to bottom. VCC and GND are not simulated, so their slots stay empty.

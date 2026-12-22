@@ -21,15 +21,12 @@
 
 import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
 import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import { LIT_WITHOUT_TAILS, SEGMENTS } from "@/tools/logic/lib/devices/shared/seven-segment-glyphs";
 import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
 
-/**
- * The segments that are lit for each input, a to g: TI's function table for
- * the 'LS49 (SDLS111, table T3). No tails on the 6 and the 9.
- */
-const LIT = ["abcdef", "bc", "abdeg", "abcdg", "bcfg", "acdfg", "cdefg", "abc", "abcdefg", "abcfg", "deg", "cdg", "bfg", "adfg", "defg", ""];
-const SEGMENTS = ["a", "b", "c", "d", "e", "f", "g"] as const;
+/** No tails on the 6 and the 9: TI's function table for the 'LS49 (SDLS111, table T3). */
+const LIT = LIT_WITHOUT_TAILS;
 
 const PIN_TABLE: DipPinTable = {
   pinCount: 14,

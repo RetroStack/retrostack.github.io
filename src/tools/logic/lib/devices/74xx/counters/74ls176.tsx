@@ -23,6 +23,7 @@
  */
 
 import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";
+import { BIQUINARY_DECADE } from "@/tools/logic/lib/devices/shared/decade-states";
 import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
 import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { isRisingEdge, getSingleInput } from "@/tools/logic/lib/utils";
@@ -75,7 +76,9 @@ export const IC_74LS176_DEFINITION = defineDipDevice({
     const d1 = getSingleInput(context.input, "D1") === true ? 2 : 0;
     const d2 = getSingleInput(context.input, "D2") === true ? 4 : 0;
     const d3 = getSingleInput(context.input, "D3") === true ? 8 : 0;
-    const loadData = Math.min(d0 + d1 + d2 + d3, 9); // Clamp to decade
+    // The flip-flops take what is on the inputs, past 9 as well: it was
+    // clamped to 9, so a preset of 12 showed 9 (see decade-states.ts)
+    const loadData = d0 + d1 + d2 + d3;
 
     // CLR is active-low (asynchronous)
     if (clr === false) {
@@ -89,7 +92,9 @@ export const IC_74LS176_DEFINITION = defineDipDevice({
       // CLK2 clocks the upper 3 bits (divide by 5)
       // For simplicity, we'll use CLK1 as the main counter clock
       if (isRisingEdge(prevClk1, clk1)) {
-        count = (count + 1) % 10;
+        // From a state past 9 as the '196's diagram has it: this part is
+        // the '196 at a lower clock rate.
+        count = BIQUINARY_DECADE[count]!;
       }
     }
 

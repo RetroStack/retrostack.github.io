@@ -23,16 +23,15 @@
 
 import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
 import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
+import { LIT_WITH_TAILS, SEGMENTS } from "@/tools/logic/lib/devices/shared/seven-segment-glyphs";
 import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
 
 /**
- * The segments that are lit for each input, a to g: TI's function table for
- * the 'LS248 (SDLS083, table T2). The 6 and the 9 have their tails, which is
- * what sets this part apart from the 74LS48.
+ * TI's function table for the 'LS248 (SDLS083, table T2). The 6 and the 9
+ * have their tails, which is what sets this part apart from the 74LS48.
  */
-const LIT = ["abcdef", "bc", "abdeg", "abcdg", "bcfg", "acdfg", "acdefg", "abc", "abcdefg", "abcdfg", "deg", "cdg", "bfg", "adfg", "defg", ""];
-const SEGMENTS = ["a", "b", "c", "d", "e", "f", "g"] as const;
+const LIT = LIT_WITH_TAILS;
 /** Every segment at one level. */
 const all = (level: boolean) => Object.fromEntries(SEGMENTS.map((segment) => [segment, level]));
 

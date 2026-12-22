@@ -22,6 +22,7 @@
  */
 
 import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
+import { SYNCHRONOUS_DECADE_DOWN, SYNCHRONOUS_DECADE_UP, isQ0AndQ3 } from "@/tools/logic/lib/devices/shared/decade-states";
 import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
 import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput, isRisingEdge } from "@/tools/logic/lib/utils";
@@ -77,15 +78,17 @@ export const IC_74LS168_DEFINITION = defineDipDevice({
         const b = getSingleInput(context.input, "B") === true ? 2 : 0;
         const c = getSingleInput(context.input, "C") === true ? 4 : 0;
         const d = getSingleInput(context.input, "D") === true ? 8 : 0;
-        count = (d + c + b + a) % 10; // BCD, limit to 0-9
+        // The flip-flops take what is on the inputs, past 9 as well: it was
+        // taken modulo 10, so a preset of 15 showed 5 (see decade-states.ts)
+        count = d + c + b + a;
       } else if (enp === false && ent === false) {
         // Count enabled
         if (ud === true) {
           // Count up
-          count = count >= 9 ? 0 : count + 1;
+          count = SYNCHRONOUS_DECADE_UP[count]!;
         } else {
           // Count down
-          count = count <= 0 ? 9 : count - 1;
+          count = SYNCHRONOUS_DECADE_DOWN[count]!;
         }
       }
     }
@@ -93,7 +96,9 @@ export const IC_74LS168_DEFINITION = defineDipDevice({
     // RCO is active-low, as the enables are: LOW at the terminal count (9
     // counting up, 0 counting down) while ENT is LOW. It was driven HIGH
     // there, so a stage enabled from it counted at every count but 9.
-    const terminal = ud === true ? count === 9 : ud === false && count === 0;
+    // Counting up it is decoded from Q0 and Q3 alone, so it is LOW in the
+    // states 11, 13 and 15 as well, which the sheet says in so many words.
+    const terminal = ud === true ? isQ0AndQ3(count) : ud === false && count === 0;
     const rco = !(ent === false && terminal);
 
     return [{
