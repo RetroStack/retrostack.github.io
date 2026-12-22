@@ -83,6 +83,22 @@ export function useResizeObserver<T extends HTMLElement = HTMLElement>(
 }
 
 /**
+ * The size of an element that is not there when the component mounts: a
+ * preview drawn only once a file is chosen, say. `useResizeObserver` looks
+ * for its element once, on mount, and never measures one that comes later.
+ * This one's ref is a function, so the element is measured from the moment
+ * it appears, and again when another takes its place.
+ */
+export function useMeasuredElement<T extends HTMLElement = HTMLElement>(): { ref: (element: T | null) => void; size: Size } {
+  const [element, setElement] = useState<T | null>(null);
+  const [size, setSize] = useState<Size>({ width: 0, height: 0 });
+
+  useEffect(() => (element ? createResizeObserver(element, setSize) : undefined), [element]);
+
+  return { ref: setElement, size };
+}
+
+/**
  * Hook that returns element size without the ref.
  * Use when you already have a ref to an element.
  *

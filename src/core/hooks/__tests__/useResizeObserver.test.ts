@@ -1,5 +1,5 @@
 import { renderHook, act } from "@testing-library/react";
-import { useResizeObserver, useElementSize, useItemsFit } from "../useResizeObserver";
+import { useResizeObserver, useElementSize, useItemsFit, useMeasuredElement } from "../useResizeObserver";
 
 // Mock ResizeObserver
 class MockResizeObserver {
@@ -187,3 +187,61 @@ describe("useResizeObserver", () => {
     });
   });
 });
+
+/*
+ * A preview that is drawn only once a file is chosen is not there when its
+ * page mounts. `useResizeObserver` looks for its element once, on mount, and
+ * so never measured it: the preview was laid out for a size nobody has.
+ */
+describe("useMeasuredElement", () => {
+  let originalResizeObserver: typeof ResizeObserver;
+
+  beforeEach(() => {
+    originalResizeObserver = window.ResizeObserver;
+    window.ResizeObserver = MockResizeObserver as unknown as typeof ResizeObserver;
+    MockResizeObserver.reset();
+  });
+
+  afterEach(() => {
+    window.ResizeObserver = originalResizeObserver;
+  });
+
+  const sized = (width: number, height: number) => {
+    const element = document.createElement("div");
+    element.getBoundingClientRect = () => ({ width, height, top: 0, left: 0, right: width, bottom: height, x: 0, y: 0, toJSON: () => ({}) });
+    return element;
+  };
+
+  it("measures an element that appears after the component has mounted", () => {
+    const { result } = renderHook(() => useMeasuredElement<HTMLDivElement>());
+    expect(result.current.size).toEqual({ width: 0, height: 0 });
+
+    act(() => result.current.ref(sized(600, 300)));
+
+    expect(result.current.size).toEqual({ width: 600, height: 300 });
+    expect(MockResizeObserver.instances).toHaveLength(1);
+  });
+
+  it("follows the element as it is resized", () => {
+    const { result } = renderHook(() => useMeasuredElement<HTMLDivElement>());
+    act(() => result.current.ref(sized(600, 300)));
+
+    act(() => MockResizeObserver.instances[0]!.triggerResize([{ contentRect: { width: 320, height: 200 } as DOMRectReadOnly }]));
+
+    expect(result.current.size).toEqual({ width: 320, height: 200 });
+  });
+
+  it("lets go of an element that is gone, and measures the one that takes its place", () => {
+    const { result } = renderHook(() => useMeasuredElement<HTMLDivElement>());
+    act(() => result.current.ref(sized(600, 300)));
+    const first = MockResizeObserver.instances[0]!;
+    const letGo = jest.spyOn(first, "disconnect");
+
+    act(() => result.current.ref(null));
+    act(() => result.current.ref(sized(200, 100)));
+
+    expect(letGo).toHaveBeenCalled();
+    expect(result.current.size).toEqual({ width: 200, height: 100 });
+  });
+});
+

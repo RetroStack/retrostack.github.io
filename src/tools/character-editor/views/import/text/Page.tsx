@@ -14,7 +14,7 @@ import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
 import { importText } from "@/tools/character-editor/lib/agent/imports";
 import { IMPORT_TEXT_SPECS } from "@/tools/character-editor/lib/agent/specs";
-import { useResizeObserver } from "@/core/hooks/useResizeObserver";
+import { useMeasuredElement } from "@/core/hooks/useResizeObserver";
 import {
   TextImportOptions,
   getDefaultTextImportOptions,
@@ -60,7 +60,8 @@ export function Page() {
     charrom_go_to: charromGoToBinding(router.push),
   });
 
-  const { ref: previewContainerRef, size: previewSize } = useResizeObserver<HTMLDivElement>();
+  // The preview is drawn only once there is something to show, so its element comes after the page mounts.
+  const { ref: previewContainerRef, size: previewSize } = useMeasuredElement<HTMLDivElement>();
 
   // Step 1: Text input state
   const [textInput, setTextInput] = useState("");

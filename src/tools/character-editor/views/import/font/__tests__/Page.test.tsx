@@ -21,7 +21,10 @@ jest.mock("@/core/hooks/useToolContext", () => ({
   useToolEditorReturn: () => ({ buildEditorReturnParams: () => "" }),
 }));
 jest.mock("@/core/hooks/useResizeObserver", () => ({
+  ...jest.requireActual("@/core/hooks/useResizeObserver"),
   useResizeObserver: () => ({ ref: { current: null }, size: { width: 800, height: 600 } }),
+  // The importers' previews, which are measured from when they appear.
+  useMeasuredElement: () => ({ ref: () => {}, size: { width: 800, height: 600 } }),
 }));
 jest.mock("@/tools/character-editor/components/character/CharacterPreview", () => ({
   CharacterPreview: () => null,

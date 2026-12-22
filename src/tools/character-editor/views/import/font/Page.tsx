@@ -17,7 +17,7 @@ import { MetadataStep } from "@/tools/character-editor/components/import/Metadat
 import { DimensionPresetSelector } from "@/tools/character-editor/components/selectors/DimensionPresetSelector";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { useToolEditorReturn } from "@/core/hooks/useToolContext";
-import { useResizeObserver } from "@/core/hooks/useResizeObserver";
+import { useMeasuredElement } from "@/core/hooks/useResizeObserver";
 import {
   FontImportOptions,
   getDefaultFontImportOptions,
@@ -54,7 +54,8 @@ export function Page() {
   const importHubUrl = editorParams
     ? `/tools/character-rom-editor/import?${editorParams}`
     : "/tools/character-rom-editor/import";
-  const { ref: previewContainerRef, size: previewSize } = useResizeObserver<HTMLDivElement>();
+  // The preview is drawn only once there is something to show, so its element comes after the page mounts.
+  const { ref: previewContainerRef, size: previewSize } = useMeasuredElement<HTMLDivElement>();
 
   // Font parse controller for cancellation support
   const parseControllerRef = useRef<FontParseController | null>(null);

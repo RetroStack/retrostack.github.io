@@ -21,7 +21,7 @@ import { useRef, useMemo, useCallback, useEffect } from "react";
 import { EmptyCharacterDisplay } from "./CharacterDisplay";
 import { CharacterGridItem } from "./CharacterGridItem";
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
-import { useResizeObserver } from "@/core/hooks/useResizeObserver";
+import { useElementSize } from "@/core/hooks/useResizeObserver";
 import { useDragSelect } from "@/core/hooks/useDragSelect";
 import { useGridKeyboardNavigation } from "@/core/hooks/useGridKeyboardNavigation";
 
@@ -95,7 +95,9 @@ export function InteractiveCharacterGrid({
 }: InteractiveCharacterGridProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
-  const { size } = useResizeObserver<HTMLDivElement>();
+  // The list's own element, measured. Asked of a ref the list never held, the width
+  // was always nothing, and the grid always had its least number of columns.
+  const size = useElementSize(containerRef);
 
   // Calculate character display size (scaled)
   const charWidth = config.width * smallScale;

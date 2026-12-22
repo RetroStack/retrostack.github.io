@@ -1460,6 +1460,10 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Character ROM Editor: the character list measures its own width, so a
+  set of narrow characters gets the nine or ten columns that fit where
+  it always had eight. The image, font and text importers measure their
+  preview once it appears; they laid it out for a size nobody has.
 - Character ROM Editor: Text Preview's All Characters shows every
   character, sixteen to a line. It was built as text, where character
   10 is a line break: that character was missing and the first line

@@ -76,3 +76,35 @@ describe("the arrow keys in the character list", () => {
     expect(onDeleteSelected).toHaveBeenCalledTimes(1);
   });
 });
+
+/*
+ * The grid asked how wide it is of an element it never gave the measuring
+ * hook, so the answer was always nothing and the grid always had its least
+ * number of columns: eight in the sidebar, however wide the sidebar was.
+ */
+describe("the character list's columns", () => {
+  it("are as many as the list's width holds, up to its most", () => {
+    const realRect = Element.prototype.getBoundingClientRect;
+    // The list is 600 wide; a cell of an 8-pixel character at twice its size takes 28.
+    Element.prototype.getBoundingClientRect = function () {
+      return { width: 600, height: 400, top: 0, left: 0, right: 600, bottom: 400, x: 0, y: 0, toJSON: () => ({}) };
+    };
+    try {
+      const { selected, grid } = mount(2);
+
+      expect((grid.firstElementChild as HTMLElement).style.gridTemplateColumns).toBe("repeat(10, auto)");
+      // And down a row is ten on.
+      fireEvent.keyDown(grid, { key: "ArrowDown" });
+      expect(selected).toEqual([12]);
+    } finally {
+      Element.prototype.getBoundingClientRect = realRect;
+    }
+  });
+
+  it("are the least when the list has no width yet", () => {
+    const { grid } = mount(2);
+
+    expect((grid.firstElementChild as HTMLElement).style.gridTemplateColumns).toBe("repeat(8, auto)");
+  });
+});
+

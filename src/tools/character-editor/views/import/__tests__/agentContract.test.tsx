@@ -29,7 +29,10 @@ jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({ useChar
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 jest.mock("@/core/hooks/useResizeObserver", () => ({
+  ...jest.requireActual("@/core/hooks/useResizeObserver"),
   useResizeObserver: () => ({ ref: { current: null }, size: { width: 800, height: 600 } }),
+  // The importers' previews, which are measured from when they appear.
+  useMeasuredElement: () => ({ ref: () => {}, size: { width: 800, height: 600 } }),
 }));
 
 /** A 16×8 sheet: the left cell dark, which the importer lights, and the right cell white. */
