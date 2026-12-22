@@ -514,6 +514,20 @@ function SchematicCanvasComponent({
         return;
       }
 
+      // A click on a pin's own stub is a click on the pin. The stub is part
+      // of the device's drawing, so this handler takes the click, and the
+      // canvas, which is what starts a wire from a pin and what highlights one
+      // in Debug, never hears of it: the device was selected instead, and in
+      // Debug nothing happened at all.
+      if (isSelectMode || mode === "debug") {
+        const pin = wireDrawing.findPinAtPoint(screenToSvg(e.clientX, e.clientY));
+        if (pin) {
+          if (isSelectMode) wireDrawing.startFromPin(pin);
+          else setHighlightedPin(pin);
+          return;
+        }
+      }
+
       // Only handle selection in select mode
       if (!isSelectMode) return;
 
@@ -539,7 +553,7 @@ function SchematicCanvasComponent({
           break;
       }
     },
-    [isSelectMode, setSelection, deviceDrag.state.isDragging, getSelectionModifier, addToSelection, removeFromSelection, toggleDeviceSelection, wireDrawing, screenToSvg]
+    [isSelectMode, mode, setSelection, setHighlightedPin, deviceDrag.state.isDragging, getSelectionModifier, addToSelection, removeFromSelection, toggleDeviceSelection, wireDrawing, screenToSvg]
   );
 
   // Handle key down for escape

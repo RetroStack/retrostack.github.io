@@ -918,6 +918,10 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: a click on a pin's own stub starts a wire from the
+  pin, and in Debug highlights it for a sniffer. It selected the device
+  in Edit and did nothing in Debug; only a click just beside the pin
+  worked.
 - Logic Simulator: the 74LS181's carry out is right when it subtracts
   (A minus B with nothing borrowed reported a borrow), and the
   74LS381's is no longer HIGH for every subtraction.

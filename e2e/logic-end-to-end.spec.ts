@@ -38,16 +38,24 @@ async function placeDevice(page: Page, name: string, dx: number, dy: number): Pr
  * coordinate. `findPinAtPoint` snaps to the 10px grid and then accepts anything
  * within 8px, so every point in the 10px cell around a pin resolves to it.
  *
- * The offset is deliberate and it is working around a known open defect: a click
- * landing on the pin's own stub hits the device's painted geometry, whose click
- * handler calls `stopPropagation` before the canvas gets to look for a pin — so
- * clicking exactly on a pin selects the device instead of starting a wire. This
- * offset lands on empty canvas in the same grid cell, which is what a person
- * does anyway. If that defect is fixed, this still works.
+ * The offset lands on empty canvas in the same grid cell. It dates from when a
+ * click on the pin's own stub selected the device instead (`clickOnPin` and
+ * the cases that use it hold that fix), and it stays as the other way a person
+ * clicks a pin.
  */
 async function clickNearPin(page: Page, pin: { x: number; y: number }): Promise<void> {
   const box = await logic.canvas(page).boundingBox();
   await page.mouse.click(box!.x + pin.x + 4, box!.y + pin.y - 4);
+  await settle(page);
+}
+
+/**
+ * Click on a pin's drawn stub: two pixels up it from the pin's end, which is
+ * on the device's own painted geometry and still in the pin's grid cell.
+ */
+async function clickOnPin(page: Page, pin: { x: number; y: number }): Promise<void> {
+  const box = await logic.canvas(page).boundingBox();
+  await page.mouse.click(box!.x + pin.x, box!.y + pin.y - 2);
   await settle(page);
 }
 
@@ -96,6 +104,54 @@ test.describe("Logic editor circuit", () => {
       return polygons.some((p) => (p.getAttribute("fill") ?? "") !== "#6b7280");
     });
     expect(lit).toBe(true);
+  });
+
+  test("a click on a pin's own stub starts a wire from it", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+
+    await logic.goto(page);
+    await placeDevice(page, "VCC (High)", VCC.x, VCC.y);
+    await placeDevice(page, "LED", LED.x, LED.y);
+
+    // The device's click handler took the click and selected the device: the
+    // canvas, which is what starts a wire, never heard of it.
+    await clickOnPin(page, VCC.pin);
+    await clickOnPin(page, LED.pin);
+
+    expect([...new Set(await logic.wirePaths(page))]).toEqual(["M 300 270 L 600 270 L 600 260"]);
+  });
+
+  test("a click on a device's body still selects the device", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+
+    await logic.goto(page);
+    await placeDevice(page, "VCC (High)", VCC.x, VCC.y);
+    await placeDevice(page, "LED", LED.x, LED.y);
+
+    const box = await logic.canvas(page).boundingBox();
+    await page.mouse.click(box!.x + VCC.x, box!.y + VCC.y);
+    await settle(page);
+    await page.keyboard.press("Delete");
+    await settle(page);
+
+    // The selected device went, and no wire was begun on the way.
+    expect(await logic.deviceCount(page)).toBe(1);
+    expect(await logic.wirePaths(page)).toEqual([]);
+  });
+
+  test("in Debug, a click on a pin's own stub highlights the pin for a sniffer", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+
+    await logic.goto(page);
+    await buildLitLed(page);
+    await logic.setMode(page, "Debug");
+    await expect(page.getByRole("button", { name: "Highlight a pin to add sniffer" })).toBeDisabled();
+
+    // The device's click handler returned at once outside Edit, having already
+    // kept the click from the canvas: the toolbar waited for a pin for ever.
+    await clickOnPin(page, VCC.pin);
+
+    await expect(page.getByRole("button", { name: "Add Sniffer" })).toBeEnabled();
   });
 
   test("moving a device re-routes its wire", async ({ page }, testInfo) => {
