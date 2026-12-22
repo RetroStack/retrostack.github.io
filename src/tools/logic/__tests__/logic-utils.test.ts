@@ -12,6 +12,7 @@ import {
   applySignalInversion,
   applySignalOpenCollector,
   arePinWidthsCompatible,
+  busLinesAs,
   formatBusValue,
   formatDeviceId,
   formatDeviceIdentifier,
@@ -315,5 +316,31 @@ describe("readPinValue", () => {
 
   it("reads High-Z for a pin the device does not have", () => {
     expect(readPinValue(context({ A: true }, { A: true }), undefined, "A")).toBeNull();
+  });
+});
+
+describe("busLinesAs", () => {
+  const value: BusValue = { A: true, B: false, C: null, D: undefined };
+
+  it("leaves a bus as it is for a pin that names the same lines, in any order", () => {
+    expect(busLinesAs(value, ["A", "B", "C", "D"], ["A", "B", "C", "D"])).toBe(value);
+    expect(busLinesAs(value, ["A", "B", "C", "D"], ["D", "C", "B", "A"])).toBe(value);
+  });
+
+  it("takes the lines by position for a pin that names them otherwise, keeping High-Z and Invalid apart", () => {
+    expect(busLinesAs(value, ["A", "B", "C", "D"], ["D0", "D1", "D2", "D3"])).toEqual({ D0: true, D1: false, D2: null, D3: undefined });
+    expect(busLinesAs(value, ["A", "B", "C", "D"], ["B", "A", "X", "Y"])).toEqual({ B: true, A: false, X: null, Y: undefined });
+    // A pin that numbers its lines names them 0, 1, 2, 3.
+    expect(busLinesAs(value, ["A", "B", "C", "D"], 4)).toEqual({ 0: true, 1: false, 2: null, 3: undefined });
+  });
+
+  it("leaves out a line the value does not carry", () => {
+    expect(busLinesAs({ A: true }, ["A", "B"], ["X", "Y"])).toEqual({ X: true });
+  });
+
+  it("leaves alone what is not a bus, and a bus between two widths", () => {
+    expect(busLinesAs(true, ["A", "B"], ["X", "Y"])).toBe(true);
+    expect(busLinesAs(null, undefined, ["X", "Y"])).toBeNull();
+    expect(busLinesAs(value, ["A", "B", "C", "D"], ["X", "Y"])).toBe(value);
   });
 });

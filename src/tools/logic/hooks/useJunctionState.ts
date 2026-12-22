@@ -73,7 +73,10 @@ export function useJunctionState({ wires, setWires, runtime, generateNextWireId,
       const id = generateJunctionId(nextJunctionId);
       const junction: Junction = {
         id,
-        position: snapPointToGrid(position),
+        // Where it is put: on the grid for a loose end, which the caller
+        // snaps, and on the wire for one that cuts a wire. Snapped here, a
+        // junction on an off-grid stretch sat beside the ends that meet in it.
+        position,
         wireIds: initialWireIds,
       };
       setJunctions((prev) => {

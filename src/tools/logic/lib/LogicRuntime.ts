@@ -28,6 +28,7 @@ import type {
   PinConfigOptions,
   PinConfigOptionType,
   PinConfiguration,
+  PinWidth,
   ValidationResult as CoreValidationResult,
   ValidationError,
   ValidationWarning,
@@ -49,6 +50,7 @@ import {
   applySignalInversion,
   applySignalOpenCollector,
   arePinWidthsCompatible,
+  busLinesAs,
   isHighZ,
   resolveDrivers,
 } from "@/tools/logic/lib/utils";
@@ -1315,9 +1317,14 @@ export class LogicRuntime {
   private resolveDriversFor(target: CompositePin, pusher?: CompositePin): SignalValue {
     const strong: SignalValue[] = [];
     const weak: SignalValue[] = [];
+    // A bus is weighed in the line names of `target`: each driver's value is
+    // read as the pin it is wired to names its lines, and that as `target`
+    // does, for a label of the same net that lists them differently.
+    const targetWidth = this.pinWidthOf(target);
     // Every pin of the net: the drivers of all of a name's labels are weighed together, once.
     for (const netPin of this.netPinsOf(target)) {
       const netPinRef = this.makePinRef(netPin.deviceId, netPin.pinName);
+      const netPinWidth = this.pinWidthOf(netPin);
       for (const source of this.reverseConnections.get(netPinRef) ?? []) {
         const sourceDevice = this.devices.get(source.deviceId);
         if (!sourceDevice) continue;
@@ -1325,7 +1332,8 @@ export class LogicRuntime {
         const isPusher = pusher !== undefined && this.samePin(source, pusher);
         if (role?.kind === "net-label" && !isPusher && this.hasEdge(netPinRef, source)) continue;
         const outputs = sourceDevice.context.output;
-        const value: SignalValue = outputs.has(source.pinName) ? outputs.get(source.pinName) : null;
+        const driven: SignalValue = outputs.has(source.pinName) ? outputs.get(source.pinName) : null;
+        const value = busLinesAs(busLinesAs(driven, this.pinWidthOf(source), netPinWidth), netPinWidth, targetWidth);
         (role?.kind === "weak-driver" ? weak : strong).push(value);
       }
     }
@@ -1342,7 +1350,15 @@ export class LogicRuntime {
    */
   private refreshTargetInput(target: CompositePin, pusher?: CompositePin): void {
     const wireValue = this.resolveDriversFor(target, pusher);
-    for (const netPin of this.netPinsOf(target)) this.writeInput(netPin, wireValue);
+    const targetWidth = this.pinWidthOf(target);
+    // Each label of the net reads the bus in its own line names
+    for (const netPin of this.netPinsOf(target)) this.writeInput(netPin, busLinesAs(wireValue, targetWidth, this.pinWidthOf(netPin)));
+  }
+
+  /** The width a pin declares: nothing for one line, a count or the lines' names for a bus. */
+  private pinWidthOf(pin: CompositePin): PinWidth | undefined {
+    const device = this.devices.get(pin.deviceId);
+    return device ? this.getDevicePinConfiguration(device)[pin.pinName]?.width : undefined;
   }
 
   /** Give a pin what its wire carries and, if that is a change, run its device. */
@@ -1984,17 +2000,17 @@ export class LogicRuntime {
             details: { from: { deviceId: fromDeviceId, pinName: fromPinName }, to },
           });
         } else if (Array.isArray(fromPinDef.width) && Array.isArray(toPinDef.width)) {
-          // A bus carries its lines by name. Two pins of one width were
-          // held to nothing more: a maker whose lines were renamed fed a
-          // splitter that read the old names, every output of it High-Z,
-          // and nothing said why. The order of the names does not matter.
+          // A bus carries its lines by name, and two pins that do not name
+          // the same lines are matched by position (busLinesAs). That is a
+          // guess at what was meant, so it is said. The order of the names
+          // does not matter where they are the same names.
           const carried = fromPinDef.width;
           const read = toPinDef.width;
           if (carried.some((name) => !read.includes(name)) || read.some((name) => !carried.includes(name))) {
             warnings.push({
               type: "warning",
               code: "BUS_SIGNAL_MISMATCH",
-              message: `Bus signal names differ: the source carries ${carried.join(", ")} and the target reads ${read.join(", ")}. A line the other side does not name is not connected`,
+              message: `Bus signal names differ: the source carries ${carried.join(", ")} and the target reads ${read.join(", ")}. The lines are matched by position, the first to the first`,
               deviceId: to.deviceId,
               pinName: to.pinName,
             });
@@ -2082,10 +2098,16 @@ export class LogicRuntime {
           return role?.kind !== "weak-driver" && role?.kind !== "net-label";
         });
       if (strong.length < 2) continue;
-      const allOpenCollector = strong.every(
-        (source) =>
-          this.devices.get(source.deviceId)?.context.pinConfig.get(source.pinName)?.openCollector === true
-      );
+      // Open collector by the user's option on the pin, or by construction:
+      // a 74LS05's outputs are, and the wired-AND the part exists for was
+      // reported as a clash.
+      const allOpenCollector = strong.every((source) => {
+        const device = this.devices.get(source.deviceId);
+        if (!device) return false;
+        if (device.context.pinConfig.get(source.pinName)?.openCollector === true) return true;
+        const pinDef = this.getDevicePinConfiguration(device)[source.pinName];
+        return pinDef !== undefined && pinDef.direction !== "input" && pinDef.openCollector === true;
+      });
       if (allOpenCollector) continue;
       const firstDevice = this.devices.get(first.deviceId);
       const netName = netPins.length > 1 && firstDevice ? this.netLabelName(firstDevice) : undefined;

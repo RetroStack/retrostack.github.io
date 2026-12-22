@@ -58,11 +58,27 @@ describe("dipLayout", () => {
     const table: DipPinTable = {
       pinCount: 16,
       left: [{ name: "Z", slot: 0.5, kind: "output", initiator: true }],
-      right: [{ name: "A1", slot: -3.5, kind: "bidirectional", openCollector: true }],
+      right: [{ name: "A1", slot: -3.5, kind: "bidirectional" }],
     };
     const layout = dipLayout(table);
     expect(layout.pins.Z).toEqual({ x: -20, y: 8, direction: "output", initiator: true });
     expect(layout.pins.A1).toEqual({ x: 80, y: -56, direction: "bidirectional" });
+  });
+
+  it("says in the layout which pins are open collector, and nothing of the others", () => {
+    // The runtime reads the layout, not the table: without it there the
+    // part's wired-AND was taken for a clash of drivers.
+    const layout = dipLayout({
+      pinCount: 16,
+      left: [{ name: "Y", slot: 0.5, kind: "output", openCollector: true }],
+      right: [
+        { name: "IO", slot: -3.5, kind: "bidirectional", openCollector: true },
+        { name: "Q", slot: -2.5, kind: "output" },
+      ],
+    });
+    expect(layout.pins.Y).toEqual({ x: -20, y: 8, direction: "output", initiator: false, openCollector: true });
+    expect(layout.pins.IO).toEqual({ x: 80, y: -56, direction: "bidirectional", openCollector: true });
+    expect(layout.pins.Q).toEqual({ x: 80, y: -40, direction: "output", initiator: false });
   });
 
   it("rejects initiator on an input and open-collector on an input", () => {

@@ -463,8 +463,8 @@ export interface DeviceBoundsLayout {
 /**
  * The axis-aligned box around a placed device - its body (drawn centred
  * vertically on position.y) and every pin end - under its transform. With no
- * transform this is the classic untransformed bounds; rotation swaps the body
- * dimensions and moves the pins with it.
+ * transform this is the classic untransformed bounds; rotation turns the body
+ * about its middle and moves the pins with it.
  */
 export function getDeviceBounds(
   position: Point,
@@ -472,14 +472,19 @@ export function getDeviceBounds(
   transform?: DeviceTransform
 ): { minX: number; minY: number; maxX: number; maxY: number } {
   const effective = getEffectiveTransform(transform);
-  const body = getTransformedDimensions(layout.width, layout.height, effective.rotation);
-  const bounds = {
-    minX: position.x,
-    minY: position.y - body.height / 2,
-    maxX: position.x + body.width,
-    maxY: position.y + body.height / 2,
-  };
-  for (const pin of Object.values(layout.pins)) {
+  // The body's four corners go where the pins go: about the middle of the
+  // body, which is where the device is drawn turned. Its sides were swapped
+  // and its left edge left at the position, so a body turned a quarter was
+  // boxed (width - height) / 2 to one side of where it is drawn.
+  const halfHeight = layout.height / 2;
+  const corners = [
+    { x: 0, y: -halfHeight },
+    { x: layout.width, y: -halfHeight },
+    { x: 0, y: halfHeight },
+    { x: layout.width, y: halfHeight },
+  ];
+  const bounds = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+  for (const pin of [...corners, ...Object.values(layout.pins)]) {
     const moved = transformPinPosition({ x: pin.x, y: pin.y }, layout.width, layout.height, effective);
     bounds.minX = Math.min(bounds.minX, position.x + moved.x);
     bounds.minY = Math.min(bounds.minY, position.y + moved.y);

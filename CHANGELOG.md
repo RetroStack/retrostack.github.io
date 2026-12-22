@@ -918,6 +918,25 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: open-collector 74xx outputs wired together no longer
+  raise a "driven by several outputs" warning. The wired-AND is what
+  those parts are for.
+- Logic Simulator: the selection brackets, the rubber band and the export
+  frame sit where a device turned 90 or 270 degrees is drawn. They were
+  off to one side by half the difference of its width and height.
+- Logic Simulator: a file whose decoration holds the wrong kind of value
+  is refused with a message. A text that was not text opened and then
+  took the whole editor down.
+- Logic Simulator: a wire drawn by hand ends on its pins. It stopped 2 to
+  5 short of pins that are off the grid, which every two-input gate has;
+  a dragged segment no longer pulls the wire's ends off their pins; and
+  a junction put on an off-grid stretch sits on the wire.
+- Logic Simulator: moving a device keeps a wire of five or more points in
+  straight stretches. The stretch at the pin ran askew.
+- Logic Simulator: two bus pins that name their lines differently are
+  matched by position, the first line to the first, with the
+  `BUS_SIGNAL_MISMATCH` warning. A splitter on a renamed maker's bus read
+  High-Z on every output. Sheets with such a pair behave differently now.
 - Logic Simulator: a bus line cannot take a name another line has, nor
   BUS on a Bus Maker or Splitter. Either made one pin of two; the
   Properties panel marks the name and does not take it, and the agent's

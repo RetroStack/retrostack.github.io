@@ -240,6 +240,70 @@ describe("hostile files", () => {
   });
 });
 
+/*
+ * A field was checked for being there and not for what it is. A text whose
+ * "text" is an object opened and was then handed to React as a child, which
+ * throws: the page's error boundary took the whole editor's place. A number
+ * for a text broke the Items list the same way. And a width that is a string
+ * draws, and then joins "40" and a drag's 10 into "4010".
+ */
+describe("fields of the wrong kind", () => {
+  const wrong: Array<[Decoration["type"], keyof SerializedDecoration, unknown]> = [
+    ["line", "start", { x: "0", y: 0 }],
+    ["line", "end", [10, 20]],
+    ["rectangle", "position", { x: 1 }],
+    ["rectangle", "width", "40"],
+    ["rectangle", "height", Number.NaN],
+    ["circle", "center", null],
+    ["circle", "radius", Number.POSITIVE_INFINITY],
+    ["ellipse", "radiusX", "20"],
+    ["ellipse", "radiusY", {}],
+    ["text", "text", {}],
+    ["text", "text", 5],
+    ["text", "fontSize", "14"],
+    ["text", "fontFamily", 7],
+    ["text", "position", "0,0"],
+    ["bezier", "controlPoint1", { x: 0, y: null }],
+    ["bezier", "points", "none"],
+    ["bezier", "points", [{ x: 0, y: 0 }, { x: "1", y: 1 }]],
+    ["bezier", "controlPoints", [{ cp1: { x: 0, y: 0 } }]],
+    ["image", "width", "100"],
+    ["image", "filename", { name: "x.png" }],
+  ];
+
+  it.each(wrong)("a %s whose %s is %p is rejected, without throwing", (type, field, value) => {
+    const data = { ...serializeDecoration(fullyPopulated.find((d) => d.type === type)!), [field]: value } as SerializedDecoration;
+
+    expect(() => deserializeDecoration(data)).not.toThrow();
+    expect(deserializeDecoration(data)).toBeNull();
+  });
+
+  it("takes every type as the editor writes it", () => {
+    for (const decoration of fullyPopulated) expect(deserializeDecoration(serializeDecoration(decoration))).toEqual(decoration);
+  });
+
+  it("takes an empty text, and a picture with no file name", () => {
+    const text = serializeDecoration(fullyPopulated.find((d) => d.type === "text")!);
+    const image = serializeDecoration(fullyPopulated.find((d) => d.type === "image")!);
+    delete image.filename;
+
+    expect(deserializeDecoration({ ...text, text: "" })).toMatchObject({ text: "" });
+    expect(deserializeDecoration(image)).not.toBeNull();
+  });
+
+  it("refuses a curve of more points than a sheet could hold, and takes one of many", () => {
+    const curve = serializeDecoration(fullyPopulated.find((d) => d.type === "bezier")!);
+    const run = (count: number) => ({
+      ...curve,
+      points: Array.from({ length: count }, (_, i) => ({ x: i, y: 0 })),
+      controlPoints: Array.from({ length: count - 1 }, (_, i) => ({ cp1: { x: i, y: 1 }, cp2: { x: i, y: 2 } })),
+    });
+
+    expect(deserializeDecoration(run(10_001))).toBeNull();
+    expect(deserializeDecoration(run(2_000))).not.toBeNull();
+  });
+});
+
 describe("missing required fields", () => {
   const missing: Array<[Decoration["type"], keyof SerializedDecoration]> = [
     ["line", "end"],

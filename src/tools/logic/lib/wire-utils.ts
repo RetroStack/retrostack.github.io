@@ -218,8 +218,8 @@ export function simplifyWirePath(points: Point[]): Point[] {
 
 /**
  * Update wire endpoints when a device is moved
- * Returns updated wire points maintaining orthogonal routing
- * Handles 2-point, 3-point, and 4-point paths
+ * Returns updated wire points maintaining orthogonal routing, for a path of
+ * any length
  */
 export function updateWireForDeviceMove(
   wire: WireSegment,
@@ -277,8 +277,11 @@ export function updateWireForDeviceMove(
     return simplifyWirePath(points);
   }
 
-  // Handle 3-point paths
-  if (points.length === 3) {
+  // Handle 3-point paths, and every longer one: the end goes to the pin, and
+  // the corner next to it goes with it along the end stretch's fixed axis.
+  // Past four points only the end was moved, and the stretch from the pin to
+  // the next corner ran askew.
+  if (points.length >= 3) {
     if (isFromPin) {
       // Update start of wire
       const oldStart = points[0];
@@ -364,7 +367,7 @@ export function updateWireForDeviceMove(
     }
   }
 
-  // Fallback for other cases - just update the endpoint
+  // Fallback for a wire of one point - just update the endpoint
   if (isFromPin) {
     points[0] = newPinPosition;
   } else {
@@ -457,9 +460,14 @@ export function findNearestPointOnLineSegment(
  * both ways it left the wire, and a junction dropped on such a wire could
  * not be placed.
  */
+/** How far from a segment a point may be and still be on it, for a point that is to be on the wire. */
+const ON_SEGMENT = 0.01;
+
 function snapOntoSegment(point: Point, start: Point, end: Point): Point {
   const snapped = snapPointToGrid(point);
-  if (pointNearLineSegment(snapped, start, end, 2)) return snapped;
+  // On the segment, not within 2 of it: a wire 2 off the grid, the row of a
+  // two-input gate's pin, was given the grid point beside it.
+  if (pointNearLineSegment(snapped, start, end, ON_SEGMENT)) return snapped;
   const between = (value: number, a: number, b: number) => Math.max(Math.min(a, b), Math.min(Math.max(a, b), value));
   if (start.y === end.y) return { x: between(snapped.x, start.x, end.x), y: start.y };
   if (start.x === end.x) return { x: start.x, y: between(snapped.y, start.y, end.y) };
@@ -538,7 +546,7 @@ export function splitWireAtPointForJunction(
     // The grid point nearest the split point where that is on this segment;
     // or the split point as it is, on a wire that is off the grid (see
     // snapOntoSegment, which is where such a point comes from).
-    const snappedPoint = pointNearLineSegment(gridPoint, start, end, 2) ? gridPoint : splitPoint;
+    const snappedPoint = pointNearLineSegment(gridPoint, start, end, ON_SEGMENT) ? gridPoint : splitPoint;
     if (!pointNearLineSegment(snappedPoint, start, end, 2)) {
       continue;
     }
@@ -718,20 +726,19 @@ export function updateWirePointsOnDrag(
 
   // For horizontal segments, only allow vertical movement
   // For vertical segments, only allow horizontal movement
-  if (axis === "horizontal") {
-    // Move the segment vertically
-    const delta = dragDelta.y;
-    points[segmentIndex].y += delta;
-    points[segmentIndex + 1].y += delta;
-  } else {
-    // Move the segment horizontally
-    const delta = dragDelta.x;
-    points[segmentIndex].x += delta;
-    points[segmentIndex + 1].x += delta;
-  }
+  //
+  // The two points of the segment land on the grid, along the drag. Every
+  // point of the wire was snapped, both ways: an end on a pin that is off
+  // the grid left its pin by up to 5. And nothing moves until the pointer
+  // has, or picking a segment up would shift one that is off the grid.
+  const along = axis === "horizontal" ? "y" : "x";
+  const delta = dragDelta[along];
+  if (delta === 0) return points;
+  const moved = Math.round((points[segmentIndex][along] + delta) / GRID_SIZE) * GRID_SIZE;
+  points[segmentIndex][along] = moved;
+  points[segmentIndex + 1][along] = moved;
 
-  // Snap to grid
-  return points.map((p) => snapPointToGrid(p));
+  return points;
 }
 
 /**

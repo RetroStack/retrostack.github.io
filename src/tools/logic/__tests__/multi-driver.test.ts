@@ -178,6 +178,43 @@ describe("multiple drivers on one pin", () => {
     expect(oc.validate().warnings.map((w) => w.code)).not.toContain("MULTIPLE_DRIVERS");
   });
 
+  /*
+   * A 74LS05's outputs are open collector by construction: its pin table
+   * says so and its compute only ever pulls low or lets go. The warning knew
+   * of the option a user sets on a pin and not of the table's flag, so two
+   * such outputs on one input, the wired-AND the part exists for, were
+   * reported as drivers that read Invalid when they disagree. They cannot.
+   */
+  it("does not warn about outputs that are open collector by construction", () => {
+    const runtime = new LogicRuntime();
+    const hex = runtime.addDevice("74LS05");
+    const load = runtime.addDevice("BUFFER");
+    const pullUp = runtime.addDevice("PULL_UP_RESISTOR");
+    const low = runtime.addDevice("GND");
+    const high = runtime.addDevice("VCC");
+    runtime.addConnection(pin(low, "OUT"), pin(hex, "1A"));
+    runtime.addConnection(pin(high, "OUT"), pin(hex, "2A"));
+    runtime.addConnection(pin(hex, "1Y"), pin(load, "IN"));
+    runtime.addConnection(pin(hex, "2Y"), pin(load, "IN"));
+    runtime.addConnection(pin(pullUp, "IO"), pin(load, "IN"));
+    settle(runtime);
+
+    // One lets go and one pulls low: the wire is low, not Invalid.
+    expect(inputOf(runtime, load, "IN")).toBe(false);
+    expect(runtime.validate().warnings.map((w) => w.code)).not.toContain("MULTIPLE_DRIVERS");
+  });
+
+  it("still warns when an open-collector output shares a pin with a push-pull one", () => {
+    const runtime = new LogicRuntime();
+    const hex = runtime.addDevice("74LS05");
+    const buffer = runtime.addDevice("BUFFER");
+    const load = runtime.addDevice("BUFFER");
+    runtime.addConnection(pin(hex, "1Y"), pin(load, "IN"));
+    runtime.addConnection(pin(buffer, "OUT"), pin(load, "IN"));
+
+    expect(runtime.validate().warnings.find((w) => w.code === "MULTIPLE_DRIVERS")).toMatchObject({ deviceId: load, pinName: "IN" });
+  });
+
   it("reports a bus-width mismatch instead of silently dropping the wire", () => {
     const runtime = new LogicRuntime();
     const maker = runtime.addDevice("BUS_MAKER");

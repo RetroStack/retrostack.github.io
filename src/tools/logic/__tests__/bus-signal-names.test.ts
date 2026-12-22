@@ -4,9 +4,11 @@
  * A Bus Maker puts each input on the bus under its signal name and a Bus
  * Splitter takes each output off it by its own. Nothing held the two lists
  * to each other but their length: rename a maker's lines to A to D and every
- * output of a splitter that still reads D0 to D3 is High-Z, with no word of
- * why. And widening a bus could give a new line a name an old one had, which
- * makes one pin of the two.
+ * output of a splitter that still reads D0 to D3 was High-Z, with no word of
+ * why. Two ends that name the same lines are matched by name, in any order;
+ * two that do not are matched by position, the first line to the first, and
+ * warned about. And widening a bus could give a new line a name an old one
+ * had, which makes one pin of the two.
  */
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { getDeviceDefinition } from "@/tools/logic/lib/devices/index";
@@ -48,23 +50,42 @@ describe("a maker's bus into a splitter", () => {
     expect(mismatches()).toEqual([]);
   });
 
-  it("is warned about when the maker's lines are renamed and the splitter's are not", () => {
+  it("comes out line for line by position when the maker's lines are renamed and the splitter's are not, with a warning", () => {
     const { splitter, outputs, mismatches } = makerToSplitter(["A", "B", "C", "D"], ["D0", "D1", "D2", "D3"]);
 
-    // What the bug looked like: every output floating.
-    expect(outputs()).toEqual({ D0: null, D1: null, D2: null, D3: null });
+    // Every output was High-Z: the splitter looked for D0 on a bus of A to D.
+    expect(outputs()).toEqual({ D0: true, D1: false, D2: true, D3: false });
     expect(mismatches()).toEqual([
-      expect.objectContaining({ type: "warning", deviceId: splitter, pinName: "BUS", message: expect.stringMatching(/A, B, C, D.*D0, D1, D2, D3/) }),
+      expect.objectContaining({ type: "warning", deviceId: splitter, pinName: "BUS", message: expect.stringMatching(/A, B, C, D.*D0, D1, D2, D3.*position/) }),
     ]);
   });
 
-  it("is warned about for the one line that differs", () => {
+  it("goes by position as soon as one line differs", () => {
     const { outputs, mismatches } = makerToSplitter(["D0", "D1", "D2", "CLK"], ["D0", "D1", "D2", "D3"]);
 
-    expect(outputs()).toEqual({ D0: true, D1: false, D2: true, D3: null });
+    expect(outputs()).toEqual({ D0: true, D1: false, D2: true, D3: false });
     expect(mismatches()).toHaveLength(1);
     expect(mismatches()[0].message).toMatch(/CLK/);
     expect(mismatches()[0].message).toMatch(/D3/);
+  });
+
+  it("goes by position, not by the names two ends happen to share, when the lists differ", () => {
+    // B and A are on both sides, in other places; X and Y are on one only.
+    const { outputs } = makerToSplitter(["A", "B", "C", "D"], ["B", "A", "X", "Y"]);
+
+    expect(outputs()).toEqual({ B: true, A: false, X: true, Y: false });
+  });
+
+  it("follows a line that changes, by position", () => {
+    const { runtime, maker, outputs } = makerToSplitter(["A", "B", "C", "D"], ["D0", "D1", "D2", "D3"]);
+    const low = runtime.addDevice("GND");
+    // The first line's source is taken away and a low one put in its place.
+    const [first] = runtime.getConnections().filter((connection) => connection.to.deviceId === maker && connection.to.pinName === "A");
+    runtime.removeConnection(first.from, first.to);
+    runtime.addConnection({ deviceId: low, pinName: "OUT" }, { deviceId: maker, pinName: "A" });
+    runtime.loop();
+
+    expect(outputs()).toEqual({ D0: false, D1: false, D2: true, D3: false });
   });
 
   it("is an error of width, not of names, when the two differ in how many lines they have", () => {
@@ -80,6 +101,27 @@ describe("a maker's bus into a splitter", () => {
 
     expect(errors.map((error) => error.code)).toContain("BUS_WIDTH_MISMATCH");
     expect(warnings.map((warning) => warning.code)).not.toContain("BUS_SIGNAL_MISMATCH");
+  });
+
+  it("crosses a pair of Reference Points of one name that list their lines differently", () => {
+    // Maker to a label named DATA; another label DATA, with other line names, to a splitter.
+    const runtime = new LogicRuntime();
+    const maker = runtime.addDevice("BUS_MAKER");
+    const splitter = runtime.addDevice("BUS_SPLITTER");
+    const near = runtime.addDevice("REFERENCE_POINT", { name: "DATA", busWidth: 4, signalNames: ["D0", "D1", "D2", "D3"] });
+    const far = runtime.addDevice("REFERENCE_POINT", { name: "DATA", busWidth: 4, signalNames: ["W", "X", "Y", "Z"] });
+    runtime.setConfig(splitter, "signalNames", ["W", "X", "Y", "Z"]);
+    const [label] = Object.keys(runtime.getDeviceLayout(near)!.pins);
+    ["VCC", "GND", "GND", "VCC"].forEach((type, i) => {
+      const source = runtime.addDevice(type);
+      runtime.addConnection({ deviceId: source, pinName: "OUT" }, { deviceId: maker, pinName: `D${i}` });
+    });
+    runtime.addConnection({ deviceId: maker, pinName: "BUS" }, { deviceId: near, pinName: label });
+    runtime.addConnection({ deviceId: far, pinName: label }, { deviceId: splitter, pinName: "BUS" });
+    runtime.loop();
+
+    const output = (name: string) => runtime.getDevice(splitter)!.context.output.get(name);
+    expect(["W", "X", "Y", "Z"].map(output)).toEqual([true, false, false, true]);
   });
 
   it("is warned about on a Reference Point that carries the bus on, too", () => {

@@ -441,7 +441,7 @@ function readDecorations(section: unknown[]): ParseOutcome<SerializedDecoration[
     if (decoration.type === "image" && typeof decoration.imageData === "string" && !isStoredPicture(decoration.imageData)) {
       return fail(`${name} is an image that is not stored in the file: only a picture embedded in the file is opened`);
     }
-    return fail(`${name} (${decoration.type}) is missing part of its geometry`);
+    return fail(`${name} (${decoration.type}) is missing part of its geometry, or holds something else where a number, a point or a text belongs`);
   }
   return { success: true, data: section as SerializedDecoration[] };
 }

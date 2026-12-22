@@ -350,7 +350,8 @@ describe("document entities", () => {
     ["a junction listing a wire the file does not have", (d) => { d.junctions[0].wireIds.push("W9"); }, /Junction 'J0' lists wire 'W9'/],
     ["a junction without a position", (d) => { Object.assign(d.junctions[0], { position: null }); }, /Junction 'J0' must have a position/],
     // One message for each reason: the three used to share "type 'bezier' is unknown or its geometry is missing".
-    ["a decoration missing its geometry", (d) => { delete d.decorations[0].start; }, /^Decoration 'R0' \(bezier\) is missing part of its geometry$/],
+    ["a decoration missing its geometry", (d) => { delete d.decorations[0].start; }, /^Decoration 'R0' \(bezier\) is missing part of its geometry, or holds something else where a number, a point or a text belongs$/],
+    ["a decoration whose text is not text", (d) => { Object.assign(d.decorations[0], { type: "text", position: { x: 0, y: 0 }, text: {}, fontSize: 14, fontFamily: "sans-serif" }); }, /^Decoration 'R0' \(text\) is missing part of its geometry, or holds something else/],
     ["a decoration of a type this build does not draw", (d) => { Object.assign(d.decorations[0], { type: "blob" }); }, /^Decoration 'R0' is of type 'blob', which this version does not know$/],
     ["an image that points outside the file", (d) => { Object.assign(d.decorations[0], { type: "image", position: { x: 0, y: 0 }, width: 40, height: 30, imageData: "https://example.com/a.png" }); }, /^Decoration 'R0' is an image that is not stored in the file/],
     ["a group naming a device the circuit does not have", (d) => { d.groups[0].deviceIds.push("D7"); }, /Group 'G0' lists device 'D7'/],

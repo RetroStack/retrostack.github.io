@@ -39,6 +39,32 @@ describe("getDeviceBounds", () => {
     expect(rotated.maxX - rotated.minX).toBe(40);
     expect(rotated.maxY - rotated.minY).toBe(100);
   });
+
+  /*
+   * A device is drawn turned about the middle of its body, (width/2, 0) from
+   * its position, and its pins are moved about that point. The body's box
+   * swapped its sides and stayed with its left edge at the position: a 60 by
+   * 40 body at x = 100, drawn over 110 to 150 when turned a quarter, was
+   * boxed from 100 to 140. The brackets, the rubber band and the export's
+   * frame all sat 10 to the left of the device.
+   */
+  it.each([90, 270] as const)("puts the box of a device turned %i where the device is drawn", (rotation) => {
+    expect(getDeviceBounds({ x: 100, y: 100 }, layout, { rotation, flipH: false, flipV: false })).toEqual({ minX: 110, minY: 50, maxX: 150, maxY: 150 });
+  });
+
+  it("boxes a body with no pins beyond it where it is drawn, turned", () => {
+    const bare = { width: 60, height: 40, pins: {} };
+
+    expect(getDeviceBounds({ x: 100, y: 100 }, bare, { rotation: 90, flipH: false, flipV: false })).toEqual({ minX: 110, minY: 70, maxX: 150, maxY: 130 });
+    expect(getDeviceBounds({ x: 100, y: 100 }, bare, { rotation: 270, flipH: true, flipV: false })).toEqual({ minX: 110, minY: 70, maxX: 150, maxY: 130 });
+  });
+
+  it("leaves the box of a device turned half way, or flipped, where it was", () => {
+    const upright = getDeviceBounds({ x: 100, y: 100 }, layout);
+
+    expect(getDeviceBounds({ x: 100, y: 100 }, layout, { rotation: 180, flipH: false, flipV: false })).toEqual(upright);
+    expect(getDeviceBounds({ x: 100, y: 100 }, layout, { rotation: 0, flipH: true, flipV: true })).toEqual(upright);
+  });
 });
 
 describe("computeContentBounds", () => {

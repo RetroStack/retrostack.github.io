@@ -1167,10 +1167,11 @@ const PIN_CONFIG: PinConfiguration = {
 ```
 
 A bus carries its lines by name. Two bus pins of different widths cannot be
-wired together (`BUS_WIDTH_MISMATCH`, an error); two of one width that name
-their lines differently can, and `validate()` then warns with
-`BUS_SIGNAL_MISMATCH`, since a line the other side does not name is not
-connected. The order of the names does not matter.
+wired together (`BUS_WIDTH_MISMATCH`, an error). Two of one width that name
+the same lines are matched by name, in any order. Two that do not are
+matched by position, the first line to the first, and `validate()` warns
+with `BUS_SIGNAL_MISMATCH`. A device's compute always sees a bus input in
+its own pin's line names.
 
 ### Bus Value Types
 

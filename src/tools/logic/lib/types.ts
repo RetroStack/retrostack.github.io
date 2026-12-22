@@ -199,6 +199,12 @@ export type OutputPinDef = {
   y: number;
   direction: "output";
   initiator: boolean;
+  /**
+   * The pin is open collector by construction: it pulls low or lets go, and
+   * never drives high. Several such outputs on one wire are a wired-AND, not
+   * a clash of drivers. The device's compute models the behaviour.
+   */
+  openCollector?: boolean;
   /** Bus width - undefined for single-bit, number for indexed bus, string[] for named bus */
   width?: PinWidth;
 };
@@ -207,6 +213,12 @@ export type BidirectionalPinDef = {
   x: number;
   y: number;
   direction: "bidirectional";
+  /**
+   * The pin is open collector by construction: it pulls low or lets go, and
+   * never drives high. Several such outputs on one wire are a wired-AND, not
+   * a clash of drivers. The device's compute models the behaviour.
+   */
+  openCollector?: boolean;
   /** Bus width - undefined for single-bit, number for indexed bus, string[] for named bus */
   width?: PinWidth;
 };

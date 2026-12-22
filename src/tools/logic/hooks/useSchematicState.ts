@@ -509,12 +509,16 @@ export function useSchematicState(
 
   // Wire drawing
   const startWireDraw = useCallback((startPin: CompositePin, startPoint: Point) => {
+    // The pin's own position, not the grid point beside it. Devices sit on
+    // the grid and many pins do not (a two-input gate's are 8 off its
+    // middle): snapped, a drawn wire stopped short of such a pin. Only an
+    // end on no pin is snapped.
     setWireDrawState({
       isDrawing: true,
       startPin,
       startJunction: null,
-      startPoint: snapPointToGrid(startPoint),
-      previewPoints: [snapPointToGrid(startPoint)],
+      startPoint,
+      previewPoints: [startPoint],
     });
   }, []);
 
@@ -523,8 +527,9 @@ export function useSchematicState(
       isDrawing: true,
       startPin: null,
       startJunction: junctionId,
-      startPoint: snapPointToGrid(startPoint),
-      previewPoints: [snapPointToGrid(startPoint)],
+      // Where the junction is: one put on an off-grid stretch is off the grid with it
+      startPoint,
+      previewPoints: [startPoint],
     });
   }, []);
 
@@ -548,7 +553,8 @@ export function useSchematicState(
         return null;
       }
 
-      const snappedEnd = snapPointToGrid(endPoint);
+      // On a pin or a junction the wire ends on it, as it starts on one
+      const snappedEnd = endPin || endJunction ? endPoint : snapPointToGrid(endPoint);
       const path = createOrthogonalPath(wireDrawState.startPoint, snappedEnd);
 
       // Finished where it started: on the same pin or junction, or on a point

@@ -162,6 +162,14 @@ describe("hit testing", () => {
     expect(result.point).toEqual(at(9, 45));
   });
 
+  it("stays on a wire that is 2 off the grid, the row of a two-input gate's pin", () => {
+    // The grid point was taken when it was within 2 of the wire: at y = 92
+    // that is (50, 90), 2 off it, and the two halves of the wire then ran to
+    // a junction that was not on their line.
+    expect(findNearestPointOnWire(at(52, 92), wire([at(0, 92), at(100, 92)]))!.point).toEqual(at(50, 92));
+    expect(findNearestPointOnWire(at(108, 47), wire([at(108, 0), at(108, 100)]))!.point).toEqual(at(108, 50));
+  });
+
   it("returns the grid point on a wire that is on the grid, as before", () => {
     expect(findNearestPointOnWire(at(52, 43), wire([at(0, 40), at(100, 40)]))!.point).toEqual(at(50, 40));
   });
@@ -274,6 +282,28 @@ describe("dragging a segment", () => {
     expect(updateWirePointsOnDrag(path, 0, "horizontal", at(0, 27))[0]).toEqual(at(0, 30));
   });
 
+  /*
+   * Every point of the wire was snapped, not the two that were dragged: an
+   * end on a pin that is off the grid left its pin by up to 5, and the wire
+   * was not put back on it.
+   */
+  describe("on a wire whose ends are on pins off the grid", () => {
+    const offGrid = [at(3, 92), at(100, 92), at(100, 208), at(197, 208)];
+
+    it("moves the two points of the segment, along the drag, and no other", () => {
+      expect(updateWirePointsOnDrag(offGrid, 1, "vertical", at(20, 0))).toEqual([at(3, 92), at(120, 92), at(120, 208), at(197, 208)]);
+    });
+
+    it("puts a segment that was off the grid onto it when it is dragged", () => {
+      expect(updateWirePointsOnDrag(offGrid, 0, "horizontal", at(0, 10))).toEqual([at(3, 100), at(100, 100), at(100, 208), at(197, 208)]);
+    });
+
+    it("changes nothing while the pointer has not moved along the drag", () => {
+      expect(updateWirePointsOnDrag(offGrid, 0, "horizontal", at(15, 0))).toEqual(offGrid);
+      expect(updateWirePointsOnDrag(offGrid, 1, "vertical", at(0, 15))).toEqual(offGrid);
+    });
+  });
+
   it("returns the path untouched for a segment index that does not exist", () => {
     expect(updateWirePointsOnDrag(path, 9, "horizontal", at(0, 30))).toEqual(path);
     expect(updateWirePointsOnDrag(path, -1, "horizontal", at(0, 30))).toEqual(path);
@@ -310,6 +340,42 @@ describe("moving a device", () => {
     }
   });
 
+  /*
+   * Two, three and four points were handled, and a longer wire had its end
+   * point moved and nothing else: the stretch from the pin to the wire's
+   * next corner ran askew. Such wires are made by dragging a wire's first
+   * stretch off its pin, and an askew stretch cannot be dragged straight.
+   */
+  describe("a wire of five or more points", () => {
+    /** Out of a pin to the right, down, right, down, right: six points, five stretches. */
+    const stairs = [at(0, 0), at(40, 0), at(40, 50), at(120, 50), at(120, 110), at(200, 110)];
+    /** The same begun with a rise: five points, the first stretch vertical. */
+    const riser = [at(40, 0), at(40, 50), at(120, 50), at(120, 110), at(200, 110)];
+    const straight = (points: { x: number; y: number }[]) => points.every((point, i) => i === 0 || getSegmentAxis(points[i - 1], point) !== "diagonal");
+
+    it.each([
+      ["six points, from the start", stairs, true, at(-30, 20)],
+      ["six points, from the end", stairs, false, at(230, 80)],
+      ["five points, from the start", riser, true, at(60, -40)],
+      ["five points, from the end", riser, false, at(180, 130)],
+    ] as const)("stays in straight stretches: %s", (_name, path, isFromPin, moved) => {
+      const points = updateWireForDeviceMove(wire([...path]), device, moved, isFromPin);
+
+      expect(straight(points)).toBe(true);
+      expect(points[isFromPin ? 0 : points.length - 1]).toEqual(moved);
+      expect(points[isFromPin ? points.length - 1 : 0]).toEqual(path[isFromPin ? path.length - 1 : 0]);
+    });
+
+    it("moves the corner next to the pin and leaves the rest of the wire where it was", () => {
+      // The first stretch runs along; the pin goes down 20, and so does that stretch's far end.
+      expect(updateWireForDeviceMove(wire([...stairs]), device, at(-30, 20), true)).toEqual([at(-30, 20), at(40, 20), at(40, 50), at(120, 50), at(120, 110), at(200, 110)]);
+      // The last stretch runs along; the pin goes up 30.
+      expect(updateWireForDeviceMove(wire([...stairs]), device, at(230, 80), false)).toEqual([at(0, 0), at(40, 0), at(40, 50), at(120, 50), at(120, 80), at(230, 80)]);
+      // The first stretch rises; the pin goes right 20, and the stretch with it.
+      expect(updateWireForDeviceMove(wire([...riser]), device, at(60, -40), true)).toEqual([at(60, -40), at(60, 50), at(120, 50), at(120, 110), at(200, 110)]);
+    });
+  });
+
   it("keeps a four-point path orthogonal from either end", () => {
     const fourPoint = wire([at(0, 0), at(50, 0), at(50, 100), at(100, 100)]);
 
@@ -337,6 +403,16 @@ describe("splitting a wire at a junction", () => {
     expect(second.fromJunction).toBe(junction);
     // The halves inherit the original's pin attachments at their outer ends.
     expect(first.fromPin).toEqual(straight.fromPin);
+  });
+
+  it("cuts a wire that is 2 off the grid on its own line", () => {
+    const offGrid = wire([at(0, 92), at(200, 92)]);
+
+    const result = splitWireAtPointForJunction(offGrid, at(100, 92), junction, "W1" as WireId, "W2" as WireId);
+
+    const [first, second] = (result as { wires: [WireSegment, WireSegment] }).wires;
+    expect(first.points).toEqual([at(0, 92), at(100, 92)]);
+    expect(second.points).toEqual([at(100, 92), at(200, 92)]);
   });
 
   it("reports a vertex rather than splitting at a point that is already one", () => {

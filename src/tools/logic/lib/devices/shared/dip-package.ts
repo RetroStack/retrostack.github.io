@@ -33,7 +33,8 @@ export interface DipPin {
   /**
    * Outputs and bidirectional pins only: the pin is open-collector by
    * construction, so the marker is always drawn whatever the user's pinConfig
-   * says. Purely visual; the compute function models the behaviour.
+   * says, and the layout says so too, for the runtime's diagnostics. The
+   * compute function models the behaviour.
    */
   openCollector?: boolean;
 }
@@ -78,12 +79,16 @@ export function dipLayout(table: DipPinTable): DeviceLayout {
     }
     const y = dipPinY(pin);
     const kind = pin.kind ?? "input";
+    // Only where it is so: a layout without the key is what every other pin has
+    const openCollector = pin.openCollector ? { openCollector: true } : {};
     if (kind === "output") {
-      pins[pin.name] = { x, y, direction: "output", initiator: pin.initiator ?? false };
+      pins[pin.name] = { x, y, direction: "output", initiator: pin.initiator ?? false, ...openCollector };
     } else if (pin.initiator !== undefined) {
       throw new Error(`DIP pin ${pin.name}: only outputs can be initiators`);
     } else if (kind === "input" && pin.openCollector !== undefined) {
       throw new Error(`DIP pin ${pin.name}: an input cannot be open-collector`);
+    } else if (kind === "bidirectional") {
+      pins[pin.name] = { x, y, direction: kind, ...openCollector };
     } else {
       pins[pin.name] = { x, y, direction: kind };
     }

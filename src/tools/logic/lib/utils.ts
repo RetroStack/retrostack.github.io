@@ -389,6 +389,30 @@ export function resolveDrivers(values: SignalValue[]): SignalValue {
   return result;
 }
 
+/**
+ * What a bus pin that names its lines `to` reads of a bus value that came
+ * from a pin naming them `from`.
+ *
+ * A bus is a record keyed by line name. Where both pins name the same lines,
+ * in any order, the record is read as it is. Where they do not, it was read
+ * as it is all the same: a splitter looking for D0 on a bus of A to D found
+ * no line of that name, and every output of it was High-Z. The lines are
+ * then taken by position, the first to the first. Lists of different length
+ * are an error reported elsewhere, and the value is left alone.
+ */
+export function busLinesAs(value: SignalValue, from: PinWidth | undefined, to: PinWidth | undefined): SignalValue {
+  if (from === to || !isBusValue(value)) return value;
+  const carried = getPinSignalNames(from);
+  const read = getPinSignalNames(to);
+  if (carried.length !== read.length || carried.every((name) => read.includes(name))) return value;
+  const renamed: BusValue = {};
+  carried.forEach((name, place) => {
+    // A line the value does not carry stays one it does not carry
+    if (name in value) renamed[read[place]] = value[name];
+  });
+  return renamed;
+}
+
 /** True when a value drives nothing: null, or a bus whose every line is null. */
 export function isHighZ(value: SignalValue): boolean {
   if (value === null) return true;

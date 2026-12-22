@@ -20,8 +20,14 @@ import {
   simplifyWirePathAfterDrag,
   snapPointToGrid,
   updateWirePointsOnDrag,
-  PIN_HIT_RADIUS,
 } from "@/tools/logic/lib/wire-utils";
+
+/**
+ * How far an end may be from its pin and still be on it. An end was put back
+ * on its pin only past the pin's click radius, 8: one moved the 8 or less
+ * from an off-grid pin to the next grid row stayed there, beside the pin.
+ */
+const OFF_PIN = 0.01;
 
 export interface UseWireSegmentDragReturn {
   wireSegmentDragState: WireSegmentDragState;
@@ -107,7 +113,7 @@ export function useWireSegmentDrag({ wires, setWires, positions, runtime, update
           if (pinPos) {
             const endpointPos = newPoints[0];
             const dist = distance(endpointPos, pinPos);
-            if (dist > PIN_HIT_RADIUS) {
+            if (dist > OFF_PIN) {
               // Create orthogonal path from pin to current endpoint
               const dx = Math.abs(endpointPos.x - pinPos.x);
               const dy = Math.abs(endpointPos.y - pinPos.y);
@@ -136,7 +142,7 @@ export function useWireSegmentDrag({ wires, setWires, positions, runtime, update
           if (pinPos) {
             const endpointPos = newPoints[newPoints.length - 1];
             const dist = distance(endpointPos, pinPos);
-            if (dist > PIN_HIT_RADIUS) {
+            if (dist > OFF_PIN) {
               // Create orthogonal path from current endpoint to pin
               const dx = Math.abs(pinPos.x - endpointPos.x);
               const dy = Math.abs(pinPos.y - endpointPos.y);
@@ -182,7 +188,7 @@ export function useWireSegmentDrag({ wires, setWires, positions, runtime, update
             const endpointPos = currentPoints[0];
             const dist = distance(endpointPos, pinPos);
             // If endpoint moved away from pin, extend wire to maintain connection
-            if (dist > PIN_HIT_RADIUS) {
+            if (dist > OFF_PIN) {
               // Create orthogonal path from pin to current endpoint
               const dx = Math.abs(endpointPos.x - pinPos.x);
               const dy = Math.abs(endpointPos.y - pinPos.y);
@@ -216,7 +222,7 @@ export function useWireSegmentDrag({ wires, setWires, positions, runtime, update
             const endpointPos = currentPoints[currentPoints.length - 1];
             const dist = distance(endpointPos, pinPos);
             // If endpoint moved away from pin, extend wire to maintain connection
-            if (dist > PIN_HIT_RADIUS) {
+            if (dist > OFF_PIN) {
               // Create orthogonal path from current endpoint to pin
               const dx = Math.abs(pinPos.x - endpointPos.x);
               const dy = Math.abs(pinPos.y - endpointPos.y);

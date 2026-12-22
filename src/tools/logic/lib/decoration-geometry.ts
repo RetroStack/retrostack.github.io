@@ -93,10 +93,35 @@ function copyPoint(point: Point): Point {
   return { x: point.x, y: point.y };
 }
 
+/*
+ * What a file's decoration may hold. A field was checked for being there and
+ * not for what it is: a text whose "text" was an object opened, was handed to
+ * React as a child, and the page's error boundary took the editor's place; a
+ * width that was a string drew, and then joined with a drag's number.
+ */
+const isNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+const isPoint = (value: unknown): value is Point => typeof value === "object" && value !== null && isNumber((value as Point).x) && isNumber((value as Point).y);
+/** More points than this in one curve is not a drawing. */
+const MAX_CURVE_POINTS = 10_000;
+const isPointList = (value: unknown): value is Point[] => Array.isArray(value) && value.length <= MAX_CURVE_POINTS && value.every(isPoint);
+const isControlPointList = (value: unknown): value is BezierControlPointPair[] =>
+  Array.isArray(value) && value.length <= MAX_CURVE_POINTS && value.every((pair: unknown) => typeof pair === "object" && pair !== null && isPoint((pair as BezierControlPointPair).cp1) && isPoint((pair as BezierControlPointPair).cp2));
+
 function boxAround(xs: number[], ys: number[]): DecorationBounds {
-  const minX = Math.min(...xs);
-  const minY = Math.min(...ys);
-  return { x: minX, y: minY, width: Math.max(...xs) - minX, height: Math.max(...ys) - minY };
+  // A loop, not a spread into Math.min: a spread puts every number on the stack.
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const x of xs) {
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+  }
+  for (const y of ys) {
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y);
+  }
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
 }
 
 function dragExtent(start: Point, end: Point) {
@@ -157,7 +182,7 @@ const line: DecorationGeometry<LineDecoration> = {
   translate: (d, dx, dy) => ({ start: shift(d.start, dx, dy), end: shift(d.end, dx, dy) }),
   createFromDraw: (start, end, style) => ({ type: "line", style: { ...style }, start, end }),
   serialize: (d) => ({ start: copyPoint(d.start), end: copyPoint(d.end) }),
-  deserialize: (data) => (data.start && data.end ? { start: copyPoint(data.start), end: copyPoint(data.end) } : null),
+  deserialize: (data) => (isPoint(data.start) && isPoint(data.end) ? { start: copyPoint(data.start), end: copyPoint(data.end) } : null),
   resize: (d, handle, dx, dy) => {
     if (handle === "start") return { start: shift(d.start, dx, dy) };
     if (handle === "end") return { end: shift(d.end, dx, dy) };
@@ -178,7 +203,7 @@ const rectangle: DecorationGeometry<RectangleDecoration> = {
   },
   serialize: (d) => ({ position: copyPoint(d.position), width: d.width, height: d.height, cornerRadius: d.cornerRadius }),
   deserialize: (data) =>
-    !data.position || data.width === undefined || data.height === undefined
+    !isPoint(data.position) || !isNumber(data.width) || !isNumber(data.height)
       ? null
       : { position: copyPoint(data.position), width: data.width, height: data.height, cornerRadius: data.cornerRadius },
   resize: (d, handle, dx, dy) => resizeBox(d, handle, dx, dy, 10),
@@ -208,7 +233,7 @@ const circle: DecorationGeometry<CircleDecoration> = {
   },
   serialize: (d) => ({ center: copyPoint(d.center), radius: d.radius, startAngle: d.startAngle, endAngle: d.endAngle }),
   deserialize: (data) =>
-    !data.center || data.radius === undefined
+    !isPoint(data.center) || !isNumber(data.radius)
       ? null
       : { center: copyPoint(data.center), radius: data.radius, startAngle: data.startAngle, endAngle: data.endAngle },
   resize: (d, handle, dx) => (handle === "radius" ? { radius: Math.max(10, d.radius + dx) } : null),
@@ -234,7 +259,7 @@ const ellipse: DecorationGeometry<EllipseDecoration> = {
   },
   serialize: (d) => ({ center: copyPoint(d.center), radiusX: d.radiusX, radiusY: d.radiusY, startAngle: d.startAngle, endAngle: d.endAngle }),
   deserialize: (data) =>
-    !data.center || data.radiusX === undefined || data.radiusY === undefined
+    !isPoint(data.center) || !isNumber(data.radiusX) || !isNumber(data.radiusY)
       ? null
       : { center: copyPoint(data.center), radiusX: data.radiusX, radiusY: data.radiusY, startAngle: data.startAngle, endAngle: data.endAngle },
   resize: (d, handle, dx, dy) => {
@@ -276,10 +301,10 @@ const text: DecorationGeometry<TextDecoration> = {
     borderStyle: d.borderStyle,
     padding: d.padding,
   }),
-  // `text === undefined`, not `!text`: an empty string is a legal text
-  // decoration, and treating it as missing made a cleared text vanish on reload.
+  // A string, empty or not: an empty one is a legal text decoration, and
+  // treating it as missing made a cleared text vanish on reload.
   deserialize: (data) =>
-    !data.position || data.text === undefined || data.fontSize === undefined || !data.fontFamily
+    !isPoint(data.position) || typeof data.text !== "string" || !isNumber(data.fontSize) || typeof data.fontFamily !== "string" || !data.fontFamily
       ? null
       : {
           position: copyPoint(data.position),
@@ -343,7 +368,12 @@ const bezier: DecorationGeometry<BezierDecoration> = {
     controlPoint2: copyPoint(d.controlPoint2),
   }),
   deserialize: (data) =>
-    !data.start || !data.end || !data.controlPoint1 || !data.controlPoint2
+    !isPoint(data.start) ||
+    !isPoint(data.end) ||
+    !isPoint(data.controlPoint1) ||
+    !isPoint(data.controlPoint2) ||
+    (data.points !== undefined && !isPointList(data.points)) ||
+    (data.controlPoints !== undefined && !isControlPointList(data.controlPoints))
       ? null
       : {
           start: copyPoint(data.start),
@@ -428,10 +458,11 @@ const image: DecorationGeometry<ImageDecoration> = {
     // is chosen. That was refused with the rest, and undo, redo, Save and
     // Open all read a sheet back through here, so the frame vanished at the
     // next undo and was missing from the file.
-    !data.position ||
-    data.width === undefined ||
-    data.height === undefined ||
-    !isStoredPicture(data.imageData)
+    !isPoint(data.position) ||
+    !isNumber(data.width) ||
+    !isNumber(data.height) ||
+    !isStoredPicture(data.imageData) ||
+    (data.filename !== undefined && typeof data.filename !== "string")
       ? null
       : {
           position: copyPoint(data.position),
