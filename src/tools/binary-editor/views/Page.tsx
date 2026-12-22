@@ -273,6 +273,11 @@ export function Page() {
   ), []);
 
   // Render empty state
+  // Still being read. The library comes in two passes, the documents and then the
+  // character ROMs once their storage has loaded, so with no documents it is not
+  // known to be empty until the second is in.
+  const libraryPending = library.loading || (library.totalCount === 0 && !library.characterRomsLoaded);
+
   const renderEmptyState = () => (
     <div className="mb-8">
       <div
@@ -395,12 +400,15 @@ export function Page() {
       )}
       renderContent={() => (
         <>
-          {library.totalCount > 0 ? (
+          {/* The grid draws the placeholders while the library is read and the reason,
+              with Try again, when it could not be. The invitation to get started is
+              for a library that was read and holds nothing: it showed for both. */}
+          {library.totalCount > 0 || libraryPending || library.error ? (
             <div className="mb-8">
               <LibraryGrid
                 documents={library.paginatedDocuments.items}
                 viewMode={viewMode}
-                loading={library.loading}
+                loading={libraryPending}
                 error={library.error}
                 selectionMode={pageState.selectionMode}
                 selectedIds={pageState.selectedIds}
@@ -428,7 +436,7 @@ export function Page() {
                 reporting the unfiltered total. Nothing said the search was the
                 reason, or offered a way back.
               */}
-              {!library.loading && !library.error && library.filteredDocuments.length === 0 && (
+              {!libraryPending && !library.error && library.filteredDocuments.length === 0 && (
                 <div className="text-center py-16">
                   <p className="text-gray-400 mb-1">No documents match your filters.</p>
                   {/* The filter bar above already carries a Clear filters

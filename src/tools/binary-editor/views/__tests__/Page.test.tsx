@@ -64,9 +64,11 @@ const loadDocument = jest.fn(async (id: string): Promise<BinaryDocument | null> 
     bookmarks: serialized.bookmarks,
   };
 });
+/** What the library reads; a test may hold it back or have it fail. */
+const getAllSerializedDocuments = jest.fn(async (): Promise<SerializedBinaryDocument[]> => stored);
 jest.mock("@/tools/binary-editor/lib/storage/storage", () => ({
   indexedDBDocumentStorage: {
-    getAllSerializedDocuments: async () => stored,
+    getAllSerializedDocuments: () => getAllSerializedDocuments(),
     loadDocument: (id: string) => loadDocument(id),
     saveDocument: (doc: unknown) => saveDocument(doc),
     deleteDocument: (id: string) => deleteDocument(id),
@@ -82,7 +84,7 @@ jest.mock("@/core/lib/rom/handoff", () => ({
   setPendingFile: (data: string, name: string) => setPendingFile(data, name),
 }));
 
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ToolProvider } from "@/core/hooks/useToolContext";
 import { binaryEditorConfig } from "@/tools/binary-editor/lib/toolConfig";
@@ -112,6 +114,7 @@ beforeEach(() => {
   push.mockReset();
   setPendingFile.mockReset();
   deleteDocument.mockClear();
+  getAllSerializedDocuments.mockReset().mockImplementation(async () => stored);
   localStorage.clear();
 });
 
@@ -125,6 +128,12 @@ async function open() {
   await waitFor(() => expect(screen.getByText("Binary ROM Editor")).toBeInTheDocument());
   return userEvent.setup();
 }
+
+/**
+ * The invitation to get started, which is drawn once the library has been read
+ * and is empty: both passes of the load, which under a full run take a while.
+ */
+const invitation = () => screen.findByText("Open a ROM file to get started", {}, { timeout: 10_000 });
 
 /**
  * Wait for the cards themselves, not just for a name.
@@ -163,15 +172,77 @@ function fileOfSize(name: string, size: number): File {
   return file;
 }
 
+/*
+ * The page asked one thing, whether the library holds anything, and drew its
+ * "get started" card when it did not. It holds nothing while it is still being
+ * read, and nothing when reading it failed: every visit flashed the card, and a
+ * library that could not be read looked like an empty one.
+ */
+describe("before the library is known", () => {
+  const getStarted = () => screen.queryByText("Open a ROM file to get started");
+
+  it("draws placeholders while the library is being read, not the invitation to get started", async () => {
+    getAllSerializedDocuments.mockImplementation(() => new Promise(() => {}));
+    await open();
+
+    expect(getStarted()).not.toBeInTheDocument();
+    expect(document.querySelectorAll(".animate-pulse").length).toBeGreaterThan(0);
+  });
+
+  /**
+   * The library is read twice: the documents, and again once the character
+   * ROMs' storage has loaded. What the page shows is what stands after both.
+   */
+  const bothPasses = () => waitFor(() => expect(getAllSerializedDocuments.mock.calls.length).toBeGreaterThanOrEqual(2), { timeout: 10_000 });
+
+  it("says that the library could not be read, and why, with a way to try again", async () => {
+    getAllSerializedDocuments.mockRejectedValue(new Error("The database is blocked."));
+    await open();
+    await bothPasses();
+
+    await waitFor(() => expect(screen.getByText("Failed to load library")).toBeInTheDocument(), { timeout: 10_000 });
+    expect(screen.getByText("The database is blocked.")).toBeInTheDocument();
+    expect(getStarted()).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+
+  it("reads the library again on Try again, and shows what is there", async () => {
+    stored = [createSerializedDocument("Kernal")];
+    // Both passes fail; the third reading is the one Try again asks for.
+    getAllSerializedDocuments.mockRejectedValueOnce(new Error("The database is blocked.")).mockRejectedValueOnce(new Error("The database is blocked."));
+    const user = await open();
+    await bothPasses();
+
+    await user.click(await screen.findByRole("button", { name: "Try again" }, { timeout: 10_000 }));
+
+    await findCards(1);
+    expect(screen.getByText("Kernal")).toBeInTheDocument();
+    expect(screen.queryByText("Failed to load library")).not.toBeInTheDocument();
+  });
+
+  it("invites the user to get started only once the library has been read and is empty", async () => {
+    let finish: (documents: SerializedBinaryDocument[]) => void = () => {};
+    getAllSerializedDocuments.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+    await open();
+    expect(getStarted()).not.toBeInTheDocument();
+    expect(document.querySelectorAll(".animate-pulse").length).toBeGreaterThan(0);
+
+    await act(async () => finish([]));
+
+    expect(await invitation()).toBeInTheDocument();
+    expect(document.querySelectorAll(".animate-pulse")).toHaveLength(0);
+  });
+});
+
 describe("with an empty library", () => {
   it("invites the user to open a file", async () => {
     await open();
-    expect(await screen.findByText("Open a ROM file to get started")).toBeInTheDocument();
+    expect(await invitation()).toBeInTheDocument();
   });
 
   it("does not draw the filter bar with nothing to filter", async () => {
     await open();
-    await screen.findByText("Open a ROM file to get started");
+    await invitation();
     expect(screen.queryByPlaceholderText(/search/i)).not.toBeInTheDocument();
   });
 

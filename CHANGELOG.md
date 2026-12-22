@@ -1460,6 +1460,11 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Binary ROM Editor: the library shows placeholders while it is being
+  read, and "Failed to load library" with the reason and Try again when
+  it could not be. It showed "Open a ROM file to get started" in both
+  cases, so every visit flashed that card and a library that could not
+  be read looked like an empty one.
 - Binary ROM Editor: Open File, in the library (button and drop) and in
   the editor, opens an Intel HEX or S-record file as the bytes it
   describes. It opened the file's own text. A file named as one that
