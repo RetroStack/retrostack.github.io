@@ -1460,6 +1460,11 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Files: renaming or moving a tool's folder no longer doubles its
+  built-in files. After "Character ROMs" was renamed, the next visit
+  wrote all the bundled sets again at the old path; each was listed
+  twice and neither copy could be deleted. A built-in is now found by
+  its key, wherever it sits, and brought up to date there.
 - Character ROM Editor: in Reorder Characters, Escape while a character
   is picked up by keyboard puts it back and leaves the dialog open. It
   closed the dialog, and every move made since it opened was lost.

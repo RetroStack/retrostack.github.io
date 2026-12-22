@@ -676,4 +676,27 @@ describe("VfsCharacterSetStorage, asked for a set by an id from before sets were
 
     expect(await storage.getById("apple-i-chargen")).toBeNull();
   });
+
+  // The tool's folder is an ordinary folder, and Files can rename it. The next
+  // time the library opened, every bundled set was written again at the old
+  // path and listed twice, and neither copy could be deleted.
+  it("lists each bundled set once after the tool's folder has been renamed", async () => {
+    const { fs } = await makeStorage();
+    const { seedEntryFor } = await import("../seedCharacterSets");
+    const entries = [
+      seedEntryFor("apple-i-chargen", set({ name: "Apple I", isBuiltIn: true })),
+      seedEntryFor("pet-chargen", set({ name: "PET 2001", isBuiltIn: true })),
+    ];
+    expect((await fs.seedBuiltins(entries)).written).toBe(2);
+    await fs.rename("/Character ROMs", "Fonts");
+
+    // What the next visit does: the storage opens, and the library seeds.
+    const reopened = new VfsCharacterSetStorage(fs);
+    await reopened.initialize();
+    const report = await fs.seedBuiltins(entries);
+
+    expect(report).toMatchObject({ written: 0, unchanged: 2 });
+    expect((await reopened.getAll()).map((item) => item.metadata.name).sort()).toEqual(["Apple I", "PET 2001"]);
+    expect((await reopened.getById("apple-i-chargen"))?.metadata.name).toBe("Apple I");
+  });
 });

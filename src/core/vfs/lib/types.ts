@@ -157,8 +157,10 @@ export interface VfsCreateFolderOptions {
 /**
  * Bundled content being written into the filesystem.
  *
- * `builtinKey` is the stable identity across re-seeds - the path may be
- * renamed by nothing, but the key is what says "this is the same built-in".
+ * `builtinKey` is the stable identity across re-seeds: within its type, the
+ * key is what says "this is the same built-in". The path is not - the folder a
+ * built-in sits in can be renamed or moved - so a re-seed finds the stored
+ * copy by its key and brings it up to date where it is.
  * `builtinVersion` is what decides whether a stored copy is stale.
  */
 export interface VfsSeedOptions {

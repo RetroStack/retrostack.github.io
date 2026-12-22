@@ -912,6 +912,87 @@ export function describeFileSystem(name: string, context: ConformanceContext): v
         expect(fs.stat("/Songs/demo-4.rsong.json")?.origin).toBe("builtin");
       });
 
+      /*
+       * A bundled file is the same file wherever it sits: its `builtinKey` says so.
+       * Seeding looked for the stored copy at its path only. The folder a tool's
+       * built-ins live in is an ordinary folder, which Files can rename; after
+       * that every built-in was written a second time at the old path, shown
+       * twice in the tool's library, and neither copy could be deleted.
+       */
+      describe("after the folder of the bundled files is renamed", () => {
+        const entries = (version = 1, bump = 0) =>
+          [1, 2, 3].map((n) => ({
+            path: `/Songs/demo-${n}.rsong.json`,
+            payload: song(n * 10 + bump),
+            options: { typeId: "song", builtinKey: `demo-${n}`, builtinVersion: version },
+          }));
+
+        beforeEach(async () => {
+          await fs.seedBuiltins(entries());
+          await fs.rename("/Songs", "Tunes");
+        });
+
+        it("writes nothing again: the files are found by their keys", async () => {
+          expect(await fs.seedBuiltins(entries())).toEqual({ written: 0, updated: 0, unchanged: 3, blocked: [] });
+
+          expect(fs.search({ typeIds: ["song"] }).total).toBe(3);
+          expect(fs.stat("/Songs/demo-1.rsong.json")).toBeNull();
+          // Seeding does not bring the old folder back to hold copies.
+          expect(fs.stat("/Songs")).toBeNull();
+        });
+
+        it("writes nothing again one at a time either", async () => {
+          const [first] = entries();
+          expect(await fs.seedBuiltin(first.path, first.payload, first.options)).toEqual({ written: 0, updated: 0, unchanged: 1, blocked: [] });
+          expect(fs.search({ typeIds: ["song"] }).total).toBe(3);
+        });
+
+        it("brings a newer version to the file where it now is, with the user's pin and notes", async () => {
+          const moved = fs.stat("/Tunes/demo-2.rsong.json")!;
+          await fs.setUserMeta("/Tunes/demo-2.rsong.json", { isPinned: true, notes: [{ id: "n1", text: "the bridge", createdAt: 1, updatedAt: 1 }] });
+
+          expect(await fs.seedBuiltins(entries(2, 1))).toEqual({ written: 0, updated: 3, unchanged: 0, blocked: [] });
+
+          const updated = fs.stat("/Tunes/demo-2.rsong.json")!;
+          expect(updated).toMatchObject({ id: moved.id, builtinVersion: 2, isPinned: true, readOnly: true });
+          expect((await fs.readFile("/Tunes/demo-2.rsong.json")).payload.data).toEqual({ bpm: 21 });
+          expect((await fs.readMeta(updated.id)).notes.map((note) => note.text)).toEqual(["the bridge"]);
+          expect(fs.search({ typeIds: ["song"] }).total).toBe(3);
+          expect(fs.stat("/Songs")).toBeNull();
+        });
+
+        it("is not blocked by a file of the user's at the old path", async () => {
+          await fs.writeFile("/Songs/demo-1.rsong.json", json({ mine: true }), { createParents: true });
+
+          expect(await fs.seedBuiltins(entries())).toEqual({ written: 0, updated: 0, unchanged: 3, blocked: [] });
+          expect(fs.stat("/Songs/demo-1.rsong.json")?.origin).toBe("user");
+        });
+
+        it("still writes a bundled file that is new, at its own path", async () => {
+          const more = [...entries(), { path: "/Songs/demo-4.rsong.json", payload: song(40), options: { typeId: "song", builtinKey: "demo-4", builtinVersion: 1 } }];
+
+          expect(await fs.seedBuiltins(more)).toEqual({ written: 1, updated: 0, unchanged: 3, blocked: [] });
+          expect(fs.stat("/Songs/demo-4.rsong.json")?.origin).toBe("builtin");
+        });
+
+        it("is the same after a reopen", async () => {
+          fs = await open();
+
+          expect(await fs.seedBuiltins(entries())).toEqual({ written: 0, updated: 0, unchanged: 3, blocked: [] });
+          expect(fs.search({ typeIds: ["song"] }).total).toBe(3);
+        });
+      });
+
+      it("keeps a key to its type: another type's file under the same key is another file", async () => {
+        await seed(1);
+
+        const report = await fs.seedBuiltin("/Assembly/demo.asm", { encoding: "text", data: "nop" }, { typeId: "assembly", builtinKey: "demo", builtinVersion: 1 });
+
+        expect(report).toEqual({ written: 1, updated: 0, unchanged: 0, blocked: [] });
+        expect(fs.stat("/Assembly/demo.asm")?.origin).toBe("builtin");
+        expect(fs.stat("/Songs/demo.rsong.json")?.origin).toBe("builtin");
+      });
+
       it("survives a reopen, which is what proves the seed was stored", async () => {
         await seed(1);
         fs = await open();

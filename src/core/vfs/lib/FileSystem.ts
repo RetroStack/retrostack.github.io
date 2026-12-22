@@ -69,6 +69,9 @@ import type {
   VfsWriteOptions,
 } from "@/core/vfs/lib/types";
 
+/** A bundled file's identity: its type and its `builtinKey`. Types keep their own keys. */
+const builtinId = (typeId: string, builtinKey: string) => `${typeId}\u0000${builtinKey}`;
+
 /** Injected so tests can pin timestamps instead of racing the clock. */
 export interface FileSystemOptions {
   journal?: VfsJournal;
@@ -816,7 +819,7 @@ export class FileSystem {
     payload: VfsPayload,
     options: VfsSeedOptions,
   ): Promise<VfsSeedReport> {
-    const { report, landed } = await this.seedOne(path, payload, options);
+    const { report, landed } = await this.seedOne(path, payload, options, this.builtinsByKey([options.typeId]));
     await landed;
     return report;
   }
@@ -830,9 +833,10 @@ export class FileSystem {
   async seedBuiltins(entries: readonly VfsSeedEntry[]): Promise<VfsSeedReport> {
     const total: VfsSeedReport = { written: 0, updated: 0, unchanged: 0, blocked: [] };
     const commits: Promise<void>[] = [];
+    const stored = this.builtinsByKey(entries.map((entry) => entry.options.typeId));
     for (const entry of entries) {
       try {
-        const { report, landed } = await this.seedOne(entry.path, entry.payload, entry.options);
+        const { report, landed } = await this.seedOne(entry.path, entry.payload, entry.options, stored);
         total.written += report.written;
         total.updated += report.updated;
         total.unchanged += report.unchanged;
@@ -846,11 +850,29 @@ export class FileSystem {
     return total;
   }
 
+  /**
+   * The bundled files already stored, by type and `builtinKey`.
+   *
+   * The key is a bundled file's identity, and its path is not: the folder it
+   * was seeded into is an ordinary folder that the user can rename or move.
+   * Looked for at its path only, every built-in under a renamed folder was
+   * written a second time, and neither copy could be deleted.
+   */
+  private builtinsByKey(typeIds: readonly string[]): Map<string, VfsNodeRecord> {
+    const stored = new Map<string, VfsNodeRecord>();
+    for (const node of this.index.search({ typeIds: [...new Set(typeIds)] }).nodes) {
+      const record = this.index.getRecord(node.id);
+      if (record?.origin === "builtin" && record.builtinKey) stored.set(builtinId(record.typeId, record.builtinKey), record);
+    }
+    return stored;
+  }
+
   /** Stage one bundled file. `landed` settles with its commit, if it needed one. */
   private async seedOne(
     path: string,
     payload: VfsPayload,
     options: VfsSeedOptions,
+    stored: Map<string, VfsNodeRecord>,
   ): Promise<{ report: VfsSeedReport; landed: Promise<void> }> {
     const full = normalizePath(path);
     const parentPath = parentOf(full);
@@ -863,6 +885,12 @@ export class FileSystem {
     if (!options.builtinKey) {
       throw new VfsError("INVALID_NAME", "Bundled content needs a builtinKey.", full);
     }
+
+    // The stored copy is the one that holds the key, wherever it sits now. It
+    // is brought up to date there, under the name it has: nothing is created
+    // at the bundled path, and whatever holds that path is not in the way.
+    const held = stored.get(builtinId(options.typeId, options.builtinKey));
+    if (held) return this.reseed(held, held.parentId, held.name, payload, options, Promise.resolve());
 
     const folders = this.collect(() => this.ensureFolderSync(parentPath));
     const parent = folders.value;
@@ -880,14 +908,31 @@ export class FileSystem {
         full,
       );
     }
+    return this.reseed(previous, parent.id, name, payload, options, folders.landed);
+  }
+
+  /**
+   * Write a bundled file over `previous`, the stored copy it replaces, or as a
+   * new file when there is none. A stored copy at this version or a newer one
+   * is left as it is.
+   */
+  private async reseed(
+    previous: VfsNodeRecord | undefined,
+    parentId: string,
+    name: string,
+    payload: VfsPayload,
+    options: VfsSeedOptions,
+    foldersLanded: Promise<void>,
+  ): Promise<{ report: VfsSeedReport; landed: Promise<void> }> {
     if (previous && previous.builtinVersion >= options.builtinVersion) {
-      return { report: { written: 0, updated: 0, unchanged: 1, blocked: [] }, landed: folders.landed };
+      return { report: { written: 0, updated: 0, unchanged: 1, blocked: [] }, landed: foldersLanded };
     }
 
+    const full = previous ? (this.index.pathOf(previous.id) ?? name) : joinPath(this.index.pathOf(parentId) ?? ROOT_PATH, name);
     const timestamp = this.now();
     const record: VfsNodeRecord = {
       id: previous?.id ?? this.newId(),
-      parentId: parent.id,
+      parentId,
       kind: "file",
       name,
       nameKey: foldKey(name),
@@ -924,7 +969,7 @@ export class FileSystem {
       report: previous
         ? { written: 0, updated: 1, unchanged: 0, blocked: [] }
         : { written: 1, updated: 0, unchanged: 0, blocked: [] },
-      landed: Promise.all([folders.landed, staged]).then(() => undefined),
+      landed: Promise.all([foldersLanded, staged]).then(() => undefined),
     };
   }
 
