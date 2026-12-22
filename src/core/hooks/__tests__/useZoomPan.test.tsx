@@ -186,6 +186,57 @@ describe("useZoomPan", () => {
     expect(result.current.state.scale).toBeCloseTo(1);
   });
 
+  /*
+   * A wheel event with no vertical part - a sideways swipe on a trackpad, or
+   * Shift held with a mouse wheel - has deltaY 0, and "not greater than zero"
+   * was read as "zoom in": every such event zoomed in one step.
+   */
+  describe("a sideways wheel", () => {
+    const wheel = (init: WheelEventInit) => new WheelEvent("wheel", { clientX: 220, clientY: 110, cancelable: true, ...init });
+
+    it("moves the view sideways and leaves the zoom alone", () => {
+      const { result, container } = setup();
+      const before = result.current.state;
+
+      const event = wheel({ deltaX: 50, deltaY: 0 });
+      act(() => {
+        container.dispatchEvent(event);
+      });
+
+      expect(result.current.state.scale).toBe(before.scale);
+      expect(result.current.state.translateX).toBe(before.translateX - 50);
+      expect(result.current.state.translateY).toBe(before.translateY);
+      // Still the canvas's own: a sideways swipe must not take the browser back a page.
+      expect(event.defaultPrevented).toBe(true);
+
+      act(() => {
+        container.dispatchEvent(wheel({ deltaX: -30, deltaY: 0 }));
+      });
+      expect(result.current.state.translateX).toBe(before.translateX - 20);
+    });
+
+    it("is a sideways one when it is more sideways than not", () => {
+      const { result, container } = setup();
+
+      act(() => {
+        container.dispatchEvent(wheel({ deltaX: 50, deltaY: 5 }));
+      });
+
+      expect(result.current.state.scale).toBe(1);
+      expect(result.current.state.translateX).toBe(-50);
+    });
+
+    it("leaves a wheel that is more up-and-down to zoom, as before", () => {
+      const { result, container } = setup();
+
+      act(() => {
+        container.dispatchEvent(wheel({ deltaX: 5, deltaY: -100 }));
+      });
+
+      expect(result.current.state.scale).toBeGreaterThan(1);
+    });
+  });
+
   it("blocks a two-finger touchmove from scrolling the page behind the canvas", () => {
     const { container } = setup();
 

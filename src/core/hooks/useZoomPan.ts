@@ -287,6 +287,14 @@ export function useZoomPan({
 
     const handleWheel = (e: WheelEvent) => {
       e.preventDefault();
+      // A sideways wheel - a swipe across a trackpad, or Shift with a mouse
+      // wheel - moves the view sideways. Its deltaY is 0, which was read as
+      // "zoom in": every such event zoomed in a step. The default stays
+      // prevented, so the swipe does not take the browser back a page.
+      if (Math.abs(e.deltaX) >= Math.abs(e.deltaY)) {
+        if (e.deltaX !== 0) setState((prev) => ({ ...prev, translateX: prev.translateX - e.deltaX }));
+        return;
+      }
       const rect = container.getBoundingClientRect();
       const delta = e.deltaY > 0 ? 1 / WHEEL_STEP : WHEEL_STEP;
       setState((prev) => ({

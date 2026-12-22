@@ -1788,6 +1788,9 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Logic Simulator and GAL chip view: a sideways swipe on a trackpad, or
+  Shift with the mouse wheel, moves the view sideways. It zoomed in one
+  step for every such event.
 - Character ROM Editor: after selecting characters by dragging a finger
   across them, the next tap is taken; it was swallowed. And a mouse
   drag that is released outside the grid ends there; back over the
