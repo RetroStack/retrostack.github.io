@@ -1460,6 +1460,9 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Binary ROM Editor: an export keeps the dotted parts of a name.
+  "kernal.901227-03" was offered and downloaded as "kernal"; only an
+  export's own extension (.bin, .hex, .s19 and so on) is cut now.
 - Binary ROM Editor: the hex grid's cursor and selection show on bytes
   tinted by a region or a search match, as rings over the tint. They
   did not show there at all, and a character ROM is tinted from end to

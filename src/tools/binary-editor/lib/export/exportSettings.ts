@@ -74,17 +74,23 @@ export function exportProblem(data: Uint8Array, settings: ExportSettings): strin
   return sRecordRangeProblem(data.length, settings.sRecord.startAddress ?? 0, sRecordFormatOf(settings.sRecord, data.length));
 }
 
-/** The file name the page starts from: the document's name without an extension. */
-export const suggestedFilename = (name: string) => name.replace(/\.[^.]+$/, "");
+/**
+ * A name without the extension an export adds. Only those are cut: whatever
+ * else follows a dot is part of the name, as in "kernal.901227-03", and
+ * cutting at the last dot took a ROM's part number off it.
+ */
+export const stripExportExtension = (name: string) => name.replace(/\.(bin|rom|hex|ihex|srec|s19|s28|s37|h|c|asm|s|inc)$/i, "");
+
+/** The file name the page starts from: the document's name without an export's extension. */
+export const suggestedFilename = stripExportExtension;
 
 /** The file name after choosing a format: any export extension swapped for the format's first. */
 export function withFormatExtension(filename: string, format: ExportFormat): string {
-  const base = filename.replace(/\.(bin|rom|hex|ihex|srec|s19|s28|s37|h|c|asm|s|inc)$/i, "");
-  return base + (EXPORT_FORMATS.find((info) => info.id === format)?.extensions[0] ?? ".bin");
+  return stripExportExtension(filename) + (EXPORT_FORMATS.find((info) => info.id === format)?.extensions[0] ?? ".bin");
 }
 
 /** The file Export builds; `fileName` is given without its extension, which the format adds. */
-export function exportDocument(data: Uint8Array, settings: ExportSettings, fileName = settings.filename.replace(/\.[^.]+$/, "")): ExportResult {
+export function exportDocument(data: Uint8Array, settings: ExportSettings, fileName = stripExportExtension(settings.filename)): ExportResult {
   return exportBinary(data, {
     format: settings.format,
     fileName,

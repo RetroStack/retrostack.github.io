@@ -6,6 +6,7 @@ import {
   exportDocument,
   exportPreview,
   exportProblem,
+  stripExportExtension,
   suggestedFilename,
   withFormatExtension,
   type ExportSettings,
@@ -30,6 +31,36 @@ describe("the Export page's starting options", () => {
   it("suggests the document's name without its extension", () => {
     expect(suggestedFilename("boot.rom")).toBe("boot");
     expect(suggestedFilename("boot")).toBe("boot");
+  });
+});
+
+/*
+ * A document's name has already lost its file's extension when it was made.
+ * The page then took everything after the last dot off again, and Export did
+ * so a third time: "kernal.901227-03", a ROM named by its part number, was
+ * offered and downloaded as "kernal".
+ */
+describe("a name with a dot in it", () => {
+  const data = new Uint8Array([0xde, 0xad, 0xbe, 0xef]);
+
+  it("is suggested whole, losing only an extension an export would add", () => {
+    expect(suggestedFilename("kernal.901227-03")).toBe("kernal.901227-03");
+    expect(suggestedFilename("basic.901226-01.bin")).toBe("basic.901226-01");
+    expect(suggestedFilename("boot.v2")).toBe("boot.v2");
+  });
+
+  it("is the name the file is exported under, with the format's extension added", () => {
+    expect(exportDocument(data, settings({ filename: "kernal.901227-03" })).fileName).toBe("kernal.901227-03.bin");
+    expect(exportDocument(data, settings({ filename: "kernal.901227-03", format: "intel-hex" })).fileName).toBe("kernal.901227-03.hex");
+    // The extension the field shows for the format is not doubled.
+    expect(exportDocument(data, settings({ filename: "kernal.901227-03.hex", format: "intel-hex" })).fileName).toBe("kernal.901227-03.hex");
+  });
+
+  it("strips the same extensions wherever a name is cut", () => {
+    expect(stripExportExtension("boot.S19")).toBe("boot");
+    expect(stripExportExtension("boot.asm")).toBe("boot");
+    expect(stripExportExtension("boot.901227-03")).toBe("boot.901227-03");
+    expect(stripExportExtension("boot")).toBe("boot");
   });
 });
 
