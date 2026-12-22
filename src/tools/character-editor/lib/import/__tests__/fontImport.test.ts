@@ -810,6 +810,43 @@ describe("FontParseController with the real worker protocol", () => {
     expect(controller.isActive()).toBe(false);
     warn.mockRestore();
   });
+
+  /*
+   * A worker that says the font cannot be read has read it. The controller
+   * read the same file again on the page's own thread all the same, which
+   * for a font built to be slow to refuse froze the page a second time.
+   */
+  it("does not read a font again on the page's thread once the worker has found it unreadable", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    const reads = jest.spyOn(FileReader.prototype, "readAsArrayBuffer");
+    const controller = new FontParseController();
+    const { pending, worker, request } = await startParse(controller);
+    const readsForTheWorker = reads.mock.calls.length;
+
+    worker.emit({ type: "error", id: request.id, error: "This WOFF2 font is damaged and could not be read.", unreadable: true });
+
+    await expect(pending).rejects.toThrow("This WOFF2 font is damaged and could not be read.");
+    expect(reads.mock.calls.length).toBe(readsForTheWorker);
+    expect(warn).not.toHaveBeenCalled();
+    expect(controller.isActive()).toBe(false);
+    reads.mockRestore();
+    warn.mockRestore();
+  });
+
+  it("still falls back to the page's thread when the worker itself fails", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    const reads = jest.spyOn(FileReader.prototype, "readAsArrayBuffer");
+    const controller = new FontParseController();
+    const { pending, worker, request } = await startParse(controller);
+    const readsForTheWorker = reads.mock.calls.length;
+
+    worker.emit({ type: "error", id: request.id, error: "worker exploded" });
+
+    await expect(pending).rejects.toThrow("This font file could not be read.");
+    expect(reads.mock.calls.length).toBe(readsForTheWorker + 1);
+    reads.mockRestore();
+    warn.mockRestore();
+  });
 });
 
 describe("debounce", () => {

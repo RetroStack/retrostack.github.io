@@ -202,7 +202,8 @@ describe("parsing a font", () => {
 
     await send(request());
 
-    expect(ofType("error")[0]).toMatchObject({ id: "job-1", error: "not a font" });
+    // In the site's words, and marked as the file's fault: reading it again on the page's own thread would not help.
+    expect(ofType("error")).toEqual([{ type: "error", id: "job-1", error: "This font file could not be read.", unreadable: true }]);
     expect(ofType("result")).toHaveLength(0);
     opentype.parse = parse;
   });
@@ -229,7 +230,7 @@ describe("a WOFF2 font", () => {
   it("that is cut short is reported as damaged, and nothing is parsed", async () => {
     await send(request({ fontData: woff2().slice(0, 4000) }));
 
-    expect(ofType("error")).toEqual([{ type: "error", id: "job-1", error: "This WOFF2 font is damaged and could not be read." }]);
+    expect(ofType("error")).toEqual([{ type: "error", id: "job-1", error: "This WOFF2 font is damaged and could not be read.", unreadable: true }]);
     expect(mockParsed).toEqual([]);
   });
 

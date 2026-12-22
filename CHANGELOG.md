@@ -1468,6 +1468,10 @@ phase adds its line here.
   one as well.
 - Character ROM Editor: a font file that cannot be read says "This font
   file could not be read." in place of the parser's reason.
+- Character ROM Editor: a WOFF2 font is unpacked into the size its own
+  directory lists and no more, so a small file built to unpack to
+  gigabytes is refused at once. A font the import worker has found
+  unreadable is not read a second time on the page's own thread.
 
 ### Phase 8 - Test and CI safety net (the part needed before Phase 2)
 

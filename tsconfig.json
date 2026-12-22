@@ -19,7 +19,8 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "brotli/dec/decode.js": ["./node_modules/brotli/dec/decode.js"]
     }
   },
   "include": [

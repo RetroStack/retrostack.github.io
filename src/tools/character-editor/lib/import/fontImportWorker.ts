@@ -42,6 +42,8 @@ export interface WorkerErrorMessage {
   type: "error";
   id: string;
   error: string;
+  /** The font was read and cannot be used: reading it again elsewhere would end the same way. */
+  unreadable?: true;
 }
 
 export interface WorkerCancelledMessage {
@@ -57,7 +59,7 @@ export type WorkerResponse =
 
 // Import types from opentype.js (types-only import for Web Worker compatibility)
 import type { Font as OpenTypeFont } from "opentype.js";
-import { parsableFontBytes } from "@/tools/character-editor/lib/import/fontBytes";
+import { fontReadError, isUnreadableFont, parsableFontBytes } from "@/tools/character-editor/lib/import/fontBytes";
 import { getFontFamilyName, type FontNameTable } from "./fontImportUtils";
 
 // Track cancelled job IDs
@@ -102,7 +104,17 @@ self.onmessage = async (event: MessageEvent<WorkerRequest | { type: "cancel"; id
       }
 
       // Parse font, a WOFF2 file unpacked first
-      const font: OpenTypeFont = opentype.parse(await parsableFontBytes(fontData));
+      let font: OpenTypeFont;
+      try {
+        font = opentype.parse(await parsableFontBytes(fontData));
+      } catch (error) {
+        // The file's fault and not the worker's: said in the site's words, and marked, so
+        // that the page does not read the same file again on its own thread.
+        const problem = fontReadError(error);
+        cancelledJobs.delete(id);
+        self.postMessage({ type: "error", id, error: problem.message, ...(isUnreadableFont(problem) && { unreadable: true }) } as WorkerErrorMessage);
+        return;
+      }
       const fontFamily = getFontFamilyName(font.names as FontNameTable | undefined);
 
       const characters: { pixels: boolean[][] }[] = [];

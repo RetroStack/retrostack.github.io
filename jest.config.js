@@ -23,6 +23,10 @@ module.exports = {
     // flatbush's exports map offers only its ESM index; its UMD build (flatqueue
     // inlined) loads under CommonJS as it is, so no transform is needed.
     "^flatbush$": "<rootDir>/node_modules/flatbush/flatbush.js",
+    // The Brotli decoder's lower entry point is outside its package's export map; the
+    // font importer needs it to hold a stream to a size (see fontBytes.ts). tsconfig.json
+    // carries the same path for the bundler.
+    "^brotli/dec/decode\\.js$": "<rootDir>/node_modules/brotli/dec/decode.js",
   },
   // Everything under node_modules is left untransformed except the ESM-only packages:
   // flexlayout-react above, and brotli, the decoder the font importer unpacks WOFF2 with.

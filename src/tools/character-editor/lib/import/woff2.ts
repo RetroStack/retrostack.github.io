@@ -17,7 +17,10 @@
  * @module tools/character-editor/lib/import/woff2
  */
 
-/** Inflates one Brotli stream that is to come to `size` bytes, and to no more. */
+/**
+ * Inflates one Brotli stream that is to come to `size` bytes. It must hold itself to
+ * that: a stream can unpack to any amount, and the size is all that bounds it.
+ */
 export type BrotliDecoder = (compressed: Uint8Array, size: number) => Uint8Array;
 
 const SIGNATURE = 0x774f4632; // "wOF2"
@@ -43,8 +46,11 @@ export class Woff2Error extends Error {
   }
 }
 
+/** What is said of a file that is cut short or does not hold what it lists. */
+export const WOFF2_DAMAGED = "This WOFF2 font is damaged and could not be read.";
+
 const damaged = (): never => {
-  throw new Woff2Error("This WOFF2 font is damaged and could not be read.");
+  throw new Woff2Error(WOFF2_DAMAGED);
 };
 
 /** Reads big-endian values from one stream, refusing to read past its end. */

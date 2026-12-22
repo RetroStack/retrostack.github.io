@@ -51,6 +51,9 @@ export function isOpentypeAvailable(): boolean {
   }
 }
 
+/** The worker's finding that a font cannot be read, as distinct from the worker failing. */
+class UnreadableFontError extends Error {}
+
 /**
  * Load a font file and return the opentype font object
  */
@@ -269,7 +272,7 @@ class FontWorkerManager {
 
           case "error":
             this.pendingRequests.delete(message.id);
-            pending.reject(new Error(message.error));
+            pending.reject(message.unreadable ? new UnreadableFontError(message.error) : new Error(message.error));
             break;
 
           case "cancelled":
@@ -494,6 +497,8 @@ export class FontParseController {
 
         return await promise;
       } catch (error) {
+        // The worker read the font and could not use it: the page's own thread would fare no better.
+        if (error instanceof UnreadableFontError) throw error;
         // If worker fails (not cancelled), fall back to main thread
         if (error instanceof Error && error.message !== "Cancelled") {
           console.warn("Worker parsing failed, falling back to main thread:", error);
