@@ -103,6 +103,60 @@ beforeEach(() => {
 
 afterEach(uninstallCanvas2D);
 
+/*
+ * The last step said what would be saved from the format alone: ".pdf" for a
+ * reference sheet, which is saved as a PNG unless a PDF is asked for, and the
+ * ROMs' bytes added up as the size of a file whose layout makes it larger.
+ */
+describe("the download step", () => {
+  async function openDownload(query: string) {
+    searchParams = new URLSearchParams(query);
+    render(<Page />);
+    await waitFor(() => expect(screen.queryByText("Loading ROMs...")).not.toBeInTheDocument());
+  }
+
+  it("names the file a default reference sheet is saved as, which is a PNG", async () => {
+    seed("a", "Alpha", 4);
+    await openDownload("ids=a&format=reference-sheet&step=4&fn=alpha.pdf");
+
+    expect(screen.getByText(/Will be saved as:/)).toHaveTextContent("Will be saved as: alpha.png");
+    expect(screen.queryByText(/future update/)).not.toBeInTheDocument();
+  });
+
+  it("names a zip for PNG sheets of two ROMs", async () => {
+    seedTwo();
+    await openDownload("ids=a,b&format=reference-sheet&step=4&fn=alpha-beta.pdf");
+
+    expect(screen.getByText(/Will be saved as:/)).toHaveTextContent("Will be saved as: alpha-beta.zip");
+  });
+
+  it("gives a binary's size as its layout builds it, and downloads that many bytes", async () => {
+    seed("a", "Alpha", 4);
+    seed("b", "Beta", 3);
+    const user = await openBinaryOptions(["a", "b"]);
+    await chooseMode(user, "slot");
+    await user.click(screen.getByRole("button", { name: /^next$/i }));
+
+    // ROMs of 32 and 24 bytes, each in a slot of 32; the size shown was 56 B whatever the slots came to.
+    const built = await (async () => {
+      await user.click(screen.getByRole("button", { name: /download/i }));
+      await waitFor(() => expect(downloads.length).toBe(1));
+      return new Uint8Array(await downloads[0]!.blob.arrayBuffer()).length;
+    })();
+    expect(built).toBe(64);
+    const shown = screen.getAllByText("File Size:")[0]!.parentElement!;
+    expect(shown).toHaveTextContent(new RegExp(`File Size:\\s*${built} B`));
+  });
+
+  it("calls the size of a PNG's ROMs what it is, and not the file's", async () => {
+    seed("a", "Alpha", 4);
+    await openDownload("ids=a&format=png&step=4&fn=alpha.png");
+
+    expect(screen.getAllByText("ROM Data Size:").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Estimated Size/)).not.toBeInTheDocument();
+  });
+});
+
 describe("the mode dropdown", () => {
   it("starts on Pack", async () => {
     seedTwo();

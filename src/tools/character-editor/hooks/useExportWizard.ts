@@ -46,7 +46,8 @@ import {
 } from "@/tools/character-editor/lib/exports/types";
 import { bytesPerCharacter, CharacterSet } from "@/tools/character-editor/lib/types";
 import { triggerDownload } from "@/core/lib/download";
-import { buildRomExport, byteLayoutMismatch, byteLayoutOf, romExportProblem, sourceCodeText, toRomEntries, type ByteLayout } from "@/tools/character-editor/lib/exports/buildRomExport";
+import { buildRomExport, byteLayoutMismatch, byteLayoutOf, exportFilename, romExportProblem, sourceCodeText, toRomEntries, type ByteLayout } from "@/tools/character-editor/lib/exports/buildRomExport";
+import { calculateTotalSizeByMode } from "@/tools/character-editor/lib/exports/multiModes";
 import { isModeAvailable } from "@/tools/character-editor/lib/exports/multiValidation";
 
 /**
@@ -76,6 +77,12 @@ export interface UseExportWizardReturn {
   byteLayoutSettled: boolean;
   /** What to say when the chosen ROMs are stored with different byte layouts, or null. */
   byteLayoutMismatch: string | null;
+  /**
+   * The size to show, and what it is the size of: the file's for a binary, as
+   * its layout builds it, and the ROMs' own bytes for a format whose file is
+   * something else (an image, a source file).
+   */
+  sizeLine: { label: "File Size" | "ROM Data Size"; bytes: number };
   canGoBack: boolean;
 
   // ROM selection (Step 1)
@@ -184,15 +191,9 @@ export function generateFilename(roms: WizardRomEntry[], format: WizardExportFor
         ? families.join("-") + (families.length < roms.length ? `-${roms.length}` : "")
         : `multi-rom-${roms.length}`;
 
-  const extensions: Record<WizardExportFormat, string> = {
-    binary: ".bin",
-    "source-code": ".h",
-    png: ".png",
-    "reference-sheet": ".pdf",
-    json: ".json",
-  };
-
-  return baseName + extensions[format];
+  // With the extension of what the format builds as it starts: a reference sheet is a
+  // PNG, and PNG sheets of several ROMs are a zip. It was ".pdf" for any sheet.
+  return exportFilename(baseName, getDefaultFormatOptions(format), roms.length);
 }
 
 /**
@@ -289,6 +290,11 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
   // Derived state
   const isMultiRom = roms.length > 1;
   const totalSize = useMemo(() => roms.reduce((sum, rom) => sum + rom.size, 0), [roms]);
+  const sizeLine = useMemo<UseExportWizardReturn["sizeLine"]>(() => {
+    // A layout that cannot be built has no size; the options step says why it cannot.
+    if (formatOptions.format !== "binary" || romExportProblem(roms, loadedCharacterSets, formatOptions)) return { label: "ROM Data Size", bytes: totalSize };
+    return { label: "File Size", bytes: calculateTotalSizeByMode(toRomEntries(roms, loadedCharacterSets), formatOptions.layoutOptions) };
+  }, [roms, loadedCharacterSets, formatOptions, totalSize]);
   const layoutMismatch = useMemo(
     () => byteLayoutMismatch(roms.flatMap((rom) => loadedCharacterSets.get(rom.id)?.config ?? [])),
     [roms, loadedCharacterSets],
@@ -800,6 +806,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
     canGoNext,
     byteLayoutSettled,
     byteLayoutMismatch: layoutMismatch,
+    sizeLine,
     canGoBack,
 
     // ROM selection

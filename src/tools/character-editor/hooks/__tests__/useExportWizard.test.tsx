@@ -635,6 +635,37 @@ describe("the byte layout an export starts from", () => {
   });
 });
 
+/*
+ * The size the wizard shows was the ROMs' bytes added up, whatever the layout:
+ * two 32-byte ROMs in slots of 64 were "64 B" beside a file of 128. And for a
+ * PNG or a source file it was called the file's size, which it is not.
+ */
+describe("the size the wizard shows", () => {
+  it("is the file's for a binary, as the layout builds it", async () => {
+    seed("a", "Alpha");
+    seed("b", "Beta");
+    const { result } = await ready(["a", "b"], "binary");
+    expect(result.current.sizeLine).toEqual({ label: "File Size", bytes: 64 });
+
+    act(() => result.current.updateBinaryOptions({ layoutOptions: { mode: "slot", slotSize: 64, addressingDirection: "lsb", invertAddressBits: false, fillerByte: 0 } }));
+
+    expect(result.current.sizeLine).toEqual({ label: "File Size", bytes: 128 });
+    await act(async () => {
+      await result.current.executeExport();
+    });
+    expect((await bytes(downloads[0]!.blob)).length).toBe(128);
+    // The ROMs' own bytes, which an agent reads as totalSize, are what they were.
+    expect(result.current.totalSize).toBe(64);
+  });
+
+  it("is the ROM data's for a format whose file is not the ROM", async () => {
+    seed("a", "Alpha");
+    const { result } = await ready(["a"], "png");
+
+    expect(result.current.sizeLine).toEqual({ label: "ROM Data Size", bytes: 32 });
+  });
+});
+
 describe("ROMs that are stored differently from one another", () => {
   const narrow = (id: string, config: Partial<CharacterSet["config"]>) => {
     const set = createMockCharacterSet({ metadata: { name: id }, characterCount: 2, config: { width: 5, height: 7, padding: "left", bitDirection: "msb", ...config } });
@@ -735,8 +766,12 @@ describe("format selection", () => {
     act(() => result.current.setExportFormat("png"));
     expect(result.current.filename).toBe("apple-ii.png");
 
+    // A reference sheet is a PNG unless a PDF is asked for; the name said ".pdf" for any.
     act(() => result.current.setExportFormat("reference-sheet"));
-    expect(result.current.filename).toBe("apple-ii.pdf");
+    expect(result.current.filename).toBe("apple-ii.png");
+
+    act(() => result.current.setExportFormat("source-code"));
+    expect(result.current.filename).toBe("apple-ii.h");
   });
 
   it("resets the options to that format's defaults", async () => {
@@ -1001,16 +1036,13 @@ describe("exporting", () => {
     expect(Object.keys(zip)).toHaveLength(2);
   });
 
-  it("suggests .pdf for a reference sheet but exports the default PNG", async () => {
+  it("suggests for a reference sheet the name its default, a PNG, is saved under", async () => {
     seed("a", "Alpha", 2);
     const { result } = await ready(["a"], "reference-sheet");
 
-    // The suggested name and the default output disagree:
-    // `generateFilename` maps reference-sheet to `.pdf` unconditionally while
-    // `getDefaultReferenceSheetOptions` defaults `outputFormat` to `"png"`.
-    // The export corrects the extension, so the user sees `.pdf` offered on the
-    // options step and `.png` land in their downloads. Pinned, not fixed.
-    expect(result.current.filename).toBe("alpha.pdf");
+    // The name was ".pdf" whatever the sheet's output, which is a PNG unless
+    // a PDF is asked for: ".pdf" on the page, ".png" among the downloads.
+    expect(result.current.filename).toBe("alpha.png");
 
     await act(async () => {
       await result.current.executeExport();

@@ -215,6 +215,28 @@ runAgentContracts({
           }),
       },
       {
+        // totalSize is the ROMs' bytes added up; the file a layout builds of them is another size.
+        name: "gives a binary's size as its layout builds it, beside the ROMs' own bytes",
+        input: {},
+        arrange: async (ctx) => {
+          await choosing("a", "b")(ctx);
+          expect(await ctx.call("romexport_set_options", { layout: { mode: "slot", slotSize: 64 } })).toMatchObject({ ok: true });
+        },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { totalSize: 48, fileSize: 128 } }),
+      },
+      {
+        name: "gives no file size for a format whose file is not the ROM",
+        input: {},
+        arrange: async (ctx) => {
+          await choosing("a")(ctx);
+          expect(await ctx.call("romexport_set_options", { format: "png" })).toMatchObject({ ok: true });
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { totalSize: 32, filename: "alpha.png" } });
+          expect((outcome as { result: object }).result).not.toHaveProperty("fileSize");
+        },
+      },
+      {
         // The export started padded on the right and top bit first whatever the set said.
         name: "starts from the byte layout the first ROM is stored with",
         input: {},

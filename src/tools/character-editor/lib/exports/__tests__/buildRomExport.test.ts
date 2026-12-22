@@ -1,8 +1,8 @@
 /** @jest-environment node */
-import { buildRomExport, defaultLayoutOptionsFor, romExportProblem, sourceCodeText, toRomEntries, byteLayoutMismatch, byteLayoutOf } from "@/tools/character-editor/lib/exports/buildRomExport";
+import { buildRomExport, defaultLayoutOptionsFor, exportFilename, romExportProblem, sourceCodeText, toRomEntries, byteLayoutMismatch, byteLayoutOf } from "@/tools/character-editor/lib/exports/buildRomExport";
 import { getDefaultLayoutOptions } from "@/tools/character-editor/lib/exports/multiTypes";
-import { getDefaultAssemblyOptions, getDefaultCHeaderOptions } from "@/tools/character-editor/lib/exports/types";
-import type { BinaryFormatOptions, SourceCodeFormatOptions, WizardRomEntry } from "@/tools/character-editor/lib/exports/wizardTypes";
+import { getDefaultAssemblyOptions, getDefaultCHeaderOptions, getDefaultPngOptions, getDefaultReferenceSheetOptions } from "@/tools/character-editor/lib/exports/types";
+import type { BinaryFormatOptions, FormatOptions, SourceCodeFormatOptions, WizardRomEntry } from "@/tools/character-editor/lib/exports/wizardTypes";
 import type { CharacterSet } from "@/tools/character-editor/lib/types";
 import { createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
 
@@ -105,6 +105,52 @@ describe("the layout a mode starts with", () => {
   it("leaves the other modes at their defaults", () => {
     expect(defaultLayoutOptionsFor("pack", entries([4096, 1024]))).toEqual(getDefaultLayoutOptions("pack"));
     expect(defaultLayoutOptionsFor("mirrored", entries([4096]))).toEqual(getDefaultLayoutOptions("mirrored", 4096));
+  });
+});
+
+/*
+ * The name a download is saved under depends on more than the format: a
+ * reference sheet is a PNG unless a PDF is asked for, and several ROMs kept
+ * apart are a zip. The wizard's last step worked the name out by itself, from
+ * the format alone, and showed ".pdf" for a file that was saved as ".png".
+ */
+describe("exportFilename", () => {
+  const sheet = (outputFormat: "png" | "pdf"): FormatOptions => ({
+    format: "reference-sheet",
+    referenceSheetOptions: { ...getDefaultReferenceSheetOptions("Sheet"), outputFormat },
+  });
+  const png = (multiRomOutput: "combined" | "separate-zip"): FormatOptions => ({ format: "png", pngOptions: getDefaultPngOptions(), multiRomOutput });
+  const source = (language: "c-header" | "assembly", multiRomOutput: "combined" | "separate-zip"): FormatOptions => ({ ...SOURCE, language, multiRomOutput });
+  const json: FormatOptions = { format: "json", prettyPrint: false, includePixelData: true, includeMetadata: true, includeConfig: true };
+
+  it.each([
+    ["a reference sheet, which is a PNG by default", "alpha.pdf", sheet("png"), 1, "alpha.png"],
+    ["a reference sheet asked for as a PDF", "alpha", sheet("pdf"), 1, "alpha.pdf"],
+    ["reference sheets of several ROMs as PNGs, which are zipped", "alpha-beta.pdf", sheet("png"), 2, "alpha-beta.zip"],
+    ["reference sheets of several ROMs as one PDF", "alpha-beta", sheet("pdf"), 2, "alpha-beta.pdf"],
+    ["one PNG of several ROMs", "alpha-beta", png("combined"), 2, "alpha-beta.png"],
+    ["a PNG to a ROM, zipped", "alpha-beta.png", png("separate-zip"), 2, "alpha-beta.zip"],
+    ["a single ROM, for which there is nothing to zip", "alpha.png", png("separate-zip"), 1, "alpha.png"],
+    ["an assembly file", "alpha.h", source("assembly", "combined"), 1, "alpha.asm"],
+    ["a source file to a ROM, zipped", "alpha-beta.h", source("c-header", "separate-zip"), 2, "alpha-beta.zip"],
+    ["one PDF of several ROMs under a name suggested for the zip of PNG sheets", "alpha-beta.zip", sheet("pdf"), 2, "alpha-beta.pdf"],
+    ["one PNG of several ROMs under a name that was a zip's", "alpha-beta.zip", png("combined"), 2, "alpha-beta.png"],
+    ["one header of several ROMs under a name that was a zip's", "alpha-beta.zip", source("c-header", "combined"), 2, "alpha-beta.h"],
+    ["a binary", "alpha", BINARY, 1, "alpha.bin"],
+    ["JSON", "alpha", json, 1, "alpha.json"],
+  ])("names %s", (_what, filename, formatOptions, romCount, expected) => {
+    expect(exportFilename(filename, formatOptions, romCount)).toBe(expected);
+  });
+
+  it("is the name the file is built under", async () => {
+    // The formats that build without a canvas; the wizard's own tests hold the sheets and the PNGs to it.
+    const two = [rom("a", 0), rom("b", 1)];
+    for (const formatOptions of [BINARY, json, source("c-header", "combined"), source("c-header", "separate-zip"), source("assembly", "separate-zip")]) {
+      for (const roms of [two.slice(0, 1), two]) {
+        const built = await buildRomExport(roms, sets, formatOptions, "name.h");
+        expect(built.filename).toBe(exportFilename("name.h", formatOptions, roms.length));
+      }
+    }
   });
 });
 

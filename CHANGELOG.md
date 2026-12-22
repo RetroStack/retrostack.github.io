@@ -1460,6 +1460,14 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- ROM Export: the last step names the file as it will be saved. It
+  showed `.pdf` for a reference sheet, which is a PNG unless a PDF is
+  asked for, and `.h` for a zip of headers; the name the wizard
+  suggests follows the same rule. The size shown for a binary is the
+  file's, as its slots, banks and padding make it, where it was the
+  ROMs' bytes added up; for other formats it is called "ROM Data Size".
+  `romexport_get_export` returns the binary's size as `fileSize`. The
+  "Preview will be available in a future update" placeholder is gone.
 - Character ROM Editor: **changed key.** With pixels selected, Delete
   and Backspace clear those pixels and no longer ask to delete the
   character; with none selected they ask as before, and in the
@@ -1493,7 +1501,11 @@ phase adds its line here.
   whatever the set said, which shifted every row of a set stored the
   other way with characters narrower than their bytes: all 117 built-in
   sets are stored padded on the left, and 50 of them are 5 to 7 pixels
-  wide. A layout chosen by hand, by a link or by an agent still stands.
+  wide. A layout chosen by hand, by a link or by an agent still stands,
+  and so does the chip or system preset the options step applies when
+  the first ROM names one it knows: for 36 of those 50 built-in sets
+  that preset says right padding, so their default export from the
+  wizard is as it was.
   When the chosen ROMs are stored differently from one another, the
   options step says so, and so does `romexport_get_export`
   (`byteLayoutNote`).

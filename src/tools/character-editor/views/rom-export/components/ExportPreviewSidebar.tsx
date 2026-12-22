@@ -23,7 +23,7 @@ function formatByteSize(bytes: number): string {
  * Visible during Steps 3-4, updates as options change
  */
 export function ExportPreviewSidebar({ wizard }: ExportPreviewSidebarProps) {
-  const { roms, loadedCharacterSets, exportFormat, formatOptions, totalSize } = wizard;
+  const { roms, loadedCharacterSets, exportFormat, formatOptions, sizeLine } = wizard;
 
   // Get preview data for first ROM
   const firstRomData = useMemo(() => {
@@ -279,8 +279,8 @@ export function ExportPreviewSidebar({ wizard }: ExportPreviewSidebarProps) {
       {/* Size estimate */}
       <div className="card-retro p-4">
         <div className="flex justify-between items-center">
-          <span className="text-xs text-gray-400">Estimated Size</span>
-          <span className="text-sm font-mono text-retro-cyan">{formatByteSize(totalSize)}</span>
+          <span className="text-xs text-gray-400">{sizeLine.label}</span>
+          <span className="text-sm font-mono text-retro-cyan">{formatByteSize(sizeLine.bytes)}</span>
         </div>
       </div>
     </div>

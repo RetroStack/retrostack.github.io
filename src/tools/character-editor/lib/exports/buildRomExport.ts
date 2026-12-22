@@ -113,6 +113,34 @@ function withExtension(name: string, ext: string, replaced?: RegExp): string {
   return (replaced ? name.replace(replaced, "") : name) + ext;
 }
 
+/**
+ * The name Download saves the file under: `filename` with the extension of
+ * what these options build of that many ROMs. The builder below, the last
+ * step's "Will be saved as" and the name the wizard suggests all ask here.
+ */
+export function exportFilename(filename: string, formatOptions: FormatOptions, romCount: number): string {
+  const multi = romCount > 1;
+  switch (formatOptions.format) {
+    case "binary":
+      return withExtension(filename, ".bin");
+    case "json":
+      return withExtension(filename, ".json");
+    // A name may come with any extension its format can have, the zip's included: the
+    // wizard suggests the name before the options that decide between them are chosen.
+    case "source-code": {
+      const zipped = multi && formatOptions.multiRomOutput === "separate-zip";
+      return withExtension(filename, zipped ? ".zip" : formatOptions.language === "c-header" ? ".h" : ".asm", /\.(h|asm|zip)$/);
+    }
+    case "png":
+      return withExtension(filename, multi && formatOptions.multiRomOutput === "separate-zip" ? ".zip" : ".png", /\.(png|zip)$/);
+    case "reference-sheet": {
+      // One PDF holds every ROM's sheet; PNG sheets of several are zipped.
+      const pdf = formatOptions.referenceSheetOptions.outputFormat === "pdf";
+      return withExtension(filename, pdf ? ".pdf" : multi ? ".zip" : ".png", /\.(png|pdf|zip)$/);
+    }
+  }
+}
+
 /** The file the wizard's Download saves, and the name it saves it under. */
 export async function buildRomExport(
   roms: readonly WizardRomEntry[],
@@ -123,6 +151,7 @@ export async function buildRomExport(
   const characterSets = roms.map((rom) => loaded.get(rom.id)).filter((cs): cs is CharacterSet => cs !== undefined);
   if (characterSets.length === 0) throw new Error("No character sets loaded");
   const multi = roms.length > 1;
+  const name = exportFilename(filename, formatOptions, roms.length);
 
   switch (formatOptions.format) {
     case "binary": {
@@ -130,40 +159,40 @@ export async function buildRomExport(
       if (problem) throw new Error(problem);
       const binaryOptions: MultiBinaryOptions = { padding: formatOptions.padding, bitDirection: formatOptions.bitDirection, byteOrder: formatOptions.byteOrder };
       const binary = generateBinaryByMode(toRomEntries(roms, loaded), binaryOptions, formatOptions.layoutOptions);
-      return { blob: new Blob([new Uint8Array(binary)], { type: "application/octet-stream" }), filename: withExtension(filename, ".bin") };
+      return { blob: new Blob([new Uint8Array(binary)], { type: "application/octet-stream" }), filename: name };
     }
     case "json": {
       const json = multi ? exportMultipleToJson(characterSets, formatOptions) : exportToJson(characterSets[0], formatOptions);
-      return { blob: createJsonBlob(json), filename: withExtension(filename, ".json") };
+      return { blob: createJsonBlob(json), filename: name };
     }
     case "source-code": {
       if (multi && formatOptions.multiRomOutput === "separate-zip") {
-        return { blob: await exportToSourceCodeZip(characterSets, formatOptions), filename: withExtension(filename, ".zip", /\.(h|asm)$/) };
+        return { blob: await exportToSourceCodeZip(characterSets, formatOptions), filename: name };
       }
       const header = formatOptions.language === "c-header";
-      return { blob: createSourceCodeBlob(sourceCodeText(characterSets, formatOptions), header), filename: withExtension(filename, header ? ".h" : ".asm", /\.(h|asm)$/) };
+      return { blob: createSourceCodeBlob(sourceCodeText(characterSets, formatOptions), header), filename: name };
     }
     case "png": {
       if (multi && formatOptions.multiRomOutput === "separate-zip") {
-        return { blob: await exportToPngZip(characterSets, formatOptions), filename: withExtension(filename, ".zip", /\.png$/) };
+        return { blob: await exportToPngZip(characterSets, formatOptions), filename: name };
       }
       const blob = multi
         ? await exportToCombinedPng(characterSets, formatOptions)
         : await exportToPng(characterSets[0].characters, characterSets[0].config, formatOptions.pngOptions);
-      return { blob, filename: withExtension(filename, ".png") };
+      return { blob, filename: name };
     }
     case "reference-sheet": {
       const pdf = formatOptions.referenceSheetOptions.outputFormat === "pdf";
       if (multi) {
         return pdf
-          ? { blob: await exportToMultiPagePdf(characterSets, formatOptions), filename: withExtension(filename, ".pdf", /\.(png|pdf)$/) }
-          : { blob: await exportToReferenceSheetZip(characterSets, formatOptions), filename: withExtension(filename, ".zip", /\.(png|pdf)$/) };
+          ? { blob: await exportToMultiPagePdf(characterSets, formatOptions), filename: name }
+          : { blob: await exportToReferenceSheetZip(characterSets, formatOptions), filename: name };
       }
       const cs = characterSets[0];
       const sheetOptions = { ...formatOptions.referenceSheetOptions, title: formatOptions.referenceSheetOptions.title || cs.metadata.name };
       return pdf
-        ? { blob: await exportToReferenceSheetPdf(cs.characters, cs.config, sheetOptions), filename: withExtension(filename, ".pdf", /\.(png|pdf)$/) }
-        : { blob: await exportToReferenceSheet(cs.characters, cs.config, sheetOptions), filename: withExtension(filename, ".png", /\.(png|pdf)$/) };
+        ? { blob: await exportToReferenceSheetPdf(cs.characters, cs.config, sheetOptions), filename: name }
+        : { blob: await exportToReferenceSheet(cs.characters, cs.config, sheetOptions), filename: name };
     }
   }
 }

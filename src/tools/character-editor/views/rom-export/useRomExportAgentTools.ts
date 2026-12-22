@@ -84,6 +84,8 @@ export function useRomExportAgentTools(wizard: UseExportWizardReturn): void {
       stepName: now.stepLabels[now.currentStep - 1],
       roms: describeRoms(),
       totalSize: now.totalSize,
+      // The file's own size, where the layout decides it: a binary's slots, banks and padding.
+      ...(now.sizeLine.label === "File Size" ? { fileSize: now.sizeLine.bytes } : {}),
       format: now.exportFormat,
       options: now.formatOptions,
       filename: now.filename,

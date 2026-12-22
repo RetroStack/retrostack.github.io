@@ -43,7 +43,17 @@ describe("the ROM export filename", () => {
 
   it("takes its extension from the format", () => {
     expect(generateFilename(roms("Apple II"), "png")).toBe("apple-ii.png");
-    expect(generateFilename(roms("Apple II"), "reference-sheet")).toBe("apple-ii.pdf");
+    // A reference sheet is a PNG unless a PDF is asked for. The name said ".pdf", and the file was saved as ".png".
+    expect(generateFilename(roms("Apple II"), "reference-sheet")).toBe("apple-ii.png");
+    expect(generateFilename(roms("Apple II"), "source-code")).toBe("apple-ii.h");
+  });
+
+  it("takes it from what the format builds of several ROMs, too", () => {
+    // A PNG sheet to a ROM, which is a zip of them.
+    expect(generateFilename(roms("Apple II", "PET"), "reference-sheet")).toMatch(/\.zip$/);
+    // One file of both, as those formats start.
+    expect(generateFilename(roms("Apple II", "PET"), "png")).toMatch(/\.png$/);
+    expect(generateFilename(roms("Apple II", "PET"), "binary")).toMatch(/\.bin$/);
   });
 
   it("has something to say with no ROMs at all", () => {

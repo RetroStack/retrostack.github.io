@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
 import { UseExportWizardReturn } from "@/tools/character-editor/hooks/useExportWizard";
+import { exportFilename } from "@/tools/character-editor/lib/exports/buildRomExport";
 import { getRomColor } from "@/tools/character-editor/lib/exports/wizardTypes";
 
 interface PreviewDownloadStepProps {
@@ -21,32 +21,12 @@ function formatByteSize(bytes: number): string {
  * Step 4: Preview and Download
  */
 export function PreviewDownloadStep({ wizard }: PreviewDownloadStepProps) {
-  const { roms, exportFormat, formatOptions, filename, setFilename, totalSize, isMultiRom } = wizard;
+  const { roms, exportFormat, formatOptions, filename, setFilename, sizeLine, isMultiRom } = wizard;
 
-  // Get file extension based on format
-  const fileExtension = useMemo(() => {
-    switch (exportFormat) {
-      case "binary":
-        return ".bin";
-      case "source-code":
-        return formatOptions.format === "source-code" ? (formatOptions.language === "c-header" ? ".h" : ".asm") : ".h";
-      case "png":
-        return ".png";
-      case "reference-sheet":
-        return ".pdf";
-      case "json":
-        return ".json";
-      default:
-        return ".bin";
-    }
-  }, [exportFormat, formatOptions]);
-
-  // Ensure filename has correct extension
-  const displayFilename = useMemo(() => {
-    if (!filename) return `export${fileExtension}`;
-    const baseName = filename.replace(/\.[^.]+$/, "");
-    return `${baseName}${fileExtension}`;
-  }, [filename, fileExtension]);
+  // The name Download saves under, asked of the builder's own rule. Worked out here from the
+  // format alone it said ".pdf" for a sheet saved as ".png", and ".h" for a zip of headers.
+  const placeholderFilename = exportFilename("export", formatOptions, roms.length);
+  const displayFilename = filename ? exportFilename(filename, formatOptions, roms.length) : placeholderFilename;
 
   return (
     <div className="grid lg:grid-cols-2 gap-6">
@@ -77,8 +57,8 @@ export function PreviewDownloadStep({ wizard }: PreviewDownloadStepProps) {
                   d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
                 />
               </svg>
-              <p className="text-sm text-gray-400">Preview will be available in a future update</p>
-              <p className="text-xs text-gray-600 mt-1">Format: {exportFormat.toUpperCase()}</p>
+              <p className="text-sm text-gray-300">{displayFilename}</p>
+              <p className="text-xs text-gray-400 mt-1">The Preview panel shows what the file holds.</p>
             </div>
           </div>
 
@@ -93,8 +73,8 @@ export function PreviewDownloadStep({ wizard }: PreviewDownloadStepProps) {
               <span className="text-gray-300">{roms.reduce((sum, rom) => sum + rom.characterCount, 0)}</span>
             </div>
             <div className="flex justify-between text-xs">
-              <span className="text-gray-400">Estimated Size:</span>
-              <span className="text-gray-300">{formatByteSize(totalSize)}</span>
+              <span className="text-gray-400">{sizeLine.label}:</span>
+              <span className="text-gray-300">{formatByteSize(sizeLine.bytes)}</span>
             </div>
           </div>
         </div>
@@ -115,7 +95,7 @@ export function PreviewDownloadStep({ wizard }: PreviewDownloadStepProps) {
               id="filename"
               value={filename}
               onChange={(e) => setFilename(e.target.value)}
-              placeholder={`export${fileExtension}`}
+              placeholder={placeholderFilename}
               className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
             />
             <p className="text-xs text-gray-400 mt-1">
