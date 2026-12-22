@@ -197,3 +197,142 @@ describe("the editor's config edit", () => {
     expect(applyDeviceConfigChange(api(runtime), gate, "inputCount", 3)).toEqual({ removedPins: [], detachedWires: [] });
   });
 });
+
+/*
+ * A config value and a pin option were stored, and the device was not run
+ * again: its pins kept what they had been given under the old setting. A
+ * CONSTANT set to another value in Edit showed the new value in its body
+ * and drove the old one; a gate input made inverting went on reading the
+ * level it had read. Debug keeps the circuit's state, so that is where it
+ * showed, until Reset.
+ */
+describe("an edit that changes what a device computes, and not its pins", () => {
+  const writer = (runtime: LogicRuntime): ConfigWriter => ({ runtime, setConfig: (id, key, value) => runtime.setConfig(id, key, value) });
+  const lines = (runtime: LogicRuntime, deviceId: DeviceId) => ["D3", "D2", "D1", "D0"].map((name) => (outputOf(runtime, deviceId, name) ? "1" : "0")).join("");
+
+  it("is on the device's outputs after one tick: a CONSTANT's value", () => {
+    const runtime = new LogicRuntime();
+    const constant = runtime.addDevice("CONSTANT", { bits: 4, value: 5 });
+    const led = runtime.addDevice("LED");
+    runtime.addConnection(pin(constant, "D3"), pin(led, "IN"));
+    settle(runtime);
+    expect(lines(runtime, constant)).toBe("0101");
+
+    applyDeviceConfigChange(writer(runtime), constant, "value", 10);
+    runtime.loop();
+
+    expect(lines(runtime, constant)).toBe("1010");
+    // And on what it drives.
+    expect(inputOf(runtime, led, "IN")).toBe(true);
+  });
+
+  it("is on the device's outputs after one tick: an input made inverting", () => {
+    const runtime = new LogicRuntime();
+    const vcc = runtime.addDevice("VCC");
+    const gate = runtime.addDevice("AND");
+    runtime.addConnection(pin(vcc, "OUT"), pin(gate, "IN0"));
+    runtime.addConnection(pin(vcc, "OUT"), pin(gate, "IN1"));
+    settle(runtime);
+    expect(outputOf(runtime, gate, "Y")).toBe(true);
+
+    runtime.setPinConfigOption(gate, "IN0", "inverted", true);
+    runtime.refreshDevice(gate);
+    runtime.loop();
+
+    expect(inputOf(runtime, gate, "IN0")).toBe(false);
+    expect(outputOf(runtime, gate, "Y")).toBe(false);
+  });
+
+  it("is on the device's outputs after one tick: an output made inverting, and made open collector", () => {
+    const runtime = new LogicRuntime();
+    const vcc = runtime.addDevice("VCC");
+    const buffer = runtime.addDevice("BUFFER");
+    runtime.addConnection(pin(vcc, "OUT"), pin(buffer, "IN"));
+    settle(runtime);
+    expect(outputOf(runtime, buffer, "OUT")).toBe(true);
+
+    runtime.setPinConfigOption(buffer, "OUT", "inverted", true);
+    runtime.refreshDevice(buffer);
+    runtime.loop();
+    expect(outputOf(runtime, buffer, "OUT")).toBe(false);
+
+    runtime.setPinConfigOption(buffer, "OUT", "inverted", false);
+    runtime.setPinConfigOption(buffer, "OUT", "openCollector", true);
+    runtime.refreshDevice(buffer);
+    runtime.loop();
+    // High on an open collector is the output let go.
+    expect(outputOf(runtime, buffer, "OUT")).toBeNull();
+  });
+
+  it("computes the device once for an edit, whatever the edit sets", () => {
+    const runtime = new LogicRuntime();
+    const constant = runtime.addDevice("CONSTANT", { bits: 4, value: 5 });
+    settle(runtime);
+    const definition = runtime.getDevice(constant)!.definition;
+    const compute = jest.spyOn(definition, "compute");
+
+    applyDeviceConfigChange(writer(runtime), constant, "value", 10);
+
+    expect(compute).toHaveBeenCalledTimes(1);
+    compute.mockRestore();
+  });
+
+  it("leaves a counter at its count", () => {
+    const runtime = new LogicRuntime();
+    const clock = runtime.addDevice("VALUE_TOGGLE");
+    const counter = runtime.addDevice("COUNTER");
+    runtime.addConnection(pin(clock, "OUT"), pin(counter, "CLK"));
+    settle(runtime);
+    const before = new Map(runtime.getDevice(counter)!.context.state);
+
+    runtime.refreshDevice(counter);
+    settle(runtime);
+
+    expect(new Map(runtime.getDevice(counter)!.context.state)).toEqual(before);
+  });
+});
+
+/*
+ * A wire between two buses stays in the circuit when one of them is given
+ * another width, and validate() reports it. Saved and opened again, the
+ * wire was offered to addConnection, which refuses two widths: the edge was
+ * gone, with nothing said, and so was the error, while the sheet still drew
+ * the wire. A file opens as the circuit that was saved.
+ */
+describe("a wire between two widths, saved and opened again", () => {
+  function mismatched() {
+    const runtime = new LogicRuntime();
+    const maker = runtime.addDevice("BUS_MAKER");
+    const splitter = runtime.addDevice("BUS_SPLITTER");
+    runtime.addConnection(pin(maker, "BUS"), pin(splitter, "BUS"));
+    runtime.setConfig(splitter, "busWidth", 2);
+    runtime.setConfig(splitter, "signalNames", ["X", "Y"]);
+    settle(runtime);
+    return { runtime, maker, splitter };
+  }
+  const widthErrors = (runtime: LogicRuntime) => runtime.validate().errors.filter((error) => error.code === "BUS_WIDTH_MISMATCH");
+
+  it("is still in the circuit, and still reported", () => {
+    const { runtime, maker, splitter } = mismatched();
+    expect(widthErrors(runtime)).toHaveLength(1);
+
+    const reopened = LogicRuntime.fromSerialized(JSON.parse(JSON.stringify(runtime.serialize())));
+
+    expect(reopened.getConnections()).toEqual([{ from: pin(maker, "BUS"), to: pin(splitter, "BUS") }]);
+    expect(widthErrors(reopened)).toHaveLength(1);
+    expect(reopened.serialize().connections).toEqual(runtime.serialize().connections);
+  });
+
+  it("is what the file reader takes, too", () => {
+    const { runtime } = mismatched();
+
+    expect(reopens(runtime)).toMatchObject({ success: true });
+  });
+
+  it("is still refused when it is drawn", () => {
+    const { runtime, maker, splitter } = mismatched();
+    runtime.removeConnection(pin(maker, "BUS"), pin(splitter, "BUS"));
+
+    expect(runtime.addConnection(pin(maker, "BUS"), pin(splitter, "BUS"))).toMatchObject({ ok: false, reason: "width-mismatch" });
+  });
+});

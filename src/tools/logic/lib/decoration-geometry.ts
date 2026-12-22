@@ -515,6 +515,25 @@ export function resizeDecoration<D extends Decoration>(decoration: D, handle: Re
 }
 
 /**
+ * The share of a full turn an arc covers, in percent: the way round from its
+ * start to its end. An end before the start is an arc through 0, which the
+ * angle fields allow: (end - start) / 360 gave -67% for 300 round to 60.
+ */
+export function arcSpanPercent(startAngle: number, endAngle: number): number {
+  const span = (((endAngle - startAngle) % 360) + 360) % 360;
+  return Math.round(((span === 0 ? 360 : span) / 360) * 100);
+}
+
+/**
+ * The end angle of an arc that starts at `startAngle` and covers `percent` of
+ * a turn. Past 360 where it runs that far: the sheet tells the long way
+ * round from the short by end - start, so the end is not brought back.
+ */
+export function arcEndFor(startAngle: number, percent: number): number {
+  return startAngle + (percent / 100) * 360;
+}
+
+/**
  * The point a shape is turned and flipped about, as its component draws it:
  * the middle of a box or a line, the centre of a circle or an ellipse, the
  * mean of a curve's anchor points. A text is measured on the screen and has

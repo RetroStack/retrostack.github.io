@@ -62,6 +62,10 @@ export function applyDeviceConfigChange(
     }
   }
 
+  // The device computes from its config: run it on the new one, once for
+  // the edit. Its pins kept what the old config gave them until a Reset.
+  api.runtime.refreshDevice(deviceId);
+
   // A config change can move the pins — raising a gate's input count respaces
   // every pin on that edge — and the wires used to stay on the old positions,
   // leaving them ending in mid-air beside the device they belong to. Same

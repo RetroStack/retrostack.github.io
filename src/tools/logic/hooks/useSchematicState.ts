@@ -168,6 +168,11 @@ export interface UseSchematicStateReturn extends UseDebugProbesReturn, UseSelect
    * what a reload or leaving the page would lose.
    */
   isDirty: boolean;
+  /**
+   * How many times New or Open has put another document on the sheet. For
+   * what a panel keeps by device id: the ids start again with each document.
+   */
+  documentsReplaced: number;
   /** Record that the sheet as it stands went to a file by a road other than Save. */
   markSaved: () => void;
 
@@ -204,7 +209,7 @@ export type SchematicActionsSlice = Pick<UseSchematicStateReturn, "deleteSelecte
 export type SchematicDebugSlice = Pick<UseSchematicStateReturn, "sniffers" | "snifferData" | "selectedSniffer" | "setSelectedSniffer" | "addSniffer" | "removeSniffer" | "renameSniffer" | "recordSnifferValues" | "clearSnifferHistory" | "tickLogs" | "clearTickLogs">;
 export type SchematicFileSlice = Pick<
   UseSchematicStateReturn,
-  "newSchematic" | "loadSchematic" | "saveSchematic" | "captureDocument" | "isDirty" | "markSaved" | "notice" | "showNotice" | "dismissNotice"
+  "newSchematic" | "loadSchematic" | "saveSchematic" | "captureDocument" | "isDirty" | "documentsReplaced" | "markSaved" | "notice" | "showNotice" | "dismissNotice"
 > & Pick<UseSchematicHistoryReturn, "undo" | "redo" | "canUndo" | "canRedo">;
 
 export interface SchematicSlices {
@@ -1463,6 +1468,7 @@ export function useSchematicState(
       ...fileOps,
       saveSchematic,
       isDirty,
+      documentsReplaced,
       markSaved,
       notice,
       showNotice,
@@ -1472,7 +1478,7 @@ export function useSchematicState(
       canUndo: history.canUndo,
       canRedo: history.canRedo,
     }),
-    [fileOps, saveSchematic, isDirty, markSaved, notice, showNotice, dismissNotice, history]
+    [fileOps, saveSchematic, isDirty, documentsReplaced, markSaved, notice, showNotice, dismissNotice, history]
   );
 
   const slices = useMemo<SchematicSlices>(

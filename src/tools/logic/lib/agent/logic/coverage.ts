@@ -103,6 +103,7 @@ const FILE: AgentCoverageMap<keyof SchematicFileSlice, ToolName> = {
   saveSchematic: { tool: "logic_save_file" },
   captureDocument: { tool: "logic_save_file" },
   isDirty: { tool: "logic_get_state" },
+  documentsReplaced: { excluded: "a count by which the panels forget their open rows; a call keeps none" },
   markSaved: { tool: "logic_save_file", op: "download: true hands the user the file, as Save does" },
   notice: { tool: "logic_get_state" },
   showNotice: { excluded: "how the editor reports a failure; a call reports it as its error" },

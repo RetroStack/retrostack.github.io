@@ -12,9 +12,9 @@
  * the thing the panel is *for*. A panel that mounts and shows nothing would
  * pass a bare smoke test and fail these.
  */
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { createRef, useImperativeHandle, type ReactNode, type Ref } from "react";
-import { SchematicProvider, useSchematicDebug, useSchematicRuntime } from "@/tools/logic/lib/SchematicContext";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { createRef, useImperativeHandle, useState, type ReactNode, type Ref } from "react";
+import { SchematicProvider, useSchematicDebug, useSchematicFile, useSchematicInteraction, useSchematicRuntime } from "@/tools/logic/lib/SchematicContext";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import type { DeviceId, SchematicData } from "@/tools/logic/lib/types";
 import { RuntimeControlPanel } from "@/tools/logic/components/RuntimeControlPanel";
@@ -191,6 +191,111 @@ describe("TickLogPanel", () => {
   });
 });
 
+/*
+ * Three panels kept what was theirs across what should have ended it. The
+ * tick log's open groups are kept by tick number, and a cleared log starts
+ * its numbers again; the Items list's open rows are kept by device id, and
+ * a new sheet starts its ids again; and the export dialog, mounted while
+ * closed, showed the last failure the next time it was opened.
+ */
+describe("what a panel keeps for itself", () => {
+  /** The sheet's file operations and its runtime, handed out of the provider. */
+  type Whole = Sheet & { file: ReturnType<typeof useSchematicFile>; interaction: ReturnType<typeof useSchematicInteraction> };
+  function WholeHandle({ handle }: { handle: Ref<Whole> }) {
+    const debug = useSchematicDebug();
+    const { runtime } = useSchematicRuntime();
+    const file = useSchematicFile();
+    const interaction = useSchematicInteraction();
+    useImperativeHandle(handle, () => ({ debug, runtime, file, interaction }), [debug, runtime, file, interaction]);
+    return null;
+  }
+
+  it("the tick log opens no group of a log that was cleared and has begun again", () => {
+    const sheet = createRef<Whole>();
+    mountDebug(
+      <>
+        <WholeHandle handle={sheet} />
+        <TickLogPanel />
+      </>,
+    );
+    // A tick is logged when the one after it has begun.
+    const step = () => {
+      act(() => sheet.current!.runtime.step());
+      act(() => sheet.current!.runtime.step());
+    };
+    const group = () => screen.getByRole("button", { name: /^Tick 0/ });
+    /** A group lists its entries, after its header, only when it is open. */
+    const isOpen = () => group().parentElement!.children.length > 1;
+    step();
+    expect(isOpen()).toBe(false);
+    fireEvent.click(group());
+    expect(isOpen()).toBe(true);
+
+    act(() => sheet.current!.debug.clearTickLogs());
+    expect(screen.queryByRole("button", { name: /^Tick 0/ })).toBeNull();
+    act(() => sheet.current!.runtime.reset());
+    step();
+
+    // Tick 0 again, of another run: not the group that was opened.
+    expect(isOpen()).toBe(false);
+  });
+
+  it("the Items list opens no row of a sheet that has taken the last one's place", () => {
+    const sheet = createRef<Whole>();
+    mount(
+      <>
+        <WholeHandle handle={sheet} />
+        <ItemListPanel />
+      </>,
+    );
+    const firstRow = () => screen.getByText(/^D0 /).closest("div")!.parentElement!;
+    fireEvent.click(within(firstRow()).getByRole("button"));
+    expect(within(firstRow()).getByRole("button").textContent).toBe("▼");
+
+    // A new sheet, with a source wired to an LED as the canvas would draw them.
+    act(() => sheet.current!.file.newSchematic());
+    act(() => sheet.current!.interaction.startDevicePlacement("VCC"));
+    act(() => {
+      sheet.current!.interaction.completeDevicePlacement({ x: 40, y: 40 });
+    });
+    act(() => sheet.current!.interaction.startDevicePlacement("LED"));
+    act(() => {
+      sheet.current!.interaction.completeDevicePlacement({ x: 200, y: 40 });
+    });
+    act(() => sheet.current!.interaction.startWireDraw({ deviceId: "D0" as DeviceId, pinName: "OUT" }, { x: 100, y: 40 }));
+    act(() => {
+      sheet.current!.interaction.completeWireDraw({ deviceId: "D1" as DeviceId, pinName: "IN" }, { x: 180, y: 40 });
+    });
+
+    // The new sheet's first device has the old one's id, and is not the device that was opened.
+    expect(screen.getByText(/^D0 VCC$/)).toBeInTheDocument();
+    expect(within(firstRow()).getByRole("button").textContent).toBe("▶");
+  });
+
+  it("the export dialog shows no failure from before it was closed", async () => {
+    function Dialog() {
+      const [open, setOpen] = useState(true);
+      return (
+        <>
+          <button onClick={() => setOpen((was) => !was)}>toggle</button>
+          <ExportModal isOpen={open} onClose={() => setOpen(false)} getSvg={() => null} />
+        </>
+      );
+    }
+    mount(<Dialog />, empty());
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Export" }));
+    });
+    expect(screen.getByRole("alert").textContent).toContain("Export failed");
+
+    fireEvent.click(screen.getByRole("button", { name: "toggle" }));
+    fireEvent.click(screen.getByRole("button", { name: "toggle" }));
+
+    expect(screen.getByText("Export Schematic")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
 describe("ItemListPanel", () => {
   it("lists the devices in the circuit", () => {
     const { container } = mount(<ItemListPanel />);
@@ -239,6 +344,76 @@ describe("DigitalAnalyzer", () => {
 
   it("renders on an empty schematic", () => {
     expect(() => mount(<DigitalAnalyzer />, empty())).not.toThrow();
+  });
+
+  /*
+   * Escape put the old name back into the field and then finished the
+   * rename with the handler of that same render, which still held what had
+   * been typed: the key that cancels a rename committed it.
+   */
+  describe("renaming a sniffer", () => {
+    function editing() {
+      const { data, ids } = circuit();
+      const sheet = createRef<Sheet>();
+      mountDebug(
+        <>
+          <SheetHandle handle={sheet} />
+          <DigitalAnalyzer />
+        </>,
+        data,
+      );
+      act(() => {
+        sheet.current!.debug.addSniffer({ deviceId: ids.a as DeviceId, pinName: "OUT" }, "S1");
+      });
+      fireEvent.doubleClick(screen.getByText("S1"));
+      const field = screen.getByDisplayValue("S1");
+      fireEvent.change(field, { target: { value: "CLK2" } });
+      const names = () => [...sheet.current!.debug.sniffers.values()].map((sniffer) => sniffer.name);
+      return { field, names };
+    }
+
+    it("keeps the old name on Escape, and closes the field", () => {
+      const { field, names } = editing();
+
+      fireEvent.keyDown(field, { key: "Escape" });
+
+      expect(names()).toEqual(["S1"]);
+      expect(screen.queryByDisplayValue("CLK2")).toBeNull();
+      expect(screen.getByText("S1")).toBeInTheDocument();
+    });
+
+    it("keeps it too when the field loses focus as it closes", () => {
+      // A browser may send a blur to a focused field that is taken away.
+      const { field, names } = editing();
+
+      fireEvent.keyDown(field, { key: "Escape" });
+      fireEvent.blur(field);
+
+      expect(names()).toEqual(["S1"]);
+    });
+
+    it("takes the new name on Enter, and when the field is left", () => {
+      const first = editing();
+      fireEvent.keyDown(first.field, { key: "Enter" });
+      expect(first.names()).toEqual(["CLK2"]);
+      cleanup();
+
+      const second = editing();
+      fireEvent.blur(second.field);
+      expect(second.names()).toEqual(["CLK2"]);
+    });
+
+    it("renames again after a rename was cancelled", () => {
+      const { field, names } = editing();
+      fireEvent.keyDown(field, { key: "Escape" });
+
+      fireEvent.doubleClick(screen.getByText("S1"));
+      const again = screen.getByDisplayValue("S1");
+      fireEvent.change(again, { target: { value: "DATA" } });
+      fireEvent.keyDown(again, { key: "Enter" });
+
+      expect(names()).toEqual(["DATA"]);
+    });
   });
 
   it("draws a sniffer that was added later under the ticks it was sampled at", () => {

@@ -26,7 +26,7 @@ import type {
 } from "@/tools/logic/lib/types";
 import { useSchematicDocument, useSchematicFile } from "@/tools/logic/lib/SchematicContext";
 import { notAnImageNotice } from "@/tools/logic/lib/notices";
-import { getDecorationGeometry, type DecorationOfType } from "@/tools/logic/lib/decoration-geometry";
+import { arcEndFor, arcSpanPercent, getDecorationGeometry, type DecorationOfType } from "@/tools/logic/lib/decoration-geometry";
 import { ToggleSwitch } from "@/tools/logic/components/property-panel/ToggleSwitch";
 import { ON_FILL_COLOR } from "@/tools/logic/lib/constants";
 
@@ -608,9 +608,7 @@ function CirclePositionSection({
   onPropertyChange: DecorationPropertyChange;
 }) {
   const isArc = decoration.startAngle !== undefined && decoration.endAngle !== undefined;
-  const arcPercentage = isArc
-    ? Math.round(((decoration.endAngle! - decoration.startAngle!) / 360) * 100)
-    : 100;
+  const arcPercentage = isArc ? arcSpanPercent(decoration.startAngle!, decoration.endAngle!) : 100;
 
   return (
     <>
@@ -663,8 +661,10 @@ function CirclePositionSection({
                 onPropertyChange("startAngle", undefined);
                 onPropertyChange("endAngle", undefined);
               } else {
-                onPropertyChange("startAngle", 0);
-                onPropertyChange("endAngle", (pct / 100) * 360);
+                // From where the arc starts: it was sent back to 0 at the slider's first move
+                const start = decoration.startAngle ?? 0;
+                onPropertyChange("startAngle", start);
+                onPropertyChange("endAngle", arcEndFor(start, pct));
               }
             }}
             min={5}
@@ -713,9 +713,7 @@ function EllipsePositionSection({
   onPropertyChange: DecorationPropertyChange;
 }) {
   const isArc = decoration.startAngle !== undefined && decoration.endAngle !== undefined;
-  const arcPercentage = isArc
-    ? Math.round(((decoration.endAngle! - decoration.startAngle!) / 360) * 100)
-    : 100;
+  const arcPercentage = isArc ? arcSpanPercent(decoration.startAngle!, decoration.endAngle!) : 100;
 
   return (
     <>
@@ -778,8 +776,10 @@ function EllipsePositionSection({
                 onPropertyChange("startAngle", undefined);
                 onPropertyChange("endAngle", undefined);
               } else {
-                onPropertyChange("startAngle", 0);
-                onPropertyChange("endAngle", (pct / 100) * 360);
+                // From where the arc starts: it was sent back to 0 at the slider's first move
+                const start = decoration.startAngle ?? 0;
+                onPropertyChange("startAngle", start);
+                onPropertyChange("endAngle", arcEndFor(start, pct));
               }
             }}
             min={5}

@@ -918,6 +918,22 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: a change to a device's settings or to a pin's options
+  reaches its pins at the next tick. A constant kept driving its old
+  value in Debug, and an input made inverting kept reading the old
+  level, until Reset.
+- Logic Simulator: a wire between two buses of different widths is still
+  in the circuit, and still reported, after Save and Open. It was dropped
+  on Open with nothing said, though the sheet went on drawing it.
+- Logic Simulator: Escape cancels a sniffer rename in the Digital
+  Analyzer. It committed the name it should have thrown away.
+- Logic Simulator: the export dialog no longer shows the failure of an
+  earlier visit; the Items list does not open a new sheet's device
+  because the last sheet's device of that id was open; and the tick log
+  does not open a tick of a new run for the same reason.
+- Logic Simulator: the arc "Fill %" slider keeps the arc's start angle,
+  and shows the span of an arc that runs through 0 instead of a negative
+  figure.
 - Logic Simulator: open-collector 74xx outputs wired together no longer
   raise a "driven by several outputs" warning. The wired-AND is what
   those parts are for.

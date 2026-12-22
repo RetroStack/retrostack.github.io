@@ -10,7 +10,7 @@
  * - Each signal shows its logic value over time
  */
 
-import { memo, useState, useCallback, useMemo } from "react";
+import { memo, useState, useCallback, useMemo, useRef } from "react";
 import type { SnifferData, LogicValue, SignalValue, SnifferId, BusValue } from "@/tools/logic/lib/types";
 import { isBusValue } from "@/tools/logic/lib/types";
 import { useSchematicMode, useSchematicRuntime, useSchematicDebug } from "@/tools/logic/lib/SchematicContext";
@@ -65,18 +65,32 @@ function DigitalAnalyzerComponent({ embedded = false }: DigitalAnalyzerProps) {
   const maxTicks = Math.max(10, columns.size);
 
   // Handle rename
+  // Set by Escape, so that a blur the closing field may still send commits nothing
+  const renameCancelledRef = useRef(false);
+
   const handleStartRename = useCallback((id: string, currentName: string) => {
+    renameCancelledRef.current = false;
     setEditingId(id);
     setEditValue(currentName);
   }, []);
 
   const handleFinishRename = useCallback(() => {
+    if (renameCancelledRef.current) return;
     if (editingId && editValue.trim()) {
       renameSniffer(editingId as SnifferId, editValue.trim());
     }
     setEditingId(null);
     setEditValue("");
   }, [editingId, editValue, renameSniffer]);
+
+  // Escape closes the field and keeps the name. It put the old name back
+  // into the field and then finished the rename, with the handler of that
+  // same render, which still held what had been typed: Escape committed it.
+  const handleCancelRename = useCallback(() => {
+    renameCancelledRef.current = true;
+    setEditingId(null);
+    setEditValue("");
+  }, []);
 
   const currentTick = useRuntimeStatus(runtime.status, (s) => s.tickCount);
 
@@ -245,6 +259,7 @@ function DigitalAnalyzerComponent({ embedded = false }: DigitalAnalyzerProps) {
                   onStartRename={() => handleStartRename(data.sniffer.id, data.sniffer.name)}
                   onEditChange={setEditValue}
                   onFinishRename={handleFinishRename}
+                  onCancelRename={handleCancelRename}
                 />
               ))}
             </div>
@@ -336,6 +351,7 @@ function SignalLabel({
   onStartRename,
   onEditChange,
   onFinishRename,
+  onCancelRename,
 }: {
   data: SnifferData;
   isSelected: boolean;
@@ -345,6 +361,7 @@ function SignalLabel({
   onStartRename: () => void;
   onEditChange: (value: string) => void;
   onFinishRename: () => void;
+  onCancelRename: () => void;
 }) {
   const { sniffer } = data;
 
@@ -369,10 +386,7 @@ function SignalLabel({
           onBlur={onFinishRename}
           onKeyDown={(e) => {
             if (e.key === "Enter") onFinishRename();
-            if (e.key === "Escape") {
-              onEditChange(sniffer.name);
-              onFinishRename();
-            }
+            if (e.key === "Escape") onCancelRename();
           }}
           autoFocus
           style={{

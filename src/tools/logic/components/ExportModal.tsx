@@ -42,6 +42,13 @@ function ExportModalComponent({ isOpen, onClose, initialFormat = "png", getSvg }
   const getContentBounds = useContentBounds();
   const { exportPNG, exportSVG, exportPDF, isExporting } = useSchematicExport({ getSvg, getContentBounds });
   const [error, setError] = useState<string | null>(null);
+  // The dialog stays mounted while it is closed: the failure of one visit
+  // was still there at the next, though the sheet had something to export by then.
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (wasOpen !== isOpen) {
+    setWasOpen(isOpen);
+    setError(null);
+  }
 
   const [format, setFormat] = useState<ExportFormat>(initialFormat);
   const [padding, setPadding] = useState(20);

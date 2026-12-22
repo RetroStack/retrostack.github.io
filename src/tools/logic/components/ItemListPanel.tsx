@@ -11,9 +11,9 @@
  * - Click decoration to select it in the schematic
  */
 
-import { memo, useState, useCallback, useRef, useMemo } from "react";
+import { memo, useState, useCallback, useEffect, useRef, useMemo } from "react";
 import type { DeviceId, DecorationId, HighlightedConnection, Decoration, DecorationType } from "@/tools/logic/lib/types";
-import { useSchematicRuntime, useSchematicDocument, useSchematicSelection } from "@/tools/logic/lib/SchematicContext";
+import { useSchematicRuntime, useSchematicDocument, useSchematicSelection, useSchematicFile } from "@/tools/logic/lib/SchematicContext";
 import { DECORATION_GEOMETRY, getDecorationGeometry } from "@/tools/logic/lib/decoration-geometry";
 import { formatDeviceId, formatDeviceIdentifier } from "@/tools/logic/lib/utils";
 
@@ -59,6 +59,19 @@ function ItemListPanelComponent() {
 
   // Track last clicked device for shift-select range
   const lastClickedDeviceRef = useRef<DeviceId | null>(null);
+
+  // All three are kept by device id, and a new or an opened sheet starts its
+  // ids again: its D0 came up open because the last sheet's D0 had been.
+  const { documentsReplaced } = useSchematicFile();
+  const [shownDocument, setShownDocument] = useState(documentsReplaced);
+  if (shownDocument !== documentsReplaced) {
+    setShownDocument(documentsReplaced);
+    setManuallyExpandedDevices(new Set());
+    setAutoExpandedDevice(null);
+  }
+  useEffect(() => {
+    lastClickedDeviceRef.current = null;
+  }, [documentsReplaced]);
 
   // Get all devices
   const allDevices = Array.from(runtime.runtime.getAllDevices());

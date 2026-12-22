@@ -337,9 +337,12 @@ export class LogicRuntime {
       }
     }
 
-    // Add all connections
+    // Add all connections, as they were: a wire between two buses stays in
+    // a circuit when one of them is given another width, and validate()
+    // reports it. Offered to addConnection, which refuses two widths, such
+    // a wire was dropped here with nothing said, and its error with it.
     for (const connection of data.connections) {
-      runtime.addConnection(connection.from, connection.to);
+      runtime.connect(connection.from, connection.to, true);
     }
 
     return runtime;
@@ -737,6 +740,32 @@ export class LogicRuntime {
   }
 
   /**
+   * Run a device again on what is set on it now, after an edit to its
+   * config or to a pin's options.
+   *
+   * Both were stored and nothing was computed, so the pins kept what they
+   * had been given under the old setting: a CONSTANT drove its old value,
+   * and an input made inverting went on reading the level it had read. In
+   * Debug, which keeps the circuit's state, that stood until Reset.
+   *
+   * Each input is read again from its drivers, under the options it has
+   * now, and then the device is computed once: its results go through the
+   * queue, where its outputs' options are applied. Once for an edit, not
+   * once for each key the edit sets, and not at all for the writes that
+   * build a copy (see settleDevice on why a compute is not free).
+   */
+  refreshDevice(deviceId: DeviceId): void {
+    const device = this.devices.get(deviceId);
+    if (!device) return;
+    for (const [pinName, pinDef] of Object.entries(this.getDevicePinConfiguration(device))) {
+      if (pinDef.direction === "output") continue;
+      const wireValue = this.resolveDriversFor({ deviceId, pinName });
+      device.context.input.set(pinName, this.resolveInputValue(device, pinName, wireValue));
+    }
+    this.settleDevice(deviceId);
+  }
+
+  /**
    * Get the pin config options for a pin
    */
   getPinConfig(deviceId: DeviceId, pinName: PinName): PinConfigOptions | undefined {
@@ -824,10 +853,15 @@ export class LogicRuntime {
    * Returns false if the target pin already has a connection or bus widths mismatch
    */
   addConnection(from: CompositePin, to: CompositePin): ConnectResult {
+    return this.connect(from, to, false);
+  }
+
+  /** addConnection; `whateverTheWidths` for a connection read from a file, which is not refused for two widths. */
+  private connect(from: CompositePin, to: CompositePin, whateverTheWidths: boolean): ConnectResult {
     [from, to] = this.orientEdge(from, to);
     const fromDevice = this.devices.get(from.deviceId);
     const toDevice = this.devices.get(to.deviceId);
-    if (fromDevice && toDevice) {
+    if (fromDevice && toDevice && !whateverTheWidths) {
       const fromPinConfig = this.getDevicePinConfiguration(fromDevice);
       const toPinConfig = this.getDevicePinConfiguration(toDevice);
       const fromDef = fromPinConfig[from.pinName];

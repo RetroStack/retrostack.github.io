@@ -405,6 +405,10 @@ export function useLogicRuntime(
   const setPinConfigOption = useCallback(
     (deviceId: DeviceId, pinName: PinName, option: keyof PinConfigOptions, value: boolean) => {
       runtimeRef.current?.setPinConfigOption(deviceId, pinName, option, value);
+      // This is the edit of one option, from the panel or an agent's call:
+      // the device is run again under it. (A copy's options are written
+      // whole, through setPinConfig, before the copy has run at all.)
+      runtimeRef.current?.refreshDevice(deviceId);
       updateState();
       bumpConfigVersion();
     },

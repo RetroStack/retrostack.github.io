@@ -86,6 +86,11 @@ function TickLogPanelComponent() {
   const { setSelection } = useSchematicSelection();
   const { tickLogs, clearTickLogs } = useSchematicDebug();
   const [expandedTicks, setExpandedTicks] = useState<Set<number>>(() => new Set());
+  // The open groups are kept by tick number, and a log that is cleared may
+  // start its numbers again: tick 0 of the next run came up open.
+  if (tickLogs.length === 0 && expandedTicks.size > 0) {
+    setExpandedTicks(new Set());
+  }
 
   // Toggle tick expansion
   const toggleTick = useCallback((tickNumber: number) => {
