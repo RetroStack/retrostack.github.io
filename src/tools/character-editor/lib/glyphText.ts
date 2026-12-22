@@ -45,6 +45,17 @@ export function textLines(characters: readonly Character[], text: string): (Char
   }));
 }
 
+/**
+ * Every character of the set in its order, `perLine` to a line: what Text
+ * Preview's All Characters shows. By index and not through text, where
+ * character 10 is a line break and was never drawn.
+ */
+export function allCharacterLines(characters: readonly Character[], perLine = 16): Character[][] {
+  const lines: Character[][] = [];
+  for (let start = 0; start < characters.length; start += perLine) lines.push(characters.slice(start, start + perLine));
+  return lines;
+}
+
 /** Text set in the font, as rows of text: each line of the text becomes `height` rows. */
 export function textRows(characters: readonly Character[], config: Pick<CharacterSetConfig, "width" | "height">, text: string): string[] {
   const blank = OFF.repeat(config.width);

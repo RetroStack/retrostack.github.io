@@ -1,4 +1,5 @@
-import { characterRows, parseCharacterRows, textLines, textRows } from "@/tools/character-editor/lib/glyphText";
+import { allCharacterLines, characterRows, parseCharacterRows, textLines, textRows } from "@/tools/character-editor/lib/glyphText";
+import type { Character } from "@/tools/character-editor/lib/types";
 
 describe("glyph text", () => {
   const glyph = { pixels: [[true, false], [false, true]] };
@@ -32,3 +33,27 @@ describe("text set in the font", () => {
     expect(textRows(characters, { width: 2, height: 2 }, "AA\nB")).toEqual(["#.#.", "#.#.", "..", ".."]);
   });
 });
+
+/*
+ * The preview's All Characters was made as text, one code to a character,
+ * and read back as text: code 10 is a line break. Character 10 was never
+ * drawn, and the first line broke in two after ten characters.
+ */
+describe("allCharacterLines", () => {
+  const set = (count: number): Character[] => Array.from({ length: count }, (_, index) => ({ pixels: [[index % 2 === 0]] }));
+
+  it("gives every character in its order, sixteen to a line, the tenth among them", () => {
+    const characters = set(40);
+
+    const lines = allCharacterLines(characters);
+
+    expect(lines.map((line) => line.length)).toEqual([16, 16, 8]);
+    expect(lines.flat()).toEqual(characters);
+    expect(lines[0]![10]).toBe(characters[10]);
+  });
+
+  it("gives no line for a set of none", () => {
+    expect(allCharacterLines([])).toEqual([]);
+  });
+});
+

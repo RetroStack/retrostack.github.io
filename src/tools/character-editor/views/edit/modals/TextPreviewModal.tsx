@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { CustomColors } from "@/tools/character-editor/lib/data/colorPresets";
-import { textLines } from "@/tools/character-editor/lib/glyphText";
+import { allCharacterLines, textLines } from "@/tools/character-editor/lib/glyphText";
 import { ColorPresetSelector } from "@/tools/character-editor/components/selectors/ColorPresetSelector";
 import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/core/components/Modal";
 import { CRTEffectsOverlay } from "@/tools/character-editor/views/edit/components/CRTEffectsOverlay";
@@ -31,25 +31,6 @@ const SAMPLE_TEXTS = [
   { label: "Symbols", text: "!@#$%^&*()_+-=[]{}\\|;':\",./<>?" },
   { label: "ASCII Art", text: "+------------------+\n|  RETRO COMPUTER  |\n+------------------+" },
 ];
-
-/**
- * Generates text containing all characters from index 0 to count-1
- * Uses character codes directly, displaying 16 characters per line
- */
-function generateAllCharactersText(count: number): string {
-  const lines: string[] = [];
-  const charsPerLine = 16;
-
-  for (let i = 0; i < count; i += charsPerLine) {
-    let line = "";
-    for (let j = i; j < Math.min(i + charsPerLine, count); j++) {
-      // Use character codes directly - the index shift will map these to the right characters
-      line += String.fromCharCode(j);
-    }
-    lines.push(line);
-  }
-  return lines.join("\n");
-}
 
 /** Scale options */
 const SCALE_OPTIONS = [
@@ -139,6 +120,16 @@ export function TextPreviewModal({
   colors: initialColors,
 }: TextPreviewModalProps) {
   const [text, setText] = useState("");
+  // Showing the whole set, which is what the preview opens on, and not text typed or chosen.
+  const [showingAll, setShowingAll] = useState(true);
+  const showText = useCallback((next: string) => {
+    setText(next);
+    setShowingAll(false);
+  }, []);
+  const showAll = useCallback(() => {
+    setText("");
+    setShowingAll(true);
+  }, []);
   const [scale, setScale] = useState(2);
   const [localColors, setLocalColors] = useState<CustomColors>(initialColors);
   const [crtSettings, setCrtSettings] = useState<CRTSettings>(() => getCRTSettings());
@@ -150,17 +141,10 @@ export function TextPreviewModal({
     saveCRTSettings(settings);
   }, []);
 
-  // Generate "All Characters" text based on character count
-  const allCharactersText = useMemo(() => {
-    return generateAllCharactersText(characters.length);
-  }, [characters.length]);
-
-  // Set default text to "All Characters" when modal opens
+  // Show the whole set when the modal opens
   useEffect(() => {
-    if (isOpen) {
-      setText(allCharactersText);
-    }
-  }, [isOpen, allCharactersText]);
+    if (isOpen) showAll();
+  }, [isOpen, showAll]);
 
   // Update colors when props change
   useEffect(() => {
@@ -174,8 +158,9 @@ export function TextPreviewModal({
     }
   }, [isOpen]);
 
-  // Convert text to character indices (direct mapping by char code)
-  const renderedLines = useMemo(() => textLines(characters, text), [text, characters]);
+  // The whole set by index, or text by its characters' codes. The set was shown as text too,
+  // one code to a character, and code 10 is a line break: character 10 was never drawn.
+  const renderedLines = useMemo(() => (showingAll ? allCharacterLines(characters) : textLines(characters, text)), [showingAll, text, characters]);
 
   return (
     <Modal ariaLabel="Text Preview" isOpen={isOpen} onClose={onClose} size="4xl" maxHeight="90vh">
@@ -193,10 +178,10 @@ export function TextPreviewModal({
               <textarea
                 ref={textareaRef}
                 value={text}
-                onChange={(e) => setText(e.target.value)}
+                onChange={(e) => showText(e.target.value)}
                 rows={6}
                 className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white font-mono placeholder-gray-400 focus:outline-none focus:border-retro-cyan resize-none"
-                placeholder="Type your text here..."
+                placeholder={showingAll ? "Showing all characters. Type your text here..." : "Type your text here..."}
               />
             </div>
 
@@ -205,7 +190,7 @@ export function TextPreviewModal({
               <label className="block text-sm text-gray-300 mb-2">Sample texts</label>
               <div className="flex flex-wrap gap-2">
                 <button
-                  onClick={() => setText(allCharactersText)}
+                  onClick={showAll}
                   className="px-2 py-1 text-xs bg-retro-dark border border-retro-pink/30 rounded text-retro-pink/70 hover:text-retro-pink hover:border-retro-pink/50 transition-colors"
                   title={`Show all ${characters.length} characters`}
                 >
@@ -214,7 +199,7 @@ export function TextPreviewModal({
                 {SAMPLE_TEXTS.map((sample) => (
                   <button
                     key={sample.label}
-                    onClick={() => setText(sample.text)}
+                    onClick={() => showText(sample.text)}
                     className="px-2 py-1 text-xs bg-retro-dark border border-retro-grid/30 rounded text-gray-400 hover:text-retro-cyan hover:border-retro-cyan/50 transition-colors"
                   >
                     {sample.label}
@@ -270,7 +255,7 @@ export function TextPreviewModal({
                 {renderedLines.length === 0 || (renderedLines.length === 1 && renderedLines[0].length === 0) ? (
                   <div className="text-xs text-gray-400 italic">Type something to see the preview...</div>
                 ) : (
-                  <div className="space-y-0">
+                  <div className="space-y-0" data-testid="text-preview-lines">
                     {renderedLines.map((line, lineIndex) => (
                       <div key={lineIndex} className="flex flex-wrap" style={{ minHeight: config.height * scale }}>
                         {line.length === 0 ? (
@@ -295,7 +280,7 @@ export function TextPreviewModal({
               </div>
             </CRTEffectsOverlay>
             <div className="mt-2 text-xs text-gray-400">
-              {text.length} characters, {renderedLines.length} lines
+              {showingAll ? characters.length : text.length} characters, {renderedLines.length} lines
             </div>
           </div>
         </div>
@@ -308,7 +293,7 @@ export function TextPreviewModal({
         </div>
         <div className="flex items-center gap-3">
           <button
-            onClick={() => setText("")}
+            onClick={() => showText("")}
             className="px-4 py-2 text-sm text-gray-400 hover:text-white transition-colors"
           >
             Clear

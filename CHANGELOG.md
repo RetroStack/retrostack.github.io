@@ -1460,6 +1460,10 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Character ROM Editor: Text Preview's All Characters shows every
+  character, sixteen to a line. It was built as text, where character
+  10 is a line break: that character was missing and the first line
+  broke after ten.
 - Character ROM Editor: the image and font importers hold what is typed
   into their number fields to what they can take. A gap of -8 crashed
   the image importer's page, a hundred million forced columns were laid
