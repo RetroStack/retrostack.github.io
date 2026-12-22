@@ -18,6 +18,7 @@
  */
 
 import type { Font as OpenTypeFont } from "opentype.js";
+import { FONT_SUPPORT_FAILED, fontReadError, parsableFontBytes } from "@/tools/character-editor/lib/import/fontBytes";
 import { Character } from "@/tools/character-editor/lib/types";
 import type { WorkerRequest, WorkerResponse } from "./fontImportWorker";
 import type { FontImportOptions, FontNameTable } from "./fontImportUtils";
@@ -60,20 +61,16 @@ export async function loadFontFile(file: File): Promise<OpenTypeFont> {
     opentype = await import("opentype.js");
   } catch {
     // The parser is a lazily loaded chunk; a visitor can only retry the load.
-    throw new Error("Font support failed to load. Reload the page and try again.");
+    throw new Error(FONT_SUPPORT_FAILED);
   }
 
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
 
     reader.onload = (e) => {
-      try {
-        const arrayBuffer = e.target?.result as ArrayBuffer;
-        const font = opentype.parse(arrayBuffer);
-        resolve(font);
-      } catch (error) {
-        reject(new Error(`Failed to parse font: ${error}`));
-      }
+      parsableFontBytes(e.target?.result as ArrayBuffer)
+        .then((bytes) => resolve(opentype.parse(bytes)))
+        .catch((error: unknown) => reject(fontReadError(error)));
     };
 
     reader.onerror = () => reject(new Error("Failed to read font file"));

@@ -55,6 +55,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@mlc-ai/web-llm": "0.2.85",
     "@monaco-editor/react": "^4.7.0",
+    "brotli": "^2.2.0",
     "fflate": "^0.8.3",
     "flatbush": "^4.6.2",
     "flexlayout-react": "^0.8.19",

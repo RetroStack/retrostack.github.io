@@ -24,10 +24,11 @@ module.exports = {
     // inlined) loads under CommonJS as it is, so no transform is needed.
     "^flatbush$": "<rootDir>/node_modules/flatbush/flatbush.js",
   },
-  // Everything under node_modules is left untransformed except the ESM-only package above.
-  transformIgnorePatterns: ["/node_modules/(?!flexlayout-react/)"],
+  // Everything under node_modules is left untransformed except the ESM-only packages:
+  // flexlayout-react above, and brotli, the decoder the font importer unpacks WOFF2 with.
+  transformIgnorePatterns: ["/node_modules/(?!(flexlayout-react|brotli)/)"],
   transform: {
-    "node_modules/flexlayout-react/.+\\.js$": [
+    "node_modules/(flexlayout-react|brotli)/.+\\.js$": [
       "ts-jest",
       { isolatedModules: true, tsconfig: { allowJs: true, module: "commonjs", esModuleInterop: true, target: "ES2020" } },
     ],

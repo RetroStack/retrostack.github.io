@@ -1458,6 +1458,17 @@ phase adds its line here.
   opens again; it could be saved and then not opened. A label typed into a
   Truth Table Input is kept to one of the eight letters.
 
+### Phase 6 - Character, binary, ROM export and Files correctness
+
+- Character ROM Editor: a WOFF2 font is imported. The picker offered
+  .woff2 and the page answered with the parser's own "WOFF2 require an
+  external decompressor library"; the file is now unpacked first, with
+  a Brotli decoder (`brotli`, a new dependency) that is fetched only
+  when such a font is chosen. The agent's `charrom_import_font` takes
+  one as well.
+- Character ROM Editor: a font file that cannot be read says "This font
+  file could not be read." in place of the parser's reason.
+
 ### Phase 8 - Test and CI safety net (the part needed before Phase 2)
 
 - `npm run test:e2e` no longer runs the visual specs, whose baselines exist

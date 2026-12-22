@@ -57,6 +57,7 @@ export type WorkerResponse =
 
 // Import types from opentype.js (types-only import for Web Worker compatibility)
 import type { Font as OpenTypeFont } from "opentype.js";
+import { parsableFontBytes } from "@/tools/character-editor/lib/import/fontBytes";
 import { getFontFamilyName, type FontNameTable } from "./fontImportUtils";
 
 // Track cancelled job IDs
@@ -100,8 +101,8 @@ self.onmessage = async (event: MessageEvent<WorkerRequest | { type: "cancel"; id
         return;
       }
 
-      // Parse font
-      const font: OpenTypeFont = opentype.parse(fontData);
+      // Parse font, a WOFF2 file unpacked first
+      const font: OpenTypeFont = opentype.parse(await parsableFontBytes(fontData));
       const fontFamily = getFontFamilyName(font.names as FontNameTable | undefined);
 
       const characters: { pixels: boolean[][] }[] = [];

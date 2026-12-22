@@ -43,7 +43,7 @@ const STEP_LABELS = ["Configure", "Metadata", "Save"];
 const DEBOUNCE_DELAY = 200;
 
 /**
- * Font import view - Rasterize characters from TTF/OTF/WOFF font files
+ * Font import view - Rasterize characters from TTF/OTF/WOFF/WOFF2 font files
  */
 export function Page() {
   const router = useRouter();
@@ -321,7 +321,7 @@ export function Page() {
                   <div className="space-y-4">
                     <div className="text-center mb-6">
                       <h2 className="text-lg font-medium text-gray-200 mb-2">Upload Font File</h2>
-                      <p className="text-sm text-gray-400">Select a TTF, OTF, or WOFF font file</p>
+                      <p className="text-sm text-gray-400">Select a TTF, OTF, WOFF, or WOFF2 font file</p>
                     </div>
 
                     <FileDropZone
@@ -367,8 +367,8 @@ export function Page() {
 
                     <div className="text-xs text-gray-400 space-y-1">
                       <p>
-                        <strong>Tip:</strong> TrueType (.ttf), OpenType (.otf), and Web Open Font Format (.woff) files
-                        are supported.
+                        <strong>Tip:</strong> TrueType (.ttf), OpenType (.otf), and Web Open Font Format (.woff, .woff2)
+                        files are supported.
                       </p>
                       <p>The font will be rasterized at the specified size to create bitmap characters.</p>
                     </div>

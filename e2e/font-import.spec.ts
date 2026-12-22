@@ -8,7 +8,8 @@ import { join } from "node:path";
  * Font parsing runs in a Web Worker that loads opentype.js, a path no unit
  * test can exercise under jsdom. Uploading the bundled TrueType fixture and
  * waiting for the rendered preview is the one check that the worker, the
- * library and the wizard wiring still agree.
+ * library and the wizard wiring still agree. The same font packed as WOFF2
+ * checks the decoder chunk the worker fetches for that format.
  */
 
 const FIXTURE = join(__dirname, "..", "test-fixtures", "OpenDyslexic3-Regular.ttf");
@@ -31,6 +32,35 @@ test.describe("Character Editor - Font Import", () => {
 
     // A successful parse is what unlocks the next wizard step.
     await expect(page.getByRole("button", { name: "Next", exact: true })).toBeEnabled();
+  });
+
+  test("reads a WOFF2 font to the same glyphs as the font it was packed from", async ({ page }) => {
+    // The Brotli decoder is a chunk of its own that the worker fetches for a WOFF2 file: only a browser shows it arrives.
+    const input = page.locator('input[type="file"]');
+    const summary = page.getByText(/\d+ glyphs, \d+ missing/);
+
+    await input.setInputFiles(FIXTURE);
+    await expect(summary).toBeVisible({ timeout: 30000 });
+    const plain = await summary.innerText();
+
+    await page.getByRole("button", { name: "Change" }).click();
+    await input.setInputFiles(FIXTURE.replace(/\.ttf$/, ".woff2"));
+    await expect(page.getByText("OpenDyslexic3-Regular.woff2")).toBeVisible({ timeout: 30000 });
+    await expect(summary).toBeVisible({ timeout: 30000 });
+    expect(await summary.innerText()).toBe(plain);
+    await expect(page.getByText(/external decompressor|could not be read/)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Next", exact: true })).toBeEnabled();
+  });
+
+  test("says a font file that holds no font could not be read", async ({ page }) => {
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "empty.ttf",
+      mimeType: "font/ttf",
+      buffer: Buffer.from("These are just words, at some length, and no font at all."),
+    });
+
+    await expect(page.getByText("This font file could not be read.")).toBeVisible({ timeout: 30000 });
+    await expect(page.getByRole("button", { name: "Next", exact: true })).toBeDisabled();
   });
 
   test("rejects a file that is not a font", async ({ page }) => {

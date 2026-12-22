@@ -88,6 +88,9 @@ test("imports a ROM dump, a font and an image sheet through the importers' tools
   const font = await callAgentTool(page, "charrom_import_font", { file: { name: "OpenDyslexic3-Regular.ttf", base64: fixture("OpenDyslexic3-Regular.ttf") }, startCode: 65, endCode: 66, width: 8, height: 8, preview: true, glyphLimit: 1 });
   expect(font).toMatchObject({ ok: true, result: { characters: 2, imported: 2 } });
   expect((font.result as { glyphs: { rows: string[] }[] }).glyphs[0]!.rows.join("")).toContain("#");
+  // The same font packed as WOFF2 draws the same two letters.
+  const packed = await callAgentTool(page, "charrom_import_font", { file: { name: "OpenDyslexic3-Regular.woff2", base64: fixture("OpenDyslexic3-Regular.woff2") }, startCode: 65, endCode: 66, width: 8, height: 8, preview: true, glyphLimit: 1 });
+  expect((packed.result as { glyphs: unknown[] }).glyphs).toEqual((font.result as { glyphs: unknown[] }).glyphs);
 
   // A PNG this tool exported carries its own grid, so it needs no settings.
   await gotoSettled(page, "/tools/character-rom-editor/import/image/");

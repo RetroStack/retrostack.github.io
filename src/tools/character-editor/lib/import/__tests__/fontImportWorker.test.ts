@@ -13,9 +13,11 @@
  */
 const drawnCodes: number[] = [];
 let glyphCodes = new Set<number>();
+/** The first four bytes of everything the parser was handed. */
+const mockParsed: number[][] = [];
 
 jest.mock("opentype.js", () => ({
-  parse: () => ({
+  parse: (bytes: ArrayBuffer) => (mockParsed.push([...new Uint8Array(bytes).subarray(0, 4)]), {
     names: { fontFamily: { en: "Fixture Sans" } },
     unitsPerEm: 1000,
     ascender: 800,
@@ -31,6 +33,9 @@ jest.mock("opentype.js", () => ({
     },
   }),
 }));
+
+import { readFileSync } from "node:fs";
+import path from "node:path";
 
 type Posted = Record<string, unknown> & { type: string };
 
@@ -65,11 +70,11 @@ class OffscreenCanvasStub {
 // stubs above, which are only read once a message is handled.
 import "../fontImportWorker";
 
-function request(overrides: Partial<{ id: string; startCode: number; endCode: number }> = {}) {
+function request(overrides: Partial<{ id: string; startCode: number; endCode: number; fontData: ArrayBuffer }> = {}) {
   return {
     type: "parse" as const,
     id: overrides.id ?? "job-1",
-    fontData: new ArrayBuffer(8),
+    fontData: overrides.fontData ?? new ArrayBuffer(8),
     options: {
       charWidth: 4,
       charHeight: 4,
@@ -123,6 +128,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   posted.length = 0;
+  mockParsed.length = 0;
   drawnCodes.length = 0;
   glyphCodes = new Set([65, 66]);
 });
@@ -199,6 +205,38 @@ describe("parsing a font", () => {
     expect(ofType("error")[0]).toMatchObject({ id: "job-1", error: "not a font" });
     expect(ofType("result")).toHaveLength(0);
     opentype.parse = parse;
+  });
+});
+
+/*
+ * The parser reads TrueType, OpenType and WOFF. A WOFF2 file reached it as it
+ * was, and the worker posted the parser's refusal: "WOFF2 require an external
+ * decompressor library, see examples at: …".
+ */
+describe("a WOFF2 font", () => {
+  const woff2 = () => {
+    const bytes = readFileSync(path.join(process.cwd(), "test-fixtures", "OpenDyslexic3-Regular.woff2"));
+    return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+  };
+
+  it("is unpacked before the parser sees it: a TrueType font, not the packed file", async () => {
+    await send(request({ fontData: woff2() }));
+
+    expect(mockParsed).toEqual([[0, 1, 0, 0]]);
+    expect(ofType("result")).toHaveLength(1);
+  });
+
+  it("that is cut short is reported as damaged, and nothing is parsed", async () => {
+    await send(request({ fontData: woff2().slice(0, 4000) }));
+
+    expect(ofType("error")).toEqual([{ type: "error", id: "job-1", error: "This WOFF2 font is damaged and could not be read." }]);
+    expect(mockParsed).toEqual([]);
+  });
+
+  it("leaves any other font as it came", async () => {
+    await send(request({ fontData: new Uint8Array([0, 1, 0, 0, 9, 9, 9, 9]).buffer }));
+
+    expect(mockParsed).toEqual([[0, 1, 0, 0]]);
   });
 });
 
