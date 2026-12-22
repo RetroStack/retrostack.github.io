@@ -4,8 +4,12 @@
  * VGM has no 6581 or 8580 in its chip list, and the C64 formats that do —
  * PSID and RSID — embed a 6502 player program rather than a register log, which
  * this tool has no way to produce. So a SID track leaves as the register file
- * itself: one row per frame, one column per register, exactly what the chip
- * received.
+ * itself: one row per frame, one column per register, what the chip held at
+ * the end of each frame.
+ *
+ * A row is the frame's last word on each register. A gate lowered and raised
+ * again inside one frame - how a note starts its envelope again on a voice
+ * that is still sounding - shows only as the raised gate.
  *
  * That is not a playback format, and it is not pretending to be one. It is what
  * you feed a SID emulator's register interface, diff against a real machine's

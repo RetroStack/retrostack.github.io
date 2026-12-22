@@ -330,6 +330,82 @@ describe("SidDriver — envelope and gating", () => {
     expect(chip.read(4) & CONTROL_PULSE).toBe(held & CONTROL_PULSE);
   });
 
+  /*
+   * A SID envelope starts again only when its gate bit rises. A note that
+   * takes over a voice whose gate is still up - the next note of a run, the
+   * same note on a loop's next pass - wrote the gate up again, which is no
+   * rise: the envelope stayed where the last note had left it. A plucked
+   * sound, which decays to nothing while the key is held, played its first
+   * note and then silence.
+   */
+  describe("a note that takes over a voice whose gate is up", () => {
+    function recordingSid() {
+      const chip = new SidChip(SID_CONFIG);
+      const control: number[] = [];
+      const driver = new SidDriver(
+        {
+          write: (register, value) => {
+            if (register === 4) control.push(value);
+            chip.write(register, value);
+          },
+          reset: () => chip.reset(),
+        },
+        SID_CONFIG,
+      );
+      return { chip, driver, control };
+    }
+
+    it("lowers the gate for a moment, so the envelope starts again", () => {
+      const { chip, driver, control } = recordingSid();
+      const instrument = sidInstrument();
+      driver.applyFrame([note(instrument, { tick: 3 })], FRAME_RATE);
+      control.length = 0;
+
+      driver.applyFrame([note(instrument, { pitch: 64, tick: 0 })], FRAME_RATE);
+
+      expect(control).toHaveLength(2);
+      expect(control[0] & CONTROL_GATE).toBe(0);
+      expect(control[1] & CONTROL_GATE).not.toBe(0);
+      // Only the gate differs: the waveform is not cut for the moment in between.
+      expect(control[0]).toBe(control[1] & ~CONTROL_GATE);
+      expect(chip.read(4) & CONTROL_GATE).not.toBe(0);
+    });
+
+    it("leaves a note that goes on sounding alone", () => {
+      const { driver, control } = recordingSid();
+      const instrument = sidInstrument();
+      driver.applyFrame([note(instrument, { tick: 0 })], FRAME_RATE);
+      control.length = 0;
+
+      driver.applyFrame([note(instrument, { tick: 1 })], FRAME_RATE);
+
+      expect(control).toHaveLength(1);
+      expect(control[0] & CONTROL_GATE).not.toBe(0);
+    });
+
+    it("writes the gate once for a note on a voice that was at rest", () => {
+      const { driver, control } = recordingSid();
+
+      driver.applyFrame([note(sidInstrument(), { tick: 0 })], FRAME_RATE);
+
+      expect(control).toHaveLength(1);
+    });
+  });
+
+  // "Release when the note ends" was stored, shown and served to agents, and read by nothing.
+  it("holds the gate past the end of a note whose instrument does not release there", () => {
+    const { chip, driver } = makeSid();
+    const instrument = sidInstrument({ gateOffOnNoteEnd: false });
+
+    driver.applyFrame([note(instrument, { releaseTick: null })], FRAME_RATE);
+    driver.applyFrame([note(instrument, { tick: 1, releaseTick: 0 })], FRAME_RATE);
+    expect(chip.read(4) & CONTROL_GATE).not.toBe(0);
+
+    // The voice is let go in the end, when the renderer retires the note.
+    driver.applyFrame([null], FRAME_RATE);
+    expect(chip.read(4) & CONTROL_GATE).toBe(0);
+  });
+
   it("keeps the waveform bits after a voice falls idle, so the release runs", () => {
     const { chip, driver } = makeSid();
 

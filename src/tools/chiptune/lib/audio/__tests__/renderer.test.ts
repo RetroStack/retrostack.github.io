@@ -1,7 +1,8 @@
 import { peakLevel, rmsLevel } from "@/core/lib/audio/mix";
 import { makeClip, makeNote, makePattern, makeSong, resetTestIds } from "@/tools/chiptune/lib/model/__tests__/fixtures";
-import { audibleSong, ayTrack, twoChipSong } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
-import { AY_PRESETS } from "@/tools/chiptune/lib/audio/instruments/presets";
+import { audibleSong, ayTrack, sidTrack, twoChipSong } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
+import { AY_PRESETS, SID_PRESETS } from "@/tools/chiptune/lib/audio/instruments/presets";
+import type { SidInstrument } from "@/tools/chiptune/lib/types";
 import { audibleTrackIds, sequenceSong, sequenceTrack } from "../sequencer";
 import { renderSongToBuffers, SongRenderer } from "../renderer";
 import { resolveSongEndRow } from "@/tools/chiptune/lib/model/arrangement";
@@ -297,6 +298,98 @@ describe("SongRenderer — chunk invariance", () => {
     const twice = renderSongToBuffers(twoChipSong(), { sampleRate: SAMPLE_RATE });
 
     expect(Array.from(once.left)).toEqual(Array.from(twice.left));
+  });
+});
+
+/** One SID track playing `notes` on its first voice, with `instrument`. */
+function sidVoiceSong(instrument: SidInstrument, notes: Array<{ startRow: number; lengthRows: number; pitch?: number }>, lengthRows = 16) {
+  const pattern = makePattern({
+    lengthRows,
+    notes: notes.map((entry, index) =>
+      makeNote({ id: `n${index}`, pitch: 60, ...entry, instrumentId: instrument.id, voiceLock: 0 }),
+    ),
+  });
+  return makeSong({
+    // 16 rows a second: a row is 62.5 ms, and 1,500 samples at the test rate.
+    tempo: { bpm: 240, rowsPerBeat: 4, beatsPerBar: 4, swing: 0 },
+    tracks: [sidTrack({ id: "sid", clips: [makeClip(pattern.id, { startRow: 0 })] })],
+    patterns: { [pattern.id]: pattern },
+    instruments: { [instrument.id]: instrument },
+  });
+}
+
+const SAMPLES_PER_ROW = SAMPLE_RATE / 16;
+
+describe("SongRenderer — SID notes one after another", () => {
+  const pluck = SID_PRESETS.find((preset) => preset.id === "sid-pluck") as SidInstrument;
+
+  /*
+   * A pluck decays to nothing while its key is held. Two of them in a row on
+   * one voice played the first and then silence: the second note found the
+   * gate already up, and an envelope starts only on the gate's rise.
+   */
+  it("plays the second of two adjacent notes as loud as the first", () => {
+    const song = sidVoiceSong(pluck, [
+      { startRow: 0, lengthRows: 8 },
+      { startRow: 8, lengthRows: 8, pitch: 64 },
+    ]);
+
+    const block = renderSongToBuffers(song, { sampleRate: SAMPLE_RATE });
+    const first = peakLevel(block.left.subarray(0, 8 * SAMPLES_PER_ROW));
+    const second = peakLevel(block.left.subarray(8 * SAMPLES_PER_ROW, 16 * SAMPLES_PER_ROW));
+
+    expect(first).toBeGreaterThan(0.01);
+    expect(second).toBeGreaterThan(first / 2);
+  });
+
+  it("plays a note again on each pass of a looping clip", () => {
+    const pattern = makePattern({
+      lengthRows: 8,
+      notes: [makeNote({ id: "n", startRow: 0, lengthRows: 8, pitch: 60, instrumentId: pluck.id, voiceLock: 0 })],
+    });
+    const song = makeSong({
+      tempo: { bpm: 240, rowsPerBeat: 4, beatsPerBar: 4, swing: 0 },
+      tracks: [sidTrack({ id: "sid", clips: [makeClip(pattern.id, { startRow: 0, repeats: 2 })] })],
+      patterns: { [pattern.id]: pattern },
+      instruments: { [pluck.id]: pluck },
+    });
+
+    const block = renderSongToBuffers(song, { sampleRate: SAMPLE_RATE });
+    const first = peakLevel(block.left.subarray(0, 8 * SAMPLES_PER_ROW));
+    const second = peakLevel(block.left.subarray(8 * SAMPLES_PER_ROW, 16 * SAMPLES_PER_ROW));
+
+    expect(second).toBeGreaterThan(first / 2);
+  });
+});
+
+describe("SongRenderer — a SID note that does not release at its end", () => {
+  // Sustains at full level, and falls away in about a tenth of a second once released.
+  const organ = { ...(SID_PRESETS[0] as SidInstrument), id: "held", adsr: { attack: 0, decay: 0, sustain: 15, release: 4 } };
+  const level = (song: ReturnType<typeof sidVoiceSong>, fromRow: number, toRow: number) =>
+    rmsLevel(renderSongToBuffers(song, { sampleRate: SAMPLE_RATE }).left.subarray(fromRow * SAMPLES_PER_ROW, toRow * SAMPLES_PER_ROW));
+
+  it("goes on sounding after the note, where the same note with the release has died away", () => {
+    const notes = [{ startRow: 0, lengthRows: 4 }];
+    const released = level(sidVoiceSong({ ...organ, gateOffOnNoteEnd: true }, notes), 10, 14);
+    const held = level(sidVoiceSong({ ...organ, gateOffOnNoteEnd: false }, notes), 10, 14);
+
+    expect(released).toBeLessThan(0.005);
+    expect(held).toBeGreaterThan(0.05);
+  });
+
+  it("renders the same in chunks as in one pass", () => {
+    const song = () => sidVoiceSong({ ...organ, gateOffOnNoteEnd: false }, [{ startRow: 0, lengthRows: 4 }, { startRow: 6, lengthRows: 2, pitch: 67 }]);
+    const frames = 16 * SAMPLES_PER_ROW;
+    const whole = new SongRenderer(song(), { sampleRate: SAMPLE_RATE }).render(frames);
+
+    const chunked = new SongRenderer(song(), { sampleRate: SAMPLE_RATE });
+    const left = new Float32Array(frames);
+    for (let written = 0; written < frames; written += 257) {
+      const size = Math.min(257, frames - written);
+      left.set(chunked.render(size).left, written);
+    }
+
+    expect(Array.from(left)).toEqual(Array.from(whole.left));
   });
 });
 

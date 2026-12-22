@@ -290,8 +290,19 @@ export class SidDriver implements ChipDriver {
       if (instrument.waveform.noise) control |= CONTROL_NOISE;
       if (instrument.ringMod) control |= CONTROL_RING;
       if (instrument.hardSync) control |= CONTROL_SYNC;
-      if (note.releaseTick === null) control |= CONTROL_GATE;
+      // The gate stays up past the end of a note whose instrument does not
+      // release there: the voice holds until another note takes it, or the
+      // renderer retires it.
+      if (note.releaseTick === null || !instrument.gateOffOnNoteEnd) control |= CONTROL_GATE;
 
+      // An envelope starts again only on the gate's rise. A note taking over a
+      // voice whose gate is still up - the next note of a run, a loop's next
+      // pass - would write the gate up again, which is no rise, and play on
+      // whatever level the last note had decayed to. So the gate is lowered
+      // first, with nothing else changed.
+      if (note.tick === 0 && this.previousControl[voice] & CONTROL_GATE) {
+        this.chip.write(base + 4, control & ~CONTROL_GATE);
+      }
       this.chip.write(base + 4, control);
       this.previousControl[voice] = control;
 

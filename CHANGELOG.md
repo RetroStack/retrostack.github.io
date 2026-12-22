@@ -1788,6 +1788,12 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune Studio, SID: a note that follows another on the same voice
+  starts its envelope again. It did not, so a plucked or percussive
+  sound played its first note and then silence: runs of notes, drum
+  runs and each further pass of a looping clip. And "Release when the
+  note ends" now does something: turned off, the note holds until
+  another takes its voice. Songs with SID tracks sound different.
 - Shell: the theme toggle changes the page even when the browser refuses
   to store the choice, and only a theme the site knows is taken from
   storage. The year in the footer no longer raises a hydration error on
