@@ -366,6 +366,51 @@ describe("VfsIndex", () => {
       expect(index.totals()).toEqual({ bytes: 350, files: 2, folders: 1 });
     });
 
+    /*
+     * A record whose folder is missing has no path, so no listing shows it and
+     * nothing can act on it. Search and the space meter counted it anyway: a
+     * total larger than the files returned, and bytes nobody could free.
+     */
+    describe("a file whose folder is missing", () => {
+      const withALostFile = () =>
+        indexWith([
+          rootRecord(),
+          fileRecord({ id: "kept", name: "a.chr", size: 100 }),
+          fileRecord({ id: "lost", parentId: "no-such-folder", name: "b.chr", size: 250 }),
+        ]);
+
+      it("is not counted by a search, so the total is the files it returns", () => {
+        const result = withALostFile().search({ typeIds: ["character-rom"] });
+
+        expect(result.nodes.map((node) => node.id)).toEqual(["kept"]);
+        expect(result.total).toBe(1);
+      });
+
+      it("is not counted by a search paged past it", () => {
+        const result = withALostFile().search({ offset: 1, limit: 10 });
+
+        expect(result).toEqual({ nodes: [], total: 1 });
+      });
+
+      it("is not counted in the space the files take", () => {
+        expect(withALostFile().totals()).toEqual({ bytes: 100, files: 1, folders: 0 });
+      });
+
+      it("is reported, so the filesystem can put it back within reach", () => {
+        expect(withALostFile().orphans().map((record) => record.id)).toEqual(["lost"]);
+      });
+
+      it("is reported once for a lost folder, not for everything inside it", () => {
+        const index = indexWith([
+          rootRecord(),
+          folderRecord({ id: "lost-folder", parentId: "no-such-folder", name: "Old" }),
+          fileRecord({ id: "inside", parentId: "lost-folder", name: "c.chr" }),
+        ]);
+
+        expect(index.orphans().map((record) => record.id)).toEqual(["lost-folder"]);
+      });
+    });
+
     it("empties completely on clear", () => {
       const index = indexWith([rootRecord(), fileRecord({ id: "a" })]);
       index.clear();

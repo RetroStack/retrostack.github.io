@@ -1460,6 +1460,11 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Files: a file whose folder was deleted in another tab before the file
+  was stored is kept at the top level as "<name> (recovered)". It used
+  to be stored under no folder: listed nowhere, impossible to delete,
+  and still counted by search and by the space meter. Files already
+  stored that way are brought back the same way when Files opens.
 - Files: setting a file's notes no longer undoes a rename, a pin or a
   delete made at the same moment, from another tab or an overlapping
   action. The same for tool metadata and for a built-in being updated.

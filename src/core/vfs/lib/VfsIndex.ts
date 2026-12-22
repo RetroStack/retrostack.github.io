@@ -312,6 +312,9 @@ export class VfsIndex {
       if (!includeBuiltIns && record.origin === "builtin") continue;
       if (name !== null && !record.nameKey.includes(name)) continue;
       if (underId !== null && !this.isAncestorOf(underId, record.id)) continue;
+      // A record with no path is no node, and is not in what is returned: the
+      // total has to be the files a caller can page through to the end.
+      if (this.pathOf(record.id) === null) continue;
       matched.push(record);
     }
 
@@ -322,6 +325,15 @@ export class VfsIndex {
       query.offset,
       query.limit,
     );
+  }
+
+  /**
+   * The records whose folder is missing: each the top of something no path
+   * leads to. What is inside a lost folder still has its folder, and comes back
+   * with it.
+   */
+  orphans(): VfsNodeRecord[] {
+    return [...this.byId.values()].filter((record) => record.id !== ROOT_ID && !this.byId.has(record.parentId));
   }
 
   /** Every distinct extension currently present, for the browser's filter. */
@@ -341,6 +353,8 @@ export class VfsIndex {
     let folders = 0;
     for (const record of this.byId.values()) {
       if (record.id === ROOT_ID) continue;
+      // Out of reach is out of the count: nobody could free those bytes.
+      if (this.pathOf(record.id) === null) continue;
       if (record.kind === "folder") {
         folders += 1;
       } else {

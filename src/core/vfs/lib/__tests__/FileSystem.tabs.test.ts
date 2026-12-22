@@ -87,6 +87,67 @@ describe("two tabs on one database", () => {
     expect(tabB.stat("/new.asm")).not.toBeNull();
   });
 
+  /*
+   * A tab deleting a folder announces the folder and the files it knew in it.
+   * A file this tab wrote into that folder and has not landed yet is not among
+   * them: it stayed here with no folder, so with no path - listed nowhere,
+   * impossible to delete, and still counted by search and the space meter.
+   */
+  describe("a folder deleted in another tab over a write that has not landed here", () => {
+    async function unlandedWriteThenDelete() {
+      const setup = await tab();
+      await setup.createFolder("/Work");
+      const tabA = await tab();
+      const tabB = await tab();
+      const heardByA: VfsChangeEvent[] = [];
+      tabA.subscribe((event) => heardByA.push(event));
+
+      backend.failNextCommit = Object.assign(new Error("full"), { name: "QuotaExceededError" });
+      const error = jest.spyOn(console, "error").mockImplementation(() => {});
+      await expect(tabA.writeFile("/Work/draft.asm", text("unsaved"), { typeId: "assembly" })).rejects.toBeDefined();
+      error.mockRestore();
+      const id = tabA.stat("/Work/draft.asm")!.id;
+
+      await tabB.remove("/Work", { recursive: true });
+      await tabA.flush();
+      return { tabA, heardByA, id };
+    }
+
+    it("keeps the file within reach, at the root under a recovered name", async () => {
+      const { tabA, id } = await unlandedWriteThenDelete();
+
+      expect(tabA.stat("/Work")).toBeNull();
+      const kept = tabA.statById(id);
+      expect(kept?.path).toBe("/draft (recovered).asm");
+      expect((await tabA.readFileById(id)).payload.data).toBe("unsaved");
+    });
+
+    it("stores it there, so the next start finds it too", async () => {
+      const { id } = await unlandedWriteThenDelete();
+
+      expect(await stored(id)).toMatchObject({ name: "draft (recovered).asm" });
+      const later = await tab();
+      expect((await later.readFile("/draft (recovered).asm")).payload.data).toBe("unsaved");
+    });
+
+    it("says where it went", async () => {
+      const { heardByA, id } = await unlandedWriteThenDelete();
+
+      expect(heardByA).toContainEqual({ type: "moved", id, path: "/draft (recovered).asm", fromPath: "/Work/draft.asm", kind: "file" });
+    });
+
+    it("leaves it a file like any other: searched once, and deletable", async () => {
+      const { tabA } = await unlandedWriteThenDelete();
+
+      const found = tabA.search({ typeIds: ["assembly"] });
+      expect(found.total).toBe(found.nodes.length);
+      expect(found.nodes.map((node) => node.path)).toEqual(["/draft (recovered).asm"]);
+
+      await tabA.remove("/draft (recovered).asm");
+      expect(tabA.search({ typeIds: ["assembly"] }).total).toBe(0);
+    });
+  });
+
   it("keeps a rename made in one tab when the other tab saves the same file", async () => {
     const { tabA, tabB, id } = await twoTabs();
 

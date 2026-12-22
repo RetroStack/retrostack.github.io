@@ -156,6 +156,96 @@ describe("recovering an interrupted session", () => {
   });
 
   /*
+   * A journaled write names the folder it goes into by id. Replaying it never
+   * checked that the folder was still there, and neither does a commit: the
+   * file was stored under a folder that did not exist, where nothing lists it
+   * and nothing can delete it.
+   */
+  describe("a journaled write into a folder that has gone since", () => {
+    async function writeThenFolderGoes() {
+      const first = await session();
+      await first.createFolder("/Work");
+      backend.failNextCommit = new Error("tab closed");
+      const error = jest.spyOn(console, "error").mockImplementation(() => {});
+      first.writeFileSync("/Work/draft.asm", text("unsaved"), { typeId: "assembly" });
+      await first.flush();
+      error.mockRestore();
+      const id = first.stat("/Work/draft.asm")!.id;
+
+      // Another tab, which never heard of the draft, deletes the folder.
+      const folder = (await backend.load()).find((record) => record.name === "Work")!;
+      await backend.commit({ puts: [], deletes: [folder.id] });
+      return id;
+    }
+
+    it("is replayed at the root under a recovered name, not into nowhere", async () => {
+      const id = await writeThenFolderGoes();
+
+      const next = await session();
+
+      expect(next.statById(id)?.path).toBe("/draft (recovered).asm");
+      expect((await next.readFileById(id)).payload.data).toBe("unsaved");
+      expect(journalContents()).toEqual([]);
+    });
+
+    it("is stored there, and is there at every later start", async () => {
+      const id = await writeThenFolderGoes();
+      await session();
+
+      const later = await session();
+
+      expect(later.statById(id)?.path).toBe("/draft (recovered).asm");
+      expect(later.search({ typeIds: ["assembly"] })).toMatchObject({ total: 1 });
+    });
+  });
+
+  describe("a store that already holds a file with no folder", () => {
+    async function storeWithALostFile() {
+      const first = await session();
+      await first.createFolder("/Work");
+      const file = await first.writeFile("/Work/old.asm", text("kept"), { typeId: "assembly" });
+      // What the fault left behind in earlier builds: the folder gone, the file still stored.
+      const folder = (await backend.load()).find((record) => record.name === "Work")!;
+      await backend.commit({ puts: [], deletes: [folder.id] });
+      return file.id;
+    }
+
+    it("puts it at the root under a recovered name when the filesystem opens", async () => {
+      const id = await storeWithALostFile();
+
+      const next = await session();
+      await next.flush();
+
+      expect(next.statById(id)?.path).toBe("/old (recovered).asm");
+      expect((await next.readFileById(id)).payload.data).toBe("kept");
+      expect((await backend.load()).find((record) => record.id === id)).toMatchObject({ name: "old (recovered).asm" });
+    });
+
+    it("counts it once in the space report, and lets it be deleted", async () => {
+      const id = await storeWithALostFile();
+      const next = await session();
+      await next.flush();
+
+      expect(await next.space()).toMatchObject({ fileCount: 1, vfsBytes: 4 });
+      await next.remove(next.statById(id)!.path);
+      expect(await next.space()).toMatchObject({ fileCount: 0, vfsBytes: 0 });
+    });
+
+    it("brings back a lost folder with what is in it", async () => {
+      const first = await session();
+      await first.ensureFolder("/Outer/Inner");
+      await first.writeFile("/Outer/Inner/deep.asm", text("deep"), { typeId: "assembly" });
+      const outer = (await backend.load()).find((record) => record.name === "Outer")!;
+      await backend.commit({ puts: [], deletes: [outer.id] });
+
+      const next = await session();
+      await next.flush();
+
+      expect((await next.readFile("/Inner (recovered)/deep.asm")).payload.data).toBe("deep");
+    });
+  });
+
+  /*
    * clear() drops everything and opens again, and opening replays the journal
    * of every tab. It removed only its own tab's entries first, so a write
    * another tab had not landed came straight back into the store that had

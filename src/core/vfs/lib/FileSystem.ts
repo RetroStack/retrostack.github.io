@@ -140,6 +140,7 @@ export class FileSystem {
     }
 
     await this.replayJournal();
+    this.adoptOrphans();
     this.ready = true;
     this.stopListening = this.channel?.listen((message) => this.applyFromOtherTab(message)) ?? null;
   }
@@ -161,10 +162,19 @@ export class FileSystem {
       if (!record) return [];
       return [{ id, kind: record.kind, parentId: record.parentId, path: this.index.pathOf(id) ?? "/" }];
     });
+    // What this tab holds in a deleted folder and the other tab did not delete
+    // with it: a write of ours that has not landed, which it never heard of.
+    const left = removed.flatMap(({ id }) =>
+      [...this.index.childIds(id)].filter((child) => !gone.has(child)).map((child) => ({ id: child, fromPath: this.index.pathOf(child) })),
+    );
     for (const { id } of removed) {
       this.index.remove(id);
       this.pendingContent.delete(id);
       this.pendingMeta.delete(id);
+    }
+    for (const { id, fromPath } of left) {
+      const record = this.index.getRecord(id);
+      if (record) this.adopt(record, fromPath ?? undefined);
     }
     // One announcement for a folder and what was in it, as `remove` makes.
     for (const { id, kind, parentId, path } of removed) {
@@ -228,7 +238,13 @@ export class FileSystem {
    * instead of failing. Replaying it as it was would break the unique name
    * index, and the journal would then fail the same way on every start.
    */
-  private async replayPut(put: VfsPut, change: "created" | "updated"): Promise<void> {
+  private async replayPut(replayed: VfsPut, change: "created" | "updated"): Promise<void> {
+    // Its folder has gone since it was journaled - deleted in another tab, or
+    // never stored because the folder's own entry was dropped from the
+    // journal first. Written as it was, the file would sit under no folder.
+    const put = this.index.getRecord(replayed.record.parentId)
+      ? replayed
+      : { ...replayed, record: this.recoveredRecord({ ...replayed.record, parentId: ROOT_ID }) };
     const holder = this.index.childIdByName(put.record.parentId, put.record.name);
     const clashes = holder !== undefined && holder !== put.record.id;
     try {
@@ -238,6 +254,23 @@ export class FileSystem {
       if (clashes || !isVfsError(error, "EXISTS")) throw error;
       await this.stage({ ...put, record: this.recoveredRecord(put.record) }, change);
     }
+  }
+
+  /**
+   * Put every node whose folder is missing at the root, under a recovered
+   * name, and store it there. A store can hold such nodes from before the
+   * paths that led to them were closed; with no path they are listed nowhere
+   * and cannot be deleted.
+   */
+  private adoptOrphans(): void {
+    for (const record of this.index.orphans()) this.adopt(record);
+  }
+
+  /** Move one node with no folder to the root. Its commit is queued, not awaited. */
+  private adopt(record: VfsNodeRecord, fromPath?: string): void {
+    const moved = { ...this.recoveredRecord({ ...record, parentId: ROOT_ID }), updatedAt: this.now() };
+    // `enqueue` reports a commit that fails; the node is in reach either way.
+    this.stage({ record: moved }, "updated", fromPath).catch(() => {});
   }
 
   /** The same node under a free "<name> (recovered)" beside the name it lost. */
