@@ -183,6 +183,11 @@ export function createEmptyBusValue(width: PinWidth): BusValue {
   return result;
 }
 
+/** A bus of this width with every line Invalid: what a broken driver, or one bare Invalid, is on a bus. */
+export function createInvalidBusValue(width: PinWidth): BusValue {
+  return Object.fromEntries(getPinSignalNames(width).map((name) => [name, undefined]));
+}
+
 /**
  * Pin definition with coordinates
  */

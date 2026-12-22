@@ -13,6 +13,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { useTruthTableEvaluation } from "@/tools/logic/hooks/useTruthTableEvaluation";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
+import { TRUTH_TABLE_BUSY, holdTruthTableInputs } from "@/tools/logic/lib/truth-table";
 import type { DeviceId, Sniffer, SnifferId } from "@/tools/logic/lib/types";
 
 const pin = (deviceId: DeviceId, pinName: string) => ({ deviceId, pinName });
@@ -94,6 +95,26 @@ describe("a truth-table run", () => {
 
     expect(result.current.evaluationState).toEqual({ status: "idle" });
     expect(onSetConfig).not.toHaveBeenCalled();
+    expect(values()).toEqual([true, false, false]);
+  });
+
+  // An agent's call runs the same table, a row to a task. Two runs at once
+  // each note the inputs to put back, and the second notes a row of the first.
+  it("does not start while another run has the inputs, and says so", () => {
+    const { runtime, sniffers, onSetConfig, values } = circuit();
+    const { result } = renderHook(() => useTruthTableEvaluation({ runtime, sniffers, onSetConfig }));
+    const giveBack = holdTruthTableInputs(runtime, onSetConfig);
+
+    act(() => result.current.startEvaluation());
+
+    expect(result.current.evaluationState).toEqual({ status: "error", message: TRUTH_TABLE_BUSY });
+    expect(rowsRun(onSetConfig)).toBe(0);
+
+    giveBack();
+    onSetConfig.mockClear();
+    act(() => result.current.startEvaluation());
+    act(() => jest.runAllTimers());
+    expect(result.current.evaluationState.status).toBe("complete");
     expect(values()).toEqual([true, false, false]);
   });
 });

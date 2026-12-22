@@ -918,6 +918,19 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: a box, an image or a text frame shrunk past its
+  minimum from its west or north handle stops there. Its far edge slid
+  along with the mouse.
+- Logic Simulator: a truth table an agent asks for is run a row at a
+  time, as the panel runs it, and no longer holds the page for the whole
+  table: 256 rows could take 256,000 ticks in one go. One table is run
+  at a time on a sheet; a second is refused until the first is done.
+- Logic Simulator: a truth-table row's settle time is the ticks it took,
+  without the 50 idle ticks it waits to be sure, so a gate reads 0 and
+  not 50. A bus that toggles is seen as oscillating, where its row ran
+  to the timeout.
+- Logic Simulator: a device that has failed drives its bus Invalid on
+  every line. Past a splitter the lines read as floating.
 - Logic Simulator: a clock keeps its period whatever its duty cycle. A
   period of 2 at 75% ran as 3 ticks, and any period at 100% ran a tick
   long.

@@ -9,7 +9,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import type { DeviceId, Sniffer, SnifferId, TruthTableEvaluationState, TruthTableInputLabel, TruthTableRow } from "@/tools/logic/lib/types";
 import type { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
-import { evaluateTruthTableRow, holdTruthTableInputs, rowInputValues, truthTableInputs, truthTableProblem } from "@/tools/logic/lib/truth-table";
+import { evaluateTruthTableRow, holdTruthTableInputs, isTruthTableRunning, rowInputValues, TRUTH_TABLE_BUSY, truthTableInputs, truthTableProblem } from "@/tools/logic/lib/truth-table";
 
 export interface UseTruthTableEvaluationOptions {
   runtime: LogicRuntime;
@@ -75,6 +75,13 @@ export function useTruthTableEvaluation({
     // Generate all input combinations
     const totalRows = Math.pow(2, inputs.length);
     endRun();
+    // Another run has the inputs: an agent's call runs the same table, a
+    // row to a task. Starting inside it would note one of its rows as the
+    // values to put back.
+    if (isTruthTableRunning(runtime)) {
+      setEvaluationState({ status: "error", message: TRUTH_TABLE_BUSY });
+      return;
+    }
     const run = { timer: null as ReturnType<typeof setTimeout> | null, restore: holdTruthTableInputs(runtime, onSetConfig) };
     runRef.current = run;
 

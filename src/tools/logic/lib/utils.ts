@@ -390,6 +390,19 @@ export function resolveDrivers(values: SignalValue[]): SignalValue {
 }
 
 /**
+ * Whether two signal values are the same: two levels alike, or two buses
+ * with the same lines at the same levels. A bus's value is a new record at
+ * every change, so `===` tells nothing about two of them.
+ */
+export function signalValuesEqual(a: SignalValue | undefined, b: SignalValue | undefined): boolean {
+  if (a === undefined || b === undefined) return a === b;
+  if (!isBusValue(a) && !isBusValue(b)) return a === b;
+  if (!isBusValue(a) || !isBusValue(b)) return false;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((key) => key in b && a[key] === b[key]);
+}
+
+/**
  * What a bus pin that names its lines `to` reads of a bus value that came
  * from a pin naming them `from`.
  *

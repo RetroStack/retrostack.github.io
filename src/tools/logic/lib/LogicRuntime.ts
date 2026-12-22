@@ -40,6 +40,7 @@ import {
   isBusValue,
   getPinWidth,
   createEmptyBusValue,
+  createInvalidBusValue,
   isPinBus,
 } from "@/tools/logic/lib/types";
 import { getDeviceDefinition, type DeviceDefinition, type DeviceLayout } from "@/tools/logic/lib/devices";
@@ -53,6 +54,7 @@ import {
   busLinesAs,
   isHighZ,
   resolveDrivers,
+  signalValuesEqual,
 } from "@/tools/logic/lib/utils";
 import { TICK_INPUT } from "@/tools/logic/lib/devices/shared/tick-driven";
 
@@ -1290,8 +1292,9 @@ export class LogicRuntime {
     // A bus pin with nothing driving it is a bus of High-Z lines, as
     // restingPinValues seeds it. It was left a bare High-Z here, so a bus pin
     // read one way after losing its last wire and another after a reset.
-    const width = wireValue === null ? this.getDevicePinConfiguration(device)[pinName]?.width : undefined;
-    const undriven = isPinBus(width) ? createEmptyBusValue(width!) : wireValue;
+    // And one that is given a bare Invalid is a bus of Invalid lines.
+    const width = wireValue === null || wireValue === undefined ? this.getDevicePinConfiguration(device)[pinName]?.width : undefined;
+    const undriven = !isPinBus(width) ? wireValue : wireValue === null ? createEmptyBusValue(width!) : createInvalidBusValue(width!);
     const rested = this.applyTtlFloating(device, undriven);
     return applySignalInversion(rested, pinOpts.inverted ?? false);
   }
@@ -1307,32 +1310,10 @@ export class LogicRuntime {
   }
 
   /**
-   * Compare two SignalValues for equality
-   * Handles both scalar LogicValue and BusValue
+   * Compare two SignalValues for equality (see signalValuesEqual in utils)
    */
   private signalValuesEqual(a: SignalValue | undefined, b: SignalValue | undefined): boolean {
-    // Handle undefined
-    if (a === undefined && b === undefined) return true;
-    if (a === undefined || b === undefined) return false;
-
-    // Handle scalar values
-    if (!isBusValue(a) && !isBusValue(b)) {
-      return a === b;
-    }
-
-    // Handle bus values
-    if (isBusValue(a) && isBusValue(b)) {
-      const keysA = Object.keys(a);
-      const keysB = Object.keys(b);
-      if (keysA.length !== keysB.length) return false;
-      for (const key of keysA) {
-        if (a[key] !== b[key]) return false;
-      }
-      return true;
-    }
-
-    // Mixed types are not equal
-    return false;
+    return signalValuesEqual(a, b);
   }
 
   /**
@@ -1515,10 +1496,12 @@ export class LogicRuntime {
     // output map directly: only processItem fans a value out to the pins
     // downstream, so a direct write would leave every consumer computing on
     // the last good value forever.
+    // A bus pin is driven Invalid on each of its lines: one bare Invalid is
+    // no bus, and what reads a bus took it for a bus with no lines at all.
     const invalidOutputs: Record<PinName, SignalValue> = {};
     for (const [pinName, pinDef] of Object.entries(this.getDevicePinConfiguration(device))) {
       if (pinDef.direction === "input") continue;
-      invalidOutputs[pinName] = undefined;
+      invalidOutputs[pinName] = isPinBus(pinDef.width) ? createInvalidBusValue(pinDef.width!) : undefined;
     }
     this.enqueue({ ticks: 0, deviceId, output: invalidOutputs });
 

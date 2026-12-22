@@ -147,14 +147,19 @@ function resizeBox(
   if (!BOX_HANDLES.has(handle)) return null;
   let { x, y } = box.position;
   let { width, height } = box;
+  // The west and north handles move the corner the box is placed by, and
+  // may move it no further than leaves the minimum: the box was moved by the
+  // whole drag and its size held afterwards, so the far edge slid along.
   if (handle.includes("w")) {
-    x += dx;
-    width -= dx;
+    const moved = Math.min(dx, Math.max(width - minSize, 0));
+    x += moved;
+    width -= moved;
   }
   if (handle.includes("e")) width += dx;
   if (handle.includes("n")) {
-    y += dy;
-    height -= dy;
+    const moved = Math.min(dy, Math.max(height - minSize, 0));
+    y += moved;
+    height -= moved;
   }
   if (handle.includes("s")) height += dy;
   return { position: { x, y }, width: Math.max(width, minSize), height: Math.max(height, minSize) };

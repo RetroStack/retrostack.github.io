@@ -87,6 +87,54 @@ describe("compute faults", () => {
     }
   });
 
+  // A bus pin was driven to one bare Invalid like any other. A splitter
+  // takes a value that is no bus for a bus with no lines, so a faulted bus
+  // maker read downstream as lines let go: floating, where it is broken.
+  it("drives a faulted device's bus Invalid on every line, and the fault is seen past a splitter", () => {
+    const errors = jest.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const runtime = new LogicRuntime();
+      let maker!: ReturnType<LogicRuntime["addDevice"]>;
+      withThrowingCompute("BUS_MAKER", () => {
+        maker = runtime.addDevice("BUS_MAKER");
+        runtime.loop();
+      });
+      const splitter = runtime.addDevice("BUS_SPLITTER");
+      runtime.addConnection({ deviceId: maker, pinName: "BUS" }, { deviceId: splitter, pinName: "BUS" });
+      for (let i = 0; i < 5; i++) runtime.loop();
+      const lines = Object.keys(runtime.getDeviceLayout(splitter)!.pins).filter((name) => name !== "BUS");
+
+      const bus = runtime.getDevice(maker)!.context.output.get("BUS");
+      expect(bus).toEqual(Object.fromEntries(lines.map((name) => [name, undefined])));
+      expect(Object.keys(bus as object)).toEqual(lines);
+      const out = runtime.getDevice(splitter)!.context.output;
+      expect(lines.map((name) => [out.has(name), out.get(name)])).toEqual(lines.map(() => [true, undefined]));
+    } finally {
+      errors.mockRestore();
+    }
+  });
+
+  it("reads one bare Invalid on a bus pin as every line Invalid", () => {
+    // What a bus pin is given when the value on its wire is no bus: High-Z
+    // is a bus of lines let go, and Invalid is a bus of lines in conflict.
+    const definition = DEVICE_INDEX.BUS_MAKER as { compute: unknown };
+    const original = definition.compute;
+    definition.compute = () => [{ ticks: 0, output: { BUS: undefined } }];
+    try {
+      const runtime = new LogicRuntime();
+      const maker = runtime.addDevice("BUS_MAKER");
+      const splitter = runtime.addDevice("BUS_SPLITTER");
+      runtime.addConnection({ deviceId: maker, pinName: "BUS" }, { deviceId: splitter, pinName: "BUS" });
+      for (let i = 0; i < 5; i++) runtime.loop();
+      const lines = Object.keys(runtime.getDeviceLayout(splitter)!.pins).filter((name) => name !== "BUS");
+
+      const out = runtime.getDevice(splitter)!.context.output;
+      expect(lines.map((name) => [out.has(name), out.get(name)])).toEqual(lines.map(() => [true, undefined]));
+    } finally {
+      definition.compute = original;
+    }
+  });
+
   it("forgets faults on reset", () => {
     const errors = jest.spyOn(console, "error").mockImplementation(() => {});
     try {

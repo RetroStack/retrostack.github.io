@@ -235,6 +235,22 @@ describe("resize", () => {
     expect(resizeDecoration(image, "sw", 10, 10)).toEqual({ position: { x: 17, y: 8 }, width: 90, height: 70 });
   });
 
+  // The west and north handles moved the box by the whole drag and only then
+  // held its size at the minimum, so the far edge, which a resize keeps where
+  // it is, slid along with the mouse.
+  it("leaves the far edges where they are when a box is shrunk past its minimum from the west or the north", () => {
+    // The rectangle's east edge is at 45 and its south edge at 26.
+    expect(resizeDecoration(rectangle, "w", 95, 0)).toEqual({ position: { x: 35, y: 6 }, width: 10, height: 20 });
+    expect(resizeDecoration(rectangle, "n", 0, 95)).toEqual({ position: { x: 5, y: 16 }, width: 40, height: 10 });
+    expect(resizeDecoration(rectangle, "nw", 95, 95)).toEqual({ position: { x: 35, y: 16 }, width: 10, height: 10 });
+    expect(resizeDecoration(rectangle, "sw", 95, 3)).toEqual({ position: { x: 35, y: 6 }, width: 10, height: 23 });
+    expect(resizeDecoration(rectangle, "ne", 3, 95)).toEqual({ position: { x: 5, y: 16 }, width: 43, height: 10 });
+    // An image stops at 20: its east edge stays at 107.
+    expect(resizeDecoration(image, "w", 95, 0)).toEqual({ position: { x: 87, y: 8 }, width: 20, height: 60 });
+    // A box a file made narrower than the minimum is not pulled west by a handle that has not moved.
+    expect(resizeDecoration({ ...rectangle, width: 4 }, "w", 0, 0)).toMatchObject({ position: { x: 5, y: 6 } });
+  });
+
   it("resizes circles and ellipses by their radius handles with a 10 minimum", () => {
     expect(resizeDecoration(circle, "radius", 15, 0)).toEqual({ radius: 25 });
     expect(resizeDecoration(circle, "radius", -50, 0)).toEqual({ radius: 10 });

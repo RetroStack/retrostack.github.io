@@ -18,7 +18,7 @@ import type {
   TruthTableResults,
   TruthTableRow,
 } from "@/tools/logic/lib/types";
-import { readPinValue } from "@/tools/logic/lib/utils";
+import { readPinValue, signalValuesEqual } from "@/tools/logic/lib/utils";
 
 /** Max ticks before considering a row as timeout */
 const MAX_TICKS = 1000;
@@ -59,24 +59,46 @@ export function truthTableInputs(runtime: LogicRuntime): Array<{ deviceId: Devic
  */
 export function holdTruthTableInputs(runtime: LogicRuntime, setConfig: SetDeviceConfig): () => void {
   const held = truthTableInputs(runtime).map(({ deviceId }) => [deviceId, runtime.getConfig(deviceId, "value") === true] as const);
+  onLoan.add(runtime);
   return () => {
+    onLoan.delete(runtime);
     for (const [deviceId, value] of held) setConfig(deviceId, "value", value);
     // As each row does: a reset computes every input from its config.
     runtime.reset();
   };
 }
 
-/** Detect oscillation in output values */
+/**
+ * The circuits whose inputs a table run has on loan.
+ *
+ * One run at a time: the panel runs a row to a task and so does an agent's
+ * call, and a run that started inside another would note a row of the
+ * first as the values to put back.
+ */
+const onLoan = new WeakSet<LogicRuntime>();
+
+/** Whether a table run has this circuit's inputs at the moment. */
+export function isTruthTableRunning(runtime: LogicRuntime): boolean {
+  return onLoan.has(runtime);
+}
+
+/** What a run is told that would start inside another. */
+export const TRUTH_TABLE_BUSY = "A truth table is already being run on this sheet. Try again when it has finished.";
+
+/**
+ * Detect oscillation in output values.
+ *
+ * The samples are compared by what they hold. They were compared with ===,
+ * and a bus's value is a new record at every change: no two samples of a
+ * bus were ever the same, so a bus that toggled was never seen to.
+ */
 export function detectOscillation(history: SignalValue[]): boolean {
   if (history.length < 4) return false;
+  const same = (a: number, b: number) => signalValuesEqual(history[a], history[b]);
 
   // Check for period-2 oscillation (most common)
   const last = history.length - 1;
-  if (
-    history[last] !== history[last - 1] &&
-    history[last] === history[last - 2] &&
-    history[last - 1] === history[last - 3]
-  ) {
+  if (!same(last, last - 1) && same(last, last - 2) && same(last - 1, last - 3)) {
     return true;
   }
 
@@ -84,12 +106,7 @@ export function detectOscillation(history: SignalValue[]): boolean {
   // three samples, so the three must not all be the same: without that, every
   // settled output read as oscillating.
   if (history.length >= 6) {
-    if (
-      !(history[last] === history[last - 1] && history[last - 1] === history[last - 2]) &&
-      history[last] === history[last - 3] &&
-      history[last - 1] === history[last - 4] &&
-      history[last - 2] === history[last - 5]
-    ) {
+    if (!(same(last, last - 1) && same(last - 1, last - 2)) && same(last, last - 3) && same(last - 1, last - 4) && same(last - 2, last - 5)) {
       return true;
     }
   }
@@ -221,28 +238,47 @@ export function evaluateTruthTableRow(
     inputs: inputValues,
     outputs,
     status,
-    settleTime: totalTicks,
+    // The ticks the row took, without the idle ones it then waited to be
+    // sure: they were counted in, so a gate that settles at once read 50.
+    settleTime: totalTicks - idleTicks,
   };
 }
 
-/** The whole table at once, or why there is none. */
-export function evaluateTruthTable(
+/** How a whole-table run does its work, for a caller with needs of its own. */
+export interface TruthTableRunOptions {
+  /** Does each piece of work that changes the circuit: taking the inputs, a row, putting them back. */
+  step?: <T>(work: () => T) => T;
+  /** Awaited between one row and the next. If it throws, the run ends there and the inputs are put back. */
+  betweenRows?: () => void | Promise<void>;
+}
+
+/**
+ * The whole table, or why there is none.
+ *
+ * A table is up to 256 rows of up to 1,000 ticks each, and it was run in
+ * one go, so the page held for as long as that took. A caller that has a
+ * page to keep alive passes `betweenRows` and waits a task in it, which is
+ * how the panel has always run its rows.
+ */
+export async function evaluateTruthTable(
   runtime: LogicRuntime,
   sniffers: ReadonlyMap<SnifferId, Sniffer>,
   setConfig: SetDeviceConfig,
-): { ok: true; results: TruthTableResults } | { ok: false; message: string } {
+  { step = (work) => work(), betweenRows }: TruthTableRunOptions = {},
+): Promise<{ ok: true; results: TruthTableResults } | { ok: false; message: string }> {
   const inputs = truthTableInputs(runtime);
   const snifferList = Array.from(sniffers.values());
-  const problem = truthTableProblem(inputs.length, snifferList.length);
+  const problem = truthTableProblem(inputs.length, snifferList.length) ?? (isTruthTableRunning(runtime) ? TRUTH_TABLE_BUSY : null);
   if (problem) return { ok: false, message: problem };
   const rows: TruthTableRow[] = [];
-  const restore = holdTruthTableInputs(runtime, setConfig);
+  const restore = step(() => holdTruthTableInputs(runtime, setConfig));
   try {
     for (let row = 0; row < 2 ** inputs.length; row++) {
-      rows.push(evaluateTruthTableRow(runtime, sniffers, rowInputValues(inputs, row), setConfig));
+      if (row > 0 && betweenRows) await betweenRows();
+      rows.push(step(() => evaluateTruthTableRow(runtime, sniffers, rowInputValues(inputs, row), setConfig)));
     }
   } finally {
-    restore();
+    step(restore);
   }
   return { ok: true, results: { inputs: inputs.map((i) => i.label), outputs: snifferList.map((s) => s.name), rows } };
 }

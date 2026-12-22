@@ -147,11 +147,19 @@ export function useLogicRunBindings(prefix: Prefix): LogicRunBindings {
       };
     },
 
-    logic_run_truth_table: (_input, ctx) => {
+    logic_run_truth_table: async (_input, ctx) => {
       requireMode(["debug"], "The Truth Table");
-      const result = ctx.commit(() => {
-        const { runtime, debug } = state();
-        return evaluateTruthTable(runtime.runtime.runtime, debug.sniffers, runtime.runtime.setConfig);
+      const { runtime, debug } = state();
+      // A row to a task, as the panel runs it: the table was run inside one
+      // commit, and 256 rows of up to 1,000 ticks each held the page until
+      // the last. The table is of the circuit in Debug, so leaving Debug
+      // between two rows ends the run, with the inputs put back.
+      const result = await evaluateTruthTable(runtime.runtime.runtime, debug.sniffers, runtime.runtime.setConfig, {
+        step: (work) => ctx.commit(work),
+        betweenRows: async () => {
+          await new Promise<void>((resolve) => setTimeout(resolve, 0));
+          requireMode(["debug"], "The Truth Table");
+        },
       });
       if (!result.ok) throw new AgentToolError("conflict", result.message);
       const { inputs, outputs, rows } = result.results;
