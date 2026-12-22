@@ -58,6 +58,11 @@ for (const [id, name, count, manufacturer] of [
 ] as const) {
   mockSets.set(id, createMockCharacterSet({ metadata: { id, name, manufacturer }, characterCount: count }));
 }
+/** Adds two sets of five-pixel characters, stored as the built-in ones are and the other way round. */
+const withNarrow = () => {
+  mockSets.set("n", createMockCharacterSet({ metadata: { id: "n", name: "Narrow" }, characterCount: 2, config: { width: 5, height: 7, padding: "left", bitDirection: "lsb" } }));
+  mockSets.set("o", createMockCharacterSet({ metadata: { id: "o", name: "Other" }, characterCount: 2, config: { width: 5, height: 7, padding: "right", bitDirection: "msb" } }));
+};
 /** Adds a set that names its chip: the options step starts from that chip's byte layout, which is left padding and LSB first. */
 const withTeletext = () => mockSets.set("t", createMockCharacterSet({ metadata: { id: "t", name: "Teletext", manufacturer: "Mullard", chip: "SAA5050" }, characterCount: 2 }));
 
@@ -65,7 +70,10 @@ beforeEach(() => {
   installCanvas2D();
   // The page lists the library as it mounts, so the set is there before a case that names a chip starts.
   mockSets.delete("t");
+  mockSets.delete("n");
+  mockSets.delete("o");
   if (expect.getState().currentTestName?.includes("chip's")) withTeletext();
+  if (expect.getState().currentTestName?.includes("stored")) withNarrow();
   downloads.length = 0;
   toasts.length = 0;
   window.history.replaceState(null, "", "/tools/rom-export");
@@ -204,6 +212,29 @@ runAgentContracts({
           expect(outcome).toMatchObject({
             ok: true,
             result: { step: 1, stepName: "Select ROMs", roms: [{ id: "a", name: "Alpha", size: 32 }], format: "binary", options: { padding: "right" }, filename: "alpha.bin" },
+          }),
+      },
+      {
+        // The export started padded on the right and top bit first whatever the set said.
+        name: "starts from the byte layout the first ROM is stored with",
+        input: {},
+        arrange: choosing("n"),
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { options: { padding: "left", bitDirection: "lsb" } } });
+          expect((outcome as { result: object }).result).not.toHaveProperty("byteLayoutNote");
+        },
+      },
+      {
+        name: "says when the ROMs are stored differently from one another, as the options step does",
+        input: {},
+        arrange: choosing("n", "o"),
+        assert: (outcome) =>
+          expect(outcome).toMatchObject({
+            ok: true,
+            result: {
+              options: { padding: "left", bitDirection: "lsb" },
+              byteLayoutNote: "These ROMs are stored with different padding and bit order. The export writes all of them with the layout chosen here.",
+            },
           }),
       },
     ],

@@ -46,7 +46,7 @@ import {
 } from "@/tools/character-editor/lib/exports/types";
 import { bytesPerCharacter, CharacterSet } from "@/tools/character-editor/lib/types";
 import { triggerDownload } from "@/core/lib/download";
-import { buildRomExport, romExportProblem, sourceCodeText, toRomEntries } from "@/tools/character-editor/lib/exports/buildRomExport";
+import { buildRomExport, byteLayoutMismatch, byteLayoutOf, romExportProblem, sourceCodeText, toRomEntries, type ByteLayout } from "@/tools/character-editor/lib/exports/buildRomExport";
 import { isModeAvailable } from "@/tools/character-editor/lib/exports/multiValidation";
 
 /**
@@ -74,6 +74,8 @@ export interface UseExportWizardReturn {
   canGoNext: boolean;
   /** Whether the byte layout is settled for the chosen format; the options step applies the first ROM's chip's while it is not. */
   byteLayoutSettled: boolean;
+  /** What to say when the chosen ROMs are stored with different byte layouts, or null. */
+  byteLayoutMismatch: string | null;
   canGoBack: boolean;
 
   // ROM selection (Step 1)
@@ -119,23 +121,19 @@ export interface UseExportWizardReturn {
 /**
  * Get default format options for a given format
  */
-function getDefaultFormatOptions(format: WizardExportFormat, romName: string = ""): FormatOptions {
+function getDefaultFormatOptions(format: WizardExportFormat, romName: string = "", layout: ByteLayout = byteLayoutOf()): FormatOptions {
   switch (format) {
     case "binary":
       return {
         format: "binary",
-        padding: "right",
-        bitDirection: "msb",
-        byteOrder: "big",
+        ...layout,
         layoutOptions: getDefaultLayoutOptions("pack"),
       };
     case "source-code":
       return {
         format: "source-code",
         language: "c-header",
-        padding: "right",
-        bitDirection: "msb",
-        byteOrder: "big",
+        ...layout,
         cHeaderOptions: getDefaultCHeaderOptions(romName),
         assemblyOptions: getDefaultAssemblyOptions(romName),
         multiRomOutput: "combined",
@@ -246,10 +244,26 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
   // it is mounted afresh on every visit, and applied the chip's layout again each time.
   const [byteLayoutSettled, setByteLayoutSettled] = useState(false);
   const [firstRomSeen, setFirstRomSeen] = useState(roms[0]?.id);
+  let layoutIsSettled = byteLayoutSettled;
   if (firstRomSeen !== roms[0]?.id) {
     setFirstRomSeen(roms[0]?.id);
     // Another ROM in first place is another chip; the ROMs arriving at all is not.
-    if (firstRomSeen !== undefined) setByteLayoutSettled(false);
+    if (firstRomSeen !== undefined) {
+      setByteLayoutSettled(false);
+      layoutIsSettled = false;
+    }
+  }
+
+  // Until it is settled, the byte layout is the first ROM's own: the padding and bit order its
+  // set is stored with. It was right padding and the top bit first whatever the set said, which
+  // shifted the rows of every set stored the other way and narrower than its bytes.
+  const firstSet = roms[0] ? loadedCharacterSets.get(roms[0].id) : undefined;
+  const [layoutTakenFrom, setLayoutTakenFrom] = useState(firstSet);
+  if (layoutTakenFrom !== firstSet) {
+    setLayoutTakenFrom(firstSet);
+    if (firstSet && !layoutIsSettled && (formatOptions.format === "binary" || formatOptions.format === "source-code")) {
+      setFormatOptions({ ...formatOptions, ...byteLayoutOf(firstSet.config) });
+    }
   }
 
   // A layout that the ROMs now chosen cannot take (interleaving with one left, say) goes back
@@ -275,6 +289,10 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
   // Derived state
   const isMultiRom = roms.length > 1;
   const totalSize = useMemo(() => roms.reduce((sum, rom) => sum + rom.size, 0), [roms]);
+  const layoutMismatch = useMemo(
+    () => byteLayoutMismatch(roms.flatMap((rom) => loadedCharacterSets.get(rom.id)?.config ?? [])),
+    [roms, loadedCharacterSets],
+  );
   const backNavigation = useMemo(() => getBackNavigation(source), [source]);
 
   // Load ROMs from IDs
@@ -593,11 +611,11 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
     (format: WizardExportFormat) => {
       setExportFormat(format);
       const romName = roms.length > 0 ? roms[0].name : "";
-      setFormatOptions(getDefaultFormatOptions(format, romName));
+      setFormatOptions(getDefaultFormatOptions(format, romName, byteLayoutOf(firstSet?.config)));
       setByteLayoutSettled(false);
       setFilename(generateFilename(roms, format));
     },
-    [roms],
+    [roms, firstSet],
   );
 
   // Format options updates
@@ -781,6 +799,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
     goToStep,
     canGoNext,
     byteLayoutSettled,
+    byteLayoutMismatch: layoutMismatch,
     canGoBack,
 
     // ROM selection

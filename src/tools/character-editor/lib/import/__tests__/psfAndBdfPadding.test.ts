@@ -18,6 +18,7 @@ import {
 import { bdfToCharacters, getDefaultBdfImportOptions, parseBdfFont } from "../bdfImport";
 import { characterToBytes } from "@/core/lib/rom/codec";
 import { getDefaultTextImportOptions } from "../textImport";
+import { fontConfig } from "../importFiles";
 
 /** A PSF1 font: magic, mode, height, then `glyphCount` glyphs of `height` rows. */
 function psf1(rows: number[][], { mode = 0x00, height = 8 } = {}): ArrayBuffer {
@@ -210,56 +211,60 @@ describe("converting PSF glyphs to characters", () => {
   });
 });
 
-describe("the padding defect", () => {
+describe("how a set made from a PSF or a BDF font is stored", () => {
   /**
-   * Both importers hardcode `padding: "left"` while `defaults.ts` uses
-   * `"right"` for every other path into the library. These tests pin the
-   * current behaviour and show what it costs, rather than describing it in a
-   * comment - see `plans/character-rom-editor.md` §7.
+   * Both formats keep a glyph's row from the top bit down and pad it on the
+   * right, and that is how a new set and every other importer of fonts lay a
+   * set out. These two said `left`. It showed nowhere while an export chose
+   * its own layout; it is what an export starts from now.
    */
   it("every other import path defaults to right padding", () => {
     expect(getDefaultTextImportOptions().padding).toBe("right");
+    expect(fontConfig({ charWidth: 5, charHeight: 8 })).toMatchObject({ padding: "right", bitDirection: "msb" });
   });
 
-  it("PSF import overrides it to left", () => {
+  it("is padded on the right from a PSF font", () => {
     const font = parsePsfFont(psf2({ width: 5, height: 8, glyphCount: 1 }));
     const options = { ...getDefaultPsfImportOptions(font), startGlyph: 0, endGlyph: 0 };
 
-    expect(psfToCharacters(font, options).config.padding).toBe("left");
+    expect(psfToCharacters(font, options).config).toMatchObject({ padding: "right", bitDirection: "msb" });
   });
 
-  it("BDF import overrides it to left", () => {
+  it("is padded on the right from a BDF font", () => {
     const font = parseBdfFont(bdf(5));
     const options = { ...getDefaultBdfImportOptions(font), startCode: 65, endCode: 65 };
 
-    expect(bdfToCharacters(font, options).config.padding).toBe("left");
+    expect(bdfToCharacters(font, options).config).toMatchObject({ padding: "right", bitDirection: "msb" });
   });
 
-  it("shifts the bits of a glyph narrower than a byte", () => {
+  it("writes a PSF glyph narrower than a byte back as the font has it", () => {
+    // The font's one glyph has its top row set: 0xff in the file, of which a
+    // width of five takes the top five bits.
+    const font = parsePsfFont(psf2({ width: 5, height: 8, glyphCount: 1 }));
+    const options = { ...getDefaultPsfImportOptions(font), startGlyph: 0, endGlyph: 0 };
+    const { characters, config } = psfToCharacters(font, options);
+
+    expect(characters[0]!.pixels[0]).toEqual([true, true, true, true, true]);
+    expect([...characterToBytes(characters[0]!, config)]).toEqual([0b11111000, 0, 0, 0, 0, 0, 0, 0]);
+  });
+
+  it("writes a BDF glyph narrower than a byte with its pixels at the top of the byte", () => {
     const font = parseBdfFont(bdf(5));
     const options = { ...getDefaultBdfImportOptions(font), startCode: 65, endCode: 65 };
     const { characters, config } = bdfToCharacters(font, options);
 
-    const asImported = characterToBytes(characters[0], config);
-    const asEveryOtherPath = characterToBytes(characters[0], { ...config, padding: "right" });
-
-    // Five lit pixels in an eight-bit row. Left padding puts them in the low
-    // bits (0b00011111), right padding in the high bits (0b11111000) - the
-    // same glyph, three bit positions apart. A ROM written from a PSF or BDF
-    // import therefore does not match one written from any other import.
-    expect(asImported[0]).toBe(0b00011111);
-    expect(asEveryOtherPath[0]).toBe(0b11111000);
+    // Five lit pixels in an eight-bit row: the top five bits, where left
+    // padding had them in the low five (0b00011111).
+    expect(characterToBytes(characters[0]!, config)[0]).toBe(0b11111000);
   });
 
   it("makes no difference when the glyph fills the byte exactly", () => {
-    // Which is why the defect is easy to miss: every 8-wide font round-trips
-    // correctly, and 8 wide is the common case.
+    // Which is why it was easy to miss: every 8-wide font came out the same
+    // either way, and 8 wide is the common case.
     const font = parseBdfFont(bdf(8));
     const options = { ...getDefaultBdfImportOptions(font), startCode: 65, endCode: 65 };
     const { characters, config } = bdfToCharacters(font, options);
 
-    expect(characterToBytes(characters[0], config)[0]).toBe(
-      characterToBytes(characters[0], { ...config, padding: "right" })[0],
-    );
+    expect(characterToBytes(characters[0]!, config)[0]).toBe(characterToBytes(characters[0]!, { ...config, padding: "left" })[0]);
   });
 });

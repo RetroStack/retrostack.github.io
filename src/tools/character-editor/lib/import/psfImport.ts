@@ -24,6 +24,7 @@
 
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { clearCharacter } from "@/tools/character-editor/lib/transforms";
+import { DEFAULT_BYTE_LAYOUT } from "@/core/lib/rom/types";
 
 /** PSF version identifier */
 export type PsfVersion = 1 | 2;
@@ -464,8 +465,7 @@ export function psfToCharacters(
   const config: CharacterSetConfig = {
     width: targetWidth,
     height: targetHeight,
-    padding: "left",
-    bitDirection: "msb",
+    ...DEFAULT_BYTE_LAYOUT,
   };
 
   const characters: Character[] = [];

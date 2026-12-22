@@ -8,7 +8,7 @@
  * @module tools/character-editor/lib/exports/buildRomExport
  */
 
-import type { CharacterSet } from "@/tools/character-editor/lib/types";
+import type { CharacterSet, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { exportToJson, exportMultipleToJson, createJsonBlob } from "@/tools/character-editor/lib/exports/jsonExport";
 import { generateSlotSizeOptions, type MultiBinaryOptions, type RomEntry } from "@/tools/character-editor/lib/exports/multi";
 import { generateBinaryByMode } from "@/tools/character-editor/lib/exports/multiModes";
@@ -27,6 +27,39 @@ import {
 import type { FormatOptions, SourceCodeFormatOptions, WizardRomEntry } from "@/tools/character-editor/lib/exports/wizardTypes";
 
 /** The wizard's ROMs as the multi-ROM layouts take them, each with its own colour. */
+/** The three settings that say how a row of pixels is laid into bytes. */
+export type ByteLayout = Required<Pick<CharacterSetConfig, "padding" | "bitDirection" | "byteOrder">>;
+
+/**
+ * The byte layout an export starts from: the one its first ROM is stored
+ * with. Without a ROM it is a new set's.
+ */
+export const byteLayoutOf = (config?: CharacterSetConfig): ByteLayout => ({
+  padding: config?.padding ?? "right",
+  bitDirection: config?.bitDirection ?? "msb",
+  byteOrder: config?.byteOrder ?? "big",
+});
+
+/**
+ * What to say when the ROMs of one export are stored with different byte
+ * layouts, or null. One layout is written for all of them, so some come out
+ * other than they are stored. A difference that shows in no byte is none:
+ * padding where every row fills its bytes, byte order where a row is one byte.
+ */
+export function byteLayoutMismatch(configs: readonly CharacterSetConfig[]): string | null {
+  const differ = (values: unknown[]) => new Set(values).size > 1;
+  const padded = configs.filter((config) => config.width % 8 !== 0);
+  const wide = configs.filter((config) => config.width > 8);
+  const names = [
+    differ(padded.map((config) => config.padding)) ? "padding" : null,
+    differ(configs.map((config) => config.bitDirection)) ? "bit order" : null,
+    differ(wide.map((config) => config.byteOrder ?? "big")) ? "byte order" : null,
+  ].filter((name): name is string => name !== null);
+  if (names.length === 0) return null;
+  const listed = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return `These ROMs are stored with different ${listed}. The export writes all of them with the layout chosen here.`;
+}
+
 export function toRomEntries(roms: readonly WizardRomEntry[], characterSets: ReadonlyMap<string, CharacterSet>): RomEntry[] {
   return roms.map((rom, index) => {
     const characterSet = characterSets.get(rom.id);

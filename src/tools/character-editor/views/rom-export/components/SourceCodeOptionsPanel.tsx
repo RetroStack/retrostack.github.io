@@ -112,6 +112,7 @@ export function SourceCodeOptionsPanel({ wizard }: SourceCodeOptionsPanelProps) 
           initialSystemName={firstCharacterSet?.metadata.system}
           applyInitialPreset={!wizard.byteLayoutSettled}
         />
+        {wizard.byteLayoutMismatch && <p className="mt-3 text-xs text-retro-amber-text">{wizard.byteLayoutMismatch}</p>}
       </div>
 
       {/* Language-specific options */}

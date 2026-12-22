@@ -157,12 +157,6 @@ or delete the shared modal (item 1).
   but `multiValidation.ts:217` still tells the user "Output may have gaps"
   when the flat output is zero-filled and never gapped. Copy fix plus a
   product decision on whether zero-fill is the intended off behaviour.
-- **PSF and BDF importers hardcode `padding: "left"`.**
-  `psfImport.ts:424` and `bdfImport.ts:279` set it unconditionally, and
-  neither options type exposes the field. This disagrees with
-  `createDefaultConfig` and the text importer, which both use `"right"`.
-  Re-exporting an imported PSF of a width that is not a multiple of 8 shifts
-  the bits.
 - **S-record addresses overflow for S3 records.**
   `binary-editor/lib/import/sRecord.ts:122` builds the address with
   `(address << 8) | ...`, which coerces to int32. Any S3 or S7 address at or

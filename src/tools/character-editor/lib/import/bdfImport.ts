@@ -23,6 +23,7 @@
 
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { clearCharacter } from "@/tools/character-editor/lib/transforms";
+import { DEFAULT_BYTE_LAYOUT } from "@/core/lib/rom/types";
 
 /**
  * A single glyph from a BDF font
@@ -333,8 +334,7 @@ export function bdfToCharacters(
   const config: CharacterSetConfig = {
     width: charWidth,
     height: charHeight,
-    padding: "left",
-    bitDirection: "msb",
+    ...DEFAULT_BYTE_LAYOUT,
   };
 
   const characters: Character[] = [];

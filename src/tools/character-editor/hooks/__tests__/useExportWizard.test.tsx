@@ -66,6 +66,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import JSZip from "jszip";
 import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
 import { createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
+import { serializeCharacterRom } from "@/core/lib/rom/codec";
 import { useExportWizard } from "../useExportWizard";
 import type { CharacterSet } from "@/tools/character-editor/lib/types";
 import type { UseExportWizardReturn } from "../useExportWizard";
@@ -558,6 +559,111 @@ describe("a ROM layout that cannot be built", () => {
     act(() => result.current.removeRom("c"));
 
     expect(result.current.formatOptions).toMatchObject({ format: "binary", layoutOptions: slots });
+  });
+});
+
+/*
+ * A set records how its ROM is stored: which side a row narrower than its
+ * bytes is padded on, and which bit comes first. The export started from
+ * right padding and the top bit first whatever the set said, so a set of
+ * five-pixel characters stored the other way round (every built-in one is)
+ * came out with its rows shifted, unless the layout was set by hand.
+ */
+describe("the byte layout an export starts from", () => {
+  /** A set of five by seven characters stored as the built-in ones are. */
+  function seedNarrow(id: string, name: string, config: Partial<CharacterSet["config"]> = {}) {
+    const set = createMockCharacterSet({ metadata: { name }, characterCount: 2, config: { width: 5, height: 7, padding: "left", bitDirection: "msb", ...config } });
+    // One row with its first pixel alone: the bit it lands on says which side was padded.
+    set.characters[0]!.pixels[0] = [true, false, false, false, false];
+    sets.set(id, set);
+    return set;
+  }
+
+  it("is the first ROM's own", async () => {
+    seedNarrow("n", "Narrow", { bitDirection: "lsb" });
+
+    const { result } = await ready(["n"], "binary");
+
+    expect(result.current.formatOptions).toMatchObject({ format: "binary", padding: "left", bitDirection: "lsb", byteOrder: "big" });
+    expect(result.current.byteLayoutSettled).toBe(false);
+  });
+
+  it("writes the set's ROM as the set stores it, with nothing chosen", async () => {
+    const set = seedNarrow("n", "Narrow");
+    const { result } = await ready(["n"], "binary");
+
+    await act(async () => {
+      await result.current.executeExport();
+    });
+
+    expect([...(await bytes(downloads[0]!.blob))]).toEqual([...serializeCharacterRom(set.characters, set.config)]);
+    // The first pixel of five, padded on the left of the byte: bit 4, where right padding puts it on bit 7.
+    expect((await bytes(downloads[0]!.blob))[0]).toBe(0b00010000);
+  });
+
+  it("is the first ROM's for a source file too, and for a format chosen later", async () => {
+    seedNarrow("n", "Narrow");
+    const { result } = await ready(["n"], "binary");
+
+    act(() => result.current.setExportFormat("source-code"));
+
+    expect(result.current.formatOptions).toMatchObject({ format: "source-code", padding: "left", bitDirection: "msb" });
+  });
+
+  it("follows another ROM into first place", async () => {
+    seedNarrow("n", "Narrow");
+    seed("w", "Wide");
+    const { result } = await ready(["n", "w"], "binary");
+    expect(result.current.formatOptions).toMatchObject({ padding: "left" });
+
+    act(() => result.current.removeRom("n"));
+
+    expect(result.current.formatOptions).toMatchObject({ padding: "right", bitDirection: "msb" });
+  });
+
+  it("gives way to a layout that was chosen, whatever ROM is added after", async () => {
+    seed("w", "Wide");
+    seedNarrow("n", "Narrow");
+    const { result } = await ready(["w"], "binary");
+    act(() => result.current.updateBinaryOptions({ bitDirection: "lsb" }));
+
+    await act(async () => {
+      await result.current.addRoms(["n"]);
+    });
+
+    expect(result.current.formatOptions).toMatchObject({ padding: "right", bitDirection: "lsb" });
+  });
+});
+
+describe("ROMs that are stored differently from one another", () => {
+  const narrow = (id: string, config: Partial<CharacterSet["config"]>) => {
+    const set = createMockCharacterSet({ metadata: { name: id }, characterCount: 2, config: { width: 5, height: 7, padding: "left", bitDirection: "msb", ...config } });
+    sets.set(id, set);
+  };
+
+  it("are named, since one layout is written for all of them", async () => {
+    narrow("a", { padding: "left" });
+    narrow("b", { padding: "right", bitDirection: "lsb" });
+
+    const { result } = await ready(["a", "b"], "binary");
+
+    expect(result.current.byteLayoutMismatch).toBe("These ROMs are stored with different padding and bit order. The export writes all of them with the layout chosen here.");
+  });
+
+  it("are not, where the difference shows in no byte: padding of characters a whole byte wide", async () => {
+    sets.set("a", createMockCharacterSet({ metadata: { name: "a" }, config: { padding: "left" } }));
+    sets.set("b", createMockCharacterSet({ metadata: { name: "b" }, config: { padding: "right" } }));
+
+    const { result } = await ready(["a", "b"], "binary");
+
+    expect(result.current.byteLayoutMismatch).toBeNull();
+  });
+
+  it("are not when they agree, nor when there is one", async () => {
+    narrow("a", {});
+    narrow("b", {});
+
+    expect((await ready(["a", "b"], "binary")).result.current.byteLayoutMismatch).toBeNull();
   });
 });
 

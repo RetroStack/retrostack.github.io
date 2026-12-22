@@ -165,7 +165,8 @@ export const romexportSetOptions = defineAgentTool({
 export const romexportGetExport = defineAgentTool({
   name: "romexport_get_export",
   title: "Read the export",
-  description: "Read the export being prepared: its step, ROMs, format and all its options, and the filename.",
+  description:
+    "Read the export being prepared: its step, ROMs, format and all its options, and the filename. The byte layout starts from the one the first ROM is stored with; byteLayoutNote says when the ROMs are stored differently from one another.",
   inputSchema: s.object({}),
   effect: "read",
   untrustedOutput: true,

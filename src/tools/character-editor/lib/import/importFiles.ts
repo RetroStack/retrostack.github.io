@@ -13,6 +13,7 @@ import { getSupportedImageExtensions, gridFitsImage, isValidImageFile, loadImage
 import { isValidPsfFile, parsePsfFont, type PsfFont, type PsfImportOptions } from "@/tools/character-editor/lib/import/psfImport";
 import type { CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { inflateCapped, InflateLimitError } from "@/core/lib/inflateCapped";
+import { DEFAULT_BYTE_LAYOUT } from "@/core/lib/rom/types";
 
 export const MAX_FONT_FILE_SIZE = 5 * 1024 * 1024;
 const FONT_FILE_TOO_LARGE = "File too large. Maximum size is 5MB.";
@@ -124,8 +125,7 @@ export async function readImageFile(file: File): Promise<{ imageData: ImageData;
 export const fontConfig = (options: { charWidth: number; charHeight: number }): CharacterSetConfig => ({
   width: options.charWidth,
   height: options.charHeight,
-  padding: "right",
-  bitDirection: "msb",
+  ...DEFAULT_BYTE_LAYOUT,
 });
 
 /**

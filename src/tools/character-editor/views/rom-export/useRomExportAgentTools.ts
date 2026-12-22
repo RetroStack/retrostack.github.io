@@ -87,6 +87,8 @@ export function useRomExportAgentTools(wizard: UseExportWizardReturn): void {
       format: now.exportFormat,
       options: now.formatOptions,
       filename: now.filename,
+      // As the options step says under the byte layout.
+      ...(now.byteLayoutMismatch ? { byteLayoutNote: now.byteLayoutMismatch } : {}),
     };
   };
 

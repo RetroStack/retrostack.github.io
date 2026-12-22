@@ -38,3 +38,18 @@ test("chooses two built-in sets, exports them as JSON, and walks the wizard to i
   expect(await callAgentTool(page, "romexport_set_view", { step: 4 })).toEqual({ ok: true, result: { step: 4, stepName: "Export" } });
   await expect(page.getByRole("button", { name: /Download/ })).toBeVisible();
 });
+
+test("starts a built-in set's export from the byte layout the set is stored with", async ({ page }) => {
+  // Every built-in set is stored padded on the left.
+  const listed = await callAgentTool(page, "romexport_list_roms", { limit: 200 });
+  const builtIn = (listed.result as { available: { id: string; builtIn?: boolean }[] }).available.find((set) => set.builtIn);
+  expect(builtIn).toBeDefined();
+
+  expect(await callAgentTool(page, "romexport_set_roms", { add: [builtIn!.id] })).toMatchObject({ ok: true });
+
+  // It was right padding whatever the set said, which shifts the rows of a set narrower than its bytes.
+  const read = await callAgentTool(page, "romexport_get_export", {});
+  expect(read).toMatchObject({ ok: true, result: { format: "binary", options: { padding: "left" } } });
+  expect(read.result).not.toHaveProperty("byteLayoutNote");
+});
+

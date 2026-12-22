@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { buildRomExport, defaultLayoutOptionsFor, romExportProblem, sourceCodeText, toRomEntries } from "@/tools/character-editor/lib/exports/buildRomExport";
+import { buildRomExport, defaultLayoutOptionsFor, romExportProblem, sourceCodeText, toRomEntries, byteLayoutMismatch, byteLayoutOf } from "@/tools/character-editor/lib/exports/buildRomExport";
 import { getDefaultLayoutOptions } from "@/tools/character-editor/lib/exports/multiTypes";
 import { getDefaultAssemblyOptions, getDefaultCHeaderOptions } from "@/tools/character-editor/lib/exports/types";
 import type { BinaryFormatOptions, SourceCodeFormatOptions, WizardRomEntry } from "@/tools/character-editor/lib/exports/wizardTypes";
@@ -105,6 +105,54 @@ describe("the layout a mode starts with", () => {
   it("leaves the other modes at their defaults", () => {
     expect(defaultLayoutOptionsFor("pack", entries([4096, 1024]))).toEqual(getDefaultLayoutOptions("pack"));
     expect(defaultLayoutOptionsFor("mirrored", entries([4096]))).toEqual(getDefaultLayoutOptions("mirrored", 4096));
+  });
+});
+
+describe("byteLayoutOf", () => {
+  it("is the set's own padding, bit order and byte order", () => {
+    expect(byteLayoutOf({ width: 12, height: 8, padding: "left", bitDirection: "lsb", byteOrder: "little" })).toEqual({ padding: "left", bitDirection: "lsb", byteOrder: "little" });
+  });
+
+  it("is a new set's where there is no set, and big-endian where a set does not say", () => {
+    expect(byteLayoutOf()).toEqual({ padding: "right", bitDirection: "msb", byteOrder: "big" });
+    expect(byteLayoutOf({ width: 5, height: 7, padding: "left", bitDirection: "msb" }).byteOrder).toBe("big");
+  });
+});
+
+describe("byteLayoutMismatch", () => {
+  const stored = (width: number, layout: Partial<{ padding: "left" | "right"; bitDirection: "msb" | "lsb"; byteOrder: "big" | "little" }> = {}) => ({
+    width,
+    height: 8,
+    padding: "right" as const,
+    bitDirection: "msb" as const,
+    ...layout,
+  });
+
+  it("names the one setting that differs", () => {
+    expect(byteLayoutMismatch([stored(5), stored(5, { padding: "left" })])).toBe(
+      "These ROMs are stored with different padding. The export writes all of them with the layout chosen here.",
+    );
+  });
+
+  it("names all three, in a sentence", () => {
+    expect(byteLayoutMismatch([stored(12), stored(12, { padding: "left", bitDirection: "lsb", byteOrder: "little" })])).toBe(
+      "These ROMs are stored with different padding, bit order and byte order. The export writes all of them with the layout chosen here.",
+    );
+  });
+
+  it("passes over the byte order of rows that are one byte, and takes a set that does not say for big-endian", () => {
+    expect(byteLayoutMismatch([stored(8, { byteOrder: "little" }), stored(8, { byteOrder: "big" })])).toBeNull();
+    expect(byteLayoutMismatch([stored(16), stored(16, { byteOrder: "big" })])).toBeNull();
+    expect(byteLayoutMismatch([stored(16), stored(16, { byteOrder: "little" })])).toContain("byte order");
+  });
+
+  it("passes over the padding of a set whose rows fill their bytes, beside one whose rows do not", () => {
+    expect(byteLayoutMismatch([stored(8, { padding: "left" }), stored(5, { padding: "right" })])).toBeNull();
+  });
+
+  it("has nothing to say of one ROM, or of none", () => {
+    expect(byteLayoutMismatch([stored(5, { padding: "left" })])).toBeNull();
+    expect(byteLayoutMismatch([])).toBeNull();
   });
 });
 

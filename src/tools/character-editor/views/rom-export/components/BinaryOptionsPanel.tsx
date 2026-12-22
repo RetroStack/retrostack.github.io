@@ -88,6 +88,7 @@ export function BinaryOptionsPanel({ wizard }: BinaryOptionsPanelProps) {
           initialSystemName={firstCharacterSet?.metadata.system}
           applyInitialPreset={!wizard.byteLayoutSettled}
         />
+        {wizard.byteLayoutMismatch && <p className="mt-3 text-xs text-retro-amber-text">{wizard.byteLayoutMismatch}</p>}
       </div>
 
       {/* ROM Layout Section - only for multi-ROM exports */}

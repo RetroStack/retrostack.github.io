@@ -1460,6 +1460,23 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- ROM Export: **changed default output.** A binary or source export
+  starts from the padding, bit order and byte order its first ROM's set
+  is stored with. It started from right padding and the top bit first
+  whatever the set said, which shifted every row of a set stored the
+  other way with characters narrower than their bytes: all 117 built-in
+  sets are stored padded on the left, and 50 of them are 5 to 7 pixels
+  wide. A layout chosen by hand, by a link or by an agent still stands.
+  When the chosen ROMs are stored differently from one another, the
+  options step says so, and so does `romexport_get_export`
+  (`byteLayoutNote`).
+- Character ROM Editor: sets imported from PSF and BDF fonts are stored
+  padded on the right, as those formats keep their glyphs and as every
+  other font import stores a set; they said left. With the line above
+  their exports come out as before. A set imported from such a font
+  earlier keeps the layout it was saved with, so its default export of
+  characters narrower than a byte is now padded on the left: choose
+  Right on the options step to have the old bytes.
 - Character ROM Editor: the arrow keys in the character list move by a
   row or a column of the grid, once. The sidebar and the page's own
   shortcuts each handled the same press again, so ArrowDown landed one

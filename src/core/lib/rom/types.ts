@@ -212,14 +212,20 @@ export function cloneCharacter(char: Character): Character {
 }
 
 /**
+ * How a new set's rows are stored, and those of a set made from a font: from
+ * the top bit down, padded on the right. PSF and BDF fonts keep their glyphs
+ * this way themselves.
+ */
+export const DEFAULT_BYTE_LAYOUT = { padding: "right", bitDirection: "msb" } as const satisfies Pick<CharacterSetConfig, "padding" | "bitDirection">;
+
+/**
  * Create default character set config
  */
 export function createDefaultConfig(): CharacterSetConfig {
   return {
     width: 8,
     height: 8,
-    padding: "right",
-    bitDirection: "msb",
+    ...DEFAULT_BYTE_LAYOUT,
     byteOrder: "big",
   };
 }
