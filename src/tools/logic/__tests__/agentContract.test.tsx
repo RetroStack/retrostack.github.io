@@ -905,6 +905,35 @@ runAgentContracts({
         // The toggle powers up high, and the branch carries it to the second LED.
         assert: (result) => expect(result).toMatchObject({ ok: true, result: { devices: [{ device: "D2", pins: { IN: "1" } }] } }),
       },
+      {
+        // An Invalid pin was reported as Z, and a pin that is both an input and an output as Z whatever was on it.
+        name: "reads a conflict as Invalid, and the net on a Reference Point",
+        input: { devices: ["D2", "D3"] },
+        arrange: async (ctx) => {
+          await place(ctx, "VALUE_TOGGLE", 40, 40);
+          await place(ctx, "VALUE_TOGGLE", 40, 160);
+          await place(ctx, "LED", 300, 40);
+          await place(ctx, "REFERENCE_POINT", 300, 260);
+          await connect(ctx, "D0.OUT", "D2.IN");
+          await connect(ctx, "D1.OUT", "D2.IN");
+          await connect(ctx, "D1.OUT", "D3.P");
+          await ok(ctx, "logic_set_mode", { mode: "debug" });
+          await ok(ctx, "logic_control_runtime", { op: "step", steps: 3 });
+          // The second toggle goes LOW against the first, which stays HIGH.
+          await ok(ctx, "logic_click_device", { device: "D1" });
+          await ok(ctx, "logic_control_runtime", { op: "step", steps: 3 });
+        },
+        assert: (result) =>
+          expect(result).toMatchObject({
+            ok: true,
+            result: {
+              devices: [
+                { device: "D2", pins: { IN: "?" } },
+                { device: "D3", pins: { P: "0" } },
+              ],
+            },
+          }),
+      },
     ],
     logic_edit_sniffers: [
       {

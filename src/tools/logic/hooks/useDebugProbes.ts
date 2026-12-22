@@ -15,7 +15,6 @@ import type {
   ComponentMode,
   CompositePin,
   ComputeLogEntry,
-  SignalValue,
   Sniffer,
   SnifferColor,
   SnifferData,
@@ -23,6 +22,7 @@ import type {
   TickLogData,
 } from "@/tools/logic/lib/types";
 import { SNIFFER_COLORS } from "@/tools/logic/lib/types";
+import { readPinValue } from "@/tools/logic/lib/utils";
 import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
 
 /** Samples kept per sniffer; older ones are dropped from the front. */
@@ -195,16 +195,7 @@ export function useDebugProbes(
         const layout = runtime.runtime.getDeviceLayout(target.deviceId);
         if (!device || !layout) continue;
 
-        // Get the value from the device context
-        let value: SignalValue = null;
-        const pinDef = layout.pins[target.pinName];
-        if (pinDef) {
-          if (pinDef.direction === "output") {
-            value = device.context.output.get(target.pinName) ?? null;
-          } else if (pinDef.direction === "input") {
-            value = device.context.input.get(target.pinName) ?? null;
-          }
-        }
+        const value = readPinValue(device.context, layout.pins[target.pinName]?.direction, target.pinName);
 
         // Add sample
         // slice from the END, not the start: tick logs prepend and keep

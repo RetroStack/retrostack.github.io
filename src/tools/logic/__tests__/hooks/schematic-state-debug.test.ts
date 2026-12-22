@@ -175,6 +175,61 @@ describe("sniffers", () => {
 });
 
 describe("recording samples", () => {
+  /** Two toggles on one LED pin, and a Reference Point on the first toggle. */
+  function sharedPin() {
+    const runtime = new LogicRuntime();
+    const first = runtime.addDevice("VALUE_TOGGLE");
+    const second = runtime.addDevice("VALUE_TOGGLE");
+    const led = runtime.addDevice("LED");
+    const point = runtime.addDevice("REFERENCE_POINT");
+    runtime.addConnection({ deviceId: first, pinName: "OUT" }, { deviceId: led, pinName: "IN" });
+    runtime.addConnection({ deviceId: second, pinName: "OUT" }, { deviceId: led, pinName: "IN" });
+    runtime.addConnection({ deviceId: first, pinName: "OUT" }, { deviceId: point, pinName: "P" });
+    const positions = new Map([first, second, led, point].map((id, i) => [id, { x: 40 + i * 100, y: 40 }]));
+    const { result } = mount({ version: 1, runtime: runtime.serialize(), positions });
+    const sampled = () => [...result.current.debug.snifferData.values()][0].samples.map((sample) => sample.value);
+    const step = () => {
+      act(() => result.current.runtime.runtime.step());
+      act(() => result.current.debug.recordSnifferValues());
+    };
+    return { result, first, second, led, point, sampled, step };
+  }
+
+  it("records a conflict between two drivers as Invalid, not as High-Z", () => {
+    // The trace drew a flat Z where the pin was in conflict: the value was read with `?? null`.
+    const { result, second, led, sampled, step } = sharedPin();
+    act(() => {
+      result.current.debug.addSniffer({ deviceId: led, pinName: "IN" });
+    });
+
+    step();
+    act(() => result.current.runtime.runtime.triggerClick(second));
+    step();
+
+    // Both toggles power up HIGH; then the second goes LOW against the first.
+    expect(sampled()).toEqual([true, undefined]);
+  });
+
+  it("follows the net on a Reference Point, whose pin is an input and an output at once", () => {
+    // Such a pin matched neither branch of the read: a sniffer on it drew a flat Z.
+    const { result, first, point, sampled, step } = sharedPin();
+    act(() => {
+      result.current.debug.addSniffer({ deviceId: point, pinName: "P" });
+    });
+
+    step();
+    step();
+    act(() => result.current.runtime.runtime.triggerClick(first));
+    // A step in Debug is one level: the toggle changes, and the point passes that on at the next.
+    step();
+    step();
+    step();
+
+    expect(sampled()[1]).toBe(true);
+    expect(sampled().at(-1)).toBe(false);
+    expect(sampled()).not.toContain(null);
+  });
+
   it("captures the pin's value at the current tick", () => {
     const { data, ids } = circuit();
     const { result } = mount(data);

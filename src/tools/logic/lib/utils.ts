@@ -57,6 +57,28 @@ export const applyInversion = (value: LogicValue, inverted: boolean): LogicValue
 };
 
 /**
+ * What a probe on a pin reads: the value an output drives, the value that
+ * reaches an input, and on a pin that is both, the value it drives or else
+ * the one that reaches it. Invalid (`undefined`, a conflict between drivers)
+ * is read as Invalid; only a pin that has no value yet reads High-Z.
+ *
+ * The sniffers, the truth table and the agent's reads each did this with
+ * `?? null`, which turns Invalid into High-Z, and with no case for a pin that
+ * is both, which a Reference Point's, a switch's and a pull resistor's are.
+ */
+export const readPinValue = (
+  context: { input: ReadonlyMap<string, SignalValue>; output: ReadonlyMap<string, SignalValue> },
+  direction: "input" | "output" | "bidirectional" | undefined,
+  pinName: string,
+): SignalValue => {
+  const held = (values: ReadonlyMap<string, SignalValue>) => (values.has(pinName) ? values.get(pinName) : null);
+  if (direction === undefined) return null;
+  if (direction === "input") return held(context.input);
+  const driven = held(context.output);
+  return direction === "bidirectional" && driven === null ? held(context.input) : driven;
+};
+
+/**
  * Get the raw (pre-inversion) input value for UI display
  * The input map stores values after inversion was applied during propagation.
  * This function reverses that inversion to get the original wire value.

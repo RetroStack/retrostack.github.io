@@ -22,6 +22,7 @@ import {
   getDisplayColor,
   getDisplayValueColor,
   getRawInput,
+  readPinValue,
   getSignalColor,
   getSignalValueColor,
   getSingleInput,
@@ -267,5 +268,52 @@ describe("high-z", () => {
     [undefined, false],
   ])("reports %p as %p", (value, expected) => {
     expect(isHighZ(value as LogicValue)).toBe(expected);
+  });
+});
+
+/*
+ * What a probe reads on a pin. The sniffers, the truth table and the agent's
+ * reads each did this themselves, as `output.get(pin) ?? null` for an output
+ * and `input.get(pin) ?? null` for an input: Invalid came out as High-Z, and a
+ * pin that is both an input and an output matched neither and always read High-Z.
+ */
+describe("readPinValue", () => {
+  const context = (input: Record<string, LogicValue>, output: Record<string, LogicValue>) => ({
+    input: new Map(Object.entries(input)),
+    output: new Map(Object.entries(output)),
+  });
+
+  it("reads what an output drives and what reaches an input", () => {
+    const pins = context({ A: true, Y: false }, { Y: true, A: false });
+
+    expect(readPinValue(pins, "output", "Y")).toBe(true);
+    expect(readPinValue(pins, "input", "A")).toBe(true);
+  });
+
+  it("keeps Invalid as Invalid, on an output and on an input", () => {
+    const pins = context({ A: undefined }, { Y: undefined });
+
+    expect(readPinValue(pins, "output", "Y")).toBeUndefined();
+    expect(readPinValue(pins, "input", "A")).toBeUndefined();
+  });
+
+  it("reads High-Z for a pin that has no value yet", () => {
+    const pins = context({}, {});
+
+    expect(readPinValue(pins, "output", "Y")).toBeNull();
+    expect(readPinValue(pins, "input", "A")).toBeNull();
+    expect(readPinValue(pins, "bidirectional", "P")).toBeNull();
+  });
+
+  it("reads what a pin that is both drives, and what reaches it when it drives nothing", () => {
+    expect(readPinValue(context({ P: false }, { P: true }), "bidirectional", "P")).toBe(true);
+    // An open switch drives High-Z on its pin; the level on the wire is what is there.
+    expect(readPinValue(context({ P: false }, { P: null }), "bidirectional", "P")).toBe(false);
+    expect(readPinValue(context({ P: true }, {}), "bidirectional", "P")).toBe(true);
+    expect(readPinValue(context({ P: true }, { P: undefined }), "bidirectional", "P")).toBeUndefined();
+  });
+
+  it("reads High-Z for a pin the device does not have", () => {
+    expect(readPinValue(context({ A: true }, { A: true }), undefined, "A")).toBeNull();
   });
 });

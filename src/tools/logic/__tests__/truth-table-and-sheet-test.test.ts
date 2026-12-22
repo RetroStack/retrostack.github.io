@@ -37,6 +37,36 @@ describe("truth table", () => {
     ]);
   });
 
+  it("shows a conflict between two drivers as Invalid, not as High-Z", () => {
+    // Both inputs drive the LED's one pin. Where they disagree the pin is
+    // Invalid; it was read with `?? null` and tabulated as High-Z, so the
+    // panel's X could never be shown.
+    const runtime = new LogicRuntime();
+    const b = runtime.addDevice("TRUTH_TABLE_INPUT", { label: "B" });
+    const a = runtime.addDevice("TRUTH_TABLE_INPUT", { label: "A" });
+    const led = runtime.addDevice("LED");
+    runtime.addConnection(pin(a, "OUT"), pin(led, "IN"));
+    runtime.addConnection(pin(b, "OUT"), pin(led, "IN"));
+    const sniffers = new Map<SnifferId, Sniffer>([["S0" as SnifferId, { id: "S0" as SnifferId, target: pin(led, "IN"), name: "L", color: "#22c55e" }]]);
+
+    const outcome = evaluateTruthTable(runtime, sniffers, (deviceId, key, value) => runtime.setConfig(deviceId, key, value));
+
+    expect(outcome.ok && outcome.results.rows.map((row) => row.outputs.L)).toEqual([false, undefined, undefined, true]);
+  });
+
+  it("reads a Reference Point, whose pin is an input and an output at once", () => {
+    // Such a pin matched neither branch of the read and was tabulated as High-Z in every row.
+    const runtime = new LogicRuntime();
+    const a = runtime.addDevice("TRUTH_TABLE_INPUT", { label: "A" });
+    const point = runtime.addDevice("REFERENCE_POINT");
+    runtime.addConnection(pin(a, "OUT"), pin(point, "P"));
+    const sniffers = new Map<SnifferId, Sniffer>([["S0" as SnifferId, { id: "S0" as SnifferId, target: pin(point, "P"), name: "P", color: "#22c55e" }]]);
+
+    const outcome = evaluateTruthTable(runtime, sniffers, (deviceId, key, value) => runtime.setConfig(deviceId, key, value));
+
+    expect(outcome.ok && outcome.results.rows.map((row) => row.outputs.P)).toEqual([false, true]);
+  });
+
   it("leaves each input at the value it had: the values are part of the sheet, and a run only borrows them", () => {
     // The run set them row by row and left them at the last row's, all high.
     const { runtime, sniffers, setConfig } = andCircuit();

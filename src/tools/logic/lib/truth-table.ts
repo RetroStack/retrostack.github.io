@@ -18,6 +18,7 @@ import type {
   TruthTableResults,
   TruthTableRow,
 } from "@/tools/logic/lib/types";
+import { readPinValue } from "@/tools/logic/lib/utils";
 
 /** Max ticks before considering a row as timeout */
 const MAX_TICKS = 1000;
@@ -176,13 +177,7 @@ export function evaluateTruthTableRow(
       const layout = runtime.getDeviceLayout(sniffer.target.deviceId);
       if (!device || !layout) continue;
 
-      const pinDef = layout.pins[sniffer.target.pinName];
-      let value: SignalValue = null;
-      if (pinDef?.direction === "output") {
-        value = device.context.output.get(sniffer.target.pinName) ?? null;
-      } else if (pinDef?.direction === "input") {
-        value = device.context.input.get(sniffer.target.pinName) ?? null;
-      }
+      const value = readPinValue(device.context, layout.pins[sniffer.target.pinName]?.direction, sniffer.target.pinName);
 
       const history = outputHistory.get(sniffer.id)!;
       history.push(value);
@@ -219,14 +214,7 @@ export function evaluateTruthTableRow(
       continue;
     }
 
-    const pinDef = layout.pins[sniffer.target.pinName];
-    if (pinDef?.direction === "output") {
-      outputs[sniffer.name] = device.context.output.get(sniffer.target.pinName) ?? null;
-    } else if (pinDef?.direction === "input") {
-      outputs[sniffer.name] = device.context.input.get(sniffer.target.pinName) ?? null;
-    } else {
-      outputs[sniffer.name] = null;
-    }
+    outputs[sniffer.name] = readPinValue(device.context, layout.pins[sniffer.target.pinName]?.direction, sniffer.target.pinName);
   }
 
   return {

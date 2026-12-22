@@ -918,6 +918,12 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: a sniffer, the truth table and the agent's signal
+  reads show a conflict between drivers as Invalid (X in the table,
+  amber in the analyzer, `?` to an agent) where they showed High-Z, and
+  read a pin that is both an input and an output (a Reference Point, a
+  switch, a pull resistor, a transceiver) where they always showed
+  High-Z.
 - Logic Simulator: four ways a saved sheet came to be refused on Open
   are closed. A deleted device or decoration leaves its group, and a
   group left with one member is dropped. A wire finished on the pin or

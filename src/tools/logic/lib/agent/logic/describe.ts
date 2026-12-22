@@ -23,11 +23,10 @@ import type {
   SelectionGroup,
   GroupId,
   SelectionTarget,
-  SignalValue,
   WireId,
   WireSegment,
 } from "@/tools/logic/lib/types";
-import { formatSignalValue } from "@/tools/logic/lib/utils";
+import { formatSignalValue, readPinValue } from "@/tools/logic/lib/utils";
 
 export interface SortedIds {
   devices: DeviceId[];
@@ -190,8 +189,6 @@ export function catalogue(filter: { category?: string; search?: string; advanced
     .map(([type, definition]) => describeType(type, definition, false));
 }
 
-const signal = (value: SignalValue | undefined) => formatSignalValue(value ?? null);
-
 /** A device's pins and state as values, the way its panel shows them. */
 export function deviceSignals(runtime: LogicRuntime, deviceId: DeviceId) {
   const device = runtime.getDevice(deviceId);
@@ -199,7 +196,7 @@ export function deviceSignals(runtime: LogicRuntime, deviceId: DeviceId) {
   const layout = runtime.getDeviceLayout(deviceId);
   const pins: Record<string, string> = {};
   for (const [name, pin] of Object.entries(layout?.pins ?? {})) {
-    pins[name] = signal(pin.direction === "input" ? device.context.input.get(name) : device.context.output.get(name));
+    pins[name] = formatSignalValue(readPinValue(device.context, pin.direction, name));
   }
   const state: Record<string, unknown> = {};
   for (const [key, value] of device.context.state) {

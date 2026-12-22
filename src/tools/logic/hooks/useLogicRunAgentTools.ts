@@ -17,7 +17,7 @@ import { mergeValidationResults } from "@/tools/logic/lib/diagnostics";
 import { pauseRuntime, playRuntime, resetRuntime, stepTicks } from "@/tools/logic/lib/runtime-controls";
 import { runSheetScript } from "@/tools/logic/lib/sheet-test";
 import { evaluateTruthTable } from "@/tools/logic/lib/truth-table";
-import type { DeviceId, SignalValue, SnifferId } from "@/tools/logic/lib/types";
+import type { DeviceId, SnifferId } from "@/tools/logic/lib/types";
 import { formatSignalValue } from "@/tools/logic/lib/utils";
 
 /** The prefix of the surface serving the tools, which names its mode tool in errors. */
@@ -31,7 +31,8 @@ type RunSpec = (typeof LOGIC_RUN_SPECS)[number];
  */
 export type LogicRunBindings = { [S in RunSpec as S["name"]]: (input: AgentToolInput<S>, ctx: AgentBindingContext) => unknown };
 
-const value = (signal: SignalValue | undefined) => formatSignalValue(signal ?? null);
+// Invalid stays Invalid: `?? null` reported a conflict between drivers as High-Z.
+const value = formatSignalValue;
 
 export function useLogicRunAgentTools(): void {
   useAgentTools(LOGIC_RUN_SPECS, useLogicRunBindings("logic"));
