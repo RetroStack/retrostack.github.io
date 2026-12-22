@@ -4,6 +4,7 @@
  * wording is tested and the components stay thin.
  */
 
+import { formatFileSize } from "@/core/lib/utils/formatting";
 import type { ConnectResult, EditorNotice, LoadResult, PinName } from "@/tools/logic/lib/types";
 
 /** The notice for a refused file; null when the file opened. */
@@ -19,6 +20,15 @@ export function loadFailureNotice(result: LoadResult): EditorNotice | null {
 /** The notice for a file chosen as a frame's picture that is no picture. */
 export function notAnImageNotice(fileName: string): EditorNotice {
   return { kind: "error", title: `${fileName} is not an image`, detail: "Choose a picture: a PNG, JPEG, GIF, WebP or SVG file." };
+}
+
+/** The notice for a picture past what a frame takes; sizes in bytes. */
+export function pictureTooLargeNotice(fileName: string, bytes: number, limit: number): EditorNotice {
+  return {
+    kind: "error",
+    title: `${fileName} is too large`,
+    detail: `A picture can be up to ${formatFileSize(limit)}, and this one is ${formatFileSize(bytes)}. Scale it down, or save it at a lower quality, and choose it again.`,
+  };
 }
 
 /** The notice for a wire the runtime refused; null when it was connected. */

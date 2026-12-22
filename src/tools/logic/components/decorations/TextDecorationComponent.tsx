@@ -58,15 +58,19 @@ function TextDecorationComponentImpl({
     }
   }, [isEditing]);
 
+  // While the field is open the mouse is the field's: it puts the caret and
+  // selects text. Both events were let through to the canvas, which took the
+  // click for one on the empty sheet and dropped the selection, and the
+  // mouse-down for the start of a rubber band.
   const handleMouseDown = (e: React.MouseEvent) => {
-    if (isEditing) return;
     e.stopPropagation();
+    if (isEditing) return;
     onMouseDown?.(id, e);
   };
 
   const handleClick = (e: React.MouseEvent) => {
-    if (isEditing) return;
     e.stopPropagation();
+    if (isEditing) return;
     onClick?.(id, e);
   };
 

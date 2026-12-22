@@ -28,6 +28,7 @@ import type {
   DeviceTransform,
   EditorNotice,
 } from "@/tools/logic/lib/types";
+import { decorationForSignature } from "@/tools/logic/lib/document-signature";
 import { DEFAULT_DEVICE_TRANSFORM } from "@/tools/logic/lib/types";
 import {
   getEffectiveTransform,
@@ -1412,7 +1413,7 @@ export function useSchematicState(
         [...positions].map(([id, p]) => [id, p.x, p.y, p.transform ?? null]),
         [...wires].map(([id, w]) => [id, w.points]),
         [...junctions.keys()],
-        [...decorations].map(([id, d]) => [id, d]),
+        [...decorations].map(([id, d]) => [id, decorationForSignature(d)]),
         [...groups.keys()],
       ]),
     [schematicVersion, positions, wires, junctions, decorations, groups],

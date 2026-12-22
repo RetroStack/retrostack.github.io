@@ -95,9 +95,10 @@ function JunctionComponent({
 
   return (
     <g className="junction">
-      {/* Selection highlight (rendered behind) */}
+      {/* Selection highlight (rendered behind); left out of an export, as the wire's is */}
       {isSelected && (
         <circle
+          data-export-exclude
           cx={junction.position.x}
           cy={junction.position.y}
           r={JUNCTION_RADIUS + 4}

@@ -50,9 +50,10 @@ export function CircleDrawPreview({ startPoint, currentPoint, style }: Decoratio
   return <circle cx={startPoint.x} cy={startPoint.y} r={radius} {...previewStroke(style)} />;
 }
 
+/** The ellipse the release will create: it floored its radii at 5 where creating floors them at 10. */
 export function EllipseDrawPreview({ startPoint, currentPoint, style }: DecorationPreviewProps) {
-  const { width, height } = extent(startPoint, currentPoint);
-  return <ellipse cx={startPoint.x} cy={startPoint.y} rx={Math.max(width, 5)} ry={Math.max(height, 5)} {...previewStroke(style)} />;
+  const { center, radiusX, radiusY } = DECORATION_GEOMETRY.ellipse.createFromDraw(startPoint, currentPoint, style);
+  return <ellipse cx={center.x} cy={center.y} rx={radiusX} ry={radiusY} {...previewStroke(style)} />;
 }
 
 export function TextDrawPreview({ startPoint, style }: DecorationPreviewProps) {
@@ -73,9 +74,13 @@ export function BezierDrawPreview({ startPoint, currentPoint, style }: Decoratio
   return <path d={`M ${start.x} ${start.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${end.x} ${end.y}`} {...previewStroke(style)} />;
 }
 
-/** The frame the image will occupy; the picture itself is uploaded afterwards. */
+/**
+ * The frame the image will occupy, which is never under 50 by 50 (it drew
+ * the raw drag); the picture itself is uploaded afterwards.
+ */
 export function ImageDrawPreview({ startPoint, currentPoint, style }: DecorationPreviewProps) {
-  const { minX, minY, width, height } = extent(startPoint, currentPoint);
+  const { position, width, height } = DECORATION_GEOMETRY.image.createFromDraw(startPoint, currentPoint, style);
+  const { x: minX, y: minY } = position;
   return (
     <g style={{ pointerEvents: "none" }}>
       <rect x={minX} y={minY} width={width} height={height} {...previewStroke(style)} />

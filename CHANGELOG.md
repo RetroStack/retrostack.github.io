@@ -918,6 +918,23 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: pin options for several selected devices are offered
+  for the pins all of them have. With a 4-input and a 2-input gate
+  selected, which pins were listed went by the order they were selected
+  in, and an option could be stored on a pin a gate does not have.
+- Logic Simulator: clicking inside a text that is being edited on the
+  sheet moves the caret. It dropped the selection, and dragging across
+  the text drew a selection rectangle.
+- Logic Simulator: the preview of an ellipse and of an image frame is
+  the shape that is created when the mouse comes up.
+- Logic Simulator: a picture for an image frame can be up to 16 MB, the
+  limit an agent's call already had, and a larger one is refused with
+  both sizes named. A frame's picture no longer slows every change to
+  the sheet: with a 5 MB photo, each one took about 58 ms longer.
+- Logic Simulator: the ghost of a ROM or a RAM being placed shows the
+  four data pins the placed device has, where it showed eight.
+- Logic Simulator: an export made with a wire or a junction selected no
+  longer has the selection's glow in it.
 - Logic Simulator: seven decade counters (74LS160, 162, 168, 176, 190,
   192, 196) show a preset past 9 as it was loaded and count on from it
   as their data sheets' state diagrams have it. A preset of 12 showed 9

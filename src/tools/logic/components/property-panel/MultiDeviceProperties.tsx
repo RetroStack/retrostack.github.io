@@ -5,6 +5,7 @@
  */
 
 import { memo } from "react";
+import { pinsOnEveryDevice } from "@/tools/logic/lib/common-pins";
 import type { DeviceId, PinConfigInfo, PinConfigOptionType, RegisteredDevice } from "@/tools/logic/lib/types";
 import { PropertySection } from "@/tools/logic/components/property-panel/PropertySection";
 import { PropertyRow } from "@/tools/logic/components/property-panel/PropertyRow";
@@ -65,15 +66,15 @@ function getCommonPinConfigs(
     configs: runtime.runtime.getDevicePinConfigs(d.id) as PinConfigInfo[] | undefined,
   }));
 
-  // Use the first device's pin config structure as reference
-  const firstConfigs = allPinConfigs[0].configs;
-  if (!firstConfigs) return null;
+  if (!allPinConfigs[0].configs) return null;
 
   const inputPins: BatchPinConfigInfo[] = [];
   const outputPins: BatchPinConfigInfo[] = [];
   const bidirectionalPins: BatchPinConfigInfo[] = [];
 
-  for (const pinConfig of firstConfigs) {
+  // The pins every selected device has: a toggle is written to all of them
+  for (const pins of pinsOnEveryDevice(allPinConfigs.map((pc) => pc.configs))) {
+    const pinConfig = pins[0];
     // Build option values with mixed state detection
     const optionValues: Record<PinConfigOptionType, BatchOptionValue> = {
       inverted: false,
@@ -82,10 +83,7 @@ function getCommonPinConfigs(
     };
 
     for (const option of pinConfig.availableOptions) {
-      const values = allPinConfigs.map((pc) => {
-        const config = pc.configs?.find((c) => c.pinName === pinConfig.pinName);
-        return config?.options[option] ?? false;
-      });
+      const values = pins.map((pin) => pin.options[option] ?? false);
 
       const allSame = values.every((v) => v === values[0]);
       optionValues[option] = allSame ? values[0] : "mixed";

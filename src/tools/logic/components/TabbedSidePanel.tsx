@@ -14,6 +14,7 @@ import type { ComponentMode, DeviceId, CompositePin, PinConfigInfo, RegisteredDe
 import { useSchematicMode, useSchematicRuntime, useSchematicDocument, useSchematicSelection, useSchematicFile } from "@/tools/logic/lib/SchematicContext";
 import { detachedWiresNotice } from "@/tools/logic/lib/notices";
 import { PropertyPanel } from "@/tools/logic/components/PropertyPanel";
+import { pinsOnEveryDevice } from "@/tools/logic/lib/common-pins";
 import { ItemListPanel } from "@/tools/logic/components/ItemListPanel";
 import { RuntimeControlPanel } from "@/tools/logic/components/RuntimeControlPanel";
 import { TickLogPanel } from "@/tools/logic/components/TickLogPanel";
@@ -648,21 +649,18 @@ function getCommonPinConfigs(
     configs: runtime.runtime.getDevicePinConfigs(d.id as DeviceId),
   }));
 
-  // Use the first device's pin config structure as reference
-  const firstConfigs = allPinConfigs[0].configs;
-  if (!firstConfigs) return null;
+  if (!allPinConfigs[0].configs) return null;
 
   const inputPins: BatchPinConfigInfo[] = [];
   const outputPins: BatchPinConfigInfo[] = [];
 
-  for (const pinConfig of firstConfigs) {
+  // The pins every selected device has: a toggle is written to all of them
+  for (const pins of pinsOnEveryDevice(allPinConfigs.map((pc) => pc.configs))) {
+    const pinConfig = pins[0];
     if (pinConfig.direction !== "input" && pinConfig.direction !== "output") continue;
     const option = pinOptionFor(pinConfig.direction);
     // Check if all devices have the same value for this pin
-    const values = allPinConfigs.map((pc) => {
-      const config = pc.configs?.find((c) => c.pinName === pinConfig.pinName);
-      return config?.options[option] ?? false;
-    });
+    const values = pins.map((pin) => pin.options[option] ?? false);
 
     const allSame = values.every((v) => v === values[0]);
     const batchValue: boolean | "mixed" = allSame ? values[0] : "mixed";

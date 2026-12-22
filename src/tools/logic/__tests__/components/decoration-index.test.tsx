@@ -144,6 +144,39 @@ describe("decoration index", () => {
     expect(preview.innerHTML).toContain("#abcdef");
   });
 
+  // The ellipse's preview floored a radius at 5 and the image's drew the raw
+  // drag, where what is created floors at 10 and at 50 by 50: the shape
+  // jumped to another size when the mouse came up.
+  it("previews the ellipse a drag along one axis creates, not a flatter one", () => {
+    const startPoint = { x: 100, y: 100 };
+    const currentPoint = { x: 160, y: 100 };
+    const { container } = render(
+      <svg>
+        <DecorationDrawPreview drawState={{ isDrawing: true, tool: "ellipse", startPoint, currentPoint }} style={style} />
+      </svg>
+    );
+    const created = DECORATION_GEOMETRY.ellipse.createFromDraw(startPoint, currentPoint, style);
+    const ellipse = container.querySelector("ellipse")!;
+
+    expect(created).toMatchObject({ radiusX: 60, radiusY: 10 });
+    expect([ellipse.getAttribute("rx"), ellipse.getAttribute("ry")]).toEqual(["60", "10"]);
+  });
+
+  it("previews the frame an image gets, which is never under 50 by 50", () => {
+    const startPoint = { x: 100, y: 100 };
+    const currentPoint = { x: 130, y: 120 };
+    const { container } = render(
+      <svg>
+        <DecorationDrawPreview drawState={{ isDrawing: true, tool: "image", startPoint, currentPoint }} style={style} />
+      </svg>
+    );
+    const created = DECORATION_GEOMETRY.image.createFromDraw(startPoint, currentPoint, style);
+    const frame = container.querySelector("rect")!;
+
+    expect(created).toMatchObject({ position: { x: 100, y: 100 }, width: 50, height: 50 });
+    expect(["x", "y", "width", "height"].map((name) => frame.getAttribute(name))).toEqual(["100", "100", "50", "50"]);
+  });
+
   it("renders nothing while no drawing is in progress", () => {
     const { container } = render(
       <svg>

@@ -216,9 +216,11 @@ function WireSegmentComponent({
 
   return (
     <g className="wire-segment">
-      {/* Selection highlight (rendered behind) */}
+      {/* Selection highlight (rendered behind). The editor's, not the
+          drawing's: an export made with the wire selected had the glow in it. */}
       {isSelected && (
         <path
+          data-export-exclude
           d={path}
           fill="none"
           stroke="var(--retro-cyan)"

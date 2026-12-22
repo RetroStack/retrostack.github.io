@@ -28,12 +28,14 @@ function DevicePlacementPreviewComponent({
   // A device being placed has no runtime record yet: preview its initial layout
   const layout = getInitialLayout(definition);
 
-  // Create empty context for preview
+  // Nothing on its pins yet, and the config it will be placed with: the
+  // frame is sized from that config, and the device was drawn from an empty
+  // one, so a part whose drawing falls back to other values did not fit it.
   const emptyContext = {
     input: new Map(),
     output: new Map(),
     state: new Map(),
-    config: new Map(),
+    config: new Map(Object.entries(definition.getInitialConfig?.() ?? {})),
     pinConfig: new Map(),
   };
 

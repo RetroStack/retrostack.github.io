@@ -25,7 +25,8 @@ import type {
   FillPattern,
 } from "@/tools/logic/lib/types";
 import { useSchematicDocument, useSchematicFile } from "@/tools/logic/lib/SchematicContext";
-import { notAnImageNotice } from "@/tools/logic/lib/notices";
+import { notAnImageNotice, pictureTooLargeNotice } from "@/tools/logic/lib/notices";
+import { MAX_FILE_INPUT_BYTES } from "@/core/agent/lib/files";
 import { arcEndFor, arcSpanPercent, getDecorationGeometry, type DecorationOfType } from "@/tools/logic/lib/decoration-geometry";
 import { ToggleSwitch } from "@/tools/logic/components/property-panel/ToggleSwitch";
 import { ON_FILL_COLOR } from "@/tools/logic/lib/constants";
@@ -1207,6 +1208,14 @@ function ImagePropertiesSection({
     // without a word the next time the sheet was read back.
     if (!file.type.startsWith("image/")) {
       showNotice(notAnImageNotice(file.name));
+      e.target.value = "";
+      return;
+    }
+
+    // The picture is kept in the sheet's file as text, a third longer than
+    // it is. An agent's call may bring 16 MB; the panel took any size.
+    if (file.size > MAX_FILE_INPUT_BYTES) {
+      showNotice(pictureTooLargeNotice(file.name, file.size, MAX_FILE_INPUT_BYTES));
       e.target.value = "";
       return;
     }
