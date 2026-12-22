@@ -57,7 +57,7 @@ const PIN_TABLE: DipPinTable = {
     { name: "B2", slot: -2.5 },
     { name: "A3", slot: -1.5 },
     { name: "B3", slot: -0.5 },
-    { name: "AEB", slot: 0.5, kind: "output" },
+    { name: "AEB", slot: 0.5, kind: "output", openCollector: true },
     { name: "P", slot: 1.5, kind: "output" },
     { name: "G", slot: 2.5, kind: "output" },
     { name: "Cn4", slot: 3.5, kind: "output" },
@@ -159,13 +159,18 @@ export const IC_74LS181_DEFINITION = defineDipDevice({
         Cn4: cout === 0,  // Active-low
         P: !p,            // Active-low
         G: !g,            // Active-low
-        AEB: aeb,         // Active-high when A=B
+        // Open collector, so that several can be wired together: it lets go
+        // when F is all ones and pulls LOW otherwise. It was driven HIGH.
+        AEB: aeb ? null : false,
       },
     }];
   },
 
   testCases: {
     truthTable: [
+      // A=B is an open-collector output: it lets go when F is all ones and pulls low otherwise.
+      { description: "A=B lets go when F is 1111 (A minus B minus 1, with A = B)", inputs: { M: false, S0: false, S1: true, S2: true, S3: false, A0: true, A1: false, A2: true, A3: false, B0: true, B1: false, B2: true, B3: false, Cn: true }, expectedOutputs: { F0: true, F1: true, F2: true, F3: true, AEB: null } },
+      { description: "A=B pulls low when F is not 1111 (A minus B minus 1, with A = 5 and B = 3)", inputs: { M: false, S0: false, S1: true, S2: true, S3: false, A0: true, A1: false, A2: true, A3: false, B0: true, B1: true, B2: false, B3: false, Cn: true }, expectedOutputs: { F0: true, F1: false, F2: false, F3: false, AEB: false } },
       { description: "Logic mode: S=0xF outputs A (A=5)", inputs: { M: true, S0: true, S1: true, S2: true, S3: true, A0: true, A1: false, A2: true, A3: false, B0: false, B1: false, B2: false, B3: false, Cn: true }, expectedOutputs: { F0: true, F1: false, F2: true, F3: false } },
       { description: "Logic mode: S=0x6 XOR (A=5, B=3)", inputs: { M: true, S0: false, S1: true, S2: true, S3: false, A0: true, A1: false, A2: true, A3: false, B0: true, B1: true, B2: false, B3: false, Cn: true }, expectedOutputs: { F0: false, F1: true, F2: true, F3: false } },
       { description: "Arithmetic mode: S=0x9 A+B (5+3=8, Cn active-low)", inputs: { M: false, S0: true, S1: false, S2: false, S3: true, A0: true, A1: false, A2: true, A3: false, B0: true, B1: true, B2: false, B3: false, Cn: true }, expectedOutputs: { F0: false, F1: false, F2: false, F3: true } },

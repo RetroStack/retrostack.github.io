@@ -387,7 +387,7 @@ describe("every showcase runs", () => {
    * means HIGH, so half of what the demo is for cannot be seen.
    */
   describe("an LED on an open-collector output shows HIGH as well as LOW", () => {
-    it.each(["74LS06", "74LS17", "74LS170", "74LS189", "74LS289", "74LS685", "74LS689"])("%s", (type) => {
+    it.each(["74LS06", "74LS17", "74LS45", "74LS170", "74LS189", "74LS289", "74LS685", "74LS689"])("%s", (type) => {
       const runtime = build(DEVICE_INDEX[type]!.showcaseSchematic!);
       const all = (wanted: string) => runtime.getAllDevices().filter((id) => runtime.getDevice(id)!.type === wanted);
       const settle = () => {

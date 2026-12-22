@@ -918,6 +918,15 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: six more 74xx parts follow their data sheets. The
+  74LS92's second section divides by three and then by two, so QD is the
+  square wave at a twelfth of the clock. The 74LS97 passes as many of
+  every 64 clocks to Z as its rate says, spread through the cycle; it
+  gave one long pulse a cycle. The 74LS137's latch enable is active-low:
+  low lets the address through, high holds it. The 74LS47's unlit
+  segments, the 74LS45's unselected outputs and the 74LS181's A=B are
+  open-collector and let go where they drove HIGH. Sheets that use these
+  parts behave differently now.
 - Logic Simulator: ten 74xx parts follow their data sheets' function
   tables where they did not. The 74LS121, 122 and 123 start a pulse when
   their trigger gate opens, whichever input opens it: one A low is

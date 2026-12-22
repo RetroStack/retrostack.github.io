@@ -23,7 +23,7 @@
 import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
 import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
 import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
-import { getSingleInput } from "@/tools/logic/lib/utils";
+import { applyOpenCollector, getSingleInput } from "@/tools/logic/lib/utils";
 
 const SEGMENTS: Record<number, boolean[]> = {
   0:  [false, false, false, false, false, false, true],   // 0
@@ -84,7 +84,7 @@ export const IC_74LS47_DEFINITION = defineDipDevice({
 
     let segments: boolean[];
 
-    // Blanking Input (active low) - all outputs off (high)
+    // Blanking Input (active low) - all outputs off (let go)
     if (bi === false) {
       segments = [true, true, true, true, true, true, true];
     }
@@ -102,26 +102,32 @@ export const IC_74LS47_DEFINITION = defineDipDevice({
       segments = SEGMENTS[bcd] ?? SEGMENTS[15];
     }
 
+    // Open-collector outputs: a lit segment is pulled LOW, an unlit one is
+    // let go. They were driven HIGH, so two of them wired together read
+    // Invalid where an open-collector pair reads LOW.
+    const drive = (unlit: boolean) => applyOpenCollector(unlit, true);
+
     return [{
       ticks: 0,
       output: {
-        a: segments[0],
-        b: segments[1],
-        c: segments[2],
-        d: segments[3],
-        e: segments[4],
-        f: segments[5],
-        g: segments[6],
+        a: drive(segments[0]),
+        b: drive(segments[1]),
+        c: drive(segments[2]),
+        d: drive(segments[3]),
+        e: drive(segments[4]),
+        f: drive(segments[5]),
+        g: drive(segments[6]),
       },
     }];
   },
 
   testCases: {
+    // An unlit segment's output lets go (High-Z): these are open-collector outputs.
     truthTable: [
-      { description: "BCD 0 displays 0 (segments a-f on, g off)", inputs: { A: false, B: false, C: false, D: false, LT: true, BI: true, RBI: true }, expectedOutputs: { a: false, b: false, c: false, d: false, e: false, f: false, g: true } },
-      { description: "BCD 1 displays 1 (segments b,c on)", inputs: { A: true, B: false, C: false, D: false, LT: true, BI: true, RBI: true }, expectedOutputs: { a: true, b: false, c: false, d: true, e: true, f: true, g: true } },
+      { description: "BCD 0 displays 0 (segments a-f on, g off)", inputs: { A: false, B: false, C: false, D: false, LT: true, BI: true, RBI: true }, expectedOutputs: { a: false, b: false, c: false, d: false, e: false, f: false, g: null } },
+      { description: "BCD 1 displays 1 (segments b,c on)", inputs: { A: true, B: false, C: false, D: false, LT: true, BI: true, RBI: true }, expectedOutputs: { a: null, b: false, c: false, d: null, e: null, f: null, g: null } },
       { description: "Lamp test (LT=L): all segments on", inputs: { A: false, B: false, C: false, D: false, LT: false, BI: true, RBI: true }, expectedOutputs: { a: false, b: false, c: false, d: false, e: false, f: false, g: false } },
-      { description: "Blanking (BI=L): all segments off", inputs: { A: true, B: true, C: true, D: true, LT: true, BI: false, RBI: true }, expectedOutputs: { a: true, b: true, c: true, d: true, e: true, f: true, g: true } },
+      { description: "Blanking (BI=L): all segments off", inputs: { A: true, B: true, C: true, D: true, LT: true, BI: false, RBI: true }, expectedOutputs: { a: null, b: null, c: null, d: null, e: null, f: null, g: null } },
     ],
   },
 

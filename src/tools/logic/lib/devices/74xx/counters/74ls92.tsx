@@ -15,7 +15,8 @@
  *
  * Note: Pin 5 is VCC, Pin 10 is GND in this package
  * CLKA input is actually pin 14 (shared with VCC in original)
- * Divide-by-2 (CLKA->QA) and divide-by-6 (CLKB->QB,QC,QD)
+ * Divide-by-2 (CLKA->QA) and divide-by-6 (CLKB->QB,QC,QD): QB and QC
+ * divide by three, QD by two after them
  * Connect QA to CLKB for divide-by-12
  * R01 and R02 are reset inputs (both high = reset)
  *
@@ -83,13 +84,20 @@ export const IC_74LS92_DEFINITION = defineDipDevice({
       }
     }
 
+    // The section is a divide-by-three on QB and QC followed by a
+    // divide-by-two on QD, as the data sheets' count table has it: 000, 001,
+    // 010, then 100, 101, 110. The count was put out in plain binary, so QC
+    // and QB read 11 and QD was high for two steps in six, where it is the
+    // square wave at a sixth of CLKB.
+    const third = countB % 3;
+
     return [{
       ticks: 0,
       output: {
         QA: qa,
-        QB: (countB & 1) === 1,
-        QC: (countB & 2) === 2,
-        QD: (countB & 4) === 4,
+        QB: (third & 1) === 1,
+        QC: (third & 2) === 2,
+        QD: countB >= 3,
       },
       state: { qa, countB, prevClkA: clkA, prevClkB: clkB },
     }];
@@ -102,6 +110,27 @@ export const IC_74LS92_DEFINITION = defineDipDevice({
         initialState: { qa: true, countB: 5, prevClkA: true, prevClkB: true },
         steps: [
           { tick: 0, inputs: { R01: true, R02: true, CLKA: true, CLKB: true }, expectedOutputs: { QA: false, QB: false, QC: false, QD: false } },
+        ],
+      },
+      {
+        // The data sheets' count table: QB and QC count to three, and QD
+        // changes each time they start again.
+        description: "CLKB section: QB and QC divide by three, QD by two after them",
+        initialState: { qa: false, countB: 0, prevClkA: true, prevClkB: true },
+        steps: [
+          { tick: 0, inputs: { R01: false, R02: false, CLKA: true, CLKB: true }, expectedOutputs: { QB: false, QC: false, QD: false } },
+          { tick: 1, inputs: { CLKB: false }, expectedOutputs: { QB: true, QC: false, QD: false } },
+          { tick: 2, inputs: { CLKB: true } },
+          { tick: 3, inputs: { CLKB: false }, expectedOutputs: { QB: false, QC: true, QD: false } },
+          { tick: 4, inputs: { CLKB: true } },
+          { tick: 5, inputs: { CLKB: false }, expectedOutputs: { QB: false, QC: false, QD: true } },
+          { tick: 6, inputs: { CLKB: true } },
+          { tick: 7, inputs: { CLKB: false }, expectedOutputs: { QB: true, QC: false, QD: true } },
+          { tick: 8, inputs: { CLKB: true } },
+          { tick: 9, inputs: { CLKB: false }, expectedOutputs: { QB: false, QC: true, QD: true } },
+          { tick: 10, inputs: { CLKB: true } },
+          { tick: 11, inputs: { CLKB: false }, expectedOutputs: { QB: false, QC: false, QD: false } },
+          { tick: 12, inputs: { CLKB: true } },
         ],
       },
       {

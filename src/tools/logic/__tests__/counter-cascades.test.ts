@@ -154,3 +154,44 @@ describe("a 74LS191's MAX/MIN output", () => {
     expect(runtime.getDevice(part)!.context.output.get("RCO")).toBe(true);
   });
 });
+
+/*
+ * The 74LS92 with QA wired to CLKB, as a divide-by-twelve. Its second section
+ * is a divide-by-three (QB, QC) followed by a divide-by-two (QD): the data
+ * sheets' count table never has QC and QB high together, and QD is high for
+ * the second six counts, a square wave at a twelfth of the clock. The model
+ * counted the section in plain binary to five, so QC and QB read 11 at
+ * counts 6 and 7 and QD was high for the last four counts only.
+ */
+describe("74LS92 as a divide-by-twelve", () => {
+  it("counts through the data sheets' table, QD QC QB QA", () => {
+    const runtime = new LogicRuntime();
+    const clock = runtime.addDevice("SHEET_INPUT", { label: "CLK" });
+    const zero = runtime.addDevice("SHEET_INPUT", { label: "ZERO" });
+    const counter = runtime.addDevice("74LS92");
+    runtime.addConnection(pin(zero, "OUT"), pin(counter, "R01"));
+    runtime.addConnection(pin(zero, "OUT"), pin(counter, "R02"));
+    runtime.addConnection(pin(clock, "OUT"), pin(counter, "CLKA"));
+    runtime.addConnection(pin(counter, "QA"), pin(counter, "CLKB"));
+    // Reset once, with the clock at rest: CLKB is open until QA first drives it, which counts as an edge.
+    runtime.setSheetInputValue(clock, true);
+    runtime.setSheetInputValue(zero, true);
+    settle(runtime);
+    runtime.setSheetInputValue(zero, false);
+    settle(runtime);
+    const read = () => ["QD", "QC", "QB", "QA"].map((name) => (runtime.getDevice(counter)!.context.output.get(name) === true ? "1" : "0")).join("");
+    const start = read();
+
+    const seen: string[] = [];
+    for (let i = 0; i < 12; i++) {
+      runtime.setSheetInputValue(clock, false);
+      settle(runtime);
+      seen.push(read());
+      runtime.setSheetInputValue(clock, true);
+      settle(runtime);
+    }
+
+    expect(start).toBe("0000");
+    expect(seen).toEqual(["0001", "0010", "0011", "0100", "0101", "1000", "1001", "1010", "1011", "1100", "1101", "0000"]);
+  });
+});

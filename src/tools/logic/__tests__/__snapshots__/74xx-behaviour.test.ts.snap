@@ -498,15 +498,15 @@ exports[`74xx behaviour 74LS45 1`] = `
 [
   "meta 74LS45|74xx-encoders|basic=0|ttl=1|fanout=10|role=-|BCD to Decimal Decoder/Driver (16-pin DIP)",
   "state U config U",
-  "showcase 74LS45 Demo|400x380|devices=5|connections=7 tests truthTable=4",
-  "empty 0:{Y0=0,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
-  "null 0:{Y0=0,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
-  "false 0:{Y0=0,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
-  "true 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
-  "case0 {A=0,B=0,C=0,D=0} -> 0:{Y0=0,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
-  "case1 {A=1,B=0,C=0,D=0} -> 0:{Y0=1,Y1=0,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
-  "case2 {A=1,B=0,C=0,D=1} -> 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=0}|{}",
-  "case3 {A=0,B=1,C=0,D=1} -> 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1,Y8=1,Y9=1}|{}",
+  "showcase 74LS45 Demo|400x380|devices=8|connections=10 tests truthTable=4",
+  "empty 0:{Y0=0,Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z,Y9=Z}|{}",
+  "null 0:{Y0=0,Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z,Y9=Z}|{}",
+  "false 0:{Y0=0,Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z,Y9=Z}|{}",
+  "true 0:{Y0=Z,Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z,Y9=Z}|{}",
+  "case0 {A=0,B=0,C=0,D=0} -> 0:{Y0=0,Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z,Y9=Z}|{}",
+  "case1 {A=1,B=0,C=0,D=0} -> 0:{Y0=Z,Y1=0,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z,Y9=Z}|{}",
+  "case2 {A=1,B=0,C=0,D=1} -> 0:{Y0=Z,Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z,Y9=0}|{}",
+  "case3 {A=0,B=1,C=0,D=1} -> 0:{Y0=Z,Y1=Z,Y2=Z,Y3=Z,Y4=Z,Y5=Z,Y6=Z,Y7=Z,Y8=Z,Y9=Z}|{}",
 ]
 `;
 
@@ -531,14 +531,14 @@ exports[`74xx behaviour 74LS47 1`] = `
   "meta 74LS47|74xx-encoders|basic=0|ttl=1|fanout=10|role=-|BCD to 7-Segment Decoder/Driver (16-pin DIP)",
   "state U config U",
   "showcase 74LS47 Demo|500x400|devices=4|connections=14 tests truthTable=4",
-  "empty 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=1}|{}",
-  "null 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=1}|{}",
-  "false 0:{a=1,b=1,c=1,d=1,e=1,f=1,g=1}|{}",
-  "true 0:{a=1,b=1,c=1,d=1,e=1,f=1,g=1}|{}",
-  "case0 {A=0,B=0,BI=1,C=0,D=0,LT=1,RBI=1} -> 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=1}|{}",
-  "case1 {A=1,B=0,BI=1,C=0,D=0,LT=1,RBI=1} -> 0:{a=1,b=0,c=0,d=1,e=1,f=1,g=1}|{}",
+  "empty 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=Z}|{}",
+  "null 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=Z}|{}",
+  "false 0:{a=Z,b=Z,c=Z,d=Z,e=Z,f=Z,g=Z}|{}",
+  "true 0:{a=Z,b=Z,c=Z,d=Z,e=Z,f=Z,g=Z}|{}",
+  "case0 {A=0,B=0,BI=1,C=0,D=0,LT=1,RBI=1} -> 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=Z}|{}",
+  "case1 {A=1,B=0,BI=1,C=0,D=0,LT=1,RBI=1} -> 0:{a=Z,b=0,c=0,d=Z,e=Z,f=Z,g=Z}|{}",
   "case2 {A=0,B=0,BI=1,C=0,D=0,LT=0,RBI=1} -> 0:{a=0,b=0,c=0,d=0,e=0,f=0,g=0}|{}",
-  "case3 {A=1,B=1,BI=0,C=1,D=1,LT=1,RBI=1} -> 0:{a=1,b=1,c=1,d=1,e=1,f=1,g=1}|{}",
+  "case3 {A=1,B=1,BI=0,C=1,D=1,LT=1,RBI=1} -> 0:{a=Z,b=Z,c=Z,d=Z,e=Z,f=Z,g=Z}|{}",
 ]
 `;
 
@@ -816,7 +816,7 @@ exports[`74xx behaviour 74LS92 1`] = `
 [
   "meta 74LS92|74xx-counters|basic=0|ttl=1|fanout=10|role=-|Divide-by-12 Counter (14-pin DIP)",
   "state {countB=0,prevClkA=0,prevClkB=0,qa=0} config U",
-  "showcase 74LS92 Demo|400x320|devices=6|connections=7 tests sequences=2",
+  "showcase 74LS92 Demo|400x320|devices=6|connections=7 tests sequences=3",
   "empty 0:{QA=0,QB=0,QC=0,QD=0}|{countB=0,prevClkA=0,prevClkB=0,qa=0}",
   "null 0:{QA=0,QB=0,QC=0,QD=0}|{countB=0,prevClkA=0,prevClkB=0,qa=0}",
   "false 0:{QA=0,QB=0,QC=0,QD=0}|{countB=0,prevClkA=0,prevClkB=0,qa=0}",
@@ -864,11 +864,11 @@ exports[`74xx behaviour 74LS97 1`] = `
 [
   "meta 74LS97|74xx-registers|basic=0|ttl=1|fanout=10|role=-|6-Bit Binary Rate Multiplier (16-pin DIP)",
   "state {count=0,prevClk=0} config U",
-  "showcase 74LS97 Demo|400x400|devices=6|connections=12 tests sequences=3",
+  "showcase 74LS97 Demo|400x400|devices=6|connections=12 tests sequences=6",
   "empty 0:{CAS=0,UNITY=0,Y=0,Z=0}|{count=0,prevClk=0}",
   "null 0:{CAS=0,UNITY=0,Y=0,Z=0}|{count=0,prevClk=0}",
   "false 0:{CAS=0,UNITY=0,Y=0,Z=0}|{count=0,prevClk=0}",
-  "true 0:{CAS=0,UNITY=0,Y=1,Z=1}|{count=0,prevClk=0}",
+  "true 0:{CAS=0,UNITY=0,Y=0,Z=0}|{count=0,prevClk=0}",
 ]
 `;
 
@@ -1108,7 +1108,7 @@ exports[`74xx behaviour 74LS137 1`] = `
 [
   "meta 74LS137|74xx-encoders|basic=0|ttl=1|fanout=10|role=-|3-to-8 Decoder with Address Latches (16-pin DIP)",
   "state {latchedA0=0,latchedA1=0,latchedA2=0} config U",
-  "showcase 74LS137 Demo|450x350|devices=7|connections=9 tests sequences=4",
+  "showcase 74LS137 Demo|450x350|devices=7|connections=9 tests sequences=5",
   "empty 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1}|{latchedA0=0,latchedA1=0,latchedA2=0}",
   "null 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1}|{latchedA0=0,latchedA1=0,latchedA2=0}",
   "false 0:{Y0=1,Y1=1,Y2=1,Y3=1,Y4=1,Y5=1,Y6=1,Y7=1}|{latchedA0=0,latchedA1=0,latchedA2=0}",
@@ -1575,22 +1575,24 @@ exports[`74xx behaviour 74LS181 1`] = `
 [
   "meta 74LS181|74xx-arithmetic|basic=0|ttl=1|fanout=10|role=-|4-Bit Arithmetic Logic Unit (ALU) (24-pin DIP)",
   "state U config U",
-  "showcase 74LS181 Demo|500x500|devices=10|connections=18 tests truthTable=11",
+  "showcase 74LS181 Demo|500x500|devices=10|connections=18 tests truthTable=13",
   "empty 0:{AEB=0,Cn4=1,F0=0,F1=0,F2=0,F3=0,G=1,P=0}|{}",
   "null 0:{AEB=0,Cn4=1,F0=0,F1=0,F2=0,F3=0,G=1,P=0}|{}",
   "false 0:{AEB=0,Cn4=1,F0=1,F1=0,F2=0,F3=0,G=1,P=0}|{}",
-  "true 0:{AEB=1,Cn4=1,F0=1,F1=1,F2=1,F3=1,G=1,P=1}|{}",
-  "case0 {A0=1,A1=0,A2=1,A3=0,B0=0,B1=0,B2=0,B3=0,Cn=1,M=1,S0=1,S1=1,S2=1,S3=1} -> 0:{AEB=0,Cn4=1,F0=1,F1=0,F2=1,F3=0,G=1,P=0}|{}",
-  "case1 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=1,B2=0,B3=0,Cn=1,M=1,S0=0,S1=1,S2=1,S3=0} -> 0:{AEB=0,Cn4=1,F0=0,F1=1,F2=1,F3=0,G=1,P=1}|{}",
-  "case2 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=1,B2=0,B3=0,Cn=1,M=0,S0=1,S1=0,S2=0,S3=1} -> 0:{AEB=0,Cn4=1,F0=0,F1=0,F2=0,F3=1,G=1,P=1}|{}",
-  "case3 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=1,B2=0,B3=0,Cn=0,M=0,S0=0,S1=1,S2=1,S3=0} -> 0:{AEB=0,Cn4=0,F0=0,F1=1,F2=0,F3=0,G=1,P=1}|{}",
-  "case4 {A0=1,A1=1,A2=0,A3=0,B0=1,B1=0,B2=1,B3=0,Cn=0,M=0,S0=0,S1=1,S2=1,S3=0} -> 0:{AEB=0,Cn4=1,F0=0,F1=1,F2=1,F3=1,G=1,P=1}|{}",
-  "case5 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=1,B2=0,B3=0,Cn=1,M=0,S0=0,S1=1,S2=1,S3=0} -> 0:{AEB=0,Cn4=0,F0=1,F1=0,F2=0,F3=0,G=1,P=1}|{}",
-  "case6 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=1,B2=0,B3=0,Cn=0,M=0,S0=1,S1=1,S2=0,S3=0} -> 0:{AEB=0,Cn4=0,F0=0,F1=0,F2=0,F3=0,G=1,P=1}|{}",
-  "case7 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=1,B2=0,B3=0,Cn=1,M=0,S0=1,S1=1,S2=0,S3=0} -> 0:{AEB=1,Cn4=1,F0=1,F1=1,F2=1,F3=1,G=1,P=1}|{}",
-  "case8 {A0=1,A1=0,A2=1,A3=0,B0=0,B1=0,B2=0,B3=0,Cn=1,M=0,S0=1,S1=1,S2=1,S3=1} -> 0:{AEB=0,Cn4=0,F0=0,F1=0,F2=1,F3=0,G=1,P=0}|{}",
-  "case9 {A0=0,A1=0,A2=0,A3=0,B0=0,B1=0,B2=0,B3=0,Cn=1,M=0,S0=1,S1=1,S2=1,S3=1} -> 0:{AEB=1,Cn4=1,F0=1,F1=1,F2=1,F3=1,G=1,P=0}|{}",
-  "case10 {A0=1,A1=0,A2=0,A3=0,B0=1,B1=1,B2=0,B3=0,Cn=1,M=0,S0=0,S1=1,S2=0,S3=0} -> 0:{AEB=0,Cn4=1,F0=1,F1=0,F2=1,F3=1,G=1,P=1}|{}",
+  "true 0:{AEB=Z,Cn4=1,F0=1,F1=1,F2=1,F3=1,G=1,P=1}|{}",
+  "case0 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=0,B2=1,B3=0,Cn=1,M=0,S0=0,S1=1,S2=1,S3=0} -> 0:{AEB=Z,Cn4=1,F0=1,F1=1,F2=1,F3=1,G=1,P=1}|{}",
+  "case1 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=1,B2=0,B3=0,Cn=1,M=0,S0=0,S1=1,S2=1,S3=0} -> 0:{AEB=0,Cn4=0,F0=1,F1=0,F2=0,F3=0,G=1,P=1}|{}",
+  "case2 {A0=1,A1=0,A2=1,A3=0,B0=0,B1=0,B2=0,B3=0,Cn=1,M=1,S0=1,S1=1,S2=1,S3=1} -> 0:{AEB=0,Cn4=1,F0=1,F1=0,F2=1,F3=0,G=1,P=0}|{}",
+  "case3 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=1,B2=0,B3=0,Cn=1,M=1,S0=0,S1=1,S2=1,S3=0} -> 0:{AEB=0,Cn4=1,F0=0,F1=1,F2=1,F3=0,G=1,P=1}|{}",
+  "case4 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=1,B2=0,B3=0,Cn=1,M=0,S0=1,S1=0,S2=0,S3=1} -> 0:{AEB=0,Cn4=1,F0=0,F1=0,F2=0,F3=1,G=1,P=1}|{}",
+  "case5 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=1,B2=0,B3=0,Cn=0,M=0,S0=0,S1=1,S2=1,S3=0} -> 0:{AEB=0,Cn4=0,F0=0,F1=1,F2=0,F3=0,G=1,P=1}|{}",
+  "case6 {A0=1,A1=1,A2=0,A3=0,B0=1,B1=0,B2=1,B3=0,Cn=0,M=0,S0=0,S1=1,S2=1,S3=0} -> 0:{AEB=0,Cn4=1,F0=0,F1=1,F2=1,F3=1,G=1,P=1}|{}",
+  "case7 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=1,B2=0,B3=0,Cn=1,M=0,S0=0,S1=1,S2=1,S3=0} -> 0:{AEB=0,Cn4=0,F0=1,F1=0,F2=0,F3=0,G=1,P=1}|{}",
+  "case8 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=1,B2=0,B3=0,Cn=0,M=0,S0=1,S1=1,S2=0,S3=0} -> 0:{AEB=0,Cn4=0,F0=0,F1=0,F2=0,F3=0,G=1,P=1}|{}",
+  "case9 {A0=1,A1=0,A2=1,A3=0,B0=1,B1=1,B2=0,B3=0,Cn=1,M=0,S0=1,S1=1,S2=0,S3=0} -> 0:{AEB=Z,Cn4=1,F0=1,F1=1,F2=1,F3=1,G=1,P=1}|{}",
+  "case10 {A0=1,A1=0,A2=1,A3=0,B0=0,B1=0,B2=0,B3=0,Cn=1,M=0,S0=1,S1=1,S2=1,S3=1} -> 0:{AEB=0,Cn4=0,F0=0,F1=0,F2=1,F3=0,G=1,P=0}|{}",
+  "case11 {A0=0,A1=0,A2=0,A3=0,B0=0,B1=0,B2=0,B3=0,Cn=1,M=0,S0=1,S1=1,S2=1,S3=1} -> 0:{AEB=Z,Cn4=1,F0=1,F1=1,F2=1,F3=1,G=1,P=0}|{}",
+  "case12 {A0=1,A1=0,A2=0,A3=0,B0=1,B1=1,B2=0,B3=0,Cn=1,M=0,S0=0,S1=1,S2=0,S3=0} -> 0:{AEB=0,Cn4=1,F0=1,F1=0,F2=1,F3=1,G=1,P=1}|{}",
 ]
 `;
 

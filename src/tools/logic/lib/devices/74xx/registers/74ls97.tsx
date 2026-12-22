@@ -14,7 +14,8 @@
  * 7: Y      10: UNITY
  * 8: GND     9: CAS
  *
- * Rate multiplier: outputs pulses at rate = input/64 of clock
+ * Rate multiplier: of every 64 clocks, passes as many to Z as the rate
+ * inputs say, spread through the cycle (a pulse is a clock's low half)
  * - A,B,C,D,E,F: 6-bit rate input (0-63)
  * - CLK: Clock input
  * - CLR: Active-low clear
@@ -90,10 +91,18 @@ export const IC_74LS97_DEFINITION = defineDipDevice({
       count = (count + 1) % 64;
     }
 
-    // Rate multiplier logic:
-    // Z output is high when count < rate
-    // This produces 'rate' pulses per 64 clock cycles
-    const z = count < rate;
+    // Of every 64 clocks, as many are passed to Z as the rate says, spread
+    // through the cycle. Each rate input has a gate that the counter opens:
+    // F's, of weight 32, at every count whose lowest bit is 0; E's where the
+    // lowest 0 is bit 1; down to A's, at 31 alone. No two are open at once
+    // and none at 63. A pulse is the low half of the clock in an open period
+    // (National 5497/DM7497, Functional Description).
+    //
+    // Z was high while the count was below the rate: one long pulse a cycle,
+    // whatever the rate, so what Z clocked advanced once in 64 clocks.
+    const lowestZero = Math.log2((~count & (count + 1)) & 0x3f);
+    const gateOpen = count < 63 && ((rate >> (5 - lowestZero)) & 1) === 1;
+    const z = gateOpen && clk === false;
     const unity = count === 63;
     const cas = count === 63 && en === true;
     const y = z && strb === true;
@@ -116,18 +125,48 @@ export const IC_74LS97_DEFINITION = defineDipDevice({
   testCases: {
     sequences: [
       {
+        // The gate of F is open at every even count, so Z shows the count is back at zero.
         description: "CLR=L clears counter to 0",
-        initialState: { count: 32, prevClk: false },
+        initialState: { count: 33, prevClk: false },
         steps: [
-          { tick: 0, inputs: { CLR: false, EN: true, CLK: false, A: true }, expectedOutputs: { Z: true, UNITY: false } },
+          { tick: 0, inputs: { CLR: false, EN: true, CLK: false, A: false, B: false, C: false, D: false, E: false, F: true }, expectedOutputs: { Z: true, UNITY: false } },
         ],
       },
       {
-        description: "Rate=1: Z high only when count=0",
+        description: "F, of weight 32, passes every other clock: the low half of each even count",
         initialState: { count: 0, prevClk: false },
         steps: [
-          { tick: 0, inputs: { CLR: true, EN: true, CLK: false, A: true, B: false, C: false, D: false, E: false, F: false }, expectedOutputs: { Z: true } },
-          { tick: 1, inputs: { CLR: true, EN: true, CLK: true, A: true, B: false, C: false, D: false, E: false, F: false }, expectedOutputs: { Z: false } },
+          { tick: 0, inputs: { CLR: true, EN: true, CLK: false, A: false, B: false, C: false, D: false, E: false, F: true }, expectedOutputs: { Z: true } },
+          { tick: 1, inputs: { CLK: true }, expectedOutputs: { Z: false } },
+          { tick: 2, inputs: { CLK: false }, expectedOutputs: { Z: false } },
+          { tick: 3, inputs: { CLK: true }, expectedOutputs: { Z: false } },
+          { tick: 4, inputs: { CLK: false }, expectedOutputs: { Z: true } },
+        ],
+      },
+      {
+        description: "A, of weight 1, passes one clock in 64: the low half of count 31",
+        initialState: { count: 30, prevClk: false },
+        steps: [
+          { tick: 0, inputs: { CLR: true, EN: true, CLK: false, A: true, B: false, C: false, D: false, E: false, F: false }, expectedOutputs: { Z: false } },
+          { tick: 1, inputs: { CLK: true }, expectedOutputs: { Z: false } },
+          { tick: 2, inputs: { CLK: false }, expectedOutputs: { Z: true } },
+          { tick: 3, inputs: { CLK: true }, expectedOutputs: { Z: false } },
+          { tick: 4, inputs: { CLK: false }, expectedOutputs: { Z: false } },
+        ],
+      },
+      {
+        description: "No pulse with the counter at all ones, whatever the rate",
+        initialState: { count: 63, prevClk: false },
+        steps: [
+          { tick: 0, inputs: { CLR: true, EN: true, CLK: false, A: true, B: true, C: true, D: true, E: true, F: true }, expectedOutputs: { Z: false, UNITY: true } },
+        ],
+      },
+      {
+        description: "Y is Z gated by STRB",
+        initialState: { count: 0, prevClk: false },
+        steps: [
+          { tick: 0, inputs: { CLR: true, EN: true, STRB: false, CLK: false, A: false, B: false, C: false, D: false, E: false, F: true }, expectedOutputs: { Z: true, Y: false } },
+          { tick: 1, inputs: { STRB: true }, expectedOutputs: { Z: true, Y: true } },
         ],
       },
       {
@@ -142,7 +181,7 @@ export const IC_74LS97_DEFINITION = defineDipDevice({
 
   showcaseSchematic: {
     title: "74LS97 Demo",
-    description: "6-bit binary rate multiplier. Rate input sets pulses per 64 clocks.",
+    description: "6-bit binary rate multiplier. The switches set how many of every 64 clocks are passed to Z.",
     width: 400,
     height: 400,
     schematic: {

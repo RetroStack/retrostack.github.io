@@ -19,7 +19,7 @@
  * Invalid BCD (10-15) turns all outputs off
  */
 
-import type { DeviceContext, ComputeResults } from "@/tools/logic/lib/types";
+import type { DeviceContext, ComputeResults, LogicValue } from "@/tools/logic/lib/types";
 import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
 import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";
@@ -27,22 +27,22 @@ import { getSingleInput } from "@/tools/logic/lib/utils";
 const PIN_TABLE: DipPinTable = {
   pinCount: 16,
   left: [
-    { name: "Y0", slot: -3.5, kind: "output" },
-    { name: "Y1", slot: -2.5, kind: "output" },
-    { name: "Y2", slot: -1.5, kind: "output" },
-    { name: "Y3", slot: -0.5, kind: "output" },
-    { name: "Y4", slot: 0.5, kind: "output" },
-    { name: "Y5", slot: 1.5, kind: "output" },
-    { name: "Y6", slot: 2.5, kind: "output" },
+    { name: "Y0", slot: -3.5, kind: "output", openCollector: true },
+    { name: "Y1", slot: -2.5, kind: "output", openCollector: true },
+    { name: "Y2", slot: -1.5, kind: "output", openCollector: true },
+    { name: "Y3", slot: -0.5, kind: "output", openCollector: true },
+    { name: "Y4", slot: 0.5, kind: "output", openCollector: true },
+    { name: "Y5", slot: 1.5, kind: "output", openCollector: true },
+    { name: "Y6", slot: 2.5, kind: "output", openCollector: true },
   ],
   right: [
     { name: "A", slot: -3.5 },
     { name: "B", slot: -2.5 },
     { name: "C", slot: -1.5 },
     { name: "D", slot: -0.5 },
-    { name: "Y9", slot: 0.5, kind: "output" },
-    { name: "Y8", slot: 1.5, kind: "output" },
-    { name: "Y7", slot: 2.5, kind: "output" },
+    { name: "Y9", slot: 0.5, kind: "output", openCollector: true },
+    { name: "Y8", slot: 1.5, kind: "output", openCollector: true },
+    { name: "Y7", slot: 2.5, kind: "output", openCollector: true },
   ],
 };
 
@@ -60,10 +60,12 @@ export const IC_74LS45_DEFINITION = defineDipDevice({
     const d = getSingleInput(context.input, "D") === true ? 8 : 0;
     const value = d + c + b + a;
 
-    // Active-low outputs, only valid for 0-9
-    const outputs: Record<string, boolean> = {
-      Y0: true, Y1: true, Y2: true, Y3: true, Y4: true,
-      Y5: true, Y6: true, Y7: true, Y8: true, Y9: true,
+    // Open-collector outputs, as the 74LS145's: the selected one pulls LOW
+    // and the others let go. They were driven HIGH, which two outputs wired
+    // together cannot both do and stay valid. Only 0-9 select one.
+    const outputs: Record<string, LogicValue> = {
+      Y0: null, Y1: null, Y2: null, Y3: null, Y4: null,
+      Y5: null, Y6: null, Y7: null, Y8: null, Y9: null,
     };
 
     if (value <= 9) {
@@ -78,28 +80,33 @@ export const IC_74LS45_DEFINITION = defineDipDevice({
 
   testCases: {
     truthTable: [
-      // BCD to decimal decode (active-low outputs)
-      { description: "BCD=0000 → Y0 low", inputs: { A: false, B: false, C: false, D: false }, expectedOutputs: { Y0: false, Y1: true, Y9: true } },
-      { description: "BCD=0001 → Y1 low", inputs: { A: true, B: false, C: false, D: false }, expectedOutputs: { Y0: true, Y1: false, Y2: true } },
-      { description: "BCD=1001 → Y9 low", inputs: { A: true, B: false, C: false, D: true }, expectedOutputs: { Y8: true, Y9: false } },
-      { description: "BCD=1010 (invalid) → all outputs high", inputs: { A: false, B: true, C: false, D: true }, expectedOutputs: { Y0: true, Y1: true, Y9: true } },
+      // BCD to decimal decode: the selected output pulls low, the others let go (open collector)
+      { description: "BCD=0000 → Y0 low", inputs: { A: false, B: false, C: false, D: false }, expectedOutputs: { Y0: false, Y1: null, Y9: null } },
+      { description: "BCD=0001 → Y1 low", inputs: { A: true, B: false, C: false, D: false }, expectedOutputs: { Y0: null, Y1: false, Y2: null } },
+      { description: "BCD=1001 → Y9 low", inputs: { A: true, B: false, C: false, D: true }, expectedOutputs: { Y8: null, Y9: false } },
+      { description: "BCD=1010 (invalid) → no output pulls low", inputs: { A: false, B: true, C: false, D: true }, expectedOutputs: { Y0: null, Y1: null, Y9: null } },
     ],
   },
 
   showcaseSchematic: {
     title: "74LS45 Demo",
-    description: "BCD to decimal decoder with active-low outputs.",
+    description: "BCD to decimal decoder with open-collector outputs: the selected one pulls low. Each LED has a pull-up, so it shows the others high.",
     width: 400,
     height: 380,
     schematic: {
       version: 1,
-      nextDeviceId: 6,
+      nextDeviceId: 8,
       devices: [
         { id: "D0", type: "DIP_SWITCH", x: 320, y: 120, config: { switchCount: 4 } },
         { id: "D1", type: "74LS45", x: 180, y: 180 },
-        { id: "D2", type: "LED", x: 80, y: 120 },
-        { id: "D3", type: "LED", x: 80, y: 140 },
-        { id: "D4", type: "LED", x: 80, y: 160 },
+        { id: "D2", type: "LED", x: 100, y: 60 },
+        { id: "D3", type: "LED", x: 60, y: 85 },
+        { id: "D4", type: "LED", x: 50, y: 170 },
+        // An open-collector output pulls LOW or lets go. The pull-up on the LED's
+        // input is what makes "let go" a HIGH the LED can show.
+        { id: "D5", type: "PULL_UP_RESISTOR", x: 55, y: 25 },
+        { id: "D6", type: "PULL_UP_RESISTOR", x: 15, y: 45 },
+        { id: "D7", type: "PULL_UP_RESISTOR", x: 5, y: 130 },
       ],
       connections: [
         { from: { deviceId: "D0", pinName: "Q0" }, to: { deviceId: "D1", pinName: "A" } },
@@ -109,6 +116,9 @@ export const IC_74LS45_DEFINITION = defineDipDevice({
         { from: { deviceId: "D1", pinName: "Y0" }, to: { deviceId: "D2", pinName: "IN" } },
         { from: { deviceId: "D1", pinName: "Y1" }, to: { deviceId: "D3", pinName: "IN" } },
         { from: { deviceId: "D1", pinName: "Y2" }, to: { deviceId: "D4", pinName: "IN" } },
+        { from: { deviceId: "D5", pinName: "IO" }, to: { deviceId: "D2", pinName: "IN" } },
+        { from: { deviceId: "D6", pinName: "IO" }, to: { deviceId: "D3", pinName: "IN" } },
+        { from: { deviceId: "D7", pinName: "IO" }, to: { deviceId: "D4", pinName: "IN" } },
       ],
     },
   },
