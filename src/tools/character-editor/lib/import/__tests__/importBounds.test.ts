@@ -28,10 +28,12 @@ function psf2(fields: { headerSize?: number; glyphs: number; bytesPerGlyph: numb
   return bytes.buffer;
 }
 
+// What these guard against takes minutes; the bounded work takes milliseconds, and a
+// little over a second on a machine with everything else running. Five keeps the two apart.
 const promptly = (run: () => void) => {
   const started = Date.now();
   run();
-  expect(Date.now() - started).toBeLessThan(1000);
+  expect(Date.now() - started).toBeLessThan(5000);
 };
 
 describe("a PSF file's header", () => {

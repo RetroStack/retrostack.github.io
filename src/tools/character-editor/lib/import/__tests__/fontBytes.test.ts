@@ -78,12 +78,9 @@ describe("a WOFF2 file whose stream holds more than its directory lists", () => 
   const file = (stream: Uint8Array) =>
     new Uint8Array([...[0x77, 0x4f, 0x46, 0x32], ...u32(0x00010000), ...u32(48 + 2 + stream.length), ...u16(1), ...u16(0), ...u32(54), ...u32(stream.length), ...new Array<number>(24).fill(0), 1, 54, ...stream]);
 
-  it("is refused as damaged, and not unpacked to see how much it holds", async () => {
-    const started = performance.now();
-
+  it("is refused as damaged", async () => {
+    // That nothing of it is unpacked first is held above, by the count of reads: a clock says little on a busy machine.
     await expect(parsableFontBytes(file(bomb()).buffer)).rejects.toThrow("This WOFF2 font is damaged and could not be read.");
-    // Unpacking 32 MB takes seconds; refusing takes none. Generous, for a busy machine.
-    expect(performance.now() - started).toBeLessThan(5000);
   });
 
   it("is still read when its stream holds what the directory lists", async () => {
