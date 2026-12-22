@@ -14,14 +14,16 @@ export interface MetadataEditModalProps {
   onClose: () => void;
   /** Current metadata */
   metadata: CharacterSetMetadata;
-  /** Callback when metadata is saved */
-  onSave: (metadata: Partial<CharacterSetMetadata>) => void;
+  /** Saves the metadata. An answer of false means it was not saved, and the modal stays open. */
+  onSave: (metadata: Partial<CharacterSetMetadata>) => void | boolean | Promise<void | boolean>;
+  /** For a built-in set, whose details are fixed: offer the pin alone, and say why. */
+  pinOnly?: boolean;
 }
 
 /**
  * Modal for editing character set metadata
  */
-export function MetadataEditModal({ isOpen, onClose, metadata, onSave }: MetadataEditModalProps) {
+export function MetadataEditModal({ isOpen, onClose, metadata, onSave, pinOnly = false }: MetadataEditModalProps) {
   const [name, setName] = useState(metadata.name);
   const [description, setDescription] = useState(metadata.description);
   const [source, setSource] = useState(metadata.source);
@@ -53,8 +55,9 @@ export function MetadataEditModal({ isOpen, onClose, metadata, onSave }: Metadat
 
     setSaving(true);
     try {
-      await onSave(metadataFromEdit({ name, description, source, manufacturer, system, chip, locale, tags, isPinned }));
-      onClose();
+      const saved = await onSave(metadataFromEdit({ name, description, source, manufacturer, system, chip, locale, tags, isPinned }));
+      // A save that failed has said so; closing over it left the toast with nothing to belong to.
+      if (saved !== false) onClose();
     } finally {
       setSaving(false);
     }
@@ -67,27 +70,31 @@ export function MetadataEditModal({ isOpen, onClose, metadata, onSave }: Metadat
       </ModalHeader>
 
       <ModalContent>
-        <MetadataFormFields
-          name={name}
-          onNameChange={setName}
-          description={description}
-          onDescriptionChange={setDescription}
-          manufacturer={manufacturer}
-          onManufacturerChange={setManufacturer}
-          system={system}
-          onSystemChange={setSystem}
-          chip={chip}
-          onChipChange={setChip}
-          locale={locale}
-          onLocaleChange={setLocale}
-          source={source}
-          onSourceChange={setSource}
-          tags={tags}
-          onTagsChange={setTags}
-          autoFocusName
-          compact
-          idPrefix="metadata-edit"
-        />
+        {pinOnly ? (
+          <p className="text-sm text-gray-300">This set is built in, so its details cannot be changed. Save a copy to change them. It can still be pinned.</p>
+        ) : (
+          <MetadataFormFields
+            name={name}
+            onNameChange={setName}
+            description={description}
+            onDescriptionChange={setDescription}
+            manufacturer={manufacturer}
+            onManufacturerChange={setManufacturer}
+            system={system}
+            onSystemChange={setSystem}
+            chip={chip}
+            onChipChange={setChip}
+            locale={locale}
+            onLocaleChange={setLocale}
+            source={source}
+            onSourceChange={setSource}
+            tags={tags}
+            onTagsChange={setTags}
+            autoFocusName
+            compact
+            idPrefix="metadata-edit"
+          />
+        )}
 
         {/* Pinned toggle - unique to this modal */}
         <div className="flex items-center justify-between mt-4">

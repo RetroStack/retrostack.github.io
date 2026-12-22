@@ -27,7 +27,7 @@ const toast = {
 };
 jest.mock("@/core/components/toast/useToast", () => ({ useToast: () => toast }));
 
-const store = { sets: [] as SerializedCharacterSet[], saved: [] as CharacterSet[], deleted: [] as string[], refuseSaves: false };
+const store = { sets: [] as SerializedCharacterSet[], saved: [] as CharacterSet[], deleted: [] as string[], pinToggled: [] as string[], refuseSaves: false };
 const library = {
   get characterSets() {
     return store.sets;
@@ -41,11 +41,17 @@ const library = {
   },
   save: async (set: CharacterSet) => {
     if (store.refuseSaves) throw new Error("The storage is full.");
+    // As the file system does for a built-in set's file, which is read-only.
+    if (set.metadata.isBuiltIn) throw new Error("READ_ONLY");
     store.saved.push(set);
     return set.metadata.id;
   },
   deleteSet: async (id: string) => {
     store.deleted.push(id);
+  },
+  // A pin is the user's own mark on a file and no part of its content: it is kept beside a built-in too.
+  togglePinned: async (id: string) => {
+    store.pinToggled.push(id);
   },
 };
 jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({ useCharacterLibrary: () => library }));
@@ -101,6 +107,7 @@ beforeEach(() => {
   if (expect.getState().currentTestName?.includes("built-in")) store.sets[0]!.metadata.isBuiltIn = true;
   store.saved = [];
   store.deleted = [];
+  store.pinToggled = [];
   store.refuseSaves = false;
   toasts.length = 0;
   push.mockReset();
@@ -450,6 +457,33 @@ runAgentContracts({
         name: "refuses another set, which the library changes",
         input: { id: "tall", name: "Mine" },
         assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } }),
+      },
+      {
+        // The pin went the way of every other detail, through a save of the whole set, which a built-in refuses.
+        name: "pins a built-in set, whose details cannot be changed but whose pin is the user's",
+        input: { id: "Open set", pinned: true },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { isPinned: true, name: "Open set" } });
+          expect(store.pinToggled).toEqual([openId]);
+          expect(store.saved).toEqual([]);
+          expect(toasts.filter((message) => message.startsWith("error"))).toEqual([]);
+        },
+      },
+      {
+        name: "leaves a built-in set's pin alone when it is asked for the pin it has",
+        input: { id: "Open set", pinned: false },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { isPinned: false } });
+          expect(store.pinToggled).toEqual([]);
+        },
+      },
+      {
+        name: "refuses to change a built-in set's other details",
+        input: { id: "Open set", system: "Model I" },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } });
+          expect(store.pinToggled).toEqual([]);
+        },
       },
     ],
     charrom_duplicate_set: [

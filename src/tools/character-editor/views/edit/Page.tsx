@@ -117,7 +117,7 @@ export function Page() {
   const isSmallScreen = useIsSmallScreen();
 
   const library = useCharacterLibrary();
-  const { getById, save, deleteSet, loading: libraryLoading } = library;
+  const { getById, save, deleteSet, togglePinned, loading: libraryLoading } = library;
   const toast = useToast();
 
   // Loading and error states
@@ -651,6 +651,31 @@ export function Page() {
     async (updates: Partial<CharacterSet["metadata"]>): Promise<boolean> => {
       if (!characterSet) return false;
 
+      // A built-in set's file is read-only, so a save of it fails. Its pin is no part of the
+      // file: it is the user's own mark, kept beside it, and set the way the library sets it.
+      if (characterSet.metadata.isBuiltIn) {
+        const { isPinned, ...details } = updates;
+        const current: Partial<Record<string, unknown>> = { ...characterSet.metadata };
+        // Nothing, an empty text and an empty list are one and the same detail.
+        const plain = (value: unknown) => JSON.stringify(value === undefined || value === "" || (Array.isArray(value) && value.length === 0) ? null : value);
+        if (Object.entries(details).some(([key, value]) => plain(value) !== plain(current[key]))) {
+          toast.error(`"${characterSet.metadata.name}" is built in; save a copy to change its details.`);
+          return false;
+        }
+        const pinned = isPinned ?? characterSet.metadata.isPinned ?? false;
+        if (pinned === (characterSet.metadata.isPinned ?? false)) return true;
+        try {
+          await togglePinned(characterSet.metadata.id);
+          setCharacterSet({ ...characterSet, metadata: { ...characterSet.metadata, isPinned: pinned } });
+          toast.success("Info updated");
+          return true;
+        } catch (e) {
+          console.error("Failed to pin the set:", e);
+          toast.error("Failed to update info");
+          return false;
+        }
+      }
+
       try {
         const updatedSet: CharacterSet = {
           ...characterSet,
@@ -671,7 +696,7 @@ export function Page() {
         return false;
       }
     },
-    [characterSet, save, toast],
+    [characterSet, save, togglePinned, toast],
   );
 
   // Open Save As dialog
@@ -1561,6 +1586,7 @@ export function Page() {
           onClose={() => modals.close("metadata")}
           metadata={characterSet.metadata}
           onSave={handleMetadataUpdate}
+          pinOnly={characterSet.metadata.isBuiltIn}
         />
       )}
 

@@ -1460,6 +1460,13 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Character ROM Editor: a built-in set can be pinned from the editor.
+  Edit Info offers a built-in its pin alone and says why, and the
+  agent's `charrom_update_set` pins one too; both tried to save the
+  whole set, which a built-in refuses, and reported "Failed to update
+  info".
+- Character ROM Editor: Edit Info stays open when its save fails. It
+  closed, leaving the failure's toast behind.
 - Character ROM Editor: characters pasted as hex at another size than
   the set's are fitted to the set, from their top left, and Paste Hex
   says so while its size differs. They were added as read, and Save
