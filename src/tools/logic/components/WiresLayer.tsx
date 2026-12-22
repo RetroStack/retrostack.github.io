@@ -21,6 +21,7 @@ import { Junction } from "@/tools/logic/components/Junction";
 import { useSchematicMode, useSchematicRuntime, useSchematicDocument, useSchematicSelection, useSchematicInteraction } from "@/tools/logic/lib/SchematicContext";
 import { useRuntimeStatus, selectSignalVersion } from "@/tools/logic/hooks/useRuntimeStatus";
 import { wireSignals } from "@/tools/logic/lib/wire-signals";
+import { selectionItems, selectionModifierOf } from "@/tools/logic/lib/selection";
 
 export interface WiresLayerProps {
   onWireClick?: (wireId: WireId) => void;
@@ -32,10 +33,10 @@ export interface WiresLayerProps {
  * WiresLayer component
  */
 function WiresLayerComponent({ onWireClick, onWireMouseDown, onJunctionClick }: WiresLayerProps) {
-  const { mode } = useSchematicMode();
+  const { mode, touchSelectMode } = useSchematicMode();
   const { runtime } = useSchematicRuntime();
   const { wires, junctions } = useSchematicDocument();
-  const { selection, setSelection } = useSchematicSelection();
+  const { selection, selectWith } = useSchematicSelection();
   const { wireDrawState } = useSchematicInteraction();
   // The wire and junction colours below read live pin values straight from
   // the runtime, which the schematic context does not carry: subscribe so a
@@ -44,13 +45,15 @@ function WiresLayerComponent({ onWireClick, onWireMouseDown, onJunctionClick }: 
 
   // Handle wire click
   const handleWireClick = useCallback(
-    (wireId: WireId) => {
+    (wireId: WireId, e: React.MouseEvent) => {
       if (mode === "edit") {
-        setSelection({ type: "wire", wireId });
+        // With Shift, Ctrl or the Multi-Select mode as for a device: a click
+        // on a wire took the place of whatever was selected.
+        selectWith([{ type: "wire", wireId }], selectionModifierOf(e, touchSelectMode));
         onWireClick?.(wireId);
       }
     },
-    [mode, setSelection, onWireClick]
+    [mode, selectWith, touchSelectMode, onWireClick]
   );
 
   // Handle wire mouse down (for segment dragging)
@@ -65,13 +68,13 @@ function WiresLayerComponent({ onWireClick, onWireMouseDown, onJunctionClick }: 
 
   // Handle junction click
   const handleJunctionClick = useCallback(
-    (junctionId: JunctionId) => {
+    (junctionId: JunctionId, e: React.MouseEvent) => {
       if (mode === "edit") {
-        setSelection({ type: "junction", junctionId });
+        selectWith([{ type: "junction", junctionId }], selectionModifierOf(e, touchSelectMode));
         onJunctionClick?.(junctionId);
       }
     },
-    [mode, setSelection, onJunctionClick]
+    [mode, selectWith, touchSelectMode, onJunctionClick]
   );
 
   // What each wire and junction carries, by net. Read afresh on every
@@ -109,6 +112,15 @@ function WiresLayerComponent({ onWireClick, onWireMouseDown, onJunctionClick }: 
   // Memoize junction entries for rendering
   const junctionEntries = useMemo(() => Array.from(junctions.entries()), [junctions]);
 
+  // The wires and junctions that are selected, alone or among several
+  const { selectedWires, selectedJunctions } = useMemo(() => {
+    const items = selectionItems(selection);
+    return {
+      selectedWires: new Set(items.flatMap((item) => (item.type === "wire" ? [item.wireId] : []))),
+      selectedJunctions: new Set(items.flatMap((item) => (item.type === "junction" ? [item.junctionId] : []))),
+    };
+  }, [selection]);
+
   return (
     <g className="wires-layer">
       {/* Render wires first */}
@@ -120,7 +132,7 @@ function WiresLayerComponent({ onWireClick, onWireMouseDown, onJunctionClick }: 
             wire={wire}
             mode={mode}
             signalValue={signals?.wires.get(wireId)}
-            isSelected={selection?.type === "wire" && selection.wireId === wireId}
+            isSelected={selectedWires.has(wireId)}
             onClick={handleWireClick}
             onMouseDown={handleWireMouseDown}
             isBus={busInfo.isBus}
@@ -137,7 +149,7 @@ function WiresLayerComponent({ onWireClick, onWireMouseDown, onJunctionClick }: 
           junction={junction}
           mode={mode}
           signalValue={signals?.junctions.get(junctionId)}
-          isSelected={selection?.type === "junction" && selection.junctionId === junctionId}
+          isSelected={selectedJunctions.has(junctionId)}
           onClick={handleJunctionClick}
           isWireDrawing={wireDrawState.isDrawing}
         />

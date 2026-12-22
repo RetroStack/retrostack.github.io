@@ -26,6 +26,7 @@ import type {
   JunctionId,
   Point,
   SchematicData,
+  SelectionTarget,
   WireId,
 } from "@/tools/logic/lib/types";
 
@@ -423,6 +424,79 @@ describe("selection", () => {
     expect(result.current.selection.isDeviceSelected(ids.gate)).toBe(true);
     act(() => result.current.selection.toggleDeviceSelection(ids.gate));
     expect(result.current.selection.isDeviceSelected(ids.gate)).toBe(false);
+  });
+
+  /*
+   * The helpers rebuilt the selection from its device ids, on the selection
+   * of the last render. A decoration, a wire or a junction beside the device
+   * was dropped, and of several calls in one event the last one counted.
+   */
+  describe("beside what is not a device", () => {
+    it("adds a device to a selected decoration and takes it out again", () => {
+      const { data, ids } = circuit();
+      const { result } = mount(data);
+      const rect = addRect(result);
+      act(() => result.current.selection.setSelection({ type: "decoration", decorationId: rect }));
+
+      act(() => result.current.selection.addToSelection(ids.a));
+      expect(result.current.selection.selection).toEqual({ type: "multi", deviceIds: [ids.a], wireIds: [], decorationIds: [rect] });
+
+      act(() => result.current.selection.removeFromSelection(ids.a));
+      expect(result.current.selection.selection).toEqual({ type: "decoration", decorationId: rect });
+    });
+
+    it("toggles a device beside selected wires and junctions, and leaves them", () => {
+      const { data, ids } = circuit();
+      const { result } = mount(data);
+      const [wireId] = [...result.current.document.wires.keys()];
+      const beside: SelectionTarget = { type: "multi", deviceIds: [ids.a], wireIds: [wireId], junctionIds: ["J0" as JunctionId] };
+      act(() => result.current.selection.setSelection(beside));
+
+      act(() => result.current.selection.toggleDeviceSelection(ids.gate));
+      expect(result.current.selection.selection).toEqual({ ...beside, deviceIds: [ids.a, ids.gate] });
+
+      act(() => result.current.selection.toggleDeviceSelection(ids.gate));
+      expect(result.current.selection.selection).toEqual(beside);
+    });
+
+    it("adds up several calls made in one event", () => {
+      const { data, ids } = circuit();
+      const { result } = mount(data);
+
+      act(() => {
+        result.current.selection.addToSelection(ids.a);
+        result.current.selection.addToSelection(ids.b);
+        result.current.selection.addToSelection(ids.gate);
+      });
+
+      expect(result.current.selection.selection).toEqual({ type: "multi", deviceIds: [ids.a, ids.b, ids.gate], wireIds: [] });
+    });
+
+    it("keeps the selected decorations when a rubber band adds devices with Shift", () => {
+      const { data, ids } = circuit();
+      const { result } = mount(data);
+      const rect = addRect(result, { x: 2000, y: 2000 });
+      act(() => result.current.selection.setSelection({ type: "decoration", decorationId: rect }));
+
+      act(() => result.current.interaction.startRectangleSelect({ x: 0, y: 0 }, "left", "add"));
+      act(() => result.current.interaction.updateRectangleSelect({ x: 900, y: 900 }));
+      act(() => result.current.interaction.completeRectangleSelect());
+
+      expect(result.current.selection.selection).toEqual({ type: "multi", deviceIds: Object.values(ids), wireIds: [], decorationIds: [rect] });
+    });
+
+    it("takes the devices a rubber band catches with Ctrl out of the selection, and leaves the rest", () => {
+      const { data, ids } = circuit();
+      const { result } = mount(data);
+      const rect = addRect(result, { x: 2000, y: 2000 });
+      act(() => result.current.selection.setSelection({ type: "multi", deviceIds: [ids.a, ids.led], wireIds: [], decorationIds: [rect] }));
+
+      act(() => result.current.interaction.startRectangleSelect({ x: 0, y: 0 }, "left", "remove"));
+      act(() => result.current.interaction.updateRectangleSelect({ x: 900, y: 900 }));
+      act(() => result.current.interaction.completeRectangleSelect());
+
+      expect(result.current.selection.selection).toEqual({ type: "decoration", decorationId: rect });
+    });
   });
 
   it("carries the hover highlights", () => {

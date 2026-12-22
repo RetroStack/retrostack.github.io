@@ -10,12 +10,19 @@
  */
 
 import { useState, useCallback, useMemo } from "react";
-import type { CompositePin, DecorationId, DeviceId, HighlightedConnection, SelectionTarget } from "@/tools/logic/lib/types";
+import { modifySelection, type SelectionItem } from "@/tools/logic/lib/selection";
+import type { CompositePin, DecorationId, DeviceId, HighlightedConnection, SelectionModifier, SelectionTarget } from "@/tools/logic/lib/types";
 
 export interface UseSelectionStateReturn {
   selection: SelectionTarget;
   setSelection: (target: SelectionTarget) => void;
   clearSelection: () => void;
+  /**
+   * Replaces the selection by these items, adds them, takes them out or
+   * toggles each, whatever their kind. Works from the selection as it is when
+   * the update is applied, so several calls in one event add up.
+   */
+  selectWith: (items: readonly SelectionItem[], modifier: SelectionModifier) => void;
   addToSelection: (deviceId: DeviceId) => void;
   removeFromSelection: (deviceId: DeviceId) => void;
   toggleDeviceSelection: (deviceId: DeviceId) => void;
@@ -27,11 +34,7 @@ export interface UseSelectionStateReturn {
   setHighlightedConnection: (connection: HighlightedConnection | null) => void;
 }
 
-export function useSelectionState(): {
-  selection: UseSelectionStateReturn;
-  /** The device ids in the current selection (single or multi). */
-  getSelectedDeviceIds: () => DeviceId[];
-} {
+export function useSelectionState(): { selection: UseSelectionStateReturn } {
   // Selection state
   const [selection, setSelection] = useState<SelectionTarget>(null);
 
@@ -46,14 +49,6 @@ export function useSelectionState(): {
     setSelection(null);
   }, []);
 
-  // Helper to get currently selected device IDs
-  const getSelectedDeviceIds = useCallback((): DeviceId[] => {
-    if (!selection) return [];
-    if (selection.type === "device") return [selection.deviceId];
-    if (selection.type === "multi") return selection.deviceIds;
-    return [];
-  }, [selection]);
-
   // Check if a device is selected
   const isDeviceSelected = useCallback(
     (deviceId: DeviceId): boolean => {
@@ -65,53 +60,17 @@ export function useSelectionState(): {
     [selection]
   );
 
-  // Add a device to the current selection
-  const addToSelection = useCallback(
-    (deviceId: DeviceId) => {
-      if (isDeviceSelected(deviceId)) return; // Already selected
+  // The one way the selection is added to and taken from. The helpers below
+  // rebuilt it from its device ids and so dropped every selected wire,
+  // junction and decoration; and they built on the selection of the last
+  // render, so of several calls in one event only the last one counted.
+  const selectWith = useCallback((items: readonly SelectionItem[], modifier: SelectionModifier) => {
+    setSelection((current) => modifySelection(current, items, modifier));
+  }, []);
 
-      const currentIds = getSelectedDeviceIds();
-      const newIds = [...currentIds, deviceId];
-
-      if (newIds.length === 1) {
-        setSelection({ type: "device", deviceId: newIds[0] });
-      } else {
-        setSelection({ type: "multi", deviceIds: newIds, wireIds: [] });
-      }
-    },
-    [isDeviceSelected, getSelectedDeviceIds]
-  );
-
-  // Remove a device from the current selection
-  const removeFromSelection = useCallback(
-    (deviceId: DeviceId) => {
-      if (!isDeviceSelected(deviceId)) return; // Not selected
-
-      const currentIds = getSelectedDeviceIds();
-      const newIds = currentIds.filter((id) => id !== deviceId);
-
-      if (newIds.length === 0) {
-        setSelection(null);
-      } else if (newIds.length === 1) {
-        setSelection({ type: "device", deviceId: newIds[0] });
-      } else {
-        setSelection({ type: "multi", deviceIds: newIds, wireIds: [] });
-      }
-    },
-    [isDeviceSelected, getSelectedDeviceIds]
-  );
-
-  // Toggle a device in the selection (add if not selected, remove if selected)
-  const toggleDeviceSelection = useCallback(
-    (deviceId: DeviceId) => {
-      if (isDeviceSelected(deviceId)) {
-        removeFromSelection(deviceId);
-      } else {
-        addToSelection(deviceId);
-      }
-    },
-    [isDeviceSelected, addToSelection, removeFromSelection]
-  );
+  const addToSelection = useCallback((deviceId: DeviceId) => selectWith([{ type: "device", deviceId }], "add"), [selectWith]);
+  const removeFromSelection = useCallback((deviceId: DeviceId) => selectWith([{ type: "device", deviceId }], "remove"), [selectWith]);
+  const toggleDeviceSelection = useCallback((deviceId: DeviceId) => selectWith([{ type: "device", deviceId }], "toggle"), [selectWith]);
 
   const isDecorationSelected = useCallback(
     (decorationId: DecorationId): boolean => {
@@ -128,6 +87,7 @@ export function useSelectionState(): {
       selection,
       setSelection,
       clearSelection,
+      selectWith,
       addToSelection,
       removeFromSelection,
       toggleDeviceSelection,
@@ -138,8 +98,8 @@ export function useSelectionState(): {
       highlightedConnection,
       setHighlightedConnection,
     }),
-    [selection, clearSelection, addToSelection, removeFromSelection, toggleDeviceSelection, isDeviceSelected, isDecorationSelected, highlightedPin, highlightedConnection]
+    [selection, clearSelection, selectWith, addToSelection, removeFromSelection, toggleDeviceSelection, isDeviceSelected, isDecorationSelected, highlightedPin, highlightedConnection]
   );
 
-  return { selection: slice, getSelectedDeviceIds };
+  return { selection: slice };
 }

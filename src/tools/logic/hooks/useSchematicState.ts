@@ -197,7 +197,7 @@ export interface UseSchematicStateReturn extends UseDebugProbesReturn, UseSelect
 export type SchematicModeSlice = Pick<UseSchematicStateReturn, "mode" | "setMode" | "editMouseMode" | "setEditMouseMode" | "bezierEditMode" | "setBezierEditMode" | "touchSelectMode" | "setTouchSelectMode">;
 export type SchematicRuntimeSlice = Pick<UseSchematicStateReturn, "runtime" | "schematicVersion" | "configVersion">;
 export type SchematicDocumentSlice = Pick<UseSchematicStateReturn, "positions" | "setDevicePosition" | "getDeviceTransform" | "setDeviceTransform" | "wires" | "addWire" | "removeWire" | "updateWire" | "updateWirePoints" | "nextWireId" | "junctions" | "nextJunctionId" | "addJunction" | "removeJunction" | "deleteJunction" | "addWireToJunction" | "removeWireFromJunction" | "createJunctionOnWire" | "getJunctionAtPoint" | "rebuildConnectionsForJunction" | "junctionOpsPending" | "getWiresConnectedToDevice" | "autoConnectWiresToDevice" | "decorations" | "nextDecorationId" | "addDecoration" | "removeDecoration" | "updateDecoration" | "updateDecorationStyle" | "bringDecorationToFront" | "sendDecorationToBack" | "bringDecorationForward" | "sendDecorationBackward" | "defaultDecorationStyle" | "setDefaultDecorationStyle" | "groups" | "getGroupForItem" | "addBezierPoint" | "removeBezierPoint">;
-export type SchematicSelectionSlice = Pick<UseSchematicStateReturn, "selection" | "setSelection" | "clearSelection" | "addToSelection" | "removeFromSelection" | "toggleDeviceSelection" | "isDeviceSelected" | "isDecorationSelected" | "highlightedPin" | "setHighlightedPin" | "highlightedConnection" | "setHighlightedConnection">;
+export type SchematicSelectionSlice = Pick<UseSchematicStateReturn, "selection" | "setSelection" | "clearSelection" | "selectWith" | "addToSelection" | "removeFromSelection" | "toggleDeviceSelection" | "isDeviceSelected" | "isDecorationSelected" | "highlightedPin" | "setHighlightedPin" | "highlightedConnection" | "setHighlightedConnection">;
 export type SchematicInteractionSlice = Pick<UseSchematicStateReturn, "wireDrawState" | "startWireDraw" | "startWireDrawFromJunction" | "updateWirePreview" | "completeWireDraw" | "cancelWireDraw" | "placementState" | "startDevicePlacement" | "updatePlacementPreview" | "completeDevicePlacement" | "cancelDevicePlacement" | "lastAddedDeviceType" | "gesturesEnded" | "wireSegmentDragState" | "startWireSegmentDrag" | "updateWireSegmentDrag" | "completeWireSegmentDrag" | "cancelWireSegmentDrag" | "releaseWireSegmentDrag" | "rectangleSelectState" | "startRectangleSelect" | "updateRectangleSelect" | "completeRectangleSelect" | "cancelRectangleSelect" | "activeDecorationTool" | "setActiveDecorationTool" | "decorationDrawState" | "startDecorationDraw" | "updateDecorationDraw" | "completeDecorationDraw" | "cancelDecorationDraw" | "decorationResizeState" | "startDecorationResize" | "updateDecorationResize" | "completeDecorationResize" | "cancelDecorationResize" | "decorationDragState" | "startDecorationDrag" | "updateDecorationDrag" | "completeDecorationDrag" | "cancelDecorationDrag">;
 export type SchematicActionsSlice = Pick<UseSchematicStateReturn, "deleteSelected" | "duplicateSelected" | "alignSelected" | "distributeSelected" | "rotateSelected" | "flipSelected" | "createGroup" | "ungroupSelected">
   & Pick<UseSchematicClipboardReturn, "copy" | "cut" | "paste" | "canPaste">;
@@ -280,8 +280,8 @@ export function useSchematicState(
   const nextWireIdRef = useRef(nextWireId);
 
   // Selection and highlights
-  const { selection: selectionSlice, getSelectedDeviceIds } = useSelectionState();
-  const { selection, setSelection, setHighlightedPin, setHighlightedConnection } = selectionSlice;
+  const { selection: selectionSlice } = useSelectionState();
+  const { selection, setSelection, selectWith, setHighlightedPin, setHighlightedConnection } = selectionSlice;
 
   /*
    * A selection cannot outlive what it points at.
@@ -941,41 +941,14 @@ export function useSchematicState(
       }
     }
 
-    // Get current selection
-    const currentIds = getSelectedDeviceIds();
-
-    // Apply modifier to combine with existing selection
-    let finalIds: DeviceId[];
-    switch (modifier) {
-      case "add":
-        // Add devices in rectangle to current selection
-        finalIds = [...new Set([...currentIds, ...devicesInRect])];
-        break;
-      case "remove":
-        // Remove devices in rectangle from current selection
-        finalIds = currentIds.filter((id) => !devicesInRect.includes(id));
-        break;
-      case "toggle":
-        // Toggle devices in rectangle
-        const idsToAdd = devicesInRect.filter((id) => !currentIds.includes(id));
-        const idsToKeep = currentIds.filter((id) => !devicesInRect.includes(id));
-        finalIds = [...idsToKeep, ...idsToAdd];
-        break;
-      case "replace":
-      default:
-        // Replace with devices in rectangle
-        finalIds = devicesInRect;
-        break;
-    }
-
-    // Update selection
-    if (finalIds.length === 0) {
-      setSelection(null);
-    } else if (finalIds.length === 1) {
-      setSelection({ type: "device", deviceId: finalIds[0] });
-    } else {
-      setSelection({ type: "multi", deviceIds: finalIds, wireIds: [] });
-    }
+    // The devices caught replace the selection, join it, leave it or change
+    // sides in it. What else is selected, the decorations and the wires,
+    // stays unless the selection is replaced: built from the device ids
+    // alone, a Shift-drag dropped it.
+    selectWith(
+      devicesInRect.map((deviceId) => ({ type: "device", deviceId })),
+      modifier
+    );
 
     // Reset rectangle select state
     setRectangleSelectState({
@@ -987,7 +960,7 @@ export function useSchematicState(
     });
     // Note: We intentionally read from rectangleSelectStateRef.current instead of rectangleSelectState
     // to avoid stale closure issues when completeRectangleSelect is called from mouse events
-  }, [runtime, isDeviceInRectangle, getSelectedDeviceIds, setSelection]);
+  }, [runtime, isDeviceInRectangle, selectWith]);
 
   const cancelRectangleSelect = useCallback(() => {
     setRectangleSelectState({

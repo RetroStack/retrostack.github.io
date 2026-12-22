@@ -918,6 +918,15 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: Shift, Ctrl and the Multi-Select mode work on every
+  kind of item. A click with Shift adds a decoration, a wire or a
+  junction to the selection, Ctrl or Cmd takes it out, and Multi-Select
+  toggles it; decorations did Shift alone, and wires and junctions
+  replaced the selection. A Shift-click or a rubber band on devices no
+  longer drops the selected decorations. Selected wires and junctions
+  are drawn as selected among several. Shift-click in the Items list
+  selects the whole range, where it selected the two ends. Duplicate is
+  offered for several decorations.
 - Logic Simulator: a drag let go of outside the canvas ends there. A
   device, a shape, a wire segment or a rubber band let go of over a panel
   or the toolbar went on following the pointer when it came back.

@@ -46,7 +46,7 @@ function getDecorationTypeLabel(decoration: Decoration): string {
 function ItemListPanelComponent() {
   const { runtime, schematicVersion } = useSchematicRuntime();
   const { decorations } = useSchematicDocument();
-  const { selection, setSelection, addToSelection, removeFromSelection, isDeviceSelected, isDecorationSelected, highlightedConnection, setHighlightedConnection } = useSchematicSelection();
+  const { selection, setSelection, selectWith, isDeviceSelected, isDecorationSelected, highlightedConnection, setHighlightedConnection } = useSchematicSelection();
 
   // Filter state
   const [filterText, setFilterText] = useState("");
@@ -146,20 +146,17 @@ function ItemListPanelComponent() {
           const endIndex = Math.max(lastIndex, clickedIndex);
           const rangeDevices = currentDevices.slice(startIndex, endIndex + 1);
 
-          // Add all devices in range to selection
-          for (const id of rangeDevices) {
-            if (!isDeviceSelected(id)) {
-              addToSelection(id);
-            }
-          }
+          // Add all devices in range to selection, in one update: one call
+          // a device, each built on the selection of this render, left the
+          // last device alone beside what was selected
+          selectWith(
+            rangeDevices.map((id) => ({ type: "device", deviceId: id })),
+            "add"
+          );
         }
       } else if (e.ctrlKey || e.metaKey) {
         // Ctrl/Cmd-click: Toggle this device in selection
-        if (isDeviceSelected(deviceId)) {
-          removeFromSelection(deviceId);
-        } else {
-          addToSelection(deviceId);
-        }
+        selectWith([{ type: "device", deviceId }], "toggle");
         lastClickedDeviceRef.current = deviceId;
       } else {
         // Normal click: Replace selection with this device
@@ -167,7 +164,7 @@ function ItemListPanelComponent() {
         lastClickedDeviceRef.current = deviceId;
       }
     },
-    [filteredDevices, isDeviceSelected, addToSelection, removeFromSelection, setSelection, getDeviceConnections, manuallyExpandedDevices]
+    [filteredDevices, selectWith, setSelection, getDeviceConnections, manuallyExpandedDevices]
   );
 
   // Handle decoration click

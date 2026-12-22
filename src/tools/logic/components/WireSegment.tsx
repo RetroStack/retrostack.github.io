@@ -33,7 +33,7 @@ export interface WireSegmentProps {
   mode: ComponentMode;
   signalValue?: SignalValue;
   isSelected?: boolean;
-  onClick?: (wireId: WireId) => void;
+  onClick?: (wireId: WireId, e: React.MouseEvent) => void;
   onMouseDown?: (wireId: WireId, e: React.MouseEvent) => void;
   /** Whether to show the start endpoint dot (hidden when connected to junction) */
   showStartDot?: boolean;
@@ -193,7 +193,7 @@ function WireSegmentComponent({
       if (!isWireDrawing) {
         e.stopPropagation();
       }
-      onClick?.(wire.id);
+      onClick?.(wire.id, e);
     },
     [wire.id, onClick, isWireDrawing]
   );

@@ -11,6 +11,7 @@
 import { memo, useRef, useCallback, useMemo, useState, useEffect, useLayoutEffect, type ComponentType } from "react";
 import type { Point, DeviceId, WireId, DecorationId, SelectionModifier, DeviceTransform } from "@/tools/logic/lib/types";
 import { DEFAULT_DEVICE_TRANSFORM } from "@/tools/logic/lib/types";
+import { selectionModifierOf } from "@/tools/logic/lib/selection";
 import { generateDeviceSVGTransform, getEffectiveTransform } from "@/tools/logic/lib/transform-utils";
 import { useSchematicMode, useSchematicRuntime, useSchematicDocument, useSchematicSelection, useSchematicInteraction } from "@/tools/logic/lib/SchematicContext";
 import { useRuntimeStatus, selectSignalVersion } from "@/tools/logic/hooks/useRuntimeStatus";
@@ -61,7 +62,7 @@ function SchematicCanvasComponent({
   const { mode, editMouseMode, touchSelectMode } = useSchematicMode();
   const { runtime } = useSchematicRuntime();
   const { positions, setDevicePosition, getWiresConnectedToDevice, updateWirePoints, wires, autoConnectWiresToDevice } = useSchematicDocument();
-  const { selection, setSelection, clearSelection, addToSelection, removeFromSelection, toggleDeviceSelection, isDeviceSelected, setHighlightedPin, isDecorationSelected } = useSchematicSelection();
+  const { selection, clearSelection, selectWith, isDeviceSelected, setHighlightedPin, isDecorationSelected } = useSchematicSelection();
   const { placementState, gesturesEnded, rectangleSelectState, startRectangleSelect, updateRectangleSelect, completeRectangleSelect, cancelRectangleSelect, wireSegmentDragState, startWireSegmentDrag, updateWireSegmentDrag, completeWireSegmentDrag, cancelWireSegmentDrag, activeDecorationTool, setActiveDecorationTool, decorationDrawState, startDecorationDraw, updateDecorationDraw, completeDecorationDraw, cancelDecorationDraw, decorationResizeState, updateDecorationResize, completeDecorationResize, cancelDecorationResize, decorationDragState, startDecorationDrag, updateDecorationDrag, completeDecorationDrag, cancelDecorationDrag } = useSchematicInteraction();
   // Device bodies read pin values straight from the runtime, so they are
   // re-rendered per tick (and per stepped level) through the status store.
@@ -121,16 +122,7 @@ function SchematicCanvasComponent({
 
   // Helper to determine selection modifier from keyboard/touch state
   const getSelectionModifier = useCallback(
-    (shiftKey: boolean, ctrlKey: boolean): SelectionModifier => {
-      // Touch select mode acts like toggle
-      if (touchSelectMode) return "toggle";
-      // Shift key = add to selection
-      if (shiftKey) return "add";
-      // Ctrl/Cmd key = remove from selection
-      if (ctrlKey) return "remove";
-      // Default = replace selection
-      return "replace";
-    },
+    (shiftKey: boolean, ctrlKey: boolean): SelectionModifier => selectionModifierOf({ shiftKey, ctrlKey }, touchSelectMode),
     [touchSelectMode]
   );
 
@@ -508,33 +500,9 @@ function SchematicCanvasComponent({
       // Only handle selection in select mode
       if (!isSelectMode) return;
 
-      const modifier = getSelectionModifier(e.shiftKey, e.ctrlKey || e.metaKey);
-
-      if (modifier === "replace") {
-        setSelection({ type: "decoration", decorationId });
-      } else if (modifier === "add") {
-        // Add to multi-selection
-        if (selection?.type === "decoration") {
-          setSelection({
-            type: "multi",
-            deviceIds: [],
-            wireIds: [],
-            decorationIds: [selection.decorationId, decorationId],
-          });
-        } else if (selection?.type === "multi") {
-          const existingDecorationIds = selection.decorationIds ?? [];
-          if (!existingDecorationIds.includes(decorationId)) {
-            setSelection({
-              ...selection,
-              decorationIds: [...existingDecorationIds, decorationId],
-            });
-          }
-        } else {
-          setSelection({ type: "decoration", decorationId });
-        }
-      }
+      selectWith([{ type: "decoration", decorationId }], getSelectionModifier(e.shiftKey, e.ctrlKey || e.metaKey));
     },
-    [isSelectMode, getSelectionModifier, setSelection, selection]
+    [isSelectMode, getSelectionModifier, selectWith]
   );
 
   // Handle device click
@@ -573,29 +541,9 @@ function SchematicCanvasComponent({
       // Only handle selection in select mode
       if (!isSelectMode) return;
 
-      const modifier = getSelectionModifier(e.shiftKey, e.ctrlKey || e.metaKey);
-
-      switch (modifier) {
-        case "add":
-          // Shift+click: Add to selection
-          addToSelection(deviceId);
-          break;
-        case "remove":
-          // Ctrl+click: Remove from selection
-          removeFromSelection(deviceId);
-          break;
-        case "toggle":
-          // Touch select mode: Toggle in selection
-          toggleDeviceSelection(deviceId);
-          break;
-        case "replace":
-        default:
-          // Normal click: Replace selection
-          setSelection({ type: "device", deviceId });
-          break;
-      }
+      selectWith([{ type: "device", deviceId }], getSelectionModifier(e.shiftKey, e.ctrlKey || e.metaKey));
     },
-    [isSelectMode, mode, setSelection, setHighlightedPin, deviceDrag.state.isDragging, getSelectionModifier, addToSelection, removeFromSelection, toggleDeviceSelection, wireDrawing, screenToSvg]
+    [isSelectMode, mode, setHighlightedPin, deviceDrag.state.isDragging, getSelectionModifier, selectWith, wireDrawing, screenToSvg]
   );
 
   // Handle key down for escape

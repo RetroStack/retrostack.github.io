@@ -164,6 +164,8 @@ function ActionToolbarComponent({
     selection?.type === "device" ||
     (selection?.type === "multi" && selection.deviceIds.length > 0);
   const hasDecorationSelection = selection?.type === "decoration";
+  // Duplicate copies decorations as it copies devices; it was offered for one decoration and not for several
+  const hasDecorationsAmongSeveral = selection?.type === "multi" && (selection.decorationIds?.length ?? 0) > 0;
   const selectedDecoration = hasDecorationSelection
     ? decorations.get(selection.decorationId)
     : null;
@@ -285,7 +287,7 @@ function ActionToolbarComponent({
       <IconButton
         tooltip="Duplicate"
         onClick={handleDuplicate}
-        disabled={!hasDeviceSelection && !hasDecorationSelection}
+        disabled={!hasDeviceSelection && !hasDecorationSelection && !hasDecorationsAmongSeveral}
         tooltipPosition="left"
       >
         <DuplicateIcon />

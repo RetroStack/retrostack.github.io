@@ -23,7 +23,7 @@ export interface JunctionProps {
   mode: ComponentMode;
   signalValue?: SignalValue;
   isSelected?: boolean;
-  onClick?: (junctionId: JunctionId) => void;
+  onClick?: (junctionId: JunctionId, e: React.MouseEvent) => void;
   /** Whether wire drawing is in progress - if true, allow clicks to bubble up */
   isWireDrawing?: boolean;
 }
@@ -88,7 +88,7 @@ function JunctionComponent({
       if (!isWireDrawing) {
         e.stopPropagation();
       }
-      onClick?.(junction.id);
+      onClick?.(junction.id, e);
     },
     [junction.id, onClick, isWireDrawing]
   );
