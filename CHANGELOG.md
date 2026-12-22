@@ -918,6 +918,12 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: Run in the Sheet Test panel goes through the script
+  and stops when it is done. It repeated its first tick for ever.
+- Logic Simulator: Undo, Redo, New, Open and a change of mode end the
+  gesture in progress. A wire begun at a device that Undo then took
+  away was added on the next click, and the file saved after that
+  would not open.
 - Logic Simulator: a click on a pin's own stub starts a wire from the
   pin, and in Debug highlights it for a sniffer. It selected the device
   in Edit and did nothing in Debug; only a click just beside the pin

@@ -83,6 +83,8 @@ export interface UseSchematicFileOpsDeps {
    * back a document that may never have been in a file.
    */
   onDocumentReplaced: () => void;
+  /** Ends whatever gesture is in progress; it belongs to the document being replaced. */
+  cancelInteractions: () => void;
 }
 
 
@@ -115,6 +117,7 @@ export function useSchematicFileOps({
   setHighlightedConnection,
   resetProbes,
   onDocumentReplaced,
+  cancelInteractions,
 }: UseSchematicFileOpsDeps): UseSchematicFileOpsReturn {
   /**
    * Reset every piece of document state to empty.
@@ -137,7 +140,12 @@ export function useSchematicFileOps({
     resetProbes();
     setHighlightedPin(null);
     setHighlightedConnection(null);
-  }, [setPositions, setWires, replaceJunctions, replaceDecorations, setGroups, setNextWireId, nextWireIdRef, setNextGroupId, setSelection, resetProbes, setHighlightedPin, setHighlightedConnection]);
+    // So does a gesture in progress. Undo, Redo and Open are keys on the
+    // window and run in the middle of one: a wire begun at a device that the
+    // undo then took away was added on the next click, and the file saved
+    // after that would not open.
+    cancelInteractions();
+  }, [cancelInteractions, setPositions, setWires, replaceJunctions, replaceDecorations, setGroups, setNextWireId, nextWireIdRef, setNextGroupId, setSelection, resetProbes, setHighlightedPin, setHighlightedConnection]);
 
   const newSchematic = useCallback(() => {
     resetDocumentState();

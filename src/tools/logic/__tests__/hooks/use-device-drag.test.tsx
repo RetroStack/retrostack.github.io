@@ -97,3 +97,56 @@ describe("dragging a device", () => {
     expect(written.get(wire.id)).toEqual(original);
   });
 });
+
+describe("a drag that the document is replaced under", () => {
+  it("ends when its end signal changes, and moves nothing after that", () => {
+    // Undo is a key on the window: it runs in the middle of a drag. The drag
+    // went on writing a position for the device it held, which the undo may
+    // just have removed.
+    const moved: Point[] = [];
+    const { result, rerender } = renderHook(
+      ({ endSignal }: { endSignal: number }) =>
+        useDeviceDrag({
+          onPositionChange: (_id, next) => moved.push(next),
+          getWiresConnectedToDevice: () => [],
+          onWireUpdate: () => {},
+          getDeviceType: () => "AND",
+          getDevicePosition: () => ({ x: 100, y: 100 }),
+          getDeviceLayout: () => LAYOUT,
+          endSignal,
+        }),
+      { initialProps: { endSignal: 0 } },
+    );
+    act(() => result.current.startDrag(GATE, { x: 105, y: 105 }));
+    act(() => result.current.updateDrag({ x: 145, y: 105 }));
+    expect(moved).toEqual([{ x: 140, y: 100 }]);
+
+    rerender({ endSignal: 1 });
+    act(() => result.current.updateDrag({ x: 205, y: 105 }));
+
+    expect(result.current.state.isDragging).toBe(false);
+    expect(moved).toEqual([{ x: 140, y: 100 }]);
+  });
+
+  it("goes on while the signal stays as it was", () => {
+    const moved: Point[] = [];
+    const { result, rerender } = renderHook(
+      ({ endSignal }: { endSignal: number }) =>
+        useDeviceDrag({
+          onPositionChange: (_id, next) => moved.push(next),
+          getDeviceType: () => "AND",
+          getDevicePosition: () => ({ x: 100, y: 100 }),
+          getDeviceLayout: () => LAYOUT,
+          endSignal,
+        }),
+      { initialProps: { endSignal: 0 } },
+    );
+    act(() => result.current.startDrag(GATE, { x: 105, y: 105 }));
+
+    rerender({ endSignal: 0 });
+    act(() => result.current.updateDrag({ x: 145, y: 105 }));
+
+    expect(result.current.state.isDragging).toBe(true);
+    expect(moved).toEqual([{ x: 140, y: 100 }]);
+  });
+});

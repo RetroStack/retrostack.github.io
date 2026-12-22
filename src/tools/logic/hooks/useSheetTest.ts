@@ -90,6 +90,11 @@ export function useSheetTest(options: UseSheetTestOptions): UseSheetTestReturn {
 
   // Ref to track test script index
   const testIndexRef = useRef(0);
+  // The tick the test stands at, for the step itself; the state of the same
+  // name is what the panel shows. The step used to read the state, and the
+  // interval kept the step of the render in which Run was pressed: every call
+  // worked out the same next tick, so a run repeated its first tick for ever.
+  const currentTickRef = useRef(-1);
 
   // Refresh sheet device info from runtime
   const refreshSheetDevices = useCallback(() => {
@@ -192,7 +197,8 @@ export function useSheetTest(options: UseSheetTestOptions): UseSheetTestReturn {
 
   // Execute one step of the test
   const executeTestStep = useCallback(() => {
-    const nextTick = currentTestTick + 1;
+    const nextTick = currentTickRef.current + 1;
+    currentTickRef.current = nextTick;
 
     // Apply inputs for this tick
     applyInputsForTick(nextTick);
@@ -215,7 +221,14 @@ export function useSheetTest(options: UseSheetTestOptions): UseSheetTestReturn {
         clearTestInterval();
       }
     }
-  }, [currentTestTick, applyInputsForTick, runtime, recordOutputChanges, testScript, clearTestInterval]);
+  }, [applyInputsForTick, runtime, recordOutputChanges, testScript, clearTestInterval]);
+
+  // The step as it is now, for the interval: a row edited while the test runs
+  // is the row that is applied.
+  const executeTestStepRef = useRef(executeTestStep);
+  useEffect(() => {
+    executeTestStepRef.current = executeTestStep;
+  }, [executeTestStep]);
 
   // Run the test
   const runTest = useCallback(() => {
@@ -228,7 +241,7 @@ export function useSheetTest(options: UseSheetTestOptions): UseSheetTestReturn {
     }
 
     // Reset test state if starting fresh
-    if (currentTestTick < 0) {
+    if (currentTickRef.current < 0) {
       setOutputLog([]);
       testIndexRef.current = 0;
     }
@@ -240,9 +253,9 @@ export function useSheetTest(options: UseSheetTestOptions): UseSheetTestReturn {
 
     // Run at 10Hz by default
     testIntervalRef.current = setInterval(() => {
-      executeTestStep();
+      executeTestStepRef.current();
     }, 100);
-  }, [sheetOutputs, runtime, currentTestTick, executeTestStep, clearTestInterval]);
+  }, [sheetOutputs, runtime, clearTestInterval]);
 
   // Stop the test
   const stopTest = useCallback(() => {
@@ -255,7 +268,7 @@ export function useSheetTest(options: UseSheetTestOptions): UseSheetTestReturn {
     if (isRunning) return;
 
     // Initialize output tracking if first step
-    if (currentTestTick < 0) {
+    if (currentTickRef.current < 0) {
       previousOutputsRef.current = {};
       for (const output of sheetOutputs) {
         previousOutputsRef.current[output.label] = runtime.getSheetOutputValue(output.deviceId);
@@ -265,11 +278,12 @@ export function useSheetTest(options: UseSheetTestOptions): UseSheetTestReturn {
     }
 
     executeTestStep();
-  }, [isRunning, currentTestTick, sheetOutputs, runtime, executeTestStep]);
+  }, [isRunning, sheetOutputs, runtime, executeTestStep]);
 
   // Reset the test to beginning
   const resetTest = useCallback(() => {
     stopTest();
+    currentTickRef.current = -1;
     setCurrentTestTick(-1);
     setOutputLog([]);
     testIndexRef.current = 0;

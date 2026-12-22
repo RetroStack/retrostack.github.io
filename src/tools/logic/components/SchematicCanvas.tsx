@@ -62,7 +62,7 @@ function SchematicCanvasComponent({
   const { runtime } = useSchematicRuntime();
   const { positions, setDevicePosition, getWiresConnectedToDevice, updateWirePoints, wires, autoConnectWiresToDevice } = useSchematicDocument();
   const { selection, setSelection, clearSelection, addToSelection, removeFromSelection, toggleDeviceSelection, isDeviceSelected, setHighlightedPin, isDecorationSelected } = useSchematicSelection();
-  const { placementState, rectangleSelectState, startRectangleSelect, updateRectangleSelect, completeRectangleSelect, cancelRectangleSelect, wireSegmentDragState, startWireSegmentDrag, updateWireSegmentDrag, completeWireSegmentDrag, cancelWireSegmentDrag, activeDecorationTool, setActiveDecorationTool, decorationDrawState, startDecorationDraw, updateDecorationDraw, completeDecorationDraw, cancelDecorationDraw, decorationResizeState, updateDecorationResize, completeDecorationResize, cancelDecorationResize, decorationDragState, startDecorationDrag, updateDecorationDrag, completeDecorationDrag, cancelDecorationDrag } = useSchematicInteraction();
+  const { placementState, gesturesEnded, rectangleSelectState, startRectangleSelect, updateRectangleSelect, completeRectangleSelect, cancelRectangleSelect, wireSegmentDragState, startWireSegmentDrag, updateWireSegmentDrag, completeWireSegmentDrag, cancelWireSegmentDrag, activeDecorationTool, setActiveDecorationTool, decorationDrawState, startDecorationDraw, updateDecorationDraw, completeDecorationDraw, cancelDecorationDraw, decorationResizeState, updateDecorationResize, completeDecorationResize, cancelDecorationResize, decorationDragState, startDecorationDrag, updateDecorationDrag, completeDecorationDrag, cancelDecorationDrag } = useSchematicInteraction();
   // Device bodies read pin values straight from the runtime, so they are
   // re-rendered per tick (and per stepped level) through the status store.
   const signalVersion = useRuntimeStatus(runtime.status, selectSignalVersion);
@@ -99,6 +99,8 @@ function SchematicCanvasComponent({
     getDeviceType: (deviceId) => runtime.runtime.getDevice(deviceId)?.type,
     getDevicePosition: (deviceId) => positions.get(deviceId),
     getDeviceLayout: (deviceId) => runtime.runtime.getDeviceLayout(deviceId),
+    // Undo, Redo, New, Open and a change of mode end a drag, as they end every other gesture
+    endSignal: gesturesEnded,
   });
 
   // Track mouse position for interaction layer

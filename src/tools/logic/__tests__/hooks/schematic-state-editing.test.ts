@@ -901,6 +901,169 @@ describe("gestures in progress", () => {
   });
 });
 
+/*
+ * Undo, Redo, New and Open are keys on the window: they run whatever the
+ * pointer is in the middle of. They put another document in place, and the
+ * gesture went on against it with what it had kept from the old one: a wire
+ * begun at a device that was no longer there was added on the next click, and
+ * the file then saved would not open.
+ */
+describe("a gesture in progress when the document is replaced under it", () => {
+  /** A sheet with one device placed by hand, so that there is a step to undo. */
+  function withPlacedGate() {
+    const view = mount();
+    let placed!: DeviceId;
+    act(() => view.result.current.interaction.startDevicePlacement("OR"));
+    act(() => {
+      placed = view.result.current.interaction.completeDevicePlacement({ x: 300, y: 300 })!;
+    });
+    return { ...view, placed };
+  }
+
+  it("does not draw a wire from a device that an undo has taken away, and the file still opens", async () => {
+    const { result, placed } = withPlacedGate();
+    const wires = result.current.document.wires.size;
+    act(() => result.current.interaction.startWireDraw({ deviceId: placed, pinName: "Y" }, { x: 340, y: 300 }));
+
+    act(() => result.current.file.undo());
+    expect(rt(result).getDevice(placed)).toBeUndefined();
+    let drawn: WireId | null = "W999" as WireId;
+    act(() => {
+      drawn = result.current.interaction.completeWireDraw(null, { x: 500, y: 300 });
+    });
+
+    expect(drawn).toBeNull();
+    expect(result.current.document.wires.size).toBe(wires);
+    expect(result.current.interaction.wireDrawState.isDrawing).toBe(false);
+
+    act(() => result.current.file.saveSchematic());
+    const text = await savedText();
+    let outcome!: Awaited<ReturnType<typeof result.current.file.loadSchematic>>;
+    await act(async () => {
+      outcome = await result.current.file.loadSchematic(fileOf(text));
+    });
+    expect(outcome).toMatchObject({ ok: true });
+  });
+
+  it("ends a wire being drawn and a device being placed on New", () => {
+    const { data, ids } = circuit();
+    const { result } = mount(data);
+    act(() => result.current.interaction.startWireDraw({ deviceId: ids.gate, pinName: "Y" }, { x: 0, y: 0 }));
+    act(() => result.current.interaction.startDevicePlacement("OR"));
+
+    act(() => result.current.file.newSchematic());
+    act(() => {
+      result.current.interaction.completeWireDraw(null, { x: 500, y: 300 });
+    });
+
+    expect(result.current.interaction.wireDrawState.isDrawing).toBe(false);
+    expect(result.current.interaction.placementState.isPlacing).toBe(false);
+    expect(result.current.document.wires.size).toBe(0);
+  });
+
+  it("ends them on Open", async () => {
+    const { data, ids } = circuit();
+    const { result } = mount(data);
+    act(() => result.current.file.saveSchematic());
+    const text = await savedText();
+    act(() => result.current.interaction.startWireDraw({ deviceId: ids.gate, pinName: "Y" }, { x: 0, y: 0 }));
+    act(() => result.current.interaction.startDevicePlacement("OR"));
+
+    await act(async () => {
+      await result.current.file.loadSchematic(fileOf(text));
+    });
+
+    expect(result.current.interaction.wireDrawState.isDrawing).toBe(false);
+    expect(result.current.interaction.placementState.isPlacing).toBe(false);
+  });
+
+  it("ends them on Redo", () => {
+    const { result } = withPlacedGate();
+    act(() => result.current.file.undo());
+    act(() => result.current.interaction.startDevicePlacement("AND"));
+
+    act(() => result.current.file.redo());
+
+    expect(result.current.interaction.placementState.isPlacing).toBe(false);
+  });
+
+  it("ends a rectangle being drawn for a selection, and a shape being drawn", () => {
+    const { result } = mount();
+    act(() => result.current.interaction.startRectangleSelect({ x: 0, y: 0 }, "left"));
+    act(() => result.current.interaction.startDecorationDraw("rectangle", { x: 10, y: 10 }));
+
+    act(() => result.current.file.newSchematic());
+
+    expect(result.current.interaction.rectangleSelectState.isSelecting).toBe(false);
+    expect(result.current.interaction.decorationDrawState.isDrawing).toBe(false);
+  });
+
+  it("lets go of a shape being dragged without putting it back into the new document", () => {
+    const { result } = mount();
+    const id = addRect(result, { x: 100, y: 100 });
+    act(() => result.current.interaction.startDecorationDrag(id, { x: 100, y: 100 }));
+    act(() => result.current.interaction.updateDecorationDrag({ x: 140, y: 140 }));
+
+    act(() => result.current.file.newSchematic());
+    expect(result.current.interaction.decorationDragState.isDragging).toBe(false);
+    // What Escape does, which puts back the shape as it was when the drag began.
+    act(() => result.current.interaction.cancelDecorationDrag());
+
+    expect(result.current.document.decorations.size).toBe(0);
+  });
+
+  it("lets go of a shape being resized in the same way", () => {
+    const { result } = mount();
+    const id = addRect(result, { x: 100, y: 100 });
+    act(() => result.current.interaction.startDecorationResize(id, "se", { x: 140, y: 120 }));
+
+    act(() => result.current.file.newSchematic());
+    expect(result.current.interaction.decorationResizeState.isResizing).toBe(false);
+    act(() => result.current.interaction.cancelDecorationResize());
+
+    expect(result.current.document.decorations.size).toBe(0);
+  });
+
+  it("lets go of a wire segment being dragged without putting its old route back", () => {
+    const { result } = mount();
+    const wireId = [...result.current.document.wires.keys()][0];
+    act(() => {
+      result.current.interaction.startWireSegmentDrag(wireId, firstSegmentMidpoint(result, wireId));
+    });
+
+    expect(result.current.interaction.wireSegmentDragState.isDragging).toBe(true);
+    act(() => result.current.file.newSchematic());
+    expect(result.current.interaction.wireSegmentDragState.isDragging).toBe(false);
+    act(() => result.current.interaction.cancelWireSegmentDrag());
+
+    expect(result.current.document.wires.size).toBe(0);
+  });
+
+  it("ends a gesture when the mode changes, with the tool that was chosen left as it is", () => {
+    const { data, ids } = circuit();
+    const { result } = mount(data);
+    act(() => result.current.interaction.setActiveDecorationTool("rectangle"));
+    act(() => result.current.interaction.startWireDraw({ deviceId: ids.gate, pinName: "Y" }, { x: 0, y: 0 }));
+    act(() => result.current.interaction.startDevicePlacement("OR"));
+
+    act(() => result.current.mode.setMode("run"));
+
+    expect(result.current.interaction.wireDrawState.isDrawing).toBe(false);
+    expect(result.current.interaction.placementState.isPlacing).toBe(false);
+    expect(result.current.interaction.activeDecorationTool).toBe("rectangle");
+  });
+
+  it("counts each time gestures were ended, for the canvas to end the drag it keeps itself", () => {
+    const { result } = withPlacedGate();
+    const before = result.current.interaction.gesturesEnded;
+
+    act(() => result.current.file.undo());
+    act(() => result.current.mode.setMode("debug"));
+
+    expect(result.current.interaction.gesturesEnded).toBe(before + 2);
+  });
+});
+
 describe("undo and redo", () => {
   it("starts with nothing to undo", () => {
     const { result } = mount();

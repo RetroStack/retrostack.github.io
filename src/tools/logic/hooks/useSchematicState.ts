@@ -136,6 +136,13 @@ export interface UseSchematicStateReturn extends UseDebugProbesReturn, UseSelect
   // Get wires connected to a device
   getWiresConnectedToDevice: (deviceId: DeviceId) => WireSegment[];
 
+  /**
+   * How many times the gestures in progress were ended from outside: by Undo,
+   * Redo, New, Open or a change of mode. The canvas ends the device drag it
+   * keeps itself when this moves.
+   */
+  gesturesEnded: number;
+
   // Rectangle selection
   rectangleSelectState: RectangleSelectState;
   startRectangleSelect: (point: Point, mode: "left" | "right", modifier?: SelectionModifier) => void;
@@ -190,7 +197,7 @@ export type SchematicModeSlice = Pick<UseSchematicStateReturn, "mode" | "setMode
 export type SchematicRuntimeSlice = Pick<UseSchematicStateReturn, "runtime" | "schematicVersion" | "configVersion">;
 export type SchematicDocumentSlice = Pick<UseSchematicStateReturn, "positions" | "setDevicePosition" | "getDeviceTransform" | "setDeviceTransform" | "wires" | "addWire" | "removeWire" | "updateWire" | "updateWirePoints" | "nextWireId" | "junctions" | "nextJunctionId" | "addJunction" | "removeJunction" | "deleteJunction" | "addWireToJunction" | "removeWireFromJunction" | "createJunctionOnWire" | "getJunctionAtPoint" | "rebuildConnectionsForJunction" | "junctionOpsPending" | "getWiresConnectedToDevice" | "autoConnectWiresToDevice" | "decorations" | "nextDecorationId" | "addDecoration" | "removeDecoration" | "updateDecoration" | "updateDecorationStyle" | "bringDecorationToFront" | "sendDecorationToBack" | "bringDecorationForward" | "sendDecorationBackward" | "defaultDecorationStyle" | "setDefaultDecorationStyle" | "groups" | "getGroupForItem" | "addBezierPoint" | "removeBezierPoint">;
 export type SchematicSelectionSlice = Pick<UseSchematicStateReturn, "selection" | "setSelection" | "clearSelection" | "addToSelection" | "removeFromSelection" | "toggleDeviceSelection" | "isDeviceSelected" | "isDecorationSelected" | "highlightedPin" | "setHighlightedPin" | "highlightedConnection" | "setHighlightedConnection">;
-export type SchematicInteractionSlice = Pick<UseSchematicStateReturn, "wireDrawState" | "startWireDraw" | "startWireDrawFromJunction" | "updateWirePreview" | "completeWireDraw" | "cancelWireDraw" | "placementState" | "startDevicePlacement" | "updatePlacementPreview" | "completeDevicePlacement" | "cancelDevicePlacement" | "lastAddedDeviceType" | "wireSegmentDragState" | "startWireSegmentDrag" | "updateWireSegmentDrag" | "completeWireSegmentDrag" | "cancelWireSegmentDrag" | "rectangleSelectState" | "startRectangleSelect" | "updateRectangleSelect" | "completeRectangleSelect" | "cancelRectangleSelect" | "activeDecorationTool" | "setActiveDecorationTool" | "decorationDrawState" | "startDecorationDraw" | "updateDecorationDraw" | "completeDecorationDraw" | "cancelDecorationDraw" | "decorationResizeState" | "startDecorationResize" | "updateDecorationResize" | "completeDecorationResize" | "cancelDecorationResize" | "decorationDragState" | "startDecorationDrag" | "updateDecorationDrag" | "completeDecorationDrag" | "cancelDecorationDrag">;
+export type SchematicInteractionSlice = Pick<UseSchematicStateReturn, "wireDrawState" | "startWireDraw" | "startWireDrawFromJunction" | "updateWirePreview" | "completeWireDraw" | "cancelWireDraw" | "placementState" | "startDevicePlacement" | "updatePlacementPreview" | "completeDevicePlacement" | "cancelDevicePlacement" | "lastAddedDeviceType" | "gesturesEnded" | "wireSegmentDragState" | "startWireSegmentDrag" | "updateWireSegmentDrag" | "completeWireSegmentDrag" | "cancelWireSegmentDrag" | "releaseWireSegmentDrag" | "rectangleSelectState" | "startRectangleSelect" | "updateRectangleSelect" | "completeRectangleSelect" | "cancelRectangleSelect" | "activeDecorationTool" | "setActiveDecorationTool" | "decorationDrawState" | "startDecorationDraw" | "updateDecorationDraw" | "completeDecorationDraw" | "cancelDecorationDraw" | "decorationResizeState" | "startDecorationResize" | "updateDecorationResize" | "completeDecorationResize" | "cancelDecorationResize" | "decorationDragState" | "startDecorationDrag" | "updateDecorationDrag" | "completeDecorationDrag" | "cancelDecorationDrag">;
 export type SchematicActionsSlice = Pick<UseSchematicStateReturn, "deleteSelected" | "duplicateSelected" | "alignSelected" | "distributeSelected" | "rotateSelected" | "flipSelected" | "createGroup" | "ungroupSelected">
   & Pick<UseSchematicClipboardReturn, "copy" | "cut" | "paste" | "canPaste">;
 export type SchematicDebugSlice = Pick<UseSchematicStateReturn, "sniffers" | "snifferData" | "selectedSniffer" | "setSelectedSniffer" | "addSniffer" | "removeSniffer" | "renameSniffer" | "recordSnifferValues" | "clearSnifferHistory" | "tickLogs" | "clearTickLogs">;
@@ -1188,8 +1195,39 @@ export function useSchematicState(
   const [documentsReplaced, setDocumentsReplaced] = useState(0);
   const onDocumentReplaced = useCallback(() => setDocumentsReplaced((count) => count + 1), []);
 
+  // Every gesture in progress, ended. None of them is put back: the drags
+  // are let go where they stand, since what they would restore belongs to a
+  // document that may no longer be the one on the sheet. The tool that was
+  // chosen stays chosen; it is no gesture.
+  const [gesturesEnded, setGesturesEnded] = useState(0);
+  const { cancelDecorationDraw } = decorationDrawing;
+  const { completeDecorationResize } = decorationResize;
+  const { completeDecorationDrag } = decorationDrag;
+  const { releaseWireSegmentDrag } = wireSegmentDrag;
+  const cancelInteractions = useCallback(() => {
+    cancelWireDraw();
+    cancelDevicePlacement();
+    cancelRectangleSelect();
+    cancelDecorationDraw();
+    completeDecorationResize();
+    completeDecorationDrag();
+    releaseWireSegmentDrag();
+    setGesturesEnded((count) => count + 1);
+  }, [cancelWireDraw, cancelDevicePlacement, cancelRectangleSelect, cancelDecorationDraw, completeDecorationResize, completeDecorationDrag, releaseWireSegmentDrag]);
+
+  // A change of mode ends them too: a wire half drawn in Edit was still half
+  // drawn on the way back from Run.
+  const setModeEndingGestures = useCallback(
+    (newMode: ComponentMode) => {
+      cancelInteractions();
+      setMode(newMode);
+    },
+    [cancelInteractions, setMode]
+  );
+
   const fileOps = useSchematicFileOps({
     onDocumentReplaced,
+    cancelInteractions,
     runtime,
     incrementSchematicVersion,
     positions,
@@ -1218,7 +1256,7 @@ export function useSchematicState(
   const modeSlice = useMemo<SchematicModeSlice>(
     () => ({
       mode,
-      setMode,
+      setMode: setModeEndingGestures,
       editMouseMode,
       setEditMouseMode,
       bezierEditMode,
@@ -1226,7 +1264,7 @@ export function useSchematicState(
       touchSelectMode,
       setTouchSelectMode,
     }),
-    [mode, setMode, editMouseMode, setEditMouseMode, bezierEditMode, setBezierEditMode, touchSelectMode, setTouchSelectMode]
+    [mode, setModeEndingGestures, editMouseMode, setEditMouseMode, bezierEditMode, setBezierEditMode, touchSelectMode, setTouchSelectMode]
   );
 
   const runtimeSlice = useMemo<SchematicRuntimeSlice>(
@@ -1275,6 +1313,7 @@ export function useSchematicState(
       completeDevicePlacement,
       cancelDevicePlacement,
       lastAddedDeviceType,
+      gesturesEnded,
       ...wireSegmentDrag,
       rectangleSelectState,
       startRectangleSelect,
@@ -1285,7 +1324,7 @@ export function useSchematicState(
       ...decorationResize,
       ...decorationDrag,
     }),
-    [wireDrawState, startWireDraw, startWireDrawFromJunction, updateWirePreview, completeWireDraw, cancelWireDraw, placementState, startDevicePlacement, updatePlacementPreview, completeDevicePlacement, cancelDevicePlacement, lastAddedDeviceType, wireSegmentDrag, rectangleSelectState, startRectangleSelect, updateRectangleSelect, completeRectangleSelect, cancelRectangleSelect, decorationDrawing, decorationResize, decorationDrag]
+    [wireDrawState, startWireDraw, startWireDrawFromJunction, updateWirePreview, completeWireDraw, cancelWireDraw, placementState, startDevicePlacement, updatePlacementPreview, completeDevicePlacement, cancelDevicePlacement, lastAddedDeviceType, gesturesEnded, wireSegmentDrag, rectangleSelectState, startRectangleSelect, updateRectangleSelect, completeRectangleSelect, cancelRectangleSelect, decorationDrawing, decorationResize, decorationDrag]
   );
 
   const clipboard = useSchematicClipboard({

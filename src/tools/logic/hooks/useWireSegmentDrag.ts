@@ -29,6 +29,8 @@ export interface UseWireSegmentDragReturn {
   updateWireSegmentDrag: (point: Point) => void;
   completeWireSegmentDrag: () => void;
   cancelWireSegmentDrag: () => void;
+  /** Ends the drag and touches no wire: for when the document was replaced under it. */
+  releaseWireSegmentDrag: () => void;
 }
 
 export interface UseWireSegmentDragDeps {
@@ -262,8 +264,10 @@ export function useWireSegmentDrag({ wires, setWires, positions, runtime, update
     setWireSegmentDragState(IDLE);
   }, [wireSegmentDragState, updateWirePoints]);
 
+  const releaseWireSegmentDrag = useCallback(() => setWireSegmentDragState(IDLE), []);
+
   return useMemo<UseWireSegmentDragReturn>(
-    () => ({ wireSegmentDragState, startWireSegmentDrag, updateWireSegmentDrag, completeWireSegmentDrag, cancelWireSegmentDrag }),
-    [wireSegmentDragState, startWireSegmentDrag, updateWireSegmentDrag, completeWireSegmentDrag, cancelWireSegmentDrag]
+    () => ({ wireSegmentDragState, startWireSegmentDrag, updateWireSegmentDrag, completeWireSegmentDrag, cancelWireSegmentDrag, releaseWireSegmentDrag }),
+    [wireSegmentDragState, startWireSegmentDrag, updateWireSegmentDrag, completeWireSegmentDrag, cancelWireSegmentDrag, releaseWireSegmentDrag]
   );
 }

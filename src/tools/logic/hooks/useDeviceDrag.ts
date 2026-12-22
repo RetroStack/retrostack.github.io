@@ -48,6 +48,13 @@ export interface UseDeviceDragOptions {
    * device whose config added pins.
    */
   getDeviceLayout?: (deviceId: DeviceId) => DeviceLayout | undefined;
+  /**
+   * A drag in progress ends when this changes, and moves nothing after that.
+   * Undo and Open are keys on the window and run in the middle of a drag; the
+   * drag went on writing a position for the device it held, which the new
+   * document may not have.
+   */
+  endSignal?: unknown;
 }
 
 export interface UseDeviceDragReturn {
@@ -84,6 +91,7 @@ export function useDeviceDrag(options: UseDeviceDragOptions = {}): UseDeviceDrag
     getDeviceType,
     getDevicePosition,
     getDeviceLayout,
+    endSignal,
   } = options;
 
   const [state, setState] = useState<DeviceDragState>({
@@ -92,6 +100,16 @@ export function useDeviceDrag(options: UseDeviceDragOptions = {}): UseDeviceDrag
     dragOffset: { x: 0, y: 0 },
     originalPosition: null,
   });
+
+  // Let go when the signal changes (previous-value pattern, during render).
+  // Nothing is put back: the positions are the new document's now.
+  const [endSignalSeen, setEndSignalSeen] = useState(endSignal);
+  if (endSignalSeen !== endSignal) {
+    setEndSignalSeen(endSignal);
+    if (state.isDragging) {
+      setState({ isDragging: false, draggedDeviceId: null, dragOffset: { x: 0, y: 0 }, originalPosition: null });
+    }
+  }
 
   // Store original wire states for cancel
   const originalWiresRef = useRef<Map<WireId, Point[]>>(new Map());
