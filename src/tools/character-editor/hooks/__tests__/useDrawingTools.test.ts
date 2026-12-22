@@ -783,3 +783,61 @@ describe("useDrawingTools - moving a selection", () => {
     });
   });
 });
+
+/*
+ * The pointer reports where it is, not where it has been. A stroke set the
+ * one pixel under each report, so a pencil moved quickly left a row of dots
+ * with gaps between them.
+ */
+describe("a pencil or brush stroke moved faster than a pixel at a time", () => {
+  it("joins one report to the next with a line", () => {
+    const { model, result } = setup();
+    withTool(result, "pencil");
+
+    act(() => result.current.handlePointerDown(0, 0));
+    act(() => result.current.handlePointerMove(0, 5));
+    act(() => result.current.handlePointerUp());
+
+    expect(litPixels(model.character)).toEqual(new Set(["0,0", "0,1", "0,2", "0,3", "0,4", "0,5"]));
+  });
+
+  it("joins them on a slant too, and from each report to the one after", () => {
+    const { model, result } = setup();
+    withTool(result, "pencil");
+
+    act(() => result.current.handlePointerDown(0, 0));
+    act(() => result.current.handlePointerMove(3, 3));
+    act(() => result.current.handlePointerMove(3, 6));
+    act(() => result.current.handlePointerUp());
+
+    expect(litPixels(model.character)).toEqual(new Set(["0,0", "1,1", "2,2", "3,3", "3,4", "3,5", "3,6"]));
+  });
+
+  it("joins a brush's reports at the brush's width", () => {
+    const { model, result } = setup();
+    withTool(result, "brush");
+    act(() => result.current.setBrushSize(2));
+
+    act(() => result.current.handlePointerDown(2, 0));
+    act(() => result.current.handlePointerMove(2, 6));
+    act(() => result.current.handlePointerUp());
+
+    // No column between the two reports is left bare.
+    const columns = new Set([...litPixels(model.character)].map((pixel) => Number(pixel.split(",")[1])));
+    for (let col = 0; col <= 6; col++) expect(columns.has(col)).toBe(true);
+  });
+
+  it("erases along the line as it draws along it", () => {
+    const filled: Character = { pixels: Array.from({ length: 8 }, () => new Array<boolean>(8).fill(true)) };
+    const { model, result } = setup(filled);
+    withTool(result, "pencil");
+
+    // The stroke takes the opposite of the pixel it starts on: here, off.
+    act(() => result.current.handlePointerDown(0, 0));
+    act(() => result.current.handlePointerMove(0, 4));
+    act(() => result.current.handlePointerUp());
+
+    expect(model.character.pixels[0]).toEqual([false, false, false, false, false, true, true, true]);
+  });
+});
+

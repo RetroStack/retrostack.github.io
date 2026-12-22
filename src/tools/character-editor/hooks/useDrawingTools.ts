@@ -508,21 +508,15 @@ export function useDrawingTools(options: UseDrawingToolsOptions): UseDrawingTool
         if (pixelKey === lastPixelRef.current) {
           return; // Same pixel, no action needed
         }
+        // The pointer says where it is, not where it has been: a line from the pixel it was
+        // on last joins the two. Setting this pixel alone left gaps in a quick stroke.
+        const [lastRow, lastCol] = (lastPixelRef.current ?? pixelKey).split(",").map(Number) as [number, number];
         lastPixelRef.current = pixelKey;
-
-        const character = getCharacter();
-        let newChar: Character;
 
         // Use the stroke value established at pointer down
         const value = strokeValueRef.current;
 
-        if (tool === "brush" && brushSize > 1) {
-          newChar = applyBrush(character, row, col, brushSize, value);
-        } else {
-          newChar = setPixel(character, row, col, value);
-        }
-
-        updateCharacter(newChar);
+        updateCharacter(drawLine(getCharacter(), lastRow, lastCol, row, col, value, tool === "brush" ? brushSize : 1));
       }
     },
     [

@@ -1460,6 +1460,9 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Character ROM Editor: a pencil or brush stroke drawn quickly is a
+  continuous line. Only the pixel under each pointer report was set, so
+  a fast drag left dots with gaps between them.
 - Character ROM Editor: a BDF font whose bounding box starts left of
   the origin imports with "preserve offset" on without losing the first
   column of the glyphs at that edge.
