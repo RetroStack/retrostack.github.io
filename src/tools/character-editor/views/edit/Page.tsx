@@ -113,7 +113,9 @@ const LEAVE_WARNING = {
 export function Page() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const id = searchParams.get("id");
+  // `file` is the parameter a link from Files carries, as it does for every file
+  // type; a set's file has the set's id.
+  const id = searchParams.get("id") ?? searchParams.get("file");
   const isSmallScreen = useIsSmallScreen();
 
   const library = useCharacterLibrary();

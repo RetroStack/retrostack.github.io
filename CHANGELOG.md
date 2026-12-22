@@ -1460,6 +1460,10 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Files: Open on a character ROM opens the set in its editor. The link
+  carried the file's id as `?file=`, which the editor did not read, so
+  it showed "No character set ID provided". The same for an agent's
+  `files_open_item`.
 - Binary ROM Editor: number fields take the whole text or none of it.
   Go To went to offset 12 for "12G" and to 0xFF for "FFZ"; the New
   Document size read "1e3" as one byte. The export page's Start Address

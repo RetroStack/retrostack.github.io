@@ -79,9 +79,9 @@ function seed(id: string, name: string, overrides: Partial<{ isBuiltIn: boolean 
   return set;
 }
 
-/** Render the editor for `id` and wait past the loading spinner. */
-async function open(id: string | null = "a") {
-  searchParams = new URLSearchParams(id ? `id=${id}` : "");
+/** Render the editor for `id` and wait past the loading spinner. `param` is the query parameter that carries it. */
+async function open(id: string | null = "a", param = "id") {
+  searchParams = new URLSearchParams(id ? `${param}=${id}` : "");
   render(
     <ToolProvider config={characterEditorConfig}>
       <Page />
@@ -188,6 +188,31 @@ describe("loading a character set", () => {
     seed("a", "Alpha");
     await open("a");
     expect(screen.getAllByText("Alpha").length).toBeGreaterThan(0);
+  });
+
+  // Files builds its Open link as ?file=<node id>, as it does for every file type,
+  // and a set's file has the set's id. The editor read only ?id=, so Open from Files
+  // landed on "No character set ID provided".
+  it("opens the set a link from Files names, with ?file=", async () => {
+    seed("a", "Alpha");
+    await open("a", "file");
+
+    expect(screen.queryByText("No character set ID provided")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Alpha").length).toBeGreaterThan(0);
+  });
+
+  it("takes ?id= over ?file= when a link carries both", async () => {
+    seed("a", "Alpha");
+    seed("b", "Beta");
+    searchParams = new URLSearchParams("id=b&file=a");
+    render(
+      <ToolProvider config={characterEditorConfig}>
+        <Page />
+      </ToolProvider>,
+    );
+    await waitFor(() => expect(screen.queryByText("Loading character set...")).not.toBeInTheDocument());
+
+    expect(screen.getAllByText("Beta").length).toBeGreaterThan(0);
   });
 
   it("asks for an id when the URL has none", async () => {

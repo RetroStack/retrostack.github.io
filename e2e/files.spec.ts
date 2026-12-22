@@ -165,7 +165,11 @@ test.describe("the Files browser", () => {
       const open = details(page).getByRole("button", { name: "Open" });
       if (await open.isEnabled()) {
         await open.click();
-        await expect(page).toHaveURL(/character-rom-editor/);
+        await expect(page).toHaveURL(/character-rom-editor\/edit\/?\?file=/);
+        // The set itself, not just the route: the editor used to answer a link
+        // from Files with "No character set ID provided".
+        await expect(page.getByTestId("editor-canvas")).toBeVisible({ timeout: 30_000 });
+        await expect(page.getByText("No character set ID provided")).toHaveCount(0);
         return;
       }
     }

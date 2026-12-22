@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { gotoSettled } from "./support/settle";
+import { gotoSettled, settle } from "./support/settle";
 import { callAgentTool, installWebMcp, waitForAgentTools } from "./support/webmcp";
 
 /** The Files page's agent tools in the browser, through WebMCP, over the browser's own storage. */
@@ -44,4 +44,24 @@ test("creates, shows, renames and deletes a folder, the delete confirmed on the 
   await dialog.getByRole("button", { name: "Delete" }).click();
   expect(await deleting).toEqual({ ok: true, result: { deleted: "/Agent Archive" } });
   await expect(page.getByText("Deleted Agent Archive")).toBeVisible();
+});
+
+test("opens a character ROM in its editor, where the set loads", async ({ page }) => {
+  // The bundled sets are written into the filesystem the first time their own tool opens.
+  await gotoSettled(page, "/tools/character-rom-editor");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await settle(page);
+  await gotoSettled(page, "/tools/files/");
+  await waitForAgentTools(page, TOOLS);
+
+  const roms = await callAgentTool(page, "files_list_folder", { path: "/Character ROMs" });
+  const first = (roms.result as { items: { path: string; kind: string }[] }).items.find((item) => item.kind === "file");
+  test.skip(!first, "no bundled character ROMs on this run");
+
+  const opened = await callAgentTool(page, "files_open_item", { path: first!.path });
+
+  expect(opened).toMatchObject({ ok: true, result: { navigatingTo: expect.stringContaining("/tools/character-rom-editor/edit/?file=") } });
+  await expect(page).toHaveURL(/character-rom-editor\/edit\/?\?file=/);
+  await expect(page.getByTestId("editor-canvas")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("No character set ID provided")).toHaveCount(0);
 });

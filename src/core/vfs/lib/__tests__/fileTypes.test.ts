@@ -211,6 +211,10 @@ describe("openHrefFor", () => {
     );
   });
 
+  it("opens a character ROM in its editor, by the same parameter as every other type", () => {
+    expect(openHrefFor({ id: "abc", typeId: "character-rom" })).toBe("/tools/character-rom-editor/edit/?file=abc");
+  });
+
   it("opens a KiCad project in the viewer's file route", () => {
     expect(openHrefFor({ id: "abc", typeId: "kicad-project" })).toBe("/tools/schematics/view/?file=abc");
   });

@@ -280,9 +280,10 @@ describe("the Files browser", () => {
 
       await userEvent.click(details().getByRole("button", { name: "Open" }));
 
-      expect(push).toHaveBeenCalledWith(
-        expect.stringContaining("/tools/character-rom-editor/edit"),
-      );
+      // The file's id, in the parameter every file type's link carries.
+      const id = fs.stat("/Character ROMs/pet.chr")?.id;
+      expect(id).toBeTruthy();
+      expect(push).toHaveBeenCalledWith(`/tools/character-rom-editor/edit/?file=${id}`);
     });
 
     it("offers no Open for a file no tool claims", async () => {
