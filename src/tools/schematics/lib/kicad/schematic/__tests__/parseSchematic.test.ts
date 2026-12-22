@@ -165,6 +165,18 @@ describe("tables", () => {
     expect([parsed!.border.external, parsed!.border.header, parsed!.separators.rows, parsed!.separators.columns]).toEqual([true, true, true, true]);
   });
 
+  // A count of 1.5 divides three cells, which was all that was asked of it:
+  // the table was taken, and drawing it read the cell at place 1.5.
+  it("does not take a table whose column count is no whole number", () => {
+    const cells = [cell("A", 100, 50), cell("B", 110, 50), cell("C", 100, 52.54)].join(" ");
+    const read = (count: string) => parseSchematic(`(kicad_sch (version 20250114) (generator "eeschema") (paper "A4") (table (column_count ${count}) (cells ${cells})))`, "t.kicad_sch");
+
+    expect(read("1.5").tables).toEqual([]);
+    expect(read("0.5").tables).toEqual([]);
+    expect(read("3").tables).toHaveLength(1);
+    expect(read("1").tables).toHaveLength(1);
+  });
+
   it("aligns cell text left and top unless justify names another side", () => {
     const [parsed] = table("", "").tables;
     expect(parsed!.cells.map((c) => [c.effects.hJustify, c.effects.vJustify])).toEqual([

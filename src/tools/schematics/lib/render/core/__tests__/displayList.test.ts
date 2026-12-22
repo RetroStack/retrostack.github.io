@@ -130,3 +130,122 @@ describe("tracePath", () => {
     expect(record({ shapes: [{ kind: "polyline", points: [[2, 3]] }] })).toEqual(["M2,3", "L2,3"]);
   });
 });
+
+/*
+ * Every shape of a fill batch goes into one path, and the path was filled
+ * with the even-odd rule, by which a point under two shapes is under none.
+ * All the body fills of a sheet's symbols are one batch: an OR gate's body
+ * is two pies that overlap, and it was drawn with holes where they do. A
+ * custom pad's anchor and its primitives cancelled the same way.
+ *
+ * The path is filled with the non-zero rule now, and a ring winds by how
+ * deep it is nested in its own polygon: an outer ring one way, a hole the
+ * other. Held here by counting the windings of the traced path at a point.
+ */
+describe("what a fill batch covers", () => {
+  type Ring = Array<[number, number]>;
+  /** The subpaths a batch traces, a circle as a ring of 48 points in the direction the arc runs. */
+  const traced = (shapes: DisplayBatch["shapes"]): Ring[] => {
+    const rings: Ring[] = [];
+    tracePath({ shapes, mode: "fill" } as DisplayBatch, {
+      moveTo: (x, y) => rings.push([[x, y]]),
+      lineTo: (x, y) => rings[rings.length - 1]!.push([x, y]),
+      arc: (x, y, r, from, to) => {
+        const ring = rings[rings.length - 1]!;
+        for (let i = 1; i < 48; i++) ring.push([x + r * Math.cos(from + ((to - from) * i) / 48), y + r * Math.sin(from + ((to - from) * i) / 48)]);
+      },
+      closePath: () => {},
+    });
+    return rings;
+  };
+  /** The winding number of the traced path about a point: non-zero is filled. */
+  const windings = (rings: Ring[], [px, py]: [number, number]) => {
+    let count = 0;
+    for (const ring of rings) {
+      for (let i = 0; i < ring.length; i++) {
+        const [x1, y1] = ring[i]!;
+        const [x2, y2] = ring[(i + 1) % ring.length]!;
+        if (y1 <= py === y2 <= py) continue;
+        const side = (x2 - x1) * (py - y1) - (px - x1) * (y2 - y1);
+        if (y2 > py && side > 0) count += 1;
+        else if (y2 <= py && side < 0) count -= 1;
+      }
+    }
+    return count;
+  };
+  const filled = (shapes: DisplayBatch["shapes"], point: [number, number]) => windings(traced(shapes), point) !== 0;
+  const square = (x: number, y: number, size: number): Ring => [[x, y], [x + size, y], [x + size, y + size], [x, y + size]];
+  const reversed = (ring: Ring): Ring => [...ring].reverse();
+
+  it("is everything under any of its shapes, whichever way each was drawn", () => {
+    // Two squares that overlap between 4 and 6, drawn in opposite directions.
+    for (const second of [square(4, 0, 6), reversed(square(4, 0, 6))]) {
+      const shapes: DisplayBatch["shapes"] = [{ kind: "polygon", rings: [square(0, 0, 6)] }, { kind: "polygon", rings: [second] }];
+
+      expect(filled(shapes, [2, 3])).toBe(true);
+      expect(filled(shapes, [5, 3])).toBe(true);
+      expect(filled(shapes, [8, 3])).toBe(true);
+      expect(filled(shapes, [12, 3])).toBe(false);
+    }
+  });
+
+  it("is everything under a circle and a polygon that overlap", () => {
+    for (const ring of [square(0, 0, 6), reversed(square(0, 0, 6))]) {
+      const shapes: DisplayBatch["shapes"] = [{ kind: "circle", center: [6, 3], radius: 2 }, { kind: "polygon", rings: [ring] }];
+
+      expect(filled(shapes, [5, 3])).toBe(true);
+      expect(filled(shapes, [7.5, 3])).toBe(true);
+      expect(filled(shapes, [1, 1])).toBe(true);
+    }
+  });
+
+  it("leaves a polygon's hole open, and fills an island inside the hole", () => {
+    // However the rings are wound in the file: all the same way, or alternating.
+    for (const turn of [(ring: Ring) => ring, reversed]) {
+      const shapes: DisplayBatch["shapes"] = [{ kind: "polygon", rings: [square(0, 0, 20), turn(square(4, 4, 12)), square(8, 8, 4)] }];
+
+      expect(filled(shapes, [2, 2])).toBe(true);
+      expect(filled(shapes, [6, 6])).toBe(false);
+      expect(filled(shapes, [10, 10])).toBe(true);
+    }
+  });
+
+  it("keeps the counters of letters: several outlines and their holes in one polygon", () => {
+    // An "o" beside an "i": two outer rings, one hole.
+    const shapes: DisplayBatch["shapes"] = [{ kind: "polygon", rings: [square(0, 0, 10), square(3, 3, 4), square(12, 0, 2)] }];
+
+    expect(filled(shapes, [1, 1])).toBe(true);
+    expect(filled(shapes, [5, 5])).toBe(false);
+    expect(filled(shapes, [13, 1])).toBe(true);
+  });
+
+  it("fills the body of an OR gate: two pies that overlap, in one batch with a holed shape", () => {
+    // The two arcs of a 74LS32's body, each filled from its centre.
+    const pie = (centre: [number, number], from: number, to: number): Ring => [centre, ...Array.from({ length: 13 }, (_, i): [number, number] => [centre[0] + 8 * Math.cos(from + ((to - from) * i) / 12), centre[1] + 8 * Math.sin(from + ((to - from) * i) / 12)])];
+    const upper = pie([0, 4], -Math.PI / 2, 0);
+    const lower = pie([0, -4], Math.PI / 2, 0);
+    const shapes: DisplayBatch["shapes"] = [
+      { kind: "polygon", rings: [upper] },
+      { kind: "polygon", rings: [lower] },
+      { kind: "polygon", rings: [square(20, 0, 10), square(23, 3, 4)] },
+    ];
+
+    // Under both pies, under one, and in the other shape's hole.
+    expect(filled(shapes, [2, 0])).toBe(true);
+    expect(filled(shapes, [1, -3])).toBe(true);
+    expect(filled(shapes, [25, 5])).toBe(false);
+  });
+
+  it("leaves a stroke batch's rings as they were given", () => {
+    const ring = reversed(square(0, 0, 4));
+    const calls: string[] = [];
+    tracePath({ shapes: [{ kind: "polyline", points: ring, closed: true }], mode: "stroke" } as DisplayBatch, {
+      moveTo: (x, y) => calls.push(`M${x},${y}`),
+      lineTo: (x, y) => calls.push(`L${x},${y}`),
+      arc: () => {},
+      closePath: () => calls.push("Z"),
+    });
+
+    expect(calls).toEqual(["M0,4", "L4,4", "L4,0", "L0,0", "Z"]);
+  });
+});

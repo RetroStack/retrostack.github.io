@@ -133,6 +133,9 @@ export function paintTextBox(ctx: SchPaintContext, box: SchTextBox, border = tru
  * is the default line width. Corners assume an unrotated table.
  */
 export function paintTable(ctx: SchPaintContext, table: SchTable): void {
+  // The cells are read by row and column below: a count that does not count
+  // them out in whole rows names cells that are not there.
+  if (!Number.isInteger(table.columnCount) || table.columnCount < 1 || table.cells.length % table.columnCount !== 0) return;
   for (const cell of table.cells) if (cell.colSpan > 0 && cell.rowSpan > 0) paintTextBox(ctx, cell, false);
   const rows = table.cells.length / table.columnCount;
   const cell = (row: number, col: number) => table.cells[row * table.columnCount + col]!;

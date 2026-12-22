@@ -119,7 +119,9 @@ export function parseSchTable(node: SNode, fy: YFlip): SchTable | undefined {
     const span = cell.child("span");
     return box ? [{ ...box, colSpan: span?.num(0) ?? 1, rowSpan: span?.num(1) ?? 1 }] : [];
   });
-  if (columnCount < 1 || cells.length === 0 || cells.length % columnCount !== 0) return undefined;
+  // A whole number of columns: 1.5 divides three cells too, and the cell at
+  // place 1.5, which drawing the table asks for, is no cell.
+  if (!Number.isInteger(columnCount) || columnCount < 1 || cells.length === 0 || cells.length % columnCount !== 0) return undefined;
   const border = node.child("border");
   const separators = node.child("separators");
   return {

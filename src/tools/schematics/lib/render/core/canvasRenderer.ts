@@ -77,7 +77,8 @@ export class CanvasRenderer {
       const path = this.pathFor(op.batch);
       if (op.mode === "fill") {
         ctx.fillStyle = toCss(op.color);
-        ctx.fill(path, "evenodd");
+        // Every shape of the batch is in this one path: see woundForFill
+        ctx.fill(path, "nonzero");
       } else {
         ctx.strokeStyle = toCss(op.color);
         ctx.lineWidth = op.lineWidth;

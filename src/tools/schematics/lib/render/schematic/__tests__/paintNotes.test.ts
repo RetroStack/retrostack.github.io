@@ -1,7 +1,7 @@
 /** @jest-environment node */
 import { pointsBounds } from "@/tools/schematics/lib/kicad/common/geometry";
 import { parseSchematic } from "@/tools/schematics/lib/kicad/schematic/parseSchematic";
-import { paintNotes, paintShape } from "@/tools/schematics/lib/render/schematic/paintNotes";
+import { paintNotes, paintShape, paintTable } from "@/tools/schematics/lib/render/schematic/paintNotes";
 import { createSchPaintContext } from "@/tools/schematics/lib/render/schematic/schPaintContext";
 import { schematicStyle } from "@/tools/schematics/lib/render/schematic/schematicStyle";
 
@@ -111,6 +111,20 @@ describe("tables", () => {
       [[x[1], y[2]], [x[0], y[2]]],
       [[x[2], y[2]], [x[1], y[2]]],
     ]);
+  });
+
+  it("draws nothing of a table whose columns do not count its cells out, and does not stop the sheet", () => {
+    // Such a table is not read from a file. One that reaches the painter by
+    // another road threw on the cell at place 1.5, and the sheet's scene
+    // with it.
+    const { sheet } = paint(TABLE);
+    const [table] = sheet.tables;
+    for (const columnCount of [1.5, 0, -2, 4, Number.NaN]) {
+      const ctx = createSchPaintContext(schematicStyle());
+
+      expect(() => paintTable(ctx, { ...table!, columnCount })).not.toThrow();
+      expect(ctx.builder.build().layers.size).toBe(0);
+    }
   });
 
   it("sets cell text inside the margins on its justified sides", () => {

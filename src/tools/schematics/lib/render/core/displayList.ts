@@ -4,7 +4,7 @@ import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
 /** World-space geometry in millimetres. Arcs are tessellated by the painters. */
 export type Shape =
   | { kind: "polyline"; points: Vec2[]; closed?: boolean }
-  /** Rings filled with the even-odd rule, so inner rings are holes. */
+  /** Rings of one outline: a ring inside another is a hole in it, and a ring inside a hole is filled again. */
   | { kind: "polygon"; rings: Vec2[][] }
   | { kind: "circle"; center: Vec2; radius: number };
 
@@ -155,6 +155,51 @@ export class DisplayListBuilder {
 /** The subset of `Path2D` a batch is traced into. */
 export type PathSink = Pick<Path2D, "moveTo" | "lineTo" | "arc" | "closePath">;
 
+/** Twice a ring's signed area: positive where it runs the way `arc` traces a circle. */
+function signedArea2(ring: Vec2[]): number {
+  let sum = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const [x1, y1] = ring[i]!;
+    const [x2, y2] = ring[(i + 1) % ring.length]!;
+    sum += x1 * y2 - x2 * y1;
+  }
+  return sum;
+}
+
+/** Whether a point is inside a ring, by the edges a ray from it crosses. */
+function ringContains(ring: Vec2[], [px, py]: Vec2): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i]!;
+    const [xj, yj] = ring[j]!;
+    if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/**
+ * The rings of one shape as a fill traces them: each wound by how deep it
+ * is nested among the others, an outer ring the way a circle is traced and
+ * a hole against it.
+ *
+ * A batch is one path, filled with the non-zero rule, so that a point under
+ * two shapes is filled. It was filled with the even-odd rule, by which such
+ * a point is under neither: the two pies of an OR gate's body left holes
+ * where they overlap, and a custom pad's anchor and its primitives did the
+ * same. Under the non-zero rule a hole is a ring that runs against the ring
+ * around it, which no file promises, so the direction is given here.
+ */
+function woundForFill(rings: Vec2[][]): Vec2[][] {
+  return rings.map((ring, index) => {
+    if (ring.length < 3) return ring;
+    let depth = 0;
+    for (let other = 0; other < rings.length; other++) {
+      if (other !== index && rings[other]!.length >= 3 && ringContains(rings[other]!, ring[0]!)) depth += 1;
+    }
+    return signedArea2(ring) > 0 === (depth % 2 === 0) ? ring : [...ring].reverse();
+  });
+}
+
 export function tracePath(batch: DisplayBatch, path: PathSink): void {
   for (const shape of batch.shapes) {
     if (shape.kind === "circle") {
@@ -163,7 +208,9 @@ export function tracePath(batch: DisplayBatch, path: PathSink): void {
       path.arc(x, y, shape.radius, 0, 2 * Math.PI);
       continue;
     }
-    const rings = shape.kind === "polygon" ? shape.rings : [shape.points];
+    const given = shape.kind === "polygon" ? shape.rings : [shape.points];
+    // The direction of a ring matters to a fill alone; a stroke is traced as it was drawn.
+    const rings = batch.mode === "fill" ? woundForFill(given) : given;
     const closed = shape.kind === "polygon" || shape.closed === true;
     for (const ring of rings) {
       if (ring.length === 0) continue;

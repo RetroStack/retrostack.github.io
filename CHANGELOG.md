@@ -918,6 +918,12 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- KiCad Viewer: shapes that overlap are filled where they overlap. The
+  body of every OR gate on a sheet, which is two filled arcs, was drawn
+  with a hole where the two meet, and a custom pad's parts cancelled
+  each other the same way.
+- KiCad Viewer: a table whose column count is no whole number is not
+  read, and is not drawn. Such a file stopped its sheet from showing.
 - Logic Simulator: a box, an image or a text frame shrunk past its
   minimum from its west or north handle stops there. Its far edge slid
   along with the mouse.

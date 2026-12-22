@@ -68,7 +68,7 @@ describe("CanvasRenderer", () => {
       "lineCap=round",
       "lineJoin=round",
       "fillStyle=rgba(0, 150, 0, 1)",
-      "fill(path1,evenodd)",
+      "fill(path1,nonzero)",
       "strokeStyle=rgba(0, 150, 0, 1)",
       "lineWidth=0.5",
       "stroke(path2)",
