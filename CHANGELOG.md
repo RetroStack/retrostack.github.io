@@ -1460,6 +1460,9 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Binary ROM Editor: `binrom_remove_bookmarks` removes every bookmark
+  it is given. Given several, it reported all of them removed and
+  removed only the last.
 - Binary ROM Editor: an export keeps the dotted parts of a name.
   "kernal.901227-03" was offered and downloaded as "kernal"; only an
   export's own extension (.bin, .hex, .s19 and so on) is cut now.

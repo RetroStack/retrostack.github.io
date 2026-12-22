@@ -310,7 +310,7 @@ export function useEditAgentTools(state: EditAgentState): void {
           const found = offsets!.map((offset) => bookmarks.getBookmarkAtOffset(offset));
           const missing = offsets!.filter((_, i) => !found[i]);
           if (missing.length) throw new AgentToolError("not-found", `No bookmark at ${missing.map(hex).join(", ")}.`);
-          ctx.commit(() => found.forEach((bookmark) => latest.current.bookmarks.removeBookmark(bookmark!.id)));
+          ctx.commit(() => latest.current.bookmarks.removeBookmarks(found.map((bookmark) => bookmark!.id)));
           return { removed: found.length };
         },
         // Ask only about bookmarks that are there; otherwise the call fails without a question.

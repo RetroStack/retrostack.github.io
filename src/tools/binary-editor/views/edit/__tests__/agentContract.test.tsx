@@ -332,6 +332,17 @@ runAgentContracts({
         },
       },
       {
+        // Each one was removed from the list as it stood when the call began, so the
+        // last removal put the others back: two were reported removed and one was.
+        name: "removes every bookmark it was asked to, not only the last",
+        input: { offsets: [0x10, 0x20] },
+        arrange: bookmarking(0x10, 0x20, 0x30),
+        assert: async (outcome, { call }) => {
+          expect(outcome).toEqual({ ok: true, result: { removed: 2 } });
+          expect(result<{ bookmarks: { offset: number }[] }>(await call("binrom_list_bookmarks")).bookmarks.map((b) => b.offset)).toEqual([0x30]);
+        },
+      },
+      {
         name: "names the bookmarks it asks about, so the user can tell which ones",
         // It asked "Remove 2 bookmarks?" and nothing else.
         input: { offsets: [0x10, 0x20] },

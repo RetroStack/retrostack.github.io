@@ -61,6 +61,8 @@ export interface UseBookmarksResult {
   updateBookmark: (id: string, updates: Partial<Omit<Bookmark, "id" | "createdAt">>) => void;
   /** Remove a bookmark */
   removeBookmark: (id: string) => void;
+  /** Remove several bookmarks at once */
+  removeBookmarks: (ids: readonly string[]) => void;
   /** Clear all bookmarks */
   clearBookmarks: () => void;
   /** Get bookmark at offset (if exists) */
@@ -150,14 +152,17 @@ export function useBookmarks({
     [bookmarks, updateBookmarks],
   );
 
-  // Remove a bookmark
-  const removeBookmark = useCallback(
-    (id: string) => {
-      const newBookmarks = bookmarks.filter((b) => b.id !== id);
-      updateBookmarks(newBookmarks);
+  // Remove bookmarks, all in one change. Removing them one after another in the same
+  // pass each started from the list as it was, so only the last removal stood.
+  const removeBookmarks = useCallback(
+    (ids: readonly string[]) => {
+      updateBookmarks(bookmarks.filter((b) => !ids.includes(b.id)));
     },
     [bookmarks, updateBookmarks],
   );
+
+  // Remove a bookmark
+  const removeBookmark = useCallback((id: string) => removeBookmarks([id]), [removeBookmarks]);
 
   // Clear all bookmarks
   const clearBookmarks = useCallback(() => {
@@ -249,6 +254,7 @@ export function useBookmarks({
     addBookmark,
     updateBookmark,
     removeBookmark,
+    removeBookmarks,
     clearBookmarks,
     getBookmarkAtOffset,
     getBookmarkById,

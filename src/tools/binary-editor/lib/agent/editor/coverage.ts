@@ -158,6 +158,7 @@ const BOOKMARK_ACTIONS: AgentCoverageMap<ActionsOf<UseBookmarksResult>, ToolName
   addBookmark: { tool: "binrom_set_bookmark" },
   updateBookmark: { tool: "binrom_set_bookmark", op: "name, color, note" },
   removeBookmark: { tool: "binrom_remove_bookmarks", op: "offsets" },
+  removeBookmarks: { tool: "binrom_remove_bookmarks", op: "offsets" },
   clearBookmarks: { tool: "binrom_remove_bookmarks", op: "all" },
   getBookmarkAtOffset: { tool: "binrom_list_bookmarks" },
   getBookmarkById: { tool: "binrom_list_bookmarks" },

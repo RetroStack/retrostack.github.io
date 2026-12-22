@@ -65,6 +65,18 @@ describe("adding and removing", () => {
     expect(result.current.count).toBe(0);
   });
 
+  it("removes several at once, as one change", () => {
+    // One after another in the same pass, each removal started from the same list.
+    const onChange = jest.fn();
+    const { result } = mount({ initialBookmarks: [at(0, "a"), at(4, "b"), at(8, "c")], onChange });
+    const [first, second] = result.current.bookmarks;
+
+    act(() => result.current.removeBookmarks([first.id, second.id]));
+
+    expect(result.current.bookmarks.map((bookmark) => bookmark.name)).toEqual(["c"]);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
   it("announces every change", () => {
     const onChange = jest.fn();
     const { result } = mount({ onChange });
