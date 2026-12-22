@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useRef } from "react";
 import SevenSegmentSVG from "./SevenSegmentSVG";
 
 interface TrainerDisplayProps {
@@ -29,6 +29,31 @@ export default function TrainerDisplay({
   onKeyUp,
 }: TrainerDisplayProps) {
   const displayDigits = digits ?? Array(digitCount).fill(0);
+
+  /*
+   * The key each pointer is holding. One pair of pointer events serves mouse,
+   * touch and pen. The keypad used to listen to the mouse and to touch apart,
+   * and a tap pressed the key twice: once for the touch, and once for the
+   * mouse events a browser sends after a touch for older pages. (It asked for
+   * those not to be sent, from a listener that may not ask.) A touch the
+   * system took away was not heard at all, and left the key held.
+   */
+  const held = useRef(new Map<number, { code: number; label: string }>());
+
+  const press = (event: React.PointerEvent<HTMLButtonElement>, code: number, label: string) => {
+    if (event.button !== 0) return;
+    // The key goes up where it went down, wherever the pointer has strayed to.
+    event.currentTarget.setPointerCapture(event.pointerId);
+    held.current.set(event.pointerId, { code, label });
+    onKeyDown?.(code, label);
+  };
+
+  const release = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const key = held.current.get(event.pointerId);
+    if (!key) return;
+    held.current.delete(event.pointerId);
+    onKeyUp?.(key.code, key.label);
+  };
 
   return (
     <div
@@ -63,12 +88,12 @@ export default function TrainerDisplay({
             return (
               <button
                 key={`${ri}-${ci}`}
-                onMouseDown={() => onKeyDown?.(keypadValues[ri][ci], label)}
-                onMouseUp={() => onKeyUp?.(keypadValues[ri][ci], label)}
-                onMouseLeave={() => onKeyUp?.(keypadValues[ri][ci], label)}
-                onTouchStart={(e) => { e.preventDefault(); onKeyDown?.(keypadValues[ri][ci], label); }}
-                onTouchEnd={() => onKeyUp?.(keypadValues[ri][ci], label)}
+                onPointerDown={(event) => press(event, keypadValues[ri][ci], label)}
+                onPointerUp={release}
+                onPointerCancel={release}
                 style={{
+                  // A press is a press: no scrolling or zooming starts from a key.
+                  touchAction: "none",
                   width: 56,
                   height: 36,
                   background: "#444",

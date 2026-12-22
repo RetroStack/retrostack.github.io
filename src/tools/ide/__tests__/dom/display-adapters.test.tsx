@@ -52,6 +52,23 @@ function props(overrides: Partial<DisplayComponentProps> = {}): DisplayComponent
 }
 
 /** Render the adapter a machine resolves to. */
+// jsdom has neither `PointerEvent` nor pointer capture: a fired pointer event would arrive
+// with no `pointerId` and no `button`. (Chiptune's tests install the same; sharing it is DUP-41.)
+beforeAll(() => {
+  if (!("PointerEvent" in window)) {
+    class PointerEventStub extends MouseEvent {
+      readonly pointerId: number;
+      constructor(type: string, init: PointerEventInit = {}) {
+        super(type, init);
+        this.pointerId = init.pointerId ?? 0;
+      }
+    }
+    Object.defineProperty(window, "PointerEvent", { configurable: true, value: PointerEventStub });
+  }
+  Element.prototype.setPointerCapture ??= function setPointerCapture() {};
+  Element.prototype.releasePointerCapture ??= function releasePointerCapture() {};
+});
+
 function renderMachine(config: MachineConfig, overrides: Partial<DisplayComponentProps> = {}) {
   const Adapter = displayRegistry.resolve(config.id, config.display?.type);
   if (!Adapter) throw new Error(`${config.id} resolves no display adapter`);
@@ -252,11 +269,76 @@ describe("the seven-segment trainers", () => {
       renderMachine(machines.find((m) => m.id === id)!, { cpuState: { displayDigits: [] } });
       const key = screen.getByRole("button", { name: label });
 
-      fireEvent.mouseDown(key);
+      fireEvent.pointerDown(key, { pointerId: 1, button: 0 });
       expect(sent).toEqual([{ type: "keyDown", key: label, code }]);
 
-      fireEvent.mouseUp(key);
+      fireEvent.pointerUp(key, { pointerId: 1, button: 0 });
       expect(sent.at(-1)).toEqual({ type: "keyUp", key: label, code });
+    });
+
+    /*
+     * The keypad listened to the mouse and to touch separately, and asked the
+     * browser not to follow a touch with mouse events - from a listener the
+     * browser does not let say so. A tap therefore pressed the key twice: once
+     * for the touch and once for the mouse events sent after it. It also had no
+     * word for a touch the system takes away, which left the key held down.
+     */
+    describe("pressed by touch", () => {
+      const kim1 = () => {
+        renderMachine(machines.find((m) => m.id === "kim1")!, { cpuState: { displayDigits: [] } });
+        return screen.getByRole("button", { name: "A" });
+      };
+
+      it("is pressed once by a tap, whatever else the browser sends after it", () => {
+        const key = kim1();
+
+        // What a tap delivers: the pointer, the touch, then the mouse events for older pages.
+        fireEvent.pointerDown(key, { pointerId: 7, button: 0, pointerType: "touch" });
+        fireEvent.touchStart(key, { touches: [{ clientX: 1, clientY: 1 }] });
+        fireEvent.pointerUp(key, { pointerId: 7, button: 0, pointerType: "touch" });
+        fireEvent.touchEnd(key);
+        fireEvent.mouseDown(key);
+        fireEvent.mouseUp(key);
+        fireEvent.click(key);
+
+        expect(sent).toEqual([
+          { type: "keyDown", key: "A", code: 0x0a },
+          { type: "keyUp", key: "A", code: 0x0a },
+        ]);
+      });
+
+      it("is released when the system takes the touch away", () => {
+        const key = kim1();
+
+        fireEvent.pointerDown(key, { pointerId: 7, button: 0, pointerType: "touch" });
+        fireEvent.pointerCancel(key, { pointerId: 7 });
+
+        expect(sent.at(-1)).toEqual({ type: "keyUp", key: "A", code: 0x0a });
+      });
+
+      it("stays held while the pointer strays off the key, and is released where it was pressed", () => {
+        const key = kim1();
+        const capture = jest.spyOn(key, "setPointerCapture");
+
+        fireEvent.pointerDown(key, { pointerId: 7, button: 0 });
+        expect(capture).toHaveBeenCalledWith(7);
+        fireEvent.mouseLeave(key);
+        fireEvent.pointerLeave(key, { pointerId: 7 });
+        expect(sent).toEqual([{ type: "keyDown", key: "A", code: 0x0a }]);
+
+        fireEvent.pointerUp(key, { pointerId: 7, button: 0 });
+        expect(sent).toHaveLength(2);
+      });
+
+      it("is not pressed by another button, nor released by a pointer that never pressed it", () => {
+        const key = kim1();
+
+        fireEvent.pointerDown(key, { pointerId: 7, button: 2 });
+        fireEvent.pointerUp(key, { pointerId: 7, button: 2 });
+        fireEvent.mouseLeave(key);
+
+        expect(sent).toEqual([]);
+      });
     });
 
     it("is one the machine is wired for: every key drawn has a code in its machine's keypad wiring", () => {
@@ -269,7 +351,7 @@ describe("the seven-segment trainers", () => {
 
         for (const key of screen.getAllByRole("button")) {
           sent.length = 0;
-          fireEvent.mouseDown(key);
+          fireEvent.pointerDown(key, { pointerId: 1, button: 0 });
           const command = sent[0] as { code: number };
           expect([id, key.textContent, wired.has(command.code)]).toEqual([id, key.textContent, true]);
         }

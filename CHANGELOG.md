@@ -1788,6 +1788,10 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Assembly IDE: a tap on a trainer's keypad (KIM-1, MPF-1, ET-3400,
+  SDK-85) presses the key once. It pressed it twice, once for the touch
+  and once for the mouse events a browser sends after it. A key is
+  released where it was pressed, and when the system cancels the touch.
 - Touch: a touch the system takes away (a gesture of its own, a call) no
   longer leaves a long press armed, a drag selection going or a pinch
   stuck in the Character ROM Editor. The grid went into selection for a
