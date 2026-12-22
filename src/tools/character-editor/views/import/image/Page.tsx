@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Header } from "@/layout/views/Header";
@@ -81,6 +81,14 @@ export function Page() {
   const [, setFile] = useState<File | null>(null);
   const [imageData, setImageData] = useState<ImageData | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  // The object URL the chosen file is shown through holds the file. It is let go when
+  // another takes its place and when the page goes; it was made and never let go.
+  useEffect(
+    () => () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    },
+    [previewUrl],
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -241,6 +249,8 @@ export function Page() {
 
       setName(baseName);
     } catch (e) {
+      // Nothing to show of a file that could not be read.
+      setPreviewUrl(null);
       setError(e instanceof Error ? e.message : "Failed to load image");
     } finally {
       setLoading(false);

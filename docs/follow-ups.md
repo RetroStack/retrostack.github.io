@@ -162,11 +162,6 @@ or delete the shared modal (item 1).
   `(address << 8) | ...`, which coerces to int32. Any S3 or S7 address at or
   above `0x80000000` comes out negative. The checksum still validates, so the
   bad address propagates silently.
-- **A leaked object URL in the image importer.**
-  `views/import/image/Page.tsx:221` calls `URL.createObjectURL` with no
-  matching `revokeObjectURL` anywhere in the file. Every re-selection leaks
-  the previous blob for the lifetime of the page. Every other object-URL site
-  in the repository revokes correctly.
 
 ---
 

@@ -1460,6 +1460,10 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Character ROM Editor: the image importer lets go of the file it was
+  showing when another is chosen, when the page is left, and when the
+  file turns out unreadable. Every file chosen stayed in memory for as
+  long as the page.
 - Character ROM Editor: the character list measures its own width, so a
   set of narrow characters gets the nine or ten columns that fit where
   it always had eight. The image, font and text importers measure their

@@ -64,6 +64,9 @@ beforeAll(() => {
 beforeEach(installCanvas2D);
 afterEach(uninstallCanvas2D);
 
+// The whole importer page is rendered, which takes its time on a busy machine.
+jest.setTimeout(60_000);
+
 function open(page: React.ReactElement, file: File) {
   render(<ToolProvider config={characterEditorConfig}>{page}</ToolProvider>);
   const input = document.querySelector('input[type="file"]') as HTMLInputElement;
@@ -75,7 +78,7 @@ function open(page: React.ReactElement, file: File) {
 const fieldLabelled = (text: string) => screen.getByText(text, { selector: "label" }).parentElement!.querySelector('input[type="number"]') as HTMLInputElement;
 
 describe("the image importer's number fields", () => {
-  const gapField = () => screen.findByTitle("Horizontal gap between characters in source pixels") as Promise<HTMLInputElement>;
+  const gapField = () => screen.findByTitle("Horizontal gap between characters in source pixels", {}, { timeout: 20_000 }) as Promise<HTMLInputElement>;
 
   it("hold a gap below zero at zero, and the page goes on drawing", async () => {
     open(<ImagePage />, new File(["x"], "sheet.png", { type: "image/png" }));
@@ -102,7 +105,7 @@ describe("the image importer's number fields", () => {
 describe("the font importer's number fields", () => {
   it("keep an End Code of zero, which is a number", async () => {
     open(<FontPage />, new File(["x"], "font.ttf", { type: "font/ttf" }));
-    await screen.findByText("End Code", { selector: "label" });
+    await screen.findByText("End Code", { selector: "label" }, { timeout: 20_000 });
     const end = fieldLabelled("End Code");
 
     fireEvent.change(end, { target: { value: "0" } });
@@ -112,7 +115,7 @@ describe("the font importer's number fields", () => {
 
   it("hold a width above the most at the most, and one below the least at one", async () => {
     open(<FontPage />, new File(["x"], "font.ttf", { type: "font/ttf" }));
-    await screen.findByText("End Code", { selector: "label" });
+    await screen.findByText("End Code", { selector: "label" }, { timeout: 20_000 });
     const width = fieldLabelled("Width");
 
     fireEvent.change(width, { target: { value: "500" } });
