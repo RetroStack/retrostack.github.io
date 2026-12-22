@@ -1460,6 +1460,10 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Character ROM Editor: Save As (Ctrl+Alt+S) and Reset (Ctrl+Alt+R) are
+  found by the key's place on the keyboard as well as by its letter.
+  With Alt held, a Mac and several other layouts report another
+  character for the key, and the shortcut was looked for by that.
 - Character ROM Editor: the image importer lets go of the file it was
   showing when another is chosen, when the page is left, and when the
   file turns out unreadable. Every file chosen stayed in memory for as

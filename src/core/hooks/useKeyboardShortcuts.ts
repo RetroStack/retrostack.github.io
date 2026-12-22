@@ -122,6 +122,12 @@ export function matchesShortcut(
     if (event.key.toLowerCase() === shortcut.key.toLowerCase()) {
       return true;
     }
+    // With Alt held, a layout reports another character for the key: Option+S is "ß" on
+    // a Mac, AltGr+S "ś" on a Polish layout. The key's place on the keyboard is the same.
+    if (requiresAlt && /^[a-z0-9]$/i.test(shortcut.key)) {
+      const place = /\d/.test(shortcut.key) ? `Digit${shortcut.key}` : `Key${shortcut.key.toUpperCase()}`;
+      if (event.code === place) return true;
+    }
   }
 
   if (shortcut.code) {

@@ -245,6 +245,40 @@ describe("useKeyboardShortcuts utilities", () => {
   });
 
   describe("matchesShortcut", () => {
+    /*
+     * With Alt held, a layout reports another character for the key: Option+S
+     * is "ß" on a Mac, AltGr+S "ś" on a Polish layout. A shortcut given as
+     * Ctrl+Alt+S was looked for by that character and never found there.
+     */
+    describe("a shortcut that needs Alt", () => {
+      const event = (init: KeyboardEventInit) => new KeyboardEvent("keydown", init);
+      const saveAs = { key: "s", ctrl: true, alt: true };
+
+      it("is found by the key's place on the keyboard when the layout reports another character", () => {
+        expect(matchesShortcut(saveAs, event({ key: "ß", code: "KeyS", ctrlKey: true, altKey: true }))).toBe(true);
+        expect(matchesShortcut(saveAs, event({ key: "ś", code: "KeyS", ctrlKey: true, altKey: true }))).toBe(true);
+        expect(matchesShortcut(saveAs, event({ key: "ß", code: "KeyS", metaKey: true, altKey: true }))).toBe(true);
+      });
+
+      it("is found by its letter as before, where the layout reports it", () => {
+        expect(matchesShortcut(saveAs, event({ key: "s", code: "KeyS", ctrlKey: true, altKey: true }))).toBe(true);
+      });
+
+      it("is found by a digit's place as well", () => {
+        expect(matchesShortcut({ key: "2", ctrl: true, alt: true }, event({ key: "™", code: "Digit2", ctrlKey: true, altKey: true }))).toBe(true);
+      });
+
+      it("is not found on another key, nor without Alt", () => {
+        expect(matchesShortcut(saveAs, event({ key: "∂", code: "KeyD", ctrlKey: true, altKey: true }))).toBe(false);
+        expect(matchesShortcut(saveAs, event({ key: "ß", code: "KeyS", ctrlKey: true }))).toBe(false);
+      });
+
+      it("leaves a shortcut without Alt to its character alone", () => {
+        // Ctrl+S on a layout whose S key types another letter is that other letter's shortcut.
+        expect(matchesShortcut({ key: "s", ctrl: true }, event({ key: "o", code: "KeyS", ctrlKey: true }))).toBe(false);
+      });
+    });
+
     describe("key matching", () => {
       it("matches by key (case-insensitive lowercase)", () => {
         const shortcut: KeyboardShortcutBase = { key: "z" };

@@ -516,6 +516,21 @@ describe("Delete with every character selected", () => {
   });
 });
 
+describe("Save As by its shortcut, on a layout where Alt changes the letter", () => {
+  it("opens for the S key's place, whatever character the layout reports with Alt held", async () => {
+    seed("a", "Alpha");
+    await open("a");
+    expect(screen.queryByRole("heading", { name: "Save As" })).not.toBeInTheDocument();
+
+    // Ctrl+Option+S on a Mac: the key is S, the character "ß".
+    act(() => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "ß", code: "KeyS", ctrlKey: true, altKey: true, bubbles: true, cancelable: true }));
+    });
+
+    expect(await screen.findByRole("heading", { name: "Save As" })).toBeInTheDocument();
+  });
+});
+
 describe("shortcuts while something is open over the editor", () => {
   // The editor's shortcuts listen on the window, and were switched off only
   // for the shortcut sheet. With any other dialog on screen "i" still
