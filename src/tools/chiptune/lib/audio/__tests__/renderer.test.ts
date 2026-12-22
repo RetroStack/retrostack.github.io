@@ -1,13 +1,15 @@
 import { peakLevel, rmsLevel } from "@/core/lib/audio/mix";
 import { makeClip, makeNote, makePattern, makeSong, resetTestIds } from "@/tools/chiptune/lib/model/__tests__/fixtures";
 import { audibleSong, ayTrack, sidTrack, twoChipSong } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
-import { AY_PRESETS, SID_PRESETS } from "@/tools/chiptune/lib/audio/instruments/presets";
-import type { SidInstrument } from "@/tools/chiptune/lib/types";
+import { AY_PRESETS, findPreset, SID_PRESETS } from "@/tools/chiptune/lib/audio/instruments/presets";
+import type { AyInstrument, SidInstrument } from "@/tools/chiptune/lib/types";
 import { audibleTrackIds, sequenceSong, sequenceTrack } from "../sequencer";
 import { renderSongToBuffers, SongRenderer } from "../renderer";
 import { resolveSongEndRow } from "@/tools/chiptune/lib/model/arrangement";
 
 const SAMPLE_RATE = 24000; // low, to keep test renders quick
+/** At 240 bpm and four rows a beat, as the songs built here are: 16 rows a second. */
+const SAMPLES_PER_ROW = SAMPLE_RATE / 16;
 
 beforeEach(resetTestIds);
 
@@ -318,7 +320,37 @@ function sidVoiceSong(instrument: SidInstrument, notes: Array<{ startRow: number
   });
 }
 
-const SAMPLES_PER_ROW = SAMPLE_RATE / 16;
+describe("SongRenderer — the end of an AY note", () => {
+  // One note of four rows: a quarter of a second, 6,000 samples at the test rate.
+  function oneNote(instrument: AyInstrument) {
+    const pattern = makePattern({
+      lengthRows: 16,
+      notes: [makeNote({ id: "n", startRow: 0, lengthRows: 4, pitch: 60, instrumentId: instrument.id })],
+    });
+    const song = makeSong({
+      tempo: { bpm: 240, rowsPerBeat: 4, beatsPerBar: 4, swing: 0 },
+      tracks: [ayTrack({ id: "ay", clips: [makeClip(pattern.id, { startRow: 0 })] })],
+      patterns: { [pattern.id]: pattern },
+      instruments: { [instrument.id]: instrument },
+    });
+    return renderSongToBuffers(song, { sampleRate: SAMPLE_RATE }).left;
+  }
+
+  it("is the end of the sound for the default lead, which rang on for seconds", () => {
+    const audio = oneNote(findPreset("ay-square-lead") as AyInstrument);
+
+    expect(peakLevel(audio.subarray(0, 4 * SAMPLES_PER_ROW))).toBeGreaterThan(0.05);
+    // From a row after the note to the end of the pattern.
+    expect(peakLevel(audio.subarray(5 * SAMPLES_PER_ROW, 16 * SAMPLES_PER_ROW))).toBeLessThan(0.005);
+  });
+
+  it("leaves a bell to ring out past its note", () => {
+    const audio = oneNote(findPreset("ay-bell") as AyInstrument);
+
+    // The bell's fall takes 24 ticks, nearly half a second; its note is half that.
+    expect(peakLevel(audio.subarray(5 * SAMPLES_PER_ROW, 7 * SAMPLES_PER_ROW))).toBeGreaterThan(0.01);
+  });
+});
 
 describe("SongRenderer — SID notes one after another", () => {
   const pluck = SID_PRESETS.find((preset) => preset.id === "sid-pluck") as SidInstrument;

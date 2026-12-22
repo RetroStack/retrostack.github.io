@@ -179,6 +179,84 @@ describe("AyDriver — mixer and volume", () => {
   });
 });
 
+/*
+ * An AY has no envelope of its own to release: a note's level is whatever its
+ * volume macro says. A macro with no release point takes no notice of the
+ * note ending, which is right for a decay that should ring out and wrong for
+ * anything that holds a level. Those held it until the renderer retired the
+ * voice: the default lead and four more presets rang on for two and a half
+ * seconds after every note, and a song stopped mid-ring.
+ */
+describe("AyDriver — the end of a note", () => {
+  const levelAt = (instrument: AyInstrument, overrides: Partial<VoiceNote>) => {
+    const { chip, driver } = makeAy();
+    driver.applyFrame([note(instrument, overrides)], FRAME_RATE);
+    return chip.read(8);
+  };
+
+  it("silences a note whose macro loops, once it is released", () => {
+    const lead = findPreset("ay-square-lead") as AyInstrument;
+
+    expect(levelAt(lead, { tick: 10, releaseTick: null })).toBe(12);
+    expect(levelAt(lead, { tick: 10, releaseTick: 0 })).toBe(0);
+    expect(levelAt(lead, { tick: 40, releaseTick: 30 })).toBe(0);
+  });
+
+  it("lets a decay that was cut short run out", () => {
+    const bell = findPreset("ay-bell") as AyInstrument;
+
+    // Released at its sixth tick; the ramp goes on down as if it had not been.
+    const held = [6, 12, 20].map((tick) => levelAt(bell, { tick, releaseTick: null }));
+    const released = [6, 12, 20].map((tick) => levelAt(bell, { tick, releaseTick: tick - 5 }));
+
+    expect(released).toEqual(held);
+    expect(released[0]).toBeGreaterThan(released[2]);
+  });
+
+  it("plays a macro that ends on a held level to its last step, then falls silent", () => {
+    const instrument = ayInstrument({ volume: macro([15, 12, 10]) });
+
+    expect(levelAt(instrument, { tick: 1, releaseTick: 0 })).toBe(12);
+    expect(levelAt(instrument, { tick: 2, releaseTick: 1 })).toBe(10);
+    expect(levelAt(instrument, { tick: 3, releaseTick: 2 })).toBe(0);
+    // Held, it holds: only the end of the note ends it.
+    expect(levelAt(instrument, { tick: 30, releaseTick: null })).toBe(10);
+  });
+
+  it("plays a macro's own release where it has one", () => {
+    const instrument = ayInstrument({ volume: macro([15, 12, 12, 8, 4, 0], 2, 3) });
+
+    expect(levelAt(instrument, { tick: 20, releaseTick: 0 })).toBe(8);
+    expect(levelAt(instrument, { tick: 21, releaseTick: 1 })).toBe(4);
+    expect(levelAt(instrument, { tick: 22, releaseTick: 2 })).toBe(0);
+  });
+
+  describe("on the hardware envelope", () => {
+    const buzz = findPreset("ay-buzz-bass") as AyInstrument;
+
+    it("takes a released voice off an envelope that would go on for ever", () => {
+      expect(levelAt(buzz, { tick: 10, releaseTick: null })).toBe(0x10);
+      expect(levelAt(buzz, { tick: 10, releaseTick: 0 })).toBe(0);
+    });
+
+    it("frees the envelope generator for the next voice that asks", () => {
+      const { chip, driver } = makeAy();
+
+      driver.applyFrame([note(buzz, { tick: 10, releaseTick: 0 }), note(buzz, { pitch: 48 })], FRAME_RATE);
+
+      expect(driver.warnings).toEqual([]);
+      expect(chip.read(9)).toBe(0x10);
+    });
+
+    it("lets an envelope that dies away by itself do so", () => {
+      // Shape 0: one fall to silence, and held there.
+      const thump = ayInstrument({ hardwareEnvelope: { enabled: true, shape: 0b0000, period: 400, syncToNote: false } });
+
+      expect(levelAt(thump, { tick: 3, releaseTick: 0 })).toBe(0x10);
+    });
+  });
+});
+
 describe("AyDriver — shared hardware", () => {
   it("hands the envelope generator to the first voice that asks", () => {
     const { chip, driver } = makeAy();

@@ -1788,6 +1788,12 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune Studio, AY: a note ends when it ends. The default Square Lead
+  and four more presets held their level for two and a half seconds
+  after every note, and a song stopped in the middle of that. A sound
+  that dies away by itself (Bell, Pluck, the drums) still rings out,
+  and a volume macro with a release point still plays it. Songs with AY
+  tracks sound different.
 - Chiptune Studio, SID: a note that follows another on the same voice
   starts its envelope again. It did not, so a plucked or percussive
   sound played its first note and then silence: runs of notes, drum

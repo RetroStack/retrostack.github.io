@@ -105,6 +105,17 @@ export function decodeEnvelopeShape(shape: number): EnvelopeShapeFlags {
   return { attacking, alternate: (value & 0x02) !== 0, hold: (value & 0x01) !== 0 };
 }
 
+/**
+ * Whether an envelope shape runs out by itself: its ramps done, held at silence.
+ *
+ * The others repeat for ever or end held at full level, and a voice on one of
+ * those sounds until something takes it off the envelope.
+ */
+export function envelopeEndsSilent(shape: number): boolean {
+  const flags = decodeEnvelopeShape(shape);
+  return flags.hold && flags.attacking === flags.alternate;
+}
+
 export class AyChip implements ChipCore {
   readonly internalRate: number;
   readonly voiceCount = 3;

@@ -14,7 +14,8 @@
  * Issues panel.
  */
 
-import type { AyConfig, AyInstrument, Instrument, SidConfig, SidInstrument } from "@/tools/chiptune/lib/types";
+import type { AyConfig, AyInstrument, Instrument, Macro, SidConfig, SidInstrument } from "@/tools/chiptune/lib/types";
+import { envelopeEndsSilent } from "@/tools/chiptune/lib/audio/chips/ay";
 import { isAyInstrument } from "@/tools/chiptune/lib/types";
 import { midiToFrequency } from "@/tools/chiptune/lib/theory/pitch";
 import { macroValueAt } from "@/tools/chiptune/lib/audio/instruments/macro";
@@ -152,11 +153,16 @@ export class AyDriver implements ChipDriver {
         }
       }
 
-      const macroVolume = macroValueAt(instrument.volume, note.tick, note.releaseTick);
+      const macroVolume = volumeIsOver(instrument.volume, note) ? 0 : macroValueAt(instrument.volume, note.tick, note.releaseTick);
       const level = Math.max(0, Math.min(15, Math.round(macroVolume * note.velocity)));
 
       if (instrument.hardwareEnvelope.enabled) {
-        if (envelopeOwner === null) {
+        if (note.releaseTick !== null && !envelopeEndsSilent(instrument.hardwareEnvelope.shape)) {
+          // Released, on an envelope that repeats or ends held at full level:
+          // nothing else would ever end the note. Off the generator, which is
+          // then free for the next voice that asks.
+          this.chip.write(8 + voice, 0);
+        } else if (envelopeOwner === null) {
           envelopeOwner = voice;
           this.applyHardwareEnvelope(instrument, note, frequency);
           // Bit 4 hands this channel's level to the envelope generator.
@@ -200,6 +206,25 @@ export class AyDriver implements ChipDriver {
     // retriggered per note.
     if (note.tick === 0) this.chip.write(13, envelope.shape & 0x0f);
   }
+}
+
+/**
+ * Whether a released note's volume macro has nothing more to play.
+ *
+ * An AY voice has no envelope of its own to release: its level is the macro's.
+ * A macro with a release point plays that out. One without takes no notice of
+ * the note ending (`macroValueAt`), which is right for a decay that should
+ * ring out, and wrong for a macro that loops or ends on a held level: that
+ * rang on until the renderer retired the voice, seconds after every note.
+ * A loop ends with the note; a macro that ends on a level plays to its last
+ * step first, so a decay cut short still runs out.
+ */
+function volumeIsOver(table: Macro, note: VoiceNote): boolean {
+  if (note.releaseTick === null) return false;
+  const { steps, loopStart, releaseStart } = table;
+  if (releaseStart !== null && releaseStart < steps.length) return false;
+  const loops = loopStart !== null && loopStart >= 0 && loopStart < steps.length;
+  return loops || note.tick >= steps.length;
 }
 
 /** Highest MIDI note a SID can reach at a given clock, before the register wraps. */
