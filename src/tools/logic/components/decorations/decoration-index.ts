@@ -12,7 +12,7 @@
  */
 
 import type { ComponentType } from "react";
-import type { Decoration, DecorationId, DecorationType, ResizeHandle } from "@/tools/logic/lib/types";
+import type { Decoration, DecorationId, DecorationType, Point, ResizeHandle } from "@/tools/logic/lib/types";
 import { DECORATION_GEOMETRY, type DecorationGeometry, type DecorationOfType } from "@/tools/logic/lib/decoration-geometry";
 import { LineDecorationComponent } from "@/tools/logic/components/decorations/LineDecorationComponent";
 import { RectangleDecorationComponent } from "@/tools/logic/components/decorations/RectangleDecorationComponent";
@@ -40,6 +40,8 @@ export interface DecorationComponentProps<D extends Decoration> {
   onClick?: (decorationId: DecorationId, e: React.MouseEvent) => void;
   onResizeStart?: (decorationId: DecorationId, handle: ResizeHandle, e: React.MouseEvent) => void;
   onTextChange?: (decorationId: DecorationId, text: string) => void;
+  /** Where a point of the window is on the sheet, with the canvas's zoom and pan undone. */
+  toSheetPoint?: (clientX: number, clientY: number) => Point;
 }
 
 export interface DecorationDefinition<D extends Decoration> {

@@ -8,7 +8,7 @@
  */
 
 import { memo, useCallback } from "react";
-import type { DecorationId, ResizeHandle } from "@/tools/logic/lib/types";
+import type { DecorationId, Point, ResizeHandle } from "@/tools/logic/lib/types";
 import { useSchematicMode, useSchematicDocument, useSchematicSelection, useSchematicInteraction } from "@/tools/logic/lib/SchematicContext";
 import { getDecorationGeometry } from "@/tools/logic/lib/decoration-geometry";
 import { getDecorationDefinition } from "@/tools/logic/components/decorations/decoration-index";
@@ -18,22 +18,17 @@ import { FillPatternDefs } from "@/tools/logic/components/decorations/FillPatter
 export interface DecorationsLayerProps {
   onDecorationMouseDown?: (decorationId: DecorationId, e: React.MouseEvent) => void;
   onDecorationClick?: (decorationId: DecorationId, e: React.MouseEvent) => void;
+  /**
+   * Where a point of the window is on the sheet: the canvas's own conversion,
+   * which undoes its zoom and pan. The layer read the pointer against the
+   * outer <svg>, which the zoom and the pan are inside of, so a resize began
+   * at a point that was right only on a sheet neither zoomed nor panned, and
+   * the shape jumped by the difference on the first move.
+   */
+  toSheetPoint: (clientX: number, clientY: number) => Point;
 }
 
-/** SVG coordinates of a mouse event, through the nearest <svg> element's screen CTM. */
-function getSvgPoint(e: React.MouseEvent) {
-  const svg = (e.target as Element).closest("svg");
-  if (!svg) return { x: e.clientX, y: e.clientY };
-  const point = (svg as SVGSVGElement).createSVGPoint();
-  point.x = e.clientX;
-  point.y = e.clientY;
-  const ctm = svg.getScreenCTM()?.inverse();
-  if (!ctm) return { x: e.clientX, y: e.clientY };
-  const transformed = point.matrixTransform(ctm);
-  return { x: transformed.x, y: transformed.y };
-}
-
-function DecorationsLayerImpl({ onDecorationMouseDown, onDecorationClick }: DecorationsLayerProps) {
+function DecorationsLayerImpl({ onDecorationMouseDown, onDecorationClick, toSheetPoint }: DecorationsLayerProps) {
   const { mode } = useSchematicMode();
   const { decorations, defaultDecorationStyle, updateDecoration } = useSchematicDocument();
   const { isDecorationSelected } = useSchematicSelection();
@@ -42,10 +37,9 @@ function DecorationsLayerImpl({ onDecorationMouseDown, onDecorationClick }: Deco
   const handleResizeStart = useCallback(
     (decorationId: DecorationId, handle: ResizeHandle, e: React.MouseEvent) => {
       e.stopPropagation();
-      const svgPoint = getSvgPoint(e);
-      startDecorationResize(decorationId, handle, svgPoint);
+      startDecorationResize(decorationId, handle, toSheetPoint(e.clientX, e.clientY));
     },
-    [startDecorationResize]
+    [startDecorationResize, toSheetPoint]
   );
 
   const handleTextChange = useCallback(
@@ -92,6 +86,7 @@ function DecorationsLayerImpl({ onDecorationMouseDown, onDecorationClick }: Deco
         onClick={onDecorationClick}
         onResizeStart={handleResizeStart}
         onTextChange={handleTextChange}
+        toSheetPoint={toSheetPoint}
       />
     );
   });

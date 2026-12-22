@@ -13,15 +13,14 @@ import type {
   WireId,
   JunctionId,
   WireSegment as WireSegmentType,
-  Junction as JunctionType,
   LogicValue,
-  SignalValue,
 } from "@/tools/logic/lib/types";
 import { isBusValue, getPinWidth, isPinBus } from "@/tools/logic/lib/types";
 import { WireSegment } from "@/tools/logic/components/WireSegment";
 import { Junction } from "@/tools/logic/components/Junction";
 import { useSchematicMode, useSchematicRuntime, useSchematicDocument, useSchematicSelection, useSchematicInteraction } from "@/tools/logic/lib/SchematicContext";
 import { useRuntimeStatus, selectSignalVersion } from "@/tools/logic/hooks/useRuntimeStatus";
+import { wireSignals } from "@/tools/logic/lib/wire-signals";
 
 export interface WiresLayerProps {
   onWireClick?: (wireId: WireId) => void;
@@ -75,19 +74,13 @@ function WiresLayerComponent({ onWireClick, onWireMouseDown, onJunctionClick }: 
     [mode, setSelection, onJunctionClick]
   );
 
-  // Get signal value for a wire based on its source pin
-  const getWireSignalValue = useCallback(
-    (wire: WireSegmentType): SignalValue => {
-      if (!wire.fromPin) return null;
-
-      const device = runtime.runtime.getDevice(wire.fromPin.deviceId);
-      if (!device) return null;
-
-      // Get the output value from the source pin
-      return device.context.output.get(wire.fromPin.pinName) ?? null;
-    },
-    [runtime.runtime]
-  );
+  // What each wire and junction carries, by net. Read afresh on every
+  // render, which the subscription above brings about on every tick: the
+  // values live in the runtime. They are shown in Run and in Debug alike.
+  // Debug got none, which a wire draws as the yellow of a conflict; and a
+  // wire took its value from the output of the pin it was drawn from, so one
+  // begun at an input, or the far half of one split by a junction, was High-Z.
+  const signals = mode === "edit" ? null : wireSignals(wires, junctions, runtime.runtime);
 
   // Check if a wire is a bus wire based on its source pin
   const getWireBusInfo = useCallback(
@@ -110,22 +103,6 @@ function WiresLayerComponent({ onWireClick, onWireMouseDown, onJunctionClick }: 
     [runtime.runtime]
   );
 
-  // Get signal value for a junction based on connected wires
-  const getJunctionSignalValue = useCallback(
-    (junction: JunctionType): SignalValue => {
-      // Find first wire with a known signal value
-      for (const wireId of junction.wireIds) {
-        const wire = wires.get(wireId);
-        if (wire) {
-          const value = getWireSignalValue(wire);
-          if (value !== null && value !== undefined) return value;
-        }
-      }
-      return null;
-    },
-    [wires, getWireSignalValue]
-  );
-
   // Memoize wire entries for rendering
   const wireEntries = useMemo(() => Array.from(wires.entries()), [wires]);
 
@@ -142,7 +119,7 @@ function WiresLayerComponent({ onWireClick, onWireMouseDown, onJunctionClick }: 
             key={wireId}
             wire={wire}
             mode={mode}
-            signalValue={mode === "run" ? getWireSignalValue(wire) : undefined}
+            signalValue={signals?.wires.get(wireId)}
             isSelected={selection?.type === "wire" && selection.wireId === wireId}
             onClick={handleWireClick}
             onMouseDown={handleWireMouseDown}
@@ -159,7 +136,7 @@ function WiresLayerComponent({ onWireClick, onWireMouseDown, onJunctionClick }: 
           key={junctionId}
           junction={junction}
           mode={mode}
-          signalValue={mode === "run" ? getJunctionSignalValue(junction) : undefined}
+          signalValue={signals?.junctions.get(junctionId)}
           isSelected={selection?.type === "junction" && selection.junctionId === junctionId}
           onClick={handleJunctionClick}
           isWireDrawing={wireDrawState.isDrawing}

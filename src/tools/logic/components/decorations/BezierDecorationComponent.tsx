@@ -11,6 +11,7 @@ import { memo, useCallback, useMemo } from "react";
 import type { BezierDecoration, DecorationId, ResizeHandle, Point, BezierControlPointPair } from "@/tools/logic/lib/types";
 import { getStrokeDasharray } from "@/tools/logic/components/decorations/FillPatternDefs";
 import { useSchematicMode, useSchematicDocument } from "@/tools/logic/lib/SchematicContext";
+import { sheetToShapePoint } from "@/tools/logic/lib/decoration-geometry";
 
 export interface BezierDecorationComponentProps {
   decoration: BezierDecoration;
@@ -18,6 +19,8 @@ export interface BezierDecorationComponentProps {
   onMouseDown?: (decorationId: DecorationId, e: React.MouseEvent) => void;
   onClick?: (decorationId: DecorationId, e: React.MouseEvent) => void;
   onResizeStart?: (decorationId: DecorationId, handle: ResizeHandle, e: React.MouseEvent) => void;
+  /** Where a point of the window is on the sheet, with the canvas's zoom and pan undone. */
+  toSheetPoint?: (clientX: number, clientY: number) => Point;
 }
 
 /**
@@ -77,6 +80,7 @@ function BezierDecorationComponentImpl({
   onMouseDown,
   onClick,
   onResizeStart,
+  toSheetPoint,
 }: BezierDecorationComponentProps) {
   const { id, style, rotation, flipH, flipV } = decoration;
   const { bezierEditMode } = useSchematicMode();
@@ -128,15 +132,14 @@ function BezierDecorationComponentImpl({
       // In add mode, add a point at the click location
       if (isSelected && bezierEditMode === "add") {
         e.stopPropagation();
-        // Get click position relative to SVG
-        const svg = (e.target as Element).closest("svg");
-        if (svg) {
-          const rect = svg.getBoundingClientRect();
-          const clickPoint = {
-            x: e.clientX - rect.left,
-            y: e.clientY - rect.top,
-          };
-          addBezierPoint(id, clickPoint);
+        // The pointer in the curve's own coordinates: on the sheet first, the
+        // canvas's zoom and pan undone, and then with the curve's own flip
+        // and rotation undone. It was taken against the outer <svg>, which
+        // knows of neither, so the anchor went where the pointer would have
+        // been on an unzoomed sheet with the curve unturned.
+        if (toSheetPoint) {
+          const onSheet = toSheetPoint(e.clientX, e.clientY);
+          addBezierPoint(id, sheetToShapePoint(onSheet, { x: centerX, y: centerY }, { rotation, flipH, flipV }));
         }
         return;
       }
@@ -144,7 +147,7 @@ function BezierDecorationComponentImpl({
       e.stopPropagation();
       onMouseDown?.(id, e);
     },
-    [id, decoration.locked, onMouseDown, isSelected, bezierEditMode, addBezierPoint]
+    [id, decoration.locked, onMouseDown, isSelected, bezierEditMode, addBezierPoint, toSheetPoint, centerX, centerY, rotation, flipH, flipV]
   );
 
   const handleClick = useCallback(

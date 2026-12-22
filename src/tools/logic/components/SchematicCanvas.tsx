@@ -871,6 +871,7 @@ function SchematicCanvasComponent({
           <DecorationsLayer
             onDecorationMouseDown={handleDecorationMouseDown}
             onDecorationClick={handleDecorationClick}
+            toSheetPoint={screenToSvg}
           />
 
           {/* Wires layer */}

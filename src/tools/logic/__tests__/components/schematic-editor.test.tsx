@@ -15,7 +15,7 @@
  */
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
-import { SchematicProvider } from "@/tools/logic/lib/SchematicContext";
+import { SchematicProvider, useSchematicDocument, useSchematicMode, useSchematicRuntime } from "@/tools/logic/lib/SchematicContext";
 import { LogicSchematic } from "@/tools/logic/components/LogicSchematic";
 import { LogicSchematicLoader } from "@/tools/logic/components/LogicSchematicLoader";
 import { SchematicCanvas } from "@/tools/logic/components/SchematicCanvas";
@@ -90,6 +90,105 @@ describe("SchematicCanvas", () => {
 
     // Three connections; each renders at least one path.
     expect(container.querySelectorAll("path").length).toBeGreaterThanOrEqual(3);
+  });
+
+  describe("the colour of a wire while the circuit is watched", () => {
+    const HIGH = "#22c55e";
+    type Drawing = "from the output" | "from the input" | "through a junction";
+
+    /** A VCC and an LED it drives, settled. Its one wire is seeded from the connection, output to input. */
+    function lit(): SchematicData {
+      const runtime = new LogicRuntime();
+      const source = runtime.addDevice("VCC");
+      const led = runtime.addDevice("LED");
+      runtime.addConnection({ deviceId: source, pinName: "OUT" }, { deviceId: led, pinName: "IN" });
+      for (let i = 0; i < 4; i++) runtime.loop();
+      return {
+        version: 1,
+        runtime: runtime.serialize(),
+        positions: new Map([
+          [source, { x: 40, y: 60 }],
+          [led, { x: 200, y: 60 }],
+        ]),
+      };
+    }
+
+    /**
+     * Redraws the seeded wire as a person might have drawn it, through the
+     * document's own operations, and then watches the circuit: the sheet is
+     * drawn on in Edit, the mode is entered, and the simulation is stepped
+     * until the levels have gone round.
+     */
+    function Watch({ as, mode }: { as: Drawing; mode: "edit" | "run" | "debug" }) {
+      const { wires, junctions, updateWire, createJunctionOnWire, rebuildConnectionsForJunction } = useSchematicDocument();
+      const { setMode } = useSchematicMode();
+      const { runtime } = useSchematicRuntime();
+      const redraw = () => {
+        const [wire] = [...wires.values()];
+        if (as === "from the input") updateWire(wire.id, { fromPin: wire.toPin, toPin: wire.fromPin, points: [...wire.points].reverse() });
+        if (as === "through a junction") {
+          const [first, second] = wire.points;
+          createJunctionOnWire({ x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 }, wire.id);
+        }
+      };
+      // Splitting a wire takes its connection out of the circuit; whoever splits it puts the junction's back.
+      const reconnect = () => [...junctions.keys()].forEach((junctionId) => rebuildConnectionsForJunction(junctionId));
+      return (
+        <>
+          <button onClick={redraw}>redraw</button>
+          <button onClick={reconnect}>reconnect</button>
+          <button onClick={() => setMode(mode)}>enter</button>
+          <button onClick={() => runtime.step()}>step</button>
+        </>
+      );
+    }
+
+    function mountLit(as: Drawing, mode: "edit" | "run" | "debug") {
+      const view = render(
+        <SchematicProvider schematicData={lit()} options={{ initialMode: "edit" }}>
+          <SchematicCanvas width={600} height={400} />
+          <Watch as={as} mode={mode} />
+        </SchematicProvider>,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "redraw" }));
+      fireEvent.click(screen.getByRole("button", { name: "reconnect" }));
+      fireEvent.click(screen.getByRole("button", { name: "enter" }));
+      for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole("button", { name: "step" }));
+      return view;
+    }
+
+    /** The colours the wires and junctions are drawn in, leaving out what is there only to be clicked on. */
+    const colours = (container: HTMLElement) => ({
+      wires: [...container.querySelectorAll(".wire-segment path")].map((path) => path.getAttribute("stroke")).filter((stroke) => stroke !== "transparent" && !stroke?.startsWith("var(")),
+      junctions: [...container.querySelectorAll(".junction circle")].map((circle) => circle.getAttribute("fill")).filter((fill) => fill !== "transparent" && fill !== "none"),
+    });
+
+    it("is the level the wire is at in Debug, where every wire was the yellow of a conflict", () => {
+      // The layer handed a wire its level in Run alone; in Debug it got none, which a wire draws as Invalid.
+      const { container } = mountLit("from the output", "debug");
+
+      expect(colours(container).wires).toEqual([HIGH]);
+    });
+
+    it.each(["run", "debug"] as const)("is the level of the net in %s for a wire that was drawn from the input back to the output", (mode) => {
+      // The level was read from the output of the pin the wire was drawn from. An input has none: High-Z blue.
+      const { container } = mountLit("from the input", mode);
+
+      expect(colours(container).wires).toEqual([HIGH]);
+    });
+
+    it.each(["run", "debug"] as const)("is the level of the net in %s for both halves of a wire split by a junction, and for the junction", (mode) => {
+      // The half beyond the junction begins at the junction: no pin to read, High-Z blue.
+      const { container } = mountLit("through a junction", mode);
+
+      expect(colours(container)).toEqual({ wires: [HIGH, HIGH], junctions: [HIGH] });
+    });
+
+    it("stays the one grey of the drawing in Edit", () => {
+      const { container } = mountLit("through a junction", "edit");
+
+      expect(new Set([...colours(container).wires, ...colours(container).junctions])).toEqual(new Set(["#6b7280"]));
+    });
   });
 
   it("renders an empty sheet without throwing", () => {

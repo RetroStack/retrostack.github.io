@@ -918,6 +918,15 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: wires and junctions show their level in Debug, where
+  every one of them was the yellow of a conflict, and a wire shows the
+  level of its net whichever way it was drawn. A wire begun at an input,
+  the far half of a wire split by a junction and a branch out of a
+  junction were all High-Z blue in Run.
+- Logic Simulator: "add point" on a curve puts the anchor under the
+  pointer on a sheet that is zoomed or panned and on a curve that is
+  turned or flipped, and a resize no longer jumps by the zoom and the
+  pan on its first move.
 - Logic Simulator: Run in the Sheet Test panel goes through the script
   and stops when it is done. It repeated its first tick for ever.
 - Logic Simulator: Undo, Redo, New, Open and a change of mode end the

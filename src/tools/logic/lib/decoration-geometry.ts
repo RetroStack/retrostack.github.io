@@ -478,3 +478,20 @@ export function createDecorationFromDraw<T extends DecorationType>(
 ): Omit<DecorationOfType<T>, "id"> {
   return DECORATION_GEOMETRY[type].createFromDraw(start, end, style) as Omit<DecorationOfType<T>, "id">;
 }
+
+/**
+ * Where a point of the sheet lies in a shape's own coordinates: the flip and
+ * the rotation the shape is drawn with, about its centre, undone.
+ *
+ * A shape is drawn turned and then flipped, so the flip is taken off first.
+ * `rotation` is in degrees, clockwise on the screen, as SVG's rotate() has it.
+ */
+export function sheetToShapePoint(point: Point, center: Point, drawn: { rotation?: number; flipH?: boolean; flipV?: boolean }): Point {
+  const dx = (drawn.flipH ? -1 : 1) * (point.x - center.x);
+  const dy = (drawn.flipV ? -1 : 1) * (point.y - center.y);
+  const angle = (-(drawn.rotation ?? 0) * Math.PI) / 180;
+  return {
+    x: center.x + dx * Math.cos(angle) - dy * Math.sin(angle),
+    y: center.y + dx * Math.sin(angle) + dy * Math.cos(angle),
+  };
+}

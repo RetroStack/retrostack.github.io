@@ -13,6 +13,7 @@ import {
   getDecorationGeometry,
   resizeDecoration,
   translateDecoration,
+  sheetToShapePoint,
 } from "@/tools/logic/lib/decoration-geometry";
 import type {
   BezierDecoration,
@@ -272,5 +273,38 @@ describe("resize", () => {
   it("leaves a bezier untouched for an out-of-range index and rejects foreign handles", () => {
     expect(resizeDecoration(multiBezier, "point-7", 10, 10)!.points).toEqual(multiBezier.points);
     expect(resizeDecoration(multiBezier, "radius", 10, 10)).toBeNull();
+  });
+});
+
+describe("sheetToShapePoint", () => {
+  const CENTER = { x: 50, y: 0 };
+  /** To a tenth, so that a turn's sines and cosines compare. */
+  const near = (point: { x: number; y: number }) => ({ x: Math.round(point.x * 10) / 10 + 0, y: Math.round(point.y * 10) / 10 + 0 });
+
+  it("is the point itself for a shape drawn as it is", () => {
+    expect(sheetToShapePoint({ x: 12, y: 34 }, CENTER, {})).toEqual({ x: 12, y: 34 });
+  });
+
+  it("undoes a quarter turn about the centre: what is drawn below the centre is to its right on the shape", () => {
+    // rotate(90) takes the shape's (80, 0) to the sheet's (50, 30).
+    expect(near(sheetToShapePoint({ x: 50, y: 30 }, CENTER, { rotation: 90 }))).toEqual({ x: 80, y: 0 });
+    expect(near(sheetToShapePoint({ x: 50, y: 30 }, CENTER, { rotation: 270 }))).toEqual({ x: 20, y: 0 });
+    expect(near(sheetToShapePoint({ x: 20, y: 0 }, CENTER, { rotation: 180 }))).toEqual({ x: 80, y: 0 });
+  });
+
+  it("undoes a turn that is no quarter", () => {
+    const drawn = { x: 50 + 30 * Math.cos(Math.PI / 6), y: 30 * Math.sin(Math.PI / 6) };
+
+    expect(near(sheetToShapePoint(drawn, CENTER, { rotation: 30 }))).toEqual({ x: 80, y: 0 });
+  });
+
+  it("undoes a flip about the centre, each way", () => {
+    expect(sheetToShapePoint({ x: 20, y: 5 }, CENTER, { flipH: true })).toEqual({ x: 80, y: 5 });
+    expect(sheetToShapePoint({ x: 20, y: 5 }, CENTER, { flipV: true })).toEqual({ x: 20, y: -5 });
+  });
+
+  it("takes the flip off before the turn, as the shape is turned before it is flipped", () => {
+    // The shape's (80, 10) is turned to (40, 30) and then flipped left to right to (60, 30).
+    expect(near(sheetToShapePoint({ x: 60, y: 30 }, CENTER, { rotation: 90, flipH: true }))).toEqual({ x: 80, y: 10 });
   });
 });
