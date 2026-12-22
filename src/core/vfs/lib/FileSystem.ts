@@ -185,6 +185,18 @@ export class FileSystem {
       const held = this.index.getRecord(record.id);
       if (held && held.updatedAt > record.updatedAt) continue;
 
+      // The name it arrives under may be held here by a node of this tab's that
+      // has not landed: the store let the other tab's through, so ours is not
+      // in it. Both stay within reach only if ours takes another name; left as
+      // it was, the name led to the other tab's file and ours was acted on by
+      // a path that was no longer its own.
+      const holderId = this.index.childIdByName(record.parentId, record.name);
+      const holder = holderId !== undefined && holderId !== record.id ? this.index.getRecord(holderId) : undefined;
+      if (holder && this.hasUnlanded(holder.id)) {
+        const moved = { ...this.recoveredRecord(holder), updatedAt: this.now() };
+        this.stage({ record: moved }, "updated", this.index.pathOf(holder.id) ?? undefined).catch(() => {});
+      }
+
       const fromPath = held ? this.index.pathOf(record.id) : null;
       this.index.upsert(record);
       const path = this.index.pathOf(record.id) ?? "/";
@@ -254,6 +266,20 @@ export class FileSystem {
       if (clashes || !isVfsError(error, "EXISTS")) throw error;
       await this.stage({ ...put, record: this.recoveredRecord(put.record) }, change);
     }
+  }
+
+  /**
+   * Whether a write of this node has not landed: its bytes or metadata are
+   * still held here, or its journal entry has not been settled. A node the
+   * store holds as this tab does has none of these, and is not staged again
+   * on this tab's say-so: it may have been deleted elsewhere.
+   */
+  private hasUnlanded(id: string): boolean {
+    return (
+      this.pendingContent.has(id) ||
+      this.pendingMeta.has(id) ||
+      this.journal.pending().some((entry) => entry.kind === "put" && entry.id === id)
+    );
   }
 
   /**

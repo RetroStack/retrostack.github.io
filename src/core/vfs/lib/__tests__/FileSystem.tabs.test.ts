@@ -148,6 +148,80 @@ describe("two tabs on one database", () => {
     });
   });
 
+  /*
+   * A file this tab created and could not store is still this tab's file,
+   * under its name. Another tab, which never heard of it, can store a file of
+   * its own under the same name. Both were then listed here under that one
+   * name, and the name led to the other tab's file alone: Rename or Delete on
+   * this tab's row changed the other tab's file.
+   */
+  describe("another tab stores a file under a name an unlanded file holds here", () => {
+    async function sameNameInBothTabs() {
+      const tabA = await tab();
+      const tabB = await tab();
+      const heardByA: VfsChangeEvent[] = [];
+      tabA.subscribe((event) => heardByA.push(event));
+
+      backend.failNextCommit = Object.assign(new Error("full"), { name: "QuotaExceededError" });
+      const error = jest.spyOn(console, "error").mockImplementation(() => {});
+      await expect(tabA.writeFile("/x.asm", text("from A"), { typeId: "assembly" })).rejects.toBeDefined();
+      error.mockRestore();
+      const mine = tabA.stat("/x.asm")!.id;
+
+      const theirs = (await tabB.writeFile("/x.asm", text("from B"), { typeId: "assembly" })).id;
+      await tabA.flush();
+      return { tabA, tabB, heardByA, mine, theirs };
+    }
+
+    it("keeps both files within reach, each under a name of its own", async () => {
+      const { tabA, mine, theirs } = await sameNameInBothTabs();
+
+      expect(tabA.stat("/x.asm")?.id).toBe(theirs);
+      expect(tabA.statById(mine)?.path).toBe("/x (recovered).asm");
+      expect((await tabA.readFile("/x.asm")).payload.data).toBe("from B");
+      expect((await tabA.readFile("/x (recovered).asm")).payload.data).toBe("from A");
+      expect(tabA.list("/").nodes.map((node) => node.name).sort()).toEqual(["x (recovered).asm", "x.asm"]);
+    });
+
+    it("stores this tab's file under its new name, and tells the other tab", async () => {
+      const { tabB, mine } = await sameNameInBothTabs();
+
+      expect(await stored(mine)).toMatchObject({ name: "x (recovered).asm" });
+      expect(tabB.statById(mine)?.path).toBe("/x (recovered).asm");
+    });
+
+    it("says that this tab's file moved", async () => {
+      const { heardByA, mine } = await sameNameInBothTabs();
+
+      expect(heardByA).toContainEqual({ type: "moved", id: mine, path: "/x (recovered).asm", fromPath: "/x.asm", kind: "file" });
+    });
+
+    it("does not store again a file this tab only remembers, whose name the store has given away", async () => {
+      // This tab holds a file that is stored, and did not hear it go: the name
+      // is free in the store, and another tab takes it.
+      const tabA = await tab();
+      const remembered = await tabA.writeFile("/y.asm", text("old"), { typeId: "assembly" });
+      await backend.commit({ puts: [], deletes: [remembered.id] });
+      const tabB = await tab();
+
+      await tabB.writeFile("/y.asm", text("new"), { typeId: "assembly" });
+      await tabA.flush();
+
+      expect(await stored(remembered.id)).toBeUndefined();
+      expect((await tabA.readFile("/y.asm")).payload.data).toBe("new");
+    });
+
+    it("acts on the file that was meant: deleting this tab's leaves the other tab's alone", async () => {
+      const { tabA, tabB, mine, theirs } = await sameNameInBothTabs();
+
+      await tabA.remove(tabA.statById(mine)!.path);
+
+      expect(tabA.statById(theirs)).not.toBeNull();
+      expect((await tabB.readFile("/x.asm")).payload.data).toBe("from B");
+      expect(await stored(theirs)).toBeDefined();
+    });
+  });
+
   it("keeps a rename made in one tab when the other tab saves the same file", async () => {
     const { tabA, tabB, id } = await twoTabs();
 

@@ -1460,6 +1460,10 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Files: when another tab stores a file under the name of a file this
+  tab created and could not store, this tab's file becomes
+  "<name> (recovered)". Both used to be listed under the one name, and
+  Rename or Delete on this tab's file changed the other tab's.
 - Files: a file whose folder was deleted in another tab before the file
   was stored is kept at the top level as "<name> (recovered)". It used
   to be stored under no folder: listed nowhere, impossible to delete,
