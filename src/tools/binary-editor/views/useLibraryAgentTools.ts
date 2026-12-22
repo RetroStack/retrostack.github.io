@@ -18,6 +18,7 @@ import { deleteQuestion } from "@/core/agent/lib/confirmText";
 import type { ViewMode } from "@/core/lib/filters/types";
 import type { UseBinaryLibraryResult } from "@/tools/binary-editor/hooks/useBinaryLibrary";
 import { binromGoToBinding } from "@/tools/binary-editor/lib/agent/navigation";
+import { decodedForEditor } from "@/tools/binary-editor/lib/agent/openFile";
 import { LIBRARY_SPECS } from "@/tools/binary-editor/lib/agent/specs";
 import {
   applyMetadataEdit,
@@ -274,15 +275,16 @@ export function useLibraryAgentTools(state: BinaryLibraryAgentState): void {
         confirmation: ({ ids }) => deleteQuestion(ids.map((ref) => findOrNull(ref)?.metadata.name ?? ref), "documents", "removed from this browser, and undo cannot bring them back."),
       },
       binrom_open_file: async ({ file }) => {
-        const { bytes, name } = await readFileArgument(file);
-        if (bytes.length > MAX_FILE_SIZE) throw new AgentToolError("invalid-input", `File too large. Maximum size is ${formatFileSize(MAX_FILE_SIZE)}.`);
+        const { bytes: given, name } = await readFileArgument(file);
+        if (given.length > MAX_FILE_SIZE) throw new AgentToolError("invalid-input", `File too large. Maximum size is ${formatFileSize(MAX_FILE_SIZE)}.`);
+        const { bytes, decodedFrom } = decodedForEditor(given, name);
         try {
           handOffFile(bytes, name);
         } catch (error) {
           if (isQuotaError(error)) throw new AgentToolError("conflict", "This ROM is too large to open this way; import it on the Import page instead.");
           throw error;
         }
-        return navigateAfterCall(latest.current.push, `${BINARY_EDITOR_PATH}/edit`, { name, size: bytes.length });
+        return navigateAfterCall(latest.current.push, `${BINARY_EDITOR_PATH}/edit`, { name, size: bytes.length, ...(decodedFrom && { decodedFrom }) });
       },
       binrom_go_to: (input) => binromGoToBinding(latest.current.push)(input),
     },

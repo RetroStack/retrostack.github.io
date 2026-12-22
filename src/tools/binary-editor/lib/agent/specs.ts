@@ -167,7 +167,8 @@ export const binromDeleteDocuments = defineAgentTool({
 export const binromOpenFile = defineAgentTool({
   name: "binrom_open_file",
   title: "Open a file in the editor",
-  description: "Open a ROM file in the editor without saving it to the library first, as Open File does. Returns where it is going.",
+  description:
+    "Open a ROM file in the editor without saving it to the library first, as Open File does. Returns where it is going. An Intel HEX or S-record file opens as the bytes it describes (`decodedFrom`).",
   inputSchema: s.object({ file: fileArgument("The ROM file, up to 16 MB") }, { required: ["file"] }),
   effect: "navigate",
   untrustedOutput: true,

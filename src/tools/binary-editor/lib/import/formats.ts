@@ -116,6 +116,10 @@ export const IMPORT_FORMATS: ImportFormatInfo[] = [
   },
 ];
 
+/** Whether every byte is printable ASCII, a tab or a line break: text, as far as the formats here go. */
+export const isTextContent = (content: Uint8Array) =>
+  content.every((b) => (b >= 0x20 && b <= 0x7e) || b === 0x09 || b === 0x0a || b === 0x0d);
+
 /**
  * Detect format from content
  *
@@ -125,11 +129,7 @@ export const IMPORT_FORMATS: ImportFormatInfo[] = [
 export function detectFormat(content: string | Uint8Array): ImportFormat {
   // Binary data
   if (content instanceof Uint8Array) {
-    // Check if it looks like text
-    const isText = content.every(
-      (b) => (b >= 0x20 && b <= 0x7e) || b === 0x09 || b === 0x0a || b === 0x0d
-    );
-    if (!isText) {
+    if (!isTextContent(content)) {
       return "binary";
     }
     // Convert to string for text detection

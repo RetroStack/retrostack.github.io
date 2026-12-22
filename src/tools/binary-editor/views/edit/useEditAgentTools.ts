@@ -22,6 +22,7 @@ import type { UseBinarySnapshotsResult } from "@/tools/binary-editor/hooks/useBi
 import { BOOKMARK_COLORS, type UseBookmarksResult } from "@/tools/binary-editor/hooks/useBookmarks";
 import { binromRemoveBookmarks, EDIT_SPECS, MAX_READ_BYTES } from "@/tools/binary-editor/lib/agent/editor/specs";
 import { binromGoToBinding } from "@/tools/binary-editor/lib/agent/navigation";
+import { decodedForEditor } from "@/tools/binary-editor/lib/agent/openFile";
 import { calculateAllChecksums } from "@/tools/binary-editor/lib/analysis/checksum";
 import { applyMetadataEdit, BINARY_EDITOR_PATH } from "@/tools/binary-editor/lib/library/documentActions";
 import { shareLink } from "@/tools/binary-editor/lib/storage/sharing";
@@ -533,6 +534,8 @@ export function useEditAgentTools(state: EditAgentState): void {
           if (bytes.length > MAX_FILE_SIZE) throw new AgentToolError("invalid-input", `File too large. Maximum size is ${formatFileSize(MAX_FILE_SIZE)}.`);
           // The question was asked, or skipped, before the file was read; changes made since must not be lost unasked.
           if (latest.current.editor.isDirty && !askedForChanges.current) throw new AgentToolError("conflict", "The document changed while the file was read; call again to be asked about the changes.");
+          // What Open File would refuse to decode, said before the document is replaced.
+          decodedForEditor(bytes, name);
           await ctx.commit(() => latest.current.actions.openFile(new File([new Uint8Array(bytes)], name)));
           await ctx.waitFor(() => latest.current.editor.document?.metadata.fileName === name && !latest.current.editor.isLoading, { what: "the file" });
           return { name: latest.current.editor.document!.name, size: latest.current.editor.data.length };

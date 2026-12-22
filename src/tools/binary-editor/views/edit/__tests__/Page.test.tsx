@@ -338,6 +338,31 @@ describe("Open File over changes that are not saved", () => {
     expect(mockShowToast).toHaveBeenCalledWith('Opened "other.bin"', "success");
   }, PAGE_RENDER_TIMEOUT_MS);
 
+  // The editor's picker offers .hex too, and loaded the file's text as the document.
+  it("opens the bytes an Intel HEX file describes, not its text", async () => {
+    seedPendingFile(ramp(64), "fixture.bin");
+    render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+
+    await pickFile(new File([":04000000DEADBEEFC4\n:00000001FF\n"], "kernal.hex"));
+
+    await waitFor(() => expect(hexCell(0)?.textContent).toBe("DE"), { timeout: 10_000 });
+    expect([1, 2, 3].map((offset) => hexCell(offset)?.textContent)).toEqual(["AD", "BE", "EF"]);
+    expect(hexCell(4)).toBeNull();
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("keeps the document and says what is wrong when an Intel HEX file does not add up", async () => {
+    seedPendingFile(ramp(64), "fixture.bin");
+    render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+
+    await pickFile(new File([":04000000DEADBEEFC5\n:00000001FF\n"], "kernal.hex"));
+
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(expect.stringMatching(/^Intel HEX parse error at line 1: /), "error"));
+    expect(hexCell(0)?.textContent).toBe("00");
+    expect(hexCell(63)).not.toBeNull();
+  }, PAGE_RENDER_TIMEOUT_MS);
+
   it("opens straight away when nothing would be lost", async () => {
     seedPendingFile(ramp(64), "fixture.bin");
     render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);

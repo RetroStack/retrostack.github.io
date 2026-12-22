@@ -307,6 +307,23 @@ runAgentContracts({
         },
       },
       {
+        name: "hands over the bytes an S-record file describes, and says it decoded them",
+        input: { file: { name: "boot.s19", text: "S1070000DEADBEEFC0\nS9030000FC\n" } },
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: true, result: { name: "boot.s19", size: 4, decodedFrom: "s-record", navigatingTo: "/tools/binary-rom-editor/edit" } });
+          expect(setPendingFile).toHaveBeenCalledWith(Buffer.from([0xde, 0xad, 0xbe, 0xef]).toString("base64"), "boot.s19");
+        },
+      },
+      {
+        name: "refuses an Intel HEX file that does not add up, with the line that is wrong",
+        input: { file: { name: "boot.hex", text: ":04000000DEADBEEFC5\n:00000001FF\n" } },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input", message: expect.stringMatching(/^Intel HEX parse error at line 1: /) } });
+          expect(setPendingFile).not.toHaveBeenCalled();
+          expect(push).not.toHaveBeenCalled();
+        },
+      },
+      {
         name: "says when the file is too large to hand over, and goes nowhere",
         input: { file: { name: "big.rom", base64: "AA==" } },
         arrange: () => {

@@ -87,6 +87,23 @@ test.describe("Binary ROM Editor - Landing Page", () => {
   });
 });
 
+test.describe("Binary ROM Editor - Opening a file", () => {
+  // The picker offers .hex, and the editor showed the file's own text: 3A 30 34 ...
+  test("opens an Intel HEX file as the bytes it describes", async ({ page }) => {
+    await gotoSettled(page, "/tools/binary-rom-editor");
+
+    await page.locator("input[type='file']").setInputFiles({
+      name: "kernal.hex",
+      mimeType: "text/plain",
+      buffer: Buffer.from(":04000000DEADBEEFC4\n:00000001FF\n"),
+    });
+
+    await expect(hexCell(page, 0)).toHaveText("DE", { timeout: 30_000 });
+    await expect(hexCell(page, 3)).toHaveText("EF");
+    await expect(hexCell(page, 4)).toHaveCount(0);
+  });
+});
+
 test.describe("Binary ROM Editor - Edit View", () => {
   test("edit page loads successfully", async ({ page }) => {
     await gotoSettled(page, "/tools/binary-rom-editor/edit");

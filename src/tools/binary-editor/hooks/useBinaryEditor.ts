@@ -18,6 +18,7 @@ import { useBinarySelection } from "./useBinarySelection";
 import type { BinaryDocument, ByteSelection, DisplaySettings } from "@/tools/binary-editor/lib/types";
 import { DEFAULT_DISPLAY_SETTINGS, Bookmark } from "@/tools/binary-editor/lib/types";
 import { createDocumentFromFile } from "@/tools/binary-editor/lib/types";
+import { bytesForEditor } from "@/tools/binary-editor/lib/import/openFile";
 import { copyAsHex, copyAsAscii, pasteBytes } from "@/tools/binary-editor/lib/utils/clipboard";
 import {
   indexedDBDocumentStorage,
@@ -437,7 +438,8 @@ export function useBinaryEditor({
       setIsLoading(true);
       try {
         const buffer = await file.arrayBuffer();
-        const bytes = new Uint8Array(buffer);
+        // An Intel HEX or S-record file is opened as the bytes it describes.
+        const { bytes } = bytesForEditor(new Uint8Array(buffer), file.name);
         const doc = createDocumentFromFile(file, bytes);
 
         loadDocument(doc);

@@ -29,6 +29,7 @@ import {
   createEmptyDocument,
   createDocumentFromFile,
 } from "@/tools/binary-editor/lib/types";
+import { undecodedFileMessage } from "@/tools/binary-editor/lib/import/openFile";
 import { base64ToBytes } from "@/tools/binary-editor/lib/utils/conversion";
 import {
 } from "@/tools/binary-editor/lib/utils/crossNavigation";
@@ -344,7 +345,7 @@ export function Page() {
         return true;
       } catch (error) {
         console.error("Failed to open file:", error);
-        showToast("Failed to open file", "error");
+        showToast(undecodedFileMessage(error) ?? "Failed to open file", "error");
         return false;
       }
     },

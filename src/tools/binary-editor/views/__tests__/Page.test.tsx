@@ -330,6 +330,33 @@ describe("opening a file from disk", () => {
     expect(push).toHaveBeenCalledWith("/tools/binary-rom-editor/edit");
   });
 
+  /*
+   * The picker offers .hex, .ihex, .srec and .s19, and handed one to the editor
+   * as it was: the file's own text, where the ROM it describes was meant.
+   */
+  it("hands the editor the bytes an Intel HEX file describes, not its text", async () => {
+    await open();
+    const input = document.querySelector("input[type='file']") as HTMLInputElement;
+
+    await userEvent.setup().upload(input, new File([":04000000DEADBEEFC4\n:00000001FF\n"], "kernal.hex"));
+
+    await waitFor(() => expect(setPendingFile).toHaveBeenCalled());
+    expect(setPendingFile).toHaveBeenCalledWith(Buffer.from([0xde, 0xad, 0xbe, 0xef]).toString("base64"), "kernal.hex");
+    expect(push).toHaveBeenCalledWith("/tools/binary-rom-editor/edit");
+  });
+
+  it("says what is wrong with an Intel HEX file that does not add up, and opens nothing", async () => {
+    await open();
+    const input = document.querySelector("input[type='file']") as HTMLInputElement;
+
+    // The first record's checksum is one off.
+    await userEvent.setup().upload(input, new File([":04000000DEADBEEFC5\n:00000001FF\n"], "kernal.hex"));
+
+    await waitFor(() => expect(toasts[0]?.message).toMatch(/^Intel HEX parse error at line 1: .*To open the file as it is, import it as Binary on the Import page\.$/));
+    expect(setPendingFile).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+  });
+
   it("tells the user about the session limit when the handoff will not fit", async () => {
     /*
      * The two limits disagree, and this is the one test that shows it. The page

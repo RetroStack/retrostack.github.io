@@ -364,7 +364,8 @@ export const binromDownloadDocument = defineAgentTool({
 export const binromLoadFile = defineAgentTool({
   name: "binrom_load_file",
   title: "Open a file here",
-  description: "Open a ROM file in place of the document. As Open File does; unsaved changes are lost.",
+  description:
+    "Open a ROM file in place of the document. As Open File does; unsaved changes are lost. An Intel HEX or S-record file opens as the bytes it describes.",
   inputSchema: s.object({ file: fileArgument("The ROM file, up to 16 MB") }, { required: ["file"] }),
   effect: "destructive",
   untrustedOutput: true,

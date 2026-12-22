@@ -764,6 +764,24 @@ runAgentContracts({
         },
       },
       {
+        name: "opens the bytes an Intel HEX file describes, not its text",
+        input: { file: { name: "new.hex", text: ":04000000DEADBEEFC4\n:00000001FF\n" } },
+        confirm: false,
+        assert: async (outcome, ctx) => {
+          expect(outcome).toEqual({ ok: true, result: { name: "new", size: 4 } });
+          expect(await bytesAt(ctx, 0, 4)).toBe("DE AD BE EF");
+        },
+      },
+      {
+        name: "refuses an Intel HEX file that does not add up, and keeps the document",
+        input: { file: { name: "new.hex", text: ":04000000DEADBEEFC5\n:00000001FF\n" } },
+        confirm: false,
+        assert: async (outcome, ctx) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input", message: expect.stringMatching(/^Intel HEX parse error at line 1: /) } });
+          expect(result<{ size: number }>(await ctx.call("binrom_get_document", {})).size).toBe(64);
+        },
+      },
+      {
         name: "opens a file without asking when nothing would be lost",
         input: { file: { name: "new.bin", base64: "AQ==" } },
         confirm: false,

@@ -1460,6 +1460,13 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Binary ROM Editor: Open File, in the library (button and drop) and in
+  the editor, opens an Intel HEX or S-record file as the bytes it
+  describes. It opened the file's own text. A file named as one that
+  does not add up is refused with the line that is wrong; a raw ROM,
+  whatever its name, and other text open as before. `binrom_open_file`
+  and `binrom_load_file` do the same, and the first returns
+  `decodedFrom`.
 - Binary ROM Editor: the Data Inspector's LE and BE buttons switch the
   byte order, and it is kept for the next visit. They were on the page
   and did nothing, so big-endian values could not be read.

@@ -28,6 +28,7 @@ import { OnboardingTour } from "@/core/components/OnboardingTour";
 import { BINARY_EDITOR_ONBOARDING_STEPS } from "@/tools/binary-editor/lib/onboarding/steps";
 import { MAX_FILE_SIZE, SESSION_TRANSFER_LIMIT } from "@/tools/binary-editor/lib/storage/keys";
 import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
+import { bytesForEditor, undecodedFileMessage } from "@/tools/binary-editor/lib/import/openFile";
 import { readFileAsBytes } from "@/tools/binary-editor/lib/utils/conversion";
 import { characterEditorHref, duplicateDocument, editorHref, exportHref, handOffFile, isQuotaError } from "@/tools/binary-editor/lib/library/documentActions";
 import { MetadataEditModal } from "@/tools/binary-editor/components/modals/MetadataEditModal";
@@ -127,7 +128,8 @@ export function Page() {
       setIsLoading(true);
 
       try {
-        const bytes = await readFileAsBytes(file);
+        // An Intel HEX or S-record file is opened as the bytes it describes.
+        const { bytes } = bytesForEditor(await readFileAsBytes(file), file.name);
 
         // Store file data in sessionStorage for the editor page to pick up.
         handOffFile(bytes, file.name);
@@ -144,7 +146,7 @@ export function Page() {
             `This ROM is too large to open this way. Try a file under ${formatFileSize(SESSION_TRANSFER_LIMIT)}.`,
           );
         } else {
-          toast.error("Failed to read file. Please try again.");
+          toast.error(undecodedFileMessage(error) ?? "Failed to read file. Please try again.");
         }
       } finally {
         setIsLoading(false);

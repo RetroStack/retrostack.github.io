@@ -12,7 +12,8 @@ import { readFileArgument } from "@/core/agent/lib/files";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { binromGoToBinding } from "@/tools/binary-editor/lib/agent/navigation";
 import { IMPORT_SPECS } from "@/tools/binary-editor/lib/agent/specs";
-import { describeImportError, importFile, type ImportResult } from "@/tools/binary-editor/lib/import/formats";
+import { refusedFile } from "@/tools/binary-editor/lib/agent/openFile";
+import { importFile, type ImportResult } from "@/tools/binary-editor/lib/import/formats";
 import { importedDocument } from "@/tools/binary-editor/lib/library/newDocuments";
 import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
 import type { BinaryDocument } from "@/tools/binary-editor/lib/types";
@@ -40,8 +41,7 @@ export function useImportAgentTools(state: ImportAgentState): void {
       try {
         result = await importFile(new File([new Uint8Array(bytes)], fileName), format);
       } catch (error) {
-        const { message, line, content } = describeImportError(error);
-        throw new AgentToolError("invalid-input", content === undefined ? message : `${message}\n${line !== undefined ? `${line}: ` : ""}${content}`);
+        throw refusedFile(error);
       }
       const doc = importedDocument(result, name);
       await latest.current.save(doc);
