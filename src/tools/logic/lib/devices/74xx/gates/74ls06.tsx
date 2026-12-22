@@ -89,9 +89,9 @@ export const IC_74LS06_DEFINITION = defineDipDevice({
       nextDeviceId: 6,
       devices: [
         // The switch is passive: it joins its two pins, it does not drive them.
-        // With nothing on the far side the chip input floated, so the demo
-        // showed the same thing whichever way the switch was thrown.
-        { id: "D4", type: "VCC", x: 50, y: 30 },
+        // An open TTL input reads HIGH, so the far side is ground: closing the
+        // switch takes the input LOW. With VCC there it read HIGH either way.
+        { id: "D4", type: "GND", x: 20, y: 150 },
         { id: "D0", type: "SPST_SWITCH", x: 50, y: 80 },
         { id: "D1", type: "74LS06", x: 180, y: 140 },
         { id: "D2", type: "LED", x: 90, y: 100 },
@@ -101,7 +101,9 @@ export const IC_74LS06_DEFINITION = defineDipDevice({
         { from: { deviceId: "D4", pinName: "OUT" }, to: { deviceId: "D0", pinName: "A" } },
         { from: { deviceId: "D0", pinName: "B" }, to: { deviceId: "D1", pinName: "1A" } },
         { from: { deviceId: "D1", pinName: "1Y" }, to: { deviceId: "D2", pinName: "IN" } },
-        { from: { deviceId: "D1", pinName: "1Y" }, to: { deviceId: "D3", pinName: "IO" } },
+        // The pull-up is on the LED's input: a pull reaches the pin it is wired
+        // to, and that is where the output is read once it lets go.
+        { from: { deviceId: "D3", pinName: "IO" }, to: { deviceId: "D2", pinName: "IN" } },
       ],
     },
   },

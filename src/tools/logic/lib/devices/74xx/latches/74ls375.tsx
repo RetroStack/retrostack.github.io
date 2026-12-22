@@ -124,9 +124,11 @@ export const IC_74LS375_DEFINITION = defineDipDevice({
       version: 1,
       nextDeviceId: 7,
       devices: [
-        // The switch is passive, so G12 floated and the latch never became
-        // transparent — the one thing this demo exists to show.
-        { id: "D5", type: "VCC", x: 50, y: 230 },
+        // The switch is passive, and an open TTL input reads HIGH: open, the
+        // latch is transparent. The far side is ground, so closing the switch
+        // takes G12 LOW and the latch holds. With VCC there G12 read HIGH
+        // either way and the latch could not be seen to hold.
+        { id: "D5", type: "GND", x: 20, y: 230 },
         { id: "D0", type: "DIP_SWITCH", x: 50, y: 100, config: { switchCount: 2 } },
         { id: "D1", type: "SPST_SWITCH", x: 50, y: 160 },
         { id: "D2", type: "74LS375", x: 180, y: 180 },

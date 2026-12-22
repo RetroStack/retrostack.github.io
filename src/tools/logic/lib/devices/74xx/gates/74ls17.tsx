@@ -78,13 +78,18 @@ export const IC_74LS17_DEFINITION = defineDipDevice({
     height: 320,
     schematic: {
       version: 1,
-      nextDeviceId: 5,
+      nextDeviceId: 8,
       devices: [
-        { id: "D0", type: "DIP_SWITCH", x: 50, y: 140, config: { switchCount: 3 } },
+        { id: "D0", type: "DIP_SWITCH", x: 30, y: 30, config: { switchCount: 3 } },
         { id: "D1", type: "74LS17", x: 180, y: 150 },
         { id: "D2", type: "LED", x: 100, y: 130 },
         { id: "D3", type: "LED", x: 100, y: 160 },
         { id: "D4", type: "LED", x: 100, y: 190 },
+        // An open-collector output pulls LOW or lets go. The pull-up on the LED's
+        // input is what makes "let go" a HIGH the LED can show.
+        { id: "D5", type: "PULL_UP_RESISTOR", x: 70, y: 90 },
+        { id: "D6", type: "PULL_UP_RESISTOR", x: 40, y: 120 },
+        { id: "D7", type: "PULL_UP_RESISTOR", x: 10, y: 150 },
       ],
       connections: [
         { from: { deviceId: "D0", pinName: "Q0" }, to: { deviceId: "D1", pinName: "1A" } },
@@ -93,6 +98,9 @@ export const IC_74LS17_DEFINITION = defineDipDevice({
         { from: { deviceId: "D1", pinName: "1Y" }, to: { deviceId: "D2", pinName: "IN" } },
         { from: { deviceId: "D1", pinName: "2Y" }, to: { deviceId: "D3", pinName: "IN" } },
         { from: { deviceId: "D1", pinName: "3Y" }, to: { deviceId: "D4", pinName: "IN" } },
+        { from: { deviceId: "D5", pinName: "IO" }, to: { deviceId: "D2", pinName: "IN" } },
+        { from: { deviceId: "D6", pinName: "IO" }, to: { deviceId: "D3", pinName: "IN" } },
+        { from: { deviceId: "D7", pinName: "IO" }, to: { deviceId: "D4", pinName: "IN" } },
       ],
     },
   },

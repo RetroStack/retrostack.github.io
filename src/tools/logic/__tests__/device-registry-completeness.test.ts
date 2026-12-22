@@ -342,6 +342,81 @@ describe("every showcase runs", () => {
     });
   });
 
+  /*
+   * A switch in a demo is there to be clicked. An open switch drives nothing,
+   * and closed it passes what is on its other side: with nothing there, or
+   * with VCC there on a TTL part, whose open inputs read HIGH anyway, the pin
+   * it leads to read the same whichever way the switch stood.
+   */
+  describe("every switch in a demo changes the level on a pin it is wired to", () => {
+    const SWITCHES = new Set(["PUSH_BUTTON", "SPST_SWITCH"]);
+    const withSwitches = SHOWCASES.filter(([, showcase]) => showcase.schematic.devices.some((device) => SWITCHES.has(device.type)));
+
+    it.each(withSwitches)("%s", (_type, showcase) => {
+      const runtime = build(showcase);
+      const typeOf = (id: DeviceId) => runtime.getDevice(id)!.type;
+      const settle = () => {
+        for (let i = 0; i < 8; i += 1) runtime.loop();
+      };
+      settle();
+
+      const inert: string[] = [];
+      for (const id of runtime.getAllDevices().filter((device) => SWITCHES.has(typeOf(device)))) {
+        // The pins on the far side of the switch from its supply
+        const led = runtime.getConnections().flatMap(({ from, to }) => {
+          if (from.deviceId === id && !SWITCHES.has(typeOf(to.deviceId))) return [to];
+          if (to.deviceId === id && !["VCC", "GND"].includes(typeOf(from.deviceId)) && !SWITCHES.has(typeOf(from.deviceId))) return [from];
+          return [];
+        });
+        const levels = () => JSON.stringify(led.map((pin) => runtime.getDevice(pin.deviceId)!.context.input.get(pin.pinName)));
+        const open = levels();
+        runtime.triggerClick(id);
+        settle();
+        if (levels() === open) inert.push(`${id} (${typeOf(id)}) to ${led.map((pin) => `${pin.deviceId}.${pin.pinName}`).join(", ")}`);
+        runtime.triggerClick(id);
+        settle();
+      }
+
+      expect(inert).toEqual([]);
+    });
+  });
+
+  /*
+   * An open-collector output pulls LOW or lets go. An LED wired to one with
+   * no pull-up shows the LOW and then nothing: it reads High-Z where the part
+   * means HIGH, so half of what the demo is for cannot be seen.
+   */
+  describe("an LED on an open-collector output shows HIGH as well as LOW", () => {
+    it.each(["74LS06", "74LS17", "74LS170", "74LS189", "74LS289", "74LS685", "74LS689"])("%s", (type) => {
+      const runtime = build(DEVICE_INDEX[type]!.showcaseSchematic!);
+      const all = (wanted: string) => runtime.getAllDevices().filter((id) => runtime.getDevice(id)!.type === wanted);
+      const settle = () => {
+        for (let i = 0; i < 8; i += 1) runtime.loop();
+      };
+      const dark = () => all("LED").filter((id) => runtime.getDevice(id)!.context.input.get("IN") === null);
+      settle();
+      const seen = new Set<unknown>(all("LED").map((id) => runtime.getDevice(id)!.context.input.get("IN")));
+      expect(dark()).toEqual([]);
+
+      // Through every switch and every position of every switch bank, and back
+      const clicks: Array<[DeviceId, string | undefined]> = all("SPST_SWITCH").map((id) => [id, undefined]);
+      for (const bank of all("DIP_SWITCH")) {
+        const count = runtime.getDevice(bank)!.context.config.get("switchCount") as number;
+        for (let i = 0; i < count; i += 1) clicks.push([bank, `sw${i}`]);
+      }
+      for (const [id, region] of clicks) {
+        for (let k = 0; k < 2; k += 1) {
+          runtime.triggerClick(id, region);
+          settle();
+          expect(dark()).toEqual([]);
+          for (const led of all("LED")) seen.add(runtime.getDevice(led)!.context.input.get("IN"));
+        }
+      }
+      // A demo with switches shows both levels; one without holds a single state.
+      if (clicks.length > 0) expect([...seen].sort()).toEqual([false, true]);
+    });
+  });
+
   it.each(SHOWCASES)("%s reports no runtime errors after settling", (_type, showcase) => {
     const runtime = build(showcase);
     for (let i = 0; i < 10; i += 1) runtime.loop();

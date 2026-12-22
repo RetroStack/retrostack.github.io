@@ -129,7 +129,7 @@ export const IC_74LS164_DEFINITION = defineDipDevice({
     height: 350,
     schematic: {
       version: 1,
-      nextDeviceId: 10,
+      nextDeviceId: 11,
       devices: [
         { id: "D0", type: "VCC", x: 310, y: 180 },
         { id: "D1", type: "PUSH_BUTTON", x: 60, y: 90 },
@@ -140,6 +140,9 @@ export const IC_74LS164_DEFINITION = defineDipDevice({
         { id: "D6", type: "LED", x: 60, y: 170 },
         { id: "D7", type: "LED", x: 60, y: 200 },
         { id: "D8", type: "LED", x: 60, y: 230 },
+        // An open switch drives nothing, and a TTL input left open reads HIGH. With
+        // ground on the switch's other side, closing it takes the input LOW.
+        { id: "D10", type: "GND", x: 15, y: 160 },
       ],
       connections: [
         { from: { deviceId: "D0", pinName: "OUT" }, to: { deviceId: "D4", pinName: "CLR" } },
@@ -150,6 +153,7 @@ export const IC_74LS164_DEFINITION = defineDipDevice({
         { from: { deviceId: "D4", pinName: "QB" }, to: { deviceId: "D6", pinName: "IN" } },
         { from: { deviceId: "D4", pinName: "QC" }, to: { deviceId: "D7", pinName: "IN" } },
         { from: { deviceId: "D4", pinName: "QD" }, to: { deviceId: "D8", pinName: "IN" } },
+        { from: { deviceId: "D10", pinName: "OUT" }, to: { deviceId: "D1", pinName: "A" } },
       ],
     },
   },

@@ -918,6 +918,14 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: twenty-three 74xx catalogue demos can show what
+  their part does. In seventeen the switch changed nothing, because its
+  other side was open, or was VCC on an input that reads HIGH when open
+  anyway; it is ground now (74LS06, 74, 75, 100, 116, 125, 126, 157,
+  164, 165, 245, 257, 259, 279, 373, 375, 595). In seven an LED sat on
+  an open-collector output with no pull-up that reached it and went dark
+  where the part means HIGH; each has a pull-up on its input (74LS06,
+  17, 170, 189, 289, 685, 689).
 - Logic Simulator: the Digital Analyzer draws each sample under the tick
   it was taken at. A sniffer added after others had run was drawn from
   the left edge, its first sample under their first.
