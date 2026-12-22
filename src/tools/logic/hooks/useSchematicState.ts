@@ -638,6 +638,8 @@ export function useSchematicState(
     });
     // Clear selection when starting placement
     setSelection(null);
+    // The click that places it is a click of the Select mode: in Pan it pans
+    setEditMouseMode("select");
   }, [setSelection]);
 
   const updatePlacementPreview = useCallback((position: Point) => {
@@ -1228,7 +1230,28 @@ export function useSchematicState(
   // document that may no longer be the one on the sheet. The tool that was
   // chosen stays chosen; it is no gesture.
   const [gesturesEnded, setGesturesEnded] = useState(0);
-  const { cancelDecorationDraw } = decorationDrawing;
+  const { cancelDecorationDraw, setActiveDecorationTool: setDecorationTool } = decorationDrawing;
+
+  // A device being placed and a drawing tool wait for a click on the sheet,
+  // and in the Pan mouse mode a click pans: the device followed the pointer,
+  // the tool showed its crosshair, and no click finished either. Choosing
+  // one goes back to Select, and picking Pan puts both away.
+  const setActiveDecorationTool = useCallback(
+    (tool: Parameters<typeof setDecorationTool>[0]) => {
+      setDecorationTool(tool);
+      if (tool) setEditMouseMode("select");
+    },
+    [setDecorationTool]
+  );
+  const setEditMouseModePuttingToolsAway = useCallback(
+    (next: EditMouseMode) => {
+      setEditMouseMode(next);
+      if (next !== "pan") return;
+      setDecorationTool(null);
+      cancelDevicePlacement();
+    },
+    [setDecorationTool, cancelDevicePlacement]
+  );
   const { completeDecorationResize } = decorationResize;
   const { completeDecorationDrag } = decorationDrag;
   const { releaseWireSegmentDrag } = wireSegmentDrag;
@@ -1286,13 +1309,13 @@ export function useSchematicState(
       mode,
       setMode: setModeEndingGestures,
       editMouseMode,
-      setEditMouseMode,
+      setEditMouseMode: setEditMouseModePuttingToolsAway,
       bezierEditMode,
       setBezierEditMode,
       touchSelectMode,
       setTouchSelectMode,
     }),
-    [mode, setModeEndingGestures, editMouseMode, setEditMouseMode, bezierEditMode, setBezierEditMode, touchSelectMode, setTouchSelectMode]
+    [mode, setModeEndingGestures, editMouseMode, setEditMouseModePuttingToolsAway, bezierEditMode, setBezierEditMode, touchSelectMode, setTouchSelectMode]
   );
 
   const runtimeSlice = useMemo<SchematicRuntimeSlice>(
@@ -1350,10 +1373,11 @@ export function useSchematicState(
       completeRectangleSelect,
       cancelRectangleSelect,
       ...decorationDrawing,
+      setActiveDecorationTool,
       ...decorationResize,
       ...decorationDrag,
     }),
-    [wireDrawState, startWireDraw, startWireDrawFromJunction, updateWirePreview, completeWireDraw, cancelWireDraw, placementState, startDevicePlacement, updatePlacementPreview, completeDevicePlacement, cancelDevicePlacement, lastAddedDeviceType, gesturesEnded, wireSegmentDrag, rectangleSelectState, startRectangleSelect, updateRectangleSelect, completeRectangleSelect, cancelRectangleSelect, decorationDrawing, decorationResize, decorationDrag]
+    [wireDrawState, startWireDraw, startWireDrawFromJunction, updateWirePreview, completeWireDraw, cancelWireDraw, setActiveDecorationTool, placementState, startDevicePlacement, updatePlacementPreview, completeDevicePlacement, cancelDevicePlacement, lastAddedDeviceType, gesturesEnded, wireSegmentDrag, rectangleSelectState, startRectangleSelect, updateRectangleSelect, completeRectangleSelect, cancelRectangleSelect, decorationDrawing, decorationResize, decorationDrag]
   );
 
   const clipboard = useSchematicClipboard({

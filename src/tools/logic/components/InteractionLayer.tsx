@@ -37,7 +37,9 @@ export interface InteractionLayerProps {
  */
 function InteractionLayerComponent({ mousePosition }: InteractionLayerProps) {
   const { mode } = useSchematicMode();
-  const { runtime } = useSchematicRuntime();
+  // The runtime is one object, changed in place: the config version is what
+  // moves when something set on a device changes its layout.
+  const { runtime, configVersion } = useSchematicRuntime();
   const { positions, junctions } = useSchematicDocument();
   const { selection, highlightedPin, highlightedConnection } = useSchematicSelection();
   const { wireDrawState, placementState, rectangleSelectState } = useSchematicInteraction();
@@ -119,6 +121,7 @@ function InteractionLayerComponent({ mousePosition }: InteractionLayerProps) {
           deviceId={selection.deviceId}
           positions={positions}
           runtime={runtime.runtime}
+          configVersion={configVersion}
         />
       )}
 
@@ -131,6 +134,7 @@ function InteractionLayerComponent({ mousePosition }: InteractionLayerProps) {
             deviceId={deviceId}
             positions={positions}
             runtime={runtime.runtime}
+            configVersion={configVersion}
           />
         ))}
 

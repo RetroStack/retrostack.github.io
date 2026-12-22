@@ -918,6 +918,16 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: a drag let go of outside the canvas ends there. A
+  device, a shape, a wire segment or a rubber band let go of over a panel
+  or the toolbar went on following the pointer when it came back.
+- Logic Simulator: Add Device and the drawing tools work from the Pan
+  mouse mode. Choosing one goes back to Select, where the click that
+  finishes it is heard; picking Pan puts the tool away.
+- Logic Simulator: a PDF export with "Fit to Content" keeps a drawing
+  taller than it is wide on its page. Most of it fell off the page.
+- Logic Simulator: the brackets around a selected device follow it when a
+  setting changes its size, such as a gate given more inputs.
 - Logic Simulator: 47 of the 74xx decoders, multiplexers, buffers,
   adders and comparators pass an Invalid input on to the outputs it
   decides, as their siblings did. They took a conflict on an input for

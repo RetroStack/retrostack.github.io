@@ -178,6 +178,45 @@ test.describe("Logic editor circuit", () => {
     expect([...after][0]).not.toBe([...before][0]);
   });
 
+  test("a device let go of outside the canvas stays where it was let go", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+
+    await logic.goto(page);
+    await buildLitLed(page);
+
+    // Drag the LED down and carry on out over the toolbar above the canvas,
+    // and let go there. The canvas ended a drag on its own mouse-up only, so
+    // it never heard of this one: back over the canvas with no button held,
+    // the LED went on following the pointer.
+    const box = await logic.canvas(page).boundingBox();
+    await page.mouse.move(box!.x + LED.x + 20, box!.y + LED.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(box!.x + LED.x + 20, box!.y + LED.y + 100, { steps: 8 });
+    await page.mouse.move(box!.x + LED.x + 20, box!.y - 30, { steps: 8 });
+    await page.mouse.up();
+    await settle(page);
+    const letGo = await logic.wirePaths(page);
+
+    await page.mouse.move(box!.x + LED.x + 140, box!.y + LED.y + 180, { steps: 8 });
+    await settle(page);
+
+    expect(await logic.wirePaths(page)).toEqual(letGo);
+  });
+
+  test("Add Device places a device when the Pan mouse mode was on", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+
+    await logic.goto(page);
+    await page.getByRole("button", { name: "Pan", exact: true }).click();
+    await settle(page);
+
+    // In Pan a click pans. The device to place followed the pointer and no
+    // click ever put it down; choosing it goes back to Select now.
+    await placeDevice(page, "LED", LED.x, LED.y);
+
+    await expect(page.locator("g.devices-layer > g")).toHaveCount(1);
+  });
+
   test("aligning two devices re-routes their wires", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "chromium", "one project is enough");
 

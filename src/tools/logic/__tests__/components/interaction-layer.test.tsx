@@ -12,9 +12,11 @@
  * They take props rather than context, so they are rendered directly. The
  * assertions are on the SVG that comes out, because that is the whole output.
  */
-import { fireEvent, render } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { act, fireEvent, render } from "@testing-library/react";
+import { createRef, useImperativeHandle, type ReactNode, type Ref } from "react";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
+import { SchematicProvider, useSchematicRuntime, useSchematicSelection } from "@/tools/logic/lib/SchematicContext";
+import { InteractionLayer } from "@/tools/logic/components/InteractionLayer";
 import { DevicePlacementPreview } from "@/tools/logic/components/interaction/DevicePlacementPreview";
 import { RectangleSelectionFrame } from "@/tools/logic/components/interaction/RectangleSelectionFrame";
 import {
@@ -284,5 +286,61 @@ describe("SnifferMarker", () => {
     );
 
     expect(container.querySelector("svg")!.children).toHaveLength(0);
+  });
+});
+
+/*
+ * The brackets around a selected device are drawn from its layout, and the
+ * layout is read from the runtime, which is one object changed in place. A
+ * gate given more inputs grew on the sheet, and its brackets kept the size of
+ * the gate it had been until something else redrew them.
+ */
+describe("the brackets around a selected device", () => {
+  type Sheet = { runtime: ReturnType<typeof useSchematicRuntime>["runtime"]; select: ReturnType<typeof useSchematicSelection>["setSelection"] };
+
+  function Handle({ ref }: { ref: Ref<Sheet> }) {
+    const { runtime } = useSchematicRuntime();
+    const { setSelection } = useSchematicSelection();
+    useImperativeHandle(ref, () => ({ runtime, select: setSelection }), [runtime, setSelection]);
+    return null;
+  }
+
+  function mount() {
+    const logic = new LogicRuntime();
+    const gate = logic.addDevice("AND");
+    const other = logic.addDevice("AND");
+    const sheet = createRef<Sheet>();
+    const { container } = render(
+      <SchematicProvider schematicData={{ version: 1, runtime: logic.serialize(), positions: new Map([[gate, at(100, 200)], [other, at(300, 200)]]) }}>
+        <Handle ref={sheet} />
+        <svg>
+          <InteractionLayer />
+        </svg>
+      </SchematicProvider>,
+    );
+    /** The height of each dashed outline, one a selected device. */
+    const outlines = () => [...container.querySelectorAll('rect[stroke-dasharray="2 4"]')].map((outline) => Number(outline.getAttribute("height")));
+    return { sheet, gate, other, outlines };
+  }
+
+  it("follow the device when what is set on it changes its size", () => {
+    const { sheet, gate, outlines } = mount();
+    act(() => sheet.current!.select({ type: "device", deviceId: gate }));
+    const [twoInputs] = outlines();
+
+    act(() => sheet.current!.runtime.setConfig(gate, "inputCount", 8));
+
+    expect(outlines()[0]).toBeGreaterThan(twoInputs);
+  });
+
+  it("follow each device of several", () => {
+    const { sheet, gate, other, outlines } = mount();
+    act(() => sheet.current!.select({ type: "multi", deviceIds: [gate, other], wireIds: [] }));
+    const [first, second] = outlines();
+
+    act(() => sheet.current!.runtime.setConfig(other, "inputCount", 8));
+
+    expect(outlines()).toEqual([first, expect.any(Number)]);
+    expect(outlines()[1]).toBeGreaterThan(second);
   });
 });

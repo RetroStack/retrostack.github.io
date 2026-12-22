@@ -723,6 +723,68 @@ describe("the clipboard", () => {
   });
 });
 
+/*
+ * A device being placed and a drawing tool both wait for a click on the
+ * sheet, and in the Pan mouse mode a click pans. Add Device there showed the
+ * device following the pointer and a drawing tool showed its crosshair, and
+ * no click ever finished either.
+ */
+describe("tools that wait for a click, and the Pan mouse mode", () => {
+  const inPan = () => {
+    const view = mount();
+    act(() => view.result.current.mode.setEditMouseMode("pan"));
+    return view;
+  };
+
+  it("goes back to Select when a device is to be placed", () => {
+    const { result } = inPan();
+
+    act(() => result.current.interaction.startDevicePlacement("LED"));
+
+    expect(result.current.mode.editMouseMode).toBe("select");
+    expect(result.current.interaction.placementState.isPlacing).toBe(true);
+  });
+
+  it("goes back to Select when a drawing tool is chosen, and stays in Pan when one is put away", () => {
+    const { result } = inPan();
+
+    act(() => result.current.interaction.setActiveDecorationTool("rectangle"));
+    expect(result.current.mode.editMouseMode).toBe("select");
+
+    act(() => result.current.mode.setEditMouseMode("pan"));
+    act(() => result.current.interaction.setActiveDecorationTool(null));
+    expect(result.current.mode.editMouseMode).toBe("pan");
+  });
+
+  it("puts the drawing tool away when Pan is picked", () => {
+    const { result } = mount();
+    act(() => result.current.interaction.setActiveDecorationTool("line"));
+
+    act(() => result.current.mode.setEditMouseMode("pan"));
+
+    expect(result.current.interaction.activeDecorationTool).toBeNull();
+    expect(result.current.mode.editMouseMode).toBe("pan");
+  });
+
+  it("gives up a placement when Pan is picked", () => {
+    const { result } = mount();
+    act(() => result.current.interaction.startDevicePlacement("LED"));
+
+    act(() => result.current.mode.setEditMouseMode("pan"));
+
+    expect(result.current.interaction.placementState.isPlacing).toBe(false);
+  });
+
+  it("keeps the tool when Select is picked", () => {
+    const { result } = mount();
+    act(() => result.current.interaction.setActiveDecorationTool("line"));
+
+    act(() => result.current.mode.setEditMouseMode("select"));
+
+    expect(result.current.interaction.activeDecorationTool).toBe("line");
+  });
+});
+
 describe("grouping", () => {
   /*
    * Deleting a member of a group left it listed in the group. The file was

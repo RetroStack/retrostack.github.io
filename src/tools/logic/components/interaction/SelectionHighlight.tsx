@@ -23,6 +23,13 @@ export interface DeviceSelectionHighlightProps {
   deviceId: DeviceId;
   positions: Map<DeviceId, DevicePosition>;
   runtime: LogicRuntime;
+  /**
+   * Moves when something set on a device may have changed its layout. Not
+   * read: the component is memoised, the runtime is one object changed in
+   * place, and without a prop that changes the brackets kept the size the
+   * device had before.
+   */
+  configVersion?: number;
 }
 
 function DeviceSelectionHighlightComponent({

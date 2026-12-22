@@ -106,6 +106,8 @@ function SchematicCanvasComponent({
   // Track mouse position for interaction layer
   const [mousePosition, setMousePosition] = useState<Point | null>(null);
   const lastMousePositionRef = useRef<Point | null>(null);
+  // Ends a drag that is under way and says whether there was one (set further down, where the drags are known)
+  const endStrayDragRef = useRef<(clientX: number, clientY: number) => boolean>(() => false);
 
   // Track if mouse down was on empty canvas (for rectangle selection vs click)
   // Also tracks modifier keys at the time of mouse down
@@ -165,6 +167,10 @@ function SchematicCanvasComponent({
   // Handle mouse move (for preview updates and dragging)
   const handleMouseMove = useCallback(
     (e: React.MouseEvent) => {
+      // A drag with no button down was let go of where no mouse-up could be
+      // heard, outside the window: it ends here.
+      if (e.buttons === 0 && endStrayDragRef.current(e.clientX, e.clientY)) return;
+
       // Update zoom/pan if panning is allowed (but not if dragging device, wire segment, rectangle selecting, or decoration operations)
       if (isPanningAllowed && !deviceDrag.state.isDragging && !wireSegmentDragState.isDragging && !rectangleSelectState.isSelecting && !decorationDrawState.isDrawing && !decorationResizeState.isResizing && !decorationDragState.isDragging) {
         zoomHandlers.onMouseMove(e);
@@ -252,9 +258,9 @@ function SchematicCanvasComponent({
     [zoomHandlers, screenToSvg, wireDrawing, devicePlacement, deviceDrag, rectangleSelectState.isSelecting, updateRectangleSelect, isSelectMode, startRectangleSelect, isPanningAllowed, getSelectionModifier, wireSegmentDragState.isDragging, updateWireSegmentDrag, decorationDrawState.isDrawing, updateDecorationDraw, decorationResizeState.isResizing, updateDecorationResize, decorationDragState.isDragging, updateDecorationDrag, activeDecorationTool]
   );
 
-  // Handle mouse up
-  const handleMouseUp = useCallback(
-    (e: React.MouseEvent) => {
+  // End whatever the mouse was doing, at a point of the window
+  const endGesture = useCallback(
+    (clientX: number, clientY: number) => {
       // Clear canvas mouse down ref
       canvasMouseDownRef.current = null;
 
@@ -272,7 +278,7 @@ function SchematicCanvasComponent({
 
       // Handle decoration drawing completion
       if (decorationDrawState.isDrawing) {
-        const svgPos = screenToSvg(e.clientX, e.clientY);
+        const svgPos = screenToSvg(clientX, clientY);
         // `click` fires after `mouseup`, and the canvas click handler ends by
         // clearing the selection — so the decoration that was just drawn, and
         // selected by `completeDecorationDraw`, was deselected again before the
@@ -307,6 +313,40 @@ function SchematicCanvasComponent({
     },
     [deviceDrag, zoomHandlers, rectangleSelectState.isSelecting, completeRectangleSelect, wireSegmentDragState.isDragging, completeWireSegmentDrag, autoConnectWiresToDevice, decorationDrawState.isDrawing, completeDecorationDraw, screenToSvg, decorationResizeState.isResizing, completeDecorationResize, decorationDragState.isDragging, completeDecorationDrag]
   );
+
+  const handleMouseUp = useCallback((e: React.MouseEvent) => endGesture(e.clientX, e.clientY), [endGesture]);
+
+  // A drag that is under way: a button is down until it ends.
+  const dragUnderWay =
+    deviceDrag.state.isDragging ||
+    wireSegmentDragState.isDragging ||
+    rectangleSelectState.isSelecting ||
+    decorationDragState.isDragging ||
+    decorationResizeState.isResizing ||
+    decorationDrawState.isDrawing;
+
+  // The button can come up anywhere. The canvas ended a drag on its own
+  // mouse-up only, so one let go of over a panel or the toolbar was never
+  // ended: back over the canvas with no button held, the device, the shape
+  // or the rubber band went on following the pointer.
+  useEffect(() => {
+    if (!dragUnderWay) return;
+    const letGo = (event: MouseEvent) => {
+      // Inside the canvas its own handler has it
+      if (event.target instanceof Node && containerRef.current?.contains(event.target)) return;
+      endGesture(event.clientX, event.clientY);
+    };
+    window.addEventListener("mouseup", letGo);
+    return () => window.removeEventListener("mouseup", letGo);
+  }, [dragUnderWay, endGesture]);
+
+  useEffect(() => {
+    endStrayDragRef.current = (clientX, clientY) => {
+      if (!dragUnderWay) return false;
+      endGesture(clientX, clientY);
+      return true;
+    };
+  }, [dragUnderWay, endGesture]);
 
   // Handle mouse down on canvas background (for rectangle selection and decoration drawing)
   const handleCanvasMouseDown = useCallback(

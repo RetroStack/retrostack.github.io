@@ -117,11 +117,12 @@ export function useSchematicExport({ getSvg, getContentBounds }: UseSchematicExp
             pdfWidth = widthMm + 20;
             pdfHeight = heightMm + 20;
           }
-          let orientation: "portrait" | "landscape" = "landscape";
-          if (pdfWidth < pdfHeight) {
-            orientation = "portrait";
-            [pdfWidth, pdfHeight] = [pdfHeight, pdfWidth];
-          }
+          // The orientation that the page's own sides have. A page taller
+          // than wide had its sides swapped here to name the larger first,
+          // which the library swaps back for a portrait page; but the
+          // drawing was then centred on the swapped sides, and most of a
+          // tall drawing fell off its "Fit to Content" page.
+          const orientation: "portrait" | "landscape" = pdfWidth < pdfHeight ? "portrait" : "landscape";
 
           const pdf = new jsPDF({ orientation, unit: "mm", format: pageSize === "custom" ? [pdfWidth, pdfHeight] : pageSize });
           pdf.addImage(canvas.toDataURL("image/png", 1.0), "PNG", (pdfWidth - widthMm) / 2, (pdfHeight - heightMm) / 2, widthMm, heightMm);

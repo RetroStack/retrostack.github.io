@@ -269,6 +269,31 @@ describe("exporting PDF", () => {
     expect(jsPDF).toHaveBeenCalledWith(expect.objectContaining({ format: [140, 90] }));
   });
 
+  it("keeps a drawing taller than it is wide on its custom page", async () => {
+    // 160x560 px with the padding, at 2 px/mm: 80x280 mm on a page of 100x300.
+    // The page's sides were swapped to name the larger first, and the
+    // drawing was then centred on the swapped page: 110 mm in from the left
+    // of a page 100 mm wide, and 90 mm above its top.
+    const tall: Bounds = { minX: 0, minY: 0, maxX: 120, maxY: 520 };
+    const { result } = mount(canvasSvg(), tall);
+
+    await act(async () => result.current.exportPDF({ format: "pdf", pageSize: "custom", pixelsPerMm: 2 }));
+
+    expect(addImage.mock.calls[0].slice(2)).toEqual([10, 10, 80, 280]);
+    const { jsPDF } = jest.requireMock("jspdf") as { jsPDF: jest.Mock };
+    expect(jsPDF).toHaveBeenCalledWith(expect.objectContaining({ orientation: "portrait", format: [100, 300] }));
+  });
+
+  it("puts a wide drawing 10 mm in from each edge of its custom page", async () => {
+    const { result } = mount();
+
+    await act(async () => result.current.exportPDF({ format: "pdf", pageSize: "custom", pixelsPerMm: 2 }));
+
+    const { jsPDF } = jest.requireMock("jspdf") as { jsPDF: jest.Mock };
+    expect(jsPDF).toHaveBeenCalledWith(expect.objectContaining({ orientation: "landscape", format: [140, 90] }));
+    expect(addImage.mock.calls[0].slice(2)).toEqual([10, 10, 120, 70]);
+  });
+
   it("centres the drawing on the page", async () => {
     const { result } = mount();
 
