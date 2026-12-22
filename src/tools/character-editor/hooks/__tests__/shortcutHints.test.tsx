@@ -71,8 +71,9 @@ describe("the editor's shortcut table", () => {
 
     const shared = [...byKey].filter(([, descriptions]) => descriptions.length > 1);
     expect(shared).toEqual([
-      ["delete", ["Delete selection pixels", "Delete selected"]],
-      ["backspace", ["Delete selection pixels", "Delete selected"]],
+      // As the shortcut sheet lists them: each says what it deletes.
+      ["delete", ["Delete the selected pixels", "Delete selected characters"]],
+      ["backspace", ["Delete the selected pixels", "Delete selected characters"]],
     ]);
   });
 

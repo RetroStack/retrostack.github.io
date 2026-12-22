@@ -59,6 +59,7 @@ jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({ useChar
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 
+import { act, fireEvent, screen } from "@testing-library/react";
 import type { AgentContractContext } from "@/core/agent/testing/runAgentContracts";
 import type { AgentResult } from "@/core/agent/lib/registry";
 import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
@@ -172,6 +173,35 @@ runAgentContracts({
         name: "reads a run of characters as rows of # and .",
         input: { start: 0, count: 2 },
         assert: (outcome) => expect(outcome).toEqual({ ok: true, result: { total: 8, characters: [{ index: 0, rows: DIAGONAL }, { index: 1, rows: new Array(8).fill(FULL) }] } }),
+      },
+      {
+        // Delete is bound twice: to the selected pixels while there are some, and to the
+        // selected characters. The characters' binding came first and always won, so with
+        // pixels selected Delete asked whether to delete the character.
+        name: "reads the character after Delete has cleared its selected pixels, and nothing was asked about characters",
+        input: { start: 0, count: 1 },
+        arrange: async () => {
+          const press = (key: string) =>
+            act(() => {
+              document.body.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+            });
+          press("q");
+          const canvas = screen.getByTestId("editor-canvas").querySelector("canvas")!;
+          // jsdom lays nothing out: the canvas is where it is drawn, one unit to the pixel.
+          canvas.getBoundingClientRect = () => ({ left: 0, top: 0, right: canvas.width, bottom: canvas.height, width: canvas.width, height: canvas.height, x: 0, y: 0, toJSON: () => ({}) });
+          // The middle of a pixel of the grid: twenty to a cell, with a line of one between.
+          const at = (row: number, col: number) => ({ clientX: 1 + col * 21 + 10, clientY: 1 + row * 21 + 10, button: 0 });
+          fireEvent.mouseDown(canvas, at(0, 0));
+          fireEvent.mouseMove(canvas, at(1, 1));
+          fireEvent.mouseUp(canvas, at(1, 1));
+          press("Delete");
+        },
+        assert: (outcome) => {
+          // The diagonal's first two pixels lay in the selection; the rest of it is as it was.
+          expect(result<{ characters: { rows: string[] }[] }>(outcome).characters[0]!.rows).toEqual([BLANK, BLANK, ...DIAGONAL.slice(2)]);
+          expect(screen.queryByText("Delete Character?")).not.toBeInTheDocument();
+          expect(result<{ total: number }>(outcome).total).toBe(8);
+        },
       },
       {
         name: "stops a run at the set's end",

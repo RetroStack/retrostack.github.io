@@ -234,13 +234,13 @@ export function createEditorShortcuts(actions: {
           {
             key: "Delete",
             action: actions.deleteSelectionPixels,
-            description: "Delete selection pixels",
+            description: "Delete the selected pixels",
             context: "Selection",
           },
           {
             key: "Backspace",
             action: actions.deleteSelectionPixels,
-            description: "Delete selection pixels",
+            description: "Delete the selected pixels",
             context: "Selection",
           },
         ]
@@ -248,13 +248,13 @@ export function createEditorShortcuts(actions: {
     {
       key: "Delete",
       action: actions.deleteSelected,
-      description: "Delete selected",
+      description: "Delete selected characters",
       context: "Sidebar",
     },
     {
       key: "Backspace",
       action: actions.deleteSelected,
-      description: "Delete selected",
+      description: "Delete selected characters",
       context: "Sidebar",
     },
 

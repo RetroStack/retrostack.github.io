@@ -1460,6 +1460,11 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Character ROM Editor: **changed key.** With pixels selected, Delete
+  and Backspace clear those pixels and no longer ask to delete the
+  character; with none selected they ask as before, and in the
+  character list they always mean the characters. The shortcut sheet
+  says which is which.
 - Character ROM Editor: a shared set whose save fails stays on the page,
   with the reason beside the button and in a toast, and can be saved
   again. The page showed "Unable to Load" in its place. A save that
