@@ -16,6 +16,8 @@ jest.mock("jspdf", () => ({
 }));
 
 import { strFromU8, unzipSync } from "fflate";
+import { readGridMetadata } from "@/tools/character-editor/lib/exports/pngMetadata";
+import { readImportOptionsFromPng } from "@/tools/character-editor/lib/import/imageImport";
 import { exportToCombinedPng, exportToPngZip } from "@/tools/character-editor/lib/exports/pngMulti";
 import {
   exportToMultiPagePdf,
@@ -60,7 +62,7 @@ import {
   getDefaultCHeaderOptions,
   getDefaultAssemblyOptions,
 } from "@/tools/character-editor/lib/exports/types";
-import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
+import { fillRects, installCanvas2D, lastCanvas, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
 import type { CharacterSet } from "@/core/lib/rom/types";
 import { createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
 
@@ -131,6 +133,52 @@ describe("exportToCombinedPng", () => {
     const small = await exportToCombinedPng([set("A", 2)], pngOptions());
     const large = await exportToCombinedPng([set("A", 32), set("B", 32)], pngOptions());
     expect(large.size).toBeGreaterThanOrEqual(small.size);
+  });
+
+  /*
+   * One sheet of several sets was drawn in cells of the first set's size, so
+   * a taller set's characters lost their lower rows. And it carried none of
+   * the grid's description that a sheet of one set does, so it came back in
+   * through the importer as a guess.
+   */
+  it("draws cells as large as the largest set, so that no set's characters are cut", async () => {
+    const short = createMockCharacterSet({ metadata: { name: "Short" }, characterCount: 1, config: { width: 8, height: 8 } });
+    const tall = createMockCharacterSet({ metadata: { name: "Tall" }, characterCount: 1, config: { width: 8, height: 16 } });
+    tall.characters[0]!.pixels = Array.from({ length: 16 }, (_, row) => Array.from({ length: 8 }, (_, col) => row === 15 && col === 7));
+
+    await exportToCombinedPng([short, tall], { ...pngOptions(), pngOptions: { ...pngOptions().pngOptions, columns: 2, showGrid: false, transparent: true } });
+
+    // Two cells of 8 by 16 side by side, at one unit to the pixel.
+    expect(lastCanvas()).toMatchObject({ width: 16, height: 16 });
+    // The tall set's one lit pixel is its last row's last: the second cell's bottom right corner.
+    expect(fillRects(lastCanvas().context).map((op) => op.args)).toContainEqual([15, 15, 1, 1]);
+  });
+
+  it("says of itself what grid it holds, as a sheet of one set does", async () => {
+    const short = createMockCharacterSet({ metadata: { name: "Short" }, characterCount: 3, config: { width: 6, height: 8 } });
+    const tall = createMockCharacterSet({ metadata: { name: "Tall" }, characterCount: 2, config: { width: 8, height: 16 } });
+    const options = { ...pngOptions(), pngOptions: { ...pngOptions().pngOptions, columns: 4, scale: 2, showGrid: true } };
+
+    const blob = await exportToCombinedPng([short, tall], options);
+
+    expect(readGridMetadata(new Uint8Array(await blob.arrayBuffer()))).toEqual({
+      charWidth: 8,
+      charHeight: 16,
+      columns: 4,
+      scale: 2,
+      gridThickness: 1,
+      lightOnDark: true,
+      characterCount: 5,
+    });
+    // And the importer takes its settings from it: five characters of 8 by 16, in rows of four.
+    const read = await readImportOptionsFromPng(new File([blob], "sheet.png", { type: "image/png" }));
+    expect(read).toMatchObject({ charWidth: 8, charHeight: 16, forceColumns: 4, forceRows: 2, maxCharacters: 5, pixelWidth: 2, offsetX: 1, gapX: 1, invert: true });
+  });
+
+  it("marks a sheet of several sets drawn without paper, as a sheet of one is marked", async () => {
+    const blob = await exportToCombinedPng([set("A", 1), set("B", 1)], { ...pngOptions(), pngOptions: { ...pngOptions().pngOptions, transparent: true } });
+
+    expect(readGridMetadata(new Uint8Array(await blob.arrayBuffer()))?.transparent).toBe(true);
   });
 
   it("handles a single set", async () => {

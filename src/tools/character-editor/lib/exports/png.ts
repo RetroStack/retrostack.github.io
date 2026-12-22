@@ -152,6 +152,20 @@ export async function exportToPng(
   // ink polarity and the column count by hand — seven settings, none of which
   // it can see — and getting any of them wrong produces a plausible-looking
   // character set rather than an error. See `pngMetadata.ts`.
+  return sheetWithGridMetadata(canvas, options, { charWidth, charHeight, gridThickness, characterCount: characters.length });
+}
+
+/**
+ * The PNG of a drawn sheet, with the grid it was drawn in written into it.
+ * A sheet of one set and one of several are both made here, so that either
+ * comes back in through the importer without being told how.
+ */
+export async function sheetWithGridMetadata(
+  canvas: HTMLCanvasElement,
+  options: Pick<PngOptions, "columns" | "scale" | "foregroundColor" | "backgroundColor" | "transparent">,
+  cells: { charWidth: number; charHeight: number; gridThickness: number; characterCount: number },
+): Promise<Blob> {
+  const { columns, scale, foregroundColor, backgroundColor, transparent } = options;
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
       (result) => {
@@ -163,17 +177,17 @@ export async function exportToPng(
   });
 
   const withMetadata = embedGridMetadata(new Uint8Array(await blob.arrayBuffer()), {
-    charWidth,
-    charHeight,
+    charWidth: cells.charWidth,
+    charHeight: cells.charHeight,
     columns,
     scale,
-    gridThickness,
+    gridThickness: cells.gridThickness,
     // The sheet is drawn with `foregroundColor` ink on `backgroundColor` paper,
     // so this is what the importer's `invert` has to match. A transparent sheet
     // has no paper: a reader that does not know the flag below lays it over
     // white, and that is what its ink is then light or dark against.
     lightOnDark: isLighter(foregroundColor, transparent ? "#ffffff" : backgroundColor),
-    characterCount: characters.length,
+    characterCount: cells.characterCount,
     ...(transparent ? { transparent: true } : {}),
   });
 

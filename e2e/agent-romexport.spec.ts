@@ -109,3 +109,31 @@ test("exports two sets as a zip of one source file each", async ({ page }) => {
   expect(archive.subarray(0, 4).toString("latin1")).toBe("PK\u0003\u0004");
   expect(archive.toString("latin1").split("PK\u0003\u0004").length - 1).toBe(2);
 });
+
+/*
+ * One PNG of several sets was drawn in cells of the first set's size and
+ * carried no word of its grid, so a taller set lost its lower rows and the
+ * sheet came back in through the importer as a guess.
+ */
+test("re-imports one PNG of two sets of different heights, with every character whole", async ({ page }) => {
+  const listed = await callAgentTool(page, "romexport_list_roms", { limit: 200 });
+  const available = (listed.result as { available: { id: string; characters: number; size: number }[] }).available;
+  // Bytes to a character: the height, for a set no wider than a byte.
+  const rowsOf = (set: { characters: number; size: number }) => set.size / set.characters;
+  const short = available.find((set) => rowsOf(set) === 8 && set.characters <= 128)!;
+  const tall = available.find((set) => rowsOf(set) > 8 && rowsOf(set) <= 16 && set.characters <= 128)!;
+  expect(short).toBeDefined();
+  expect(tall).toBeDefined();
+
+  expect(await callAgentTool(page, "romexport_set_roms", { add: [short.id, tall.id] })).toMatchObject({ ok: true });
+  expect(await callAgentTool(page, "romexport_set_options", { format: "png", png: { scale: 1, showGrid: false, bloom: false, scanlines: false, multiRomOutput: "combined" } })).toMatchObject({ ok: true });
+  const exported = await callAgentTool(page, "romexport_export_roms", {});
+  expect(exported).toMatchObject({ ok: true, result: { name: expect.stringMatching(/\.png$/) } });
+
+  await gotoSettled(page, "/tools/character-rom-editor/import/image/");
+  await waitForAgentTools(page, ["charrom_go_to", "charrom_import_image"]);
+  const read = await callAgentTool(page, "charrom_import_image", { file: { name: "both.png", base64: (exported.result as { base64: string }).base64 }, preview: true, glyphLimit: 1 });
+
+  // Every character of both sets, in cells as tall as the taller set's.
+  expect(read).toMatchObject({ ok: true, result: { characters: short.characters + tall.characters, height: rowsOf(tall) } });
+});

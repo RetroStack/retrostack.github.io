@@ -1460,6 +1460,10 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- ROM Export: one PNG of several sets draws its cells as large as the
+  largest set's characters, where a taller or wider set than the first
+  lost rows or columns. It carries the description of its grid that a
+  sheet of one set carries, so it imports again without settings.
 - ROM Export: the last step names the file as it will be saved. It
   showed `.pdf` for a reference sheet, which is a PNG unless a PDF is
   asked for, and `.h` for a zip of headers; the name the wizard

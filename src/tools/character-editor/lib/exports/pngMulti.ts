@@ -9,7 +9,7 @@
 
 import type { CharacterSet } from "@/tools/character-editor/lib/types";
 import type { PngFormatOptions } from "./wizardTypes";
-import { exportToPng } from "./png";
+import { exportToPng, sheetWithGridMetadata } from "./png";
 import { zipOfSetFiles, type SetFile } from "@/tools/character-editor/lib/exports/zipEntries";
 
 /**
@@ -37,10 +37,10 @@ export async function exportToCombinedPng(
   // Calculate total characters and layout
   const allCharacters = characterSets.flatMap(cs => cs.characters);
 
-  // Use first character set's config (assumes all have same dimensions)
-  const config = characterSets[0].config;
-  const charWidth = config.width;
-  const charHeight = config.height;
+  // A cell is as large as the largest set's characters, each drawn from its top left.
+  // In cells of the first set's size, a taller or wider set lost its rows or columns.
+  const charWidth = Math.max(...characterSets.map((cs) => cs.config.width));
+  const charHeight = Math.max(...characterSets.map((cs) => cs.config.height));
 
   const rows = Math.ceil(allCharacters.length / columns);
 
@@ -159,19 +159,9 @@ export async function exportToCombinedPng(
     }
   }
 
-  // Convert to blob
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => {
-        if (blob) {
-          resolve(blob);
-        } else {
-          reject(new Error("Failed to create PNG blob"));
-        }
-      },
-      "image/png"
-    );
-  });
+  // With its grid written into it, as a sheet of one set has: without that the
+  // importer has to be told seven settings it cannot see.
+  return sheetWithGridMetadata(canvas, pngOptions, { charWidth, charHeight, gridThickness, characterCount: allCharacters.length });
 }
 
 /**
