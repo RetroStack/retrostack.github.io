@@ -6,7 +6,7 @@
  * - View list of snapshots with metadata
  * - Create new snapshots
  * - Restore data from snapshots
- * - Rename and delete snapshots
+ * - Rename and delete snapshots, one or all of them
  * - Capacity indicator
  *
  * @module components/binary-editor/modals/SnapshotsModal
@@ -44,6 +44,8 @@ export interface SnapshotsModalProps {
   onRestoreSnapshot: (snapshotId: string) => Promise<boolean>;
   /** Callback to delete a snapshot; resolves to whether it was deleted */
   onDeleteSnapshot: (snapshotId: string) => Promise<boolean>;
+  /** Callback to delete every snapshot of the document; resolves to whether they were deleted */
+  onDeleteAllSnapshots: () => Promise<boolean>;
   /** Callback to rename a snapshot; resolves to whether it was renamed */
   onRenameSnapshot: (snapshotId: string, newName: string) => Promise<boolean>;
 }
@@ -237,11 +239,13 @@ export function SnapshotsModal({
   onCreateSnapshot,
   onRestoreSnapshot,
   onDeleteSnapshot,
+  onDeleteAllSnapshots,
   onRenameSnapshot,
 }: SnapshotsModalProps) {
   const [showNewForm, setShowNewForm] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [confirmingDeleteAll, setConfirmingDeleteAll] = useState(false);
 
   // Get snapshot name for delete/restore confirmations
   const deleteSnapshot = snapshots.find((s) => s.id === deleteId);
@@ -276,6 +280,12 @@ export function SnapshotsModal({
     await onDeleteSnapshot(deleteId);
     setDeleteId(null);
   }, [deleteId, onDeleteSnapshot]);
+
+  // Handle delete all
+  const handleDeleteAll = useCallback(async () => {
+    await onDeleteAllSnapshots();
+    setConfirmingDeleteAll(false);
+  }, [onDeleteAllSnapshots]);
 
   // Handle rename
   const handleRename = useCallback(
@@ -347,7 +357,18 @@ export function SnapshotsModal({
         </ModalContent>
 
         <ModalFooter>
-          <div className="flex justify-end">
+          <div className="flex items-center justify-between gap-3">
+            {/* Making room, or clearing out, without deleting them one by one. */}
+            {!loading && snapshots.length > 0 ? (
+              <button
+                onClick={() => setConfirmingDeleteAll(true)}
+                className="px-3 py-1.5 text-sm text-red-400 hover:bg-red-500/10 rounded transition-colors"
+              >
+                Delete All
+              </button>
+            ) : (
+              <span />
+            )}
             <Button variant="ghost" onClick={onClose}>
               Close
             </Button>
@@ -364,6 +385,18 @@ export function SnapshotsModal({
         cancelLabel="Cancel"
         onConfirm={handleDelete}
         onCancel={() => setDeleteId(null)}
+        variant="danger"
+      />
+
+      {/* Delete all confirmation */}
+      <ConfirmDialog
+        isOpen={confirmingDeleteAll}
+        title="Delete All Snapshots"
+        message={`Are you sure you want to delete all ${snapshots.length} snapshots? This action cannot be undone.`}
+        confirmLabel="Delete All"
+        cancelLabel="Cancel"
+        onConfirm={handleDeleteAll}
+        onCancel={() => setConfirmingDeleteAll(false)}
         variant="danger"
       />
 

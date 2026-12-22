@@ -561,6 +561,12 @@ export function Page() {
     [snapshots, showToast],
   );
 
+  const handleDeleteAllSnapshots = useCallback(async () => {
+    const deleted = await snapshots.deleteAllSnapshots();
+    showToast(deleted ? "All snapshots deleted" : "Could not delete the snapshots", deleted ? "success" : "error");
+    return deleted;
+  }, [snapshots, showToast]);
+
   const handleRenameSnapshot = useCallback(
     async (snapshotId: string, newName: string) => {
       const renamed = await snapshots.renameSnapshot(snapshotId, newName);
@@ -618,6 +624,7 @@ export function Page() {
       restoreSnapshot: handleRestoreSnapshot,
       renameSnapshot: handleRenameSnapshot,
       deleteSnapshot: handleDeleteSnapshot,
+      deleteAllSnapshots: handleDeleteAllSnapshots,
     },
     leaveWarning,
     push: router.push,
@@ -914,6 +921,7 @@ export function Page() {
           onCreateSnapshot={handleCreateSnapshot}
           onRestoreSnapshot={handleRestoreSnapshot}
           onDeleteSnapshot={handleDeleteSnapshot}
+          onDeleteAllSnapshots={handleDeleteAllSnapshots}
           onRenameSnapshot={handleRenameSnapshot}
         />
       )}

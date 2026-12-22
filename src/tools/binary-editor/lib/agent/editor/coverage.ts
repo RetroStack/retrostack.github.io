@@ -70,7 +70,7 @@ const SNAPSHOT_ACTIONS: AgentCoverageMap<ActionsOf<UseBinarySnapshotsResult>, To
   createSnapshot: { tool: "binrom_create_snapshot" },
   restoreSnapshot: { tool: "binrom_restore_snapshot" },
   deleteSnapshot: { tool: "binrom_delete_snapshot" },
-  deleteAllSnapshots: { excluded: NO_CONTROL },
+  deleteAllSnapshots: { tool: "binrom_delete_snapshot", op: "all" },
   renameSnapshot: { tool: "binrom_rename_snapshot" },
 };
 

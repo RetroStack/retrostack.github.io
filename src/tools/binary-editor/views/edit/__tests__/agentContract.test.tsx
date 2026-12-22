@@ -749,6 +749,42 @@ runAgentContracts({
           expect(toasts).toContain("Snapshot deleted");
         },
       },
+      {
+        name: "deletes every snapshot when asked for all, naming them in the question",
+        input: { all: true },
+        arrange: async (ctx) => {
+          await snapshotting("Clean")(ctx);
+          await snapshotting("Patched")(ctx);
+        },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toEqual({ ok: true, result: { deletedCount: 2 } });
+          expect(await getSnapshotsForDocument("doc-1")).toEqual([]);
+          expect(toasts).toContain("All snapshots deleted");
+          expect(ctx.asked).toHaveLength(1);
+          expect(ctx.asked[0]!.confirmation).toMatchObject({ title: "Delete 2 snapshots?", confirmLabel: "Delete" });
+          expect(ctx.asked[0]!.confirmation!.message).toContain('"Clean"');
+          expect(ctx.asked[0]!.confirmation!.message).toContain('"Patched"');
+        },
+      },
+      {
+        name: "wants a snapshot or all, not both and not neither",
+        input: {},
+        confirm: false,
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input", message: "Give id or all." } }),
+      },
+      {
+        name: "has nothing to ask or delete when there are no snapshots",
+        input: { all: true },
+        confirm: false,
+        // The list has loaded and is empty; while it is still loading the tool asks, not knowing.
+        arrange: async ({ call }) => {
+          expect(await call("binrom_list_snapshots", {})).toMatchObject({ ok: true, result: { snapshots: [] } });
+        },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toEqual({ ok: true, result: { deletedCount: 0 } });
+          expect(ctx.asked).toEqual([]);
+        },
+      },
     ],
     binrom_share_document: [
       {

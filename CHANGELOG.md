@@ -1460,6 +1460,8 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Binary ROM Editor: the Snapshots dialog has Delete All, which asks
+  first and says how many. `binrom_delete_snapshot` takes `all`.
 - Binary ROM Editor and Character ROM Editor: deleting a document or a
   character set deletes its snapshots. They stayed in the browser's
   storage, up to ten copies each, where nothing listed them again.

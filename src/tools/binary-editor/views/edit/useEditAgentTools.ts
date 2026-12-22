@@ -57,6 +57,7 @@ export interface EditAgentState {
     restoreSnapshot(id: string): Promise<boolean>;
     renameSnapshot(id: string, name: string): Promise<boolean>;
     deleteSnapshot(id: string): Promise<boolean>;
+    deleteAllSnapshots(): Promise<boolean>;
   };
   /** What the page asks before leaving with unsaved changes. */
   leaveWarning: AgentConfirmation;
@@ -504,15 +505,32 @@ export function useEditAgentTools(state: EditAgentState): void {
         return { id: found.id, name };
       },
       binrom_delete_snapshot: {
-        run: async ({ id }, ctx) => {
+        run: async ({ id, all }, ctx) => {
+          if ((id === undefined) === !all) throw new AgentToolError("invalid-input", "Give id or all.");
           await loadedSnapshots(ctx);
-          const found = snapshot(id);
+          if (all) {
+            const deletedCount = latest.current.snapshots.snapshots.length;
+            // With none there is nothing to delete, and nothing was asked.
+            if (deletedCount > 0 && !(await latest.current.actions.deleteAllSnapshots())) return failed("delete the snapshots");
+            return { deletedCount };
+          }
+          const found = snapshot(id!);
           if (!(await latest.current.actions.deleteSnapshot(found.id))) return failed("delete the snapshot");
           return { deleted: found.id };
         },
-        // Skip the question only when the loaded list proves there is no such snapshot; while it loads, ask.
-        needsConfirm: ({ id }) => latest.current.snapshots.loading || snapshotOrNull(id) !== null,
-        confirmation: ({ id }) => deleteQuestion([snapshotOrNull(id)?.name ?? id], "snapshots", "deleted, and undo cannot bring it back."),
+        // Skip the question only when the loaded list proves there is nothing to delete; while it loads, ask.
+        needsConfirm: ({ id, all }) => {
+          if ((id === undefined) === !all) return false;
+          const { loading, snapshots } = latest.current.snapshots;
+          return loading || (all ? snapshots.length > 0 : snapshotOrNull(id!) !== null);
+        },
+        confirmation: ({ id, all }) => {
+          if (!all) return deleteQuestion([snapshotOrNull(id!)?.name ?? id!], "snapshots", "deleted, and undo cannot bring it back.");
+          const names = latest.current.snapshots.snapshots.map((entry) => entry.name);
+          // Asked while the list is still loading, there are no names to give yet.
+          if (names.length === 0) return { title: "Delete all snapshots?", message: "Every snapshot of this document is deleted, and undo cannot bring them back.", confirmLabel: "Delete" };
+          return deleteQuestion(names, "snapshots", `deleted, and undo cannot bring ${names.length === 1 ? "it" : "them"} back.`);
+        },
       },
       binrom_share_document: () => {
         const { document, data } = withBytes();

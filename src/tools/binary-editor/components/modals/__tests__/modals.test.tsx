@@ -39,6 +39,7 @@ describe("SnapshotsModal", () => {
     onCreateSnapshot: jest.fn(async () => true),
     onRestoreSnapshot: jest.fn(async () => true),
     onDeleteSnapshot: jest.fn(async () => true),
+    onDeleteAllSnapshots: jest.fn(async () => true),
     onRenameSnapshot: jest.fn(async () => true),
     onClose: jest.fn(),
   };
@@ -121,6 +122,42 @@ describe("SnapshotsModal", () => {
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
 
     await waitFor(() => expect(handlers.onDeleteSnapshot).toHaveBeenCalledWith("s1"));
+  });
+
+  /*
+   * The snapshots hook could delete every snapshot of a document, and nothing
+   * on the page asked it to: making room meant deleting them one at a time.
+   */
+  it("offers to delete every snapshot, and asks first, saying how many", async () => {
+    const user = open();
+
+    await user.click(screen.getByRole("button", { name: "Delete All" }));
+
+    const question = await screen.findByRole("alertdialog");
+    expect(within(question).getByText("Delete All Snapshots")).toBeInTheDocument();
+    expect(within(question).getByText(/delete all 2 snapshots\? This action cannot be undone\./i)).toBeInTheDocument();
+    expect(handlers.onDeleteAllSnapshots).not.toHaveBeenCalled();
+  });
+
+  it("deletes them all on confirmation, and none when the answer is Cancel", async () => {
+    const user = open();
+    await user.click(screen.getByRole("button", { name: "Delete All" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(handlers.onDeleteAllSnapshots).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Delete All" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete All" }));
+
+    await waitFor(() => expect(handlers.onDeleteAllSnapshots).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(handlers.onDeleteSnapshot).not.toHaveBeenCalled();
+  });
+
+  it("does not offer it with nothing to delete", () => {
+    open({ snapshots: [], count: 0 });
+
+    expect(screen.queryByRole("button", { name: "Delete All" })).toBeNull();
   });
 
   it("restores at once, without a question, and closes once it has", async () => {

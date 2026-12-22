@@ -336,8 +336,8 @@ export const binromRenameSnapshot = defineAgentTool({
 export const binromDeleteSnapshot = defineAgentTool({
   name: "binrom_delete_snapshot",
   title: "Delete a snapshot",
-  description: "Delete a snapshot. As the Snapshots dialog does; undo cannot bring it back.",
-  inputSchema: s.object({ id: SNAPSHOT }, { required: ["id"] }),
+  description: "Delete a snapshot, or all of the document's. As the Snapshots dialog does; undo cannot bring them back. Give id or all.",
+  inputSchema: s.object({ id: SNAPSHOT, all: s.boolean({ description: "Every snapshot of the document, as Delete All does" }) }),
   effect: "destructive",
   untrustedOutput: true,
   confirm: () => ({ title: "Delete this snapshot?", message: "Undo cannot bring it back.", confirmLabel: "Delete" }),
