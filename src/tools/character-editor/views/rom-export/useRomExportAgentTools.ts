@@ -17,7 +17,7 @@ import { getCharacterCount } from "@/core/lib/rom/types";
 import type { UseExportWizardReturn } from "@/tools/character-editor/hooks/useExportWizard";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { AGENT_LAYOUT_MODES, ROM_EXPORT_SPECS } from "@/tools/character-editor/lib/agent/romexport/specs";
-import { buildRomExport, toRomEntries } from "@/tools/character-editor/lib/exports/buildRomExport";
+import { buildRomExport, defaultLayoutOptionsFor, romExportProblem, toRomEntries } from "@/tools/character-editor/lib/exports/buildRomExport";
 import { getDefaultLayoutOptions, type LayoutOptions } from "@/tools/character-editor/lib/exports/multiTypes";
 import { isModeAvailable } from "@/tools/character-editor/lib/exports/multiValidation";
 import type { WizardStep } from "@/tools/character-editor/lib/exports/wizardTypes";
@@ -39,7 +39,7 @@ const TEXT_FILE = /\.(json|h|asm)$/;
 const BLOCKED: Record<WizardStep, string> = {
   1: "Choose at least one ROM first (romexport_set_roms).",
   2: "Choose a format first.",
-  3: "The options cannot be left.",
+  3: "The layout cannot be built from these ROMs; romexport_get_export says why.",
   4: "Step 4 is the last.",
 };
 
@@ -181,7 +181,7 @@ export function useRomExportAgentTools(wizard: UseExportWizardReturn): void {
           const foreign = Object.keys(fields).filter((key) => !LAYOUT_FIELDS[mode as keyof typeof LAYOUT_FIELDS].includes(key));
           if (foreign.length > 0) throw new AgentToolError("invalid-input", `The ${mode} layout has no ${foreign.join(", ")}.`);
           // A new mode starts from its defaults, as the mode list does.
-          const base = mode === was.mode ? was : getDefaultLayoutOptions(mode, before.roms[0]!.size);
+          const base = mode === was.mode ? was : defaultLayoutOptionsFor(mode, toRomEntries(before.roms, before.loadedCharacterSets));
           layout = { ...base, ...fields } as LayoutOptions;
         }
 
@@ -217,6 +217,9 @@ export function useRomExportAgentTools(wizard: UseExportWizardReturn): void {
       romexport_export_roms: async ({ download, offset, limit }) => {
         const now = current();
         if (now.roms.length === 0 || !now.filename) throw new AgentToolError("conflict", "Choose ROMs and a filename first, as Download needs both.");
+        // As the options step says, and as Download refuses.
+        const problem = romExportProblem(now.roms, now.loadedCharacterSets, now.formatOptions);
+        if (problem) throw new AgentToolError("conflict", `${problem}. Change the layout (romexport_set_options) or the ROMs first.`);
         const { blob, filename } = await buildRomExport(now.roms, now.loadedCharacterSets, now.formatOptions, now.filename);
         const out = TEXT_FILE.test(filename)
           ? textOutput(await blob.text(), { name: filename, type: blob.type, download, offset, limit })

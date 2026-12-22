@@ -10,8 +10,10 @@
 
 import type { CharacterSet } from "@/tools/character-editor/lib/types";
 import { exportToJson, exportMultipleToJson, createJsonBlob } from "@/tools/character-editor/lib/exports/jsonExport";
-import type { MultiBinaryOptions, RomEntry } from "@/tools/character-editor/lib/exports/multi";
+import { generateSlotSizeOptions, type MultiBinaryOptions, type RomEntry } from "@/tools/character-editor/lib/exports/multi";
 import { generateBinaryByMode } from "@/tools/character-editor/lib/exports/multiModes";
+import { getDefaultLayoutOptions, type LayoutMode, type LayoutOptions } from "@/tools/character-editor/lib/exports/multiTypes";
+import { validateLayoutOptions, validateRomCount } from "@/tools/character-editor/lib/exports/multiValidation";
 import { exportToPng } from "@/tools/character-editor/lib/exports/png";
 import { exportToCombinedPng, exportToPngZip } from "@/tools/character-editor/lib/exports/pngMulti";
 import { exportToReferenceSheet, exportToReferenceSheetPdf } from "@/tools/character-editor/lib/exports/referenceSheet";
@@ -40,6 +42,33 @@ export function toRomEntries(roms: readonly WizardRomEntry[], characterSets: Rea
   });
 }
 
+/**
+ * Why these ROMs cannot be built into the binary the options ask for, or null.
+ *
+ * The one check the options step, Download and the agent's export share: the
+ * step showed the reason and the other two built the file regardless, which
+ * for a ROM larger than its slot threw from the byte copy or overwrote a
+ * neighbour.
+ */
+export function romExportProblem(roms: readonly WizardRomEntry[], loaded: ReadonlyMap<string, CharacterSet>, formatOptions: FormatOptions): string | null {
+  if (formatOptions.format !== "binary") return null;
+  const entries = toRomEntries(roms, loaded);
+  return validateRomCount(entries, formatOptions.layoutOptions.mode).error ?? validateLayoutOptions(entries, formatOptions.layoutOptions).error;
+}
+
+/**
+ * The options a layout mode starts with for these ROMs.
+ *
+ * A mode's own defaults know nothing of the ROMs, and 2 KB slots cut off any
+ * larger one: slots start at the smallest size the largest ROM fits, the first
+ * the slot size list offers.
+ */
+export function defaultLayoutOptionsFor(mode: LayoutMode, roms: readonly RomEntry[]): LayoutOptions {
+  const options = getDefaultLayoutOptions(mode, roms[0]?.size);
+  if (options.mode !== "slot") return options;
+  return { ...options, slotSize: generateSlotSizeOptions([...roms])[0]?.value ?? options.slotSize };
+}
+
 /** The combined C header or assembly the source-code format produces, and Copy copies. */
 export function sourceCodeText(characterSets: CharacterSet[], options: SourceCodeFormatOptions): string {
   return options.language === "c-header" ? exportToCombinedCHeader(characterSets, options) : exportToCombinedAssembly(characterSets, options);
@@ -64,6 +93,8 @@ export async function buildRomExport(
 
   switch (formatOptions.format) {
     case "binary": {
+      const problem = romExportProblem(roms, loaded, formatOptions);
+      if (problem) throw new Error(problem);
       const binaryOptions: MultiBinaryOptions = { padding: formatOptions.padding, bitDirection: formatOptions.bitDirection, byteOrder: formatOptions.byteOrder };
       const binary = generateBinaryByMode(toRomEntries(roms, loaded), binaryOptions, formatOptions.layoutOptions);
       return { blob: new Blob([new Uint8Array(binary)], { type: "application/octet-stream" }), filename: withExtension(filename, ".bin") };

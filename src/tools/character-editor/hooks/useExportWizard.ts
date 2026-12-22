@@ -46,7 +46,8 @@ import {
 } from "@/tools/character-editor/lib/exports/types";
 import { bytesPerCharacter, CharacterSet } from "@/tools/character-editor/lib/types";
 import { triggerDownload } from "@/core/lib/download";
-import { buildRomExport, sourceCodeText } from "@/tools/character-editor/lib/exports/buildRomExport";
+import { buildRomExport, romExportProblem, sourceCodeText, toRomEntries } from "@/tools/character-editor/lib/exports/buildRomExport";
+import { isModeAvailable } from "@/tools/character-editor/lib/exports/multiValidation";
 
 /**
  * Options for useExportWizard hook
@@ -232,6 +233,20 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
   // Format state
   const [exportFormat, setExportFormat] = useState<WizardExportFormat>("binary");
   const [formatOptions, setFormatOptions] = useState<FormatOptions>(getDefaultFormatOptions("binary"));
+
+  // A layout that the ROMs now chosen cannot take (interleaving with one left, say) goes back
+  // to packing, as the mode list would no longer offer it. It stayed chosen, out of sight.
+  const [layoutCheckedFor, setLayoutCheckedFor] = useState(roms);
+  if (layoutCheckedFor !== roms) {
+    setLayoutCheckedFor(roms);
+    if (
+      formatOptions.format === "binary" &&
+      formatOptions.layoutOptions.mode !== "pack" &&
+      !isModeAvailable(toRomEntries(roms, loadedCharacterSets), formatOptions.layoutOptions.mode).available
+    ) {
+      setFormatOptions({ ...formatOptions, layoutOptions: getDefaultLayoutOptions("pack") });
+    }
+  }
 
   // Source tracking for back navigation
   const [source, setSource] = useState<WizardSourceTool | undefined>(undefined);
@@ -612,13 +627,14 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
       case 2:
         return !!exportFormat;
       case 3:
-        return true; // Options always valid with defaults
+        // A layout these ROMs cannot be built into holds the wizard at its options.
+        return romExportProblem(roms, loadedCharacterSets, formatOptions) === null;
       case 4:
         return !!filename && !exporting;
       default:
         return false;
     }
-  }, [currentStep, roms.length, exportFormat, filename, exporting]);
+  }, [currentStep, roms, loadedCharacterSets, formatOptions, exportFormat, filename, exporting]);
 
   const canGoBack = currentStep > 1;
 

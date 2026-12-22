@@ -33,14 +33,18 @@ import {
   type JsonFormatOptions,
   type WizardUrlFullState,
 } from "./wizardTypes";
-import type {
-  LayoutOptions,
-  LayoutMode,
-  InterleaveUnit,
-  SplitWordSize,
-  SplitByteOrder,
-  OddSizeHandling,
-  BankHeaderFormat,
+import {
+  getDefaultBankedOptions,
+  getDefaultMirroredOptions,
+  getDefaultPageAlignedOptions,
+  getDefaultSlotOptions,
+  type LayoutOptions,
+  type LayoutMode,
+  type InterleaveUnit,
+  type SplitWordSize,
+  type SplitByteOrder,
+  type OddSizeHandling,
+  type BankHeaderFormat,
 } from "./multiTypes";
 import {
   ASSEMBLY_DIRECTIVES,
@@ -153,6 +157,8 @@ const MAX_COLUMNS = 1024;
 const MAX_SCALE = 64;
 const MAX_BYTES_PER_LINE = 256;
 const MAX_PAD_TO_SIZE = 64 * 1024 * 1024;
+/** The most a layout's slot, page, bank or target may be: the same ceiling a padded pack has. */
+const MAX_LAYOUT_SIZE = MAX_PAD_TO_SIZE;
 
 // ============================================================================
 // Compact Key Definitions for Each Option Type
@@ -399,7 +405,9 @@ function deserializeLayoutOptions(data: Record<string, unknown>): LayoutOptions 
   const mode = expandValue(data[LAYOUT_KEYS.mode] as string) as LayoutMode;
   if (!mode) return null;
 
-  const fillerByte = (data[LAYOUT_KEYS.fillerByte] as number) ?? 0;
+  const fillerByte = clampInt(data[LAYOUT_KEYS.fillerByte], 0, 255, 0);
+  // A size a link gives is held to a byte at least; one it gives as no number is the mode's own.
+  const size = (key: string, fallback: number) => clampInt(data[key], 1, MAX_LAYOUT_SIZE, fallback);
   const baseAddress = data[LAYOUT_KEYS.baseAddress] as number | undefined;
 
   switch (mode) {
@@ -414,7 +422,7 @@ function deserializeLayoutOptions(data: Record<string, unknown>): LayoutOptions 
     case "slot":
       return {
         mode: "slot",
-        slotSize: data[LAYOUT_KEYS.slotSize] as number,
+        slotSize: size(LAYOUT_KEYS.slotSize, getDefaultSlotOptions().slotSize),
         addressingDirection: expandValue(data[LAYOUT_KEYS.addressingDirection] as string) as "lsb" | "msb",
         invertAddressBits: data[LAYOUT_KEYS.invertAddressBits] === 1,
         fillerByte,
@@ -424,7 +432,7 @@ function deserializeLayoutOptions(data: Record<string, unknown>): LayoutOptions 
     case "page-aligned":
       return {
         mode: "page-aligned",
-        pageSize: data[LAYOUT_KEYS.pageSize] as number,
+        pageSize: size(LAYOUT_KEYS.pageSize, getDefaultPageAlignedOptions().pageSize),
         fillerByte,
         baseAddress,
         minimumTotalSize: data[LAYOUT_KEYS.minimumTotalSize] as number | undefined,
@@ -433,7 +441,7 @@ function deserializeLayoutOptions(data: Record<string, unknown>): LayoutOptions 
     case "banked":
       return {
         mode: "banked",
-        bankSize: data[LAYOUT_KEYS.bankSize] as number,
+        bankSize: size(LAYOUT_KEYS.bankSize, getDefaultBankedOptions().bankSize),
         headerFormat: expandValue(data[LAYOUT_KEYS.headerFormat] as string) as BankHeaderFormat,
         addressingDirection: expandValue(data[LAYOUT_KEYS.addressingDirection] as string) as "lsb" | "msb",
         fillerByte,
@@ -452,7 +460,7 @@ function deserializeLayoutOptions(data: Record<string, unknown>): LayoutOptions 
     case "mirrored":
       return {
         mode: "mirrored",
-        targetSize: data[LAYOUT_KEYS.targetSize] as number,
+        targetSize: size(LAYOUT_KEYS.targetSize, getDefaultMirroredOptions().targetSize),
         fillerByte,
         baseAddress,
         truncateToTarget: data[LAYOUT_KEYS.truncateToTarget] === 1,

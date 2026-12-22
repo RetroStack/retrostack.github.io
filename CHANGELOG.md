@@ -1460,6 +1460,18 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- ROM Export: a layout the chosen ROMs cannot be built into is not
+  exported. The options step showed the reason and Next, Download and
+  the agent's `romexport_export_roms` went ahead: two 4 KB sets in 2 KB
+  slots failed with a RangeError or wrote one set over the other. Next
+  is now disabled on that step, and Download and the agent tool refuse
+  with the reason.
+- ROM Export: choosing Slot starts at the smallest slot the largest ROM
+  fits, where it started at 2 KB whatever the ROMs were. A layout that
+  needs more ROMs than are left after one is removed goes back to Pack.
+- ROM Export: a slot, page, bank or target size read from a link is held
+  to between one byte and 64 MB, and a filler to one byte; a value that
+  is no number takes the layout's default.
 - Character ROM Editor: a WOFF2 font is imported. The picker offered
   .woff2 and the page answered with the parser's own "WOFF2 require an
   external decompressor library"; the file is now unpacked first, with

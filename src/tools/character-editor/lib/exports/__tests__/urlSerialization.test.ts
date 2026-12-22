@@ -19,7 +19,7 @@ import type {
   ReferenceSheetFormatOptions,
   JsonFormatOptions,
 } from "../wizardTypes";
-import type { PackLayoutOptions, SlotLayoutOptions } from "../multiTypes";
+import { getDefaultLayoutOptions, type LayoutOptions, type PackLayoutOptions, type SlotLayoutOptions } from "../multiTypes";
 
 describe("serializeFormatOptionsToObject / deserializeFormatOptionsFromObject", () => {
   describe("Binary format", () => {
@@ -825,3 +825,49 @@ describe("values arriving through the URL hash", () => {
     expect(deserializeFormatOptionsFromObject({ ...serialized, v: 999 })).toBeNull();
   });
 });
+
+/*
+ * A link carries the layout's sizes, and they were read as they came: a slot
+ * size of -5, of nothing, or of a word went into the layout and from there
+ * into a length of bytes.
+ */
+describe("layout sizes arriving through the URL hash", () => {
+  const binary = (layoutOptions: LayoutOptions): BinaryFormatOptions => ({ format: "binary", padding: "right", bitDirection: "msb", byteOrder: "big", layoutOptions });
+  /** The layout a link gives once `overrides` replace its compact values. */
+  const layoutWith = (from: LayoutOptions, overrides: Record<string, unknown>) => {
+    const serialized = serializeFormatOptionsToObject(binary(from));
+    const lo = { ...((serialized.lo as Record<string, unknown>) ?? {}), ...overrides };
+    return (deserializeFormatOptionsFromObject({ ...serialized, lo }) as BinaryFormatOptions).layoutOptions as unknown as Record<string, number>;
+  };
+  const LIMIT = 64 * 1024 * 1024;
+
+  it.each([
+    ["slot", "ss", "slotSize", 2048],
+    ["page-aligned", "pg", "pageSize", 256],
+    ["banked", "bs", "bankSize", 16384],
+    ["mirrored", "ts", "targetSize", 4096],
+  ] as const)("holds a %s layout's size to at least a byte and at most 64 MB, and to the default when it is no number", (mode, key, field, fallback) => {
+    const from = getDefaultLayoutOptions(mode, 4096);
+
+    expect(layoutWith(from, { [key]: -5 })[field]).toBe(1);
+    expect(layoutWith(from, { [key]: 0 })[field]).toBe(1);
+    expect(layoutWith(from, { [key]: 1e12 })[field]).toBe(LIMIT);
+    expect(layoutWith(from, { [key]: 1000.7 })[field]).toBe(1000);
+    expect(layoutWith(from, { [key]: "wide" })[field]).toBe(fallback);
+    expect(layoutWith(from, { [key]: null })[field]).toBe(fallback);
+  });
+
+  it("keeps the filler to one byte", () => {
+    const from = getDefaultLayoutOptions("slot");
+
+    expect(layoutWith(from, { fb: 300 }).fillerByte).toBe(255);
+    expect(layoutWith(from, { fb: -1 }).fillerByte).toBe(0);
+    expect(layoutWith(from, { fb: "ff" }).fillerByte).toBe(0);
+    expect(layoutWith(from, { fb: 0xea }).fillerByte).toBe(0xea);
+  });
+
+  it("leaves a size a link gives within the limits as it is", () => {
+    expect(layoutWith(getDefaultLayoutOptions("slot"), { ss: 4096 }).slotSize).toBe(4096);
+  });
+});
+

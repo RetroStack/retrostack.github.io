@@ -165,6 +165,13 @@ runAgentContracts({
         assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { options: { layoutOptions: { mode: "slot", slotSize: 64 } } } }),
       },
       {
+        // Alpha is 32 bytes and Beta 16. Slots started at 2 KB whatever the ROMs were.
+        name: "starts slots at the smallest size the largest ROM fits, as choosing Slot in ROM Layout does",
+        input: { layout: { mode: "slot" } },
+        arrange: choosing("a", "b"),
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { options: { layoutOptions: { mode: "slot", slotSize: 32 } } } }),
+      },
+      {
         name: "refuses a layout for one ROM, which shows none",
         input: { layout: { mode: "pack" } },
         arrange: choosing("a"),
@@ -196,6 +203,22 @@ runAgentContracts({
       },
     ],
     romexport_export_roms: [
+      {
+        // Alpha is 32 bytes. The file was built all the same: a RangeError, or one ROM over the other.
+        name: "refuses a layout the ROMs do not fit, with the reason the options step shows",
+        input: {},
+        arrange: async (ctx) => {
+          await choosing("a", "b")(ctx);
+          expect(await ctx.call("romexport_set_options", { layout: { mode: "slot", slotSize: 16 } })).toMatchObject({ ok: true });
+        },
+        assert: (outcome) => {
+          expect(outcome).toEqual({
+            ok: false,
+            error: { code: "conflict", message: 'ROM "Alpha" (32 B) exceeds slot size (16 B). Change the layout (romexport_set_options) or the ROMs first.' },
+          });
+          expect(downloads).toEqual([]);
+        },
+      },
       {
         name: "returns the binary the Download would save",
         input: {},
@@ -234,6 +257,18 @@ runAgentContracts({
       },
     ],
     romexport_set_view: [
+      {
+        name: "stays on the options while the layout cannot be built, as Next is disabled there",
+        input: { step: 4 },
+        arrange: async (ctx) => {
+          await choosing("a", "b")(ctx);
+          expect(await ctx.call("romexport_set_options", { layout: { mode: "slot", slotSize: 16 } })).toMatchObject({ ok: true });
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("cannot be built") } });
+          expect(screen.queryByRole("button", { name: /Download/ })).not.toBeInTheDocument();
+        },
+      },
       {
         name: "walks forward to the export step, as Next does",
         input: { step: 4 },

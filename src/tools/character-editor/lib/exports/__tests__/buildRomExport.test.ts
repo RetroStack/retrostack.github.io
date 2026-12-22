@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { buildRomExport, sourceCodeText, toRomEntries } from "@/tools/character-editor/lib/exports/buildRomExport";
+import { buildRomExport, defaultLayoutOptionsFor, romExportProblem, sourceCodeText, toRomEntries } from "@/tools/character-editor/lib/exports/buildRomExport";
 import { getDefaultLayoutOptions } from "@/tools/character-editor/lib/exports/multiTypes";
 import { getDefaultAssemblyOptions, getDefaultCHeaderOptions } from "@/tools/character-editor/lib/exports/types";
 import type { BinaryFormatOptions, SourceCodeFormatOptions, WizardRomEntry } from "@/tools/character-editor/lib/exports/wizardTypes";
@@ -57,3 +57,54 @@ describe("buildRomExport", () => {
     await expect(buildRomExport([rom("a", 0)], new Map(), BINARY, "x")).rejects.toThrow("No character sets loaded");
   });
 });
+
+/*
+ * The options step shows why a layout cannot be built, and Download built it
+ * all the same: two 4 KB sets in 2 KB slots threw a RangeError from the byte
+ * copy, or one overwrote the other. The reason is now the refusal.
+ */
+describe("a layout that cannot be built", () => {
+  const big = new Map<string, CharacterSet>([
+    ["x", createMockCharacterSet({ metadata: { name: "Big One" }, characterCount: 512 })],
+    ["y", createMockCharacterSet({ metadata: { name: "Big Two" }, characterCount: 512 })],
+  ]);
+  const of = (id: string, colorIndex: number): WizardRomEntry => ({ id, name: big.get(id)!.metadata.name, characterCount: 512, size: 512 * 8, colorIndex, type: "character-set" });
+  const both = [of("x", 0), of("y", 1)];
+  const withLayout = (layoutOptions: BinaryFormatOptions["layoutOptions"]): BinaryFormatOptions => ({ ...BINARY, layoutOptions });
+
+  it("is refused, with the reason the options step shows, when a ROM is larger than its slot", async () => {
+    const slots = withLayout({ ...getDefaultLayoutOptions("slot"), slotSize: 2048 } as BinaryFormatOptions["layoutOptions"]);
+
+    expect(romExportProblem(both, big, slots)).toBe('ROM "Big One" (4 KB) exceeds slot size (2 KB)');
+    await expect(buildRomExport(both, big, slots, "both")).rejects.toThrow('ROM "Big One" (4 KB) exceeds slot size (2 KB)');
+  });
+
+  it("is refused when the layout does not take that many ROMs", async () => {
+    await expect(buildRomExport([of("x", 0)], big, withLayout(getDefaultLayoutOptions("interleaved")), "one")).rejects.toThrow("Interleaved mode requires at least 2 ROMs");
+    await expect(buildRomExport(both, big, withLayout(getDefaultLayoutOptions("mirrored", 4096)), "both")).rejects.toThrow("Mirrored mode supports at most 1 ROM");
+  });
+
+  it("is no concern of a layout that fits, or of a format that has none", async () => {
+    const slots = withLayout({ ...getDefaultLayoutOptions("slot"), slotSize: 4096 } as BinaryFormatOptions["layoutOptions"]);
+
+    expect(romExportProblem(both, big, slots)).toBeNull();
+    expect(new Uint8Array(await (await buildRomExport(both, big, slots, "both")).blob.arrayBuffer())).toHaveLength(8192);
+    expect(romExportProblem(both, big, SOURCE)).toBeNull();
+  });
+});
+
+describe("the layout a mode starts with", () => {
+  const entries = (sizes: number[]) => sizes.map((size, index) => ({ id: String(index), characterSetId: String(index), name: `ROM ${index}`, size, characters: [], config: sets.get("a")!.config, color: "#fff" }));
+
+  it("gives slots the smallest size the largest ROM fits, where 2 KB would have cut it off", () => {
+    expect(defaultLayoutOptionsFor("slot", entries([4096, 1024]))).toMatchObject({ mode: "slot", slotSize: 4096 });
+    expect(defaultLayoutOptionsFor("slot", entries([3000, 5000]))).toMatchObject({ mode: "slot", slotSize: 8192 });
+    expect(defaultLayoutOptionsFor("slot", entries([256]))).toMatchObject({ mode: "slot", slotSize: 256 });
+  });
+
+  it("leaves the other modes at their defaults", () => {
+    expect(defaultLayoutOptionsFor("pack", entries([4096, 1024]))).toEqual(getDefaultLayoutOptions("pack"));
+    expect(defaultLayoutOptionsFor("mirrored", entries([4096]))).toEqual(getDefaultLayoutOptions("mirrored", 4096));
+  });
+});
+

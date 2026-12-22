@@ -11,9 +11,9 @@ import { BankedOptions } from "./BankedOptions";
 import { InterleavedOptions } from "./InterleavedOptions";
 import { MirroredOptions } from "./MirroredOptions";
 import { SplitOptions } from "./SplitOptions";
-import { toRomEntries } from "@/tools/character-editor/lib/exports/buildRomExport";
+import { defaultLayoutOptionsFor, toRomEntries } from "@/tools/character-editor/lib/exports/buildRomExport";
 import { isBinaryFormat } from "@/tools/character-editor/lib/exports/wizardTypes";
-import { LayoutMode, LayoutOptions, getDefaultLayoutOptions } from "@/tools/character-editor/lib/exports/multiTypes";
+import { LayoutMode, LayoutOptions } from "@/tools/character-editor/lib/exports/multiTypes";
 import { PaddingDirection, BitDirection, ByteOrder } from "@/tools/character-editor/lib/types";
 
 interface BinaryOptionsPanelProps {
@@ -63,8 +63,7 @@ export function BinaryOptionsPanel({ wizard }: BinaryOptionsPanelProps) {
   };
 
   const handleModeChange = (mode: LayoutMode) => {
-    const romSize = roms.length > 0 ? roms[0].size : 2048;
-    updateBinaryOptions({ layoutOptions: getDefaultLayoutOptions(mode, romSize) });
+    updateBinaryOptions({ layoutOptions: defaultLayoutOptionsFor(mode, romEntries) });
   };
 
   const handleLayoutOptionsChange = (layoutOptions: LayoutOptions) => {

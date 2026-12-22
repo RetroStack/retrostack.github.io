@@ -236,16 +236,30 @@ describe("the mode reaches the exported bytes", () => {
   });
 
   it("pads each ROM up to its slot", async () => {
-    seedTwo();
+    // Four characters and three: 32 bytes and 24. Slots start at the smallest size the
+    // larger ROM fits, so equal ROMs would fill theirs and show no padding.
+    seed("a", "Alpha", 4);
+    seed("b", "Beta", 3);
     const user = await openBinaryOptions(["a", "b"]);
     const packed = await downloadedBytes(user);
+    expect(packed).toHaveLength(32 + 24);
 
     await chooseMode(user, "Slot");
     const slotted = await downloadedBytes(user);
 
-    // 32 bytes of glyphs rounded up to whole slots: the mode is what changed
-    // the file, not the data.
-    expect(slotted.length).toBeGreaterThan(packed.length);
+    // Two slots of 32 bytes: the mode is what changed the file, not the data.
+    expect(slotted).toHaveLength(2 * 32);
+  });
+
+  it("starts slots at a size the largest ROM fits, so that choosing Slot does not block the wizard", async () => {
+    // 512 characters are 4 KB. Slots used to start at 2 KB whatever the ROMs, which no 4 KB ROM fits.
+    seed("a", "Alpha", 512);
+    seed("b", "Beta", 512);
+    const user = await openBinaryOptions(["a", "b"]);
+
+    await chooseMode(user, "Slot");
+
+    expect(await downloadedBytes(user)).toHaveLength(2 * 4096);
   });
 
   it("interleaves the two ROMs without changing the total", async () => {

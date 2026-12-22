@@ -489,6 +489,78 @@ describe("step navigation", () => {
   });
 });
 
+/*
+ * The options step showed why a layout could not be built and let the wizard
+ * go on to Download with it. And a layout that needs two ROMs stayed chosen,
+ * out of sight, once the second ROM was taken away.
+ */
+describe("a ROM layout that cannot be built", () => {
+  const onOptions = async (ids: string[]) => {
+    const view = await ready(ids, "binary");
+    act(() => view.result.current.goToStep(1));
+    act(() => view.result.current.goNext());
+    act(() => view.result.current.goNext());
+    expect(view.result.current.currentStep).toBe(3);
+    return view;
+  };
+
+  it("holds the wizard on the options step, and lets it go once the layout fits", async () => {
+    seed("x", "Big One", 512);
+    seed("y", "Big Two", 512);
+    const { result } = await onOptions(["x", "y"]);
+    expect(result.current.canGoNext).toBe(true);
+
+    act(() => result.current.updateBinaryOptions({ layoutOptions: { mode: "slot", slotSize: 2048, addressingDirection: "lsb", invertAddressBits: false, fillerByte: 0 } }));
+    expect(result.current.canGoNext).toBe(false);
+    act(() => result.current.goNext());
+    expect(result.current.currentStep).toBe(3);
+
+    act(() => result.current.updateBinaryOptions({ layoutOptions: { mode: "slot", slotSize: 4096, addressingDirection: "lsb", invertAddressBits: false, fillerByte: 0 } }));
+    expect(result.current.canGoNext).toBe(true);
+  });
+
+  it("is not downloaded: Download says why and saves nothing", async () => {
+    seed("x", "Big One", 512);
+    seed("y", "Big Two", 512);
+    const { result } = await ready(["x", "y"], "binary");
+    act(() => result.current.updateBinaryOptions({ layoutOptions: { mode: "slot", slotSize: 2048, addressingDirection: "lsb", invertAddressBits: false, fillerByte: 0 } }));
+    const error = jest.spyOn(console, "error").mockImplementation(() => undefined);
+
+    await act(async () => {
+      await result.current.executeExport();
+    });
+
+    expect(downloads).toEqual([]);
+    expect(toasts).toContainEqual({ kind: "error", message: 'ROM "Big One" (4 KB) exceeds slot size (2 KB)' });
+    error.mockRestore();
+  });
+
+  it("goes back to packing when a ROM is removed and the chosen layout needs more than are left", async () => {
+    seed("a", "Alpha");
+    seed("b", "Beta");
+    const { result } = await ready(["a", "b"], "binary");
+    act(() => result.current.updateBinaryOptions({ layoutOptions: { mode: "interleaved", unit: "byte", padShorter: true, fillerByte: 0, swapByteOrder: false } }));
+
+    act(() => result.current.removeRom("b"));
+
+    expect(result.current.formatOptions).toMatchObject({ format: "binary", layoutOptions: { mode: "pack" } });
+    expect(result.current.canGoNext).toBe(true);
+  });
+
+  it("keeps a layout that the ROMs left can still take", async () => {
+    seed("a", "Alpha");
+    seed("b", "Beta");
+    seed("c", "Gamma");
+    const { result } = await ready(["a", "b", "c"], "binary");
+    const slots = { mode: "slot" as const, slotSize: 4096, addressingDirection: "lsb" as const, invertAddressBits: false, fillerByte: 0xff };
+    act(() => result.current.updateBinaryOptions({ layoutOptions: slots }));
+
+    act(() => result.current.removeRom("c"));
+
+    expect(result.current.formatOptions).toMatchObject({ format: "binary", layoutOptions: slots });
+  });
+});
+
 describe("format selection", () => {
   it("re-derives the filename extension for the chosen format", async () => {
     seed("a", "Apple II");
