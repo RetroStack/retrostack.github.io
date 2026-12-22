@@ -53,6 +53,7 @@ export const IC_74LS155_DEFINITION = defineDipDevice({
   description: "Dual 2-to-4 Decoder/Demultiplexer (16-pin DIP)",
   category: "74xx-mux",
   table: PIN_TABLE,
+  passInvalidOn: { except: ["1G", "2G"] },
   sublabel: "Dual 2-to-4",
 
   compute: (context: DeviceContext): ComputeResults => {

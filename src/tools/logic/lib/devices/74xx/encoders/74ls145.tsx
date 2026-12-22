@@ -51,6 +51,7 @@ export const IC_74LS145_DEFINITION = defineDipDevice({
   description: "BCD to Decimal Decoder Open Collector (16-pin DIP)",
   category: "74xx-encoders",
   table: PIN_TABLE,
+  passInvalidOn: { except: [] },
   sublabel: "BCD-DEC OC",
 
   compute: (context: DeviceContext): ComputeResults => {

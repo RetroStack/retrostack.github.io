@@ -58,6 +58,7 @@ export const IC_74LS688_DEFINITION = defineDipDevice({
   description: "8-Bit Identity Comparator (20-pin DIP)",
   category: "74xx-arithmetic",
   table: PIN_TABLE,
+  passInvalidOn: { except: ["G"] },
   sublabel: "8-bit Comp",
 
   compute: (context: DeviceContext): ComputeResults => {

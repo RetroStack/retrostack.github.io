@@ -266,6 +266,21 @@ through when given; the rare per-device fields (`getInitialConfig`,
 factory cannot express writes its definition by hand with the two helpers
 directly.
 
+**Invalid inputs.** A compute written for levels reads an Invalid input with
+`=== true` and takes it for LOW. A part that keeps no state passes Invalid on
+by naming its controls:
+
+```typescript
+passInvalidOn: { except: ["G1", "G2A", "G2B"] },
+```
+
+The factory then computes the part for each level its Invalid inputs could
+have, and an output that comes out differently is Invalid
+(`devices/shared/invalid-inputs.ts`). The inputs in `except` are the enables,
+strobes and blanking inputs: those keep the rule that anything but the
+asserting level is "not asserted". `74xx-invalid-inputs.test.ts` holds every
+part in `arithmetic/`, `buffers/`, `encoders/` and `mux/` to it.
+
 **Table fields:**
 - `pinCount` - 14, 16, 20 or 24; sets the body height (one slot per pin per side).
 - `left` / `right` - pins top to bottom. VCC and GND are not simulated, so their slots stay empty.

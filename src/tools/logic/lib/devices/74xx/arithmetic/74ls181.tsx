@@ -70,6 +70,7 @@ export const IC_74LS181_DEFINITION = defineDipDevice({
   description: "4-Bit Arithmetic Logic Unit (ALU) (24-pin DIP)",
   category: "74xx-arithmetic",
   table: PIN_TABLE,
+  passInvalidOn: { except: [] },
   sublabel: "4-Bit ALU",
 
   compute: (context: DeviceContext): ComputeResults => {

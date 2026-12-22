@@ -68,6 +68,7 @@ export const IC_74LS382_DEFINITION = defineDipDevice({
   description: "4-Bit ALU with Overflow (20-pin DIP)",
   category: "74xx-arithmetic",
   table: PIN_TABLE,
+  passInvalidOn: { except: [] },
   sublabel: "4-bit ALU OVR",
 
   compute: (context: DeviceContext): ComputeResults => {

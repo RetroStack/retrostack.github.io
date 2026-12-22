@@ -51,6 +51,7 @@ export const IC_74LS180_DEFINITION = defineDipDevice({
   description: "9-Bit Parity Generator/Checker (14-pin DIP)",
   category: "74xx-arithmetic",
   table: PIN_TABLE,
+  passInvalidOn: { except: [] },
   sublabel: "Parity",
 
   compute: (context: DeviceContext): ComputeResults => {

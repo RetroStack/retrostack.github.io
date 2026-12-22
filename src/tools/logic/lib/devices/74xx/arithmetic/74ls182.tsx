@@ -55,6 +55,7 @@ export const IC_74LS182_DEFINITION = defineDipDevice({
   description: "Look-Ahead Carry Generator (16-pin DIP)",
   category: "74xx-arithmetic",
   table: PIN_TABLE,
+  passInvalidOn: { except: [] },
   sublabel: "CLA Gen",
 
   compute: (context: DeviceContext): ComputeResults => {

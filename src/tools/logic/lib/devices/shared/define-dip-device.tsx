@@ -17,6 +17,7 @@ import type { DeviceCategory } from "@/tools/logic/lib/types";
 import type { DeviceComponentProps, DeviceDefinition } from "@/tools/logic/lib/devices/index";
 import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
 import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
+import { withInvalidPassedOn } from "@/tools/logic/lib/devices/shared/invalid-inputs";
 
 /** The 74xx default; every device in the corpus declares it. */
 export const DIP_DEVICE_FANOUT = 10;
@@ -32,6 +33,13 @@ export interface DipDeviceSpec {
   /** Overrides `DIP_DEVICE_FANOUT`. */
   fanout?: number;
   compute: DeviceDefinition["compute"];
+  /**
+   * Pass an Invalid input on to the outputs it decides (see
+   * `withInvalidPassedOn`), for a part that keeps no state. `except` names
+   * the controls, enables and strobes, which keep their own rule: anything
+   * but the asserting level is "not asserted".
+   */
+  passInvalidOn?: { except: readonly string[] };
   getInitialState?: DeviceDefinition["getInitialState"];
   testCases: NonNullable<DeviceDefinition["testCases"]>;
   showcaseSchematic: NonNullable<DeviceDefinition["showcaseSchematic"]>;
@@ -53,13 +61,15 @@ export function defineDipDevice(spec: DipDeviceSpec): DeviceDefinition {
     table,
     sublabel,
     fanout = DIP_DEVICE_FANOUT,
-    compute,
+    passInvalidOn,
     getInitialState,
     testCases,
     showcaseSchematic,
     renderBody,
     extra,
   } = spec;
+
+  const compute = passInvalidOn ? withInvalidPassedOn(spec.compute, passInvalidOn.except) : spec.compute;
 
   function Component(props: DeviceComponentProps) {
     const { x, y, mode, context } = props;

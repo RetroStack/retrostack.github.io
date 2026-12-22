@@ -56,6 +56,7 @@ export const IC_74LS466_DEFINITION = defineDipDevice({
   description: "Octal Inverting Buffer with Tri-State (20-pin DIP)",
   category: "74xx-buffers",
   table: PIN_TABLE,
+  passInvalidOn: { except: ["G1", "G2"] },
   sublabel: "Oct Inv Buf",
 
   compute: (context: DeviceContext): ComputeResults => {

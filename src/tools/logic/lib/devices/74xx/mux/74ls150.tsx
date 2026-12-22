@@ -65,6 +65,7 @@ export const IC_74LS150_DEFINITION = defineDipDevice({
   description: "16-to-1 Data Selector/Multiplexer (24-pin DIP)",
   category: "74xx-mux",
   table: PIN_TABLE,
+  passInvalidOn: { except: ["G"] },
   sublabel: "16-to-1 Mux",
 
   compute: (context: DeviceContext): ComputeResults => {

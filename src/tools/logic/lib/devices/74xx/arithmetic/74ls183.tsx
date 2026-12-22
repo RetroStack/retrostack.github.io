@@ -51,6 +51,7 @@ export const IC_74LS183_DEFINITION = defineDipDevice({
   description: "Dual Carry-Save Full Adder (14-pin DIP)",
   category: "74xx-arithmetic",
   table: PIN_TABLE,
+  passInvalidOn: { except: [] },
   sublabel: "Dual CSA",
 
   compute: (context: DeviceContext): ComputeResults => {

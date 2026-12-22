@@ -51,6 +51,7 @@ export const IC_74LS147_DEFINITION = defineDipDevice({
   description: "10-to-4 Line Priority Encoder (16-pin DIP)",
   category: "74xx-encoders",
   table: PIN_TABLE,
+  passInvalidOn: { except: [] },
   sublabel: "10-to-4 Enc",
 
   compute: (context: DeviceContext): ComputeResults => {

@@ -71,6 +71,7 @@ export const IC_74LS47_DEFINITION = defineDipDevice({
   description: "BCD to 7-Segment Decoder/Driver (16-pin DIP)",
   category: "74xx-encoders",
   table: PIN_TABLE,
+  passInvalidOn: { except: ["LT", "BI", "RBI"] },
   sublabel: "BCD-7Seg",
 
   compute: (context: DeviceContext): ComputeResults => {

@@ -52,6 +52,7 @@ export const IC_74LS253_DEFINITION = defineDipDevice({
   description: "Dual 4-to-1 Data Selector with Tri-State (16-pin DIP)",
   category: "74xx-mux",
   table: PIN_TABLE,
+  passInvalidOn: { except: ["1G", "2G"] },
   sublabel: "Dual 4-to-1",
 
   compute: (context: DeviceContext): ComputeResults => {

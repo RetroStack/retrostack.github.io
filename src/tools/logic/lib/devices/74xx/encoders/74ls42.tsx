@@ -52,6 +52,7 @@ export const IC_74LS42_DEFINITION = defineDipDevice({
   description: "BCD to Decimal Decoder (16-pin DIP)",
   category: "74xx-encoders",
   table: PIN_TABLE,
+  passInvalidOn: { except: [] },
   sublabel: "BCD-Dec",
 
   compute: (context: DeviceContext): ComputeResults => {

@@ -55,6 +55,7 @@ export const IC_74LS261_DEFINITION = defineDipDevice({
   description: "2x4 Bit Binary Multiplier (16-pin DIP)",
   category: "74xx-arithmetic",
   table: PIN_TABLE,
+  passInvalidOn: { except: [] },
   sublabel: "2x4 Mult",
 
   compute: (context: DeviceContext): ComputeResults => {

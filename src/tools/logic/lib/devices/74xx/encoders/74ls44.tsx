@@ -66,6 +66,7 @@ export const IC_74LS44_DEFINITION = defineDipDevice({
   description: "Excess-3-Gray to Decimal Decoder (16-pin DIP)",
   category: "74xx-encoders",
   table: PIN_TABLE,
+  passInvalidOn: { except: ["BI"] },
   sublabel: "XS3Gray-Dec",
 
   compute: (context: DeviceContext): ComputeResults => {

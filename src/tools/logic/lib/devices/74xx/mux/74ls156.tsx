@@ -54,6 +54,7 @@ export const IC_74LS156_DEFINITION = defineDipDevice({
   description: "Dual 2-to-4 Decoder with Open Collector (16-pin DIP)",
   category: "74xx-mux",
   table: PIN_TABLE,
+  passInvalidOn: { except: ["1G", "2G"] },
   sublabel: "2-to-4 OC",
 
   compute: (context: DeviceContext): ComputeResults => {

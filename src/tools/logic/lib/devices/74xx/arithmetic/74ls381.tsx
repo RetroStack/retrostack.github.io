@@ -67,6 +67,7 @@ export const IC_74LS381_DEFINITION = defineDipDevice({
   description: "4-Bit ALU/Function Generator (20-pin DIP)",
   category: "74xx-arithmetic",
   table: PIN_TABLE,
+  passInvalidOn: { except: [] },
   sublabel: "4-bit ALU",
 
   compute: (context: DeviceContext): ComputeResults => {

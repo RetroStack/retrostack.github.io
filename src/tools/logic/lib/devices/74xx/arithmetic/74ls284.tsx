@@ -54,6 +54,7 @@ export const IC_74LS284_DEFINITION = defineDipDevice({
   description: "4x4 Bit Parallel Binary Multiplier - Low Order (16-pin DIP)",
   category: "74xx-arithmetic",
   table: PIN_TABLE,
+  passInvalidOn: { except: [] },
   sublabel: "4x4 Mult Lo",
 
   compute: (context: DeviceContext): ComputeResults => {

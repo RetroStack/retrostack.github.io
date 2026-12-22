@@ -918,6 +918,10 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: 47 of the 74xx decoders, multiplexers, buffers,
+  adders and comparators pass an Invalid input on to the outputs it
+  decides, as their siblings did. They took a conflict on an input for
+  LOW, or inverted it into HIGH, and put out clean levels.
 - Logic Simulator: six more 74xx parts follow their data sheets. The
   74LS92's second section divides by three and then by two, so QD is the
   square wave at a twelfth of the clock. The 74LS97 passes as many of

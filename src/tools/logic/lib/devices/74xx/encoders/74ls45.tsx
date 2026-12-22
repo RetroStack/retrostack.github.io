@@ -51,6 +51,7 @@ export const IC_74LS45_DEFINITION = defineDipDevice({
   description: "BCD to Decimal Decoder/Driver (16-pin DIP)",
   category: "74xx-encoders",
   table: PIN_TABLE,
+  passInvalidOn: { except: [] },
   sublabel: "BCD-DEC Drv",
 
   compute: (context: DeviceContext): ComputeResults => {

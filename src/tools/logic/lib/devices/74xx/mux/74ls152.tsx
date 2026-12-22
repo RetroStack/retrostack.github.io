@@ -48,6 +48,7 @@ export const IC_74LS152_DEFINITION = defineDipDevice({
   description: "8-to-1 Data Selector (14-pin DIP)",
   category: "74xx-mux",
   table: PIN_TABLE,
+  passInvalidOn: { except: [] },
   sublabel: "8-to-1 Mux",
 
   compute: (context: DeviceContext): ComputeResults => {

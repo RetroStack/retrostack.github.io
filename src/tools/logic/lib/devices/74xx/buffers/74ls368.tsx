@@ -53,6 +53,7 @@ export const IC_74LS368_DEFINITION = defineDipDevice({
   description: "Hex Inverting Buffer with Tri-State (4+2 Enables) (16-pin DIP)",
   category: "74xx-buffers",
   table: PIN_TABLE,
+  passInvalidOn: { except: ["1G", "2G"] },
   sublabel: "Hex Inv 4+2",
 
   compute: (context: DeviceContext): ComputeResults => {

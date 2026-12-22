@@ -52,6 +52,7 @@ export const IC_74LS352_DEFINITION = defineDipDevice({
   description: "Dual 4-to-1 Data Selector with Inverted Outputs (16-pin DIP)",
   category: "74xx-mux",
   table: PIN_TABLE,
+  passInvalidOn: { except: ["1G", "2G"] },
   sublabel: "Dual 4-1 Inv",
 
   compute: (context: DeviceContext): ComputeResults => {

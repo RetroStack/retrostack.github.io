@@ -50,6 +50,7 @@ export const IC_74LS158_DEFINITION = defineDipDevice({
   description: "Quad 2-to-1 Data Selector/Mux with Inverted Outputs (16-pin DIP)",
   category: "74xx-mux",
   table: PIN_TABLE,
+  passInvalidOn: { except: ["G"] },
   sublabel: "Quad 2-to-1 Inv",
 
   compute: (context: DeviceContext): ComputeResults => {

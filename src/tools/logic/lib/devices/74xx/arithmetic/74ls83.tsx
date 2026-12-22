@@ -62,6 +62,7 @@ export const IC_74LS83_DEFINITION = defineDipDevice({
   description: "4-Bit Binary Full Adder (16-pin DIP)",
   category: "74xx-arithmetic",
   table: PIN_TABLE,
+  passInvalidOn: { except: [] },
   sublabel: "4-bit Adder",
 
   compute: (context: DeviceContext): ComputeResults => {
