@@ -94,3 +94,18 @@ test("re-imports a PNG exported with a transparent background as the glyphs it w
   expect(await glyphs(darkInkOnDark)).toEqual(original);
 });
 
+
+test("exports two sets as a zip of one source file each", async ({ page }) => {
+  const listed = await callAgentTool(page, "romexport_list_roms", { limit: 2 });
+  const [first, second] = (listed.result as { available: { id: string; name: string }[] }).available;
+  expect(await callAgentTool(page, "romexport_set_roms", { add: [first!.id, second!.id] })).toMatchObject({ ok: true });
+  expect(await callAgentTool(page, "romexport_set_options", { format: "source-code", sourceCode: { multiRomOutput: "separate-zip" } })).toMatchObject({ ok: true });
+
+  const exported = await callAgentTool(page, "romexport_export_roms", {});
+  expect(exported).toMatchObject({ ok: true, result: { name: expect.stringMatching(/\.zip$/) } });
+
+  // A zip's local file headers start PK\x03\x04: one to an entry.
+  const archive = Buffer.from((exported.result as { base64: string }).base64, "base64");
+  expect(archive.subarray(0, 4).toString("latin1")).toBe("PK\u0003\u0004");
+  expect(archive.toString("latin1").split("PK\u0003\u0004").length - 1).toBe(2);
+});

@@ -1460,6 +1460,14 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- ROM Export: a zip of several sets keeps every set. Two sets of one
+  name, or of names that come to the same file name ("C64 Upper" and
+  "c64-upper"), were written to one entry and the first was lost; the
+  later ones now get `_2`, `_3`. A set with no Latin letter or digit in
+  its name is `charset`, where its file had no name.
+- The zips are built with fflate, which the rest of the site uses, and
+  `jszip` is no longer a dependency. With it went the one script the
+  site's policy refused on the ROM export page.
 - Character ROM Editor: a PNG exported with a transparent background
   imports again as the glyphs it was drawn from. The importer laid it
   over white and read the ink's polarity against a background the sheet

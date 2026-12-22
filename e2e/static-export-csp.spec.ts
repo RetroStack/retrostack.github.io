@@ -26,19 +26,6 @@ function exportedPages(): string[] {
   return ["/", "/404.html", ...tools];
 }
 
-/**
- * Refusals that were there before the hashes, and are not theirs.
- *
- * The policy has never allowed `eval`. JSZip brings Node's `util` onto the ROM
- * export page, and the polyfill of it asks `Function(...)` whether generators
- * exist, inside a `try`. The policy refuses, the polyfill carries on without,
- * and the page works; the layout's policy alone refuses it just the same.
- * Named here by page, so that a refusal anywhere else still fails.
- */
-const REFUSED_BEFORE: Record<string, string[]> = {
-  "/tools/rom-export/": ["script-src: eval"],
-};
-
 interface PolicedWindow {
   __refused: string[];
   __pwaInstallPrompt?: unknown;
@@ -71,7 +58,9 @@ test.describe("the policy the static export ships", () => {
         return { refusedWhileLoading, installHookRan: "__pwaInstallPrompt" in policed, injectedRan: policed.__injected === true };
       });
 
-      expect(seen).toEqual({ refusedWhileLoading: REFUSED_BEFORE[route] ?? [], installHookRan: true, injectedRan: false });
+      // Nothing is refused on any page. The ROM export page had one refusal of `eval` until
+      // JSZip left: Node's `util`, which it brought along, asks `Function(...)` for generators.
+      expect(seen).toEqual({ refusedWhileLoading: [], installHookRan: true, injectedRan: false });
     });
   }
 });

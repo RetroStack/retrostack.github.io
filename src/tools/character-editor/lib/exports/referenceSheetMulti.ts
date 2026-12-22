@@ -11,7 +11,7 @@ import type { ReferenceSheetOptions } from "./types";
 import type { ReferenceSheetFormatOptions } from "./wizardTypes";
 import { exportToReferenceSheet, exportToReferenceSheetPdf } from "./referenceSheet";
 import { jsPDF } from "jspdf";
-import JSZip from "jszip";
+import { zipOfSetFiles, type SetFile } from "@/tools/character-editor/lib/exports/zipEntries";
 
 /**
  * Export multiple character sets to a multi-page PDF
@@ -84,32 +84,25 @@ export async function exportToReferenceSheetZip(
   characterSets: CharacterSet[],
   options: ReferenceSheetFormatOptions
 ): Promise<Blob> {
-  const zip = new JSZip();
+  const files: SetFile[] = [];
   const { referenceSheetOptions } = options;
 
   for (const cs of characterSets) {
-    const safeName = cs.metadata.name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "_")
-      .replace(/^_|_$/g, "");
-
     const sheetOptions: ReferenceSheetOptions = {
       ...referenceSheetOptions,
       title: cs.metadata.name,
     };
 
     if (referenceSheetOptions.outputFormat === "pdf") {
-      const filename = `${safeName}_reference.pdf`;
       const blob = await exportToReferenceSheetPdf(cs.characters, cs.config, sheetOptions);
-      zip.file(filename, blob);
+      files.push({ setName: cs.metadata.name, suffix: "_reference.pdf", data: blob });
     } else {
-      const filename = `${safeName}_reference.png`;
       const blob = await exportToReferenceSheet(cs.characters, cs.config, sheetOptions);
-      zip.file(filename, blob);
+      files.push({ setName: cs.metadata.name, suffix: "_reference.png", data: blob });
     }
   }
 
-  return await zip.generateAsync({ type: "blob" });
+  return zipOfSetFiles(files);
 }
 
 /**

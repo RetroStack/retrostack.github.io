@@ -12,7 +12,7 @@ import { bytesPerCharacter } from "@/tools/character-editor/lib/types";
 import { characterToBytes } from "@/tools/character-editor/lib/import/binary";
 import { commentSafe, toAsmLabel, toCIdentifier, type CHeaderOptions, type AssemblyOptions } from "./types";
 import type { SourceCodeFormatOptions } from "./wizardTypes";
-import JSZip from "jszip";
+import { zipOfSetFiles, type SetFile } from "@/tools/character-editor/lib/exports/zipEntries";
 
 /**
  * Sanitize a name for use as a C identifier
@@ -265,18 +265,11 @@ export async function exportToSourceCodeZip(
   characterSets: CharacterSet[],
   options: SourceCodeFormatOptions
 ): Promise<Blob> {
-  const zip = new JSZip();
+  const files: SetFile[] = [];
   const isHeader = options.language === "c-header";
   const extension = isHeader ? ".h" : ".asm";
 
   for (const cs of characterSets) {
-    const safeName = cs.metadata.name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "_")
-      .replace(/^_|_$/g, "");
-
-    const filename = `${safeName}${extension}`;
-
     const config: CharacterSetConfig = {
       ...cs.config,
       padding: options.padding,
@@ -319,10 +312,10 @@ export async function exportToSourceCodeZip(
       }, config);
     }
 
-    zip.file(filename, content);
+    files.push({ setName: cs.metadata.name, suffix: extension, data: content });
   }
 
-  return await zip.generateAsync({ type: "blob" });
+  return zipOfSetFiles(files);
 }
 
 /**

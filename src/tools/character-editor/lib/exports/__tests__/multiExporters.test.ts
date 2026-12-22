@@ -15,7 +15,7 @@ jest.mock("jspdf", () => ({
   },
 }));
 
-import JSZip from "jszip";
+import { strFromU8, unzipSync } from "fflate";
 import { exportToCombinedPng, exportToPngZip } from "@/tools/character-editor/lib/exports/pngMulti";
 import {
   exportToMultiPagePdf,
@@ -73,7 +73,7 @@ import { createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/t
  * tested and the "export all of them at once" paths were not - and those are
  * the ones the export wizard actually drives.
  *
- * JSZip runs for real: the archives are unzipped and their entries asserted by
+ * The zip is built for real: the archives are unzipped and their entries asserted by
  * name, so a filename collision or a missing file is caught. jsPDF is mocked as
  * a page counter, since the page count is the part `referenceSheetMulti` owns.
  */
@@ -105,10 +105,14 @@ function sheetOptions(outputFormat: "png" | "pdf" = "png"): ReferenceSheetFormat
   };
 }
 
+/** What a zip blob holds, by entry name. */
+async function unzipped(blob: Blob): Promise<Record<string, Uint8Array>> {
+  return unzipSync(new Uint8Array(await blob.arrayBuffer()));
+}
+
 /** The entry names inside a zip blob. */
 async function zipEntries(blob: Blob): Promise<string[]> {
-  const zip = await JSZip.loadAsync(await blob.arrayBuffer());
-  return Object.keys(zip.files).sort();
+  return Object.keys(await unzipped(blob)).sort();
 }
 
 beforeEach(() => {
@@ -296,6 +300,70 @@ describe("sourceCodeMulti - the combined and zipped paths", () => {
   it("zips every set separately", async () => {
     const blob = await exportToSourceCodeZip([set("Alpha"), set("Beta")], codeOptions("c-header"));
     expect(await zipEntries(blob)).toHaveLength(2);
+  });
+});
+
+/*
+ * A set's file in the zip is named after the set, lower-cased with everything
+ * but letters and digits turned to underscores. Two sets can come to the same
+ * name that way, or be called the same outright, and the second was written
+ * over the first: a zip of three sets with two files in it, and nothing said.
+ * A name with no Latin letter or digit came to no name at all: ".png".
+ */
+describe("the names of a zip's entries", () => {
+  const source: SourceCodeFormatOptions = {
+    format: "source-code",
+    language: "c-header",
+    padding: "right",
+    bitDirection: "msb",
+    byteOrder: "big",
+    cHeaderOptions: getDefaultCHeaderOptions("font"),
+    assemblyOptions: getDefaultAssemblyOptions("font"),
+    multiRomOutput: "separate-zip",
+  };
+
+  it("keeps both of two sets that share a name, in a zip of PNGs", async () => {
+    const blob = await exportToPngZip([set("C64 Upper"), set("C64 Upper"), set("c64-upper")], pngOptions());
+
+    expect(await zipEntries(blob)).toEqual(["c64_upper.png", "c64_upper_2.png", "c64_upper_3.png"]);
+  });
+
+  it("keeps both in a zip of reference sheets, before the part that says what the file is", async () => {
+    const blob = await exportToReferenceSheetZip([set("Apple II"), set("apple-ii")], sheetOptions("pdf"));
+
+    expect(await zipEntries(blob)).toEqual(["apple_ii_2_reference.pdf", "apple_ii_reference.pdf"]);
+  });
+
+  it("keeps both in a zip of source files, each with its own set's bytes", async () => {
+    const lit = createMockCharacterSet({ metadata: { name: "Twin" }, characterCount: 1 });
+    lit.characters[0]!.pixels[0] = new Array(8).fill(true);
+    const blob = await exportToSourceCodeZip([set("Twin", 1), lit], source);
+
+    const files = await unzipped(blob);
+    expect(Object.keys(files).sort()).toEqual(["twin.h", "twin_2.h"]);
+    expect(strFromU8(files["twin.h"]!)).not.toContain("0xFF");
+    expect(strFromU8(files["twin_2.h"]!)).toContain("0xFF");
+  });
+
+  it("names a set that has no Latin letter or digit in its name, where the file had no name at all", async () => {
+    expect(await zipEntries(await exportToPngZip([set("日本語"), set("カタカナ")], pngOptions()))).toEqual(["charset.png", "charset_2.png"]);
+  });
+
+  it("gives every set a name of its own, also where a numbered name is another set's", async () => {
+    // The second "Font" becomes font_2, which "Font 2" comes to as well.
+    const blob = await exportToPngZip([set("Font"), set("Font"), set("Font 2")], pngOptions());
+
+    expect(await zipEntries(blob)).toEqual(["font.png", "font_2.png", "font_2_2.png"]);
+  });
+
+  it("stores the entries as they are, without packing them", async () => {
+    const blob = await exportToSourceCodeZip([set("A", 8), set("B", 8)], source);
+    const { "a.h": header } = await unzipped(blob);
+
+    // Stored, a file's own text is in the archive as it is.
+    const archive = Buffer.from(await blob.arrayBuffer()).toString("latin1");
+    expect(archive).toContain(strFromU8(header!).slice(0, 60));
+    expect(blob.type).toBe("application/zip");
   });
 });
 

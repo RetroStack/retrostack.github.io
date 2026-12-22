@@ -10,7 +10,7 @@
 import type { CharacterSet } from "@/tools/character-editor/lib/types";
 import type { PngFormatOptions } from "./wizardTypes";
 import { exportToPng } from "./png";
-import JSZip from "jszip";
+import { zipOfSetFiles, type SetFile } from "@/tools/character-editor/lib/exports/zipEntries";
 
 /**
  * Export multiple character sets to a combined grid image
@@ -181,20 +181,12 @@ export async function exportToPngZip(
   characterSets: CharacterSet[],
   options: PngFormatOptions
 ): Promise<Blob> {
-  const zip = new JSZip();
+  const files: SetFile[] = [];
 
   for (const cs of characterSets) {
-    const safeName = cs.metadata.name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "_")
-      .replace(/^_|_$/g, "");
-
-    const filename = `${safeName}.png`;
-
     // Export individual PNG
-    const blob = await exportToPng(cs.characters, cs.config, options.pngOptions);
-    zip.file(filename, blob);
+    files.push({ setName: cs.metadata.name, suffix: ".png", data: await exportToPng(cs.characters, cs.config, options.pngOptions) });
   }
 
-  return await zip.generateAsync({ type: "blob" });
+  return zipOfSetFiles(files);
 }

@@ -63,7 +63,7 @@ jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
 }));
 
 import { act, renderHook, waitFor } from "@testing-library/react";
-import JSZip from "jszip";
+import { unzipSync } from "fflate";
 import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
 import { createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
 import { serializeCharacterRom } from "@/core/lib/rom/codec";
@@ -944,8 +944,8 @@ describe("exporting", () => {
     });
 
     expect(downloads[0].filename).toBe("alpha-beta.zip");
-    const zip = await JSZip.loadAsync(await downloads[0].blob.arrayBuffer());
-    expect(Object.keys(zip.files)).toHaveLength(2);
+    const zip = unzipSync(new Uint8Array(await downloads[0].blob.arrayBuffer()));
+    expect(Object.keys(zip)).toHaveLength(2);
   });
 
   it("ignores separate-zip for a single ROM", async () => {
@@ -997,8 +997,8 @@ describe("exporting", () => {
     });
 
     expect(downloads[0].filename).toBe("alpha-beta.zip");
-    const zip = await JSZip.loadAsync(await downloads[0].blob.arrayBuffer());
-    expect(Object.keys(zip.files)).toHaveLength(2);
+    const zip = unzipSync(new Uint8Array(await downloads[0].blob.arrayBuffer()));
+    expect(Object.keys(zip)).toHaveLength(2);
   });
 
   it("suggests .pdf for a reference sheet but exports the default PNG", async () => {
@@ -1057,8 +1057,8 @@ describe("exporting", () => {
     });
 
     expect(downloads[0].filename).toBe("alpha-beta.zip");
-    const zip = await JSZip.loadAsync(await downloads[0].blob.arrayBuffer());
-    expect(Object.keys(zip.files)).toHaveLength(2);
+    const zip = unzipSync(new Uint8Array(await downloads[0].blob.arrayBuffer()));
+    expect(Object.keys(zip)).toHaveLength(2);
   });
 
   it("reports an export that throws instead of leaving the button spinning", async () => {

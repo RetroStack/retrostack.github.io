@@ -179,7 +179,7 @@ Open [http://localhost:3000](http://localhost:3000) to view the site. (`predev` 
 - **flexlayout-react** - Dockable panel layout for the IDE
 - **zustand** - IDE state stores
 - **@dnd-kit** - Drag and drop functionality
-- **fflate / jszip** - Compression for exports and disk/tape containers, and reading KiCad zips
+- **fflate** - Compression for exports and disk/tape containers, and reading KiCad zips
 - **flatbush** - The KiCad Viewer's spatial index for hit testing
 - **react-resizable-panels** - The KiCad Viewer's resizable panes
 - **jspdf** - PDF generation
