@@ -139,6 +139,7 @@ export function OverflowMenu({
         className={itemClasses}
         role="menuitem"
         disabled={item.disabled}
+        title={item.title}
         onClick={() => handleItemClick(item)}
         onKeyDown={(e) => handleKeyDown(e, item)}
       >

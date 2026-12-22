@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { UploadIcon } from "@/core/components/icons/FileIcons";
 import { CircuitBoardIcon } from "@/core/components/icons/TechIcons";
+import { LOCKED_ITEM_HINT } from "@/core/library/lib/lockedItems";
 import { LibraryCardBase } from "@/core/library/components/LibraryCardBase";
 import { LibraryCardCompactBase } from "@/core/library/components/LibraryCardCompactBase";
 import { LibraryCardEmptyBase } from "@/core/library/components/LibraryCardEmptyBase";
@@ -78,10 +79,12 @@ export function ProjectCard({ item, isSelected = false, selectionMode = false, o
     const items: LibraryCardMenuItem[] = [];
     if (onTogglePinned) items.push({ id: "pin", label: item.isPinned ? "Unpin" : "Pin to top", onClick: onTogglePinned });
     if (onOpen) items.push({ id: "open", label: "Open", onClick: onOpen });
-    if (onRename && !item.isBuiltIn) items.push({ id: "rename", label: "Rename", onClick: onRename });
-    if (onDelete && !item.isBuiltIn) items.push({ id: "delete", label: "Delete", onClick: onDelete, variant: "danger" as const });
+    // A project locked in Files keeps both, disabled, with where to unlock it
+    const locked = item.isLocked ? { disabled: true, title: LOCKED_ITEM_HINT } : {};
+    if (onRename && !item.isBuiltIn) items.push({ id: "rename", label: "Rename", onClick: onRename, ...locked });
+    if (onDelete && !item.isBuiltIn) items.push({ id: "delete", label: "Delete", onClick: onDelete, variant: "danger" as const, ...locked });
     return items;
-  }, [item.isPinned, item.isBuiltIn, onTogglePinned, onOpen, onRename, onDelete]);
+  }, [item.isPinned, item.isBuiltIn, item.isLocked, onTogglePinned, onOpen, onRename, onDelete]);
 
   return (
     <LibraryCardBase
@@ -126,8 +129,8 @@ export function ProjectCardCompact({ item, isSelected = false, selectionMode = f
       onClick={onOpen}
       onDelete={onDelete}
       onTogglePinned={onTogglePinned}
-      // Only the site can remove a built-in.
-      disableDelete={item.isBuiltIn}
+      // Only the site can remove a built-in, and a locked file is unlocked in Files first.
+      disableDelete={item.isBuiltIn || item.isLocked}
       renderIcon={() => (
         <div className="flex-shrink-0 rounded bg-black/30 p-1.5">
           <CircuitBoardIcon className="h-5 w-5 text-retro-cyan" aria-hidden="true" />

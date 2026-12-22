@@ -49,6 +49,7 @@ export function Page() {
     items,
     getItemId: (item) => item.id,
     getItemName: (item) => item.name,
+    isItemLocked: (item) => item.isLocked === true,
     deleteItem: remove,
     renameItem: rename,
     // A project's details come from its design; there is nothing to edit.

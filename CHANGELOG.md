@@ -918,6 +918,12 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- KiCad Viewer and Character ROM Editor: a project or a character set
+  that is locked in Files is not offered for renaming or deleting. Its
+  card shows both disabled, with where to unlock it, and an agent's call
+  is refused before anything is asked. Before, the library asked
+  "Delete?" and failed after the answer, and of several selected it
+  deleted the ones before the locked one.
 - KiCad Viewer: shapes that overlap are filled where they overlap. The
   body of every OR gate on a sheet, which is two filled arcs, was drawn
   with a hole where the two meet, and a custom pad's parts cancelled

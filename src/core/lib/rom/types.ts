@@ -133,6 +133,11 @@ export interface CharacterSetMetadata {
 
   /** Whether this character set is pinned to appear first in search results */
   isPinned?: boolean;
+  /**
+   * Locked in Files: the file is not renamed, changed or deleted until it is
+   * unlocked there. Read from the file's own state and never written back.
+   */
+  isLocked?: boolean;
   /** User notes attached to this character set */
   notes?: CharacterSetNote[];
 }

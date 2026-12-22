@@ -21,6 +21,7 @@
 import { useMemo, useState } from "react";
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
 import { NotesPreviewModal } from "./NotesPreviewModal";
+import { LOCKED_ITEM_HINT } from "@/core/library/lib/lockedItems";
 import { LibraryCardBase } from "@/core/library/components/LibraryCardBase";
 import { LibraryCardCompactBase } from "@/core/library/components/LibraryCardCompactBase";
 import { LibraryCardEmptyBase } from "@/core/library/components/LibraryCardEmptyBase";
@@ -138,11 +139,15 @@ export function LibraryCard({
       });
     }
 
+    // A set locked in Files keeps Rename and Delete, disabled, with where to unlock it
+    const locked = metadata.isLocked ? { disabled: true, title: LOCKED_ITEM_HINT } : {};
+
     if (onRename && !metadata.isBuiltIn) {
       items.push({
         id: "rename",
         label: "Rename",
         onClick: onRename,
+        ...locked,
       });
     }
 
@@ -176,6 +181,7 @@ export function LibraryCard({
         label: "Delete",
         onClick: onDelete,
         variant: "danger" as const,
+        ...locked,
       });
     }
 
@@ -189,6 +195,7 @@ export function LibraryCard({
     onDelete,
     onTogglePinned,
     metadata.isBuiltIn,
+    metadata.isLocked,
     metadata.isPinned,
   ]);
 
@@ -328,7 +335,7 @@ export function LibraryCardCompact({
       onClick={onClick}
       onDelete={onDelete}
       onTogglePinned={onTogglePinned}
-      disableDelete={metadata.isBuiltIn}
+      disableDelete={metadata.isBuiltIn || metadata.isLocked}
       renderIcon={() => (
         <div className="flex-shrink-0 bg-black/30 p-1 rounded">
           <CharacterPreview characters={characters} config={config} maxCharacters={8} maxWidth={48} maxHeight={24} />

@@ -14,6 +14,7 @@
  * | width, height, …     | facets, so the library filters on the index |
  * | description, config  | meta, read only when a set is opened        |
  * | `isPinned`, `tags`   | the node's own user-owned fields            |
+ * | `isLocked`           | the node's lock, read only                  |
  * | `notes`              | the node's notes                            |
  * | `isBuiltIn`          | `readOnly` / `origin`                       |
  *
@@ -143,6 +144,7 @@ export function toSerialized(
     tags: [...node.tags],
   };
 
+  if (node.locked) metadata.isLocked = true;
   if (node.builtinVersion > 0) metadata.builtInVersion = node.builtinVersion;
   const origin = facetString(node.facets, "origin");
   if (origin) metadata.origin = origin as CharacterSetOrigin;

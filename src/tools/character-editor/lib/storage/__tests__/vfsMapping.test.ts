@@ -198,6 +198,12 @@ describe("reading a set back", () => {
     expect(restored.metadata.builtInVersion).toBeUndefined();
   });
 
+  it("carries the lock a file was given in Files, and says nothing of it otherwise", () => {
+    expect(toSummary(node({ locked: true })).metadata.isLocked).toBe(true);
+    expect("isLocked" in toSummary(node({ locked: false })).metadata).toBe(false);
+    expect(toSerialized(node({ locked: true }), { meta: {}, notes: [] }, new Uint8Array()).metadata.isLocked).toBe(true);
+  });
+
   it("carries the user-owned fields through", () => {
     const restored = toSerialized(
       node({ isPinned: true, tags: ["favourite"] }),

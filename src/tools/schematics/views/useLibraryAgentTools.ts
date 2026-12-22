@@ -10,6 +10,7 @@
  */
 
 import { useLayoutEffect, useRef } from "react";
+import { lockedItemReason } from "@/core/library/lib/lockedItems";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
@@ -123,6 +124,8 @@ export function useLibraryAgentTools(state: KicadLibraryAgentState): void {
     const item = find(id);
     // The card offers neither Rename nor Delete on a built-in.
     if (item.isBuiltIn) throw new AgentToolError("conflict", `"${item.name}" is built in; only imported projects can be ${verb}.`);
+    // The file system refuses a file that is locked in Files: say so before anything is asked or changed.
+    if (item.isLocked) throw new AgentToolError("conflict", lockedItemReason(item.name));
     return item;
   };
 
@@ -185,7 +188,7 @@ export function useLibraryAgentTools(state: KicadLibraryAgentState): void {
         needsConfirm: ({ ids }) =>
           ids.every((id) => {
             const item = findOrNull(id);
-            return item !== null && !item.isBuiltIn;
+            return item !== null && !item.isBuiltIn && !item.isLocked;
           }),
         confirmation: ({ ids }) => deleteQuestion(ids.map((id) => findOrNull(id)?.name ?? id), "projects", "removed from this browser with their files, and undo cannot bring them back."),
       },

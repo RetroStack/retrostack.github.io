@@ -87,6 +87,8 @@ export interface LibraryItemBase {
   name: string;
   isPinned?: boolean;
   isBuiltIn?: boolean;
+  /** Locked in Files: the file system refuses to rename or delete it until it is unlocked there. */
+  isLocked?: boolean;
   createdAt: number;
   updatedAt: number;
   description?: string;
@@ -100,6 +102,10 @@ export interface LibraryItemBase {
 export interface LibraryCardMenuItem extends MenuItemBase {
   /** Click handler for the menu item */
   onClick: () => void;
+  /** Shown, and not to be chosen */
+  disabled?: boolean;
+  /** Why, for a disabled item */
+  title?: string;
 }
 
 /**

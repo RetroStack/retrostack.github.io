@@ -60,6 +60,11 @@ describe("projectItems", () => {
   it("carries the user's pin", () => {
     expect(projectItems([node({ isPinned: true })], INDEX)[0]!.isPinned).toBe(true);
   });
+
+  it("carries the lock a file was given in Files, and says nothing of it otherwise", () => {
+    expect(projectItems([node({ locked: true })], INDEX)[0]!.isLocked).toBe(true);
+    expect("isLocked" in projectItems([node({ locked: false })], INDEX)[0]!).toBe(false);
+  });
 });
 
 describe("projectStatsLine", () => {

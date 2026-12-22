@@ -39,4 +39,6 @@ export interface MenuItemWithAction extends MenuItemBase {
   href?: string;
   /** Whether the menu item is disabled */
   disabled?: boolean;
+  /** A tooltip: for a disabled item, why it is */
+  title?: string;
 }

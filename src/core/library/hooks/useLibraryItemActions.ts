@@ -17,6 +17,7 @@
 
 import { useCallback, useRef } from "react";
 import type { UseLibraryPageStateResult } from "@/core/library/hooks/useLibraryPageState";
+import { lockedItemReason } from "@/core/library/lib/lockedItems";
 
 export interface UseLibraryItemActionsOptions<TItem, TMetadata> {
   /** Page state from useLibraryPageState */
@@ -36,6 +37,9 @@ export interface UseLibraryItemActionsOptions<TItem, TMetadata> {
 
   /** Extract name from an item */
   getItemName: (item: TItem) => string;
+
+  /** Whether an item is locked in Files: it is then neither renamed nor deleted, and no dialog asks. */
+  isItemLocked?: (item: TItem) => boolean;
 
   /** Delete a single item by ID */
   deleteItem: (id: string) => Promise<void>;
@@ -132,6 +136,7 @@ export function useLibraryItemActions<TItem, TMetadata>(
     items,
     getItemId,
     getItemName,
+    isItemLocked,
     deleteItem,
     deleteMultiple,
     renameItem,
@@ -150,9 +155,24 @@ export function useLibraryItemActions<TItem, TMetadata>(
   // Delete handlers
   // ============================================
 
-  const handleDelete = useCallback((id: string) => {
-    pageStateRef.current.setDeleteId(id);
-  }, []);
+  // The first of these items that is locked in Files, said to the user: the
+  // file system refuses it, so nothing is asked and nothing is started.
+  const refusedForLock = useCallback(
+    (ids: readonly string[]): boolean => {
+      const locked = items.find((item) => ids.includes(getItemId(item)) && isItemLocked?.(item));
+      if (locked) toast.error(lockedItemReason(getItemName(locked)));
+      return locked !== undefined;
+    },
+    [items, getItemId, getItemName, isItemLocked, toast],
+  );
+
+  const handleDelete = useCallback(
+    (id: string) => {
+      if (refusedForLock([id])) return;
+      pageStateRef.current.setDeleteId(id);
+    },
+    [refusedForLock],
+  );
 
   const confirmDelete = useCallback(async () => {
     const state = pageStateRef.current;
@@ -209,11 +229,11 @@ export function useLibraryItemActions<TItem, TMetadata>(
   const handleRename = useCallback(
     (id: string) => {
       const item = items.find((i) => getItemId(i) === id);
-      if (item) {
+      if (item && !refusedForLock([id])) {
         pageStateRef.current.startRename(id, getItemName(item));
       }
     },
-    [items, getItemId, getItemName],
+    [items, getItemId, getItemName, refusedForLock],
   );
 
   const confirmRename = useCallback(async () => {
@@ -297,8 +317,11 @@ export function useLibraryItemActions<TItem, TMetadata>(
   }, []);
 
   const handleDeleteSelected = useCallback(() => {
+    // All of them or none: the ones before a locked item were deleted, and
+    // the deletion stopped at it.
+    if (refusedForLock([...pageStateRef.current.selectedIds])) return;
     pageStateRef.current.confirmDeleteMultiple();
-  }, []);
+  }, [refusedForLock]);
 
   return {
     // Delete handlers

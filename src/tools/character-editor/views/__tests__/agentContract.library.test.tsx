@@ -20,16 +20,29 @@ const toast = {
 };
 jest.mock("@/core/components/toast/useToast", () => ({ useToast: () => toast }));
 
+/** The page's library, told of a change made from outside it: what Files does when it locks a file. */
+const watchers = new Set<() => void>();
 const store = {
   sets: [] as SerializedCharacterSet[],
   update(id: string, change: Partial<SerializedCharacterSet["metadata"]>) {
     store.sets = store.sets.map((set) => (set.metadata.id === id ? { ...set, metadata: { ...set.metadata, ...change } } : set));
   },
+  /** Lock a set as Files would, and let the page see it. */
+  lock(id: string) {
+    store.update(id, { isLocked: true });
+    for (const watcher of watchers) watcher();
+  },
 };
 const saveAs = jest.fn(async (set: { metadata: { name: string } }, name: string) => `copy-of-${set.metadata.name}-as-${name}`);
 jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
   useCharacterLibrary: () => ({
-    characterSets: store.sets,
+    characterSets: (jest.requireActual("react") as typeof import("react")).useSyncExternalStore(
+      (watcher) => {
+        watchers.add(watcher);
+        return () => watchers.delete(watcher);
+      },
+      () => store.sets,
+    ),
     loading: false,
     error: null,
     storageBackend: "indexeddb",
@@ -56,7 +69,7 @@ jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import type { AgentResult } from "@/core/agent/lib/registry";
 import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
 import { ToolProvider } from "@/core/hooks/useToolContext";
@@ -161,6 +174,15 @@ runAgentContracts({
     ],
     charrom_update_set: [
       {
+        name: "refuses to rename a set that is locked in Files, and says where to unlock it",
+        input: { id: "pet", name: "PET 2001" },
+        arrange: () => act(() => store.lock("pet")),
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: false, error: { code: "conflict", message: '"PET" is locked. Unlock it in Files first.' } });
+          expect(stored("pet")?.name).toBe("PET");
+        },
+      },
+      {
         name: "renames a set alone, as Rename does",
         input: { id: "pet", name: " PET 2001 " },
         assert: (outcome) => {
@@ -221,6 +243,18 @@ runAgentContracts({
         assert: (outcome) => {
           expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } });
           expect(store.sets).toHaveLength(3);
+        },
+      },
+      {
+        // It asked "Delete?", deleted the sets before the locked one, and stopped at it
+        name: "refuses a set that is locked in Files without asking, and deletes none of the others",
+        input: { ids: ["trs80", "pet"] },
+        confirm: false,
+        arrange: () => act(() => store.lock("pet")),
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: false, error: { code: "conflict", message: '"PET" is locked. Unlock it in Files first.' } });
+          expect(store.sets).toHaveLength(3);
+          expect(toasts).toEqual([]);
         },
       },
     ],

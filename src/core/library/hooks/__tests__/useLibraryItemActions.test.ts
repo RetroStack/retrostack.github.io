@@ -729,4 +729,80 @@ describe("useLibraryItemActions", () => {
       expect(toast.success).toHaveBeenCalledWith("2 documents deleted");
     });
   });
+
+  /*
+   * A file can be locked in Files, and the file system then refuses to
+   * rename or delete it. The library knew nothing of the lock: it asked
+   * "Delete?", and failed after the answer; and of several selected it
+   * deleted the ones before the locked one and stopped there.
+   */
+  describe("an item that is locked in Files", () => {
+    interface LockableItem extends TestItem {
+      isLocked?: boolean;
+    }
+    const mount = () => {
+      const toast = createMockToast();
+      const ops = createMockOperations();
+      const items: LockableItem[] = [createTestItem("a", "Alpha"), { ...createTestItem("b", "Board"), isLocked: true }, createTestItem("c", "Gamma")];
+      const { result } = renderHook(() => {
+        const pageState = useLibraryPageState();
+        const actions = useLibraryItemActions<LockableItem, TestMetadata>({
+          pageState,
+          toast,
+          items,
+          getItemId: (item) => item.metadata.id,
+          getItemName: (item) => item.metadata.name,
+          isItemLocked: (item) => item.isLocked === true,
+          deleteItem: ops.deleteItem,
+          renameItem: ops.renameItem,
+          updateMetadata: ops.updateMetadata,
+          togglePinned: ops.togglePinned,
+          itemLabel: "item",
+        });
+        return { pageState, actions };
+      });
+      return { result, toast, ops };
+    };
+
+    it("is not asked about: Delete says it is locked and opens no dialog", () => {
+      const { result, toast } = mount();
+
+      act(() => result.current.actions.handleDelete("b"));
+
+      expect(result.current.pageState.deleteId).toBeNull();
+      expect(toast.error).toHaveBeenCalledWith('"Board" is locked. Unlock it in Files first.');
+    });
+
+    it("is not renamed: Rename says it is locked and opens no dialog", () => {
+      const { result, toast } = mount();
+
+      act(() => result.current.actions.handleRename("b"));
+
+      expect(result.current.pageState.renameId).toBeNull();
+      expect(toast.error).toHaveBeenCalledWith('"Board" is locked. Unlock it in Files first.');
+    });
+
+    it("stops a deletion of several before any of them is deleted", async () => {
+      const { result, toast, ops } = mount();
+      act(() => result.current.actions.handleEnterSelectionMode());
+      for (const id of ["a", "b", "c"]) act(() => result.current.actions.handleSelect(id, true));
+
+      act(() => result.current.actions.handleDeleteSelected());
+
+      expect(result.current.pageState.deleteMultipleIds).toEqual([]);
+      expect(toast.error).toHaveBeenCalledWith('"Board" is locked. Unlock it in Files first.');
+      expect(ops.deleteItem).not.toHaveBeenCalled();
+    });
+
+    it("leaves the others as they were: one that is not locked is asked about as before", () => {
+      const { result, toast } = mount();
+
+      act(() => result.current.actions.handleDelete("a"));
+      act(() => result.current.actions.handleRename("c"));
+
+      expect(result.current.pageState.deleteId).toBe("a");
+      expect(result.current.pageState.renameId).toBe("c");
+      expect(toast.error).not.toHaveBeenCalled();
+    });
+  });
 });

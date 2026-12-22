@@ -10,6 +10,7 @@
  */
 
 import { useLayoutEffect, useRef } from "react";
+import { lockedItemReason } from "@/core/library/lib/lockedItems";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
@@ -95,6 +96,8 @@ export function useLibraryAgentTools(state: CharacterLibraryAgentState): void {
         const { library, toast } = latest.current;
         const changesDetails = Object.values(details).some((value) => value !== undefined);
         if (changesDetails && set.metadata.isBuiltIn) throw new AgentToolError("conflict", `"${set.metadata.name}" is built in; duplicate it to change the copy.`);
+        // A file locked in Files takes no new name or details; pinning is not the file's.
+        if (changesDetails && set.metadata.isLocked) throw new AgentToolError("conflict", lockedItemReason(set.metadata.name));
         if (details.name !== undefined && !details.name.trim()) throw new AgentToolError("invalid-input", "A character set needs a name.");
         const { metadata } = set;
         if (!changesDetails) {
@@ -137,6 +140,9 @@ export function useLibraryAgentTools(state: CharacterLibraryAgentState): void {
           const found = ids.map(find);
           const builtIn = found.find((set) => set.metadata.isBuiltIn);
           if (builtIn) throw new AgentToolError("conflict", `"${builtIn.metadata.name}" is built in and cannot be deleted.`);
+          // All of them or none: the sets before a locked one were deleted, and the call failed at it.
+          const locked = found.find((set) => set.metadata.isLocked);
+          if (locked) throw new AgentToolError("conflict", lockedItemReason(locked.metadata.name));
           const unique = [...new Set(found.map((set) => set.metadata.id))];
           for (const setId of unique) await latest.current.library.deleteSet(setId);
           latest.current.toast.success(unique.length === 1 ? "Character set deleted" : `${unique.length} character sets deleted`);
@@ -147,7 +153,7 @@ export function useLibraryAgentTools(state: CharacterLibraryAgentState): void {
           latest.current.library.loading ||
           ids.every((ref) => {
             const set = findOrNull(ref);
-            return set !== null && !set.metadata.isBuiltIn;
+            return set !== null && !set.metadata.isBuiltIn && !set.metadata.isLocked;
           }),
         confirmation: ({ ids }) => deleteQuestion(ids.map((ref) => findOrNull(ref)?.metadata.name ?? ref), "character sets", "removed from this browser, and undo cannot bring them back."),
       },

@@ -37,6 +37,7 @@ function itemFor(node: VfsNode, entry: ProjectIndexEntry | undefined): ProjectLi
     path: node.path,
     isPinned: node.isPinned,
     isBuiltIn: builtIn,
+    ...(node.locked && { isLocked: true }),
     createdAt: node.createdAt,
     updatedAt: node.updatedAt,
     tags: [...node.tags],

@@ -142,6 +142,20 @@ runAgentContracts({
           expect(toasts).toEqual([]);
         },
       },
+      {
+        // The file system refuses a locked file: say which and where, in place of its error
+        name: "refuses a project that is locked in Files, and says where to unlock it",
+        input: { id: "Mini fixture", name: "Tiny" },
+        arrange: async () => {
+          await fs.setLocked(fs.statById(mini)!.path, true);
+          await waitFor(() => expect(screen.getByRole("heading", { name: "Mini fixture", level: 3 })).toBeInTheDocument());
+        },
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: false, error: { code: "conflict", message: '"Mini fixture" is locked. Unlock it in Files first.' } });
+          expect(fs.statById(mini)?.name).toBe("Mini fixture.kicad.json");
+          expect(toasts).toEqual([]);
+        },
+      },
     ],
     kicad_pin_project: [
       {
@@ -171,6 +185,20 @@ runAgentContracts({
         assert: (outcome) => {
           expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } });
           expect(fs.statById(mini)).not.toBeNull();
+        },
+      },
+      {
+        // It asked "Delete?" and failed after the answer
+        name: "refuses a project that is locked in Files without asking, and deletes nothing",
+        input: { ids: ["Mini fixture"] },
+        confirm: false,
+        arrange: async () => {
+          await fs.setLocked(fs.statById(mini)!.path, true);
+        },
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: false, error: { code: "conflict", message: '"Mini fixture" is locked. Unlock it in Files first.' } });
+          expect(fs.statById(mini)).not.toBeNull();
+          expect(toasts).toEqual([]);
         },
       },
     ],
