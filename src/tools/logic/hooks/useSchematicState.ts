@@ -51,6 +51,7 @@ import { useSchematicFileOps, type UseSchematicFileOpsReturn } from "@/tools/log
 import { useSchematicHistory, type UseSchematicHistoryReturn } from "@/tools/logic/hooks/useSchematicHistory";
 import { useSchematicClipboard, type UseSchematicClipboardReturn } from "@/tools/logic/hooks/useSchematicClipboard";
 import { planWireRemoval } from "@/tools/logic/lib/junction-utils";
+import { pruneGroups } from "@/tools/logic/lib/groups";
 import { wiresFromConnections } from "@/tools/logic/lib/connection-wires";
 import {
   generateWireId,
@@ -550,6 +551,18 @@ export function useSchematicState(
       const snappedEnd = snapPointToGrid(endPoint);
       const path = createOrthogonalPath(wireDrawState.startPoint, snappedEnd);
 
+      // Finished where it started: on the same pin or junction, or on a point
+      // that is the start point, for which the path is that one point. There
+      // is no wire in that. One was stored all the same, of one point, with
+      // the pin connected to itself, and the file saved with it was refused
+      // on Open. The drawing ends, as it does on Escape.
+      const { startPin, startJunction } = wireDrawState;
+      const samePin = startPin !== null && endPin !== null && startPin.deviceId === endPin.deviceId && startPin.pinName === endPin.pinName;
+      if (samePin || (startJunction !== null && startJunction === endJunction) || path.length < 2) {
+        setWireDrawState({ isDrawing: false, startPin: null, startJunction: null, startPoint: null, previewPoints: [] });
+        return null;
+      }
+
       // Pin to pin: ask the runtime first. A wire it refuses (bus widths
       // differ) is not drawn at all, and the user is told why.
       if (wireDrawState.startPin && endPin) {
@@ -739,6 +752,21 @@ export function useSchematicState(
     [positions, runtime, wires, incrementSchematicVersion, showNotice]
   );
 
+  // Groups of devices and decorations (the functions are further down). The
+  // state is here because deleting a member takes it out of its group.
+  const [groups, setGroups] = useState<Map<GroupId, SelectionGroup>>(() => new Map());
+  const [nextGroupId, setNextGroupId] = useState(0);
+
+  // A decoration that is taken off the sheet leaves its group. It stayed
+  // listed, and a file saved like that was refused on Open.
+  const removeDecorationFromSheet = useCallback(
+    (decorationId: DecorationId) => {
+      removeDecoration(decorationId);
+      setGroups((prev) => pruneGroups(prev, [], [decorationId]));
+    },
+    [removeDecoration]
+  );
+
   // Take wires out of the runtime, out of their junctions and out of the
   // document, then queue the junction follow-up for after the state updates.
   // The plan itself is pure (core/junction-utils) and counts every removed
@@ -783,6 +811,8 @@ export function useSchematicState(
       next.delete(deviceId);
       return next;
     });
+    // It leaves its group, as a removed decoration does
+    setGroups((prev) => pruneGroups(prev, [deviceId], []));
     // Increment version to trigger re-validation
     incrementSchematicVersion();
   }, [wires, applyWireRemoval, runtime, incrementSchematicVersion]);
@@ -1002,7 +1032,7 @@ export function useSchematicState(
     } else if (selection.type === "wire") {
       deleteWire(selection.wireId);
     } else if (selection.type === "decoration") {
-      removeDecoration(selection.decorationId);
+      removeDecorationFromSheet(selection.decorationId);
     } else if (selection.type === "junction") {
       // A junction can be selected, and Delete did nothing with one but drop
       // the selection: there was no branch for it here.
@@ -1038,11 +1068,12 @@ export function useSchematicState(
           for (const deviceId of selection.deviceIds) next.delete(deviceId);
           return next;
         });
+        setGroups((prev) => pruneGroups(prev, selection.deviceIds, []));
       }
       // Delete all selected decorations
       if (selection.decorationIds) {
         for (const decorationId of selection.decorationIds) {
-          removeDecoration(decorationId);
+          removeDecorationFromSheet(decorationId);
         }
       }
       // Once, to trigger re-validation
@@ -1051,7 +1082,7 @@ export function useSchematicState(
 
     // Clear selection
     setSelection(null);
-  }, [selection, deleteDevice, deleteWire, deleteJunction, wires, applyWireRemoval, runtime, incrementSchematicVersion, removeDecoration, setSelection]);
+  }, [selection, deleteDevice, deleteWire, deleteJunction, wires, applyWireRemoval, runtime, incrementSchematicVersion, removeDecorationFromSheet, setSelection]);
 
   // Duplicate selected device(s) and decoration(s) - supports multi-select
   const duplicateSelected = useCallback((): DeviceId[] | null => {
@@ -1104,9 +1135,6 @@ export function useSchematicState(
   // ============================================================================
   // Grouping State & Functions
   // ============================================================================
-
-  const [groups, setGroups] = useState<Map<GroupId, SelectionGroup>>(() => new Map());
-  const [nextGroupId, setNextGroupId] = useState(0);
 
   const createGroup = useCallback((): GroupId | null => {
     if (selection?.type !== "multi") return null;
@@ -1292,11 +1320,12 @@ export function useSchematicState(
       getWiresConnectedToDevice,
       autoConnectWiresToDevice,
       ...decorationCollection,
+      removeDecoration: removeDecorationFromSheet,
       groups,
       getGroupForItem,
       ...bezierPointEditing,
     }),
-    [positions, setDevicePosition, getDeviceTransform, setDeviceTransform, wires, addWire, removeWire, updateWire, updateWirePoints, nextWireId, junctionState, getWiresConnectedToDevice, autoConnectWiresToDevice, decorationCollection, groups, getGroupForItem, bezierPointEditing]
+    [positions, setDevicePosition, getDeviceTransform, setDeviceTransform, wires, addWire, removeWire, updateWire, updateWirePoints, nextWireId, junctionState, getWiresConnectedToDevice, autoConnectWiresToDevice, decorationCollection, removeDecorationFromSheet, groups, getGroupForItem, bezierPointEditing]
   );
 
   const interactionSlice = useMemo<SchematicInteractionSlice>(

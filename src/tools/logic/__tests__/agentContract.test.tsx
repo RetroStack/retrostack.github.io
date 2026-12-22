@@ -215,6 +215,23 @@ runAgentContracts({
     ],
     logic_connect: [
       {
+        // It stored a wire of one point and connected the pin to itself; the saved file was refused on Open.
+        name: "refuses a wire from a pin to that same pin, and draws nothing",
+        input: { from: { device: "D0", pin: "Y" }, to: { device: "D0", pin: "Y" } },
+        arrange: async (ctx) => {
+          await place(ctx, "AND", 200, 80);
+        },
+        assert: async (result, ctx) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "conflict" } });
+          const sheet = await schematic(ctx);
+          expect(sheet.wires).toEqual([]);
+          // And the next wire is drawn as if nothing had been started.
+          await place(ctx, "LED", 360, 80);
+          await connect(ctx, "D0.Y", "D1.IN");
+          expect((await schematic(ctx)).wires).toHaveLength(1);
+        },
+      },
+      {
         name: "wires one pin to another, routed on the sheet",
         input: { from: { device: "D0", pin: "Y" }, to: { device: "D1", pin: "IN" } },
         arrange: async (ctx) => {

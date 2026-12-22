@@ -14,6 +14,7 @@ import type {
   SerializedRuntime,
   CompositePin,
   Decoration,
+  DecorationType,
   SerializedDecoration,
   DevicePosition,
   DeviceTransform,
@@ -509,17 +510,21 @@ export function serializeDecoration(decoration: Decoration): SerializedDecoratio
 }
 
 /**
+ * Whether this build draws decorations of a type. A file is not bound by
+ * DecorationType, so the lookup can miss - and it must be an own-property
+ * lookup, or a type like "constructor" resolves to an Object.prototype member
+ * and throws where a refusal was promised.
+ */
+export function isKnownDecorationType(type: string): type is DecorationType {
+  return Object.prototype.hasOwnProperty.call(DECORATION_GEOMETRY, type);
+}
+
+/**
  * Deserialize a decoration from JSON. Null when the file names a type this
  * build does not know or a required field is missing.
  */
 export function deserializeDecoration(data: SerializedDecoration): Decoration | null {
-  // A file is not bound by DecorationType; the lookup can miss - and it must
-  // be an own-property lookup, or a type like "constructor" resolves to an
-  // Object.prototype member and throws where a refusal was promised.
-  const geometry = Object.prototype.hasOwnProperty.call(DECORATION_GEOMETRY, data.type)
-    ? (DECORATION_GEOMETRY as Partial<typeof DECORATION_GEOMETRY>)[data.type]
-    : undefined;
-  const fields = geometry?.deserialize(data);
+  const fields = isKnownDecorationType(data.type) ? DECORATION_GEOMETRY[data.type].deserialize(data) : null;
   if (!fields) return null;
   return {
     id: data.id,

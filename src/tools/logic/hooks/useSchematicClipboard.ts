@@ -34,6 +34,7 @@ import type {
   DevicePosition,
   SelectionTarget,
 } from "@/tools/logic/lib/types";
+import { translateDecoration } from "@/tools/logic/lib/decoration-geometry";
 
 /** One device, captured well enough to rebuild it without the original. */
 interface ClipboardDevice {
@@ -155,13 +156,10 @@ export function useSchematicClipboard(deps: UseSchematicClipboardDeps): UseSchem
 
     const newDecorationIds: DecorationId[] = [];
     for (const decoration of contents.decorations) {
-      const { id: _id, ...rest } = decoration;
-      const moved = {
-        ...rest,
-        ...("x" in rest && "y" in rest
-          ? { x: (rest as { x: number }).x + offset, y: (rest as { y: number }).y + offset }
-          : {}),
-      } as Omit<Decoration, "id">;
+      // Moved by what each kind is made of (a position, a centre, end
+      // points). It was moved by `x` and `y`, which no decoration has, and
+      // landed exactly on its original.
+      const { id: _id, ...moved } = { ...decoration, ...translateDecoration(decoration, offset, offset) };
       newDecorationIds.push(d.addDecoration(moved));
     }
 

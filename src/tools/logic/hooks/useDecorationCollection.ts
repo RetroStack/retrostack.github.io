@@ -9,7 +9,7 @@
  * live elsewhere and reach in through the returned helpers.
  */
 
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useRef } from "react";
 import type { Decoration, DecorationId, DecorationStyle, SchematicData } from "@/tools/logic/lib/types";
 import { deserializeDecorations } from "@/tools/logic/lib/schematic-parser";
 
@@ -43,6 +43,10 @@ export function useDecorationCollection(initial: Pick<SchematicData, "decoration
     return new Map();
   });
   const [nextDecorationId, setNextDecorationId] = useState(initial.nextDecorationId ?? 0);
+  // The counter as it is now, for ids made several to an event: a duplicate
+  // or a paste of three decorations adds three before the next render. Taken
+  // from the state, all three got one id and each replaced the one before.
+  const nextDecorationIdRef = useRef(nextDecorationId);
   const [defaultDecorationStyle, setDefaultDecorationStyleState] = useState<DecorationStyle>({
     strokeColor: "#64748b",
     strokeWidth: 2,
@@ -57,17 +61,18 @@ export function useDecorationCollection(initial: Pick<SchematicData, "decoration
   // Add decoration
   const addDecoration = useCallback(
     (decoration: Omit<Decoration, "id">): DecorationId => {
-      const id = generateDecorationId(nextDecorationId);
+      const id = generateDecorationId(nextDecorationIdRef.current);
+      nextDecorationIdRef.current += 1;
       const newDecoration = { ...decoration, id } as Decoration;
       setDecorations((prev) => {
         const next = new Map(prev);
         next.set(id, newDecoration);
         return next;
       });
-      setNextDecorationId((prev) => prev + 1);
+      setNextDecorationId(nextDecorationIdRef.current);
       return id;
     },
-    [nextDecorationId, generateDecorationId]
+    [generateDecorationId]
   );
 
   // Remove decoration
@@ -235,6 +240,7 @@ export function useDecorationCollection(initial: Pick<SchematicData, "decoration
   const replaceDecorations = useCallback((next: Map<DecorationId, Decoration>, nextId: number) => {
     setDecorations(next);
     setNextDecorationId(nextId);
+    nextDecorationIdRef.current = nextId;
   }, []);
 
   const collection = useMemo<UseDecorationCollectionReturn>(

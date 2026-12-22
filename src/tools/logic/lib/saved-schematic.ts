@@ -62,6 +62,7 @@ import type {
 import {
   deserializeDecoration,
   isFiniteNumber,
+  isKnownDecorationType,
   isPlainObject,
   parseDeviceTransform,
   serializeDecorations,
@@ -69,6 +70,7 @@ import {
   type ParseError,
   type ParseOutcome,
 } from "@/tools/logic/lib/schematic-parser";
+import { isStoredPicture } from "@/tools/logic/lib/decoration-geometry";
 import { getDeviceDefinition, getLayoutForConfigRecord } from "@/tools/logic/lib/devices";
 import { nextIdFrom } from "@/tools/logic/lib/id-generators";
 
@@ -429,9 +431,17 @@ function readJunctions(section: unknown[], wireIds: Set<string>): ParseOutcome<S
 function readDecorations(section: unknown[]): ParseOutcome<SerializedDecoration[]> {
   for (const entry of section) {
     const decoration = entry as SerializedDecoration; // id established by readIds; the rest is probed here
-    if (deserializeDecoration(decoration) === null) {
-      return fail(`Decoration '${decoration.id}' is malformed: type '${decoration.type}' is unknown or its geometry is missing`);
+    if (deserializeDecoration(decoration) !== null) continue;
+    // Why it cannot be read: the three reasons shared one message, which
+    // called an image of a known type "unknown".
+    const name = `Decoration '${decoration.id}'`;
+    if (!isKnownDecorationType(decoration.type)) {
+      return fail(`${name} is of type '${decoration.type}', which this version does not know`);
     }
+    if (decoration.type === "image" && typeof decoration.imageData === "string" && !isStoredPicture(decoration.imageData)) {
+      return fail(`${name} is an image that is not stored in the file: only a picture embedded in the file is opened`);
+    }
+    return fail(`${name} (${decoration.type}) is missing part of its geometry`);
   }
   return { success: true, data: section as SerializedDecoration[] };
 }

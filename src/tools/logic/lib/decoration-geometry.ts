@@ -431,8 +431,7 @@ const image: DecorationGeometry<ImageDecoration> = {
     !data.position ||
     data.width === undefined ||
     data.height === undefined ||
-    typeof data.imageData !== "string" ||
-    !(data.imageData === "" || data.imageData.startsWith("data:image/"))
+    !isStoredPicture(data.imageData)
       ? null
       : {
           position: copyPoint(data.position),
@@ -445,6 +444,15 @@ const image: DecorationGeometry<ImageDecoration> = {
         },
   resize: (d, handle, dx, dy) => resizeBox(d, handle, dx, dy, 20),
 };
+
+/**
+ * Whether an image decoration's picture is one a sheet may hold: an inline
+ * data URI, or nothing yet. A remote URL is neither (see the image entry of
+ * DECORATION_GEOMETRY).
+ */
+export function isStoredPicture(imageData: unknown): imageData is string {
+  return typeof imageData === "string" && (imageData === "" || imageData.startsWith("data:image/"));
+}
 
 export const DECORATION_GEOMETRY: DecorationGeometryRegistry = {
   line,

@@ -22,6 +22,7 @@ import type {
   RectangleDecoration,
   DecorationStyle,
   DeviceId,
+  GroupId,
   JunctionId,
   Point,
   SchematicData,
@@ -639,9 +640,167 @@ describe("the clipboard", () => {
 
     expect(result.current.document.decorations.size).toBe(2);
   });
+
+  /*
+   * A new decoration took its id from the counter as the last render had it.
+   * Several made in one event - a duplicate or a paste of more than one - all
+   * got the same id, each replaced the one before, and one copy was left. A
+   * pasted decoration was moved by its `x` and `y`, which no decoration has,
+   * so it landed exactly on its original.
+   */
+  describe("several decorations at once", () => {
+    function threeRects() {
+      const { result } = mount();
+      const originals = [addRect(result, { x: 10, y: 10 }), addRect(result, { x: 110, y: 10 }), addRect(result, { x: 210, y: 10 })];
+      act(() => result.current.selection.setSelection({ type: "multi", deviceIds: [], wireIds: [], decorationIds: originals }));
+      return { result, originals };
+    }
+    const positions = (result: State, ids: readonly DecorationId[]) => ids.map((id) => (result.current.document.decorations.get(id) as RectangleDecoration).position);
+    const selected = (result: State) => {
+      const selection = result.current.selection.selection;
+      return selection?.type === "multi" ? selection.decorationIds ?? [] : [];
+    };
+
+    it("duplicates each of them, a step down and to the right, and selects the copies", () => {
+      const { result, originals } = threeRects();
+
+      act(() => {
+        result.current.actions.duplicateSelected();
+      });
+
+      expect(result.current.document.decorations.size).toBe(6);
+      const copies = selected(result);
+      expect(new Set(copies).size).toBe(3);
+      expect(copies.filter((id) => originals.includes(id))).toEqual([]);
+      expect(positions(result, copies)).toEqual([{ x: 30, y: 30 }, { x: 130, y: 30 }, { x: 230, y: 30 }]);
+      expect(positions(result, originals)).toEqual([{ x: 10, y: 10 }, { x: 110, y: 10 }, { x: 210, y: 10 }]);
+    });
+
+    it("pastes each of them, a step further with every paste", () => {
+      const { result, originals } = threeRects();
+      act(() => result.current.actions.copy());
+
+      act(() => result.current.actions.paste());
+      const first = selected(result);
+      act(() => result.current.actions.paste());
+      const second = selected(result);
+
+      expect(result.current.document.decorations.size).toBe(9);
+      expect(new Set([...originals, ...first, ...second]).size).toBe(9);
+      expect(positions(result, first)).toEqual([{ x: 30, y: 30 }, { x: 130, y: 30 }, { x: 230, y: 30 }]);
+      expect(positions(result, second)).toEqual([{ x: 50, y: 50 }, { x: 150, y: 50 }, { x: 250, y: 50 }]);
+    });
+
+    it("gives the next one drawn an id no copy has", () => {
+      const { result, originals } = threeRects();
+
+      act(() => {
+        result.current.actions.duplicateSelected();
+      });
+      const next = addRect(result, { x: 400, y: 400 });
+
+      expect([...originals, ...selected(result)]).not.toContain(next);
+      expect(result.current.document.decorations.size).toBe(7);
+    });
+
+    it("goes on from the ids of a sheet that is opened", async () => {
+      // The id is made from a counter that is read at once, so the counter has to follow the sheet when it is replaced.
+      const { result: other } = threeRects();
+      act(() => other.current.file.saveSchematic());
+      const text = await savedText();
+      const { result } = mount();
+      await act(async () => {
+        await result.current.file.loadSchematic(fileOf(text));
+      });
+      const opened = [...result.current.document.decorations.keys()];
+
+      const next = addRect(result, { x: 400, y: 400 });
+
+      expect(opened).toHaveLength(3);
+      expect(opened).not.toContain(next);
+      expect(result.current.document.decorations.size).toBe(4);
+    });
+  });
 });
 
 describe("grouping", () => {
+  /*
+   * Deleting a member of a group left it listed in the group. The file was
+   * saved with it, and Open refused the file: "Group 'G0' lists device 'D1',
+   * which the circuit does not have".
+   */
+  describe("when a member is deleted", () => {
+    function grouped(memberCount: 2 | 3) {
+      const { data, ids } = circuit();
+      const { result } = mount(data);
+      const rect = addRect(result);
+      const deviceIds = memberCount === 3 ? [ids.a, ids.b] : [ids.a];
+      act(() => result.current.selection.setSelection({ type: "multi", deviceIds, wireIds: [], decorationIds: [rect] }));
+      let groupId!: GroupId;
+      act(() => {
+        groupId = result.current.actions.createGroup()!;
+      });
+      return { result, ids, rect, groupId };
+    }
+    const reopens = async (result: State) => {
+      act(() => result.current.file.saveSchematic());
+      const text = await savedText();
+      let outcome!: Awaited<ReturnType<typeof result.current.file.loadSchematic>>;
+      await act(async () => {
+        outcome = await result.current.file.loadSchematic(fileOf(text));
+      });
+      return outcome;
+    };
+
+    it("a deleted device leaves its group, and the saved file opens", async () => {
+      const { result, ids, rect, groupId } = grouped(3);
+
+      act(() => result.current.selection.setSelection({ type: "device", deviceId: ids.a }));
+      act(() => result.current.actions.deleteSelected());
+
+      expect(result.current.document.groups.get(groupId)).toEqual({ id: groupId, deviceIds: [ids.b], decorationIds: [rect] });
+      expect(await reopens(result)).toMatchObject({ ok: true });
+    });
+
+    it("a deleted decoration leaves its group, and the saved file opens", async () => {
+      const { result, ids, rect, groupId } = grouped(3);
+
+      act(() => result.current.selection.setSelection({ type: "decoration", decorationId: rect }));
+      act(() => result.current.actions.deleteSelected());
+
+      expect(result.current.document.groups.get(groupId)).toEqual({ id: groupId, deviceIds: [ids.a, ids.b], decorationIds: [] });
+      expect(await reopens(result)).toMatchObject({ ok: true });
+    });
+
+    it("a group left with one member is no group any more", async () => {
+      const { result, ids, groupId } = grouped(2);
+
+      act(() => result.current.selection.setSelection({ type: "device", deviceId: ids.a }));
+      act(() => result.current.actions.deleteSelected());
+
+      expect(result.current.document.groups.has(groupId)).toBe(false);
+      expect(await reopens(result)).toMatchObject({ ok: true });
+    });
+
+    it("members deleted together in a multi-selection all leave", async () => {
+      const { result, ids, rect, groupId } = grouped(3);
+
+      act(() => result.current.selection.setSelection({ type: "multi", deviceIds: [ids.a], wireIds: [], decorationIds: [rect] }));
+      act(() => result.current.actions.deleteSelected());
+
+      expect(result.current.document.groups.has(groupId)).toBe(false);
+      expect(await reopens(result)).toMatchObject({ ok: true });
+    });
+
+    it("a decoration removed from the sheet directly leaves its group as well", () => {
+      const { result, ids, rect, groupId } = grouped(3);
+
+      act(() => result.current.document.removeDecoration(rect));
+
+      expect(result.current.document.groups.get(groupId)).toEqual({ id: groupId, deviceIds: [ids.a, ids.b], decorationIds: [] });
+    });
+  });
+
   it("groups a multi-selection and reports the group for each member", () => {
     const { data, ids } = circuit();
     const { result } = mount(data);
@@ -718,6 +877,91 @@ describe("gestures in progress", () => {
     expect(wireId).not.toBeNull();
     expect(result.current.interaction.wireDrawState.isDrawing).toBe(false);
     expect(rt(result).getConnections()).toHaveLength(1);
+  });
+
+  /*
+   * A wire finished where it started. A second click on the pin a wire was
+   * started from stored a wire of one point, which draws nothing, and
+   * connected the pin to itself; the file saved with it was refused on Open
+   * ("Wire 'W0' must have at least two points").
+   */
+  describe("a wire finished where it started", () => {
+    function toggleAndLed() {
+      const runtime = new LogicRuntime();
+      const toggle = runtime.addDevice("VALUE_TOGGLE");
+      const led = runtime.addDevice("LED");
+      const data: SchematicData = {
+        version: 1,
+        runtime: runtime.serialize(),
+        positions: new Map([
+          [toggle, { x: 20, y: 20 }],
+          [led, { x: 200, y: 20 }],
+        ]),
+      };
+      return { ...mount(data), toggle, led };
+    }
+    const finish = (result: State, ...end: Parameters<typeof result.current.interaction.completeWireDraw>) => {
+      let wireId: WireId | null = "unset" as WireId;
+      act(() => {
+        wireId = result.current.interaction.completeWireDraw(...end);
+      });
+      return wireId;
+    };
+
+    it("draws nothing and connects nothing on the pin it started from, and ends the drawing", () => {
+      const { result, toggle } = toggleAndLed();
+      const pin = { deviceId: toggle, pinName: "OUT" };
+      act(() => result.current.interaction.startWireDraw(pin, { x: 60, y: 35 }));
+
+      const wireId = finish(result, pin, { x: 60, y: 35 });
+
+      expect(wireId).toBeNull();
+      expect(result.current.document.wires.size).toBe(0);
+      expect(rt(result).getConnections()).toEqual([]);
+      expect(result.current.interaction.wireDrawState.isDrawing).toBe(false);
+    });
+
+    it("does the same for the pin when its point is off the grid, where the path would have two points", () => {
+      const { result, toggle } = toggleAndLed();
+      const pin = { deviceId: toggle, pinName: "OUT" };
+      act(() => result.current.interaction.startWireDraw(pin, { x: 63, y: 37 }));
+
+      expect(finish(result, pin, { x: 63, y: 37 })).toBeNull();
+      expect(result.current.document.wires.size).toBe(0);
+      expect(rt(result).getConnections()).toEqual([]);
+    });
+
+    it("draws nothing on the junction it started from", () => {
+      const { result } = toggleAndLed();
+      let junctionId!: JunctionId;
+      act(() => {
+        junctionId = result.current.document.addJunction({ x: 100, y: 100 });
+      });
+      act(() => result.current.interaction.startWireDrawFromJunction(junctionId, { x: 100, y: 100 }));
+
+      expect(finish(result, null, { x: 100, y: 100 }, junctionId)).toBeNull();
+      expect(result.current.document.wires.size).toBe(0);
+      expect(result.current.document.junctions.get(junctionId)!.wireIds).toEqual([]);
+      expect(result.current.interaction.wireDrawState.isDrawing).toBe(false);
+    });
+
+    it("draws nothing to another pin that lies on the very point it started from", () => {
+      // No wire can be drawn between two points that are one: it would have no length to save.
+      const { result, toggle, led } = toggleAndLed();
+      act(() => result.current.interaction.startWireDraw({ deviceId: toggle, pinName: "OUT" }, { x: 60, y: 30 }));
+
+      expect(finish(result, { deviceId: led, pinName: "IN" }, { x: 60, y: 30 })).toBeNull();
+      expect(result.current.document.wires.size).toBe(0);
+      expect(rt(result).getConnections()).toEqual([]);
+    });
+
+    it("still draws to another pin", () => {
+      const { result, toggle, led } = toggleAndLed();
+      act(() => result.current.interaction.startWireDraw({ deviceId: toggle, pinName: "OUT" }, { x: 60, y: 30 }));
+
+      expect(finish(result, { deviceId: led, pinName: "IN" }, { x: 200, y: 30 })).not.toBeNull();
+      expect(result.current.document.wires.size).toBe(1);
+    });
   });
 
   it("cancels a half-drawn wire without leaving one behind", () => {

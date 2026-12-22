@@ -918,6 +918,18 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: four ways a saved sheet came to be refused on Open
+  are closed. A deleted device or decoration leaves its group, and a
+  group left with one member is dropped. A wire finished on the pin or
+  junction it started from is not drawn; it was stored with one point
+  and the pin connected to itself. A file with an image frame that has
+  no picture yet opens. A file that is refused over a decoration says
+  which of three things is wrong: an unknown type, missing geometry, or
+  an image that is not stored in the file.
+- Logic Simulator: duplicating or pasting several decorations makes a
+  copy of each. All copies took one id and one was left. A pasted
+  decoration lands a step away from its original with every paste; it
+  landed exactly on it.
 - Logic Simulator: a net drawn through more than one junction is one
   net. Tapping a junction's branch for a third input put a second
   junction on it that joined its inputs to no output, so the new input

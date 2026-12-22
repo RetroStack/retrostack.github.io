@@ -349,13 +349,26 @@ describe("document entities", () => {
     ["two wires with one id", (d) => { d.wires[1].id = "W0"; }, /Duplicate wire id 'W0'/],
     ["a junction listing a wire the file does not have", (d) => { d.junctions[0].wireIds.push("W9"); }, /Junction 'J0' lists wire 'W9'/],
     ["a junction without a position", (d) => { Object.assign(d.junctions[0], { position: null }); }, /Junction 'J0' must have a position/],
-    ["a decoration missing its geometry", (d) => { delete d.decorations[0].start; }, /Decoration 'R0' is malformed/],
-    ["a decoration of a type this build does not draw", (d) => { Object.assign(d.decorations[0], { type: "blob" }); }, /Decoration 'R0' is malformed: type 'blob'/],
+    // One message for each reason: the three used to share "type 'bezier' is unknown or its geometry is missing".
+    ["a decoration missing its geometry", (d) => { delete d.decorations[0].start; }, /^Decoration 'R0' \(bezier\) is missing part of its geometry$/],
+    ["a decoration of a type this build does not draw", (d) => { Object.assign(d.decorations[0], { type: "blob" }); }, /^Decoration 'R0' is of type 'blob', which this version does not know$/],
+    ["an image that points outside the file", (d) => { Object.assign(d.decorations[0], { type: "image", position: { x: 0, y: 0 }, width: 40, height: 30, imageData: "https://example.com/a.png" }); }, /^Decoration 'R0' is an image that is not stored in the file/],
     ["a group naming a device the circuit does not have", (d) => { d.groups[0].deviceIds.push("D7"); }, /Group 'G0' lists device 'D7'/],
     ["a group naming a decoration the file does not have", (d) => { d.groups[0].decorationIds.push("R9"); }, /Group 'G0' lists decoration 'R9'/],
     ["a group whose id is not of the form G<number>", (d) => { Object.assign(d.groups[0], { id: 7 }); }, /Group at index 0 must have an id/],
   ])("refuses %s", (_, mutate, message) => {
     expect(parseError(altered(mutate))).toMatch(message);
+  });
+
+  it("opens a file with an image frame that has no picture in it yet", () => {
+    // The image tool draws the frame first and the picture is chosen after.
+    // Saved in between, the file was refused as a whole, as a decoration of
+    // unknown type.
+    const text = altered((d) => {
+      Object.assign(d.decorations[0], { type: "image", position: { x: 0, y: 0 }, width: 40, height: 30, imageData: "" });
+    });
+
+    expect(parseSavedSchematic(text)).toMatchObject({ success: true });
   });
 });
 
