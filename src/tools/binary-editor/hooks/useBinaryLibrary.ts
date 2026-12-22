@@ -22,6 +22,7 @@ import type {
   DocumentOrigin,
 } from "@/tools/binary-editor/lib/types";
 import { indexedDBDocumentStorage } from "@/tools/binary-editor/lib/storage/storage";
+import { indexedDBSnapshotStorage, type IBinarySnapshotStorage } from "@/tools/binary-editor/lib/storage/snapshots";
 import { useLibrarySortPagination } from "@/core/library/hooks/useLibrarySortPagination";
 import {
   BINARY_EDITOR_STORAGE_KEY_SORT_FIELD,
@@ -84,6 +85,11 @@ export interface UseBinaryLibraryOptions {
    * Pass a mock implementation for testing.
    */
   storage?: IBinaryLibraryStorage;
+  /**
+   * Where a deleted document's snapshots are removed from.
+   * Defaults to the browser's snapshot store.
+   */
+  snapshotStorage?: Pick<IBinarySnapshotStorage, "deleteAllForEntity">;
   /**
    * Character storage adapter for character ROM integration.
    * If provided, character ROMs will be merged into the library.
@@ -610,17 +616,31 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     [storage, refresh],
   );
 
+  // A document's snapshots go with it. They are kept apart, by the document's id, and
+  // left behind nothing lists them or can open them again. The document is what was
+  // asked for, so a snapshot that will not go is logged and the deletion stands.
+  const deleteWithSnapshots = useCallback(
+    async (id: string): Promise<void> => {
+      await storage.deleteDocument(id);
+      const snapshots = optionsRef.current?.snapshotStorage ?? indexedDBSnapshotStorage;
+      await snapshots.deleteAllForEntity(id).catch((error: unknown) => {
+        console.warn(`[binary-editor] the snapshots of deleted document "${id}" could not be removed:`, error);
+      });
+    },
+    [storage],
+  );
+
   // Delete document
   const deleteDocument = useCallback(
     async (id: string): Promise<void> => {
       try {
-        await storage.deleteDocument(id);
+        await deleteWithSnapshots(id);
         await refresh();
       } catch (e) {
         throw new Error(e instanceof Error ? e.message : "Failed to delete document");
       }
     },
-    [storage, refresh],
+    [deleteWithSnapshots, refresh],
   );
 
   // Delete multiple documents
@@ -628,14 +648,14 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     async (ids: string[]): Promise<void> => {
       try {
         for (const id of ids) {
-          await storage.deleteDocument(id);
+          await deleteWithSnapshots(id);
         }
         await refresh();
       } catch (e) {
         throw new Error(e instanceof Error ? e.message : "Failed to delete documents");
       }
     },
-    [storage, refresh],
+    [deleteWithSnapshots, refresh],
   );
 
   // Toggle pinned

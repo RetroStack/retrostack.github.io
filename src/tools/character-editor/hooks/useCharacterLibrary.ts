@@ -27,6 +27,8 @@ import {
   characterStorage,
   type ICharacterSetStorage,
 } from "@/tools/character-editor/lib/storage/storage";
+import type { ISnapshotStorage } from "@/tools/character-editor/lib/storage/interfaces";
+import { indexedDBSnapshotStorage } from "@/tools/character-editor/lib/storage/snapshots";
 import {
   deserializeCharacterSet,
   serializeCharacterSet,
@@ -42,6 +44,11 @@ export interface UseCharacterLibraryOptions {
    * Pass a mock implementation for testing.
    */
   storage?: ICharacterSetStorage;
+  /**
+   * Where a deleted set's snapshots are removed from.
+   * Defaults to the browser's snapshot store.
+   */
+  snapshotStorage?: Pick<ISnapshotStorage, "deleteAllForEntity">;
 }
 
 export interface UseCharacterLibraryResult {
@@ -97,6 +104,7 @@ export function useCharacterLibrary(
 ): UseCharacterLibraryResult {
   // Use injected storage or default to singleton
   const storage = useMemo(() => options?.storage ?? characterStorage, [options?.storage]);
+  const snapshotStorage = useMemo(() => options?.snapshotStorage ?? indexedDBSnapshotStorage, [options?.snapshotStorage]);
 
   const [characterSets, setCharacterSets] = useState<SerializedCharacterSet[]>([]);
   const [loading, setLoading] = useState(true);
@@ -263,12 +271,18 @@ export function useCharacterLibrary(
     async (id: string): Promise<void> => {
       try {
         await storage.delete(id);
+        // The set's snapshots go with it. They are kept apart, by the set's id, and left
+        // behind nothing lists them again. The set is what was asked for, so a snapshot
+        // that will not go is logged and the deletion stands.
+        await snapshotStorage.deleteAllForEntity(id).catch((error: unknown) => {
+          console.warn(`[character-editor] the snapshots of deleted set "${id}" could not be removed:`, error);
+        });
         await refresh();
       } catch (e) {
         throw new Error(e instanceof Error ? e.message : "Failed to delete character set");
       }
     },
-    [storage, refresh],
+    [storage, snapshotStorage, refresh],
   );
 
   // Toggle pinned state

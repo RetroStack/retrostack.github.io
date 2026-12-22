@@ -10,7 +10,10 @@ import { useCharacterLibrary } from "../useCharacterLibrary";
 import {
   createMockCharacterSetStorage,
   createMockCharacterSetStorageWithDefaults,
+  createMockSnapshotStorage,
 } from "@/tools/character-editor/lib/storage/memoryStorage";
+import { createSnapshot } from "@/tools/character-editor/lib/storage/snapshots";
+import { createMockCharacters, createMockSerializedCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
 import { createDefaultConfig } from "@/core/lib/rom/types";
 import {
   StorageInitError,
@@ -155,3 +158,64 @@ describe("useCharacterLibrary opening a set the store cannot read", () => {
     await expect(result.current.getById("missing", { rethrow: true })).resolves.toBeNull();
   });
 });
+
+/*
+ * A set's snapshots are kept in a store of their own, by the set's id.
+ * Deleting the set left them there, where nothing lists them again.
+ */
+describe("useCharacterLibrary deleting a set", () => {
+  const config = createDefaultConfig();
+  const snapshot = (characterSetId: string, name: string) => createSnapshot(characterSetId, name, createMockCharacters(2, 8, 8), config);
+
+  async function libraryWith(snapshots = createMockSnapshotStorage()) {
+    const storage = createMockCharacterSetStorage();
+    const first = await storage.save(createMockSerializedCharacterSet({ metadata: { id: "set-a", name: "Alpha" } }));
+    const second = await storage.save(createMockSerializedCharacterSet({ metadata: { id: "set-b", name: "Beta" } }));
+    expect(second).not.toBe(first);
+    const { result } = renderHook(() => useCharacterLibrary({ storage, snapshotStorage: snapshots }));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    return { result, storage, snapshots, first, second };
+  }
+
+  it("deletes the set's snapshots with it, and nobody else's", async () => {
+    const { result, snapshots, first, second } = await libraryWith();
+    await snapshots.save(snapshot(first, "Clean"));
+    await snapshots.save(snapshot(first, "Patched"));
+    await snapshots.save(snapshot(second, "Other"));
+
+    await act(async () => result.current.deleteSet(first));
+
+    expect(await snapshots.getForEntity(first)).toEqual([]);
+    expect((await snapshots.getForEntity(second)).map((entry) => entry.name)).toEqual(["Other"]);
+  });
+
+  it("keeps the snapshots of a set that could not be deleted", async () => {
+    const { result, storage, snapshots, first } = await libraryWith();
+    await snapshots.save(snapshot(first, "Clean"));
+    storage.delete = jest.fn(async () => {
+      throw new Error("The set is locked.");
+    });
+
+    await act(async () => {
+      await expect(result.current.deleteSet(first)).rejects.toThrow("The set is locked.");
+    });
+
+    expect((await snapshots.getForEntity(first)).map((entry) => entry.name)).toEqual(["Clean"]);
+  });
+
+  it("still reports the set deleted when its snapshots could not be, and says so in the log", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const blocked = createMockSnapshotStorage();
+    blocked.deleteAllForEntity = jest.fn(async () => Promise.reject(new Error("The snapshot store is blocked.")));
+    const { result, storage, first } = await libraryWith(blocked);
+
+    await act(async () => {
+      await expect(result.current.deleteSet(first)).resolves.toBeUndefined();
+    });
+
+    expect(await storage.getById(first)).toBeNull();
+    expect(warn.mock.calls.flat().join(" ")).toContain(first);
+    warn.mockRestore();
+  });
+});
+

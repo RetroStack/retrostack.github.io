@@ -1460,6 +1460,9 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Binary ROM Editor and Character ROM Editor: deleting a document or a
+  character set deletes its snapshots. They stayed in the browser's
+  storage, up to ten copies each, where nothing listed them again.
 - Binary ROM Editor: `binrom_remove_bookmarks` removes every bookmark
   it is given. Given several, it reported all of them removed and
   removed only the last.

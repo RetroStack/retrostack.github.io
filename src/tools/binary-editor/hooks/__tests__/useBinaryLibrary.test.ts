@@ -18,6 +18,12 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { useBinaryLibrary } from "@/tools/binary-editor/hooks/useBinaryLibrary";
 import type { IBinaryLibraryStorage } from "@/tools/binary-editor/hooks/useBinaryLibrary";
 import type { SerializedCharacterSet } from "@/core/lib/rom/types";
+import {
+  createBinarySnapshot,
+  deleteAllSnapshotsForDocument,
+  getSnapshotsForDocument,
+  saveSnapshot,
+} from "@/tools/binary-editor/lib/storage/snapshots";
 
 /**
  * A two-character 8x8 ROM - the smallest set the adapter converts. Built by
@@ -255,3 +261,74 @@ describe("useBinaryLibrary sort and page-size persistence", () => {
     expect(result.current.pageSize).toBe(20);
   });
 });
+
+/*
+ * A document's snapshots are kept in a store of their own, by the document's
+ * id. Deleting the document left them there: up to ten copies of up to 16 MB
+ * each that nothing lists and nothing can open again.
+ */
+describe("useBinaryLibrary deleting a document", () => {
+  const snapshotOf = async (documentId: string, name: string) => saveSnapshot(createBinarySnapshot(documentId, name, new Uint8Array([1, 2, 3])));
+  const names = async (documentId: string) => (await getSnapshotsForDocument(documentId)).map((snapshot) => snapshot.name).sort();
+
+  beforeEach(async () => {
+    for (const id of ["doc-a", "doc-b", "doc-c"]) await deleteAllSnapshotsForDocument(id);
+  });
+
+  it("deletes the document's snapshots with it, and nobody else's", async () => {
+    await snapshotOf("doc-a", "Clean");
+    await snapshotOf("doc-a", "Patched");
+    await snapshotOf("doc-b", "Other");
+    const { result } = renderHook(() => useBinaryLibrary({ storage: storageStub, characterStorage: null }));
+
+    await act(async () => result.current.deleteDocument("doc-a"));
+
+    expect(await names("doc-a")).toEqual([]);
+    expect(await names("doc-b")).toEqual(["Other"]);
+  });
+
+  it("does the same for each of several documents deleted together", async () => {
+    await snapshotOf("doc-a", "Clean");
+    await snapshotOf("doc-b", "Other");
+    await snapshotOf("doc-c", "Kept");
+    const { result } = renderHook(() => useBinaryLibrary({ storage: storageStub, characterStorage: null }));
+
+    await act(async () => result.current.deleteMultiple(["doc-a", "doc-b"]));
+
+    expect(await names("doc-a")).toEqual([]);
+    expect(await names("doc-b")).toEqual([]);
+    expect(await names("doc-c")).toEqual(["Kept"]);
+  });
+
+  it("keeps the snapshots of a document that could not be deleted", async () => {
+    await snapshotOf("doc-a", "Clean");
+    const refusing: IBinaryLibraryStorage = {
+      ...storageStub,
+      deleteDocument: async () => {
+        throw new Error("The document is locked.");
+      },
+    };
+    const { result } = renderHook(() => useBinaryLibrary({ storage: refusing, characterStorage: null }));
+
+    await act(async () => {
+      await expect(result.current.deleteDocument("doc-a")).rejects.toThrow("The document is locked.");
+    });
+
+    expect(await names("doc-a")).toEqual(["Clean"]);
+  });
+
+  it("still reports the document deleted when its snapshots could not be, and says so in the log", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const snapshots = { deleteAllForEntity: jest.fn(async () => Promise.reject(new Error("The snapshot store is blocked."))) };
+    const { result } = renderHook(() => useBinaryLibrary({ storage: storageStub, characterStorage: null, snapshotStorage: snapshots }));
+
+    await act(async () => {
+      await expect(result.current.deleteDocument("doc-a")).resolves.toBeUndefined();
+    });
+
+    expect(snapshots.deleteAllForEntity).toHaveBeenCalledWith("doc-a");
+    expect(warn.mock.calls.flat().join(" ")).toContain("doc-a");
+    warn.mockRestore();
+  });
+});
+

@@ -375,7 +375,8 @@ describe("deleting a document", () => {
     await user.click(await screen.findByRole("button", { name: /^delete$/i }));
 
     await waitFor(() => expect(deleteDocument).toHaveBeenCalledWith("kernal"));
-    expect(toasts.some((t) => t.kind === "success")).toBe(true);
+    // Said once the deletion is through: the document, its snapshots, and the list read again.
+    await waitFor(() => expect(toasts.some((t) => t.kind === "success")).toBe(true));
   });
 });
 
