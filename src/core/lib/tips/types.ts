@@ -50,6 +50,11 @@ export interface TipCategoryBase<TIcon extends string = string> {
 export interface TipsOverlayPreferences {
   /** Whether to show on first visit */
   showOnFirstVisit: boolean;
+  /**
+   * Whether the tips open at every start, seen or not: the "Show on startup"
+   * switch. Off unless the user turns it on.
+   */
+  showOnStartup: boolean;
   /** Whether the overlay has been seen */
   hasSeen: boolean;
   /** Timestamp of last dismissal */
@@ -63,6 +68,7 @@ export interface TipsOverlayPreferences {
  */
 export const DEFAULT_TIPS_PREFERENCES: TipsOverlayPreferences = {
   showOnFirstVisit: true,
+  showOnStartup: false,
   hasSeen: false,
   lastDismissedAt: null,
   expandedCategories: [],

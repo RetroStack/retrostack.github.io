@@ -82,7 +82,8 @@ describe("useTipsOverlay", () => {
       );
 
       expect(result.current.isOpen).toBe(false);
-      expect(result.current.autoShowEnabled).toBe(true);
+      // The switch is off; a first visit shows the tips all the same.
+      expect(result.current.autoShowEnabled).toBe(false);
       expect(result.current.shouldAutoShow).toBe(true);
       expect(result.current.expandedCategories).toEqual([]);
     });
@@ -128,7 +129,7 @@ describe("useTipsOverlay", () => {
         await Promise.resolve();
       });
 
-      expect(result.current.autoShowEnabled).toBe(true);
+      expect(result.current.autoShowEnabled).toBe(false);
       expect(result.current.shouldAutoShow).toBe(true);
     });
   });
@@ -270,6 +271,90 @@ describe("useTipsOverlay", () => {
     });
   });
 
+  /*
+   * The switch in the overlay reads "Show on startup". It was bound to the
+   * preference for the first visit, and the first close marks the tips as seen
+   * for good: the switch then read "on" and the tips never came back.
+   */
+  describe("the Show on startup switch", () => {
+    const mount = () => renderHook(() => useTipsOverlay(createDefaultOptions()));
+    const afterTheDelay = () =>
+      act(async () => {
+        jest.advanceTimersByTime(1100);
+      });
+
+    it("starts off, for a new user and for preferences stored before it existed", async () => {
+      expect(mount().result.current.autoShowEnabled).toBe(false);
+
+      mockStorage.setItem(TEST_STORAGE_KEY, JSON.stringify({ showOnFirstVisit: true, hasSeen: true, lastDismissedAt: 5, expandedCategories: [] }));
+      const { result } = mount();
+      await afterTheDelay();
+      expect(result.current.autoShowEnabled).toBe(false);
+      expect(result.current.isOpen).toBe(false);
+    });
+
+    it("opens the tips at the next start once it is turned on, though they have been seen", async () => {
+      // A first visit: the tips are shown, and closed.
+      const first = mount();
+      await afterTheDelay();
+      act(() => first.result.current.markAsSeen());
+      act(() => first.result.current.close());
+      first.unmount();
+
+      // A later visit: opened by hand, the switch turned on, closed.
+      const second = mount();
+      await afterTheDelay();
+      expect(second.result.current.isOpen).toBe(false);
+      act(() => second.result.current.open());
+      act(() => second.result.current.setAutoShowEnabled(true));
+      act(() => second.result.current.close());
+      second.unmount();
+
+      const third = mount();
+      await afterTheDelay();
+
+      expect(third.result.current.autoShowEnabled).toBe(true);
+      expect(third.result.current.isOpen).toBe(true);
+    });
+
+    it("stays shut at the next start when it is left off", async () => {
+      const first = mount();
+      await afterTheDelay();
+      act(() => first.result.current.markAsSeen());
+      act(() => first.result.current.close());
+      first.unmount();
+
+      const second = mount();
+      await afterTheDelay();
+
+      expect(second.result.current.isOpen).toBe(false);
+    });
+
+    it("stops the tips again when it is turned off", async () => {
+      mockStorage.setItem(TEST_STORAGE_KEY, JSON.stringify(createPreferences({ hasSeen: true, showOnStartup: true })));
+      const first = mount();
+      await afterTheDelay();
+      expect(first.result.current.isOpen).toBe(true);
+      act(() => first.result.current.setAutoShowEnabled(false));
+      act(() => first.result.current.close());
+      first.unmount();
+
+      const second = mount();
+      await afterTheDelay();
+
+      expect(second.result.current.isOpen).toBe(false);
+      expect(JSON.parse(mockStorage.getItem(TEST_STORAGE_KEY)!)).toMatchObject({ showOnStartup: false });
+    });
+
+    it("still shows the tips once on a first visit, with the switch off", async () => {
+      const { result } = mount();
+      await afterTheDelay();
+
+      expect(result.current.isOpen).toBe(true);
+      expect(result.current.autoShowEnabled).toBe(false);
+    });
+  });
+
   describe("shouldAutoShow", () => {
     it("returns true when hasSeen is false and showOnFirstVisit is true", () => {
       const { result } = renderHook(() =>
@@ -395,17 +480,11 @@ describe("useTipsOverlay", () => {
   });
 
   describe("setAutoShowEnabled", () => {
-    it("updates autoShowEnabled to true", async () => {
-      const storedPreferences = createPreferences({ showOnFirstVisit: false });
-      mockStorage.setItem(TEST_STORAGE_KEY, JSON.stringify(storedPreferences));
-
+    it("turns the switch on", () => {
       const { result } = renderHook(() =>
         useTipsOverlay(createDefaultOptions()),
       );
-
-      await waitFor(() => {
-        expect(result.current.autoShowEnabled).toBe(false);
-      });
+      expect(result.current.autoShowEnabled).toBe(false);
 
       act(() => {
         result.current.setAutoShowEnabled(true);
@@ -414,12 +493,14 @@ describe("useTipsOverlay", () => {
       expect(result.current.autoShowEnabled).toBe(true);
     });
 
-    it("updates autoShowEnabled to false", () => {
+    it("turns the switch off again", async () => {
+      mockStorage.setItem(TEST_STORAGE_KEY, JSON.stringify(createPreferences({ showOnStartup: true })));
       const { result } = renderHook(() =>
         useTipsOverlay(createDefaultOptions()),
       );
-
-      expect(result.current.autoShowEnabled).toBe(true);
+      await waitFor(() => {
+        expect(result.current.autoShowEnabled).toBe(true);
+      });
 
       act(() => {
         result.current.setAutoShowEnabled(false);
@@ -428,31 +509,38 @@ describe("useTipsOverlay", () => {
       expect(result.current.autoShowEnabled).toBe(false);
     });
 
-    it("persists showOnFirstVisit to storage", () => {
+    it("persists the switch as showOnStartup, and leaves the first-visit preference alone", () => {
       const { result } = renderHook(() =>
         useTipsOverlay(createDefaultOptions()),
       );
 
       act(() => {
-        result.current.setAutoShowEnabled(false);
+        result.current.setAutoShowEnabled(true);
       });
 
       expect(mockStorage.setItem).toHaveBeenCalled();
       const stored = JSON.parse(mockStorage.getItem(TEST_STORAGE_KEY)!);
-      expect(stored.showOnFirstVisit).toBe(false);
+      expect(stored.showOnStartup).toBe(true);
+      expect(stored.showOnFirstVisit).toBe(true);
     });
 
-    it("affects shouldAutoShow calculation", () => {
+    it("decides whether tips that have been seen are shown again", async () => {
+      mockStorage.setItem(TEST_STORAGE_KEY, JSON.stringify(createPreferences({ hasSeen: true })));
       const { result } = renderHook(() =>
         useTipsOverlay(createDefaultOptions()),
       );
+      await waitFor(() => {
+        expect(result.current.shouldAutoShow).toBe(false);
+      });
 
+      act(() => {
+        result.current.setAutoShowEnabled(true);
+      });
       expect(result.current.shouldAutoShow).toBe(true);
 
       act(() => {
         result.current.setAutoShowEnabled(false);
       });
-
       expect(result.current.shouldAutoShow).toBe(false);
     });
   });
@@ -479,7 +567,7 @@ describe("useTipsOverlay", () => {
         result.current.resetPreferences();
       });
 
-      expect(result.current.autoShowEnabled).toBe(true);
+      expect(result.current.autoShowEnabled).toBe(false);
       expect(result.current.shouldAutoShow).toBe(true);
       expect(result.current.expandedCategories).toEqual([]);
     });
@@ -759,11 +847,11 @@ describe("useTipsOverlay", () => {
       );
 
       act(() => {
-        result.current.setAutoShowEnabled(false);
+        result.current.setAutoShowEnabled(true);
       });
 
       let stored = JSON.parse(mockStorage.getItem(TEST_STORAGE_KEY)!);
-      expect(stored.showOnFirstVisit).toBe(false);
+      expect(stored.showOnStartup).toBe(true);
 
       act(() => {
         result.current.expandCategory("test-category");
@@ -808,7 +896,8 @@ describe("useTipsOverlay", () => {
       );
 
       // Should fall back to defaults without throwing
-      expect(result.current.autoShowEnabled).toBe(true);
+      expect(result.current.autoShowEnabled).toBe(false);
+      expect(result.current.shouldAutoShow).toBe(true);
     });
   });
 
@@ -988,6 +1077,7 @@ describe("useTipsOverlay", () => {
     it("exports DEFAULT_TIPS_PREFERENCES with correct shape", () => {
       expect(DEFAULT_TIPS_PREFERENCES).toEqual({
         showOnFirstVisit: true,
+        showOnStartup: false,
         hasSeen: false,
         lastDismissedAt: null,
         expandedCategories: [],

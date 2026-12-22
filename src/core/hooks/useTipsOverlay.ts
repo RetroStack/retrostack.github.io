@@ -39,7 +39,8 @@ function loadPreferences(storage: IKeyValueStorage, storageKey: string): TipsOve
   try {
     const stored = storage.getItem(storageKey);
     if (stored) {
-      return JSON.parse(stored) as TipsOverlayPreferences;
+      // Over the defaults: preferences stored before a field existed load with its default.
+      return { ...DEFAULT_TIPS_PREFERENCES, ...(JSON.parse(stored) as Partial<TipsOverlayPreferences>) };
     }
   } catch {
     // Ignore errors
@@ -122,16 +123,20 @@ export function useTipsOverlay(options: UseTipsOverlayOptions): UseTipsOverlayRe
     setMounted(true);
   }, [storage, storageKey]);
 
-  // Auto-show for first-time users
+  // Auto-show for first-time users, and at every start for a user who asked for
+  // that with the overlay's switch. The switch used to be bound to the
+  // first-visit preference, which the first close overrides for good: it read
+  // "on" and brought nothing back.
+  const shouldAutoShow = (!preferences.hasSeen && preferences.showOnFirstVisit) || preferences.showOnStartup;
   useEffect(() => {
-    if (mounted && enabled && !preferences.hasSeen && preferences.showOnFirstVisit) {
+    if (mounted && enabled && shouldAutoShow) {
       // Small delay to let the UI settle
       const timer = setTimeout(() => {
         setIsOpen(true);
       }, 1000);
       return () => clearTimeout(timer);
     }
-  }, [mounted, enabled, preferences.hasSeen, preferences.showOnFirstVisit]);
+  }, [mounted, enabled, shouldAutoShow]);
 
   // Open the overlay
   const open = useCallback(() => {
@@ -161,7 +166,7 @@ export function useTipsOverlay(options: UseTipsOverlayOptions): UseTipsOverlayRe
     (enabled: boolean) => {
       const newPreferences: TipsOverlayPreferences = {
         ...preferences,
-        showOnFirstVisit: enabled,
+        showOnStartup: enabled,
       };
       setPreferences(newPreferences);
       savePreferences(storage, storageKey, newPreferences);
@@ -224,14 +229,11 @@ export function useTipsOverlay(options: UseTipsOverlayOptions): UseTipsOverlayRe
     [preferences, storage, storageKey],
   );
 
-  // Compute shouldAutoShow
-  const shouldAutoShow = !preferences.hasSeen && preferences.showOnFirstVisit;
-
   return {
     isOpen,
     open,
     close,
-    autoShowEnabled: preferences.showOnFirstVisit,
+    autoShowEnabled: preferences.showOnStartup,
     setAutoShowEnabled,
     shouldAutoShow,
     markAsSeen,

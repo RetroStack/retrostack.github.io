@@ -5,8 +5,9 @@ import type { Page } from "@playwright/test";
  *
  * Two of them open automatically:
  *
- *   - the tips overlay, when `!hasSeen && showOnFirstVisit`
- *     (`core/hooks/useTipsOverlay.ts:127`)
+ *   - the tips overlay, when `!hasSeen && showOnFirstVisit`, or when the user
+ *     has turned on "Show on startup" (`shouldAutoShow` in
+ *     `core/hooks/useTipsOverlay.ts`)
  *   - the onboarding tour, when `!completed && !dismissed`
  *     (`core/hooks/useOnboarding.ts:160`)
  *

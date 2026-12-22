@@ -1788,6 +1788,11 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Tips: the "Show on startup" switch does what it says. It was bound to
+  the first-visit setting, which the first close overrides for good:
+  the switch read "on" and the tips never came back. It now starts off,
+  and turned on it opens the tips at every start. Nobody who has
+  already seen the tips starts seeing them again unasked.
 - Keyboard shortcuts on a character such as "?" work from a real
   keyboard. Typing "?" holds Shift, the shortcut said nothing about
   Shift, and it was matched as "without": Chiptune Studio's Help key
