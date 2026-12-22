@@ -1460,6 +1460,10 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Binary ROM Editor: search results go when the bytes they were found
+  in change. After Open File the new document showed the old one's
+  matches, and after an edit or an undo the highlights stayed on bytes
+  that no longer matched. The search text is kept.
 - Binary ROM Editor: importing assembly reads a string up to the quote
   it began with. `DB "it's"` came in as "it", and every byte after it
   sat one place early.

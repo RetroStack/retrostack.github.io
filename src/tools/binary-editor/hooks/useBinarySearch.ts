@@ -107,11 +107,17 @@ export function useBinarySearch(options: UseBinarySearchOptions): UseBinarySearc
   // Search query state
   const [query, setQueryState] = useState<SearchQuery>(DEFAULT_SEARCH_QUERY);
 
-  // Search results state
-  const [results, setResults] = useState<SearchResults | null>(null);
+  // What the last search found, with the bytes it searched. Results are
+  // offsets into those bytes and stand only for them: when the data is another
+  // array - another document, an edit, an undo - they are stale, and are not
+  // shown. They were, and the grid highlighted the old document's matches in
+  // the new one. The query is kept; searching again finds what is there now.
+  const [found, setFound] = useState<{ results: SearchResults; data: Uint8Array } | null>(null);
+  const results = found && found.data === data ? found.results : null;
 
-  // Current match index
-  const [currentIndex, setCurrentIndex] = useState<number>(-1);
+  // Current match index, among those results.
+  const [index, setCurrentIndex] = useState<number>(-1);
+  const currentIndex = results ? index : -1;
 
   // Search in progress flag
   const [isSearching, setIsSearching] = useState(false);
@@ -182,7 +188,7 @@ export function useBinarySearch(options: UseBinarySearchOptions): UseBinarySearc
    */
   const search = useCallback(() => {
     if (!isValidPattern || !query.pattern) {
-      setResults(null);
+      setFound(null);
       setCurrentIndex(-1);
       return;
     }
@@ -191,6 +197,7 @@ export function useBinarySearch(options: UseBinarySearchOptions): UseBinarySearc
 
     // Use setTimeout to allow UI to update
     setTimeout(() => {
+      const searched = dataRef.current;
       const startTime = performance.now();
       let matches: SearchMatch[] = [];
       let searchTime = 0;
@@ -198,13 +205,13 @@ export function useBinarySearch(options: UseBinarySearchOptions): UseBinarySearc
       try {
         switch (query.type) {
           case "hex": {
-            const result = searchHex(dataRef.current, query.pattern, { maxResults });
+            const result = searchHex(searched, query.pattern, { maxResults });
             matches = result.matches;
             searchTime = result.searchTime;
             break;
           }
           case "text": {
-            const result = searchText(dataRef.current, query.pattern, {
+            const result = searchText(searched, query.pattern, {
               caseSensitive: query.caseSensitive,
               wholeWord: query.wholeWord,
               maxResults,
@@ -214,7 +221,7 @@ export function useBinarySearch(options: UseBinarySearchOptions): UseBinarySearc
             break;
           }
           case "wildcard": {
-            const result = searchWildcard(dataRef.current, query.pattern, { maxResults });
+            const result = searchWildcard(searched, query.pattern, { maxResults });
             matches = result.matches;
             searchTime = result.searchTime;
             break;
@@ -233,7 +240,7 @@ export function useBinarySearch(options: UseBinarySearchOptions): UseBinarySearc
         searchTime,
       };
 
-      setResults(newResults);
+      setFound({ results: newResults, data: searched });
       setCurrentIndex(matches.length > 0 ? 0 : -1);
       setIsSearching(false);
 
@@ -250,7 +257,7 @@ export function useBinarySearch(options: UseBinarySearchOptions): UseBinarySearc
    * Clear search results
    */
   const clear = useCallback(() => {
-    setResults(null);
+    setFound(null);
     setCurrentIndex(-1);
     setQueryState(DEFAULT_SEARCH_QUERY);
   }, []);

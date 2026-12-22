@@ -183,6 +183,71 @@ describe("running a search", () => {
   });
 });
 
+/*
+ * Results are offsets into the bytes that were searched. They were kept when
+ * the bytes changed: after Open File the new document showed the old one's
+ * matches highlighted and Next jumped to them, and after an edit or an undo
+ * the highlights sat on bytes that no longer matched.
+ */
+describe("results, once the data is no longer what was searched", () => {
+  it("are gone when another document's bytes arrive, and the query stays", async () => {
+    const onNavigateToMatch = jest.fn();
+    const { result, rerender } = mount(DATA, { onNavigateToMatch });
+    await run(result, "41 42");
+    expect(result.current.matchCount).toBe(2);
+    onNavigateToMatch.mockClear();
+
+    rerender({ data: new Uint8Array([0x00, 0x00, 0x41, 0x42]) });
+
+    expect(result.current.results).toBeNull();
+    expect(result.current.matchCount).toBe(0);
+    expect(result.current.currentIndex).toBe(-1);
+    expect(result.current.currentMatch).toBeNull();
+    // The query is what the user typed; only what it found is stale.
+    expect(result.current.query.pattern).toBe("41 42");
+
+    // Next has nowhere to go until the search is run again.
+    act(() => result.current.nextMatch());
+    expect(onNavigateToMatch).not.toHaveBeenCalled();
+  });
+
+  it("are gone after an edit to the bytes, even one that leaves the length alone", async () => {
+    const { result, rerender } = mount(DATA);
+    await run(result, "41 42");
+    const edited = new Uint8Array(DATA);
+    edited[0] = 0xff;
+
+    rerender({ data: edited });
+
+    expect(result.current.results).toBeNull();
+  });
+
+  it("come back when the search is run again, over the new bytes", async () => {
+    const { result, rerender } = mount(DATA);
+    await run(result, "41 42");
+    rerender({ data: new Uint8Array([0x00, 0x00, 0x41, 0x42]) });
+
+    act(() => {
+      result.current.search();
+    });
+    await waitFor(() => expect(result.current.matchCount).toBe(1));
+
+    expect(result.current.results?.matches[0]).toMatchObject({ offset: 2 });
+    expect(result.current.currentIndex).toBe(0);
+  });
+
+  it("stand for as long as the bytes are the ones searched, whatever else renders", async () => {
+    const { result, rerender } = mount(DATA);
+    await run(result, "41 42");
+    act(() => result.current.nextMatch());
+
+    rerender({ data: DATA });
+
+    expect(result.current.matchCount).toBe(2);
+    expect(result.current.currentIndex).toBe(1);
+  });
+});
+
 describe("moving between matches", () => {
   it("steps forward and back", async () => {
     const { result } = mount();
