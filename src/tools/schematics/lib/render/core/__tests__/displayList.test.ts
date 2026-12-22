@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { DisplayListBuilder, tracePath, type DisplayBatch } from "@/tools/schematics/lib/render/core/displayList";
+import { DisplayListBuilder, MAX_NESTING_WORK, tracePath, type DisplayBatch } from "@/tools/schematics/lib/render/core/displayList";
 
 const WIRE = { layer: "wire", role: "wire" };
 
@@ -234,6 +234,20 @@ describe("what a fill batch covers", () => {
     expect(filled(shapes, [2, 0])).toBe(true);
     expect(filled(shapes, [1, -3])).toBe(true);
     expect(filled(shapes, [25, 5])).toBe(false);
+  });
+
+  it("does not test every ring of a huge shape against all the others, and traces it as the file winds it", () => {
+    // Nesting is found by testing each ring against every other's edges: 4,000 rings of 4 points are 64 million tests.
+    // A file can hold a shape of any size, so past MAX_NESTING_WORK the rings go out as they came.
+    const outer = reversed(square(0, 0, 1000));
+    const rings = [outer, ...Array.from({ length: 3999 }, (_, i) => square(1 + (i % 100) * 9, 1 + Math.floor(i / 100) * 9, 4))];
+    expect(rings.length * rings.reduce((sum, ring) => sum + ring.length, 0)).toBeGreaterThan(MAX_NESTING_WORK);
+
+    const out = traced([{ kind: "polygon", rings }]);
+
+    expect(out).toEqual(rings);
+    // The same outline with one hole is small enough to be wound: the outline is turned, the hole kept against it.
+    expect(traced([{ kind: "polygon", rings: [outer, square(1, 1, 4)] }])).toEqual([reversed(outer), reversed(square(1, 1, 4))]);
   });
 
   it("leaves a stroke batch's rings as they were given", () => {

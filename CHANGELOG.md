@@ -918,6 +918,9 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- KiCad Viewer: a shape of very many outlines is drawn as its file
+  winds them, so a crafted board cannot stall the page while its fills
+  are prepared.
 - KiCad Viewer: a pad takes the mask and paste margins of its footprint
   where it has none of its own, before the board's. A custom pad is
   grown by its margin on the mask and paste layers, where it was drawn

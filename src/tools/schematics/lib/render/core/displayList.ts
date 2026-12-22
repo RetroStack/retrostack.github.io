@@ -166,6 +166,9 @@ function signedArea2(ring: Vec2[]): number {
   return sum;
 }
 
+/** The most edge tests spent on finding how the rings of one shape are nested: a glyph takes hundreds. */
+export const MAX_NESTING_WORK = 5_000_000;
+
 /** Whether a point is inside a ring, by the edges a ray from it crosses. */
 function ringContains(ring: Vec2[], [px, py]: Vec2): boolean {
   let inside = false;
@@ -190,6 +193,9 @@ function ringContains(ring: Vec2[], [px, py]: Vec2): boolean {
  * around it, which no file promises, so the direction is given here.
  */
 function woundForFill(rings: Vec2[][]): Vec2[][] {
+  // Each ring is tested against every other's edges, and a file can hold a shape of any
+  // number of both. Past this much work the rings are traced as the file winds them.
+  if (rings.length > 1 && rings.length * rings.reduce((points, ring) => points + ring.length, 0) > MAX_NESTING_WORK) return rings;
   return rings.map((ring, index) => {
     if (ring.length < 3) return ring;
     let depth = 0;
