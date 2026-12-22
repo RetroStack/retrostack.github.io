@@ -561,6 +561,66 @@ describe("a ROM layout that cannot be built", () => {
   });
 });
 
+/*
+ * The options step starts the byte layout from the first ROM's chip, and is
+ * mounted afresh each time the wizard comes back to it. Whether that start has
+ * been made, or overtaken by a choice, is kept here, where it outlives the step.
+ */
+describe("whether the byte layout is settled", () => {
+  it("is not for a format just chosen, so the chip's layout is applied to it", async () => {
+    seed("a", "Alpha");
+    const { result } = await ready(["a"], "binary");
+
+    expect(result.current.byteLayoutSettled).toBe(false);
+  });
+
+  it("is once the padding, the bit order or the byte order is chosen", async () => {
+    seed("a", "Alpha");
+    const { result } = await ready(["a"], "binary");
+
+    act(() => result.current.updateBinaryOptions({ bitDirection: "lsb" }));
+
+    expect(result.current.byteLayoutSettled).toBe(true);
+  });
+
+  it("is not by a change of the ROM layout, which is no part of it", async () => {
+    seed("a", "Alpha");
+    seed("b", "Beta");
+    const { result } = await ready(["a", "b"], "binary");
+
+    act(() => result.current.updateBinaryOptions({ layoutOptions: { mode: "slot", slotSize: 64, addressingDirection: "lsb", invertAddressBits: false, fillerByte: 0 } }));
+
+    expect(result.current.byteLayoutSettled).toBe(false);
+  });
+
+  it("is not again once another format is chosen, or another ROM takes first place", async () => {
+    seed("a", "Alpha");
+    seed("b", "Beta");
+    const { result } = await ready(["a", "b"], "binary");
+    act(() => result.current.updateBinaryOptions({ padding: "left" }));
+    expect(result.current.byteLayoutSettled).toBe(true);
+
+    act(() => result.current.setExportFormat("source-code"));
+    expect(result.current.byteLayoutSettled).toBe(false);
+
+    act(() => result.current.updateSourceCodeOptions({ padding: "left" }));
+    expect(result.current.byteLayoutSettled).toBe(true);
+    act(() => result.current.removeRom("a"));
+    expect(result.current.byteLayoutSettled).toBe(false);
+  });
+
+  it("stays settled when a ROM other than the first is removed", async () => {
+    seed("a", "Alpha");
+    seed("b", "Beta");
+    const { result } = await ready(["a", "b"], "binary");
+    act(() => result.current.updateBinaryOptions({ padding: "left" }));
+
+    act(() => result.current.removeRom("b"));
+
+    expect(result.current.byteLayoutSettled).toBe(true);
+  });
+});
+
 describe("format selection", () => {
   it("re-derives the filename extension for the chosen format", async () => {
     seed("a", "Apple II");

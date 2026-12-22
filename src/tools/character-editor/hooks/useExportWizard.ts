@@ -72,6 +72,8 @@ export interface UseExportWizardReturn {
   goBack: () => void;
   goToStep: (step: WizardStep) => void;
   canGoNext: boolean;
+  /** Whether the byte layout is settled for the chosen format; the options step applies the first ROM's chip's while it is not. */
+  byteLayoutSettled: boolean;
   canGoBack: boolean;
 
   // ROM selection (Step 1)
@@ -198,6 +200,10 @@ export function generateFilename(roms: WizardRomEntry[], format: WizardExportFor
 /**
  * Hook for managing export wizard state
  */
+/** Whether a change of options sets the padding, the bit order or the byte order. */
+const choosesByteLayout = (options: { padding?: unknown; bitDirection?: unknown; byteOrder?: unknown }) =>
+  options.padding !== undefined || options.bitDirection !== undefined || options.byteOrder !== undefined;
+
 export function useExportWizard(options?: UseExportWizardOptions): UseExportWizardReturn {
   const searchParams = useSearchParams();
   const pathname = usePathname();
@@ -233,6 +239,18 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
   // Format state
   const [exportFormat, setExportFormat] = useState<WizardExportFormat>("binary");
   const [formatOptions, setFormatOptions] = useState<FormatOptions>(getDefaultFormatOptions("binary"));
+
+  // Whether the byte layout (padding, bit order, byte order) is settled for the format chosen:
+  // the first ROM's chip gave it, a link carried it, or it was chosen by hand or by an agent.
+  // The options step applies the chip's layout while it is not. The step itself cannot know:
+  // it is mounted afresh on every visit, and applied the chip's layout again each time.
+  const [byteLayoutSettled, setByteLayoutSettled] = useState(false);
+  const [firstRomSeen, setFirstRomSeen] = useState(roms[0]?.id);
+  if (firstRomSeen !== roms[0]?.id) {
+    setFirstRomSeen(roms[0]?.id);
+    // Another ROM in first place is another chip; the ROMs arriving at all is not.
+    if (firstRomSeen !== undefined) setByteLayoutSettled(false);
+  }
 
   // A layout that the ROMs now chosen cannot take (interleaving with one left, say) goes back
   // to packing, as the mode list would no longer offer it. It stayed chosen, out of sight.
@@ -353,6 +371,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
           // Use format options from URL if available, otherwise use defaults
           if (fullState.formatOptions) {
             setFormatOptions(fullState.formatOptions);
+            setByteLayoutSettled(true);
           } else {
             setFormatOptions(getDefaultFormatOptions(fullState.format));
           }
@@ -463,6 +482,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
       }
       if (fullState.formatOptions) {
         setFormatOptions(fullState.formatOptions);
+        setByteLayoutSettled(true);
       }
 
       // Reset the flag after state updates complete
@@ -574,6 +594,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
       setExportFormat(format);
       const romName = roms.length > 0 ? roms[0].name : "";
       setFormatOptions(getDefaultFormatOptions(format, romName));
+      setByteLayoutSettled(false);
       setFilename(generateFilename(roms, format));
     },
     [roms],
@@ -585,6 +606,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
   }, []);
 
   const updateBinaryOptions = useCallback((options: Partial<BinaryFormatOptions>) => {
+    if (choosesByteLayout(options)) setByteLayoutSettled(true);
     setFormatOptions((prev) => {
       if (prev.format !== "binary") return prev;
       return { ...prev, ...options };
@@ -592,6 +614,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
   }, []);
 
   const updateSourceCodeOptions = useCallback((options: Partial<SourceCodeFormatOptions>) => {
+    if (choosesByteLayout(options)) setByteLayoutSettled(true);
     setFormatOptions((prev) => {
       if (prev.format !== "source-code") return prev;
       return { ...prev, ...options };
@@ -736,6 +759,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
     }
     if (fullState.formatOptions) {
       setFormatOptions(fullState.formatOptions);
+      setByteLayoutSettled(true);
     }
 
     // Reset the flag after state updates complete
@@ -756,6 +780,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
     goBack,
     goToStep,
     canGoNext,
+    byteLayoutSettled,
     canGoBack,
 
     // ROM selection

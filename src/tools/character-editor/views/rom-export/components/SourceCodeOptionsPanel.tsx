@@ -110,6 +110,7 @@ export function SourceCodeOptionsPanel({ wizard }: SourceCodeOptionsPanelProps) 
           characterWidth={maxCharacterWidth}
           initialChipName={firstCharacterSet?.metadata.chip}
           initialSystemName={firstCharacterSet?.metadata.system}
+          applyInitialPreset={!wizard.byteLayoutSettled}
         />
       </div>
 

@@ -58,9 +58,14 @@ for (const [id, name, count, manufacturer] of [
 ] as const) {
   mockSets.set(id, createMockCharacterSet({ metadata: { id, name, manufacturer }, characterCount: count }));
 }
+/** Adds a set that names its chip: the options step starts from that chip's byte layout, which is left padding and LSB first. */
+const withTeletext = () => mockSets.set("t", createMockCharacterSet({ metadata: { id: "t", name: "Teletext", manufacturer: "Mullard", chip: "SAA5050" }, characterCount: 2 }));
 
 beforeEach(() => {
   installCanvas2D();
+  // The page lists the library as it mounts, so the set is there before a case that names a chip starts.
+  mockSets.delete("t");
+  if (expect.getState().currentTestName?.includes("chip's")) withTeletext();
   downloads.length = 0;
   toasts.length = 0;
   window.history.replaceState(null, "", "/tools/rom-export");
@@ -257,6 +262,38 @@ runAgentContracts({
       },
     ],
     romexport_set_view: [
+      {
+        // The step is unmounted for the export step and mounted again on the way back,
+        // and each mounting applied the chip's layout over whatever had been chosen.
+        name: "comes back to the options with the byte layout that was chosen there, not the chip's again",
+        input: { step: 3 },
+        arrange: async (ctx) => {
+          await choosing("t")(ctx);
+          expect(await ctx.call("romexport_set_view", { step: 3 })).toMatchObject({ ok: true });
+          expect(await ctx.call("romexport_get_export", {})).toMatchObject({ ok: true, result: { options: { padding: "left", bitDirection: "lsb" } } });
+          expect(await ctx.call("romexport_set_options", { binary: { padding: "right", bitDirection: "msb" } })).toMatchObject({ ok: true });
+          expect(await ctx.call("romexport_set_view", { step: 4 })).toMatchObject({ ok: true });
+        },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toMatchObject({ ok: true, result: { step: 3 } });
+          expect(await ctx.call("romexport_get_export", {})).toMatchObject({ ok: true, result: { options: { padding: "right", bitDirection: "msb" } } });
+        },
+      },
+      {
+        name: "starts a format chosen afresh from the chip's byte layout once more",
+        input: { step: 3 },
+        arrange: async (ctx) => {
+          await choosing("t")(ctx);
+          expect(await ctx.call("romexport_set_view", { step: 3 })).toMatchObject({ ok: true });
+          expect(await ctx.call("romexport_set_options", { binary: { padding: "right" } })).toMatchObject({ ok: true });
+          // Another format, and back: the options are that format's defaults again, and the chip's layout with them.
+          expect(await ctx.call("romexport_set_options", { format: "json" })).toMatchObject({ ok: true });
+          expect(await ctx.call("romexport_set_options", { format: "binary" })).toMatchObject({ ok: true });
+        },
+        assert: async (_outcome, ctx) => {
+          expect(await ctx.call("romexport_get_export", {})).toMatchObject({ ok: true, result: { options: { padding: "left", bitDirection: "lsb" } } });
+        },
+      },
       {
         name: "stays on the options while the layout cannot be built, as Next is disabled there",
         input: { step: 4 },

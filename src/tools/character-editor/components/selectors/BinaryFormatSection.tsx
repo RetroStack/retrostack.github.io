@@ -45,6 +45,12 @@ export interface BinaryFormatSectionProps {
   initialChipName?: string;
   /** Initial system name to pre-select (from character set metadata) */
   initialSystemName?: string;
+  /**
+   * Whether to start the layout from the chip or system named above. A caller that keeps the
+   * layout while this section is unmounted says false once it is settled; the section alone
+   * applies it each time it is mounted.
+   */
+  applyInitialPreset?: boolean;
   /** Whether the section is disabled */
   disabled?: boolean;
   /** Additional CSS classes for the container */
@@ -228,6 +234,7 @@ export function BinaryFormatSection({
   characterWidth,
   initialChipName,
   initialSystemName,
+  applyInitialPreset = true,
   disabled = false,
   className = "",
 }: BinaryFormatSectionProps) {
@@ -269,7 +276,7 @@ export function BinaryFormatSection({
     // 1. We have a computed initial selection
     // 2. User hasn't manually selected anything yet
     // 3. We haven't already applied initial settings
-    if (computedInitialSelection && !hasUserSelected && !hasAppliedInitialSettings.current) {
+    if (applyInitialPreset && computedInitialSelection && !hasUserSelected && !hasAppliedInitialSettings.current) {
       hasAppliedInitialSettings.current = true;
 
       if (computedInitialSelection.type === "system") {
@@ -292,7 +299,7 @@ export function BinaryFormatSection({
         }
       }
     }
-  }, [computedInitialSelection, hasUserSelected, onPaddingChange, onBitDirectionChange, onByteOrderChange]);
+  }, [applyInitialPreset, computedInitialSelection, hasUserSelected, onPaddingChange, onBitDirectionChange, onByteOrderChange]);
 
   // Get system presets grouped by manufacturer
   const systemGroups = useMemo(() => getBinaryExportPresetsByManufacturer(), []);

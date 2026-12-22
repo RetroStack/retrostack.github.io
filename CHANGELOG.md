@@ -1460,6 +1460,11 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- ROM Export: the padding, bit order and byte order chosen on the
+  options step are kept when the wizard comes back to it. Each return
+  applied the first ROM's chip's layout again, and Download used that.
+  The chip's layout is applied once for a format, and not at all over a
+  layout that a link carried.
 - Character ROM Editor: a built-in set can be pinned from the editor.
   Edit Info offers a built-in its pin alone and says why, and the
   agent's `charrom_update_set` pins one too; both tried to save the

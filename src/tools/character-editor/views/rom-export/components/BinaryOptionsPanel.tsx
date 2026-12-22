@@ -86,6 +86,7 @@ export function BinaryOptionsPanel({ wizard }: BinaryOptionsPanelProps) {
           characterWidth={maxCharacterWidth}
           initialChipName={firstCharacterSet?.metadata.chip}
           initialSystemName={firstCharacterSet?.metadata.system}
+          applyInitialPreset={!wizard.byteLayoutSettled}
         />
       </div>
 
