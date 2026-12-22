@@ -593,6 +593,33 @@ test.describe("Character Editor - Shortcuts behind a dialog", () => {
   });
 });
 
+test.describe("Character Editor - Reordering by keyboard", () => {
+  // Escape with a character in hand puts the character back. The dialog used to take the
+  // same key and close, and every move made since it opened was lost with it.
+  test("Escape during a drag cancels the move and leaves the dialog open", async ({ page }) => {
+    await openFirstCharacterSet(page);
+    await page.keyboard.press("o");
+    const dialog = page.getByRole("dialog", { name: "Reorder Characters" });
+    await expect(dialog).toBeVisible();
+
+    const first = dialog.locator('[title="Character 0"]');
+    await first.focus();
+    await page.keyboard.press("Space");
+    await expect(first).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Escape");
+
+    await expect(first).not.toHaveAttribute("aria-pressed", "true");
+    await expect(dialog).toBeVisible();
+    // Nothing moved, so there is nothing to apply.
+    await expect(dialog.getByRole("button", { name: "Apply" })).toBeDisabled();
+
+    // With no character in hand, Escape closes the dialog as it always did.
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+  });
+});
+
 test.describe("Character Editor - Leaving with unsaved changes", () => {
   test.beforeEach(async ({ page }) => {
     await openFirstCharacterSet(page);

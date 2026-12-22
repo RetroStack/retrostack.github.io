@@ -127,6 +127,15 @@ export function ReorderModal({ isOpen, onClose, characters, onReorder }: Reorder
     }
   }, []);
 
+  const handleDragCancel = useCallback(() => setActiveId(null), []);
+
+  // Escape while a character is in hand belongs to the drag, which puts the
+  // character back. The dialog took the same key for itself and closed, and
+  // every move made since it opened went with it.
+  const closeUnlessDragging = useCallback(() => {
+    if (activeId === null) onClose();
+  }, [activeId, onClose]);
+
   const handleApply = useCallback(() => {
     onReorder(localCharacters);
     onClose();
@@ -139,7 +148,7 @@ export function ReorderModal({ isOpen, onClose, characters, onReorder }: Reorder
   }, [localCharacters, characters]);
 
   return (
-    <Modal ariaLabel="Reorder Characters" isOpen={isOpen} onClose={onClose} onConfirm={handleApply} confirmOnEnter size="3xl" maxHeight="80vh">
+    <Modal ariaLabel="Reorder Characters" isOpen={isOpen} onClose={closeUnlessDragging} onConfirm={handleApply} confirmOnEnter size="3xl" maxHeight="80vh">
       <ModalHeader>
         <h2 className="text-lg font-medium text-white">Reorder Characters</h2>
         <p className="text-xs text-gray-400 mt-1">Drag and drop characters to reorder them</p>
@@ -151,6 +160,7 @@ export function ReorderModal({ isOpen, onClose, characters, onReorder }: Reorder
           collisionDetection={closestCenter}
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
+          onDragCancel={handleDragCancel}
         >
           <SortableContext items={characterIds} strategy={rectSortingStrategy}>
             <div

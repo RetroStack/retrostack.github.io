@@ -1460,6 +1460,9 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Character ROM Editor: in Reorder Characters, Escape while a character
+  is picked up by keyboard puts it back and leaves the dialog open. It
+  closed the dialog, and every move made since it opened was lost.
 - Binary ROM Editor: the ROM chip picker marks only the chip that was
   chosen. Choosing AMD's AM2716 also put the selected ring on Intel's
   2716 and ST's M2716, whose part numbers are inside that text.
