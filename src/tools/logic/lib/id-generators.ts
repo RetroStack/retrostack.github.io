@@ -9,6 +9,21 @@
  * another.
  */
 
+/**
+ * The largest number an id may have, or a counter start from.
+ *
+ * Past 2^53 a number has no next: 1e20 + 1 is 1e20, so the id made from the
+ * "next" number is the one it was counted from, and every new wire took the
+ * place of the last. The limit stops short of that by 2^32, which is the
+ * room a session has to count on in.
+ */
+export const MAX_ID_NUMBER = Number.MAX_SAFE_INTEGER - 2 ** 32;
+
+/** Whether `value` is a number an id can have and a counter can count on from: whole, not negative, and within MAX_ID_NUMBER. */
+export function isIdNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= MAX_ID_NUMBER;
+}
+
 /** Extract the numeric suffix of an id, or null if it does not match. */
 export function parseIdNumber(id: string, prefix: string): number | null {
   if (!id.startsWith(prefix)) return null;
@@ -30,12 +45,14 @@ export function nextIdFrom(
   stored?: unknown
 ): number {
   let next = 0;
+  // A number that cannot be counted on from is passed over, in an id and in
+  // the stored counter alike; the file readers refuse both.
   for (const id of ids) {
     const n = parseIdNumber(id, prefix);
-    if (n !== null && n + 1 > next) next = n + 1;
+    if (n !== null && isIdNumber(n) && n + 1 > next) next = n + 1;
   }
-  if (typeof stored === "number" && Number.isFinite(stored) && stored > next) {
-    next = Math.floor(stored);
+  if (isIdNumber(stored) && stored > next) {
+    next = stored;
   }
   return next;
 }

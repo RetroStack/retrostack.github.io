@@ -272,6 +272,7 @@ export function useJunctionState({ wires, setWires, runtime, generateNextWireId,
         const layout = runtime.runtime.getDeviceLayout(pin.deviceId);
         if (!layout) continue;
 
+        if (!Object.hasOwn(layout.pins, pin.pinName)) continue;
         const pinDef = layout.pins[pin.pinName];
         if (!pinDef) continue;
 

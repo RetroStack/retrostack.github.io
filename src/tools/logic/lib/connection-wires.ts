@@ -83,10 +83,21 @@ export function wiresFromConnections(
     );
   };
 
+  // The pin pairs drawn so far, each under one name whichever way round it
+  // is listed. A connection between two pins that go both ways is listed
+  // once in each direction, and each listing was drawn: two wires on top of
+  // one another, of which deleting one left the other joined to nothing.
+  const drawn = new Set<string>();
+  const pairOf = (a: CompositePin, b: CompositePin) => [`${a.deviceId}-${a.pinName}`, `${b.deviceId}-${b.pinName}`].sort().join("|");
+
   connections.forEach((connection) => {
     const from = pinPoint(connection.from);
     const to = pinPoint(connection.to);
     if (!from || !to) return;
+
+    const pair = pairOf(connection.from, connection.to);
+    if (drawn.has(pair)) return;
+    drawn.add(pair);
 
     // An id of the form every other wire has. These were `wire-connection-<n>`,
     // which the reader of a saved file refuses: a sheet seeded this way, every

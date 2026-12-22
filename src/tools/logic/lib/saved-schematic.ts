@@ -72,7 +72,7 @@ import {
 } from "@/tools/logic/lib/schematic-parser";
 import { isStoredPicture } from "@/tools/logic/lib/decoration-geometry";
 import { getDeviceDefinition, getLayoutForConfigRecord } from "@/tools/logic/lib/devices";
-import { nextIdFrom } from "@/tools/logic/lib/id-generators";
+import { MAX_ID_NUMBER, isIdNumber, nextIdFrom } from "@/tools/logic/lib/id-generators";
 
 export const SAVED_SCHEMATIC_FORMAT = "webgal-schematic";
 export const SAVED_SCHEMATIC_VERSION = 2;
@@ -241,8 +241,8 @@ function readDocument(version: number, raw: Record<string, unknown>): ParseOutco
   for (const counter of COUNTERS) {
     const value = raw[counter];
     if (value === undefined) continue;
-    if (!isFiniteNumber(value)) {
-      return fail(`'${counter}' must be a number`);
+    if (!isIdNumber(value)) {
+      return fail(`'${counter}' must be a whole number from 0 to ${MAX_ID_NUMBER}`);
     }
     document[counter] = value;
   }
@@ -293,6 +293,9 @@ function readIds(section: unknown[], label: string, prefix: string): ParseOutcom
     const entry = section[i];
     if (!isPlainObject(entry) || typeof entry.id !== "string" || !pattern.test(entry.id)) {
       return fail(`${label} at index ${i} must have an id of the form '${prefix}<number>'`);
+    }
+    if (!isIdNumber(Number(entry.id.slice(prefix.length)))) {
+      return fail(`${label} id '${entry.id}' has a number too large for an id: the next one could not be counted from it`);
     }
     if (ids.has(entry.id)) {
       return fail(`Duplicate ${label.toLowerCase()} id '${entry.id}'`);
@@ -354,7 +357,8 @@ function pinProblem(runtime: SerializedRuntime): (pin: unknown) => string | null
       pins = getLayoutForConfigRecord(definition, device.config).pins;
       layouts.set(device.id, pins);
     }
-    if (!(pin.pinName in pins)) {
+    // Its own pins only: `in` finds what every object inherits
+    if (!Object.hasOwn(pins, pin.pinName)) {
       return `names pin '${pin.pinName}', which device '${device.id}' does not have`;
     }
     return null;

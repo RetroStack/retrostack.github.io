@@ -205,6 +205,9 @@ describe("pin positions", () => {
 
   it("has no position for a pin the device does not have", () => {
     expect(getPinAbsolutePosition(at(0, 0), pins, "NOPE")).toBeNull();
+    // A name every object answers to is no pin either: it gave a point that is not a number.
+    expect(getPinAbsolutePosition(at(0, 0), pins, "toString")).toBeNull();
+    expect(getPinAbsolutePosition(at(0, 0), pins, "constructor")).toBeNull();
   });
 
   it("applies the device's transform when it has one", () => {

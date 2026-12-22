@@ -258,6 +258,16 @@ describe("resolving what several drivers put on one net", () => {
   it("treats a line missing from one bus as that driver not driving it", () => {
     expect(resolve({ 0: true } as BusValue, { 1: false } as BusValue)).toEqual({ 0: true, 1: false });
   });
+
+  // Every bus input comes through here, one driver or several. An Invalid
+  // line was read as `?? null`, which made it High-Z before it was looked at.
+  it("keeps a line that its one driver carries as Invalid", () => {
+    const resolved = resolve({ D0: undefined, D1: true } as BusValue) as BusValue;
+
+    expect("D0" in resolved).toBe(true);
+    expect(resolved.D0).toBeUndefined();
+    expect(resolved.D1).toBe(true);
+  });
 });
 
 describe("high-z", () => {

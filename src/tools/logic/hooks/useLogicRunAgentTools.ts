@@ -106,7 +106,7 @@ export function useLogicRunBindings(prefix: Prefix): LogicRunBindings {
         if (!device || !pin) throw new AgentToolError("invalid-input", "add needs device and pin.");
         const layout = state().runtime.runtime.runtime.getDeviceLayout(device as DeviceId);
         if (!layout) throw new AgentToolError("not-found", `There is no device ${device}.`);
-        if (!(pin in layout.pins)) throw new AgentToolError("not-found", `${device} has no pin ${pin}; its pins are ${Object.keys(layout.pins).join(", ")}.`);
+        if (!Object.hasOwn(layout.pins, pin)) throw new AgentToolError("not-found", `${device} has no pin ${pin}; its pins are ${Object.keys(layout.pins).join(", ")}.`);
         const id = ctx.commit(() => debug().addSniffer({ deviceId: device as DeviceId, pinName: pin }, name));
         return { id, name: debug().sniffers.get(id)?.name };
       }

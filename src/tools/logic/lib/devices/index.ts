@@ -292,18 +292,24 @@ export function getDeviceDefinition(deviceType: string): DeviceDefinition | unde
  * device's actual config and is cached.
  */
 export function getInitialLayout(definition: DeviceDefinition): DeviceLayout {
-  return getLayoutForConfigRecord(definition, definition.getInitialConfig?.() ?? {});
+  return getLayoutForConfigRecord(definition, {});
 }
 
 /**
  * Layout for a config in its JSON shape (a saved or showcase document),
  * before any device is registered.
+ *
+ * The record is laid over the type's initial config, as the runtime lays it
+ * when it builds the device. It was used bare, so the two layouts differed
+ * wherever a getLayout's own fallback was not the initial value: a ROM
+ * written without dataBits had eight data pins here and four once built,
+ * and a file's wire to Q5 passed the readers' check.
  */
 export function getLayoutForConfigRecord(
   definition: DeviceDefinition,
   config: Record<string, unknown>
 ): DeviceLayout {
-  return definition.getLayout(new Map(Object.entries(config)));
+  return definition.getLayout(new Map(Object.entries({ ...definition.getInitialConfig?.(), ...config })));
 }
 
 /**

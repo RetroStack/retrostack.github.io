@@ -23,6 +23,7 @@ import type {
 } from "@/tools/logic/lib/types";
 import { getDeviceDefinition, getLayoutForConfigRecord, oversizedConfig } from "@/tools/logic/lib/devices";
 import { DECORATION_GEOMETRY, getDecorationGeometry } from "@/tools/logic/lib/decoration-geometry";
+import { MAX_ID_NUMBER, isIdNumber } from "@/tools/logic/lib/id-generators";
 import { isIdentityTransform, parseRotation } from "@/tools/logic/lib/transform-utils";
 
 /**
@@ -54,8 +55,13 @@ export function isFiniteNumber(value: unknown): value is number {
 }
 
 /**
- * Parse and validate the schematic JSON
- * Supports version 1 (basic), version 2 (with wires and junctions), version 3 (with bus support), and version 4 (with decorations)
+ * Parse and validate the schematic JSON of a showcase or a seeded circuit.
+ *
+ * Versions 1 to 4 are accepted, and decorations are read from version 4 on.
+ * Wires and junctions are not read at any version, though version 2 was said
+ * here to add them: a circuit that arrives this way has its wires routed
+ * from its connections. (A saved sheet, which keeps the wires as drawn, is
+ * read by saved-schematic.ts.)
  */
 export function parseSchematicJson(jsonString: string): ParseOutcome<SchematicData> {
   let parsed: unknown;
@@ -213,6 +219,12 @@ export function validateDevice(
     return fail(`Device ID '${raw.id}' has a hyphen in it, which a device ID cannot have: the hyphen is what separates a device from its pin. Rename it, for example to '${raw.id.replaceAll("-", "_")}'.`);
   }
 
+  // A device may be called anything without a hyphen, but an id of the
+  // editor's own form is counted on from: see MAX_ID_NUMBER.
+  if (/^D\d+$/.test(raw.id) && !isIdNumber(Number(raw.id.slice(1)))) {
+    return fail(`Device ID '${raw.id}' has a number too large for an id: the next one could not be counted from it`);
+  }
+
   if (!raw.type || typeof raw.type !== "string") {
     return fail(`Device '${raw.id}' must have a string 'type'`);
   }
@@ -320,6 +332,9 @@ export function validateSerializedRuntime(version: number, raw: unknown): ParseO
   if (!isFiniteNumber(raw.nextDeviceId)) {
     return fail("'runtime' must have a numeric 'nextDeviceId'");
   }
+  if (!isIdNumber(raw.nextDeviceId)) {
+    return fail(`'runtime.nextDeviceId' must be a whole number from 0 to ${MAX_ID_NUMBER}`);
+  }
   if (raw.tickCount !== undefined && !isFiniteNumber(raw.tickCount)) {
     return fail("'runtime.tickCount' must be a number");
   }
@@ -406,7 +421,9 @@ function validateConnections(
     }
 
     const fromLayout = getLayoutForConfigRecord(fromDefinition, fromDevice.config);
-    if (!(from.pinName in fromLayout.pins)) {
+    // Its own pins only: `in` finds what every object inherits, and
+    // 'toString' passed for a pin
+    if (!Object.hasOwn(fromLayout.pins, from.pinName)) {
       return {
         success: false,
         error: `Connection at index ${i}: pin '${from.pinName}' does not exist on device '${from.deviceId}'`,
@@ -421,7 +438,7 @@ function validateConnections(
     }
 
     const toLayout = getLayoutForConfigRecord(toDefinition, toDevice.config);
-    if (!(to.pinName in toLayout.pins)) {
+    if (!Object.hasOwn(toLayout.pins, to.pinName)) {
       return {
         success: false,
         error: `Connection at index ${i}: pin '${to.pinName}' does not exist on device '${to.deviceId}'`,

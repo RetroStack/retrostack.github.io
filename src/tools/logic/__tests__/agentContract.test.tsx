@@ -278,6 +278,19 @@ runAgentContracts({
         },
         assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "not-found" } }),
       },
+      {
+        // Every object has a toString: the name passed for a pin, and the wire was drawn to nowhere
+        name: "refuses a name that is no pin, though every object has one of it",
+        input: { from: { device: "D0", pin: "OUT" }, to: { device: "D1", pin: "toString" } },
+        arrange: async (ctx) => {
+          await place(ctx, "VALUE_TOGGLE", 40, 40);
+          await place(ctx, "LED", 200, 40);
+        },
+        assert: async (result, ctx) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "not-found" } });
+          expect((await schematic(ctx)).wires).toEqual([]);
+        },
+      },
     ],
     logic_delete_items: [
       {
@@ -959,6 +972,18 @@ runAgentContracts({
         assert: async (result, ctx) => {
           expect(result).toEqual({ ok: true, result: { id: "S0", name: "out" } });
           expect(await ok(ctx, "logic_get_trace", { view: "sniffers" })).toMatchObject({ sniffers: [{ id: "S0", name: "out", pin: "D0.Y" }] });
+        },
+      },
+      {
+        name: "refuses a name that is no pin, though every object has one of it",
+        input: { op: "add", device: "D0", pin: "constructor", name: "out" },
+        arrange: async (ctx) => {
+          await place(ctx, "AND", 200, 80);
+          await ok(ctx, "logic_set_mode", { mode: "debug" });
+        },
+        assert: async (result, ctx) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "not-found" } });
+          expect(await ok(ctx, "logic_get_trace", { view: "sniffers" })).toMatchObject({ sniffers: [] });
         },
       },
       {

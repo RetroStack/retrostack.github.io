@@ -7,6 +7,7 @@
  */
 
 import type { DeviceContext, PinConfiguration, ParsedJSONDevice, ComputeResults } from "@/tools/logic/lib/types";
+import { clockTicks } from "@/tools/logic/lib/devices/shared/clock-ticks";
 import type { DeviceDefinition, DeviceComponentProps, ConfigMetadata } from "@/tools/logic/lib/devices/index";
 import { OutputPinLine } from "@/tools/logic/components/OutputPinLine";
 
@@ -17,15 +18,6 @@ const PIN_LENGTH = 20;
 const PIN_CONFIG: PinConfiguration = {
   OUT: { x: WIDTH + PIN_LENGTH, y: HEIGHT / 2, direction: "output", initiator: true },
 };
-
-/**
- * Calculate HIGH and LOW tick counts from period and duty cycle
- */
-function calculateTickCounts(period: number, dutyCycle: number): { highTicks: number; lowTicks: number } {
-  const highTicks = Math.max(1, Math.round(period * dutyCycle));
-  const lowTicks = Math.max(1, period - highTicks);
-  return { highTicks, lowTicks };
-}
 
 function FreeClockComponent({ x, y, mode, context }: DeviceComponentProps) {
   const outputValue = context.output.get("OUT");
@@ -165,7 +157,7 @@ export const FREE_CLOCK_DEFINITION: DeviceDefinition = {
     let ticksRemaining = (context.state.get("ticksRemaining") as number | undefined) ?? 1;
     let outputValue = (context.state.get("outputValue") as boolean | undefined) ?? false;
 
-    const { highTicks, lowTicks } = calculateTickCounts(period, dutyCycle);
+    const { highTicks, lowTicks } = clockTicks(period, dutyCycle);
 
     // Decrement counter
     ticksRemaining--;
@@ -198,6 +190,37 @@ export const FREE_CLOCK_DEFINITION: DeviceDefinition = {
           { tick: 1, inputs: {}, expectedOutputs: { OUT: false } },
           { tick: 2, inputs: {}, expectedOutputs: { OUT: true } },
           { tick: 3, inputs: {}, expectedOutputs: { OUT: false } },
+        ],
+      },
+      // The period is kept where the duty cannot be: these three ran as
+      // two ticks HIGH and one LOW, a clock of three ticks.
+      {
+        description: "Period 2 at 75% duty is still a clock of 2 ticks",
+        config: { period: 2, dutyCycle: 0.75 },
+        steps: [
+          { tick: 0, inputs: {}, expectedOutputs: { OUT: true } },
+          { tick: 1, inputs: {}, expectedOutputs: { OUT: false } },
+          { tick: 2, inputs: {}, expectedOutputs: { OUT: true } },
+          { tick: 3, inputs: {}, expectedOutputs: { OUT: false } },
+        ],
+      },
+      {
+        description: "Period 2 at 100% duty is still a clock of 2 ticks",
+        config: { period: 2, dutyCycle: 1 },
+        steps: [
+          { tick: 0, inputs: {}, expectedOutputs: { OUT: true } },
+          { tick: 1, inputs: {}, expectedOutputs: { OUT: false } },
+          { tick: 2, inputs: {}, expectedOutputs: { OUT: true } },
+          { tick: 3, inputs: {}, expectedOutputs: { OUT: false } },
+        ],
+      },
+      {
+        description: "Period 2 at 0% duty is HIGH for its one tick of two",
+        config: { period: 2, dutyCycle: 0 },
+        steps: [
+          { tick: 0, inputs: {}, expectedOutputs: { OUT: true } },
+          { tick: 1, inputs: {}, expectedOutputs: { OUT: false } },
+          { tick: 2, inputs: {}, expectedOutputs: { OUT: true } },
         ],
       },
       {

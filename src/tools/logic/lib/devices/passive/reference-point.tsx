@@ -47,7 +47,10 @@ function generateDefaultSignalNames(busWidth: number): string[] {
  * Generate pin configuration based on bus width
  */
 function generatePinConfiguration(busWidth: number, signalNames: string[]): PinConfiguration {
-  const pinWidth: PinWidth | undefined = busWidth > 1 ? signalNames : undefined;
+  // As wide as Bus Width says: a name is made up for a line that has none,
+  // and names past the width are left out. The width was the list's own
+  // length, so a file giving busWidth 8 and no names had a bus of one line.
+  const pinWidth: PinWidth | undefined = busWidth > 1 ? widenedSignalNames(signalNames, busWidth).slice(0, busWidth) : undefined;
 
   return {
     P: {

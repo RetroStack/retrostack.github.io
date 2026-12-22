@@ -99,7 +99,7 @@ export function useLogicEditAgentTools({ getSvg, viewportRef }: LogicEditAgentTo
   const pinOf = (device: string, pin: string): CompositePin => {
     const layout = state().runtime.runtime.runtime.getDeviceLayout(device as DeviceId);
     if (!state().document.positions.has(device as DeviceId) || !layout) throw new AgentToolError("not-found", `There is no device ${device} on the sheet.`);
-    if (!(pin in layout.pins)) throw new AgentToolError("not-found", `${device} has no pin ${pin}; its pins are ${Object.keys(layout.pins).join(", ")}.`);
+    if (!Object.hasOwn(layout.pins, pin)) throw new AgentToolError("not-found", `${device} has no pin ${pin}; its pins are ${Object.keys(layout.pins).join(", ")}.`);
     return { deviceId: device as DeviceId, pinName: pin };
   };
 

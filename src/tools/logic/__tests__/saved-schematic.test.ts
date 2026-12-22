@@ -254,6 +254,73 @@ describe("validation on load", () => {
     expect(error).toMatch(/Period must be at least 2/);
   });
 
+  // An id is a letter and a number, and the next one is counted from the
+  // largest. Past 2^53 a number has no next: 1e20 + 1 is 1e20, and `W${1e20}`
+  // is the id it was counted from. Every wire drawn after opening such a
+  // file took the place of the one before it.
+  it.each([
+    ["wire", { wires: [{ id: "W100000000000000000000", fromPin: { deviceId: "D0", pinName: "OUT" }, toPin: { deviceId: "D1", pinName: "IN" }, points: [{ x: 0, y: 0 }, { x: 10, y: 0 }] }] }],
+    ["junction", { junctions: [{ id: "J100000000000000000000", position: { x: 0, y: 0 }, wireIds: [] }] }],
+    ["group", { groups: [{ id: "G100000000000000000000", deviceIds: [], decorationIds: [] }] }],
+  ])("refuses a %s whose id has a number too large to count on from", (_kind, section) => {
+    const json = documentAround(runtimeWith([{ id: "D0", type: "VCC", config: {}, pinConfig: {} }, { id: "D1", type: "LED", config: {}, pinConfig: {} }]), section);
+
+    expect(parseError(json)).toMatch(/100000000000000000000' has a number too large for an id/);
+  });
+
+  it("refuses a device whose id has such a number, and takes one that is only large", () => {
+    const refused = documentAround(runtimeWith([{ id: "D100000000000000000000", type: "VCC", config: {}, pinConfig: {} }]));
+    const taken = documentAround({ nextDeviceId: 4000000001, devices: [{ id: "D4000000000", type: "VCC", config: {}, pinConfig: {} }], connections: [] });
+
+    expect(parseError(refused)).toMatch(/Device ID 'D100000000000000000000' has a number too large for an id/);
+    expect(parseSavedSchematic(taken)).toMatchObject({ success: true });
+  });
+
+  it.each([
+    ["nextWireId", 1e21],
+    ["nextWireId", -1],
+    ["nextJunctionId", 1.5],
+    ["nextDecorationId", 2 ** 53],
+    ["nextGroupId", Number.MAX_SAFE_INTEGER],
+  ])("refuses the counter %s at %d, and says which it is", (counter, value) => {
+    expect(parseError(documentAround(runtimeWith([]), { [counter]: value }))).toBe(`'${counter}' must be a whole number from 0 to 9007194959773695`);
+  });
+
+  it("refuses a device counter that is no number to count from", () => {
+    for (const nextDeviceId of [1e21, -1, 0.5]) {
+      expect(parseError(documentAround({ nextDeviceId, devices: [], connections: [] }))).toBe("'runtime.nextDeviceId' must be a whole number from 0 to 9007194959773695");
+    }
+  });
+
+  // A pin was looked up with `in`, which finds what every object inherits:
+  // toString and constructor passed for pins. The wire was then drawn to a
+  // point that is not a number, saved with nulls for it, and the file was
+  // refused the next time it was opened.
+  it.each(["toString", "constructor", "hasOwnProperty", "__proto__"])("refuses a connection to a pin called %s, which no device has", (pinName) => {
+    const runtime = {
+      nextDeviceId: 2,
+      devices: [{ id: "D0", type: "VCC", config: {}, pinConfig: {} }, { id: "D1", type: "LED", config: {}, pinConfig: {} }],
+      connections: [{ from: { deviceId: "D0", pinName: "OUT" }, to: { deviceId: "D1", pinName } }],
+    };
+
+    expect(parseError(documentAround(runtime))).toMatch(new RegExp(`'D1'.*'${pinName}'|'${pinName}'.*'D1'`));
+  });
+
+  it("refuses a drawn wire to such a pin", () => {
+    const runtime = {
+      nextDeviceId: 2,
+      devices: [{ id: "D0", type: "VCC", config: {}, pinConfig: {} }, { id: "D1", type: "LED", config: {}, pinConfig: {} }],
+      connections: [{ from: { deviceId: "D0", pinName: "OUT" }, to: { deviceId: "D1", pinName: "IN" } }],
+    };
+    const wire = { id: "W0", fromPin: { deviceId: "D0", pinName: "OUT" }, toPin: { deviceId: "D1", pinName: "toString" }, points: [{ x: 0, y: 0 }, { x: 10, y: 0 }] };
+    const sections = { positions: { D0: { x: 0, y: 0 }, D1: { x: 100, y: 0 } }, wires: [wire] };
+
+    expect(parseError(documentAround(runtime, sections))).toBe("Wire 'W0': toPin names pin 'toString', which device 'D1' does not have");
+    // The same wire to the LED's own pin is taken.
+    wire.toPin.pinName = "IN";
+    expect(parseSavedSchematic(documentAround(runtime, sections))).toMatchObject({ success: true });
+  });
+
   it("refuses a device type this build does not know", () => {
     const json = documentAround(
       runtimeWith([{ id: "D0", type: "NOT_A_REAL_DEVICE", config: {}, pinConfig: {} }]),

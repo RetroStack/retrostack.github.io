@@ -1,4 +1,4 @@
-import { nextIdFrom, parseIdNumber } from "@/tools/logic/lib/id-generators";
+import { MAX_ID_NUMBER, isIdNumber, nextIdFrom, parseIdNumber } from "@/tools/logic/lib/id-generators";
 
 describe("parseIdNumber", () => {
   it("reads the numeric suffix", () => {
@@ -35,5 +35,30 @@ describe("nextIdFrom", () => {
 
   it("ignores ids it cannot parse", () => {
     expect(nextIdFrom(["W0", "junk", "W3"], "W")).toBe(4);
+  });
+});
+
+describe("numbers an id cannot count on from", () => {
+  it("are not taken from an id", () => {
+    // 1e20 + 1 is 1e20: the "next" id would be the one it was counted from.
+    expect(nextIdFrom(["W3", "W100000000000000000000"], "W")).toBe(4);
+    expect(nextIdFrom(["W100000000000000000000"], "W")).toBe(0);
+  });
+
+  it("are not taken from a stored counter", () => {
+    expect(nextIdFrom(["W3"], "W", 1e21)).toBe(4);
+    expect(nextIdFrom(["W3"], "W", 2 ** 53)).toBe(4);
+    expect(nextIdFrom(["W3"], "W", -5)).toBe(4);
+  });
+
+  it("are every number that leaves no room to count: the limit is short of 2^53 by 2^32", () => {
+    expect(MAX_ID_NUMBER).toBe(Number.MAX_SAFE_INTEGER - 2 ** 32);
+    expect(isIdNumber(MAX_ID_NUMBER)).toBe(true);
+    expect(isIdNumber(MAX_ID_NUMBER + 1)).toBe(false);
+    expect(isIdNumber(0)).toBe(true);
+    expect(isIdNumber(-1)).toBe(false);
+    expect(isIdNumber(1.5)).toBe(false);
+    expect(isIdNumber("7")).toBe(false);
+    expect(nextIdFrom([`W${MAX_ID_NUMBER}`], "W")).toBe(MAX_ID_NUMBER + 1);
   });
 });

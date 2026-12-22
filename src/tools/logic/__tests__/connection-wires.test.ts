@@ -98,7 +98,11 @@ describe("wiresFromConnections", () => {
     }
   });
 
-  it("gives each wire its own id", () => {
+  // A connection between two pins that go both ways is listed once in each
+  // direction, and each listing was drawn: two wires on top of one another.
+  // Deleting one took both directions out of the circuit, and the other
+  // stayed on the sheet, joined to nothing.
+  it("draws one wire for the two directions of a connection between pins that go both ways", () => {
     const { positions, runtime } = scene();
 
     const wires = wiresFromConnections(
@@ -108,6 +112,33 @@ describe("wiresFromConnections", () => {
       ],
       positions,
       runtime,
+    );
+
+    expect([...wires.values()].map((wire) => [wire.fromPin, wire.toPin])).toEqual([[pin("a", "OUT"), pin("b", "IN")]]);
+  });
+
+  it("draws one wire for a connection that is listed twice", () => {
+    const { positions, runtime } = scene();
+    const connection = { from: pin("a", "OUT"), to: pin("b", "IN") };
+
+    expect(wiresFromConnections([connection, { ...connection }], positions, runtime).size).toBe(1);
+  });
+
+  it("gives each wire its own id", () => {
+    const { positions } = scene();
+    // Two connections that are not one: `b` has a second pin here.
+    const layouts: Record<string, Layout> = {
+      a: { pins: { OUT: at(30, 10) }, width: 30, height: 20 },
+      b: { pins: { IN: at(0, 0), EN: at(0, 10) }, width: 30, height: 20 },
+    };
+
+    const wires = wiresFromConnections(
+      [
+        { from: pin("a", "OUT"), to: pin("b", "IN") },
+        { from: pin("a", "OUT"), to: pin("b", "EN") },
+      ],
+      positions,
+      { getDeviceLayout: (id: DeviceId) => layouts[id] ?? null },
     );
 
     expect(wires.size).toBe(2);

@@ -19,6 +19,11 @@ import { OutputPinLine } from "@/tools/logic/components/OutputPinLine";
 import { isRisingEdge, getRawInput, getSingleInput } from "@/tools/logic/lib/utils";
 
 const PIN_LENGTH = 20;
+/**
+ * The data width where the config names none. One value for the drawing, the
+ * layout and compute: the first two fell back to 8 and the last to 4.
+ */
+const DEFAULT_DATA_BITS = 4;
 const PIN_SPACING = 16;
 const BODY_WIDTH = 70;
 const MIN_HEIGHT = 120;
@@ -48,7 +53,7 @@ function geometry(addrBits: number, dataBits: number) {
 
 function RAMComponent({ x, y, mode, context }: DeviceComponentProps) {
   const addrBits = (context.config.get("addrBits") ?? 4) as number;
-  const dataBits = (context.config.get("dataBits") ?? 8) as number;
+  const dataBits = (context.config.get("dataBits") ?? DEFAULT_DATA_BITS) as number;
   const { height, addrY, dataInY, dataOutY } = geometry(addrBits, dataBits);
 
   // Control pins
@@ -149,7 +154,7 @@ export const RAM_DEFINITION: DeviceDefinition = {
 
   getLayout: (config) => {
     const addrBits = (config.get("addrBits") as number | undefined) ?? 4;
-    const dataBits = (config.get("dataBits") as number | undefined) ?? 8;
+    const dataBits = (config.get("dataBits") as number | undefined) ?? DEFAULT_DATA_BITS;
     const { height, addrY, dataInY, dataOutY } = geometry(addrBits, dataBits);
 
     const pins: PinConfiguration = {
@@ -177,7 +182,7 @@ export const RAM_DEFINITION: DeviceDefinition = {
 
   getInitialConfig: () => ({
     addrBits: 4,  // 16 addresses
-    dataBits: 4,  // 4-bit data
+    dataBits: DEFAULT_DATA_BITS,
   }),
 
   getConfigMetadata: (): ConfigMetadata => ({
@@ -192,7 +197,7 @@ export const RAM_DEFINITION: DeviceDefinition = {
 
   compute: (context: DeviceContext): ComputeResults => {
     const addrBits = (context.config.get("addrBits") ?? 4) as number;
-    const dataBits = (context.config.get("dataBits") ?? 4) as number;
+    const dataBits = (context.config.get("dataBits") ?? DEFAULT_DATA_BITS) as number;
     const maxAddr = (1 << addrBits) - 1;
     const dataMask = (1 << dataBits) - 1;
 

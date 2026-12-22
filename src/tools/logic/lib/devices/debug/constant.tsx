@@ -39,8 +39,9 @@ function ConstantComponent({ x, y, mode, context }: DeviceComponentProps) {
     outputPins.push({ index: i, pinY, bitValue, opts });
   }
 
-  // Format value for display
-  const hexValue = value.toString(16).toUpperCase().padStart(Math.ceil(bits / 4), "0");
+  // What the pins drive: the value's low bits, as many as there are pins. A
+  // file may set a value past them, and the body read all of it.
+  const hexValue = (value & ((1 << bits) - 1)).toString(16).toUpperCase().padStart(Math.ceil(bits / 4), "0");
 
   return (
     <g transform={`translate(${x}, ${y})`}>
@@ -101,15 +102,14 @@ export const CONSTANT_DEFINITION: DeviceDefinition = {
   }),
 
   onConfigChange: (key, value, currentConfig) => {
-    // When bits change, clamp value to valid range
-    if (key === "bits") {
-      const maxValue = (1 << (value as number)) - 1;
-      const currentValue = (currentConfig.get("value") as number | undefined) ?? 0;
-      if (currentValue > maxValue) {
-        return { value: maxValue };
-      }
-    }
-    return undefined;
+    // The value is kept to the bits the device has, which is what its pins
+    // drive: whether the width was narrowed under it or it was set past the
+    // width. It was clamped, and at a narrowing only: 16 at 5 bits became 15
+    // at 4, so four pins went from 0000 to 1111, and 200 at 4 bits stayed 200.
+    const bits = ((key === "bits" ? value : currentConfig.get("bits")) as number | undefined) ?? 4;
+    const stored = ((key === "value" ? value : currentConfig.get("value")) as number | undefined) ?? 0;
+    const kept = stored & ((1 << bits) - 1);
+    return kept === stored ? undefined : { value: kept };
   },
 
   compute: (context: DeviceContext): ComputeResults => {

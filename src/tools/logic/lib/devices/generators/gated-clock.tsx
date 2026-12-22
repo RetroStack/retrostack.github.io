@@ -9,6 +9,7 @@
 import type { DeviceContext, PinConfiguration, ParsedJSONDevice, ComputeResults } from "@/tools/logic/lib/types";
 import type { DeviceDefinition, DeviceComponentProps, ConfigMetadata } from "@/tools/logic/lib/devices/index";
 import { getRawInput } from "@/tools/logic/lib/utils";
+import { clockTicks } from "@/tools/logic/lib/devices/shared/clock-ticks";
 import { InputPinLine } from "@/tools/logic/components/InputPinLine";
 import { OutputPinLine } from "@/tools/logic/components/OutputPinLine";
 
@@ -20,15 +21,6 @@ const PIN_CONFIG: PinConfiguration = {
   ENABLE: { x: -PIN_LENGTH, y: HEIGHT / 2, direction: "input" },
   OUT: { x: WIDTH + PIN_LENGTH, y: HEIGHT / 2, direction: "output", initiator: true },
 };
-
-/**
- * Calculate HIGH and LOW tick counts from period and duty cycle
- */
-function calculateTickCounts(period: number, dutyCycle: number): { highTicks: number; lowTicks: number } {
-  const highTicks = Math.max(1, Math.round(period * dutyCycle));
-  const lowTicks = Math.max(1, period - highTicks);
-  return { highTicks, lowTicks };
-}
 
 function GatedClockComponent({ x, y, mode, context }: DeviceComponentProps) {
   const enableValue = getRawInput(context.input, context.pinConfig, "ENABLE");
@@ -196,7 +188,7 @@ export const GATED_CLOCK_DEFINITION: DeviceDefinition = {
     let outputValue = (context.state.get("outputValue") as boolean | undefined) ?? false;
     const enableInput = context.input.get("ENABLE");
 
-    const { highTicks, lowTicks } = calculateTickCounts(period, dutyCycle);
+    const { highTicks, lowTicks } = clockTicks(period, dutyCycle);
 
     // Only count and toggle when enabled (ENABLE is HIGH)
     if (enableInput === true) {
@@ -231,6 +223,16 @@ export const GATED_CLOCK_DEFINITION: DeviceDefinition = {
           { tick: 0, inputs: { ENABLE: true }, expectedOutputs: { OUT: true } },
           { tick: 1, inputs: { ENABLE: true }, expectedOutputs: { OUT: false } },
           { tick: 2, inputs: { ENABLE: true }, expectedOutputs: { OUT: true } },
+        ],
+      },
+      {
+        description: "Period 2 at 75% duty is still a clock of 2 ticks",
+        config: { period: 2, dutyCycle: 0.75 },
+        steps: [
+          { tick: 0, inputs: { ENABLE: true }, expectedOutputs: { OUT: true } },
+          { tick: 1, inputs: { ENABLE: true }, expectedOutputs: { OUT: false } },
+          { tick: 2, inputs: { ENABLE: true }, expectedOutputs: { OUT: true } },
+          { tick: 3, inputs: { ENABLE: true }, expectedOutputs: { OUT: false } },
         ],
       },
       {

@@ -19,6 +19,11 @@ import { OutputPinLine } from "@/tools/logic/components/OutputPinLine";
 import { getRawInput, getSingleInput } from "@/tools/logic/lib/utils";
 
 const PIN_LENGTH = 20;
+/**
+ * The data width where the config names none. One value for the drawing, the
+ * layout and compute: the first two fell back to 8 and the last to 4.
+ */
+const DEFAULT_DATA_BITS = 4;
 const PIN_SPACING = 16;
 const BODY_WIDTH = 70;
 const MIN_HEIGHT = 100;
@@ -61,7 +66,7 @@ function parseHexContents(hexString: string, dataBits: number): number[] {
 
 function ROMComponent({ x, y, mode, context }: DeviceComponentProps) {
   const addrBits = (context.config.get("addrBits") ?? 4) as number;
-  const dataBits = (context.config.get("dataBits") ?? 8) as number;
+  const dataBits = (context.config.get("dataBits") ?? DEFAULT_DATA_BITS) as number;
   const height = calculateHeight(addrBits, dataBits);
 
   const addrStartY = -((addrBits - 1) * PIN_SPACING) / 2;
@@ -141,7 +146,7 @@ export const ROM_DEFINITION: DeviceDefinition = {
 
   getLayout: (config) => {
     const addrBits = (config.get("addrBits") as number | undefined) ?? 4;
-    const dataBits = (config.get("dataBits") as number | undefined) ?? 8;
+    const dataBits = (config.get("dataBits") as number | undefined) ?? DEFAULT_DATA_BITS;
     const height = calculateHeight(addrBits, dataBits);
     const addrStartY = -((addrBits - 1) * PIN_SPACING) / 2;
     const dataStartY = -((dataBits - 1) * PIN_SPACING) / 2;
@@ -165,7 +170,7 @@ export const ROM_DEFINITION: DeviceDefinition = {
 
   getInitialConfig: () => ({
     addrBits: 4,  // 16 addresses
-    dataBits: 4,  // 4-bit data
+    dataBits: DEFAULT_DATA_BITS,
     contents: "0 1 2 3 4 5 6 7 8 9 A B C D E F",  // Default: address = data
   }),
 
@@ -177,7 +182,7 @@ export const ROM_DEFINITION: DeviceDefinition = {
 
   compute: (context: DeviceContext): ComputeResults => {
     const addrBits = (context.config.get("addrBits") ?? 4) as number;
-    const dataBits = (context.config.get("dataBits") ?? 4) as number;
+    const dataBits = (context.config.get("dataBits") ?? DEFAULT_DATA_BITS) as number;
     const contents = (context.config.get("contents") ?? "") as string;
     const oe = getSingleInput(context.input, "OE");
 

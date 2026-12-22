@@ -146,6 +146,9 @@ export function getPinAbsolutePosition(
   deviceHeight?: number,
   transform?: DeviceTransform
 ): Point | null {
+  // A name every object answers to, 'toString' or 'constructor', is no pin:
+  // it was read as one, and the point that came back was not a number.
+  if (!Object.hasOwn(pinConfig, pinName)) return null;
   const pin = pinConfig[pinName];
   if (!pin) return null;
 

@@ -918,6 +918,25 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: a clock keeps its period whatever its duty cycle. A
+  period of 2 at 75% ran as 3 ticks, and any period at 100% ran a tick
+  long.
+- Logic Simulator: a constant's value is kept to the bits it has, so its
+  body shows what its pins drive. At 4 bits a value of 200 read 0xC8
+  over pins driving 8, and narrowing a constant could turn 0000 into
+  1111.
+- Logic Simulator: a Reference Point's bus is as wide as its Bus Width.
+  A file that gave the width without naming the lines got a bus of one
+  line, and its wire was a width mismatch.
+- Logic Simulator: a file is checked against the devices it will build.
+  A ROM or RAM written without its data width was read as having eight
+  data pins and built with four; a pin called toString or constructor
+  passed for a real one, in a file and in an agent's call; and an id or
+  a counter too large to count on from made every new wire replace the
+  last. All three are refused on open, with the reason.
+- Logic Simulator: a circuit seeded from its connections draws one wire
+  between two pins that go both ways, where it drew two on top of one
+  another.
 - Logic Simulator: pin options for several selected devices are offered
   for the pins all of them have. With a 4-input and a 2-input gate
   selected, which pins were listed went by the order they were selected
