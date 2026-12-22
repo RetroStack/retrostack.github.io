@@ -11,7 +11,7 @@
  * Playback builds its engine lazily on the first play, so nothing here starts
  * an AudioContext — the transport's state is asserted, never its sound.
  */
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AgentContext } from "@/core/agent/hooks/agentContext";
 import { AgentRegistry, type AgentConfirmRequest } from "@/core/agent/lib/registry";
 import { s } from "@/core/agent/lib/schema";
@@ -25,9 +25,11 @@ jest.mock("@/tools/chiptune/worker/renderWorkerFactory", () => ({
 }));
 
 import { Page } from "@/tools/chiptune/views/edit/Page";
-import { audibleSong } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
+import { audibleSong, ayTrack, sidTrack } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
+import { makeClip, makeNote, makePattern, makeSong } from "@/tools/chiptune/lib/model/__tests__/fixtures";
+import { findPreset } from "@/tools/chiptune/lib/audio/instruments/presets";
 import { createStorageDouble, toStored } from "@/tools/chiptune/views/__tests__/storageDouble";
-import type { Song } from "@/tools/chiptune/lib/types";
+import type { Instrument, Song } from "@/tools/chiptune/lib/types";
 
 const toasts: { kind: string; message: string }[] = [];
 jest.mock("@/core/components/toast/useToast", () => ({
@@ -266,5 +268,82 @@ describe("the studio", () => {
     // one, so the stored song is untouched however the editor is driven.
     expect(storageRef.current.songs.get(song.metadata.id)?.tempo.bpm).toBe(original);
     expect(toasts.some((toast) => toast.kind === "success")).toBe(false);
+  });
+});
+
+/*
+ * The open clip and the track selected in the rail are two things: clicking
+ * another track, to mute it or set its volume, leaves the clip open. The drum
+ * grid, the Clip tab and the Sound tab took the rail's track all the same.
+ * With a SID drum clip open and an AY track selected, a click on the grid put
+ * an AY drum into the SID pattern and auditioned silence, the Clip tab said
+ * nothing was open, and the Sound tab offered the other chip's presets, each
+ * of which rewrites every note of the open pattern.
+ */
+describe("what follows the open clip when another track is selected", () => {
+  // The whole studio, three tool calls and a panel: seconds, on a machine that is busy.
+  jest.setTimeout(30_000);
+
+  /** A SID drum clip and an AY lead, with the drum clip open and the lead selected in the rail. */
+  async function drumsOpenLeadSelected() {
+    const lead = { ...(findPreset("ay-square-lead") as Instrument), id: "lead" };
+    const bass = { ...(findPreset("sid-sub-bass") as Instrument), id: "bass" };
+    const melody = makePattern({ id: "p1", name: "Melody", lengthRows: 16, notes: [makeNote({ id: "n1", startRow: 0, pitch: 60, instrumentId: "lead" })] });
+    const beat = makePattern({ id: "p2", name: "Beat", lengthRows: 16, editorMode: "drums" });
+    const song = makeSong({
+      metadata: { id: "duet", name: "Duet", createdAt: 0, updatedAt: 0 },
+      tracks: [
+        ayTrack({ id: "t-ay", name: "Lead", clips: [makeClip("p1", { id: "c1", startRow: 0 })] }),
+        sidTrack({ id: "t-sid", name: "Drums", clips: [makeClip("p2", { id: "c2", startRow: 0 })] }),
+      ],
+      patterns: { p1: melody, p2: beat },
+      instruments: { lead, bass },
+    });
+    const registry = new AgentRegistry({ confirm: async () => true });
+    storageRef.current = createStorageDouble([toStored(song)]);
+    searchParams.current = new URLSearchParams("id=duet");
+    render(
+      <AgentContext.Provider value={{ registry, pathname: "/tools/chiptune-studio/edit" }}>
+        <Page />
+      </AgentContext.Provider>,
+    );
+    await screen.findByText("Duet");
+    const call = async (name: string, input: object) => {
+      let outcome: { ok: boolean; result?: unknown } = { ok: false };
+      await act(async () => {
+        outcome = await registry.call(name, input, { caller: "browser" });
+      });
+      expect(outcome).toMatchObject({ ok: true });
+      return outcome.result;
+    };
+
+    await call("chiptune_set_view", { clipId: "c2" });
+    await screen.findByTestId("drum-grid");
+    // The other track is selected, as a click on its row in the rail does; the clip stays open.
+    await call("chiptune_set_view", { trackId: "t-ay" });
+    expect(screen.getByTestId("drum-grid")).toBeInTheDocument();
+    return { call };
+  }
+
+  // The drum grid's own case is in the editor's agent contract, where a hit can be played and heard.
+  it("keeps the Clip tab on the open clip", async () => {
+    const { call } = await drumsOpenLeadSelected();
+    await call("chiptune_set_view", { inspector: "clip" });
+
+    const panel = within(screen.getByRole("tabpanel"));
+    expect(panel.queryByText(/Select a clip to change how it loops/)).toBeNull();
+    expect(panel.getByText("Drums")).toBeInTheDocument();
+  });
+
+  it("keeps the Sound tab on the clip's track and its chip's presets", async () => {
+    const { call } = await drumsOpenLeadSelected();
+    await call("chiptune_set_view", { inspector: "instrument" });
+
+    const panel = within(screen.getByRole("tabpanel"));
+    // Its heading names the track it is editing a sound for.
+    expect(panel.queryByText("Lead")).toBeNull();
+    fireEvent.click(panel.getByRole("button", { name: /Presets/ }));
+    expect(panel.getByText("Sub Bass")).toBeInTheDocument();
+    expect(panel.queryByText("Square Lead")).toBeNull();
   });
 });

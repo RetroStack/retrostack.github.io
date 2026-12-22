@@ -237,9 +237,11 @@ export function Page() {
    * reasonable reading; the lookup had simply stopped being able to find it.
    *
    * Everything scoped to the open clip — the instrument it draws with, the chip
-   * an audition plays through, the track an edit is applied to — follows the
-   * clip's own track rather than the rail's selection, or a clip on track A
-   * would be edited into track B.
+   * an audition plays through, the track an edit is applied to, the drum grid's
+   * kit, and the Clip and Sound tabs — follows the clip's own track rather than
+   * the rail's selection, or a clip on track A would be edited into track B.
+   * The rail's selection is for what has no clip: adding a track, the chord
+   * audition, the subject of an issue.
    */
   const clipLocation = useMemo(
     () =>
@@ -373,12 +375,12 @@ export function Page() {
 
   const auditionDrum = useCallback(
     (pitch: number, instrumentId: string) => {
-      if (!song || !selectedTrack) return;
+      if (!song || !clipTrack) return;
       const instrument = song.instruments[instrumentId] ?? findPreset(instrumentId);
       if (!instrument) return;
-      playback.audition(pitch, instrument, selectedTrack.chipConfig);
+      playback.audition(pitch, instrument, clipTrack.chipConfig);
     },
-    [song, selectedTrack, playback],
+    [song, clipTrack, playback],
   );
 
   /**
@@ -683,7 +685,7 @@ export function Page() {
                 content: (
                   <ClipInspector
             song={song}
-            track={selectedTrack}
+            track={clipTrack}
             clipId={selectedClipId}
             readOnly={isReadOnly}
             onLoopModeChange={(mode: ClipLoopMode) =>
@@ -712,13 +714,13 @@ export function Page() {
                 label: INSPECTOR_TAB_LABELS.instrument,
                 content: (
                   <InstrumentInspector
-                    track={selectedTrack}
+                    track={clipTrack}
                     instrument={selectedInstrument}
                     readOnly={isReadOnly}
                     onChange={handleInstrumentChange}
                     onSelectPreset={handleSelectPreset}
                     onAudition={(instrument) =>
-                      selectedTrack && playback.audition(PREVIEW_PITCH, instrument, selectedTrack.chipConfig)
+                      clipTrack && playback.audition(PREVIEW_PITCH, instrument, clipTrack.chipConfig)
                     }
                   />
                 ),
@@ -893,7 +895,7 @@ export function Page() {
               <DrumGrid
                 pattern={selectedPattern}
                 tempo={song.tempo}
-                chip={selectedTrack?.chip ?? "ay"}
+                chip={clipTrack?.chip ?? "ay"}
                 readOnly={isReadOnly}
                 onAddNote={handleAddDrumHit}
                 onEraseNote={handleEraseNote}

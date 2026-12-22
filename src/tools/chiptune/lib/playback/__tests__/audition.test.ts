@@ -38,6 +38,14 @@ describe("auditionSong", () => {
     expect(song.tracks[0].chipConfig).toMatchObject({ variant: "ym2149", clockHz: 2_000_000 });
   });
 
+  it("plays a sound through its own chip when handed the other chip's configuration", () => {
+    // A SID sound on an AY configuration is a track the driver ignores: silence.
+    const song = auditionSong(60, SID_PRESETS[0], { kind: "ay", variant: "ym2149", clockHz: 2_000_000, stereoMode: "abc" });
+
+    expect(song.tracks[0].chip).toBe("sid");
+    expect(song.tracks[0].chipConfig.kind).toBe("sid");
+  });
+
   it("actually makes a sound", () => {
     const block = renderSongToBuffers(auditionSong(60, AY_PRESETS[0]), { sampleRate: 8000, quality: "fast" });
     expect(block.left.some((sample) => sample !== 0)).toBe(true);

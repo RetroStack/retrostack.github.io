@@ -1788,6 +1788,12 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune Studio: the drum grid, the Clip tab and the Sound tab follow
+  the open clip when another track is selected in the rail. They took
+  the selected track: a hit on the grid put the other chip's drum into
+  the pattern and auditioned silence, the Clip tab said nothing was
+  open, and the Sound tab offered the other chip's presets. An audition
+  handed the wrong chip's settings plays through the sound's own chip.
 - Chiptune Studio, AY: a note ends when it ends. The default Square Lead
   and four more presets held their level for two and a half seconds
   after every note, and a song stopped in the middle of that. A sound

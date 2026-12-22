@@ -5,7 +5,7 @@
  * library: what a call returns, what the song became, and what the editor
  * shows afterwards.
  */
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AgentContext } from "@/core/agent/hooks/agentContext";
 import { AgentRegistry } from "@/core/agent/lib/registry";
 import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
@@ -669,6 +669,26 @@ runAgentContracts({
         assert: async (_result, { call }) => {
           expect(await call("chiptune_get_song")).toMatchObject({ result: { open: { trackId: "t-sid", clipId: "c2" } } });
           expect(screen.getByRole("tab", { name: "Scope" })).toHaveAttribute("aria-selected", "true");
+        },
+      },
+      {
+        // A clip stays open when another track is selected. Its drum grid took
+        // the selected track's chip: the hit was the other chip's drum, written
+        // into this pattern and auditioned through a chip that ignores it.
+        name: "selects another track and leaves the open clip's drum grid on the clip's chip",
+        arrange: async ({ call }) => {
+          await call("chiptune_set_view", { clipId: "c2" });
+        },
+        input: { trackId: "t-ay" },
+        assert: async (result, { call }) => {
+          expect(result).toMatchObject({ ok: true });
+          expect(await call("chiptune_get_song")).toMatchObject({ result: { open: { trackId: "t-ay", clipId: "c2" } } });
+
+          fireEvent.click(screen.getByRole("button", { name: "Kick, step 1" }));
+
+          await waitFor(() => expect(mockAuditioned).toEqual([{ pitch: 36, instrumentId: "sid-kick", chip: "sid" }]));
+          const pattern = resultOf<Described>(await call("chiptune_get_pattern", { patternId: "p2" }));
+          expect(pattern.notes.map((note) => note.instrumentId)).toEqual(["sid-kick"]);
         },
       },
       {

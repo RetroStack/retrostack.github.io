@@ -37,7 +37,8 @@ export function auditionSong(pitch: number, instrument: Instrument, chipConfig?:
   const note = createNote({ startRow: 0, lengthRows: 1, pitch, instrumentId: instrument.id });
   const pattern = createPattern({ lengthRows: 1, notes: [note] });
   const track = createTrack(chip, 0, {
-    chipConfig: chipConfig ?? defaultChipConfig(chip),
+    // The other chip's configuration would make a track its driver ignores: silence.
+    chipConfig: chipConfig?.kind === chip ? chipConfig : defaultChipConfig(chip),
     clips: [{ id: "audition-clip", patternId: pattern.id, startRow: 0, loopMode: "once", repeats: 1, transposeSemitones: 0 }],
   });
 
