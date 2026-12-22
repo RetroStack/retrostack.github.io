@@ -746,7 +746,7 @@ export class FileSystem {
     this.assertWritable(record, full);
 
     const existing = await this.readMeta(record.id);
-    const updated: VfsNodeRecord = { ...record, updatedAt: this.now() };
+    const updated: VfsNodeRecord = { ...this.recordNow(record.id, full), updatedAt: this.now() };
     await this.stage(
       { record: updated, meta: { id: record.id, meta, notes: [...existing.notes] } },
       "updated",
@@ -786,7 +786,7 @@ export class FileSystem {
 
     if (patch.notes !== undefined && record.kind === "file") {
       const existing = await this.readMeta(record.id);
-      const updated: VfsNodeRecord = { ...record, ...changes, updatedAt: this.now() };
+      const updated: VfsNodeRecord = { ...this.recordNow(record.id, full), ...changes, updatedAt: this.now() };
       await this.stage(
         { record: updated, meta: { id: record.id, meta: existing.meta, notes: [...patch.notes] } },
         "updated",
@@ -917,16 +917,25 @@ export class FileSystem {
    * is left as it is.
    */
   private async reseed(
-    previous: VfsNodeRecord | undefined,
-    parentId: string,
-    name: string,
+    stored: VfsNodeRecord | undefined,
+    intoId: string,
+    asName: string,
     payload: VfsPayload,
     options: VfsSeedOptions,
     foldersLanded: Promise<void>,
   ): Promise<{ report: VfsSeedReport; landed: Promise<void> }> {
-    if (previous && previous.builtinVersion >= options.builtinVersion) {
+    if (stored && stored.builtinVersion >= options.builtinVersion) {
       return { report: { written: 0, updated: 0, unchanged: 1, blocked: [] }, landed: foldersLanded };
     }
+
+    // Notes are the user's. A re-seed replaces the bundled metadata and keeps
+    // them, which is the whole reason this is not just a write. They are read
+    // before the record is built, not after: the read takes time, and a pin or
+    // a move made meanwhile belongs in what is written.
+    const notes = stored ? (await this.readMeta(stored.id)).notes : [];
+    const previous = stored ? (this.index.getRecord(stored.id) ?? stored) : undefined;
+    const parentId = previous?.parentId ?? intoId;
+    const name = previous?.name ?? asName;
 
     const full = previous ? (this.index.pathOf(previous.id) ?? name) : joinPath(this.index.pathOf(parentId) ?? ROOT_PATH, name);
     const timestamp = this.now();
@@ -959,9 +968,6 @@ export class FileSystem {
       encoding: payload.encoding,
       data: payload.data,
     };
-    // Notes are the user's. A re-seed replaces the bundled metadata and keeps
-    // them, which is the whole reason this is not just a write.
-    const notes = previous ? (await this.readMeta(previous.id)).notes : [];
     const meta: VfsMetaRecord = { id: record.id, meta: options.meta ?? {}, notes: [...notes] };
 
     const staged = this.stage({ record, content, meta }, previous ? "updated" : "created");
@@ -1146,6 +1152,17 @@ export class FileSystem {
 
   private emit(event: VfsChangeEvent): void {
     for (const listener of this.listeners) listener(event);
+  }
+
+  /**
+   * A node's record as the index holds it now, for a call that read it and
+   * then waited. Staging the copy from before the wait would put back whatever
+   * was staged meanwhile: a rename undone, a pin lost, a deleted file returned.
+   */
+  private recordNow(id: string, path: string): VfsNodeRecord {
+    const record = this.index.getRecord(id);
+    if (!record) throw new VfsError("NOT_FOUND", `"${path}" does not exist.`, path);
+    return record;
   }
 
   private requireNode(path: string): VfsNodeRecord {

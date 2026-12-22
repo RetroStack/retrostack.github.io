@@ -528,6 +528,64 @@ export function describeFileSystem(name: string, context: ConformanceContext): v
         expect((await fs.readMeta(fs.stat("/a.bin")!.id)).notes).toHaveLength(1);
       });
 
+      /*
+       * Notes and tool metadata are stored apart from the record, so setting them
+       * first reads what is there. The record was copied before that read and
+       * written after it: whatever had been staged in between - a rename, a pin,
+       * a delete - was put back as it had been.
+       */
+      describe("a change made while notes or metadata are being set", () => {
+        const notes = [{ id: "n", text: "hello", createdAt: 1, updatedAt: 1 }];
+
+        beforeEach(async () => {
+          await fs.writeFile("/a.bin", bytes(1));
+        });
+
+        it("keeps a rename that arrives while the notes are being set", async () => {
+          const annotating = fs.setUserMeta("/a.bin", { notes });
+          const renaming = fs.rename("/a.bin", "b.bin");
+          await Promise.all([annotating, renaming]);
+
+          expect(fs.stat("/a.bin")).toBeNull();
+          expect(fs.stat("/b.bin")).not.toBeNull();
+          expect((await fs.readMeta(fs.stat("/b.bin")!.id)).notes).toHaveLength(1);
+
+          fs = await open();
+          expect(fs.stat("/a.bin")).toBeNull();
+          expect((await fs.readFile("/b.bin")).meta.notes).toHaveLength(1);
+        });
+
+        it("keeps a pin and a lock that arrive while the notes are being set", async () => {
+          const annotating = fs.setUserMeta("/a.bin", { notes });
+          const pinning = fs.setUserMeta("/a.bin", { isPinned: true });
+          const locking = fs.setLocked("/a.bin", true);
+          await Promise.all([annotating, pinning, locking]);
+
+          expect(fs.stat("/a.bin")).toMatchObject({ isPinned: true, locked: true });
+        });
+
+        it("does not bring a file back that was deleted while its notes were being set", async () => {
+          const annotating = fs.setUserMeta("/a.bin", { notes });
+          const removing = fs.remove("/a.bin");
+
+          await expect(annotating).rejects.toMatchObject({ code: "NOT_FOUND" });
+          await removing;
+          expect(fs.stat("/a.bin")).toBeNull();
+
+          fs = await open();
+          expect(fs.stat("/a.bin")).toBeNull();
+        });
+
+        it("keeps a rename that arrives while tool metadata is being set", async () => {
+          const describing = fs.setMeta("/a.bin", { cpu: "z80" });
+          const renaming = fs.rename("/a.bin", "b.bin");
+          await Promise.all([describing, renaming]);
+
+          expect(fs.stat("/a.bin")).toBeNull();
+          expect((await fs.readMeta(fs.stat("/b.bin")!.id)).meta).toEqual({ cpu: "z80" });
+        });
+      });
+
       describe("notes across a write that carries new metadata", () => {
         const note = { id: "n", text: "hello", createdAt: 1, updatedAt: 1 };
 
@@ -981,6 +1039,17 @@ export function describeFileSystem(name: string, context: ConformanceContext): v
           expect(await fs.seedBuiltins(entries())).toEqual({ written: 0, updated: 0, unchanged: 3, blocked: [] });
           expect(fs.search({ typeIds: ["song"] }).total).toBe(3);
         });
+      });
+
+      it("keeps a pin made while a newer version is being seeded", async () => {
+        await seed(1);
+
+        // The re-seed reads the user's notes before it writes; the pin lands in between.
+        const reseeding = seed(2, 140);
+        const pinning = fs.setUserMeta("/Songs/demo.rsong.json", { isPinned: true });
+        await Promise.all([reseeding, pinning]);
+
+        expect(fs.stat("/Songs/demo.rsong.json")).toMatchObject({ builtinVersion: 2, isPinned: true });
       });
 
       it("keeps a key to its type: another type's file under the same key is another file", async () => {

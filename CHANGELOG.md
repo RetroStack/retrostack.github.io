@@ -1460,6 +1460,9 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Files: setting a file's notes no longer undoes a rename, a pin or a
+  delete made at the same moment, from another tab or an overlapping
+  action. The same for tool metadata and for a built-in being updated.
 - Files: a document saved through the shared document hook stays marked
   as changed when it was edited while the save was under way. No tool
   uses the hook yet; the editors that move onto it will.
