@@ -275,6 +275,19 @@ describe("auditioning before the first play", () => {
     expect(result.current.totalFrames).toBeGreaterThan(0);
   }, AUDITION_TIMEOUT_MS);
 
+  it("auditions a chord as one sound: one source, left playing", async () => {
+    const fakes = harness();
+    const song = audibleSong();
+    const { result } = render(song, fakes);
+
+    await act(async () => {
+      result.current.audition([60, 64, 67], instrumentOf(song));
+    });
+
+    await waitFor(() => expect(fakes.context.sources).toHaveLength(1));
+    expect(fakes.context.sources[0].stopped).toBe(false);
+  }, AUDITION_TIMEOUT_MS);
+
   it("advances the position rather than reporting playing over silence", async () => {
     const fakes = harness();
     const song = audibleSong();

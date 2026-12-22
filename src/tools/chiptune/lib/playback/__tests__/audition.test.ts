@@ -3,6 +3,7 @@ import { FakeAudioContext, FakeSource } from "./fakes";
 import { renderSongToBuffers } from "@/tools/chiptune/lib/audio/renderer";
 import { AY_PRESETS, SID_PRESETS } from "@/tools/chiptune/lib/audio/instruments/presets";
 import { resolveSongEndRow } from "@/tools/chiptune/lib/model/arrangement";
+import { sequenceSong } from "@/tools/chiptune/lib/audio/sequencer";
 
 describe("auditionSong", () => {
   it("puts one note on one track of the right chip", () => {
@@ -46,6 +47,26 @@ describe("auditionSong", () => {
     expect(song.tracks[0].chipConfig.kind).toBe("sid");
   });
 
+  /*
+   * A chord was auditioned one pitch at a time, and each audition stops the one
+   * before it: of three notes only the last was heard, while the agent's tool
+   * reported all three as played.
+   */
+  it("puts the pitches of a chord on the chip together, a voice each", () => {
+    const song = auditionSong([60, 64, 67], AY_PRESETS[0]);
+
+    const notes = sequenceSong(song).tracks[0].notes;
+    expect(notes.map((note) => [note.startRow, note.pitch])).toEqual([[0, 60], [0, 64], [0, 67]]);
+    expect(new Set(notes.map((note) => note.voice)).size).toBe(3);
+  });
+
+  it("sounds different from its top note alone", () => {
+    const render = (pitches: number | number[]) =>
+      Array.from(renderSongToBuffers(auditionSong(pitches, AY_PRESETS[0]), { sampleRate: 8000, quality: "fast" }).left);
+
+    expect(render([60, 64, 67])).not.toEqual(render(67));
+  });
+
   it("actually makes a sound", () => {
     const block = renderSongToBuffers(auditionSong(60, AY_PRESETS[0]), { sampleRate: 8000, quality: "fast" });
     expect(block.left.some((sample) => sample !== 0)).toBe(true);
@@ -77,6 +98,15 @@ describe("AuditionPlayer", () => {
     const [first, second] = context.sources as FakeSource[];
     expect(first.stopped).toBe(true);
     expect(second.stopped).toBe(false);
+  });
+
+  it("plays a chord as one sound, with nothing of it stopped", () => {
+    const { context, player } = setup();
+
+    player.play([60, 64, 67], AY_PRESETS[0]);
+
+    expect(context.sources).toHaveLength(1);
+    expect((context.sources[0] as FakeSource).stopped).toBe(false);
   });
 
   it("stops on request", () => {

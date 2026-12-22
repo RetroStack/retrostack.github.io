@@ -5,7 +5,7 @@
  * library: what a call returns, what the song became, and what the editor
  * shows afterwards.
  */
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AgentContext } from "@/core/agent/hooks/agentContext";
 import { AgentRegistry } from "@/core/agent/lib/registry";
 import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
@@ -63,11 +63,11 @@ jest.mock("@/tools/chiptune/lib/storage/storage", () => ({
  * renderer, which takes seconds a note in Jest and has its own suite; what
  * these cases check is which notes, sound and chip a tool chose.
  */
-const mockAuditioned: { pitch: number; instrumentId: string; chip: string | undefined }[] = [];
+const mockAuditioned: { pitch: number | number[]; instrumentId: string; chip: string | undefined }[] = [];
 jest.mock("@/tools/chiptune/lib/playback/audition", () => ({
   ...jest.requireActual("@/tools/chiptune/lib/playback/audition"),
   AuditionPlayer: class {
-    play(pitch: number, instrument: { id: string }, chipConfig?: { kind: string }) {
+    play(pitch: number | number[], instrument: { id: string }, chipConfig?: { kind: string }) {
       mockAuditioned.push({ pitch, instrumentId: instrument.id, chip: chipConfig?.kind });
     }
     stop() {}
@@ -580,10 +580,17 @@ runAgentContracts({
         },
         assert: async (result) => {
           expect(result).toEqual({ ok: true, result: { played: ["C-4", "E-4", "G-4"], instrumentId: "lead" } });
-          // Through the open clip's AY, as the roll's keys play.
-          await waitFor(() =>
-            expect(mockAuditioned).toEqual([60, 64, 67].map((pitch) => ({ pitch, instrumentId: "lead", chip: "ay" }))),
-          );
+          // Through the open clip's AY, as the roll's keys play - and as one
+          // sound. Played a pitch at a time, each audition stopped the one
+          // before it, and "played" named three notes of which one was heard.
+          await waitFor(() => expect(mockAuditioned).toEqual([{ pitch: [60, 64, 67], instrumentId: "lead", chip: "ay" }]));
+
+          // The chord lane's own audition, on hovering a chord, the same way.
+          mockAuditioned.length = 0;
+          fireEvent.mouseEnter(within(screen.getByTestId("chord-lane")).getByRole("button", { name: "C" }));
+          await waitFor(() => expect(mockAuditioned).toHaveLength(1));
+          expect(mockAuditioned[0]).toMatchObject({ instrumentId: "lead", chip: "ay" });
+          expect(mockAuditioned[0].pitch).toHaveLength(3);
         },
       },
       {
@@ -592,7 +599,8 @@ runAgentContracts({
         assert: async (result) => {
           expect(result).toEqual({ ok: true, result: { played: ["C-2"], instrumentId: "sid-kick" } });
           // A SID preset is heard through the song's SID track.
-          await waitFor(() => expect(mockAuditioned).toEqual([{ pitch: 36, instrumentId: "sid-kick", chip: "sid" }]));
+          // The tool hands over the pitches it plays together; here, the one.
+          await waitFor(() => expect(mockAuditioned).toEqual([{ pitch: [36], instrumentId: "sid-kick", chip: "sid" }]));
         },
       },
       {

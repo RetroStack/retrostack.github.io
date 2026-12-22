@@ -64,7 +64,8 @@ export interface UsePlaybackResult {
    * Builds the audio graph on demand, so clicking a piano key works before the
    * transport has ever been started — which is the order a beginner will do it in.
    */
-  audition: (pitch: number, instrument: Instrument, chipConfig?: ChipConfig) => void;
+  /** One pitch, or the pitches of a chord to be heard together. */
+  audition: (pitch: number | readonly number[], instrument: Instrument, chipConfig?: ChipConfig) => void;
 }
 
 const EMPTY_STATS: PlaybackStats = {
@@ -178,7 +179,7 @@ export function usePlayback(song: Song | null, options: UsePlaybackOptions = {})
   const getTrackPeaks = useCallback(() => engineRef.current?.snapshot().trackPeaks ?? [], []);
 
   const audition = useCallback(
-    (pitch: number, instrument: Instrument, chipConfig?: ChipConfig) => {
+    (pitch: number | readonly number[], instrument: Instrument, chipConfig?: ChipConfig) => {
       const engine = ensureEngine();
       const player = auditionRef.current;
       if (!player) return;

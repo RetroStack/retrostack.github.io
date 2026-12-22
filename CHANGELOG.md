@@ -1788,6 +1788,10 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune Studio: hovering a chord plays the chord. Its pitches were
+  auditioned one at a time and each audition stops the one before, so
+  only the last note was heard. The agent's `chiptune_audition` did the
+  same while reporting every note as played.
 - Chiptune Studio: the drum grid, the Clip tab and the Sound tab follow
   the open clip when another track is selected in the rail. They took
   the selected track: a hit on the grid put the other chip's drum into

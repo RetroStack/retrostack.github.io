@@ -397,7 +397,8 @@ export function Page() {
       const instrument =
         Object.values(song.instruments).find((entry) => entry.chip === track.chip) ??
         defaultInstrumentFor(track.chip);
-      for (const pitch of pitches) playback.audition(pitch, instrument, track.chipConfig);
+      // One audition: each new one stops the last, so a pitch at a time is only the last pitch.
+      playback.audition(pitches, instrument, track.chipConfig);
     },
     [song, selectedTrack, playback],
   );

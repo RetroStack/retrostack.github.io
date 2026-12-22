@@ -543,7 +543,8 @@ export function useEditorAgentTools(state: EditorAgentState): void {
         const open = state.clipLocation?.track;
         const track = open?.chip === instrument.chip ? open : current.tracks.find((entry) => entry.chip === instrument.chip);
         ensureUserActivation("play notes", (message) => state.toast.info(message));
-        for (const value of values) state.playback.audition(value, instrument, track?.chipConfig);
+        // Together: each audition stops the one before it.
+        state.playback.audition(values, instrument, track?.chipConfig);
         return { played: values.map(midiToName), instrumentId: instrument.id };
       },
       chiptune_get_playback: () => {

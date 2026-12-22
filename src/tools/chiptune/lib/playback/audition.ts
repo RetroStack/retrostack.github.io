@@ -26,16 +26,19 @@ export const AUDITION_SECONDS = 0.45;
 const AUDITION_QUALITY: QualityTier = "fast";
 
 /**
- * A one-note song at a tempo picked so the single row lasts `AUDITION_SECONDS`.
+ * A one-row song at a tempo picked so the row lasts `AUDITION_SECONDS`: one
+ * note, or the notes of a chord together, a voice each as far as the chip has
+ * voices.
  *
  * Building a real `Song` rather than driving the chip directly is what keeps an
  * audition honest: it goes through the same sequencer, driver and decimator that
  * playback and export do, so a preset that sounds right here sounds right there.
  */
-export function auditionSong(pitch: number, instrument: Instrument, chipConfig?: ChipConfig): Song {
+export function auditionSong(pitch: number | readonly number[], instrument: Instrument, chipConfig?: ChipConfig): Song {
   const chip = isAyInstrument(instrument) ? "ay" : "sid";
-  const note = createNote({ startRow: 0, lengthRows: 1, pitch, instrumentId: instrument.id });
-  const pattern = createPattern({ lengthRows: 1, notes: [note] });
+  const pitches = typeof pitch === "number" ? [pitch] : pitch;
+  const notes = pitches.map((value) => createNote({ startRow: 0, lengthRows: 1, pitch: value, instrumentId: instrument.id }));
+  const pattern = createPattern({ lengthRows: 1, notes });
   const track = createTrack(chip, 0, {
     // The other chip's configuration would make a track its driver ignores: silence.
     chipConfig: chipConfig?.kind === chip ? chipConfig : defaultChipConfig(chip),
@@ -59,10 +62,11 @@ export interface AuditionPlayerOptions {
 }
 
 /**
- * Renders and plays single notes.
+ * Renders and plays a note, or a chord as one sound.
  *
  * Each new audition stops the previous one, so a run up the keyboard does not
- * pile a dozen overlapping voices on top of each other.
+ * pile a dozen overlapping voices on top of each other. That is also why a
+ * chord is one audition: played a pitch at a time, only its last note is heard.
  */
 export class AuditionPlayer {
   private current: AudioBufferSourceNode | null = null;
@@ -70,7 +74,7 @@ export class AuditionPlayer {
 
   constructor(private readonly options: AuditionPlayerOptions) {}
 
-  play(pitch: number, instrument: Instrument, chipConfig?: ChipConfig): void {
+  play(pitch: number | readonly number[], instrument: Instrument, chipConfig?: ChipConfig): void {
     const context = this.options.getContext();
     if (!context) return;
 
