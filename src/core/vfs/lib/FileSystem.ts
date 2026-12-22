@@ -1036,7 +1036,8 @@ export class FileSystem {
    *
    * The returned promise settles with the commit and rejects if it failed.
    */
-  private stage(put: VfsPut, change: "created" | "updated", fromPath?: string): Promise<void> {
+  private stage(change: VfsPut, kind: "created" | "updated", fromPath?: string): Promise<void> {
+    const put = this.withUnlanded(change);
     this.index.upsert(put.record);
     if (put.content) this.pendingContent.set(put.record.id, put.content);
     if (put.meta) {
@@ -1060,10 +1061,32 @@ export class FileSystem {
     if (fromPath !== undefined) {
       this.emit({ type: "moved", id: put.record.id, path, fromPath, kind: put.record.kind });
     } else {
-      this.emit({ type: change, id: put.record.id, path, kind: put.record.kind });
+      this.emit({ type: kind, id: put.record.id, path, kind: put.record.kind });
     }
 
     return this.enqueue({ puts: [put], deletes: [] }, entry, path);
+  }
+
+  /**
+   * A change, together with what an earlier write of the same node has not
+   * landed yet.
+   *
+   * A change to the record alone - a pin, a lock, a rename, a move - carries no
+   * bytes and no metadata. The journal holds one entry per node, so staged by
+   * itself after a save whose commit failed or was still queued, it replaced
+   * that save's entry with one that had no bytes; its own commit then landed
+   * and settled it. The session went on reading the save from memory, and the
+   * next one found the bytes from before it, or none.
+   *
+   * So the change takes the unlanded bytes and metadata with it: its commit
+   * stores them, and its journal entry holds them until it does.
+   */
+  private withUnlanded(put: VfsPut): VfsPut {
+    const id = put.record.id;
+    const content = put.content ?? this.pendingContent.get(id);
+    const meta = put.meta ?? this.pendingMeta.get(id);
+    if (content === put.content && meta === put.meta) return put;
+    return { ...put, content, meta, keepNotes: put.meta ? put.keepNotes : this.pendingKeepsNotes.has(id) };
   }
 
   /**

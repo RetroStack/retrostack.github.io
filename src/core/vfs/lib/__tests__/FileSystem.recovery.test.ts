@@ -434,6 +434,85 @@ describe("recovering an interrupted session", () => {
       expect((await backend.load()).some((record) => record.name === "a.asm")).toBe(true);
     });
 
+    /*
+     * The journal holds one entry per file, and a change to the record alone -
+     * a pin, a lock, a rename, a move - was journaled without the bytes. Made
+     * after a save that had not landed, it replaced that save's entry; its own
+     * small commit then landed and settled it. This session went on reading
+     * the saved bytes from memory, and the next one found the old bytes, or for
+     * a new file none at all.
+     */
+    describe("a change to the record alone, after a save that did not land", () => {
+      async function failedSaveOfANewFile() {
+        const first = await session();
+        backend.failNextCommit = quota();
+        await expect(first.writeFile("/a.asm", text("B"))).rejects.toMatchObject({ code: "QUOTA_EXCEEDED" });
+        return first;
+      }
+
+      it("keeps the save across a pin: the next session reads its bytes", async () => {
+        const first = await failedSaveOfANewFile();
+
+        await first.setUserMeta("/a.asm", { isPinned: true });
+        expect((await first.readFile("/a.asm")).payload.data).toBe("B");
+
+        const next = await session();
+        expect(next.stat("/a.asm")).toMatchObject({ isPinned: true });
+        expect((await next.readFile("/a.asm")).payload.data).toBe("B");
+      });
+
+      it("keeps it across a rename and a lock", async () => {
+        const first = await failedSaveOfANewFile();
+
+        await first.rename("/a.asm", "b.asm");
+        await first.setLocked("/b.asm", true);
+
+        const next = await session();
+        expect(next.stat("/a.asm")).toBeNull();
+        expect(next.stat("/b.asm")).toMatchObject({ locked: true });
+        expect((await next.readFile("/b.asm")).payload.data).toBe("B");
+      });
+
+      it("keeps the newer bytes of a file that was stored before", async () => {
+        const first = await session();
+        await first.writeFile("/a.asm", text("A"));
+        backend.failNextCommit = quota();
+        await expect(first.writeFile("/a.asm", text("B"))).rejects.toBeInstanceOf(VfsError);
+
+        await first.setUserMeta("/a.asm", { isPinned: true });
+
+        const next = await session();
+        expect((await next.readFile("/a.asm")).payload.data).toBe("B");
+      });
+
+      it("stores the bytes with the pin, so they are safe before any restart", async () => {
+        const first = await failedSaveOfANewFile();
+
+        await first.setUserMeta("/a.asm", { isPinned: true });
+
+        // The pin's commit carried what the failed one could not write.
+        const id = first.stat("/a.asm")!.id;
+        expect((await backend.readContent(id))?.data).toBe("B");
+        expect(journalContents()).toEqual([]);
+      });
+
+      it("keeps the tool metadata of the save that did not land, and the notes already stored", async () => {
+        const first = await session();
+        await first.writeFile("/a.asm", text("A"), { meta: { cpu: "z80" } });
+        await first.setUserMeta("/a.asm", { notes: [{ id: "n1", text: "entry point", createdAt: 1, updatedAt: 1 }] });
+        backend.failNextCommit = quota();
+        await expect(first.writeFile("/a.asm", text("B"), { meta: { cpu: "6502" } })).rejects.toBeInstanceOf(VfsError);
+
+        await first.rename("/a.asm", "b.asm");
+
+        const next = await session();
+        const file = await next.readFile("/b.asm");
+        expect(file.payload.data).toBe("B");
+        expect(file.meta.meta).toEqual({ cpu: "6502" });
+        expect(file.meta.notes.map((note) => note.text)).toEqual(["entry point"]);
+      });
+    });
+
     it("rejects a rename and a delete whose commit failed", async () => {
       const fs = await session();
       await fs.writeFile("/a.asm", text("A"));

@@ -1460,6 +1460,11 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Files: a save that could not be stored is no longer lost by pinning,
+  locking, renaming or moving the file afterwards. That change
+  replaced the save's recovery record with one that had no contents;
+  the session still showed the save, and the next start did not have
+  it. The change now carries the unsaved contents with it.
 - Files: renaming or moving a tool's folder no longer doubles its
   built-in files. After "Character ROMs" was renamed, the next visit
   wrote all the bundled sets again at the old path; each was listed
