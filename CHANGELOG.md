@@ -918,6 +918,19 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: a property field that is only focused and left no
+  longer marks the sheet unsaved. Every blur committed what the field
+  showed, typed in or not.
+- Logic Simulator: patterned fills are painted in Chrome and Firefox. The
+  pattern's id held the colour percent-encoded, which those browsers
+  decode before they look the id up, and the shape stayed unfilled.
+- Logic Simulator: property text fields show the text as it is stored.
+  They were styled upper case, so two Reference Points named clk and CLK,
+  which are different nets, read the same in the panel.
+- Logic Simulator: resizing a rotated or flipped decoration moves the
+  handle that is dragged and keeps the opposite side in place. On a box
+  turned a quarter the handle at the bottom did nothing when dragged
+  down, and on a flipped one the wrong edge moved.
 - Logic Simulator: Shift, Ctrl and the Multi-Select mode work on every
   kind of item. A click with Shift adds a decoration, a wire or a
   junction to the selection, Ctrl or Cmd takes it out, and Multi-Select

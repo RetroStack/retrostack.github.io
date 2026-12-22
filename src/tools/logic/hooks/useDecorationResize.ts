@@ -12,7 +12,7 @@
 import { useState, useCallback, useMemo } from "react";
 import type { Decoration, DecorationId, DecorationResizeState, Point, ResizeHandle } from "@/tools/logic/lib/types";
 import { snapPointToGrid } from "@/tools/logic/lib/wire-utils";
-import { resizeDecoration } from "@/tools/logic/lib/decoration-geometry";
+import { resizeDrawnDecoration } from "@/tools/logic/lib/decoration-geometry";
 
 export interface UseDecorationResizeReturn {
   decorationResizeState: DecorationResizeState;
@@ -60,7 +60,8 @@ export function useDecorationResize({ decorations, updateDecoration, restoreDeco
       }
 
       const snappedPoint = snapPointToGrid(currentPoint);
-      const updates = resizeDecoration(originalDecoration, handle, snappedPoint.x - startPoint.x, snappedPoint.y - startPoint.y);
+      // The drag is on the sheet; the shape may be drawn turned or flipped
+      const updates = resizeDrawnDecoration(originalDecoration, handle, snappedPoint.x - startPoint.x, snappedPoint.y - startPoint.y);
       if (updates) {
         updateDecoration(decorationId, updates);
       }

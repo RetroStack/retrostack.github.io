@@ -13,7 +13,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useEffect } from "react";
 import { TabbedSidePanel } from "@/tools/logic/components/TabbedSidePanel";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
-import { SchematicProvider, useSchematicRuntime, useSchematicSelection } from "@/tools/logic/lib/SchematicContext";
+import { SchematicProvider, useSchematicFile, useSchematicRuntime, useSchematicSelection } from "@/tools/logic/lib/SchematicContext";
 import type { DeviceId, SchematicData } from "@/tools/logic/lib/types";
 
 beforeAll(() => {
@@ -77,5 +77,118 @@ describe.each(["BUS_MAKER", "BUS_SPLITTER", "REFERENCE_POINT"])("the Properties 
     fireEvent.blur(field);
 
     expect(config("signalNames")).toEqual(["CLK", ...before.slice(1)]);
+  });
+});
+
+/*
+ * A field committed what it showed whenever it lost focus, typed in or not.
+ * Every commit moves the config version, and the sheet is unsaved when that
+ * differs from the saved one: tabbing through a device's fields marked the
+ * sheet unsaved and turned the leave prompt on.
+ */
+describe("a field that is only focused and left", () => {
+  /** Hands out whether the sheet is unsaved, and the config version. */
+  function Probe({ onState }: { onState: (state: { isDirty: boolean; configVersion: number }) => void }) {
+    const { isDirty } = useSchematicFile();
+    const { configVersion } = useSchematicRuntime();
+    useEffect(() => {
+      onState({ isDirty, configVersion });
+    }, [isDirty, configVersion, onState]);
+    return null;
+  }
+
+  function mountProbed(type: string) {
+    const seed = new LogicRuntime();
+    const deviceId = seed.addDevice(type);
+    const data: SchematicData = { version: 1, runtime: seed.serialize(), positions: new Map([[deviceId, { x: 40, y: 40 }]]) };
+    let live!: LogicRuntime;
+    let state!: { isDirty: boolean; configVersion: number };
+    render(
+      <SchematicProvider schematicData={data}>
+        <Select deviceId={deviceId} onRuntime={(runtime) => (live = runtime)} />
+        <Probe onState={(next) => (state = next)} />
+        <TabbedSidePanel />
+      </SchematicProvider>,
+    );
+    return { state: () => state, config: () => Object.fromEntries(live.getDevice(deviceId)!.context.config) };
+  }
+
+  const fields = () => [...screen.queryAllByRole("textbox"), ...screen.queryAllByRole("spinbutton"), ...screen.queryAllByRole("slider")];
+
+  // Between them: the ref, whole numbers, a percentage, text, a text that is a net's name, and lists of names.
+  it.each(["AND", "BUS_MAKER", "FREE_CLOCK", "REFERENCE_POINT", "RAM", "EDGE_DETECTOR", "ROM"])("leaves a %s as it was, and the sheet saved", (type) => {
+    const { state, config } = mountProbed(type);
+    const before = { ...state() };
+    const configBefore = config();
+    expect(before.isDirty).toBe(false);
+    expect(fields().length).toBeGreaterThan(1);
+
+    for (const field of fields()) {
+      act(() => field.focus());
+      fireEvent.blur(field);
+    }
+
+    expect(config()).toEqual(configBefore);
+    expect(state()).toEqual(before);
+  });
+
+  it("still commits what was typed, and marks the sheet unsaved", () => {
+    const { state, config } = mountProbed("AND");
+    const [ref] = screen.getAllByRole("textbox");
+
+    fireEvent.change(ref, { target: { value: "u7" } });
+    fireEvent.blur(ref);
+
+    expect(config().ref).toBe("U7");
+    expect(state().isDirty).toBe(true);
+  });
+
+  it("takes a field cleared of its text as the value removed, once", () => {
+    const { state, config } = mountProbed("AND");
+    const [ref] = screen.getAllByRole("textbox");
+    fireEvent.change(ref, { target: { value: "U7" } });
+    fireEvent.blur(ref);
+    const withRef = state().configVersion;
+
+    fireEvent.change(ref, { target: { value: "" } });
+    fireEvent.blur(ref);
+    expect(config().ref).toBeUndefined();
+    const cleared = state().configVersion;
+    expect(cleared).toBeGreaterThan(withRef);
+
+    act(() => ref.focus());
+    fireEvent.blur(ref);
+    expect(state().configVersion).toBe(cleared);
+  });
+});
+
+/*
+ * Every text field was styled upper case, and stored what was typed. Two
+ * Reference Points that both read CLK in the panel could be on different
+ * nets, "clk" and "CLK": names match by case. Only the ref is upper case, and
+ * that one is: its value is upper-cased when it is committed.
+ */
+describe("what a text field shows", () => {
+  it("is the text as it is stored", () => {
+    const { config } = mountWith("REFERENCE_POINT");
+    const name = screen.getByDisplayValue(config("name") as string);
+
+    fireEvent.change(name, { target: { value: "clk" } });
+    fireEvent.blur(name);
+
+    expect(config("name")).toBe("clk");
+    expect(screen.getByDisplayValue("clk")).not.toHaveStyle({ textTransform: "uppercase" });
+  });
+
+  it("is upper case for a ref because the ref is", () => {
+    const { config } = mountWith("AND");
+    const [ref] = screen.getAllByRole("textbox");
+
+    fireEvent.change(ref, { target: { value: "u7" } });
+    fireEvent.blur(ref);
+
+    expect(config("ref")).toBe("U7");
+    expect(ref).toHaveValue("U7");
+    expect(ref).not.toHaveStyle({ textTransform: "uppercase" });
   });
 });

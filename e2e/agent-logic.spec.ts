@@ -105,6 +105,44 @@ test.describe("on the Logic Simulator page", () => {
     expect(await ledInput(page)).toBe("0");
   });
 
+  test("paints a patterned fill", async ({ page }) => {
+    // The pattern's id held the colour percent-encoded, `%23ff0000`. A
+    // browser decodes a `url()`'s fragment before it looks the id up, found
+    // no such pattern, and left the shape unfilled. Only pixels can tell:
+    // the attribute and the pattern element were both there.
+    await call(page, "logic_add_decoration", {
+      kind: "rectangle",
+      x: 120,
+      y: 120,
+      width: 160,
+      height: 120,
+      style: { strokeColor: "#00ff00", fillColor: "#ff0000", fillPattern: "horizontal-lines" },
+    });
+    const filled = page.locator('svg[data-schematic-canvas] g.decorations-layer rect[fill^="url("]');
+    await expect(filled).toHaveCount(1);
+
+    const box = (await filled.boundingBox())!;
+    const inside = await page.screenshot({ clip: { x: box.x + 20, y: box.y + 20, width: 60, height: 60 } });
+    const redPixels = await page.evaluate(async (png) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${png}`;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext("2d")!;
+      context.drawImage(image, 0, 0);
+      const { data } = context.getImageData(0, 0, image.width, image.height);
+      let red = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i]! > 150 && data[i + 1]! < 90 && data[i + 2]! < 90) red += 1;
+      }
+      return red;
+    }, inside.toString("base64"));
+
+    expect(redPixels).toBeGreaterThan(50);
+  });
+
   test("tabulates the circuit's truth table in debug mode", async ({ page }) => {
     await call(page, "logic_place_device", { type: "TRUTH_TABLE_INPUT", x: 40, y: 40, config: [{ key: "label", value: "A" }] });
     await call(page, "logic_place_device", { type: "TRUTH_TABLE_INPUT", x: 40, y: 160, config: [{ key: "label", value: "B" }] });

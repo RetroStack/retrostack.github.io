@@ -31,6 +31,20 @@ export function getStrokeDasharray(strokeStyle: StrokeStyle | undefined): string
 }
 
 /**
+ * The id of a pattern in a colour: letters, digits, `_` and `-` only, with
+ * every other character of the colour as `_` and its code in hex.
+ *
+ * The colour went in through `encodeURIComponent`, which made `#ff0000` into
+ * `%23ff0000` in the id and in the `url()` that names it. A browser decodes
+ * the fragment of a `url()` before it looks the id up, so Chromium and
+ * Firefox looked for an id with `#` in it and painted no fill.
+ */
+function getPatternId(pattern: FillPattern, color: string): string {
+  const token = color.replace(/[^A-Za-z0-9]/g, (char) => `_${char.charCodeAt(0).toString(16).padStart(2, "0")}`);
+  return `pattern-${pattern}-${token}`;
+}
+
+/**
  * Get SVG fill value for a given fill pattern
  * @param pattern - The fill pattern type
  * @param fillColor - The fill color to use
@@ -43,17 +57,7 @@ export function getFillValue(
   if (!fillColor) return undefined;
   if (!pattern || pattern === "solid") return fillColor;
 
-  // Return pattern URL with color encoded
-  const colorEncoded = encodeURIComponent(fillColor);
-  return `url(#pattern-${pattern}-${colorEncoded})`;
-}
-
-/**
- * Get a unique pattern ID for a color
- */
-function getPatternId(pattern: FillPattern, color: string): string {
-  const colorEncoded = encodeURIComponent(color);
-  return `pattern-${pattern}-${colorEncoded}`;
+  return `url(#${getPatternId(pattern, fillColor)})`;
 }
 
 export interface FillPatternDefsProps {

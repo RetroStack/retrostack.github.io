@@ -53,7 +53,6 @@ const styles = {
     padding: "4px 8px",
     width: 80,
     textAlign: "right" as const,
-    textTransform: "uppercase" as const,
   },
   textInputInvalid: {
     backgroundColor: "var(--retro-dark)",
@@ -65,7 +64,6 @@ const styles = {
     padding: "4px 8px",
     width: 80,
     textAlign: "right" as const,
-    textTransform: "uppercase" as const,
   },
   numberInput: {
     backgroundColor: "var(--retro-dark)",
@@ -179,6 +177,14 @@ function ConfigRowComponent({
       trimmed = transform(trimmed);
       setLocalValue(trimmed);
     }
+    // Nothing to commit when the field holds what the device has, an empty
+    // field and no value being the same. A field that was only focused and
+    // left committed what it showed: every commit is a change to the sheet,
+    // and tabbing through a device's fields marked it unsaved.
+    if (trimmed === String(value ?? "")) {
+      setIsValid(true);
+      return;
+    }
     // Only commit if valid or empty
     if (!trimmed) {
       onChange(undefined);
@@ -188,7 +194,7 @@ function ConfigRowComponent({
       setIsValid(true);
     }
     // If invalid, keep the local value but don't commit
-  }, [localValue, onChange, validate, transform]);
+  }, [localValue, value, onChange, validate, transform]);
 
   const handleNumberChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -210,7 +216,8 @@ function ConfigRowComponent({
       const constrained = constrainNumber(parsed, metadata, effectiveType === "integer");
 
       if (!validate || validate(constrained)) {
-        onChange(constrained);
+        // Only what differs from the device's value is a change
+        if (constrained !== value) onChange(constrained);
         setLocalValue(String(constrained));
         setIsValid(true);
       }

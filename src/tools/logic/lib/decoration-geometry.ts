@@ -483,6 +483,73 @@ export function resizeDecoration<D extends Decoration>(decoration: D, handle: Re
   return getDecorationGeometry(decoration).resize(decoration, handle, dx, dy);
 }
 
+/**
+ * The point a shape is turned and flipped about, as its component draws it:
+ * the middle of a box or a line, the centre of a circle or an ellipse, the
+ * mean of a curve's anchor points. A text is measured on the screen and has
+ * none here; it has no resize handles either.
+ */
+export function drawnCenter(decoration: Decoration): Point | null {
+  switch (decoration.type) {
+    case "line":
+      return { x: (decoration.start.x + decoration.end.x) / 2, y: (decoration.start.y + decoration.end.y) / 2 };
+    case "rectangle":
+    case "image":
+      return { x: decoration.position.x + decoration.width / 2, y: decoration.position.y + decoration.height / 2 };
+    case "circle":
+    case "ellipse":
+      return decoration.center;
+    case "bezier": {
+      const anchors = decoration.points && decoration.points.length >= 2 ? decoration.points : [decoration.start, decoration.end];
+      return { x: anchors.reduce((sum, p) => sum + p.x, 0) / anchors.length, y: anchors.reduce((sum, p) => sum + p.y, 0) / anchors.length };
+    }
+    default:
+      return null;
+  }
+}
+
+/** Cosine and sine of a rotation in degrees, exact at the quarter turns. */
+function turnOf(degrees: number): { cos: number; sin: number } {
+  const quarters = (((degrees % 360) + 360) % 360) / 90;
+  if (Number.isInteger(quarters)) return [{ cos: 1, sin: 0 }, { cos: 0, sin: 1 }, { cos: -1, sin: 0 }, { cos: 0, sin: -1 }][quarters];
+  const angle = (degrees * Math.PI) / 180;
+  return { cos: Math.cos(angle), sin: Math.sin(angle) };
+}
+
+/**
+ * `resizeDecoration` for a drag measured on the sheet, on a shape that may be
+ * drawn turned or flipped.
+ *
+ * The handles are drawn with the shape, so a rectangle turned 90 degrees has
+ * its "e" handle at the bottom. The drag was applied to the shape's own box
+ * as it came off the sheet: dragging that handle down changed nothing, and on
+ * a flipped rectangle the handle on the visual left moved the right edge.
+ *
+ * Two steps. The drag is taken into the shape's own frame, the flip off and
+ * then the turn. And the shape is moved so that what the handle does not hold
+ * stays where it is on the sheet: a shape turns about its centre, the centre
+ * moves when the shape is resized, and without the move the far side swings.
+ * If the centre moves by c in the shape's frame, on the sheet it has to move
+ * by c as drawn, turned and flipped; the difference is the move.
+ */
+export function resizeDrawnDecoration<D extends Decoration>(decoration: D, handle: ResizeHandle, dx: number, dy: number): Partial<D> | null {
+  const center = drawnCenter(decoration);
+  if (!center || (!decoration.rotation && !decoration.flipH && !decoration.flipV)) return resizeDecoration(decoration, handle, dx, dy);
+
+  const { cos, sin } = turnOf(decoration.rotation ?? 0);
+  const flipX = decoration.flipH ? -1 : 1;
+  const flipY = decoration.flipV ? -1 : 1;
+  const updates = resizeDecoration(decoration, handle, flipX * dx * cos + flipY * dy * sin, -flipX * dx * sin + flipY * dy * cos);
+  if (!updates) return null;
+
+  const resized = { ...decoration, ...updates };
+  const moved = drawnCenter(resized)!;
+  const shift = { x: moved.x - center.x, y: moved.y - center.y };
+  const onSheet = { x: flipX * (shift.x * cos - shift.y * sin), y: flipY * (shift.x * sin + shift.y * cos) };
+  if (onSheet.x === shift.x && onSheet.y === shift.y) return updates;
+  return { ...updates, ...translateDecoration(resized, onSheet.x - shift.x, onSheet.y - shift.y) };
+}
+
 export function createDecorationFromDraw<T extends DecorationType>(
   type: T,
   start: Point,

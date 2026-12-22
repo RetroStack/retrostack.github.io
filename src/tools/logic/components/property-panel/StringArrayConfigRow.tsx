@@ -112,10 +112,12 @@ function StringArrayConfigRowComponent({
     (index: number) => {
       const trimmed = localValues[index].trim();
       if (isPinName(trimmed)) {
-        // Commit if valid
-        const updated = [...value];
-        updated[index] = trimmed;
-        onChange(updated);
+        // Commit if valid, and if it is not the name the entry has already
+        if (trimmed !== value[index]) {
+          const updated = [...value];
+          updated[index] = trimmed;
+          onChange(updated);
+        }
 
         // Update local to trimmed version
         const newLocal = [...localValues];

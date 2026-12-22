@@ -16,6 +16,7 @@ import { act, fireEvent, render } from "@testing-library/react";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { SchematicProvider, useSchematicDocument, useSchematicInteraction, useSchematicMode, useSchematicSelection } from "@/tools/logic/lib/SchematicContext";
 import { DecorationsLayer } from "@/tools/logic/components/decorations/DecorationsLayer";
+import { drawnCenter } from "@/tools/logic/lib/decoration-geometry";
 import type { BezierDecoration, Decoration, DecorationId, Point, RectangleDecoration, SchematicData } from "@/tools/logic/lib/types";
 
 const STYLE = { strokeColor: "#fff", strokeWidth: 2, opacity: 1 };
@@ -149,5 +150,63 @@ describe("starting to resize a shape", () => {
     act(() => handle.moveResizeTo({ x: 120, y: 110 }));
 
     expect(handle.decoration()).toMatchObject({ position: { x: 60, y: 60 }, width: 60, height: 50 });
+  });
+});
+
+/*
+ * The handles are drawn with the shape, turned and flipped as it is, and the
+ * drag was applied to the shape's own box as it came off the sheet: on a box
+ * turned a quarter the handle at the bottom is the east one, and dragging it
+ * down did nothing.
+ */
+describe("resizing a shape that is turned or flipped", () => {
+  /** 80 by 40 with its middle at (100, 80). */
+  const WIDE: Omit<RectangleDecoration, "id"> = { ...BOX, width: 80 };
+  /** A handle by where it sits in the shape's own coordinates. */
+  const handleAt = (container: HTMLElement, x: number, y: number) => [...container.querySelectorAll("rect[data-export-exclude]")].find((rect) => rect.getAttribute("x") === String(x - 4) && rect.getAttribute("y") === String(y - 4))!;
+
+  it("lengthens a box turned a quarter when the handle drawn at its bottom is dragged down", () => {
+    const { container, handle } = mount({ ...WIDE, rotation: 90 } as Omit<Decoration, "id">, UNZOOMED);
+
+    // The east handle, (140, 80) in the box, is drawn at (100, 120).
+    fireEvent.mouseDown(handleAt(container, 140, 80), { clientX: 100, clientY: 120 });
+    act(() => handle.moveResizeTo({ x: 100, y: 140 }));
+
+    // 20 longer, and moved so that its top, on the sheet, is where it was: its middle goes 10 down.
+    expect(handle.decoration()).toMatchObject({ position: { x: 50, y: 70 }, width: 100, height: 40 });
+  });
+
+  it("widens a box flipped left to right when the handle drawn on its right is dragged right", () => {
+    const { container, handle } = mount({ ...WIDE, flipH: true } as Omit<Decoration, "id">, UNZOOMED);
+
+    // The west handle, (60, 80) in the box, is drawn at (140, 80).
+    fireEvent.mouseDown(handleAt(container, 60, 80), { clientX: 140, clientY: 80 });
+    act(() => handle.moveResizeTo({ x: 160, y: 80 }));
+
+    expect(handle.decoration()).toMatchObject({ position: { x: 60, y: 60 }, width: 100, height: 40 });
+  });
+});
+
+/*
+ * The resize works out where a shape's centre goes, so it has to mean by
+ * "centre" what the drawing means: the point the shape's group is turned about.
+ */
+describe("the point a shape is turned about", () => {
+  const SHAPES: Array<Omit<Decoration, "id">> = [
+    { ...BOX, width: 80, rotation: 30 },
+    { ...LINE, rotation: 30 },
+    { type: "line", style: STYLE, start: { x: 10, y: 20 }, end: { x: 70, y: 100 }, rotation: 30 },
+    { type: "ellipse", style: STYLE, center: { x: 90, y: 40 }, radiusX: 30, radiusY: 10, rotation: 30 },
+    { type: "circle", style: STYLE, center: { x: 90, y: 40 }, radius: 30, rotation: 30 },
+    { type: "image", style: STYLE, position: { x: 10, y: 30 }, width: 90, height: 50, imageData: "", rotation: 30 },
+  ] as Array<Omit<Decoration, "id">>;
+
+  it.each(SHAPES.map((shape) => [shape.type, shape] as const))("is the centre the resize works from, for a %s", (_type, shape) => {
+    const { container, handle } = mount(shape, UNZOOMED);
+
+    const turned = container.querySelector('g[transform*="rotate(30"]')!;
+    const [, x, y] = /rotate\(30[ ,]+([-\d.]+)[ ,]+([-\d.]+)\)/.exec(turned.getAttribute("transform")!)!;
+
+    expect({ x: Number(x), y: Number(y) }).toEqual(drawnCenter(handle.decoration()));
   });
 });
