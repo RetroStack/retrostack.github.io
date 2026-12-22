@@ -1064,6 +1064,68 @@ describe("a gesture in progress when the document is replaced under it", () => {
   });
 });
 
+describe("an image frame with no picture in it yet", () => {
+  // An edit becomes a step of its own once the drawing has held still for a moment.
+  const settleStep = () => act(() => jest.advanceTimersByTime(400));
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  /** The frame as the image tool leaves it when the pointer is let go. */
+  function drawFrame(result: State): DecorationId {
+    act(() => result.current.interaction.startDecorationDraw("image", { x: 100, y: 100 }));
+    act(() => result.current.interaction.updateDecorationDraw({ x: 200, y: 180 }));
+    act(() => {
+      result.current.interaction.completeDecorationDraw({ x: 200, y: 180 });
+    });
+    const [frame] = [...result.current.document.decorations.values()];
+    expect(frame).toMatchObject({ type: "image", imageData: "" });
+    settleStep();
+    return frame.id;
+  }
+
+  it("is still there after a later edit is undone", () => {
+    const { data, ids } = circuit();
+    const { result } = mount(data);
+    const frame = drawFrame(result);
+    const led = result.current.document.positions.get(ids.led)!;
+    act(() => result.current.document.setDevicePosition(ids.led, { x: 700, y: 700 }));
+    settleStep();
+
+    act(() => result.current.file.undo());
+
+    // The move is taken back, and the frame drawn before it is where it was.
+    expect(result.current.document.positions.get(ids.led)).toMatchObject({ x: led.x, y: led.y });
+    expect([...result.current.document.decorations.keys()]).toEqual([frame]);
+  });
+
+  it("comes back with a redo of its own drawing", () => {
+    const { result } = mount();
+    const frame = drawFrame(result);
+
+    act(() => result.current.file.undo());
+    expect(result.current.document.decorations.size).toBe(0);
+    act(() => result.current.file.redo());
+
+    expect([...result.current.document.decorations.keys()]).toEqual([frame]);
+  });
+
+  it("is in the file that is saved, and on the sheet when the file is opened", async () => {
+    const { result } = mount();
+    const frame = drawFrame(result);
+
+    act(() => result.current.file.saveSchematic());
+    const text = await savedText();
+    act(() => result.current.file.newSchematic());
+    let outcome!: Awaited<ReturnType<typeof result.current.file.loadSchematic>>;
+    await act(async () => {
+      outcome = await result.current.file.loadSchematic(fileOf(text));
+    });
+
+    expect(outcome).toMatchObject({ ok: true });
+    expect([...result.current.document.decorations.values()]).toEqual([expect.objectContaining({ id: frame, type: "image", imageData: "" })]);
+  });
+});
+
 describe("undo and redo", () => {
   it("starts with nothing to undo", () => {
     const { result } = mount();

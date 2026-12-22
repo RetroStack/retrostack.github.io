@@ -209,6 +209,15 @@ describe("hostile files", () => {
     },
   );
 
+  it("keeps an image frame that has no picture yet", () => {
+    // A frame as the image tool draws it, before a picture is chosen. Undo, Redo,
+    // Save and Open all go through here, and it was refused with the hostile ones:
+    // the frame vanished at the next undo and was not in the file.
+    const frame = { id: "D1", type: "image", style, position: { x: 5, y: 6 }, width: 100, height: 80, imageData: "" } as unknown as SerializedDecoration;
+
+    expect(deserializeDecoration(frame)).toMatchObject({ id: "D1", type: "image", imageData: "", position: { x: 5, y: 6 }, width: 100, height: 80 });
+  });
+
   it("refuses an image decoration whose href is not an inline data URI", () => {
     const base = {
       id: "D1",

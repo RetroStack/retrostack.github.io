@@ -16,6 +16,11 @@ export function loadFailureNotice(result: LoadResult): EditorNotice | null {
   };
 }
 
+/** The notice for a file chosen as a frame's picture that is no picture. */
+export function notAnImageNotice(fileName: string): EditorNotice {
+  return { kind: "error", title: `${fileName} is not an image`, detail: "Choose a picture: a PNG, JPEG, GIF, WebP or SVG file." };
+}
+
 /** The notice for a wire the runtime refused; null when it was connected. */
 export function connectionFailureNotice(result: ConnectResult): EditorNotice | null {
   if (result.ok) return null;

@@ -27,6 +27,18 @@ function calculateHeight(bits: number): number {
   return Math.max(MIN_HEIGHT, needed);
 }
 
+/**
+ * Where the terminal-count output is: a pin spacing up from the bottom of the
+ * body, and at least a pin spacing below the last count output. It was the
+ * first alone, which from five bits on is half a spacing below the last Q: a
+ * click finds the first pin within reach, TC comes first, and at six and at
+ * seven bits the last Q could not be wired by hand.
+ */
+function terminalCountY(bits: number): number {
+  const lastQ = ((bits - 1) * PIN_SPACING) / 2;
+  return Math.max(calculateHeight(bits) / 2 - PIN_SPACING, lastQ + PIN_SPACING);
+}
+
 function CounterComponent({ x, y, mode, context }: DeviceComponentProps) {
   const bits = (context.config.get("bits") ?? 4) as number;
   const height = calculateHeight(bits);
@@ -94,10 +106,10 @@ function CounterComponent({ x, y, mode, context }: DeviceComponentProps) {
       ))}
 
       {/* TC output */}
-      <OutputPinLine bodyX={BODY_WIDTH} bodyY={height / 2 - PIN_SPACING} orientation="right" length={PIN_LENGTH}
+      <OutputPinLine bodyX={BODY_WIDTH} bodyY={terminalCountY(bits)} orientation="right" length={PIN_LENGTH}
         inverted={tcOpts.inverted ?? false} openCollector={tcOpts.openCollector ?? false}
         terminated={tcOpts.terminated ?? false} value={tcValue} mode={mode} />
-      <text x={BODY_WIDTH - 14} y={height / 2 - PIN_SPACING + 3} fill="white" fontSize={7} fontFamily="monospace">TC</text>
+      <text x={BODY_WIDTH - 14} y={terminalCountY(bits) + 3} fill="white" fontSize={7} fontFamily="monospace">TC</text>
 
       {/* Body */}
       <rect x={0} y={-height / 2} width={BODY_WIDTH} height={height}
@@ -127,7 +139,7 @@ export const COUNTER_DEFINITION: DeviceDefinition = {
       CLR: { x: BODY_WIDTH / 2, y: -height / 2 - PIN_LENGTH, direction: "input" },
       EN: { x: BODY_WIDTH / 2 + 20, y: -height / 2 - PIN_LENGTH, direction: "input" },
       LOAD: { x: BODY_WIDTH / 2, y: height / 2 + PIN_LENGTH, direction: "input" },
-      TC: { x: BODY_WIDTH + PIN_LENGTH, y: height / 2 - PIN_SPACING, direction: "output", initiator: false },
+      TC: { x: BODY_WIDTH + PIN_LENGTH, y: terminalCountY(bits), direction: "output", initiator: false },
     };
 
     for (let i = 0; i < bits; i++) {

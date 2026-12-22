@@ -21,7 +21,15 @@ import { OutputPinLine } from "@/tools/logic/components/OutputPinLine";
 const PIN_LENGTH = 20;
 const PIN_SPACING = 16;
 const BODY_WIDTH = 60;
-const BODY_HEIGHT = 100;
+// Tall enough for the outputs, which run from a at -42 down to the decimal
+// point: g at 54 hung below a body of 100.
+const BODY_HEIGHT = 160;
+/**
+ * The decimal point's output, one pin spacing below segment g. It lay on g,
+ * at the same point, and a click finds the first pin there: the decimal point
+ * could not be wired by hand.
+ */
+const DP_OUT_Y = 54 + PIN_SPACING;
 
 // 7-segment patterns for digits 0-9 (and blank/invalid)
 // Segments: a=top, b=top-right, c=bottom-right, d=bottom, e=bottom-left, f=top-left, g=middle
@@ -117,10 +125,10 @@ function BCDTo7SegComponent({ x, y, mode, context }: DeviceComponentProps) {
       {/* Decimal point output (if enabled) */}
       {hasDP && (
         <>
-          <OutputPinLine bodyX={BODY_WIDTH} bodyY={54} orientation="right" length={PIN_LENGTH}
+          <OutputPinLine bodyX={BODY_WIDTH} bodyY={DP_OUT_Y} orientation="right" length={PIN_LENGTH}
             inverted={dpOutOpts.inverted ?? false} openCollector={dpOutOpts.openCollector ?? false}
             terminated={dpOutOpts.terminated ?? false} value={dpOutValue} mode={mode} />
-          <text x={BODY_WIDTH - 12} y={57} fill="white" fontSize={8} fontFamily="monospace">dp</text>
+          <text x={BODY_WIDTH - 12} y={DP_OUT_Y + 3} fill="white" fontSize={8} fontFamily="monospace">dp</text>
         </>
       )}
 
@@ -174,7 +182,7 @@ export const BCD_TO_7SEG_DEFINITION: DeviceDefinition = {
     });
 
     if (hasDP) {
-      pins.dp = { x: BODY_WIDTH + PIN_LENGTH, y: 54, direction: "output", initiator: false };
+      pins.dp = { x: BODY_WIDTH + PIN_LENGTH, y: DP_OUT_Y, direction: "output", initiator: false };
     }
 
     return {

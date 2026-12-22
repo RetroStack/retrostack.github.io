@@ -423,11 +423,16 @@ const image: DecorationGeometry<ImageDecoration> = {
     // produces those (FileReader.readAsDataURL), while a remote URL in a
     // shared file would beacon the viewer's IP to a third party on open and
     // taint the canvas during PNG/PDF export.
+    //
+    // Or nothing at all: a frame as the image tool draws it, before a picture
+    // is chosen. That was refused with the rest, and undo, redo, Save and
+    // Open all read a sheet back through here, so the frame vanished at the
+    // next undo and was missing from the file.
     !data.position ||
     data.width === undefined ||
     data.height === undefined ||
     typeof data.imageData !== "string" ||
-    !data.imageData.startsWith("data:image/")
+    !(data.imageData === "" || data.imageData.startsWith("data:image/"))
       ? null
       : {
           position: copyPoint(data.position),

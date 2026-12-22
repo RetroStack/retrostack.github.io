@@ -918,6 +918,18 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: an image frame with no picture in it yet survives
+  Undo, Redo, Save and Open; it vanished at the next undo and was not in
+  the saved file. A file chosen as its picture that is no image is
+  refused with a message instead of becoming a broken picture.
+- Logic Simulator: every pin of every device can be picked with the
+  mouse. The BCD decoder's decimal point lay on segment g, two of the
+  RAM's data inputs lay two pixels from address inputs, and the
+  counter's carry output shadowed its last count output at 6 and 7 bits.
+  The RAM's data inputs now sit below its address inputs in a taller
+  body, the decimal point one row below g, and the carry output a row
+  below the last count. Wires already drawn to a pin that moved keep
+  their old end until the device is next moved.
 - Logic Simulator: wires and junctions show their level in Debug, where
   every one of them was the yellow of a conflict, and a wire shows the
   level of its net whichever way it was drawn. A wire begun at an input,

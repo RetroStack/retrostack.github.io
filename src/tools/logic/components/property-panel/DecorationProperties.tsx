@@ -24,7 +24,8 @@ import type {
   StrokeStyle,
   FillPattern,
 } from "@/tools/logic/lib/types";
-import { useSchematicDocument } from "@/tools/logic/lib/SchematicContext";
+import { useSchematicDocument, useSchematicFile } from "@/tools/logic/lib/SchematicContext";
+import { notAnImageNotice } from "@/tools/logic/lib/notices";
 import { getDecorationGeometry, type DecorationOfType } from "@/tools/logic/lib/decoration-geometry";
 import { ToggleSwitch } from "@/tools/logic/components/property-panel/ToggleSwitch";
 import { ON_FILL_COLOR } from "@/tools/logic/lib/constants";
@@ -1195,9 +1196,20 @@ function ImagePropertiesSection({
   decoration: ImageDecoration;
   onPropertyChange: DecorationPropertyChange;
 }) {
+  const { showNotice } = useSchematicFile();
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    // `accept` only suggests: a file dropped on the input, or picked with the
+    // picker set to all files, is read like any other. One that is no image
+    // became the frame's picture, drew as a broken one, and was dropped
+    // without a word the next time the sheet was read back.
+    if (!file.type.startsWith("image/")) {
+      showNotice(notAnImageNotice(file.name));
+      e.target.value = "";
+      return;
+    }
 
     const reader = new FileReader();
     reader.onload = (event) => {

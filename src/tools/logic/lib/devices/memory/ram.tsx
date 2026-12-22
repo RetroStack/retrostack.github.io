@@ -23,20 +23,33 @@ const PIN_SPACING = 16;
 const BODY_WIDTH = 70;
 const MIN_HEIGHT = 120;
 
-function calculateHeight(addrBits: number, dataBits: number): number {
-  const addrHeight = addrBits * PIN_SPACING;
-  const dataHeight = dataBits * PIN_SPACING;
-  const needed = Math.max(addrHeight, dataHeight) + PIN_SPACING * 3;
-  return Math.max(MIN_HEIGHT, needed);
+/**
+ * Where the pins are. The left side is one column on one pitch: the address
+ * inputs, a slot left free, the data inputs.
+ *
+ * The two blocks were each centred on the body with the data inputs pushed
+ * down a quarter of its height, so they ran through each other: at the size a
+ * RAM is placed with, D0 and D1 lay two pixels from A2 and A3. A click finds
+ * the first pin within reach, so those data inputs could not be wired by hand.
+ */
+function geometry(addrBits: number, dataBits: number) {
+  const leftSlots = addrBits + 1 + dataBits;
+  const height = Math.max(MIN_HEIGHT, leftSlots * PIN_SPACING + PIN_SPACING * 3);
+  // Ten up from the middle, which leaves the name and the size their room at the bottom
+  const leftStartY = -((leftSlots - 1) * PIN_SPACING) / 2 - 10;
+  const outStartY = -((dataBits - 1) * PIN_SPACING) / 2 - 10;
+  return {
+    height,
+    addrY: (i: number) => leftStartY + i * PIN_SPACING,
+    dataInY: (i: number) => leftStartY + (addrBits + 1 + i) * PIN_SPACING,
+    dataOutY: (i: number) => outStartY + i * PIN_SPACING,
+  };
 }
 
 function RAMComponent({ x, y, mode, context }: DeviceComponentProps) {
   const addrBits = (context.config.get("addrBits") ?? 4) as number;
   const dataBits = (context.config.get("dataBits") ?? 8) as number;
-  const height = calculateHeight(addrBits, dataBits);
-
-  const addrStartY = -((addrBits - 1) * PIN_SPACING) / 2 - 10;
-  const dataStartY = -((dataBits - 1) * PIN_SPACING) / 2 - 10;
+  const { height, addrY, dataInY, dataOutY } = geometry(addrBits, dataBits);
 
   // Control pins
   const weValue = getRawInput(context.input, context.pinConfig, "WE");
@@ -47,7 +60,7 @@ function RAMComponent({ x, y, mode, context }: DeviceComponentProps) {
   // Address pins
   const addrPins = [];
   for (let i = 0; i < addrBits; i++) {
-    const pinY = addrStartY + i * PIN_SPACING;
+    const pinY = addrY(i);
     const value = getRawInput(context.input, context.pinConfig, `A${i}`);
     const opts = context.pinConfig.get(`A${i}`) ?? {};
     addrPins.push({ index: i, pinY, value, opts });
@@ -56,7 +69,7 @@ function RAMComponent({ x, y, mode, context }: DeviceComponentProps) {
   // Data input pins
   const dinPins = [];
   for (let i = 0; i < dataBits; i++) {
-    const pinY = dataStartY + i * PIN_SPACING;
+    const pinY = dataInY(i);
     const value = getRawInput(context.input, context.pinConfig, `D${i}`);
     const opts = context.pinConfig.get(`D${i}`) ?? {};
     dinPins.push({ index: i, pinY, value, opts });
@@ -65,7 +78,7 @@ function RAMComponent({ x, y, mode, context }: DeviceComponentProps) {
   // Data output pins
   const doutPins = [];
   for (let i = 0; i < dataBits; i++) {
-    const pinY = dataStartY + i * PIN_SPACING;
+    const pinY = dataOutY(i);
     const value = context.output.get(`Q${i}`);
     const opts = context.pinConfig.get(`Q${i}`) ?? {};
     doutPins.push({ index: i, pinY, value, opts });
@@ -97,9 +110,9 @@ function RAMComponent({ x, y, mode, context }: DeviceComponentProps) {
       {/* Data input pins (left side, bottom) */}
       {dinPins.map(({ index, pinY, value, opts }) => (
         <g key={`D${index}`}>
-          <InputPinLine wireX={-PIN_LENGTH} wireY={pinY + height / 4} orientation="left" length={PIN_LENGTH}
+          <InputPinLine wireX={-PIN_LENGTH} wireY={pinY} orientation="left" length={PIN_LENGTH}
             inverted={opts.inverted ?? false} terminated={opts.terminated ?? false} value={value} mode={mode} />
-          <text x={4} y={pinY + height / 4 + 3} fill="white" fontSize={7} fontFamily="monospace">D{index}</text>
+          <text x={4} y={pinY + 3} fill="white" fontSize={7} fontFamily="monospace">D{index}</text>
         </g>
       ))}
 
@@ -137,9 +150,7 @@ export const RAM_DEFINITION: DeviceDefinition = {
   getLayout: (config) => {
     const addrBits = (config.get("addrBits") as number | undefined) ?? 4;
     const dataBits = (config.get("dataBits") as number | undefined) ?? 8;
-    const height = calculateHeight(addrBits, dataBits);
-    const addrStartY = -((addrBits - 1) * PIN_SPACING) / 2 - 10;
-    const dataStartY = -((dataBits - 1) * PIN_SPACING) / 2 - 10;
+    const { height, addrY, dataInY, dataOutY } = geometry(addrBits, dataBits);
 
     const pins: PinConfiguration = {
       WE: { x: BODY_WIDTH / 2 - 12, y: -height / 2 - PIN_LENGTH, direction: "input" },
@@ -148,17 +159,17 @@ export const RAM_DEFINITION: DeviceDefinition = {
 
     // Address pins
     for (let i = 0; i < addrBits; i++) {
-      pins[`A${i}`] = { x: -PIN_LENGTH, y: addrStartY + i * PIN_SPACING, direction: "input" };
+      pins[`A${i}`] = { x: -PIN_LENGTH, y: addrY(i), direction: "input" };
     }
 
     // Data input pins
     for (let i = 0; i < dataBits; i++) {
-      pins[`D${i}`] = { x: -PIN_LENGTH, y: dataStartY + i * PIN_SPACING + height / 4, direction: "input" };
+      pins[`D${i}`] = { x: -PIN_LENGTH, y: dataInY(i), direction: "input" };
     }
 
     // Data output pins
     for (let i = 0; i < dataBits; i++) {
-      pins[`Q${i}`] = { x: BODY_WIDTH + PIN_LENGTH, y: dataStartY + i * PIN_SPACING, direction: "output", initiator: false };
+      pins[`Q${i}`] = { x: BODY_WIDTH + PIN_LENGTH, y: dataOutY(i), direction: "output", initiator: false };
     }
 
     return { width: BODY_WIDTH, height, pins };
