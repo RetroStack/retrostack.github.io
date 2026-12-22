@@ -212,6 +212,48 @@ describe("matchesSearchQuery", () => {
   });
 });
 
+/*
+ * A search also finds sets by their kind: "built-in" finds the built-in ones,
+ * "user" or "custom" the user's. Any query that was part of one of those
+ * words did the same: "t" found every set there is, "in" every built-in set
+ * and "us" every one of the user's, whatever they are called.
+ */
+describe("matchesSearchQuery, of the words for a set's kind", () => {
+  // Named and described with none of the letters searched for below, so that only the kind can match.
+  const bare = { description: "", source: "", manufacturer: "", system: "", chip: "", locale: "", tags: [] };
+  const builtIn = createMockSerializedCharacterSet({ metadata: { ...bare, name: "ZX", isBuiltIn: true } });
+  const mine = createMockSerializedCharacterSet({ metadata: { ...bare, name: "Robo", isBuiltIn: false } });
+
+  it("finds a set by its kind's whole word", () => {
+    for (const word of ["built-in", "builtin", "built in", "Built-In"]) expect(matchesSearchQuery(builtIn, word)).toBe(true);
+    for (const word of ["user", "custom", "user-created", "USER"]) expect(matchesSearchQuery(mine, word)).toBe(true);
+  });
+
+  it("finds it by the start of the word, from four letters on", () => {
+    expect(matchesSearchQuery(builtIn, "buil")).toBe(true);
+    expect(matchesSearchQuery(builtIn, "built")).toBe(true);
+    expect(matchesSearchQuery(mine, "cust")).toBe(true);
+  });
+
+  it("does not find it by a few letters that happen to be in the word", () => {
+    expect(matchesSearchQuery(builtIn, "in")).toBe(false);
+    expect(matchesSearchQuery(builtIn, "t")).toBe(false);
+    expect(matchesSearchQuery(builtIn, "ilt")).toBe(false);
+    expect(matchesSearchQuery(mine, "us")).toBe(false);
+    expect(matchesSearchQuery(mine, "t")).toBe(false);
+    expect(matchesSearchQuery(mine, "eat")).toBe(false);
+  });
+
+  it("does not find one kind by the other's word", () => {
+    expect(matchesSearchQuery(builtIn, "user")).toBe(false);
+    expect(matchesSearchQuery(mine, "built-in")).toBe(false);
+  });
+
+  it("still finds a set by those letters where its own name has them", () => {
+    expect(matchesSearchQuery(createMockSerializedCharacterSet({ metadata: { ...bare, name: "Tin", isBuiltIn: true } }), "in")).toBe(true);
+  });
+});
+
 // ============================================================================
 // matchesSizeFilters
 // ============================================================================

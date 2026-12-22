@@ -1460,6 +1460,10 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Character ROM Editor: the library's search finds sets by their kind
+  ("built-in", "user", "custom") from the word or its first four
+  letters on. Any letters inside those words used to match: "t" found
+  every set, "in" every built-in one, "us" every one of the user's.
 - Character ROM Editor: a pencil or brush stroke drawn quickly is a
   continuous line. Only the pixel under each pointer report was set, so
   a fast drag left dots with gaps between them.

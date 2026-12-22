@@ -161,12 +161,12 @@ export function matchesSearchQuery(set: SerializedCharacterSet, query: string): 
   // Check notes content
   const notesMatch = (set.metadata.notes ?? []).some((note) => note.text.toLowerCase().includes(lowerQuery));
 
-  // Check isBuiltIn status - match common search terms
-  const builtInTerms = ["built-in", "builtin", "built in"];
-  const userTerms = ["user", "custom", "user-created"];
-  const isBuiltInMatch = set.metadata.isBuiltIn
-    ? builtInTerms.some((term) => term.includes(lowerQuery) || lowerQuery.includes(term))
-    : userTerms.some((term) => term.includes(lowerQuery) || lowerQuery.includes(term));
+  // A set is also found by its kind: by the kind's word, or by the start of it from four
+  // letters on. Matching any part of the word either way round, "t" found every set there
+  // is, "in" every built-in one and "us" every one of the user's.
+  const kind = query.trim().toLowerCase();
+  const kindTerms = set.metadata.isBuiltIn ? ["built-in", "builtin", "built in"] : ["user", "custom", "user-created"];
+  const isBuiltInMatch = kindTerms.some((term) => kind === term || (kind.length >= 4 && term.startsWith(kind)));
 
   return (
     set.metadata.name.toLowerCase().includes(lowerQuery) ||
