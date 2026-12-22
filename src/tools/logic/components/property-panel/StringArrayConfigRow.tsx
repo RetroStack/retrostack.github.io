@@ -7,7 +7,7 @@
 
 import { memo, useState, useCallback } from "react";
 import type { ConfigFieldMetadata } from "@/tools/logic/lib/devices/index";
-import { isPinName } from "@/tools/logic/lib/config-values";
+import { nameProblemAt } from "@/tools/logic/lib/config-values";
 
 export interface StringArrayConfigRowProps {
   label: string;
@@ -96,22 +96,25 @@ function StringArrayConfigRowComponent({
       updated[index] = newValue;
       setLocalValues(updated);
 
-      // Validate as user types
+      // Validate as user types: a name, and one no other line and no pin of the device has
       const newInvalid = new Set(invalidIndices);
-      if (!isPinName(newValue)) {
+      if (nameProblemAt(updated.map((name) => name.trim()), index, metadata)) {
         newInvalid.add(index);
       } else {
         newInvalid.delete(index);
       }
       setInvalidIndices(newInvalid);
     },
-    [localValues, invalidIndices]
+    [localValues, invalidIndices, metadata]
   );
 
   const handleBlur = useCallback(
     (index: number) => {
       const trimmed = localValues[index].trim();
-      if (isPinName(trimmed)) {
+      // Against the names the device has, not the ones being typed in other fields
+      const named = [...value];
+      named[index] = trimmed;
+      if (!nameProblemAt(named, index, metadata)) {
         // Commit if valid, and if it is not the name the entry has already
         if (trimmed !== value[index]) {
           const updated = [...value];
@@ -139,7 +142,7 @@ function StringArrayConfigRowComponent({
         setInvalidIndices(newInvalid);
       }
     },
-    [localValues, value, onChange, invalidIndices]
+    [localValues, value, onChange, invalidIndices, metadata]
   );
 
   const handleKeyDown = useCallback(

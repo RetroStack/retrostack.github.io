@@ -456,6 +456,8 @@ export type ValidationWarningCode =
   | "ORPHAN_REFERENCE_POINT"
   | "FANOUT_EXCEEDED"
   | "MULTIPLE_DRIVERS"
+  /** Two bus pins wired together name their lines differently: a line one side lacks is not connected. */
+  | "BUS_SIGNAL_MISMATCH"
   | "QUEUE_OVERFLOW"
   /** Updates were lost at the queue's size limit; stays until a reset, since what was lost stays lost. */
   | "UPDATES_DROPPED"

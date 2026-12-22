@@ -21,6 +21,7 @@ import { getRawInput } from "@/tools/logic/lib/utils";
 import { InputPinLine } from "@/tools/logic/components/InputPinLine";
 import { OutputPinLine } from "@/tools/logic/components/OutputPinLine";
 import { isBusValue, getPinWidth } from "@/tools/logic/lib/types";
+import { widenedSignalNames } from "@/tools/logic/lib/config-values";
 
 const WIDTH = 50;
 const BASE_HEIGHT = 60;
@@ -220,6 +221,8 @@ export const BUS_MAKER_DEFINITION: DeviceDefinition = {
       type: "string-array",
       label: "Signal Names",
       description: "Names of each signal in the bus",
+      // The lines are pins beside the bus pin, and one named BUS would take its place
+      reserved: ["BUS"],
     },
   }),
 
@@ -230,12 +233,8 @@ export const BUS_MAKER_DEFINITION: DeviceDefinition = {
       const currentNames = (currentConfig.get("signalNames") as string[]) ?? [];
 
       if (newWidth > currentNames.length) {
-        // Expanding: add new default names
-        const newNames = [...currentNames];
-        for (let i = currentNames.length; i < newWidth; i++) {
-          newNames.push(`D${i}`);
-        }
-        return { signalNames: newNames };
+        // Expanding: add new default names, each one no line has yet
+        return { signalNames: widenedSignalNames(currentNames, newWidth) };
       } else if (newWidth < currentNames.length) {
         // Shrinking: truncate the array
         return { signalNames: currentNames.slice(0, newWidth) };

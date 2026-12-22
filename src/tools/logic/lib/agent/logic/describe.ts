@@ -8,9 +8,9 @@
 
 import { AgentToolError } from "@/core/agent/lib/registry";
 import type { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
-import { constrainNumber, isPinName } from "@/tools/logic/lib/config-values";
+import { constrainNumber, isPinName, nameProblemAt } from "@/tools/logic/lib/config-values";
 import { createDecorationFromDraw } from "@/tools/logic/lib/decoration-geometry";
-import { DEVICE_INDEX, getDeviceDefinition, type DeviceDefinition } from "@/tools/logic/lib/devices";
+import { DEVICE_INDEX, getDeviceDefinition, type ConfigFieldMetadata, type DeviceDefinition } from "@/tools/logic/lib/devices";
 import type {
   Decoration,
   DecorationId,
@@ -122,7 +122,7 @@ export function configValue(definition: DeviceDefinition, current: unknown, key:
     if (constrainNumber(value, field, type === "integer") !== value) throw refuse(rangeOf(field));
     return value;
   }
-  if (type === "string-array") return nameList(key, current, text);
+  if (type === "string-array") return nameList(key, current, text, field);
   return text;
 }
 
@@ -136,7 +136,7 @@ function rangeOf(field: { min?: number; max?: number } | undefined): string {
  * name the panel's field takes, and as many as the list holds now, since the
  * panel edits the names in place and another key decides how many there are.
  */
-function nameList(key: string, current: unknown, text: string): string[] {
+function nameList(key: string, current: unknown, text: string, field: Pick<ConfigFieldMetadata, "reserved"> | undefined): string[] {
   const trimmed = text.trim();
   let names: unknown[];
   if (trimmed.startsWith("[")) {
@@ -154,6 +154,12 @@ function nameList(key: string, current: unknown, text: string): string[] {
   const bad = names.findIndex((name) => typeof name !== "string" || !isPinName(name));
   if (bad !== -1) {
     throw new AgentToolError("invalid-input", `${JSON.stringify(names[bad])} in ${key} is not a name: a letter or an underscore, then letters, digits and underscores.`);
+  }
+  // As the panel's fields: the names are the device's pins, so none twice and none that is another pin's.
+  for (let index = 0; index < names.length; index += 1) {
+    const problem = nameProblemAt(names as string[], index, field);
+    if (problem === "duplicate") throw new AgentToolError("invalid-input", `${JSON.stringify(names[index])} is in ${key} twice: each name is a pin of its own.`);
+    if (problem === "reserved") throw new AgentToolError("invalid-input", `${JSON.stringify(names[index])} in ${key} is the name of a pin the device has already.`);
   }
   if (Array.isArray(current) && names.length !== current.length) {
     throw new AgentToolError("invalid-input", `${key} holds ${current.length} names and ${names.length} were given; how many there are follows the device's other config.`);

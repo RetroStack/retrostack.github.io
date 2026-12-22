@@ -129,6 +129,12 @@ export type ConfigFieldMetadata = {
   label?: string;
   /** Description/tooltip text */
   description?: string;
+  /**
+   * Names no entry of a string-array may take: the device's pins that the
+   * list does not name, such as a Bus Maker's BUS. The entries are pins, and
+   * one named as another pin would take its place.
+   */
+  reserved?: readonly string[];
 };
 
 /**

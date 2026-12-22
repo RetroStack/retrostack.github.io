@@ -25,6 +25,7 @@ import type {
   ConfigMetadata,
 } from "@/tools/logic/lib/devices/index";
 import { isBusValue } from "@/tools/logic/lib/types";
+import { widenedSignalNames } from "@/tools/logic/lib/config-values";
 import { getDisplayValueColor } from "@/tools/logic/lib/utils";
 import { BidirectionalPinLine } from "@/tools/logic/components/BidirectionalPinLine";
 
@@ -202,12 +203,8 @@ export const REFERENCE_POINT_DEFINITION: DeviceDefinition = {
       const currentNames = (currentConfig.get("signalNames") as string[]) ?? [];
 
       if (newWidth > currentNames.length) {
-        // Expanding: add new default names
-        const newNames = [...currentNames];
-        for (let i = currentNames.length; i < newWidth; i++) {
-          newNames.push(`D${i}`);
-        }
-        return { signalNames: newNames };
+        // Expanding: add new default names, each one no line has yet
+        return { signalNames: widenedSignalNames(currentNames, newWidth) };
       } else if (newWidth < currentNames.length) {
         // Shrinking: truncate the array
         return { signalNames: currentNames.slice(0, newWidth) };

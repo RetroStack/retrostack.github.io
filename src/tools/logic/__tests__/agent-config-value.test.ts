@@ -100,6 +100,37 @@ describe("a list", () => {
   });
 });
 
+describe("a list of signal names", () => {
+  /** As `read`, for a device whose bus has four lines. */
+  const readFour = (type: string, text: string) => configValue(getDeviceDefinition(type)!, ["D0", "D1", "D2", "D3"], "signalNames", text);
+  const refusalOfFour = (type: string, text: string) => {
+    try {
+      readFour(type, text);
+    } catch (error) {
+      return { code: (error as { code?: string }).code, message: (error as Error).message };
+    }
+    return undefined;
+  };
+
+  it("is refused when two of them are the same: each is a pin of its own", () => {
+    for (const type of ["BUS_MAKER", "BUS_SPLITTER", "REFERENCE_POINT"]) {
+      expect(refusalOfFour(type, "D0,D0,D2,D3")).toMatchObject({ code: "invalid-input", message: expect.stringContaining("twice") });
+      expect(refusalOfFour(type, '["A","B","C","A"]')).toMatchObject({ code: "invalid-input", message: expect.stringContaining("twice") });
+    }
+  });
+
+  it("is refused when one of them is the bus pin of a maker or a splitter", () => {
+    for (const type of ["BUS_MAKER", "BUS_SPLITTER"]) {
+      expect(refusalOfFour(type, "BUS,D1,D2,D3")).toMatchObject({ code: "invalid-input", message: expect.stringContaining("BUS") });
+    }
+  });
+
+  it("may hold BUS where no pin has that name, and names that differ by case", () => {
+    expect(readFour("REFERENCE_POINT", "BUS,D1,D2,D3")).toEqual(["BUS", "D1", "D2", "D3"]);
+    expect(readFour("BUS_MAKER", "a,A,b,B")).toEqual(["a", "A", "b", "B"]);
+  });
+});
+
 describe("a read-only key", () => {
   it("is refused", () => {
     expect(refusal("FREE_CLOCK", "isTickDriven", "false")).toMatchObject({ code: "invalid-input" });

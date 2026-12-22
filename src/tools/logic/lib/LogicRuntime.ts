@@ -1983,6 +1983,22 @@ export class LogicRuntime {
             pinName: to.pinName,
             details: { from: { deviceId: fromDeviceId, pinName: fromPinName }, to },
           });
+        } else if (Array.isArray(fromPinDef.width) && Array.isArray(toPinDef.width)) {
+          // A bus carries its lines by name. Two pins of one width were
+          // held to nothing more: a maker whose lines were renamed fed a
+          // splitter that read the old names, every output of it High-Z,
+          // and nothing said why. The order of the names does not matter.
+          const carried = fromPinDef.width;
+          const read = toPinDef.width;
+          if (carried.some((name) => !read.includes(name)) || read.some((name) => !carried.includes(name))) {
+            warnings.push({
+              type: "warning",
+              code: "BUS_SIGNAL_MISMATCH",
+              message: `Bus signal names differ: the source carries ${carried.join(", ")} and the target reads ${read.join(", ")}. A line the other side does not name is not connected`,
+              deviceId: to.deviceId,
+              pinName: to.pinName,
+            });
+          }
         }
       }
     }

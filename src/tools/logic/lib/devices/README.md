@@ -402,7 +402,7 @@ getConfigMetadata: (): ConfigMetadata => ({
 | `"integer"` | Whole number | Number input (step=1) |
 | `"boolean"` | True/false | Toggle switch |
 | `"percentage"` | 0-1 stored, 0-100% displayed | Slider |
-| `"string-array"` | Array of strings (e.g., pin names) | List of text inputs |
+| `"string-array"` | Array of distinct names (e.g., pin names) | List of text inputs |
 | `"readonly"` | Display only | Static text |
 
 ### Config Field Options
@@ -416,6 +416,11 @@ getConfigMetadata: (): ConfigMetadata => ({
   description: "Number of items"  // Tooltip
 }
 ```
+
+A `"string-array"` holds names that key pins or bus lines, so the panel and the
+agent's tools refuse an entry that is not spelled as a name or that another
+entry has already. `reserved: ["BUS"]` names the device's pins that the list
+does not hold, which no entry may take either.
 
 ### Dependent Config Updates (onConfigChange)
 When one config field depends on another (e.g., pin names depending on pin count), use `onConfigChange`:
@@ -1160,6 +1165,12 @@ const PIN_CONFIG: PinConfiguration = {
   },
 };
 ```
+
+A bus carries its lines by name. Two bus pins of different widths cannot be
+wired together (`BUS_WIDTH_MISMATCH`, an error); two of one width that name
+their lines differently can, and `validate()` then warns with
+`BUS_SIGNAL_MISMATCH`, since a line the other side does not name is not
+connected. The order of the names does not matter.
 
 ### Bus Value Types
 

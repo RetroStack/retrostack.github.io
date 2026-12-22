@@ -37,9 +37,10 @@ function Select({ deviceId, onRuntime }: { deviceId: DeviceId; onRuntime: (runti
   return null;
 }
 
-function mountWith(type: string) {
+function mountWith(type: string, config: Record<string, unknown> = {}) {
   const seed = new LogicRuntime();
   const deviceId = seed.addDevice(type);
+  for (const [key, value] of Object.entries(config)) seed.setConfig(deviceId, key, value);
   const data: SchematicData = { version: 1, runtime: seed.serialize(), positions: new Map([[deviceId, { x: 40, y: 40 }]]) };
   let live!: LogicRuntime;
   render(
@@ -190,5 +191,70 @@ describe("what a text field shows", () => {
     expect(config("ref")).toBe("U7");
     expect(ref).toHaveValue("U7");
     expect(ref).not.toHaveStyle({ textTransform: "uppercase" });
+  });
+});
+
+/*
+ * The names are the device's pins. The field checked how a name is spelled
+ * and nothing else: renaming D1 to D0 made one pin of two, and a line named
+ * BUS took the place of the device's own bus pin.
+ */
+describe("a signal name that is taken", () => {
+  /** Whether a field is drawn as one that will not be taken: in the error colour. */
+  const marked = (field: HTMLElement) => field.style.color === "var(--status-error)";
+
+  it.each(["BUS_MAKER", "BUS_SPLITTER", "REFERENCE_POINT"])("is not given to a second line of a %s", (type) => {
+    const { config, pins } = mountWith(type, { busWidth: 4, signalNames: ["D0", "D1", "D2", "D3"] });
+    const before = config("signalNames") as string[];
+    const pinsBefore = pins();
+    const field = screen.getByDisplayValue(before[1]!);
+
+    fireEvent.change(field, { target: { value: before[0] } });
+    expect(marked(field)).toBe(true);
+    fireEvent.blur(field);
+
+    expect(config("signalNames")).toEqual(before);
+    expect(pins()).toEqual(pinsBefore);
+    expect(field).toHaveValue(before[1]);
+    expect(marked(field)).toBe(false);
+  });
+
+  it.each(["BUS_MAKER", "BUS_SPLITTER"])("is not the bus pin's own name, on a %s", (type) => {
+    const { config, pins } = mountWith(type);
+    const before = config("signalNames") as string[];
+    const field = screen.getByDisplayValue(before[0]!);
+
+    fireEvent.change(field, { target: { value: "BUS" } });
+    expect(marked(field)).toBe(true);
+    fireEvent.blur(field);
+
+    expect(config("signalNames")).toEqual(before);
+    expect(pins()).toContain("BUS");
+    expect(pins()).toHaveLength(before.length + 1);
+  });
+
+  it("may be BUS on a Reference Point, which has no pin of that name", () => {
+    const { config } = mountWith("REFERENCE_POINT");
+    const before = config("signalNames") as string[];
+    const field = screen.getByDisplayValue(before[0]!);
+
+    fireEvent.change(field, { target: { value: "BUS" } });
+    fireEvent.blur(field);
+
+    expect(config("signalNames")).toEqual(["BUS", ...before.slice(1)]);
+  });
+
+  it("is free again once the line that had it is renamed", () => {
+    const { config } = mountWith("BUS_MAKER");
+    const before = config("signalNames") as string[];
+
+    const first = screen.getByDisplayValue(before[0]!);
+    fireEvent.change(first, { target: { value: "CLK" } });
+    fireEvent.blur(first);
+    const second = screen.getByDisplayValue(before[1]!);
+    fireEvent.change(second, { target: { value: before[0] } });
+    fireEvent.blur(second);
+
+    expect(config("signalNames")).toEqual(["CLK", before[0], ...before.slice(2)]);
   });
 });

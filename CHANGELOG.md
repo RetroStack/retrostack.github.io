@@ -918,6 +918,15 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: a bus line cannot take a name another line has, nor
+  BUS on a Bus Maker or Splitter. Either made one pin of two; the
+  Properties panel marks the name and does not take it, and the agent's
+  configure tool refuses it. Widening a bus gives each new line a name
+  no line has.
+- Logic Simulator: a new warning, `BUS_SIGNAL_MISMATCH`, when two bus
+  pins wired together name their lines differently. A maker whose lines
+  were renamed left every output of its splitter High-Z, with no word of
+  why.
 - Logic Simulator: a property field that is only focused and left no
   longer marks the sheet unsaved. Every blur committed what the field
   showed, typed in or not.

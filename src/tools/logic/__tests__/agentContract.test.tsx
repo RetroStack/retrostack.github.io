@@ -496,6 +496,19 @@ runAgentContracts({
         },
       },
       {
+        name: "refuses signal names that would be one pin: a name twice, and the bus pin's own",
+        input: { device: "D0", config: [{ key: "signalNames", value: "D0,D0,D2,D3" }] },
+        arrange: async (ctx) => {
+          await place(ctx, "BUS_MAKER", 200, 80);
+        },
+        assert: async (result, ctx) => {
+          expect(result).toMatchObject({ ok: false, error: { code: "invalid-input", message: expect.stringContaining("twice") } });
+          const reserved = await ctx.call("logic_configure_device", { device: "D0", config: [{ key: "signalNames", value: "BUS,D1,D2,D3" }] });
+          expect(reserved).toMatchObject({ ok: false, error: { code: "invalid-input" } });
+          expect((await schematic(ctx)).devices[0].config.signalNames).toEqual(["D0", "D1", "D2", "D3"]);
+        },
+      },
+      {
         name: "refuses a key the device sets itself",
         input: { device: "D0", config: [{ key: "isTickDriven", value: "false" }] },
         arrange: async (ctx) => {
@@ -1065,6 +1078,22 @@ runAgentContracts({
         assert: (result) => {
           const { errors, warnings } = resultOf<{ errors: { deviceId?: string }[]; warnings: { deviceId?: string }[] }>(result);
           expect([...errors, ...warnings].some((problem) => JSON.stringify(problem).includes("D0"))).toBe(true);
+        },
+      },
+      {
+        name: "reports a bus whose two ends name their lines differently",
+        input: {},
+        arrange: async (ctx) => {
+          await place(ctx, "BUS_MAKER", 100, 80);
+          await place(ctx, "BUS_SPLITTER", 300, 80);
+          await connect(ctx, "D0.BUS", "D1.BUS");
+          await ok(ctx, "logic_configure_device", { device: "D0", config: [{ key: "signalNames", value: "A,B,C,D" }] });
+        },
+        assert: (result) => {
+          const { warnings } = resultOf<{ warnings: { code: string; deviceId?: string; pinName?: string; message: string }[] }>(result);
+          expect(warnings.filter((warning) => warning.code === "BUS_SIGNAL_MISMATCH")).toEqual([
+            expect.objectContaining({ deviceId: "D1", pinName: "BUS", message: expect.stringContaining("A, B, C, D") }),
+          ]);
         },
       },
     ],
