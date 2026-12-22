@@ -230,7 +230,7 @@ export const charromGetShared = defineAgentTool({
 export const charromSaveShared = defineAgentTool({
   name: "charrom_save_shared",
   title: "Save the shared set",
-  description: "Save the shared character set to the library and open it in the editor, as Import to Library does.",
+  description: "Save the shared character set to the library and open it in the editor, as Save to Library does.",
   inputSchema: s.object({ name: s.string({ maxLength: 200, description: "The name to save it under (default: the link's)" }) }),
   effect: "edit",
   untrustedOutput: true,

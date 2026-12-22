@@ -1460,6 +1460,14 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Character ROM Editor: a shared set whose save fails stays on the page,
+  with the reason beside the button and in a toast, and can be saved
+  again. The page showed "Unable to Load" in its place. A save that
+  works says "Saved to library", also when an agent's
+  `charrom_save_shared` makes it. The page is one of the site's now,
+  with its header, title and footer.
+- The button that keeps a shared item reads "Save to Library" in the
+  Character ROM Editor, the Binary ROM Editor and Chiptune Studio.
 - ROM Export: a zip of several sets keeps every set. Two sets of one
   name, or of names that come to the same file name ("C64 Upper" and
   "c64-upper"), were written to one entry and the first was lost; the

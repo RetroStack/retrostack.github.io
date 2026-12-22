@@ -111,7 +111,7 @@ export function Page() {
 
           <div className="flex gap-2">
             <Button onClick={() => void handleSave()} variant="pink" disabled={isSaving}>
-              {isSaving ? "Saving…" : "Save to my library"}
+              {isSaving ? "Saving…" : "Save to Library"}
             </Button>
             <Button href={CHIPTUNE_BASE_PATH} variant="cyan">
               No thanks

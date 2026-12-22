@@ -213,10 +213,11 @@ runAgentContracts({
     ],
     charrom_save_shared: [
       {
-        name: "saves the set under the link's name, as Import to Library does, and opens it",
+        name: "saves the set under the link's name, as Save to Library does, says so, and opens it",
         input: {},
         assert: (outcome) => {
           expect(outcome).toEqual({ ok: true, result: { id: "stored-1", name: "Shared font", navigatingTo: "/tools/character-rom-editor/edit?id=stored-1" } });
+          expect(toasts).toContain("Saved to library");
           expect(lastSaved().metadata).toMatchObject({ origin: "shared", source: "Shared via URL", description: "From a friend" });
           expect(lastSaved().characters).toEqual(SHARED_CHARACTERS);
         },

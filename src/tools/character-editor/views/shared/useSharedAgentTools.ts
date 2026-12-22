@@ -1,6 +1,6 @@
 /**
  * The Character ROM Editor Shared page's agent tools: reading the set a link
- * carries, glyphs as rows of text, and saving it as Import to Library does.
+ * carries, glyphs as rows of text, and saving it as Save to Library does.
  *
  * @module tools/character-editor/views/shared/useSharedAgentTools
  */
@@ -12,9 +12,8 @@ import { AgentToolError } from "@/core/agent/lib/registry";
 import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
 import { SHARED_SPECS } from "@/tools/character-editor/lib/agent/specs";
 import { characterRows } from "@/tools/character-editor/lib/glyphText";
-import { buildSharedSet, type SharedSet } from "@/tools/character-editor/lib/library/newSets";
-import { editHref, saveUnderFreeName } from "@/tools/character-editor/lib/library/setActions";
-import type { CharacterSet } from "@/tools/character-editor/lib/types";
+import type { SharedSet } from "@/tools/character-editor/lib/library/newSets";
+import { editHref } from "@/tools/character-editor/lib/library/setActions";
 
 export interface SharedAgentState {
   loading: boolean;
@@ -22,8 +21,8 @@ export interface SharedAgentState {
   shared: SharedSet | null;
   /** The name in the page's Save as field. */
   importName: string;
-  save(set: CharacterSet): Promise<string>;
-  nameExists(name: string): Promise<boolean>;
+  /** Saves the link's set under a name, as the page's button does, and answers what it was saved as. */
+  saveShared(shared: SharedSet, name: string): Promise<{ id: string; name: string }>;
   push(href: string): void;
 }
 
@@ -54,8 +53,7 @@ export function useSharedAgentTools(state: SharedAgentState): void {
         };
       },
       charrom_save_shared: async ({ name }) => {
-        const set = buildSharedSet(shared(), name ?? latest.current.importName);
-        const saved = await saveUnderFreeName(latest.current, set);
+        const saved = await latest.current.saveShared(shared(), name ?? latest.current.importName);
         return navigateAfterCall(latest.current.push, editHref(saved.id), saved);
       },
       charrom_go_to: (input) => charromGoToBinding(latest.current.push)(input),

@@ -128,7 +128,7 @@ export interface SharedSet {
   config: CharacterSetConfig;
 }
 
-/** The set Import to Library saves from a share link, under the name given or the link's own. */
+/** The set Save to Library saves from a share link, under the name given or the link's own. */
 export function buildSharedSet(shared: SharedSet, name: string): CharacterSet {
   const now = Date.now();
   return {

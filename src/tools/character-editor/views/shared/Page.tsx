@@ -11,6 +11,8 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/core/components/Button";
+import { useToast } from "@/core/components/toast/useToast";
+import { PageLayout } from "@/layout/PageLayout";
 import { CharacterPreviewGrid } from "@/tools/character-editor/components/character/CharacterGrid";
 import { decodeCharacterSet, getHashFromUrl } from "@/tools/character-editor/lib/storage/sharing";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
@@ -19,19 +21,32 @@ import { editHref, saveUnderFreeName } from "@/tools/character-editor/lib/librar
 import { useSharedAgentTools } from "@/tools/character-editor/views/shared/useSharedAgentTools";
 
 /**
- * A character set someone shared by link: a preview, and Import to Library.
+ * A character set someone shared by link: a preview, and Save to Library.
  */
 export function Page() {
   const router = useRouter();
+  const toast = useToast();
   const { save, nameExists } = useCharacterLibrary();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [decodedSet, setDecodedSet] = useState<SharedSet | null>(null);
   const [importing, setImporting] = useState(false);
+  // A save that failed. Not `error`, which is for a link that cannot be read: the set is on the page.
+  const [importError, setImportError] = useState<string | null>(null);
   const [importName, setImportName] = useState("");
 
-  useSharedAgentTools({ loading, error, shared: decodedSet, importName, save, nameExists, push: router.push });
+  /** Saves the link's set under `name` and says so. The button and the agent's tool both save through here. */
+  const saveShared = useCallback(
+    async (shared: SharedSet, name: string) => {
+      const saved = await saveUnderFreeName({ save, nameExists }, buildSharedSet(shared, name));
+      toast.success("Saved to library");
+      return saved;
+    },
+    [save, nameExists, toast],
+  );
+
+  useSharedAgentTools({ loading, error, shared: decodedSet, importName, saveShared, push: router.push });
 
   // Decode the shared character set from URL hash
   useEffect(() => {
@@ -60,69 +75,56 @@ export function Page() {
     if (!decodedSet) return;
 
     setImporting(true);
+    setImportError(null);
     try {
-      const saved = await saveUnderFreeName({ save, nameExists }, buildSharedSet(decodedSet, importName));
+      const saved = await saveShared(decodedSet, importName);
       router.push(editHref(saved.id));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to import character set");
+      // The preview stays: the set loaded, and the save can be tried again.
+      const message = e instanceof Error ? e.message : "The character set could not be saved.";
+      setImportError(message);
+      toast.error(message);
     } finally {
       setImporting(false);
     }
-  }, [decodedSet, importName, save, nameExists, router]);
+  }, [decodedSet, importName, saveShared, router, toast]);
 
-  // Loading state
+  const layout = (content: React.ReactNode) => (
+    <PageLayout
+      title="Shared Character Set"
+      titleColor="amber"
+      description="Preview this character set and save it to your library"
+      backUrl="/tools/character-rom-editor"
+      backText="Back to Library"
+    >
+      {content}
+    </PageLayout>
+  );
+
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-retro-dark">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 border-2 border-retro-cyan border-t-transparent rounded-full animate-spin" />
-          <span className="text-sm text-gray-400">Loading shared character set...</span>
-        </div>
-      </div>
+    return layout(
+      <div className="flex flex-col items-center gap-4 py-16">
+        <div className="w-12 h-12 border-2 border-retro-cyan border-t-transparent rounded-full animate-spin" />
+        <span className="text-sm text-gray-400">Loading shared character set...</span>
+      </div>,
     );
   }
 
-  // Error state
+  // A link that cannot be read
   if (error || !decodedSet) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-retro-dark p-4">
-        <div className="w-full max-w-md text-center">
-          <svg className="w-16 h-16 mx-auto mb-4 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={1.5}
-              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-            />
-          </svg>
-          <h1 className="text-xl font-medium text-white mb-2">Unable to Load</h1>
-          <p className="text-gray-400 mb-6">{error || "Invalid share link"}</p>
-          <Link href="/tools/character-rom-editor">
-            <Button variant="cyan">Go to Library</Button>
-          </Link>
-        </div>
-      </div>
+    return layout(
+      <div className="card-retro p-6 text-center max-w-xl">
+        <p className="text-sm text-red-400 mb-4">{error || "Invalid share link"}</p>
+        <Button href="/tools/character-rom-editor" variant="cyan">
+          Go to Library
+        </Button>
+      </div>,
     );
   }
 
-  return (
-    <div className="min-h-screen bg-retro-dark p-4 md:p-8">
-      <div className="max-w-2xl mx-auto">
-        {/* Header */}
-        <div className="mb-8">
-          <Link
-            href="/tools/character-rom-editor"
-            className="inline-flex items-center gap-1 text-sm text-gray-400 hover:text-retro-cyan transition-colors mb-4"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
-            Back to Library
-          </Link>
-          <h1 className="text-2xl font-medium text-white">Shared Character Set</h1>
-          <p className="text-gray-400 mt-1">Preview and import this character set</p>
-        </div>
-
+  return layout(
+    <>
+      <div className="max-w-2xl">
         {/* Character set card */}
         <div className="bg-retro-navy border border-retro-grid/50 rounded-lg overflow-hidden">
           {/* Preview header */}
@@ -182,12 +184,17 @@ export function Page() {
             </div>
             <div className="flex gap-2">
               <Button onClick={handleImport} disabled={importing} variant="cyan" className="flex-1">
-                {importing ? "Importing..." : "Import to Library"}
+                {importing ? "Saving..." : "Save to Library"}
               </Button>
               <Link href="/tools/character-rom-editor">
                 <Button variant="ghost">Cancel</Button>
               </Link>
             </div>
+            {importError && (
+              <p role="alert" className="mt-3 text-sm text-red-400">
+                {importError}
+              </p>
+            )}
           </div>
         </div>
 
@@ -196,11 +203,11 @@ export function Page() {
           <h3 className="text-xs font-medium text-gray-400 mb-2">About shared character sets</h3>
           <ul className="text-xs text-gray-400 space-y-1">
             <li>This character set was shared via URL and is not stored on any server.</li>
-            <li>Importing will save a copy to your browser&apos;s local storage.</li>
+            <li>Saving keeps a copy in your browser&apos;s local storage.</li>
             <li>The original sharer will not see your changes.</li>
           </ul>
         </div>
       </div>
-    </div>
+    </>,
   );
 }
