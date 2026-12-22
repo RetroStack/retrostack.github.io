@@ -1,0 +1,1 @@
+(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["object"==typeof document?document.currentScript:void 0,338389,t=>{"use strict";var r=t.i(282483);t.s(["characterStorage",()=>r.characterStorage])}]);

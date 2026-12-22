@@ -1,0 +1,10 @@
+{
+  "formatVersion": 1,
+  "kind": "import-report",
+  "warnings": [],
+  "skipped": {
+    "TRS80_Model_I_Keyboard_ALPS_E1.kicad_pcb": {"image":2}
+  },
+  "hierarchy": [],
+  "crossref": []
+}
