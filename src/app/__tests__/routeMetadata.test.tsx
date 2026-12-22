@@ -67,21 +67,10 @@ function load(file: string): RouteModule {
 }
 
 /**
- * The two routes that export no `metadata` object.
- *
- * The home page is deliberate — it inherits the root layout's title and
- * description, which are the site's own. The character editor's shared page is
- * not: it is a `"use client"` component, and a client module cannot export
- * `metadata` at all, so a shared-character-set link falls back to the site
- * default in the browser tab and in every link preview. That is a consequence
- * of the page being a stateful view living in the routing layer, which
- * `docs/follow-ups.md` §2 already flags. Recorded here as an exception with a
- * reason, not fixed.
+ * The one route that exports no `metadata` object: the home page, which
+ * inherits the root layout's title and description - the site's own.
  */
-const WITHOUT_METADATA = new Set([
-  "src/app/page.tsx",
-  "src/app/tools/character-rom-editor/shared/page.tsx",
-]);
+const WITHOUT_METADATA = new Set(["src/app/page.tsx"]);
 
 describe("the route tree", () => {
   it("was found", () => {

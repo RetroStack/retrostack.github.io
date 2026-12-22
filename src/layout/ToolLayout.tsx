@@ -73,7 +73,7 @@ export function ToolLayout({
         id="main-content"
         className={`
           flex-1 bg-retro-dark
-          ${!toolbar ? "mt-[var(--header-height)]" : ""}
+          ${!toolbar?.length ? "mt-[var(--header-height)]" : ""}
           ${fullHeight ? "tool-canvas overflow-hidden" : ""}
           ${className}
         `}

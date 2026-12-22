@@ -48,18 +48,14 @@ not visited since the old build still depends on them.
 
 ## 2. Architectural coupling
 
-Two of the three rows resolved since the last revision: `rom-export` was
-folded into `character-editor/views/rom-export/` (its route imports the view,
-the `*OptionsPanel` components live in its `components/`, and `rom-export`
-left the ESLint `TOOLS` list), and `core/` no longer reaches into tools
+All three rows are resolved: `rom-export` was folded into
+`character-editor/views/rom-export/` (its route imports the view, the
+`*OptionsPanel` components live in its `components/`, and `rom-export` left
+the ESLint `TOOLS` list); `core/` no longer reaches into tools
 (`useOnboarding` lost its tool-key import, `DatabaseCorruptionDialog` lost its
-tool-name string match, `useSimplifiedMode` is deleted). What remains:
-
-### A stateful view in the routing layer
-`src/app/tools/character-rom-editor/shared/page.tsx` is 240 lines with six
-`useState` hooks, URL-hash decoding and save-to-library logic. CLAUDE.md
-declares `src/app/` routing-only, and the binary editor's thin sibling already
-does it correctly.
+tool-name string match, `useSimplifiedMode` is deleted); and the character
+editor's shared route is a thin wrapper around its view, with metadata of its
+own, as the binary editor's is.
 
 ---
 

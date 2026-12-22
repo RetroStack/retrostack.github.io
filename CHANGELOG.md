@@ -1460,6 +1460,10 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Character ROM Editor: a shared character set's page has a title and
+  description of its own ("Shared Character Set - RetroStack"), where
+  the tab and link previews showed the site's default. A tool page
+  given a toolbar with no items no longer starts under the site header.
 - Files: the details show the file as it is after Lock, Pin or Rename.
   They kept the file as it was when it was selected: Lock went on
   reading "Lock" and locked again, Delete stayed on for a locked file,

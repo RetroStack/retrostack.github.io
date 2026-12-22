@@ -135,6 +135,19 @@ describe("ToolLayout", () => {
     expect(screen.getByText("the tool")).toBeInTheDocument();
   });
 
+  it("keeps the page below the fixed header with no toolbar, and leaves that room to a toolbar that has items", () => {
+    const { unmount } = render(<ToolLayout title="Tool">x</ToolLayout>);
+    expect(screen.getByRole("main")).toHaveClass("mt-[var(--header-height)]");
+    unmount();
+
+    render(
+      <ToolLayout title="Tool" toolbar={[{ id: "save", label: "Save", icon: <span />, onClick: () => {} }]}>
+        x
+      </ToolLayout>,
+    );
+    expect(screen.getByRole("main")).not.toHaveClass("mt-[var(--header-height)]");
+  });
+
   it("hides the footer by default", () => {
     render(<ToolLayout title="Tool">x</ToolLayout>);
 
@@ -201,20 +214,19 @@ describe("ToolLayout", () => {
     expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
   });
 
-  it("renders no bar for an empty toolbar — but also stops reserving the header's height", () => {
+  it("renders no bar for an empty toolbar, and still keeps the page below the fixed header", () => {
     const { container } = render(
       <ToolLayout title="Tool" toolbar={[]}>
         x
       </ToolLayout>,
     );
 
-    // Two conditions that disagree: the bar is gated on
-    // `toolbar && toolbar.length > 0`, while the top margin is gated on
-    // `!toolbar` alone. An empty array is truthy, so it renders no toolbar
-    // *and* no offset, and the content sits under the fixed header. Pinned as
-    // it behaves; reported, not fixed.
-    expect(container.querySelector("main")!.className).not.toMatch(/mt-\[var\(--header-height\)\]/);
+    // The bar is drawn only when the toolbar has items, and it is the bar that
+    // carries the room for the fixed header. The margin used to be given up
+    // for any toolbar, an empty list included, so the page then had neither
+    // and began underneath the header.
     expect(container.querySelector("[data-toolbar]")).toBeNull();
+    expect(screen.getByRole("main")).toHaveClass("mt-[var(--header-height)]");
   });
 });
 

@@ -1,8 +1,12 @@
-"use client";
-
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CharacterEditorToolWrapper } from "@/tools/character-editor/components/CharacterEditorToolWrapper";
 import { Page as SharedPageContent } from "@/tools/character-editor/views/shared/Page";
+
+export const metadata: Metadata = {
+  title: "Shared Character Set - RetroStack",
+  description: "View a character set from a RetroStack share link, and save it to your library.",
+};
 
 export default function SharedPage() {
   return (
