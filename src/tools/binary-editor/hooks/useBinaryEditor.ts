@@ -45,6 +45,8 @@ export interface UseBinaryEditorOptions {
   onChange?: (doc: BinaryDocument) => void;
   /** Callback when save completes */
   onSave?: (doc: BinaryDocument) => void;
+  /** Called whenever the open document has been written to the store, by a save or an auto-save */
+  onPersist?: (doc: BinaryDocument) => void;
   /** Where documents are saved (defaults to the shared IndexedDB); inject a stub in tests */
   documentStorage?: EditorDocumentStorage;
   /** Where display settings and recent files live (defaults to localStorage) */
@@ -206,6 +208,7 @@ export function useBinaryEditor({
   autoSaveInterval = 30000,
   onChange,
   onSave,
+  onPersist,
   documentStorage = indexedDBDocumentStorage,
   settingsStorage = defaultSettingsStorage,
 }: UseBinaryEditorOptions = {}): UseBinaryEditorResult {
@@ -328,6 +331,11 @@ export function useBinaryEditor({
 
   // What the editor holds now, for code that finishes later than it started.
   const latestRef = useRef({ document, data, isDirty, documentStorage });
+  // Read when a write lands, so `persisted` keeps one identity whatever the caller passes.
+  const onPersistRef = useRef(onPersist);
+  useEffect(() => {
+    onPersistRef.current = onPersist;
+  });
   useEffect(() => {
     latestRef.current = { document, data, isDirty, documentStorage };
   });
@@ -348,6 +356,7 @@ export function useBinaryEditor({
       setAutoSaveError(null);
       markClean(written.data);
       setBookmarksDirty(!sameBookmarks(now.bookmarks, written.bookmarks));
+      onPersistRef.current?.(written);
     },
     [markClean],
   );

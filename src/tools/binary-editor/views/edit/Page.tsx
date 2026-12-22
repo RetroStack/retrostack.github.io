@@ -120,7 +120,40 @@ export function Page() {
     onSave: (doc) => {
       showToast(`Saved ${doc.name}`, "success");
     },
+    // The URL names the stored document the editor holds. A handed-over file, a new
+    // document or a file opened here has no URL of its own until it is stored; without
+    // one, a reload after saving found an empty editor, or the document opened before.
+    onPersist: (doc) => {
+      const named = searchParams.get("charSetId") ? `char-${searchParams.get("charSetId")}` : searchParams.get("id");
+      if (named === doc.id) return;
+      const params = new URLSearchParams(searchParams);
+      params.delete("charSetId");
+      params.set("id", doc.id);
+      router.replace(`/tools/binary-rom-editor/edit?${params}`);
+    },
   });
+
+  /*
+   * The document is read through a ref, not from the render scope.
+   *
+   * `SaveAsModal` captures `onSave` when its own `handleSave` is memoised, and
+   * that snapshot can be older than the page's current render - confirming the
+   * dialog was reaching a closure built before the document finished loading,
+   * where `editor.document` is still null. The early return then resolved
+   * without writing, and `handleSave` closes the dialog unconditionally
+   * afterwards, so a lost save was indistinguishable from a successful one.
+   *
+   * A ref cannot go stale, so the handler always sees the document the page is
+   * actually showing. The null branch is now defensive rather than reachable -
+   * every load path ends at `createEmptyDocument()` - but it reports instead of
+   * returning silently, because a silent return there is what hid this for as
+   * long as it did.
+   *
+   * The load effect reads it too, to tell whether the URL names the document
+   * the editor already holds.
+   */
+  const documentRef = useRef(editor.document);
+  documentRef.current = editor.document;
 
   // A character ROM is saved into its set, which takes the bytes only at the
   // size it was opened with, and not at all when the set is built in.
@@ -215,9 +248,23 @@ export function Page() {
       let opening: string | null = null;
 
       try {
+        const charSetId = searchParams.get("charSetId");
+        const docId = searchParams.get("id");
+
+        // A document the URL names is the one to show, whatever was handed over
+        // before it. The handed-over file used to win every later run of this
+        // load: after Save As the URL named the copy while the editor, and its
+        // auto-save with it, stayed with the file.
+        if (charSetId || docId) pendingDocumentRef.current = null;
+
+        // The editor already holds it: the URL takes a document's id once it is
+        // stored (see `onPersist`). Loading it again would throw away the undo
+        // history and the selection.
+        if (docId && documentRef.current?.id === docId) return;
+
         // A file staged by the landing page or library; consumed on read so a
-        // refresh does not re-import it.
-        if (!pendingDocumentRef.current) {
+        // refresh does not re-import it. Not when the URL names a document.
+        if (!pendingDocumentRef.current && !charSetId && !docId) {
           const pending = takePendingFile();
           if (pending) {
             const bytes = base64ToBytes(pending.data);
@@ -238,7 +285,6 @@ export function Page() {
           }
         } else {
           // Check for character set ID in URL params (from character editor link)
-          const charSetId = searchParams.get("charSetId");
           if (charSetId) {
             opening = `char-${charSetId}`;
             const doc = await loadCharacterRom(charSetId, { rethrow: true });
@@ -249,7 +295,6 @@ export function Page() {
             }
           } else {
             // Check for document ID in URL params
-            const docId = searchParams.get("id");
             if (docId) {
               opening = docId;
               // Check if this is a character ROM (IDs start with 'char-')
@@ -389,25 +434,6 @@ export function Page() {
   const handleSaveAs = useCallback(() => {
     modals.open("saveAs");
   }, []);
-
-  /*
-   * The document is read through a ref, not from the render scope.
-   *
-   * `SaveAsModal` captures `onSave` when its own `handleSave` is memoised, and
-   * that snapshot can be older than the page's current render - confirming the
-   * dialog was reaching a closure built before the document finished loading,
-   * where `editor.document` is still null. The early return then resolved
-   * without writing, and `handleSave` closes the dialog unconditionally
-   * afterwards, so a lost save was indistinguishable from a successful one.
-   *
-   * A ref cannot go stale, so the handler always sees the document the page is
-   * actually showing. The null branch is now defensive rather than reachable -
-   * every load path ends at `createEmptyDocument()` - but it reports instead of
-   * returning silently, because a silent return there is what hid this for as
-   * long as it did.
-   */
-  const documentRef = useRef(editor.document);
-  documentRef.current = editor.document;
 
   /** Save As without leaving: the new document's id, or null when there is no document. */
   const saveDocumentAs = useCallback(

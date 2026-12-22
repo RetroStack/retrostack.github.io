@@ -1460,6 +1460,11 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Binary ROM Editor: a file opened from the library gets a URL of its
+  own once it is saved, so a reload opens it where it found an empty
+  editor. And after Save As or Duplicate the editor shows the copy the
+  URL names; it stayed with the file that was opened, and auto-save
+  went on writing that one.
 - Binary ROM Editor: the assembly importer reads Motorola sources.
   `fdb` words are written high byte first, a label without a colon
   (`TABLE FCB $01`) no longer makes its line vanish, `.word -1` is

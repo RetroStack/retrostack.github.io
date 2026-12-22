@@ -11,7 +11,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { createStoredBinaryDocument, openBinaryEditorWithBytes, rampBytes } from "./support/binaryEditor";
 import { suppressFirstRunOverlays } from "./support/firstRunOverlays";
 import { collectPageErrors } from "./support/pageErrors";
-import { gotoSettled } from "./support/settle";
+import { gotoSettled, reloadSettled } from "./support/settle";
 
 // The editor opens its tips overlay on a first visit, a moment after the
 // document. Its backdrop takes every click meant for the grid.
@@ -98,6 +98,29 @@ test.describe("Binary ROM Editor - Opening a file", () => {
       buffer: Buffer.from(":04000000DEADBEEFC4\n:00000001FF\n"),
     });
 
+    await expect(hexCell(page, 0)).toHaveText("DE", { timeout: 30_000 });
+    await expect(hexCell(page, 3)).toHaveText("EF");
+    await expect(hexCell(page, 4)).toHaveCount(0);
+  });
+});
+
+test.describe("Binary ROM Editor - A file opened from the library", () => {
+  // It opens at /edit with no id. Saved, it still had none: a reload found an empty editor.
+  test("has a URL of its own once it is saved, and is there after a reload", async ({ page }) => {
+    await gotoSettled(page, "/tools/binary-rom-editor");
+    await page.locator("input[type='file']").setInputFiles({
+      name: "boot.rom",
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from([0xde, 0xad, 0xbe, 0xef]),
+    });
+    await expect(hexCell(page, 0)).toHaveText("DE", { timeout: 30_000 });
+    expect(new URL(page.url()).searchParams.get("id")).toBeNull();
+
+    await page.getByTestId("hex-data-grid").focus();
+    await page.keyboard.press("Control+s");
+
+    await expect(page).toHaveURL(/\/edit\/?\?id=[\w-]+$/, { timeout: 15_000 });
+    await reloadSettled(page);
     await expect(hexCell(page, 0)).toHaveText("DE", { timeout: 30_000 });
     await expect(hexCell(page, 3)).toHaveText("EF");
     await expect(hexCell(page, 4)).toHaveCount(0);

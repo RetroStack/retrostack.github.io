@@ -28,9 +28,10 @@ import { createDocumentFromFile } from "@/tools/binary-editor/lib/types";
 // One object for the life of a test, as the real hook's is for the life of a URL.
 let mockSearchParams = new URLSearchParams();
 const mockPush = jest.fn();
+const mockReplace = jest.fn();
 jest.mock("next/navigation", () => ({
   useSearchParams: () => mockSearchParams,
-  useRouter: () => ({ push: mockPush, replace: jest.fn(), back: jest.fn() }),
+  useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn() }),
   usePathname: () => "/tools/binary-rom-editor/edit",
 }));
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
@@ -133,6 +134,7 @@ beforeEach(() => {
   mockGetById.mockImplementation(async () => null);
   mockShowToast.mockClear();
   mockPush.mockClear();
+  mockReplace.mockClear();
   mockSaveAs.mockClear();
   mockSaveAs.mockImplementation(async () => "new-doc-id");
   mockDocumentStorage.saveDocument.mockReset().mockResolvedValue(undefined);
@@ -516,6 +518,93 @@ describe("edit page document load", () => {
 
     await waitFor(() => expect(hexCell(0)?.textContent).toBe("40"));
     expect(mockGetById).toHaveBeenLastCalledWith("doc-2", { rethrow: true });
+  }, PAGE_RENDER_TIMEOUT_MS);
+});
+
+/*
+ * A file handed over by the library opens at /edit, with no id in the URL. Once
+ * the page had taken it, it showed it on every later run of its load, whatever
+ * the URL had come to say: after Save As the URL named the copy while the
+ * editor, and its auto-save with it, stayed with the file that was handed over.
+ * And the file never got a URL of its own, so a reload after saving it found an
+ * empty editor.
+ */
+describe("a handed-over file and the URL", () => {
+  const wrap = (ui: React.ReactElement) => <ToolProvider config={binaryEditorConfig}>{ui}</ToolProvider>;
+
+  it("shows the document the URL names once it names one, not the file that was handed over", async () => {
+    mockGetById.mockImplementation(async (id) => (id === "copy-1" ? createDocumentFromFile({ name: "copy.bin" } as File, ramp(32, 0x40)) : null));
+    seedPendingFile(ramp(64), "fixture.bin");
+    const { rerender } = render(wrap(<Page />));
+    await waitFor(() => expect(hexCell(0)?.textContent).toBe("00"));
+
+    // What Save As and Duplicate do: the URL comes to name the copy.
+    mockSearchParams = new URLSearchParams("id=copy-1");
+    rerender(wrap(<Page />));
+
+    await waitFor(() => expect(hexCell(0)?.textContent).toBe("40"));
+    expect(mockGetById).toHaveBeenLastCalledWith("copy-1", { rethrow: true });
+    expect(hexCell(32)).toBeNull();
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("gives the file a URL of its own once it is saved", async () => {
+    seedPendingFile(ramp(64), "fixture.bin");
+    render(wrap(<Page />));
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+    expect(mockReplace).not.toHaveBeenCalled();
+
+    await act(async () => {
+      fireEvent.keyDown(window, { code: "KeyS", ctrlKey: true });
+    });
+
+    await waitFor(() => expect(mockDocumentStorage.saveDocument).toHaveBeenCalled());
+    const saved = mockDocumentStorage.saveDocument.mock.calls[0][0];
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(`/tools/binary-rom-editor/edit?id=${saved.id}`));
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("does not load the document again when the URL takes its id: the edit and the selection stay", async () => {
+    seedPendingFile(ramp(64), "fixture.bin");
+    const { rerender } = render(wrap(<Page />));
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+    fireEvent.click(hexCell(0) as HTMLElement);
+    await screen.findByText("Selected:");
+    await act(async () => {
+      fireEvent.keyDown(window, { code: "KeyV", ctrlKey: true });
+    });
+    await waitFor(() => expect(hexCell(0)?.textContent).toBe("FF"));
+    await act(async () => {
+      fireEvent.keyDown(window, { code: "KeyS", ctrlKey: true });
+    });
+    await waitFor(() => expect(mockReplace).toHaveBeenCalled());
+    const href = mockReplace.mock.calls[0][0] as string;
+
+    mockSearchParams = new URLSearchParams(href.split("?")[1]);
+    rerender(wrap(<Page />));
+    await act(async () => {});
+
+    expect(mockGetById).not.toHaveBeenCalled();
+    expect(hexCell(0)?.textContent).toBe("FF");
+    expect(screen.getByText("Selected:")).toBeInTheDocument();
+    // Undo still takes the edit back: the history was not thrown away with a reload.
+    await act(async () => {
+      fireEvent.keyDown(window, { code: "KeyZ", ctrlKey: true });
+    });
+    await waitFor(() => expect(hexCell(0)?.textContent).toBe("00"));
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("leaves the URL of a document that was opened by its id alone", async () => {
+    const stored = createDocumentFromFile({ name: "first.bin" } as File, ramp(32, 0x10));
+    mockGetById.mockImplementation(async () => stored);
+    mockSearchParams = new URLSearchParams(`id=${stored.id}`);
+    render(wrap(<Page />));
+    await waitFor(() => expect(hexCell(0)?.textContent).toBe("10"));
+
+    await act(async () => {
+      fireEvent.keyDown(window, { code: "KeyS", ctrlKey: true });
+    });
+
+    await waitFor(() => expect(mockDocumentStorage.saveDocument).toHaveBeenCalled());
+    expect(mockReplace).not.toHaveBeenCalled();
   }, PAGE_RENDER_TIMEOUT_MS);
 });
 
