@@ -812,6 +812,105 @@ describe("useDragSelect", () => {
     });
   });
 
+  /*
+   * After a mouse drag the browser sends a click, and the hook swallows that
+   * one click so that the drag does not also count as a click on the item
+   * under it. No click follows a touch drag. The hook waited for one all the
+   * same, and swallowed the next tap instead.
+   */
+  describe("a tap after a touch drag", () => {
+    const touch = (clientX: number) => ({ touches: [{ clientX, clientY: 100 }] }) as unknown as React.TouchEvent;
+    const click = () => ({ stopPropagation: jest.fn(), preventDefault: jest.fn() });
+
+    function afterATouchDrag() {
+      const hook = renderHook(() => useDragSelect({ enabled: true, onItemTouched: jest.fn(), getIndexFromPoint: jest.fn().mockReturnValue(0) }));
+      act(() => hook.result.current.onTouchStart(touch(100)));
+      act(() => hook.result.current.onTouchMove(touch(120)));
+      act(() => hook.result.current.onTouchEnd({} as React.TouchEvent));
+      return hook.result;
+    }
+
+    it("is let through: its click reaches the item", () => {
+      const result = afterATouchDrag();
+
+      // The tap: a touch that does not move, and the click the browser makes of it.
+      act(() => result.current.onTouchStart(touch(300)));
+      act(() => result.current.onTouchEnd({} as React.TouchEvent));
+      const tapped = click();
+      act(() => result.current.onClickCapture(tapped as unknown as React.MouseEvent));
+
+      expect(tapped.stopPropagation).not.toHaveBeenCalled();
+      expect(tapped.preventDefault).not.toHaveBeenCalled();
+    });
+
+    it("still swallows the one click that follows a mouse drag", () => {
+      const { result } = renderHook(() => useDragSelect({ enabled: true, onItemTouched: jest.fn(), getIndexFromPoint: jest.fn().mockReturnValue(0) }));
+      act(() => result.current.onMouseDown({ button: 0, clientX: 100, clientY: 100, preventDefault: jest.fn() } as unknown as React.MouseEvent));
+      act(() => result.current.onMouseMove({ clientX: 120, clientY: 100 } as unknown as React.MouseEvent));
+      act(() => result.current.onMouseUp({} as React.MouseEvent));
+
+      const afterDrag = click();
+      act(() => result.current.onClickCapture(afterDrag as unknown as React.MouseEvent));
+      expect(afterDrag.stopPropagation).toHaveBeenCalled();
+
+      const next = click();
+      act(() => result.current.onClickCapture(next as unknown as React.MouseEvent));
+      expect(next.stopPropagation).not.toHaveBeenCalled();
+    });
+  });
+
+  /*
+   * The hook hears the mouse button go up only over the element it is on. A
+   * button released outside it was never heard: back over the grid, the mouse
+   * went on toggling every item it passed with no button held.
+   */
+  describe("a mouse button released outside the grid", () => {
+    function dragThenLeave(onItemTouched: jest.Mock) {
+      const indices = [0, 0, 1, 2, 3];
+      const getIndexFromPoint = jest.fn(() => indices.shift() ?? 4);
+      const hook = renderHook(() => useDragSelect({ enabled: true, onItemTouched, getIndexFromPoint }));
+      act(() => hook.result.current.onMouseDown({ button: 0, clientX: 100, clientY: 100, preventDefault: jest.fn() } as unknown as React.MouseEvent));
+      act(() => hook.result.current.onMouseMove({ clientX: 120, clientY: 100 } as unknown as React.MouseEvent));
+      expect(hook.result.current.isDragging).toBe(true);
+      return hook;
+    }
+
+    it("ends the drag: the mouse coming back toggles nothing", () => {
+      const onItemTouched = jest.fn();
+      const { result } = dragThenLeave(onItemTouched);
+      onItemTouched.mockClear();
+
+      // Released over the page, not over the grid.
+      act(() => {
+        window.dispatchEvent(new MouseEvent("mouseup"));
+      });
+      act(() => result.current.onMouseMove({ clientX: 300, clientY: 100 } as unknown as React.MouseEvent));
+
+      expect(result.current.isDragging).toBe(false);
+      expect(onItemTouched).not.toHaveBeenCalled();
+    });
+
+    it("stops listening to the page once the drag is over", () => {
+      const remove = jest.spyOn(window, "removeEventListener");
+      const { result } = dragThenLeave(jest.fn());
+
+      act(() => result.current.onMouseUp({} as React.MouseEvent));
+
+      expect(remove.mock.calls.some(([type]) => type === "mouseup")).toBe(true);
+      remove.mockRestore();
+    });
+
+    it("stops listening when the grid goes away in the middle of a drag", () => {
+      const remove = jest.spyOn(window, "removeEventListener");
+      const { unmount } = dragThenLeave(jest.fn());
+
+      unmount();
+
+      expect(remove.mock.calls.some(([type]) => type === "mouseup")).toBe(true);
+      remove.mockRestore();
+    });
+  });
+
   describe("prevents click after drag (onClickCapture)", () => {
     it("prevents click event after a drag operation", () => {
       const onItemTouched = jest.fn();

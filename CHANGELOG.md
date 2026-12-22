@@ -1788,6 +1788,10 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Character ROM Editor: after selecting characters by dragging a finger
+  across them, the next tap is taken; it was swallowed. And a mouse
+  drag that is released outside the grid ends there; back over the
+  grid, the mouse went on selecting with no button held.
 - Assembly IDE: a tap on a trainer's keypad (KIM-1, MPF-1, ET-3400,
   SDK-85) presses the key once. It pressed it twice, once for the touch
   and once for the mouse events a browser sends after it. A key is

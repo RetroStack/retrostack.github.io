@@ -18,7 +18,7 @@
  */
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, useEffect } from "react";
 
 export interface UseDragSelectOptions {
   /** Whether drag select is enabled (should be true when isSelectionMode) */
@@ -125,9 +125,18 @@ export function useDragSelect({
   // Track if mouse button is currently pressed (Safari doesn't reliably report e.buttons)
   const isMouseDownRef = useRef(false);
 
+  // Removes the page's mouse-up listener; set for as long as a mouse press lasts.
+  const stopHearingThePage = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopHearingThePage.current?.(), []);
+
   const startDrag = useCallback(
     (clientX: number, clientY: number) => {
       if (!enabled) return;
+
+      // A new press: whatever click the last drag was waiting to swallow never
+      // came. None follows a touch drag, and the flag left standing swallowed
+      // the next tap instead.
+      justFinishedDraggingRef.current = false;
 
       const index = getIndexFromPoint(clientX, clientY);
 
@@ -186,6 +195,8 @@ export function useDragSelect({
   );
 
   const endDrag = useCallback(() => {
+    stopHearingThePage.current?.();
+    stopHearingThePage.current = null;
     const state = stateRef.current;
 
     if (state.hasMoved) {
@@ -248,8 +259,18 @@ export function useDragSelect({
         e.preventDefault();
       }
       startDrag(e.clientX, e.clientY);
+
+      // The button may go up anywhere. The element hears it only over itself,
+      // and a release outside left the mouse toggling items with no button held.
+      stopHearingThePage.current?.();
+      const released = () => {
+        isMouseDownRef.current = false;
+        endDrag();
+      };
+      window.addEventListener("mouseup", released);
+      stopHearingThePage.current = () => window.removeEventListener("mouseup", released);
     },
-    [startDrag, enabled],
+    [startDrag, endDrag, enabled],
   );
 
   const onMouseMove = useCallback(
