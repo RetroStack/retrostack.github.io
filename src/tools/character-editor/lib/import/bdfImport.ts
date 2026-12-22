@@ -385,7 +385,9 @@ function glyphToCharacter(
     // sits that many rows above the bottom of the cell; a glyph with a
     // negative BBX y offset reaches below it.
     const baselineRow = targetHeight + fontBoundingBox.yOffset;
-    startX = glyph.xOffset;
+    // Across, as down: from the font box's own edge. A box that starts left of the origin
+    // (a negative x offset) put a glyph at that edge in column -1, and cut its first column.
+    startX = glyph.xOffset - fontBoundingBox.xOffset;
     startY = baselineRow - glyph.height - glyph.yOffset;
   } else if (center) {
     // Center the glyph

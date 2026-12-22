@@ -60,4 +60,48 @@ describe("bdfImport", () => {
       expect(filledRows(g.pixels)).toEqual([6, 7, 8, 9, 10, 11, 12, 13, 14]);
     });
   });
+
+  /*
+   * A font's bounding box may start left of the origin: FONTBOUNDINGBOX 8 8 -1 -2
+   * says its cells reach one column left of it. The y axis placed a glyph by
+   * the font's box and the x axis by the glyph's own offset alone, so a glyph
+   * at x offset -1 began at column -1 and lost its first column.
+   */
+  describe("preserveOffset, in a font whose box starts left of the origin", () => {
+    const font = parseBdfFont(`STARTFONT 2.1
+FONT -test-fixed-medium-r-normal--8-80-75-75-c-80-iso10646-1
+SIZE 8 75 75
+FONTBOUNDINGBOX 8 8 -1 -2
+CHARS 2
+STARTCHAR edge
+ENCODING 65
+SWIDTH 500 0
+DWIDTH 8 0
+BBX 2 2 -1 0
+BITMAP
+C0
+C0
+ENDCHAR
+STARTCHAR inset
+ENCODING 66
+SWIDTH 500 0
+DWIDTH 8 0
+BBX 2 2 1 0
+BITMAP
+C0
+C0
+ENDCHAR
+ENDFONT
+`);
+    const { characters } = bdfToCharacters(font, { ...getDefaultBdfImportOptions(font), startCode: 65, endCode: 66, centerGlyphs: false, preserveOffset: true });
+    const litColumns = (pixels: boolean[][]) => [...new Set(pixels.flatMap((row) => row.flatMap((on, col) => (on ? [col] : []))))].sort();
+
+    it("puts a glyph at the box's left edge in the cell's first column, whole", () => {
+      expect(litColumns(characters[0]!.pixels)).toEqual([0, 1]);
+    });
+
+    it("puts a glyph two columns right of that edge two columns in", () => {
+      expect(litColumns(characters[1]!.pixels)).toEqual([2, 3]);
+    });
+  });
 });

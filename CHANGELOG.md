@@ -1460,6 +1460,9 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Character ROM Editor: a BDF font whose bounding box starts left of
+  the origin imports with "preserve offset" on without losing the first
+  column of the glyphs at that edge.
 - Character ROM Editor: the binary ROM importer takes a file of any
   name, up to 1 MB. It took five extensions and refused dumps named
   after their socket (`901225-01.u5`) or made as `.64c`, though its own
