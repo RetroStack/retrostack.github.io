@@ -115,6 +115,13 @@ export function parseFootprint(node: SNode, ctx: FootprintContext): Footprint | 
   if (node.flag("locked")) footprint.locked = true;
   const path = node.childStr("path");
   if (path) footprint.path = path;
+  const maskMargin = node.childNum("solder_mask_margin");
+  if (maskMargin !== undefined) footprint.solderMaskMargin = maskMargin;
+  const pasteMargin = node.childNum("solder_paste_margin");
+  if (pasteMargin !== undefined) footprint.solderPasteMargin = pasteMargin;
+  // Up to KiCad 7 a footprint's ratio was written as solder_paste_ratio; KiCad still reads both.
+  const pasteRatio = node.childNum("solder_paste_margin_ratio") ?? node.childNum("solder_paste_ratio");
+  if (pasteRatio !== undefined) footprint.solderPasteMarginRatio = pasteRatio;
 
   for (const child of node.children()) {
     switch (child.head) {

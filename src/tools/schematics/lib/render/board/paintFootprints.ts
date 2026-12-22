@@ -3,6 +3,7 @@ import type { Board, Footprint, Pad } from "@/tools/schematics/lib/kicad/board/B
 import { boundsIntersect, inflateBounds, mergeBounds, pointsBounds, rotatePoint, type Bounds } from "@/tools/schematics/lib/kicad/common/geometry";
 import { printableCharCount, unescapeKicadString, type VariableResolver } from "@/tools/schematics/lib/kicad/common/kicadText";
 import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import { tessellateArc } from "@/tools/schematics/lib/kicad/common/parseCommon";
 import { addBoardHit, batchNet, bitmapText, flashesOn, type BoardHit, type BoardPaintContext, type CopperLink } from "@/tools/schematics/lib/render/board/boardPaintContext";
 import { HOLE_WALL_THICKNESS, netnameLayer, netnameRole, padLayer, PX_PER_MM } from "@/tools/schematics/lib/render/board/boardStyle";
 import { displayNetName, MAX_LABEL_SIZE, paintZones } from "@/tools/schematics/lib/render/board/paintCopper";
@@ -13,24 +14,24 @@ import type { BatchStyle } from "@/tools/schematics/lib/render/core/displayList"
 /** Non-copper layers KiCad draws pads on (`PAD::ViewGetLayers`). */
 const PAD_TECH_LAYERS = new Set(["F.Mask", "B.Mask", "F.Paste", "B.Paste", "F.Adhes", "B.Adhes", "F.SilkS", "B.SilkS", "Dwgs.User", "Eco1.User", "Eco2.User"]);
 
-/** `PAD::GetSolderMaskExpansion` (pad value, else the board's), never shrinking below nothing. */
-function maskMargin(board: Board, pad: Pad): number {
-  const margin = pad.solderMaskMargin ?? board.setup.padToMaskClearance;
+/** `PAD::GetSolderMaskExpansion` (the pad's value, else its footprint's, else the board's), never shrinking below nothing. */
+function maskMargin(board: Board, footprint: Footprint, pad: Pad): number {
+  const margin = pad.solderMaskMargin ?? footprint.solderMaskMargin ?? board.setup.padToMaskClearance;
   return Math.max(margin, -Math.min(pad.size[0], pad.size[1]) / 2);
 }
 
-/** `PAD::GetSolderPasteMargin`: absolute plus relative margin per axis. */
-function pasteMargin(board: Board, pad: Pad): Vec2 {
-  const margin = pad.solderPasteMargin ?? board.setup.padToPasteClearance;
-  const ratio = pad.solderPasteMarginRatio ?? board.setup.padToPasteClearanceRatio;
+/** `PAD::GetSolderPasteMargin`: absolute plus relative margin per axis, each from the pad, else its footprint, else the board. */
+function pasteMargin(board: Board, footprint: Footprint, pad: Pad): Vec2 {
+  const margin = pad.solderPasteMargin ?? footprint.solderPasteMargin ?? board.setup.padToPasteClearance;
+  const ratio = pad.solderPasteMarginRatio ?? footprint.solderPasteMarginRatio ?? board.setup.padToPasteClearanceRatio;
   const mx = margin + pad.size[0] * ratio;
   const my = margin + pad.size[1] * ratio;
   return pad.shape === "custom" ? [mx, my] : [Math.max(mx, -pad.size[0] / 2), Math.max(my, -pad.size[1] / 2)];
 }
 
-function layerMargin(board: Board, pad: Pad, layer: string): Vec2 {
-  if (layer.endsWith(".Mask")) return [maskMargin(board, pad), maskMargin(board, pad)];
-  if (layer.endsWith(".Paste")) return pasteMargin(board, pad);
+function layerMargin(board: Board, footprint: Footprint, pad: Pad, layer: string): Vec2 {
+  if (layer.endsWith(".Mask")) return [maskMargin(board, footprint, pad), maskMargin(board, footprint, pad)];
+  if (layer.endsWith(".Paste")) return pasteMargin(board, footprint, pad);
   return [0, 0];
 }
 
@@ -140,7 +141,7 @@ function paintPad(ctx: BoardPaintContext, footprint: Footprint, pad: Pad, index:
     if (isCopperLayer(layer)) {
       if (flashes && flashed.includes(layer) && base) addGeometry(ctx, { layer: padLayer(layer), role: layer, net }, base);
     } else if (PAD_TECH_LAYERS.has(layer)) {
-      const geometry = padGeometry(pad, position, layerMargin(ctx.board, pad, layer));
+      const geometry = padGeometry(pad, position, layerMargin(ctx.board, footprint, pad, layer));
       if (geometry) addGeometry(ctx, { layer, role: layer, net }, geometry);
     }
   }
@@ -179,9 +180,16 @@ export function footprintResolver(footprint: Footprint, layerName: string, board
 function footprintPoints(footprint: Footprint, place: (p: Vec2) => Vec2): Vec2[] {
   const points: Vec2[] = [];
   for (const shape of footprint.graphics) {
-    if (shape.kind === "circle") points.push(place([shape.center[0] - shape.radius, shape.center[1] - shape.radius]), place([shape.center[0] + shape.radius, shape.center[1] + shape.radius]));
+    // A circle is the same circle however the footprint is turned: its box
+    // is about its placed centre. The two corners of its own box were
+    // turned instead, and at 45 degrees those lie on one horizontal line.
+    if (shape.kind === "circle") {
+      const [x, y] = place(shape.center);
+      points.push([x - shape.radius, y - shape.radius], [x + shape.radius, y + shape.radius]);
+    }
     else if (shape.kind === "poly" || shape.kind === "curve") points.push(...shape.points.map(place));
-    else if (shape.kind === "arc") points.push(place(shape.start), place(shape.mid), place(shape.end));
+    // The arc as it is drawn, and not its three points alone
+    else if (shape.kind === "arc") points.push(...tessellateArc(place(shape.start), place(shape.mid), place(shape.end), 0.01));
     else if (shape.kind === "rect") points.push(place(shape.start), place(shape.end), place([shape.start[0], shape.end[1]]), place([shape.end[0], shape.start[1]]));
     else points.push(place(shape.start), place(shape.end));
   }

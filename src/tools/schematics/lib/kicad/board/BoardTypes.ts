@@ -120,6 +120,10 @@ export interface Footprint {
   pads: Pad[];
   zones: Zone[];
   locked?: boolean;
+  /** Margins for every pad that gives none of its own; where the footprint gives none either, the board's apply. */
+  solderMaskMargin?: number;
+  solderPasteMargin?: number;
+  solderPasteMarginRatio?: number;
 }
 
 export interface Track {

@@ -87,10 +87,16 @@ export function insetConvex(points: readonly Vec2[], distance: number): Vec2[] |
   return collapsed || corners.length < 3 ? undefined : corners;
 }
 
-/** Custom-pad primitives, drawn in the pad's frame with their own widths. */
-function addPrimitive(geometry: PadGeometry, shape: BoardShape, place: (p: Vec2) => Vec2): void {
-  const stroke = (points: Vec2[], closed: boolean) => {
-    if (shape.width > 0) geometry.strokes.push({ width: shape.width, points: points.map(place), closed });
+/**
+ * Custom-pad primitives, drawn in the pad's frame with their own widths, each
+ * grown by `grow` on every side: a line is that much wider either way, and a
+ * filled area gains an outline of twice that width.
+ */
+function addPrimitive(geometry: PadGeometry, shape: BoardShape, place: (p: Vec2) => Vec2, grow: number): void {
+  const stroke = (points: Vec2[], closed: boolean, filled = false) => {
+    // A line of no width covers nothing, so there is nothing of it to grow.
+    const width = shape.width > 0 || filled ? shape.width + 2 * grow : 0;
+    if (width > 0) geometry.strokes.push({ width, points: points.map(place), closed });
   };
   switch (shape.kind) {
     case "line":
@@ -103,14 +109,14 @@ function addPrimitive(geometry: PadGeometry, shape: BoardShape, place: (p: Vec2)
       stroke(bezierPoints(shape.points), false);
       break;
     case "circle":
-      if (shape.fill) geometry.fills.push({ kind: "circle", center: place(shape.center), radius: shape.radius + shape.width / 2 });
+      if (shape.fill) geometry.fills.push({ kind: "circle", center: place(shape.center), radius: shape.radius + shape.width / 2 + grow });
       else stroke(circlePoints(shape.center, shape.radius), true);
       break;
     case "rect":
     case "poly": {
       const points: Vec2[] = shape.kind === "rect" ? [shape.start, [shape.end[0], shape.start[1]], shape.end, [shape.start[0], shape.end[1]]] : shape.points;
       if (shape.fill) geometry.fills.push({ kind: "polygon", rings: [points.map(place)] });
-      stroke(points, true);
+      stroke(points, true, shape.fill);
     }
   }
 }
@@ -119,6 +125,7 @@ function addPrimitive(geometry: PadGeometry, shape: BoardShape, place: (p: Vec2)
  * The pad's shape on one layer grown by `margin` (mask/paste expansion), in board
  * coordinates. Mirrors `PAD::buildEffectiveShape` plus the painter's margin rules:
  * uneven or negative round-rect margins resize the pad, positive margins add round-capped edges.
+ * A custom pad grows by `margin[0]`, and is not shrunk by a negative one.
  */
 export function padGeometry(pad: Pad, position: Vec2, margin: Vec2 = [0, 0]): PadGeometry | undefined {
   let size = pad.size;
@@ -128,7 +135,9 @@ export function padGeometry(pad: Pad, position: Vec2, margin: Vec2 = [0, 0]): Pa
   if ((margin[0] !== margin[1] && pad.shape !== "custom") || (pad.shape === "roundrect" && m < 0)) {
     size = [size[0] + 2 * margin[0], size[1] + 2 * margin[1]];
     if (size[0] <= 0 || size[1] <= 0) return undefined;
-    if (pad.shape === "roundrect") radius = Math.max(radius + Math.max(margin[0], margin[1]), 0);
+    // KiCad keeps a corner radius within half the shorter side (`PAD::SetRoundRectRadiusRatio`),
+    // and so must this: a larger one made the pad taller than its resized height.
+    if (pad.shape === "roundrect") radius = Math.min(Math.max(radius + Math.max(margin[0], margin[1]), 0), Math.min(size[0], size[1]) / 2);
     m = 0;
   }
   const offset = pad.drill?.offset ? rotatePoint(pad.drill.offset, [0, 0], pad.angle) : ([0, 0] as Vec2);
@@ -191,11 +200,17 @@ export function padGeometry(pad: Pad, position: Vec2, margin: Vec2 = [0, 0]): Pa
     case "chamfered_rect":
       polygon(chamferedRectOutline(size, radius, pad.chamferRatio ?? 0, pad.chamfer ?? []), m);
       break;
-    case "custom":
-      if (pad.customAnchor === "rect") polygon(chamferedRectOutline(size, 0, 0, []), 0);
-      else circle(hx);
-      for (const primitive of pad.primitives ?? []) addPrimitive(geometry, primitive, place);
+    case "custom": {
+      // KiCad grows the pad's merged outline by the margin. Growing each part by it covers the
+      // same area, as growing a union is the union of its grown parts. Shrinking is not: shrunk
+      // apart, two parts that only meet would open a seam. So a negative margin leaves a custom
+      // pad at its copper size, a margin's width larger than KiCad draws it.
+      const grow = Math.max(m, 0);
+      if (pad.customAnchor === "rect") polygon(chamferedRectOutline(size, 0, 0, []), grow);
+      else circle(hx + grow);
+      for (const primitive of pad.primitives ?? []) addPrimitive(geometry, primitive, place, grow);
       break;
+    }
   }
   return geometry.fills.length > 0 || geometry.strokes.length > 0 ? geometry : undefined;
 }

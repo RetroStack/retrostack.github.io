@@ -151,6 +151,24 @@ describe("parsePad", () => {
     expect(trapezoid.rectDelta).toEqual([0.2, 0]);
   });
 
+  it("reads the margins a footprint gives all its pads, the paste ratio under either of its names", () => {
+    // 259 footprints of KiCad 9's own libraries carry these; two still use the older solder_paste_ratio.
+    const withMargins = (extra: string) => parseFootprint(parseSexpr(`(footprint "T:M" (layer "F.Cu") (at 0 0) ${extra} (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu" "F.Mask")))`), ctx)!;
+
+    expect(withMargins("(solder_mask_margin 0.3) (solder_paste_margin -0.1) (solder_paste_margin_ratio -0.05)")).toMatchObject({
+      solderMaskMargin: 0.3,
+      solderPasteMargin: -0.1,
+      solderPasteMarginRatio: -0.05,
+    });
+    expect(withMargins("(solder_paste_ratio -0.1)").solderPasteMarginRatio).toBe(-0.1);
+    // A pad's own margin stays the pad's, and a footprint that gives none says nothing.
+    expect(withMargins("").solderMaskMargin).toBeUndefined();
+    expect(parseFootprint(parseSexpr('(footprint "T:M" (layer "F.Cu") (at 0 0) (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (solder_mask_margin 0.1)))'), ctx)!).toMatchObject({
+      pads: [{ solderMaskMargin: 0.1 }],
+    });
+    expect("solderMaskMargin" in parseFootprint(parseSexpr('(footprint "T:M" (layer "F.Cu") (at 0 0) (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (solder_mask_margin 0.1)))'), ctx)!).toBe(false);
+  });
+
   it("reads which copper layers a through-hole pad may drop, in KiCad 8 and 7 syntax", () => {
     const k8 = parsePad(parseSexpr('(pad "1" thru_hole roundrect (at 0 0) (size 1.6 3) (drill 1) (layers "*.Cu") (remove_unused_layers yes) (keep_end_layers no) (zone_layer_connections "B.Cu"))'), ctx)!;
     expect(k8.unusedLayers).toEqual({ keepEndLayers: false, zoneLayers: ["B.Cu"] });

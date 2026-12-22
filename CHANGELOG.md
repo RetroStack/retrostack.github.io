@@ -918,6 +918,15 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- KiCad Viewer: a pad takes the mask and paste margins of its footprint
+  where it has none of its own, before the board's. A custom pad is
+  grown by its margin on the mask and paste layers, where it was drawn
+  at copper size. A round rectangle whose two paste margins differ keeps
+  its resized height: a 2 x 1 mm pad with +10% paste was drawn 1.6 mm
+  tall, and is 1.2 mm. Held to KiCad 9's own plots of the same pads.
+- KiCad Viewer: a symbol or a footprint is picked over the whole of an
+  arc in its outline, and a round footprint is picked whole however it
+  is turned. At 45 degrees its box had no height.
 - KiCad Viewer and Character ROM Editor: a project or a character set
   that is locked in Files is not offered for renaming or deleting. Its
   card shows both disabled, with where to unlock it, and an agent's call

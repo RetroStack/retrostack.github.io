@@ -1,5 +1,6 @@
 import { inflateBounds, mergeBounds, pointsBounds, rotatePoint, type Bounds } from "@/tools/schematics/lib/kicad/common/geometry";
 import { unescapeKicadString } from "@/tools/schematics/lib/kicad/common/kicadText";
+import { tessellateArc } from "@/tools/schematics/lib/kicad/common/parseCommon";
 import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
 import { pinKey } from "@/tools/schematics/lib/kicad/schematic/itemKeys";
 import type { LibSymbol, PlacedSymbol, SchField } from "@/tools/schematics/lib/kicad/schematic/SchematicTypes";
@@ -234,6 +235,9 @@ export function paintSymbol(ctx: SchPaintContext, symbol: PlacedSymbol, lib: Lib
   }
 }
 
+/** How far, in millimetres, the points an arc is measured by may lie inside it. */
+const BOUNDS_ARC_ERROR = 0.01;
+
 /** Bounds of a unit's body graphics in sheet coordinates (no pins or fields). */
 function symbolBodyBounds(lib: LibSymbol, unit: number, symbol: PlacedSymbol, transform: (p: Vec2) => Vec2): Bounds | undefined {
   const points: Vec2[] = [];
@@ -243,7 +247,10 @@ function symbolBodyBounds(lib: LibSymbol, unit: number, symbol: PlacedSymbol, tr
     else if (shape.kind === "circle") {
       const c = transform(shape.center);
       points.push([c[0] - shape.radius, c[1] - shape.radius], [c[0] + shape.radius, c[1] + shape.radius]);
-    } else if (shape.kind === "arc") points.push(transform(shape.start), transform(shape.mid), transform(shape.end));
+    }
+    // The arc as it is drawn, and not its three points alone: one that turns
+    // through three quarters of a circle bulges well past those.
+    else if (shape.kind === "arc") points.push(...tessellateArc(transform(shape.start), transform(shape.mid), transform(shape.end), BOUNDS_ARC_ERROR));
     else points.push(...shape.points.map(transform));
   }
   return pointsBounds(points);

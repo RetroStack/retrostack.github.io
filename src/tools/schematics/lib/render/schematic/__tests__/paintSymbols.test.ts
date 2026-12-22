@@ -95,3 +95,38 @@ describe("paintSchematicPage sheets", () => {
     expect(hits.pick([160, 27], 0.05)?.data).toEqual({ kind: "sheet", key: "sh1", net: -1 });
   });
 });
+
+/*
+ * A symbol is picked by the box around its body, and the same box carries
+ * the cross of a part that is not populated. The box took an arc for its
+ * three points, start, middle and end, so an arc that turns through three
+ * quarters of a circle reached well past it: half the body could not be
+ * clicked, and the cross was drawn over the other half alone.
+ */
+describe("the pick box of a symbol whose body is an arc", () => {
+  // A circle of radius 5 about the symbol's origin, less one quarter: from 0 degrees round through 180 to 90.
+  const sheet = parseSchematic(
+    `(kicad_sch (version 20231120) (generator "eeschema") (uuid "root") (paper "A4")
+    (lib_symbols
+      (symbol "T:C" (in_bom yes) (on_board yes)
+        (property "Reference" "X" (at 0 0 0) ${font})
+        (symbol "C_0_1" (arc (start 5 0) (mid -5 0) (end 0 5) (stroke (width 0.254) (type default)) (fill (type none))))))
+    (symbol (lib_id "T:C") (at 100 50 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid "c1")
+      (property "Reference" "X1" (at 100 40 0) ${font})
+      (instances (project "p" (path "/root" (reference "X1") (unit 1))))))`,
+    "t.kicad_sch",
+  );
+  const { hits } = paintSchematicPage(sheet, { style: schematicStyle(), sheetPath: "/root", netOf: () => -1 });
+
+  it("reaches as far as the arc does, on the side its three points do not", () => {
+    // Above and below the origin, just inside the circle: one of the two is the side the arc bulges to.
+    expect(hits.pick([100, 45.5], 0.1)?.data.kind).toBe("symbol");
+    expect(hits.pick([100, 54.5], 0.1)?.data.kind).toBe("symbol");
+    expect(hits.pick([95.5, 50], 0.1)?.data.kind).toBe("symbol");
+  });
+
+  it("reaches no further", () => {
+    expect(hits.pick([100, 43], 0.1)).toBeUndefined();
+    expect(hits.pick([100, 57], 0.1)).toBeUndefined();
+  });
+});

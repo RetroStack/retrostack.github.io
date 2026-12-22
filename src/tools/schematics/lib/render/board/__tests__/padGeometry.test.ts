@@ -63,6 +63,55 @@ describe("padGeometry", () => {
   });
 });
 
+/*
+ * A pad's mask opening and paste are its shape grown by a margin. The numbers
+ * here are what KiCad 9.0.7 plots for these pads on F.Mask and F.Paste.
+ */
+describe("the mask and paste shapes of a pad", () => {
+  /** A round anchor of 1 mm with a 2 x 1 mm bar to its right: copper from -0.5 to 2, half a millimetre either side. */
+  const custom = (primitives: Pad["primitives"], anchor: Pad["customAnchor"] = "circle", size: Vec2 = [1, 1]) => pad({ shape: "custom", size, customAnchor: anchor, primitives });
+  const COPPER = { layer: "F.Cu", strokeType: "solid" as const };
+  const BAR = { ...COPPER, kind: "poly" as const, width: 0, fill: true, points: [[0, -0.5], [2, -0.5], [2, 0.5], [0, 0.5]] as Vec2[] };
+  const covers = (geometry: PadGeometry | undefined, point: Vec2) => geometryTouches(geometry!, point, point, 0);
+
+  it("grows a custom pad by the margin on every side", () => {
+    expect(extent(padGeometry(custom([BAR]), [0, 0]))).toEqual([-0.5, -0.5, 2, 0.5]);
+
+    expect(extent(padGeometry(custom([BAR]), [0, 0], [0.2, 0.2]))).toEqual([-0.7, -0.7, 2.2, 0.7]);
+    expect(extent(padGeometry(custom([BAR]), [0, 0], [0.1, 0.1]))).toEqual([-0.6, -0.6, 2.1, 0.6]);
+  });
+
+  it("grows a custom pad with round corners, as a margin is a distance", () => {
+    const grown = padGeometry(custom([BAR]), [0, 0], [0.2, 0.2]);
+
+    // Beside the bar's corner at (2, 0.5): 0.14 away is inside the margin, 0.25 away is not.
+    expect(covers(grown, [2.1, 0.6])).toBe(true);
+    expect(covers(grown, [2.18, 0.68])).toBe(false);
+  });
+
+  it("widens the lines of a custom pad by the margin on either side, and grows its discs", () => {
+    const line = { ...COPPER, kind: "line" as const, width: 0.4, fill: false, start: [0, 0] as Vec2, end: [2, 0] as Vec2 };
+    const disc = { ...COPPER, kind: "circle" as const, width: 0, fill: true, center: [0, 3] as Vec2, radius: 0.5 };
+
+    expect(extent(padGeometry(custom([line], "circle", [0.2, 0.2]), [0, 0], [0.1, 0.1]))).toEqual([-0.3, -0.3, 2.3, 0.3]);
+    expect(extent(padGeometry(custom([disc], "circle", [0.2, 0.2]), [0, 0], [0.1, 0.1]))).toEqual([-0.6, -0.2, 0.6, 3.6]);
+  });
+
+  it("opens no seam between the parts of a custom pad for a negative margin", () => {
+    // A square anchor and a bar that begins where the anchor ends: one piece of copper, and one piece of paste.
+    const abutting = custom([{ ...BAR, points: [[0.5, -0.5], [2, -0.5], [2, 0.5], [0.5, 0.5]] }], "rect");
+
+    expect(covers(padGeometry(abutting, [0, 0], [-0.1, -0.1]), [0.5, 0])).toBe(true);
+  });
+
+  it("keeps the corners of a round rectangle within its shorter side when its two margins differ", () => {
+    // 2 x 1 mm with fully round ends and a paste ratio of +10%: 2.4 x 1.2 mm.
+    const paste = padGeometry(pad({ shape: "roundrect", roundrectRatio: 0.5, size: [2, 1] }), [0, 0], [0.2, 0.1]);
+
+    expect(extent(paste)).toEqual([-1.2, -0.6, 1.2, 0.6]);
+  });
+});
+
 describe("chamferedRectOutline", () => {
   it("cuts the chosen corners by the ratio of the shorter side", () => {
     const outline = chamferedRectOutline([1.6, 9], 0, 0.1, ["top_left", "top_right"]);
