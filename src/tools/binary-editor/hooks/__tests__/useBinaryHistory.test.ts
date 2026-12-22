@@ -542,6 +542,31 @@ describe("useBinaryHistory", () => {
     });
   });
 
+  describe("an overwrite with nowhere to go", () => {
+    it("does nothing to an empty document: no history entry, and it stays clean", () => {
+      // It recorded "Overwrite 0 bytes" - a step Undo could take, and a document
+      // that asked to be saved, for an edit that changed nothing.
+      const onChange = jest.fn();
+      const { result } = renderHook(() => useBinaryHistory({ initialData: new Uint8Array(0), onChange }));
+
+      act(() => result.current.overwrite(0, new Uint8Array([0xff, 0xee])));
+
+      expect(result.current.data).toHaveLength(0);
+      expect(result.current.undoCount).toBe(0);
+      expect(result.current.isDirty).toBe(false);
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("does nothing with no bytes to write", () => {
+      const { result } = renderHook(() => useBinaryHistory({ initialData: new Uint8Array([1, 2]) }));
+
+      act(() => result.current.overwrite(0, new Uint8Array(0)));
+
+      expect(result.current.undoCount).toBe(0);
+      expect(result.current.isDirty).toBe(false);
+    });
+  });
+
   describe("batch operations", () => {
     it("commits a batch as one history entry and one onChange call", () => {
       const onChange = jest.fn();
@@ -562,6 +587,22 @@ describe("useBinaryHistory", () => {
       expect(result.current.history[1].label).toBe("Batch edit");
       expect(onChange).toHaveBeenCalledTimes(1);
       expect(onChange).toHaveBeenCalledWith(new Uint8Array([0xaa, 0xbb, 0xcc, 0x03]), expect.objectContaining({ label: "Batch edit" }));
+    });
+
+    it("leaves the entry before a batch under its own label", () => {
+      // Each edit inside a batch wrote its label onto the entry the batch started
+      // from: the history then listed "Initial state" as "Overwrite 1 byte".
+      const { result } = renderHook(() => useBinaryHistory({ initialData: new Uint8Array([0x00, 0x01, 0x02, 0x03]) }));
+      expect(result.current.history[0].label).toBe("Initial state");
+
+      act(() => {
+        result.current.startBatch();
+        result.current.deleteByte(1, 2);
+        result.current.insert(1, new Uint8Array([0xaa]));
+        result.current.endBatch("Paste (replace)");
+      });
+
+      expect(result.current.history.map((entry) => entry.label)).toEqual(["Initial state", "Paste (replace)"]);
     });
 
     it("undoes and redoes a batch as a unit", () => {

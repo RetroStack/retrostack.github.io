@@ -522,6 +522,50 @@ describe("edit page document load", () => {
 });
 
 /*
+ * Paste overwrites from the cursor and stops at the end of the document. The
+ * bytes that did not fit were dropped without a word: a ROM pasted near the end
+ * looked pasted, and was short.
+ */
+describe("a paste that runs past the end of the document", () => {
+  function clipboardHolds(text: string) {
+    Object.defineProperty(navigator, "clipboard", { value: { readText: async () => text, writeText: async () => {} }, configurable: true });
+  }
+  afterEach(() => clipboardHolds("FF"));
+
+  // With no selection - the state Go To, a bookmark and Ctrl+End leave - a paste
+  // overwrites from the cursor. (Over a selection it replaces it, and the document grows.)
+  async function openAndPaste(text: string, { atTheEnd = false } = {}) {
+    clipboardHolds(text);
+    seedPendingFile(ramp(64), "fixture.bin");
+    render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+    if (atTheEnd) {
+      await act(async () => {
+        fireEvent.keyDown(window, { code: "End", key: "End", ctrlKey: true });
+      });
+    }
+    await act(async () => {
+      fireEvent.keyDown(window, { code: "KeyV", ctrlKey: true });
+    });
+  }
+
+  it("says how many bytes went in and that the rest did not fit", async () => {
+    await openAndPaste("A1 A2 A3", { atTheEnd: true });
+
+    await waitFor(() => expect(hexCell(63)?.textContent).toBe("A1"));
+    expect(hexCell(64)).toBeNull();
+    expect(mockShowToast).toHaveBeenCalledWith("Pasted 1 of 3 bytes. Paste overwrites, and stops at the end of the document.", "warning");
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("says nothing when the whole paste fits", async () => {
+    await openAndPaste("A1 A2");
+
+    await waitFor(() => expect(hexCell(1)?.textContent).toBe("A2"));
+    expect(mockShowToast).not.toHaveBeenCalledWith(expect.stringContaining("Pasted"), expect.anything());
+  }, PAGE_RENDER_TIMEOUT_MS);
+});
+
+/*
  * What two of the editor's dialogs say. Save As warned that a document of the
  * same name "will be overwritten", which it never is: a second one is made.
  * And Delete asked about "this document" without saying which.

@@ -234,12 +234,11 @@ export function useEditAgentTools(state: EditAgentState): void {
         return { length: bytes.length, hex: hexForClipboard(bytes), size: latest.current.editor.data.length };
       },
       binrom_paste_bytes: ({ text }, ctx) => {
-        const { selection, cursorOffset, data } = editor();
+        editor();
         const bytes = bytesFromClipboardText(text);
         // Over a selection the paste replaces it whole; at the cursor it overwrites, and stops at the end.
-        const written = selection ? bytes.length : Math.min(bytes.length, data.length - cursorOffset);
-        ctx.commit(() => latest.current.editor.pasteData(bytes));
-        return { length: written, ...(written < bytes.length && { droppedPastEnd: bytes.length - written }), size: latest.current.editor.data.length, ...where() };
+        const { written, dropped } = ctx.commit(() => latest.current.editor.pasteData(bytes));
+        return { length: written, ...(dropped > 0 && { droppedPastEnd: dropped }), size: latest.current.editor.data.length, ...where() };
       },
       binrom_search_bytes: async ({ pattern, type = "hex", caseSensitive = false, wholeWord = false }, ctx) => {
         withBytes();

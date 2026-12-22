@@ -428,16 +428,10 @@ export function useBinaryHistory({
       const newData = applyOperation(prev.currentData, operation);
 
       if (isBatchingRef.current) {
-        // The entry is written by endBatch; until then only the data moves.
+        // The entry is written by endBatch; until then only the data moves. The
+        // entry the batch started from keeps its label: it is what Undo goes back to.
         batchOperationsRef.current.push(operation);
-        commit({
-          ...prev,
-          currentData: newData,
-          present: {
-            ...prev.present,
-            label: operation.label || prev.present.label,
-          },
-        });
+        commit({ ...prev, currentData: newData });
         return;
       }
 
@@ -455,6 +449,9 @@ export function useBinaryHistory({
       const currentData = stateRef.current.currentData;
       const clampedOffset = Math.max(0, Math.min(offset, currentData.length - 1));
       const actualLength = Math.min(bytes.length, currentData.length - clampedOffset);
+
+      // Nothing to write, or nowhere to write it: not an edit, so not a history entry.
+      if (actualLength <= 0) return;
 
       const originalData = currentData.slice(clampedOffset, clampedOffset + actualLength);
 

@@ -1460,6 +1460,11 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Binary ROM Editor: a paste that runs past the end of the document
+  says how many bytes went in; the rest were dropped without a word.
+  Pasting into an empty document no longer adds a history step for an
+  edit that changed nothing, and a paste over a selection no longer
+  renames the history entry before it.
 - Binary ROM Editor: the New Document wizard will not create a document
   while the size typed is one it cannot have; it used the last size
   that had been valid. Save As says that a name in use gets a second

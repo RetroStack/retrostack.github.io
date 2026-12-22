@@ -53,6 +53,12 @@ export interface UseBinaryEditorOptions {
   settingsStorage?: EditorSettingsStorage;
 }
 
+/** What a paste did: the bytes it wrote, and those that did not fit before the end of the document. */
+export interface PasteOutcome {
+  written: number;
+  dropped: number;
+}
+
 export interface UseBinaryEditorResult {
   // Document state
   /** Current document being edited */
@@ -140,9 +146,10 @@ export interface UseBinaryEditorResult {
   /** Remove the selected bytes, as Cut does after copying them; returns what was removed. */
   cutSelection: (label?: string) => Uint8Array;
   /** Paste from clipboard (overwrite at cursor) */
-  paste: () => Promise<void>;
+  /** Paste the clipboard's bytes: what `pasteData` answers, or null when the clipboard holds none. */
+  paste: () => Promise<PasteOutcome | null>;
   /** Paste these bytes, as Paste does with the clipboard's: over the selection, or at the cursor. */
-  pasteData: (bytes: Uint8Array) => void;
+  pasteData: (bytes: Uint8Array) => PasteOutcome;
   /** Paste from clipboard (insert at cursor) */
   pasteInsert: () => Promise<void>;
 
@@ -541,8 +548,8 @@ export function useBinaryEditor({
   }, [selection, getSelectedBytes, cutSelection]);
 
   const pasteData = useCallback(
-    (bytes: Uint8Array) => {
-      if (bytes.length === 0) return;
+    (bytes: Uint8Array): PasteOutcome => {
+      if (bytes.length === 0) return { written: 0, dropped: 0 };
 
       if (selection) {
         // Replace selection
@@ -555,18 +562,21 @@ export function useBinaryEditor({
         endBatch("Paste (replace)");
 
         selectRange(start, start + bytes.length - 1);
-      } else {
-        // Overwrite at cursor
-        overwrite(cursorOffset, bytes, "Paste");
-        selectRange(cursorOffset, cursorOffset + bytes.length - 1);
+        return { written: bytes.length, dropped: 0 };
       }
+
+      // Overwrite at cursor: the document keeps its size, so what runs past its end is dropped.
+      const written = Math.max(0, Math.min(bytes.length, data.length - cursorOffset));
+      overwrite(cursorOffset, bytes, "Paste");
+      if (written > 0) selectRange(cursorOffset, cursorOffset + written - 1);
+      return { written, dropped: bytes.length - written };
     },
-    [selection, cursorOffset, startBatch, deleteByte, insert, endBatch, overwrite, selectRange],
+    [selection, cursorOffset, data.length, startBatch, deleteByte, insert, endBatch, overwrite, selectRange],
   );
 
   const paste = useCallback(async () => {
     const bytes = await pasteBytes();
-    if (bytes) pasteData(bytes);
+    return bytes ? pasteData(bytes) : null;
   }, [pasteData]);
 
   const pasteInsert = useCallback(async () => {

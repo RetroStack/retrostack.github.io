@@ -507,6 +507,51 @@ describe("useBinaryEditor paste and cut with given bytes", () => {
     expect(result.current.history.at(-1)?.label).toBe("Paste");
   });
 
+  it("says how much of a paste did not fit before the end of the document", () => {
+    const { result } = loaded();
+    act(() => result.current.setCursorOffset(3));
+    let outcome: ReturnType<typeof result.current.pasteData> | undefined;
+    act(() => {
+      outcome = result.current.pasteData(new Uint8Array([9, 8, 7]));
+    });
+
+    expect(outcome).toEqual({ written: 1, dropped: 2 });
+    expect([...result.current.data]).toEqual([1, 2, 3, 9]);
+  });
+
+  it("says that all of a paste fits, at the cursor and over a selection", () => {
+    const { result } = loaded();
+    let atCursor: ReturnType<typeof result.current.pasteData> | undefined;
+    act(() => {
+      atCursor = result.current.pasteData(new Uint8Array([9, 9]));
+    });
+    expect(atCursor).toEqual({ written: 2, dropped: 0 });
+
+    act(() => result.current.selectRange(3, 3));
+    let overSelection: ReturnType<typeof result.current.pasteData> | undefined;
+    act(() => {
+      overSelection = result.current.pasteData(new Uint8Array([7, 7, 7]));
+    });
+    // Over a selection the paste replaces it whole, so nothing is dropped: the document grows.
+    expect(overSelection).toEqual({ written: 3, dropped: 0 });
+    expect(result.current.data).toHaveLength(6);
+  });
+
+  it("pastes nothing into an empty document, and leaves it clean with nothing to undo", () => {
+    const hook = renderHook(() => useBinaryEditor({ autoSaveInterval: 0 }));
+    act(() => {
+      hook.result.current.loadDocument(createDocumentFromFile(new File([], "empty.bin"), new Uint8Array(0)));
+    });
+    let outcome: ReturnType<typeof hook.result.current.pasteData> | undefined;
+    act(() => {
+      outcome = hook.result.current.pasteData(new Uint8Array([1, 2, 3]));
+    });
+
+    expect(outcome).toEqual({ written: 0, dropped: 3 });
+    expect(hook.result.current.isDirty).toBe(false);
+    expect(hook.result.current.canUndo).toBe(false);
+  });
+
   it("replaces the selection, however long, as one undoable step", () => {
     const { result } = loaded();
     act(() => result.current.selectRange(1, 2));

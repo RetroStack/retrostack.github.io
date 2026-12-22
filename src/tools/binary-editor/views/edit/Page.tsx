@@ -657,6 +657,18 @@ export function Page() {
   });
 
   // Keyboard shortcuts
+  // Paste at the cursor overwrites and stops at the end of the document. What did
+  // not fit used to be dropped without a word.
+  const handlePaste = useCallback(async () => {
+    const pasted = await editor.paste();
+    if (!pasted || pasted.dropped === 0) return;
+    const total = pasted.written + pasted.dropped;
+    showToast(
+      `Pasted ${pasted.written} of ${total} byte${total === 1 ? "" : "s"}. Paste overwrites, and stops at the end of the document.`,
+      "warning",
+    );
+  }, [editor, showToast]);
+
   const { shortcuts, formatShortcut } = useKeyboardShortcuts({
     // Off while anything is open over the editor. The list this replaces
     // left out the three confirmations, so Ctrl+Z behind "Reset?" undid bytes.
@@ -670,7 +682,7 @@ export function Page() {
       redo: editor.redo,
       cut: editor.cut,
       copy: editor.copy,
-      paste: editor.paste,
+      paste: handlePaste,
       search: () => modals.open("search"),
       findNext: search.nextMatch,
       findPrev: search.previousMatch,
