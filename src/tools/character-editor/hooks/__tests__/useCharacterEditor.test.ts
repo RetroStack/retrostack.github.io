@@ -233,3 +233,39 @@ describe("useCharacterEditor", () => {
     expect(result.current.canUndo).toBe(false);
   });
 });
+
+/*
+ * Ctrl+A and Delete removed every character: the guard counted the set's
+ * characters, not how many of them were selected, so only a set of one was
+ * safe. Save then stored a set with nothing in it.
+ */
+describe("deleting the selected characters", () => {
+  it("refuses to delete all of them, changes nothing, and says it deleted nothing", () => {
+    const { result } = renderHook(() => useCharacterEditor(createMockCharacterSet({ characterCount: 4 })));
+    act(() => result.current.selectAll());
+    expect(result.current.selectedIndices.size).toBe(4);
+
+    let deleted: boolean | undefined;
+    act(() => {
+      deleted = result.current.deleteSelected();
+    });
+
+    expect(deleted).toBe(false);
+    expect(result.current.characters).toHaveLength(4);
+    expect(result.current.canUndo).toBe(false);
+  });
+
+  it("deletes some of them, says so, and leaves the rest", () => {
+    const { result } = renderHook(() => useCharacterEditor(createMockCharacterSet({ characterCount: 4 })));
+    act(() => result.current.selectIndices([1, 2]));
+
+    let deleted: boolean | undefined;
+    act(() => {
+      deleted = result.current.deleteSelected();
+    });
+
+    expect(deleted).toBe(true);
+    expect(result.current.characters).toHaveLength(2);
+  });
+});
+

@@ -1460,6 +1460,13 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Character ROM Editor: Select All and Delete no longer empties a set.
+  A set keeps at least one character, and the editor now says so in
+  place of "N characters deleted". The dialog counts what is selected
+  and says that Undo brings a deleted character back, where it said the
+  deletion could not be undone.
+- ROM Export: a Mirrored export of a set with no characters ends, with
+  the target filled; it never returned.
 - Character ROM Editor: the keys shown on the toolbars and in the
   character menu are the keys that work. Selection showed S (which
   shifts the character down), Rectangle R (rotate), Ellipse E (leaves

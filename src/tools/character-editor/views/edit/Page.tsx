@@ -80,6 +80,7 @@ import { useAutoSave } from "@/tools/character-editor/hooks/useAutoSave";
 import { AutoSaveFailedBadge } from "@/core/editor/components/AutoSaveFailedBadge";
 import { RECOVERY_COPY_NOT_SAVED, useAutoSaveFailureNotice } from "@/core/editor/hooks/useAutoSaveFailureNotice";
 import { useKeyboardShortcuts, createEditorShortcuts, EDITOR_SHORTCUT_HINTS } from "@/tools/character-editor/hooks/useKeyboardShortcuts";
+import { KEEPS_ONE_CHARACTER } from "@/tools/character-editor/hooks/useCharacterCRUD";
 import { useSnapshots } from "@/tools/character-editor/hooks/useSnapshots";
 import { useNotes } from "@/tools/character-editor/hooks/useNotes";
 import { useToolTipsOverlay } from "@/core/hooks/useToolContext";
@@ -722,10 +723,11 @@ export function Page() {
 
   // Delete Character's confirm: the selected characters go, as one undoable step
   const confirmDeleteCharacters = useCallback(() => {
-    const count = editor.batchSelection.size > 0 ? editor.batchSelection.size + 1 : 1;
-    editor.deleteSelected();
+    const count = editor.selectedIndices.size;
+    const deleted = editor.deleteSelected();
     modals.close("delete-character-confirm");
-    toast.success(count > 1 ? `${count} characters deleted` : "Character deleted");
+    if (deleted) toast.success(count > 1 ? `${count} characters deleted` : "Character deleted");
+    else toast.error(KEEPS_ONE_CHARACTER);
   }, [editor, modals, toast]);
 
   // Copy From: the source character into the selected one and every batch-selected one
@@ -879,8 +881,8 @@ export function Page() {
     if (!contextMenu) return [];
 
     const index = contextMenu.index;
-    const isMultiSelect = editor.batchSelection.size > 0;
-    const selectedCount = isMultiSelect ? editor.batchSelection.size + 1 : 1;
+    const selectedCount = editor.selectedIndices.size;
+    const isMultiSelect = selectedCount > 1;
 
     return [
       {
@@ -1937,13 +1939,11 @@ export function Page() {
       {/* Delete character confirmation dialog */}
       <ConfirmDialog
         isOpen={modals.isOpen("delete-character-confirm")}
-        title={editor.batchSelection.size > 0 ? "Delete Characters?" : "Delete Character?"}
+        title={editor.selectedIndices.size > 1 ? "Delete Characters?" : "Delete Character?"}
         message={
-          editor.batchSelection.size > 0
-            ? `Are you sure you want to delete ${
-                editor.batchSelection.size + 1
-              } selected characters? This action cannot be undone.`
-            : "Are you sure you want to delete this character? This action cannot be undone."
+          editor.selectedIndices.size > 1
+            ? `Are you sure you want to delete ${editor.selectedIndices.size} selected characters? Undo brings them back.`
+            : "Are you sure you want to delete this character? Undo brings it back."
         }
         confirmLabel="Delete"
         cancelLabel="Cancel"

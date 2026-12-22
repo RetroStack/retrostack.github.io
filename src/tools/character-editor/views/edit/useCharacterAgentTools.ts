@@ -14,6 +14,7 @@ import { useLayoutEffect, useRef } from "react";
 import { useAgentLeaveGuard } from "@/core/agent/hooks/useAgentLeaveGuard";
 import { useAgentTools, type AgentBindingContext } from "@/core/agent/hooks/useAgentTools";
 import { AgentToolError } from "@/core/agent/lib/registry";
+import { KEEPS_ONE_CHARACTER } from "@/tools/character-editor/hooks/useCharacterCRUD";
 import { createEmptyFilterState } from "@/tools/character-editor/lib/library/filters";
 import { findSet, listSets } from "@/tools/character-editor/lib/agent/library";
 import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
@@ -152,7 +153,7 @@ export function useCharacterAgentTools(state: EditAgentState): void {
           checkIndices(latest.current, [from]);
         }
         selectFirst(indices, ctx);
-        if (op === "delete" && latest.current.editor.selectedIndices.size >= count) throw new AgentToolError("conflict", "A set keeps at least one character; leave one out.");
+        if (op === "delete" && latest.current.editor.selectedIndices.size >= count) throw new AgentToolError("conflict", KEEPS_ONE_CHARACTER);
         if (op === "copy") {
           ctx.commit(() => latest.current.editor.copyCharacter(from!, selection(latest.current)));
         } else {

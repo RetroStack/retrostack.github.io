@@ -32,6 +32,9 @@ export interface EditorState {
   config: CharacterSetConfig;
 }
 
+/** What is said when a delete would leave a set with no characters: the dialog's toast and the agent's refusal. */
+export const KEEPS_ONE_CHARACTER = "A set keeps at least one character; leave one out.";
+
 export interface UseCharacterCRUDOptions {
   /** Update state function from undo/redo hook */
   updateState: (updater: (state: EditorState) => EditorState, label?: string) => void;
@@ -57,7 +60,8 @@ export interface UseCharacterCRUDResult {
   /** Duplicate all selected characters after the primary selection */
   duplicateSelected: () => void;
   /** Delete selected character(s) */
-  deleteSelected: () => void;
+  /** Deletes the selected characters, unless that is all of them; says whether it deleted any. */
+  deleteSelected: () => boolean;
   /** Copy a character over another, or over several at once as one undo step */
   copyCharacter: (fromIndex: number, to: number | Iterable<number>) => void;
   /** Resize all characters */
@@ -151,7 +155,9 @@ export function useCharacterCRUD({
   }, [updateState, selectedIndices, selectedIndex, onSelectionChange, onClearBatchSelection]);
 
   const deleteSelected = useCallback(() => {
-    if (characterCount <= 1) return; // Keep at least one character
+    // A set keeps at least one character. The count of the set alone let Select All and
+    // Delete empty any set of two or more.
+    if (selectedIndices.size >= characterCount) return false;
 
     updateState((state) => {
       state.characters = state.characters.filter((_, i) => !selectedIndices.has(i));
@@ -162,6 +168,7 @@ export function useCharacterCRUD({
     const newLength = characterCount - selectedIndices.size;
     onSelectionChange(Math.min(selectedIndex, newLength - 1));
     onClearBatchSelection();
+    return true;
   }, [updateState, selectedIndices, characterCount, selectedIndex, onSelectionChange, onClearBatchSelection]);
 
   // Every target in one update. One call per target does not work: calls made

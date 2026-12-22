@@ -400,6 +400,8 @@ export function generateMirroredBinary(
   const output = new Uint8Array(targetSize);
   // Pre-fill with filler byte (for partial mirrors)
   output.fill(fillerByte);
+  // A ROM of no bytes has nothing to repeat, and the loop below would never end.
+  if (romBytes.length === 0) return output;
 
   // Repeat the ROM data to fill the target size
   let offset = 0;

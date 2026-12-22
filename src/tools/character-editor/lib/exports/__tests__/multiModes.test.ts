@@ -347,6 +347,15 @@ describe("generateInterleavedBinary", () => {
 });
 
 describe("generateMirroredBinary", () => {
+  it("fills the target with the filler for a ROM of no characters, and ends", () => {
+    // Nothing to repeat: the loop that repeats the ROM never advanced, and the export never returned.
+    const empty = createRomEntry("0", "Empty", 0, 8, 8, 0);
+
+    const result = generateMirroredBinary([empty], defaultBinaryOptions, { mode: "mirrored", targetSize: 16, fillerByte: 0xea });
+
+    expect([...result]).toEqual(new Array(16).fill(0xea));
+  });
+
   it("should return empty array for no ROMs", () => {
     const options: MirroredLayoutOptions = {
       mode: "mirrored",
