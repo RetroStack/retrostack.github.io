@@ -411,5 +411,37 @@ describe("Offset Formatting", () => {
       expect(parseOffset("abc")).toBe(null);
       expect(parseOffset("-1")).toBe(null);
     });
+
+    // parseInt stops at the first character it cannot use and answers with what
+    // came before: "12G" went to offset 12, and "FFZ" to 0xFF.
+    it("takes the whole text or none of it", () => {
+      expect(parseOffset("12G")).toBe(null);
+      expect(parseOffset("12G", "decimal")).toBe(null);
+      expect(parseOffset("FFZ", "hex")).toBe(null);
+      expect(parseOffset("0x1G")).toBe(null);
+      expect(parseOffset("$FG")).toBe(null);
+      expect(parseOffset("1e3")).toBe(null);
+      expect(parseOffset("1.5")).toBe(null);
+      expect(parseOffset("12 34")).toBe(null);
+      expect(parseOffset("0x")).toBe(null);
+      expect(parseOffset("h", "hex")).toBe(null);
+    });
+
+    it("reads bare digits in the base it is given, decimal unless told", () => {
+      expect(parseOffset("10")).toBe(10);
+      expect(parseOffset("10", "decimal")).toBe(10);
+      expect(parseOffset("10", "hex")).toBe(16);
+      expect(parseOffset("ff", "hex")).toBe(255);
+      expect(parseOffset("ff", "decimal")).toBe(null);
+      expect(parseOffset(" 42 ")).toBe(42);
+    });
+
+    it("reads a 0x or $ prefix, or an h suffix, as hex in either base", () => {
+      expect(parseOffset("0x10", "decimal")).toBe(16);
+      expect(parseOffset("$10", "decimal")).toBe(16);
+      expect(parseOffset("10h", "decimal")).toBe(16);
+      expect(parseOffset("FFh", "hex")).toBe(255);
+      expect(parseOffset("1000H", "hex")).toBe(4096);
+    });
   });
 });

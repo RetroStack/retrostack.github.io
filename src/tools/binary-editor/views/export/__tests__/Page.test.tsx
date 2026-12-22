@@ -286,6 +286,99 @@ describe("the assembly options", () => {
   });
 });
 
+/*
+ * The Start Address fields showed the address the options held, and took a
+ * change only when parseInt made something of it: "FFZ" became 0xFF, and the
+ * field could not be emptied to type another address, because an empty field
+ * was put back to the old one.
+ */
+describe("the start address fields", () => {
+  const address = () => screen.getByLabelText("Start Address (Hex)") as HTMLInputElement;
+
+  it("keeps what is typed, and exports from the address once it is one", async () => {
+    const user = await open();
+    await chooseFormat(user, "Intel HEX");
+    expect(address()).toHaveValue("0");
+
+    await user.clear(address());
+    expect(address()).toHaveValue("");
+    await user.type(address(), "1f00");
+
+    expect(address()).toHaveValue("1f00");
+    await waitFor(() => expect(preview()).toContain(":081F00000102030405060708"));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("says that an empty field needs an address, and builds nothing meanwhile", async () => {
+    const user = await open();
+    await chooseFormat(user, "Intel HEX");
+
+    await user.clear(address());
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter a start address.");
+    expect(address()).toBeInvalid();
+    expect(screen.getByRole("button", { name: "Export File" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Copy/ })).toBeDisabled();
+    expect(preview()).toContain("Enter a start address.");
+    expect(preview()).not.toContain(":08");
+  });
+
+  it("does not take FFZ for FF", async () => {
+    const user = await open();
+    await chooseFormat(user, "Motorola S-Record");
+
+    await user.clear(address());
+    await user.type(address(), "FFZ");
+
+    expect(address()).toHaveValue("FFZ");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Start address must be a hex number (0-9, A-F).");
+    expect(screen.getByRole("button", { name: "Export File" })).toBeDisabled();
+    // No record at 0x00FF: the two digits that could be read were not taken for the address.
+    expect(preview()).not.toMatch(/S10B00FF/);
+  });
+
+  it("refuses an address past 32 bits, and a negative one", async () => {
+    const user = await open();
+    await chooseFormat(user, "Assembly");
+
+    await user.clear(address());
+    await user.type(address(), "100000000");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Start address must be at most FFFFFFFF.");
+
+    await user.clear(address());
+    await user.type(address(), "-1");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Start address must be a hex number (0-9, A-F).");
+    expect(screen.getByRole("button", { name: "Export File" })).toBeDisabled();
+  });
+
+  it("builds again once the address is right", async () => {
+    const user = await open();
+    await chooseFormat(user, "Intel HEX");
+    await user.clear(address());
+    await user.type(address(), "FFZ");
+    expect(screen.getByRole("button", { name: "Export File" })).toBeDisabled();
+
+    await user.type(address(), "{Backspace}");
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Export File" })).toBeEnabled());
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(preview()).toContain(":0800FF000102030405060708");
+  });
+
+  it("keeps each format's own address when the format is changed and changed back", async () => {
+    const user = await open();
+    await chooseFormat(user, "Intel HEX");
+    await user.clear(address());
+    await user.type(address(), "2000");
+
+    await chooseFormat(user, "Motorola S-Record");
+    expect(address()).toHaveValue("0");
+    await chooseFormat(user, "Intel HEX");
+
+    expect(address()).toHaveValue("2000");
+  });
+});
+
 describe("the S-Record options", () => {
   it("changes the record type with the format", async () => {
     const user = await open();

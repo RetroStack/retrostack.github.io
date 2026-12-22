@@ -23,9 +23,12 @@ const FILL_BYTES: Record<Exclude<FillPattern, "random">, number> = { zero: 0x00,
 
 /** What is wrong with a size typed into the New page's field, or null when it is a size the page makes. */
 export function fileSizeProblem(raw: string): string | null {
-  const value = parseInt(raw, 10);
-  if (raw.trim() === "") return "Enter a size.";
-  if (isNaN(value) || value < 1) return "Size must be at least 1 byte.";
+  const text = raw.trim();
+  if (text === "") return "Enter a size.";
+  // All of it has to be the number: parseInt reads "12abc" as 12, and "1e3" as 1.
+  if (!/^-?[0-9]+$/.test(text)) return "Size must be a whole number of bytes.";
+  const value = parseInt(text, 10);
+  if (value < 1) return "Size must be at least 1 byte.";
   if (value > MAX_NEW_FILE_SIZE) return `Size must be at most ${MAX_NEW_FILE_SIZE.toLocaleString()} bytes (5 MB).`;
   return null;
 }

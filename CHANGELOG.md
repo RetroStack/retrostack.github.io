@@ -1460,6 +1460,11 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Binary ROM Editor: number fields take the whole text or none of it.
+  Go To went to offset 12 for "12G" and to 0xFF for "FFZ"; the New
+  Document size read "1e3" as one byte. The export page's Start Address
+  fields keep what is typed, can be emptied, say what is wrong with an
+  address and build nothing until it is right.
 - Binary ROM Editor: importing a C array keeps negative values at the
   element's width (-1 in an `int16_t` array is FF FF, where it came out
   as FF 00) and reads literals with a suffix such as `0x12u`, which

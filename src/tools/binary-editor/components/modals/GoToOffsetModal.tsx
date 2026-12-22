@@ -11,7 +11,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Modal, ModalHeader, ModalContent, ModalActions } from "@/core/components/Modal";
 import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
-import { formatOffsetHex, formatOffsetDecimal } from "@/tools/binary-editor/lib/utils/conversion";
+import { formatOffsetHex, formatOffsetDecimal, parseOffset } from "@/tools/binary-editor/lib/utils/conversion";
 
 /**
  * Props for GoToOffsetModal
@@ -29,41 +29,6 @@ export interface GoToOffsetModalProps {
   dataLength: number;
   /** Default input base (hex or decimal) */
   defaultBase?: "hex" | "decimal";
-}
-
-/**
- * Parse offset input string
- * Supports hex (0x prefix or h suffix) and decimal
- */
-function parseOffset(input: string, base: "hex" | "decimal"): number | null {
-  const trimmed = input.trim();
-  if (!trimmed) return null;
-
-  // Check for explicit hex prefixes/suffixes
-  const hasHexPrefix = trimmed.toLowerCase().startsWith("0x");
-  const hasHexSuffix = trimmed.toLowerCase().endsWith("h");
-
-  let valueStr = trimmed;
-  let useHex = base === "hex";
-
-  // Override base if explicit prefix/suffix
-  if (hasHexPrefix) {
-    valueStr = trimmed.slice(2);
-    useHex = true;
-  } else if (hasHexSuffix) {
-    valueStr = trimmed.slice(0, -1);
-    useHex = true;
-  }
-
-  // Parse the number
-  const radix = useHex ? 16 : 10;
-  const value = parseInt(valueStr, radix);
-
-  if (isNaN(value) || value < 0) {
-    return null;
-  }
-
-  return value;
 }
 
 /**

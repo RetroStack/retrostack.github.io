@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect, useId, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { PageLayout } from "@/layout/PageLayout";
@@ -19,6 +19,7 @@ import {
   exportPreview,
   exportProblem,
   sRecordFormatOf,
+  startAddressProblem,
   suggestedFilename,
   withFormatExtension,
   type ExportSettings,
@@ -37,6 +38,7 @@ import {
   type SRecordFormat,
 } from "@/tools/binary-editor/lib/export/formats";
 import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
+import { parseOffset } from "@/tools/binary-editor/lib/utils/conversion";
 import { FileWithLinesIcon } from "@/core/components/icons/FileIcons";
 import {
   TerminalIcon,
@@ -130,6 +132,41 @@ export function Page() {
   const [copied, setCopied] = useState(false);
   // Why these settings build no file: an S-Record format the data runs past the addresses of.
   const problem = useMemo(() => (document ? exportProblem(document.data, settings) : null), [document, settings]);
+
+  /*
+   * The Start Address fields keep what is typed. They showed the address the
+   * options held and took a change only when parseInt made something of it:
+   * "FFZ" became 0xFF, and a field could not be emptied to type another address.
+   *
+   * What was typed stands for as long as the options hold the address it was
+   * typed over; when they change from elsewhere - an agent's call - the field
+   * shows the new address.
+   */
+  const [typedAddresses, setTypedAddresses] = useState<Partial<Record<AddressedFormat, { text: string; over: number }>>>({});
+  const addresses: Record<AddressedFormat, number> = {
+    assembly: assemblyOptions.startAddress ?? 0,
+    "intel-hex": intelHexOptions.startAddress ?? 0,
+    "s-record": sRecordOptions.startAddress ?? 0,
+  };
+  const startAddressField = (which: AddressedFormat): StartAddressFieldProps => {
+    const typed = typedAddresses[which];
+    const text = typed && typed.over === addresses[which] ? typed.text : addresses[which].toString(16).toUpperCase();
+    return {
+      text,
+      problem: startAddressProblem(text),
+      onType: (next) => {
+        const startAddress = startAddressProblem(next) === null ? parseOffset(next, "hex") : null;
+        setTypedAddresses((all) => ({ ...all, [which]: { text: next, over: startAddress ?? addresses[which] } }));
+        if (startAddress === null) return;
+        if (which === "assembly") setAssemblyOptions((options) => ({ ...options, startAddress }));
+        if (which === "intel-hex") setIntelHexOptions((options) => ({ ...options, startAddress }));
+        if (which === "s-record") setSRecordOptions((options) => ({ ...options, startAddress }));
+      },
+    };
+  };
+  const addressProblem = isAddressedFormat(format) ? startAddressField(format).problem : null;
+  // Nothing is built, shown or copied while either stands.
+  const blocked = problem ?? addressProblem;
 
   // Get document ID from URL
   const id = searchParams.get("id");
@@ -241,14 +278,14 @@ export function Page() {
   // Preview data with line numbers
   const previewLines = useMemo((): { lines: string[]; hasMore: boolean; totalLines: number } => {
     if (!document) return { lines: [], hasMore: false, totalLines: 0 };
-    if (problem) return { lines: [problem], hasMore: false, totalLines: 0 };
+    if (blocked) return { lines: [blocked], hasMore: false, totalLines: 0 };
 
     try {
       return exportPreview(exportDocument(document.data, settings, "preview"));
     } catch {
       return { lines: ["Preview not available"], hasMore: false, totalLines: 1 };
     }
-  }, [document, settings, problem]);
+  }, [document, settings, blocked]);
 
   // One shell for the three states: the site's page layout, which starts below the fixed
   // header and carries the sub-page title. The page drew its own, 32px from the top.
@@ -348,11 +385,11 @@ export function Page() {
             {format === "c-array" && <CArrayOptionsPanel options={cArrayOptions} onChange={setCArrayOptions} />}
 
             {format === "assembly" && (
-              <AssemblyOptionsPanel options={assemblyOptions} onChange={setAssemblyOptions} />
+              <AssemblyOptionsPanel options={assemblyOptions} onChange={setAssemblyOptions} startAddress={startAddressField("assembly")} />
             )}
 
             {format === "intel-hex" && (
-              <IntelHexOptionsPanel options={intelHexOptions} onChange={setIntelHexOptions} />
+              <IntelHexOptionsPanel options={intelHexOptions} onChange={setIntelHexOptions} startAddress={startAddressField("intel-hex")} />
             )}
 
             {format === "s-record" && (
@@ -361,12 +398,13 @@ export function Page() {
                 onChange={setSRecordOptions}
                 dataLength={document?.data.length ?? 0}
                 problem={problem}
+                startAddress={startAddressField("s-record")}
               />
             )}
 
             {/* Export button */}
             <div className="pt-4 border-t border-retro-grid/30">
-              <Button variant="cyan" onClick={handleExport} disabled={exporting || !document || problem !== null} className="w-full">
+              <Button variant="cyan" onClick={handleExport} disabled={exporting || !document || blocked !== null} className="w-full">
                 {exporting ? "Exporting..." : "Export File"}
               </Button>
             </div>
@@ -381,7 +419,7 @@ export function Page() {
               {isTextFormat && (
                 <button
                   onClick={handleCopyToClipboard}
-                  disabled={problem !== null}
+                  disabled={blocked !== null}
                   className="flex items-center gap-1.5 px-2 py-1 text-xs text-gray-400 hover:text-retro-cyan transition-colors disabled:opacity-50 disabled:hover:text-gray-400 disabled:cursor-not-allowed"
                   title="Copy to clipboard"
                 >
@@ -447,6 +485,44 @@ export function Page() {
 // =============================================================================
 // Options Panels
 // =============================================================================
+
+/** The formats whose options hold a start address. */
+type AddressedFormat = "assembly" | "intel-hex" | "s-record";
+const isAddressedFormat = (format: ExportFormat): format is AddressedFormat => format === "assembly" || format === "intel-hex" || format === "s-record";
+
+interface StartAddressFieldProps {
+  /** What the field shows: what was typed, or the address the options hold. */
+  text: string;
+  /** What is wrong with it, when it is not an address. */
+  problem: string | null;
+  onType: (text: string) => void;
+}
+
+/** A start address in hex. It keeps what is typed and says what is wrong with it. */
+function StartAddressField({ text, problem, onType }: StartAddressFieldProps) {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="block text-xs text-gray-400 mb-1">
+        Start Address (Hex)
+      </label>
+      <input
+        id={id}
+        type="text"
+        value={text}
+        onChange={(e) => onType(e.target.value)}
+        aria-invalid={problem !== null}
+        aria-describedby={problem ? `${id}-problem` : undefined}
+        className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white font-mono placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
+      />
+      {problem && (
+        <p id={`${id}-problem`} role="alert" className="mt-1 text-xs text-red-400">
+          {problem}
+        </p>
+      )}
+    </div>
+  );
+}
 
 interface CArrayOptionsPanelProps {
   options: CArrayOptions;
@@ -549,9 +625,10 @@ function CArrayOptionsPanel({ options, onChange }: CArrayOptionsPanelProps) {
 interface AssemblyOptionsPanelProps {
   options: AssemblyOptions;
   onChange: (options: AssemblyOptions) => void;
+  startAddress: StartAddressFieldProps;
 }
 
-function AssemblyOptionsPanel({ options, onChange }: AssemblyOptionsPanelProps) {
+function AssemblyOptionsPanel({ options, onChange, startAddress }: AssemblyOptionsPanelProps) {
   const syntaxOptions = [
     { value: "generic", label: "Generic (.byte)" },
     { value: "intel", label: "Intel (db)" },
@@ -610,20 +687,7 @@ function AssemblyOptionsPanel({ options, onChange }: AssemblyOptionsPanelProps) 
         />
       </div>
 
-      <div>
-        <label className="block text-xs text-gray-400 mb-1">Start Address (Hex)</label>
-        <input
-          type="text"
-          value={(options.startAddress || 0).toString(16).toUpperCase()}
-          onChange={(e) => {
-            const val = parseInt(e.target.value, 16);
-            if (!isNaN(val)) {
-              onChange({ ...options, startAddress: val });
-            }
-          }}
-          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white font-mono placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
-        />
-      </div>
+      <StartAddressField {...startAddress} />
 
       <div className="flex items-center justify-between">
         <span className="text-xs text-gray-400">Uppercase Hex</span>
@@ -655,25 +719,13 @@ function AssemblyOptionsPanel({ options, onChange }: AssemblyOptionsPanelProps) 
 interface IntelHexOptionsPanelProps {
   options: IntelHexOptions;
   onChange: (options: IntelHexOptions) => void;
+  startAddress: StartAddressFieldProps;
 }
 
-function IntelHexOptionsPanel({ options, onChange }: IntelHexOptionsPanelProps) {
+function IntelHexOptionsPanel({ options, onChange, startAddress }: IntelHexOptionsPanelProps) {
   return (
     <div className="space-y-3">
-      <div>
-        <label className="block text-xs text-gray-400 mb-1">Start Address (Hex)</label>
-        <input
-          type="text"
-          value={(options.startAddress || 0).toString(16).toUpperCase()}
-          onChange={(e) => {
-            const val = parseInt(e.target.value, 16);
-            if (!isNaN(val)) {
-              onChange({ ...options, startAddress: val });
-            }
-          }}
-          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white font-mono placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
-        />
-      </div>
+      <StartAddressField {...startAddress} />
 
       <div>
         <label className="block text-xs text-gray-400 mb-1">Bytes Per Line</label>
@@ -702,9 +754,10 @@ interface SRecordOptionsPanelProps {
   dataLength: number;
   /** Why the chosen format cannot hold the data, when it cannot. */
   problem: string | null;
+  startAddress: StartAddressFieldProps;
 }
 
-function SRecordOptionsPanel({ options, onChange, dataLength, problem }: SRecordOptionsPanelProps) {
+function SRecordOptionsPanel({ options, onChange, dataLength, problem, startAddress }: SRecordOptionsPanelProps) {
   const formatOptions = [
     { value: "S19", label: "S19 (16-bit address)" },
     { value: "S28", label: "S28 (24-bit address)" },
@@ -728,20 +781,7 @@ function SRecordOptionsPanel({ options, onChange, dataLength, problem }: SRecord
         )}
       </div>
 
-      <div>
-        <label className="block text-xs text-gray-400 mb-1">Start Address (Hex)</label>
-        <input
-          type="text"
-          value={(options.startAddress || 0).toString(16).toUpperCase()}
-          onChange={(e) => {
-            const val = parseInt(e.target.value, 16);
-            if (!isNaN(val)) {
-              onChange({ ...options, startAddress: val });
-            }
-          }}
-          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white font-mono placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
-        />
-      </div>
+      <StartAddressField {...startAddress} />
 
       <div>
         <label className="block text-xs text-gray-400 mb-1">Bytes Per Line</label>

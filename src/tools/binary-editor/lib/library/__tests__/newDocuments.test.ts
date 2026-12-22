@@ -22,8 +22,18 @@ describe("the New page's size field", () => {
   it("says what is wrong with anything else", () => {
     expect(fileSizeProblem(" ")).toBe("Enter a size.");
     expect(fileSizeProblem("0")).toBe("Size must be at least 1 byte.");
-    expect(fileSizeProblem("abc")).toBe("Size must be at least 1 byte.");
+    expect(fileSizeProblem("-3")).toBe("Size must be at least 1 byte.");
     expect(fileSizeProblem(String(MAX_NEW_FILE_SIZE + 1))).toMatch(/at most 5,242,880 bytes/);
+  });
+
+  // parseInt read "12abc" as 12, and "1e3" - which a number field lets through - as 1.
+  it("takes the whole text or none of it", () => {
+    const notWhole = "Size must be a whole number of bytes.";
+    expect(fileSizeProblem("12abc")).toBe(notWhole);
+    expect(fileSizeProblem("abc")).toBe(notWhole);
+    expect(fileSizeProblem("1e3")).toBe(notWhole);
+    expect(fileSizeProblem("1.5")).toBe(notWhole);
+    expect(fileSizeProblem(" 2048 ")).toBeNull();
   });
 });
 

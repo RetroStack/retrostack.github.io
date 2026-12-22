@@ -19,6 +19,7 @@ import {
   type SRecordOptions,
 } from "@/tools/binary-editor/lib/export/formats";
 import { sRecordFormatFor, sRecordRangeProblem } from "@/tools/binary-editor/lib/export/sRecord";
+import { parseOffset } from "@/tools/binary-editor/lib/utils/conversion";
 
 /** What the Export page's controls hold. */
 export interface ExportSettings {
@@ -67,6 +68,18 @@ export const defaultSRecordOptions = (): SRecordOptions => ({ startAddress: 0, b
 
 /** The S-Record format an export of `length` bytes is written in: the one chosen, or the data's own. */
 export const sRecordFormatOf = (options: SRecordOptions, length: number) => options.format ?? sRecordFormatFor(length, options.startAddress);
+
+/** The highest start address an export takes: 32 bits, the most any of the formats can say. */
+export const MAX_START_ADDRESS = 0xffffffff;
+
+/** What is wrong with a start address typed in hex, or null when it is one. */
+export function startAddressProblem(text: string): string | null {
+  if (text.trim() === "") return "Enter a start address.";
+  const address = parseOffset(text, "hex");
+  if (address === null) return "Start address must be a hex number (0-9, A-F).";
+  if (address > MAX_START_ADDRESS) return "Start address must be at most FFFFFFFF.";
+  return null;
+}
 
 /** Why these settings cannot build a file of `data`, or null when they can. */
 export function exportProblem(data: Uint8Array, settings: ExportSettings): string | null {

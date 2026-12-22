@@ -523,26 +523,22 @@ export function formatOffsetDecimal(
 }
 
 /**
- * Parse an offset string (hex or decimal)
- * @param input The input string
- * @returns The offset value or null if invalid
+ * Parse an offset typed into a field, or null when the text is not one.
+ *
+ * All of the text has to be the number. parseInt stops at the first character
+ * it cannot use and answers with what came before it, so "12G" went to offset
+ * 12 and "FFZ" to 0xFF.
+ *
+ * Bare digits are read in `base`. A 0x or $ prefix, or an h suffix, makes the
+ * text hex whatever the base.
  */
-export function parseOffset(input: string): number | null {
+export function parseOffset(input: string, base: "hex" | "decimal" = "decimal"): number | null {
   const trimmed = input.trim();
+  const prefixed = /^(?:0x|\$)(.*)$/i.exec(trimmed);
+  const suffixed = prefixed ? null : /^(.*)h$/i.exec(trimmed);
+  const digits = prefixed?.[1] ?? suffixed?.[1] ?? trimmed;
+  const hex = prefixed !== null || suffixed !== null || base === "hex";
 
-  // Check for hex prefix
-  if (trimmed.startsWith("0x") || trimmed.startsWith("0X")) {
-    const value = parseInt(trimmed.slice(2), 16);
-    return isNaN(value) ? null : value;
-  }
-
-  // Check for $ prefix (6502 style)
-  if (trimmed.startsWith("$")) {
-    const value = parseInt(trimmed.slice(1), 16);
-    return isNaN(value) ? null : value;
-  }
-
-  // Try as decimal
-  const value = parseInt(trimmed, 10);
-  return isNaN(value) || value < 0 ? null : value;
+  if (!(hex ? /^[0-9a-f]+$/i : /^[0-9]+$/).test(digits)) return null;
+  return parseInt(digits, hex ? 16 : 10);
 }
