@@ -918,6 +918,17 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: a net drawn through more than one junction is one
+  net. Tapping a junction's branch for a third input put a second
+  junction on it that joined its inputs to no output, so the new input
+  was driven by nothing. Deleting a wire or a junction now disconnects
+  exactly the pins that nothing on the sheet joins any more: the far
+  side of a net when the link to it goes, and no pair that another wire
+  still joins.
+- Logic Simulator: cutting a wire that ends on a junction, or joining
+  two wires where one does, leaves that junction listing the wires that
+  exist. It went on listing the old wire, and the saved file would not
+  open.
 - Logic Simulator: eleven catalogue demos do what their captions say.
   The D, JK and T flip-flops, the counter, the shift register, the FIFO,
   the stack and the edge detector are clocked by a push button that

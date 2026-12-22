@@ -1064,6 +1064,162 @@ describe("a gesture in progress when the document is replaced under it", () => {
   });
 });
 
+/*
+ * A net drawn through two junctions. Tapping a wire for a second input puts a
+ * junction on it; tapping one of that junction's branches for a third puts
+ * another on the branch, with a wire from junction to junction between them.
+ * The connections of a junction were worked out from the pins one wire away
+ * from it, so that wire brought nothing: the second junction joined the two
+ * inputs on its side to each other and to no output. The drawing showed one
+ * net, and the third input was driven by nothing.
+ */
+describe("a fan-out through more than one junction", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+  /** Let the junctions' connections be rebuilt, which is queued for after the state has settled. */
+  const settleJunctions = () => act(() => jest.runOnlyPendingTimers());
+
+  /** A toggle and three LEDs, with a wire from the toggle to the first LED along y = 100. */
+  function fanOut() {
+    const runtime = new LogicRuntime();
+    const source = runtime.addDevice("VALUE_TOGGLE");
+    const leds = [runtime.addDevice("LED"), runtime.addDevice("LED"), runtime.addDevice("LED")];
+    const data: SchematicData = {
+      version: 1,
+      runtime: runtime.serialize(),
+      positions: new Map([
+        [source, { x: 60, y: 85 }],
+        [leds[0], { x: 500, y: 80 }],
+        [leds[1], { x: 300, y: 300 }],
+        [leds[2], { x: 400, y: 300 }],
+      ]),
+    };
+    const view = mount(data);
+    act(() => view.result.current.interaction.startWireDraw({ deviceId: source, pinName: "OUT" }, { x: 100, y: 100 }));
+    act(() => {
+      view.result.current.interaction.completeWireDraw({ deviceId: leds[0], pinName: "IN" }, { x: 500, y: 100 });
+    });
+    return { ...view, source, leds };
+  }
+
+  /** Draws a wire from an LED's input onto the wire that passes `at`, as a click on that wire does. */
+  function tap(result: State, led: DeviceId, from: Point, at: Point): JunctionId {
+    const target = [...result.current.document.wires.values()].find((wire) =>
+      wire.points.some((point, i) => i > 0 && Math.min(wire.points[i - 1].x, point.x) <= at.x && at.x <= Math.max(wire.points[i - 1].x, point.x) && point.y === at.y && wire.points[i - 1].y === at.y),
+    )!;
+    act(() => result.current.interaction.startWireDraw({ deviceId: led, pinName: "IN" }, from));
+    let junctionId!: JunctionId;
+    act(() => {
+      const made = result.current.document.createJunctionOnWire(at, target.id)!;
+      junctionId = made.junctionId;
+      result.current.interaction.completeWireDraw(null, made.position, made.junctionId);
+    });
+    settleJunctions();
+    return junctionId;
+  }
+
+  /** The LEDs the toggle drives, by the runtime's own connections. */
+  const driven = (result: State, source: DeviceId, leds: DeviceId[]) =>
+    leds.map((led) => rt(result).getConnections().some((c) => c.from.deviceId === source && c.to.deviceId === led && c.to.pinName === "IN"));
+
+  it("drives a second input from a tap on the wire", () => {
+    const { result, source, leds } = fanOut();
+
+    tap(result, leds[1], { x: 300, y: 300 }, { x: 300, y: 100 });
+
+    expect(driven(result, source, leds)).toEqual([true, true, false]);
+  });
+
+  it("drives a third input from a tap on one of the junction's branches", () => {
+    const { result, source, leds } = fanOut();
+    tap(result, leds[1], { x: 300, y: 300 }, { x: 300, y: 100 });
+
+    tap(result, leds[2], { x: 400, y: 300 }, { x: 400, y: 100 });
+
+    expect(result.current.document.junctions.size).toBe(2);
+    expect(driven(result, source, leds)).toEqual([true, true, true]);
+    // And in the circuit itself: all three follow the toggle.
+    act(() => {
+      for (let i = 0; i < 4; i++) rt(result).loop();
+    });
+    expect(leds.map((led) => rt(result).getDevice(led)!.context.input.get("IN"))).toEqual([true, true, true]);
+  });
+
+  it("leaves each junction listing the wires that are there, and saves a file that opens", async () => {
+    // The first junction went on listing the branch that the second tap had cut in two.
+    const { result, leds } = fanOut();
+    tap(result, leds[1], { x: 300, y: 300 }, { x: 300, y: 100 });
+    tap(result, leds[2], { x: 400, y: 300 }, { x: 400, y: 100 });
+
+    for (const junction of result.current.document.junctions.values()) {
+      expect(junction.wireIds.filter((wireId) => !result.current.document.wires.has(wireId))).toEqual([]);
+      expect(junction.wireIds).toHaveLength(3);
+    }
+    act(() => result.current.file.saveSchematic());
+    const text = await savedText();
+    let outcome!: Awaited<ReturnType<typeof result.current.file.loadSchematic>>;
+    await act(async () => {
+      outcome = await result.current.file.loadSchematic(fileOf(text));
+    });
+    expect(outcome).toMatchObject({ ok: true });
+  });
+
+  it("splits the net in two when the wire between the junctions is deleted", () => {
+    const { result, source, leds } = fanOut();
+    const first = tap(result, leds[1], { x: 300, y: 300 }, { x: 300, y: 100 });
+    const second = tap(result, leds[2], { x: 400, y: 300 }, { x: 400, y: 100 });
+    const between = [...result.current.document.wires.values()].find((wire) => new Set([wire.fromJunction, wire.toJunction]).size === 2 && [first, second].every((id) => [wire.fromJunction, wire.toJunction].includes(id)))!;
+
+    act(() => result.current.selection.setSelection({ type: "wire", wireId: between.id }));
+    act(() => result.current.actions.deleteSelected());
+    settleJunctions();
+
+    // The toggle's side keeps its tap; the far side is two inputs joined to nothing.
+    expect(driven(result, source, leds)).toEqual([false, true, false]);
+  });
+
+  it("disconnects the far side as well when the junction on the toggle's side is deleted", () => {
+    // Its three wires are let go. Only the pins a wire away from it were
+    // disconnected from each other, so the toggle went on driving the inputs
+    // beyond the second junction with nothing drawn between them.
+    const { result, source, leds } = fanOut();
+    const first = tap(result, leds[1], { x: 300, y: 300 }, { x: 300, y: 100 });
+    tap(result, leds[2], { x: 400, y: 300 }, { x: 400, y: 100 });
+
+    act(() => result.current.selection.setSelection({ type: "junction", junctionId: first }));
+    act(() => result.current.actions.deleteSelected());
+    settleJunctions();
+
+    expect(result.current.document.junctions.size).toBe(1);
+    expect(driven(result, source, leds)).toEqual([false, false, false]);
+  });
+
+  it("keeps the net whole when the second junction goes with its tap, and the first lists the joined wire", async () => {
+    const { result, source, leds } = fanOut();
+    const first = tap(result, leds[1], { x: 300, y: 300 }, { x: 300, y: 100 });
+    const second = tap(result, leds[2], { x: 400, y: 300 }, { x: 400, y: 100 });
+    const tapWire = [...result.current.document.wires.values()].find((wire) => wire.fromPin?.deviceId === leds[2] || wire.toPin?.deviceId === leds[2])!;
+
+    act(() => result.current.selection.setSelection({ type: "multi", deviceIds: [], wireIds: [tapWire.id], junctionIds: [second] }));
+    act(() => result.current.actions.deleteSelected());
+    settleJunctions();
+
+    // The two wires left at the second junction are one again, from the first junction to the LED.
+    expect([...result.current.document.junctions.keys()]).toEqual([first]);
+    const listed = result.current.document.junctions.get(first)!.wireIds;
+    expect(listed.filter((wireId) => !result.current.document.wires.has(wireId))).toEqual([]);
+    expect(listed).toHaveLength(3);
+    expect(driven(result, source, leds)).toEqual([true, true, false]);
+    act(() => result.current.file.saveSchematic());
+    let outcome!: Awaited<ReturnType<typeof result.current.file.loadSchematic>>;
+    const text = await savedText();
+    await act(async () => {
+      outcome = await result.current.file.loadSchematic(fileOf(text));
+    });
+    expect(outcome).toMatchObject({ ok: true });
+  });
+});
+
 describe("an image frame with no picture in it yet", () => {
   // An edit becomes a step of its own once the drawing has held still for a moment.
   const settleStep = () => act(() => jest.advanceTimersByTime(400));
@@ -1239,8 +1395,16 @@ describe("deleting a junction", () => {
     expect(drivenBy(result, ids.a)).not.toContain(`${ids.led}.IN`);
   });
 
+  /** The wire the sheet starts with, straight from toggle A to the gate's first input. */
+  const straightToGate = (result: State, ids: Record<string, DeviceId>) =>
+    [...result.current.document.wires.values()].find((wire) => wire.fromPin && wire.toPin && [wire.fromPin.deviceId, wire.toPin.deviceId].sort().join() === [ids.a, ids.gate].sort().join())!.id;
+
   it("goes with a wire selected beside it, and joins the two that are left", () => {
     const { result, ids, junctionId } = wireWithJunction();
+    // The branch is to be all that joins the toggle to the gate, so the wire
+    // the sheet has straight from one to the other goes first.
+    act(() => result.current.selection.setSelection({ type: "wire", wireId: straightToGate(result, ids) }));
+    act(() => result.current.actions.deleteSelected());
     const branch = addBranch(result, ids, junctionId);
     const wiresBefore = result.current.document.wires.size;
 
@@ -1255,6 +1419,22 @@ describe("deleting a junction", () => {
     expect(junctionEnds(result)).toBe(0);
     expect(drivenBy(result, ids.a)).toContain(`${ids.led}.IN`);
     expect(drivenBy(result, ids.a)).not.toContain(`${ids.gate}.IN0`);
+  });
+
+  it("leaves connected what another wire still joins", () => {
+    // The sheet has a wire straight from the toggle to the gate's input as
+    // well as the branch. Deleting the branch disconnected the two, with the
+    // other wire still drawn between them.
+    const { result, ids, junctionId } = wireWithJunction();
+    const branch = addBranch(result, ids, junctionId);
+
+    act(() => result.current.selection.setSelection({ type: "wire", wireId: branch }));
+    act(() => result.current.actions.deleteSelected());
+    settleJunctions();
+
+    expect(result.current.document.wires.has(branch)).toBe(false);
+    expect(result.current.document.wires.has(straightToGate(result, ids))).toBe(true);
+    expect(drivenBy(result, ids.a)).toContain(`${ids.gate}.IN0`);
   });
 
   it("goes when the devices on all but one of its wires are deleted together", () => {

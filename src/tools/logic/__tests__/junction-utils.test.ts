@@ -6,7 +6,7 @@
  * holding pairs that only existed through those junctions (#20).
  */
 
-import { planWireRemoval } from "@/tools/logic/lib/junction-utils";
+import { netOfJunction, planWireRemoval, relistReplacedWires } from "@/tools/logic/lib/junction-utils";
 import type { CompositePin, Junction, JunctionId, WireId, WireSegment } from "@/tools/logic/lib/types";
 
 const pin = (deviceId: string, pinName: string): CompositePin => ({ deviceId: deviceId as CompositePin["deviceId"], pinName });
@@ -75,10 +75,7 @@ describe("planWireRemoval", () => {
 
     const plan = planWireRemoval(["W2" as WireId], wires, junctions);
 
-    expect(plan.connectionsToRemove).toEqual([
-      { from: B, to: A },
-      { from: A, to: B },
-    ]);
+    expect(pairs(plan)).toEqual(["D1>D2", "D2>D1"]);
     expect(plan.pendingOps).toEqual([{ junctionId: J1, operation: "cleanup" }]);
   });
 
@@ -104,5 +101,134 @@ describe("planWireRemoval", () => {
     const plan = planWireRemoval(["W9" as WireId], wires, junctions);
 
     expect(plan).toEqual({ connectionsToRemove: [], junctionUpdates: [], pendingOps: [] });
+  });
+});
+
+/*
+ * A net through two junctions: A feeds B from J1 and, over the wire from J1
+ * to J2, C and D. The connections of a junction were worked out from the pins
+ * one wire away from it, so the wire between the junctions brought nothing:
+ * J2 joined C and D to each other and to no output.
+ */
+const D = pin("D4", "IN");
+const J2 = "J2" as JunctionId;
+function chained() {
+  const wires = toMap([
+    wire("W1", { fromPin: A, toJunction: J1 }),
+    wire("W2", { fromJunction: J1, toPin: B }),
+    wire("W3", { fromJunction: J1, toJunction: J2 }),
+    wire("W4", { fromJunction: J2, toPin: C }),
+    wire("W5", { fromPin: D, toJunction: J2 }),
+  ]);
+  const junctions = toMap([junction(J1, ["W1", "W2", "W3"]), junction(J2, ["W3", "W4", "W5"])]);
+  return { wires, junctions };
+}
+const pairs = (plan: ReturnType<typeof planWireRemoval>) => plan.connectionsToRemove.map(({ from, to }) => `${from.deviceId}>${to.deviceId}`).sort();
+
+describe("netOfJunction", () => {
+  it("is the pins one wire away for a junction that stands alone", () => {
+    const { wires, junctions } = fanOut();
+
+    expect(netOfJunction(J1, wires, junctions)).toEqual({ junctionIds: [J1], wireIds: ["W1", "W2", "W3"], pins: [A, B, C] });
+  });
+
+  it("goes on through a wire from junction to junction, from either end", () => {
+    const { wires, junctions } = chained();
+
+    expect(netOfJunction(J2, wires, junctions).pins).toEqual(expect.arrayContaining([A, B, C, D]));
+    expect(netOfJunction(J2, wires, junctions).pins).toHaveLength(4);
+    expect(netOfJunction(J1, wires, junctions).junctionIds.sort()).toEqual([J1, J2]);
+    expect(netOfJunction(J1, wires, junctions).wireIds.sort()).toEqual(["W1", "W2", "W3", "W4", "W5"]);
+  });
+
+  it("goes by what the wires say as well as by what the junctions list, and passes over a listed wire that is gone", () => {
+    const { wires, junctions } = chained();
+    // J2 has lost W3 from its list and lists a wire that no longer exists.
+    junctions.set(J2, junction(J2, ["W4", "W5", "W99"]));
+
+    const net = netOfJunction(J2, wires, junctions);
+
+    expect(net.pins).toHaveLength(4);
+    expect(net.wireIds.sort()).toEqual(["W1", "W2", "W3", "W4", "W5"]);
+  });
+
+  it("is nothing for a junction that is not there", () => {
+    const { wires, junctions } = fanOut();
+
+    expect(netOfJunction("J9" as JunctionId, wires, junctions)).toEqual({ junctionIds: [], wireIds: [], pins: [] });
+  });
+
+  it("ends in a ring of junctions", () => {
+    const wires = toMap([wire("W1", { fromPin: A, toJunction: J1 }), wire("W2", { fromJunction: J1, toJunction: J2 }), wire("W3", { fromJunction: J2, toJunction: J1 }), wire("W4", { fromJunction: J2, toPin: B })]);
+    const junctions = toMap([junction(J1, ["W1", "W2", "W3"]), junction(J2, ["W2", "W3", "W4"])]);
+
+    expect(netOfJunction(J1, wires, junctions).pins).toEqual([A, B]);
+  });
+});
+
+describe("planWireRemoval on a net through two junctions", () => {
+  it("separates the two sides when the wire between the junctions goes, and keeps each side joined", () => {
+    const { wires, junctions } = chained();
+
+    const plan = planWireRemoval(["W3" as WireId], wires, junctions);
+
+    // A and B on one side, C and D on the other: every pair across, both ways, and no pair within a side.
+    expect(pairs(plan)).toEqual(["D1>D3", "D1>D4", "D2>D3", "D2>D4", "D3>D1", "D3>D2", "D4>D1", "D4>D2"]);
+    expect(plan.pendingOps).toEqual(
+      expect.arrayContaining([
+        { junctionId: J1, operation: "rebuild" },
+        { junctionId: J2, operation: "rebuild" },
+      ]),
+    );
+  });
+
+  it("separates one pin from the whole net when its own wire goes, the far side included", () => {
+    const { wires, junctions } = chained();
+
+    const plan = planWireRemoval(["W4" as WireId], wires, junctions);
+
+    // C leaves; it was joined to A and B through the other junction as much as to D.
+    expect(pairs(plan)).toEqual(["D1>D3", "D2>D3", "D3>D1", "D3>D2", "D3>D4", "D4>D3"]);
+  });
+
+  it("separates nothing when the pin has another wire to the same net", () => {
+    const { wires, junctions } = chained();
+    wires.set("W6" as WireId, wire("W6", { fromPin: C, toJunction: J1 }));
+    junctions.set(J1, junction(J1, ["W1", "W2", "W3", "W6"]));
+
+    expect(pairs(planWireRemoval(["W4" as WireId], wires, junctions))).toEqual([]);
+  });
+
+  it("leaves the pair of a pin-to-pin wire that stays, whatever else joined the two", () => {
+    const { wires, junctions } = chained();
+    wires.set("W6" as WireId, wire("W6", { fromPin: A, toPin: C }));
+
+    expect(pairs(planWireRemoval(["W4" as WireId], wires, junctions))).not.toContain("D1>D3");
+  });
+});
+
+describe("relistReplacedWires", () => {
+  it("has a junction list the half that reaches it, in place of the wire that was cut", () => {
+    // W2 (J1 to B) is cut by a new junction J2 into W7 (J1 to J2) and W8 (J2 to B).
+    const { junctions } = fanOut();
+    const halves = [wire("W7", { fromJunction: J1, toJunction: J2 }), wire("W8", { fromJunction: J2, toPin: B })];
+
+    const relisted = relistReplacedWires(junctions, ["W2" as WireId], halves);
+
+    expect(relisted.get(J1)!.wireIds).toEqual(["W1", "W7", "W3"]);
+    expect(junctions.get(J1)!.wireIds).toEqual(["W1", "W2", "W3"]);
+  });
+
+  it("has a junction list the one wire two were merged into, once", () => {
+    const junctions = toMap([junction(J1, ["W1", "W2", "W3"])]);
+    const merged = [wire("W9", { fromJunction: J1, toJunction: J1 })];
+
+    expect(relistReplacedWires(junctions, ["W2", "W3"] as WireId[], merged).get(J1)!.wireIds).toEqual(["W1", "W9"]);
+  });
+
+  it("returns the same map when nothing listed the wire", () => {
+    const { junctions } = fanOut();
+
+    expect(relistReplacedWires(junctions, ["W50" as WireId], [wire("W51", { fromJunction: J1, toPin: B })])).toBe(junctions);
   });
 });

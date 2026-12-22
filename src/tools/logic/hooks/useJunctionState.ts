@@ -16,7 +16,7 @@
 import { useState, useCallback, useMemo, useRef, useEffect, type Dispatch, type SetStateAction } from "react";
 import type { CompositePin, EditorNotice, Junction, JunctionId, Point, WireId, WireSegment } from "@/tools/logic/lib/types";
 import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
-import type { PendingJunctionOp } from "@/tools/logic/lib/junction-utils";
+import { netOfJunction, partedPairs, relistReplacedWires, type PendingJunctionOp } from "@/tools/logic/lib/junction-utils";
 import { findNearestPointOnWire, generateJunctionId, mergeWiresAtJunction, snapPointToGrid, splitWireAtPointForJunction, PIN_HIT_RADIUS } from "@/tools/logic/lib/wire-utils";
 import { connectionFailureNotice } from "@/tools/logic/lib/notices";
 
@@ -182,95 +182,47 @@ export function useJunctionState({ wires, setWires, runtime, generateNextWireId,
       if (!junction) return;
       const remaining = junction.wireIds.filter((wireId) => !alsoRemoved?.has(wireId));
 
-      // First, remove all LogicRuntime connections that go through this junction
-      // Collect all pins connected through this junction
-      const connectedPins: CompositePin[] = [];
-      for (const wireId of junction.wireIds) {
-        const wire = wires.get(wireId);
-        if (!wire) continue;
-        if (wire.fromJunction === junctionId && wire.toPin) {
-          connectedPins.push(wire.toPin);
-        }
-        if (wire.toJunction === junctionId && wire.fromPin) {
-          connectedPins.push(wire.fromPin);
-        }
-      }
-
-      // Remove all connections between junction pins
-      for (let i = 0; i < connectedPins.length; i++) {
-        for (let j = i + 1; j < connectedPins.length; j++) {
-          runtime.removeConnection(connectedPins[i], connectedPins[j]);
-          runtime.removeConnection(connectedPins[j], connectedPins[i]);
-        }
-      }
-
-      // Handle wire merging or floating
-      if (mergeWires && remaining.length === 2) {
-        // Exactly 2 wires - merge them into one
-        const [wireId1, wireId2] = remaining;
-        const wire1 = wires.get(wireId1);
-        const wire2 = wires.get(wireId2);
-
-        if (wire1 && wire2) {
-          const newWireId = generateNextWireId();
-          const mergedWire = mergeWiresAtJunction(wire1, wire2, junctionId, newWireId);
-
-          if (mergedWire) {
-            // Remove old wires and add merged wire
-            setWires((prev) => {
-              const next = new Map(prev);
-              next.delete(wireId1);
-              next.delete(wireId2);
-              next.set(newWireId, mergedWire);
-              return next;
-            });
-
-            // Re-establish runtime connection if merged wire has both pins
-            if (mergedWire.fromPin && mergedWire.toPin) {
-              const connected = runtime.addConnection(mergedWire.fromPin, mergedWire.toPin);
-              const failure = connectionFailureNotice(connected);
-              if (failure) showNotice(failure);
-            }
-          } else {
-            // Merge failed - fall back to leaving wires floating
-            setWires((prev) => {
-              const next = new Map(prev);
-              for (const wireId of junction.wireIds) {
-                const wire = prev.get(wireId);
-                if (wire) {
-                  const updatedWire = { ...wire };
-                  if (updatedWire.fromJunction === junctionId) {
-                    delete updatedWire.fromJunction;
-                  }
-                  if (updatedWire.toJunction === junctionId) {
-                    delete updatedWire.toJunction;
-                  }
-                  next.set(wireId, updatedWire);
-                }
-              }
-              return next;
-            });
-          }
-        }
-      } else {
-        // Not merging - clear junction references from all wires
-        setWires((prev) => {
-          const next = new Map(prev);
-          for (const wireId of junction.wireIds) {
-            const wire = prev.get(wireId);
-            if (wire) {
-              const updatedWire = { ...wire };
-              if (updatedWire.fromJunction === junctionId) {
-                delete updatedWire.fromJunction;
-              }
-              if (updatedWire.toJunction === junctionId) {
-                delete updatedWire.toJunction;
-              }
-              next.set(wireId, updatedWire);
-            }
-          }
+      // The wires as this leaves them: the two joined into one where that is
+      // asked for and can be done, otherwise each of them loose at this end.
+      const [first, second] = mergeWires && remaining.length === 2 ? remaining.map((wireId) => wires.get(wireId)) : [];
+      const merged = first && second ? mergeWiresAtJunction(first, second, junctionId, generateNextWireId()) : null;
+      const leave = (current: Map<WireId, WireSegment>) => {
+        const next = new Map(current);
+        if (merged && first && second) {
+          next.delete(first.id);
+          next.delete(second.id);
+          next.set(merged.id, merged);
           return next;
-        });
+        }
+        for (const wireId of junction.wireIds) {
+          const wire = current.get(wireId);
+          if (!wire) continue;
+          const loose = { ...wire };
+          if (loose.fromJunction === junctionId) delete loose.fromJunction;
+          if (loose.toJunction === junctionId) delete loose.toJunction;
+          next.set(wireId, loose);
+        }
+        return next;
+      };
+      // A junction at the far end of a merged wire listed the wire that is gone.
+      const relist = (current: Map<JunctionId, Junction>) => (merged && first && second ? relistReplacedWires(current, [first.id, second.id], [merged]) : current);
+
+      // The pins of the whole net met through this junction, not only those a
+      // wire away from it. Every two of them that nothing joins any more are
+      // disconnected; what a merged wire or a junction further on still joins stays.
+      const after = new Map(relist(junctions));
+      after.delete(junctionId);
+      for (const { from, to } of partedPairs([junctionId], { wires, junctions }, { wires: leave(wires), junctions: after })) {
+        runtime.removeConnection(from, to);
+      }
+
+      setWires(leave);
+      setJunctions(relist);
+
+      // A wire merged from pin to pin is a connection of its own
+      if (merged?.fromPin && merged.toPin) {
+        const failure = connectionFailureNotice(runtime.addConnection(merged.fromPin, merged.toPin));
+        if (failure) showNotice(failure);
       }
 
       // Remove the junction
@@ -300,24 +252,13 @@ export function useJunctionState({ wires, setWires, runtime, generateNextWireId,
   // This creates fan-out: one output pin connects to all input pins through the junction
   const rebuildConnectionsForJunction = useCallback(
     (junctionId: JunctionId) => {
-      const junction = junctions.get(junctionId);
-      if (!junction) return;
+      if (!junctions.has(junctionId)) return;
 
-      // Collect all pins connected through this junction
-      const connectedPins: CompositePin[] = [];
-
-      for (const wireId of junction.wireIds) {
-        const wire = wires.get(wireId);
-        if (!wire) continue;
-
-        // Check which end of the wire is connected to this junction
-        if (wire.fromJunction === junctionId && wire.toPin) {
-          connectedPins.push(wire.toPin);
-        }
-        if (wire.toJunction === junctionId && wire.fromPin) {
-          connectedPins.push(wire.fromPin);
-        }
-      }
+      // Every pin that meets through this junction: those on its own wires
+      // and, where a wire leads to another junction, those on that one's, and
+      // so on. Taking only the pins a wire away left a junction tapped off
+      // another's branch joining its inputs to each other and to no output.
+      const connectedPins = netOfJunction(junctionId, wires, junctions).pins;
 
       // Classify pins as inputs, outputs, or bidirectional based on device definitions
       const outputPins: CompositePin[] = [];
@@ -474,6 +415,8 @@ export function useJunctionState({ wires, setWires, runtime, generateNextWireId,
 
         // Update junction with the two new wire IDs
         setJunctionWires(junctionId, [newId1, newId2]);
+        // A junction the cut wire ended on lists the half that reaches it now
+        setJunctions((prev) => relistReplacedWires(prev, [targetWireId], [firstHalf, secondHalf]));
 
         // Remove old runtime connection if it existed
         if (targetWire.fromPin && targetWire.toPin) {
@@ -561,6 +504,8 @@ export function useJunctionState({ wires, setWires, runtime, generateNextWireId,
 
           // Update junction with the two new wire IDs
           setJunctionWires(junctionId, [newId1, newId2]);
+          // A junction the cut wire ended on lists the half that reaches it now
+          setJunctions((prev) => relistReplacedWires(prev, [targetWireId], [firstHalf, secondHalf]));
 
           // Remove old runtime connection if it existed
           if (targetWire.fromPin && targetWire.toPin) {
