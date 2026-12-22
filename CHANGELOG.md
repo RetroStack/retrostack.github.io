@@ -1460,6 +1460,12 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Character ROM Editor: the image and font importers hold what is typed
+  into their number fields to what they can take. A gap of -8 crashed
+  the image importer's page, a hundred million forced columns were laid
+  out one by one, and an End Code of 0 in the font importer turned into
+  255. `charrom_import_image` answers `invalid-input` for a grid whose
+  cells have no size.
 - Character ROM Editor: the library's search finds sets by their kind
   ("built-in", "user", "custom") from the word or its first four
   letters on. Any letters inside those words used to match: "t" found

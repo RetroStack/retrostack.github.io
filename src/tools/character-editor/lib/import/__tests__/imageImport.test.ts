@@ -368,6 +368,42 @@ describe("imageImport", () => {
   });
 
   describe("parseImageToCharacters", () => {
+    /*
+     * A gap of minus eight between characters eight pixels wide leaves cells of
+     * no width, and a sheet of no width holds any number of them: the count
+     * came to Infinity, and building that many columns threw a RangeError in
+     * the middle of the page's render.
+     */
+    it("says that cells of no size cannot be read, and reads none", () => {
+      const imageData = new MockImageData(64, 64);
+      imageData.fill(255, 255, 255);
+
+      const result = parseImageToCharacters(imageData, { ...getDefaultImageImportOptions(), gapX: -8 });
+
+      expect(result.characters).toEqual([]);
+      expect(result.error).toBe("The character size and the gap leave cells of no size. Give a gap of zero or more.");
+      expect(parseImageToCharacters(imageData, { ...getDefaultImageImportOptions(), gapY: -20 }).error).toBeDefined();
+    });
+
+    it("has no error for a grid it can read", () => {
+      const imageData = new MockImageData(16, 8);
+      imageData.fill(255, 255, 255);
+
+      expect(parseImageToCharacters(imageData, getDefaultImageImportOptions()).error).toBeUndefined();
+    });
+
+    it("does not lay out a hundred million forced columns to read the few that are there", () => {
+      const imageData = new MockImageData(16, 8);
+      imageData.fill(255, 255, 255);
+
+      const result = parseImageToCharacters(imageData, { ...getDefaultImageImportOptions(), forceColumns: 100_000_000, forceRows: 100_000_000 });
+
+      // As many columns and rows as a sheet can have, and no more characters than it may hold.
+      expect(result.columns).toBe(1024);
+      expect(result.rows).toBe(1024);
+      expect(result.characters.length).toBeLessThanOrEqual(256);
+    });
+
     it("parses a simple 8x8 grid with one character", () => {
       const imageData = new MockImageData(8, 8);
       imageData.fill(255, 255, 255); // White background

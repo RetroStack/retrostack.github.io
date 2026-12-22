@@ -343,6 +343,7 @@ export async function importImage(input: ImageImportInput, deps: ImportDeps) {
     readingOrder: input.readingOrder ?? start.readingOrder,
   };
   const result = parseImageToCharacters(read.imageData, options);
+  if (result.error) throw new AgentToolError("invalid-input", result.error);
   return finish(
     input,
     {

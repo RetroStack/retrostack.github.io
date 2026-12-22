@@ -9,6 +9,7 @@ import {
   throttle,
   clamp,
   defaultChipForSystem,
+  clampInt,
 } from "@/tools/character-editor/lib/utils";
 import { CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { SYSTEMS, getRomChipsForSystem } from "@/core/lib/reference/systems";
@@ -619,3 +620,31 @@ describe("defaultChipForSystem", () => {
     expect(defaultChipForSystem("no-such-system")).toBeNull();
   });
 });
+
+/*
+ * The importers' number fields read `parseInt(text) || fallback`, which takes
+ * zero for no number at all (an End Code of 0 became 255) and lets anything
+ * else through, whatever the field's own least and most.
+ */
+describe("clampInt", () => {
+  it("keeps a number within its bounds as it is, zero included", () => {
+    expect(clampInt("12", 1, 32, 8)).toBe(12);
+    expect(clampInt("0", 0, 65535, 255)).toBe(0);
+  });
+
+  it("holds a number outside its bounds to the nearer one", () => {
+    expect(clampInt("-8", 0, 1000, 0)).toBe(0);
+    expect(clampInt("0", 1, 32, 8)).toBe(1);
+    expect(clampInt("100000000", 0, 256, 0)).toBe(256);
+  });
+
+  it("takes the fallback for a field that holds no number", () => {
+    expect(clampInt("", 1, 32, 8)).toBe(8);
+    expect(clampInt("abc", 0, 256, 0)).toBe(0);
+  });
+
+  it("reads the whole number of a decimal", () => {
+    expect(clampInt("7.9", 1, 32, 8)).toBe(7);
+  });
+});
+

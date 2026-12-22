@@ -10,6 +10,7 @@ import { Button } from "@/core/components/Button";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { NeonText } from "@/core/components/NeonText";
+import { clampInt } from "@/tools/character-editor/lib/utils";
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
 import { ImportStepIndicator } from "@/core/components/wizard/ImportStepIndicator";
 import { FileDropZone } from "@/core/components/FileDropZone";
@@ -574,7 +575,7 @@ export function Page() {
                               min={1}
                               max={32}
                               value={options.charWidth}
-                              onChange={(e) => updateOption("charWidth", parseInt(e.target.value) || 8)}
+                              onChange={(e) => updateOption("charWidth", clampInt(e.target.value, 1, 32, 8))}
                               title="Width of each character in logical pixels (not source pixels)"
                               className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
                             />
@@ -596,7 +597,7 @@ export function Page() {
                               min={1}
                               max={32}
                               value={options.charHeight}
-                              onChange={(e) => updateOption("charHeight", parseInt(e.target.value) || 8)}
+                              onChange={(e) => updateOption("charHeight", clampInt(e.target.value, 1, 32, 8))}
                               title="Height of each character in logical pixels (not source pixels)"
                               className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
                             />
@@ -944,7 +945,7 @@ export function Page() {
                                   type="number"
                                   min={0}
                                   value={options.gapX}
-                                  onChange={(e) => updateOption("gapX", parseInt(e.target.value) || 0)}
+                                  onChange={(e) => updateOption("gapX", clampInt(e.target.value, 0, 1000, 0))}
                                   title="Horizontal gap between characters in source pixels"
                                   className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
                                 />
@@ -965,7 +966,7 @@ export function Page() {
                                   type="number"
                                   min={0}
                                   value={options.gapY}
-                                  onChange={(e) => updateOption("gapY", parseInt(e.target.value) || 0)}
+                                  onChange={(e) => updateOption("gapY", clampInt(e.target.value, 0, 1000, 0))}
                                   title="Vertical gap between characters in source pixels"
                                   className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
                                 />
@@ -995,7 +996,7 @@ export function Page() {
                               min={0}
                               max={256}
                               value={options.forceColumns}
-                              onChange={(e) => updateOption("forceColumns", parseInt(e.target.value) || 0)}
+                              onChange={(e) => updateOption("forceColumns", clampInt(e.target.value, 0, 256, 0))}
                               title="Force number of columns. Set to 0 for automatic detection based on image width"
                               className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
                             />
@@ -1017,7 +1018,7 @@ export function Page() {
                               min={0}
                               max={256}
                               value={options.forceRows}
-                              onChange={(e) => updateOption("forceRows", parseInt(e.target.value) || 0)}
+                              onChange={(e) => updateOption("forceRows", clampInt(e.target.value, 0, 256, 0))}
                               title="Force number of rows. Set to 0 for automatic detection based on image height"
                               className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
                             />

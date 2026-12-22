@@ -9,6 +9,7 @@ import { Container } from "@/core/components/Container";
 import { Button } from "@/core/components/Button";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { NeonText } from "@/core/components/NeonText";
+import { clampInt } from "@/tools/character-editor/lib/utils";
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
 import { ImportStepIndicator } from "@/core/components/wizard/ImportStepIndicator";
 import { FileDropZone } from "@/core/components/FileDropZone";
@@ -424,7 +425,7 @@ export function Page() {
                               min={4}
                               max={32}
                               value={options.charWidth}
-                              onChange={(e) => updateOption("charWidth", parseInt(e.target.value) || 8)}
+                              onChange={(e) => updateOption("charWidth", clampInt(e.target.value, 1, 32, 8))}
                               className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
                             />
                           </div>
@@ -435,7 +436,7 @@ export function Page() {
                               min={4}
                               max={32}
                               value={options.charHeight}
-                              onChange={(e) => updateOption("charHeight", parseInt(e.target.value) || 8)}
+                              onChange={(e) => updateOption("charHeight", clampInt(e.target.value, 1, 32, 8))}
                               className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
                             />
                           </div>
@@ -446,7 +447,7 @@ export function Page() {
                               min={4}
                               max={48}
                               value={options.fontSize}
-                              onChange={(e) => updateOption("fontSize", parseInt(e.target.value) || 8)}
+                              onChange={(e) => updateOption("fontSize", clampInt(e.target.value, 1, 48, 8))}
                               className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
                             />
                           </div>
@@ -485,7 +486,7 @@ export function Page() {
                               min={0}
                               max={65535}
                               value={options.startCode}
-                              onChange={(e) => updateOption("startCode", parseInt(e.target.value) || 0)}
+                              onChange={(e) => updateOption("startCode", clampInt(e.target.value, 0, 65535, 0))}
                               className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
                             />
                           </div>
@@ -496,7 +497,7 @@ export function Page() {
                               min={0}
                               max={65535}
                               value={options.endCode}
-                              onChange={(e) => updateOption("endCode", parseInt(e.target.value) || 255)}
+                              onChange={(e) => updateOption("endCode", clampInt(e.target.value, 0, 65535, 255))}
                               className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
                             />
                           </div>

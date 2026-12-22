@@ -93,7 +93,12 @@ export interface ImageParseResult {
   imageWidth: number;
   /** Image height */
   imageHeight: number;
+  /** Why the settings describe no grid at all, when they do not. */
+  error?: string;
 }
+
+/** The most columns, and rows, a sheet is read in: what a sheet this tool exports may say it has. */
+const MAX_GRID_LINES = 1024;
 
 /**
  * Load an image file and return its ImageData
@@ -441,11 +446,26 @@ export function parseImageToCharacters(imageData: ImageData, options: ImageImpor
   const cellWidth = charWidth * pixelWidth + gapX;
   const cellHeight = charHeight * pixelHeight + gapY;
 
+  // A gap below zero can leave cells of no size, of which any sheet holds any number:
+  // the count came to Infinity, and laying that many columns out threw.
+  if (!(cellWidth > 0) || !(cellHeight > 0)) {
+    return {
+      characters: [],
+      columns: 0,
+      rows: 0,
+      imageWidth: processedImageData.width,
+      imageHeight: processedImageData.height,
+      error: "The character size and the gap leave cells of no size. Give a gap of zero or more.",
+    };
+  }
+
   // Use forced dimensions if provided, otherwise auto-detect. Only the gaps
   // between cells exist in the image - the last cell has no trailing gap - so
   // n cells need n * cell - gap pixels, not n * cell.
-  const columns = forceColumns > 0 ? forceColumns : Math.floor((availableWidth + gapX) / cellWidth);
-  const rows = forceRows > 0 ? forceRows : Math.floor((availableHeight + gapY) / cellHeight);
+  // Held to what a sheet can have: every column and row is laid out before any is read.
+  const lines = (forced: number, fit: number) => Math.max(0, Math.min(MAX_GRID_LINES, forced > 0 ? forced : fit));
+  const columns = lines(forceColumns, Math.floor((availableWidth + gapX) / cellWidth));
+  const rows = lines(forceRows, Math.floor((availableHeight + gapY) / cellHeight));
 
   const characters: Character[] = [];
 
