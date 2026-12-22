@@ -18,6 +18,8 @@ import {
   defaultSRecordOptions,
   exportDocument,
   exportPreview,
+  exportProblem,
+  sRecordFormatOf,
   suggestedFilename,
   withFormatExtension,
   type ExportSettings,
@@ -128,6 +130,8 @@ export function Page() {
   // Export state
   const [exporting, setExporting] = useState(false);
   const [copied, setCopied] = useState(false);
+  // Why these settings build no file: an S-Record format the data runs past the addresses of.
+  const problem = useMemo(() => (document ? exportProblem(document.data, settings) : null), [document, settings]);
 
   // Get document ID from URL
   const id = searchParams.get("id");
@@ -239,13 +243,14 @@ export function Page() {
   // Preview data with line numbers
   const previewLines = useMemo((): { lines: string[]; hasMore: boolean; totalLines: number } => {
     if (!document) return { lines: [], hasMore: false, totalLines: 0 };
+    if (problem) return { lines: [problem], hasMore: false, totalLines: 0 };
 
     try {
       return exportPreview(exportDocument(document.data, settings, "preview"));
     } catch {
       return { lines: ["Preview not available"], hasMore: false, totalLines: 1 };
     }
-  }, [document, settings]);
+  }, [document, settings, problem]);
 
   // Loading state
   if (loading) {
@@ -372,11 +377,18 @@ export function Page() {
                   <IntelHexOptionsPanel options={intelHexOptions} onChange={setIntelHexOptions} />
                 )}
 
-                {format === "s-record" && <SRecordOptionsPanel options={sRecordOptions} onChange={setSRecordOptions} />}
+                {format === "s-record" && (
+                  <SRecordOptionsPanel
+                    options={sRecordOptions}
+                    onChange={setSRecordOptions}
+                    dataLength={document?.data.length ?? 0}
+                    problem={problem}
+                  />
+                )}
 
                 {/* Export button */}
                 <div className="pt-4 border-t border-retro-grid/30">
-                  <Button variant="cyan" onClick={handleExport} disabled={exporting || !document} className="w-full">
+                  <Button variant="cyan" onClick={handleExport} disabled={exporting || !document || problem !== null} className="w-full">
                     {exporting ? "Exporting..." : "Export File"}
                   </Button>
                 </div>
@@ -391,7 +403,8 @@ export function Page() {
                   {isTextFormat && (
                     <button
                       onClick={handleCopyToClipboard}
-                      className="flex items-center gap-1.5 px-2 py-1 text-xs text-gray-400 hover:text-retro-cyan transition-colors"
+                      disabled={problem !== null}
+                      className="flex items-center gap-1.5 px-2 py-1 text-xs text-gray-400 hover:text-retro-cyan transition-colors disabled:opacity-50 disabled:hover:text-gray-400 disabled:cursor-not-allowed"
                       title="Copy to clipboard"
                     >
                       {copied ? (
@@ -710,9 +723,13 @@ function IntelHexOptionsPanel({ options, onChange }: IntelHexOptionsPanelProps) 
 interface SRecordOptionsPanelProps {
   options: SRecordOptions;
   onChange: (options: SRecordOptions) => void;
+  /** How many bytes are exported: until a format is chosen, the one shown is the smallest that holds them. */
+  dataLength: number;
+  /** Why the chosen format cannot hold the data, when it cannot. */
+  problem: string | null;
 }
 
-function SRecordOptionsPanel({ options, onChange }: SRecordOptionsPanelProps) {
+function SRecordOptionsPanel({ options, onChange, dataLength, problem }: SRecordOptionsPanelProps) {
   const formatOptions = [
     { value: "S19", label: "S19 (16-bit address)" },
     { value: "S28", label: "S28 (24-bit address)" },
@@ -725,10 +742,15 @@ function SRecordOptionsPanel({ options, onChange }: SRecordOptionsPanelProps) {
         <label className="block text-xs text-gray-400 mb-1">S-Record Format</label>
         <SingleSelectDropdown
           options={formatOptions}
-          value={options.format || "S19"}
+          value={sRecordFormatOf(options, dataLength)}
           onChange={(value) => onChange({ ...options, format: value as SRecordFormat })}
           placeholder="Select format"
         />
+        {problem && (
+          <p role="alert" className="mt-1 text-xs text-red-400">
+            {problem}
+          </p>
+        )}
       </div>
 
       <div>

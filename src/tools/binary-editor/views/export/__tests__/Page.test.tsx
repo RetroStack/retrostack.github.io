@@ -264,6 +264,59 @@ describe("the S-Record options", () => {
   });
 });
 
+/*
+ * 128 KiB does not fit S19's two-byte addresses. The export wrote the second
+ * half at 0000 again and said nothing; a programmer then writes it over the
+ * first half.
+ */
+describe("an S-Record of data past 64 KiB", () => {
+  const IMAGE = new Uint8Array(0x20000).map((_, index) => index & 0xff);
+  const problem = "S19 addresses stop at 0xFFFF; this data needs S28 or S37.";
+
+  beforeEach(() => getById.mockImplementation(async () => document("big.rom", IMAGE)));
+
+  it("starts in the format the data needs", async () => {
+    const user = await open();
+    await chooseFormat(user, "Motorola S-Record");
+
+    expect(screen.getByRole("button", { name: /S28 \(24-bit address\)/ })).toBeInTheDocument();
+    await waitFor(() => expect(preview()).toMatch(/S2/));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Export File" })).toBeEnabled();
+  });
+
+  it("says why S19 cannot hold it, and builds nothing while it is chosen", async () => {
+    const user = await open();
+    await chooseFormat(user, "Motorola S-Record");
+
+    await user.click(screen.getByRole("button", { name: /S28 \(24-bit address\)/ }));
+    await user.click(await screen.findByRole("option", { name: /S19/ }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(problem);
+    expect(screen.getByRole("button", { name: "Export File" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Copy/ })).toBeDisabled();
+    // The preview says the same, and shows no record.
+    expect(preview()).toContain(problem);
+    expect(preview()).not.toMatch(/S1[0-9A-F]{8}/);
+    expect(triggerDownload).not.toHaveBeenCalled();
+  });
+
+  it("builds again once a format that holds it is chosen", async () => {
+    const user = await open();
+    await chooseFormat(user, "Motorola S-Record");
+    await user.click(screen.getByRole("button", { name: /S28 \(24-bit address\)/ }));
+    await user.click(await screen.findByRole("option", { name: /S19/ }));
+    await screen.findByRole("alert");
+
+    await user.click(screen.getByRole("button", { name: /S19 \(16-bit address\)/ }));
+    await user.click(await screen.findByRole("option", { name: /S37/ }));
+
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "Export File" })).toBeEnabled();
+    expect(preview()).toMatch(/S3/);
+  });
+});
+
 describe("the file name", () => {
   it("drops the document's own extension, and adds none until the format changes", async () => {
     await open();

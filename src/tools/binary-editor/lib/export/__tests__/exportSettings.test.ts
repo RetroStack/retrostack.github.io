@@ -5,6 +5,7 @@ import {
   defaultSRecordOptions,
   exportDocument,
   exportPreview,
+  exportProblem,
   suggestedFilename,
   withFormatExtension,
   type ExportSettings,
@@ -56,6 +57,33 @@ describe("exportDocument", () => {
     const hex = exportDocument(data, settings({ format: "intel-hex", intelHex: { startAddress: 0x100, bytesPerLine: 2 } }));
     expect(hex.data).toBe(":02010000DEAD72\n:02010200BEEF4E\n:00000001FF\n");
     expect(exportDocument(data, settings()).data).toEqual(data);
+  });
+});
+
+/*
+ * An S-Record format the data does not fit. The page and the agent's tools ask
+ * this before they build anything, so the reason is on the page and Export is
+ * off, where a file with its second half written over its first used to come.
+ */
+describe("exportProblem", () => {
+  const image = new Uint8Array(0x20000);
+
+  it("leaves the S-Record format to the data until one is chosen", () => {
+    expect(defaultSRecordOptions().format).toBeUndefined();
+    expect(exportProblem(image, settings({ format: "s-record" }))).toBeNull();
+    expect((exportDocument(image, settings({ format: "s-record" })).data as string).startsWith("S2")).toBe(true);
+  });
+
+  it("says why a chosen S-Record format cannot hold the data", () => {
+    const chosen = settings({ format: "s-record", sRecord: { ...defaultSRecordOptions(), format: "S19" } });
+    expect(exportProblem(image, chosen)).toBe("S19 addresses stop at 0xFFFF; this data needs S28 or S37.");
+    expect(exportProblem(new Uint8Array(16), chosen)).toBeNull();
+  });
+
+  it("has nothing to say of the other formats", () => {
+    const chosen = { ...defaultSRecordOptions(), format: "S19" as const };
+    expect(exportProblem(image, settings({ format: "binary", sRecord: chosen }))).toBeNull();
+    expect(exportProblem(image, settings({ format: "intel-hex", sRecord: chosen }))).toBeNull();
   });
 });
 

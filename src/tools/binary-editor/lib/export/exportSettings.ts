@@ -18,6 +18,7 @@ import {
   type IntelHexOptions,
   type SRecordOptions,
 } from "@/tools/binary-editor/lib/export/formats";
+import { sRecordFormatFor, sRecordRangeProblem } from "@/tools/binary-editor/lib/export/sRecord";
 
 /** What the Export page's controls hold. */
 export interface ExportSettings {
@@ -61,7 +62,17 @@ export function defaultAssemblyOptions(name: string): AssemblyOptions {
 
 export const defaultIntelHexOptions = (): IntelHexOptions => ({ startAddress: 0, bytesPerLine: 16 });
 
-export const defaultSRecordOptions = (): SRecordOptions => ({ format: "S19", startAddress: 0, bytesPerLine: 16 });
+/** No format: until one is chosen, the writer takes the smallest whose addresses reach the data's last byte. */
+export const defaultSRecordOptions = (): SRecordOptions => ({ startAddress: 0, bytesPerLine: 16 });
+
+/** The S-Record format an export of `length` bytes is written in: the one chosen, or the data's own. */
+export const sRecordFormatOf = (options: SRecordOptions, length: number) => options.format ?? sRecordFormatFor(length, options.startAddress);
+
+/** Why these settings cannot build a file of `data`, or null when they can. */
+export function exportProblem(data: Uint8Array, settings: ExportSettings): string | null {
+  if (settings.format !== "s-record") return null;
+  return sRecordRangeProblem(data.length, settings.sRecord.startAddress ?? 0, sRecordFormatOf(settings.sRecord, data.length));
+}
 
 /** The file name the page starts from: the document's name without an extension. */
 export const suggestedFilename = (name: string) => name.replace(/\.[^.]+$/, "");

@@ -8,7 +8,7 @@
  */
 
 import { toIntelHex, type IntelHexOptions } from "./intelHex";
-import { toSRecord, type SRecordOptions, type SRecordFormat } from "./sRecord";
+import { sRecordFormatFor, toSRecord, type SRecordOptions, type SRecordFormat } from "./sRecord";
 import { toCArray, type CArrayOptions } from "./cArray";
 import { toAssembly, type AssemblyOptions, type AssemblySyntax } from "./assembly";
 import { triggerDownload } from "@/core/lib/download";
@@ -137,7 +137,8 @@ export function exportBinary(data: Uint8Array, options: ExportOptions): ExportRe
     }
 
     case "s-record": {
-      const srecFormat = options.sRecord?.format || "S19";
+      // Named after the format that is written, which is the data's own when none was chosen.
+      const srecFormat = options.sRecord?.format ?? sRecordFormatFor(data.length, options.sRecord?.startAddress);
       const srecData = toSRecord(data, options.sRecord);
       const ext = getSRecordExtension(srecFormat);
       return {

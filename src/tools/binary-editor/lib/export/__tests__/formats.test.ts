@@ -76,6 +76,13 @@ describe("what each format produces", () => {
     expect(at("s-record").fileName).toBe("rom.s19");
   });
 
+  it("names an S-record export after the format the data needed when none was given", () => {
+    // 128 KiB does not fit S19's addresses; the writer goes up to S28, and so does the name.
+    const big = exportBinary(ramp(0x20000), { format: "s-record", fileName: "rom" });
+    expect(big.fileName).toBe("rom.s28");
+    expect((big.data as string).startsWith("S2")).toBe(true);
+  });
+
   it.each([
     ["motorola", "rom.s"],
     ["intel", "rom.asm"],

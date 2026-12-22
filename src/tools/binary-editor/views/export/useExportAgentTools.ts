@@ -12,7 +12,7 @@ import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { binromGoToBinding } from "@/tools/binary-editor/lib/agent/navigation";
 import { EXPORT_SPECS } from "@/tools/binary-editor/lib/agent/specs";
-import { exportDocument, exportPreview, withFormatExtension, type ExportSettings } from "@/tools/binary-editor/lib/export/exportSettings";
+import { exportDocument, exportPreview, exportProblem, sRecordFormatOf, withFormatExtension, type ExportSettings } from "@/tools/binary-editor/lib/export/exportSettings";
 import type { AssemblyOptions, CArrayOptions, ExportFormat, IntelHexOptions, SRecordOptions } from "@/tools/binary-editor/lib/export/formats";
 import { BINARY_EDITOR_PATH } from "@/tools/binary-editor/lib/library/documentActions";
 import type { BinaryDocument } from "@/tools/binary-editor/lib/types";
@@ -37,7 +37,7 @@ export interface ExportAgentState {
 const OPTIONS_KEY = { "c-array": "cArray", assembly: "assembly", "intel-hex": "intelHex", "s-record": "sRecord" } as const;
 
 /** The options the page shows for a format, so a read reports what a user sees. */
-function shownOptions(settings: ExportSettings) {
+function shownOptions(settings: ExportSettings, length: number) {
   const { format, cArray, assembly, intelHex, sRecord } = settings;
   if (format === "c-array") {
     const { arrayName, dataType, endian, bytesPerLine, uppercase, includeSize, usePragmaOnce, addConst } = cArray;
@@ -49,7 +49,7 @@ function shownOptions(settings: ExportSettings) {
     return { label, syntax, numberFormat, bytesPerLine, startAddress, uppercase, includeSize, includeComments };
   }
   if (format === "intel-hex") return { startAddress: intelHex.startAddress, bytesPerLine: intelHex.bytesPerLine };
-  if (format === "s-record") return { format: sRecord.format, startAddress: sRecord.startAddress, bytesPerLine: sRecord.bytesPerLine };
+  if (format === "s-record") return { format: sRecordFormatOf(sRecord, length), startAddress: sRecord.startAddress, bytesPerLine: sRecord.bytesPerLine };
   return {};
 }
 
@@ -66,8 +66,9 @@ export function useExportAgentTools(state: ExportAgentState): void {
   };
 
   const describe = () => {
-    const { settings } = latest.current;
-    return { format: settings.format, filename: settings.filename, options: shownOptions(settings) };
+    const { settings, document } = latest.current;
+    const problem = document ? exportProblem(document.data, settings) : null;
+    return { format: settings.format, filename: settings.filename, options: shownOptions(settings, document?.data.length ?? 0), ...(problem && { problem }) };
   };
 
   useAgentTools(
@@ -75,9 +76,12 @@ export function useExportAgentTools(state: ExportAgentState): void {
     {
       binrom_get_export: () => {
         const document = loaded();
+        const about = { id: latest.current.id, name: document.name, size: document.data.length };
+        // Nothing is built of settings that cannot build a file; `describe` gives the reason.
+        if (exportProblem(document.data, latest.current.settings)) return { document: about, ...describe(), preview: "" };
         const { lines, hasMore, totalLines } = exportPreview(exportDocument(document.data, latest.current.settings, "preview"));
         return {
-          document: { id: latest.current.id, name: document.name, size: document.data.length },
+          document: about,
           ...describe(),
           preview: lines.join("\n"),
           ...(hasMore && { moreLines: totalLines - lines.length }),
@@ -110,6 +114,8 @@ export function useExportAgentTools(state: ExportAgentState): void {
       },
       binrom_export_document: async ({ download, offset, limit }) => {
         const document = loaded();
+        const problem = exportProblem(document.data, latest.current.settings);
+        if (problem) throw new AgentToolError("invalid-input", problem);
         const result = exportDocument(document.data, latest.current.settings);
         const out =
           result.isText && typeof result.data === "string"

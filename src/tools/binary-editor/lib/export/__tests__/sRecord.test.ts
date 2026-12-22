@@ -6,7 +6,7 @@
  * implementation's arithmetic proves the two agree with each other, not that
  * either agrees with the format.
  */
-import { getSRecordExtension, getSRecordMimeType, toSRecord } from "../sRecord";
+import { getSRecordExtension, getSRecordMimeType, SRecordRangeError, sRecordFormatFor, sRecordRangeProblem, toSRecord } from "../sRecord";
 import { parseSRecord } from "@/tools/binary-editor/lib/import/sRecord";
 
 /** Independent checksum: one's complement of the low byte of the sum. */
@@ -219,33 +219,71 @@ describe("the reader's 32-bit address overflow", () => {
 });
 
 /**
- * The writer's own 16-bit ceiling.
+ * Data that reaches past what a format's addresses can say.
  *
- * S19 addresses are two bytes, and `getAddressBytes` masks to them with
- * `& 0xff` rather than refusing or promoting the format. Anything past 64 KiB
- * therefore wraps to the start of the address space with no warning, and the
- * checksum is computed over the wrapped address, so the file is well-formed.
+ * S19 addresses are two bytes. The writer masked an address to them, so the
+ * second half of a 128 KiB image was written at 0000 again: a well-formed
+ * file, checksums and all, that makes a programmer write the second half over
+ * the first. The writer now picks the smallest format that reaches the data
+ * when it is not told one, and refuses a format it is told that does not.
  */
-describe("S19 above 64 KiB", () => {
-  const OVERSIZED = 0x11000;
+describe("data past the format's addresses", () => {
+  const IMAGE = 0x20000;
+  const dataLines = (text: string, type: string) => lines(text).filter((l) => l.startsWith(type));
 
-  it("wraps past the 16-bit address space instead of refusing", () => {
-    const data = lines(toSRecord(ramp(OVERSIZED), { format: "S19" })).filter((l) => l.startsWith("S1"));
-    const addresses = data.map((line) => line.slice(4, 8));
-
-    // 0x10000 is written as 0000 - the same address the file opened with.
-    expect(addresses[0]).toBe("0000");
-    expect(addresses).toContain("0000");
-    expect(new Set(addresses).size).toBeLessThan(addresses.length);
+  it("says which format the data needs, and nothing of a format that holds it", () => {
+    expect(sRecordRangeProblem(IMAGE, 0, "S19")).toBe("S19 addresses stop at 0xFFFF; this data needs S28 or S37.");
+    expect(sRecordRangeProblem(IMAGE, 0, "S28")).toBeNull();
+    expect(sRecordRangeProblem(IMAGE, 0, "S37")).toBeNull();
+    expect(sRecordRangeProblem(0x10, 0xfffff8, "S28")).toBe("S28 addresses stop at 0xFFFFFF; this data needs S37.");
+    expect(sRecordRangeProblem(0x10, 0x1000000, "S19")).toBe("S19 addresses stop at 0xFFFF; this data needs S37.");
+    expect(sRecordRangeProblem(0x10, 0xfffffff8, "S37")).toBe("S37 addresses stop at 0xFFFFFFFF; this data does not fit at that start address.");
   });
 
-  it("produces a file that reads back as valid, with colliding records", () => {
-    const text = toSRecord(ramp(OVERSIZED), { format: "S19" });
+  it("counts the last byte, not the one after it", () => {
+    // 64 KiB from 0000 ends at FFFF, which S19 can say.
+    expect(sRecordRangeProblem(0x10000, 0, "S19")).toBeNull();
+    expect(sRecordRangeProblem(0x10001, 0, "S19")).not.toBeNull();
+    expect(sRecordFormatFor(0x10000, 0)).toBe("S19");
+    expect(sRecordFormatFor(0x10001, 0)).toBe("S28");
+    expect(sRecordFormatFor(0x10, 0xfffff8)).toBe("S37");
+  });
 
-    // Well-formed enough to parse: nothing in either direction notices that
-    // two records claim the same address.
-    expect(() => parseSRecord(text)).not.toThrow();
-    expect(parseSRecord(text).data.length).toBeLessThan(OVERSIZED);
+  it("writes 128 KiB as S28 when no format is given, every record at its own address", () => {
+    const data = ramp(IMAGE);
+    const text = toSRecord(data);
+
+    expect(dataLines(text, "S1")).toEqual([]);
+    const records = dataLines(text, "S2");
+    const addresses = records.map((line) => line.slice(4, 10));
+    expect(new Set(addresses).size).toBe(addresses.length);
+    expect(addresses[0]).toBe("000000");
+    // The record that S19 wrote at 0000 a second time.
+    expect(addresses).toContain("010000");
+    expect(addresses[addresses.length - 1]).toBe("01FFF0");
+    expect(lines(text)[lines(text).length - 1]!.startsWith("S8")).toBe(true);
+    expect(Array.from(parseSRecord(text).data)).toEqual(Array.from(data));
+  });
+
+  it("moves a small file up a format when its start address puts its end past FFFF", () => {
+    const text = toSRecord(ramp(32), { startAddress: 0xfff0 });
+
+    expect(dataLines(text, "S2").map((line) => line.slice(4, 10))).toEqual(["00FFF0", "010000"]);
+  });
+
+  it("refuses a format it is told that cannot hold the data", () => {
+    expect(() => toSRecord(ramp(IMAGE), { format: "S19" })).toThrow(SRecordRangeError);
+    expect(() => toSRecord(ramp(IMAGE), { format: "S19" })).toThrow("S19 addresses stop at 0xFFFF; this data needs S28 or S37.");
+    expect(() => toSRecord(ramp(32), { format: "S19", startAddress: 0xfff0 })).toThrow(SRecordRangeError);
+    expect(() => toSRecord(ramp(IMAGE), { format: "S28" })).not.toThrow();
+  });
+
+  it("counts more than 65,535 records in an S6 record, which has the room", () => {
+    const few = lines(toSRecord(ramp(4), { bytesPerLine: 1, includeRecordCount: true }));
+    expect(few[few.length - 2]).toBe(`S5030004${expectedChecksum("030004")}`);
+
+    const many = lines(toSRecord(ramp(0x10001), { bytesPerLine: 1, includeRecordCount: true }));
+    expect(many[many.length - 2]).toBe(`S604010001${expectedChecksum("04010001")}`);
   });
 
   it("keeps every address inside the space when the data fits", () => {

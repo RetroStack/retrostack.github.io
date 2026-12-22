@@ -71,6 +71,16 @@ runAgentContracts({
   cases: {
     binrom_get_export: [
       {
+        name: "gives the reason in place of a preview when the chosen S-Record format cannot hold the data",
+        input: {},
+        arrange: choosing({ format: "s-record", sRecord: { format: "S19", startAddress: 0xfffe } }),
+        assert: (outcome) =>
+          expect(outcome).toMatchObject({
+            ok: true,
+            result: { format: "s-record", options: { format: "S19", startAddress: 0xfffe }, problem: "S19 addresses stop at 0xFFFF; this data needs S28 or S37.", preview: "" },
+          }),
+      },
+      {
         name: "reads the document, the format and file name it starts with, and the preview",
         input: {},
         assert: (outcome) =>
@@ -96,12 +106,37 @@ runAgentContracts({
         assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { filename: "out.ihex", options: { startAddress: 0x100, bytesPerLine: 2 } } }),
       },
       {
+        name: "reports the S-Record format the data needs until one is chosen",
+        input: { format: "s-record", sRecord: { startAddress: 0xfffe } },
+        // Four bytes from FFFE end at 10001, past S19's addresses.
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { filename: "kernal.srec", options: { format: "S28", startAddress: 0xfffe } } }),
+      },
+      {
         name: "refuses one format's options while another is chosen",
         input: { sRecord: { format: "S28" } },
         assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("binary") } }),
       },
     ],
     binrom_export_document: [
+      {
+        name: "refuses an S-Record format whose addresses the data runs past, and says which it needs",
+        input: {},
+        arrange: choosing({ format: "s-record", sRecord: { format: "S19", startAddress: 0xfffe } }),
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input", message: "S19 addresses stop at 0xFFFF; this data needs S28 or S37." } });
+          expect(downloads).toEqual([]);
+        },
+      },
+      {
+        name: "writes the format the data needs when none was chosen",
+        input: {},
+        arrange: choosing({ format: "s-record", sRecord: { startAddress: 0xfffe, bytesPerLine: 2 } }),
+        assert: (outcome) => {
+          const { name, text } = result<{ name: string; text: string }>(outcome);
+          expect(name).toBe("kernal.s28");
+          expect(text.split("\n").filter((line) => line.startsWith("S2")).map((line) => line.slice(4, 10))).toEqual(["00FFFE", "010000"]);
+        },
+      },
       {
         name: "returns a text format as the text Copy copies",
         input: {},

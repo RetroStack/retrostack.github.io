@@ -10,6 +10,7 @@
  * - S2: Data with 24-bit address (S28 format)
  * - S3: Data with 32-bit address (S37 format)
  * - S5: Record count (16-bit, optional)
+ * - S6: Record count (24-bit, for more than 65,535 records)
  * - S7: Start address for S3 records (32-bit)
  * - S8: Start address for S2 records (24-bit)
  * - S9: Start address for S1 records (16-bit, end of file)
@@ -26,7 +27,7 @@ export type SRecordFormat = "S19" | "S28" | "S37";
  * S-Record export options
  */
 export interface SRecordOptions {
-  /** S-Record format variant (default: "S19") */
+  /** S-Record format variant (default: the smallest whose addresses reach the data's last byte) */
   format?: SRecordFormat;
   /** Starting address (default: 0x0000) */
   startAddress?: number;
@@ -36,6 +37,39 @@ export interface SRecordOptions {
   header?: string;
   /** Whether to include record count (S5) record */
   includeRecordCount?: boolean;
+}
+
+/** The highest address each format can say. */
+const MAX_ADDRESS: Record<SRecordFormat, number> = { S19: 0xffff, S28: 0xffffff, S37: 0xffffffff };
+
+/** The address of the data's last byte. */
+const lastAddress = (length: number, startAddress: number) => startAddress + Math.max(length, 1) - 1;
+
+/** The smallest format whose addresses reach the data's last byte; S37 where none does. */
+export function sRecordFormatFor(length: number, startAddress = 0): SRecordFormat {
+  const last = lastAddress(length, startAddress);
+  return last <= MAX_ADDRESS.S19 ? "S19" : last <= MAX_ADDRESS.S28 ? "S28" : "S37";
+}
+
+/**
+ * Why `format` cannot hold `length` bytes from `startAddress`, or null when it
+ * can. An address past the format's last was masked to it, so the data there
+ * was written over the start of the file.
+ */
+export function sRecordRangeProblem(length: number, startAddress: number, format: SRecordFormat): string | null {
+  const last = lastAddress(length, startAddress);
+  if (last <= MAX_ADDRESS[format]) return null;
+  const stops = `${format} addresses stop at 0x${MAX_ADDRESS[format].toString(16).toUpperCase()}`;
+  if (last > MAX_ADDRESS.S37) return `${stops}; this data does not fit at that start address.`;
+  return `${stops}; this data needs ${format === "S19" && last <= MAX_ADDRESS.S28 ? "S28 or S37" : "S37"}.`;
+}
+
+/** The data reaches past the addresses of the format that was asked for. */
+export class SRecordRangeError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SRecordRangeError";
+  }
 }
 
 /**
@@ -138,17 +172,19 @@ function createDataRecord(
 }
 
 /**
- * Create an S5 record count record
+ * Create a record count record: S5 with a 16-bit count, S6 with a 24-bit one
+ * for a count S5 has no room for
  */
 function createRecordCountRecord(count: number): string {
-  const countBytes = [(count >> 8) & 0xff, count & 0xff];
+  const wide = count > 0xffff;
+  const countBytes = [...(wide ? [(count >> 16) & 0xff] : []), (count >> 8) & 0xff, count & 0xff];
   const byteCount = countBytes.length + 1;
 
   const allBytes = [byteCount, ...countBytes];
   const checksum = calculateChecksum(allBytes);
 
   const countHex = countBytes.map((b) => toHex(b, 2)).join("");
-  return `S5${toHex(byteCount, 2)}${countHex}${toHex(checksum, 2)}`;
+  return `${wide ? "S6" : "S5"}${toHex(byteCount, 2)}${countHex}${toHex(checksum, 2)}`;
 }
 
 /**
@@ -173,15 +209,13 @@ function createEofRecord(startAddress: number, format: SRecordFormat): string {
  * @param data - Binary data to convert
  * @param options - Export options
  * @returns S-Record formatted string
+ * @throws SRecordRangeError when the data reaches past the addresses of the format asked for
  */
 export function toSRecord(data: Uint8Array, options: SRecordOptions = {}): string {
-  const {
-    format = "S19",
-    startAddress = 0,
-    bytesPerLine = 16,
-    header,
-    includeRecordCount = false,
-  } = options;
+  const { startAddress = 0, bytesPerLine = 16, header, includeRecordCount = false } = options;
+  const format = options.format ?? sRecordFormatFor(data.length, startAddress);
+  const problem = sRecordRangeProblem(data.length, startAddress, format);
+  if (problem) throw new SRecordRangeError(problem);
 
   // Validate bytes per line (max data is 250 to allow for address and checksum)
   const recordSize = Math.min(250, Math.max(1, bytesPerLine));
@@ -207,8 +241,8 @@ export function toSRecord(data: Uint8Array, options: SRecordOptions = {}): strin
     recordCount++;
   }
 
-  // Optional record count
-  if (includeRecordCount) {
+  // Optional record count; past 24 bits no record has room for it
+  if (includeRecordCount && recordCount <= 0xffffff) {
     lines.push(createRecordCountRecord(recordCount));
   }
 

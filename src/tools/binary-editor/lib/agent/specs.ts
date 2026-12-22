@@ -306,7 +306,8 @@ const START_ADDRESS = s.integer({ minimum: 0, maximum: 0xffffffff, description: 
 export const binromGetExport = defineAgentTool({
   name: "binrom_get_export",
   title: "Read the export",
-  description: "Read what the Export page will build: document, format, file name, the format's options and preview.",
+  description:
+    "Read what the Export page will build: document, format, file name, the format's options and preview. `problem` is there in place of a preview when the settings build no file, and says why.",
   inputSchema: s.object({}),
   effect: "read",
   untrustedOutput: true,
@@ -341,7 +342,11 @@ export const binromSetExportOptions = defineAgentTool({
       includeComments: s.boolean(),
     }),
     intelHex: s.object({ startAddress: START_ADDRESS, bytesPerLine: BYTES_PER_LINE }),
-    sRecord: s.object({ format: s.enumOf(SRECORD_FORMATS), startAddress: START_ADDRESS, bytesPerLine: BYTES_PER_LINE }),
+    sRecord: s.object({
+      format: s.enumOf(SRECORD_FORMATS, { description: "Until one is chosen, the smallest whose addresses reach the data's last byte" }),
+      startAddress: START_ADDRESS,
+      bytesPerLine: BYTES_PER_LINE,
+    }),
   }),
   effect: "edit",
   untrustedOutput: true,
@@ -351,7 +356,7 @@ export const binromExportDocument = defineAgentTool({
   name: "binrom_export_document",
   title: "Export the document",
   description:
-    "Build the export file, as Export File does. Text formats come back as paged text (what Copy copies); binary inline up to 64 KB, or saved with download.",
+    "Build the export file, as Export File does. Text formats come back as paged text (what Copy copies); binary inline up to 64 KB, or saved with download. `invalid-input` when the chosen S-Record format's addresses stop short of the data.",
   inputSchema: s.object({ download: downloadArgument, ...pageArguments }),
   effect: "export",
   untrustedOutput: true,

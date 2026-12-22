@@ -1460,6 +1460,15 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Binary ROM Editor: a Motorola S-Record export no longer writes data
+  over itself. S19 addresses stop at 0xFFFF, and anything past that was
+  written at 0000 again, so a 128 KB image came out with its second half
+  over its first. The format now starts as the smallest that holds the
+  data (S28 for that image, and the file is named `.s28`); a format that
+  is chosen and cannot hold it is refused, with the reason on the page
+  and Export File and Copy off. `binrom_export_document` answers
+  `invalid-input`, and `binrom_get_export` carries `problem`. More than
+  65,535 records are counted in an S6 record.
 - Character ROM Editor: Save As (Ctrl+Alt+S) and Reset (Ctrl+Alt+R) are
   found by the key's place on the keyboard as well as by its letter.
   With Alt held, a Mac and several other layouts report another
