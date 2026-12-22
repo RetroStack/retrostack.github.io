@@ -22,7 +22,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { useFileSystem } from "@/core/vfs/hooks/useFileSystem";
 import { VfsError, isVfsError } from "@/core/vfs/lib/errors";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
@@ -159,13 +159,21 @@ export function useVfsDocument({
     setError(null);
   }, []);
 
-  const markDirty = useCallback(() => setIsDirty(true), []);
+  // Counts the edits. A save clears the dirty flag only if none arrived while
+  // it was writing: one that did is not in what was written, and clearing the
+  // flag over it called the document saved and silenced the leave guards.
+  const edits = useRef(0);
+  const markDirty = useCallback(() => {
+    edits.current += 1;
+    setIsDirty(true);
+  }, []);
 
   const write = useCallback(
     async (path: string, payload: VfsPayload, targetType: string, extras?: SaveExtras) => {
       if (!fs) return null;
       setIsBusy(true);
       setError(null);
+      const editsWritten = edits.current;
       try {
         const written = await fs.writeFile(path, payload, {
           typeId: targetType,
@@ -174,7 +182,7 @@ export function useVfsDocument({
           meta: extras?.meta,
         });
         setNodeId(written.id);
-        setIsDirty(false);
+        if (edits.current === editsWritten) setIsDirty(false);
         // A file always has a parent; the null case is the root itself.
         writeLastFolder(toolId, parentOf(written.path) ?? ROOT_PATH);
         return written;

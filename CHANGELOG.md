@@ -1460,6 +1460,9 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Files: a document saved through the shared document hook stays marked
+  as changed when it was edited while the save was under way. No tool
+  uses the hook yet; the editors that move onto it will.
 - Files: a save that could not be stored is no longer lost by pinning,
   locking, renaming or moving the file afterwards. That change
   replaced the save's recovery record with one that had no contents;

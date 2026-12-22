@@ -166,6 +166,57 @@ describe("useVfsDocument", () => {
       expect(result.current.isDirty).toBe(false);
     });
 
+    /*
+     * A save takes time, and the document can be edited while it runs. The
+     * save cleared the dirty flag when it finished, whatever had happened since
+     * it started: the edit was unsaved, the document said saved, and the leave
+     * guards that read the flag stopped warning.
+     */
+    it("stays dirty when the document was edited while the save was under way", async () => {
+      const fs = await makeFileSystem();
+      const { result } = open(fs);
+      await act(async () => {
+        await result.current.open("/Songs/intro.rsong.json");
+        result.current.markDirty();
+      });
+
+      let saved: Promise<boolean> | undefined;
+      act(() => {
+        saved = result.current.save(song(140));
+      });
+      // The edit lands after the save took its payload, and before it finished.
+      act(() => result.current.markDirty());
+      await act(async () => {
+        expect(await saved).toBe(true);
+      });
+
+      expect((await fs.readFile("/Songs/intro.rsong.json")).payload.data).toEqual({ bpm: 140 });
+      expect(result.current.isDirty).toBe(true);
+
+      // The next save, with nothing edited during it, clears the flag again.
+      await act(async () => {
+        expect(await result.current.save(song(150))).toBe(true);
+      });
+      expect(result.current.isDirty).toBe(false);
+    });
+
+    it("stays dirty through a Save As that an edit overlapped", async () => {
+      const fs = await makeFileSystem();
+      const { result } = open(fs);
+
+      let saved: ReturnType<typeof result.current.saveAs> | undefined;
+      act(() => {
+        saved = result.current.saveAs({ path: "/Songs/copy.rsong.json" }, song(100));
+      });
+      act(() => result.current.markDirty());
+      await act(async () => {
+        expect(await saved).not.toBeNull();
+      });
+
+      expect(result.current.path).toBe("/Songs/copy.rsong.json");
+      expect(result.current.isDirty).toBe(true);
+    });
+
     it("writes the facets the document should be findable by", async () => {
       const fs = await makeFileSystem();
       const { result } = open(fs);
