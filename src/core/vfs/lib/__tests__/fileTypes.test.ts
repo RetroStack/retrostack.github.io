@@ -9,6 +9,7 @@ import {
   fileTypesForExtension,
   getFileType,
   isAmbiguousName,
+  openActionFor,
   openHrefFor,
   proposeTypeId,
   proposeTypeIdForPath,
@@ -221,5 +222,50 @@ describe("openHrefFor", () => {
 
   it("returns null for an unknown type, so the card offers no dead link", () => {
     expect(openHrefFor({ id: "abc", typeId: UNKNOWN_TYPE_ID })).toBeNull();
+  });
+});
+
+/*
+ * Six of the types name tools that keep their documents in stores of their own
+ * and never read the filesystem. Files offered "Open" for them all the same,
+ * and the link landed on a tool that ignored the file it named.
+ */
+describe("which tools load a file from Files", () => {
+  const tools = NAV_ITEMS.find((item) => item.label === "Tools")?.children ?? [];
+
+  it("says so only for the tools that read the link's file", () => {
+    const loading = VFS_FILE_TYPES.filter((type) => type.opensFiles).map((type) => type.id);
+    expect(loading).toEqual(["character-rom", "kicad-project"]);
+  });
+
+  it("names each type's tool as the navigation does, at the navigation's address", () => {
+    for (const type of VFS_FILE_TYPES) {
+      const tool = tools.find((child) => child.href === type.toolHref);
+      expect({ type: type.id, label: tool?.label }).toEqual({ type: type.id, label: type.toolLabel });
+      expect(type.openRoute?.startsWith(type.toolHref)).toBe(true);
+    }
+  });
+
+  it("opens a file whose tool loads it", () => {
+    expect(openActionFor({ id: "abc", typeId: "character-rom" })).toEqual({
+      href: "/tools/character-rom-editor/edit/?file=abc",
+      label: "Open",
+      note: null,
+    });
+  });
+
+  it("only goes to the tool, and says the file is not loaded, for a tool that does not", () => {
+    expect(openActionFor({ id: "abc", typeId: "gal-source" })).toEqual({
+      href: "/tools/gal/",
+      label: "Go to GAL Assembler",
+      note: "GAL Assembler does not open files from Files yet. This goes to the tool; the file is not loaded.",
+    });
+    // The tool's own page, not an editor route with no document to show.
+    expect(openActionFor({ id: "abc", typeId: "song" })?.href).toBe("/tools/chiptune-studio/");
+    expect(openActionFor({ id: "abc", typeId: "machine-rom" })?.label).toBe("Go to Binary ROM Editor");
+  });
+
+  it("offers nothing for a type no tool claims", () => {
+    expect(openActionFor({ id: "abc", typeId: UNKNOWN_TYPE_ID })).toBeNull();
   });
 });

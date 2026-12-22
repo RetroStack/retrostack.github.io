@@ -59,6 +59,16 @@ export interface VfsFileType {
   openRoute: string | null;
   /** The query parameter carrying the node id. */
   openParam: string;
+  /**
+   * Whether the tool at `openRoute` loads the file a link names. False while
+   * the tool keeps its documents in a store of its own and does not read the
+   * filesystem: a link can then only go to the tool, and Files says so
+   * instead of offering "Open". Set it when the tool is wired to the filesystem.
+   */
+  opensFiles: boolean;
+  /** The tool, as the navigation names it and where the navigation finds it. */
+  toolLabel: string;
+  toolHref: string;
   icon: VfsFileTypeIcon;
 }
 
@@ -77,6 +87,9 @@ export const VFS_FILE_TYPES: readonly VfsFileType[] = [
     defaultFolder: "/Character ROMs",
     openRoute: "/tools/character-rom-editor/edit",
     openParam: "file",
+    opensFiles: true,
+    toolLabel: "Character ROM Editor",
+    toolHref: "/tools/character-rom-editor",
     icon: "character-rom",
   },
   {
@@ -90,6 +103,9 @@ export const VFS_FILE_TYPES: readonly VfsFileType[] = [
     defaultFolder: "/Binary ROMs",
     openRoute: "/tools/binary-rom-editor/edit",
     openParam: "file",
+    opensFiles: false,
+    toolLabel: "Binary ROM Editor",
+    toolHref: "/tools/binary-rom-editor",
     icon: "binary-rom",
   },
   {
@@ -103,6 +119,9 @@ export const VFS_FILE_TYPES: readonly VfsFileType[] = [
     defaultFolder: "/Machine ROMs",
     openRoute: "/tools/binary-rom-editor/edit",
     openParam: "file",
+    opensFiles: false,
+    toolLabel: "Binary ROM Editor",
+    toolHref: "/tools/binary-rom-editor",
     icon: "machine-rom",
   },
   {
@@ -116,6 +135,9 @@ export const VFS_FILE_TYPES: readonly VfsFileType[] = [
     defaultFolder: "/Songs",
     openRoute: "/tools/chiptune-studio/edit",
     openParam: "file",
+    opensFiles: false,
+    toolLabel: "Chiptune Studio",
+    toolHref: "/tools/chiptune-studio",
     icon: "song",
   },
   {
@@ -129,6 +151,9 @@ export const VFS_FILE_TYPES: readonly VfsFileType[] = [
     defaultFolder: "/Assembly",
     openRoute: "/tools/ide",
     openParam: "file",
+    opensFiles: false,
+    toolLabel: "Assembly IDE",
+    toolHref: "/tools/ide",
     icon: "assembly",
   },
   {
@@ -142,6 +167,9 @@ export const VFS_FILE_TYPES: readonly VfsFileType[] = [
     defaultFolder: "/GAL",
     openRoute: "/tools/gal",
     openParam: "file",
+    opensFiles: false,
+    toolLabel: "GAL Assembler",
+    toolHref: "/tools/gal",
     icon: "gal",
   },
   {
@@ -155,6 +183,9 @@ export const VFS_FILE_TYPES: readonly VfsFileType[] = [
     defaultFolder: "/Schematics",
     openRoute: "/tools/logic",
     openParam: "file",
+    opensFiles: false,
+    toolLabel: "Logic Simulator",
+    toolHref: "/tools/logic",
     icon: "schematic",
   },
   {
@@ -168,6 +199,9 @@ export const VFS_FILE_TYPES: readonly VfsFileType[] = [
     defaultFolder: "/KiCad Projects",
     openRoute: "/tools/schematics/view",
     openParam: "file",
+    opensFiles: true,
+    toolLabel: "KiCad Viewer",
+    toolHref: "/tools/schematics",
     icon: "pcb",
   },
 ] as const;
@@ -279,6 +313,33 @@ export function openHrefFor(node: { id: string; typeId: string }): string | null
   const type = getFileType(node.typeId);
   if (!type || type.openRoute === null) return null;
   return `${type.openRoute}/?${type.openParam}=${encodeURIComponent(node.id)}`;
+}
+
+/** What Files offers to do with a file in its tool. */
+export interface OpenAction {
+  href: string;
+  /** "Open", or "Go to <tool>" for a tool that does not load the file. */
+  label: string;
+  /** Why the file will not be loaded, or null when it will. */
+  note: string | null;
+}
+
+/**
+ * What Files offers for a file: open it in its tool, or, for a tool that does
+ * not read the filesystem yet, only go to that tool. Null when no tool claims
+ * the type.
+ */
+export function openActionFor(node: { id: string; typeId: string }): OpenAction | null {
+  const type = getFileType(node.typeId);
+  const href = openHrefFor(node);
+  if (!type || href === null) return null;
+  if (type.opensFiles) return { href, label: "Open", note: null };
+  return {
+    // The tool's own page: its editor route has no document to show.
+    href: `${type.toolHref}/`,
+    label: `Go to ${type.toolLabel}`,
+    note: `${type.toolLabel} does not open files from Files yet. This goes to the tool; the file is not loaded.`,
+  };
 }
 
 /** The default folder for a type, falling back to the root. */

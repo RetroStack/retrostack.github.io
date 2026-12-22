@@ -54,7 +54,7 @@ export const filesSearchFiles = defineAgentTool({
 export const filesGetItem = defineAgentTool({
   name: "files_get_item",
   title: "Read an item's details",
-  description: "Read a file's or folder's details, as the side panel shows them. Kind, size, date, built in, locked, pinned, and the tool that opens it.",
+  description: "Read a file's or folder's details, as the side panel shows them. Kind, size, date, built in, locked, pinned, the tool that opens it, and whether that tool loads the file (loadsFile).",
   inputSchema: s.object({ path: path("The file or folder") }, { required: ["path"] }),
   effect: "read",
   untrustedOutput: true,
@@ -118,7 +118,7 @@ export const filesSetFlags = defineAgentTool({
 export const filesOpenItem = defineAgentTool({
   name: "files_open_item",
   title: "Open a file in its tool",
-  description: "Open a file in the tool that edits it, as Open does. Returns where it is going; that tool's page and tools replace these.",
+  description: "Open a file in the tool that edits it, as Open does. Returns where it is going; that tool's page and tools replace these. loadsFile false means the tool does not read Files yet: the call only goes to the tool, and note says so.",
   inputSchema: s.object({ path: path("The file") }, { required: ["path"] }),
   effect: "navigate",
   untrustedOutput: true,

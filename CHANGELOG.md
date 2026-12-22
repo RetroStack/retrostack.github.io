@@ -1460,6 +1460,12 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Files: for a file whose tool does not read Files yet (binary and
+  machine ROMs, songs, assembly and GAL sources, logic schematics) the
+  button reads "Go to <tool>" and says that the file is not loaded,
+  where it read "Open" and landed on a tool that ignored the file.
+  Opening such a file by a double click stays in Files and says why.
+  `files_open_item` and `files_get_item` answer with `loadsFile`.
 - Files: Open on a character ROM opens the set in its editor. The link
   carried the file's id as `?file=`, which the editor did not read, so
   it showed "No character set ID provided". The same for an agent's

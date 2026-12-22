@@ -83,7 +83,21 @@ runAgentContracts({
         name: "reads a file's details and the tool that opens it",
         input: { path: "/Songs/intro.rsong.json" },
         assert: (outcome) =>
-          expect(outcome).toMatchObject({ ok: true, result: { kind: "file", type: "Song", locked: false, pinned: false, opensIn: expect.stringContaining("/tools/chiptune-studio") } }),
+          expect(outcome).toMatchObject({ ok: true, result: { kind: "file", type: "Song", locked: false, pinned: false, opensIn: "/tools/chiptune-studio/", loadsFile: false } }),
+      },
+      {
+        name: "says that a character ROM's editor loads the file",
+        input: { path: "/Character ROMs/pet.chr" },
+        assert: (outcome) =>
+          expect(outcome).toMatchObject({ ok: true, result: { type: "Character ROM", opensIn: expect.stringMatching(/^\/tools\/character-rom-editor\/edit\/\?file=/), loadsFile: true } }),
+      },
+      {
+        name: "names no tool for a folder",
+        input: { path: "/Songs" },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { kind: "folder", opensIn: null } });
+          expect(data<Record<string, unknown>>(outcome)).not.toHaveProperty("loadsFile");
+        },
       },
     ],
     files_set_view: [
@@ -176,9 +190,25 @@ runAgentContracts({
     ],
     files_open_item: [
       {
-        name: "opens a song in Chiptune Studio, after returning",
+        name: "opens a character ROM in its editor, after returning",
+        input: { path: "/Character ROMs/pet.chr" },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { navigatingTo: expect.stringMatching(/^\/tools\/character-rom-editor\/edit\/\?file=/), loadsFile: true } });
+          expect(data<Record<string, unknown>>(outcome)).not.toHaveProperty("note");
+        },
+      },
+      {
+        name: "goes to Chiptune Studio for a song, saying that the song is not loaded",
         input: { path: "/Songs/intro.rsong.json" },
-        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { navigatingTo: expect.stringContaining("/tools/chiptune-studio") } }),
+        assert: (outcome) =>
+          expect(outcome).toEqual({
+            ok: true,
+            result: {
+              navigatingTo: "/tools/chiptune-studio/",
+              loadsFile: false,
+              note: "Chiptune Studio does not open files from Files yet. This goes to the tool; the file is not loaded.",
+            },
+          }),
       },
       {
         name: "says so for a file no tool opens",

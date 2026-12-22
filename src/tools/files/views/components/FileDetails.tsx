@@ -14,7 +14,7 @@
 import { Button } from "@/core/components/Button";
 import { formatFileSize } from "@/core/lib/utils/formatting";
 import { FileTypeIcon } from "@/core/vfs/components/FileTypeIcon";
-import { getFileType, openHrefFor } from "@/core/vfs/lib/fileTypes";
+import { getFileType, openActionFor } from "@/core/vfs/lib/fileTypes";
 import type { VfsNode } from "@/core/vfs/lib/types";
 
 export interface FileDetailsProps {
@@ -46,6 +46,7 @@ export function FileDetails({
 
   const isFile = node.kind === "file";
   const type = getFileType(node.typeId);
+  const openAction = isFile ? openActionFor(node) : null;
   // Read-only is the app's word on bundled content and no toggle clears it.
   const immutable = node.readOnly;
 
@@ -71,11 +72,12 @@ export function FileDetails({
         <Button
           variant="cyan"
           onClick={() => onOpen(node)}
-          disabled={!isFile || openHrefFor(node) === null}
-          title={isFile && !openHrefFor(node) ? "No tool in the app opens this kind" : undefined}
+          disabled={openAction === null}
+          title={isFile && !openAction ? "No tool in the app opens this kind" : undefined}
         >
-          Open
+          {openAction?.label ?? "Open"}
         </Button>
+        {openAction?.note && <p className="text-xs text-gray-400">{openAction.note}</p>}
         <Button variant="violet" onClick={onDownload} disabled={!isFile}>
           Download
         </Button>

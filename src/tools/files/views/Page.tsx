@@ -24,7 +24,7 @@ import { VfsFileList } from "@/core/vfs/components/VfsFileList";
 import { useVfsBrowser } from "@/core/vfs/hooks/useVfsBrowser";
 import { useFileSystem, useVfsSearch } from "@/core/vfs/hooks/useFileSystem";
 import { useVfsSpace } from "@/core/vfs/hooks/useVfsSpace";
-import { openHrefFor } from "@/core/vfs/lib/fileTypes";
+import { openActionFor } from "@/core/vfs/lib/fileTypes";
 import { isVfsError } from "@/core/vfs/lib/errors";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { createFilesActions } from "@/tools/files/lib/actions";
@@ -68,16 +68,31 @@ export function Page({ fs: provided }: PageProps = {}) {
 
   const actions = useMemo(() => (fs ? createFilesActions(fs, (message) => showToast(message, "success")) : null), [fs, showToast]);
 
+  // The details button: Open, or "Go to <tool>" for a tool that does not load files.
   const openInTool = useCallback(
     (node: VfsNode) => {
-      const href = openHrefFor(node);
-      if (!href) {
+      const action = openActionFor(node);
+      if (!action) {
         showToast("No tool in the app opens this kind of file.", "info");
         return;
       }
-      router.push(href);
+      router.push(action.href);
     },
     [router, showToast],
+  );
+
+  // Opening the file itself, by a double click or Enter. Where its tool would not
+  // load it, going there would look like an open that lost the file: stay and say why.
+  const openFile = useCallback(
+    (node: VfsNode) => {
+      const action = openActionFor(node);
+      if (action?.note) {
+        showToast(action.note, "info");
+        return;
+      }
+      openInTool(node);
+    },
+    [openInTool, showToast],
   );
 
   const activate = useCallback(
@@ -86,9 +101,9 @@ export function Page({ fs: provided }: PageProps = {}) {
         browser.navigate(node.path);
         return;
       }
-      openInTool(node);
+      openFile(node);
     },
-    [browser, openInTool],
+    [browser, openFile],
   );
 
   const download = useCallback(async () => {
@@ -203,7 +218,7 @@ export function Page({ fs: provided }: PageProps = {}) {
             ) : (
               <VfsBrowserPanes
                 browser={browser}
-                onActivateFile={openInTool}
+                onActivateFile={openFile}
                 fs={provided}
                 className="h-[32rem]"
               />

@@ -15,7 +15,7 @@ import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import type { UseVfsBrowserResult } from "@/core/vfs/hooks/useVfsBrowser";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
-import { getFileType, openHrefFor } from "@/core/vfs/lib/fileTypes";
+import { getFileType, openActionFor } from "@/core/vfs/lib/fileTypes";
 import { basenameOf, parentOf } from "@/core/vfs/lib/path";
 import type { VfsNode } from "@/core/vfs/lib/types";
 import type { FilesActions } from "@/tools/files/lib/actions";
@@ -94,7 +94,9 @@ export function useFilesAgentTools(state: FilesAgentState): void {
       },
       files_get_item: ({ path }) => {
         const node = item(path);
-        return { ...describeNode(node), opensIn: node.kind === "file" ? openHrefFor(node) : null };
+        const action = node.kind === "file" ? openActionFor(node) : null;
+        // `loadsFile` false: the tool does not read Files yet, and the link only goes to it.
+        return { ...describeNode(node), opensIn: action?.href ?? null, ...(action && { loadsFile: action.note === null }) };
       },
       files_set_view: ({ folder, select, query, type }, ctx) => {
         const target = folder === undefined ? null : item(folder);
@@ -148,9 +150,9 @@ export function useFilesAgentTools(state: FilesAgentState): void {
       },
       files_open_item: ({ path }) => {
         const node = file(path);
-        const href = openHrefFor(node);
-        if (!href) throw new AgentToolError("conflict", "No tool in the app opens this kind of file.");
-        return navigateAfterCall(latest.current.push, href);
+        const action = openActionFor(node);
+        if (!action) throw new AgentToolError("conflict", "No tool in the app opens this kind of file.");
+        return navigateAfterCall(latest.current.push, action.href, action.note === null ? { loadsFile: true } : { loadsFile: false, note: action.note });
       },
       files_download_file: async ({ path, download, offset, limit }) => {
         const node = file(path);

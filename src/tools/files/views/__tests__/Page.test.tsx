@@ -286,6 +286,55 @@ describe("the Files browser", () => {
       expect(push).toHaveBeenCalledWith(`/tools/character-rom-editor/edit/?file=${id}`);
     });
 
+    describe("a file whose tool does not read Files yet", () => {
+      const note = "GAL Assembler does not open files from Files yet. This goes to the tool; the file is not loaded.";
+
+      async function selectDecoder() {
+        const fs = await makeFileSystem();
+        await fs.ensureFolder("/GAL");
+        await fs.writeFile("/GAL/decoder.pld", { encoding: "text", data: "GAL16V8" }, { typeId: "gal-source" });
+        renderPage(fs);
+        await userEvent.dblClick(listing().getByRole("option", { name: /GAL/ }));
+        await userEvent.click(listing().getByRole("option", { name: /decoder\.pld/ }));
+      }
+
+      it("offers to go to the tool, and says the file will not load", async () => {
+        await selectDecoder();
+
+        expect(details().queryByRole("button", { name: "Open" })).toBeNull();
+        expect(details().getByRole("button", { name: "Go to GAL Assembler" })).toBeEnabled();
+        expect(details().getByText(note)).toBeInTheDocument();
+      });
+
+      it("goes to the tool's page from the button", async () => {
+        await selectDecoder();
+
+        await userEvent.click(details().getByRole("button", { name: "Go to GAL Assembler" }));
+
+        expect(push).toHaveBeenCalledWith("/tools/gal/");
+      });
+
+      it("stays and says why when the file itself is opened", async () => {
+        await selectDecoder();
+
+        await userEvent.dblClick(listing().getByRole("option", { name: /decoder\.pld/ }));
+
+        // The toast, not the note that is in the details all along.
+        expect(await screen.findByRole("alert")).toHaveTextContent(note);
+        expect(push).not.toHaveBeenCalled();
+      });
+    });
+
+    it("says Open, with no note, for a file its tool loads", async () => {
+      const fs = await makeFileSystem();
+      renderPage(fs);
+      await userEvent.dblClick(listing().getByRole("option", { name: /Character ROMs/ }));
+      await userEvent.click(listing().getByRole("option", { name: /pet\.chr/ }));
+
+      expect(details().getByRole("button", { name: "Open" })).toBeEnabled();
+      expect(details().queryByText(/does not open files from Files yet/)).toBeNull();
+    });
+
     it("offers no Open for a file no tool claims", async () => {
       const fs = await makeFileSystem();
       await fs.writeFile("/mystery.dat", { encoding: "bytes", data: new Uint8Array(1) });
