@@ -17,42 +17,42 @@ export const BINARY_EDITOR_ONBOARDING_STEPS: OnboardingStep[] = [
     id: "welcome",
     title: "Welcome to Binary ROM Editor",
     description:
-      "View and edit ROM files with hex editing, pattern search, checksum verification, and side-by-side diff comparison. Perfect for analyzing and modifying retro computer ROM images. Let's take a quick tour!",
+      "View and edit ROM files with hex editing, pattern search and checksum verification. Perfect for analyzing and modifying retro computer ROM images. Let's take a quick tour!",
     position: "center",
   },
   {
     id: "library",
     title: "Document Library",
     description:
-      "Your saved ROM documents appear here. Use filters to find files by size, origin, or tags. Pin important documents with the star icon for quick access. Character ROMs from the Character Editor are also visible here.",
+      "Your saved ROM documents appear here. Use filters to find files by size, origin, or tags. Pin a document from its menu to keep it at the top. Character ROMs from the Character ROM Editor are listed here too.",
     position: "center",
   },
   {
     id: "open-import",
     title: "Opening Files",
     description:
-      "Drag and drop files anywhere on the page, or click 'Open File' to browse. Use 'Import' for Intel HEX (.hex), Motorola S-Record (.srec), C arrays, or assembly code. The editor auto-detects most formats.",
+      "Drag and drop a file anywhere on the page, or click 'Open File' to browse. Intel HEX and S-record files open as the bytes they describe. Use 'Import' for C arrays or assembly code, or to choose the format yourself.",
     position: "center",
   },
   {
     id: "hex-view",
     title: "Hex View",
     description:
-      "The main hex grid shows your data in customizable columns. View as hex, decimal, binary, or octal. Click any byte to edit it directly. The ASCII preview on the right shows printable characters.",
+      "The grid shows 16 bytes to a row, as hex, decimal, binary or octal. Double-click a byte, or press Enter, to edit it. The ASCII column on the right shows printable characters.",
     position: "center",
   },
   {
     id: "navigation",
     title: "Navigation",
     description:
-      "Use arrow keys to move the cursor, Page Up/Down to scroll pages, or Home/End to jump to the start or end. Press Ctrl+G to go to a specific offset by hex or decimal address.",
+      "Use the arrow keys to move the cursor and Page Up/Down to move by pages. Home and End go to the ends of the row; Ctrl+Home and Ctrl+End to the ends of the file. Press Ctrl+G to go to an offset, in hex or decimal.",
     position: "center",
   },
   {
     id: "selection",
     title: "Selecting Data",
     description:
-      "Click and drag to select a range of bytes. Hold Shift and click to extend the selection. Selected regions can be copied (Ctrl+C), cut, or analyzed with the data inspector.",
+      "Click and drag to select a range of bytes. Hold Shift and click to extend the selection. The selection can be copied (Ctrl+C), cut, or read in the Data Inspector.",
     position: "center",
   },
   {
@@ -66,28 +66,28 @@ export const BINARY_EDITOR_ONBOARDING_STEPS: OnboardingStep[] = [
     id: "data-inspector",
     title: "Data Inspector",
     description:
-      "The inspector panel shows the selected bytes interpreted as different data types: integers (8/16/32-bit), floats, and text strings. Great for analyzing ROM structures and locating values.",
+      "The inspector panel shows the bytes at the cursor, or at the start of the selection, as different data types: integers of 8 to 64 bits, floats and text, little-endian (LE) or big-endian (BE). Great for analyzing ROM structures and locating values.",
     position: "center",
   },
   {
     id: "checksums",
     title: "Checksum Verification",
     description:
-      "Calculate CRC32, MD5, SHA-1, and SHA-256 checksums for the entire file or a selected region. Essential for verifying ROM integrity and comparing different versions.",
+      "The File Info panel shows the file's CRC32, MD5, SHA-1 and SHA-256 checksums. Essential for verifying ROM integrity and comparing different versions.",
     position: "center",
   },
   {
     id: "character-rom",
     title: "Character ROM Detection",
     description:
-      "The editor automatically detects character ROM data in common formats (C64, Apple II, etc.). Click a detected region to edit it in the Character ROM Editor with full pixel editing support.",
+      "Press Analyze in the Character ROM panel to look for character data in common layouts. Select a region it finds, or open it in the Character ROM Editor for pixel editing.",
     position: "center",
   },
   {
     id: "history",
     title: "Undo/Redo & Snapshots",
     description:
-      "Use Ctrl+Z to undo and Ctrl+Y to redo. The history slider shows all changes with timestamps. Create named snapshots to preserve specific versions you can restore later.",
+      "Use Ctrl+Z to undo and Ctrl+Y to redo. The history slider steps through your changes. Create named snapshots to keep versions you can restore later.",
     position: "center",
   },
   {

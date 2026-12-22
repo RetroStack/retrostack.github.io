@@ -231,27 +231,35 @@ describe("the size field's validation", () => {
     expect(sizeField()).toHaveValue(2048);
   });
 
-  it("creates the document anyway while an invalid size is showing", async () => {
-    /*
-     * `canSave` is `canProceedStep1 && canProceedStep3`, and neither looks at
-     * `fileSizeError` - so the button stays enabled while the field is red and
-     * the file is built from the last size that validated. The handler's own
-     * comment says the error "is also what disables Next", which it is not.
-     * Pinned as it stands rather than fixed; this commit is tests only.
-     */
+  /*
+   * Create & Edit stayed on while the field was red, and built the file from
+   * the last size that had validated as the digits went in: asked for
+   * 99,999,999 bytes after picking 1 KB, the user got 999,999 and no word of it.
+   */
+  it("will not create a document while the size is not one it can have", async () => {
     const user = await atSizeStep();
     await user.click(screen.getByRole("button", { name: "1 KB" }));
     await user.clear(sizeField());
-    await user.type(sizeField(), "99999999");
+    await user.type(sizeField(), "0");
 
+    expect(screen.getByRole("button", { name: "Create & Edit" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Create & Edit" }));
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("will not create one over the ceiling either, and does again once the size is right", async () => {
+    const user = await atSizeStep();
+    await user.clear(sizeField());
+    await user.type(sizeField(), "99999999");
+    expect(screen.getByRole("button", { name: "Create & Edit" })).toBeDisabled();
+
+    await user.clear(sizeField());
+    await user.type(sizeField(), "512");
     expect(screen.getByRole("button", { name: "Create & Edit" })).toBeEnabled();
     await user.click(screen.getByRole("button", { name: "Create & Edit" }));
 
     await waitFor(() => expect(save).toHaveBeenCalled());
-    // Not the 1024 that was picked, and not the 99,999,999 that was typed:
-    // "999999" was the last prefix that validated as the digits went in, so
-    // that is the file the user gets while the field reads 99999999 in red.
-    expect(savedBytes()).toHaveLength(999_999);
+    expect(savedBytes()).toHaveLength(512);
   });
 });
 

@@ -1460,6 +1460,14 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Binary ROM Editor: the New Document wizard will not create a document
+  while the size typed is one it cannot have; it used the last size
+  that had been valid. Save As says that a name in use gets a second
+  document, where it warned of an overwrite that never happens, and
+  Delete names the document. The tips and the tour describe what the
+  editor does: no ASCII editing mode, bytes-per-row setting, checksums
+  of a selection, comparison with a snapshot or crash recovery, and
+  Home and End are described as they work.
 - Binary ROM Editor: a file opened from the library gets a URL of its
   own once it is saved, so a reload opens it where it found an empty
   editor. And after Save As or Duplicate the editor shows the copy the

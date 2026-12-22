@@ -55,9 +55,6 @@ import { useEditAgentTools } from "@/tools/binary-editor/views/edit/useEditAgent
 import { SpinnerIcon } from "@/core/components/icons/UIIcons";
 
 /**
- * Main editor view for the Binary ROM Editor
- */
-/**
  * Small-screen behaviour.
  *
  * The history slider and status bar stay on: both carry information a narrow
@@ -101,6 +98,9 @@ const LEAVE_WARNING_UNSAVABLE = {
   confirmLabel: "Leave",
 };
 
+/**
+ * Main editor view for the Binary ROM Editor
+ */
 export function Page() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -979,7 +979,7 @@ export function Page() {
       <ConfirmDialog
         isOpen={modals.isOpen("deleteConfirm")}
         title="Delete Document"
-        message="Are you sure you want to delete this document? This action cannot be undone."
+        message={`Are you sure you want to delete "${editor.document?.name ?? "this document"}"? This action cannot be undone.`}
         confirmLabel="Delete"
         cancelLabel="Cancel"
         onConfirm={handleDelete}

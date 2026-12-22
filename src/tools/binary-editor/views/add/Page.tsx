@@ -97,7 +97,9 @@ export function Page() {
   // Step validation
   const canProceedStep1 = name.trim().length > 0;
   const canProceedStep3 = sourceMode === "empty" || selectedSourceId !== null;
-  const canSave = canProceedStep1 && canProceedStep3;
+  // Not while the size typed for an empty document is one it cannot have: the file was
+  // built from the last size that had validated, which is not the one on the page.
+  const canSave = canProceedStep1 && canProceedStep3 && !(sourceMode === "empty" && fileSizeError);
 
   // Handlers
   const handleNext = useCallback(() => {
@@ -137,7 +139,8 @@ export function Page() {
    * Typing 0, or 99999999, left `fileSize` at whatever it had been and the field
    * snapped back to it with no message — so the user got a 4096-byte file after
    * asking for something else, and nothing said why. The field now keeps what
-   * was typed and says what is wrong with it, which is also what disables Next.
+   * was typed and says what is wrong with it, and Create & Edit is off while it
+   * does (`canSave`).
    */
   const handleFileSizeChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value;

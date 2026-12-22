@@ -33,13 +33,13 @@ export const TIPS_CATEGORIES: TipCategory[] = [
         id: "nibble-editing",
         title: "Nibble-by-Nibble Editing",
         description:
-          "Each byte is displayed as two hex digits (nibbles). When editing, the first digit you type sets the high nibble, and the second sets the low nibble. The cursor automatically advances to the next byte.",
+          "Each byte is shown as two hex digits (nibbles). When editing, the second digit you type commits the byte and the cursor moves on to the next one. Press Enter after a single digit to store it as the low nibble: A becomes 0A.",
       },
       {
         id: "ascii-view",
         title: "ASCII View",
         description:
-          "The ASCII panel shows the printable representation of bytes. Non-printable characters are shown as dots. You can toggle between editing in hex or ASCII mode using the display settings.",
+          "The ASCII column shows the printable representation of each byte. Non-printable characters are shown as dots. Click a character to select its byte; bytes are edited in the hex columns.",
       },
       {
         id: "display-modes",
@@ -49,9 +49,9 @@ export const TIPS_CATEGORIES: TipCategory[] = [
       },
       {
         id: "bytes-per-row",
-        title: "Customize Layout",
+        title: "Reading the Grid",
         description:
-          "Adjust the number of bytes per row to match your preference. Common settings are 8 bytes (standard), 16 bytes (wide view), or 32 bytes (very wide). The layout adapts to your screen size.",
+          "The grid shows 16 bytes to a row. Each row starts with the offset of its first byte and ends with the same bytes as text.",
       },
     ],
   },
@@ -81,10 +81,10 @@ export const TIPS_CATEGORIES: TipCategory[] = [
       },
       {
         id: "home-end",
-        title: "Jump to Start or End",
+        title: "Jump to the Ends",
         description:
-          "Press Home to jump to the first byte (offset 0x0000), or End to jump to the last byte in the file.",
-        shortcut: "Home/End",
+          "Press Home or End to jump to the first or last byte of the row. With Ctrl (Cmd on a Mac) they jump to the first or last byte of the file.",
+        shortcut: "Home/End, Ctrl+Home/End",
       },
       {
         id: "go-to-offset",
@@ -135,7 +135,7 @@ export const TIPS_CATEGORIES: TipCategory[] = [
         id: "selection-info",
         title: "Selection Info",
         description:
-          "The Data Inspector panel updates to show information about your selection, including the selected byte range, length, and various value interpretations.",
+          "The status bar shows the range and the size of your selection. The Data Inspector shows the bytes at its start as numbers and text, little-endian (LE) or big-endian (BE).",
       },
     ],
   },
@@ -158,15 +158,15 @@ export const TIPS_CATEGORIES: TipCategory[] = [
       },
       {
         id: "text-search",
-        title: "Search ASCII Text",
+        title: "Search Text and Wildcards",
         description:
-          "Switch to text search mode to find ASCII strings. Type regular text and the search will find matching byte sequences.",
+          "Switch the search type to Text to find ASCII strings, or to Wildcard to leave bytes open: ?? matches any byte.",
       },
       {
         id: "find-next",
         title: "Find Next/Previous",
         description:
-          "After finding a match, press F3 or Enter to find the next occurrence. Press Shift+F3 to find the previous match.",
+          "Press F3 to go to the next match and Shift+F3 to go to the previous one. The Search Results panel lists every match.",
         shortcut: "F3 / Shift+F3",
       },
       {
@@ -212,7 +212,7 @@ export const TIPS_CATEGORIES: TipCategory[] = [
         id: "copy-paste",
         title: "Copy and Paste",
         description:
-          "Select a range of bytes and press Ctrl+C to copy. Press Ctrl+V to paste at the cursor position. You can also copy as formatted hex text.",
+          "Select bytes and press Ctrl+C to copy them as hex text. Ctrl+V pastes hex text: over the selection if there is one, otherwise over the bytes from the cursor on. Ctrl+X cuts, which removes the bytes.",
         shortcut: "Ctrl+C / Ctrl+V",
       },
     ],
@@ -231,19 +231,19 @@ export const TIPS_CATEGORIES: TipCategory[] = [
         id: "auto-checksums",
         title: "Automatic Checksums",
         description:
-          "The editor automatically calculates CRC32, MD5, SHA-1, and SHA-256 checksums. These update when you modify the data, helping you verify file integrity.",
+          "The File Info panel shows the file's CRC32, MD5, SHA-1 and SHA-256 checksums. They are calculated again when the data changes.",
       },
       {
         id: "compare-checksums",
         title: "Compare Checksums",
         description:
-          "Use the Data Inspector to see the checksums for your current file. Compare these with known values to verify you have the correct ROM version.",
+          "Compare the checksums in the File Info panel with known values to check that you have the right ROM version.",
       },
       {
-        id: "region-checksums",
-        title: "Region Checksums",
+        id: "copy-checksums",
+        title: "Copy a Checksum",
         description:
-          "Select a specific region to calculate checksums for just that portion of the file. Useful for verifying specific ROM sections.",
+          "Each checksum in the File Info panel has a copy button, so a value can go straight into a search or a note.",
       },
     ],
   },
@@ -267,13 +267,19 @@ export const TIPS_CATEGORIES: TipCategory[] = [
         id: "intel-hex-import",
         title: "Intel HEX Format",
         description:
-          "Import Intel HEX files (.hex, .ihx). The editor parses the format and reconstructs the binary data with proper address handling.",
+          "Import Intel HEX files (.hex, .ihex). The editor parses the format and rebuilds the binary data from the addresses in it. Open File reads them too.",
       },
       {
         id: "srec-import",
         title: "Motorola S-Record",
         description:
-          "Import Motorola S-Record files (.s19, .srec, .mot). Both S19 (16-bit) and S28/S37 (24/32-bit) formats are supported.",
+          "Import Motorola S-Record files (.s19, .srec, .mot). S19 (16-bit), S28 (24-bit) and S37 (32-bit) addresses are supported. Open File reads them too.",
+      },
+      {
+        id: "source-import",
+        title: "C and Assembly Sources",
+        description:
+          "Import a C array (.c, .h) or the data directives of an assembly source (.asm, .s) as the bytes they define. Lines the importer could not read are listed as warnings before you confirm.",
       },
       {
         id: "character-rom-import",
@@ -303,7 +309,13 @@ export const TIPS_CATEGORIES: TipCategory[] = [
         id: "intel-hex-export",
         title: "Intel HEX Export",
         description:
-          "Export in Intel HEX format. Configure the bytes per line, start address, and whether to include an EOF record. Compatible with most programming tools.",
+          "Export in Intel HEX format. Set the start address and the bytes per line. Compatible with most programming tools.",
+      },
+      {
+        id: "srec-export",
+        title: "Motorola S-Record Export",
+        description:
+          "Export as S19, S28 or S37. The format starts as the smallest whose addresses reach the end of the data, and one that cannot hold the data is refused.",
       },
       {
         id: "code-export",
@@ -315,7 +327,7 @@ export const TIPS_CATEGORIES: TipCategory[] = [
         id: "assembly-export",
         title: "Assembly Export",
         description:
-          "Export as assembly source with .db (define byte) directives. Choose the assembler syntax and label format to match your toolchain.",
+          "Export as assembly source with data directives. Choose the assembler syntax, the number format and the label to match your toolchain.",
       },
     ],
   },
@@ -339,19 +351,19 @@ export const TIPS_CATEGORIES: TipCategory[] = [
         id: "snapshots",
         title: "Named Snapshots",
         description:
-          "Save named snapshots of your document at any point. Unlike undo history, snapshots persist across sessions and can be given descriptive names.",
+          "Save named snapshots of your document at any point. Unlike the undo history, snapshots persist across sessions and can be given descriptive names. A document keeps up to 10.",
       },
       {
         id: "restore-snapshot",
         title: "Restore Snapshots",
         description:
-          "Restore any snapshot to return your document to that exact state. You can also compare the current state with a snapshot to see what changed.",
+          "Restore a snapshot to bring the document back to that state. The restore is one step in the history, so Undo takes it back.",
       },
       {
         id: "autosave",
         title: "Auto-Save",
         description:
-          "Your work is automatically saved periodically. If your browser closes unexpectedly, you can recover from the last auto-save point.",
+          "Unsaved changes are written to the document about every 30 seconds, and again when you leave the editor, so they are there when you come back.",
       },
     ],
   },

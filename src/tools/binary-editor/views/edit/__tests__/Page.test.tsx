@@ -522,6 +522,45 @@ describe("edit page document load", () => {
 });
 
 /*
+ * What two of the editor's dialogs say. Save As warned that a document of the
+ * same name "will be overwritten", which it never is: a second one is made.
+ * And Delete asked about "this document" without saying which.
+ */
+describe("what the editor's dialogs say", () => {
+  async function openEditor() {
+    const stored = createDocumentFromFile({ name: "kernal.bin" } as File, ramp(32, 0x10));
+    mockGetById.mockImplementation(async () => stored);
+    mockSearchParams = new URLSearchParams(`id=${stored.id}`);
+    render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+    await waitFor(() => expect(hexCell(0)?.textContent).toBe("10"));
+  }
+
+  it("says that Save As under a name in use makes a second document of that name", async () => {
+    mockNameExists.mockResolvedValue(true);
+    await openEditor();
+
+    await act(async () => {
+      fireEvent.keyDown(window, { code: "KeyS", ctrlKey: true, shiftKey: true });
+    });
+
+    const dialog = await screen.findByRole("dialog", { name: "Save As" });
+    expect(await within(dialog).findByText("A document with this name already exists. Saving makes a second document with the same name.", {}, { timeout: 5_000 })).toBeInTheDocument();
+    expect(within(dialog).queryByText(/overwritten/)).toBeNull();
+    mockNameExists.mockResolvedValue(false);
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("names the document it asks to delete", async () => {
+    await openEditor();
+
+    fireEvent.click(screen.getByRole("button", { name: /more actions/i }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: /^delete/i }));
+
+    const question = await screen.findByRole("alertdialog");
+    expect(within(question).getByText('Are you sure you want to delete "kernal"? This action cannot be undone.')).toBeInTheDocument();
+  }, PAGE_RENDER_TIMEOUT_MS);
+});
+
+/*
  * A file handed over by the library opens at /edit, with no id in the URL. Once
  * the page had taken it, it showed it on every later run of its load, whatever
  * the URL had come to say: after Save As the URL named the copy while the

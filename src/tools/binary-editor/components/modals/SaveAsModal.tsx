@@ -111,7 +111,7 @@ export function SaveAsModal({ isOpen, onClose, currentName = "", onCheckNameExis
           {checking && <p className="text-xs text-gray-400 mt-1">Checking name...</p>}
           {nameExists && !checking && (
             <p className="text-xs text-retro-amber mt-1">
-              A document with this name already exists. It will be overwritten.
+              A document with this name already exists. Saving makes a second document with the same name.
             </p>
           )}
         </div>
