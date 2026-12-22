@@ -194,6 +194,30 @@ test.describe("Binary ROM Editor - Keyboard Navigation", () => {
     expect(errors).toEqual([]);
   });
 
+  // Enter in a cell's editor also reached the grid, which opened the editor again on the
+  // byte just left; and the editor took the focus with it, so the arrows did nothing after.
+  test("edits a byte from the keyboard and goes on with the arrows", async ({ page }) => {
+    const errors = collectPageErrors(page);
+    await openBinaryEditorWithBytes(page, rampBytes());
+    const grid = page.getByTestId("hex-data-grid");
+    await grid.focus();
+    await pressAndExpect(page, "ArrowRight", 1);
+
+    await page.keyboard.press("Enter");
+    await expect(grid.locator("input")).toBeFocused();
+    await page.keyboard.type("A");
+    await page.keyboard.press("Enter");
+
+    await expect(hexCell(page, 1)).toHaveText("0A");
+    await expect(grid.locator("input")).toHaveCount(0);
+    await expect.poll(() => cursorOffset(page)).toBe(2);
+    await expect(grid).toBeFocused();
+    await pressAndExpect(page, "ArrowRight", 3);
+    await pressAndExpect(page, "ArrowDown", 19);
+
+    expect(errors).toEqual([]);
+  });
+
   test("Home and End keys work", async ({ page }) => {
     const errors = collectPageErrors(page);
     await openBinaryEditorWithBytes(page, rampBytes());

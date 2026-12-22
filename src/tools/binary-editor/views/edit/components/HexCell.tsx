@@ -41,6 +41,8 @@ export interface HexCellProps {
   onEditCancel?: () => void;
   /** Called when mouse enters (for drag selection) */
   onMouseEnter?: (offset: number, event: React.MouseEvent) => void;
+  /** The cell's id, by which the grid names its active cell */
+  id?: string;
 }
 
 /**
@@ -61,6 +63,7 @@ export const HexCell = memo(function HexCell({
   onEdit,
   onEditCancel,
   onMouseEnter,
+  id,
 }: HexCellProps) {
   // Use isEditing as part of state key to reset edit value when entering edit mode
   // This prevents stale values from being shown when re-entering edit mode
@@ -206,9 +209,16 @@ export const HexCell = memo(function HexCell({
   let bgClass = "";
   let textClass = "text-white";
 
+  // On a tinted byte the tint stays the background, and the cursor and the selection
+  // are rings over it. The tint used to take their place, so neither showed: a
+  // character ROM is tinted from end to end, and had no visible cursor at all.
+  let ringClass = "";
+
   if (highlightColor) {
     // Custom highlight color
     bgClass = ""; // Applied via style
+    if (isCursor) ringClass = "ring-2 ring-inset ring-retro-cyan";
+    else if (isSelected) ringClass = "ring-1 ring-inset ring-retro-cyan/70";
   } else if (isCursor) {
     bgClass = "bg-retro-cyan/40";
     textClass = "text-retro-cyan";
@@ -229,7 +239,9 @@ export const HexCell = memo(function HexCell({
     return (
       <input
         ref={inputRef}
+        id={id}
         type="text"
+        aria-label={`Byte at offset ${offset}`}
         value={editValue}
         placeholder={displayValue}
         onChange={handleEditChange}
@@ -249,12 +261,16 @@ export const HexCell = memo(function HexCell({
   // Render normal cell
   return (
     <span
+      id={id}
+      role="gridcell"
+      aria-selected={isCursor || isSelected}
       onClick={handleClick}
       onDoubleClick={handleDoubleClick}
       onMouseEnter={handleMouseEnter}
       className={`
         ${cellClasses.join(" ")}
         ${bgClass}
+        ${ringClass}
         ${textClass}
         ${hoverClass}
         rounded px-0.5

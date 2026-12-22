@@ -14,7 +14,7 @@
 
 "use client";
 
-import { memo, useCallback, useMemo, useEffect, useState } from "react";
+import { memo, useCallback, useId, useMemo, useEffect, useState } from "react";
 import { HexRow } from "./HexRow";
 import { useVirtualScroll, getRowIndexForOffset } from "@/tools/binary-editor/hooks/useVirtualScroll";
 import { useResizeObserver } from "@/core/hooks/useResizeObserver";
@@ -79,6 +79,7 @@ export const HexDataGrid = memo(function HexDataGrid({
   className = "",
 }: HexDataGridProps) {
   const { ref: containerRef, size } = useResizeObserver<HTMLDivElement>();
+  const gridId = useId();
   const [editingOffset, setEditingOffset] = useState<number | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -186,11 +187,22 @@ export const HexDataGrid = memo(function HexDataGrid({
     setEditingOffset(offset);
   }, []);
 
+  // A cell's editor takes the focus and is gone once it commits or cancels, and the
+  // keys then go nowhere: the arrows were dead after every edit. The grid takes the
+  // focus back, unless the user has gone to something else in the meantime.
+  const refocusGrid = useCallback(() => {
+    requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (!active || active === document.body) containerRef.current?.focus({ preventScroll: true });
+    });
+  }, [containerRef]);
+
   // Handle cell edit
   const handleCellEdit = useCallback(
     (offset: number, value: number) => {
       onByteEdit(offset, value);
       setEditingOffset(null);
+      refocusGrid();
 
       // Move cursor to next byte
       if (offset < data.length - 1) {
@@ -203,13 +215,14 @@ export const HexDataGrid = memo(function HexDataGrid({
         });
       }
     },
-    [onByteEdit, data.length, onCursorChange, onSelectionChange],
+    [onByteEdit, data.length, onCursorChange, onSelectionChange, refocusGrid],
   );
 
   // Handle edit cancel
   const handleEditCancel = useCallback(() => {
     setEditingOffset(null);
-  }, []);
+    refocusGrid();
+  }, [refocusGrid]);
 
   // Handle mouse enter for drag selection
   const handleCellMouseEnter = useCallback(
@@ -239,6 +252,11 @@ export const HexDataGrid = memo(function HexDataGrid({
   // Handle keyboard navigation
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
+      // A key typed into a cell's editor is the editor's. Its Enter commits the byte, and
+      // arriving here as well it opened the editor again on the byte just left; its arrows
+      // move the caret in the field, and moved the cursor under it too.
+      if (e.target instanceof HTMLInputElement) return;
+
       const { bytesPerRow } = displaySettings;
       let newOffset = cursorOffset;
       let handled = true;
@@ -350,12 +368,16 @@ export const HexDataGrid = memo(function HexDataGrid({
     <div
       ref={containerRef}
       className={`
-        overflow-auto focus:outline-none
+        overflow-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-retro-cyan/60
         bg-retro-dark
         ${className}
       `}
       style={{ height: computedHeight }}
       tabIndex={0}
+      role="grid"
+      aria-label="Hex bytes"
+      aria-rowcount={rowCount}
+      aria-activedescendant={data.length > 0 ? `${gridId}-${cursorOffset}` : undefined}
       data-testid="hex-data-grid"
       onKeyDown={handleKeyDown}
       onMouseDown={handleMouseDown}
@@ -399,6 +421,7 @@ export const HexDataGrid = memo(function HexDataGrid({
                 modifiedOffsets={modifiedOffsets}
                 highlights={highlights}
                 editingOffset={editingOffset}
+                cellIdPrefix={gridId}
                 onCellClick={handleCellClick}
                 onCellDoubleClick={handleCellDoubleClick}
                 onCellEdit={handleCellEdit}

@@ -1460,6 +1460,13 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Binary ROM Editor: the hex grid's cursor and selection show on bytes
+  tinted by a region or a search match, as rings over the tint. They
+  did not show there at all, and a character ROM is tinted from end to
+  end. Editing from the keyboard works through: Enter no longer opens
+  the editor again on the byte it just committed, and the arrows work
+  after an edit. The grid shows a ring when the keyboard reaches it and
+  is announced as a grid whose active cell is the cursor's.
 - Binary ROM Editor: the library shows placeholders while it is being
   read, and "Failed to load library" with the reason and Try again when
   it could not be. It showed "Open a ROM file to get started" in both

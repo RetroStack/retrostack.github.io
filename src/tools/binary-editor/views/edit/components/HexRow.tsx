@@ -45,6 +45,8 @@ export interface HexRowProps {
   onCellMouseEnter?: (offset: number, event: React.MouseEvent) => void;
   /** Called when ASCII character is clicked */
   onAsciiClick?: (offset: number, event: React.MouseEvent) => void;
+  /** What the hex cells' ids start with; the offset follows */
+  cellIdPrefix?: string;
 }
 
 /**
@@ -66,6 +68,7 @@ export const HexRow = memo(function HexRow({
   onEditCancel,
   onCellMouseEnter,
   onAsciiClick,
+  cellIdPrefix,
 }: HexRowProps) {
   const { showOffsets, showAscii, offsetBase, mode, uppercase, grouping } = displaySettings;
 
@@ -114,6 +117,7 @@ export const HexRow = memo(function HexRow({
         onEdit={onCellEdit}
         onEditCancel={onEditCancel}
         onMouseEnter={onCellMouseEnter}
+        id={cellIdPrefix === undefined ? undefined : `${cellIdPrefix}-${offset}`}
       />
     );
   });
@@ -195,10 +199,10 @@ export const HexRow = memo(function HexRow({
       : null;
 
   return (
-    <div className="flex items-center gap-4 hover:bg-retro-navy/20 h-5">
+    <div role="row" className="flex items-center gap-4 hover:bg-retro-navy/20 h-5">
       {/* Offset column */}
       {showOffsets && (
-        <div className="text-gray-400 font-mono text-sm w-20 flex-shrink-0 select-none text-right pr-2">
+        <div role="rowheader" className="text-gray-400 font-mono text-sm w-20 flex-shrink-0 select-none text-right pr-2">
           {formatOffset(rowOffset, offsetBase, dataLength)}
         </div>
       )}
@@ -208,7 +212,7 @@ export const HexRow = memo(function HexRow({
 
       {/* ASCII column */}
       {showAscii && (
-        <div className="font-mono text-sm flex-shrink-0 select-none border-l border-retro-grid/30 pl-4">
+        <div role="gridcell" aria-label="ASCII" className="font-mono text-sm flex-shrink-0 select-none border-l border-retro-grid/30 pl-4">
           {asciiChars}
           {asciiPadding}
         </div>
