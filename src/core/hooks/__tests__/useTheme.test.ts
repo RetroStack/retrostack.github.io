@@ -159,6 +159,21 @@ describe("useTheme", () => {
       expect(result.current.resolvedTheme).toBe("light");
     });
 
+    it("takes only a theme it knows from storage, and is dark for anything else", async () => {
+      // Whatever a stored value says was applied as a class name and offered to the toggle.
+      mockLocalStorage.setItem(THEME_STORAGE_KEY, "solarized");
+      mockClassList.add.mockClear();
+
+      const { result } = renderHook(() => useTheme());
+      await waitFor(() => {
+        expect(result.current.mounted).toBe(true);
+      });
+
+      expect(result.current.theme).toBe("dark");
+      expect(mockClassList.add).toHaveBeenCalledWith("dark");
+      expect(mockClassList.add).not.toHaveBeenCalledWith("solarized");
+    });
+
     it("applies theme to document on mount", async () => {
       mockLocalStorage.setItem(THEME_STORAGE_KEY, "light");
 
@@ -359,6 +374,31 @@ describe("useTheme", () => {
       });
 
       expect(mockLocalStorage.setItem).toHaveBeenCalledWith(THEME_STORAGE_KEY, "light");
+    });
+
+    /*
+     * The theme was written to storage first and applied after. A browser that
+     * refuses the write - storage full, or blocked in a private window - threw
+     * in between: the toggle's icon had flipped, and the page had not changed.
+     */
+    it("still changes the page when storage refuses the write", async () => {
+      const { result } = renderHook(() => useTheme());
+      await waitFor(() => {
+        expect(result.current.mounted).toBe(true);
+      });
+      mockClassList.add.mockClear();
+      mockLocalStorage.setItem.mockImplementationOnce(() => {
+        throw new DOMException("full", "QuotaExceededError");
+      });
+
+      expect(() => {
+        act(() => {
+          result.current.setTheme("light");
+        });
+      }).not.toThrow();
+
+      expect(result.current.theme).toBe("light");
+      expect(mockClassList.add).toHaveBeenCalledWith("light");
     });
 
     it("updates document classes when setting theme", async () => {
@@ -567,8 +607,8 @@ describe("useTheme", () => {
         expect(result.current.mounted).toBe(true);
       });
 
-      // Should use the value as-is (implementation trusts localStorage)
-      expect(result.current.theme).toBe("invalid-theme");
+      // Not a theme this build knows: the default, not a class name nobody defined.
+      expect(result.current.theme).toBe("dark");
     });
 
     it("handles empty localStorage value", async () => {

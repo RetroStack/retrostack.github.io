@@ -13,7 +13,7 @@ import { render, screen } from "@testing-library/react";
 import { CallToAction } from "../CallToAction";
 import { GridBackground } from "../GridBackground";
 import { SystemsPreview } from "../SystemsPreview";
-import { ToolsPreview } from "../ToolsPreview";
+import { ToolsPreview, hasToolIcon } from "../ToolsPreview";
 import { FEATURED_SYSTEMS, FEATURED_TOOLS, SOCIAL_LINKS } from "@/core/lib/constants";
 
 jest.mock("next/link", () => {
@@ -160,19 +160,23 @@ describe("ToolsPreview", () => {
     expect(screen.getByRole("link", { name: /View All Tools/ })).toHaveAttribute("href", "/tools");
   });
 
-  it("leaves one featured tool without an icon", () => {
+  it("gives every featured tool its icon", () => {
     render(<ToolsPreview />);
 
-    // `TOOL_ICONS` is keyed by display name and has no entry for "Binary ROM
-    // Editor", which is featured and enabled — so its card renders an empty
-    // icon box where the other three have artwork. Pinned as it behaves;
-    // reported, not fixed, since adding an icon is a design change.
+    // The icons were kept by display name, and the Binary ROM Editor had none:
+    // its card showed an empty box where the others have artwork. Each card
+    // holds two drawings, the icon and the arrow.
     const cards = FEATURED_TOOLS.filter((tool) => tool.enabled).map((tool) => ({
       tool,
       svgs: screen.getByRole("heading", { name: tool.name }).closest("a")!.querySelectorAll("svg").length,
     }));
 
     const iconless = cards.filter((card) => card.svgs < 2).map((card) => card.tool.name);
-    expect(iconless).toEqual(["Binary ROM Editor"]);
+    expect(iconless).toEqual([]);
+  });
+
+  it("has an icon ready for every tool that can be featured, shown or not", () => {
+    // Kept by address, which a tool keeps when its name is reworded.
+    expect(FEATURED_TOOLS.filter((tool) => !hasToolIcon(tool.href)).map((tool) => tool.name)).toEqual([]);
   });
 });

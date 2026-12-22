@@ -96,8 +96,10 @@ export function useTheme(options?: UseThemeOptions): UseThemeResult {
 
   // Initialize theme from storage on mount
   useEffect(() => {
-    const stored = storage.getItem(CORE_STORAGE_KEY_THEME) as Theme | null;
-    const initialTheme = stored || "dark"; // Default to dark
+    // Only a theme this build knows: whatever else the key holds was applied
+    // as a class name and handed to the toggle. Anything else is the default.
+    const stored = storage.getItem(CORE_STORAGE_KEY_THEME);
+    const initialTheme: Theme = stored === "dark" || stored === "light" || stored === "system" ? stored : "dark";
     setThemeState(initialTheme);
     applyTheme(resolveTheme(initialTheme));
     setMounted(true);
@@ -121,8 +123,15 @@ export function useTheme(options?: UseThemeOptions): UseThemeResult {
   const setTheme = useCallback(
     (newTheme: Theme) => {
       setThemeState(newTheme);
-      storage.setItem(CORE_STORAGE_KEY_THEME, newTheme);
+      // The page first, then the record of it. A browser that refuses the
+      // write - storage full, or blocked - threw between the two: the toggle
+      // had flipped and the page had not changed.
       applyTheme(resolveTheme(newTheme));
+      try {
+        storage.setItem(CORE_STORAGE_KEY_THEME, newTheme);
+      } catch {
+        // The theme holds for this visit; it could not be kept for the next.
+      }
     },
     [storage],
   );

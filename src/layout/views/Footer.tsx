@@ -14,6 +14,7 @@
  */
 "use client";
 
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Container } from "@/core/components/Container";
 import { Tooltip } from "@/core/components/Tooltip";
@@ -23,8 +24,32 @@ import { useOwnerMode } from "@/core/hooks/useOwnerMode";
 import { useScreensaver } from "@/core/screensaver/hooks/useScreensaver";
 import { useToast } from "@/core/components/toast/useToast";
 
+const never = () => () => {};
+
+/**
+ * The year it is.
+ *
+ * The site is rendered once, when it is built, and brought to life in the
+ * visitor's browser, and both worked the year out for themselves. A page built
+ * in December and opened in January had two different years, which React
+ * reports as a hydration error on every page. The built year is now let stand
+ * while the page comes to life, and replaced by the visitor's once it has.
+ */
+export function FooterYear() {
+  // False for the page as built and while it is hydrated, true from then on.
+  const live = useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
+  return (
+    <span key={live ? "now" : "built"} suppressHydrationWarning>
+      {new Date().getFullYear()}
+    </span>
+  );
+}
+
 export function Footer() {
-  const currentYear = new Date().getFullYear();
   const { isOwnerMode, toggleOwnerMode } = useOwnerMode();
   const { start: startScreensaver } = useScreensaver();
   const { showToast } = useToast();
@@ -143,7 +168,7 @@ export function Footer() {
               >
                 ©
               </button>{" "}
-              {currentYear} {SITE_CONFIG.name}. All rights reserved.
+              <FooterYear /> {SITE_CONFIG.name}. All rights reserved.
             </p>
 
             {/* Social Links - touch-friendly */}

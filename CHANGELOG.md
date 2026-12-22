@@ -1788,6 +1788,11 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Shell: the theme toggle changes the page even when the browser refuses
+  to store the choice, and only a theme the site knows is taken from
+  storage. The year in the footer no longer raises a hydration error on
+  every page once the site is opened in a later year than it was built.
+  The Binary ROM Editor's card on the home page has its icon.
 - Logic Simulator and GAL chip view: a sideways swipe on a trackpad, or
   Shift with the mouse wheel, moves the view sideways. It zoomed in one
   step for every such event.

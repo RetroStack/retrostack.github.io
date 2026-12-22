@@ -19,9 +19,20 @@ import { NeonText } from "@/core/components/NeonText";
 import { FEATURED_TOOLS } from "@/core/lib/constants";
 import { ReactNode } from "react";
 
-// Icons mapped by tool name (icons are JSX so they stay in the component)
+// Icons by the tool's address, which it keeps when its name is reworded (icons are JSX so they stay in the component)
 const TOOL_ICONS: Record<string, ReactNode> = {
-  "Chiptune Studio": (
+  "/tools/binary-rom-editor": (
+    <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      {/* A page of bytes: rows of hex pairs. */}
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.5}
+        d="M4 6a2 2 0 012-2h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM8 9h2m3 0h3M8 12h3m3 0h2M8 15h2m3 0h3"
+      />
+    </svg>
+  ),
+  "/tools/chiptune-studio": (
     <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       {/* A note joined to a chip's pin row: music from silicon. */}
       <path
@@ -32,7 +43,7 @@ const TOOL_ICONS: Record<string, ReactNode> = {
       />
     </svg>
   ),
-  "Character ROM Editor": (
+  "/tools/character-rom-editor": (
     <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path
         strokeLinecap="round"
@@ -42,7 +53,7 @@ const TOOL_ICONS: Record<string, ReactNode> = {
       />
     </svg>
   ),
-  "Assembly IDE": (
+  "/tools/ide": (
     <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path
         strokeLinecap="round"
@@ -52,7 +63,7 @@ const TOOL_ICONS: Record<string, ReactNode> = {
       />
     </svg>
   ),
-  "Logic Simulator": (
+  "/tools/logic": (
     <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path
         strokeLinecap="round"
@@ -63,6 +74,9 @@ const TOOL_ICONS: Record<string, ReactNode> = {
     </svg>
   ),
 };
+
+/** Whether a tool that can be featured has its icon. */
+export const hasToolIcon = (href: string) => href in TOOL_ICONS;
 
 export function ToolsPreview() {
   // Filter to only show enabled tools
@@ -114,7 +128,7 @@ export function ToolsPreview() {
             >
               {/* Icon */}
               <div className="text-retro-cyan group-hover:text-retro-pink transition-colors duration-300 mb-4 sm:mb-6">
-                {TOOL_ICONS[tool.name]}
+                {TOOL_ICONS[tool.href]}
               </div>
 
               {/* Name */}
