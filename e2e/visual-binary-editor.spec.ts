@@ -26,9 +26,9 @@
  */
 
 import { test, expect, Page } from "@playwright/test";
-import { openBinaryEditorWithBytes, rampBytes } from "./support/binaryEditor";
+import { createStoredBinaryDocument, openBinaryEditorWithBytes, rampBytes } from "./support/binaryEditor";
 import { suppressFirstRunOverlays, suppressStorageInfoToast } from "./support/firstRunOverlays";
-import { gotoSettled, settleForScreenshot } from "./support/settle";
+import { gotoSettled, hideDevIndicator, settleForScreenshot } from "./support/settle";
 
 /**
  * The document wait in `openEditorWithDocument` is allowed 30s, and the test
@@ -214,3 +214,17 @@ test.describe("Binary Editor Visual Regression - Compare", () => {
     await expect(page).toHaveScreenshot("binary-compare-empty.png", { ...FULL_SHOT, mask: MASK_VOLATILE(page) });
   });
 });
+
+test.describe("Binary Editor Visual Regression - Export", () => {
+  test("export page with a document", async ({ page }) => {
+    // The page exports a stored document: 4 KB of zeroes, so the preview is the same every run.
+    const id = await createStoredBinaryDocument(page, "visual-fixture");
+
+    await gotoSettled(page, `/tools/binary-rom-editor/export/?id=${id}`);
+    await expect(page.getByRole("heading", { name: "Export Format" })).toBeVisible({ timeout: 30_000 });
+    await hideDevIndicator(page);
+    await settleForScreenshot(page);
+    await expect(page).toHaveScreenshot("binary-export.png", FULL_SHOT);
+  });
+});
+

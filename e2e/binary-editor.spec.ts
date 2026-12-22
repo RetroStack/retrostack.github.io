@@ -8,7 +8,7 @@
  */
 
 import { test, expect, type Page } from "@playwright/test";
-import { openBinaryEditorWithBytes, rampBytes } from "./support/binaryEditor";
+import { createStoredBinaryDocument, openBinaryEditorWithBytes, rampBytes } from "./support/binaryEditor";
 import { suppressFirstRunOverlays } from "./support/firstRunOverlays";
 import { collectPageErrors } from "./support/pageErrors";
 import { gotoSettled } from "./support/settle";
@@ -245,3 +245,34 @@ test.describe("Binary ROM Editor - Mobile", () => {
     await expect(page).toHaveURL(/edit/);
   });
 });
+
+test.describe("Binary ROM Editor - Export Page", () => {
+  /*
+   * The page drew its own shell, with 32px above its title where the site's
+   * header is 56 to 72px tall and fixed: the back link and the title were
+   * under it.
+   */
+  test("starts below the site's header, as a sub-page of the editor", async ({ page }) => {
+    const id = await createStoredBinaryDocument(page, "Layout check");
+
+    await gotoSettled(page, `/tools/binary-rom-editor/export/?id=${id}`);
+    await expect(page.getByRole("heading", { name: "Export Format" })).toBeVisible({ timeout: 30_000 });
+
+    const header = (await page.locator("header").first().boundingBox())!;
+    const back = page.getByRole("link", { name: "Back to Editor" });
+    const title = page.getByRole("heading", { level: 1, name: "Export Binary Data" });
+    expect((await back.boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height);
+    expect((await title.boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height);
+    await expect(back).toHaveAttribute("href", new RegExp(`/tools/binary-rom-editor/edit/?\\?id=${id}$`));
+    await expect(page.getByText(/^Export "Layout check" \(4(\.0+)? KB\) in your preferred format$/)).toBeVisible();
+
+    // And no wider than the screen: the preview's lines do not wrap, and held the
+    // three cards 110px past the right edge of a phone.
+    const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+  });
+});
+

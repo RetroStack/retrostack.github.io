@@ -3,8 +3,7 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Header } from "@/layout/views/Header";
-import { Footer } from "@/layout/views/Footer";
+import { PageLayout } from "@/layout/PageLayout";
 import { Button } from "@/core/components/Button";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
@@ -44,7 +43,6 @@ import {
   MicrochipIcon,
   CodeIcon,
   ListViewIcon,
-  ChevronLeftIcon,
   SpinnerIcon,
 } from "@/core/components/icons/UIIcons";
 import { CopyIcon } from "@/core/components/icons/ActionIcons";
@@ -252,220 +250,197 @@ export function Page() {
     }
   }, [document, settings, problem]);
 
+  // One shell for the three states: the site's page layout, which starts below the fixed
+  // header and carries the sub-page title. The page drew its own, 32px from the top.
+  const layout = (content: React.ReactNode, description?: string) => (
+    <PageLayout
+      title="Export Binary Data"
+      titleColor="amber"
+      description={description}
+      backUrl={id ? `/tools/binary-rom-editor/edit?id=${id}` : "/tools/binary-rom-editor"}
+      backText={id ? "Back to Editor" : "Back to Library"}
+    >
+      {content}
+    </PageLayout>
+  );
+
   // Loading state
   if (loading) {
-    return (
-      <div className="min-h-screen flex flex-col safe-top">
-        <Header />
-        <main className="flex-1 flex items-center justify-center bg-retro-dark">
-          <div className="flex flex-col items-center gap-4">
-            <SpinnerIcon className="animate-spin h-8 w-8 text-retro-cyan" />
-            <p className="text-gray-400">Loading document...</p>
-          </div>
-        </main>
-        <Footer />
-      </div>
+    return layout(
+      <div className="flex flex-col items-center gap-4 py-16">
+        <SpinnerIcon className="animate-spin h-8 w-8 text-retro-cyan" />
+        <p className="text-gray-400">Loading document...</p>
+      </div>,
     );
   }
 
   // Error state
   if (error) {
-    return (
-      <div className="min-h-screen flex flex-col safe-top">
-        <Header />
-        <main className="flex-1 flex items-center justify-center bg-retro-dark">
-          <div className="flex flex-col items-center gap-4 text-center">
-            <ErrorIcon className="w-16 h-16 text-red-400" />
-            <h2 className="text-lg font-medium text-red-400">{error}</h2>
-            <Link
-              href="/tools/binary-rom-editor"
-              className="text-sm text-retro-cyan hover:text-retro-pink transition-colors"
-            >
-              Return to Library
-            </Link>
-          </div>
-        </main>
-        <Footer />
-      </div>
+    return layout(
+      <div className="flex flex-col items-center gap-4 py-16 text-center">
+        <ErrorIcon className="w-16 h-16 text-red-400" />
+        <h2 className="text-lg font-medium text-red-400">{error}</h2>
+        <Link href="/tools/binary-rom-editor" className="text-sm text-retro-cyan hover:text-retro-pink transition-colors">
+          Return to Library
+        </Link>
+      </div>,
     );
   }
 
-  return (
-    <div className="min-h-screen flex flex-col safe-top">
-      <Header />
+  return layout(
+    <>
+      {/* Main content grid. `min-w-0` lets a column be narrower than the preview's lines,
+          which do not wrap and scroll inside their own box. */}
+      <div className="grid lg:grid-cols-3 gap-6">
+        {/* Left column: Format selection */}
+        <div className="lg:col-span-1 min-w-0">
+          <div className="card-retro p-4 space-y-4">
+            <h2 className="text-sm font-semibold text-white uppercase tracking-wide">Export Format</h2>
 
-      <main className="flex-1 bg-retro-dark">
-        <div className="max-w-7xl mx-auto px-4 py-8">
-          {/* Header */}
-          <div className="mb-8">
-            <Link
-              href={`/tools/binary-rom-editor/edit?id=${id}`}
-              className="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-retro-cyan transition-colors mb-4"
-            >
-              <ChevronLeftIcon className="w-4 h-4" />
-              Back to Editor
-            </Link>
-            <h1 className="text-2xl font-bold text-white mb-2">Export Binary Data</h1>
-            <p className="text-gray-400">
-              Export &quot;{document?.name}&quot; ({formatFileSize(document?.data.length || 0)}) in your preferred
-              format
-            </p>
-          </div>
+            <div className="space-y-2">
+              {EXPORT_FORMATS.map((f) => {
+                const display = FORMAT_DISPLAY[f.id];
+                const isSelected = format === f.id;
+                const colorClasses = getFormatColorClasses(display.color, isSelected);
 
-          {/* Main content grid */}
-          <div className="grid lg:grid-cols-3 gap-6">
-            {/* Left column: Format selection */}
-            <div className="lg:col-span-1">
-              <div className="card-retro p-4 space-y-4">
-                <h2 className="text-sm font-semibold text-white uppercase tracking-wide">Export Format</h2>
-
-                <div className="space-y-2">
-                  {EXPORT_FORMATS.map((f) => {
-                    const display = FORMAT_DISPLAY[f.id];
-                    const isSelected = format === f.id;
-                    const colorClasses = getFormatColorClasses(display.color, isSelected);
-
-                    return (
-                      <button
-                        key={f.id}
-                        onClick={() => setFormat(f.id)}
-                        className={`w-full text-left p-3 rounded border transition-colors ${colorClasses}`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className={isSelected ? "" : "opacity-60"}>{display.icon}</div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between">
-                              <span className={`text-sm font-medium ${isSelected ? "text-white" : "text-gray-300"}`}>
-                                {f.name}
-                              </span>
-                              <span className="text-xs text-gray-400">{f.extensions[0]}</span>
-                            </div>
-                            <p className="text-xs text-gray-400 mt-0.5 truncate">{f.description}</p>
-                          </div>
+                return (
+                  <button
+                    key={f.id}
+                    onClick={() => setFormat(f.id)}
+                    className={`w-full text-left p-3 rounded border transition-colors ${colorClasses}`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className={isSelected ? "" : "opacity-60"}>{display.icon}</div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between">
+                          <span className={`text-sm font-medium ${isSelected ? "text-white" : "text-gray-300"}`}>
+                            {f.name}
+                          </span>
+                          <span className="text-xs text-gray-400">{f.extensions[0]}</span>
                         </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            {/* Center column: Options */}
-            <div className="lg:col-span-1">
-              <div className="card-retro p-4 space-y-4">
-                <h2 className="text-sm font-semibold text-white uppercase tracking-wide">Options</h2>
-
-                {/* Filename */}
-                <div>
-                  <label className="block text-xs text-gray-400 mb-1">File Name</label>
-                  <input
-                    type="text"
-                    value={filename}
-                    onChange={(e) => setFilename(e.target.value)}
-                    className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
-                  />
-                </div>
-
-                {/* Format-specific options */}
-                {format === "c-array" && <CArrayOptionsPanel options={cArrayOptions} onChange={setCArrayOptions} />}
-
-                {format === "assembly" && (
-                  <AssemblyOptionsPanel options={assemblyOptions} onChange={setAssemblyOptions} />
-                )}
-
-                {format === "intel-hex" && (
-                  <IntelHexOptionsPanel options={intelHexOptions} onChange={setIntelHexOptions} />
-                )}
-
-                {format === "s-record" && (
-                  <SRecordOptionsPanel
-                    options={sRecordOptions}
-                    onChange={setSRecordOptions}
-                    dataLength={document?.data.length ?? 0}
-                    problem={problem}
-                  />
-                )}
-
-                {/* Export button */}
-                <div className="pt-4 border-t border-retro-grid/30">
-                  <Button variant="cyan" onClick={handleExport} disabled={exporting || !document || problem !== null} className="w-full">
-                    {exporting ? "Exporting..." : "Export File"}
-                  </Button>
-                </div>
-              </div>
-            </div>
-
-            {/* Right column: Preview */}
-            <div className="lg:col-span-1">
-              <div className="card-retro p-4 space-y-4">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-semibold text-white uppercase tracking-wide">Preview</h2>
-                  {isTextFormat && (
-                    <button
-                      onClick={handleCopyToClipboard}
-                      disabled={problem !== null}
-                      className="flex items-center gap-1.5 px-2 py-1 text-xs text-gray-400 hover:text-retro-cyan transition-colors disabled:opacity-50 disabled:hover:text-gray-400 disabled:cursor-not-allowed"
-                      title="Copy to clipboard"
-                    >
-                      {copied ? (
-                        <>
-                          <CheckmarkStrokeIcon className="w-3.5 h-3.5 text-green-400" />
-                          <span className="text-green-400">Copied!</span>
-                        </>
-                      ) : (
-                        <>
-                          <CopyIcon className="w-3.5 h-3.5" />
-                          <span>Copy</span>
-                        </>
-                      )}
-                    </button>
-                  )}
-                </div>
-
-                <div className="bg-black/50 rounded overflow-hidden max-h-[400px] overflow-y-auto">
-                  <div className="flex">
-                    {/* Line numbers */}
-                    <div className="flex-shrink-0 px-2 py-3 bg-black/30 border-r border-retro-grid/20 select-none">
-                      {previewLines.lines.map((_, idx) => (
-                        <div key={idx} className="font-mono text-xs text-gray-600 text-right pr-1 leading-[1.4]">
-                          {idx + 1}
-                        </div>
-                      ))}
-                      {previewLines.hasMore && (
-                        <div className="font-mono text-xs text-gray-600 text-right pr-1 leading-[1.4]">...</div>
-                      )}
+                        <p className="text-xs text-gray-400 mt-0.5 truncate">{f.description}</p>
+                      </div>
                     </div>
-                    {/* Code content */}
-                    <div className="flex-1 px-3 py-3 overflow-x-auto">
-                      {previewLines.lines.map((line, idx) => (
-                        <div key={idx} className="font-mono text-xs text-retro-cyan whitespace-pre leading-[1.4]">
-                          {line || " "}
-                        </div>
-                      ))}
-                      {previewLines.hasMore && (
-                        <div className="font-mono text-xs text-gray-400 leading-[1.4]">
-                          ... {previewLines.totalLines - 30} more lines
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between text-xs text-gray-400">
-                  <div>
-                    <p>File size: {formatFileSize(document?.data.length || 0)}</p>
-                    <p>Format: {EXPORT_FORMATS.find((f) => f.id === format)?.name}</p>
-                  </div>
-                  {previewLines.totalLines > 0 && <p className="text-gray-600">{previewLines.totalLines} lines</p>}
-                </div>
-              </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
-      </main>
 
-      <Footer />
-    </div>
+        {/* Center column: Options */}
+        <div className="lg:col-span-1 min-w-0">
+          <div className="card-retro p-4 space-y-4">
+            <h2 className="text-sm font-semibold text-white uppercase tracking-wide">Options</h2>
+
+            {/* Filename */}
+            <div>
+              <label className="block text-xs text-gray-400 mb-1">File Name</label>
+              <input
+                type="text"
+                value={filename}
+                onChange={(e) => setFilename(e.target.value)}
+                className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
+              />
+            </div>
+
+            {/* Format-specific options */}
+            {format === "c-array" && <CArrayOptionsPanel options={cArrayOptions} onChange={setCArrayOptions} />}
+
+            {format === "assembly" && (
+              <AssemblyOptionsPanel options={assemblyOptions} onChange={setAssemblyOptions} />
+            )}
+
+            {format === "intel-hex" && (
+              <IntelHexOptionsPanel options={intelHexOptions} onChange={setIntelHexOptions} />
+            )}
+
+            {format === "s-record" && (
+              <SRecordOptionsPanel
+                options={sRecordOptions}
+                onChange={setSRecordOptions}
+                dataLength={document?.data.length ?? 0}
+                problem={problem}
+              />
+            )}
+
+            {/* Export button */}
+            <div className="pt-4 border-t border-retro-grid/30">
+              <Button variant="cyan" onClick={handleExport} disabled={exporting || !document || problem !== null} className="w-full">
+                {exporting ? "Exporting..." : "Export File"}
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* Right column: Preview */}
+        <div className="lg:col-span-1 min-w-0">
+          <div className="card-retro p-4 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-white uppercase tracking-wide">Preview</h2>
+              {isTextFormat && (
+                <button
+                  onClick={handleCopyToClipboard}
+                  disabled={problem !== null}
+                  className="flex items-center gap-1.5 px-2 py-1 text-xs text-gray-400 hover:text-retro-cyan transition-colors disabled:opacity-50 disabled:hover:text-gray-400 disabled:cursor-not-allowed"
+                  title="Copy to clipboard"
+                >
+                  {copied ? (
+                    <>
+                      <CheckmarkStrokeIcon className="w-3.5 h-3.5 text-green-400" />
+                      <span className="text-green-400">Copied!</span>
+                    </>
+                  ) : (
+                    <>
+                      <CopyIcon className="w-3.5 h-3.5" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+
+            <div className="bg-black/50 rounded overflow-hidden max-h-[400px] overflow-y-auto">
+              <div className="flex">
+                {/* Line numbers */}
+                <div className="flex-shrink-0 px-2 py-3 bg-black/30 border-r border-retro-grid/20 select-none">
+                  {previewLines.lines.map((_, idx) => (
+                    <div key={idx} className="font-mono text-xs text-gray-600 text-right pr-1 leading-[1.4]">
+                      {idx + 1}
+                    </div>
+                  ))}
+                  {previewLines.hasMore && (
+                    <div className="font-mono text-xs text-gray-600 text-right pr-1 leading-[1.4]">...</div>
+                  )}
+                </div>
+                {/* Code content */}
+                <div className="flex-1 px-3 py-3 overflow-x-auto">
+                  {previewLines.lines.map((line, idx) => (
+                    <div key={idx} className="font-mono text-xs text-retro-cyan whitespace-pre leading-[1.4]">
+                      {line || " "}
+                    </div>
+                  ))}
+                  {previewLines.hasMore && (
+                    <div className="font-mono text-xs text-gray-400 leading-[1.4]">
+                      ... {previewLines.totalLines - 30} more lines
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between text-xs text-gray-400">
+              <div>
+                <p>File size: {formatFileSize(document?.data.length || 0)}</p>
+                <p>Format: {EXPORT_FORMATS.find((f) => f.id === format)?.name}</p>
+              </div>
+              {previewLines.totalLines > 0 && <p className="text-gray-600">{previewLines.totalLines} lines</p>}
+            </div>
+          </div>
+        </div>
+      </div>
+    </>,
+    `Export "${document?.name}" (${formatFileSize(document?.data.length || 0)}) in your preferred format`,
   );
 }
 

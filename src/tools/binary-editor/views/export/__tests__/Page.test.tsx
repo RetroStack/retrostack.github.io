@@ -83,10 +83,10 @@ beforeEach(() => {
   loadCharacterRom.mockReset().mockImplementation(async () => null);
 });
 
-/** Render and wait for the document to land. */
+/** Render and wait for the document to land: the title is there while it loads, the formats only after. */
 async function open() {
   render(<Page />);
-  await waitFor(() => expect(screen.getByRole("heading", { name: "Export Binary Data" })).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByRole("heading", { name: "Export Format" })).toBeInTheDocument());
   return userEvent.setup();
 }
 
@@ -100,6 +100,40 @@ function preview(): string {
   const heading = screen.getByRole("heading", { name: "Preview" });
   return heading.closest(".card-retro")?.textContent ?? "";
 }
+
+/*
+ * The page had a shell of its own in each of its three states, without the
+ * room the site's fixed header needs and with a plain white title.
+ */
+describe("the page's shell", () => {
+  const title = () => screen.getByRole("heading", { level: 1, name: "Export Binary Data" });
+
+  it("is the site's sub-page layout, back to the document's editor", async () => {
+    await open();
+
+    expect(title().closest("main")).toHaveClass("pt-24");
+    expect(screen.getByRole("link", { name: "Back to Editor" })).toHaveAttribute("href", "/tools/binary-rom-editor/edit?id=doc-1");
+    expect(screen.getByText('Export "kernal.rom" (8 Bytes) in your preferred format')).toBeInTheDocument();
+  });
+
+  it("is the same while the document loads", () => {
+    getById.mockImplementation(() => new Promise(() => {}));
+    render(<Page />);
+
+    expect(title().closest("main")).toHaveClass("pt-24");
+    expect(screen.getByText("Loading document...")).toBeInTheDocument();
+  });
+
+  it("is the same when there is no document, and leads back to the library", async () => {
+    searchParams = new URLSearchParams();
+    render(<Page />);
+
+    expect(await screen.findByText("No document ID provided")).toBeInTheDocument();
+    expect(title().closest("main")).toHaveClass("pt-24");
+    expect(screen.getByRole("link", { name: "Back to Library" })).toHaveAttribute("href", "/tools/binary-rom-editor");
+    expect(screen.getByRole("link", { name: "Return to Library" })).toBeInTheDocument();
+  });
+});
 
 describe("loading the document", () => {
   it("names the document and its size", async () => {

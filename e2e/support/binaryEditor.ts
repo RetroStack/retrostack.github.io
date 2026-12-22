@@ -56,3 +56,27 @@ export async function openBinaryEditorWithBytes(page: Page, bytes: Uint8Array, n
   await gotoSettled(page, "/tools/binary-rom-editor/edit");
   await expect(page.locator("[data-offset]").first()).toBeVisible({ timeout: 30_000 });
 }
+
+/**
+ * Store a new document the way the New page's wizard does, and give back its
+ * id: 4 KB of zeroes under `name`. The Export and Compare pages take a stored
+ * document, which the hand-over above does not make.
+ */
+export async function createStoredBinaryDocument(page: Page, name: string): Promise<string> {
+  await gotoSettled(page, "/tools/binary-rom-editor/add/");
+  // Exact: the dev server's own tools button has "Next.js" in its name.
+  const next = page.getByRole("button", { name: "Next", exact: true });
+  // The field can be on the page before the wizard has hydrated; a name typed
+  // then never reaches its state, and Next stays off. Type until it is on.
+  await expect(async () => {
+    await page.locator("#name").fill(name);
+    await expect(next).toBeEnabled({ timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
+  await next.click();
+  await next.click();
+  await page.getByRole("button", { name: "Create & Edit" }).click();
+  // Cold, the editor's route compiles on this navigation.
+  await page.waitForURL(/\/edit\/?\?id=/, { timeout: 30_000 });
+  return new URL(page.url()).searchParams.get("id")!;
+}
+

@@ -1460,6 +1460,9 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Binary ROM Editor: the Export Binary Data page uses the site's page
+  layout. Its back link and title sat under the fixed header, and on a
+  phone its three cards ran 110 px past the right edge of the screen.
 - Binary ROM Editor: `binrom_create_snapshot` returns the id of the
   snapshot it made. With an older snapshot of the same name it returned
   that one's, so a restore or delete that followed acted on the old one.
