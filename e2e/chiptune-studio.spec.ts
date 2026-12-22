@@ -352,7 +352,7 @@ test.describe("Chiptune Studio - Transport", () => {
 test.describe("Chiptune Studio - Help and diagnostics", () => {
   test("opens the glossary with the question-mark key", async ({ page }) => {
     await openSong(page, BLIP_TEST_ID);
-    await page.keyboard.press("?");
+    await page.keyboard.press("Shift+?");
 
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(page.getByText("ADSR", { exact: true })).toBeVisible();
@@ -360,7 +360,7 @@ test.describe("Chiptune Studio - Help and diagnostics", () => {
 
   test("searches the glossary", async ({ page }) => {
     await openSong(page, BLIP_TEST_ID);
-    await page.keyboard.press("?");
+    await page.keyboard.press("Shift+?");
 
     await page.getByLabel("Search the glossary").fill("commodore");
     await expect(page.getByText("SID", { exact: true }).first()).toBeVisible();

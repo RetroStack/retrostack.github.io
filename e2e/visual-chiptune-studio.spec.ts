@@ -146,7 +146,7 @@ test.describe("Chiptune Studio Visual Regression - The studio", () => {
   test("help panel", async ({ page }) => {
     await openSong(page, BLIP_TEST_ID);
     await hideDevIndicator(page);
-    await page.keyboard.press("?");
+    await page.keyboard.press("Shift+?");
     await expect(page.getByRole("dialog")).toBeVisible();
     await settleForScreenshot(page);
 

@@ -279,6 +279,49 @@ describe("useKeyboardShortcuts utilities", () => {
       });
     });
 
+    /*
+     * A character such as "?" is typed with Shift on most layouts and without
+     * it on some. A shortcut that names the character says nothing about Shift,
+     * and was matched as if it had said "without": the key every tool advertises
+     * for its help never fired from a real keyboard, on which typing "?" holds
+     * Shift down. The browser tests pressed the character with no Shift, which
+     * no keyboard does, and passed.
+     */
+    describe("a shortcut on a character that a layout may put behind Shift", () => {
+      const event = (init: KeyboardEventInit) => new KeyboardEvent("keydown", init);
+      const help: KeyboardShortcutBase = { key: "?" };
+
+      it("is found however the layout produces the character", () => {
+        expect(matchesShortcut(help, event({ key: "?", code: "Slash", shiftKey: true }))).toBe(true);
+        expect(matchesShortcut(help, event({ key: "?", code: "Minus" }))).toBe(true);
+      });
+
+      it("is found for a digit typed with Shift, as on a French keyboard", () => {
+        expect(matchesShortcut({ key: "0" }, event({ key: "0", code: "Digit0", shiftKey: true }))).toBe(true);
+        expect(matchesShortcut({ key: "0" }, event({ key: "0", code: "Digit0" }))).toBe(true);
+      });
+
+      it("still goes by Shift when the shortcut says which it wants", () => {
+        expect(matchesShortcut({ key: "?", shift: true }, event({ key: "?", shiftKey: true }))).toBe(true);
+        expect(matchesShortcut({ key: "?", shift: true }, event({ key: "?" }))).toBe(false);
+        expect(matchesShortcut({ key: "?", shift: false }, event({ key: "?", shiftKey: true }))).toBe(false);
+      });
+
+      it("still goes by the other modifiers", () => {
+        expect(matchesShortcut(help, event({ key: "?", shiftKey: true, ctrlKey: true }))).toBe(false);
+        expect(matchesShortcut(help, event({ key: "?", shiftKey: true, altKey: true }))).toBe(false);
+        expect(matchesShortcut(help, event({ key: "/", code: "Slash" }))).toBe(false);
+      });
+
+      it("leaves a letter, a named key, Space and a key given by its place to Shift as before", () => {
+        expect(matchesShortcut({ key: "s" }, event({ key: "S", code: "KeyS", shiftKey: true }))).toBe(false);
+        expect(matchesShortcut({ key: "Enter" }, event({ key: "Enter", shiftKey: true }))).toBe(false);
+        expect(matchesShortcut({ key: "ArrowLeft" }, event({ key: "ArrowLeft", shiftKey: true }))).toBe(false);
+        expect(matchesShortcut({ key: " " }, event({ key: " ", code: "Space", shiftKey: true }))).toBe(false);
+        expect(matchesShortcut({ code: "Slash" }, event({ key: "?", code: "Slash", shiftKey: true }))).toBe(false);
+      });
+    });
+
     describe("key matching", () => {
       it("matches by key (case-insensitive lowercase)", () => {
         const shortcut: KeyboardShortcutBase = { key: "z" };

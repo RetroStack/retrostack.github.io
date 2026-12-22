@@ -114,7 +114,14 @@ export function matchesShortcut(
 
   if (requiresCtrl !== ctrlOrMeta) return false;
   if (requiresAlt !== event.altKey) return false;
-  if (requiresShift !== event.shiftKey) return false;
+  // A character such as "?" sits behind Shift on most layouts and not on all,
+  // and a digit does on a French one. A shortcut that names such a character
+  // and says nothing about Shift is found however the layout produces it; a
+  // real keyboard holds Shift to type "?", and the shortcut never fired.
+  // Letters, named keys, Space and keys given by their place go by Shift as
+  // they always did, and so does a shortcut that says which it wants.
+  const shiftIsTheLayouts = shortcut.shift === undefined && shortcut.key !== undefined && /^[^\p{L}\s]$/u.test(shortcut.key);
+  if (!shiftIsTheLayouts && requiresShift !== event.shiftKey) return false;
 
   // Check key match - support both key and code properties
   if (shortcut.key) {

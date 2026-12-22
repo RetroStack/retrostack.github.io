@@ -1786,6 +1786,14 @@ phase adds its line here.
   gigabytes is refused at once. A font the import worker has found
   unreadable is not read a second time on the page's own thread.
 
+### Phase 7 - Chiptune, resources and shell correctness
+
+- Keyboard shortcuts on a character such as "?" work from a real
+  keyboard. Typing "?" holds Shift, the shortcut said nothing about
+  Shift, and it was matched as "without": Chiptune Studio's Help key
+  never fired. The same now holds for a digit shortcut on a keyboard
+  that puts digits behind Shift.
+
 ### Phase 8 - Test and CI safety net (the part needed before Phase 2)
 
 - `npm run test:e2e` no longer runs the visual specs, whose baselines exist
