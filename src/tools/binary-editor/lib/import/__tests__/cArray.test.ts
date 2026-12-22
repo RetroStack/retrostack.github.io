@@ -48,3 +48,60 @@ describe("parseCArray", () => {
     expect(result.warnings).toHaveLength(1);
   });
 });
+
+/*
+ * Signed values and literal suffixes. A negative decimal was turned into a
+ * byte before the element's size was looked at, so -1 in an int16_t array came
+ * out as FF 00: 255, not -1. And `0x12u`, which compilers and other exporters
+ * write, stopped the import at "Cannot parse value".
+ */
+describe("parseCArray: signs and suffixes", () => {
+  it("wraps a negative value to the element's width", () => {
+    expect(parseCArray("const int16_t rom[] = { -1, -2 };").data).toEqual(new Uint8Array([0xff, 0xff, 0xfe, 0xff]));
+    expect(parseCArray("const int32_t rom[] = { -1 };").data).toEqual(new Uint8Array([0xff, 0xff, 0xff, 0xff]));
+    expect(parseCArray("/* Element byte order: big-endian */\nconst int16_t rom[] = { -2 };").data).toEqual(new Uint8Array([0xff, 0xfe]));
+  });
+
+  it("still reads a negative byte as before, with no warning down to -128", () => {
+    const result = parseCArray("const int8_t rom[] = { -1, -128 };");
+
+    expect(result.data).toEqual(new Uint8Array([0xff, 0x80]));
+    expect(result.warnings).toEqual([]);
+  });
+
+  it("warns below the lowest value the element can hold, and wraps", () => {
+    const bytes = parseCArray("const int8_t rom[] = { -129 };");
+    expect(bytes.data).toEqual(new Uint8Array([0x7f]));
+    expect(bytes.warnings).toEqual(["Value at index 0 (-129) out of byte range, truncating"]);
+
+    const words = parseCArray("const int16_t rom[] = { -32768, -32769 };");
+    expect(words.data).toEqual(new Uint8Array([0x00, 0x80, 0xff, 0x7f]));
+    expect(words.warnings).toEqual(["Value at index 1 (-32769) out of 16-bit range, truncating"]);
+  });
+
+  it("reads a sign in front of a hex, octal or binary literal", () => {
+    expect(parseCArray("const int8_t rom[] = { -0x10, -010, -0b1, +5 };").data).toEqual(new Uint8Array([0xf0, 0xf8, 0xff, 5]));
+  });
+
+  it("reads literals with an unsigned or long suffix", () => {
+    const result = parseCArray("const uint8_t rom[] = { 0x12u, 10U, 0xFFul, 7L, 0b11u };");
+
+    expect(result.data).toEqual(new Uint8Array([0x12, 10, 0xff, 7, 3]));
+    expect(result.warnings).toEqual([]);
+  });
+
+  it("reads wide suffixed values, and a bare list of them", () => {
+    expect(parseCArray("const uint32_t rom[] = { 0x89ABCDEFUL };").data).toEqual(new Uint8Array([0xef, 0xcd, 0xab, 0x89]));
+    expect(parseCArray("0x12u, -1, 0x34UL").data).toEqual(new Uint8Array([0x12, 0xff, 0x34]));
+  });
+
+  it("does not take the letter of a character literal for a suffix", () => {
+    expect(parseCArray("const char rom[] = { 'u', 'L', 'l' };").data).toEqual(new Uint8Array([0x75, 0x4c, 0x6c]));
+  });
+
+  it("still refuses what is not a number", () => {
+    expect(() => parseCArray("const uint8_t rom[] = { 0x12, twelve };")).toThrow("At index 1: C Array parse error: Cannot parse value: twelve");
+    expect(() => parseCArray("const uint8_t rom[] = { 0x12, u };")).toThrow(/Cannot parse value: u/);
+    expect(() => parseCArray("const uint8_t rom[] = { 0x12, - };")).toThrow(/Cannot parse value: -/);
+  });
+});

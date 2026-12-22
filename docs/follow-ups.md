@@ -157,11 +157,6 @@ or delete the shared modal (item 1).
   but `multiValidation.ts:217` still tells the user "Output may have gaps"
   when the flat output is zero-filled and never gapped. Copy fix plus a
   product decision on whether zero-fill is the intended off behaviour.
-- **S-record addresses overflow for S3 records.**
-  `binary-editor/lib/import/sRecord.ts:122` builds the address with
-  `(address << 8) | ...`, which coerces to int32. Any S3 or S7 address at or
-  above `0x80000000` comes out negative. The checksum still validates, so the
-  bad address propagates silently.
 
 ---
 

@@ -43,25 +43,12 @@ export class CArrayParseError extends Error {
 }
 
 /**
- * Parse a single numeric value from C syntax
+ * Parse a single numeric value from C syntax. A negative literal comes back
+ * negative: what it is stored as depends on the element's width, which the
+ * caller knows.
  */
 function parseValue(token: string): number {
   const trimmed = token.trim();
-
-  // Hex literal: 0xFF, 0Xff, etc.
-  if (/^0[xX][0-9a-fA-F]+$/.test(trimmed)) {
-    return parseInt(trimmed, 16);
-  }
-
-  // Octal literal: 0377
-  if (/^0[0-7]+$/.test(trimmed)) {
-    return parseInt(trimmed, 8);
-  }
-
-  // Binary literal: 0b10101010
-  if (/^0[bB][01]+$/.test(trimmed)) {
-    return parseInt(trimmed.slice(2), 2);
-  }
 
   // Character literal: '\xFF', '\x00', 'A', '\n', etc.
   if (/^'[^']*'$/.test(trimmed)) {
@@ -94,17 +81,21 @@ function parseValue(token: string): number {
     throw new CArrayParseError(`Invalid character literal: ${trimmed}`);
   }
 
-  // Decimal literal
-  if (/^-?\d+$/.test(trimmed)) {
-    const value = parseInt(trimmed, 10);
-    // Handle signed values
-    if (value < 0) {
-      return (value + 256) & 0xff;
-    }
-    return value;
+  // A number: perhaps a sign, the digits, perhaps an integer suffix (0x12u, 10UL).
+  const digits = trimmed.replace(/^[+-]/, "").replace(/[uUlL]+$/, "");
+  let magnitude: number;
+  if (/^0[xX][0-9a-fA-F]+$/.test(digits)) {
+    magnitude = parseInt(digits, 16);
+  } else if (/^0[0-7]+$/.test(digits)) {
+    magnitude = parseInt(digits, 8);
+  } else if (/^0[bB][01]+$/.test(digits)) {
+    magnitude = parseInt(digits.slice(2), 2);
+  } else if (/^\d+$/.test(digits)) {
+    magnitude = parseInt(digits, 10);
+  } else {
+    throw new CArrayParseError(`Cannot parse value: ${trimmed}`);
   }
-
-  throw new CArrayParseError(`Cannot parse value: ${trimmed}`);
+  return trimmed.startsWith("-") ? -magnitude : magnitude;
 }
 
 /**
@@ -271,7 +262,7 @@ function extractArrayContent(content: string): {
   }
 
   // Try to parse as comma-separated values
-  if (/^[\s\d,xXa-fA-F'\\]+$/.test(cleaned)) {
+  if (/^[\s\d,xXa-fA-F'\\uUlL+-]+$/.test(cleaned)) {
     return { values: cleaned };
   }
 
@@ -303,19 +294,24 @@ export function parseCArray(content: string): CArrayParseResult {
 
   const elementSize = elementSizeOf(dataType);
   const endian = declaredByteOrder(content);
-  const maxValue = 2 ** (elementSize * 8) - 1;
+  const modulus = 2 ** (elementSize * 8);
+  const maxValue = modulus - 1;
+  const minValue = -(modulus / 2);
   const rangeName = elementSize === 1 ? "byte" : `${elementSize * 8}-bit`;
 
   const bytes: number[] = [];
   for (let i = 0; i < tokens.length; i++) {
     try {
       const value = parseValue(tokens[i]);
-      if (value < 0 || value > maxValue) {
+      if (value < minValue || value > maxValue) {
         warnings.push(`Value at index ${i} (${tokens[i]}) out of ${rangeName} range, truncating`);
       }
+      // As the element stores it: a negative value is its two's complement at
+      // the element's width, so -1 in an int16_t is FF FF and not FF 00.
+      const stored = ((value % modulus) + modulus) % modulus;
       for (let b = 0; b < elementSize; b++) {
         const shift = endian === "little" ? b * 8 : (elementSize - 1 - b) * 8;
-        bytes.push(Math.floor(value / 2 ** shift) & 0xff);
+        bytes.push(Math.floor(stored / 2 ** shift) & 0xff);
       }
     } catch (e) {
       if (e instanceof CArrayParseError) {

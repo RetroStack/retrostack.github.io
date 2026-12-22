@@ -115,11 +115,16 @@ function parseRecord(
     );
   }
 
-  // Parse address
+  // Parse address. By multiplication: `<<` works in 32 signed bits, and turned
+  // every S3 and S7 address from 0x80000000 up into a negative number. The
+  // checksum is summed from the bytes as read, not from the number they make.
   const addressSize = ADDRESS_SIZES[recordType];
   let address = 0;
+  let sum = byteCount;
   for (let i = 0; i < addressSize; i++) {
-    address = (address << 8) | parseInt(hex.slice(2 + i * 2, 4 + i * 2), 16);
+    const byte = parseInt(hex.slice(2 + i * 2, 4 + i * 2), 16);
+    address = address * 256 + byte;
+    sum += byte;
   }
 
   // Parse data bytes
@@ -132,10 +137,6 @@ function parseRecord(
 
   // Parse and verify checksum
   const checksum = parseInt(hex.slice(-2), 16);
-  let sum = byteCount;
-  for (let i = 0; i < addressSize; i++) {
-    sum += (address >> ((addressSize - 1 - i) * 8)) & 0xff;
-  }
   sum += data.reduce((a, b) => a + b, 0);
   const calculatedChecksum = (~sum) & 0xff;
 

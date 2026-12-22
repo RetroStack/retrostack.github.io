@@ -1460,6 +1460,11 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Binary ROM Editor: importing a C array keeps negative values at the
+  element's width (-1 in an `int16_t` array is FF FF, where it came out
+  as FF 00) and reads literals with a suffix such as `0x12u`, which
+  stopped the import. S-Record files with addresses from 0x80000000 up
+  import at those addresses; they came out negative.
 - Binary ROM Editor: a paste that runs past the end of the document
   says how many bytes went in; the rest were dropped without a word.
   Pasting into an empty document no longer adds a history step for an
