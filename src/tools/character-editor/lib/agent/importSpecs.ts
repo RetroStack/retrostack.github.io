@@ -116,7 +116,7 @@ export const charromImportPsf = defineAgentTool({
   description: "Import a character set from a Linux console PSF1 or PSF2 font. Cell size defaults to the font's own.",
   inputSchema: s.object(
     {
-      file: fileArgument("The .psf or .psfu font"),
+      file: fileArgument("The .psf or .psfu font, gzipped (.psf.gz) or not"),
       width: CELL("Character width (default: the font's)"),
       height: CELL("Character height (default: the font's)"),
       startGlyph: s.integer({ minimum: 0, description: "First glyph (default 0)" }),

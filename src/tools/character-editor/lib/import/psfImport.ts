@@ -506,7 +506,7 @@ export function psfToCharacters(
  */
 export function isValidPsfFile(file: File): boolean {
   const name = file.name.toLowerCase();
-  return name.endsWith(".psf") || name.endsWith(".psfu") || name.endsWith(".psf.gz");
+  return /\.(psf|psfu)(\.gz)?$/.test(name);
 }
 
 /**

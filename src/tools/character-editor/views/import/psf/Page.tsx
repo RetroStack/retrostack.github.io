@@ -20,7 +20,7 @@ import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
 import { importPsf } from "@/tools/character-editor/lib/agent/imports";
 import { IMPORT_PSF_SPECS } from "@/tools/character-editor/lib/agent/specs";
-import { readPsfFile } from "@/tools/character-editor/lib/import/importFiles";
+import { PSF_FILE_REFUSED, readPsfFile } from "@/tools/character-editor/lib/import/importFiles";
 import {
   PsfFont,
   PsfImportOptions,
@@ -110,7 +110,7 @@ export function Page() {
   // Handle file selection
   const handleFileSelect = useCallback(async (selectedFile: File) => {
     if (!isValidPsfFile(selectedFile)) {
-      setError("Please select a valid PSF font file (.psf or .psfu)");
+      setError(PSF_FILE_REFUSED);
       return;
     }
 
@@ -213,7 +213,7 @@ export function Page() {
 
                   <FileDropZone
                     onFiles={(files) => handleFileSelect(files[0])}
-                    accept=".psf,.psfu"
+                    accept=".psf,.psfu,.gz"
                     ariaLabel="Drop a PSF file or click to browse"
                     className={(isDragging) =>
                       `border-2 border-dashed rounded-lg p-8 text-center transition-colors cursor-pointer ${
@@ -267,7 +267,7 @@ export function Page() {
                           />
                         </svg>
                         <p className="text-gray-400">Drag and drop a PSF file here, or click to browse</p>
-                        <p className="text-xs text-gray-400 mt-2">Supports .psf and .psfu files</p>
+                        <p className="text-xs text-gray-400 mt-2">Supports .psf and .psfu files, gzipped (.psf.gz) or not</p>
                       </div>
                     )}
                   </FileDropZone>

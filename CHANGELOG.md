@@ -1460,6 +1460,12 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Character ROM Editor: the PSF importer reads gzipped fonts (`.psf.gz`
+  and `.psfu.gz`), which is how Linux ships its console fonts. It took
+  the file by its name and then failed on the packed bytes with "Not a
+  valid PSF font file". What a packed font unpacks to is held to the
+  5 MB a font file may be. The picker, the page's text and the agent's
+  `charrom_import_psf` name the type.
 - Character ROM Editor: a pinch on the character canvas no longer draws
   along the first finger, and a stroke under way ends when a second
   finger comes down. A touch the system cancels ends the stroke too; it

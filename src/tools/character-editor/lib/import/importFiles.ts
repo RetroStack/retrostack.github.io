@@ -12,6 +12,7 @@ import { getSupportedFontExtensions, isValidFontFile } from "@/tools/character-e
 import { getSupportedImageExtensions, gridFitsImage, isValidImageFile, loadImageData, readImportOptionsFromPng, type ImageImportOptions } from "@/tools/character-editor/lib/import/imageImport";
 import { isValidPsfFile, parsePsfFont, type PsfFont, type PsfImportOptions } from "@/tools/character-editor/lib/import/psfImport";
 import type { CharacterSetConfig } from "@/tools/character-editor/lib/types";
+import { inflateCapped, InflateLimitError } from "@/core/lib/inflateCapped";
 
 export const MAX_FONT_FILE_SIZE = 5 * 1024 * 1024;
 const FONT_FILE_TOO_LARGE = "File too large. Maximum size is 5MB.";
@@ -62,16 +63,34 @@ export async function readBdfFile(file: File): Promise<{ font: BdfFont; options:
   return { font, options: { charWidth: suggested.width, charHeight: suggested.height, startCode: range.min, endCode: Math.min(range.max, 255) }, name };
 }
 
+/** What the PSF importer says of a file it does not take by its name. */
+export const PSF_FILE_REFUSED = "Please select a valid PSF font file (.psf, .psfu or .psf.gz)";
+
+/**
+ * A PSF font's bytes, out of the gzip that Linux ships its console fonts in.
+ * It goes by the bytes, which start 1f 8b when packed. What it unpacks to is
+ * held to the size a font file may have: a packed size says nothing of it.
+ */
+function unpackedPsf(bytes: Uint8Array<ArrayBuffer>): ArrayBuffer {
+  if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return bytes.buffer;
+  try {
+    const unpacked = inflateCapped(bytes, { format: "gzip", maxBytes: MAX_FONT_FILE_SIZE });
+    return new Uint8Array(unpacked).buffer;
+  } catch (error) {
+    throw new Error(error instanceof InflateLimitError ? FONT_FILE_TOO_LARGE : "This gzipped PSF font is damaged and could not be unpacked.");
+  }
+}
+
 /** A PSF font, the settings it suggests, and its file name. */
 export async function readPsfFile(file: File): Promise<{ font: PsfFont; options: Pick<PsfImportOptions, "targetWidth" | "targetHeight" | "endGlyph">; name: string }> {
-  if (!isValidPsfFile(file)) throw new Error("Please select a valid PSF font file (.psf or .psfu)");
+  if (!isValidPsfFile(file)) throw new Error(PSF_FILE_REFUSED);
   if (file.size > MAX_FONT_FILE_SIZE) throw new Error(FONT_FILE_TOO_LARGE);
-  const font = parsePsfFont(await file.arrayBuffer());
+  const font = parsePsfFont(unpackedPsf(new Uint8Array(await file.arrayBuffer())));
   if (font.glyphs.length === 0) throw new Error("No glyphs found in PSF file");
   return {
     font,
     options: { targetWidth: font.header.width, targetHeight: font.header.height, endGlyph: Math.min(font.header.glyphCount - 1, 255) },
-    name: fileBaseName(file.name, /\.(psf|psfu)$/i),
+    name: fileBaseName(file.name, /\.(psf|psfu)(\.gz)?$/i),
   };
 }
 

@@ -1,3 +1,4 @@
+import { gzipSync } from "node:zlib";
 import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 import { gotoSettled, settle } from "./support/settle";
@@ -110,6 +111,23 @@ for (const importer of REJECTIONS) {
     });
   });
 }
+
+test.describe("PSF importer", () => {
+  test("reads a gzipped font, as Linux ships its console fonts", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+
+    // A PSF1 font: the magic, mode 0, sixteen rows a glyph, 256 glyphs.
+    const font = Buffer.concat([Buffer.from([0x36, 0x04, 0x00, 16]), Buffer.alloc(256 * 16)]);
+
+    await gotoSettled(page, "/tools/character-rom-editor/import/psf");
+    await uploadBytes(page, "Lat15-Terminus16.psf.gz", gzipSync(font));
+
+    // The packed bytes used to reach the parser as they were: "Not a valid PSF font file".
+    await expect(page.getByText("PSF1, 256 glyphs, 8x16")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/not a valid PSF/i)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Next", exact: true })).toBeEnabled();
+  });
+});
 
 test.describe("text importer", () => {
   test("counts what it understood and disables Next when that is not enough", async ({

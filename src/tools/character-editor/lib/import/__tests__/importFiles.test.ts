@@ -10,6 +10,7 @@ import {
   readPsfFile,
 } from "@/tools/character-editor/lib/import/importFiles";
 import { importedSet } from "@/tools/character-editor/lib/library/newSets";
+import { gzipSync } from "fflate";
 
 const bdf = (fontLine: string) => `STARTFONT 2.1
 ${fontLine}
@@ -62,7 +63,60 @@ describe("readPsfFile", () => {
   });
 
   it("refuses a file that is not a PSF font", async () => {
-    await expect(readPsfFile(new File(["x"], "font.bdf"))).rejects.toThrow("Please select a valid PSF font file (.psf or .psfu)");
+    await expect(readPsfFile(new File(["x"], "font.bdf"))).rejects.toThrow("Please select a valid PSF font file (.psf, .psfu or .psf.gz)");
+  });
+});
+
+/*
+ * Linux keeps its console fonts gzipped, as Lat15-Terminus16.psf.gz and
+ * default8x16.psfu.gz. The importer took the name and then gave the packed
+ * bytes to the parser: "Not a valid PSF font file".
+ */
+describe("readPsfFile, of a gzipped font", () => {
+  /** A PSF1 font whose glyph 65 has its top row set, so that the glyphs read are seen to be the font's. */
+  const marked = () => {
+    const bytes = psf1(16);
+    bytes[4 + 65 * 16] = 0xff;
+    return bytes;
+  };
+
+  it("unpacks it and reads the font inside, named without either extension", async () => {
+    const plain = await readPsfFile(new File([marked()], "Lat15-Terminus16.psf"));
+
+    const read = await readPsfFile(new File([gzipSync(marked())], "Lat15-Terminus16.psf.gz"));
+
+    expect(read.name).toBe("Lat15-Terminus16");
+    expect(read.options).toEqual({ targetWidth: 8, targetHeight: 16, endGlyph: 255 });
+    expect(read.font.glyphs).toEqual(plain.font.glyphs);
+    expect(read.font.glyphs[65]![0]).toBe(0xff);
+  });
+
+  it("takes .psfu.gz as well, which is how the fonts with a Unicode table are shipped", async () => {
+    const read = await readPsfFile(new File([gzipSync(marked())], "default8x16.psfu.gz"));
+
+    expect(read.name).toBe("default8x16");
+    expect(read.font.glyphs).toHaveLength(256);
+  });
+
+  it("goes by the bytes and not the name: a font that is not packed is read as it is", async () => {
+    const read = await readPsfFile(new File([marked()], "unpacked.psf.gz"));
+
+    expect(read.font.glyphs).toHaveLength(256);
+  });
+
+  it("refuses one that unpacks to more than a font file may be, and unpacks no further than that", async () => {
+    // Twelve megabytes of zeros pack to twelve kilobytes.
+    const bomb = gzipSync(new Uint8Array(12 * 1024 * 1024));
+    expect(bomb.length).toBeLessThan(MAX_FONT_FILE_SIZE / 100);
+
+    await expect(readPsfFile(new File([bomb], "huge.psf.gz"))).rejects.toThrow("File too large. Maximum size is 5MB.");
+  });
+
+  it("says that a packed font is damaged, where it cannot be unpacked", async () => {
+    const packed = gzipSync(marked());
+    const cut = packed.slice(0, packed.length - 20);
+
+    await expect(readPsfFile(new File([cut], "cut.psf.gz"))).rejects.toThrow("This gzipped PSF font is damaged and could not be unpacked.");
   });
 });
 

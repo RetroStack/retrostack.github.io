@@ -77,6 +77,7 @@ import { Page as BinaryPage } from "@/tools/character-editor/views/import/binary
 import { Page as FontPage } from "@/tools/character-editor/views/import/font/Page";
 import { Page as ImagePage } from "@/tools/character-editor/views/import/image/Page";
 import { Page as PsfPage } from "@/tools/character-editor/views/import/psf/Page";
+import { gzipSync } from "fflate";
 import { Page as TextPage } from "@/tools/character-editor/views/import/text/Page";
 
 jest.setTimeout(30_000);
@@ -314,6 +315,12 @@ runAgentContracts({
         name: "previews a range of glyphs",
         input: { file: { name: "lat1-08.psf", base64: base64(PSF) }, startGlyph: 65, endGlyph: 66, preview: true, glyphLimit: 1 },
         assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { characters: 2, glyphs: [{ rows: A_ROWS }] } }),
+      },
+      {
+        // As Linux ships them. The packed bytes went to the parser as they were: "Not a valid PSF font file".
+        name: "imports a gzipped PSF font as the font it packs",
+        input: { file: { name: "lat1-08.psf.gz", base64: base64(gzipSync(PSF)) }, startGlyph: 65, endGlyph: 66, preview: true, glyphLimit: 1 },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { name: "lat1-08", characters: 2, glyphs: [{ rows: A_ROWS }] } }),
       },
       {
         name: "refuses a glyph past the font's last",
