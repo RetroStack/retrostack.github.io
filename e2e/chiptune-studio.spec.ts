@@ -358,6 +358,33 @@ test.describe("Chiptune Studio - Help and diagnostics", () => {
     await expect(page.getByText("ADSR", { exact: true })).toBeVisible();
   });
 
+  /*
+   * The toolbar's tooltips come from a catalogue every editor shares. The
+   * studio has no key for Save as file, Export audio or Share, and its tooltips
+   * named the catalogue's all the same: Ctrl+Alt+S and Ctrl+Shift+E, which do
+   * nothing here, and E, which picks the eraser.
+   */
+  test("names in its toolbar tooltips only keys that do what they say", async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await openSong(page, BLIP_TEST_ID);
+    const tipOf = async (name: string) => {
+      // Forced: Redo is disabled in a song with nothing undone, and still explains itself.
+      await page.getByRole("button", { name, exact: true }).first().hover({ force: true });
+      const tip = page.getByRole("tooltip").first();
+      await expect(tip).toBeVisible();
+      const text = await tip.textContent();
+      await page.mouse.move(5, 500);
+      await expect(page.getByRole("tooltip")).toHaveCount(0);
+      return text;
+    };
+
+    expect(await tipOf("Save as file")).toBe("Save a .rsong.json file you can keep or send");
+    expect(await tipOf("Export audio")).toBe("Render this song to WAV");
+    expect(await tipOf("Share")).toBe("Copy a link that contains the whole song");
+    // Redo's is a key the studio has.
+    expect(await tipOf("Redo")).toMatch(/(Ctrl\+|⌘)Y$/);
+  });
+
   test("searches the glossary", async ({ page }) => {
     await openSong(page, BLIP_TEST_ID);
     await page.keyboard.press("Shift+?");

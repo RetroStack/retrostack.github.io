@@ -108,6 +108,13 @@ describe("shortcuts", () => {
     expect(keys).toContain("?");
   });
 
+  it("names both keys that redo, each as the reader's platform has it", () => {
+    const redo = allShortcuts().find((entry) => entry.action === "Redo")!;
+
+    expect(forPlatform(redo.keys, false)).toBe("Ctrl+Shift+Z / Ctrl+Y");
+    expect(forPlatform(redo.keys, true)).toBe("⌘+Shift+Z / ⌘+Y");
+  });
+
   it("documents the piano roll's own key map", () => {
     const rollKeys = SHORTCUT_GROUPS.find((group) => group.id === "roll-keyboard")!.shortcuts.map((s) => s.keys);
 

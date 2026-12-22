@@ -46,6 +46,8 @@ export function useChiptuneShortcuts({ handlers, enabled = true, readOnly = fals
       { key: "s", ctrl: true, description: "Save", action: save },
       { key: "z", ctrl: true, description: "Undo", action: undo },
       { key: "z", ctrl: true, shift: true, description: "Redo", action: redo },
+      // The key the toolbar's Redo tooltip names, as in the other editors.
+      { key: "y", ctrl: true, description: "Redo", action: redo },
       { key: "d", description: "Draw notes", action: () => setTool("draw") },
       // Bare "s" selects; `Mod+S` above saves. The base hook matches modifiers
       // exactly, so the two do not collide.
@@ -63,7 +65,7 @@ export function useChiptuneShortcuts({ handlers, enabled = true, readOnly = fals
    */
   const getAction = useCallback(
     (shortcut: ShortcutWithAction) => {
-      if (readOnly && ["s", "z"].includes(shortcut.key ?? "") && shortcut.ctrl) return undefined;
+      if (readOnly && ["s", "z", "y"].includes(shortcut.key ?? "") && shortcut.ctrl) return undefined;
       return shortcut.action;
     },
     [readOnly],

@@ -1788,6 +1788,9 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune Studio: Ctrl+Y redoes, as the Redo tooltip said it would. The
+  tooltips of Save as File, Export Audio and Share no longer name keys:
+  two of those did nothing here, and the third, E, picks the eraser.
 - Chiptune Studio: hovering a chord plays the chord. Its pitches were
   auditioned one at a time and each audition stops the one before, so
   only the last note was heard. The agent's `chiptune_audition` did the

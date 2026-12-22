@@ -47,7 +47,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     shortcuts: [
       { keys: `${MOD}+S`, action: "Save" },
       { keys: `${MOD}+Z`, action: "Undo" },
-      { keys: `${MOD}+Shift+Z`, action: "Redo" },
+      { keys: `${MOD}+Shift+Z / ${MOD}+Y`, action: "Redo" },
       { keys: "?", action: "Open this help" },
     ],
   },

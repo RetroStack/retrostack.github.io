@@ -621,6 +621,9 @@ export function Page() {
       keyboardShortcuts: () => setHelpOpen(true),
     },
     labelOverrides: { saveAs: "Save as file", export: "Export audio" },
+    // The catalogue's keys for these three are not the studio's: two do nothing
+    // here, and E picks the eraser. A tooltip names a key only if it works.
+    shortcutOverrides: { saveAs: "", export: "", share: "" },
     tooltipOverrides: {
       saveAs: `Save a .${SONG_FILE_EXTENSION} file you can keep or send`,
       export: "Render this song to WAV",
