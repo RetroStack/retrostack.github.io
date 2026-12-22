@@ -32,6 +32,7 @@ import {
 } from "@/core/components/icons/DrawingIcons";
 import { Tooltip } from "@/core/components/Tooltip";
 import { ToolbarButton } from "@/core/editor/components/ToolbarButton";
+import { EDITOR_SHORTCUT_HINTS } from "@/tools/character-editor/hooks/useKeyboardShortcuts";
 import { ToolbarSeparator } from "@/core/editor/components/ToolbarSeparator";
 
 export interface DrawingToolbarProps {
@@ -236,7 +237,7 @@ export function DrawingToolbar({
           onClick={handleToolClick}
           disabled={disabled}
           tooltip="Pencil"
-          shortcut="P"
+          shortcut={EDITOR_SHORTCUT_HINTS.selectPencil}
           icon={<PencilIcon className="w-6 h-6" />}
           tooltipPosition={tooltipPosition}
         />
@@ -246,7 +247,7 @@ export function DrawingToolbar({
           onClick={handleToolClick}
           disabled={disabled}
           tooltip="Brush"
-          shortcut="B"
+          shortcut={EDITOR_SHORTCUT_HINTS.selectBrush}
           icon={<BrushIcon className="w-6 h-6" />}
           tooltipPosition={tooltipPosition}
         />
@@ -256,7 +257,7 @@ export function DrawingToolbar({
           onClick={handleToolClick}
           disabled={disabled}
           tooltip="Selection"
-          shortcut="S"
+          shortcut={EDITOR_SHORTCUT_HINTS.selectSelection}
           icon={<SelectionIcon className="w-6 h-6" />}
           tooltipPosition={tooltipPosition}
         />
@@ -266,7 +267,7 @@ export function DrawingToolbar({
           onClick={handleToolClick}
           disabled={disabled}
           tooltip="Line (Shift for 45°)"
-          shortcut="L"
+          shortcut={EDITOR_SHORTCUT_HINTS.selectLine}
           icon={<LineIcon className="w-6 h-6" />}
           tooltipPosition={tooltipPosition}
         />
@@ -276,7 +277,7 @@ export function DrawingToolbar({
           onClick={handleToolClick}
           disabled={disabled}
           tooltip="Rectangle (Shift for square)"
-          shortcut="R"
+          shortcut={EDITOR_SHORTCUT_HINTS.selectRectangle}
           icon={<RectangleIcon className="w-6 h-6" />}
           tooltipPosition={tooltipPosition}
         />
@@ -286,7 +287,7 @@ export function DrawingToolbar({
           onClick={handleToolClick}
           disabled={disabled}
           tooltip="Ellipse (Shift for circle)"
-          shortcut="E"
+          shortcut={EDITOR_SHORTCUT_HINTS.selectEllipse}
           icon={<EllipseIcon className="w-6 h-6" />}
           tooltipPosition={tooltipPosition}
         />
@@ -296,7 +297,7 @@ export function DrawingToolbar({
           onClick={handleToolClick}
           disabled={disabled}
           tooltip="Fill"
-          shortcut="F"
+          shortcut={EDITOR_SHORTCUT_HINTS.selectFill}
           icon={<FillBucketIcon className="w-6 h-6" />}
           tooltipPosition={tooltipPosition}
         />

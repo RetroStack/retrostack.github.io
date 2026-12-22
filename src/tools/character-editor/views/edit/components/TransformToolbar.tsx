@@ -53,6 +53,7 @@ import { CopyFromSetIcon, ImportCharactersIcon } from "@/core/components/icons/F
 
 // Shared editor components
 import { ToolbarButton } from "@/core/editor/components/ToolbarButton";
+import { EDITOR_SHORTCUT_HINTS } from "@/tools/character-editor/hooks/useKeyboardShortcuts";
 import { ToolbarSeparator } from "@/core/editor/components/ToolbarSeparator";
 
 // Extracted components
@@ -202,7 +203,7 @@ export function TransformToolbar({
           before={before}
           after={shiftCharacter(character, "up").pixels}
           label="Shift Up"
-          shortcut="W"
+          shortcut={EDITOR_SHORTCUT_HINTS.shiftUp}
         />
       ),
       shiftDown: (
@@ -210,7 +211,7 @@ export function TransformToolbar({
           before={before}
           after={shiftCharacter(character, "down").pixels}
           label="Shift Down"
-          shortcut="S"
+          shortcut={EDITOR_SHORTCUT_HINTS.shiftDown}
         />
       ),
       shiftLeft: (
@@ -218,7 +219,7 @@ export function TransformToolbar({
           before={before}
           after={shiftCharacter(character, "left").pixels}
           label="Shift Left"
-          shortcut="A"
+          shortcut={EDITOR_SHORTCUT_HINTS.shiftLeft}
         />
       ),
       shiftRight: (
@@ -226,7 +227,7 @@ export function TransformToolbar({
           before={before}
           after={shiftCharacter(character, "right").pixels}
           label="Shift Right"
-          shortcut="D"
+          shortcut={EDITOR_SHORTCUT_HINTS.shiftRight}
         />
       ),
       rotateLeft: (
@@ -234,7 +235,7 @@ export function TransformToolbar({
           before={before}
           after={rotateCharacter(character, "left").pixels}
           label="Rotate Left"
-          shortcut="Shift+R"
+          shortcut={EDITOR_SHORTCUT_HINTS.rotateLeft}
         />
       ),
       rotateRight: (
@@ -242,7 +243,7 @@ export function TransformToolbar({
           before={before}
           after={rotateCharacter(character, "right").pixels}
           label="Rotate Right"
-          shortcut="R"
+          shortcut={EDITOR_SHORTCUT_HINTS.rotateRight}
         />
       ),
       flipHorizontal: (
@@ -250,7 +251,7 @@ export function TransformToolbar({
           before={before}
           after={flipHorizontal(character).pixels}
           label="Flip Horizontal"
-          shortcut="H"
+          shortcut={EDITOR_SHORTCUT_HINTS.flipHorizontal}
         />
       ),
       flipVertical: (
@@ -258,7 +259,7 @@ export function TransformToolbar({
           before={before}
           after={flipVertical(character).pixels}
           label="Flip Vertical"
-          shortcut="V"
+          shortcut={EDITOR_SHORTCUT_HINTS.flipVertical}
         />
       ),
       invert: (
@@ -266,7 +267,7 @@ export function TransformToolbar({
           before={before}
           after={invertCharacter(character).pixels}
           label="Invert Colors"
-          shortcut="I"
+          shortcut={EDITOR_SHORTCUT_HINTS.invert}
         />
       ),
       center: (
@@ -311,7 +312,7 @@ export function TransformToolbar({
                 onClick={onInvert}
                 disabled={disabled}
                 tooltip="Invert Colors"
-                shortcut="I"
+                shortcut={EDITOR_SHORTCUT_HINTS.invert}
                 previewContent={previews?.invert}
               >
                 <InvertIcon className="w-6 h-6" />
@@ -329,7 +330,7 @@ export function TransformToolbar({
               <ToolbarButton onClick={onScale} disabled={disabled} tooltip="Scale Character">
                 <ScaleIcon className="w-6 h-6" />
               </ToolbarButton>
-              <ToolbarButton onClick={onCopy} disabled={disabled} tooltip="Copy from set" shortcut="C">
+              <ToolbarButton onClick={onCopy} disabled={disabled} tooltip="Copy from set" shortcut={EDITOR_SHORTCUT_HINTS.copyFromSet}>
                 <CopyFromSetIcon className="w-6 h-6" />
               </ToolbarButton>
             </div>
@@ -342,7 +343,7 @@ export function TransformToolbar({
               onClick={handleShiftUp}
               disabled={disabled}
               tooltip="Shift Up"
-              shortcut="W"
+              shortcut={EDITOR_SHORTCUT_HINTS.shiftUp}
               previewContent={previews?.shiftUp}
             >
               <ArrowUpIcon className="w-6 h-6" />
@@ -352,7 +353,7 @@ export function TransformToolbar({
                 onClick={handleShiftLeft}
                 disabled={disabled}
                 tooltip="Shift Left"
-                shortcut="A"
+                shortcut={EDITOR_SHORTCUT_HINTS.shiftLeft}
                 previewContent={previews?.shiftLeft}
               >
                 <ArrowLeftIcon className="w-6 h-6" />
@@ -369,7 +370,7 @@ export function TransformToolbar({
                 onClick={handleShiftRight}
                 disabled={disabled}
                 tooltip="Shift Right"
-                shortcut="D"
+                shortcut={EDITOR_SHORTCUT_HINTS.shiftRight}
                 previewContent={previews?.shiftRight}
               >
                 <ArrowRightIcon className="w-6 h-6" />
@@ -379,7 +380,7 @@ export function TransformToolbar({
               onClick={handleShiftDown}
               disabled={disabled}
               tooltip="Shift Down"
-              shortcut="S"
+              shortcut={EDITOR_SHORTCUT_HINTS.shiftDown}
               previewContent={previews?.shiftDown}
             >
               <ArrowDownIcon className="w-6 h-6" />
@@ -394,7 +395,7 @@ export function TransformToolbar({
                 onClick={handleRotateLeft}
                 disabled={disabled}
                 tooltip="Rotate Left"
-                shortcut="Shift+R"
+                shortcut={EDITOR_SHORTCUT_HINTS.rotateLeft}
                 previewContent={previews?.rotateLeft}
               >
                 <RotateLeftIcon className="w-6 h-6" />
@@ -403,7 +404,7 @@ export function TransformToolbar({
                 onClick={handleRotateRight}
                 disabled={disabled}
                 tooltip="Rotate Right"
-                shortcut="R"
+                shortcut={EDITOR_SHORTCUT_HINTS.rotateRight}
                 previewContent={previews?.rotateRight}
               >
                 <RotateRightIcon className="w-6 h-6" />
@@ -414,7 +415,7 @@ export function TransformToolbar({
                 onClick={onFlipHorizontal}
                 disabled={disabled}
                 tooltip="Flip Horizontal"
-                shortcut="H"
+                shortcut={EDITOR_SHORTCUT_HINTS.flipHorizontal}
                 previewContent={previews?.flipHorizontal}
               >
                 <FlipHorizontalIcon className="w-6 h-6" />
@@ -423,7 +424,7 @@ export function TransformToolbar({
                 onClick={onFlipVertical}
                 disabled={disabled}
                 tooltip="Flip Vertical"
-                shortcut="V"
+                shortcut={EDITOR_SHORTCUT_HINTS.flipVertical}
                 previewContent={previews?.flipVertical}
               >
                 <FlipVerticalIcon className="w-6 h-6" />
@@ -436,20 +437,20 @@ export function TransformToolbar({
         <div className="flex flex-col items-center gap-1">
           <div className="text-[10px] font-medium text-gray-400 mb-0.5">Character</div>
           <div className="flex items-center gap-1">
-            <ToolbarButton onClick={onAdd} disabled={disabled} tooltip="Add new character" shortcut="Ctrl+N">
+            <ToolbarButton onClick={onAdd} disabled={disabled} tooltip="Add new character" shortcut={EDITOR_SHORTCUT_HINTS.addCharacter}>
               <AddIcon />
             </ToolbarButton>
-            <ToolbarButton onClick={onDuplicate} disabled={disabled} tooltip="Duplicate selected" shortcut="Ctrl+D">
+            <ToolbarButton onClick={onDuplicate} disabled={disabled} tooltip="Duplicate selected" shortcut={EDITOR_SHORTCUT_HINTS.duplicateSelected}>
               <DuplicateIcon />
             </ToolbarButton>
-            <ToolbarButton onClick={onImport} disabled={disabled} tooltip="Import characters" shortcut="Ctrl+I">
+            <ToolbarButton onClick={onImport} disabled={disabled} tooltip="Import characters" shortcut={EDITOR_SHORTCUT_HINTS.importSet}>
               <ImportCharactersIcon className="w-4 h-4" />
             </ToolbarButton>
             <ToolbarButton
               onClick={onDelete}
               disabled={disabled}
               tooltip="Delete character"
-              shortcut="Del"
+              shortcut={EDITOR_SHORTCUT_HINTS.deleteSelected}
               className="hover:text-red-400"
             >
               <DeleteIcon />
@@ -479,7 +480,7 @@ export function TransformToolbar({
             onClick={handleShiftUp}
             disabled={disabled}
             tooltip="Shift Up"
-            shortcut="W"
+            shortcut={EDITOR_SHORTCUT_HINTS.shiftUp}
             previewContent={previews?.shiftUp}
           >
             <ArrowUpIcon />
@@ -491,7 +492,7 @@ export function TransformToolbar({
               onClick={handleShiftLeft}
               disabled={disabled}
               tooltip="Shift Left"
-              shortcut="A"
+              shortcut={EDITOR_SHORTCUT_HINTS.shiftLeft}
               previewContent={previews?.shiftLeft}
             >
               <ArrowLeftIcon />
@@ -511,7 +512,7 @@ export function TransformToolbar({
               onClick={handleShiftRight}
               disabled={disabled}
               tooltip="Shift Right"
-              shortcut="D"
+              shortcut={EDITOR_SHORTCUT_HINTS.shiftRight}
               previewContent={previews?.shiftRight}
             >
               <ArrowRightIcon />
@@ -523,7 +524,7 @@ export function TransformToolbar({
             onClick={handleShiftDown}
             disabled={disabled}
             tooltip="Shift Down"
-            shortcut="S"
+            shortcut={EDITOR_SHORTCUT_HINTS.shiftDown}
             previewContent={previews?.shiftDown}
           >
             <ArrowDownIcon />
@@ -545,7 +546,7 @@ export function TransformToolbar({
             onClick={handleRotateLeft}
             disabled={disabled}
             tooltip="Rotate Left"
-            shortcut="Shift+R"
+            shortcut={EDITOR_SHORTCUT_HINTS.rotateLeft}
             previewContent={previews?.rotateLeft}
           >
             <RotateLeftIcon />
@@ -554,7 +555,7 @@ export function TransformToolbar({
             onClick={handleRotateRight}
             disabled={disabled}
             tooltip="Rotate Right"
-            shortcut="R"
+            shortcut={EDITOR_SHORTCUT_HINTS.rotateRight}
             previewContent={previews?.rotateRight}
           >
             <RotateRightIcon />
@@ -565,7 +566,7 @@ export function TransformToolbar({
             onClick={onFlipHorizontal}
             disabled={disabled}
             tooltip="Flip Horizontal"
-            shortcut="H"
+            shortcut={EDITOR_SHORTCUT_HINTS.flipHorizontal}
             previewContent={previews?.flipHorizontal}
           >
             <FlipHorizontalIcon />
@@ -574,7 +575,7 @@ export function TransformToolbar({
             onClick={onFlipVertical}
             disabled={disabled}
             tooltip="Flip Vertical"
-            shortcut="V"
+            shortcut={EDITOR_SHORTCUT_HINTS.flipVertical}
             previewContent={previews?.flipVertical}
           >
             <FlipVerticalIcon />
@@ -597,7 +598,7 @@ export function TransformToolbar({
               onClick={onInvert}
               disabled={disabled}
               tooltip="Invert Colors"
-              shortcut="I"
+              shortcut={EDITOR_SHORTCUT_HINTS.invert}
               previewContent={previews?.invert}
             >
               <InvertIcon />
@@ -615,7 +616,7 @@ export function TransformToolbar({
             <ToolbarButton onClick={onScale} disabled={disabled} tooltip="Scale Character">
               <ScaleIcon />
             </ToolbarButton>
-            <ToolbarButton onClick={onCopy} disabled={disabled} tooltip="Copy from character set" shortcut="C">
+            <ToolbarButton onClick={onCopy} disabled={disabled} tooltip="Copy from character set" shortcut={EDITOR_SHORTCUT_HINTS.copyFromSet}>
               <CopyFromSetIcon className="w-4 h-4" />
             </ToolbarButton>
           </div>
@@ -628,14 +629,14 @@ export function TransformToolbar({
       <CollapsibleSection id="char" label="Char" isExpanded={expandedSections.has("char")} onToggle={toggleSection}>
         <div className="flex flex-col items-center gap-1">
           <div className="flex items-center gap-1">
-            <ToolbarButton onClick={onAdd} disabled={disabled} tooltip="Add new character" shortcut="Ctrl+N">
+            <ToolbarButton onClick={onAdd} disabled={disabled} tooltip="Add new character" shortcut={EDITOR_SHORTCUT_HINTS.addCharacter}>
               <AddIcon />
             </ToolbarButton>
             <ToolbarButton
               onClick={onDuplicate}
               disabled={disabled}
               tooltip="Duplicate selected characters"
-              shortcut="Ctrl+D"
+              shortcut={EDITOR_SHORTCUT_HINTS.duplicateSelected}
             >
               <DuplicateIcon />
             </ToolbarButton>
@@ -645,7 +646,7 @@ export function TransformToolbar({
               onClick={onImport}
               disabled={disabled}
               tooltip="Import characters from another set"
-              shortcut="Ctrl+I"
+              shortcut={EDITOR_SHORTCUT_HINTS.importSet}
             >
               <ImportCharactersIcon className="w-4 h-4" />
             </ToolbarButton>
@@ -653,7 +654,7 @@ export function TransformToolbar({
               onClick={onDelete}
               disabled={disabled}
               tooltip="Delete character"
-              shortcut="Del"
+              shortcut={EDITOR_SHORTCUT_HINTS.deleteSelected}
               className="hover:text-red-400"
             >
               <DeleteIcon />

@@ -1460,6 +1460,17 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Character ROM Editor: the keys shown on the toolbars and in the
+  character menu are the keys that work. Selection showed S (which
+  shifts the character down), Rectangle R (rotate), Ellipse E (leaves
+  for the export page) and Copy From C (the ellipse tool). The hints
+  are now read from the shortcut table: Rectangle is U and Ellipse C,
+  as they always were.
+- Character ROM Editor: two new keys. Q picks the Selection tool, whose
+  own S could never fire, and K opens Copy From.
+- Character ROM Editor: Delete and Backspace clear the pixels of a
+  selection while there is one. They deleted the selected characters
+  instead.
 - ROM Export: a layout the chosen ROMs cannot be built into is not
   exported. The options step showed the reason and Next, Download and
   the agent's `romexport_export_roms` went ahead: two 4 KB sets in 2 KB

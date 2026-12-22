@@ -107,6 +107,7 @@ export function createEditorShortcuts(actions: {
   editMetadata?: () => void;
   resetChanges?: () => void;
   reorderCharacters?: () => void;
+  copyFromSet?: () => void;
   zoomToFit?: () => void;
   // Drawing tools
   selectPencil?: () => void;
@@ -225,6 +226,25 @@ export function createEditorShortcuts(actions: {
       description: "Select all",
       context: "Sidebar",
     },
+    // Delete and Backspace clear the pixels of a selection while there is one (the page
+    // leaves the action out otherwise), and delete the selected characters when there is
+    // none. Listed the other way round, a pixel selection's Delete took whole characters.
+    ...(actions.deleteSelectionPixels
+      ? [
+          {
+            key: "Delete",
+            action: actions.deleteSelectionPixels,
+            description: "Delete selection pixels",
+            context: "Selection",
+          },
+          {
+            key: "Backspace",
+            action: actions.deleteSelectionPixels,
+            description: "Delete selection pixels",
+            context: "Selection",
+          },
+        ]
+      : []),
     {
       key: "Delete",
       action: actions.deleteSelected,
@@ -474,6 +494,16 @@ export function createEditorShortcuts(actions: {
           },
         ]
       : []),
+    ...(actions.copyFromSet
+      ? [
+          {
+            key: "k",
+            action: actions.copyFromSet,
+            description: "Copy from character set",
+            context: "Editor",
+          },
+        ]
+      : []),
     ...(actions.zoomToFit
       ? [
           {
@@ -559,7 +589,8 @@ export function createEditorShortcuts(actions: {
     ...(actions.selectSelection
       ? [
           {
-            key: "s",
+            // Q, as S shifts the character down: listed after that shift, an S of its own never fired.
+            key: "q",
             action: actions.selectSelection,
             description: "Selection tool",
             context: "Drawing",
@@ -601,22 +632,6 @@ export function createEditorShortcuts(actions: {
           },
         ]
       : []),
-    ...(actions.deleteSelectionPixels
-      ? [
-          {
-            key: "Delete",
-            action: actions.deleteSelectionPixels,
-            description: "Delete selection pixels",
-            context: "Selection",
-          },
-          {
-            key: "Backspace",
-            action: actions.deleteSelectionPixels,
-            description: "Delete selection pixels",
-            context: "Selection",
-          },
-        ]
-      : []),
     ...(actions.cancelSelection
       ? [
           {
@@ -639,3 +654,41 @@ export function createEditorShortcuts(actions: {
       : []),
   ];
 }
+
+type EditorShortcutActions = Parameters<typeof createEditorShortcuts>[0];
+
+const HINT_KEY_NAMES: Record<string, string> = { Delete: "Del", Escape: "Esc" };
+
+/** A shortcut as a toolbar or menu shows it: "Ctrl+Shift+V", "Shift+R", "Del". */
+function shortcutHint(shortcut: KeyboardShortcut): string {
+  const key = shortcut.key.length === 1 ? shortcut.key.toUpperCase() : (HINT_KEY_NAMES[shortcut.key] ?? shortcut.key);
+  return `${shortcut.ctrl ? "Ctrl+" : ""}${shortcut.alt ? "Alt+" : ""}${shortcut.shift ? "Shift+" : ""}${key}`;
+}
+
+/**
+ * The key shown for each of the editor's actions, read from the table above.
+ *
+ * Toolbars and menus take their hints from here. Written by hand beside each
+ * button they had drifted: Selection, Rectangle, Ellipse and Copy From each
+ * showed a key that did something else.
+ */
+export const EDITOR_SHORTCUT_HINTS: Readonly<Partial<Record<keyof EditorShortcutActions, string>>> = (() => {
+  const names = new Map<() => void, keyof EditorShortcutActions>();
+  // Every action present, each standing for its own name.
+  const everyAction = new Proxy({} as Required<EditorShortcutActions>, {
+    get(made, name: keyof EditorShortcutActions) {
+      if (!made[name]) {
+        made[name] = () => {};
+        names.set(made[name], name);
+      }
+      return made[name];
+    },
+  });
+  const hints: Partial<Record<keyof EditorShortcutActions, string>> = {};
+  for (const shortcut of createEditorShortcuts(everyAction)) {
+    const name = names.get(shortcut.action);
+    // An action with two keys (Redo) shows its first.
+    if (name) hints[name] ??= shortcutHint(shortcut);
+  }
+  return hints;
+})();

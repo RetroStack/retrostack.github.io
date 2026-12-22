@@ -65,7 +65,7 @@ describe("createEditorShortcuts", () => {
 /**
  * The colliding bindings.
  *
- * The shortcut table reuses eleven keys across its eight contexts. Nothing
+ * The shortcut table reuses eleven letters across its eight contexts. Nothing
  * scopes dispatch to a context, though: `useKeyboardShortcutsBase` walks the
  * array in order and returns on the first match, so `context` is a label for
  * the help overlay and array order is the only tie-breaker. That makes these
@@ -97,6 +97,7 @@ describe("keys that appear more than once in the table", () => {
       "editMetadata",
       "resetChanges",
       "reorderCharacters",
+      "copyFromSet",
       "zoomToFit",
       "selectPencil",
       "selectBrush",
@@ -159,28 +160,31 @@ describe("keys that appear more than once in the table", () => {
     ["n", { ctrlKey: true }, "addCharacter"],
     ["e", {}, "exportSet"],
     ["e", { ctrlKey: true, shiftKey: true }, "shareSet"],
+    ["q", {}, "selectSelection"],
+    ["k", {}, "copyFromSet"],
   ])("%s with %o reaches %s", (key, init, expected) => {
     expect(fired(pressWith(key, init))).toEqual([expected]);
   });
 
   it.each([
-    ["Delete", "deleteSelected"],
-    ["Backspace", "deleteSelected"],
-  ])("%s reaches the sidebar's delete, not the selection's", (key, expected) => {
-    // Both contexts bind this key with no modifiers, so nothing distinguishes
-    // them at dispatch time. The Sidebar entry comes first in the array and
-    // therefore always wins - `deleteSelectionPixels` is unreachable from the
-    // keyboard. Pinned as the current behaviour.
+    ["Delete", "deleteSelectionPixels"],
+    ["Backspace", "deleteSelectionPixels"],
+  ])("%s reaches the selection's delete while pixels are selected, not the sidebar's", (key, expected) => {
+    // Both contexts bind this key with no modifiers, and the first entry in the
+    // array wins. The selection's entry is there only while pixels are selected
+    // (the page leaves its action out otherwise) and comes first: the sidebar's
+    // came first once, and Delete on a pixel selection took whole characters.
     expect(fired(pressWith(key))).toEqual([expected]);
   });
 
-  it("fires exactly one action for a bare s, never both bindings", () => {
-    // `s` is bound bare twice: shift-down in the Editor context and the
-    // selection tool in the Drawing context. First match wins, so the drawing
-    // binding never runs.
+  it("keeps a bare s for the shift, and gives the selection tool a key of its own", () => {
+    // `s` was bound bare twice: shift-down in the Editor context and the
+    // selection tool in the Drawing context, which first-match-wins never
+    // reached. The tool is on q.
     const actions = pressWith("s");
     expect(actions.shiftDown).toHaveBeenCalledTimes(1);
     expect(actions.selectSelection).not.toHaveBeenCalled();
+    expect(fired(pressWith("q"))).toEqual(["selectSelection"]);
   });
 
   it("does not dispatch on a key held with an undeclared modifier", () => {

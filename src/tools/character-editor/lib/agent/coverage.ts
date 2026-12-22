@@ -318,6 +318,7 @@ const EDITOR_SHORTCUTS: AgentCoverageMap<EditorShortcut, ToolName> = {
   deleteSelected: { tool: "charrom_edit_characters", op: "delete" },
   addCharacter: { tool: "charrom_edit_characters", op: "add" },
   duplicateSelected: { tool: "charrom_edit_characters", op: "duplicate" },
+  copyFromSet: { tool: "charrom_edit_characters", op: "copy" },
   showHelp: { excluded: "The shortcut sheet lists keys; agents read the tool descriptions instead." },
   navigatePrev: { tool: "charrom_select_characters", op: "move: previous" },
   navigateNext: { tool: "charrom_select_characters", op: "move: next" },

@@ -79,7 +79,7 @@ import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacter
 import { useAutoSave } from "@/tools/character-editor/hooks/useAutoSave";
 import { AutoSaveFailedBadge } from "@/core/editor/components/AutoSaveFailedBadge";
 import { RECOVERY_COPY_NOT_SAVED, useAutoSaveFailureNotice } from "@/core/editor/hooks/useAutoSaveFailureNotice";
-import { useKeyboardShortcuts, createEditorShortcuts } from "@/tools/character-editor/hooks/useKeyboardShortcuts";
+import { useKeyboardShortcuts, createEditorShortcuts, EDITOR_SHORTCUT_HINTS } from "@/tools/character-editor/hooks/useKeyboardShortcuts";
 import { useSnapshots } from "@/tools/character-editor/hooks/useSnapshots";
 import { useNotes } from "@/tools/character-editor/hooks/useNotes";
 import { useToolTipsOverlay } from "@/core/hooks/useToolContext";
@@ -820,6 +820,7 @@ export function Page() {
         editMetadata: () => modals.open("metadata"),
         resetChanges: handleReset,
         reorderCharacters: () => modals.open("reorder"),
+        copyFromSet: () => modals.open("copy"),
         zoomToFit: handleZoomToFit,
         // Drawing tools
         selectPencil: () => drawingTools.setTool("pencil"),
@@ -888,13 +889,13 @@ export function Page() {
       },
       {
         label: "Copy From...",
-        shortcut: "C",
+        shortcut: EDITOR_SHORTCUT_HINTS.copyFromSet,
         onClick: () => modals.open("copy"),
       },
       { label: "", onClick: () => {}, divider: true },
       {
         label: "Invert",
-        shortcut: "I",
+        shortcut: EDITOR_SHORTCUT_HINTS.invert,
         onClick: editor.invertSelected,
       },
       {
@@ -908,7 +909,7 @@ export function Page() {
       { label: "", onClick: () => {}, divider: true },
       {
         label: `Delete${isMultiSelect ? ` (${selectedCount})` : ""}`,
-        shortcut: "Del",
+        shortcut: EDITOR_SHORTCUT_HINTS.deleteSelected,
         onClick: () => {
           modals.open("delete-character-confirm");
         },
@@ -972,7 +973,7 @@ export function Page() {
           id: "reorder",
           label: "Reorder",
           tooltip: "Drag and drop to reorder characters",
-          shortcut: "O",
+          shortcut: EDITOR_SHORTCUT_HINTS.reorderCharacters,
           icon: <ReorderIcon className="w-4 h-4" />,
           onClick: () => modals.open("reorder"),
           priority: 0,
@@ -983,7 +984,7 @@ export function Page() {
           id: "goto",
           label: "Go to",
           tooltip: "Jump to a specific character by index",
-          shortcut: "G",
+          shortcut: EDITOR_SHORTCUT_HINTS.goToCharacter,
           icon: <SearchIcon className="w-4 h-4" />,
           onClick: () => modals.open("goto"),
           priority: 0,
@@ -992,7 +993,7 @@ export function Page() {
           id: "ascii-map",
           label: "ASCII Map",
           tooltip: "View all characters in a grid with ASCII codes",
-          shortcut: "M",
+          shortcut: EDITOR_SHORTCUT_HINTS.showAsciiMap,
           icon: <GridViewIcon className="w-4 h-4" />,
           onClick: () => modals.open("ascii-map"),
           priority: 0,
@@ -1025,7 +1026,7 @@ export function Page() {
           id: "text-preview",
           label: "Preview",
           tooltip: "Preview text rendered with this character set",
-          shortcut: "T",
+          shortcut: EDITOR_SHORTCUT_HINTS.showTextPreview,
           icon: <TextPreviewIcon className="w-4 h-4" />,
           onClick: () => modals.open("text-preview"),
           priority: 0,
@@ -1044,7 +1045,7 @@ export function Page() {
           id: "paste-hex",
           label: "Paste Hex",
           tooltip: "Paste hex data to import characters",
-          shortcut: "Ctrl+Shift+V",
+          shortcut: EDITOR_SHORTCUT_HINTS.pasteHex,
           icon: <PasteHexIcon className="w-4 h-4" />,
           onClick: () => modals.open("hex-paste"),
           priority: 0,
