@@ -23,6 +23,7 @@ import {
   type ImportErrorInfo,
   type ImportResult,
 } from "@/tools/binary-editor/lib/import/formats";
+import { saveFailureMessage } from "@/tools/binary-editor/lib/library/documentActions";
 import { importedDocument, importedName } from "@/tools/binary-editor/lib/library/newDocuments";
 import { indexedDBDocumentStorage } from "@/tools/binary-editor/lib/storage/storage";
 import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
@@ -196,7 +197,7 @@ export function Page() {
       setImportSuccess(true);
       setIsImporting(false);
     } catch (e) {
-      setError({ message: e instanceof Error ? e.message : "Failed to save document" });
+      setError({ message: saveFailureMessage(e) });
       setIsImporting(false);
     }
   }, [importResult, editableName, showToast]);
@@ -314,6 +315,14 @@ export function Page() {
                         <li key={i}>{warning}</li>
                       ))}
                     </ul>
+                  </div>
+                )}
+
+                {/* Why the library did not take it. The file form below draws the page's error
+                    too, but it is not there while this preview is. */}
+                {error && (
+                  <div role="alert" className="mt-4 p-3 bg-red-500/10 border border-red-500/30 rounded">
+                    <p className="text-sm text-red-400">{error.message}</p>
                   </div>
                 )}
 

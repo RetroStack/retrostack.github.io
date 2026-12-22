@@ -1460,6 +1460,10 @@ phase adds its line here.
 
 ### Phase 6 - Character, binary, ROM export and Files correctness
 
+- Binary ROM Editor: when Import to Library cannot save, the import
+  page says why ("Could not add it to the library: ..."), and for a full
+  browser storage what helps. The button came back on and nothing else
+  happened.
 - Binary ROM Editor: the Export Binary Data page uses the site's page
   layout. Its back link and title sat under the fixed header, and on a
   phone its three cards ran 110 px past the right edge of the screen.

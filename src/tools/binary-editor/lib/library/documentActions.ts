@@ -87,3 +87,17 @@ export function handOffFile(bytes: Uint8Array, fileName: string): void {
 
 /** Whether a hand-off failed because the browser's session storage is full. */
 export const isQuotaError = (error: unknown) => classifyStorageError(error) === "quota";
+
+/** What the Import page says when the library did not take the document: the reason, and for a full store what helps. */
+export function saveFailureMessage(error: unknown): string {
+  const kind = classifyStorageError(error);
+  const reason =
+    kind === "quota"
+      ? "the browser's storage is full. Delete documents you no longer need, then try again."
+      : kind === "unavailable"
+        ? "the browser's storage is unavailable (private mode, or site data is blocked)."
+        : error instanceof Error && error.message
+          ? error.message
+          : "it could not be saved.";
+  return `Could not add it to the library: ${reason}`;
+}

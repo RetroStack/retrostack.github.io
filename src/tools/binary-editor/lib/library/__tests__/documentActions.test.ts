@@ -10,6 +10,7 @@ import {
   exportHref,
   handOffFile,
   isQuotaError,
+  saveFailureMessage,
 } from "@/tools/binary-editor/lib/library/documentActions";
 import type { BinaryDocument, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
 
@@ -103,3 +104,26 @@ describe("handing a file to the editor", () => {
     expect(isQuotaError(Object.assign(new Error("full"), { name: "QuotaExceededError" }))).toBe(true);
   });
 });
+
+describe("saveFailureMessage", () => {
+  it("gives the reason a save failed", () => {
+    expect(saveFailureMessage(new Error("database is closed"))).toBe("Could not add it to the library: database is closed");
+  });
+
+  it("says what helps when the browser's storage is full", () => {
+    expect(saveFailureMessage(new DOMException("full", "QuotaExceededError"))).toBe(
+      "Could not add it to the library: the browser's storage is full. Delete documents you no longer need, then try again.",
+    );
+  });
+
+  it("says that storage is unavailable where the browser withholds it", () => {
+    expect(saveFailureMessage(new DOMException("denied", "SecurityError"))).toBe(
+      "Could not add it to the library: the browser's storage is unavailable (private mode, or site data is blocked).",
+    );
+  });
+
+  it("still ends in a sentence when the failure carries no reason", () => {
+    expect(saveFailureMessage(undefined)).toBe("Could not add it to the library: it could not be saved.");
+  });
+});
+

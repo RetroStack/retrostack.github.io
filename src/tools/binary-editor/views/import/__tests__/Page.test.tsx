@@ -226,24 +226,45 @@ describe("confirming the import", () => {
     expect(push).toHaveBeenCalledWith("/tools/binary-rom-editor");
   });
 
-  it("swallows a save failure: no success screen, and no message either", async () => {
-    /*
-     * `handleImport`'s catch sets `error`, but the block that renders `error`
-     * lives inside `{!importResult && …}` - and `importResult` is still set at
-     * that point, so the message has nowhere to appear. The user clicks Import
-     * to Library, the button re-enables, and nothing else changes.
-     *
-     * Pinned as it stands; the first half of this assertion is the guard that
-     * matters, and the second is the defect. Reported, not fixed.
-     */
+  /*
+   * The save's catch set the page's error, and the only place that draws it is
+   * the file form, which is not there while a preview is. So Import to Library
+   * came back on after a failed save and nothing else changed.
+   */
+  it("says why the library did not take the document, and keeps the preview to try again", async () => {
     saveDocument.mockRejectedValue(new Error("database is closed"));
     const user = await preview();
 
     await user.click(screen.getByRole("button", { name: "Import to Library" }));
 
-    await waitFor(() => expect(screen.getByRole("button", { name: "Import to Library" })).toBeEnabled());
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not add it to the library: database is closed");
     expect(screen.queryByText("Import Successful!")).not.toBeInTheDocument();
-    expect(screen.queryByText("database is closed")).not.toBeInTheDocument();
+    expect(screen.getByText("Import Preview")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Import to Library" })).toBeEnabled();
+    expect(toasts.filter((toast) => toast.kind === "success")).toEqual([]);
+  });
+
+  it("says that the browser's storage is full, and what to do about it", async () => {
+    saveDocument.mockRejectedValue(new DOMException("The quota has been exceeded.", "QuotaExceededError"));
+    const user = await preview();
+
+    await user.click(screen.getByRole("button", { name: "Import to Library" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not add it to the library: the browser's storage is full. Delete documents you no longer need, then try again.",
+    );
+  });
+
+  it("takes the reason away once the save goes through", async () => {
+    saveDocument.mockRejectedValueOnce(new Error("database is closed"));
+    const user = await preview();
+    await user.click(screen.getByRole("button", { name: "Import to Library" }));
+    await screen.findByRole("alert");
+
+    await user.click(screen.getByRole("button", { name: "Import to Library" }));
+
+    expect(await screen.findByText("Import Successful!")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("abandons the preview on Cancel", async () => {
