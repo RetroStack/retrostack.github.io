@@ -44,6 +44,7 @@ export const IC_74LS21_DEFINITION = defineDipDevice({
   description: "Dual 4-Input AND Gates (14-pin DIP)",
   category: "74xx-gates",
   table: PIN_TABLE,
+  passInvalidOn: { except: [] },
   sublabel: "Dual 4-AND",
 
   compute: (context: DeviceContext): ComputeResults => {

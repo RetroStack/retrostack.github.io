@@ -44,6 +44,7 @@ export const IC_74LS40_DEFINITION = defineDipDevice({
   description: "Dual 4-Input NAND Buffers (14-pin DIP)",
   category: "74xx-gates",
   table: PIN_TABLE,
+  passInvalidOn: { except: [] },
   sublabel: "Dual 4-NAND Buf",
 
   compute: (context: DeviceContext): ComputeResults => {

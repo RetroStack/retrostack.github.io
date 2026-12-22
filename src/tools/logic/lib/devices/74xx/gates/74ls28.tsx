@@ -46,6 +46,7 @@ export const IC_74LS28_DEFINITION = defineDipDevice({
   description: "Quad 2-Input NOR Buffers (14-pin DIP)",
   category: "74xx-gates",
   table: PIN_TABLE,
+  passInvalidOn: { except: [] },
   sublabel: "Quad NOR Buf",
 
   compute: (context: DeviceContext): ComputeResults => {

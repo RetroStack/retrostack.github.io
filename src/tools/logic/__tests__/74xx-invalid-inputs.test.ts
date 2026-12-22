@@ -10,7 +10,8 @@
  * did not add it and the 74LS83 added it as 0.
  *
  * The rule here is the one the well-behaved ones kept, held for every part of
- * the four folders: put a part's inputs at some levels, and take one input
+ * the five folders, the gates among them (the 74LS00 passed an Invalid on and
+ * the 74LS05 made it a level): put a part's inputs at some levels, and take one input
  * that is no control. If an output differs between that input LOW and that
  * input HIGH, the input decides it there, and with the input Invalid the
  * output has to be Invalid. Where the output is the same either way, it may
@@ -25,12 +26,22 @@ import type { DeviceDefinition } from "@/tools/logic/lib/devices/index";
 import { withInvalidPassedOn } from "@/tools/logic/lib/devices/shared/invalid-inputs";
 import type { ComputeResults, DeviceContext, SignalValue } from "@/tools/logic/lib/types";
 
-const FOLDERS = ["74xx-arithmetic", "74xx-buffers", "74xx-encoders", "74xx-mux"];
+const FOLDERS = ["74xx-arithmetic", "74xx-buffers", "74xx-encoders", "74xx-gates", "74xx-mux"];
 
 /** Enables, strobes, direction, blanking and lamp test, by the names these parts give them. */
 const CONTROL = /^(\d?OE|\d?G\d?[AB]?|GAB|GBA|DIR|EI|BI|LT|RBI)$/;
 /** Data inputs that carry a control's name: the parity inputs G, and the carry generate inputs G0 to G3. */
-const DATA_ALL_THE_SAME: Record<string, RegExp> = { "74LS180": /^G$/, "74LS280": /^G$/, "74LS182": /^G\d$/ };
+const DATA_ALL_THE_SAME: Record<string, RegExp> = {
+  "74LS180": /^G$/,
+  "74LS280": /^G$/,
+  "74LS182": /^G\d$/,
+  // The wide gates letter their inputs A to H and beyond.
+  "74LS30": /^G$/,
+  "74LS54": /^G$/,
+  "74LS55": /^G$/,
+  "74LS133": /^G$/,
+  "74LS134": /^G$/,
+};
 
 /**
  * Parts that keep what they are given: a latch or a register stores a level,
@@ -51,7 +62,7 @@ const PARTS = Object.entries(ALL).filter(([type, definition]) => FOLDERS.include
 
 describe("an Invalid input makes Invalid the outputs it decides", () => {
   it("covers the four folders", () => {
-    expect(PARTS.length).toBeGreaterThanOrEqual(66);
+    expect(PARTS.length).toBeGreaterThanOrEqual(105);
     for (const type of STORES_ITS_INPUTS) expect(ALL[type]).toBeDefined();
   });
 
@@ -66,6 +77,8 @@ describe("an Invalid input makes Invalid the outputs it decides", () => {
     let seed = [...type].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 7);
     const bit = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) >>> 16) & 1;
     const settings: Array<Map<string, SignalValue>> = [new Map(inputs.map((name) => [name, false])), new Map(inputs.map((name) => [name, true]))];
+    // And the data all one way with the controls the other: a wide gate behind an active-low enable decides nothing otherwise.
+    settings.push(new Map(inputs.map((name) => [name, data.includes(name)])), new Map(inputs.map((name) => [name, !data.includes(name)])));
     for (let i = 0; i < 24; i += 1) settings.push(new Map(inputs.map((name) => [name, bit() === 1])));
 
     const cleaned = new Set<string>();

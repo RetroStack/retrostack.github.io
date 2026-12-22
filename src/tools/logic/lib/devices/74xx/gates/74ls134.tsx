@@ -50,6 +50,7 @@ export const IC_74LS134_DEFINITION = defineDipDevice({
   description: "12-Input NAND Gate with Tri-State (16-pin DIP)",
   category: "74xx-gates",
   table: PIN_TABLE,
+  passInvalidOn: { except: ["OE"] },
   sublabel: "12-NAND 3S",
 
   compute: (context: DeviceContext): ComputeResults => {

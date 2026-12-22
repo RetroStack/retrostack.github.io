@@ -46,6 +46,7 @@ export const IC_74LS15_DEFINITION = defineDipDevice({
   description: "Triple 3-Input AND Gates with Open Collector (14-pin DIP)",
   category: "74xx-gates",
   table: PIN_TABLE,
+  passInvalidOn: { except: [] },
   sublabel: "3x3 AND OC",
 
   compute: (context: DeviceContext): ComputeResults => {

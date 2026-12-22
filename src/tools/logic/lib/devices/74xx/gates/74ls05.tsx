@@ -46,6 +46,7 @@ export const IC_74LS05_DEFINITION = defineDipDevice({
   description: "Hex Inverters with Open Collector (14-pin DIP)",
   category: "74xx-gates",
   table: PIN_TABLE,
+  passInvalidOn: { except: [] },
   sublabel: "Hex Inv OC",
 
   compute: (context: DeviceContext): ComputeResults => {

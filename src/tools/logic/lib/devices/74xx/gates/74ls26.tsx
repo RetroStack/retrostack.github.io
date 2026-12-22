@@ -46,6 +46,7 @@ export const IC_74LS26_DEFINITION = defineDipDevice({
   description: "Quad 2-Input NAND Gates High Voltage (14-pin DIP)",
   category: "74xx-gates",
   table: PIN_TABLE,
+  passInvalidOn: { except: [] },
   sublabel: "Quad NAND HV",
 
   compute: (context: DeviceContext): ComputeResults => {

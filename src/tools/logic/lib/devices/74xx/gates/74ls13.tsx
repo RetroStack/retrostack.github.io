@@ -44,6 +44,7 @@ export const IC_74LS13_DEFINITION = defineDipDevice({
   description: "Dual 4-Input NAND Schmitt Trigger (14-pin DIP)",
   category: "74xx-gates",
   table: PIN_TABLE,
+  passInvalidOn: { except: [] },
   sublabel: "Dual 4-NAND ST",
 
   compute: (context: DeviceContext): ComputeResults => {

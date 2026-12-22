@@ -47,6 +47,7 @@ export const IC_74LS132_DEFINITION = defineDipDevice({
   description: "Quad 2-Input NAND Schmitt Trigger (14-pin DIP)",
   category: "74xx-gates",
   table: PIN_TABLE,
+  passInvalidOn: { except: [] },
   sublabel: "NAND Schmitt",
 
   compute: (context: DeviceContext): ComputeResults => {

@@ -47,6 +47,7 @@ export const IC_74LS12_DEFINITION = defineDipDevice({
   description: "Triple 3-Input NAND Gates with Open Collector (14-pin DIP)",
   category: "74xx-gates",
   table: PIN_TABLE,
+  passInvalidOn: { except: [] },
   sublabel: "3x3 NAND OC",
 
   compute: (context: DeviceContext): ComputeResults => {

@@ -279,7 +279,7 @@ have, and an output that comes out differently is Invalid
 (`devices/shared/invalid-inputs.ts`). The inputs in `except` are the enables,
 strobes and blanking inputs: those keep the rule that anything but the
 asserting level is "not asserted". `74xx-invalid-inputs.test.ts` holds every
-part in `arithmetic/`, `buffers/`, `encoders/` and `mux/` to it.
+part in `arithmetic/`, `buffers/`, `encoders/`, `gates/` and `mux/` to it.
 
 **Table fields:**
 - `pinCount` - 14, 16, 20 or 24; sets the body height (one slot per pin per side).

@@ -47,6 +47,7 @@ export const IC_74LS17_DEFINITION = defineDipDevice({
   description: "Hex Buffer/Driver Open Collector HV (14-pin DIP)",
   category: "74xx-gates",
   table: PIN_TABLE,
+  passInvalidOn: { except: [] },
   sublabel: "Hex Buf OC",
 
   compute: (context: DeviceContext): ComputeResults => {

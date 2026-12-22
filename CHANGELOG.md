@@ -918,6 +918,9 @@ phase adds its line here.
 
 ### Phase 5 - Logic, GAL, KiCad and corpus correctness
 
+- Logic Simulator: 22 of the 74xx gates pass an Invalid input on to the
+  output it decides, as the 74LS00 and its like did. A conflict on an
+  input of a 74LS05, a 74LS132 or a 74LS38 came out as a clean level.
 - Logic Simulator: a change to a device's settings or to a pin's options
   reaches its pins at the next tick. A constant kept driving its old
   value in Debug, and an input made inverting kept reading the old

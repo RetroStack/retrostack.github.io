@@ -44,6 +44,7 @@ export const IC_74LS22_DEFINITION = defineDipDevice({
   description: "Dual 4-Input NAND Gates Open Collector (14-pin DIP)",
   category: "74xx-gates",
   table: PIN_TABLE,
+  passInvalidOn: { except: [] },
   sublabel: "Dual 4-NAND OC",
 
   compute: (context: DeviceContext): ComputeResults => {
