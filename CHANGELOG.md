@@ -2623,3 +2623,13 @@ Landed early, as the part needed before Phase 2:
   shows. The BPM box now offers 40 to 300, the range the song has
   always been held to; it used to offer 20 to 400. The boxes are a
   new shared `NumberField`.
+
+### Phase 11 - Product-code consolidation
+
+- Character ROM export: the combined PNG of several sets is drawn by
+  the routine that draws a sheet of one set, in cells of the largest
+  set, where it was a second copy of that routine. The multi-page
+  reference PDF puts each sheet's canvas straight onto its page; it
+  used to encode the sheet as a PNG, read that back and load it into
+  an image only to learn the canvas's size. One routine fits a sheet
+  to a page for both PDF exports. The files come out as before.

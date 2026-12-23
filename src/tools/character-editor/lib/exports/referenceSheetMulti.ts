@@ -9,7 +9,7 @@
 import type { CharacterSet } from "@/tools/character-editor/lib/types";
 import type { ReferenceSheetOptions } from "./types";
 import type { ReferenceSheetFormatOptions } from "./wizardTypes";
-import { exportToReferenceSheet, exportToReferenceSheetPdf } from "./referenceSheet";
+import { addCanvasPage, exportToReferenceSheet, exportToReferenceSheetPdf, generateReferenceSheetCanvas } from "./referenceSheet";
 import { jsPDF } from "jspdf";
 import { zipOfSetFiles, type SetFile } from "@/tools/character-editor/lib/exports/zipEntries";
 
@@ -30,49 +30,17 @@ export async function exportToMultiPagePdf(
     format: "a4",
   });
 
-  const maxWidth = 210; // A4 width in mm
-  const maxHeight = 297; // A4 height in mm
-  const margin = 10; // mm
+  // Every page is A4 portrait, whatever the shape of the sheet on it.
+  const page = { width: 210, height: 297 };
 
-  for (let i = 0; i < characterSets.length; i++) {
-    const cs = characterSets[i];
-
-    // Add new page for subsequent character sets
-    if (i > 0) {
-      pdf.addPage();
-    }
-
-    // Create canvas for this character set
-    const sheetOptions: ReferenceSheetOptions = {
-      ...referenceSheetOptions,
-      title: cs.metadata.name,
-    };
-
-    // Generate the reference sheet as a blob and convert to data URL
-    const blob = await exportToReferenceSheet(cs.characters, cs.config, sheetOptions);
-    const imgData = await blobToDataUrl(blob);
-
-    // Get image dimensions from the blob
-    const dimensions = await getImageDimensions(imgData);
-
-    // Calculate scale to fit on page
-    const availableWidth = maxWidth - 2 * margin;
-    const availableHeight = maxHeight - 2 * margin;
-
-    const scaleX = availableWidth / (dimensions.width / 3.78);
-    const scaleY = availableHeight / (dimensions.height / 3.78);
-    const pdfScale = Math.min(scaleX, scaleY, 1);
-
-    const pdfWidth = (dimensions.width / 3.78) * pdfScale;
-    const pdfHeight = (dimensions.height / 3.78) * pdfScale;
-
-    // Center the image on the page
-    const xOffset = margin + (availableWidth - pdfWidth) / 2;
-    const yOffset = margin + (availableHeight - pdfHeight) / 2;
-
-    // Add image to PDF
-    pdf.addImage(imgData, "PNG", xOffset, yOffset, pdfWidth, pdfHeight);
-  }
+  characterSets.forEach((cs, i) => {
+    // The first set uses the page the document starts with.
+    if (i > 0) pdf.addPage();
+    // Drawn straight onto the page. The sheet used to be encoded as a PNG,
+    // read back as a data URL and loaded into an image, only to learn the
+    // size of the canvas it had come from.
+    addCanvasPage(pdf, generateReferenceSheetCanvas(cs.characters, cs.config, { ...referenceSheetOptions, title: cs.metadata.name }), page);
+  });
 
   return pdf.output("blob");
 }
@@ -103,36 +71,4 @@ export async function exportToReferenceSheetZip(
   }
 
   return zipOfSetFiles(files);
-}
-
-/**
- * Convert a Blob to a data URL
- */
-function blobToDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      if (typeof reader.result === "string") {
-        resolve(reader.result);
-      } else {
-        reject(new Error("Failed to convert blob to data URL"));
-      }
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(blob);
-  });
-}
-
-/**
- * Get image dimensions from a data URL
- */
-function getImageDimensions(dataUrl: string): Promise<{ width: number; height: number }> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      resolve({ width: img.width, height: img.height });
-    };
-    img.onerror = reject;
-    img.src = dataUrl;
-  });
 }

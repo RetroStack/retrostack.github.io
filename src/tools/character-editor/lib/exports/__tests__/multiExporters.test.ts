@@ -1,11 +1,15 @@
 const pdfPages: number[] = [];
+/** What each page was given: the image, and where and how large it was put, in millimetres. */
+const pdfImages: { data: string; x: number; y: number; width: number; height: number }[] = [];
 
 jest.mock("jspdf", () => ({
   jsPDF: class {
     constructor() {
       pdfPages.push(1);
     }
-    addImage() {}
+    addImage(data: string, _format: string, x: number, y: number, width: number, height: number) {
+      pdfImages.push({ data, x, y, width, height });
+    }
     addPage() {
       pdfPages[pdfPages.length - 1] += 1;
     }
@@ -118,6 +122,7 @@ async function zipEntries(blob: Blob): Promise<string[]> {
 beforeEach(() => {
   installCanvas2D();
   pdfPages.length = 0;
+  pdfImages.length = 0;
 });
 afterEach(uninstallCanvas2D);
 
@@ -222,6 +227,33 @@ describe("exportToMultiPagePdf", () => {
     // The first set uses the page jsPDF creates; only later ones add.
     await exportToMultiPagePdf([set("A")], sheetOptions());
     expect(pdfPages[0]).toBe(1);
+  });
+
+  it("puts each set's sheet on its page as a PNG, centred inside the margins and never enlarged", async () => {
+    await exportToMultiPagePdf([set("A", 4), set("B", 200)], sheetOptions());
+
+    expect(pdfImages).toHaveLength(2);
+    for (const image of pdfImages) {
+      expect(image.data.startsWith("data:image/png;base64,")).toBe(true);
+      // A4 portrait is 210 by 297 mm, with 10 mm kept clear on every side.
+      expect(image.x + image.width / 2).toBeCloseTo(105, 6);
+      expect(image.y + image.height / 2).toBeCloseTo(148.5, 6);
+      expect(image.width).toBeLessThanOrEqual(190);
+      expect(image.height).toBeLessThanOrEqual(277);
+    }
+    // The second sheet holds fifty times the characters: it is the larger image.
+    expect(pdfImages[1]!.height).toBeGreaterThan(pdfImages[0]!.height);
+  });
+
+  it("fits a sheet to the page from its own size in pixels, at 96 to the inch", async () => {
+    await exportToMultiPagePdf([set("A", 4)], sheetOptions());
+
+    // 3.78 pixels to the millimetre; shrunk to fit inside the margins, never enlarged.
+    const sheet = lastCanvas();
+    const [widthMm, heightMm] = [sheet.width / 3.78, sheet.height / 3.78];
+    const fit = Math.min(190 / widthMm, 277 / heightMm, 1);
+    expect(pdfImages[0]!.width).toBeCloseTo(widthMm * fit, 6);
+    expect(pdfImages[0]!.height).toBeCloseTo(heightMm * fit, 6);
   });
 });
 

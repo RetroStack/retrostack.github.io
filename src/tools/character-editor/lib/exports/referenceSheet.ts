@@ -32,7 +32,7 @@ function getAsciiLabel(code: number): string {
  * Generate Reference Sheet Canvas
  * Creates a canvas with the printable reference
  */
-function generateReferenceSheetCanvas(
+export function generateReferenceSheetCanvas(
   characters: Character[],
   config: CharacterSetConfig,
   options: ReferenceSheetOptions
@@ -523,46 +523,39 @@ export async function exportToReferenceSheetPdf(
 ): Promise<Blob> {
   const canvas = generateReferenceSheetCanvas(characters, config, options);
 
-  // Get canvas dimensions
-  const imgWidth = canvas.width;
-  const imgHeight = canvas.height;
-
-  // Determine PDF orientation and size
-  const isLandscape = imgWidth > imgHeight;
-  const orientation = isLandscape ? "landscape" : "portrait";
-
-  // Create PDF with appropriate size
-  // Use the image aspect ratio to determine page dimensions
-  const maxWidth = isLandscape ? 297 : 210; // A4 dimensions in mm
-  const maxHeight = isLandscape ? 210 : 297;
-
-  // Calculate scale to fit image on page with margins
-  const margin = 10; // mm
-  const availableWidth = maxWidth - 2 * margin;
-  const availableHeight = maxHeight - 2 * margin;
-
-  const scaleX = availableWidth / (imgWidth / 3.78); // Convert px to mm (assuming 96 DPI)
-  const scaleY = availableHeight / (imgHeight / 3.78);
-  const pdfScale = Math.min(scaleX, scaleY, 1); // Don't scale up
-
-  const pdfWidth = (imgWidth / 3.78) * pdfScale;
-  const pdfHeight = (imgHeight / 3.78) * pdfScale;
-
-  // Center the image on the page
-  const xOffset = margin + (availableWidth - pdfWidth) / 2;
-  const yOffset = margin + (availableHeight - pdfHeight) / 2;
-
-  // Create PDF
+  // A sheet wider than it is tall gets a landscape page.
+  const isLandscape = canvas.width > canvas.height;
   const pdf = new jsPDF({
-    orientation,
+    orientation: isLandscape ? "landscape" : "portrait",
     unit: "mm",
     format: "a4",
   });
 
-  // Add canvas as image
-  const imgData = canvas.toDataURL("image/png");
-  pdf.addImage(imgData, "PNG", xOffset, yOffset, pdfWidth, pdfHeight);
+  addCanvasPage(pdf, canvas, isLandscape ? { width: 297, height: 210 } : { width: 210, height: 297 });
 
   // Return as blob
   return pdf.output("blob");
+}
+
+/**
+ * Put a drawn sheet on the PDF's current page: shrunk to fit inside the
+ * margins, never enlarged, and centred. The page's size is in millimetres.
+ * One routine for a PDF of one sheet and a PDF of several.
+ */
+export function addCanvasPage(pdf: jsPDF, canvas: HTMLCanvasElement, page: { width: number; height: number }): void {
+  const margin = 10; // mm
+  const availableWidth = page.width - 2 * margin;
+  const availableHeight = page.height - 2 * margin;
+
+  // Pixels to millimetres, at 96 to the inch.
+  const widthMm = canvas.width / 3.78;
+  const heightMm = canvas.height / 3.78;
+  const fit = Math.min(availableWidth / widthMm, availableHeight / heightMm, 1);
+
+  const pdfWidth = widthMm * fit;
+  const pdfHeight = heightMm * fit;
+  const xOffset = margin + (availableWidth - pdfWidth) / 2;
+  const yOffset = margin + (availableHeight - pdfHeight) / 2;
+
+  pdf.addImage(canvas.toDataURL("image/png"), "PNG", xOffset, yOffset, pdfWidth, pdfHeight);
 }
