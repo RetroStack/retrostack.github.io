@@ -48,12 +48,13 @@ describe("the assembly converter's Copy", () => {
     expect(written).toEqual(["    MVI A,1\n"]);
   });
 
-  it("says why when the browser refuses the clipboard", async () => {
+  it("says so when the browser refuses the clipboard, in the site's words", async () => {
     refuse = new Error("Document is not focused.");
 
     fireEvent.click(withOutput());
 
-    expect(await screen.findByText(/Could not copy to clipboard: Document is not focused\./)).toBeTruthy();
+    expect(await screen.findByText("The browser refused access to the clipboard.")).toBeTruthy();
+    expect(screen.queryByText("Output copied")).toBeNull();
   });
 });
 

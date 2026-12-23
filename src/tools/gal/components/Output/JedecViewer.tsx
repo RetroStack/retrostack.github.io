@@ -10,7 +10,8 @@
  * - Copy to clipboard
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
+import { useCopyFeedback } from '@/core/hooks/useCopyFeedback';
 import { downloadText } from '@/core/lib/downloadFile';
 import { jedecFileName } from '@/tools/gal/lib/files';
 
@@ -38,37 +39,11 @@ export function JedecViewer({
    * Copy gave no confirmation at all: the button looked identical before and
    * after, so the only way to know it had worked was to paste somewhere.
    */
-  const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const { state: copy, copy: copyToClipboard } = useCopyFeedback();
 
-  useEffect(() => {
-    if (copy === 'idle') return;
-    const timer = setTimeout(() => setCopy('idle'), 2000);
-    return () => clearTimeout(timer);
-  }, [copy]);
-
-  const handleCopy = useCallback(async () => {
-    // "Copied" is said only of a copy that was made. It was said whatever
-    // had happened, a browser's refusal included.
-    let copied: boolean;
-    try {
-      await navigator.clipboard.writeText(jedecText);
-      copied = true;
-    } catch {
-      // Fallback for older browsers, which answers whether it copied
-      const textarea = document.createElement('textarea');
-      textarea.value = jedecText;
-      document.body.appendChild(textarea);
-      try {
-        textarea.select();
-        copied = document.execCommand('copy');
-      } catch {
-        copied = false;
-      } finally {
-        document.body.removeChild(textarea);
-      }
-    }
-    setCopy(copied ? 'copied' : 'failed');
-  }, [jedecText]);
+  // "Copied" is said only of a copy that was made. It was said whatever
+  // had happened, a browser's refusal included.
+  const handleCopy = useCallback(() => void copyToClipboard(jedecText), [copyToClipboard, jedecText]);
 
   return (
     <div className="h-full flex flex-col">

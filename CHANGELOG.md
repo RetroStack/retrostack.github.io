@@ -2449,6 +2449,14 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 10 - Shared foundations
 
+- Copying has one implementation, `copyText` in `core/lib/clipboard`,
+  and a button's "Copied" one hook, `useCopyFeedback`. The copy tries
+  the clipboard, then the older select-and-copy way, and answers
+  whether the text got there and why not. The IDE's copy and paste
+  and the GAL Assembler's JEDEC Copy use it; in the IDE a copy now
+  also works where the page is served without a clipboard (plain
+  HTTP on a local network), and a refusal is said in the site's
+  words.
 - What a person is told when the file system refuses comes from one
   place, `describeVfsError`. A locked file says what to do about it
   ("Unlock it in Files to change it."). A file that is gone says so
