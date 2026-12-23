@@ -1788,6 +1788,12 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Substitution Finder: its two lists say when they stop short. The
+  substitutes stop at 60 and the search matches at 25, and neither said
+  so: "60 parts could stand in" read as the number there are. It now
+  reads "106 parts could stand in · the best 60 shown", and the search
+  "25 of N matches shown. Keep typing to narrow them down." The agent's
+  tools report `found` beside what they list.
 - Datasheets: the list says how many parts there are and reaches all of
   them. It stopped at 200 and gave that as the count ("200 of 2533
   parts" with nothing typed), so 2,333 parts could be reached only by

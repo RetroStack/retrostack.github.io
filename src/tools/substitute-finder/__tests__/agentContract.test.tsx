@@ -42,9 +42,21 @@ runAgentContracts({
         assert: (outcome) => {
           const { matches } = data<{ matches: { part: string; pins: number }[] }>(outcome);
           expect(matches[0]).toMatchObject({ part: "2764", pins: 28 });
+          expect(data<{ found: number }>(outcome).found).toBe(matches.length);
           expect(matches.map((match) => match.part)).toContain("2764A");
           expect((screen.getByLabelText("Search for the part in the socket") as HTMLInputElement).value).toBe("2764");
           expect(screen.getByText("2764A", { exact: true })).toBeInTheDocument();
+        },
+      },
+      {
+        // The box lists 25. A search that matches more says how many, so that it can be narrowed.
+        name: "says how many parts match when more do than it returns",
+        input: { query: "74LS" },
+        assert: (outcome) => {
+          const { matches, found } = data<{ matches: unknown[]; found: number }>(outcome);
+          expect(matches).toHaveLength(25);
+          expect(found).toBeGreaterThan(25);
+          expect(screen.getByText(`25 of ${found} matches shown. Keep typing to narrow them down.`)).toBeInTheDocument();
         },
       },
     ],
@@ -56,6 +68,8 @@ runAgentContracts({
           const { socket, total, byOutcome } = summary(outcome);
           expect(socket).toMatchObject({ part: "2764", pins: 28 });
           expect(total).toBe(29);
+          // All of them listed: as many found as there are.
+          expect(data<{ found: number }>(outcome).found).toBe(29);
           expect(byOutcome[0]).toEqual({ outcome: "Drop-in", parts: expect.arrayContaining(["TS27C64"]) });
           expect(screen.getByText("29 parts could stand in")).toBeInTheDocument();
         },
@@ -84,7 +98,10 @@ runAgentContracts({
           await call("finder_choose_part", { part: "2764" });
         },
         assert: (outcome) => {
+          // Sixty are listed, of more that fit: the tool says both, as the page does.
           expect(summary(outcome)).toMatchObject({ total: 60 });
+          expect(data<{ found: number }>(outcome).found).toBeGreaterThan(60);
+          expect(screen.getByText(new RegExp(`^${data<{ found: number }>(outcome).found} parts could stand in · the best 60 shown$`))).toBeInTheDocument();
           expect(screen.getByRole("switch", { name: "Include parts that fit but do a different job" })).toBeChecked();
         },
       },

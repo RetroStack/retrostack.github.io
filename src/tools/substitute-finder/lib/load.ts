@@ -103,6 +103,9 @@ export function findPackages(rows: readonly FootprintRow[], part: string): Footp
   return rows.filter((row) => row.part.toUpperCase() === wanted || row.key === wanted);
 }
 
+/** How many matches the search box lists. More than that is a search to narrow, not a list to read. */
+export const SEARCH_LIMIT = 25;
+
 /**
  * Rows matching what someone typed, best first.
  *
@@ -110,7 +113,7 @@ export function findPackages(rows: readonly FootprintRow[], part: string): Footp
  * description. A part with several packages appears once per package, because
  * which socket is on the board is the question being asked.
  */
-export function searchRows(rows: readonly FootprintRow[], query: string, limit = 25): FootprintRow[] {
+export function searchRows(rows: readonly FootprintRow[], query: string, limit = SEARCH_LIMIT): FootprintRow[] {
   const q = query.trim().toUpperCase();
   if (q.length < 2) return [];
   const scored: Array<{ row: FootprintRow; score: number }> = [];

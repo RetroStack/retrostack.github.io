@@ -29,6 +29,7 @@ import {
   findPackages,
   FOOTPRINTS_LOAD_ERROR,
   loadFootprints,
+  SEARCH_LIMIT,
   searchRows,
   toCandidate,
   toSocket,
@@ -222,15 +223,20 @@ export function Page() {
     }
   }
 
-  const matches = useMemo(() => (rows ? searchRows(rows, query) : []), [rows, query]);
+  /*
+   * Both lists stop short: the matches at `SEARCH_LIMIT`, the substitutes at
+   * `FIT_LIMIT`. All of each is found first, so that the page can say how
+   * many there are. It used to give the number shown as the number there
+   * were.
+   */
+  const allMatches = useMemo(() => (rows ? searchRows(rows, query, Infinity) : []), [rows, query]);
+  const matches = useMemo(() => allMatches.slice(0, SEARCH_LIMIT), [allMatches]);
 
-  const fits = useMemo(() => {
+  const allFits = useMemo(() => {
     if (!rows || !socket) return [];
-    return findSubstitutes(toSocket(socket), rows.map(toCandidate), {
-      includeDifferentFunction,
-      limit: FIT_LIMIT,
-    });
+    return findSubstitutes(toSocket(socket), rows.map(toCandidate), { includeDifferentFunction });
   }, [rows, socket, includeDifferentFunction]);
+  const fits = useMemo(() => allFits.slice(0, FIT_LIMIT), [allFits]);
 
   const grouped = useMemo(() => groupFits(fits), [fits]);
 
@@ -245,6 +251,7 @@ export function Page() {
     socket,
     includeDifferentFunction,
     fits,
+    found: allFits.length,
     search,
     choose: setSocket,
     setIncludeDifferentFunction,
@@ -297,6 +304,11 @@ export function Page() {
             ))}
           </ul>
         )}
+        {!socket && allMatches.length > matches.length && (
+          <p className="mt-3 text-xs text-gray-400" role="status">
+            {matches.length} of {allMatches.length} matches shown. Keep typing to narrow them down.
+          </p>
+        )}
       </div>
 
       {socket && (
@@ -319,7 +331,8 @@ export function Page() {
             <div className="flex-1">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
                 <p className="text-xs text-gray-400">
-                  {fits.length} part{fits.length === 1 ? "" : "s"} could stand in
+                  {allFits.length} part{allFits.length === 1 ? "" : "s"} could stand in
+                  {allFits.length > fits.length ? ` · the best ${fits.length} shown` : ""}
                 </p>
                 <label className="flex items-center gap-2 text-sm text-gray-300">
                   <ToggleSwitch

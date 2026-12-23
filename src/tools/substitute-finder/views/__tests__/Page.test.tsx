@@ -4,7 +4,7 @@
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { FootprintRow } from "@/tools/substitute-finder/lib/load";
 import { Page } from "../Page";
 
@@ -139,6 +139,42 @@ describe("parts that fit but do a different job", () => {
     expect(order).toContain(false);
     expect(order).toEqual([...order].sort((a, b) => Number(b) - Number(a)));
     expect(order[0]).toBe(true);
+  });
+});
+
+/*
+ * Two lists here stop short: the matches under the search box at 25, and the
+ * substitutes at 60. Neither said so. "60 parts could stand in" read as the
+ * number there are, and the matches as all there were.
+ */
+describe("lists that stop short", () => {
+  it("say how many parts fit, and how many of them are shown", async () => {
+    open("part=74LS00");
+    await screen.findByText("In the socket");
+    // Eleven do the same job: all shown, and nothing more to say.
+    expect(screen.getByText("11 parts could stand in")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("switch", { name: "Include parts that fit but do a different job" }));
+
+    expect(screen.getByText("106 parts could stand in · the best 60 shown")).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(60);
+  });
+
+  it("say how many parts match what was typed, when more do than are listed", async () => {
+    open("");
+    await screen.findByLabelText("Search for the part in the socket");
+    await screen.findByText(/Which part is in the board/);
+    await waitFor(() => expect(screen.queryByText(/Loading the datasheet corpus/)).toBeNull());
+
+    fireEvent.change(searchBox(), { target: { value: "74LS" } });
+
+    const matching = CORPUS.filter((row) => row.part.toUpperCase().includes("74LS") || (row.description ?? "").toUpperCase().includes("74LS")).length;
+    expect(matching).toBeGreaterThan(25);
+    expect(screen.getByText(`25 of ${matching} matches shown. Keep typing to narrow them down.`)).toBeInTheDocument();
+
+    // A search that all fits says nothing of the kind.
+    fireEvent.change(searchBox(), { target: { value: "2764" } });
+    expect(screen.queryByText(/matches shown/)).toBeNull();
   });
 });
 

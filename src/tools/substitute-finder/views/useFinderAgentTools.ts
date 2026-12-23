@@ -14,7 +14,7 @@ import { AgentToolError } from "@/core/agent/lib/registry";
 import type { Fit } from "@/resources/catalog/lib/substitution/search";
 import { FINDER_SPECS } from "@/tools/substitute-finder/lib/agent/specs";
 import { describeFit, groupFits, OUTCOME_LABEL } from "@/tools/substitute-finder/lib/fits";
-import { findPackages, FOOTPRINTS_LOAD_ERROR, searchRows, type FootprintRow } from "@/tools/substitute-finder/lib/load";
+import { findPackages, FOOTPRINTS_LOAD_ERROR, SEARCH_LIMIT, searchRows, type FootprintRow } from "@/tools/substitute-finder/lib/load";
 
 export interface FinderAgentState {
   rows: FootprintRow[] | null;
@@ -22,6 +22,8 @@ export interface FinderAgentState {
   socket: FootprintRow | null;
   includeDifferentFunction: boolean;
   fits: Fit[];
+  /** Every part that fits, of which `fits` are the ones listed. */
+  found: number;
   /** What typing in the search box does: the query, and no part chosen. */
   search(query: string): void;
   choose(row: FootprintRow): void;
@@ -50,11 +52,13 @@ export function useFinderAgentTools(state: FinderAgentState): void {
 
   /** What the results column heads say: the count, and the parts under each outcome. */
   const summary = () => {
-    const { socket, fits, includeDifferentFunction } = latest.current;
+    const { socket, fits, found, includeDifferentFunction } = latest.current;
     return {
       socket: socket ? describeRow(socket) : null,
       differentFunction: includeDifferentFunction,
+      // `total` are listed, the best of the `found` that fit.
       total: fits.length,
+      found,
       byOutcome: groupFits(fits).map((group) => ({ outcome: OUTCOME_LABEL[group.outcome], parts: group.fits.map((fit) => fit.candidate.part) })),
     };
   };
@@ -65,7 +69,9 @@ export function useFinderAgentTools(state: FinderAgentState): void {
       finder_search_parts: ({ query }, ctx) => {
         const rows = loaded();
         ctx.commit(() => latest.current.search(query));
-        return { matches: searchRows(rows, query).map(describeRow) };
+        const matching = searchRows(rows, query, Infinity);
+        // `matches` are the ones the box lists, the best of the `found` that match.
+        return { matches: matching.slice(0, SEARCH_LIMIT).map(describeRow), found: matching.length };
       },
       finder_choose_part: ({ part, pins }, ctx) => {
         const rows = loaded();
@@ -93,12 +99,13 @@ export function useFinderAgentTools(state: FinderAgentState): void {
       },
       finder_get_substitutes: ({ offset = 0, limit = 10 }) => {
         const socket = chosen();
-        const { fits, includeDifferentFunction } = latest.current;
+        const { fits, found, includeDifferentFunction } = latest.current;
         const page = fits.slice(offset, offset + limit);
         return {
           socket: { ...describeRow(socket), pinNames: socket.names.split("|") },
           differentFunction: includeDifferentFunction,
           total: fits.length,
+          found,
           offset,
           substitutes: page.map((fit) => describeFit(fit, socket)),
           nextOffset: offset + page.length < fits.length ? offset + page.length : null,

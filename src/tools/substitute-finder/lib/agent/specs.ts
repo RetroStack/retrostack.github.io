@@ -12,12 +12,13 @@ import type { AgentSurfaces } from "@/core/agent/lib/coverage";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import { FIT_LIMIT } from "@/tools/substitute-finder/lib/fits";
+import { SEARCH_LIMIT } from "@/tools/substitute-finder/lib/load";
 
 export const finderSearchParts = defineAgentTool({
   name: "finder_search_parts",
   title: "Search for a part",
   description:
-    "Search the datasheet corpus for the part in the socket, as typing in the search box does. Returns the matches, best first, once per package.",
+    `Search the datasheet corpus for the part in the socket, as typing in the search box does. Returns the best ${SEARCH_LIMIT} matches, once per package, and how many were found.`,
   inputSchema: s.object({ query: s.string({ minLength: 2, maxLength: 100, description: "A part number or words from its description, such as 2764 or 74LS00" }) }, { required: ["query"] }),
   effect: "view",
   untrustedOutput: true,
@@ -51,7 +52,7 @@ export const finderSetOptions = defineAgentTool({
 export const finderGetSubstitutes = defineAgentTool({
   name: "finder_get_substitutes",
   title: "Read the substitutes",
-  description: `Read the part in the socket and what else fits it, best first, with each card's detail. Outcome, whether it does the same job, line-up, pins to tie off and cuts; up to ${FIT_LIMIT}, a page at a time.`,
+  description: `Read the part in the socket and what else fits it, best first, with each card's detail. Outcome, whether it does the same job, line-up, pins to tie off and cuts; the best ${FIT_LIMIT} of the found, a page at a time.`,
   inputSchema: s.object({
     offset: s.integer({ minimum: 0, description: "The first substitute to return (default 0)" }),
     limit: s.integer({ minimum: 1, maximum: FIT_LIMIT, description: "How many to return (default 10)" }),
