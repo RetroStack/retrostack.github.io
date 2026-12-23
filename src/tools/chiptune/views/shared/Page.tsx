@@ -17,8 +17,15 @@ import { CHIPTUNE_BASE_PATH, CHIPTUNE_EDIT_PATH } from "@/tools/chiptune/lib/too
 import type { Song } from "@/tools/chiptune/lib/types";
 import { useSharedSongAgentTools } from "@/tools/chiptune/views/shared/useSharedSongAgentTools";
 
-/** The URL cannot change without a navigation that remounts this page. */
-const subscribeNever = () => () => {};
+/**
+ * The fragment is the song, and it can change with the page left standing: a
+ * second share link pasted over the first differs only in its fragment, which
+ * the browser changes in place. That is the one change to follow.
+ */
+const subscribeToFragment = (onChange: () => void) => {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+};
 
 const readHref = () => window.location.href;
 
@@ -37,7 +44,7 @@ export function Page() {
 
   // The fragment does not exist during prerender, so the server snapshot is
   // empty and the page shows its skeleton until hydration reads the real URL.
-  const href = useSyncExternalStore(subscribeNever, readHref, () => "");
+  const href = useSyncExternalStore(subscribeToFragment, readHref, () => "");
 
   const { song, error } = useMemo<{ song: Song | null; error: string | null }>(() => {
     if (!href) return { song: null, error: null };

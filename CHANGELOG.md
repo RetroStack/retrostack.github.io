@@ -1788,6 +1788,9 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune Studio: a second share link opened over the first shows the
+  second song. The shared page read the address once, and kept showing
+  (and would have saved) the first.
 - Chiptune Studio, MIDI export: a part of pads gets Pad 2 (warm), the
   patch its table names; it got Pad 3 (polysynth). And a part of some
   tens of thousands of notes exports, where the export threw.

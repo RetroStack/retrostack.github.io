@@ -8,7 +8,7 @@
  * starts from, what an import shows before it saves, and what a share link that
  * will not decode says.
  */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Page as ExportPage } from "../export/Page";
 import { Page as ImportPage } from "../import/Page";
 import { Page as NewPage } from "../new/Page";
@@ -305,6 +305,32 @@ describe("the shared-song view", () => {
       expect(screen.getAllByRole("link", { name: /Back to songs/i }).length).toBeGreaterThan(0),
     );
     expect(screen.queryByRole("button", { name: /save|keep|add/i })).toBeNull();
+  });
+
+  /*
+   * A second share link, pasted over the first in the address bar, differs
+   * only in its fragment: the browser changes the fragment in place and loads
+   * nothing. The page read the address once and kept showing the first song,
+   * which "Add to library" would then have saved under the second link.
+   */
+  it("shows the second song when another link is opened over the first", async () => {
+    const named = (name: string) => makeSong({ metadata: { id: "s1", name, createdAt: 0, updatedAt: 0 } });
+    const view = openWith(fragmentFor(named("Postcard")));
+    await screen.findByText("Postcard");
+
+    act(() => {
+      window.history.replaceState(null, "", `/tools/chiptune-studio/shared/${fragmentFor(named("Second Postcard"))}`);
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+
+    expect(await screen.findByText("Second Postcard")).toBeInTheDocument();
+    expect(screen.queryByText("Postcard")).toBeNull();
+
+    // And it stops listening when the page goes.
+    const removed = jest.spyOn(window, "removeEventListener");
+    view.unmount();
+    expect(removed).toHaveBeenCalledWith("hashchange", expect.any(Function));
+    removed.mockRestore();
   });
 
   it("keeps the song in the library when it is saved", async () => {
