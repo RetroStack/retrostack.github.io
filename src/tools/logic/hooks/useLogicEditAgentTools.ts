@@ -34,6 +34,7 @@ import {
 import { translateDecoration } from "@/tools/logic/lib/decoration-geometry";
 import { loadFailureNotice } from "@/tools/logic/lib/notices";
 import type { CompositePin, DeviceId, EditorNotice, JunctionId, WireId } from "@/tools/logic/lib/types";
+import { bytesToDataUrl } from "@/core/lib/encoding/base64";
 
 /** Where a wire starts or ends, as a call gives it. */
 interface WireEnd {
@@ -312,10 +313,8 @@ export function useLogicEditAgentTools({ getSvg, viewportRef }: LogicEditAgentTo
         const ext = name.split(".").pop()?.toLowerCase() ?? "";
         const mime = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", svg: "image/svg+xml", webp: "image/webp" }[ext];
         if (!mime) throw new AgentToolError("invalid-input", `${name} is not a PNG, JPEG, GIF, SVG or WebP.`);
-        let binary = "";
-        for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
         // As the image tool's file picker reads it: a data URL.
-        imageData = `data:${mime};base64,${btoa(binary)}`;
+        imageData = bytesToDataUrl(bytes, mime);
       }
       const decoration = decorationFromInput({ kind, x, y, x2, y2, width, height, radius, text, fontSize }, { ...state().document.defaultDecorationStyle, ...style }, imageData);
       const id = ctx.commit(() => state().document.addDecoration(decoration));

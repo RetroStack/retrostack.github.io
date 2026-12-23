@@ -19,6 +19,7 @@ import { s, type Infer } from "@/core/agent/lib/schema";
 import { triggerDownload } from "@/core/lib/download";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { getFileSystem } from "@/core/vfs/lib/instance";
+import { base64ToBytes, bytesToBase64 } from "@/core/lib/encoding/base64";
 
 export const MAX_FILE_INPUT_BYTES = 16 * 1024 * 1024;
 export const MAX_INLINE_BYTES = 64 * 1024;
@@ -62,10 +63,7 @@ function decodeBase64(value: string): Uint8Array {
   const clean = value.replace(DATA_URL, "").replace(/\s+/g, "");
   if (!BASE64.test(clean) || clean.length % 4 === 1) throw new AgentToolError("invalid-input", "base64 is not valid base64.");
   if (Math.floor((clean.length * 3) / 4) > MAX_FILE_INPUT_BYTES + 2) tooBig();
-  const binary = atob(clean);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return bytes;
+  return base64ToBytes(clean);
 }
 
 function tooBig(what = "The file is", how = ""): never {
@@ -88,11 +86,6 @@ export function assertFileInputTexts(texts: readonly string[]): void {
   }
 }
 
-function encodeBase64(bytes: Uint8Array): string {
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(binary);
-}
 
 /** Read a file argument into bytes, from whichever source it gives. */
 export async function readFileArgument(
@@ -173,7 +166,7 @@ export async function fileOutput(
     (deps.download ?? triggerDownload)(new Blob([new Uint8Array(bytes)], { type: options.type ?? "application/octet-stream" }), options.name);
     out.downloaded = true;
   } else if (bytes.length <= MAX_INLINE_BYTES) {
-    out.base64 = encodeBase64(bytes);
+    out.base64 = bytesToBase64(bytes);
   } else {
     out.note = `Too large to return inline (over ${MAX_INLINE_BYTES / 1024} KB). Call again with download: true to save it.`;
   }

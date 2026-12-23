@@ -1,6 +1,7 @@
 import type { BusComponent } from "@/tools/ide/lib/types/emulator";
 import { parseComponentRange } from "@/tools/ide/lib/core/emulator/components/config-utils";
 import { parseNum } from "@/tools/ide/lib/parse-num";
+import { base64ToBytes } from "@/core/lib/encoding/base64";
 
 export interface RomConfig {
   start: string | number;
@@ -102,12 +103,7 @@ export class GenericROM implements BusComponent {
 
   /** Load ROM data from a BASE64-encoded string */
   loadFromBase64(base64: string): void {
-    const binaryString = atob(base64);
-    const bytes = new Uint8Array(binaryString.length);
-    for (let i = 0; i < binaryString.length; i++) {
-      bytes[i] = binaryString.charCodeAt(i);
-    }
-    this.loadFromBuffer(bytes);
+    this.loadFromBuffer(base64ToBytes(base64));
   }
 
   /** Check if ROM data has been loaded */

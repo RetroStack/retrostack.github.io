@@ -24,6 +24,7 @@ import {
   bytesPerCharacter,
   createEmptyCharacter,
 } from "@/core/lib/rom/types";
+import { base64ToBytes, bytesToBase64 } from "@/core/lib/encoding/base64";
 
 /**
  * Convert a Uint8Array of bytes to a Character object
@@ -227,23 +228,14 @@ export function serializeCharacterRom(
  * Convert binary data to Base64 string
  */
 export function binaryToBase64(data: Uint8Array): string {
-  let binary = "";
-  for (let i = 0; i < data.length; i++) {
-    binary += String.fromCharCode(data[i]);
-  }
-  return btoa(binary);
+  return bytesToBase64(data);
 }
 
 /**
  * Convert Base64 string to binary data
  */
 export function base64ToBinary(base64: string): Uint8Array {
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes;
+  return base64ToBytes(base64);
 }
 
 /**

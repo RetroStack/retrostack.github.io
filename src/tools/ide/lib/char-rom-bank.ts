@@ -6,6 +6,7 @@
  */
 
 import type { DisplayConfig } from "@/tools/ide/lib/types/machine-config";
+import { tryBase64ToBytes } from "@/core/lib/encoding/base64";
 
 export type CharRomBank = NonNullable<DisplayConfig["characterRomBank"]>;
 
@@ -22,16 +23,8 @@ export interface CharRomChoice {
 
 /** Decode base64 string to Uint8Array */
 export function base64ToUint8Array(base64: string): Uint8Array {
-  try {
-    const binary = atob(base64);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) {
-      bytes[i] = binary.charCodeAt(i);
-    }
-    return bytes;
-  } catch {
-    return new Uint8Array(0);
-  }
+  // Nothing rather than a throw for text that is not base64: a bank with no bytes draws blanks.
+  return tryBase64ToBytes(base64) ?? new Uint8Array(0);
 }
 
 /** Extract a 1KB slot from a decoded ROM bank */

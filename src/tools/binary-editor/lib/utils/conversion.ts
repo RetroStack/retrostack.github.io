@@ -9,6 +9,7 @@
  */
 
 import type { EndianMode } from "@/tools/binary-editor/lib/types";
+import { bytesToBase64 as encodeBase64, tryBase64ToBytes } from "@/core/lib/encoding/base64";
 
 // =============================================================================
 // Hex String Conversions
@@ -158,11 +159,7 @@ export function octalToByte(octal: string): number | null {
  * @returns Base64 encoded string
  */
 export function bytesToBase64(bytes: Uint8Array): string {
-  let binary = "";
-  for (let i = 0; i < bytes.length; i++) {
-    binary += String.fromCharCode(bytes[i]);
-  }
-  return btoa(binary);
+  return encodeBase64(bytes);
 }
 
 /**
@@ -171,16 +168,7 @@ export function bytesToBase64(bytes: Uint8Array): string {
  * @returns Uint8Array or null if invalid
  */
 export function base64ToBytes(base64: string): Uint8Array | null {
-  try {
-    const binary = atob(base64);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) {
-      bytes[i] = binary.charCodeAt(i);
-    }
-    return bytes;
-  } catch {
-    return null;
-  }
+  return tryBase64ToBytes(base64);
 }
 
 // =============================================================================

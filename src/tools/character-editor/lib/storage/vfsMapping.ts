@@ -34,6 +34,7 @@ import type {
 import { bytesPerCharacter, createDefaultConfig } from "@/core/lib/rom/types";
 import { stripExtension, toValidName } from "@/core/vfs/lib/path";
 import type { VfsFacets, VfsMeta, VfsNode, VfsNote, VfsPayload } from "@/core/vfs/lib/types";
+import { base64ToBytes as decodeBase64, bytesToBase64 as encodeBase64 } from "@/core/lib/encoding/base64";
 
 /** The type every character set is stored under. */
 export const CHARACTER_SET_TYPE_ID = "character-rom";
@@ -218,21 +219,9 @@ export function base64ByteLength(base64: string): number {
 }
 
 export function base64ToBytes(base64: string): Uint8Array {
-  if (!base64) return new Uint8Array();
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-  return bytes;
+  return decodeBase64(base64);
 }
 
 export function bytesToBase64(bytes: Uint8Array): string {
-  if (bytes.length === 0) return "";
-  // In chunks: `String.fromCharCode(...bytes)` overflows the argument limit on
-  // a ROM of any real size.
-  const CHUNK = 0x8000;
-  let binary = "";
-  for (let offset = 0; offset < bytes.length; offset += CHUNK) {
-    binary += String.fromCharCode(...bytes.subarray(offset, offset + CHUNK));
-  }
-  return btoa(binary);
+  return encodeBase64(bytes);
 }

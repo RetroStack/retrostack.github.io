@@ -2449,6 +2449,12 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 10 - Shared foundations
 
+- One base64 module, `src/core/lib/encoding/base64.ts`, in place of
+  nine loops around `btoa` and `atob`. Its encoder goes in chunks,
+  which four of the copies did not: they pass every byte as an
+  argument and fail on a large enough file. Each place keeps its own
+  name and its own answer to text that is not base64 (a throw, null,
+  an empty array, a tool error) as a one-line use of the module.
 - One of a thing is said in the singular. An agent tool's input was
   refused with "must be at least 1 characters" (113 of the site's
   string fields ask for at least one), a list with "at least 1
