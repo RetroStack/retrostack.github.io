@@ -308,6 +308,7 @@ export function allTerms(): GlossaryEntry[] {
   return GLOSSARY.flatMap((section) => section.entries);
 }
 
+/** One term by name, for the test that every cross-reference names a real term. */
 export function findTerm(term: string): GlossaryEntry | undefined {
   return allTerms().find((entry) => entry.term.toLowerCase() === term.toLowerCase());
 }

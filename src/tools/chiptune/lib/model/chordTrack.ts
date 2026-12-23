@@ -16,7 +16,7 @@
  * @module tools/chiptune/lib/model/chordTrack
  */
 
-import { chordLabel, chordPitches, isChordTone, snapToChord } from "@/tools/chiptune/lib/theory/chords";
+import { chordLabel, chordPitches, snapToChord } from "@/tools/chiptune/lib/theory/chords";
 import { isInScale, snapToScale } from "@/tools/chiptune/lib/theory/scales";
 import type { ChordEvent, Song, SongKey } from "@/tools/chiptune/lib/types";
 
@@ -42,12 +42,6 @@ export function chordAt(song: Song, row: number): ChordEvent | null {
 }
 
 /** Whether a chord would overlap one already on the track. */
-export function chordOverlaps(song: Song, startRow: number, lengthRows: number, ignoreId?: string): boolean {
-  return song.chords.some(
-    (chord) =>
-      chord.id !== ignoreId && startRow < chord.startRow + chord.lengthRows && chord.startRow < startRow + lengthRows,
-  );
-}
 
 /**
  * The pitch classes a note may use at this row.
@@ -70,11 +64,6 @@ export function allowedPitchClasses(song: Song, row: number): Set<number> | null
 }
 
 /** Whether a pitch is one the harmony at this row suggests. */
-export function fitsHarmony(song: Song, row: number, pitch: number): boolean {
-  const chord = chordAt(song, row);
-  if (chord) return isChordTone(pitch, chord.root, chord.quality);
-  return song.key ? isInScale(pitch, song.key) : true;
-}
 
 /**
  * The nearest pitch the harmony suggests.
@@ -118,10 +107,6 @@ export function nextChordSlot(song: Song, rowsPerBar: number): { startRow: numbe
 }
 
 /** Whether the key's own scale is what a row falls back to, for the roll's dimming. */
-export function harmonySource(song: Song, row: number): "chord" | "key" | "none" {
-  if (chordAt(song, row)) return "chord";
-  return song.key ? "key" : "none";
-}
 
 export interface HarmonySpan {
   /** Pattern-local rows, so the roll can draw them without converting. */

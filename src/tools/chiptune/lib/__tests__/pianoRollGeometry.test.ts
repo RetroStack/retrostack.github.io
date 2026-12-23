@@ -10,7 +10,6 @@ import {
   rollWidth,
   rowToX,
   rollScrollTop,
-  scrollToPitch,
   xToRow,
   yToPitch,
   type PianoRollScale,
@@ -179,23 +178,6 @@ describe("clampNoteToPattern", () => {
 
   it("survives a pattern with no rows", () => {
     expect(clampNoteToPattern(4, 4, 0)).toEqual({ startRow: 0, lengthRows: 1 });
-  });
-});
-
-describe("scrollToPitch", () => {
-  it("does nothing when the pitch is already on screen", () => {
-    expect(scrollToPitch(60, SCALE)).toBeNull();
-    expect(scrollToPitch(72, SCALE)).toBeNull();
-    expect(scrollToPitch(49, SCALE)).toBeNull();
-  });
-
-  it("centres a pitch that is off screen", () => {
-    expect(scrollToPitch(40, SCALE)).toBe(52);
-  });
-
-  it("never scrolls past either end of the keyboard", () => {
-    expect(scrollToPitch(0, SCALE)).toBe(SCALE.visiblePitches - 1);
-    expect(scrollToPitch(127, SCALE)).toBe(127);
   });
 });
 

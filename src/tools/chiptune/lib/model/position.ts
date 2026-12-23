@@ -40,9 +40,6 @@ export function formatBarBeat(absoluteRow: number, tempo: SongTempo): string {
 }
 
 /** The first row of a bar, one-based to match what the readout shows. */
-export function rowOfBar(bar: number, tempo: SongTempo): number {
-  return Math.max(0, bar - 1) * rowsPerBarOf(tempo);
-}
 
 /** Seconds per row at this tempo, ignoring swing. */
 export function secondsPerRow(tempo: SongTempo): number {

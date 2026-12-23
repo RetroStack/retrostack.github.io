@@ -142,17 +142,3 @@ export function concurrencyAt(notes: readonly Note[], row: number): number {
   }
   return count;
 }
-
-/**
- * Highest simultaneous note count anywhere in a set.
- *
- * Only note boundaries can raise the count, so checking each start row is
- * enough — no need to walk every row of the pattern.
- */
-export function peakConcurrency(notes: readonly Note[]): number {
-  let peak = 0;
-  for (const note of notes) {
-    peak = Math.max(peak, concurrencyAt(notes, note.startRow));
-  }
-  return peak;
-}

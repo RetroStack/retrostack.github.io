@@ -140,6 +140,3 @@ export function dropRedundantWrites(log: SongRegisterLog): SongRegisterLog {
 }
 
 /** Total writes across the log, for a size estimate before encoding. */
-export function countWrites(log: SongRegisterLog): number {
-  return log.frames.reduce((total, frame) => total + frame.length, 0);
-}

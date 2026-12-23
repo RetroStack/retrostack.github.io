@@ -53,9 +53,6 @@ export function createTargetRow(row: number, snapDivision: number, siblings: rea
 }
 
 /** Which clip, if any, covers a row on a track — for hit-testing a click. */
-export function clipStartingAt(row: number, siblings: readonly Clip[]): Clip | null {
-  return siblings.find((clip) => clip.startRow === row) ?? null;
-}
 
 /** Snap divisions offered in the toolbar, in rows. */
 export const SNAP_DIVISIONS = [0, 1, 2, 4, 8, 16] as const;

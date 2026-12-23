@@ -1,10 +1,9 @@
-import { constantMacro, EMPTY_MACRO, isMacroActive, macro, macroValueAt, rampMacro } from "../macro";
+import { constantMacro, EMPTY_MACRO, macro, macroValueAt, rampMacro } from "../macro";
 
 describe("macro builders", () => {
   it("builds an empty macro that contributes nothing", () => {
     expect(EMPTY_MACRO.steps).toEqual([]);
     expect(macroValueAt(EMPTY_MACRO, 0, null)).toBe(0);
-    expect(isMacroActive(EMPTY_MACRO)).toBe(false);
   });
 
   it("builds a constant macro that holds one value forever", () => {
@@ -29,12 +28,6 @@ describe("macro builders", () => {
   it("builds a single-step ramp without dividing by zero", () => {
     expect(rampMacro(10, 0, 1).steps).toEqual([0]);
     expect(rampMacro(10, 0, 0).steps).toHaveLength(1);
-  });
-
-  it("reports whether a macro is active", () => {
-    expect(isMacroActive(null)).toBe(false);
-    expect(isMacroActive(undefined)).toBe(false);
-    expect(isMacroActive(constantMacro(1))).toBe(true);
   });
 });
 

@@ -1,4 +1,4 @@
-import { clipStartingAt, createTargetRow, dragTargetRow, snapLabel, SNAP_DIVISIONS } from "../clipDrag";
+import { createTargetRow, dragTargetRow, snapLabel, SNAP_DIVISIONS } from "../clipDrag";
 import type { Clip } from "@/tools/chiptune/lib/types";
 
 function clip(id: string, startRow: number): Clip {
@@ -46,16 +46,6 @@ describe("createTargetRow", () => {
 
   it("never starts a clip before the song", () => {
     expect(createTargetRow(-20, 16, [])).toBe(0);
-  });
-});
-
-describe("clipStartingAt", () => {
-  it("finds the clip that begins on a row", () => {
-    expect(clipStartingAt(32, SIBLINGS)?.id).toBe("b");
-  });
-
-  it("reports nothing on a free row", () => {
-    expect(clipStartingAt(48, SIBLINGS)).toBeNull();
   });
 });
 

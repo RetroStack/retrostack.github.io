@@ -76,6 +76,3 @@ export function macroValueAt(macroTable: Macro, tick: number, releaseTick: numbe
 }
 
 /** Whether a macro has any effect at all. */
-export function isMacroActive(macroTable: Macro | null | undefined): boolean {
-  return macroTable !== null && macroTable !== undefined && macroTable.steps.length > 0;
-}

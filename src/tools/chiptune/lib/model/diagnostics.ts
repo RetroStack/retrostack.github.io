@@ -9,7 +9,7 @@
  * Pure, so the whole rule set is testable without rendering anything.
  */
 
-import { clampMidi, frequencyToMidi, midiToFrequency, midiToName } from "@/tools/chiptune/lib/theory/pitch";
+import { clampMidi, frequencyToMidi, midiToName } from "@/tools/chiptune/lib/theory/pitch";
 import { resolveSongEndRow, resolveSongTimeline } from "@/tools/chiptune/lib/model/arrangement";
 import { allocateVoices } from "@/tools/chiptune/lib/model/voiceAllocator";
 import { RENDER_FRAME_RATE } from "@/tools/chiptune/lib/audio/renderer";
@@ -364,6 +364,3 @@ export function explainSilence(song: Song, trackId: string, clipId?: string): st
 }
 
 /** Highest frequency this chip can hold in tune, for the range warnings. */
-export function highestAccurateFrequency(config: ChipConfig): number {
-  return midiToFrequency(chipPitchRange(config).highest);
-}

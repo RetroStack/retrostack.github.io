@@ -93,11 +93,5 @@ export function transpose(midi: number, semitones: number): number {
 }
 
 /** Frequency ratio for a detune in cents. 100 cents is one semitone. */
-export function centsToRatio(cents: number): number {
-  return 2 ** (cents / (SEMITONES_PER_OCTAVE * 100));
-}
 
 /** Apply a cents offset to a note number, staying fractional for glides. */
-export function applyCents(midi: number, cents: number): number {
-  return midi + cents / 100;
-}

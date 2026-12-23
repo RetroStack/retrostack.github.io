@@ -11,8 +11,7 @@ import {
 } from "@/tools/chiptune/lib/pianoRollGeometry";
 import { allocateVoices } from "@/tools/chiptune/lib/model/voiceAllocator";
 import { harmonySpans as computeHarmonySpans } from "@/tools/chiptune/lib/model/chordTrack";
-import { isInScale } from "@/tools/chiptune/lib/theory/scales";
-import type { Note, Pattern, Song, SongKey, SongTempo } from "@/tools/chiptune/lib/types";
+import type { Note, Pattern, Song, SongTempo } from "@/tools/chiptune/lib/types";
 import { PianoKeys } from "@/tools/chiptune/views/edit/components/PianoKeys";
 import { PianoRollCanvas } from "@/tools/chiptune/views/edit/components/PianoRollCanvas";
 import { PianoRollNoteList } from "@/tools/chiptune/views/edit/components/PianoRollNoteList";
@@ -221,6 +220,3 @@ export function PianoRoll({
 }
 
 /** Exported for the status bar's in-key readout. */
-export function isNoteInKey(pitch: number, songKey: SongKey | null): boolean {
-  return songKey ? isInScale(pitch, songKey) : true;
-}

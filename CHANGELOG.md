@@ -2225,6 +2225,10 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- Twelve helpers nothing in Chiptune Studio called are removed from
+  its libraries. What their tests said about harmony, that a note can
+  be in the key and still wrong over the chord, is now asserted on
+  the function the piano roll uses.
 - Dead code leaves the logic simulator: eight transform helpers, two
   runtime methods, an auto-start option that was only ever off, two
   hook members, seven types and helpers, four toolbar icons, two

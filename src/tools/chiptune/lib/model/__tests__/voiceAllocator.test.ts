@@ -1,5 +1,5 @@
 import type { Note } from "@/tools/chiptune/lib/types";
-import { allocateVoices, concurrencyAt, noteEndRow, peakConcurrency } from "../voiceAllocator";
+import { allocateVoices, concurrencyAt, noteEndRow } from "../voiceAllocator";
 import { makeNote, resetTestIds } from "./fixtures";
 
 beforeEach(resetTestIds);
@@ -271,7 +271,7 @@ describe("allocateVoices — determinism", () => {
   });
 });
 
-describe("concurrencyAt and peakConcurrency", () => {
+describe("concurrencyAt", () => {
   it("counts notes sounding at a row, with an exclusive end", () => {
     const notes = chord([60, 64], 4, 4);
 
@@ -281,7 +281,7 @@ describe("concurrencyAt and peakConcurrency", () => {
     expect(concurrencyAt(notes, 8)).toBe(0);
   });
 
-  it("finds the busiest moment in a pattern", () => {
+  it("counts every note of a staggered stack once all have started", () => {
     const notes = [
       makeNote({ id: "a", startRow: 0, lengthRows: 16 }),
       makeNote({ id: "b", startRow: 4, lengthRows: 16 }),
@@ -289,11 +289,10 @@ describe("concurrencyAt and peakConcurrency", () => {
       makeNote({ id: "d", startRow: 12, lengthRows: 16 }),
     ];
 
-    expect(peakConcurrency(notes)).toBe(4);
+    expect(concurrencyAt(notes, 12)).toBe(4);
   });
 
   it("is zero for an empty pattern", () => {
-    expect(peakConcurrency([])).toBe(0);
     expect(concurrencyAt([], 0)).toBe(0);
   });
 
@@ -301,10 +300,10 @@ describe("concurrencyAt and peakConcurrency", () => {
     const fits = chord([60, 64, 67], 0, 4);
     const overflows = chord([60, 64, 67, 72], 0, 4);
 
-    expect(peakConcurrency(fits)).toBe(3);
+    expect(concurrencyAt(fits, 0)).toBe(3);
     expect(allocateVoices(fits).dropped).toEqual([]);
 
-    expect(peakConcurrency(overflows)).toBe(4);
+    expect(concurrencyAt(overflows, 0)).toBe(4);
     expect(allocateVoices(overflows).dropped).toHaveLength(1);
   });
 });

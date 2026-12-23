@@ -170,10 +170,3 @@ export function clampNoteToPattern(
 }
 
 /** Rows the view should scroll to keep a pitch visible, or null if it already is. */
-export function scrollToPitch(pitch: number, scale: PianoRollScale): number | null {
-  const lowest = bottomPitch(scale);
-  if (pitch <= scale.topPitch && pitch >= lowest) return null;
-  // Centre it, then clamp so the view never runs off either end of the keyboard.
-  const wanted = pitch + Math.floor(scale.visiblePitches / 2);
-  return Math.max(LOWEST_PITCH + scale.visiblePitches - 1, Math.min(HIGHEST_PITCH, wanted));
-}

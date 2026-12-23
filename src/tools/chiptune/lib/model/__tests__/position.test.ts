@@ -1,4 +1,4 @@
-import { barBeatOf, formatBarBeat, rowOfBar, rowsPerBarOf, rowsToSeconds, secondsPerRow } from "../position";
+import { barBeatOf, formatBarBeat, rowsPerBarOf, rowsToSeconds, secondsPerRow } from "../position";
 import type { SongTempo } from "@/tools/chiptune/lib/types";
 
 /** Four-four at sixteenth notes: 16 rows to the bar. */
@@ -36,18 +36,6 @@ describe("formatBarBeat", () => {
   it("pads so the readout does not jitter as it counts", () => {
     expect(formatBarBeat(0, FOUR_FOUR)).toBe("001:1:00");
     expect(formatBarBeat(16 * 9 + 5, FOUR_FOUR)).toBe("010:2:01");
-  });
-});
-
-describe("rowOfBar", () => {
-  it("is the inverse of the bar the readout shows", () => {
-    expect(rowOfBar(1, FOUR_FOUR)).toBe(0);
-    expect(rowOfBar(3, FOUR_FOUR)).toBe(32);
-    expect(barBeatOf(rowOfBar(7, WALTZ), WALTZ).bar).toBe(7);
-  });
-
-  it("clamps a bar below the first", () => {
-    expect(rowOfBar(0, FOUR_FOUR)).toBe(0);
   });
 });
 

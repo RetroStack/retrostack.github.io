@@ -1,8 +1,6 @@
 import {
   A4_FREQUENCY,
   A4_MIDI,
-  applyCents,
-  centsToRatio,
   clampMidi,
   frequencyToMidi,
   MAX_MIDI,
@@ -136,18 +134,5 @@ describe("clampMidi and transpose", () => {
     expect(transpose(120, 24)).toBe(MAX_MIDI);
     expect(transpose(5, -24)).toBe(MIN_MIDI);
     expect(transpose(60, 12)).toBe(72);
-  });
-});
-
-describe("cents", () => {
-  it("treats 100 cents as one semitone", () => {
-    expect(centsToRatio(100)).toBeCloseTo(2 ** (1 / 12), 10);
-    expect(centsToRatio(1200)).toBeCloseTo(2, 10);
-    expect(centsToRatio(0)).toBe(1);
-  });
-
-  it("shifts a note number fractionally", () => {
-    expect(applyCents(60, 50)).toBeCloseTo(60.5, 10);
-    expect(applyCents(60, -100)).toBeCloseTo(59, 10);
   });
 });

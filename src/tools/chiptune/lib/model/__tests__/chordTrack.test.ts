@@ -1,9 +1,6 @@
 import {
   allowedPitchClasses,
   chordAt,
-  chordOverlaps,
-  fitsHarmony,
-  harmonySource,
   harmonySpans,
   labelOf,
   nextChordSlot,
@@ -76,20 +73,22 @@ describe("harmony", () => {
   it("accepts a chord tone and rejects a neighbouring one", () => {
     // Over F major, an E is in the key of C and still wrong — the case a global
     // scale lock cannot catch and the whole reason the chord track exists.
-    expect(fitsHarmony(song, 20, 65)).toBe(true); // F
-    expect(fitsHarmony(song, 20, 64)).toBe(false); // E
+    const overF = allowedPitchClasses(song, 20)!;
+    expect(overF.has(65 % 12)).toBe(true); // F
+    expect(overF.has(64 % 12)).toBe(false); // E
   });
 
   it("changes its answer as the progression moves", () => {
-    expect(fitsHarmony(song, 0, 64)).toBe(true); // E over C major
-    expect(fitsHarmony(song, 20, 64)).toBe(false); // E over F major
+    expect(allowedPitchClasses(song, 0)!.has(64 % 12)).toBe(true); // E over C major
+    expect(allowedPitchClasses(song, 20)!.has(64 % 12)).toBe(false); // E over F major
   });
 
   it("falls back to the key where no chord is written", () => {
     const keyed = setKey({ ...createSong("Keyed"), chords: [] }, { root: 0, scale: "major" }).song;
 
-    expect(fitsHarmony(keyed, 0, 64)).toBe(true); // E is in C major
-    expect(fitsHarmony(keyed, 0, 61)).toBe(false); // C sharp is not
+    const inKey = allowedPitchClasses(keyed, 0)!;
+    expect(inKey.has(64 % 12)).toBe(true); // E is in C major
+    expect(inKey.has(61 % 12)).toBe(false); // C sharp is not
   });
 
   it("allows anything when neither a chord nor a key is set", () => {
@@ -97,14 +96,7 @@ describe("harmony", () => {
     // what "no key" actually means here.
     const blank = setKey(createSong("Blank"), null).song;
 
-    expect(fitsHarmony(blank, 0, 61)).toBe(true);
     expect(allowedPitchClasses(blank, 0)).toBeNull();
-    expect(harmonySource(blank, 0)).toBe("none");
-  });
-
-  it("says where its answer came from", () => {
-    expect(harmonySource(song, 0)).toBe("chord");
-    expect(harmonySource(setKey({ ...createSong("K"), chords: [] }, { root: 0, scale: "major" }).song, 0)).toBe("key");
   });
 
   it("offers the chord's own pitch classes", () => {
@@ -227,22 +219,6 @@ describe("nextChordSlot", () => {
 
   it("continues from the end of the last chord", () => {
     expect(nextChordSlot(progression(), 16)).toEqual({ startRow: 64, lengthRows: 16 });
-  });
-});
-
-describe("chordOverlaps", () => {
-  const song = progression();
-
-  it("sees a collision", () => {
-    expect(chordOverlaps(song, 8, 16)).toBe(true);
-  });
-
-  it("allows an exact gap", () => {
-    expect(chordOverlaps(song, 64, 16)).toBe(false);
-  });
-
-  it("ignores the chord being moved", () => {
-    expect(chordOverlaps(song, 0, 16, "c0")).toBe(false);
   });
 });
 

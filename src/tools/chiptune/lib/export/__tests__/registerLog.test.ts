@@ -1,8 +1,17 @@
-import { countWrites, dropRedundantWrites, logSongRegisters, MAX_LOG_TICKS, SongTooLongToLog } from "../registerLog";
+import {
+  dropRedundantWrites,
+  logSongRegisters,
+  MAX_LOG_TICKS,
+  SongTooLongToLog,
+  type SongRegisterLog,
+} from "../registerLog";
 import { SongRenderer } from "@/tools/chiptune/lib/audio/renderer";
 import { builtinSongs } from "@/tools/chiptune/lib/content/builtinSongs";
 import { createSong } from "@/tools/chiptune/lib/model/defaults";
 import { addTrack, setLengthBars, updateTrack } from "@/tools/chiptune/lib/model/reducers";
+
+/** Total writes across a log: the size the tests compare before and after. */
+const countWrites = (log: SongRegisterLog): number => log.frames.reduce((total, frame) => total + frame.length, 0);
 
 const blip = builtinSongs().find((song) => song.metadata.name === "Blip Test")!;
 const lullaby = builtinSongs().find((song) => song.metadata.name === "SID Lullaby")!;
