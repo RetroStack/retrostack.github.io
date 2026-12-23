@@ -2,12 +2,13 @@
 
 import { useSyncExternalStore } from "react";
 
+import { isDebugEnabled } from "@/core/lib/log";
 import type { PlaybackStats } from "@/tools/chiptune/lib/playback/types";
 
 /** The query string does not change without a navigation that remounts this. */
 const subscribeNever = () => () => {};
 
-const readDebugFlag = () => new URLSearchParams(window.location.search).get("debug") === "audio";
+const readDebugFlag = () => isDebugEnabled("audio");
 
 /**
  * The `?debug=audio` overlay.

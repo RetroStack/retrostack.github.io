@@ -2449,6 +2449,13 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 10 - Shared foundations
 
+- A shared logger, `createLogger(scope)` in `src/core/lib/log.ts`:
+  errors and warnings always print and open with `[scope]`; debug
+  lines print only when the address says `?debug=<scope>` or
+  `?debug=all`. Its header says which level is for what. Nothing
+  logs through it yet except Chiptune Studio's audio overlay, which
+  reads its `?debug=audio` switch from it and so also appears for
+  `?debug=all`.
 - Chiptune Studio's BPM, Passes and Transpose boxes take a number as
   it is typed and set it once, when the box is left or Enter is
   pressed. They used to clamp and set on every keystroke, so 90 BPM
