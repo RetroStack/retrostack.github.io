@@ -6,17 +6,8 @@ import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { Tooltip } from "@/core/components/Tooltip";
 import type { RomEntry } from "@/tools/character-editor/lib/exports/multi";
 import type { MirroredLayoutOptions } from "@/tools/character-editor/lib/exports/multiTypes";
-import { formatByteSize, nextPowerOf2 } from "@/tools/character-editor/lib/exports/multi";
+import { formatByteSize, nextPowerOf2, FILLER_BYTE_PRESETS } from "@/tools/character-editor/lib/exports/multi";
 import { validateMirroredOptions } from "@/tools/character-editor/lib/exports/multiValidation";
-
-/**
- * Filler byte presets
- */
-const FILLER_BYTE_PRESETS = [
-  { value: 0x00, label: "$00 (Zero)" },
-  { value: 0xff, label: "$FF (All ones)" },
-  { value: 0xea, label: "$EA (6502 NOP)" },
-];
 
 interface MirroredOptionsProps {
   options: MirroredLayoutOptions;
@@ -154,7 +145,7 @@ export function MirroredOptions({ options, onOptionsChange, roms }: MirroredOpti
             </Tooltip>
           </label>
           <SingleSelectDropdown
-            options={FILLER_BYTE_PRESETS}
+            options={[...FILLER_BYTE_PRESETS]}
             value={options.fillerByte ?? 0x00}
             onChange={handleFillerByteChange}
             ariaLabel="Filler byte"

@@ -94,11 +94,13 @@ export const FIXED_SIZE_PRESETS = [
 ] as const;
 
 /**
- * Filler byte presets
+ * Filler byte presets, one entry for each byte: a dropdown keys its rows by
+ * value. Every layout panel offers this list.
  */
 export const FILLER_BYTE_PRESETS = [
-  { value: 0x00, label: "$00 (Zero)" },
+  { value: 0x00, label: "$00 (Zero / Z80 NOP)" },
   { value: 0xff, label: "$FF (Erased)" },
+  { value: 0xea, label: "$EA (6502 NOP)" },
 ] as const;
 
 /**

@@ -2674,3 +2674,10 @@ Landed early, as the part needed before Phase 2:
   touches the filters, and setting the page number in a commit of
   its own after new filters. Each keeps its filters, its description
   of an item and its setters; the results are unchanged.
+- ROM export: Pack's Filler Byte dropdown listed $00 twice, as "Zero"
+  and as "Z80 NOP", so two rows shared a key and both showed as
+  selected. The seven layout panels now offer one list, with one
+  entry for each byte: "$00 (Zero / Z80 NOP)", "$FF (Erased)" and
+  "$EA (6502 NOP)". Three panels had lists of their own; the other
+  four gain the $EA entry, and "$FF (All ones)" reads "$FF (Erased)"
+  everywhere.

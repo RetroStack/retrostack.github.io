@@ -6,23 +6,13 @@ import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { Tooltip } from "@/core/components/Tooltip";
 import type { RomEntry } from "@/tools/character-editor/lib/exports/multi";
 import type { PackLayoutOptions } from "@/tools/character-editor/lib/exports/multiTypes";
-import { formatByteSize, nextPowerOf2 } from "@/tools/character-editor/lib/exports/multi";
+import { formatByteSize, nextPowerOf2, FILLER_BYTE_PRESETS } from "@/tools/character-editor/lib/exports/multi";
 
 interface PackOptionsProps {
   options: PackLayoutOptions;
   onOptionsChange: (options: PackLayoutOptions) => void;
   roms: RomEntry[];
 }
-
-/**
- * Filler byte presets
- */
-const FILLER_BYTE_PRESETS = [
-  { value: 0x00, label: "$00 (Zero)" },
-  { value: 0xff, label: "$FF (All ones)" },
-  { value: 0xea, label: "$EA (6502 NOP)" },
-  { value: 0x00, label: "$00 (Z80 NOP)" },
-];
 
 /**
  * Options component for Pack layout mode
@@ -180,7 +170,7 @@ export function PackOptions({ options, onOptionsChange, roms }: PackOptionsProps
             </Tooltip>
           </label>
           <SingleSelectDropdown
-            options={FILLER_BYTE_PRESETS}
+            options={[...FILLER_BYTE_PRESETS]}
             value={options.fillerByte ?? 0x00}
             onChange={handleFillerByteChange}
             ariaLabel="Filler byte"

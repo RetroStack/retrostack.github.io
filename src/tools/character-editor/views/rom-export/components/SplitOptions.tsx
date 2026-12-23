@@ -6,17 +6,9 @@ import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { Tooltip } from "@/core/components/Tooltip";
 import type { RomEntry } from "@/tools/character-editor/lib/exports/multi";
 import type { SplitLayoutOptions, SplitWordSize, SplitByteOrder, OddSizeHandling } from "@/tools/character-editor/lib/exports/multiTypes";
-import { formatByteSize } from "@/tools/character-editor/lib/exports/multi";
+import { formatByteSize, FILLER_BYTE_PRESETS } from "@/tools/character-editor/lib/exports/multi";
 import { SPLIT_WORD_SIZE_PRESETS } from "@/tools/character-editor/lib/exports/multiTypes";
 import { validateSplitOptions } from "@/tools/character-editor/lib/exports/multiValidation";
-
-/**
- * Filler byte presets
- */
-const FILLER_BYTE_PRESETS = [
-  { value: 0x00, label: "$00 (Zero)" },
-  { value: 0xff, label: "$FF (All ones)" },
-];
 
 interface SplitOptionsProps {
   options: SplitLayoutOptions;
@@ -265,7 +257,7 @@ export function SplitOptions({ options, onOptionsChange, roms }: SplitOptionsPro
             </Tooltip>
           </label>
           <SingleSelectDropdown
-            options={FILLER_BYTE_PRESETS}
+            options={[...FILLER_BYTE_PRESETS]}
             value={options.fillerByte ?? 0x00}
             onChange={handleFillerByteChange}
             ariaLabel="Filler byte"
