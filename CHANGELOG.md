@@ -1788,6 +1788,11 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune Studio, MIDI export: checked that a song with 5, 7, 9, 10,
+  11, 13, 14 or 15 rows to the beat stays in time (a note is at most
+  half a tick from its place and beats are exact), and corrected the
+  note in the code that said every such number divides 96. No change
+  to any file.
 - Chiptune Studio, SID: a slow release is heard to its end. A note
   whose release is one of the four slowest (3 to 24 seconds) was
   dropped from its voice after 2.56 seconds, and at the end of a song

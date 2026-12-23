@@ -25,9 +25,12 @@ import type { InstrumentCategory, Song, Track } from "@/tools/chiptune/lib/types
 /**
  * Ticks per quarter note.
  *
- * 96 divides by 2, 3, 4, 6, 8, 12, 16, 24, 32 and 48, so every `rowsPerBeat` a
- * song can hold lands on a whole number of ticks and nothing is quantised away
- * on the way out.
+ * 96 divides by 1, 2, 3, 4, 6, 8, 12 and 16, so with those `rowsPerBeat` every
+ * row lands on a whole number of ticks. A song may have any number from 1 to
+ * 16, and with the other eight (5, 7, 9, 10, 11, 13, 14, 15) a row falls
+ * between ticks. Those are rounded, each from the start of the song and not
+ * from the note before it: a note is at most half a tick from its place
+ * (under 3 ms at 120 bpm), a beat is always exact, and nothing drifts.
  */
 export const MIDI_PPQ = 96;
 

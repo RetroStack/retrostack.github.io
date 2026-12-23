@@ -191,6 +191,28 @@ describe("encodeMidi", () => {
     expect(first.data[0]).toBe(pattern.notes.find((note) => note.startRow === earliest)!.pitch);
   });
 
+  /*
+   * A song may have from one to sixteen rows to the beat, and 96 ticks do not
+   * divide by all of them: by five, seven, nine, ten, eleven, thirteen,
+   * fourteen or fifteen a row is not a whole number of ticks. Each note is
+   * placed from the start of the song, not from the note before, so what is
+   * lost is the rounding of one position: half a tick at most, wherever in the
+   * song the note is, and nothing at all on a beat.
+   */
+  it.each([5, 7, 9, 10, 11, 13, 14, 15])("keeps a song of %i rows to the beat in time to its end", (rowsPerBeat) => {
+    // A hundred bars of four beats, with a note on every row.
+    const beats = 400;
+    const base = loopedSong(16, "ay-square-lead");
+    const song = { ...base, lengthBars: beats / 4, tempo: { ...base.tempo, rowsPerBeat } };
+    const starts = notesOn(parseMidi(encodeMidi(song)).tracks[1]).map((event) => event.tick);
+
+    expect(starts).toHaveLength(beats * rowsPerBeat);
+    const furthestOff = Math.max(...starts.map((tick, row) => Math.abs(tick - (row * MIDI_PPQ) / rowsPerBeat)));
+    expect(furthestOff).toBeLessThanOrEqual(0.5);
+    // The four hundredth beat is where it belongs, to the tick.
+    expect(starts[(beats - 1) * rowsPerBeat]).toBe((beats - 1) * MIDI_PPQ);
+  });
+
   it("never writes a zero-length note, which players drop", () => {
     const file = parseMidi(encodeMidi(neon));
 
