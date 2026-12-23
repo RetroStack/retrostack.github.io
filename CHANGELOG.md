@@ -2129,6 +2129,10 @@ phase adds its line here.
 
 ### Phase 8 - Test and CI safety net
 
+- The commit gate passes a failed check's output on: the type error or
+  lint error is in what the hook reports, where it used to say only
+  which check failed. The corpus evidence suite fails when the
+  committed files it checks are missing; it used to skip.
 - Jest's configuration keeps only what Jest needs different from
   `tsconfig.json`; a suite is `*.test.ts(x)` and nothing else; 77 suites
   no longer restate the default environment; coverage counts `index.ts`

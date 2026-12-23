@@ -7,16 +7,12 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { announceSkippedSuite } from "@/core/lib/testing/skippedSuite";
 import { EVIDENCE_DIR, OVERLAY_PATH, shardOf } from "../emit";
 import { MAX_DESCRIPTION_LENGTH, unpublishable } from "../publishable";
 import type { Overlay, PartFacts } from "../types";
 
 const indexPath = path.join(EVIDENCE_DIR, "index.json");
 const hasArtifacts = fs.existsSync(indexPath) && fs.existsSync(OVERLAY_PATH);
-if (!hasArtifacts) {
-  announceSkippedSuite("The committed evidence layer's checks", `${indexPath} or ${OVERLAY_PATH} is missing`);
-}
 
 describe("shardOf", () => {
   it("is deterministic", () => {
@@ -32,7 +28,20 @@ describe("shardOf", () => {
   });
 });
 
-(hasArtifacts ? describe : describe.skip)("the committed evidence layer", () => {
+describe("the committed evidence layer", () => {
+  // Both files are tracked, so a tree without them is broken, and the
+  // Datasheets page with it. That used to skip these checks with a notice. It
+  // fails, and says what to do.
+  if (!hasArtifacts) {
+    it("is in the repository", () => {
+      throw new Error(
+        `The committed evidence layer is missing: ${indexPath} or ${OVERLAY_PATH}. Both are tracked, so restore them with git; ` +
+          "the importer that writes them reads a corpus this repository does not hold.",
+      );
+    });
+    return;
+  }
+
   const index = JSON.parse(fs.readFileSync(indexPath, "utf8")) as {
     databooks: Array<{ id: string; publisher: string; title: string; year?: number }>;
     parts: Array<{ key: string; shard: string; part: string; tier: string }>;
