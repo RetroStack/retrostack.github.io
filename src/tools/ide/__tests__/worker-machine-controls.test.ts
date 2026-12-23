@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { connectInProcessEmulator, loadInProcessWorker } from "@/tools/ide/__tests__/helpers/in-process-emulator";
-import { getInstructionSize, isReturnInstruction } from "@/tools/ide/lib/core/debugger/instruction-utils";
+import { isReturnInstruction } from "@/tools/ide/lib/core/debugger/instruction-utils";
 import type { EmulatorSession } from "@/tools/ide/lib/emulator-session";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
@@ -76,15 +76,6 @@ describe("the Reset button", () => {
 });
 
 describe("Step Over on a 6502", () => {
-  it("knows a JSR is three bytes", () => {
-    const bus = { readByte: () => 0 };
-
-    expect(getInstructionSize("m6502", 0x20, bus, 0)).toBe(3);
-    expect(getInstructionSize("m6510", 0x20, bus, 0)).toBe(3);
-    // And the rest of the table: one for each addressing form.
-    expect([0xea, 0xa9, 0xa5, 0xad, 0xbd, 0x4c, 0x6c, 0x60, 0xd0].map((opcode) => getInstructionSize("m6502", opcode, bus, 0))).toEqual([1, 2, 2, 3, 3, 3, 3, 1, 2]);
-  });
-
   it("stops after the call, on the instruction that follows it", () => {
     // JSR $0310 / NOP ... and at $0310: RTS. It waited for an address inside
     // the JSR's own operand and ran on for a hundred thousand instructions.
@@ -95,6 +86,40 @@ describe("Step Over on a 6502", () => {
     session.stepOver();
 
     expect(useEmulatorStore.getState().cpuState).toMatchObject({ pc: 0x0303 });
+  });
+});
+
+describe("Step Over on an 8080 and an 8085", () => {
+  it.each([
+    ["altair8800", 0x0200, 0xdd],
+    ["altair8800", 0x0200, 0xed],
+    ["altair8800", 0x0200, 0xfd],
+    ["sdk85", 0x2000, 0xdd],
+    ["sdk85", 0x2000, 0xed],
+    ["sdk85", 0x2000, 0xfd],
+  ])("steps over the undocumented call on the %s at %i, opcode %i", (id, base, opcode) => {
+    // Both cores run DD, ED and FD as CALL. Step Over did not count them as
+    // calls, so it took one step and stopped inside the routine.
+    const routine = base + 0x10;
+    session.loadMachine(machine(id));
+    session.loadProgram(new Uint8Array([0xc9]), routine); // RET
+    session.loadProgram(new Uint8Array([opcode, routine & 0xff, routine >> 8, 0x00, 0x00]), base);
+    session.send({ type: "writeRegister", register: "sp", value: base + 0x80 });
+
+    session.stepOver();
+
+    expect(registers().pc).toBe(base + 3);
+  });
+
+  it("still steps over the documented call", () => {
+    session.loadMachine(machine("altair8800"));
+    session.loadProgram(new Uint8Array([0xc9]), 0x0210);
+    session.loadProgram(new Uint8Array([0xcd, 0x10, 0x02, 0x00]), 0x0200);
+    session.send({ type: "writeRegister", register: "sp", value: 0x0280 });
+
+    session.stepOver();
+
+    expect(registers().pc).toBe(0x0203);
   });
 });
 

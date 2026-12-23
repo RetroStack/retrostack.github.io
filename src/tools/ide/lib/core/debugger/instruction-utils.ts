@@ -3,14 +3,14 @@
  * Extracted from the emulator worker to allow reuse.
  */
 
-import { OPCODE_TABLE } from "@/tools/ide/lib/cpu/m6502/decoder";
-
 /** Check if opcode is a CALL-type instruction */
 export function isCallInstruction(cpu: string, opcode: number, bus: { readByte(a: number): number }, pc: number): boolean {
   if (cpu === "z80" || cpu === "i8080" || cpu === "i8085") {
     if (opcode === 0xCD) return true;
     if ((opcode & 0xC7) === 0xC4) return true; // conditional CALL
     if ((opcode & 0xC7) === 0xC7) return true; // RST
+    // The 8080 and 8085 cores run these three as CALL as well. On a Z80 they are prefixes.
+    if (cpu !== "z80" && (opcode === 0xDD || opcode === 0xED || opcode === 0xFD)) return true;
     return false;
   }
   if (cpu === "m6502" || cpu === "m6510") {
@@ -44,85 +44,6 @@ export function isReturnInstruction(cpu: string, opcode: number, bus: { readByte
     return opcode === 0x39 || opcode === 0x3B; // RTS, RTI
   }
   return false;
-}
-
-/** Get instruction size for step-over calculation */
-export function getInstructionSize(cpu: string, opcode: number, bus: { readByte(a: number): number }, pc: number): number {
-  if (cpu === "z80") {
-    if (opcode === 0xCB || opcode === 0xED) return 2;
-    if (opcode === 0xDD || opcode === 0xFD) {
-      const next = bus.readByte(pc + 1);
-      if (next === 0xCB) return 4; // DDCB/FDCB dd op
-      // Check if instruction uses (IX+d)/(IY+d) displacement byte
-      const x = (next >> 6) & 3;
-      const y = (next >> 3) & 7;
-      const z = next & 7;
-      const usesDisp = (x === 1 && (y === 6 || z === 6)) ||
-                       (x === 2 && z === 6) ||
-                       (x === 0 && (z === 4 || z === 5 || z === 6) && y === 6);
-      if (usesDisp) {
-        // LD (IX+d),n has both displacement and immediate byte
-        return (x === 0 && z === 6 && y === 6) ? 4 : 3;
-      }
-      // Non-indexed: prefix + base instruction size
-      if ((next & 0xCF) === 0x01) return 4; // LD IX,nn
-      if (next === 0x22 || next === 0x2A) return 4; // LD (nn),IX / LD IX,(nn)
-      if ((next & 0xC7) === 0x06) return 3; // LD r,n (prefix + opcode + imm8)
-      if ((next & 0xC7) === 0xC6) return 3; // ALU A,n (prefix + opcode + imm8)
-      return 2; // PUSH/POP IX, EX (SP),IX, JP (IX), ADD IX,rp, etc.
-    }
-    if (opcode === 0xCD || (opcode & 0xC7) === 0xC4) return 3; // CALL
-    if ((opcode & 0xC7) === 0xC7) return 1; // RST
-    if ((opcode & 0xC0) === 0x00 && (opcode & 0x07) === 0x01) return 3;
-    if ((opcode & 0xC0) === 0xC0 && (opcode & 0x07) === 0x02) return 3;
-    if (opcode === 0xC3) return 3;
-    if ((opcode & 0xC7) === 0x06) return 2;
-    if ((opcode & 0xC7) === 0xC6) return 2;
-    if ((opcode & 0xE7) === 0x20) return 2;
-    if (opcode === 0x18) return 2;
-    if (opcode === 0x10) return 2;
-    if (opcode === 0x22 || opcode === 0x2A || opcode === 0x32 || opcode === 0x3A) return 3;
-    if (opcode === 0xD3 || opcode === 0xDB) return 2;
-    return 1;
-  }
-  if (cpu === "m6502" || cpu === "m6510") {
-    // From the decoder's own table. The rules that stood here sized by the
-    // opcode's nibbles and got JSR wrong: two bytes, so Step Over waited for
-    // an address inside the call's operand.
-    return OPCODE_TABLE[opcode & 0xff].bytes;
-  }
-  if (cpu === "i8080" || cpu === "i8085") {
-    if (opcode === 0xCD || (opcode & 0xC7) === 0xC4) return 3;
-    if (opcode === 0xC3 || (opcode & 0xC7) === 0xC2) return 3;
-    if ((opcode & 0xCF) === 0x01) return 3;
-    if (opcode === 0x22 || opcode === 0x2A || opcode === 0x32 || opcode === 0x3A) return 3;
-    if ((opcode & 0xC7) === 0xC6) return 2;
-    if ((opcode & 0xC7) === 0x06) return 2;
-    if (opcode === 0xD3 || opcode === 0xDB) return 2;
-    return 1;
-  }
-  if (cpu === "m6800") {
-    if (opcode >= 0x80 && opcode <= 0xBF) {
-      const mode = (opcode >> 4) & 0x03;
-      if (mode === 0) return 2;
-      if (mode === 1) return 2;
-      if (mode === 2) return 2;
-      return 3;
-    }
-    if (opcode >= 0xC0) {
-      const mode = (opcode >> 4) & 0x03;
-      if (mode === 0) return 2;
-      if (mode === 1) return 2;
-      if (mode === 2) return 2;
-      return 3;
-    }
-    if (opcode >= 0x60 && opcode <= 0x6F) return 2;
-    if (opcode >= 0x70 && opcode <= 0x7F) return 3;
-    if ((opcode & 0xF0) === 0x20) return 2;
-    if (opcode === 0x8D) return 2;
-    return 1;
-  }
-  return 1;
 }
 
 /**

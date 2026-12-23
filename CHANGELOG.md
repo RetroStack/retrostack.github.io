@@ -2225,6 +2225,10 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- Step Over on an 8080 or 8085 machine steps over the three
+  undocumented call opcodes (DD, ED, FD), which both processors run
+  as CALL. It took one step and stopped inside the routine. The
+  instruction size table Step Over no longer uses is removed.
 - The GAL chip view names a fuse column through one lookup, where the
   tooltip and the path tracer each had a copy, and loses an arrow
   marker nothing pointed at.
