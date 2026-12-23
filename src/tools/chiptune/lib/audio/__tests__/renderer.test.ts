@@ -228,6 +228,39 @@ describe("SongRenderer — mute, solo and stems", () => {
     expect(stem.trackPeaks[1]).toBeGreaterThan(0);
   });
 
+  /*
+   * "One file per track" is what a stems export says it writes. A stem was
+   * that track among the tracks the mix lets through, so a muted track's file
+   * was silence, and with one track soloed every other track's file was.
+   * Mute and solo are for listening; a stem is the track.
+   */
+  it("renders a muted track's stem, which is that track and not the mix", () => {
+    const song = twoChipSong();
+    song.tracks[1].muted = true;
+
+    const stem = renderSongToBuffers(song, { sampleRate: SAMPLE_RATE, soloTrackId: "bass" });
+
+    expect(peakLevel(stem.left)).toBeGreaterThan(0.01);
+    expect(stem.trackPeaks[0]).toBe(0);
+  });
+
+  it("renders the stem of a track while another one is soloed", () => {
+    const song = twoChipSong();
+    song.tracks[0].soloed = true;
+
+    const stem = renderSongToBuffers(song, { sampleRate: SAMPLE_RATE, soloTrackId: "bass" });
+
+    expect(peakLevel(stem.left)).toBeGreaterThan(0.01);
+    expect(stem.trackPeaks[0]).toBe(0);
+  });
+
+  it("still leaves a muted track out of the mix", () => {
+    const song = twoChipSong();
+    song.tracks[1].muted = true;
+
+    expect(renderSongToBuffers(song, { sampleRate: SAMPLE_RATE }).trackPeaks[1]).toBe(0);
+  });
+
   it("scales by track volume", () => {
     const quiet = twoChipSong();
     for (const track of quiet.tracks) track.volume = 0.25;

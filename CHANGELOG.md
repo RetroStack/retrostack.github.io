@@ -1788,6 +1788,10 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune Studio, WAV stems: each track's file holds that track. A
+  muted track's file was silence, and with one track soloed so was
+  every other track's. (Changed output: stems of songs with muted or
+  soloed tracks. The mixed WAV still follows mute and solo.)
 - Chiptune Studio, VGM export: every note on an AY hardware envelope is
   struck in the file. Only the first of a run was; the rest had been
   left out as repeats of the same register value. VGM files of songs

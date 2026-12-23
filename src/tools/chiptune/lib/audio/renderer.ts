@@ -147,8 +147,10 @@ export class SongRenderer {
 
     song.tracks.forEach((track, index) => {
       const sequencedTrack = sequenced.tracks.find((entry) => entry.trackId === track.id);
-      const isAudible =
-        audible.has(track.id) && (options.soloTrackId === undefined || options.soloTrackId === track.id);
+      // A stem is its track, whatever the mix is set to let through: mute and
+      // solo are for listening, and a muted track's "one file per track" was
+      // a file of silence.
+      const isAudible = options.soloTrackId === undefined ? audible.has(track.id) : options.soloTrackId === track.id;
       this.runtimes.push(
         this.createRuntime(track, index, sequencedTrack?.notes ?? [], isAudible, options.quality, options.onRegisterWrite),
       );
