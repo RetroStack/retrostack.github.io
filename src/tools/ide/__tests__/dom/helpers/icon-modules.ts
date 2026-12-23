@@ -9,12 +9,10 @@ import { AssembleIcon } from "@/tools/ide/components/ui/icons/AssembleIcon";
 import { BreakpointDotIcon } from "@/tools/ide/components/ui/icons/BreakpointDotIcon";
 import { ChipIcon } from "@/tools/ide/components/ui/icons/ChipIcon";
 import { CloseIcon } from "@/tools/ide/components/ui/icons/CloseIcon";
-import { CrtIcon } from "@/tools/ide/components/ui/icons/CrtIcon";
 import { InspectIcon } from "@/tools/ide/components/ui/icons/InspectIcon";
 import { KeyboardIcon } from "@/tools/ide/components/ui/icons/KeyboardIcon";
 import { PauseIcon } from "@/tools/ide/components/ui/icons/PauseIcon";
 import { PencilIcon } from "@/tools/ide/components/ui/icons/PencilIcon";
-import { PhosphorIcon } from "@/tools/ide/components/ui/icons/PhosphorIcon";
 import { PlayIcon } from "@/tools/ide/components/ui/icons/PlayIcon";
 import { PowerIcon } from "@/tools/ide/components/ui/icons/PowerIcon";
 import { RamIcon } from "@/tools/ide/components/ui/icons/RamIcon";
@@ -40,12 +38,10 @@ export const ALL_ICONS: Record<string, ComponentType<IconProps>> = {
   AssembleIcon,
   ChipIcon,
   CloseIcon,
-  CrtIcon,
   InspectIcon,
   KeyboardIcon,
   PauseIcon,
   PencilIcon,
-  PhosphorIcon,
   PlayIcon,
   PowerIcon,
   RamIcon,

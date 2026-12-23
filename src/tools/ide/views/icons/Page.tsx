@@ -9,7 +9,6 @@ import { StepOutIcon } from "@/tools/ide/components/ui/icons/StepOutIcon";
 import { AssembleIcon } from "@/tools/ide/components/ui/icons/AssembleIcon";
 import { PowerIcon } from "@/tools/ide/components/ui/icons/PowerIcon";
 import { ResetIcon } from "@/tools/ide/components/ui/icons/ResetIcon";
-import { CrtIcon } from "@/tools/ide/components/ui/icons/CrtIcon";
 import { TurboIcon } from "@/tools/ide/components/ui/icons/TurboIcon";
 import { ChipIcon } from "@/tools/ide/components/ui/icons/ChipIcon";
 import { RamIcon } from "@/tools/ide/components/ui/icons/RamIcon";
@@ -37,28 +36,22 @@ interface IconGroup {
 const groups: IconGroup[] = [
   {
     label: "Debug Controls",
-    description: "Used in DebugControlButtons for stepping through code",
+    description: "Used in DebugControlButtons for stepping through code and following the program counter",
     icons: [
       { name: "PlayIcon", component: PlayIcon },
       { name: "PauseIcon", component: PauseIcon },
       { name: "StepIntoIcon", component: StepIntoIcon },
       { name: "StepOverIcon", component: StepOverIcon },
       { name: "StepOutIcon", component: StepOutIcon },
+      { name: "TrackPCIcon", component: TrackPCIcon },
     ],
   },
   {
-    label: "Power & Reset",
-    description: "Used in Toolbar for machine power and reset",
+    label: "Machine Controls",
+    description: "Used in Toolbar for machine power, reset and turbo speed",
     icons: [
       { name: "PowerIcon", component: PowerIcon },
       { name: "ResetIcon", component: ResetIcon },
-    ],
-  },
-  {
-    label: "Emulator Controls",
-    description: "Used in EmulatorControls for display and speed settings",
-    icons: [
-      { name: "CrtIcon", component: CrtIcon },
       { name: "TurboIcon", component: TurboIcon },
     ],
   },
@@ -80,10 +73,8 @@ const groups: IconGroup[] = [
   },
   {
     label: "Debugger",
-    description:
-      "Used in BreakpointsPanel, DisassemblyPanel, and MemoryPanel",
+    description: "Used in BreakpointsPanel and MemoryPanel",
     icons: [
-      { name: "TrackPCIcon", component: TrackPCIcon },
       { name: "InspectIcon", component: InspectIcon },
       { name: "BreakpointDotIcon", component: BreakpointDotIcon },
       { name: "PencilIcon", component: PencilIcon },

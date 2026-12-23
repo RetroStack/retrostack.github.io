@@ -9,7 +9,14 @@
  * a shared component that throws on render takes a live page down, and these
  * are the two pages that would notice first.
  */
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react";
+import * as EditorIcons from "@/core/components/icons/EditorIcons";
+import * as MusicIcons from "@/core/components/icons/MusicIcons";
+import * as NavigationIcons from "@/core/components/icons/NavigationIcons";
+import * as TechIcons from "@/core/components/icons/TechIcons";
+import * as ViewIcons from "@/core/components/icons/ViewIcons";
 import { Page as ComponentShowcase } from "@/dev/component-showcase/Page";
 import { Page as IconShowcase } from "@/dev/icon-showcase/Page";
 
@@ -45,6 +52,31 @@ describe("the icon showcase", () => {
     // that nothing in it throws.
     expect(container.querySelectorAll("svg").length).toBeGreaterThan(100);
     expect(screen.getAllByRole("heading", { level: 2 }).length).toBeGreaterThan(5);
+  });
+
+  it("has a section for every icon module in the icons folder", () => {
+    const modules = readdirSync(join(process.cwd(), "src/core/components/icons"))
+      .filter((file) => /Icons\.tsx$/.test(file))
+      .map((file) => file.replace(/\.tsx$/, ""));
+    expect(modules.length).toBeGreaterThan(10);
+
+    render(<IconShowcase />);
+
+    for (const name of modules) {
+      expect(screen.getByText(`@/core/components/icons/${name}`)).toBeInTheDocument();
+    }
+  });
+
+  it("shows every icon the music, editor, navigation, tech and view modules export", () => {
+    render(<IconShowcase />);
+
+    for (const icons of [EditorIcons, MusicIcons, NavigationIcons, TechIcons, ViewIcons]) {
+      for (const name of Object.keys(icons)) {
+        expect(screen.getAllByText(name).length).toBeGreaterThan(0);
+      }
+    }
+    // Kept for the metronome that is planned; it has no other user yet.
+    expect(screen.getByText("MetronomeIcon")).toBeInTheDocument();
   });
 
   it("filters to the icons that match a search, and counts what is left", () => {

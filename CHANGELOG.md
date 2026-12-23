@@ -2225,6 +2225,11 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- Three icons nothing used are removed, and both icon galleries are
+  corrected. The core gallery shows all thirteen icon modules, where
+  it left five out, and its usage sample imports the pencil from the
+  module that has it. The IDE gallery says where the turbo and
+  follow-the-counter icons are really used.
 - Seven helpers only their tests used are removed from the filter,
   grid and catalogue libraries; the grid tests build their empty and
   filled grids with the builder they already had.

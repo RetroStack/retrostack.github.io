@@ -161,6 +161,17 @@ import {
   CenterIcon,
 } from "@/core/components/icons/TransformIcons";
 
+// Modules shown whole: every icon they export, so a new one appears here unlisted.
+import * as EditorIcons from "@/core/components/icons/EditorIcons";
+import * as MusicIcons from "@/core/components/icons/MusicIcons";
+import * as NavigationIcons from "@/core/components/icons/NavigationIcons";
+import * as TechIcons from "@/core/components/icons/TechIcons";
+import * as ViewIcons from "@/core/components/icons/ViewIcons";
+
+function iconsOf(icons: Record<string, React.ComponentType<{ className?: string }>>) {
+  return Object.entries(icons).map(([name, component]) => ({ name, component }));
+}
+
 // Define icon categories with their icons
 const iconCategories = [
   {
@@ -343,6 +354,36 @@ const iconCategories = [
       { name: "PencilIcon", component: OnboardingPencilIcon },
     ],
   },
+  {
+    name: "Editor Icons",
+    description: "Icons specific to editor functionality like character grids, overlays, and tools",
+    importPath: "EditorIcons",
+    icons: iconsOf(EditorIcons),
+  },
+  {
+    name: "Music Icons",
+    description: "Icons for music and audio contexts: notes, drums and transport",
+    importPath: "MusicIcons",
+    icons: iconsOf(MusicIcons),
+  },
+  {
+    name: "Navigation Icons",
+    description: "Icons for navigation controls like chevrons, pagination, and external links",
+    importPath: "NavigationIcons",
+    icons: iconsOf(NavigationIcons),
+  },
+  {
+    name: "Tech Icons",
+    description: "Icons for technical and programming contexts like chips, terminals, and code",
+    importPath: "TechIcons",
+    icons: iconsOf(TechIcons),
+  },
+  {
+    name: "View Icons",
+    description: "Icons for view controls, search, filter, zoom, and layout options",
+    importPath: "ViewIcons",
+    icons: iconsOf(ViewIcons),
+  },
 ];
 
 /**
@@ -522,7 +563,7 @@ export function Page() {
                 {`import { SearchIcon, CloseIcon } from "@/core/components/icons/UIIcons";
 import { CheckmarkIcon, ErrorIcon } from "@/core/components/icons/StatusIcons";
 import { UploadIcon, TrashIcon } from "@/core/components/icons/FileIcons";
-import { PencilIcon, BrushIcon } from "@/core/components/icons/EditorIcons";
+import { PencilIcon, BrushIcon } from "@/core/components/icons/DrawingIcons";
 import { RotateLeftIcon } from "@/core/components/icons/TransformIcons";
 import { MonitorIcon } from "@/core/components/icons/OnboardingIcons";`}
               </pre>
