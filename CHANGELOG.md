@@ -2225,6 +2225,9 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- Six helpers of the character editor's utility module that only its
+  own tests called are removed: size parsing, a config check, a file
+  name suggestion, and its copies of debounce, throttle and clamp.
 - Character editor components nothing rendered are removed: a
   display-only character grid, whose file had come to serve only as a
   second import path for two other grids, two preview variants and a

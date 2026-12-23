@@ -3,10 +3,9 @@
  *
  * General-purpose utility functions for the character editor:
  * - File size and dimension formatting for display
- * - Configuration validation
- * - Filename generation for exports
- * - File type validation for imports
- * - Common helpers (debounce, throttle, clamp)
+ * - Character counts from a file size
+ * - Comparing characters and finding the pixels that differ
+ * - The default chip for a system, and integer clamping
  *
  * @module lib/character-editor/utils
  *
@@ -28,103 +27,12 @@ export function formatSize(config: CharacterSetConfig): string {
 }
 
 /**
- * Parse a size string (e.g., "8x8") to width and height
- */
-export function parseSize(sizeStr: string): { width: number; height: number } | null {
-  const match = sizeStr.match(/^(\d+)x(\d+)$/);
-  if (!match) return null;
-  return {
-    width: parseInt(match[1], 10),
-    height: parseInt(match[2], 10),
-  };
-}
-
-/**
- * Validate character set configuration
- */
-export function validateConfig(config: CharacterSetConfig): string[] {
-  const errors: string[] = [];
-
-  if (config.width < 1 || config.width > 16) {
-    errors.push("Width must be between 1 and 16 pixels");
-  }
-
-  if (config.height < 1 || config.height > 16) {
-    errors.push("Height must be between 1 and 16 pixels");
-  }
-
-  if (config.padding !== "left" && config.padding !== "right") {
-    errors.push("Padding must be 'left' or 'right'");
-  }
-
-  if (config.bitDirection !== "msb" && config.bitDirection !== "lsb") {
-    errors.push("Bit direction must be 'msb' or 'lsb'");
-  }
-
-  if (config.byteOrder !== undefined && config.byteOrder !== "big" && config.byteOrder !== "little") {
-    errors.push("Byte order must be 'big' or 'little'");
-  }
-
-  return errors;
-}
-
-/**
- * Get suggested filename for export
- */
-export function getSuggestedFilename(name: string): string {
-  // Remove special characters and spaces
-  const cleaned = name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return `${cleaned || "charset"}.bin`;
-}
-
-/**
  * Calculate character count from file size and config
  */
 export function calculateCharacterCount(fileSize: number, config: CharacterSetConfig): number {
   const bytesPerLine = Math.ceil(config.width / 8);
   const bytesPerChar = bytesPerLine * config.height;
   return Math.floor(fileSize / bytesPerChar);
-}
-
-/**
- * Debounce function
- */
-export function debounce<T extends (...args: unknown[]) => void>(
-  fn: T,
-  delay: number,
-): (...args: Parameters<T>) => void {
-  let timeoutId: ReturnType<typeof setTimeout>;
-  return (...args: Parameters<T>) => {
-    clearTimeout(timeoutId);
-    timeoutId = setTimeout(() => fn(...args), delay);
-  };
-}
-
-/**
- * Throttle function
- */
-export function throttle<T extends (...args: unknown[]) => void>(
-  fn: T,
-  limit: number,
-): (...args: Parameters<T>) => void {
-  let inThrottle = false;
-  return (...args: Parameters<T>) => {
-    if (!inThrottle) {
-      fn(...args);
-      inThrottle = true;
-      setTimeout(() => (inThrottle = false), limit);
-    }
-  };
-}
-
-/**
- * Clamp a number between min and max
- */
-export function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
 }
 
 /**
