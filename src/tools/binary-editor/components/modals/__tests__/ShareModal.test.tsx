@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ShareModal } from "../ShareModal";
 
 jest.mock("@/core/hooks/useFocusTrap", () => ({
@@ -41,6 +41,51 @@ describe("ShareModal", () => {
     expect(screen.getByText(/exceeds the maximum length/i)).toBeInTheDocument();
     expect(screen.getByText("File too large to share")).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  });
+
+  describe("copying the link", () => {
+    const refusing = { writeText: async () => Promise.reject(new DOMException("denied", "NotAllowedError")) };
+    function browser(clipboard: unknown, execCommand: (() => boolean) | undefined) {
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: clipboard });
+      Object.defineProperty(document, "execCommand", { configurable: true, value: execCommand });
+    }
+    beforeEach(() => mockShowToast.mockClear());
+    afterEach(() => browser(undefined, undefined));
+
+    it("says the link was copied when it was", async () => {
+      const written: string[] = [];
+      browser({ writeText: async (text: string) => void written.push(text) }, undefined);
+      renderModal(new Uint8Array(16).fill(0xff));
+
+      fireEvent.click(screen.getByTitle("Copy to clipboard"));
+
+      await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("URL copied to clipboard", "success"));
+      expect(written[0]).toMatch(/\/tools\/binary-rom-editor\/shared#1:/);
+    });
+
+    it("does not say copied when the clipboard refuses and the older way copies nothing", async () => {
+      // The fallback ran execCommand and reported success whatever it answered.
+      browser(refusing, () => false);
+      renderModal(new Uint8Array(16).fill(0xff));
+
+      fireEvent.click(screen.getByTitle("Copy to clipboard"));
+
+      await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
+      expect(mockShowToast).not.toHaveBeenCalledWith("URL copied to clipboard", "success");
+      expect(mockShowToast).toHaveBeenCalledWith(
+        "The browser refused access to the clipboard. Select the URL and copy it instead.",
+        "error",
+      );
+    });
+
+    it("says copied when the older way did copy", async () => {
+      browser(refusing, () => true);
+      renderModal(new Uint8Array(16).fill(0xff));
+
+      fireEvent.click(screen.getByTitle("Copy to clipboard"));
+
+      await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("URL copied to clipboard", "success"));
+    });
   });
 
   it("warns, but still shares, between the recommended and maximum lengths", () => {

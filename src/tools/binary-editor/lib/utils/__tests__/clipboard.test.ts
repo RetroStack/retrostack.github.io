@@ -14,8 +14,9 @@ import {
   parseAsciiFromClipboard,
 } from "../clipboard";
 
-// Note: copyAsHex, copyAsAscii, pasteBytes, etc. use navigator.clipboard
-// which is not available in Node.js. These are tested in E2E tests.
+// copyAsHex, copyAsAscii and pasteBytes go through the site's clipboard helper,
+// which has its own tests; the edit page's tests cover what the editor does
+// when the browser refuses.
 
 describe("parseHexFromClipboard", () => {
   describe("space-separated hex", () => {

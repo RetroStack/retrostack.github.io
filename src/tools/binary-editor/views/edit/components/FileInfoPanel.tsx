@@ -8,13 +8,14 @@
  */
 "use client";
 
-import { useState, useCallback } from "react";
+import { useCallback } from "react";
+import { useCopyFeedback } from "@/core/hooks/useCopyFeedback";
 import type { BinaryDocument } from "@/tools/binary-editor/lib/types";
 import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
 import { useChecksum } from "@/tools/binary-editor/hooks/useChecksum";
 import { ChevronDownIcon } from "@/core/components/icons/UIIcons";
 import { CopyIcon } from "@/core/components/icons/ActionIcons";
-import { CheckmarkStrokeIcon } from "@/core/components/icons/StatusIcons";
+import { CheckmarkStrokeIcon, WarningIcon } from "@/core/components/icons/StatusIcons";
 
 /**
  * Props for FileInfoPanel
@@ -49,16 +50,13 @@ interface InfoRowProps {
 }
 
 function InfoRow({ label, value, mono = false, copyable = false, copyValue }: InfoRowProps) {
-  const [copied, setCopied] = useState(false);
+  // The tick is for a copy that was made; it used to show on the click.
+  const { state, message, copy } = useCopyFeedback();
 
   const handleCopy = useCallback(() => {
     const text = copyValue ?? value;
-    if (text != null && copyable) {
-      navigator.clipboard.writeText(String(text));
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  }, [value, copyValue, copyable]);
+    if (text != null && copyable) void copy(String(text));
+  }, [value, copyValue, copyable, copy]);
 
   return (
     <div className="flex items-center justify-between py-1">
@@ -66,8 +64,18 @@ function InfoRow({ label, value, mono = false, copyable = false, copyValue }: In
       <div className="flex items-center gap-1">
         <span className={`text-xs text-gray-300 ${mono ? "font-mono" : ""}`}>{value ?? "-"}</span>
         {copyable && value && (
-          <button onClick={handleCopy} className="p-0.5 text-gray-400 hover:text-white transition-colors" title="Copy">
-            {copied ? <CheckmarkStrokeIcon className="w-3 h-3 text-green-400" /> : <CopyIcon className="w-3 h-3" />}
+          <button
+            onClick={handleCopy}
+            className="p-0.5 text-gray-400 hover:text-white transition-colors"
+            title={state === "failed" ? (message ?? "Copy failed") : "Copy"}
+          >
+            {state === "copied" ? (
+              <CheckmarkStrokeIcon className="w-3 h-3 text-green-400" />
+            ) : state === "failed" ? (
+              <WarningIcon className="w-3 h-3 text-status-error" />
+            ) : (
+              <CopyIcon className="w-3 h-3" />
+            )}
           </button>
         )}
       </div>

@@ -51,6 +51,7 @@ import { CopyIcon } from "@/core/components/icons/ActionIcons";
 import { ErrorIcon, CheckmarkStrokeIcon } from "@/core/components/icons/StatusIcons";
 import { useExportAgentTools } from "@/tools/binary-editor/views/export/useExportAgentTools";
 import { TextInput } from "@/core/components/TextInput";
+import { copyText } from "@/core/lib/clipboard";
 
 // Format icons and colors for visual consistency with ImportHubView
 interface FormatDisplay {
@@ -276,7 +277,11 @@ export function Page() {
       const result = exportDocument(document.data, settings, "clipboard");
 
       if (result.isText && typeof result.data === "string") {
-        await navigator.clipboard.writeText(result.data);
+        const copy = await copyText(result.data);
+        if (!copy.ok) {
+          showToast(copy.message, "error");
+          return;
+        }
         setCopied(true);
         showToast("Copied to clipboard", "success");
         setTimeout(() => setCopied(false), 2000);

@@ -7,6 +7,7 @@
  * @module lib/binary-editor/utils/clipboard
  */
 
+import { copyText, readText, type CopyResult } from "@/core/lib/clipboard";
 import { bytesToHexString, hexStringToBytes } from "./conversion";
 
 /** The text Copy puts on the clipboard: uppercase hex, space-separated. */
@@ -25,13 +26,13 @@ export function bytesFromClipboardText(text: string): Uint8Array {
  *
  * @param bytes - Bytes to copy
  * @param separator - Separator between hex bytes (default: space)
- * @returns Promise that resolves when copied
+ * @returns Whether the text reached the clipboard, and why not
  */
-export async function copyAsHex(
+export function copyAsHex(
   bytes: Uint8Array,
   separator: string = " "
-): Promise<void> {
-  await navigator.clipboard.writeText(hexForClipboard(bytes, separator));
+): Promise<CopyResult> {
+  return copyText(hexForClipboard(bytes, separator));
 }
 
 /**
@@ -40,9 +41,9 @@ export async function copyAsHex(
  * Non-printable characters are replaced with dots
  *
  * @param bytes - Bytes to copy
- * @returns Promise that resolves when copied
+ * @returns Whether the text reached the clipboard, and why not
  */
-export async function copyAsAscii(bytes: Uint8Array): Promise<void> {
+export function copyAsAscii(bytes: Uint8Array): Promise<CopyResult> {
   let text = "";
   for (let i = 0; i < bytes.length; i++) {
     const byte = bytes[i];
@@ -53,7 +54,7 @@ export async function copyAsAscii(bytes: Uint8Array): Promise<void> {
       text += ".";
     }
   }
-  await navigator.clipboard.writeText(text);
+  return copyText(text);
 }
 
 /**
@@ -119,15 +120,11 @@ export function parseAsciiFromClipboard(text: string): Uint8Array {
  *
  * Tries to parse as hex first, falls back to ASCII
  *
- * @returns Parsed bytes or null if clipboard is empty/inaccessible
+ * @returns The parsed bytes, null for an empty clipboard, or why it could not be read.
+ *   A refused read used to come back as null too, and looked like an empty clipboard.
  */
-export async function pasteBytes(): Promise<Uint8Array | null> {
-  try {
-    const text = await navigator.clipboard.readText();
-    if (!text) return null;
-    return bytesFromClipboardText(text);
-  } catch {
-    // Clipboard access denied or not available
-    return null;
-  }
+export async function pasteBytes(): Promise<{ ok: true; bytes: Uint8Array | null } | { ok: false; message: string }> {
+  const read = await readText();
+  if (!read.ok) return { ok: false, message: read.message };
+  return { ok: true, bytes: read.text ? bytesFromClipboardText(read.text) : null };
 }

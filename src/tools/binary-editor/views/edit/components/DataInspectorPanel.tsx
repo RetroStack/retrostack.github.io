@@ -15,12 +15,13 @@
 "use client";
 
 import { useState, useCallback, memo } from "react";
+import { useCopyFeedback } from "@/core/hooks/useCopyFeedback";
 import type { ByteSelection, DisplaySettings, DataInspectorValues } from "@/tools/binary-editor/lib/types";
 import { formatOffset } from "@/tools/binary-editor/lib/utils/formatting";
 import { useDataInspector, getDataTypesForEndian } from "@/tools/binary-editor/hooks/useDataInspector";
 import { ChevronDownIcon } from "@/core/components/icons/UIIcons";
 import { CopyIcon } from "@/core/components/icons/ActionIcons";
-import { CheckmarkStrokeIcon } from "@/core/components/icons/StatusIcons";
+import { CheckmarkStrokeIcon, WarningIcon } from "@/core/components/icons/StatusIcons";
 
 /**
  * Props for DataInspectorPanel
@@ -46,13 +47,10 @@ export interface DataInspectorPanelProps {
  * Copy button component
  */
 function CopyButton({ value, label }: { value: string; label: string }) {
-  const [copied, setCopied] = useState(false);
+  // The tick is for a copy that was made; it used to show on the click.
+  const { state, message, copy } = useCopyFeedback(1500);
 
-  const handleCopy = useCallback(() => {
-    navigator.clipboard.writeText(value);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  }, [value]);
+  const handleCopy = useCallback(() => void copy(value), [copy, value]);
 
   if (value === "-" || value === "") return null;
 
@@ -60,9 +58,15 @@ function CopyButton({ value, label }: { value: string; label: string }) {
     <button
       onClick={handleCopy}
       className="p-0.5 text-gray-400 hover:text-white transition-colors opacity-0 group-hover:opacity-100"
-      title={`Copy ${label}`}
+      title={state === "failed" ? (message ?? "Copy failed") : `Copy ${label}`}
     >
-      {copied ? <CheckmarkStrokeIcon className="w-3 h-3 text-green-400" /> : <CopyIcon className="w-3 h-3" />}
+      {state === "copied" ? (
+        <CheckmarkStrokeIcon className="w-3 h-3 text-green-400" />
+      ) : state === "failed" ? (
+        <WarningIcon className="w-3 h-3 text-status-error" />
+      ) : (
+        <CopyIcon className="w-3 h-3" />
+      )}
     </button>
   );
 }

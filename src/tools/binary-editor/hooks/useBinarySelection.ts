@@ -12,7 +12,6 @@
 import { useState, useCallback, useMemo } from "react";
 import type { ByteSelection } from "@/tools/binary-editor/lib/types";
 import { normalizeSelection, getSelectionLength } from "@/tools/binary-editor/lib/types";
-import { bytesToHexString } from "@/tools/binary-editor/lib/utils/conversion";
 
 export interface UseBinarySelectionOptions {
   /** Total data length */
@@ -59,8 +58,6 @@ export interface UseBinarySelectionResult {
   isSelected: (offset: number) => boolean;
   /** Get selected bytes from data */
   getSelectedBytes: (data: Uint8Array) => Uint8Array;
-  /** Copy selection as hex string to clipboard */
-  copyAsHex: (data: Uint8Array) => Promise<void>;
 }
 
 /**
@@ -271,23 +268,6 @@ export function useBinarySelection({
     [normalizedSelection],
   );
 
-  // Copy selection as hex string
-  const copyAsHex = useCallback(
-    async (data: Uint8Array): Promise<void> => {
-      const selectedBytes = getSelectedBytes(data);
-      if (selectedBytes.length === 0) return;
-
-      const hexString = bytesToHexString(selectedBytes, " ", true);
-
-      try {
-        await navigator.clipboard.writeText(hexString);
-      } catch (error) {
-        console.error("Failed to copy to clipboard:", error);
-      }
-    },
-    [getSelectedBytes],
-  );
-
   return {
     selection,
     normalizedSelection,
@@ -306,6 +286,5 @@ export function useBinarySelection({
     moveCursorToEnd,
     isSelected,
     getSelectedBytes,
-    copyAsHex,
   };
 }

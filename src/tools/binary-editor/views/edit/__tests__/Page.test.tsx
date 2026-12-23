@@ -575,6 +575,81 @@ describe("a paste that runs past the end of the document", () => {
 });
 
 /*
+ * Copy, Cut and Paste by their shortcuts, in a browser that will not give the
+ * clipboard: the page not focused, permission denied, or no clipboard at all.
+ * Nothing was said. The copy's promise rejected with nobody listening, and a
+ * refused paste looked like an empty clipboard.
+ */
+describe("a clipboard the browser will not give", () => {
+  const REFUSED = "The browser refused access to the clipboard.";
+  const refuse = async () => {
+    throw new DOMException("Document is not focused.", "NotAllowedError");
+  };
+  function clipboard(value: unknown) {
+    Object.defineProperty(navigator, "clipboard", { value, configurable: true });
+  }
+  afterEach(() => clipboard({ readText: async () => "FF", writeText: async () => {} }));
+
+  async function openAndPress(...codes: string[]) {
+    seedPendingFile(ramp(64), "fixture.bin");
+    render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+    for (const code of codes) {
+      await act(async () => {
+        fireEvent.keyDown(window, { code, ctrlKey: true });
+      });
+    }
+  }
+
+  it("says a copy was refused", async () => {
+    clipboard({ readText: refuse, writeText: refuse });
+
+    await openAndPress("KeyA", "KeyC");
+
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(REFUSED, "error"));
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("keeps the bytes of a cut it could not copy, and says so", async () => {
+    clipboard({ readText: refuse, writeText: refuse });
+
+    await openAndPress("KeyA", "KeyX");
+
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(REFUSED, "error"));
+    expect(hexCell(0)?.textContent).toBe("00");
+    expect(hexCell(63)?.textContent).toBe("3F");
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("cuts once the bytes are on the clipboard, and says nothing", async () => {
+    const written: string[] = [];
+    clipboard({ readText: async () => "", writeText: async (text: string) => void written.push(text) });
+
+    await openAndPress("KeyA", "KeyX");
+
+    await waitFor(() => expect(hexCell(0)).toBeNull());
+    expect(written[0]?.startsWith("00 01 02 03")).toBe(true);
+    expect(mockShowToast).not.toHaveBeenCalledWith(expect.anything(), "error");
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("says a paste was refused, where it looked like an empty clipboard", async () => {
+    clipboard({ readText: refuse, writeText: refuse });
+
+    await openAndPress("KeyV");
+
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(REFUSED, "error"));
+    expect(hexCell(0)?.textContent).toBe("00");
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("says nothing of a clipboard that is only empty", async () => {
+    clipboard({ readText: async () => "", writeText: async () => {} });
+
+    await openAndPress("KeyV");
+
+    expect(hexCell(0)?.textContent).toBe("00");
+    expect(mockShowToast).not.toHaveBeenCalledWith(expect.anything(), "error");
+  }, PAGE_RENDER_TIMEOUT_MS);
+});
+
+/*
  * What two of the editor's dialogs say. Save As warned that a document of the
  * same name "will be overwritten", which it never is: a second one is made.
  * And Delete asked about "this document" without saying which.

@@ -17,6 +17,7 @@ import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/core/components
 import { Button } from "@/core/components/Button";
 import { formatFileSize, MAX_RECOMMENDED_URL_LENGTH, MAX_URL_LENGTH, shareLink } from "@/tools/binary-editor/lib/storage/sharing";
 import { useToast } from "@/core/components/toast/useToast";
+import { copyText } from "@/core/lib/clipboard";
 import { ShareIcon, SpinnerIcon } from "@/core/components/icons/UIIcons";
 import { CopyIcon } from "@/core/components/icons/ActionIcons";
 import { ErrorIcon, WarningIcon } from "@/core/components/icons/StatusIcons";
@@ -52,19 +53,11 @@ export function ShareModal({ isOpen, onClose, name, data, description }: ShareMo
   const handleCopy = useCallback(async () => {
     if (!shareUrl) return;
 
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      showToast("URL copied to clipboard", "success");
-    } catch {
-      // Fallback for older browsers
-      const textarea = document.createElement("textarea");
-      textarea.value = shareUrl;
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand("copy");
-      document.body.removeChild(textarea);
-      showToast("URL copied to clipboard", "success");
-    }
+    // "Copied" is said of a copy that was made. The older way of copying was
+    // tried and then reported as a success whatever it had answered.
+    const result = await copyText(shareUrl);
+    if (result.ok) showToast("URL copied to clipboard", "success");
+    else showToast(`${result.message} Select the URL and copy it instead.`, "error");
   }, [shareUrl, showToast]);
 
   return (

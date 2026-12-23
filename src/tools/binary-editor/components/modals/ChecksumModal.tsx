@@ -19,7 +19,8 @@ import {
 } from "@/tools/binary-editor/lib/analysis/checksum";
 import type { ByteSelection } from "@/tools/binary-editor/lib/types";
 import { CopyIcon } from "@/core/components/icons/ActionIcons";
-import { CheckmarkStrokeIcon } from "@/core/components/icons/StatusIcons";
+import { CheckmarkStrokeIcon, WarningIcon } from "@/core/components/icons/StatusIcons";
+import { useCopyFeedback } from "@/core/hooks/useCopyFeedback";
 
 /**
  * Props for ChecksumModal
@@ -48,15 +49,12 @@ interface ChecksumRowProps {
 
 function ChecksumRow({ algorithm, value, isCalculating }: ChecksumRowProps) {
   const info = getAlgorithmInfo(algorithm);
-  const [copied, setCopied] = useState(false);
+  // The tick is for a copy that was made; it used to show on the click.
+  const { state, message, copy } = useCopyFeedback();
 
   const handleCopy = useCallback(() => {
-    if (value) {
-      navigator.clipboard.writeText(value);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  }, [value]);
+    if (value) void copy(value);
+  }, [value, copy]);
 
   return (
     <div className="flex items-center gap-3 py-2 border-b border-retro-grid/20 last:border-0">
@@ -74,9 +72,15 @@ function ChecksumRow({ algorithm, value, isCalculating }: ChecksumRowProps) {
         <button
           onClick={handleCopy}
           className="p-1 text-gray-400 hover:text-white transition-colors flex-shrink-0"
-          title="Copy to clipboard"
+          title={state === "failed" ? (message ?? "Copy failed") : "Copy to clipboard"}
         >
-          {copied ? <CheckmarkStrokeIcon className="w-4 h-4 text-green-400" /> : <CopyIcon className="w-4 h-4" />}
+          {state === "copied" ? (
+            <CheckmarkStrokeIcon className="w-4 h-4 text-green-400" />
+          ) : state === "failed" ? (
+            <WarningIcon className="w-4 h-4 text-status-error" />
+          ) : (
+            <CopyIcon className="w-4 h-4" />
+          )}
         </button>
       )}
     </div>

@@ -49,6 +49,8 @@ export interface UseBinaryEditorOptions {
   onSave?: (doc: BinaryDocument) => void;
   /** Called whenever the open document has been written to the store, by a save or an auto-save */
   onPersist?: (doc: BinaryDocument) => void;
+  /** Called with the reason when Copy, Cut or Paste could not use the clipboard */
+  onClipboardError?: (message: string) => void;
   /** Where documents are saved (defaults to the shared IndexedDB); inject a stub in tests */
   documentStorage?: EditorDocumentStorage;
   /** Where display settings and recent files live (defaults to localStorage) */
@@ -218,6 +220,7 @@ export function useBinaryEditor({
   onChange,
   onSave,
   onPersist,
+  onClipboardError,
   documentStorage = indexedDBDocumentStorage,
   settingsStorage = defaultSettingsStorage,
 }: UseBinaryEditorOptions = {}): UseBinaryEditorResult {
@@ -512,17 +515,26 @@ export function useBinaryEditor({
   }, [getSelectedBytesFromHook, data]);
 
   // Clipboard operations
+  // A refusal is reported, not thrown: these run from a key press, where
+  // nothing is listening for a rejected promise.
+  const clipboardErrorRef = useRef(onClipboardError);
+  useEffect(() => {
+    clipboardErrorRef.current = onClipboardError;
+  }, [onClipboardError]);
+
   const copy = useCallback(async () => {
     const bytes = getSelectedBytes();
     if (bytes.length > 0) {
-      await copyAsHex(bytes);
+      const result = await copyAsHex(bytes);
+      if (!result.ok) clipboardErrorRef.current?.(result.message);
     }
   }, [getSelectedBytes]);
 
   const copyAscii = useCallback(async () => {
     const bytes = getSelectedBytes();
     if (bytes.length > 0) {
-      await copyAsAscii(bytes);
+      const result = await copyAsAscii(bytes);
+      if (!result.ok) clipboardErrorRef.current?.(result.message);
     }
   }, [getSelectedBytes]);
 
@@ -544,8 +556,10 @@ export function useBinaryEditor({
 
     const bytes = getSelectedBytes();
     if (bytes.length > 0) {
-      await copyAsHex(bytes);
-      cutSelection();
+      // Cut removes only what it has copied.
+      const result = await copyAsHex(bytes);
+      if (result.ok) cutSelection();
+      else clipboardErrorRef.current?.(result.message);
     }
   }, [selection, getSelectedBytes, cutSelection]);
 
@@ -576,20 +590,28 @@ export function useBinaryEditor({
     [selection, cursorOffset, data.length, startBatch, deleteByte, insert, endBatch, overwrite, selectRange],
   );
 
+  /** The clipboard's bytes, or null when it is empty or the browser refuses it, which is reported. */
+  const readClipboard = useCallback(async () => {
+    const read = await pasteBytes();
+    if (read.ok) return read.bytes;
+    clipboardErrorRef.current?.(read.message);
+    return null;
+  }, []);
+
   const paste = useCallback(async () => {
-    const bytes = await pasteBytes();
+    const bytes = await readClipboard();
     return bytes ? pasteData(bytes) : null;
-  }, [pasteData]);
+  }, [pasteData, readClipboard]);
 
   const pasteInsert = useCallback(async () => {
-    const bytes = await pasteBytes();
+    const bytes = await readClipboard();
     if (!bytes || bytes.length === 0) return;
 
     const insertOffset = selection ? Math.min(selection.start, selection.end) : cursorOffset;
 
     insert(insertOffset, bytes, "Paste (insert)");
     selectRange(insertOffset, insertOffset + bytes.length - 1);
-  }, [selection, cursorOffset, insert, selectRange]);
+  }, [selection, cursorOffset, insert, selectRange, readClipboard]);
 
   /**
    * Save to IndexedDB. `changes` are written with the document - a new name

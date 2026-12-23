@@ -2457,6 +2457,14 @@ Landed early, as the part needed before Phase 2:
   also works where the page is served without a clipboard (plain
   HTTP on a local network), and a refusal is said in the site's
   words.
+- Binary ROM Editor: a copy that the browser refused no longer looks
+  like one that worked. The copy buttons beside a checksum or an
+  inspected value ticked on the click; the Share dialog said "URL
+  copied" after a fallback whose answer it never read. Copy, Cut
+  and Paste by their shortcuts said nothing at all when the
+  clipboard was refused, and a refused paste looked like an empty
+  clipboard. Each now says what happened, and Cut removes only what
+  it has copied.
 - What a person is told when the file system refuses comes from one
   place, `describeVfsError`. A locked file says what to do about it
   ("Unlock it in Files to change it."). A file that is gone says so

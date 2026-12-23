@@ -1,0 +1,97 @@
+/**
+ * The small copy buttons beside a checksum or an inspected value.
+ *
+ * Each showed its green tick on the click, without waiting to hear whether
+ * the browser had copied anything: a refused copy looked like a made one.
+ */
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { FileInfoPanel } from "../FileInfoPanel";
+import { DataInspectorPanel } from "../DataInspectorPanel";
+import { createEmptyDocument, DEFAULT_DISPLAY_SETTINGS } from "@/tools/binary-editor/lib/types";
+import { ramp } from "@/tools/binary-editor/lib/__tests__/testUtils";
+
+let written: string[];
+
+function clipboardThat(answer: "copies" | "refuses") {
+  written = [];
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: {
+      writeText: async (text: string) => {
+        if (answer === "refuses") throw new DOMException("Document is not focused.", "NotAllowedError");
+        written.push(text);
+      },
+    },
+  });
+}
+
+afterEach(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined }));
+
+const ticked = (button: HTMLElement) => button.querySelector(".text-green-400") !== null;
+
+describe("a checksum's copy button in File Info", () => {
+  async function crc32Button() {
+    render(<FileInfoPanel document={{ ...createEmptyDocument("kernal"), data: ramp(64) }} />);
+    const row = (await screen.findByText("CRC32")).parentElement!;
+    return row.querySelector("button")!;
+  }
+
+  it("ticks once the checksum is on the clipboard", async () => {
+    clipboardThat("copies");
+    const button = await crc32Button();
+
+    fireEvent.click(button);
+
+    await waitFor(() => expect(ticked(button)).toBe(true));
+    expect(written).toHaveLength(1);
+    expect(written[0]).toMatch(/^[0-9A-Fa-f]{8}$/);
+  });
+
+  it("does not tick when the browser refuses, and says so", async () => {
+    clipboardThat("refuses");
+    const button = await crc32Button();
+
+    fireEvent.click(button);
+
+    await waitFor(() => expect(button).toHaveAttribute("title", "The browser refused access to the clipboard."));
+    expect(ticked(button)).toBe(false);
+  });
+
+  it("copies the whole SHA-256, not the shortened one on show", async () => {
+    clipboardThat("copies");
+    render(<FileInfoPanel document={{ ...createEmptyDocument("kernal"), data: ramp(64) }} />);
+    const row = (await screen.findByText("SHA-256")).parentElement!;
+
+    fireEvent.click(row.querySelector("button")!);
+
+    await waitFor(() => expect(written).toHaveLength(1));
+    expect(written[0]).toMatch(/^[0-9a-f]{64}$/i);
+  });
+});
+
+describe("a value's copy button in the Data Inspector", () => {
+  function firstCopyButton() {
+    render(<DataInspectorPanel data={ramp(16, 0x41)} selection={null} cursorOffset={0} displaySettings={DEFAULT_DISPLAY_SETTINGS} />);
+    return screen.getAllByTitle(/^Copy /)[0];
+  }
+
+  it("ticks once the value is on the clipboard", async () => {
+    clipboardThat("copies");
+    const button = firstCopyButton();
+
+    fireEvent.click(button);
+
+    await waitFor(() => expect(ticked(button)).toBe(true));
+    expect(written).toHaveLength(1);
+  });
+
+  it("does not tick when the browser refuses, and says so", async () => {
+    clipboardThat("refuses");
+    const button = firstCopyButton();
+
+    fireEvent.click(button);
+
+    await waitFor(() => expect(button).toHaveAttribute("title", "The browser refused access to the clipboard."));
+    expect(ticked(button)).toBe(false);
+  });
+});
