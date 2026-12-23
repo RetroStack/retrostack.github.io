@@ -3,7 +3,7 @@ import { canvasPixels, editorCanvas, openCharacterSet } from "./support/characte
 import { suppressFirstRunOverlays, suppressStorageInfoToast } from "./support/firstRunOverlays";
 import { gotoSettled, settleForScreenshot } from "./support/settle";
 import { pinTheme } from "./support/theme";
-import { largeScreenOnly } from "./support/projects";
+import { chromiumOnly, largeScreenOnly } from "./support/projects";
 
 /**
  * Visual regression tests for the Character ROM Editor
@@ -72,7 +72,8 @@ test.describe("Character Editor Visual Regression - Library", () => {
     });
   });
 
-  test("library page mobile view", async ({ page }) => {
+  test("library page mobile view", async ({ page }, testInfo) => {
+    chromiumOnly(testInfo, "sets its own size; the device projects bring theirs");
     await page.setViewportSize({ width: 375, height: 667 });
     await gotoSettled(page, "/tools/character-rom-editor");
     await settleForScreenshot(page);
@@ -88,7 +89,8 @@ test.describe("Character Editor Visual Regression - Library", () => {
     });
   });
 
-  test("library page tablet view", async ({ page }) => {
+  test("library page tablet view", async ({ page }, testInfo) => {
+    chromiumOnly(testInfo, "sets its own size; the device projects bring theirs");
     await page.setViewportSize({ width: 820, height: 1180 });
     await gotoSettled(page, "/tools/character-rom-editor");
     await settleForScreenshot(page);
@@ -181,7 +183,8 @@ test.describe("Character Editor Visual Regression - Character Selection", () => 
 });
 
 test.describe("Character Editor Visual Regression - Mobile Views", () => {
-  test("editor mobile view - iPhone SE", async ({ page }) => {
+  test("editor mobile view - iPhone SE", async ({ page }, testInfo) => {
+    chromiumOnly(testInfo, "sets its own size; the device projects bring theirs");
     await page.setViewportSize({ width: 375, height: 667 });
     await openCharacterSet(page, FIXTURE_SET_ID);
     await settleForScreenshot(page);
@@ -191,7 +194,8 @@ test.describe("Character Editor Visual Regression - Mobile Views", () => {
     });
   });
 
-  test("editor mobile view - iPhone 16", async ({ page }) => {
+  test("editor mobile view - iPhone 16", async ({ page }, testInfo) => {
+    chromiumOnly(testInfo, "sets its own size; the device projects bring theirs");
     await page.setViewportSize({ width: 393, height: 852 });
     await openCharacterSet(page, FIXTURE_SET_ID);
     await settleForScreenshot(page);
@@ -201,7 +205,8 @@ test.describe("Character Editor Visual Regression - Mobile Views", () => {
     });
   });
 
-  test("editor mobile view - iPhone 16 Pro Max", async ({ page }) => {
+  test("editor mobile view - iPhone 16 Pro Max", async ({ page }, testInfo) => {
+    chromiumOnly(testInfo, "sets its own size; the device projects bring theirs");
     await page.setViewportSize({ width: 430, height: 932 });
     await openCharacterSet(page, FIXTURE_SET_ID);
     await settleForScreenshot(page);
@@ -213,7 +218,8 @@ test.describe("Character Editor Visual Regression - Mobile Views", () => {
 });
 
 test.describe("Character Editor Visual Regression - Tablet Views", () => {
-  test("editor tablet view - iPad Mini", async ({ page }) => {
+  test("editor tablet view - iPad Mini", async ({ page }, testInfo) => {
+    chromiumOnly(testInfo, "sets its own size; the device projects bring theirs");
     await page.setViewportSize({ width: 744, height: 1133 });
     await openCharacterSet(page, FIXTURE_SET_ID);
     await settleForScreenshot(page);
@@ -223,7 +229,8 @@ test.describe("Character Editor Visual Regression - Tablet Views", () => {
     });
   });
 
-  test("editor tablet view - iPad", async ({ page }) => {
+  test("editor tablet view - iPad", async ({ page }, testInfo) => {
+    chromiumOnly(testInfo, "sets its own size; the device projects bring theirs");
     await page.setViewportSize({ width: 820, height: 1180 });
     await openCharacterSet(page, FIXTURE_SET_ID);
     await settleForScreenshot(page);
@@ -233,7 +240,8 @@ test.describe("Character Editor Visual Regression - Tablet Views", () => {
     });
   });
 
-  test("editor tablet view - iPad Pro 12", async ({ page }) => {
+  test("editor tablet view - iPad Pro 12", async ({ page }, testInfo) => {
+    chromiumOnly(testInfo, "sets its own size; the device projects bring theirs");
     await page.setViewportSize({ width: 1024, height: 1366 });
     await openCharacterSet(page, FIXTURE_SET_ID);
     await settleForScreenshot(page);
@@ -245,7 +253,8 @@ test.describe("Character Editor Visual Regression - Tablet Views", () => {
 });
 
 test.describe("Character Editor Visual Regression - Desktop Wide", () => {
-  test("editor wide desktop view", async ({ page }) => {
+  test("editor wide desktop view", async ({ page }, testInfo) => {
+    chromiumOnly(testInfo, "sets its own size; the device projects bring theirs");
     await page.setViewportSize({ width: 1920, height: 1080 });
     await openCharacterSet(page, FIXTURE_SET_ID);
     await settleForScreenshot(page);
@@ -322,6 +331,9 @@ test.describe("Character Editor Visual Regression - UI Components", () => {
   });
 
   test("character grid in sidebar", async ({ page }) => {
+    // Below `lg` the list is in a sheet that is closed, and its picture there
+    // was of an empty box: six baselines that could not have failed.
+    largeScreenOnly(page, "the character list is in a closed sheet below lg");
     await openCharacterSet(page, FIXTURE_SET_ID);
     await settleForScreenshot(page);
 

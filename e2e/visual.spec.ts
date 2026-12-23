@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { suppressStorageInfoToast } from './support/firstRunOverlays';
+import { chromiumOnly } from './support/projects';
 import { settleForScreenshot } from './support/settle';
 
 /**
@@ -22,7 +23,8 @@ test.describe('Visual Regression', () => {
     await expect(page).toHaveScreenshot('home.png', { fullPage: true });
   });
 
-  test('home page mobile', async ({ page }) => {
+  test('home page mobile', async ({ page }, testInfo) => {
+    chromiumOnly(testInfo, 'sets its own size; the device projects bring theirs');
     await page.setViewportSize({ width: 375, height: 667 });
     await page.goto('/');
     await settleForScreenshot(page);

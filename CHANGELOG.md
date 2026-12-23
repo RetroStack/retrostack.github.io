@@ -2129,6 +2129,12 @@ phase adds its line here.
 
 ### Phase 8 - Test and CI safety net
 
+- The visual specs share what they used to restate: how a screenshot
+  is compared (in the Playwright configuration), how a theme is chosen
+  (`pinTheme`), and which projects a case is for (`chromiumOnly`,
+  `largeScreenOnly`, in place of 116 inline checks). Cases that set
+  their own window size run on one project, and 106 baselines that were
+  the same picture again, or a picture of an empty box, are gone.
 - Visual baselines, in both themes, for ten surfaces that had none:
   the KiCad Viewer's header, a pane's bar and its inspector, the Files
   details card, a Substitution Finder result, a part on the Datasheets
