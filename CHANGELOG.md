@@ -2233,6 +2233,11 @@ Landed early, as the part needed before Phase 2:
   corrupted database is reported in is likewise declared once; a
   second interface, two deprecated aliases and three re-exports of it
   are gone.
+- The binary editor's storage sheds the APIs nothing called: five
+  deprecated synchronous settings functions and the object that
+  bundled them, a storage class and three factories that duplicated
+  the document functions the editor does use, and four interfaces
+  with no implementation.
 - The binary editor has one data inspector. A second, unused one in
   the conversion module is removed, and the live one reads its
   integers and floats with that module's tested readers where it had

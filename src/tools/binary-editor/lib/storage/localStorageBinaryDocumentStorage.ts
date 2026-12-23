@@ -284,15 +284,3 @@ export class LocalStorageBinaryDocumentStorage implements IBinaryDocumentStorage
 // =============================================================================
 // Factory Function
 // =============================================================================
-
-/**
- * Create a localStorage-backed binary document storage
- *
- * @param kvStorage - Optional key-value storage (for testing)
- * @returns LocalStorageBinaryDocumentStorage instance
- */
-export function createLocalStorageBinaryDocumentStorage(
-  kvStorage?: IKeyValueStorage,
-): LocalStorageBinaryDocumentStorage {
-  return new LocalStorageBinaryDocumentStorage(kvStorage);
-}

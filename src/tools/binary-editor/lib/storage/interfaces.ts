@@ -10,12 +10,10 @@ import type {
   BinaryDocumentMetadata,
   SerializedBinaryDocument,
   DisplaySettings,
-  Bookmark,
   RomTemplate,
   SearchQuery,
 } from "@/tools/binary-editor/lib/types";
 
-import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
 import type { IEntityStorageBase } from "@/core/lib/storage/entityStorageInterface";
 
 // =============================================================================
@@ -128,126 +126,4 @@ export interface ISettingsStorage {
    * Save user-defined templates
    */
   setUserTemplates(templates: RomTemplate[]): Promise<void>;
-}
-
-// =============================================================================
-// Bookmark Storage Interface
-// =============================================================================
-
-/**
- * Async storage interface for bookmarks
- *
- * All methods are async to allow for future migration to IndexedDB or remote storage.
- */
-export interface IBookmarkStorage {
-  /**
-   * Get all bookmarks for a document
-   */
-  getBookmarks(documentId: string): Promise<Bookmark[]>;
-
-  /**
-   * Save bookmarks for a document
-   */
-  setBookmarks(documentId: string, bookmarks: Bookmark[]): Promise<void>;
-
-  /**
-   * Add a bookmark
-   */
-  addBookmark(documentId: string, bookmark: Bookmark): Promise<void>;
-
-  /**
-   * Remove a bookmark
-   */
-  removeBookmark(documentId: string, bookmarkId: string): Promise<void>;
-
-  /**
-   * Update a bookmark
-   */
-  updateBookmark(documentId: string, bookmark: Bookmark): Promise<void>;
-
-  /**
-   * Clear all bookmarks for a document
-   */
-  clearBookmarks(documentId: string): Promise<void>;
-}
-
-// =============================================================================
-// Auto-Save Storage Interface
-// =============================================================================
-
-/**
- * Auto-save data structure
- */
-export interface AutoSaveData {
-  documentId: string;
-  binaryData: string; // Base64 encoded
-  metadata: BinaryDocumentMetadata;
-  regions: import("@/tools/binary-editor/lib/types").Region[];
-  bookmarks: Bookmark[];
-  timestamp: number;
-}
-
-/**
- * Async storage interface for auto-save functionality
- *
- * All methods are async to allow for future migration to IndexedDB or remote storage.
- */
-export interface IAutoSaveStorage {
-  /**
-   * Check if auto-save data exists
-   */
-  hasAutoSave(): Promise<boolean>;
-
-  /**
-   * Get auto-saved data
-   */
-  getAutoSave(): Promise<AutoSaveData | null>;
-
-  /**
-   * Save auto-save data
-   */
-  setAutoSave(data: AutoSaveData): Promise<void>;
-
-  /**
-   * Clear auto-save data
-   */
-  clearAutoSave(): Promise<void>;
-
-  /**
-   * Get auto-save timestamp
-   */
-  getAutoSaveTimestamp(): Promise<number | null>;
-}
-
-// =============================================================================
-// Combined Storage Interface
-// =============================================================================
-
-/**
- * Combined storage interface for all binary editor storage needs
- */
-export interface IBinaryEditorStorage {
-  documents: IBinaryDocumentStorage;
-  settings: ISettingsStorage;
-  bookmarks: IBookmarkStorage;
-  autoSave: IAutoSaveStorage;
-}
-
-// =============================================================================
-// Storage Options for Hooks
-// =============================================================================
-
-// Import for local use
-import type { IAsyncKeyValueStorage } from "@/core/lib/storage/interfaces";
-
-/**
- * Options for hooks that use storage
- */
-export interface StorageOptions {
-  /** Key-value storage (defaults to localStorage) - deprecated, use asyncKvStorage */
-  kvStorage?: IKeyValueStorage;
-  /** Async key-value storage (defaults to async localStorage wrapper) */
-  asyncKvStorage?: IAsyncKeyValueStorage;
-  /** Document storage (defaults to IndexedDB implementation) */
-  documentStorage?: IBinaryDocumentStorage;
 }
