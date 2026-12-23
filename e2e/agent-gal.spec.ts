@@ -1,4 +1,5 @@
 import { expect, test } from "./support/fixtures";
+import { gal } from "./support/importedTools";
 import { gotoSettled } from "./support/settle";
 import { callAgentTool, installWebMcp, listAgentTools, waitForAgentTools } from "./support/webmcp";
 
@@ -61,10 +62,12 @@ test.describe("on the GAL page", () => {
   });
 
   test("asks before replacing a design the user typed, and leaves it when they say no", async ({ page }) => {
-    // Monaco takes the focus itself a moment after it mounts.
-    await page.waitForFunction(() => document.activeElement?.closest(".monaco-editor") != null);
-    await page.locator(".monaco-editor .view-lines").first().click();
+    // Typed once Monaco's input has the focus, and read once it has all arrived.
+    // A click on the text and typing at once lost the first characters on a
+    // loaded machine, and the case failed on a source without "; mine ".
+    await gal.caretToEnd(page);
     await page.keyboard.type("; mine ");
+    await expect.poll(() => gal.text(page)).toContain("; mine ");
     const mine = ((await callAgentTool(page, "gal_get_source", {})).result as { text: string }).text;
     expect(mine).toContain("; mine ");
 

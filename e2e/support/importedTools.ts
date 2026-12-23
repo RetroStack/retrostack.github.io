@@ -172,6 +172,11 @@ export const gal = {
       editor.setPosition({ lineNumber: line, column: model.getLineMaxColumn(line) });
       editor.focus();
     });
+    // Keys sent before Monaco's input has the focus go nowhere. On a loaded
+    // machine the first one or two of a typed text were lost that way.
+    await page.waitForFunction(() =>
+      (window as unknown as { monaco: { editor: { getEditors(): { hasTextFocus(): boolean }[] } } }).monaco.editor.getEditors()[0].hasTextFocus(),
+    );
   },
 
   /**
