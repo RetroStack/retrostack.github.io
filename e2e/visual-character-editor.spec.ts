@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openCharacterSet } from "./support/characterEditor";
+import { canvasPixels, editorCanvas, openCharacterSet } from "./support/characterEditor";
 import { suppressFirstRunOverlays, suppressStorageInfoToast } from "./support/firstRunOverlays";
 import { gotoSettled, settleForScreenshot } from "./support/settle";
 
@@ -151,7 +151,7 @@ test.describe("Character Editor Visual Regression - Character Selection", () => 
     if (itemCount > 5) {
       // Select the 6th character to show a different selection
       await gridItems.nth(5).click();
-      await page.waitForTimeout(300);
+      await expect(gridItems.nth(5)).toHaveAttribute("aria-selected", "true");
     }
 
     await expect(page).toHaveScreenshot("editor-character-selected.png", {
@@ -178,7 +178,7 @@ test.describe("Character Editor Visual Regression - Character Selection", () => 
 
     if (itemCount > 10) {
       await gridItems.nth(10).click();
-      await page.waitForTimeout(300);
+      await expect(gridItems.nth(10)).toHaveAttribute("aria-selected", "true");
     }
 
     // Capture just the sidebar area
@@ -299,9 +299,8 @@ test.describe("Character Editor Visual Regression - Theme", () => {
       localStorage.setItem("retrostack-theme", "light");
     });
 
-    // Wait for theme transition
-    await page.waitForTimeout(300);
-
+    // No pause for the colour transition: a screenshot is taken with
+    // animations disabled, which runs a transition to its end first.
     await expect(page).toHaveScreenshot("editor-light-theme.png", {
       fullPage: true,
       maxDiffPixelRatio: 0.02,
@@ -344,7 +343,7 @@ test.describe("Character Editor Visual Regression - UI Components", () => {
 
     // Capture the canvas element
     const canvas = page.locator("canvas").first();
-    await expect(canvas).toBeVisible({ timeout: 5000 });
+    await expect(canvas).toBeVisible();
 
     await expect(canvas).toHaveScreenshot("editor-canvas.png", {
       maxDiffPixelRatio: 0.02,
@@ -378,10 +377,9 @@ test.describe("Character Editor Visual Regression - Help Modal", () => {
     // suppressed, this now tests the shortcut it claims to.
     // A real keyboard reports "?" with Shift held; a bare "?" press does not.
     await page.keyboard.press("Shift+?");
-    await page.waitForTimeout(300);
 
     const helpModal = page.getByRole("dialog").first();
-    await expect(helpModal).toBeVisible({ timeout: 3000 });
+    await expect(helpModal).toBeVisible();
 
     await expect(page).toHaveScreenshot("editor-help-modal.png", {
       fullPage: true,
@@ -421,9 +419,6 @@ test.describe("Character Editor Visual Regression - Error State", () => {
     // Navigate to edit page with invalid ID
     await gotoSettled(page, "/tools/character-rom-editor/edit?id=invalid-id-12345");
 
-    // Wait for error state to render
-    await page.waitForTimeout(2000);
-
     // An id that names nothing ends on the editor's own error screen.
     await expect(page.getByText("Character set not found")).toBeVisible();
     await expect(page).toHaveScreenshot("editor-error-state.png", {
@@ -438,18 +433,24 @@ test.describe("Character Editor Visual Regression - Header States", () => {
     await openCharacterSet(page, FIXTURE_SET_ID);
     await settleForScreenshot(page);
 
-    // Make a change to trigger dirty state
-    const canvas = page.locator("canvas").first();
-    await expect(canvas).toBeVisible();
+    // Make a change, on the drawing canvas. The first canvas in the page is a
+    // thumbnail in the sidebar on a large screen, and a click there selects a
+    // character and changes nothing.
+    const canvas = editorCanvas(page);
+    const box = (await canvas.boundingBox())!;
+    const drawn = await canvasPixels(page);
+    await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } });
+    await expect.poll(() => canvasPixels(page)).not.toBe(drawn);
 
-    const box = await canvas.boundingBox();
-    if (box) {
-      await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } });
-      await page.waitForTimeout(300);
-    }
-
-    // Capture the header which should show dirty indicator
-    const header = page.locator("header, [class*='header'], [class*='Header']").first();
+    // The editor's own header, which is where the indicator is. The first
+    // <header> of the page is the site's, which has none: this case used to
+    // record that one, the same picture dirty or clean.
+    //
+    // Below `lg` the header of a bundled set shows its read-only badge and no
+    // unsaved mark, so there the picture is of that header after an edit.
+    const small = (page.viewportSize()?.width ?? 1280) < 1024;
+    if (!small) await expect(page.getByTitle("Unsaved changes").first()).toBeVisible();
+    const header = page.getByTestId(small ? "small-screen-editor-header" : "editor-document-header");
     await expect(header).toHaveScreenshot("editor-header-dirty.png", {
       maxDiffPixelRatio: 0.02,
     });

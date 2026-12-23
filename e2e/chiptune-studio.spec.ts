@@ -231,7 +231,7 @@ test.describe("Chiptune Studio - The studio", () => {
     await drumClip.focus();
     await drumClip.press("Enter");
 
-    await expect(page.getByTestId("drum-grid")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("drum-grid")).toBeVisible();
   });
 });
 
@@ -248,7 +248,7 @@ test.describe("Chiptune Studio - Editing", () => {
     await drawNote(page);
 
     const notes = page.getByRole("option");
-    await expect(notes.first()).toBeVisible({ timeout: 10_000 });
+    await expect(notes.first()).toBeVisible();
     const drawn = await notes.count();
 
     await page.keyboard.press("Control+z");
@@ -260,16 +260,16 @@ test.describe("Chiptune Studio - Editing", () => {
     await selectFirstClip(page);
 
     await drawNote(page);
-    await expect(page.getByRole("option").first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("option").first()).toBeVisible();
 
     await page.keyboard.press("Control+s");
-    await expect(page.getByText(/song saved/i)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/song saved/i)).toBeVisible();
 
     await reloadSettled(page);
     await expect(page.getByTestId("arrangement-grid")).toBeVisible({ timeout: 30_000 });
     await selectFirstClip(page);
 
-    await expect(page.getByRole("option").first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("option").first()).toBeVisible();
   });
 
   test("edits a note from the keyboard", async ({ page }) => {
@@ -283,7 +283,7 @@ test.describe("Chiptune Studio - Editing", () => {
     await list.press("Enter");
 
     const note = page.getByRole("option").first();
-    await expect(note).toBeVisible({ timeout: 10_000 });
+    await expect(note).toBeVisible();
     const before = await note.getAttribute("aria-label");
 
     await list.press("Shift+ArrowUp");

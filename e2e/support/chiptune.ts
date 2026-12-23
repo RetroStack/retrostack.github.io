@@ -94,7 +94,7 @@ export async function selectFirstClip(page: Page): Promise<void> {
   await clip.focus();
   await clip.press("Enter");
 
-  await expect(page.getByTestId("piano-roll").or(page.getByTestId("drum-grid"))).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("piano-roll").or(page.getByTestId("drum-grid"))).toBeVisible();
 }
 
 /**

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { gotoSettled } from "./support/settle";
 
 /**
  * The on-device assistant's panel, where it cannot run a model: a browser
@@ -25,7 +26,7 @@ const panel = (page: Page) => page.getByRole("dialog", { name: "Assistant" });
 
 test("is not offered to an automated browser unless a test asks for it", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("retrostack-owner-mode", "true"));
-  await page.goto("/");
+  await gotoSettled(page, "/");
   // The theme button takes its label once the header has mounted, as the launcher would have.
   await expect(page.getByRole("button", { name: /Switch to (light|dark) mode/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Assistant" })).toHaveCount(0);
@@ -33,7 +34,7 @@ test("is not offered to an automated browser unless a test asks for it", async (
 
 test("says so when the browser has no GPU to give", async ({ page }) => {
   await offerAssistant(page, "none");
-  await page.goto("/");
+  await gotoSettled(page, "/");
   await page.getByRole("button", { name: "Assistant" }).click();
 
   await expect(panel(page).getByText(/this browser offers no GPU to it/)).toBeVisible();
@@ -53,7 +54,7 @@ test("explains a download that fails, and fetched nothing before it was asked to
     return route.fulfill({ status: 404, body: "Not found" });
   });
   await offerAssistant(page, "fake");
-  await page.goto("/tools/chiptune-studio/");
+  await gotoSettled(page, "/tools/chiptune-studio/");
   await page.getByRole("button", { name: "Assistant" }).click();
   await expect(panel(page).getByText(/MB from huggingface\.co and raw\.githubusercontent\.com/)).toBeVisible();
   expect(modelRequests).toEqual([]);

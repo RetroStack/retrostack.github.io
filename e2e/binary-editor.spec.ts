@@ -156,7 +156,7 @@ test.describe("Binary ROM Editor - Edit View", () => {
     await gotoSettled(page, "/tools/binary-rom-editor/edit");
 
     // Status bar should be present (shows offset)
-    await expect(page.getByText(/Offset/i)).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText(/Offset/i)).toBeVisible();
   });
 
   test("loads file from session storage and displays hex", async ({ page }) => {

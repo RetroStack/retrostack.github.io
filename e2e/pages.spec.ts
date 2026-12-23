@@ -71,7 +71,7 @@ test.describe('Navigation', () => {
     // Wait for dropdown content
     await expect(
       page.locator('header').getByRole('link', { name: /Character ROM Editor/i }),
-    ).toBeVisible({ timeout: 5000 });
+    ).toBeVisible();
     // Anchored: the Device Showcase entry's description also mentions the
     // Logic Simulator.
     await expect(page.locator('header').getByRole('link', { name: /^Logic Simulator/i })).toBeVisible();

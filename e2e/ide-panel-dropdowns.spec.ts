@@ -168,12 +168,18 @@ test.describe("IDE panel dropdowns", () => {
     await expect(page.locator("select")).toHaveCount(0);
 
     // Expand every component section; the pickers live inside them.
-    const sections = page.locator("button", { hasText: /^[▶▼]/ });
-    const sectionCount = await sections.count();
-    expect(sectionCount).toBeGreaterThan(0);
-    for (let i = 0; i < sectionCount; i++) {
-      await sections.nth(i).click({ timeout: 5_000 }).catch(() => {});
-      await settle(page);
+    //
+    // The panel's own section rows, and only the closed ones, each of which has
+    // to open. This used to click every button whose text starts with a
+    // triangle, give each click five seconds and swallow its failure. That took
+    // in "▶ Build & Run" on the toolbar, closed the sections that were open,
+    // and left a section that would not open unchecked.
+    const sections = page.locator("button.w-full.text-left");
+    const closed = sections.filter({ hasText: /^▶/ });
+    await expect(sections.filter({ hasText: /^[▶▼]/ }).first()).toBeVisible();
+    for (let left = await closed.count(); left > 0; left -= 1) {
+      await closed.first().click();
+      await expect(closed).toHaveCount(left - 1);
     }
 
     await expect(page.locator("select")).toHaveCount(0);

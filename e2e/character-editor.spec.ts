@@ -57,7 +57,7 @@ test.describe("Character Editor - Library Page", () => {
     await libraryEditButtons(page).first().click();
 
     // Should navigate to edit page (the site is exported with trailing slashes)
-    await expect(page).toHaveURL(/\/edit\/?\?id=/, { timeout: 5000 });
+    await expect(page).toHaveURL(/\/edit\/?\?id=/);
   });
 });
 
@@ -225,7 +225,7 @@ test.describe("Character Editor - Edit Page", () => {
 
     // Editor canvas area should be visible
     const canvasArea = page.getByTestId("editor-canvas").locator("canvas").first();
-    await expect(canvasArea).toBeVisible({ timeout: 5000 });
+    await expect(canvasArea).toBeVisible();
   });
 
   test("displays toolbar with action buttons", async ({ page }) => {
@@ -269,7 +269,7 @@ test.describe("Character Editor - Edit Page", () => {
     // container: the sidebar renders small thumbnail canvases first in the
     // DOM, so a bare canvas locator picks up a 26px preview instead.
     const canvas = page.getByTestId("editor-canvas").locator("canvas").first();
-    await expect(canvas).toBeVisible({ timeout: 5000 });
+    await expect(canvas).toBeVisible();
 
     // Canvas should have reasonable dimensions
     const box = await canvas.boundingBox();
@@ -303,7 +303,7 @@ test.describe("Character Editor - Character Navigation", () => {
     // Find the selected character (should have ring styling or aria-selected)
     const selectedItem = page.locator('[aria-selected="true"], [class*="ring-retro-cyan"]').first();
 
-    await expect(selectedItem).toBeVisible({ timeout: 5000 });
+    await expect(selectedItem).toBeVisible();
   });
 
   test("navigation updates character index display", async ({ page }) => {
@@ -358,7 +358,7 @@ test.describe("Character Editor - Keyboard Navigation", () => {
 
     // Help modal should appear
     const helpModal = page.locator('[role="dialog"], [class*="modal"], [class*="Modal"]').first();
-    await expect(helpModal).toBeVisible({ timeout: 3000 });
+    await expect(helpModal).toBeVisible();
   });
 });
 
@@ -380,7 +380,7 @@ test.describe("Character Editor - Pixel Editing", () => {
 
   test("drag painting works on canvas", async ({ page }) => {
     const canvas = page.getByTestId("editor-canvas").locator("canvas").first();
-    await expect(canvas).toBeVisible({ timeout: 5000 });
+    await expect(canvas).toBeVisible();
 
     const box = await canvas.boundingBox();
     expect(box).not.toBeNull();
@@ -407,7 +407,7 @@ test.describe("Character Editor - Pixel Editing", () => {
 
   test("canvas shows crosshair cursor for interactive mode", async ({ page }) => {
     const canvas = page.getByTestId("editor-canvas").locator("canvas").first();
-    await expect(canvas).toBeVisible({ timeout: 5000 });
+    await expect(canvas).toBeVisible();
 
     // Canvas should have crosshair cursor class
     const cursorClass = await canvas.getAttribute("class");
@@ -494,12 +494,12 @@ test.describe("Character Editor - Undo/Redo", () => {
 
   test("undo button is visible", async ({ page }) => {
     const undoBtn = page.getByRole("button", { name: /undo/i }).first();
-    await expect(undoBtn).toBeVisible({ timeout: 5000 });
+    await expect(undoBtn).toBeVisible();
   });
 
   test("redo button is visible", async ({ page }) => {
     const redoBtn = page.getByRole("button", { name: /redo/i }).first();
-    await expect(redoBtn).toBeVisible({ timeout: 5000 });
+    await expect(redoBtn).toBeVisible();
   });
 
   test("Ctrl+Z undoes last change", async ({ page }) => {
@@ -736,7 +736,7 @@ test.describe("Character Editor - Responsive Layout", () => {
     await openFirstCharacterSet(page);
 
     const canvas = page.getByTestId("editor-canvas").locator("canvas").first();
-    await expect(canvas).toBeVisible({ timeout: 5000 });
+    await expect(canvas).toBeVisible();
 
     // Canvas should be clickable regardless of viewport
     const box = await canvas.boundingBox();

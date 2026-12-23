@@ -49,7 +49,7 @@ export async function openFirstCharacterSet(page: Page): Promise<void> {
   await settle(page);
 
   // The canvas is the editor's own readiness signal
-  await expect(page.locator("canvas").first()).toBeVisible({ timeout: 5000 });
+  await expect(page.locator("canvas").first()).toBeVisible();
 }
 
 /**

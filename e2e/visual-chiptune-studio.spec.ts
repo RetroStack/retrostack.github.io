@@ -102,7 +102,7 @@ test.describe("Chiptune Studio Visual Regression - The studio", () => {
     const drumClip = page.getByRole("button", { name: /^Drums,/ }).first();
     await drumClip.focus();
     await drumClip.press("Enter");
-    await expect(page.getByTestId("drum-grid")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("drum-grid")).toBeVisible();
     await hideDevIndicator(page);
     await freezeForScreenshot(page);
 
