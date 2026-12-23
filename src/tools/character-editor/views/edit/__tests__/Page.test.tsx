@@ -57,7 +57,7 @@ jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, configure, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
 import { ToolProvider } from "@/core/hooks/useToolContext";
@@ -129,6 +129,15 @@ async function toolbar(user: ReturnType<typeof userEvent.setup>, name: RegExp) {
  * 5 s default.
  */
 jest.setTimeout(30_000);
+
+/*
+ * The same goes for a wait inside a case. Testing Library gives one a second,
+ * and on a loaded machine a dialog that follows a key press here came later
+ * than that: "asks as before when one is left out" failed in two full runs of
+ * two and passed alone. A wait that is met returns at once, so a longer one
+ * costs nothing where the page works.
+ */
+configure({ asyncUtilTimeout: 10_000 });
 
 beforeAll(() => {
   class ResizeObserverStub {

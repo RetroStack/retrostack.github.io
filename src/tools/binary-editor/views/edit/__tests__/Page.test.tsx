@@ -12,7 +12,7 @@ import type React from "react";
  * thing a test changes between renders is the thing it says it changes.
  */
 
-import { render, screen, fireEvent, waitFor, act, within } from "@testing-library/react";
+import { configure, render, screen, fireEvent, waitFor, act, within } from "@testing-library/react";
 import { Page } from "../Page";
 import { ToolProvider } from "@/core/hooks/useToolContext";
 import { binaryEditorConfig } from "@/tools/binary-editor/lib/toolConfig";
@@ -120,6 +120,15 @@ beforeAll(() => {
  * hung.
  */
 const PAGE_RENDER_TIMEOUT_MS = 60_000;
+
+/*
+ * The same goes for a wait inside a case. Testing Library gives one a second,
+ * and on a loaded machine the save that follows a key press here came later
+ * than that: "leaves the URL of a document that was opened by its id alone"
+ * failed in two full runs of two and passed alone. A wait that is met returns
+ * at once, so a longer one costs nothing where the page works.
+ */
+configure({ asyncUtilTimeout: 10_000 });
 
 beforeEach(() => {
   sessionStorage.clear();
