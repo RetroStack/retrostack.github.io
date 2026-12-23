@@ -2129,6 +2129,11 @@ phase adds its line here.
 
 ### Phase 8 - Test and CI safety net
 
+- The lint rules that keep tools apart now cover every tool. The list
+  of tools was written out and had never been given the Files browser
+  or the Substitution Finder; it is read from `src/tools/`. `src/layout`
+  is held to "nothing outside a tool imports a tool", and a tool may
+  take from the resources section only what is in a `lib/` folder.
 - The visual specs share what they used to restate: how a screenshot
   is compared (in the Playwright configuration), how a theme is chosen
   (`pinTheme`), and which projects a case is for (`chromiumOnly`,

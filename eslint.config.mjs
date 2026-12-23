@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
@@ -5,14 +6,17 @@ import nextTs from "eslint-config-next/typescript";
 /**
  * Layering rules.
  *
- * The repo is five tool folders (`src/tools/<tool>/`) over shared
+ * The repo is one folder per tool (`src/tools/<tool>/`) over shared
  * infrastructure (`src/core/`), plus non-tool page code (`src/home/`,
- * `src/dev/`, `src/resources/`). Two invariants keep that honest:
+ * `src/dev/`, `src/resources/`, `src/systems/`) and the site's own frame
+ * (`src/layout/`). Three invariants keep that honest:
  *
  *   1. Nothing outside `src/tools/` imports from a tool - not core, not the
- *      home, dev or resources pages. Shared code that knows about one tool
- *      is not shared code.
+ *      layout, not the home, dev, resources or system pages. Shared code that
+ *      knows about one tool is not shared code.
  *   2. No tool imports another tool. Anything two tools need belongs in core.
+ *   3. A tool takes from the resources section only what is in a `lib/`
+ *      folder there: data and pure functions, not its pages or components.
  *
  * Both held only by convention until the cleanup stacks, which is how
  * `core/editor/` ended up with a single consumer and `rom-export` ended up
@@ -30,7 +34,15 @@ import nextTs from "eslint-config-next/typescript";
  * It does NOT see dynamic `import()`. The `no-restricted-syntax` rule below
  * covers that; both are needed.
  */
-const TOOLS = ["character-editor", "binary-editor", "ide", "gal", "logic", "chiptune", "schematics"];
+/*
+ * The tools, read from the tree. A list written out here went stale twice: the
+ * Files browser and the Substitution Finder were never added to it, so neither
+ * was held to rule 2. Folders only; a macOS `.DS_Store` sits beside them.
+ */
+const TOOLS = readdirSync(new URL("./src/tools", import.meta.url), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
+  .sort();
 
 const CORE_MSG =
   "src/core/ must not import from src/tools/. Core is shared infrastructure; " +
@@ -39,12 +51,30 @@ const CORE_MSG =
 const toolMsg = (tool) =>
   `src/tools/${tool}/ must not import from another tool. Anything two tools need belongs in src/core/.`;
 
+const RESOURCES_MSG =
+  "A tool may import from src/resources/ only what is under a lib/ folder there. " +
+  "Its pages and components belong to the resources section; move a shared piece into src/core/.";
+
+/** `@/resources/<section>/<anything but lib>`, and a bare `@/resources/<section>`. */
+const RESOURCES_NOT_LIB = "^@/resources/[^/]+(/(?!lib/)|$)";
+
+/**
+ * What a tool may not import, as both rules want it: `patterns` for
+ * `no-restricted-imports`, `selectors` for the dynamic `import()` that rule
+ * does not see.
+ */
 const toolPatterns = (tool) => {
   const others = TOOLS.filter((t) => t !== tool);
   return {
     files: [`src/tools/${tool}/**/*.ts`, `src/tools/${tool}/**/*.tsx`],
-    group: others.flatMap((o) => [`@/tools/${o}`, `@/tools/${o}/**`]),
-    selector: `ImportExpression[source.value=/^@\\u002Ftools\\u002F(${others.join("|")})\\u002F/]`,
+    patterns: [
+      { group: others.flatMap((o) => [`@/tools/${o}`, `@/tools/${o}/**`]), message: toolMsg(tool) },
+      { regex: RESOURCES_NOT_LIB, message: RESOURCES_MSG },
+    ],
+    selectors: [
+      { selector: `ImportExpression[source.value=/^@\\u002Ftools\\u002F(${others.join("|")})\\u002F/]`, message: toolMsg(tool) },
+      { selector: "ImportExpression[source.value=/^@\\u002Fresources\\u002F[^\\u002F]+(\\u002F(?!lib\\u002F)|$)/]", message: RESOURCES_MSG },
+    ],
   };
 };
 
@@ -66,9 +96,7 @@ const toolPatterns = (tool) => {
  * @param message - What to tell someone who imports React into it.
  */
 const workerGuard = ({ tool, files, mainThreadGroups, message }) => {
-  const layer = tool
-    ? { group: toolPatterns(tool).group, message: toolMsg(tool) }
-    : { group: ["@/tools/*", "@/tools/**"], message: CORE_MSG };
+  const layers = tool ? toolPatterns(tool).patterns : [{ group: ["@/tools/*", "@/tools/**"], message: CORE_MSG }];
   return {
     files,
     rules: {
@@ -79,7 +107,7 @@ const workerGuard = ({ tool, files, mainThreadGroups, message }) => {
             { name: "react", message },
             { name: "react-dom", message },
           ],
-          patterns: [layer, { group: mainThreadGroups, message }],
+          patterns: [...layers, { group: mainThreadGroups, message }],
         },
       ],
       "no-restricted-globals": [
@@ -252,10 +280,12 @@ const layering = [
     },
   },
   {
-    // Non-tool page code: the home page, dev showcases, the resources section
-    // and the system pages. Without this block a new top-level folder escapes
-    // the layering rules entirely.
+    // Non-tool code: the site's frame, the home page, dev showcases, the
+    // resources section and the system pages. Without this block a new
+    // top-level folder escapes the layering rules entirely, as src/layout did.
     files: [
+      "src/layout/**/*.ts",
+      "src/layout/**/*.tsx",
       "src/home/**/*.ts",
       "src/home/**/*.tsx",
       "src/dev/**/*.ts",
@@ -274,12 +304,12 @@ const layering = [
     },
   },
   ...TOOLS.map((tool) => {
-    const { files, group, selector } = toolPatterns(tool);
+    const { files, patterns, selectors } = toolPatterns(tool);
     return {
       files,
       rules: {
-        "no-restricted-imports": ["error", { patterns: [{ group, message: toolMsg(tool) }] }],
-        "no-restricted-syntax": ["error", { selector, message: toolMsg(tool) }],
+        "no-restricted-imports": ["error", { patterns }],
+        "no-restricted-syntax": ["error", ...selectors],
       },
     };
   }),
