@@ -1,7 +1,8 @@
 /**
  * Confirmation Dialog Component
  *
- * Modal dialog for confirming destructive or important actions.
+ * Modal dialog for confirming destructive or important actions, built on
+ * the core Modal, which gives it its backdrop, focus trap and Escape.
  * Provides cancel/confirm buttons with keyboard support (Escape to cancel).
  *
  * Variants:
@@ -15,9 +16,8 @@
  */
 "use client";
 
-import { useEffect, useRef } from "react";
-import { useFocusTrap } from "@/core/hooks/useFocusTrap";
-import { MODAL_LAYER_CLASSES, type ModalLayer } from "./Modal";
+import { useEffect, useId, useRef } from "react";
+import { Modal, type ModalLayer } from "./Modal";
 
 export interface ConfirmDialogProps {
   /** Whether the dialog is open */
@@ -49,6 +49,13 @@ export interface ConfirmDialogProps {
   variant?: "danger" | "warning" | "info";
   /** Called when user confirms */
   onConfirm: () => void;
+  /**
+   * The confirmed action is running: the confirm button cannot be pressed
+   * again, and reads `busyLabel` where one is given. Cancel stays available.
+   */
+  isLoading?: boolean;
+  /** What the confirm button reads while `isLoading`: "Deleting..." */
+  busyLabel?: string;
   /** Called when user cancels or closes */
   onCancel: () => void;
   /**
@@ -88,92 +95,74 @@ export function ConfirmDialog({
   hideCancel = false,
   variant = "info",
   onConfirm,
+  isLoading = false,
+  busyLabel,
   onCancel,
   onDismiss = onCancel,
   layer = "page",
 }: ConfirmDialogProps) {
   const confirmButtonRef = useRef<HTMLButtonElement>(null);
+  // Per dialog: two on one page used to share one pair of ids, and the second was named by the first's title.
+  const titleId = useId();
+  const messageId = useId();
 
-  // Focus trap: keeps Tab navigation within the dialog
-  const focusTrapRef = useFocusTrap<HTMLDivElement>({
-    isActive: isOpen,
-    restoreFocus: true,
-    autoFocus: false, // We handle focus manually to confirm button
-  });
-
-  // Focus the confirm button when dialog opens
+  // Focus the confirm button as the dialog opens, without waiting for the frame the focus trap waits for
   useEffect(() => {
     if (isOpen && confirmButtonRef.current) {
       confirmButtonRef.current.focus();
     }
   }, [isOpen]);
 
-  // Handle escape key
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onDismiss();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onDismiss]);
-
-  if (!isOpen) return null;
-
   const threeChoices = Boolean(secondaryLabel && onSecondary);
 
   return (
-    <div className={`fixed inset-0 ${MODAL_LAYER_CLASSES[layer]} flex items-center justify-center p-4`}>
-      {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onDismiss} aria-hidden="true" />
-
-      {/* Dialog with focus trap */}
-      <div
-        ref={focusTrapRef}
-        className="relative w-full max-w-md bg-retro-navy border border-retro-grid/50 rounded-lg shadow-xl p-6"
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="confirm-dialog-title"
-        aria-describedby="confirm-dialog-message"
-      >
-        <h2 id="confirm-dialog-title" className="text-lg font-medium text-white mb-2">
-          {title}
-        </h2>
-        <p id="confirm-dialog-message" className="text-sm text-gray-400 mb-4">
-          {message}
-        </p>
-        {details && <div className="text-xs text-gray-400 mb-6">{details}</div>}
-        {/* Three labels do not fit one row at every width, so that row may wrap; each label stays on one line */}
-        <div className={`flex gap-3 ${threeChoices ? "flex-wrap whitespace-nowrap" : ""} ${!details ? "mt-2" : ""}`}>
-          {!hideCancel && (
-            <button
-              onClick={onCancel}
-              className="flex-1 px-4 py-2 text-sm border border-retro-grid/50 rounded text-gray-400 hover:border-retro-grid hover:text-white transition-colors"
-            >
-              {cancelLabel}
-            </button>
-          )}
-          {threeChoices && (
-            <button
-              onClick={onSecondary}
-              className="flex-1 px-4 py-2 text-sm border border-retro-grid/50 rounded text-gray-400 hover:border-retro-grid hover:text-white transition-colors"
-            >
-              {secondaryLabel}
-            </button>
-          )}
+    <Modal
+      isOpen={isOpen}
+      onClose={onDismiss}
+      size="md"
+      className="p-6"
+      role="alertdialog"
+      // Asked from inside other dialogs, some of which listen on the document for Escape themselves
+      ownsEscape
+      ariaLabelledBy={titleId}
+      ariaDescribedBy={messageId}
+      initialFocusRef={confirmButtonRef}
+      layer={layer}
+    >
+      <h2 id={titleId} className="text-lg font-medium text-white mb-2">
+        {title}
+      </h2>
+      <p id={messageId} className="text-sm text-gray-400 mb-4">
+        {message}
+      </p>
+      {details && <div className="text-xs text-gray-400 mb-6">{details}</div>}
+      {/* Three labels do not fit one row at every width, so that row may wrap; each label stays on one line */}
+      <div className={`flex gap-3 ${threeChoices ? "flex-wrap whitespace-nowrap" : ""} ${!details ? "mt-2" : ""}`}>
+        {!hideCancel && (
           <button
-            ref={confirmButtonRef}
-            onClick={onConfirm}
-            className={`flex-1 px-4 py-2 text-sm border rounded transition-colors ${variantStyles[variant]}`}
+            onClick={onCancel}
+            className="flex-1 px-4 py-2 text-sm border border-retro-grid/50 rounded text-gray-400 hover:border-retro-grid hover:text-white transition-colors"
           >
-            {confirmLabel}
+            {cancelLabel}
           </button>
-        </div>
+        )}
+        {threeChoices && (
+          <button
+            onClick={onSecondary}
+            className="flex-1 px-4 py-2 text-sm border border-retro-grid/50 rounded text-gray-400 hover:border-retro-grid hover:text-white transition-colors"
+          >
+            {secondaryLabel}
+          </button>
+        )}
+        <button
+          ref={confirmButtonRef}
+          onClick={onConfirm}
+          disabled={isLoading}
+          className={`flex-1 px-4 py-2 text-sm border rounded transition-colors disabled:opacity-50 ${variantStyles[variant]}`}
+        >
+          {isLoading && busyLabel ? busyLabel : confirmLabel}
+        </button>
       </div>
-    </div>
+    </Modal>
   );
 }

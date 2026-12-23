@@ -173,6 +173,33 @@ describe("useFocusTrap", () => {
       expect(document.activeElement).toBe(button2);
     });
 
+    it("goes to the last element on Shift+Tab from the container itself", () => {
+      // A modal's panel takes the focus when its text is clicked. The element
+      // before it is on the page behind, which is where Shift+Tab went.
+      const { button1, input, button2 } = createFocusableElements();
+      container.appendChild(button1);
+      container.appendChild(input);
+      container.appendChild(button2);
+      container.tabIndex = -1;
+
+      const { result } = renderHook(() => useFocusTrap<HTMLDivElement>({ isActive: true }));
+
+      act(() => {
+        (result.current as React.MutableRefObject<HTMLDivElement | null>).current = container;
+      });
+
+      container.focus();
+      expect(document.activeElement).toBe(container);
+
+      const event = new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true });
+      act(() => {
+        document.dispatchEvent(event);
+      });
+
+      expect(document.activeElement).toBe(button2);
+      expect(event.defaultPrevented).toBe(true);
+    });
+
     it("does NOT cycle focus when Shift+Tab is pressed on non-first element", () => {
       const { button1, input, button2 } = createFocusableElements();
       container.appendChild(button1);

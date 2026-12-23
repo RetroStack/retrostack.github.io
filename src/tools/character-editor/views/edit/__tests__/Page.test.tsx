@@ -587,14 +587,46 @@ describe("shortcuts while something is open over the editor", () => {
     seed("a", "Alpha");
     const user = await open("a");
     await toolbar(user, /^Delete Set$/);
-    // One of the page's own dialogs, with no dialog role for a key to be
-    // recognised by: it is the page that has to know it is open.
+    // The page switches its shortcuts off while one of its dialogs is open.
     await screen.findByText("Delete Character Set?");
 
     press("i");
     press("r");
 
     expect(screen.getByRole("button", { name: /^Undo$/ })).toBeDisabled();
+  });
+
+  it("asks about deleting the set in a dialog a screen reader announces, which Escape closes", async () => {
+    // The question was a bare overlay: no role, no name, and no key closed it.
+    seed("a", "Alpha");
+    const user = await open("a");
+    await toolbar(user, /^Delete Set$/);
+
+    const question = await screen.findByRole("alertdialog", { name: "Delete Character Set?" });
+    expect(question).toHaveAccessibleDescription('Are you sure you want to delete "Alpha"? This action cannot be undone.');
+    expect(within(question).getByRole("button", { name: "Delete" })).toHaveFocus();
+
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.queryByText("Delete Character Set?")).toBeNull();
+  });
+
+  it("asks about resetting the set in a dialog as well", async () => {
+    seed("a", "Alpha");
+    const user = await open("a");
+    press("i");
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Undo$/ })).toBeEnabled());
+    await toolbar(user, /^Reset Set$/);
+
+    const question = await screen.findByRole("alertdialog", { name: "Reset to Last Saved?" });
+    expect(within(question).getByRole("button", { name: "Reset" })).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    // Escape left the dialog; it did not reset.
+    expect(screen.getByRole("button", { name: /^Undo$/ })).toBeEnabled();
   });
 
   it("does not leave for the export wizard behind a dialog", async () => {

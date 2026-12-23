@@ -378,7 +378,7 @@ describe("LoadModal", () => {
     fireEvent.click(screen.getByRole("button", { name: 'Delete "blinker"' }));
 
     // The IDE's dialogs sit at z-[1000]; at the default layer this opened underneath.
-    expect(screen.getByRole("alertdialog").parentElement).toHaveClass("z-[2000]");
+    expect(screen.getByRole("alertdialog")).toHaveClass("z-[2000]");
   });
 
   it("keeps the program when the question is cancelled, and says nothing", () => {
@@ -396,8 +396,11 @@ describe("LoadModal", () => {
   it("closes only the question on Escape, not the list behind it", () => {
     const { onClose } = open();
     fireEvent.click(screen.getByRole("button", { name: 'Delete "blinker"' }));
+    // The key goes where the focus is, and the question has it.
+    const focused = document.activeElement as HTMLElement;
+    expect(screen.getByRole("alertdialog")).toContainElement(focused);
 
-    fireEvent.keyDown(document.body, { key: "Escape" });
+    fireEvent.keyDown(focused, { key: "Escape" });
 
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(onClose).not.toHaveBeenCalled();

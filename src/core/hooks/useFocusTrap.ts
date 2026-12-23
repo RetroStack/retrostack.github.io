@@ -81,8 +81,10 @@ export function useFocusTrap<T extends HTMLElement = HTMLDivElement>({
       const firstElement = focusableElements[0];
       const lastElement = focusableElements[focusableElements.length - 1];
 
-      // Shift + Tab from first element -> go to last
-      if (e.shiftKey && document.activeElement === firstElement) {
+      // Shift + Tab from first element -> go to last. The same from the
+      // container itself, which a click on its text can focus: the element
+      // before it is on the page behind.
+      if (e.shiftKey && (document.activeElement === firstElement || document.activeElement === containerRef.current)) {
         e.preventDefault();
         lastElement.focus();
       }

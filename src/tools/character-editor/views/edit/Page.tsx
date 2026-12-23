@@ -1891,32 +1891,17 @@ export function Page() {
       )}
 
       {/* Delete confirmation dialog */}
-      {modals.isOpen("delete-confirm") && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => modals.close("delete-confirm")} />
-          <div className="relative w-full max-w-md bg-retro-navy border border-retro-grid/50 rounded-lg shadow-xl p-6">
-            <h2 className="text-lg font-medium text-white mb-2">Delete Character Set?</h2>
-            <p className="text-sm text-gray-400 mb-4">
-              Are you sure you want to delete &quot;{characterSet?.metadata.name}&quot;? This action cannot be undone.
-            </p>
-            <div className="flex gap-3">
-              <button
-                onClick={() => modals.close("delete-confirm")}
-                className="flex-1 px-4 py-2 text-sm border border-retro-grid/50 rounded text-gray-400 hover:border-retro-grid hover:text-white transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleDelete}
-                disabled={deleting}
-                className="flex-1 px-4 py-2 text-sm bg-red-500/20 border border-red-500 rounded text-red-400 hover:bg-red-500/30 transition-colors disabled:opacity-50"
-              >
-                {deleting ? "Deleting..." : "Delete"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        isOpen={modals.isOpen("delete-confirm")}
+        title="Delete Character Set?"
+        message={`Are you sure you want to delete "${characterSet?.metadata.name}"? This action cannot be undone.`}
+        confirmLabel="Delete"
+        variant="danger"
+        isLoading={deleting}
+        busyLabel="Deleting..."
+        onConfirm={handleDelete}
+        onCancel={() => modals.close("delete-confirm")}
+      />
 
       {/* Asked before New Set, Import Set or Export Set leaves unsaved changes */}
       {leaveAsk && (
@@ -1934,32 +1919,15 @@ export function Page() {
       )}
 
       {/* Reset confirmation dialog */}
-      {modals.isOpen("reset-confirm") && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => modals.close("reset-confirm")} />
-          <div className="relative w-full max-w-md bg-retro-navy border border-retro-grid/50 rounded-lg shadow-xl p-6">
-            <h2 className="text-lg font-medium text-white mb-2">Reset to Last Saved?</h2>
-            <p className="text-sm text-gray-400 mb-4">
-              This will discard all unsaved changes and restore &quot;{characterSet?.metadata.name}&quot; to its last
-              saved state. This action cannot be undone.
-            </p>
-            <div className="flex gap-3">
-              <button
-                onClick={() => modals.close("reset-confirm")}
-                className="flex-1 px-4 py-2 text-sm border border-retro-grid/50 rounded text-gray-400 hover:border-retro-grid hover:text-white transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={confirmReset}
-                className="flex-1 px-4 py-2 text-sm bg-orange-500/20 border border-orange-500 rounded text-orange-400 hover:bg-orange-500/30 transition-colors"
-              >
-                Reset
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        isOpen={modals.isOpen("reset-confirm")}
+        title="Reset to Last Saved?"
+        message={`This will discard all unsaved changes and restore "${characterSet?.metadata.name}" to its last saved state. This action cannot be undone.`}
+        confirmLabel="Reset"
+        variant="warning"
+        onConfirm={confirmReset}
+        onCancel={() => modals.close("reset-confirm")}
+      />
 
       {/* Clear history confirmation dialog */}
       <ConfirmDialog

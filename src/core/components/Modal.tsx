@@ -54,6 +54,23 @@ export interface ModalProps {
   ariaLabel?: string;
   /** Id of the element that titles the modal (preferred over ariaLabel) */
   ariaLabelledBy?: string;
+  /** Id of the element that says what the modal is asking or telling */
+  ariaDescribedBy?: string;
+  /**
+   * What the modal is to assistive technology. Defaults to "dialog".
+   * "alertdialog" is for one that interrupts with a question to be answered,
+   * as a confirmation does.
+   */
+  role?: "dialog" | "alertdialog";
+  /**
+   * Keep the Escape that closes the modal from whatever it is open over.
+   *
+   * For a modal asked from inside another dialog or over a page that takes
+   * Escape itself, which would otherwise close or stop on the same key
+   * press. Not for a modal whose own content listens on the document for
+   * Escape, as a drag in progress does: that content would never hear it.
+   */
+  ownsEscape?: boolean;
   /**
    * Element to focus on open, instead of the first focusable one.
    *
@@ -187,6 +204,9 @@ export function Modal({
   className = "",
   ariaLabel,
   ariaLabelledBy,
+  ariaDescribedBy,
+  role = "dialog",
+  ownsEscape = false,
   initialFocusRef,
   layer = "page",
 }: ModalProps) {
@@ -201,6 +221,7 @@ export function Modal({
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLDivElement>) => {
       if (e.key === "Escape") {
+        if (ownsEscape) e.stopPropagation();
         onClose();
       } else if (e.key === "Enter" && confirmOnEnter && onConfirm && !confirmDisabled) {
         /*
@@ -216,7 +237,7 @@ export function Modal({
         onConfirm();
       }
     },
-    [onClose, confirmOnEnter, onConfirm, confirmDisabled],
+    [onClose, ownsEscape, confirmOnEnter, onConfirm, confirmDisabled],
   );
 
   if (!isOpen) return null;
@@ -228,19 +249,25 @@ export function Modal({
     <div
       className={`fixed inset-0 ${MODAL_LAYER_CLASSES[layer]} flex items-center justify-center p-4`}
       onKeyDown={handleKeyDown}
-      role="dialog"
+      role={role}
       aria-modal="true"
       aria-label={ariaLabelledBy ? undefined : ariaLabel}
       aria-labelledby={ariaLabelledBy}
+      aria-describedby={ariaDescribedBy}
     >
       {/* Backdrop */}
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
 
-      {/* Modal container with focus trap */}
+      {/*
+        Modal container with focus trap. Focusable by a click, not by Tab: a
+        click on its text would otherwise leave the focus on the page behind,
+        where Escape and the other keys no longer reach the modal.
+      */}
       <div
         ref={focusTrapRef}
+        tabIndex={-1}
         className={`
-          relative w-full ${sizeClass} ${maxHeightClass}
+          relative w-full ${sizeClass} ${maxHeightClass} outline-none
           bg-retro-navy border border-retro-grid/50 rounded-lg shadow-xl
           ${maxHeight !== "auto" ? "flex flex-col" : ""}
           ${className}

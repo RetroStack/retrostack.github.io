@@ -324,6 +324,71 @@ describe("Modal", () => {
       const backdrop = screen.getByRole("dialog").querySelector('[aria-hidden="true"]');
       expect(backdrop).toBeInTheDocument();
     });
+
+    describe("the Escape that closes it", () => {
+      const behind = jest.fn();
+      const onKeyDown = (event: KeyboardEvent) => behind(event.key);
+
+      beforeEach(() => {
+        behind.mockClear();
+        document.addEventListener("keydown", onKeyDown);
+      });
+      afterEach(() => document.removeEventListener("keydown", onKeyDown));
+
+      it("goes on to the document, where a drag inside the modal listens for it", () => {
+        render(
+          <Modal {...defaultProps}>
+            <button>Inside</button>
+          </Modal>,
+        );
+
+        fireEvent.keyDown(screen.getByRole("button", { name: "Inside" }), { key: "Escape" });
+
+        expect(defaultProps.onClose).toHaveBeenCalledTimes(1);
+        expect(behind.mock.calls).toEqual([["Escape"]]);
+      });
+
+      it("stays with a modal that owns it, so what it is open over does not close on the same press", () => {
+        render(
+          <Modal {...defaultProps} ownsEscape>
+            <button>Inside</button>
+          </Modal>,
+        );
+
+        fireEvent.keyDown(screen.getByRole("button", { name: "Inside" }), { key: "Escape" });
+        fireEvent.keyDown(screen.getByRole("button", { name: "Inside" }), { key: "a" });
+
+        expect(defaultProps.onClose).toHaveBeenCalledTimes(1);
+        // The other key went on to the page; Escape did not.
+        expect(behind.mock.calls).toEqual([["a"]]);
+      });
+    });
+
+    it("is an alertdialog when it is said to be one, with its description", () => {
+      render(
+        <Modal {...defaultProps} role="alertdialog" ariaLabelledBy="t" ariaDescribedBy="d">
+          <h2 id="t">Delete the file?</h2>
+          <p id="d">It cannot be brought back.</p>
+        </Modal>,
+      );
+
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.getByRole("alertdialog", { name: "Delete the file?" })).toHaveAccessibleDescription("It cannot be brought back.");
+    });
+
+    it("closes on Escape when its panel has the focus, as after a click on its text", () => {
+      // The panel takes the focus of a click on text inside it. Without that
+      // the focus went to the page behind, and Escape no longer reached the modal.
+      render(<Modal {...defaultProps} />);
+      const panel = screen.getByText("Modal content").parentElement!;
+
+      expect(panel).toHaveAttribute("tabindex", "-1");
+      panel.focus();
+      expect(panel).toHaveFocus();
+      fireEvent.keyDown(panel, { key: "Escape" });
+
+      expect(defaultProps.onClose).toHaveBeenCalledTimes(1);
+    });
   });
 
   // ============================================================================

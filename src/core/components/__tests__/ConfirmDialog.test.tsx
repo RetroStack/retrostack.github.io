@@ -114,7 +114,7 @@ describe("ConfirmDialog", () => {
       render(<ConfirmDialog {...defaultProps} onCancel={handleCancel} />);
 
       // The backdrop is the element with aria-hidden="true"
-      const backdrop = screen.getByRole("alertdialog").parentElement?.querySelector('[aria-hidden="true"]');
+      const backdrop = screen.getByRole("alertdialog").querySelector('[aria-hidden="true"]');
       expect(backdrop).toBeInTheDocument();
 
       await userEvent.click(backdrop!);
@@ -135,12 +135,43 @@ describe("ConfirmDialog", () => {
       render(<ConfirmDialog {...defaultProps} onCancel={onCancel} onDismiss={onDismiss} />);
 
       await userEvent.keyboard("{Escape}");
-      await userEvent.click(screen.getByRole("alertdialog").parentElement!.firstElementChild!);
+      await userEvent.click(screen.getByRole("alertdialog").querySelector('[aria-hidden="true"]')!);
       expect(onDismiss).toHaveBeenCalledTimes(2);
       expect(onCancel).not.toHaveBeenCalled();
 
       await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
       expect(onCancel).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps its Escape from a dialog behind it that listens on the document", async () => {
+      // The IDE's load dialog does, and reads who may close it from its own
+      // state. The question's Escape changed that state before the key
+      // reached the document, and one press closed both.
+      const behind = jest.fn();
+      const onKeyDown = (event: KeyboardEvent) => behind(event.key);
+      document.addEventListener("keydown", onKeyDown);
+      const handleCancel = jest.fn();
+      render(<ConfirmDialog {...defaultProps} onCancel={handleCancel} />);
+
+      await userEvent.keyboard("{Escape}");
+      document.removeEventListener("keydown", onKeyDown);
+
+      expect(handleCancel).toHaveBeenCalledTimes(1);
+      expect(behind).not.toHaveBeenCalled();
+    });
+
+    it("still answers Escape after a click on its own text", async () => {
+      // A click on text that takes no focus used to leave the focus on the
+      // page; the dialog's panel takes it now, so its keys still reach it.
+      const handleCancel = jest.fn();
+      render(<ConfirmDialog {...defaultProps} onCancel={handleCancel} />);
+      const panel = screen.getByText("Delete Item").parentElement!;
+
+      expect(panel).toHaveAttribute("tabindex", "-1");
+      panel.focus();
+      await userEvent.keyboard("{Escape}");
+
+      expect(handleCancel).toHaveBeenCalledTimes(1);
     });
 
     it("does not call onCancel when other keys are pressed", async () => {
@@ -208,26 +239,60 @@ describe("ConfirmDialog", () => {
       expect(screen.getByRole("alertdialog")).toHaveAttribute("aria-modal", "true");
     });
 
-    it("has aria-labelledby pointing to title", () => {
+    it("is named by its title and described by its message", () => {
       render(<ConfirmDialog {...defaultProps} />);
-      const dialog = screen.getByRole("alertdialog");
-      expect(dialog).toHaveAttribute("aria-labelledby", "confirm-dialog-title");
-      expect(document.getElementById("confirm-dialog-title")).toHaveTextContent("Delete Item");
-    });
 
-    it("has aria-describedby pointing to message", () => {
-      render(<ConfirmDialog {...defaultProps} />);
-      const dialog = screen.getByRole("alertdialog");
-      expect(dialog).toHaveAttribute("aria-describedby", "confirm-dialog-message");
-      expect(document.getElementById("confirm-dialog-message")).toHaveTextContent(
+      expect(screen.getByRole("alertdialog", { name: "Delete Item" })).toHaveAccessibleDescription(
         "Are you sure you want to delete this item?",
       );
     });
 
+    it("gives two dialogs on one page their own title and message", () => {
+      // Both used the ids confirm-dialog-title and confirm-dialog-message, so
+      // the second was named and described by the first one's text.
+      render(
+        <>
+          <ConfirmDialog {...defaultProps} />
+          <ConfirmDialog {...defaultProps} title="Discard Changes" message="Your edits will be lost." />
+        </>,
+      );
+
+      expect(screen.getByRole("alertdialog", { name: "Delete Item" })).toHaveAccessibleDescription(
+        "Are you sure you want to delete this item?",
+      );
+      expect(screen.getByRole("alertdialog", { name: "Discard Changes" })).toHaveAccessibleDescription(
+        "Your edits will be lost.",
+      );
+      const ids = [...document.querySelectorAll("[id]")].map((element) => element.id);
+      expect(new Set(ids).size).toBe(ids.length);
+    });
+
     it("backdrop has aria-hidden attribute", () => {
       render(<ConfirmDialog {...defaultProps} />);
-      const backdrop = screen.getByRole("alertdialog").parentElement?.querySelector('[aria-hidden="true"]');
+      const backdrop = screen.getByRole("alertdialog").querySelector('[aria-hidden="true"]');
       expect(backdrop).toBeInTheDocument();
+    });
+  });
+
+  describe("While the confirmed action runs", () => {
+    it("shows the busy label on a confirm button that cannot be pressed again", async () => {
+      const user = userEvent.setup();
+      render(<ConfirmDialog {...defaultProps} confirmLabel="Delete" isLoading busyLabel="Deleting..." />);
+
+      const confirm = screen.getByRole("button", { name: "Deleting..." });
+      expect(confirm).toBeDisabled();
+      expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+      await user.click(confirm);
+      expect(defaultProps.onConfirm).not.toHaveBeenCalled();
+    });
+
+    it("keeps its confirm label where no busy label was given, and can still be cancelled", async () => {
+      const user = userEvent.setup();
+      render(<ConfirmDialog {...defaultProps} confirmLabel="Delete" isLoading />);
+
+      expect(screen.getByRole("button", { name: "Delete" })).toBeDisabled();
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
+      expect(defaultProps.onCancel).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -287,7 +352,7 @@ describe("ConfirmDialog", () => {
       // The IDE's own modals sit at z-[1000]. A confirmation asked from inside
       // one opened underneath it, where nobody could answer.
       const { rerender } = render(<ConfirmDialog {...defaultProps} />);
-      const layer = () => screen.getByRole("alertdialog").parentElement!;
+      const layer = () => screen.getByRole("alertdialog");
       expect(layer()).toHaveClass("z-50");
       rerender(<ConfirmDialog {...defaultProps} layer="above-overlays" />);
       expect(layer()).toHaveClass("z-[2000]");

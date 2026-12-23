@@ -2449,6 +2449,18 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 10 - Shared foundations
 
+- The confirmation dialog is built on the shared `Modal` instead of
+  repeating its shell, and looks as it did. Two confirmations on one
+  page no longer share one pair of ids, which had the second named
+  and described by the first one's text. It can show a busy label
+  while its action runs. The Character ROM Editor's "Delete Character
+  Set?" and "Reset to Last Saved?" were bare overlays with no role,
+  no focus trap and no Escape; they are confirmation dialogs now.
+  `Modal` can be an `alertdialog` with a description, and its panel
+  takes the focus of a click on its text, which used to go to the
+  page behind and take Escape with it. A confirmation keeps the
+  Escape that closes it, so a dialog it was asked from does not close
+  on the same key press.
 - The header's "Report a bug" button opens the bug report form with
   the tool, the page, the browser and the build filled in; it used to
   open the bare issue list. The page is given without its query and
