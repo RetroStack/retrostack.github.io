@@ -11,8 +11,6 @@ import type {
   ICharacterSetStorage,
   ISnapshotStorage,
   Snapshot,
-  AutoSaveData,
-  IAutoSaveStorage,
 } from "@/tools/character-editor/lib/storage/interfaces";
 import type { SerializedCharacterSet, CharacterSetNote } from "@/tools/character-editor/lib/types";
 import { generateId } from "@/tools/character-editor/lib/types";
@@ -395,41 +393,6 @@ export class InMemorySnapshotStorage implements ISnapshotStorage {
 }
 
 /**
- * In-memory auto-save storage implementation
- *
- * Implements IAutoSaveStorage using in-memory storage.
- * Useful for testing auto-save functionality.
- */
-export class InMemoryAutoSaveStorage implements IAutoSaveStorage {
-  private data: AutoSaveData | null = null;
-
-  /** Direct access to the underlying data for test assertions */
-  get autoSaveData(): AutoSaveData | null {
-    return this.data;
-  }
-
-  save(data: AutoSaveData): void {
-    this.data = data;
-  }
-
-  get(): AutoSaveData | null {
-    return this.data;
-  }
-
-  clear(): void {
-    this.data = null;
-  }
-
-  hasNewerAutoSave(characterSetId: string, storedUpdatedAt: number): boolean {
-    if (!this.data || this.data.characterSetId !== characterSetId) {
-      return false;
-    }
-
-    return this.data.timestamp > storedUpdatedAt && this.data.isDirty;
-  }
-}
-
-/**
  * Factory functions for creating pre-configured mock storage instances
  */
 
@@ -468,6 +431,3 @@ export function createMockSnapshotStorage(): InMemorySnapshotStorage {
 }
 
 /** Create an empty in-memory auto-save storage */
-export function createMockAutoSaveStorage(): InMemoryAutoSaveStorage {
-  return new InMemoryAutoSaveStorage();
-}

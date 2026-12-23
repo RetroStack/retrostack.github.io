@@ -2237,7 +2237,10 @@ Landed early, as the part needed before Phase 2:
   deprecated synchronous settings functions and the object that
   bundled them, a storage class and three factories that duplicated
   the document functions the editor does use, and four interfaces
-  with no implementation.
+  with no implementation. Three autosave storage interfaces in the
+  shared code and the character editor go the same way, with a test
+  double written for one of them: autosave has one mechanism, and it
+  uses none of them.
 - The binary editor has one data inspector. A second, unused one in
   the conversion module is removed, and the live one reads its
   integers and floats with that module's tested readers where it had

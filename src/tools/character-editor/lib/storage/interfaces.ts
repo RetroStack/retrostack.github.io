@@ -103,38 +103,6 @@ export interface ISnapshotStorage extends ISnapshotStorageBase<Snapshot> {
 }
 
 /**
- * Auto-save data structure
- *
- * Note: The canonical definition is in useAutoSave.ts hook.
- * This mirrors that structure for storage utilities.
- */
-export interface AutoSaveData {
-  characterSetId: string;
-  binaryData: string;
-  config: CharacterSetConfig;
-  selectedIndex: number;
-  timestamp: number;
-  isDirty: boolean;
-}
-
-/**
- * Auto-save storage interface
- *
- * Provides operations for auto-save functionality. Uses key-value storage
- * under the hood but provides a typed interface for auto-save data.
- */
-export interface IAutoSaveStorage {
-  /** Save auto-save data */
-  save(data: AutoSaveData): void;
-  /** Get auto-save data, returns null if not found */
-  get(): AutoSaveData | null;
-  /** Clear auto-save data */
-  clear(): void;
-  /** Check if auto-save data exists and is newer than stored version */
-  hasNewerAutoSave(characterSetId: string, storedUpdatedAt: number): boolean;
-}
-
-/**
  * Factory function type for creating snapshot from characters
  * This is a pure function, not storage-dependent
  */

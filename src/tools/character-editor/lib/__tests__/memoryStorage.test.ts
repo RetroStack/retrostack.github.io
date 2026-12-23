@@ -9,14 +9,11 @@ import {
   InMemoryKeyValueStorage,
   InMemoryCharacterSetStorage,
   InMemorySnapshotStorage,
-  InMemoryAutoSaveStorage,
   createMockKeyValueStorage,
   createMockCharacterSetStorage,
   createMockSnapshotStorage,
-  createMockAutoSaveStorage,
 } from "@/tools/character-editor/lib/__tests__/memoryStorage";
 import { createMockSerializedCharacterSet, createMockSnapshot } from "@/tools/character-editor/lib/__tests__/testUtils";
-import type { AutoSaveData } from "@/tools/character-editor/lib/storage/interfaces";
 
 // ============================================================================
 // InMemoryKeyValueStorage Tests
@@ -740,162 +737,6 @@ describe("InMemorySnapshotStorage", () => {
 });
 
 // ============================================================================
-// InMemoryAutoSaveStorage Tests
-// ============================================================================
-
-describe("InMemoryAutoSaveStorage", () => {
-  let storage: InMemoryAutoSaveStorage;
-
-  const createAutoSaveData = (overrides?: Partial<AutoSaveData>): AutoSaveData => ({
-    characterSetId: "test-set-id",
-    binaryData: "base64encodeddata",
-    config: {
-      width: 8,
-      height: 8,
-      padding: "right",
-      bitDirection: "msb",
-    },
-    selectedIndex: 0,
-    timestamp: Date.now(),
-    isDirty: true,
-    ...overrides,
-  });
-
-  beforeEach(() => {
-    storage = new InMemoryAutoSaveStorage();
-  });
-
-  describe("get", () => {
-    it("returns null when no auto-save data exists", () => {
-      expect(storage.get()).toBeNull();
-    });
-
-    it("returns the stored auto-save data", () => {
-      const data = createAutoSaveData();
-      storage.save(data);
-
-      const result = storage.get();
-      expect(result).toEqual(data);
-    });
-  });
-
-  describe("save", () => {
-    it("stores auto-save data", () => {
-      const data = createAutoSaveData();
-      storage.save(data);
-
-      expect(storage.get()).not.toBeNull();
-      expect(storage.get()?.characterSetId).toBe(data.characterSetId);
-    });
-
-    it("overwrites previous auto-save data", () => {
-      storage.save(createAutoSaveData({ characterSetId: "first" }));
-      storage.save(createAutoSaveData({ characterSetId: "second" }));
-
-      expect(storage.get()?.characterSetId).toBe("second");
-    });
-  });
-
-  describe("clear", () => {
-    it("removes auto-save data", () => {
-      storage.save(createAutoSaveData());
-      expect(storage.get()).not.toBeNull();
-
-      storage.clear();
-      expect(storage.get()).toBeNull();
-    });
-
-    it("works when no data exists", () => {
-      expect(() => storage.clear()).not.toThrow();
-      expect(storage.get()).toBeNull();
-    });
-  });
-
-  describe("hasNewerAutoSave", () => {
-    it("returns false when no auto-save data exists", () => {
-      const result = storage.hasNewerAutoSave("any-id", 1000);
-      expect(result).toBe(false);
-    });
-
-    it("returns false when character set ID does not match", () => {
-      storage.save(
-        createAutoSaveData({
-          characterSetId: "different-id",
-          timestamp: 2000,
-          isDirty: true,
-        }),
-      );
-
-      const result = storage.hasNewerAutoSave("target-id", 1000);
-      expect(result).toBe(false);
-    });
-
-    it("returns false when auto-save is older than stored version", () => {
-      storage.save(
-        createAutoSaveData({
-          characterSetId: "target-id",
-          timestamp: 500,
-          isDirty: true,
-        }),
-      );
-
-      const result = storage.hasNewerAutoSave("target-id", 1000);
-      expect(result).toBe(false);
-    });
-
-    it("returns false when auto-save is not dirty", () => {
-      storage.save(
-        createAutoSaveData({
-          characterSetId: "target-id",
-          timestamp: 2000,
-          isDirty: false,
-        }),
-      );
-
-      const result = storage.hasNewerAutoSave("target-id", 1000);
-      expect(result).toBe(false);
-    });
-
-    it("returns true when auto-save is newer and dirty", () => {
-      storage.save(
-        createAutoSaveData({
-          characterSetId: "target-id",
-          timestamp: 2000,
-          isDirty: true,
-        }),
-      );
-
-      const result = storage.hasNewerAutoSave("target-id", 1000);
-      expect(result).toBe(true);
-    });
-
-    it("returns false when timestamps are equal", () => {
-      storage.save(
-        createAutoSaveData({
-          characterSetId: "target-id",
-          timestamp: 1000,
-          isDirty: true,
-        }),
-      );
-
-      const result = storage.hasNewerAutoSave("target-id", 1000);
-      expect(result).toBe(false);
-    });
-  });
-
-  describe("autoSaveData accessor", () => {
-    it("provides direct access to underlying data", () => {
-      expect(storage.autoSaveData).toBeNull();
-
-      const data = createAutoSaveData();
-      storage.save(data);
-
-      expect(storage.autoSaveData).toEqual(data);
-    });
-  });
-});
-
-// ============================================================================
 // Factory Function Tests
 // ============================================================================
 
@@ -921,14 +762,6 @@ describe("Factory Functions", () => {
       const storage = createMockSnapshotStorage();
       expect(storage).toBeInstanceOf(InMemorySnapshotStorage);
       expect(storage.snapshots).toHaveLength(0);
-    });
-  });
-
-  describe("createMockAutoSaveStorage", () => {
-    it("creates an empty InMemoryAutoSaveStorage", () => {
-      const storage = createMockAutoSaveStorage();
-      expect(storage).toBeInstanceOf(InMemoryAutoSaveStorage);
-      expect(storage.get()).toBeNull();
     });
   });
 });

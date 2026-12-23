@@ -21,11 +21,9 @@ export {
   InMemoryKeyValueStorage,
   InMemoryCharacterSetStorage,
   InMemorySnapshotStorage,
-  InMemoryAutoSaveStorage,
   createMockKeyValueStorage,
   createMockCharacterSetStorage,
   createMockSnapshotStorage,
-  createMockAutoSaveStorage,
 } from "./memoryStorage";
 
 // ============================================================================
