@@ -75,6 +75,7 @@ export function ClipInspector({
             options={patternOptions}
             value={clip.patternId}
             onChange={onPatternChange}
+            disabled={readOnly}
           />
           <button
             onClick={onOpenPattern}

@@ -179,6 +179,7 @@ export function PatternToolbar({
           value={pattern.lengthRows}
           onChange={onLengthRowsChange}
           numericSort
+          disabled={readOnly}
           className="min-w-[6.5rem]"
         />
       </span>

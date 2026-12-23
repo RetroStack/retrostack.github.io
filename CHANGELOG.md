@@ -1788,6 +1788,12 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune Studio: a built-in song can no longer be marked changed. Its
+  pattern Length and clip Pattern are locked like its other controls,
+  and its tempo box sets the tempo it is heard at without changing the
+  song, so a built-in can still be tried faster or slower. Before, each
+  of the three left unsaved work that Save refused. (Changed behaviour:
+  Length and Pattern could be changed on a built-in until now.)
 - Chiptune Studio: Space works the button, switch or drum cell that has
   focus; it started playback and never reached the control. Escape in
   an open list closes the list without stopping the song. Esc (Stop)

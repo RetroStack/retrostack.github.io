@@ -121,7 +121,23 @@ export function Page() {
   const songId = searchParams.get("id");
   const editor = useSongEditor({ songId });
   const quality = useMemo(() => readQualityPreference(), []);
-  const playback = usePlayback(editor.song, { quality });
+  /*
+   * The tempo a built-in is being listened at.
+   *
+   * A built-in cannot be edited, and its tempo box used to edit it all the
+   * same: the song was marked changed, Save refused it, and leaving asked
+   * about unsaved work. Trying a song faster or slower is still worth having,
+   * so on a built-in the box sets what playback hears and leaves the song
+   * alone. It is kept with the song's id, and so does not follow to the next.
+   */
+  const [listening, setListening] = useState<{ songId: string; bpm: number } | null>(null);
+  const heardSong = useMemo(() => {
+    const opened = editor.song;
+    if (!opened || !editor.isReadOnly || listening?.songId !== opened.metadata.id) return opened;
+    return setTempo(opened, listening.bpm).song;
+  }, [editor.song, editor.isReadOnly, listening]);
+
+  const playback = usePlayback(heardSong, { quality });
 
   const { song, isDirty, isReadOnly, save, edit } = editor;
 
@@ -751,13 +767,15 @@ export function Page() {
           <TransportControls
             isPlaying={playback.isPlaying}
             loop={playback.loop}
-            tempo={song.tempo}
+            tempo={(heardSong ?? song).tempo}
             getPositionRow={getPositionRow}
             onPlay={() => void playback.play()}
             onPause={playback.pause}
             onStop={playback.stop}
             onLoopToggle={() => playback.setLoop(!playback.loop)}
-            onTempoChange={(bpm) => edit((current) => setTempo(current, bpm))}
+            onTempoChange={(bpm) =>
+              isReadOnly ? setListening({ songId: song.metadata.id, bpm }) : edit((current) => setTempo(current, bpm))
+            }
             disabled={song.tracks.length === 0}
           />
         }
@@ -795,7 +813,7 @@ export function Page() {
           ),
           centerSlot: (
             <span className="font-mono text-[10px] text-gray-400">
-              {formatBarBeat(0, song.tempo)} · {song.tempo.bpm} BPM
+              {formatBarBeat(0, song.tempo)} · {(heardSong ?? song).tempo.bpm} BPM
             </span>
           ),
           rightSlot: (

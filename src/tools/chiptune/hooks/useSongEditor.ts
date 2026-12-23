@@ -165,10 +165,12 @@ export function useSongEditor(options: UseSongEditorOptions): UseSongEditorResul
   const edit = useCallback(
     (produce: (song: Song) => SongEdit) => {
       const current = latestSong.current;
-      if (!current) return;
+      // A built-in is not edited, whatever control was left enabled: it cannot
+      // be saved, so a change would only be unsaved work nobody can keep.
+      if (!current || isReadOnly) return;
       apply(produce(current));
     },
-    [apply],
+    [apply, isReadOnly],
   );
 
   const rename = useCallback((name: string) => edit((current) => renameSong(current, name)), [edit]);

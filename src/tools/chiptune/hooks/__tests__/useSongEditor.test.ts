@@ -141,6 +141,25 @@ describe("loading", () => {
     expect(result.current.isReadOnly).toBe(true);
   });
 
+  /*
+   * The controls of a built-in are disabled one by one, and three were missed:
+   * the tempo, the pattern's length and the clip's pattern. Each marked the
+   * song changed, Save then refused it, and leaving asked about unsaved work
+   * that could not be saved.
+   */
+  it("takes no edit of a built-in, whatever asks for one", async () => {
+    const builtIn = toSerializedSong(createSong("Blip Test"));
+    builtIn.metadata.isBuiltIn = true;
+    const { result } = await openEditor(builtIn);
+    const tempo = result.current.song!.tempo.bpm;
+
+    act(() => result.current.edit((current) => ({ song: { ...current, tempo: { ...current.tempo, bpm: tempo + 30 } }, label: "Changed tempo" })));
+
+    expect(result.current.song!.tempo.bpm).toBe(tempo);
+    expect(result.current.isDirty).toBe(false);
+    expect(result.current.canUndo).toBe(false);
+  });
+
   it("waits for no song at all when opened without an id", async () => {
     const storage = memoryStorage();
     const kvStorage = memoryKv();

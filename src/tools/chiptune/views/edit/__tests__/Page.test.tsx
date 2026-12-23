@@ -376,3 +376,58 @@ describe("what follows the open clip when another track is selected", () => {
     expect(panel.queryByText("Square Lead")).toBeNull();
   });
 });
+
+/*
+ * A built-in song is a reference: its controls are disabled and Save refuses
+ * it. Three controls were missed. The pattern's Length, the clip's Pattern
+ * and the tempo each marked the song changed, though the change could not be
+ * saved, and leaving then asked about unsaved work.
+ */
+describe("a built-in song", () => {
+  jest.setTimeout(30_000);
+
+  async function openBuiltIn() {
+    const song = audibleSong();
+    song.metadata.isBuiltIn = true;
+    const registry = new AgentRegistry({ confirm: async () => true });
+    storageRef.current = createStorageDouble([toStored(song)]);
+    searchParams.current = new URLSearchParams(`id=${song.metadata.id}`);
+    render(
+      <AgentContext.Provider value={{ registry, pathname: "/tools/chiptune-studio/edit" }}>
+        <Page />
+      </AgentContext.Provider>,
+    );
+    await screen.findByText(song.metadata.name);
+    const call = async (name: string, input: object) => {
+      let outcome: { ok: boolean; result?: unknown } = { ok: false };
+      await act(async () => {
+        outcome = await registry.call(name, input, { caller: "browser" });
+      });
+      expect(outcome).toMatchObject({ ok: true });
+      return outcome.result as Record<string, unknown>;
+    };
+    return { song, call };
+  }
+
+  it("does not offer another length for a pattern, or another pattern for a clip", async () => {
+    const { song, call } = await openBuiltIn();
+    await call("chiptune_set_view", { clipId: song.tracks[0].clips[0].id, inspector: "clip" });
+
+    expect(await screen.findByRole("button", { name: "Pattern length in rows" })).toBeDisabled();
+    expect(within(screen.getByRole("tabpanel")).getByRole("button", { name: "Pattern" })).toBeDisabled();
+  });
+
+  it("takes another tempo to listen at, and is not changed by it", async () => {
+    const { song, call } = await openBuiltIn();
+    const tempo = screen.getByLabelText("Tempo in beats per minute") as HTMLInputElement;
+
+    fireEvent.change(tempo, { target: { value: "150" } });
+
+    // Heard at 150, as the box says: someone trying a built-in faster keeps that.
+    expect(tempo.value).toBe("150");
+    // The song is as it was: nothing to save, nothing to undo, nothing to ask about on leaving.
+    expect(await call("chiptune_get_song", {})).toMatchObject({ dirty: false, tempo: { bpm: song.tempo.bpm } });
+    expect(screen.queryByTitle("Unsaved changes")).toBeNull();
+    expect(screen.queryByRole("slider", { name: "History timeline", hidden: true })).toBeNull();
+  });
+});
