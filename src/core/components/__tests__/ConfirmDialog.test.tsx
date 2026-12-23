@@ -274,6 +274,42 @@ describe("ConfirmDialog", () => {
     });
   });
 
+  describe("Where the focus starts", () => {
+    it("starts on Cancel for a danger, so Enter on a dialog just opened destroys nothing", async () => {
+      // The confirm button had the focus whatever was asked: an Enter meant
+      // for the page behind deleted, discarded or reset.
+      const user = userEvent.setup();
+      render(<ConfirmDialog {...defaultProps} variant="danger" confirmLabel="Delete" />);
+
+      expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+      await user.keyboard("{Enter}");
+
+      expect(defaultProps.onConfirm).not.toHaveBeenCalled();
+      expect(defaultProps.onCancel).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(["warning", "info"] as const)("starts on the confirm button for a %s", (variant) => {
+      render(<ConfirmDialog {...defaultProps} variant={variant} confirmLabel="Continue" />);
+
+      expect(screen.getByRole("button", { name: "Continue" })).toHaveFocus();
+    });
+
+    it("starts where it is told to, whatever the variant", () => {
+      const { unmount } = render(<ConfirmDialog {...defaultProps} variant="danger" confirmLabel="Delete" initialFocus="confirm" />);
+      expect(screen.getByRole("button", { name: "Delete" })).toHaveFocus();
+      unmount();
+
+      render(<ConfirmDialog {...defaultProps} variant="info" confirmLabel="Save" initialFocus="cancel" />);
+      expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+    });
+
+    it("starts on the confirm button of a danger that has no Cancel to start on", () => {
+      render(<ConfirmDialog {...defaultProps} variant="danger" confirmLabel="Reset" hideCancel />);
+
+      expect(screen.getByRole("button", { name: "Reset" })).toHaveFocus();
+    });
+  });
+
   describe("While the confirmed action runs", () => {
     it("shows the busy label on a confirm button that cannot be pressed again", async () => {
       const user = userEvent.setup();

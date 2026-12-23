@@ -10,6 +10,9 @@
  * - warning: Orange - potentially risky actions
  * - info: Cyan - informational confirmations
  *
+ * The focus starts on Cancel for a danger and on the confirm button for the
+ * others; `initialFocus` says otherwise.
+ *
  * Works reliably across all platforms including iOS/iPad.
  *
  * @module components/ui/ConfirmDialog
@@ -47,6 +50,12 @@ export interface ConfirmDialogProps {
   hideCancel?: boolean;
   /** Variant affects confirm button styling */
   variant?: "danger" | "warning" | "info";
+  /**
+   * Which button has the focus as the dialog opens. Defaults to Cancel for a
+   * "danger", so that Enter on a dialog that has only just appeared destroys
+   * nothing, and to the confirm button otherwise.
+   */
+  initialFocus?: "confirm" | "cancel";
   /** Called when user confirms */
   onConfirm: () => void;
   /**
@@ -94,6 +103,7 @@ export function ConfirmDialog({
   onSecondary,
   hideCancel = false,
   variant = "info",
+  initialFocus = variant === "danger" ? "cancel" : "confirm",
   onConfirm,
   isLoading = false,
   busyLabel,
@@ -102,16 +112,17 @@ export function ConfirmDialog({
   layer = "page",
 }: ConfirmDialogProps) {
   const confirmButtonRef = useRef<HTMLButtonElement>(null);
+  const cancelButtonRef = useRef<HTMLButtonElement>(null);
+  // A dialog with no Cancel has only its confirm button to start on.
+  const focusRef = initialFocus === "cancel" && !hideCancel ? cancelButtonRef : confirmButtonRef;
   // Per dialog: two on one page used to share one pair of ids, and the second was named by the first's title.
   const titleId = useId();
   const messageId = useId();
 
-  // Focus the confirm button as the dialog opens, without waiting for the frame the focus trap waits for
+  // Focus the starting button as the dialog opens, without waiting for the frame the focus trap waits for
   useEffect(() => {
-    if (isOpen && confirmButtonRef.current) {
-      confirmButtonRef.current.focus();
-    }
-  }, [isOpen]);
+    if (isOpen) focusRef.current?.focus();
+  }, [isOpen, focusRef]);
 
   const threeChoices = Boolean(secondaryLabel && onSecondary);
 
@@ -126,7 +137,7 @@ export function ConfirmDialog({
       ownsEscape
       ariaLabelledBy={titleId}
       ariaDescribedBy={messageId}
-      initialFocusRef={confirmButtonRef}
+      initialFocusRef={focusRef}
       layer={layer}
     >
       <h2 id={titleId} className="text-lg font-medium text-white mb-2">
@@ -140,6 +151,7 @@ export function ConfirmDialog({
       <div className={`flex gap-3 ${threeChoices ? "flex-wrap whitespace-nowrap" : ""} ${!details ? "mt-2" : ""}`}>
         {!hideCancel && (
           <button
+            ref={cancelButtonRef}
             onClick={onCancel}
             className="flex-1 px-4 py-2 text-sm border border-retro-grid/50 rounded text-gray-400 hover:border-retro-grid hover:text-white transition-colors"
           >

@@ -2449,6 +2449,12 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 10 - Shared foundations
 
+- A confirmation that destroys something opens with the focus on
+  Cancel. The confirm button had it whatever was asked, so an Enter
+  meant for the page behind a dialog that had just appeared deleted a
+  set, discarded unsaved work or reset the database. Warnings and
+  plain questions still open on their confirm button, and a dialog
+  can say where its focus starts.
 - Seven tab strips share one hook, `useTabList`, for the tab pattern:
   the roles, which tab is chosen, one stop for the Tab key and the
   arrow keys along the strip. The Logic Simulator's side and bottom

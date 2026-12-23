@@ -604,7 +604,9 @@ describe("shortcuts while something is open over the editor", () => {
 
     const question = await screen.findByRole("alertdialog", { name: "Delete Character Set?" });
     expect(question).toHaveAccessibleDescription('Are you sure you want to delete "Alpha"? This action cannot be undone.');
-    expect(within(question).getByRole("button", { name: "Delete" })).toHaveFocus();
+    // It deletes for good, so the focus starts on Cancel.
+    expect(within(question).getByRole("button", { name: "Cancel" })).toHaveFocus();
+    expect(within(question).getByRole("button", { name: "Delete" })).toBeInTheDocument();
 
     await user.keyboard("{Escape}");
 

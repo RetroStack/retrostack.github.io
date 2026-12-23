@@ -282,7 +282,7 @@ export function Page() {
         {/* ConfirmDialog Component */}
         <ComponentSection
           title="ConfirmDialog"
-          description="Confirmation dialog for destructive or important actions."
+          description="Confirmation dialog for destructive or important actions. A danger opens with the focus on Cancel, so that Enter on a dialog that has only just appeared destroys nothing; the other variants open on the confirm button."
           importPath="ConfirmDialog"
         >
           <div className="flex gap-4">
