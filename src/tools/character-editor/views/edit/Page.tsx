@@ -100,6 +100,7 @@ import { useCharacterAgentTools } from "@/tools/character-editor/views/edit/useC
 import { useDocumentAgentTools } from "@/tools/character-editor/views/edit/useDocumentAgentTools";
 import type { EditAgentState } from "@/tools/character-editor/views/edit/agentState";
 import { isImeComposing } from "@/core/lib/utils/composition";
+import { TextInput } from "@/core/components/TextInput";
 
 /** What leaving with unsaved changes asks, from the back button or an agent. */
 const LEAVE_WARNING = {
@@ -1791,7 +1792,7 @@ export function Page() {
             <h2 className="text-lg font-medium text-white mb-4">Save As</h2>
             <div className="mb-4">
               <label className="block text-sm text-gray-300 mb-1">New name</label>
-              <input
+              <TextInput
                 type="text"
                 value={saveAsName}
                 onChange={(e) => {
@@ -1799,7 +1800,6 @@ export function Page() {
                   setSaveAsError(null);
                 }}
                 placeholder="Character set name"
-                className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
                 autoFocus
                 onKeyDown={(e) => {
                   if (isImeComposing(e)) return;
@@ -1846,7 +1846,7 @@ export function Page() {
             <h2 className="text-lg font-medium text-white mb-4">Duplicate Character Set</h2>
             <div className="mb-4">
               <label className="block text-sm text-gray-300 mb-1">Name for duplicate</label>
-              <input
+              <TextInput
                 type="text"
                 value={duplicateName}
                 onChange={(e) => {
@@ -1854,7 +1854,6 @@ export function Page() {
                   setDuplicateError(null);
                 }}
                 placeholder="Character set name"
-                className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
                 autoFocus
                 onKeyDown={(e) => {
                   if (isImeComposing(e)) return;

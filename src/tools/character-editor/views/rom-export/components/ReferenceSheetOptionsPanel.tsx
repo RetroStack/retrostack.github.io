@@ -7,6 +7,7 @@ import { ColorPresetSelector } from "@/tools/character-editor/components/selecto
 import { BloomEffectPanel } from "@/tools/character-editor/components/editor/BloomEffectPanel";
 import { isReferenceSheetFormat } from "@/tools/character-editor/lib/exports/wizardTypes";
 import { CustomColors } from "@/tools/character-editor/lib/data/colorPresets";
+import { TextInput } from "@/core/components/TextInput";
 
 interface ReferenceSheetOptionsPanelProps {
   wizard: UseExportWizardReturn;
@@ -131,7 +132,7 @@ export function ReferenceSheetOptionsPanel({ wizard }: ReferenceSheetOptionsPane
         <div className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-gray-400 mb-1">Title</label>
-            <input
+            <TextInput
               type="text"
               value={sheetOptions.title}
               onChange={(e) =>
@@ -139,7 +140,6 @@ export function ReferenceSheetOptionsPanel({ wizard }: ReferenceSheetOptionsPane
                   referenceSheetOptions: { ...sheetOptions, title: e.target.value },
                 })
               }
-              className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
               placeholder="ROM Title"
             />
           </div>

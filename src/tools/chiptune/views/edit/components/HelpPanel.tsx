@@ -6,6 +6,7 @@ import { Modal, ModalContent, ModalHeader } from "@/core/components/Modal";
 import { TabbedPanel } from "@/core/components/TabbedPanel";
 import { GLOSSARY, searchGlossary, type GlossaryEntry } from "@/tools/chiptune/lib/help/glossary";
 import { forPlatform, SHORTCUT_GROUPS } from "@/tools/chiptune/lib/help/shortcuts";
+import { TextInput } from "@/core/components/TextInput";
 
 export interface HelpPanelProps {
   isOpen: boolean;
@@ -52,13 +53,13 @@ function Glossary() {
 
   return (
     <div className="flex flex-col gap-3 max-h-[26rem] overflow-y-auto">
-      <input
+      <TextInput
         type="search"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         placeholder="Search for a word…"
         aria-label="Search the glossary"
-        className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan transition-colors"
+        className="transition-colors"
       />
 
       {searching && matches.size === 0 && (

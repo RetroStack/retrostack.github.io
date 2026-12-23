@@ -33,6 +33,7 @@ import { FileWithLinesIcon, UploadIcon } from "@/core/components/icons/FileIcons
 import { TerminalIcon, MicrochipIcon, CodeIcon, ListViewIcon, CircleCheckIcon } from "@/core/components/icons/UIIcons";
 import { CheckmarkStrokeIcon } from "@/core/components/icons/StatusIcons";
 import { useImportAgentTools } from "@/tools/binary-editor/views/import/useImportAgentTools";
+import { TextInput } from "@/core/components/TextInput";
 
 interface FormatOption {
   id: ImportFormat;
@@ -261,12 +262,11 @@ export function Page() {
                 {/* Editable name field */}
                 <div className="mb-4">
                   <label className="block text-xs text-gray-400 mb-1">Document Name</label>
-                  <input
+                  <TextInput
                     type="text"
                     value={editableName}
                     onChange={(e) => setEditableName(e.target.value)}
                     placeholder="Enter document name"
-                    className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
                   />
                 </div>
 

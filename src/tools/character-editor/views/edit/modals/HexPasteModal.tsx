@@ -10,6 +10,7 @@ import {
   getDefaultTextImportOptions,
 } from "@/tools/character-editor/lib/import/textImport";
 import { CharacterSetConfig, Character } from "@/tools/character-editor/lib/types";
+import { textInputClasses } from "@/core/components/TextInput";
 
 export interface HexPasteModalProps {
   /** Whether the modal is open */
@@ -103,7 +104,7 @@ export function HexPasteModal({ isOpen, onClose, currentConfig, onImport }: HexP
             value={hexInput}
             onChange={(e) => setHexInput(e.target.value)}
             placeholder="Paste hex data here...&#10;Supports: 0x00, $FF, 255, 0b00000000"
-            className="w-full h-32 px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan font-mono resize-none"
+            className={`w-full h-32 ${textInputClasses} font-mono resize-none`}
             autoFocus
             spellCheck={false}
           />

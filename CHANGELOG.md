@@ -2449,6 +2449,10 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 10 - Shared foundations
 
+- A shared `TextInput`, and `textInputClasses` for a text area or a
+  field that sizes itself another way. The same class string was
+  written out at twenty-one fields and in two private constants; all
+  of them use it now and carry exactly the classes they had.
 - The "new version is available" notice stays until it is answered
   and has a Reload button; it used to vanish after four seconds with
   nothing to press. Toasts can carry one action and can be kept until

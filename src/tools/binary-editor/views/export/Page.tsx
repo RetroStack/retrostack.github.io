@@ -50,6 +50,7 @@ import {
 import { CopyIcon } from "@/core/components/icons/ActionIcons";
 import { ErrorIcon, CheckmarkStrokeIcon } from "@/core/components/icons/StatusIcons";
 import { useExportAgentTools } from "@/tools/binary-editor/views/export/useExportAgentTools";
+import { TextInput } from "@/core/components/TextInput";
 
 // Format icons and colors for visual consistency with ImportHubView
 interface FormatDisplay {
@@ -387,11 +388,10 @@ export function Page() {
             {/* Filename */}
             <div>
               <label className="block text-xs text-gray-400 mb-1">File Name</label>
-              <input
+              <TextInput
                 type="text"
                 value={filename}
                 onChange={(e) => setFilename(e.target.value)}
-                className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
               />
             </div>
 
@@ -556,11 +556,10 @@ function CArrayOptionsPanel({ options, onChange }: CArrayOptionsPanelProps) {
     <div className="space-y-3">
       <div>
         <label className="block text-xs text-gray-400 mb-1">Array Name</label>
-        <input
+        <TextInput
           type="text"
           value={options.arrayName || ""}
           onChange={(e) => onChange({ ...options, arrayName: e.target.value })}
-          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
         />
       </div>
 
@@ -591,13 +590,12 @@ function CArrayOptionsPanel({ options, onChange }: CArrayOptionsPanelProps) {
 
       <div>
         <label className="block text-xs text-gray-400 mb-1">Bytes Per Line</label>
-        <input
+        <TextInput
           type="number"
           min={1}
           max={32}
           value={options.bytesPerLine || 16}
           onChange={(e) => onChange({ ...options, bytesPerLine: parseInt(e.target.value) || 16 })}
-          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
         />
       </div>
 
@@ -661,11 +659,10 @@ function AssemblyOptionsPanel({ options, onChange, startAddress }: AssemblyOptio
     <div className="space-y-3">
       <div>
         <label className="block text-xs text-gray-400 mb-1">Label Name</label>
-        <input
+        <TextInput
           type="text"
           value={options.label || ""}
           onChange={(e) => onChange({ ...options, label: e.target.value })}
-          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
         />
       </div>
 
@@ -691,13 +688,12 @@ function AssemblyOptionsPanel({ options, onChange, startAddress }: AssemblyOptio
 
       <div>
         <label className="block text-xs text-gray-400 mb-1">Bytes Per Line</label>
-        <input
+        <TextInput
           type="number"
           min={1}
           max={32}
           value={options.bytesPerLine || 16}
           onChange={(e) => onChange({ ...options, bytesPerLine: parseInt(e.target.value) || 16 })}
-          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
         />
       </div>
 
@@ -743,13 +739,12 @@ function IntelHexOptionsPanel({ options, onChange, startAddress }: IntelHexOptio
 
       <div>
         <label className="block text-xs text-gray-400 mb-1">Bytes Per Line</label>
-        <input
+        <TextInput
           type="number"
           min={1}
           max={32}
           value={options.bytesPerLine || 16}
           onChange={(e) => onChange({ ...options, bytesPerLine: parseInt(e.target.value) || 16 })}
-          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
         />
       </div>
 
@@ -799,13 +794,12 @@ function SRecordOptionsPanel({ options, onChange, dataLength, problem, startAddr
 
       <div>
         <label className="block text-xs text-gray-400 mb-1">Bytes Per Line</label>
-        <input
+        <TextInput
           type="number"
           min={1}
           max={32}
           value={options.bytesPerLine || 16}
           onChange={(e) => onChange({ ...options, bytesPerLine: parseInt(e.target.value) || 16 })}
-          className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
         />
       </div>
 

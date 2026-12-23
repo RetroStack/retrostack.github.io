@@ -14,9 +14,9 @@
 import type { ReactNode } from "react";
 import { ManufacturerSystemSelect } from "@/core/components/selectors/ManufacturerSystemSelect";
 import { TagInput } from "@/core/components/TagInput";
+import { textInputClasses } from "@/core/components/TextInput";
 
-const INPUT_CLASS =
-  "w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan";
+const INPUT_CLASS = `w-full ${textInputClasses}`;
 
 export interface MetadataFormFieldsBaseProps {
   /** Name field value */

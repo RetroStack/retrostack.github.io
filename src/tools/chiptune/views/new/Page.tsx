@@ -11,6 +11,7 @@ import { SONG_TEMPLATES, type SongTemplate } from "@/tools/chiptune/lib/content/
 import { createSongFromTemplate } from "@/tools/chiptune/lib/library/songActions";
 import { CHIPTUNE_EDIT_PATH } from "@/tools/chiptune/lib/toolConfig";
 import { DEFAULT_NEW_SONG_BPM, useNewSongAgentTools } from "@/tools/chiptune/views/new/useNewSongAgentTools";
+import { TextInput } from "@/core/components/TextInput";
 
 /**
  * Start a new song.
@@ -77,12 +78,12 @@ export function Page() {
         <section className="card-retro p-6 flex flex-col gap-4">
           <label className="flex flex-col gap-1">
             <span className="text-[10px] text-gray-400 uppercase tracking-wider">Name</span>
-            <input
+            <TextInput
               type="text"
               value={name}
               onChange={(event) => setName(event.target.value)}
               maxLength={80}
-              className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan transition-colors"
+              className="transition-colors"
               placeholder="Untitled Song"
             />
           </label>

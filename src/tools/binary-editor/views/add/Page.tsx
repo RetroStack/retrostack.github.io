@@ -15,6 +15,7 @@ import { useBinaryLibrary } from "@/tools/binary-editor/hooks/useBinaryLibrary";
 import { copySources, createdDocument, fileSizeProblem, filledBytes, MAX_NEW_FILE_SIZE, type FillPattern } from "@/tools/binary-editor/lib/library/newDocuments";
 import type { SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
 import { useAddAgentTools } from "@/tools/binary-editor/views/add/useAddAgentTools";
+import { TextInput, textInputClasses } from "@/core/components/TextInput";
 
 type SourceMode = "empty" | "copy";
 type WizardStep = 1 | 2 | 3;
@@ -226,14 +227,13 @@ export function Page() {
                 <label htmlFor="name" className="block text-sm text-gray-300 mb-1">
                   Name <span className="text-retro-pink">*</span>
                 </label>
-                <input
+                <TextInput
                   type="text"
                   id="name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="My Binary Document"
                   autoFocus
-                  className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
                 />
               </div>
 
@@ -248,7 +248,7 @@ export function Page() {
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Optional description..."
                   rows={2}
-                  className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan resize-none"
+                  className={`w-full ${textInputClasses} resize-none`}
                 />
               </div>
 
@@ -274,13 +274,12 @@ export function Page() {
                 <label htmlFor="locale" className="block text-sm text-gray-300 mb-1">
                   Locale
                 </label>
-                <input
+                <TextInput
                   type="text"
                   id="locale"
                   value={locale}
                   onChange={(e) => setLocale(e.target.value)}
                   placeholder="e.g., US, UK, German, Japanese"
-                  className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
                 />
               </div>
 
@@ -289,13 +288,12 @@ export function Page() {
                 <label htmlFor="source" className="block text-sm text-gray-300 mb-1">
                   Source
                 </label>
-                <input
+                <TextInput
                   type="text"
                   id="source"
                   value={source}
                   onChange={(e) => setSource(e.target.value)}
                   placeholder="Where did this ROM come from?"
-                  className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
                 />
               </div>
 

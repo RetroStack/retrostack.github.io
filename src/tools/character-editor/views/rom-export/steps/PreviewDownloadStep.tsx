@@ -3,6 +3,7 @@
 import { UseExportWizardReturn } from "@/tools/character-editor/hooks/useExportWizard";
 import { exportFilename } from "@/tools/character-editor/lib/exports/buildRomExport";
 import { getRomColor } from "@/tools/character-editor/lib/exports/wizardTypes";
+import { TextInput } from "@/core/components/TextInput";
 
 interface PreviewDownloadStepProps {
   wizard: UseExportWizardReturn;
@@ -90,13 +91,12 @@ export function PreviewDownloadStep({ wizard }: PreviewDownloadStepProps) {
             <label htmlFor="filename" className="block text-xs font-medium text-gray-400 mb-1">
               Filename
             </label>
-            <input
+            <TextInput
               type="text"
               id="filename"
               value={filename}
               onChange={(e) => setFilename(e.target.value)}
               placeholder={placeholderFilename}
-              className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
             />
             <p className="text-xs text-gray-400 mt-1">
               Will be saved as: <span className="text-retro-cyan">{displayFilename}</span>

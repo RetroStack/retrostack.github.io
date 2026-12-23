@@ -13,6 +13,7 @@ import type { ValidationIssue } from "@/tools/chiptune/lib/model/validate";
 import { CHIPTUNE_EDIT_PATH } from "@/tools/chiptune/lib/toolConfig";
 import type { Song } from "@/tools/chiptune/lib/types";
 import { useImportAgentTools } from "@/tools/chiptune/views/import/useImportAgentTools";
+import { TextInput } from "@/core/components/TextInput";
 
 /**
  * Bring a song in from a file or a link.
@@ -143,12 +144,12 @@ export function Page() {
         <section className="card-retro p-6 flex flex-col gap-3">
           <label className="flex flex-col gap-1">
             <span className="text-[10px] text-gray-400 uppercase tracking-wider">Share link</span>
-            <input
+            <TextInput
               type="text"
               value={linkText}
               onChange={(event) => setLinkText(event.target.value)}
               placeholder="https://…/shared/#…"
-              className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan transition-colors"
+              className="transition-colors"
             />
           </label>
           <div>

@@ -19,6 +19,7 @@ import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacter
 import { buildSharedSet, type SharedSet } from "@/tools/character-editor/lib/library/newSets";
 import { editHref, saveUnderFreeName } from "@/tools/character-editor/lib/library/setActions";
 import { useSharedAgentTools } from "@/tools/character-editor/views/shared/useSharedAgentTools";
+import { TextInput } from "@/core/components/TextInput";
 
 /**
  * A character set someone shared by link: a preview, and Save to Library.
@@ -174,12 +175,11 @@ export function Page() {
           <div className="p-4 border-t border-retro-grid/30">
             <div className="mb-4">
               <label className="block text-xs text-gray-400 mb-1">Save as</label>
-              <input
+              <TextInput
                 type="text"
                 value={importName}
                 onChange={(e) => setImportName(e.target.value)}
                 placeholder="Character set name"
-                className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
               />
             </div>
             <div className="flex gap-2">
