@@ -168,5 +168,3 @@ export function clampNoteToPattern(
   const length = Math.max(1, Math.min(Math.round(lengthRows), limit - start));
   return { startRow: start, lengthRows: length };
 }
-
-/** Rows the view should scroll to keep a pitch visible, or null if it already is. */

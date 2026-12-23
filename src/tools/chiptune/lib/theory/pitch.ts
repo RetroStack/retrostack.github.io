@@ -91,7 +91,3 @@ export function nameToMidi(name: string): number | null {
 export function transpose(midi: number, semitones: number): number {
   return clampMidi(midi + semitones);
 }
-
-/** Frequency ratio for a detune in cents. 100 cents is one semitone. */
-
-/** Apply a cents offset to a note number, staying fractional for glides. */

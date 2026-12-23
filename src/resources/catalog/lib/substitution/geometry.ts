@@ -28,7 +28,3 @@ export function offsetsFor(small: number, large: number): number[] {
   const span = (large - small) / 2;
   return Array.from({ length: span + 1 }, (_, i) => i);
 }
-
-/** Which physical row a pin sits on, counting from the top. Pin 1 is row 1. */
-
-/** Which side of the package a pin is on. */

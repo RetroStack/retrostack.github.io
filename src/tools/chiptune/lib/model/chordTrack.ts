@@ -41,8 +41,6 @@ export function chordAt(song: Song, row: number): ChordEvent | null {
   return null;
 }
 
-/** Whether a chord would overlap one already on the track. */
-
 /**
  * The pitch classes a note may use at this row.
  *
@@ -62,8 +60,6 @@ export function allowedPitchClasses(song: Song, row: number): Set<number> | null
   }
   return null;
 }
-
-/** Whether a pitch is one the harmony at this row suggests. */
 
 /**
  * The nearest pitch the harmony suggests.
@@ -105,8 +101,6 @@ export function nextChordSlot(song: Song, rowsPerBar: number): { startRow: numbe
   const last = chords[chords.length - 1];
   return { startRow: last ? last.startRow + last.lengthRows : 0, lengthRows: rowsPerBar };
 }
-
-/** Whether the key's own scale is what a row falls back to, for the roll's dimming. */
 
 export interface HarmonySpan {
   /** Pattern-local rows, so the roll can draw them without converting. */

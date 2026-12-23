@@ -362,5 +362,3 @@ export function explainSilence(song: Song, trackId: string, clipId?: string): st
 
   return "Nothing is obviously blocking this — it should be audible. Press play and check the position.";
 }
-
-/** Highest frequency this chip can hold in tune, for the range warnings. */

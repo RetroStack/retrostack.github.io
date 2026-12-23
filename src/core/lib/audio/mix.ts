@@ -91,8 +91,6 @@ export function applySoftLimiter(buffer: Float32Array): void {
   }
 }
 
-/** Hard clamp to [-1, 1] in place, for paths that must not exceed full scale. */
-
 /**
  * Add a mono source into a stereo pair with per-side gains.
  *

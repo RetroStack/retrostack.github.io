@@ -74,5 +74,3 @@ export function macroValueAt(macroTable: Macro, tick: number, releaseTick: numbe
 
   return steps[sustainEnd - 1];
 }
-
-/** Whether a macro has any effect at all. */

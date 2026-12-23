@@ -429,5 +429,3 @@ export function createMockCharacterSetStorageWithDefaults(): InMemoryCharacterSe
 export function createMockSnapshotStorage(): InMemorySnapshotStorage {
   return new InMemorySnapshotStorage();
 }
-
-/** Create an empty in-memory auto-save storage */

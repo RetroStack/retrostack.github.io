@@ -165,5 +165,3 @@ export function useVfsSearch(
 
   return { ...result, ready };
 }
-
-/** One node, kept current. Null while opening, or when it does not exist. */

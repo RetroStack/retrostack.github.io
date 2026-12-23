@@ -218,5 +218,3 @@ export function PianoRoll({
     </div>
   );
 }
-
-/** Exported for the status bar's in-key readout. */
