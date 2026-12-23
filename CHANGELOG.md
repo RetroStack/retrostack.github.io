@@ -1788,6 +1788,10 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- The screensaver's drive noise comes back after the tab was hidden.
+  Hiding the tab pauses the run and lets go of the audio device, and
+  only the start of a run took it back, so after Resume the run was
+  silent until it was closed and started again.
 - The assistant says what is wrong when a browser has WebGPU but no
   usable GPU. It is only offered where there is WebGPU, so that was
   the one way to reach its "no GPU" text, which named other browsers

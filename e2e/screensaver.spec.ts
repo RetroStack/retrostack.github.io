@@ -200,3 +200,52 @@ test.describe("reduced motion", () => {
     expect(Number(await bar.getAttribute("aria-valuenow"))).toBe(opening);
   });
 });
+
+/*
+ * A hidden tab pauses the run and lets go of the audio device. Only the start
+ * of a run ever took it back, so after Resume the drive was silent until the
+ * screensaver was closed and run again.
+ */
+test.describe("sound, after the tab was hidden", () => {
+  type Recorded = Window & { __audioContexts?: AudioContext[] };
+
+  test("is back once the run is resumed", async ({ page }) => {
+    // Every context the page makes, so that the screensaver's own can be asked how it is.
+    await page.addInitScript(() => {
+      const Original = window.AudioContext;
+      const made: AudioContext[] = [];
+      (window as Recorded).__audioContexts = made;
+      window.AudioContext = class extends Original {
+        constructor(options?: AudioContextOptions) {
+          super(options);
+          made.push(this);
+        }
+      };
+    });
+    const audio = () => page.evaluate(() => (window as Recorded).__audioContexts?.map((context) => context.state) ?? []);
+    const setHidden = (hidden: boolean) =>
+      page.evaluate((value) => {
+        Object.defineProperty(document, "hidden", { configurable: true, get: () => value });
+        document.dispatchEvent(new Event("visibilitychange"));
+      }, hidden);
+
+    // Switched on, as it is for a visitor: a screensaver that is off never asks for sound.
+    // It is run by hand here all the same; on its own it would wait its five minutes.
+    await enableScreensaver(page);
+    await gotoSettled(page, "/");
+    // The click is the gesture that lets the page have sound at all.
+    await page.getByRole("button", { name: "Run Screensaver" }).click();
+    await expect(page.locator(OVERLAY)).toBeVisible();
+    await expect.poll(audio).toEqual(["running"]);
+
+    await setHidden(true);
+    await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
+    await expect.poll(audio).toEqual(["suspended"]);
+
+    await setHidden(false);
+    await page.getByRole("button", { name: "Resume" }).click();
+
+    await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+    await expect.poll(audio).toEqual(["running"]);
+  });
+});

@@ -71,6 +71,10 @@ export function useDefragEngine({
 
   useEffect(() => {
     pausedRef.current = paused;
+    // A hidden tab pauses the run and puts the context to sleep, and only the
+    // start of a run woke it: after Resume the drive stayed silent. Asking a
+    // context that is already running changes nothing.
+    if (!paused && audioRef.current) resumeUnlockedContext();
   }, [paused]);
 
   useEffect(() => {
@@ -163,11 +167,13 @@ export function useDefragEngine({
         audio.spinUp();
       }
 
-      // Transients are dispatched only once the context is genuinely running.
+      // Transients are dispatched only while the context is genuinely running.
       // Scheduling them against a suspended clock would pile every one of them
       // onto the same frozen timestamp, and their `onended` would never fire,
-      // so the nodes would accumulate for as long as the run lasted.
-      if (audio && spunUp) {
+      // so the nodes would accumulate for as long as the run lasted. Having
+      // spun up once is not enough: the context sleeps again whenever the tab
+      // is hidden, and wakes a moment after it is asked to.
+      if (audio && spunUp && audioContext?.state === "running") {
         for (const event of result.events) {
           if (event.type === "seek") audio.seek(event.distance, sim.totalClusters);
           else if (event.type === "read") audio.read();

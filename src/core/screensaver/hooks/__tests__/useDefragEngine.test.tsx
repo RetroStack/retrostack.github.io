@@ -20,6 +20,7 @@ import { RENDER_FRAME_MS } from "@/core/screensaver/lib/constants";
 import {
   installAudioUnlock,
   resetAudioUnlockForTests,
+  suspendUnlockedContext,
 } from "@/core/screensaver/lib/audioUnlock";
 import { FakeAudioContext } from "@/core/screensaver/lib/__tests__/audioFakes";
 
@@ -329,5 +330,91 @@ describe("the audio spin-up gate", () => {
     unmount();
 
     expect(context.disconnectCount).toBeGreaterThan(before);
+  });
+});
+
+/*
+ * A hidden tab pauses the run and puts the audio context to sleep. Only the
+ * start of a run ever woke it, so after Resume the drive was silent for the
+ * rest of the run - and the loop, which had seen the drone spin up once, went
+ * on handing seeks and clicks to a context whose clock had stopped. Those
+ * never end, so their nodes piled up for as long as the run lasted.
+ */
+describe("coming back from a hidden tab", () => {
+  class CountingContext extends UnlockableContext {
+    resumeCalls = 0;
+    resume = (): Promise<void> => {
+      this.resumeCalls += 1;
+      return Promise.resolve().then(() => {
+        this.state = "running";
+      });
+    };
+  }
+
+  /** A run with sound, its drone spun up, whose pause can be changed. */
+  async function running() {
+    const context = new CountingContext();
+    installAudioUnlock(() => context as never);
+    window.dispatchEvent(new Event("pointerdown"));
+    const { canvas } = makeCanvas();
+    const canvasRef = { current: canvas as HTMLCanvasElement | null };
+    const view = renderHook(
+      ({ paused }: { paused: boolean }) => useDefragEngine({ canvasRef, seed: 42, paused, muted: false, reducedMotion: false }),
+      { initialProps: { paused: false } },
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    act(() => runFrames(10, 200));
+    expect(context.state).toBe("running");
+    return { context, ...view };
+  }
+
+  /** What the overlay does when the tab is hidden: pause, and let go of the audio device. */
+  function hide(view: Awaited<ReturnType<typeof running>>) {
+    suspendUnlockedContext();
+    view.rerender({ paused: true });
+  }
+
+  it("wakes the audio when the pause is lifted", async () => {
+    const view = await running();
+    hide(view);
+    expect(view.context.state).toBe("suspended");
+    const asked = view.context.resumeCalls;
+
+    view.rerender({ paused: false });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(view.context.resumeCalls).toBe(asked + 1);
+    expect(view.context.state).toBe("running");
+  });
+
+  it("does not wake it for a pause that is still on", async () => {
+    const view = await running();
+    const asked = view.context.resumeCalls;
+
+    hide(view);
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(view.context.resumeCalls).toBe(asked);
+    expect(view.context.state).toBe("suspended");
+  });
+
+  it("hands the sleeping context no seeks or clicks, and does again once it is awake", async () => {
+    const view = await running();
+    // Asleep with the run going: the moment between Resume and the context answering, or a browser that put it to sleep itself.
+    view.context.state = "suspended";
+    const built = view.context.created.length;
+
+    act(() => runFrames(40, 200));
+    expect(view.context.created).toHaveLength(built);
+
+    view.context.state = "running";
+    act(() => runFrames(40, 200));
+    expect(view.context.created.length).toBeGreaterThan(built);
   });
 });
