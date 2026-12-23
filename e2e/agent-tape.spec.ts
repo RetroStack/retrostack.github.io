@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/fixtures";
 import { transitionsToWav } from "@/tools/ide/lib/tape-converter/convert";
 import { getEncodingAdapter } from "@/tools/ide/lib/tape-converter/encoding-adapters";
 import { gotoSettled } from "./support/settle";

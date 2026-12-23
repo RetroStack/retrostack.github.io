@@ -64,3 +64,24 @@ test.describe("the policy the static export ships", () => {
     });
   }
 });
+
+/*
+ * The service worker is the other thing only the export has: `next dev` never
+ * registers one. CI's comment said this job covers it, and nothing in the job
+ * looked. A script the policy refuses, or a worker file the build did not
+ * stamp, leaves the site working and offline use gone, which no other case
+ * would notice.
+ */
+test.describe("the service worker the static export registers", () => {
+  test.skip(!staticExport, "The service worker is only registered by a production build: run with E2E_STATIC_EXPORT=1 after `npm run build`.");
+
+  test("is registered from /sw.js and takes the page over", async ({ page }) => {
+    await gotoSettled(page, "/");
+
+    const script = await page.evaluate(async () => (await navigator.serviceWorker.ready).active?.scriptURL ?? null);
+    expect(script && new URL(script).pathname).toBe("/sw.js");
+
+    // It claims the page that registered it, so the first visit is already served by it.
+    await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL ?? null), { timeout: 30_000 }).toBe(script);
+  });
+});

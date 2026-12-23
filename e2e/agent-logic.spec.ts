@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./support/fixtures";
 import { gotoSettled } from "./support/settle";
 import { callAgentTool, installWebMcp, listAgentTools, waitForAgentTools } from "./support/webmcp";
 

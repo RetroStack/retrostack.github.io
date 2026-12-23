@@ -2129,6 +2129,12 @@ phase adds its line here.
 
 ### Phase 8 - Test and CI safety net
 
+- The agent browser specs fail on an exception the page did not catch
+  and on anything its content security policy refuses, through a
+  shared test fixture; console errors are attached to the report. The
+  static export's service worker is checked too: registered from
+  `/sw.js` and in control of the page. CI's job said it covered both
+  and looked at neither.
 - Files: reading many files at once no longer hands one back empty
   when its write lands during the read. The read decided per file
   whether to take the content still held in memory or ask the store,

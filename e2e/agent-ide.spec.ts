@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/fixtures";
 import { IDE_SPECS } from "@/tools/ide/lib/agent/ide/specs";
 import { ide } from "./support/importedTools";
 import { gotoSettled } from "./support/settle";

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/fixtures";
 import { createDefaultConfig } from "@/core/lib/rom/types";
 import { encodeCharacterSet } from "@/tools/character-editor/lib/storage/sharing";
 import { gotoSettled } from "./support/settle";
