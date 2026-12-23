@@ -30,6 +30,8 @@ const push = jest.fn();
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push, replace: jest.fn(), prefetch: jest.fn() }),
   useSearchParams: () => new URLSearchParams(),
+  // The header's "Report a bug" link names the page it is on.
+  usePathname: () => "/tools/chiptune-studio/",
 }));
 
 // Seeding runs for real only where a test is about it. Everywhere else the

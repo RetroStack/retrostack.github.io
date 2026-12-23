@@ -18,7 +18,7 @@ jest.mock("@/core/components/toast/useToast", () => ({
   useToast: () => ({ success: (message: string) => toasts.push(message), error: (message: string) => toasts.push(`error: ${message}`) }),
 }));
 const push = jest.fn();
-jest.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: jest.fn(), prefetch: jest.fn() }), useSearchParams: () => new URLSearchParams() }));
+jest.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: jest.fn(), prefetch: jest.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => "/tools/schematics/" }));
 jest.mock("@/core/hooks/useFocusTrap", () => ({ useFocusTrap: () => ({ current: null }) }));
 
 let hostedIndex: () => Promise<unknown>;

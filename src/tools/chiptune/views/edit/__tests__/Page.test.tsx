@@ -45,6 +45,8 @@ const searchParams = { current: new URLSearchParams() };
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push, replace: jest.fn(), prefetch: jest.fn() }),
   useSearchParams: () => searchParams.current,
+  // The header's "Report a bug" link names the page it is on.
+  usePathname: () => "/tools/chiptune-studio/edit/",
 }));
 
 const storageRef = { current: createStorageDouble() };

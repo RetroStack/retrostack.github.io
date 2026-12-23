@@ -37,7 +37,7 @@ jest.mock("@/core/vfs/lib/instance", () => {
   };
 });
 const push = jest.fn();
-jest.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: jest.fn(), prefetch: jest.fn() }), useSearchParams: () => new URLSearchParams() }));
+jest.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: jest.fn(), prefetch: jest.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => "/tools/schematics/import/" }));
 
 const MINI = path.join(process.cwd(), "test-fixtures/schematics/kicad/mini");
 const miniEntries = (prefix: string) => Object.fromEntries(readdirSync(MINI).filter((name) => /\.kicad_(pro|sch)$/.test(name)).map((name) => [`${prefix}/${name}`, new Uint8Array(readFileSync(path.join(MINI, name)))]));
