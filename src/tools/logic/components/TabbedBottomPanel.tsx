@@ -8,6 +8,7 @@
  */
 
 import { memo, useState, useCallback, useMemo } from "react";
+import { useTabList } from "@/core/hooks/useTabList";
 import { useSchematicMode, useSchematicRuntime, useSchematicDebug } from "@/tools/logic/lib/SchematicContext";
 import { DigitalAnalyzer } from "@/tools/logic/components/DigitalAnalyzer";
 import { TruthTablePanel } from "@/tools/logic/components/TruthTablePanel";
@@ -73,6 +74,12 @@ function TabbedBottomPanelComponent() {
     return visibleTabs[0]?.id ?? "analyzer";
   }, [visibleTabs, activeTab]);
 
+  const { tabListProps, getTabProps, getPanelProps } = useTabList({
+    tabs: visibleTabs,
+    activeTab: effectiveActiveTab,
+    onSelect: (id) => setActiveTab(id as TabId),
+  });
+
   // Show in debug mode with sniffers, OR when there are sheet inputs
   const shouldShow = (mode === "debug" && hasSniffers) || hasSheetInputs;
 
@@ -85,10 +92,11 @@ function TabbedBottomPanelComponent() {
     <div style={styles.container}>
       {/* Tab bar header */}
       <div style={styles.header}>
-        <div style={styles.tabBar}>
+        <div {...tabListProps} aria-label="Bottom panel" style={styles.tabBar}>
           {visibleTabs.map((tab) => (
             <button
               key={tab.id}
+              {...getTabProps(tab.id)}
               onClick={() => handleTabClick(tab.id)}
               style={{
                 ...styles.tab,
@@ -110,7 +118,7 @@ function TabbedBottomPanelComponent() {
 
       {/* Tab content */}
       {!isCollapsed && effectiveActiveTab !== "sheettest" && (
-        <div style={styles.content}>
+        <div {...getPanelProps(effectiveActiveTab)} style={styles.content}>
           {effectiveActiveTab === "analyzer" && <DigitalAnalyzerContent />}
           {effectiveActiveTab === "truthtable" && <TruthTablePanel />}
         </div>
@@ -119,7 +127,7 @@ function TabbedBottomPanelComponent() {
           the script and the log are its own, and a look at another tab or a
           collapse of the panel used to throw them away. */}
       {hasSheetInputs && (
-        <div style={!isCollapsed && effectiveActiveTab === "sheettest" ? styles.content : { display: "none" }}>
+        <div {...getPanelProps("sheettest")} style={!isCollapsed && effectiveActiveTab === "sheettest" ? styles.content : { display: "none" }}>
           <SheetTestPanel />
         </div>
       )}

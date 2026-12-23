@@ -2449,6 +2449,17 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 10 - Shared foundations
 
+- Seven tab strips share one hook, `useTabList`, for the tab pattern:
+  the roles, which tab is chosen, one stop for the Tab key and the
+  arrow keys along the strip. The Logic Simulator's side and bottom
+  panels, the IDE's Output/Listing switch and the Tape Converter's
+  content tabs were plain buttons, a tab stop each, with only colour
+  to say which was open; the IDE's small-screen panel strip had the
+  roles but fourteen tab stops and no arrow keys. `TabbedPanel` named
+  its panel by an id no element had, and two on one page shared their
+  ids. The GAL Assembler's hand-written copy of the key handling is
+  gone. Up and down are left to the browser on a strip that runs
+  across, so the page still scrolls.
 - The confirmation dialog is built on the shared `Modal` instead of
   repeating its shell, and looks as it did. Two confirmations on one
   page no longer share one pair of ids, which had the second named

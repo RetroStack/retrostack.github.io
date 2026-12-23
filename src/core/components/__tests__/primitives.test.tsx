@@ -213,6 +213,27 @@ describe("TabbedPanel", () => {
     expect(screen.getByRole("tab", { name: "Advanced" })).toHaveAttribute("tabindex", "-1");
   });
 
+  it("names its panel by the tab that is open", () => {
+    // The panel pointed at the tab's bare id, which no element had: it had no name.
+    render(<TabbedPanel tabs={tabs} />);
+
+    const panel = screen.getByRole("tabpanel", { name: "General" });
+    expect(screen.getByRole("tab", { name: "General" })).toHaveAttribute("aria-controls", panel.id);
+  });
+
+  it("gives two panels on one page ids of their own", () => {
+    render(
+      <>
+        <TabbedPanel tabs={tabs} />
+        <TabbedPanel tabs={tabs} />
+      </>,
+    );
+
+    const ids = [...document.querySelectorAll("[id]")].map((element) => element.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(screen.getAllByRole("tabpanel", { name: "General" })).toHaveLength(2);
+  });
+
   it("stacks the tabs down the side when asked", () => {
     render(<TabbedPanel tabs={tabs} tabPosition="left" />);
 

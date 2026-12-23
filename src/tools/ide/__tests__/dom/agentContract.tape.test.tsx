@@ -120,7 +120,7 @@ runAgentContracts({
         assert: (outcome) => {
           expect(outcome).toMatchObject({ ok: true, result: { encoding: "kcs", decodedBytes: 16, decodeError: null, tabs: ["waveform", "hex"] } });
           expect(Array.from(useTapeConverterStore.getState().decodedBytes ?? [])).toEqual(Array.from(PAYLOAD));
-          expect(screen.getByRole("button", { name: "Hex Dump" })).toBeInTheDocument();
+          expect(screen.getByRole("tab", { name: "Hex Dump" })).toBeInTheDocument();
         },
       },
       {

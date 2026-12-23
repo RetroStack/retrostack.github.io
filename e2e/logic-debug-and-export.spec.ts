@@ -90,17 +90,17 @@ test.describe("Logic editor debug mode", () => {
   test("offers a tick log that run mode does not", async ({ page }) => {
     await logic.setMode(page, "Run");
     await showSidePanel(page);
-    await expect(page.getByRole("button", { name: "Tick Log" })).toBeHidden();
+    await expect(page.getByRole("tab", { name: "Tick Log" })).toBeHidden();
 
     await logic.setMode(page, "Debug");
 
-    await expect(page.getByRole("button", { name: "Tick Log" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Tick Log" })).toBeVisible();
   });
 
   test("the tick log starts empty and invites a step", async ({ page }) => {
     await logic.setMode(page, "Debug");
     await showSidePanel(page);
-    await page.getByRole("button", { name: "Tick Log" }).click();
+    await page.getByRole("tab", { name: "Tick Log" }).click();
 
     await expect(page.getByText(/Step through ticks to see compute history/i)).toBeVisible();
   });
@@ -121,7 +121,7 @@ test.describe("Logic editor debug mode", () => {
       await page.getByRole("button", { name: /^Step/ }).click();
       await settle(page);
     }
-    await page.getByRole("button", { name: "Tick Log" }).click();
+    await page.getByRole("tab", { name: "Tick Log" }).click();
 
     await expect(page.getByText(/Step through ticks to see compute history/i)).toBeHidden();
     await expect(page.getByText(/Tick \d+/).first()).toBeVisible();

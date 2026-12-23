@@ -10,6 +10,7 @@
  */
 
 import { memo, useState, useCallback, type ReactNode } from "react";
+import { useTabList } from "@/core/hooks/useTabList";
 import type { ComponentMode, DeviceId, CompositePin, PinConfigInfo, RegisteredDevice, WireId, WireSegment } from "@/tools/logic/lib/types";
 import { useSchematicMode, useSchematicRuntime, useSchematicDocument, useSchematicSelection, useSchematicFile } from "@/tools/logic/lib/SchematicContext";
 import { detachedWiresNotice } from "@/tools/logic/lib/notices";
@@ -76,13 +77,14 @@ function TabbedSidePanelComponent({ floating = false }: { floating?: boolean }) 
     setActiveTab(tabId);
   }, []);
 
+  // Ensure active tab is valid for current mode
+  const validActiveTab = tabs.find((t) => t.id === activeTab) ? activeTab : (tabs[0]?.id ?? "");
+  const { tabListProps, getTabProps, getPanelProps } = useTabList({ tabs, activeTab: validActiveTab, onSelect: setActiveTab });
+
   // Don't show if no tabs
   if (tabs.length === 0) {
     return <div style={{ display: "none" }} />;
   }
-
-  // Ensure active tab is valid for current mode
-  const validActiveTab = tabs.find((t) => t.id === activeTab) ? activeTab : tabs[0]?.id;
 
   return (
     <div
@@ -103,10 +105,11 @@ function TabbedSidePanelComponent({ floating = false }: { floating?: boolean }) 
       }
     >
       {/* Tab bar */}
-      <div style={styles.tabBar}>
+      <div {...tabListProps} aria-label="Side panel" style={styles.tabBar}>
         {tabs.map((tab) => (
           <button
             key={tab.id}
+            {...getTabProps(tab.id)}
             onClick={() => handleTabClick(tab.id)}
             style={{
               ...styles.tab,
@@ -119,7 +122,7 @@ function TabbedSidePanelComponent({ floating = false }: { floating?: boolean }) 
       </div>
 
       {/* Tab content */}
-      <div style={styles.content}>
+      <div {...getPanelProps(validActiveTab)} style={styles.content}>
         {validActiveTab === "properties" && <PropertiesContent />}
         {validActiveTab === "items" && <ItemListPanel />}
         {validActiveTab === "runtime" && (

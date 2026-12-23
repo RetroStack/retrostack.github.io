@@ -45,6 +45,25 @@ describe("SmallScreenDock", () => {
     expect(screen.getByRole("tab", { name: PANEL_LABELS[PANEL_IDS.EDITOR] })).toBeInTheDocument();
   });
 
+  it("is one stop for the Tab key, and moves along with the arrow keys", () => {
+    // Every tab was a tab stop: with fourteen panels open, fourteen presses
+    // to get past the strip, and the arrow keys did nothing.
+    open();
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs.filter((tab) => tab.tabIndex === 0)).toEqual([tabs[0]]);
+    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+
+    tabs[0].focus();
+    fireEvent.keyDown(tabs[0], { key: "ArrowRight" });
+
+    expect(tabs[1]).toHaveFocus();
+    expect(tabs[1]).toHaveAttribute("aria-selected", "true");
+    expect(tabs[0]).toHaveAttribute("tabindex", "-1");
+    // The panel shown is the selected tab's, and is named by it.
+    const panel = screen.getByRole("tabpanel", { name: tabs[1].textContent! });
+    expect(tabs[1]).toHaveAttribute("aria-controls", panel.id);
+  });
+
   it("shows one panel at a time", () => {
     const { container } = open();
     expect(container.textContent).toContain(`panel:${PANEL_IDS.EDITOR}`);

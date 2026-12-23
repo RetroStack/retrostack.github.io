@@ -226,7 +226,7 @@ describe("ProblemsPanel", () => {
       assemblyResult: { success: true, binary: new Uint8Array(1), symbols: new Map(), errors: [] } as never,
     });
     render(<ProblemsPanel />);
-    expect(screen.queryByRole("button", { name: "Listing" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Listing" })).not.toBeInTheDocument();
   });
 
   it("shows the listing and downloads it", () => {
@@ -241,9 +241,19 @@ describe("ProblemsPanel", () => {
     });
 
     render(<ProblemsPanel />);
+    // Two tabs, one of them chosen: they were plain buttons told apart by colour.
+    expect(screen.getByRole("tab", { name: "Output" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Listing" })).toHaveAttribute("aria-selected", "false");
 
-    fireEvent.click(screen.getByRole("button", { name: "Listing" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Listing" }));
     expect(screen.getByText(/NOP/)).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Listing" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel", { name: "Listing" })).toHaveTextContent("NOP");
+
+    // The arrow keys move between the two.
+    fireEvent.keyDown(screen.getByRole("tab", { name: "Listing" }), { key: "ArrowLeft" });
+    expect(screen.getByRole("tab", { name: "Output" })).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(screen.getByRole("tab", { name: "Listing" }));
 
     fireEvent.click(screen.getByTitle("Download listing file"));
     expect(downloads[0].name).toBe("listing.lst");

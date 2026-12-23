@@ -85,6 +85,26 @@ describe.each(["BUS_MAKER", "BUS_SPLITTER", "REFERENCE_POINT"])("the Properties 
  * differs from the saved one: tabbing through a device's fields marked the
  * sheet unsaved and turned the leave prompt on.
  */
+describe("the side panel's tabs", () => {
+  it("are tabs, one chosen, one stop for the Tab key, and move with the arrow keys", () => {
+    // They were plain buttons: a tab stop each, and only colour said which was open.
+    mountWith("BUS_MAKER");
+    const properties = screen.getByRole("tab", { name: "Properties" });
+    const items = screen.getByRole("tab", { name: "Items" });
+    expect(screen.getByRole("tablist", { name: "Side panel" })).toBeTruthy();
+    expect(properties.getAttribute("aria-selected")).toBe("true");
+    expect([properties.tabIndex, items.tabIndex]).toEqual([0, -1]);
+    expect(screen.getByRole("tabpanel", { name: "Properties" })).toBeTruthy();
+
+    properties.focus();
+    fireEvent.keyDown(properties, { key: "ArrowRight" });
+
+    expect(document.activeElement).toBe(items);
+    expect(items.getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tabpanel", { name: "Items" })).toBeTruthy();
+  });
+});
+
 describe("a field that is only focused and left", () => {
   /** Hands out whether the sheet is unsaved, and the config version. */
   function Probe({ onState }: { onState: (state: { isDirty: boolean; configVersion: number }) => void }) {

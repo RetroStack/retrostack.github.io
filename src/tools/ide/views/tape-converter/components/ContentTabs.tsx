@@ -1,5 +1,6 @@
 "use client";
 
+import { useTabList } from "@/core/hooks/useTabList";
 import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
 import WaveformPreview from "./WaveformPreview";
 import HexDumpView from "./HexDumpView";
@@ -19,13 +20,21 @@ export default function ContentTabs() {
     { id: "basic", label: "BASIC", available: !!basicListing },
   ];
 
+  const available = tabs.filter((t) => t.available);
+  const { tabListProps, getTabProps, getPanelProps } = useTabList({
+    tabs: available,
+    activeTab,
+    onSelect: (id) => setActiveTab(id as TabId),
+  });
+
   return (
     <div>
       {/* Tab bar */}
-      <div className="flex gap-0 border-b border-retro-grid/50">
-        {tabs.filter((t) => t.available).map((tab) => (
+      <div {...tabListProps} aria-label="Tape content" className="flex gap-0 border-b border-retro-grid/50">
+        {available.map((tab) => (
           <button
             key={tab.id}
+            {...getTabProps(tab.id)}
             onClick={() => setActiveTab(tab.id)}
             className={`px-4 py-2 text-xs font-mono transition-colors border-b-2 ${
               activeTab === tab.id
@@ -39,7 +48,7 @@ export default function ContentTabs() {
       </div>
 
       {/* Tab content */}
-      <div className="mt-3">
+      <div {...getPanelProps(activeTab)} className="mt-3">
         {activeTab === "waveform" && <WaveformPreview />}
         {activeTab === "hex" && decodedBytes && <HexDumpView data={decodedBytes} />}
         {activeTab === "basic" && basicListing && <BasicListingView />}

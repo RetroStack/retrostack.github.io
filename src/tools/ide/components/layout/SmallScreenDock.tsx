@@ -27,6 +27,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Model } from "flexlayout-react";
+import { useTabList } from "@/core/hooks/useTabList";
 import { PANEL_IDS, PANEL_LABELS, DEBUG_PANEL_IDS } from "@/tools/ide/lib/default-layout";
 import DebugControlButtons from "@/tools/ide/components/ui/DebugControlButtons";
 import { useLayoutStore } from "@/tools/ide/store/layout-store";
@@ -63,6 +64,11 @@ export default function SmallScreenDock({ model, renderPanel }: SmallScreenDockP
   // resolved against what is actually open rather than stored and corrected.
   const activeId = panels.includes(selectedId) ? selectedId : (panels[0] ?? selectedId);
 
+  // One stop for the strip, and the arrow keys along it: with fourteen panels
+  // open it was fourteen presses of Tab to get past it.
+  const tabs = useMemo(() => panels.map((id) => ({ id })), [panels]);
+  const { tabListProps, getTabProps, getPanelProps } = useTabList({ tabs, activeTab: activeId, onSelect: setSelectedId });
+
   // Keep the selected tab in view: with fourteen of them the strip is several
   // screens wide, and the one being looked at should not be one of the offscreen
   // ones.
@@ -79,16 +85,15 @@ export default function SmallScreenDock({ model, renderPanel }: SmallScreenDockP
       {/* Panel strip */}
       <div
         ref={stripRef}
-        role="tablist"
+        {...tabListProps}
         aria-label="Panels"
         className="flex shrink-0 overflow-x-auto border-b border-retro-grid/50 bg-retro-navy/50"
       >
         {panels.map((id) => (
           <button
             key={id}
-            role="tab"
+            {...getTabProps(id)}
             type="button"
-            aria-selected={activeId === id}
             onClick={() => setSelectedId(id)}
             className={`shrink-0 whitespace-nowrap px-3 py-2 text-xs transition-colors ${
               activeId === id
@@ -116,7 +121,7 @@ export default function SmallScreenDock({ model, renderPanel }: SmallScreenDockP
         </div>
       )}
 
-      <div className="flex-1 min-h-0 relative">
+      <div {...getPanelProps(activeId)} className="flex-1 min-h-0 relative">
         {/*
           The editor is always mounted. Hiding it rather than unmounting it is
           what keeps the cursor, the selection, the undo history and the scroll

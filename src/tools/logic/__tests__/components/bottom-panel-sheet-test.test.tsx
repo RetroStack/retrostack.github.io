@@ -72,7 +72,7 @@ function scriptable(): { data: SchematicData; out: CompositePin } {
   return { data: { version: 1, runtime: runtime.serialize(), positions: new Map([[a, { x: 40, y: 40 }], [y, { x: 240, y: 40 }]]) }, out: { deviceId: a, pinName: "OUT" } };
 }
 
-const tab = (name: string) => screen.queryByRole("button", { name });
+const tab = (name: string) => screen.queryByRole("tab", { name });
 
 describe("the Sheet Test tab", () => {
   it("appears when a Sheet Input is placed on a sheet that had none", () => {
@@ -83,6 +83,15 @@ describe("the Sheet Test tab", () => {
     act(() => hands().drop());
 
     expect(tab("Sheet Test")).not.toBeNull();
+  });
+
+  it("is a tab that says it is the one open, with its panel named by it", () => {
+    // The strip was plain buttons: nothing said which was chosen but its colour.
+    mount(scriptable().data);
+
+    expect(screen.getByRole("tablist", { name: "Bottom panel" })).toBeTruthy();
+    expect(tab("Sheet Test")?.getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tabpanel", { name: "Sheet Test" })).toBeTruthy();
   });
 
   it("heads its script with the input's label as it is now", () => {

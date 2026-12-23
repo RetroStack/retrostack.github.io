@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTabList } from "@/core/hooks/useTabList";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { hexWord } from "@/tools/ide/lib/hex";
 import { triggerDownload } from "@/core/lib/download";
@@ -15,25 +16,36 @@ export default function ProblemsPanel() {
   const isBasic = editorMode === "basic";
   const activeErrors = isBasic ? basicErrors : errors;
   const hasListing = !isBasic && assemblyResult?.listing;
+  // What is on show: the listing only while there is one.
+  const shown = tab === "listing" && hasListing ? "listing" : "errors";
+  const { tabListProps, getTabProps, getPanelProps } = useTabList({
+    tabs: hasListing ? [{ id: "errors" }, { id: "listing" }] : [{ id: "errors" }],
+    activeTab: shown,
+    onSelect: (id) => setTab(id as "errors" | "listing"),
+  });
 
   return (
     <div className="h-full flex flex-col bg-retro-navy/50 border-t border-retro-grid/50 overflow-hidden">
       <div className="px-3 py-1 text-xs border-b border-retro-grid/50 flex items-center gap-2 shrink-0">
         {/* Tab buttons */}
-        <button
-          onClick={() => setTab("errors")}
-          className={`px-1.5 py-0.5 rounded text-[10px] ${tab === "errors" ? "bg-retro-grid/50 text-white" : "text-text-muted hover:text-text-secondary"}`}
-        >
-          Output
-        </button>
-        {hasListing && (
+        <div {...tabListProps} aria-label="Assembler output" className="flex items-center gap-2">
           <button
-            onClick={() => setTab("listing")}
-            className={`px-1.5 py-0.5 rounded text-[10px] ${tab === "listing" ? "bg-retro-grid/50 text-white" : "text-text-muted hover:text-text-secondary"}`}
+            {...getTabProps("errors")}
+            onClick={() => setTab("errors")}
+            className={`px-1.5 py-0.5 rounded text-[10px] ${shown === "errors" ? "bg-retro-grid/50 text-white" : "text-text-muted hover:text-text-secondary"}`}
           >
-            Listing
+            Output
           </button>
-        )}
+          {hasListing && (
+            <button
+              {...getTabProps("listing")}
+              onClick={() => setTab("listing")}
+              className={`px-1.5 py-0.5 rounded text-[10px] ${shown === "listing" ? "bg-retro-grid/50 text-white" : "text-text-muted hover:text-text-secondary"}`}
+            >
+              Listing
+            </button>
+          )}
+        </div>
 
         <div className="flex-1" />
 
@@ -67,12 +79,12 @@ export default function ProblemsPanel() {
         )}
       </div>
 
-      {tab === "listing" && hasListing ? (
-        <pre className="flex-1 overflow-auto px-3 py-1 text-[10px] font-mono text-text-muted whitespace-pre leading-4">
+      {shown === "listing" ? (
+        <pre {...getPanelProps("listing")} className="flex-1 overflow-auto px-3 py-1 text-[10px] font-mono text-text-muted whitespace-pre leading-4">
           {assemblyResult!.listing}
         </pre>
       ) : (
-        <div className="flex-1 overflow-y-auto px-3 py-1">
+        <div {...getPanelProps("errors")} className="flex-1 overflow-y-auto px-3 py-1">
           {activeErrors.map((err, i) => (
             <div key={i} className="flex items-start gap-2 text-xs py-0.5">
               <span className={err.severity === "error" ? "text-status-error" : "text-status-warn"}>
