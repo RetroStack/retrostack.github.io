@@ -116,8 +116,7 @@ test.describe("IDE debugger workflow", () => {
     await page.getByTitle("Pause (F5)").first().click();
     await expect.poll(() => ide.runState(page), { timeout: 30_000 }).toBe("Paused");
 
-    const opened = await ide.openPanel(page, "Disassembly");
-    test.skip(!opened, "the Disassembly panel is not in the saved layout");
+    await ide.openPanel(page, "Disassembly");
     await settle(page);
 
     // The gutter dot on the first listed instruction.
@@ -142,8 +141,7 @@ test.describe("IDE debugger workflow", () => {
     await ide.buildAndRun(page);
     await expect.poll(() => ide.runState(page), { timeout: 60_000 }).toBe("Running");
 
-    const opened = await ide.openPanel(page, "Memory");
-    test.skip(!opened, "the Memory panel is not in the saved layout");
+    await ide.openPanel(page, "Memory");
     await settle(page);
 
     const addressField = page.getByPlaceholder("Addr").first();

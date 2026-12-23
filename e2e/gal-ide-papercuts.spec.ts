@@ -139,7 +139,7 @@ test.describe("IDE terminal", () => {
     test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
 
     await ide.goto(page);
-    expect(await ide.openPanel(page, "Terminal")).toBe(true);
+    await ide.openPanel(page, "Terminal");
     await settle(page);
 
     // The default machine has no serial device — 11 of the 15 do not — and the

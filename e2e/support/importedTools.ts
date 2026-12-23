@@ -371,7 +371,11 @@ export const ide = {
   },
 
   /**
-   * Select a docked panel by its tab name. Returns false when it is not open.
+   * Select a docked panel by its tab name. Fails when the dock has no such tab.
+   *
+   * It used to look once, without waiting, and answer `false`, which callers
+   * asserted on, skipped on or ignored: a panel that had gone from the layout,
+   * or was not drawn yet, showed up as a skipped test.
    *
    * Not a plain `.click()`. flexlayout keeps every tab in the DOM at full size
    * and lays its overflow badge *over* the ones that do not fit, so at 1280px —
@@ -383,11 +387,12 @@ export const ide = {
    * So: click the tab when it is actually on top, and otherwise go through the
    * badge's menu, which is the affordance a user has for the same tabs.
    */
-  async openPanel(page: Page, name: string): Promise<boolean> {
+  async openPanel(page: Page, name: string): Promise<void> {
     const tab = page
       .locator(".flexlayout__tab_button", { hasText: new RegExp(`^${name}$`, "i") })
       .first();
-    if ((await tab.count()) === 0) return false;
+    // In the DOM, not visible: a tab under the overflow badge is one this opens.
+    await expect(tab, `the IDE's dock has no "${name}" tab`).toBeAttached();
 
     const onTop = await tab.evaluate((el) => {
       const r = el.getBoundingClientRect();
@@ -415,7 +420,6 @@ export const ide = {
     await expect(
       page.locator(".flexlayout__tab_button--selected", { hasText: new RegExp(`^${name}$`, "i") }),
     ).toHaveCount(1);
-    return true;
   },
 
   async assemble(page: Page): Promise<void> {

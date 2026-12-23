@@ -42,11 +42,10 @@ async function openIde(page: Page): Promise<void> {
   await settle(page);
 }
 
-/** Select a panel's tab in the dock. Returns false when it is not open. */
-async function openPanel(page: Page, name: string): Promise<boolean> {
-  const opened = await ide.openPanel(page, name);
+/** Select a panel's tab in the dock. */
+async function openPanel(page: Page, name: string): Promise<void> {
+  await ide.openPanel(page, name);
   await settle(page);
-  return opened;
 }
 
 test.describe("IDE panel dropdowns", () => {
@@ -55,7 +54,7 @@ test.describe("IDE panel dropdowns", () => {
 
     await openIde(page);
 
-    expect(await openPanel(page, "Memory")).toBe(true);
+    await openPanel(page, "Memory");
     await expect(page.locator("select")).toHaveCount(0);
     // Two: the address space and the region jump. The region one fires and
     // resets rather than holding a value, so it keeps showing its placeholder.
@@ -64,7 +63,7 @@ test.describe("IDE panel dropdowns", () => {
     await expect(regions).toBeVisible();
     await expect(regions).toHaveText(/Regions/);
 
-    expect(await openPanel(page, "Breakpoints")).toBe(true);
+    await openPanel(page, "Breakpoints");
     await expect(page.locator("select")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Watchpoint type" })).toBeVisible();
   });
@@ -75,7 +74,7 @@ test.describe("IDE panel dropdowns", () => {
     test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
 
     await openIde(page);
-    expect(await openPanel(page, "Memory")).toBe(true);
+    await openPanel(page, "Memory");
 
     // The region list is built from the machine config, which arrives after the
     // panel first renders — so the control appears a beat later than the panel.
@@ -115,7 +114,7 @@ test.describe("IDE panel dropdowns", () => {
     test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
 
     await openIde(page);
-    expect(await openPanel(page, "Breakpoints")).toBe(true);
+    await openPanel(page, "Breakpoints");
 
     await page.getByRole("button", { name: "Watchpoint type" }).click();
     await settle(page);
@@ -165,7 +164,7 @@ test.describe("IDE panel dropdowns", () => {
     test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
 
     await openIde(page);
-    expect(await openPanel(page, "Configuration")).toBe(true);
+    await openPanel(page, "Configuration");
     await expect(page.locator("select")).toHaveCount(0);
 
     // Expand every component section; the pickers live inside them.
@@ -204,7 +203,7 @@ test.describe("IDE panel dropdowns", () => {
     test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
 
     await openIde(page);
-    expect(await openPanel(page, "Floppy Drives")).toBe(true);
+    await openPanel(page, "Floppy Drives");
 
     await page.locator('button[title="Create blank disk image"]').first().click();
     await settle(page);

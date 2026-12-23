@@ -132,17 +132,17 @@ test.describe("the Files browser", () => {
     await first.click();
     await settle(page);
 
+    // The visit above stored the bundled sets, so the folder's first file is one
+    // of them. This used to look once for "Built in" and, not finding it, check
+    // that Rename was enabled instead: bundled content that had lost its mark
+    // passed.
     const rail = details(page);
-    if (await rail.getByText("Built in").isVisible().catch(() => false)) {
-      // The integration between this tool and every other one: what another
-      // tool marks read-only, this one refuses to touch.
-      await expect(rail.getByRole("button", { name: "Delete" })).toBeDisabled();
-      await expect(rail.getByRole("button", { name: "Rename" })).toBeDisabled();
-      await expect(rail.getByRole("button", { name: /^(Lock|Unlock)$/ })).toBeDisabled();
-    } else {
-      // No bundled content on this run; the actions are then all available.
-      await expect(rail.getByRole("button", { name: "Rename" })).toBeEnabled();
-    }
+    await expect(rail.getByText("Built in")).toBeVisible();
+    // The integration between this tool and every other one: what another
+    // tool marks read-only, this one refuses to touch.
+    await expect(rail.getByRole("button", { name: "Delete" })).toBeDisabled();
+    await expect(rail.getByRole("button", { name: "Rename" })).toBeDisabled();
+    await expect(rail.getByRole("button", { name: /^(Lock|Unlock)$/ })).toBeDisabled();
   });
 
   test("opens a file back into the tool that wrote it", async ({ page }) => {
@@ -154,9 +154,11 @@ test.describe("the Files browser", () => {
     await listing(page).getByRole("option", { name: /Character ROMs/ }).dblclick();
     await settle(page);
 
+    // Counted once the listing is there. Counted at once, it could be empty,
+    // and the test then skipped where the folder had merely not been drawn.
     const files = listing(page).getByRole("option");
+    await expect(files.first()).toBeVisible();
     const count = await files.count();
-    test.skip(count === 0, "no bundled character ROMs on this run");
 
     // The first row may be the folder's own entry; the Open button is enabled
     // only for a file whose type a tool claims.
@@ -173,6 +175,6 @@ test.describe("the Files browser", () => {
         return;
       }
     }
-    test.skip(true, "no openable file in this folder");
+    throw new Error(`None of the ${count} files in Character ROMs offered Open.`);
   });
 });
