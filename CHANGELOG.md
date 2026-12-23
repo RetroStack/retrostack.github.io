@@ -1788,6 +1788,10 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune Studio, MIDI export: a part of pads gets Pad 2 (warm), the
+  patch its table names; it got Pad 3 (polysynth). And a part of some
+  tens of thousands of notes exports, where the export threw.
+  (Changed output: the program byte of a pad part is 89, was 90.)
 - Chiptune Studio: the "out of range" warning goes by the pitch a clip
   plays. A clip transposed out of the chip's range went unwarned, and a
   pattern written out of range kept its warning however its clip was

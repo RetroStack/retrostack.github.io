@@ -2,6 +2,8 @@ import { channelForTrack, encodeMidi, MIDI_PPQ, writeVarLength } from "../midi";
 import { builtinSongs } from "@/tools/chiptune/lib/content/builtinSongs";
 import { createSong } from "@/tools/chiptune/lib/model/defaults";
 import { addTrack, setTempo, updateTrack } from "@/tools/chiptune/lib/model/reducers";
+import { makeClip, makeNote, makePattern, makeSong } from "@/tools/chiptune/lib/model/__tests__/fixtures";
+import { ayTrack } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
 
 const neon = builtinSongs().find((song) => song.metadata.name === "Neon Arcade")!;
 const blip = builtinSongs().find((song) => song.metadata.name === "Blip Test")!;
@@ -228,6 +230,29 @@ describe("encodeMidi", () => {
 
     expect(volume?.data[1]).toBe(64);
     expect(pan?.data[1]).toBe(0);
+  });
+
+  /** One AY track playing a one-row pattern, with one note of `instrumentId`, over `rows` rows. */
+  function loopedSong(rows: number, instrumentId: string) {
+    const pattern = makePattern({ lengthRows: 1, notes: [makeNote({ startRow: 0, lengthRows: 1, pitch: 60, instrumentId })] });
+    const track = ayTrack({ clips: [makeClip(pattern.id, { startRow: 0, loopMode: "untilNext" })] });
+    return makeSong({ lengthBars: rows / 16, tracks: [track], patterns: { [pattern.id]: pattern } });
+  }
+  const programOf = (events: ParsedEvent[]) => events.find((event) => (event.status & 0xf0) === 0xc0)?.data[0];
+
+  it("gives a part of pads the warm pad it is meant to have", () => {
+    // Program bytes count from zero: 89 is Pad 2 (warm). It wrote 90, which is Pad 3 (polysynth).
+    expect(programOf(parseMidi(encodeMidi(loopedSong(16, "ay-string-pad"))).tracks[1])).toBe(89);
+    // And a lead keeps its square lead.
+    expect(programOf(parseMidi(encodeMidi(loopedSong(16, "ay-square-lead"))).tracks[1])).toBe(80);
+  });
+
+  it("writes a part of thirty thousand notes, where it ran out of stack", () => {
+    // A long loop of a short pattern: nothing unusual, and well inside what a song may play.
+    const file = parseMidi(encodeMidi(loopedSong(30_000, "ay-square-lead")));
+
+    expect(notesOn(file.tracks[1])).toHaveLength(30_000);
+    expect(notesOff(file.tracks[1])).toHaveLength(30_000);
   });
 
   it("keeps parts on separate channels", () => {

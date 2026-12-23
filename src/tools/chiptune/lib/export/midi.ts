@@ -47,7 +47,7 @@ const DRUM_CHANNEL = 9;
 const GM_PROGRAMS: Record<InstrumentCategory, number> = {
   lead: 80, // Lead 1 (square)
   bass: 38, // Synth Bass 1
-  pad: 90, // Pad 2 (warm)
+  pad: 89, // Pad 2 (warm)
   drum: 118, // Synth Drum
   fx: 96, // FX 1 (rain)
 };
@@ -95,14 +95,16 @@ function textEvent(tick: number, type: number, text: string): MidiEvent {
 
 function chunk(id: string, body: number[]): number[] {
   const length = body.length;
-  return [
+  const header = [
     ...Array.from(id, (character) => character.charCodeAt(0)),
     (length >> 24) & 0xff,
     (length >> 16) & 0xff,
     (length >> 8) & 0xff,
     length & 0xff,
-    ...body,
   ];
+  // Joined, not spread: a body is as long as its part, and a long one must
+  // never become a function's arguments.
+  return header.concat(body);
 }
 
 /** Serialise events into a track chunk, converting absolute ticks to deltas. */
@@ -199,16 +201,27 @@ export function encodeMidi(song: Song): Uint8Array {
   const ticksPerRow = MIDI_PPQ / Math.max(1, song.tempo.rowsPerBeat);
   const trackCount = 1 + song.tracks.length;
 
-  const bytes: number[] = [
+  const chunks: number[][] = [
     // Format 1, then the track count and the division, two bytes each.
-    ...chunk("MThd", [0, 1, (trackCount >> 8) & 0xff, trackCount & 0xff, (MIDI_PPQ >> 8) & 0xff, MIDI_PPQ & 0xff]),
-    ...conductorTrack(song),
+    chunk("MThd", [0, 1, (trackCount >> 8) & 0xff, trackCount & 0xff, (MIDI_PPQ >> 8) & 0xff, MIDI_PPQ & 0xff]),
+    conductorTrack(song),
   ];
 
   song.tracks.forEach((track, index) => {
     const notes = sequenced.tracks.find((entry) => entry.trackId === track.id)?.notes ?? [];
-    bytes.push(...partTrack(track, notes, channelForTrack(index), ticksPerRow));
+    chunks.push(partTrack(track, notes, channelForTrack(index), ticksPerRow));
   });
 
-  return Uint8Array.from(bytes);
+  /*
+   * Laid end to end into the file. Each part used to be spread into one
+   * `push`, which makes every byte of it an argument: a part of some tens of
+   * thousands of notes ran out of stack, and the export threw.
+   */
+  const bytes = new Uint8Array(chunks.reduce((total, part) => total + part.length, 0));
+  let at = 0;
+  for (const part of chunks) {
+    bytes.set(part, at);
+    at += part.length;
+  }
+  return bytes;
 }
