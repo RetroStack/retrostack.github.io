@@ -99,13 +99,16 @@ describe("shortcuts", () => {
     expect(forPlatform("Space", true)).toBe("Space");
   });
 
-  it("documents the two keys the editor binds globally", () => {
-    // Space and `?` are the only bindings on `window`; the rest belong to a
-    // focused element, so these two are the ones that must be written down.
+  it("documents the bare keys the editor binds globally", () => {
+    // Space, Esc and `?` are heard on the whole page; the rest belong to a
+    // focused element, so these are the ones that must be written down. Esc
+    // stopped the song from the start and was in no list.
     const keys = allShortcuts().map((entry) => entry.keys);
 
     expect(keys).toContain("Space");
+    expect(keys).toContain("Esc");
     expect(keys).toContain("?");
+    expect(allShortcuts().find((entry) => entry.keys === "Esc")?.action).toBe("Stop");
   });
 
   it("names both keys that redo, each as the reader's platform has it", () => {

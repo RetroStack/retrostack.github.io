@@ -37,7 +37,8 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     id: "transport",
     title: "Playing",
     shortcuts: [
-      { keys: "Space", action: "Play or pause" },
+      { keys: "Space", action: "Play or pause", note: "On a button or switch, Space works that instead" },
+      { keys: "Esc", action: "Stop" },
       { keys: "Click the ruler", action: "Jump to a point in the song" },
     ],
   },

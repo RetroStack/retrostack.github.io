@@ -22,6 +22,28 @@ export interface UseChiptuneShortcutsOptions {
   readOnly?: boolean;
 }
 
+/** Controls that Space works: pressing it there is a click on the control. */
+const TAKES_SPACE = "button, [role=button], [role=switch], [role=option]";
+/** An open list or menu, or the button holding one open. Escape closes it. */
+const OPEN_POPOVER = '[role=listbox], [role=menu], [aria-expanded="true"]';
+
+/**
+ * Whether what has focus takes the key itself.
+ *
+ * Space and Escape are heard on the whole page, and are taken from whatever
+ * they were meant for: Space on a focused drum cell or switch started playback
+ * and never reached the control, and Escape in an open list stopped the song as
+ * well as closing the list. A plain button has no use for Escape, so Stop still
+ * works after a click on Play.
+ */
+function focusHasItsOwnUseFor(key: string | undefined): boolean {
+  if (key !== " " && key !== "Escape") return false;
+  const focused = document.activeElement;
+  if (!(focused instanceof HTMLElement)) return false;
+  if (focused.closest(OPEN_POPOVER)) return true;
+  return key === " " && focused.matches(TAKES_SPACE);
+}
+
 /**
  * The studio's keyboard.
  *
@@ -66,6 +88,7 @@ export function useChiptuneShortcuts({ handlers, enabled = true, readOnly = fals
   const getAction = useCallback(
     (shortcut: ShortcutWithAction) => {
       if (readOnly && ["s", "z", "y"].includes(shortcut.key ?? "") && shortcut.ctrl) return undefined;
+      if (focusHasItsOwnUseFor(shortcut.key)) return undefined;
       return shortcut.action;
     },
     [readOnly],

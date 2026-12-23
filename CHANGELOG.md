@@ -1788,6 +1788,10 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune Studio: Space works the button, switch or drum cell that has
+  focus; it started playback and never reached the control. Escape in
+  an open list closes the list without stopping the song. Esc (Stop)
+  is in the shortcut sheet.
 - Chiptune Studio: a fader dragged from end to end, or a macro painted
   across its steps, is one step to undo. Each position along the way
   was a step of its own, and the history holds a hundred: one sweep
