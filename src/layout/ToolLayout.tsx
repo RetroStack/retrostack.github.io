@@ -116,12 +116,6 @@ export interface SmallScreenPanelConfig {
  */
 interface ToolContentProps {
   children: React.ReactNode;
-  /** Legacy single sidebar prop */
-  sidebar?: React.ReactNode;
-  /** Legacy sidebar position prop */
-  sidebarPosition?: "left" | "right";
-  /** Legacy sidebar width prop */
-  sidebarWidth?: string;
   /** Left sidebar content */
   leftSidebar?: React.ReactNode;
   /** Left sidebar width */
@@ -138,8 +132,6 @@ interface ToolContentProps {
   leftSidebarCollapsible?: boolean;
   /** Whether right sidebar should be collapsible on small screens */
   rightSidebarCollapsible?: boolean;
-  /** Whether to use bottom sheets on small screens (default: true) */
-  useBottomSheets?: boolean;
   /** Additional small screen panels shown in bottom tab bar */
   additionalSmallScreenPanels?: SmallScreenPanelConfig[];
   /** Footer content to show below the tab bar on small screens (e.g., history slider) */
@@ -149,9 +141,6 @@ interface ToolContentProps {
 
 export function ToolContent({
   children,
-  sidebar,
-  sidebarPosition = "left",
-  sidebarWidth = "280px",
   leftSidebar,
   leftSidebarWidth = "220px",
   leftSidebarTitle = "Panel",
@@ -160,7 +149,6 @@ export function ToolContent({
   rightSidebarTitle = "Tools",
   leftSidebarCollapsible = true,
   rightSidebarCollapsible = true,
-  useBottomSheets = true,
   additionalSmallScreenPanels = [],
   smallScreenFooter,
   className = "",
@@ -199,23 +187,17 @@ export function ToolContent({
     return () => observer.disconnect();
   }, [isSmallScreen, smallScreenFooter]);
 
-  // Legacy single sidebar support
-  const effectiveLeftSidebar = leftSidebar ?? (sidebarPosition === "left" ? sidebar : undefined);
-  const effectiveRightSidebar = rightSidebar ?? (sidebarPosition === "right" ? sidebar : undefined);
-  const effectiveLeftWidth = leftSidebar ? leftSidebarWidth : sidebarWidth;
-  const effectiveRightWidth = rightSidebar ? rightSidebarWidth : sidebarWidth;
-
   const openSheet = useCallback((id: string) => setActiveSheet(id), []);
   const closeSheet = useCallback(() => setActiveSheet(null), []);
 
   // No sidebars
-  if (!effectiveLeftSidebar && !effectiveRightSidebar) {
+  if (!leftSidebar && !rightSidebar) {
     return <div className={`h-full overflow-auto ${className}`}>{children}</div>;
   }
 
   // Small screen bottom sheet layout
   const hasAnySmallScreenPanel = leftSidebarCollapsible || rightSidebarCollapsible || additionalSmallScreenPanels.length > 0;
-  if (isSmallScreen && useBottomSheets && hasAnySmallScreenPanel) {
+  if (isSmallScreen && hasAnySmallScreenPanel) {
     // Helper to get active color classes
     const getActiveColorClasses = (color: "cyan" | "pink" | "amber" = "cyan") => {
       switch (color) {
@@ -248,7 +230,7 @@ export function ToolContent({
           className="fixed bottom-0 left-0 right-0 z-30 bg-retro-navy border-t border-retro-grid/50 safe-bottom"
         >
           <div className="flex justify-around py-2 px-4">
-            {effectiveLeftSidebar && leftSidebarCollapsible && (
+            {leftSidebar && leftSidebarCollapsible && (
               <button
                 onClick={() => openSheet("left")}
                 className={`
@@ -283,7 +265,7 @@ export function ToolContent({
                 <span className="text-xs">{panel.title}</span>
               </button>
             ))}
-            {effectiveRightSidebar && rightSidebarCollapsible && (
+            {rightSidebar && rightSidebarCollapsible && (
               <button
                 onClick={() => openSheet("right")}
                 className={`
@@ -311,7 +293,7 @@ export function ToolContent({
         </div>
 
         {/* Bottom Sheets */}
-        {effectiveLeftSidebar && leftSidebarCollapsible && (
+        {leftSidebar && leftSidebarCollapsible && (
           <BottomSheet
             isOpen={activeSheet === "left"}
             onClose={closeSheet}
@@ -319,7 +301,7 @@ export function ToolContent({
             expandedHeight="60vh"
             collapsedHeight="40vh"
           >
-            {effectiveLeftSidebar}
+            {leftSidebar}
           </BottomSheet>
         )}
         {additionalSmallScreenPanels.map((panel) => (
@@ -334,7 +316,7 @@ export function ToolContent({
             {panel.content}
           </BottomSheet>
         ))}
-        {effectiveRightSidebar && rightSidebarCollapsible && (
+        {rightSidebar && rightSidebarCollapsible && (
           <BottomSheet
             isOpen={activeSheet === "right"}
             onClose={closeSheet}
@@ -342,7 +324,7 @@ export function ToolContent({
             expandedHeight="35vh"
             collapsedHeight="35vh"
           >
-            {effectiveRightSidebar}
+            {rightSidebar}
           </BottomSheet>
         )}
       </div>
@@ -353,7 +335,7 @@ export function ToolContent({
   return (
     <div className="h-full flex flex-col lg:flex-row">
       {/* Left Sidebar */}
-      {effectiveLeftSidebar && (
+      {leftSidebar && (
         <aside
           className={`
             w-full lg:w-auto lg:flex-shrink-0
@@ -363,9 +345,9 @@ export function ToolContent({
             overflow-y-auto
             ${leftSidebarCollapsible ? "max-h-[30vh] lg:max-h-none" : ""}
           `}
-          style={{ ["--sidebar-width" as string]: effectiveLeftWidth }}
+          style={{ ["--sidebar-width" as string]: leftSidebarWidth }}
         >
-          <div className="lg:w-[var(--sidebar-width)] h-full">{effectiveLeftSidebar}</div>
+          <div className="lg:w-[var(--sidebar-width)] h-full">{leftSidebar}</div>
         </aside>
       )}
 
@@ -381,7 +363,7 @@ export function ToolContent({
       </div>
 
       {/* Right Sidebar */}
-      {effectiveRightSidebar && (
+      {rightSidebar && (
         <aside
           className={`
             w-full lg:w-auto lg:flex-shrink-0
@@ -391,9 +373,9 @@ export function ToolContent({
             overflow-y-auto
             ${rightSidebarCollapsible ? "max-h-[30vh] lg:max-h-none" : ""}
           `}
-          style={{ ["--sidebar-width" as string]: effectiveRightWidth }}
+          style={{ ["--sidebar-width" as string]: rightSidebarWidth }}
         >
-          <div className="lg:w-[var(--sidebar-width)] h-full">{effectiveRightSidebar}</div>
+          <div className="lg:w-[var(--sidebar-width)] h-full">{rightSidebar}</div>
         </aside>
       )}
     </div>

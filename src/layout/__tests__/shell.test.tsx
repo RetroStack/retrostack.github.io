@@ -248,21 +248,6 @@ describe("ToolContent", () => {
     expect(screen.getByText("layers")).toBeInTheDocument();
   });
 
-  it("still honours the legacy single-sidebar props, on both sides", () => {
-    const left = render(<ToolContent sidebar={<div>legacy left</div>}>x</ToolContent>);
-    expect(left.container.querySelectorAll("aside")).toHaveLength(1);
-    expect(screen.getByText("legacy left")).toBeInTheDocument();
-    left.unmount();
-
-    const right = render(
-      <ToolContent sidebar={<div>legacy right</div>} sidebarPosition="right">
-        x
-      </ToolContent>,
-    );
-    expect(right.container.querySelectorAll("aside")).toHaveLength(1);
-    expect(screen.getByText("legacy right")).toBeInTheDocument();
-  });
-
   describe("on a small screen", () => {
     beforeEach(() => {
       smallScreen = true;
@@ -324,17 +309,6 @@ describe("ToolContent", () => {
       const content = container.querySelector<HTMLElement>(".flex-1.overflow-auto")!;
       expect(content.style.paddingBottom).not.toBe("");
       expect(screen.getByText("the slider")).toBeInTheDocument();
-    });
-
-    it("keeps the desktop layout when a tool opts out of the sheets", () => {
-      const { container } = render(
-        <ToolContent leftSidebar={<div>tools</div>} useBottomSheets={false}>
-          the canvas
-        </ToolContent>,
-      );
-
-      expect(container.querySelector("aside")).not.toBeNull();
-      expect(screen.queryByRole("button", { name: /^Open / })).toBeNull();
     });
 
     it("keeps the desktop layout when no sidebar is collapsible and there is nothing else to show", () => {

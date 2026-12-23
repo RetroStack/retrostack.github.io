@@ -2225,6 +2225,9 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- The tool layout's content area takes a left and a right sidebar. Its
+  older single-sidebar props, and a switch to opt out of the bottom
+  sheets on small screens, were passed by tests alone and are removed.
 - Unused plumbing leaves the IDE: a registry for cassette codecs that
   no plugin filled and nothing read, a terminal display component no
   machine is built with, six store actions and one store field that
