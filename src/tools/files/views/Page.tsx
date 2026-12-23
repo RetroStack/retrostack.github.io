@@ -41,6 +41,9 @@ export interface PageProps {
   fs?: FileSystem;
 }
 
+/** How many search matches are listed at once, and how many more each "Show more" adds. */
+const SEARCH_PAGE_SIZE = 200;
+
 export function Page({ fs: provided }: PageProps = {}) {
   const router = useRouter();
   const { showToast } = useToast();
@@ -54,12 +57,25 @@ export function Page({ fs: provided }: PageProps = {}) {
   const [pendingDelete, setPendingDelete] = useState<VfsNode | null>(null);
 
   const isSearching = query.trim().length > 0 || typeId !== null;
+  /*
+   * How many matches are listed. A search with more said "250 matches" over a
+   * list of 200, with no word that the list was cut and no way to the rest.
+   * "Show more" moves the limit on, and a new search starts from the top
+   * (previous-value pattern, during render).
+   */
+  const [searchLimit, setSearchLimit] = useState(SEARCH_PAGE_SIZE);
+  const searched = `${query.trim()}|${typeId ?? ""}`;
+  const [limitFor, setLimitFor] = useState(searched);
+  if (limitFor !== searched) {
+    setLimitFor(searched);
+    setSearchLimit(SEARCH_PAGE_SIZE);
+  }
   const results = useVfsSearch(
     {
       name: query.trim() || undefined,
       typeIds: typeId ? [typeId] : undefined,
       sort: { field: "updatedAt", direction: "desc" },
-      limit: 200,
+      limit: searchLimit,
     },
     fs ?? undefined,
   );
@@ -214,6 +230,16 @@ export function Page({ fs: provided }: PageProps = {}) {
                   emptyMessage="Nothing matches that search."
                   showPath
                 />
+                {results.nodes.length < results.total && (
+                  <div className="border-retro-grid/50 flex flex-wrap items-center gap-3 border-t px-3 py-2">
+                    <p className="text-xs text-gray-500" role="status">
+                      Showing {results.nodes.length} of {results.total}.
+                    </p>
+                    <Button variant="ghost" size="sm" onClick={() => setSearchLimit((limit) => limit + SEARCH_PAGE_SIZE)}>
+                      Show more
+                    </Button>
+                  </div>
+                )}
               </div>
             ) : (
               <VfsBrowserPanes

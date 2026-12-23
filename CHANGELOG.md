@@ -1788,6 +1788,9 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Files: a search with more than 200 matches says "Showing 200 of N."
+  and "Show more" lists the next 200. It said "N matches" over a list
+  cut at 200, with no way to the rest.
 - Substitution Finder: its two lists say when they stop short. The
   substitutes stop at 60 and the search matches at 25, and neither said
   so: "60 parts could stand in" read as the number there are. It now

@@ -149,6 +149,66 @@ describe("the Files browser", () => {
       expect(screen.getByText("Nothing matches that search.")).toBeInTheDocument();
     });
 
+    /*
+     * A search lists 200 files and says how many match. With more than that it
+     * said "250 matches" over a list of 200, with no word that the list was
+     * cut and no way to the other fifty.
+     */
+    describe("with more matches than the list shows at once", () => {
+      async function manyNotes(count: number): Promise<FileSystem> {
+        const fs = await makeFileSystem();
+        await fs.ensureFolder("/Notes");
+        for (let at = 1; at <= count; at++) {
+          await fs.writeFile(`/Notes/note-${String(at).padStart(3, "0")}.txt`, { encoding: "text", data: "x" }, { typeId: "text" });
+        }
+        return fs;
+      }
+      const shown = () => listing().getAllByRole("option").length;
+
+      it("says how many of them are shown, and shows the rest when asked", async () => {
+        const user = userEvent.setup();
+        renderPage(await manyNotes(250));
+        await user.type(await screen.findByRole("searchbox"), "note-");
+
+        await waitFor(() => expect(screen.getByText("250 matches across every folder")).toBeInTheDocument());
+        expect(shown()).toBe(200);
+        expect(screen.getByText("Showing 200 of 250.")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Show more" }));
+
+        expect(shown()).toBe(250);
+        // All there: nothing more to show, and nothing to say about it.
+        expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+        expect(screen.queryByText(/^Showing/)).toBeNull();
+      });
+
+      it("starts a new search from the top", async () => {
+        const user = userEvent.setup();
+        renderPage(await manyNotes(450));
+        const box = await screen.findByRole("searchbox");
+        await user.type(box, "note-");
+        await waitFor(() => expect(shown()).toBe(200));
+        await user.click(screen.getByRole("button", { name: "Show more" }));
+        expect(shown()).toBe(400);
+
+        await user.clear(box);
+        await user.type(box, "note");
+
+        await waitFor(() => expect(screen.getByText("Showing 200 of 450.")).toBeInTheDocument());
+        expect(shown()).toBe(200);
+      });
+
+      it("says nothing about showing when every match is listed", async () => {
+        const user = userEvent.setup();
+        renderPage(await manyNotes(12));
+        await user.type(await screen.findByRole("searchbox"), "note-");
+
+        await waitFor(() => expect(shown()).toBe(12));
+        expect(screen.queryByText(/^Showing/)).toBeNull();
+        expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+      });
+    });
+
     it("goes back to browsing when the search is cleared", async () => {
       const fs = await makeFileSystem();
       renderPage(fs);
