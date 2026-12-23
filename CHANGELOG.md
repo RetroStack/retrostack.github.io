@@ -2225,6 +2225,11 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- Character editor components nothing rendered are removed: a
+  display-only character grid, whose file had come to serve only as a
+  second import path for two other grids, two preview variants and a
+  compact filter bar. Five props that were declared and never read go
+  with them.
 - The character set storage interface loses six methods nothing
   called: its own search, three filters and two "which values exist"
   queries. The library and the agent tools search and filter the

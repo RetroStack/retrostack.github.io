@@ -1,11 +1,8 @@
 /**
  * Character Preview Components
  *
- * Compact character set preview components for thumbnails and cards.
- * Components:
- * - CharacterPreview: Grid thumbnail fitting within specified dimensions
- * - SingleCharacterPreview: Single character with optional label
- * - ASCIIPreview: Sample of ASCII letters and digits
+ * Compact character set preview for thumbnails and cards: a grid thumbnail
+ * fitting within specified dimensions.
  *
  * Features:
  * - Auto-calculated layout based on max dimensions
@@ -41,8 +38,6 @@ export interface CharacterPreviewProps {
   backgroundColor?: string;
   /** Additional CSS classes */
   className?: string;
-  /** Additional CSS classes for the canvas element */
-  canvasClassName?: string;
   /** Force a specific number of columns (overrides auto-calculation) */
   forceColumns?: number;
   /** Show borders between individual characters */
@@ -223,76 +218,3 @@ export const CharacterPreview = memo(function CharacterPreview({
 });
 
 CharacterPreview.displayName = "CharacterPreview";
-
-/**
- * Single character preview with label
- */
-export function SingleCharacterPreview({
-  character,
-  label,
-  foregroundColor = "#ffffff",
-  backgroundColor = "#000000",
-  className = "",
-}: {
-  character: Character;
-  label?: string;
-  foregroundColor?: string;
-  backgroundColor?: string;
-  className?: string;
-}) {
-  return (
-    <div className={`inline-flex flex-col items-center gap-1 ${className}`}>
-      <PixelGrid
-        pixels={character.pixels}
-        scale={1}
-        showGrid={false}
-        foregroundColor={foregroundColor}
-        backgroundColor={backgroundColor}
-        interactive={false}
-      />
-      {label && <span className="text-[8px] text-gray-400 font-mono">{label}</span>}
-    </div>
-  );
-}
-
-/**
- * ASCII preview showing printable characters
- */
-export function ASCIIPreview({
-  characters,
-  config,
-  startIndex = 32, // Start at space character
-  foregroundColor = "#ffffff",
-  backgroundColor = "#000000",
-  className = "",
-}: {
-  characters: Character[];
-  config: CharacterSetConfig;
-  startIndex?: number;
-  foregroundColor?: string;
-  backgroundColor?: string;
-  className?: string;
-}) {
-  // Show a sample of ASCII characters (A-Z, 0-9)
-  const samples = useMemo(() => {
-    const indices = [
-      // A-Z (ASCII 65-90)
-      ...Array.from({ length: 26 }, (_, i) => 65 - startIndex + i),
-      // 0-9 (ASCII 48-57)
-      ...Array.from({ length: 10 }, (_, i) => 48 - startIndex + i),
-    ].filter((i) => i >= 0 && i < characters.length);
-
-    return indices.map((i) => characters[i]);
-  }, [characters, startIndex]);
-
-  return (
-    <CharacterPreview
-      characters={samples}
-      config={config}
-      maxCharacters={36}
-      foregroundColor={foregroundColor}
-      backgroundColor={backgroundColor}
-      className={className}
-    />
-  );
-}

@@ -19,7 +19,7 @@ jest.mock("@/core/hooks/useFocusTrap", () => ({
 }));
 
 // The grid draws on canvases; what matters here is which size it was asked to draw.
-jest.mock("@/tools/character-editor/components/character/CharacterGrid", () => ({
+jest.mock("@/tools/character-editor/components/character/CharacterPreviewGrid", () => ({
   CharacterPreviewGrid: ({ characters, config }: { characters: Character[]; config: CharacterSetConfig }) => (
     <div data-testid="preview-grid" data-size={`${config.width}x${config.height}`} data-count={characters.length} />
   ),

@@ -17,7 +17,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { InteractiveCharacterGrid } from "@/tools/character-editor/components/character/CharacterGrid";
+import { InteractiveCharacterGrid } from "@/tools/character-editor/components/character/InteractiveCharacterGrid";
 import { CharacterSetOverview } from "./CharacterSetOverview";
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { useSelectionMode } from "@/tools/character-editor/hooks/useSelectionMode";
@@ -40,10 +40,6 @@ export interface EditorSidebarProps {
   onAddCharacter?: () => void;
   /** Callback to delete selected character(s) */
   onDeleteSelected?: () => void;
-  /** Callback to select all characters */
-  onSelectAll?: () => void;
-  /** Callback to clear batch selection */
-  onSelectNone?: () => void;
   /** Callback for right-click context menu */
   onContextMenu?: (x: number, y: number, index: number) => void;
   /** Whether to show add button */
@@ -67,18 +63,12 @@ export function EditorSidebar({
   onSelect,
   onAddCharacter,
   onDeleteSelected,
-  onSelectAll: _onSelectAll,
-  onSelectNone: _onSelectNone,
   onContextMenu,
   showAddButton = true,
   foregroundColor = "#ffffff",
   backgroundColor = "#000000",
   className = "",
 }: EditorSidebarProps) {
-  // These props are part of the interface but not used in this component
-  void _onSelectAll;
-  void _onSelectNone;
-
   const totalSelected = batchSelection.size + 1;
   const hasMultipleSelected = totalSelected > 1;
   const [gridCollapsed, setGridCollapsed] = useState(false);

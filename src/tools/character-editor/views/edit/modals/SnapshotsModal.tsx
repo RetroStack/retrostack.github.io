@@ -9,7 +9,7 @@ import type { RestoredSnapshot } from "@/tools/character-editor/lib/snapshotRest
 import { findChangedCharacterIndices } from "@/tools/character-editor/lib/utils";
 import { formatRelativeTime } from "@/core/lib/utils/formatting";
 import { Snapshot } from "@/tools/character-editor/lib/storage/snapshots";
-import { CharacterPreviewGrid } from "@/tools/character-editor/components/character/CharacterGrid";
+import { CharacterPreviewGrid } from "@/tools/character-editor/components/character/CharacterPreviewGrid";
 import { CharacterDiffGridItem } from "@/tools/character-editor/components/character/CharacterDiffGridItem";
 import { SelectionModeBar } from "@/core/components/SelectionModeBar";
 import { useDragSelect } from "@/core/hooks/useDragSelect";

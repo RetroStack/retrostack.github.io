@@ -1267,8 +1267,6 @@ export function Page() {
           onSelect={editor.toggleBatchSelection}
           onAddCharacter={editor.addCharacter}
           onDeleteSelected={askToDeleteCharacters}
-          onSelectAll={editor.selectAll}
-          onSelectNone={() => editor.toggleBatchSelection(editor.selectedIndex, false)}
           onContextMenu={showContextMenu}
           foregroundColor={colors.foreground}
           backgroundColor={colors.background}

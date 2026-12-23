@@ -79,10 +79,6 @@ export interface EditorCanvasProps {
   previewValue?: boolean;
   /** Style for preview rendering: "fill" for shape tools, "selection" for dashed border */
   previewStyle?: "fill" | "selection";
-  /** Hover preview pixels (shown when hovering, before clicking) */
-  hoverPixels?: PreviewPoint[];
-  /** Type of hover preview: 'cursor' for simple indicator, 'brush' for brush preview */
-  hoverPreviewType?: "cursor" | "brush";
   /** Callback to get hover pixels for immediate rendering (bypasses React state for responsiveness) */
   getHoverPreview?: (row: number, col: number) => { pixels: PreviewPoint[]; type: "cursor" | "brush" };
   /** Selection move preview (pixels to draw and clear during drag) */

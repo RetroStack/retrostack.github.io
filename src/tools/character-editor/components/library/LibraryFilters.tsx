@@ -1,10 +1,8 @@
 /**
  * Library Filters Components
  *
- * Filter and sort controls for the character set library.
- * Components:
- * - LibraryFilters: Full filter bar with search, sort, and multi-select filters
- * - LibraryFiltersCompact: Minimal search-only version for small spaces
+ * Filter and sort controls for the character set library: the full filter bar
+ * with search, sort, and multi-select filters.
  *
  * Filter options:
  * - Search by name/description
@@ -20,7 +18,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { MultiSelectDropdown } from "@/core/components/MultiSelectDropdown";
-import { LibraryFiltersBase, LibraryFiltersCompactBase } from "@/core/library/components/LibraryFiltersBase";
+import { LibraryFiltersBase } from "@/core/library/components/LibraryFiltersBase";
 import {
   PAGE_SIZE_OPTIONS,
   type PageSize,
@@ -49,7 +47,7 @@ export type SortField =
 // Re-export shared types for convenience
 export type { SortDirection, ViewMode };
 
-export const SORT_OPTIONS: { value: SortField; label: string }[] = [
+const SORT_OPTIONS: { value: SortField; label: string }[] = [
   { value: "updatedAt", label: "Date Modified" },
   { value: "createdAt", label: "Date Created" },
   { value: "name", label: "Name" },
@@ -65,7 +63,7 @@ export const SORT_OPTIONS: { value: SortField; label: string }[] = [
   { value: "locale", label: "Locale" },
 ];
 
-export const ORIGIN_OPTIONS: { value: OriginFilterValue; label: string }[] = [
+const ORIGIN_OPTIONS: { value: OriginFilterValue; label: string }[] = [
   { value: "built-in", label: "Built-in" },
   { value: "created", label: "Created" },
   { value: "binary", label: "Binary Import" },
@@ -536,22 +534,5 @@ export function LibraryFilters({
       // Clear filters
       onClearFilters={handleClearFilters}
     />
-  );
-}
-
-/**
- * Compact filter bar for smaller spaces
- */
-export function LibraryFiltersCompact({
-  searchQuery,
-  onSearchChange,
-  totalCount,
-}: {
-  searchQuery: string;
-  onSearchChange: (query: string) => void;
-  totalCount: number;
-}) {
-  return (
-    <LibraryFiltersCompactBase searchQuery={searchQuery} onSearchChange={onSearchChange} totalCount={totalCount} />
   );
 }

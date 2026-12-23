@@ -13,7 +13,7 @@ import Link from "next/link";
 import { Button } from "@/core/components/Button";
 import { useToast } from "@/core/components/toast/useToast";
 import { PageLayout } from "@/layout/PageLayout";
-import { CharacterPreviewGrid } from "@/tools/character-editor/components/character/CharacterGrid";
+import { CharacterPreviewGrid } from "@/tools/character-editor/components/character/CharacterPreviewGrid";
 import { decodeCharacterSet, getHashFromUrl } from "@/tools/character-editor/lib/storage/sharing";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { buildSharedSet, type SharedSet } from "@/tools/character-editor/lib/library/newSets";
