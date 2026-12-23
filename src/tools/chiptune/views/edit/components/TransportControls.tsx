@@ -4,7 +4,9 @@ import { useEffect, useRef } from "react";
 
 import { ToolbarButton } from "@/core/editor/components/ToolbarButton";
 import { LoopIcon, PauseIcon, PlayIcon, SkipBackIcon, StopIcon } from "@/core/components/icons/MusicIcons";
+import { NumberField } from "@/core/components/NumberField";
 import { usePrefersReducedMotion } from "@/core/hooks/useMediaQuery";
+import { MAX_BPM, MIN_BPM } from "@/tools/chiptune/lib/model/defaults";
 import { formatBarBeat } from "@/tools/chiptune/lib/model/position";
 import type { SongTempo } from "@/tools/chiptune/lib/types";
 
@@ -21,10 +23,6 @@ export interface TransportControlsProps {
   onTempoChange: (bpm: number) => void;
   disabled?: boolean;
 }
-
-/** What a BPM box should accept; outside this the tempo is not music any more. */
-const MIN_BPM = 20;
-const MAX_BPM = 400;
 
 /**
  * Play, stop, loop, tempo and the bar:beat readout.
@@ -105,16 +103,12 @@ export function TransportControls({
 
       <label className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-gray-400">
         BPM
-        <input
-          type="number"
+        <NumberField
           min={MIN_BPM}
           max={MAX_BPM}
           value={tempo.bpm}
           disabled={disabled}
-          onChange={(event) => {
-            const next = Number(event.target.value);
-            if (Number.isFinite(next)) onTempoChange(Math.max(MIN_BPM, Math.min(MAX_BPM, Math.round(next))));
-          }}
+          onCommit={onTempoChange}
           className="w-16 px-2 py-1 bg-retro-dark border border-retro-grid/50 rounded font-mono text-xs text-white focus:outline-none focus:border-retro-cyan transition-colors"
           aria-label="Tempo in beats per minute"
         />

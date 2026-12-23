@@ -126,24 +126,67 @@ describe("ClipInspector", () => {
     expect(screen.getAllByText("Passes")).toHaveLength(1);
   });
 
+  /** Type into a field one character at a time, as a keyboard does, then leave it. */
+  const typeAndLeave = (field: HTMLElement, text: string) => {
+    fireEvent.focus(field);
+    for (let i = 1; i <= text.length; i++) fireEvent.change(field, { target: { value: text.slice(0, i) } });
+    fireEvent.blur(field);
+  };
+
   it("never lets the pass count fall below one", () => {
     const { onRepeatsChange } = mount();
 
-    fireEvent.change(screen.getByRole("spinbutton", { name: /Passes/ }), { target: { value: "0" } });
+    typeAndLeave(screen.getByRole("spinbutton", { name: /Passes/ }), "0");
 
     // A clip that plays zero times is a clip that is not there.
+    expect(onRepeatsChange).toHaveBeenCalledTimes(1);
     expect(onRepeatsChange).toHaveBeenCalledWith(1);
+  });
+
+  it("leaves the pass count alone when the box is cleared and left", () => {
+    // Clearing the box to type a new count used to set the count to 1 at once.
+    const { onRepeatsChange } = mount();
+    const passes = screen.getByRole("spinbutton", { name: /Passes/ }) as HTMLInputElement;
+
+    fireEvent.focus(passes);
+    fireEvent.change(passes, { target: { value: "" } });
+    expect(onRepeatsChange).not.toHaveBeenCalled();
+
+    fireEvent.blur(passes);
+    expect(onRepeatsChange).not.toHaveBeenCalled();
+    expect(passes.value).toBe("2");
+  });
+
+  it("sets a pass count of several digits once, not once per digit", () => {
+    const { onRepeatsChange } = mount();
+
+    typeAndLeave(screen.getByRole("spinbutton", { name: /Passes/ }), "12");
+
+    expect(onRepeatsChange).toHaveBeenCalledTimes(1);
+    expect(onRepeatsChange).toHaveBeenCalledWith(12);
   });
 
   it("transposes the clip, within two octaves either way", () => {
     const { onTransposeChange } = mount();
     const transpose = screen.getByRole("spinbutton", { name: /Transpose|Semitones/i });
 
-    fireEvent.change(transpose, { target: { value: "5" } });
-    expect(onTransposeChange).toHaveBeenCalledWith(5);
+    typeAndLeave(transpose, "5");
+    expect(onTransposeChange).toHaveBeenLastCalledWith(5);
 
-    fireEvent.change(transpose, { target: { value: "99" } });
-    expect(onTransposeChange.mock.calls[1][0]).toBeLessThanOrEqual(24);
+    typeAndLeave(transpose, "99");
+    expect(onTransposeChange).toHaveBeenLastCalledWith(24);
+    expect(onTransposeChange).toHaveBeenCalledTimes(2);
+  });
+
+  it("transposes downward: a minus sign on its way to a number is not a zero", () => {
+    // "-" alone was read as 0 and set at once, so "-5" could not be typed.
+    const { onTransposeChange } = mount();
+    const transpose = screen.getByRole("spinbutton", { name: /Transpose|Semitones/i });
+
+    typeAndLeave(transpose, "-5");
+
+    expect(onTransposeChange).toHaveBeenCalledTimes(1);
+    expect(onTransposeChange).toHaveBeenCalledWith(-5);
   });
 
   it("removes the clip", () => {

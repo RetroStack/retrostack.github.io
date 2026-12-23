@@ -26,6 +26,10 @@ import { defaultInstrumentFor } from "@/tools/chiptune/lib/audio/instruments/pre
 /** Track and clip colours, drawn from the site's palette. */
 export const TRACK_COLORS = ["#ff2a6d", "#00f5ff", "#9d4edd", "#ffb800", "#3ddc84", "#ff7043"] as const;
 
+/** The tempo range, in beats per minute: what the box offers, the reducer clamps to and a loaded song is held to. */
+export const MIN_BPM = 40;
+export const MAX_BPM = 300;
+
 /** Default tempo: four rows to a beat makes a row a sixteenth note. */
 export const DEFAULT_TEMPO = { bpm: 120, rowsPerBeat: 4, beatsPerBar: 4, swing: 0 } as const;
 

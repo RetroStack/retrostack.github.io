@@ -2446,3 +2446,16 @@ Landed early, as the part needed before Phase 2:
   differed from the one the wizard shows. The module no longer
   re-exports three others; the ROM export components import each name
   from the module that declares it.
+
+### Phase 10 - Shared foundations
+
+- Chiptune Studio's BPM, Passes and Transpose boxes take a number as
+  it is typed and set it once, when the box is left or Enter is
+  pressed. They used to clamp and set on every keystroke, so 90 BPM
+  could not be typed (the 9 became the minimum first), a minus sign
+  became 0, an emptied Passes box became 1, and each keystroke was a
+  step in the history. Escape puts the old number back, the arrow
+  keys step by one, and Ctrl+S from inside a box saves the number it
+  shows. The BPM box now offers 40 to 300, the range the song has
+  always been held to; it used to offer 20 to 400. The boxes are a
+  new shared `NumberField`.

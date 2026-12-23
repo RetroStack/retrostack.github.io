@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 
+import { NumberField } from "@/core/components/NumberField";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { resolveTrackTimeline, resolveSongEndRow } from "@/tools/chiptune/lib/model/arrangement";
@@ -99,13 +100,12 @@ export function ClipInspector({
           {clip.loopMode === "once" && (
             <label className="flex items-center justify-between gap-2 mt-2 text-xs text-gray-400">
               Passes
-              <input
-                type="number"
+              <NumberField
                 min={1}
                 max={999}
                 value={clip.repeats}
                 disabled={readOnly}
-                onChange={(event) => onRepeatsChange(Math.max(1, Math.round(Number(event.target.value) || 1)))}
+                onCommit={onRepeatsChange}
                 className="w-16 px-2 py-1 bg-retro-dark border border-retro-grid/50 rounded font-mono text-xs text-white focus:outline-none focus:border-retro-cyan"
               />
             </label>
@@ -126,15 +126,12 @@ export function ClipInspector({
           <label className="flex items-center justify-between gap-2 text-xs text-gray-400">
             Transpose
             <span className="flex items-center gap-1">
-              <input
-                type="number"
+              <NumberField
                 min={-24}
                 max={24}
                 value={clip.transposeSemitones}
                 disabled={readOnly}
-                onChange={(event) =>
-                  onTransposeChange(Math.max(-24, Math.min(24, Math.round(Number(event.target.value) || 0))))
-                }
+                onCommit={onTransposeChange}
                 className="w-16 px-2 py-1 bg-retro-dark border border-retro-grid/50 rounded font-mono text-xs text-white focus:outline-none focus:border-retro-cyan"
               />
               <span className="text-[10px] text-gray-500">semitones</span>

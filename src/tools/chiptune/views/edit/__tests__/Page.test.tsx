@@ -101,6 +101,14 @@ async function open(song: Song = audibleSong()) {
   return view;
 }
 
+/** Set the tempo as a person does: type it, then leave the box. The box sets nothing until it is left. */
+function enterTempo(value: string) {
+  const box = screen.getByLabelText("Tempo in beats per minute");
+  fireEvent.focus(box);
+  fireEvent.change(box, { target: { value } });
+  fireEvent.blur(box);
+}
+
 describe("the studio", () => {
   it("opens the song named in the URL", async () => {
     const song = audibleSong();
@@ -149,7 +157,7 @@ describe("the studio", () => {
   it("changes the tempo, and the document goes dirty", async () => {
     await open();
 
-    fireEvent.change(screen.getByLabelText("Tempo in beats per minute"), { target: { value: "150" } });
+    enterTempo("150");
 
     await waitFor(() => expect(screen.getByLabelText("Tempo in beats per minute")).toHaveValue(150));
   });
@@ -225,7 +233,7 @@ describe("the studio", () => {
     await open();
     const tempo = () => screen.getByLabelText("Tempo in beats per minute") as HTMLInputElement;
     const original = tempo().value;
-    fireEvent.change(tempo(), { target: { value: "150" } });
+    enterTempo("150");
     await waitFor(() => expect(tempo()).toHaveValue(150));
 
     fireEvent.click(screen.getByRole("button", { name: /mixer/i }));
@@ -259,10 +267,24 @@ describe("the studio", () => {
     expect(song).toBeTruthy();
   });
 
+  it("saves the tempo the box shows when Save is pressed from inside the box", async () => {
+    // The box sets its number when it is left. Ctrl+S does not leave it, so
+    // without care the song is saved at the old tempo under a box that says 150.
+    await open();
+    const box = screen.getByLabelText("Tempo in beats per minute");
+
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: "150" } });
+    fireEvent.keyDown(box, { key: "s", ctrlKey: true });
+
+    await waitFor(() => expect(toasts.some((toast) => toast.kind === "success")).toBe(true));
+    expect([...storageRef.current.songs.values()][0].tempo.bpm).toBe(150);
+  });
+
   it("saves, and says so", async () => {
     await open();
 
-    fireEvent.change(screen.getByLabelText("Tempo in beats per minute"), { target: { value: "150" } });
+    enterTempo("150");
     await save();
 
     await waitFor(() => expect(toasts.some((toast) => toast.kind === "success")).toBe(true));
@@ -298,7 +320,7 @@ describe("the studio", () => {
     );
     await screen.findByText(song.metadata.name);
 
-    fireEvent.change(screen.getByLabelText("Tempo in beats per minute"), { target: { value: "150" } });
+    enterTempo("150");
     let result: unknown;
     await act(async () => {
       result = await registry.call("test_leave", {}, { caller: "browser" });
@@ -314,7 +336,7 @@ describe("the studio", () => {
     const original = song.tempo.bpm;
     await open(song);
 
-    fireEvent.change(screen.getByLabelText("Tempo in beats per minute"), { target: { value: "150" } });
+    enterTempo("150");
     await save();
 
     // A built-in is a reference, not a draft: duplicating it is how you change
@@ -445,7 +467,7 @@ describe("a built-in song", () => {
     const { song, call } = await openBuiltIn();
     const tempo = screen.getByLabelText("Tempo in beats per minute") as HTMLInputElement;
 
-    fireEvent.change(tempo, { target: { value: "150" } });
+    enterTempo("150");
 
     // Heard at 150, as the box says: someone trying a built-in faster keeps that.
     expect(tempo.value).toBe("150");

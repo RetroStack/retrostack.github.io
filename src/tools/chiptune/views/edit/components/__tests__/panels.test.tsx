@@ -18,6 +18,8 @@ import { PatternToolbar } from "../PatternToolbar";
 import { Scope } from "../Scope";
 import { TransportControls } from "../TransportControls";
 import { DRUM_LANES, stepCount } from "@/tools/chiptune/lib/drumGrid";
+import { createSong, MAX_BPM, MIN_BPM } from "@/tools/chiptune/lib/model/defaults";
+import { setTempo } from "@/tools/chiptune/lib/model/reducers";
 import { makeNote, makePattern, makeSong } from "@/tools/chiptune/lib/model/__tests__/fixtures";
 import { audibleSong, ayTrack } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
 import type { Pattern, SongTempo, TrackId } from "@/tools/chiptune/lib/types";
@@ -173,24 +175,61 @@ describe("TransportControls", () => {
     expect(onLoopToggle).toHaveBeenCalled();
   });
 
-  it("clamps the tempo to what the engine can play", () => {
-    const { onTempoChange } = mount();
+  /** Type into the tempo box one character at a time, as a keyboard does. */
+  const typeTempo = (text: string) => {
     const bpm = screen.getByLabelText("Tempo in beats per minute");
+    fireEvent.focus(bpm);
+    for (let i = 1; i <= text.length; i++) fireEvent.change(bpm, { target: { value: text.slice(0, i) } });
+    return bpm;
+  };
 
-    fireEvent.change(bpm, { target: { value: "9999" } });
-    expect(onTempoChange.mock.calls[0][0]).toBeLessThan(9999);
+  it("takes a tempo as it is typed and sets it once, when the box is left", () => {
+    // "90" could not be typed: the 9 was clamped to the minimum and set
+    // before the 0 arrived, and each keystroke was a step in the history.
+    const { onTempoChange } = mount();
 
-    fireEvent.change(bpm, { target: { value: "1" } });
-    expect(onTempoChange.mock.calls[1][0]).toBeGreaterThan(1);
+    const bpm = typeTempo("90");
+    expect(onTempoChange).not.toHaveBeenCalled();
+
+    fireEvent.blur(bpm);
+
+    expect(onTempoChange).toHaveBeenCalledTimes(1);
+    expect(onTempoChange).toHaveBeenCalledWith(90);
   });
 
-  it("clamps an emptied field to the minimum rather than to zero", () => {
+  it("clamps the tempo to what the engine can play", () => {
     const { onTempoChange } = mount();
 
-    fireEvent.change(screen.getByLabelText("Tempo in beats per minute"), { target: { value: "" } });
+    fireEvent.blur(typeTempo("9999"));
+    expect(onTempoChange).toHaveBeenLastCalledWith(MAX_BPM);
 
-    // A tempo of zero is a song that never advances.
-    expect(onTempoChange.mock.calls[0][0]).toBeGreaterThan(0);
+    fireEvent.blur(typeTempo("1"));
+    expect(onTempoChange).toHaveBeenLastCalledWith(MIN_BPM);
+  });
+
+  it("offers the range the song model keeps to", () => {
+    mount();
+    const bpm = screen.getByLabelText("Tempo in beats per minute");
+
+    // The box allowed 20 to 400 and the model clamped to 40 to 300.
+    expect(bpm).toHaveAttribute("min", String(MIN_BPM));
+    expect(bpm).toHaveAttribute("max", String(MAX_BPM));
+    expect(setTempo(createSong("Range"), 1).song.tempo.bpm).toBe(MIN_BPM);
+    expect(setTempo(createSong("Range"), 9999).song.tempo.bpm).toBe(MAX_BPM);
+  });
+
+  it("leaves the tempo alone when the box is emptied", () => {
+    const { onTempoChange } = mount();
+    const bpm = screen.getByLabelText("Tempo in beats per minute") as HTMLInputElement;
+    const before = bpm.value;
+
+    fireEvent.focus(bpm);
+    fireEvent.change(bpm, { target: { value: "" } });
+    fireEvent.blur(bpm);
+
+    // Nothing typed is no tempo: it is not the minimum, and never zero.
+    expect(onTempoChange).not.toHaveBeenCalled();
+    expect(bpm.value).toBe(before);
   });
 
   it("reads its position from a function, so playback does not re-render it", () => {

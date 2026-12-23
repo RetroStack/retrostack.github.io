@@ -26,7 +26,14 @@ import type {
   SongMetadata,
 } from "@/tools/chiptune/lib/types";
 import { defaultInstrumentFor } from "@/tools/chiptune/lib/audio/instruments/presets";
-import { createSong, defaultChipConfig, DEFAULT_TEMPO, MAX_LENGTH_BARS } from "@/tools/chiptune/lib/model/defaults";
+import {
+  createSong,
+  defaultChipConfig,
+  DEFAULT_TEMPO,
+  MAX_BPM,
+  MAX_LENGTH_BARS,
+  MIN_BPM,
+} from "@/tools/chiptune/lib/model/defaults";
 import { CHORD_INTERVALS } from "@/tools/chiptune/lib/theory/chords";
 import { SCALE_INTERVALS } from "@/tools/chiptune/lib/theory/scales";
 
@@ -376,7 +383,7 @@ export function validateSong(input: unknown): ValidationResult {
   // Tempo.
   const tempo = isRecord(input.tempo) ? input.tempo : {};
   song.tempo = {
-    bpm: numberOr(tempo.bpm, DEFAULT_TEMPO.bpm, 40, 300),
+    bpm: numberOr(tempo.bpm, DEFAULT_TEMPO.bpm, MIN_BPM, MAX_BPM),
     rowsPerBeat: Math.round(numberOr(tempo.rowsPerBeat, DEFAULT_TEMPO.rowsPerBeat, 1, 16)),
     beatsPerBar: Math.round(numberOr(tempo.beatsPerBar, DEFAULT_TEMPO.beatsPerBar, 1, 16)),
     swing: numberOr(tempo.swing, 0, 0, 1),

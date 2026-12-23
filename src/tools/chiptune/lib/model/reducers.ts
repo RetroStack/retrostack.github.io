@@ -31,7 +31,16 @@ import type {
 } from "@/tools/chiptune/lib/types";
 import { clampMidi } from "@/tools/chiptune/lib/theory/pitch";
 import { chordLabel } from "@/tools/chiptune/lib/theory/chords";
-import { createClip, createPattern, createTrack, generateId, MAX_LENGTH_BARS, songRowsPerBar } from "@/tools/chiptune/lib/model/defaults";
+import {
+  createClip,
+  createPattern,
+  createTrack,
+  generateId,
+  MAX_LENGTH_BARS,
+  songRowsPerBar,
+  MAX_BPM,
+  MIN_BPM,
+} from "@/tools/chiptune/lib/model/defaults";
 import { defaultInstrumentFor } from "@/tools/chiptune/lib/audio/instruments/presets";
 import { midiToName } from "@/tools/chiptune/lib/theory/pitch";
 
@@ -303,7 +312,7 @@ export function removeNotes(song: Song, patternId: PatternId, noteIds: readonly 
 // ---------------------------------------------------------------------------
 
 export function setTempo(song: Song, bpm: number): SongEdit {
-  const clamped = Math.max(40, Math.min(300, Math.round(bpm)));
+  const clamped = Math.max(MIN_BPM, Math.min(MAX_BPM, Math.round(bpm)));
   return edit({ ...song, tempo: { ...song.tempo, bpm: clamped } }, `Set tempo to ${clamped} BPM`);
 }
 
