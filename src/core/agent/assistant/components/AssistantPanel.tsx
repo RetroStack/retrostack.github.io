@@ -55,7 +55,7 @@ function Panel({ store }: { store: StoreApi<AssistantState> }) {
   );
 
   return small ? (
-    <BottomSheet isOpen={open} onClose={close} title="Assistant" headerActions={actions} accentColor="retro-cyan">
+    <BottomSheet isOpen={open} onClose={close} title="Assistant" headerActions={actions} accentColor="retro-cyan" contentClassName="flex min-h-0 flex-col">
       <PanelContent store={store} />
     </BottomSheet>
   ) : (

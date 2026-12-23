@@ -1788,6 +1788,12 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Phones: a tool's sidebar sheet holds its content and scrolls it. The
+  content ran off the bottom of the screen, where nothing scrolled: on
+  a 390 x 844 screen a long character grid ended at 1,447 px, and the
+  assistant's message box went the same way after a few answers. The
+  sheet also has a close button, takes the focus while it is open and
+  gives it back to what opened it.
 - Dialogs: Enter confirms from a field, and only when the dialog can be
   confirmed. It confirmed whatever had the focus: on Cancel it applied
   the change being cancelled (Resize, Scale, Save and five more), on
