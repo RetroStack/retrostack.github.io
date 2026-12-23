@@ -167,20 +167,22 @@ interface TrackRuntime {
 
 export class SongRenderer {
   readonly sampleRate: number;
-  readonly ticksPerRow: number;
-  readonly totalFrames: number;
-  /** Where the last row ends, before the release tail. A looped song starts again from here. */
-  readonly songEndFrame: number;
   readonly frameRate: number;
+  // Of the song, and so set again when an edited one is taken (`patch`).
+  ticksPerRow = 0;
+  totalFrames = 0;
+  /** Where the last row ends, before the release tail. A looped song starts again from here. */
+  songEndFrame = 0;
+  /** Engine ticks in the whole song, including the release tail. */
+  totalTicks = 0;
 
   private readonly runtimes: TrackRuntime[] = [];
   private readonly blockerLeft: DcBlocker;
   private readonly blockerRight: DcBlocker;
-  private readonly masterVolume: number;
-  private readonly limiter: boolean;
+  private masterVolume = 1;
+  private limiter = false;
   private readonly samplesPerTick: number;
-  /** Engine ticks in the whole song, including the release tail. */
-  readonly totalTicks: number;
+  private readonly soloTrackId: TrackId | undefined;
 
   /** Engine ticks completed so far. */
   private tick = 0;
@@ -190,17 +192,32 @@ export class SongRenderer {
 
   constructor(song: Song, options: RendererOptions) {
     this.sampleRate = options.sampleRate;
-    this.masterVolume = song.master.volume;
-    this.limiter = song.master.limiter;
+    this.soloTrackId = options.soloTrackId;
 
     // Every track shares one engine tick rate; a track's own region only sets its
     // chip clock. Taking the first track's rate keeps the whole song on one grid.
     this.frameRate = RENDER_FRAME_RATE;
+    this.samplesPerTick = this.sampleRate / this.frameRate;
+
+    this.blockerLeft = new DcBlocker(this.sampleRate);
+    this.blockerRight = new DcBlocker(this.sampleRate);
+
+    this.adopt(song).forEach(({ track, notes, audible }, index) => {
+      this.runtimes.push(this.createRuntime(track, index, notes, audible, options.quality, options.onRegisterWrite));
+    });
+  }
+
+  /**
+   * Take what a song decides about the render as a whole: its tempo, length
+   * and master. Answers each track's notes and whether it is heard.
+   */
+  private adopt(song: Song): Array<{ track: Track; notes: SequencedNote[]; audible: boolean }> {
+    this.masterVolume = song.master.volume;
+    this.limiter = song.master.limiter;
 
     const { bpm, rowsPerBeat } = song.tempo;
     const rowDurationSeconds = 60 / Math.max(1, bpm * rowsPerBeat);
     this.ticksPerRow = Math.max(1e-6, this.frameRate * rowDurationSeconds);
-    this.samplesPerTick = this.sampleRate / this.frameRate;
 
     const sequenced = sequenceSong(song);
     const audible = audibleTrackIds(song);
@@ -210,19 +227,54 @@ export class SongRenderer {
     this.totalFrames = Math.ceil(this.totalTicks * this.samplesPerTick);
     this.songEndFrame = Math.round(sequenced.songEndRow * this.ticksPerRow * this.samplesPerTick);
 
-    this.blockerLeft = new DcBlocker(this.sampleRate);
-    this.blockerRight = new DcBlocker(this.sampleRate);
-
-    song.tracks.forEach((track, index) => {
-      const sequencedTrack = sequenced.tracks.find((entry) => entry.trackId === track.id);
+    return song.tracks.map((track) => ({
+      track,
+      notes: sequenced.tracks.find((entry) => entry.trackId === track.id)?.notes ?? [],
       // A stem is its track, whatever the mix is set to let through: mute and
       // solo are for listening, and a muted track's "one file per track" was
       // a file of silence.
-      const isAudible = options.soloTrackId === undefined ? audible.has(track.id) : options.soloTrackId === track.id;
-      this.runtimes.push(
-        this.createRuntime(track, index, sequencedTrack?.notes ?? [], isAudible, options.quality, options.onRegisterWrite),
-      );
+      audible: this.soloTrackId === undefined ? audible.has(track.id) : this.soloTrackId === track.id,
+    }));
+  }
+
+  /**
+   * Take an edited song and go on from `frame`, keeping the chips.
+   *
+   * An edit made while a song plays used to be a new renderer and a seek:
+   * new chips, their oscillators back at the start of their wave and their
+   * filter empty, and after them a new filter for the standing level in the
+   * mix, which let that level through once more. Under a held note that was a
+   * jump of most of full scale at every edit.
+   *
+   * Here the chips, their resamplers and that filter go on as they are, and
+   * only what the song says is replaced: notes, tempo, length, levels, pans
+   * and which tracks are heard. That is possible where the edit leaves every
+   * chip as it was. Where it does not, a track added or removed or a chip
+   * set up differently, this answers false and changes nothing: the caller
+   * builds a new renderer.
+   */
+  patch(song: Song, frame: number): boolean {
+    const same = (before: Track, after: Track) =>
+      before.id === after.id && before.chip === after.chip && JSON.stringify(before.chipConfig) === JSON.stringify(after.chipConfig);
+    if (song.tracks.length !== this.runtimes.length) return false;
+    if (!this.runtimes.every((runtime, index) => same(runtime.track, song.tracks[index]))) return false;
+
+    this.adopt(song).forEach(({ track, notes, audible }, index) => {
+      const runtime = this.runtimes[index];
+      // A chip that was not heard was not clocked: what its resamplers hold is from before it fell silent.
+      if (audible && !runtime.audible) {
+        runtime.decimatorLeft.reset();
+        runtime.decimatorRight.reset();
+        runtime.holdsLeft = 0;
+      }
+      runtime.track = track;
+      runtime.notes = notes;
+      runtime.audible = audible;
+      runtime.matrix = this.matrixFor(track);
     });
+
+    this.moveTo(frame, false);
+    return true;
   }
 
   private createRuntime(
@@ -251,27 +303,7 @@ export class SongRenderer {
       : chip;
 
     const driver: ChipDriver = isAyConfig(config) ? new AyDriver(sink, config) : new SidDriver(sink, config);
-
-    // An AY's stereo mode spreads its channels; a SID is mono per voice, so all
-    // three sit wherever the track's pan puts them.
-    const matrix = new Float64Array(6);
-    if (isAyConfig(config)) {
-      matrix.set(ayStereoMatrix(config.stereoMode));
-    } else {
-      const [left, right] = panGains(0);
-      for (let voice = 0; voice < VOICES_PER_CHIP; voice++) {
-        matrix[voice * 2] = left;
-        matrix[voice * 2 + 1] = right;
-      }
-    }
-
-    // The track's own pan then balances whatever the chip produced, normalised so
-    // a centred track is unity rather than 0.707.
-    const [panLeft, panRight] = panGains(track.pan);
-    for (let voice = 0; voice < VOICES_PER_CHIP; voice++) {
-      matrix[voice * 2] *= panLeft * Math.SQRT2;
-      matrix[voice * 2 + 1] *= panRight * Math.SQRT2;
-    }
+    const matrix = this.matrixFor(track);
 
     // A song file may clock a chip so slowly that it makes fewer samples than
     // the output takes: an AY runs at an eighth of its clock. The decimator
@@ -303,6 +335,33 @@ export class SongRenderer {
     };
   }
 
+  /** A track's per-voice channel gains. */
+  private matrixFor(track: Track): Float64Array {
+    const config = track.chipConfig;
+
+    // An AY's stereo mode spreads its channels; a SID is mono per voice, so all
+    // three sit wherever the track's pan puts them.
+    const matrix = new Float64Array(6);
+    if (isAyConfig(config)) {
+      matrix.set(ayStereoMatrix(config.stereoMode));
+    } else {
+      const [left, right] = panGains(0);
+      for (let voice = 0; voice < VOICES_PER_CHIP; voice++) {
+        matrix[voice * 2] = left;
+        matrix[voice * 2 + 1] = right;
+      }
+    }
+
+    // The track's own pan then balances whatever the chip produced, normalised so
+    // a centred track is unity rather than 0.707.
+    const [panLeft, panRight] = panGains(track.pan);
+    for (let voice = 0; voice < VOICES_PER_CHIP; voice++) {
+      matrix[voice * 2] *= panLeft * Math.SQRT2;
+      matrix[voice * 2 + 1] *= panRight * Math.SQRT2;
+    }
+    return matrix;
+  }
+
   /** Driver warnings raised since the last `clearWarnings`. */
   get warnings(): readonly DriverWarning[] {
     return this.warningLog;
@@ -321,13 +380,24 @@ export class SongRenderer {
    * frame zero, which is why files are the canonical rendition.
    */
   seek(frame: number): void {
+    this.moveTo(frame, true);
+  }
+
+  /**
+   * Go to a frame. `fromPowerOn` is a seek: chips, resamplers and filters
+   * start over. Without it they go on as they are, for a song taken by
+   * `patch`, and only which notes are sounding is worked out again.
+   */
+  private moveTo(frame: number, fromPowerOn: boolean): void {
     const targetTick = Math.max(0, Math.floor(frame / this.samplesPerTick));
 
     for (const runtime of this.runtimes) {
-      runtime.driver.reset();
-      runtime.decimatorLeft.reset();
-      runtime.decimatorRight.reset();
-      runtime.holdsLeft = 0;
+      if (fromPowerOn) {
+        runtime.driver.reset();
+        runtime.decimatorLeft.reset();
+        runtime.decimatorRight.reset();
+        runtime.holdsLeft = 0;
+      }
       runtime.cursor = 0;
       for (const voice of runtime.voices) {
         voice.note = null;
@@ -335,8 +405,10 @@ export class SongRenderer {
         voice.releaseTick = null;
       }
     }
-    this.blockerLeft.reset();
-    this.blockerRight.reset();
+    if (fromPowerOn) {
+      this.blockerLeft.reset();
+      this.blockerRight.reset();
+    }
 
     // Replay the note bookkeeping only — no register writes, no chip cycles.
     for (let tick = 0; tick < targetTick; tick++) {

@@ -268,7 +268,8 @@ export class AudioEngine {
     const wasPlaying = this.state === "playing";
     const resumeFrom = current ? current.startFrame + current.frames : this.positionFrame;
     this.dropQueuedChunks({ keepCurrent: true });
-    this.reload(resumeFrom);
+    // As an edit, which the worker takes without starting its chips over.
+    this.reload(resumeFrom, true);
     if (wasPlaying) this.fill();
   }
 
@@ -388,8 +389,12 @@ export class AudioEngine {
     this.fail(message);
   }
 
-  /** Send the current song to the worker under a fresh generation. */
-  private reload(frame: number): void {
+  /**
+   * Send the current song to the worker under a fresh generation, to go on
+   * from `frame`. `asEdit` sends it as a patch: the worker then keeps the
+   * renderer it has where it can, and the sound goes on without a break.
+   */
+  private reload(frame: number, asEdit = false): void {
     if (!this.song || !this.context) return;
 
     this.generation += 1;
@@ -398,13 +403,12 @@ export class AudioEngine {
     this.cursorFrame = frame;
     this.requestFrame = frame;
 
-    this.post({
-      type: "load",
-      generation: this.generation,
-      song: this.song,
-      sampleRate: this.context.sampleRate,
-      quality: this.options.quality,
-    });
+    const song = { generation: this.generation, song: this.song, sampleRate: this.context.sampleRate, quality: this.options.quality };
+    if (asEdit) {
+      this.post({ type: "patch", ...song, frame });
+      return;
+    }
+    this.post({ type: "load", ...song });
     if (frame > 0) this.post({ type: "seek", generation: this.generation, frame });
   }
 

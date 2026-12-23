@@ -1788,6 +1788,12 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune: an edit made while a song plays no longer makes the sound
+  jump. Each edit rebuilt the chips, so a held note started its wave
+  again and the standing level under an AY note came through as a
+  thump: up to nine tenths of full scale, at every step of a fader
+  dragged during playback. The chips and filters now carry on across
+  an edit that does not change a chip itself.
 - Chiptune: moving the playhead, or editing while a song plays, no
   longer strikes SID notes again. Each seek reset the chips and then
   raised the gate on every sounding voice: held notes were struck

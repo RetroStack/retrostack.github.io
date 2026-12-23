@@ -193,8 +193,10 @@ describe("editing while it plays", () => {
       view.rerender({ current: setTempo(song, 90).song });
     });
 
-    const load = fakes.worker.commands.filter((command) => command.type === "load").at(-1);
-    expect(load).toMatchObject({ song: expect.objectContaining({ tempo: expect.objectContaining({ bpm: 90 }) }) });
+    // As an edit, which the worker takes without starting its chips over; the song was loaded once, at Play.
+    const edit = fakes.worker.commands.filter((command) => command.type === "patch").at(-1);
+    expect(fakes.worker.commands.filter((command) => command.type === "load")).toHaveLength(1);
+    expect(edit).toMatchObject({ song: expect.objectContaining({ tempo: expect.objectContaining({ bpm: 90 }) }) });
   });
 
   it("ignores song changes before anything is playing", () => {

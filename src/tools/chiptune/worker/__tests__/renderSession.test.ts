@@ -136,6 +136,95 @@ describe("seek", () => {
   });
 });
 
+/*
+ * An edit made while a song plays. The session keeps its renderer, and with
+ * it the chips, where the edit leaves the chips as they were; where it does
+ * not, it builds a new one and seeks, as a load and a seek would.
+ */
+describe("patch", () => {
+  const edited = () => {
+    const song = audibleSong();
+    return { ...song, tempo: { ...song.tempo, bpm: song.tempo.bpm / 2 } };
+  };
+  const patchCommand = (overrides: Partial<Extract<WorkerCommand, { type: "patch" }>> = {}) => ({
+    type: "patch" as const,
+    generation: 2,
+    song: edited(),
+    sampleRate: SAMPLE_RATE,
+    quality: "fast" as const,
+    frame: 800,
+    ...overrides,
+  });
+
+  it("answers as a load does, with the edited song's length", () => {
+    const session = new RenderSession();
+    const [loaded] = session.handle(loadCommand());
+
+    const [patched] = session.handle(patchCommand());
+
+    expect(patched).toMatchObject({ type: "loaded", generation: 2 });
+    // Half the tempo: twice as long, less the tail, which is the same.
+    expect((patched as { songEndFrame: number }).songEndFrame).toBe(2 * (loaded as { songEndFrame: number }).songEndFrame);
+  });
+
+  it("goes on from the frame it names, under the new generation", () => {
+    const session = new RenderSession();
+    session.handle(loadCommand());
+    session.handle({ type: "render", generation: 1, chunkId: 0, frames: 2000 });
+
+    session.handle(patchCommand());
+
+    expect(chunksOf(session.handle({ type: "render", generation: 2, chunkId: 1, frames: 64 }))[0]).toMatchObject({ startFrame: 800, generation: 2 });
+    expect(session.handle({ type: "render", generation: 1, chunkId: 2, frames: 64 })).toEqual([]);
+  });
+
+  it("keeps the renderer, so the sound goes on in the same wave", () => {
+    const session = new RenderSession();
+    const song = audibleSong();
+    session.handle(loadCommand({ song }));
+    session.handle({ type: "render", generation: 1, chunkId: 0, frames: 800 });
+
+    // The same song again: what plays next is what would have played anyway.
+    session.handle(patchCommand({ song }));
+    const [after] = chunksOf(session.handle({ type: "render", generation: 2, chunkId: 1, frames: 400 }));
+
+    const straight = renderSongToBuffers(song, { sampleRate: SAMPLE_RATE, quality: "fast" }).left.subarray(800, 1200);
+    const furthest = straight.reduce((most, sample, index) => Math.max(most, Math.abs(sample - after.left[index])), 0);
+    expect(furthest).toBeLessThan(0.02);
+  });
+
+  it("builds a new renderer where the edit changes a chip, and still goes on from the frame", () => {
+    const session = new RenderSession();
+    session.handle(loadCommand());
+    const song = audibleSong();
+    const rechipped = { ...song, tracks: song.tracks.map((track) => ({ ...track, chipConfig: { ...track.chipConfig, clockHz: 2_000_000 } })) };
+
+    const [patched] = session.handle(patchCommand({ song: rechipped as typeof song }));
+
+    expect(patched).toMatchObject({ type: "loaded", generation: 2 });
+    expect(chunksOf(session.handle({ type: "render", generation: 2, chunkId: 0, frames: 64 }))[0]).toMatchObject({ startFrame: 800 });
+  });
+
+  it("loads the song where nothing was loaded", () => {
+    const session = new RenderSession();
+
+    expect(session.handle(patchCommand())[0]).toMatchObject({ type: "loaded", generation: 2 });
+    expect(chunksOf(session.handle({ type: "render", generation: 2, chunkId: 0, frames: 64 }))).toHaveLength(1);
+  });
+
+  it("leaves nothing loaded when the edited song cannot be taken", () => {
+    const session = new RenderSession();
+    session.handle(loadCommand());
+
+    const events = session.handle(patchCommand({ song: { ...audibleSong(), tracks: null } as never }));
+
+    expect(events[0]).toMatchObject({ type: "error", generation: 2 });
+    expect(session.handle({ type: "render", generation: 2, chunkId: 0, frames: 64 })).toEqual([
+      { type: "error", generation: 2, message: "No song is loaded" },
+    ]);
+  });
+});
+
 describe("generations", () => {
   it("drops commands from a superseded generation instead of erroring", () => {
     const session = new RenderSession();

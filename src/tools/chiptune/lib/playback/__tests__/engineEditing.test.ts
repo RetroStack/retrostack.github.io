@@ -47,9 +47,28 @@ describe("patch", () => {
     harness.worker.flush();
 
     expect(position).toBeGreaterThan(0);
-    const seek = harness.worker.commands.find((command) => command.type === "seek");
-    expect(seek).toBeDefined();
-    expect((seek as { frame: number }).frame).toBeGreaterThanOrEqual(position);
+    const patch = harness.worker.commands.find((command) => command.type === "patch");
+    expect(patch).toBeDefined();
+    expect((patch as { frame: number }).frame).toBeGreaterThanOrEqual(position);
+  });
+
+  /*
+   * An edit was sent as a song to load and a place to seek to: a new renderer
+   * in the worker, new chips and filters, and a jump in the sound at every
+   * edit. It is sent as one command that lets the worker keep them.
+   */
+  it("sends the edited song as one command the worker can keep its chips for", async () => {
+    const harness = setup();
+    const song = await loadAndPlay(harness);
+    const sent = harness.worker.commands.length;
+    const edited = setTempo(song, 90).song;
+
+    harness.engine.patch(edited);
+
+    const [first, ...rest] = harness.worker.commands.slice(sent);
+    expect(first).toMatchObject({ type: "patch", song: edited, sampleRate: harness.context.sampleRate, quality: "fast" });
+    // Then only the chunks to fill the queue again: no load, and no seek.
+    expect(rest.map((command) => command.type).filter((type) => type !== "render")).toEqual([]);
   });
 
   it("resumes after the chunk it kept, so no audio is played twice", async () => {
@@ -69,7 +88,7 @@ describe("patch", () => {
     harness.engine.patch(setTempo(song, 90).song);
     harness.worker.flush();
 
-    const seek = harness.worker.commands.find((command) => command.type === "seek") as
+    const seek = harness.worker.commands.find((command) => command.type === "patch") as
       | { frame: number }
       | undefined;
     expect(seek).toBeDefined();
@@ -99,7 +118,7 @@ describe("patch", () => {
 
     harness.engine.patch(setTempo(song, 90).song);
 
-    const after = harness.worker.commands.filter((command) => command.type === "load").at(-1);
+    const after = harness.worker.commands.filter((command) => command.type === "patch").at(-1);
     expect(after?.generation).toBeGreaterThan(before?.generation ?? 0);
   });
 

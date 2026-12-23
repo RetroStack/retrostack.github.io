@@ -9,6 +9,8 @@
 
 import type { SongRenderer as SongRendererType } from "@/tools/chiptune/lib/audio/renderer";
 import { SongRenderer } from "@/tools/chiptune/lib/audio/renderer";
+import type { QualityTier } from "@/core/lib/audio/dsp";
+import type { Song } from "@/tools/chiptune/lib/types";
 import type { WorkerCommand, WorkerEvent } from "@/tools/chiptune/worker/protocol";
 
 export interface RenderSessionOptions {
@@ -25,6 +27,8 @@ export class RenderSession {
   private renderer: SongRendererType | null = null;
   private generation = -1;
   private frame = 0;
+  /** What the renderer in use was built for, besides its song: a patch keeps it only for the same. */
+  private builtWith: { quality: QualityTier; solo: boolean } = { quality: "accurate", solo: false };
   private readonly now: () => number;
 
   constructor(options: RenderSessionOptions = {}) {
@@ -50,16 +54,19 @@ export class RenderSession {
     // generation -1, so an engine that renders without loading first mismatches
     // and would be dismissed as superseded. That is silence with no diagnostic:
     // the transport sits in `playing` and no event ever comes back.
-    if (command.type !== "load" && !this.renderer) return this.notLoaded(command.generation);
+    const bringsSong = command.type === "load" || command.type === "patch";
+    if (!bringsSong && !this.renderer) return this.notLoaded(command.generation);
 
     // A command from a superseded generation is the normal case after an edit,
     // not an error — the engine has already moved on.
-    if (command.type !== "load" && command.generation !== this.generation) return [];
+    if (!bringsSong && command.generation !== this.generation) return [];
 
     try {
       switch (command.type) {
         case "load":
           return this.load(command);
+        case "patch":
+          return this.patch(command);
         case "seek":
           return this.seek(command);
         case "render":
@@ -90,19 +97,47 @@ export class RenderSession {
       quality: command.quality,
       soloTrackId: command.soloTrackId,
     });
+    this.builtWith = { quality: command.quality, solo: command.soloTrackId !== undefined };
 
-    return [
-      {
-        type: "loaded",
-        generation: command.generation,
-        totalFrames: this.renderer.totalFrames,
-        songEndFrame: this.renderer.songEndFrame,
-        sampleRate: this.renderer.sampleRate,
-        frameRate: this.renderer.frameRate,
-        ticksPerRow: this.renderer.ticksPerRow,
-        trackIds: command.song.tracks.map((track) => track.id),
-      },
-    ];
+    return [this.loaded(this.renderer, command)];
+  }
+
+  /**
+   * An edited song, to go on with from a frame. The renderer is kept where it
+   * can take the song: same output, and every chip as it was. Its chips and
+   * filters then go on as they are, and the edit is heard without the jump a
+   * new renderer makes of it.
+   */
+  private patch(command: Extract<WorkerCommand, { type: "patch" }>): WorkerEvent[] {
+    const renderer = this.renderer;
+    const fits = renderer !== null && renderer.sampleRate === command.sampleRate && this.builtWith.quality === command.quality && !this.builtWith.solo;
+
+    // As for a load: nothing is loaded until the song has been taken.
+    this.renderer = null;
+    this.generation = command.generation;
+    this.frame = command.frame;
+
+    if (fits && renderer.patch(command.song, command.frame)) {
+      this.renderer = renderer;
+      return [this.loaded(renderer, command)];
+    }
+
+    const events = this.load({ type: "load", generation: command.generation, song: command.song, sampleRate: command.sampleRate, quality: command.quality });
+    this.seek({ type: "seek", generation: command.generation, frame: command.frame });
+    return events;
+  }
+
+  private loaded(renderer: SongRenderer, command: { generation: number; song: Song }): WorkerEvent {
+    return {
+      type: "loaded",
+      generation: command.generation,
+      totalFrames: renderer.totalFrames,
+      songEndFrame: renderer.songEndFrame,
+      sampleRate: renderer.sampleRate,
+      frameRate: renderer.frameRate,
+      ticksPerRow: renderer.ticksPerRow,
+      trackIds: command.song.tracks.map((track) => track.id),
+    };
   }
 
   private seek(command: Extract<WorkerCommand, { type: "seek" }>): WorkerEvent[] {

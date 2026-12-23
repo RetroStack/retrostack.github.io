@@ -642,6 +642,116 @@ describe("SongRenderer — a seek into a SID note", () => {
   });
 });
 
+/*
+ * An edit made while a song plays was a new renderer, positioned by a seek:
+ * new chips, their oscillators back at the start of their wave and their
+ * filter empty, and new filters after them. The one that takes the standing
+ * level out of the mix let it through again each time, a thump under any AY
+ * note. A renderer can now take the edited song and keep all of that, where
+ * the edit leaves the chips themselves as they were.
+ */
+describe("SongRenderer — taking an edited song", () => {
+  const TICK = SAMPLE_RATE / 50;
+  // On a tick, which is where a renderer can be put, and inside a note: 0.4 s in, in the fourth note of the AY phrase.
+  const FRAME = 20 * TICK;
+  const louder = (song: ReturnType<typeof audibleSong>, volume: number) => ({ ...song, tracks: song.tracks.map((track) => ({ ...track, volume })) });
+  const furthestApart = (a: Float32Array, b: Float32Array) => a.reduce((most, sample, index) => Math.max(most, Math.abs(sample - b[index])), 0);
+
+  /** The edited song from a row on: taken by a renderer that was playing the song before, and played straight through. */
+  function heardAfter<S extends ReturnType<typeof audibleSong>>(before: S, after: S) {
+    const playing = new SongRenderer(before, { sampleRate: SAMPLE_RATE });
+    playing.render(FRAME);
+    const taken = playing.patch(after, FRAME);
+    const through = new SongRenderer(after, { sampleRate: SAMPLE_RATE });
+    through.render(FRAME);
+    return { taken, patched: playing.render(5 * TICK).left, through: through.render(5 * TICK).left };
+  }
+
+  it("goes on in the same wave, with no standing level let through, under an AY note", () => {
+    const song = audibleSong({ loopMode: "untilNext", lengthBars: 1 });
+
+    const { taken, patched, through } = heardAfter(song, { ...song, metadata: { ...song.metadata, name: "Renamed" } });
+
+    expect(taken).toBe(true);
+    expect(peakLevel(through)).toBeGreaterThan(0.1);
+    // A new renderer sought to the same place is a fifth of full scale out here: its filter passes the level again.
+    expect(furthestApart(patched, through)).toBeLessThan(0.02);
+  });
+
+  it("goes on in the same wave under a SID note", () => {
+    const held = { ...(SID_PRESETS[0] as SidInstrument), id: "held", adsr: { attack: 0, decay: 0, sustain: 15, release: 0 } };
+    const song = sidVoiceSong(held, [{ startRow: 0, lengthRows: 16 }], 16);
+
+    const { taken, patched, through } = heardAfter(song, { ...song, metadata: { ...song.metadata, name: "Renamed" } });
+
+    expect(taken).toBe(true);
+    expect(peakLevel(through)).toBeGreaterThan(0.3);
+    // A new renderer sought to the same place is more than full scale out here: its oscillator starts its wave again.
+    expect(furthestApart(patched, through)).toBeLessThan(0.02);
+  });
+
+  it("plays on at a track's new volume", () => {
+    const held = { ...(SID_PRESETS[0] as SidInstrument), id: "held", adsr: { attack: 0, decay: 0, sustain: 15, release: 0 } };
+    const song = sidVoiceSong(held, [{ startRow: 0, lengthRows: 16 }], 16);
+    const before = new SongRenderer(song, { sampleRate: SAMPLE_RATE });
+    before.render(FRAME);
+
+    const { taken, patched } = heardAfter(song, louder(song, song.tracks[0].volume / 2));
+
+    expect(taken).toBe(true);
+    // Half of what it was. Not sample for sample half: the filter that takes out the standing level settles to the new one.
+    const ratio = rmsLevel(patched.subarray(TICK)) / rmsLevel(before.render(5 * TICK).left.subarray(TICK));
+    expect(ratio).toBeGreaterThan(0.45);
+    expect(ratio).toBeLessThan(0.55);
+  });
+
+  it("takes on the edited song's notes, tempo and length", () => {
+    const song = audibleSong({ loopMode: "untilNext", lengthBars: 1 });
+    const edited = { ...song, tempo: { ...song.tempo, bpm: 120 }, lengthBars: 2 };
+    const playing = new SongRenderer(song, { sampleRate: SAMPLE_RATE });
+    playing.render(FRAME);
+
+    expect(playing.patch(edited, FRAME)).toBe(true);
+
+    const fresh = new SongRenderer(edited, { sampleRate: SAMPLE_RATE });
+    expect([playing.ticksPerRow, playing.totalTicks, playing.totalFrames, playing.songEndFrame]).toEqual([fresh.ticksPerRow, fresh.totalTicks, fresh.totalFrames, fresh.songEndFrame]);
+  });
+
+  it("lets a muted track be heard again where its note has got to, not struck again", () => {
+    // Struck, and gone within a few hundredths of a second, though the key stays down.
+    const pluck = { ...(SID_PRESETS[0] as SidInstrument), id: "pluck", adsr: { attack: 0, decay: 2, sustain: 0, release: 0 } };
+    const song = sidVoiceSong(pluck, [{ startRow: 0, lengthRows: 16 }], 16);
+    const muted = { ...song, tracks: song.tracks.map((track) => ({ ...track, muted: true })) };
+
+    const { taken, patched } = heardAfter(muted, song);
+
+    expect(taken).toBe(true);
+    expect(peakLevel(patched)).toBeLessThan(0.01);
+  });
+
+  it("lets a muted track that is holding a note be heard again", () => {
+    const held = { ...(SID_PRESETS[0] as SidInstrument), id: "held", adsr: { attack: 0, decay: 0, sustain: 15, release: 0 } };
+    const song = sidVoiceSong(held, [{ startRow: 0, lengthRows: 16 }], 16);
+    const muted = { ...song, tracks: song.tracks.map((track) => ({ ...track, muted: true })) };
+
+    const { patched, through } = heardAfter(muted, song);
+
+    expect(rmsLevel(patched.subarray(TICK))).toBeGreaterThan(0.8 * rmsLevel(through.subarray(TICK)));
+  });
+
+  it.each([
+    ["a chip's clock is changed", (song: ReturnType<typeof audibleSong>) => ({ ...song, tracks: song.tracks.map((track) => ({ ...track, chipConfig: { ...track.chipConfig, clockHz: 2_000_000 } })) })],
+    ["a track is added", (song: ReturnType<typeof audibleSong>) => ({ ...song, tracks: [...song.tracks, sidTrack({ id: "added" })] })],
+    ["a track is taken away", (song: ReturnType<typeof audibleSong>) => ({ ...song, tracks: [] })],
+    ["a track is replaced by another", (song: ReturnType<typeof audibleSong>) => ({ ...song, tracks: song.tracks.map((track) => ({ ...track, id: "other" })) })],
+  ])("does not take a song in which %s: that needs chips of its own", (_what, edit) => {
+    const song = audibleSong();
+    const playing = new SongRenderer(song, { sampleRate: SAMPLE_RATE });
+
+    expect(playing.patch(edit(song) as typeof song, 0)).toBe(false);
+  });
+});
+
 describe("SongRenderer — the Buzz Bass", () => {
   it("sounds at the pitch of its note, where it sounded an octave below", () => {
     // A-2, 110 Hz, held for half a second.

@@ -28,6 +28,13 @@ export type WorkerCommand =
       /** Render only this track, for stem export. */
       soloTrackId?: TrackId;
     }
+  /**
+   * Take an edited song and go on from `frame`: what an edit made while
+   * playing sends. The renderer in use is kept, and its chips with it, where
+   * the edit leaves the chips as they were; otherwise this is a `load` and a
+   * `seek`. Answered with `loaded`.
+   */
+  | { type: "patch"; generation: number; song: Song; sampleRate: number; quality: QualityTier; frame: number }
   /** Render the next `frames` samples from wherever the renderer stands. */
   | { type: "render"; generation: number; chunkId: number; frames: number }
   /** Restart from a frame. Chips reset and the event layer replays. */
