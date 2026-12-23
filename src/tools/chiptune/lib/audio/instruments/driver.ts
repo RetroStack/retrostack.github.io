@@ -97,6 +97,13 @@ function effectivePitch(note: VoiceNote, frameRate: number): number {
  */
 export class AyDriver implements ChipDriver {
   private frameWarnings: DriverWarning[] = [];
+  /**
+   * Set by a reset: the chip is back on its power-on envelope shape, so the
+   * next note on the envelope needs its own written even if it is past its
+   * first tick. A seek, or an edit made while the song plays, lands in the
+   * middle of notes, and one on the envelope fell silent until its next.
+   */
+  private shapeIsStale = false;
 
   constructor(
     private readonly chip: RegisterSink,
@@ -109,6 +116,7 @@ export class AyDriver implements ChipDriver {
 
   reset(): void {
     this.frameWarnings = [];
+    this.shapeIsStale = true;
     this.chip.reset();
   }
 
@@ -204,7 +212,10 @@ export class AyDriver implements ChipDriver {
     this.chip.write(12, (period >> 8) & 0xff);
     // Rewriting the shape register restarts the envelope, which is how it is
     // retriggered per note.
-    if (note.tick === 0) this.chip.write(13, envelope.shape & 0x0f);
+    if (note.tick === 0 || this.shapeIsStale) {
+      this.chip.write(13, envelope.shape & 0x0f);
+      this.shapeIsStale = false;
+    }
   }
 }
 

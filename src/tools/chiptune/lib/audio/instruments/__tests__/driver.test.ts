@@ -257,6 +257,64 @@ describe("AyDriver — the end of a note", () => {
   });
 });
 
+/*
+ * Writing the envelope's shape register is what starts the generator, and it
+ * is written at a note's first tick. After a reset - a seek, or an edit made
+ * while the song plays - a note already sounding is past that tick, and the
+ * chip is back on its power-on shape: the note fell silent.
+ */
+describe("AyDriver — the hardware envelope after a reset", () => {
+  const buzz = findPreset("ay-buzz-bass") as AyInstrument;
+
+  function recordingAy() {
+    const chip = new AyChip(AY_CONFIG);
+    const shapes: number[] = [];
+    const driver = new AyDriver(
+      {
+        write: (register, value) => {
+          if (register === 13) shapes.push(value);
+          chip.write(register, value);
+        },
+        reset: () => chip.reset(),
+      },
+      AY_CONFIG,
+    );
+    return { driver, shapes };
+  }
+
+  it("starts the generator again for a note that is already sounding", () => {
+    const { driver, shapes } = recordingAy();
+    driver.applyFrame([note(buzz, { tick: 0 })], FRAME_RATE);
+    shapes.length = 0;
+
+    driver.reset();
+    driver.applyFrame([note(buzz, { tick: 7 })], FRAME_RATE);
+
+    expect(shapes).toEqual([buzz.hardwareEnvelope.shape]);
+  });
+
+  it("does so once: the note's later frames leave the envelope running", () => {
+    const { driver, shapes } = recordingAy();
+    driver.reset();
+    driver.applyFrame([note(buzz, { tick: 7 })], FRAME_RATE);
+    shapes.length = 0;
+
+    driver.applyFrame([note(buzz, { tick: 8 })], FRAME_RATE);
+    driver.applyFrame([note(buzz, { tick: 9 })], FRAME_RATE);
+
+    expect(shapes).toEqual([]);
+  });
+
+  it("writes the shape once for a note that starts on the frame after a reset", () => {
+    const { driver, shapes } = recordingAy();
+    driver.reset();
+
+    driver.applyFrame([note(buzz, { tick: 0 })], FRAME_RATE);
+
+    expect(shapes).toEqual([buzz.hardwareEnvelope.shape]);
+  });
+});
+
 describe("AyDriver — shared hardware", () => {
   it("hands the envelope generator to the first voice that asks", () => {
     const { chip, driver } = makeAy();

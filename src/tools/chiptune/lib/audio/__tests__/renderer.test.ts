@@ -450,6 +450,56 @@ describe("SongRenderer — seek", () => {
     expect(rmsLevel(afterSeek.left)).toBeCloseTo(rmsLevel(continued.left), 1);
   });
 
+  /*
+   * The AY's envelope generator starts when its shape register is written,
+   * and the driver writes that at a note's first tick only. A seek resets the
+   * chip and lands past that tick, so a note on the envelope - the Buzz Bass -
+   * found the generator stopped: seeking into it, or editing the song while
+   * it played, left it silent until its next note.
+   */
+  describe("into a note on the hardware envelope", () => {
+    function envelopeSong(instrument: AyInstrument) {
+      const pattern = makePattern({
+        lengthRows: 32,
+        notes: [makeNote({ id: "n", startRow: 0, lengthRows: 32, pitch: 36, instrumentId: instrument.id })],
+      });
+      return makeSong({
+        tempo: { bpm: 240, rowsPerBeat: 4, beatsPerBar: 4, swing: 0 },
+        tracks: [ayTrack({ id: "ay", clips: [makeClip(pattern.id, { startRow: 0 })] })],
+        patterns: { [pattern.id]: pattern },
+        instruments: { [instrument.id]: instrument },
+      });
+    }
+
+    it("goes on sounding, as it does when played up to that point", () => {
+      const song = envelopeSong(findPreset("ay-buzz-bass") as AyInstrument);
+      const straight = new SongRenderer(song, { sampleRate: SAMPLE_RATE });
+      straight.render(16 * SAMPLES_PER_ROW);
+      const continued = rmsLevel(straight.render(2 * SAMPLES_PER_ROW).left);
+
+      const sought = new SongRenderer(song, { sampleRate: SAMPLE_RATE });
+      sought.seek(16 * SAMPLES_PER_ROW);
+      const afterSeek = rmsLevel(sought.render(2 * SAMPLES_PER_ROW).left);
+
+      expect(continued).toBeGreaterThan(0.01);
+      expect(afterSeek).toBeGreaterThan(continued / 2);
+    });
+
+    it("renders the same after a seek whether in chunks or in one pass", () => {
+      const song = () => envelopeSong(findPreset("ay-buzz-bass") as AyInstrument);
+      const whole = new SongRenderer(song(), { sampleRate: SAMPLE_RATE });
+      whole.seek(16 * SAMPLES_PER_ROW);
+      const one = whole.render(3000).left;
+
+      const chunked = new SongRenderer(song(), { sampleRate: SAMPLE_RATE });
+      chunked.seek(16 * SAMPLES_PER_ROW);
+      const parts = new Float32Array(3000);
+      for (let written = 0; written < 3000; written += 257) parts.set(chunked.render(Math.min(257, 3000 - written)).left, written);
+
+      expect(Array.from(parts)).toEqual(Array.from(one));
+    });
+  });
+
   it("clamps a negative seek to the start", () => {
     const renderer = new SongRenderer(audibleSong(), { sampleRate: SAMPLE_RATE });
     const first = Array.from(renderer.render(1000).left);

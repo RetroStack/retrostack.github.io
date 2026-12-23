@@ -1788,6 +1788,9 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune Studio, AY: a note on the hardware envelope (the Buzz Bass)
+  goes on sounding after a seek into it, or an edit made while the song
+  plays. It fell silent until its next note.
 - Chiptune Studio: a built-in song can no longer be marked changed. Its
   pattern Length and clip Pattern are locked like its other controls,
   and its tempo box sets the tempo it is heard at without changing the
