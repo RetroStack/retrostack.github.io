@@ -51,7 +51,7 @@ export interface SequencedSong {
  * song referencing a deleted instrument still plays and the problem is audible
  * rather than silent.
  */
-function resolveInstrument(song: Song, track: Track, note: Note): Instrument {
+export function resolveInstrument(song: Song, track: Track, note: Note): Instrument {
   const fromSong = song.instruments[note.instrumentId];
   if (fromSong && fromSong.chip === track.chip) return fromSong;
 

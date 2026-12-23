@@ -17,7 +17,7 @@ import type { UseSongExportResult } from "@/tools/chiptune/hooks/useSongExport";
 import { describeSong } from "@/tools/chiptune/lib/agent/describe";
 import { EXPORT_SPECS } from "@/tools/chiptune/lib/agent/library/specs";
 import { goToBinding } from "@/tools/chiptune/lib/agent/navigation";
-import { RELEASE_TAIL_TICKS, RENDER_FRAME_RATE } from "@/tools/chiptune/lib/audio/renderer";
+import { RENDER_FRAME_RATE, songReleaseTailTicks } from "@/tools/chiptune/lib/audio/renderer";
 import { buildMidiFile, buildVgmFiles, EXPORT_SAMPLE_RATE, type ExportFormat } from "@/tools/chiptune/lib/export/build";
 import { logSongRegisters } from "@/tools/chiptune/lib/export/registerLog";
 import { vgmCoverage } from "@/tools/chiptune/lib/export/vgm";
@@ -37,7 +37,7 @@ export interface ExportAgentState {
 
 /** Seconds the export covers: the song, plus the tail that lets the last notes ring out. */
 function exportSeconds(song: Song): number {
-  return rowsToSeconds(resolveSongEndRow(song), song.tempo) + RELEASE_TAIL_TICKS / RENDER_FRAME_RATE;
+  return rowsToSeconds(resolveSongEndRow(song), song.tempo) + songReleaseTailTicks(song) / RENDER_FRAME_RATE;
 }
 
 export function useExportAgentTools(state: ExportAgentState): void {

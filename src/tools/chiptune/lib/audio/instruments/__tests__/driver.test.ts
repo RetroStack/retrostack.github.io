@@ -582,6 +582,64 @@ describe("SidDriver — envelope and gating", () => {
     });
   });
 
+  /*
+   * A voice the renderer has given up, or is preparing, still sounds while its
+   * envelope falls: its waveform is left on. It was taken out of the filter at
+   * that moment all the same, since only a voice with a note was routed.
+   */
+  describe("a voice that still sounds without a note", () => {
+    const FILTER_ROUTING = 0x17;
+    const filtered = () => sidInstrument({ routeThroughFilter: true, adsr: { attack: 0, decay: 0, sustain: 15, release: 13 } });
+
+    it("stays in the filter once the renderer has given it up", () => {
+      const { chip, driver } = makeSid();
+      driver.applyFrame([note(filtered())], FRAME_RATE);
+      expect(chip.read(FILTER_ROUTING) & 0b001).toBe(0b001);
+
+      driver.applyFrame([null], FRAME_RATE);
+
+      expect(chip.read(FILTER_ROUTING) & 0b001).toBe(0b001);
+    });
+
+    it("stays in the filter while it is prepared for its next note", () => {
+      const { chip, driver } = makeSid();
+      driver.applyFrame([note(filtered(), { tick: 4 })], FRAME_RATE);
+
+      driver.applyFrame([note(filtered(), { tick: 5 })], FRAME_RATE, [true, false, false]);
+
+      expect(chip.read(FILTER_ROUTING) & 0b001).toBe(0b001);
+    });
+
+    it("stays out of the filter if its instrument was never in it", () => {
+      const { chip, driver } = makeSid();
+      driver.applyFrame([note(sidInstrument({ routeThroughFilter: false })), note(filtered())], FRAME_RATE);
+
+      driver.applyFrame([null, null], FRAME_RATE);
+
+      expect(chip.read(FILTER_ROUTING) & 0b011).toBe(0b010);
+    });
+
+    it("follows the next note's instrument, in or out", () => {
+      const { chip, driver } = makeSid();
+      driver.applyFrame([note(filtered())], FRAME_RATE);
+      driver.applyFrame([note(sidInstrument({ routeThroughFilter: false }))], FRAME_RATE);
+
+      driver.applyFrame([null], FRAME_RATE);
+
+      expect(chip.read(FILTER_ROUTING) & 0b001).toBe(0);
+    });
+
+    it("is forgotten on a reset, with everything else", () => {
+      const { chip, driver } = makeSid();
+      driver.applyFrame([note(filtered())], FRAME_RATE);
+      driver.reset();
+
+      driver.applyFrame([null], FRAME_RATE);
+
+      expect(chip.read(FILTER_ROUTING) & 0b001).toBe(0);
+    });
+  });
+
   // "Release when the note ends" was stored, shown and served to agents, and read by nothing.
   it("holds the gate past the end of a note whose instrument does not release there", () => {
     const { chip, driver } = makeSid();

@@ -147,6 +147,21 @@ describe("the export view", () => {
     expect(screen.getByText(/0:0[3-9]/)).toBeInTheDocument();
   });
 
+  it("counts a slow SID release in the estimate, since the file runs until it is over", async () => {
+    // The bass's release at its slowest: twenty-four seconds, where the tail is otherwise 2.56.
+    const song = twoChipSong();
+    const slow = Object.fromEntries(
+      Object.entries(song.instruments).map(([id, instrument]) => [
+        id,
+        instrument.chip === "sid" ? { ...instrument, adsr: { ...instrument.adsr, release: 15 } } : instrument,
+      ]),
+    );
+
+    await open({ ...song, instruments: slow });
+
+    expect(screen.getByText(/0:2[4-5]/)).toBeInTheDocument();
+  });
+
   it("offers every format", async () => {
     await open();
 

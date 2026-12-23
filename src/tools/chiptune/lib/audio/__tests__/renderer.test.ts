@@ -495,6 +495,88 @@ describe("SongRenderer — SID notes start on their tick", () => {
   });
 });
 
+/*
+ * A released note is fed to its voice for a while longer, so that its release
+ * is heard, and the song runs that much past its last row. The while was 128
+ * ticks for everything: 2.56 seconds. A SID's four slowest releases take 3, 9,
+ * 15 and 24 seconds, so a note with one of them was dropped from its voice
+ * part of the way down - leaving the filter as it went - and at the end of a
+ * song the file was cut off while it still sounded.
+ */
+describe("SongRenderer — a SID release slower than the tail", () => {
+  const TICK = SAMPLE_RATE / 50;
+  const OLD_TAIL_TICKS = 128;
+  // Release 13 takes nine seconds from full level. Through the filter, as a pad would be.
+  const slow = (overrides: Partial<SidInstrument> = {}): SidInstrument => ({
+    ...(SID_PRESETS[0] as SidInstrument),
+    id: "slow",
+    adsr: { attack: 0, decay: 0, sustain: 15, release: 13 },
+    routeThroughFilter: true,
+    gateOffOnNoteEnd: true,
+    ...overrides,
+  });
+  /** One note over the first row of a one-row song, so the song ends where the release starts. */
+  const oneRow = (instrument: SidInstrument) => sidVoiceSong(instrument, [{ startRow: 0, lengthRows: 1 }], 1);
+  const tailSeconds = (song: ReturnType<typeof oneRow>) => {
+    const renderer = new SongRenderer(song, { sampleRate: SAMPLE_RATE });
+    return (renderer.totalFrames - renderer.songEndFrame) / SAMPLE_RATE;
+  };
+
+  it("runs the song on until the slowest release in it is over", () => {
+    // Nine seconds at the datasheet's clock, a little more at a PAL machine's.
+    expect(tailSeconds(oneRow(slow()))).toBeGreaterThanOrEqual(9);
+    expect(tailSeconds(oneRow(slow()))).toBeLessThan(9.5);
+  });
+
+  // The 128 ticks, counted from the tick the song's last row ends in: this song's row ends inside its fourth.
+  const OLD_TAIL_SECONDS = ((4 + OLD_TAIL_TICKS) * TICK - SAMPLES_PER_ROW) / SAMPLE_RATE;
+
+  it("leaves a song of quicker releases the length it had", () => {
+    // Every preset's release is over within the 128 ticks.
+    for (const preset of SID_PRESETS) {
+      expect([preset.id, tailSeconds(oneRow(preset as SidInstrument))]).toEqual([preset.id, OLD_TAIL_SECONDS]);
+    }
+    // And an AY song has no release to wait for.
+    const ay = new SongRenderer(audibleSong(), { sampleRate: SAMPLE_RATE });
+    expect(ay.totalTicks - Math.ceil(ay.songEndFrame / TICK)).toBe(OLD_TAIL_TICKS);
+  });
+
+  it("never runs on for more than twenty-five seconds, whatever the chip's clock", () => {
+    // Release 15 is twenty-four seconds; on a chip clocked at half speed it would be forty-eight.
+    const song = oneRow(slow({ adsr: { attack: 0, decay: 0, sustain: 15, release: 15 } }));
+    const halfSpeed = { ...song, tracks: song.tracks.map((track) => ({ ...track, chipConfig: { ...track.chipConfig, clockHz: 500_000 } })) };
+
+    expect(tailSeconds(song)).toBeGreaterThanOrEqual(24);
+    expect(tailSeconds(halfSpeed)).toBeGreaterThanOrEqual(25);
+    expect(tailSeconds(halfSpeed)).toBeLessThan(25 + 1 / 50);
+  });
+
+  it("does not wait for the release of a note that holds at its end, which starts when the voice is given up", () => {
+    expect(tailSeconds(oneRow(slow({ gateOffOnNoteEnd: false })))).toBe(OLD_TAIL_SECONDS);
+  });
+
+  it("keeps the note on its voice, and in the filter, past where the tail used to end", () => {
+    const song = oneRow(slow());
+    const renderer = new SongRenderer(song, { sampleRate: SAMPLE_RATE });
+    // As far as a few ticks past the old tail's end.
+    const audio = renderer.render(renderer.songEndFrame + (OLD_TAIL_TICKS + 8) * TICK).left;
+    /** How bright a tick is: the level of what changes from one sample to the next, which a low-pass filter takes away. */
+    const brightness = (ticks: number) => {
+      const from = renderer.songEndFrame + ticks * TICK;
+      const edges = new Float32Array(TICK - 1);
+      for (let index = 1; index < TICK; index++) edges[index - 1] = audio[from + index] - audio[from + index - 1];
+      return rmsLevel(edges);
+    };
+
+    // A release of nine seconds falls by a percent or so in a tick. Leaving the filter is a step.
+    const before = brightness(OLD_TAIL_TICKS - 2);
+    const after = brightness(OLD_TAIL_TICKS + 4);
+    expect(before).toBeGreaterThan(0.0005);
+    expect(after / before).toBeGreaterThan(0.8);
+    expect(after / before).toBeLessThan(1.05);
+  }, 120_000);
+});
+
 describe("SongRenderer — a SID note that does not release at its end", () => {
   // Sustains at full level, and falls away in about a tenth of a second once released.
   const organ = { ...(SID_PRESETS[0] as SidInstrument), id: "held", adsr: { attack: 0, decay: 0, sustain: 15, release: 4 } };

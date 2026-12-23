@@ -41,6 +41,12 @@ export const ATTACK_TIMES_MS = [
   2, 8, 16, 24, 38, 56, 68, 80, 100, 250, 500, 800, 1000, 3000, 5000, 8000,
 ] as const;
 
+/**
+ * Release durations in milliseconds for rate values 0-15: the datasheet's
+ * decay/release column, which is three times its attack column throughout.
+ */
+export const RELEASE_TIMES_MS = ATTACK_TIMES_MS.map((milliseconds) => milliseconds * 3);
+
 /** The clock the datasheet's timings are quoted at. */
 export const DATASHEET_CLOCK_HZ = 1000000;
 

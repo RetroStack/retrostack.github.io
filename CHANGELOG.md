@@ -1788,6 +1788,15 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune Studio, SID: a slow release is heard to its end. A note
+  whose release is one of the four slowest (3 to 24 seconds) was
+  dropped from its voice after 2.56 seconds, and at the end of a song
+  the file was cut off there. The song now runs until its slowest
+  release is over (25 seconds at most), and the export page's estimate
+  counts it. A voice that still sounds without a note, or while it is
+  prepared for the next, stays in the filter its note was in.
+  (Changed output: songs with such an instrument export longer; no
+  preset has one.)
 - Chiptune Studio: a second share link opened over the first shows the
   second song. The shared page read the address once, and kept showing
   (and would have saved) the first.

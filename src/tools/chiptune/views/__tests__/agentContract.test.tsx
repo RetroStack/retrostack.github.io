@@ -495,6 +495,16 @@ runAgentContracts({
 });
 
 const duet = { ...twoChipSong(), metadata: { id: "duet", name: "Duet", createdAt: 0, updatedAt: 0 } };
+/** The duet with its bass's release at the SID's slowest: twenty-four seconds. */
+const slowDuet = {
+  ...duet,
+  instruments: Object.fromEntries(
+    Object.entries(duet.instruments).map(([id, instrument]) => [
+      id,
+      instrument.chip === "sid" ? { ...instrument, adsr: { ...instrument.adsr, release: 15 } } : instrument,
+    ]),
+  ),
+};
 /** A second song, of one AY track, for the export page opened for several. */
 const solo = makeSong({ metadata: { id: "solo", name: "Solo", createdAt: 0, updatedAt: 0 }, tracks: [ayTrack()] });
 const downloads = () => jest.mocked(triggerDownload).mock.calls.map(([, name]) => name);
@@ -512,7 +522,8 @@ runAgentContracts({
   render: () => {
     // The library's Export sends every selected song here; those cases say "several songs".
     const several = expect.getState().currentTestName?.includes("several songs") ?? false;
-    storageRef.current = createStorageDouble(several ? [toStored(duet), toStored(solo)] : [toStored(duet)]);
+    const slow = expect.getState().currentTestName?.includes("slow release") ?? false;
+    storageRef.current = createStorageDouble(several ? [toStored(duet), toStored(solo)] : [toStored(slow ? slowDuet : duet)]);
     searchParams.current = new URLSearchParams(several ? "id=duet,solo" : "id=duet");
     return <ExportPage />;
   },
@@ -535,6 +546,14 @@ runAgentContracts({
           expect(options.stemFiles).toBe(2);
           expect(options.vgm.includedTracks).toEqual([duet.tracks[0].name]);
           expect(options.vgm.excludedTracks).toEqual([{ name: duet.tracks[1].name, reason: expect.stringMatching(/SID/) }]);
+        },
+      },
+      {
+        // The file runs until the slowest release in the song is over, and the tool says how long that is.
+        name: "counts a slow release in how long the file runs",
+        input: {},
+        assert: (result) => {
+          expect(resultOf<{ seconds: number }>(result).seconds).toBeGreaterThanOrEqual(24);
         },
       },
       {

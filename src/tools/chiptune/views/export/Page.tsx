@@ -13,7 +13,7 @@ import { logSongRegisters, type LoggedTrack } from "@/tools/chiptune/lib/export/
 import { vgmCoverage, type ExcludedTrack } from "@/tools/chiptune/lib/export/vgm";
 import { resolveSongEndRow } from "@/tools/chiptune/lib/model/arrangement";
 import { rowsToSeconds } from "@/tools/chiptune/lib/model/position";
-import { RELEASE_TAIL_TICKS, RENDER_FRAME_RATE } from "@/tools/chiptune/lib/audio/renderer";
+import { RENDER_FRAME_RATE, songReleaseTailTicks } from "@/tools/chiptune/lib/audio/renderer";
 import { formatDuration } from "@/tools/chiptune/lib/library/listItem";
 import { QUALITY_LABELS, EXPORT_QUALITY } from "@/tools/chiptune/lib/playback/quality";
 import { fromSerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
@@ -143,14 +143,14 @@ export function Page() {
       /*
        * The last row is not the end of the file.
        *
-       * `SongRenderer` runs `RELEASE_TAIL_TICKS` past the final row so notes can
-       * finish their release — 128 ticks at 50 per second, so 2.56 seconds. The
-       * estimate left it out, and on a short song that is most of the difference:
-       * Blip Test was shown as 0:08 and about 1.3 MB against an actual 10.56s and
-       * 1,862,828 bytes, 32% under.
+       * `SongRenderer` runs on past the final row so notes can finish their
+       * release — 128 ticks at 50 per second, so 2.56 seconds, or as long as the
+       * slowest SID release in the song takes. The estimate left it out, and on
+       * a short song that is most of the difference: Blip Test was shown as 0:08
+       * and about 1.3 MB against an actual 10.56s and 1,862,828 bytes, 32% under.
        */
       const seconds =
-        rowsToSeconds(resolveSongEndRow(song), song.tempo) + RELEASE_TAIL_TICKS / RENDER_FRAME_RATE;
+        rowsToSeconds(resolveSongEndRow(song), song.tempo) + songReleaseTailTicks(song) / RENDER_FRAME_RATE;
       const frames = Math.ceil(seconds * EXPORT_SAMPLE_RATE);
       const perFile = estimateWavBytes(frames, 2, bitDepth);
       const files = stems ? Math.max(1, song.tracks.length) : 1;

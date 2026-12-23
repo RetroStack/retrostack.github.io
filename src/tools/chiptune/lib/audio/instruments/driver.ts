@@ -259,6 +259,15 @@ export function sidHighestPitch(clockHz: number): number {
 export class SidDriver implements ChipDriver {
   private frameWarnings: DriverWarning[] = [];
   private readonly previousControl = new Uint8Array(3);
+  /**
+   * Whether each voice's last note went through the filter.
+   *
+   * A voice with no note, or one being prepared for its next, still sounds
+   * while its envelope falls, since its waveform is left on. It stays where
+   * its note put it: only a voice with a note used to be routed, so the tail
+   * of every filtered note jumped out of the filter.
+   */
+  private readonly filtered = [false, false, false];
 
   constructor(
     private readonly chip: RegisterSink,
@@ -272,6 +281,7 @@ export class SidDriver implements ChipDriver {
   reset(): void {
     this.frameWarnings = [];
     this.previousControl.fill(0);
+    this.filtered.fill(false);
     this.chip.reset();
   }
 
@@ -303,6 +313,7 @@ export class SidDriver implements ChipDriver {
         const held = this.previousControl[voice] & ~CONTROL_GATE;
         this.chip.write(base + 4, held);
         this.previousControl[voice] = held;
+        if (this.filtered[voice]) routing |= 1 << voice;
         continue;
       }
 
@@ -312,6 +323,7 @@ export class SidDriver implements ChipDriver {
         const held = this.previousControl[voice] & ~CONTROL_GATE;
         this.chip.write(base + 4, held);
         this.previousControl[voice] = held;
+        if (this.filtered[voice]) routing |= 1 << voice;
         continue;
       }
 
@@ -368,6 +380,7 @@ export class SidDriver implements ChipDriver {
       this.chip.write(base + 4, control);
       this.previousControl[voice] = control;
 
+      this.filtered[voice] = instrument.routeThroughFilter;
       if (instrument.routeThroughFilter) routing |= 1 << voice;
     }
 

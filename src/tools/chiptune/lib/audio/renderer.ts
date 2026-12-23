@@ -22,23 +22,69 @@
 import type { QualityTier } from "@/core/lib/audio/dsp";
 import { ChipDecimator } from "@/core/lib/audio/dsp";
 import { applySoftLimiter, DcBlocker, mixMonoInto, panGains, peakLevel } from "@/core/lib/audio/mix";
-import type { Song, Track, TrackId } from "@/tools/chiptune/lib/types";
-import { isAyConfig } from "@/tools/chiptune/lib/types";
+import type { ChipConfig, Instrument, Song, Track, TrackId } from "@/tools/chiptune/lib/types";
+import { isAyConfig, isAyInstrument } from "@/tools/chiptune/lib/types";
 import type { ChipCore } from "@/tools/chiptune/lib/audio/chips/types";
 import { AyChip, ayStereoMatrix } from "@/tools/chiptune/lib/audio/chips/ay";
 import { SidChip } from "@/tools/chiptune/lib/audio/chips/sid";
 import type { ChipDriver, DriverWarning, RegisterSink, VoiceNote } from "@/tools/chiptune/lib/audio/instruments/driver";
 import { AyDriver, SidDriver } from "@/tools/chiptune/lib/audio/instruments/driver";
-import { audibleTrackIds, sequenceSong, type SequencedNote } from "@/tools/chiptune/lib/audio/sequencer";
+import { audibleTrackIds, resolveInstrument, sequenceSong, type SequencedNote } from "@/tools/chiptune/lib/audio/sequencer";
+import { DATASHEET_CLOCK_HZ, RELEASE_TIMES_MS } from "@/tools/chiptune/lib/audio/chips/sidEnvelope";
 import { VOICES_PER_CHIP } from "@/tools/chiptune/lib/types";
 
 /**
- * How long a voice keeps being fed its released note before it is truly idle.
+ * How long a voice keeps being fed its released note before it is truly idle,
+ * at the least.
  *
- * Long enough for the slowest SID release and the longest volume macro tail;
- * short enough that a voice frees up for reuse promptly.
+ * Long enough for the longest volume macro tail and all but the four slowest
+ * SID releases, which `releaseTailTicks` allows for.
  */
 export const RELEASE_TAIL_TICKS = 128;
+
+/** The longest a release is waited for. A SID's slowest is twenty-four seconds at its usual clock. */
+const LONGEST_RELEASE_TAIL_SECONDS = 25;
+
+/**
+ * How long a voice keeps being fed a released note of this instrument.
+ *
+ * `RELEASE_TAIL_TICKS`, unless it is a SID instrument whose release takes
+ * longer: rates 12 to 15 take 3, 9, 15 and 24 seconds. A note with one of
+ * them was dropped from its voice part of the way down, and at the end of a
+ * song the file was cut off while it still sounded.
+ *
+ * An instrument that holds at its note's end is not waited for. Its release
+ * starts when the voice is given up, which is what this number decides.
+ */
+export function releaseTailTicks(instrument: Instrument, chipConfig: ChipConfig): number {
+  if (isAyInstrument(instrument) || isAyConfig(chipConfig) || !instrument.gateOffOnNoteEnd) return RELEASE_TAIL_TICKS;
+
+  // The datasheet's times are at its own clock; a slower chip takes longer over the same count.
+  const seconds = (RELEASE_TIMES_MS[instrument.adsr.release & 0x0f] / 1000) * (DATASHEET_CLOCK_HZ / Math.max(1, chipConfig.clockHz));
+  return Math.max(RELEASE_TAIL_TICKS, Math.ceil(Math.min(LONGEST_RELEASE_TAIL_SECONDS, seconds) * RENDER_FRAME_RATE));
+}
+
+/**
+ * How far past its last row a song runs: the longest tail among the
+ * instruments its tracks play.
+ *
+ * Read from the patterns its clips place, not from the notes as sequenced, so
+ * that the export page can ask without laying the song out.
+ */
+export function songReleaseTailTicks(song: Song): number {
+  let longest = RELEASE_TAIL_TICKS;
+  for (const track of song.tracks) {
+    const seen = new Set<string>();
+    for (const clip of track.clips) {
+      for (const note of song.patterns[clip.patternId]?.notes ?? []) {
+        if (seen.has(note.instrumentId)) continue;
+        seen.add(note.instrumentId);
+        longest = Math.max(longest, releaseTailTicks(resolveInstrument(song, track, note), track.chipConfig));
+      }
+    }
+  }
+  return longest;
+}
 
 /**
  * Ticks before a SID note in which its voice is prepared for it.
@@ -149,7 +195,7 @@ export class SongRenderer {
     const audible = audibleTrackIds(song);
 
     const endTick = Math.ceil(sequenced.songEndRow * this.ticksPerRow);
-    this.totalTicks = endTick + RELEASE_TAIL_TICKS;
+    this.totalTicks = endTick + songReleaseTailTicks(song);
     this.totalFrames = Math.ceil(this.totalTicks * this.samplesPerTick);
     this.songEndFrame = Math.round(sequenced.songEndRow * this.ticksPerRow * this.samplesPerTick);
 
@@ -284,7 +330,8 @@ export class SongRenderer {
 
     // Retire anything whose release tail has run out.
     for (const voice of voices) {
-      if (voice.releaseTick !== null && voice.releaseTick > RELEASE_TAIL_TICKS) {
+      if (voice.note === null || voice.releaseTick === null) continue;
+      if (voice.releaseTick > releaseTailTicks(voice.note.instrument, runtime.track.chipConfig)) {
         voice.note = null;
         voice.releaseTick = null;
       }
