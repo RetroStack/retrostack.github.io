@@ -23,7 +23,6 @@ import {
   getAvailableChips,
   getAvailableLocales,
   getAvailableCharacterCounts,
-  getValidSystemsForManufacturers,
   filterInvalidSystems,
   hasActiveFilters,
   createEmptyFilterState,
@@ -924,41 +923,6 @@ describe("getAvailableCharacterCounts", () => {
     const result = getAvailableCharacterCounts(sampleCharacterSets);
     const uniqueSet = new Set(result);
     expect(result.length).toBe(uniqueSet.size);
-  });
-});
-
-// ============================================================================
-// getValidSystemsForManufacturers
-// ============================================================================
-
-describe("getValidSystemsForManufacturers", () => {
-  it("returns all systems when no manufacturer filter", () => {
-    const result = getValidSystemsForManufacturers(sampleCharacterSets, []);
-
-    expect(result.has("Apple II")).toBe(true);
-    expect(result.has("Atari 800")).toBe(true);
-    expect(result.has("C64")).toBe(true);
-  });
-
-  it("returns only systems for specified manufacturers", () => {
-    const result = getValidSystemsForManufacturers(sampleCharacterSets, ["Commodore"]);
-
-    expect(result.has("C64")).toBe(true);
-    expect(result.has("Apple II")).toBe(false);
-    expect(result.has("Atari 800")).toBe(false);
-  });
-
-  it("returns systems for multiple manufacturers", () => {
-    const result = getValidSystemsForManufacturers(sampleCharacterSets, ["Commodore", "Atari"]);
-
-    expect(result.has("C64")).toBe(true);
-    expect(result.has("Atari 800")).toBe(true);
-    expect(result.has("Apple II")).toBe(false);
-  });
-
-  it("returns empty Set for non-existent manufacturer", () => {
-    const result = getValidSystemsForManufacturers(sampleCharacterSets, ["Nintendo"]);
-    expect(result.size).toBe(0);
   });
 });
 

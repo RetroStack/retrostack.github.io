@@ -25,6 +25,8 @@ import {
   type PaginatedResult,
   type IsPinnedFilterValue,
   type OriginFilterValue,
+  countActiveDropdownFilters,
+  hasActiveFilters as checkActiveFilters,
 } from "@/tools/character-editor/lib/library/filters";
 import type { SortDirection, ViewMode } from "@/core/lib/filters/types";
 import { IS_PINNED_OPTIONS } from "@/core/lib/filters/filterOptions";
@@ -280,34 +282,23 @@ export function LibraryFilters({
     onOriginFilterChange,
   ]);
 
-  const hasActiveFilters =
-    searchQuery.length > 0 ||
-    widthFilters.length > 0 ||
-    heightFilters.length > 0 ||
-    characterCountFilters.length > 0 ||
-    manufacturerFilters.length > 0 ||
-    systemFilters.length > 0 ||
-    chipFilters.length > 0 ||
-    localeFilters.length > 0 ||
-    tagFilters.length > 0 ||
-    sourceFilters.length > 0 ||
-    isPinnedFilters.length > 0 ||
-    originFilters.length > 0;
-
-  // Count active dropdown filter categories for badge
-  const activeDropdownFilterCount = [
-    widthFilters.length > 0,
-    heightFilters.length > 0,
-    characterCountFilters.length > 0,
-    manufacturerFilters.length > 0,
-    systemFilters.length > 0,
-    chipFilters.length > 0,
-    localeFilters.length > 0,
-    tagFilters.length > 0,
-    sourceFilters.length > 0,
-    isPinnedFilters.length > 0,
-    originFilters.length > 0,
-  ].filter(Boolean).length;
+  const filterState = {
+    searchQuery,
+    widthFilters,
+    heightFilters,
+    characterCountFilters,
+    manufacturerFilters,
+    systemFilters,
+    chipFilters,
+    localeFilters,
+    tagFilters,
+    sourceFilters,
+    isPinnedFilters,
+    originFilters,
+  };
+  const hasActiveFilters = checkActiveFilters(filterState);
+  // The number on the filter toggle: categories in force, the search aside.
+  const activeDropdownFilterCount = countActiveDropdownFilters(filterState);
 
   // Render tool-specific filter dropdowns
   const renderFilters = useCallback(

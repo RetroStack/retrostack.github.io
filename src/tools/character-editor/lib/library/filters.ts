@@ -110,26 +110,6 @@ export function hasActiveFilters(filters: LibraryFilterState): boolean {
 }
 
 /**
- * Check if any dropdown filters are active (excludes search query)
- * Used to determine if the filter toggle button should show active state
- */
-export function hasActiveDropdownFilters(filters: LibraryFilterState): boolean {
-  return (
-    filters.widthFilters.length > 0 ||
-    filters.heightFilters.length > 0 ||
-    filters.characterCountFilters.length > 0 ||
-    filters.manufacturerFilters.length > 0 ||
-    filters.systemFilters.length > 0 ||
-    filters.chipFilters.length > 0 ||
-    filters.localeFilters.length > 0 ||
-    filters.tagFilters.length > 0 ||
-    filters.sourceFilters.length > 0 ||
-    filters.isPinnedFilters.length > 0 ||
-    filters.originFilters.length > 0
-  );
-}
-
-/**
  * Count the number of active dropdown filter categories
  */
 export function countActiveDropdownFilters(filters: LibraryFilterState): number {
@@ -450,23 +430,6 @@ export function getAvailableOrigins(sets: SerializedCharacterSet[]): OriginFilte
     }
   }
   return Array.from(origins).sort();
-}
-
-/**
- * Get valid systems for the current manufacturer selection
- * Used to clear invalid system filters when manufacturers change
- */
-export function getValidSystemsForManufacturers(
-  sets: SerializedCharacterSet[],
-  manufacturerFilters: string[],
-): Set<string> {
-  const validSystems = getSystemsForManufacturers(
-    sets,
-    manufacturerFilters,
-    (s) => s.metadata.manufacturer,
-    (s) => s.metadata.system,
-  );
-  return new Set(validSystems);
 }
 
 /**

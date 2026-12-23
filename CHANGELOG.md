@@ -2225,6 +2225,11 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- The character library's filter bar takes "is any filter set" and the
+  number on its filter toggle from the filter module's functions,
+  where it had kept a copy of each. Two helpers of that module that
+  nothing used are removed. The bar had no test; it has one now for
+  what it shows per filter category.
 - The character editor's in-memory storage, a test double of 500
   lines, moves out of the product library and beside the tool's other
   test helpers. Dead with nothing but tests behind it, and removed:
