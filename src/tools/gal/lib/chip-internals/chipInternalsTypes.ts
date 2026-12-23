@@ -6,7 +6,7 @@
  */
 
 import type { ControlSuffix } from '@/tools/gal/lib/compiler/constants';
-import type { GalType, JedecData, OLMCConfig, PinInfo, OperatingMode } from '@/tools/gal/lib/compiler/types';
+import type { OLMCConfig } from '@/tools/gal/lib/compiler/types';
 
 /**
  * Fuse state in the AND array.
@@ -37,7 +37,6 @@ export interface ProductTermInfo {
   olmcIndex: number;
   termIndex: number;       // Index within the OLMC
   globalRow: number;       // Row in the fuse matrix
-  numFuses: number;        // Number of columns
   isActive: boolean;       // A term in use: see productTermInfos for what counts
   booleanExpression?: string;
   /** Set on a row that is no term of the output: the OLMC's enable, clock, reset or preset. */
@@ -68,7 +67,6 @@ export interface OLMCDisplayInfo {
   /** What its first rows hold instead of output terms, in row order. */
   controlRows: readonly ControlSuffix[];
   hasActiveOutput: boolean;
-  outputExpression?: string;
 }
 
 /**
@@ -81,10 +79,7 @@ export interface ChipInternalsLayout {
 
   // Input buffer area (left side)
   inputBufferX: number;
-  inputBufferY: number;
   inputBufferWidth: number;
-  inputBufferHeight: number;
-  inputSpacing: number;
 
   // AND array area (center)
   andArrayX: number;
@@ -98,19 +93,7 @@ export interface ChipInternalsLayout {
 
   // OLMC area (right side)
   olmcAreaX: number;
-  olmcAreaY: number;
   olmcBlockWidth: number;
-  olmcBlockHeight: number;
-  olmcSpacing: number;
-
-  // Header area (column labels)
-  headerHeight: number;
-
-  // Margins
-  marginLeft: number;
-  marginRight: number;
-  marginTop: number;
-  marginBottom: number;
 
   // Chip package layout
   leftPinX: number;
@@ -118,7 +101,6 @@ export interface ChipInternalsLayout {
   pinWidth: number;
   pinHeight: number;
   pinSpacing: number;
-  chipPadding: number;
   halfPins: number;
   numPins: number;
 
@@ -135,17 +117,6 @@ export interface ChipInternalsLayout {
 
   // First pin Y position for consistent pin placement
   firstPinY: number;
-}
-
-/**
- * Props for the main ChipInternalsViewer component.
- */
-export interface ChipInternalsViewerProps {
-  galType: GalType;
-  mode?: OperatingMode;
-  jedec: JedecData;
-  pinInfo: PinInfo[];
-  olmcConfigs: OLMCConfig[];
 }
 
 /**

@@ -65,7 +65,6 @@ export function productTermInfos(
         olmcIndex: olmc.index,
         termIndex,
         globalRow,
-        numFuses: numColumns,
         isActive: control ? blown && intact : blown,
         booleanExpression: termExpressions?.get(globalRow),
         ...(control && { control }),

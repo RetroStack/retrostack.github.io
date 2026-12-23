@@ -2225,6 +2225,10 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- The GAL assembler loses what nothing read: five lexer methods no
+  rule called, a token type no token has, six fuse-map constants,
+  twelve layout fields the chip view computed and never drew from,
+  two more unread fields and a second copy of the viewer's props.
 - Five exports of the screensaver that only tests used are removed.
   The tests that used them as probes now read what the screensaver
   itself reads, and the no-web-font rule is checked on the stylesheet,

@@ -126,10 +126,7 @@ export function calculateLayout(galType: GalType): ChipInternalsLayout {
 
     // Input buffer area
     inputBufferX: bufferX,
-    inputBufferY: andArrayY,
     inputBufferWidth: BUFFER_WIDTH,
-    inputBufferHeight: andArrayHeight,
-    inputSpacing: pinSpacing,
 
     // AND array - centered in chip body
     andArrayX,
@@ -143,17 +140,7 @@ export function calculateLayout(galType: GalType): ChipInternalsLayout {
 
     // OLMC area - aligned with AND array
     olmcAreaX,
-    olmcAreaY: andArrayY,
     olmcBlockWidth: OLMC_WIDTH,
-    olmcBlockHeight: 0, // Calculated per OLMC based on product terms
-    olmcSpacing: 4,
-
-    headerHeight,
-
-    marginLeft: MARGIN,
-    marginRight: MARGIN,
-    marginTop: MARGIN,
-    marginBottom: MARGIN,
 
     // Chip package - pins equally spaced on both sides
     leftPinX,
@@ -161,7 +148,6 @@ export function calculateLayout(galType: GalType): ChipInternalsLayout {
     pinWidth: PIN_WIDTH,
     pinHeight: PIN_HEIGHT,
     pinSpacing,
-    chipPadding: CHIP_BODY_PADDING_X,
     halfPins,
     numPins,
 

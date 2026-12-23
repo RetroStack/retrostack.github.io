@@ -56,7 +56,6 @@ export type TokenType =
   | 'SUFFIX'
   | 'NEWLINE'
   | 'DESCRIPTION'
-  | 'COMMENT'
   | 'AR'
   | 'SP'
   | 'EOF';

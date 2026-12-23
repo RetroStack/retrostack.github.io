@@ -36,7 +36,6 @@ import type { GalType, GalChipConfig, OLMCConfig, OLMCPinType, OperatingMode } f
  * - Fuse 2192: SYN bit (mode selection)
  * - Fuse 2193: AC0 bit (mode selection)
  */
-export const LOGIC16 = 0;
 export const XOR16 = 2048;
 export const SIG16 = 2056;
 export const AC116 = 2120;
@@ -49,7 +48,6 @@ export const NUMOFFUSES16 = 2194;
  * GAL20V8 FUSE LOCATIONS
  * Similar layout to GAL16V8 but with more fuses for extra pins.
  */
-export const LOGIC20 = 0;
 export const XOR20 = 2560;
 export const SIG20 = 2568;
 export const AC120 = 2632;
@@ -64,7 +62,6 @@ export const NUMOFFUSES20 = 2706;
  */
 export const LOGIC22V10_SIZE = 5808;
 export const XOR22V10 = 5808;
-export const SYN22V10 = 5809;  // Not actually used - 22V10 has no modes
 export const SIG22V10 = 5828;
 export const NUMOFFUSES22V10 = 5892;
 
@@ -87,12 +84,9 @@ export const ROW_SIZE_20V8 = 64;
 export const ROW_SIZE_22V10 = 132;  // Variable rows per OLMC, but 132 total
 export const ROW_SIZE_20RA10 = 80;  // 80 rows total
 
-export const XOR_SIZE = 8;          // XOR bits for 16V8/20V8
 export const SIG_SIZE = 64;         // Signature is always 64 bits
 export const AC1_SIZE = 8;
 export const PT_SIZE = 64;
-export const SYN_SIZE = 1;
-export const AC0_SIZE = 1;
 
 /**
  * Maximum fuse column addresses (0-based, so add 1 for count).

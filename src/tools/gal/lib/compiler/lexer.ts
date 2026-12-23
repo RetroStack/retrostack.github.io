@@ -105,14 +105,6 @@ export class Lexer {
   }
 
   /**
-   * Get the next character without advancing.
-   */
-  private peekNext(): string {
-    if (this.pos + 1 >= this.source.length) return '\0';
-    return this.source[this.pos + 1];
-  }
-
-  /**
    * Consume and return the current character, advancing position.
    */
   private advance(): string {
@@ -158,34 +150,6 @@ export class Lexer {
    */
   private isAlphaNumeric(char: string): boolean {
     return this.isAlpha(char) || this.isDigit(char);
-  }
-
-  /**
-   * Check if a character is a negation operator (/ or !).
-   */
-  private isNegation(char: string): boolean {
-    return char === '/' || char === '!';
-  }
-
-  /**
-   * Check if a character is an AND operator (* or &).
-   */
-  private isAnd(char: string): boolean {
-    return char === '*' || char === '&';
-  }
-
-  /**
-   * Check if a character is an OR operator (+ or #).
-   */
-  private isOr(char: string): boolean {
-    return char === '+' || char === '#';
-  }
-
-  /**
-   * Check if a character is whitespace (but not newline).
-   */
-  private isWhitespace(char: string): boolean {
-    return char === ' ' || char === '\t';
   }
 
   /**
