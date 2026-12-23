@@ -62,23 +62,10 @@ export interface ICharacterSetStorage extends IEntityStorageExtended<SerializedC
   /** Get all notes for a character set */
   getNotes(id: string): Promise<CharacterSetNote[]>;
 
-  // Search and filter
-  /** Search character sets by text (name, description, source, etc.) */
-  search(query: string): Promise<SerializedCharacterSet[]>;
-  /** Filter character sets by size dimensions */
-  filterBySize(width: number | null, height: number | null): Promise<SerializedCharacterSet[]>;
-  /** Filter character sets by manufacturers (OR logic) */
-  filterByManufacturers(manufacturers: string[]): Promise<SerializedCharacterSet[]>;
-  /** Filter character sets by systems (OR logic) */
-  filterBySystems(systems: string[]): Promise<SerializedCharacterSet[]>;
-
-  // Aggregation queries
+  // Searching and filtering are done over the loaded list, by the functions
+  // in lib/library/filters.ts; storage only answers which sizes there are.
   /** Get unique sizes available in the library */
   getAvailableSizes(): Promise<{ width: number; height: number }[]>;
-  /** Get unique manufacturers available in the library */
-  getAvailableManufacturers(): Promise<string[]>;
-  /** Get unique systems available in the library */
-  getAvailableSystems(): Promise<string[]>;
 }
 
 /**

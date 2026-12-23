@@ -32,8 +32,6 @@ const LIBRARY_ACTIONS: AgentCoverageMap<ActionsOf<UseCharacterLibraryResult>, To
   updateMetadata: { tool: "charrom_update_set" },
   deleteSet: { tool: "charrom_delete_sets" },
   togglePinned: { tool: "charrom_update_set", op: "pinned" },
-  search: { tool: "charrom_list_sets", op: "search" },
-  filterBySize: { tool: "charrom_list_sets", op: "widths, heights" },
   nameExists: { tool: "charrom_list_sets", op: "search" },
 };
 

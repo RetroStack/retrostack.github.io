@@ -272,17 +272,6 @@ describe("VfsCharacterSetStorage", () => {
       bulk.mockRestore();
     });
 
-    it("gives filtered listings their bytes too", async () => {
-      const { storage } = await makeStorage();
-      const original = set({ name: "PET", manufacturer: "Commodore" });
-      original.binaryData = bytesToBase64(new Uint8Array([9, 9, 9, 9]));
-      await storage.save(original);
-
-      const found = await storage.filterByManufacturers(["Commodore"]);
-
-      expect(found[0].binaryData).toBe(original.binaryData);
-    });
-
     it("carries the description into the summary, which the cards show", async () => {
       const { storage } = await makeStorage();
       await storage.save(set({ name: "PET", description: "stock generator" }));
@@ -517,95 +506,7 @@ describe("VfsCharacterSetStorage", () => {
     });
   });
 
-  describe("search and filter", () => {
-    async function withLibrary() {
-      const made = await makeStorage();
-      await made.storage.save(
-        set({ name: "PET", manufacturer: "Commodore", system: "PET", description: "stock" }),
-      );
-      await made.storage.save(set({ name: "VIC", manufacturer: "Commodore", system: "VIC-20" }));
-      await made.storage.save(set({ name: "Apple II", manufacturer: "Apple", system: "Apple II" }));
-      return made;
-    }
-
-    it("matches on name", async () => {
-      const { storage } = await withLibrary();
-      const found = await storage.search("vic");
-      expect(found.map((one) => one.metadata.name)).toEqual(["VIC"]);
-    });
-
-    it("matches on fields that are not the name", async () => {
-      const { storage } = await withLibrary();
-      expect((await storage.search("stock")).map((one) => one.metadata.name)).toEqual(["PET"]);
-      expect(await storage.search("apple")).toHaveLength(1);
-    });
-
-    it("returns everything for an empty query rather than nothing", async () => {
-      const { storage } = await withLibrary();
-      expect(await storage.search("   ")).toHaveLength(3);
-    });
-
-    it("filters by manufacturer", async () => {
-      const { storage } = await withLibrary();
-      const found = await storage.filterByManufacturers(["Commodore"]);
-      expect(found).toHaveLength(2);
-    });
-
-    it("treats several manufacturers as any-of", async () => {
-      const { storage } = await withLibrary();
-      expect(await storage.filterByManufacturers(["Commodore", "Apple"])).toHaveLength(3);
-    });
-
-    it("treats no manufacturer as no filter", async () => {
-      const { storage } = await withLibrary();
-      expect(await storage.filterByManufacturers([])).toHaveLength(3);
-    });
-
-    it("filters by system", async () => {
-      const { storage } = await withLibrary();
-      expect(await storage.filterBySystems(["VIC-20"])).toHaveLength(1);
-      expect(await storage.filterBySystems([])).toHaveLength(3);
-    });
-
-    it("filters by size, on either dimension or both", async () => {
-      const { storage } = await makeStorage();
-      const tall = set({ name: "Tall" });
-      tall.config = { ...tall.config, width: 8, height: 16 };
-      await storage.save(set({ name: "Square" }));
-      await storage.save(tall);
-
-      expect(await storage.filterBySize(8, null)).toHaveLength(2);
-      expect(await storage.filterBySize(null, 16)).toHaveLength(1);
-      expect(await storage.filterBySize(8, 16)).toHaveLength(1);
-      expect(await storage.filterBySize(null, null)).toHaveLength(2);
-    });
-  });
-
   describe("what the filter controls offer", () => {
-    it("lists the manufacturers actually present, sorted and unique", async () => {
-      const { storage } = await makeStorage();
-      await storage.save(set({ name: "A", manufacturer: "Commodore" }));
-      await storage.save(set({ name: "B", manufacturer: "Apple" }));
-      await storage.save(set({ name: "C", manufacturer: "Commodore" }));
-
-      expect(await storage.getAvailableManufacturers()).toEqual(["Apple", "Commodore"]);
-    });
-
-    it("offers no empty entry for sets that named no manufacturer", async () => {
-      const { storage } = await makeStorage();
-      await storage.save(set({ name: "A", manufacturer: "" }));
-
-      expect(await storage.getAvailableManufacturers()).toEqual([]);
-    });
-
-    it("lists the systems present", async () => {
-      const { storage } = await makeStorage();
-      await storage.save(set({ name: "A", system: "PET" }));
-      await storage.save(set({ name: "B", system: "VIC-20" }));
-
-      expect(await storage.getAvailableSystems()).toEqual(["PET", "VIC-20"]);
-    });
-
     it("lists the sizes present, smallest first", async () => {
       const { storage } = await makeStorage();
       const tall = set({ name: "Tall" });

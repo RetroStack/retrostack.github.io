@@ -2225,6 +2225,11 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- The character set storage interface loses six methods nothing
+  called: its own search, three filters and two "which values exist"
+  queries. The library and the agent tools search and filter the
+  loaded list instead, as they always have. The library hook's two
+  wrappers over them go as well.
 - The character editor's localStorage storage class is removed, with
   the factory that was its only user. No page called the factory, and
   no released build stored a set through that class; the sets an

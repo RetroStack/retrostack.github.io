@@ -244,54 +244,6 @@ export class InMemoryCharacterSetStorage implements ICharacterSetStorage {
     return set.metadata.notes ?? [];
   }
 
-  async search(query: string): Promise<SerializedCharacterSet[]> {
-    const all = await this.getAll();
-    const lowerQuery = query.toLowerCase();
-
-    return all.filter(
-      (set) =>
-        set.metadata.name.toLowerCase().includes(lowerQuery) ||
-        set.metadata.description.toLowerCase().includes(lowerQuery) ||
-        set.metadata.source.toLowerCase().includes(lowerQuery) ||
-        set.metadata.manufacturer.toLowerCase().includes(lowerQuery) ||
-        set.metadata.system.toLowerCase().includes(lowerQuery) ||
-        set.metadata.locale.toLowerCase().includes(lowerQuery),
-    );
-  }
-
-  async filterBySize(
-    width: number | null,
-    height: number | null,
-  ): Promise<SerializedCharacterSet[]> {
-    const all = await this.getAll();
-
-    return all.filter((set) => {
-      if (width !== null && set.config.width !== width) return false;
-      if (height !== null && set.config.height !== height) return false;
-      return true;
-    });
-  }
-
-  async filterByManufacturers(manufacturers: string[]): Promise<SerializedCharacterSet[]> {
-    if (manufacturers.length === 0) {
-      return this.getAll();
-    }
-    const all = await this.getAll();
-    const lowerManufacturers = manufacturers.map((m) => m.toLowerCase());
-    return all.filter((set) =>
-      lowerManufacturers.includes(set.metadata.manufacturer.toLowerCase()),
-    );
-  }
-
-  async filterBySystems(systems: string[]): Promise<SerializedCharacterSet[]> {
-    if (systems.length === 0) {
-      return this.getAll();
-    }
-    const all = await this.getAll();
-    const lowerSystems = systems.map((s) => s.toLowerCase());
-    return all.filter((set) => lowerSystems.includes(set.metadata.system.toLowerCase()));
-  }
-
   async getAvailableSizes(): Promise<{ width: number; height: number }[]> {
     const all = await this.getAll();
     const sizeMap = new Map<string, { width: number; height: number }>();
@@ -310,28 +262,6 @@ export class InMemoryCharacterSetStorage implements ICharacterSetStorage {
       if (a.width !== b.width) return a.width - b.width;
       return a.height - b.height;
     });
-  }
-
-  async getAvailableManufacturers(): Promise<string[]> {
-    const all = await this.getAll();
-    const manufacturers = new Set<string>();
-    for (const set of all) {
-      if (set.metadata.manufacturer) {
-        manufacturers.add(set.metadata.manufacturer);
-      }
-    }
-    return Array.from(manufacturers).sort();
-  }
-
-  async getAvailableSystems(): Promise<string[]> {
-    const all = await this.getAll();
-    const systems = new Set<string>();
-    for (const set of all) {
-      if (set.metadata.system) {
-        systems.add(set.metadata.system);
-      }
-    }
-    return Array.from(systems).sort();
   }
 
   async nameExists(name: string, excludeId?: string): Promise<boolean> {

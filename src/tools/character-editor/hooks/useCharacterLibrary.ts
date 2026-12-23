@@ -78,10 +78,6 @@ export interface UseCharacterLibraryResult {
   deleteSet: (id: string) => Promise<void>;
   /** Toggle pinned state of a character set */
   togglePinned: (id: string) => Promise<void>;
-  /** Search character sets */
-  search: (query: string) => Promise<SerializedCharacterSet[]>;
-  /** Filter by size */
-  filterBySize: (width: number | null, height: number | null) => Promise<SerializedCharacterSet[]>;
   /** Get available sizes for filtering */
   availableSizes: { width: number; height: number }[];
   /** Check if name exists */
@@ -295,28 +291,6 @@ export function useCharacterLibrary(
     [storage, refresh],
   );
 
-  // Search character sets
-  const searchSets = useCallback(
-    async (query: string): Promise<SerializedCharacterSet[]> => {
-      if (!query.trim()) {
-        return characterSets;
-      }
-      return storage.search(query);
-    },
-    [storage, characterSets],
-  );
-
-  // Filter by size
-  const filterBySize = useCallback(
-    async (width: number | null, height: number | null): Promise<SerializedCharacterSet[]> => {
-      if (width === null && height === null) {
-        return characterSets;
-      }
-      return storage.filterBySize(width, height);
-    },
-    [storage, characterSets],
-  );
-
   // Check if name exists
   const nameExists = useCallback(
     async (name: string, excludeId?: string): Promise<boolean> => {
@@ -338,8 +312,6 @@ export function useCharacterLibrary(
     updateMetadata,
     deleteSet,
     togglePinned,
-    search: searchSets,
-    filterBySize,
     availableSizes,
     nameExists,
   };

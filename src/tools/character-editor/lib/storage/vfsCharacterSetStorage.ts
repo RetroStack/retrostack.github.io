@@ -5,12 +5,8 @@
  * already speak that interface - the library hook, CRUD, notes, the import and
  * export wizards - keep working unchanged. What moves is where the bytes live.
  *
- * Three things the old store had to do itself and this does not:
+ * Two things the old store had to do itself and this does not:
  *
- * - **Filtering and aggregation.** `filterByManufacturers` and
- *   `getAvailableSystems` were scans over every stored set. They are index
- *   lookups now, so they cost what the answer costs rather than what the
- *   library holds.
  * - **Name uniqueness.** The old store enforced it in code; the filesystem
  *   enforces it structurally, because two files in one folder cannot share a
  *   name.
@@ -42,7 +38,7 @@ import {
   browserLegacySource,
   type LegacyAdoptionOptions,
 } from "@/tools/character-editor/lib/storage/legacyAdoption";
-import type { VfsFacetValue, VfsNode } from "@/core/vfs/lib/types";
+import type { VfsNode } from "@/core/vfs/lib/types";
 import type { ICharacterSetStorage } from "@/tools/character-editor/lib/storage/interfaces";
 import {
   CHARACTER_SET_TOOL_ID,
@@ -348,42 +344,6 @@ export class VfsCharacterSetStorage implements ICharacterSetStorage {
   // Search, filter, aggregate
   // -------------------------------------------------------------------------
 
-  /**
-   * Text search.
-   *
-   * The index matches on name; description and the metadata fields live off
-   * the hot path, so they are matched over the summaries the index returned
-   * rather than by widening what the index holds. Narrowing by type first is
-   * what keeps that from being a scan of the whole filesystem.
-   */
-  async search(query: string): Promise<SerializedCharacterSet[]> {
-    const trimmed = query.trim().toLowerCase();
-    if (!trimmed) return this.getAll();
-
-    const all = await this.getAll();
-    return all.filter((set) => matchesText(set, trimmed));
-  }
-
-  async filterBySize(
-    width: number | null,
-    height: number | null,
-  ): Promise<SerializedCharacterSet[]> {
-    const facets: Record<string, VfsFacetValue[]> = {};
-    if (width !== null) facets.width = [width];
-    if (height !== null) facets.height = [height];
-    return this.read(await this.nodes(facets));
-  }
-
-  async filterByManufacturers(manufacturers: string[]): Promise<SerializedCharacterSet[]> {
-    if (manufacturers.length === 0) return this.getAll();
-    return this.read(await this.nodes({ manufacturer: manufacturers }));
-  }
-
-  async filterBySystems(systems: string[]): Promise<SerializedCharacterSet[]> {
-    if (systems.length === 0) return this.getAll();
-    return this.read(await this.nodes({ system: systems }));
-  }
-
   async getAvailableSizes(): Promise<{ width: number; height: number }[]> {
     const seen = new Map<string, { width: number; height: number }>();
     for (const node of await this.nodes()) {
@@ -393,14 +353,6 @@ export class VfsCharacterSetStorage implements ICharacterSetStorage {
       seen.set(`${width}x${height}`, { width, height });
     }
     return [...seen.values()].sort((a, b) => a.width - b.width || a.height - b.height);
-  }
-
-  async getAvailableManufacturers(): Promise<string[]> {
-    return this.distinct("manufacturer");
-  }
-
-  async getAvailableSystems(): Promise<string[]> {
-    return this.distinct("system");
   }
 
   // -------------------------------------------------------------------------
@@ -413,10 +365,10 @@ export class VfsCharacterSetStorage implements ICharacterSetStorage {
     return node;
   }
 
-  /** Every character set, optionally narrowed by facet. Type first, always. */
-  private async nodes(facets?: Record<string, VfsFacetValue[]>): Promise<readonly VfsNode[]> {
+  /** Every character set. */
+  private async nodes(): Promise<readonly VfsNode[]> {
     const fs = await this.ready();
-    return fs.search({ typeIds: [CHARACTER_SET_TYPE_ID], facets }).nodes;
+    return fs.search({ typeIds: [CHARACTER_SET_TYPE_ID] }).nodes;
   }
 
   /**
@@ -440,15 +392,6 @@ export class VfsCharacterSetStorage implements ICharacterSetStorage {
       if (!file) return toSummary(node);
       return toSerialized(node, file.meta, file.payload.data as Uint8Array);
     });
-  }
-
-  private async distinct(facet: string): Promise<string[]> {
-    const values = new Set<string>();
-    for (const node of await this.nodes()) {
-      const value = node.facets[facet];
-      if (typeof value === "string" && value) values.add(value);
-    }
-    return [...values].sort((a, b) => a.localeCompare(b));
   }
 
   /**
@@ -479,19 +422,6 @@ export class VfsCharacterSetStorage implements ICharacterSetStorage {
       ...(notes === undefined ? {} : { notes }),
     });
   }
-}
-
-function matchesText(set: SerializedCharacterSet, query: string): boolean {
-  const { metadata } = set;
-  return [
-    metadata.name,
-    metadata.description,
-    metadata.source,
-    metadata.manufacturer,
-    metadata.system,
-    metadata.chip,
-    metadata.locale,
-  ].some((field) => field?.toLowerCase().includes(query));
 }
 
 /** Keeps two notes added in the same millisecond apart. */
