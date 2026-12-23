@@ -33,9 +33,6 @@ export const INPUT_BUBBLE_RADIUS = 5;
 /** Radius of the open-collector diamond indicator */
 export const OPEN_COLLECTOR_RADIUS = 5;
 
-/** Length of pin lines */
-export const PIN_LINE_LENGTH = 15;
-
 /** Default tick interval in milliseconds */
 export const DEFAULT_TICK_INTERVAL_MS = 16;
 

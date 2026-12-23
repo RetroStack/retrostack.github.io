@@ -8,7 +8,6 @@
 
 import { DEFAULT_MAX_SNAPSHOTS } from "@/core/lib/storage/snapshotUtils";
 import {
-  SHARED_DB_CONFIG,
   BINARY_EDITOR_STORES,
   createCommonStorageKeys,
   createStorageKey,
@@ -20,12 +19,6 @@ const commonKeys = createCommonStorageKeys(TOOL_NAME);
 // =============================================================================
 // IndexedDB Configuration (from shared config)
 // =============================================================================
-
-/** Shared database name */
-export const DB_NAME = SHARED_DB_CONFIG.name;
-
-/** Shared database version */
-export const DB_VERSION = SHARED_DB_CONFIG.version;
 
 /**
  * Store name for binary documents in IndexedDB
@@ -69,11 +62,6 @@ export const BINARY_EDITOR_STORAGE_KEY_DISPLAY = createStorageKey(TOOL_NAME, "di
 export const BINARY_EDITOR_STORAGE_KEY_RECENT = createStorageKey(TOOL_NAME, "recent");
 
 /**
- * Global bookmarks (not document-specific)
- */
-export const BINARY_EDITOR_STORAGE_KEY_BOOKMARKS = createStorageKey(TOOL_NAME, "bookmarks");
-
-/**
  * Search history
  */
 export const BINARY_EDITOR_STORAGE_KEY_SEARCH_HISTORY = createStorageKey(TOOL_NAME, "search-history");
@@ -82,11 +70,6 @@ export const BINARY_EDITOR_STORAGE_KEY_SEARCH_HISTORY = createStorageKey(TOOL_NA
  * User-defined region templates
  */
 export const BINARY_EDITOR_STORAGE_KEY_TEMPLATES = createStorageKey(TOOL_NAME, "templates");
-
-/**
- * Editor preferences (keyboard shortcuts, UI options)
- */
-export const BINARY_EDITOR_STORAGE_KEY_PREFERENCES = createStorageKey(TOOL_NAME, "preferences");
 
 /**
  * Onboarding/tips state
@@ -121,10 +104,8 @@ export const ALL_BINARY_EDITOR_STORAGE_KEYS = [
   BINARY_EDITOR_STORAGE_KEY_AUTOSAVE,
   BINARY_EDITOR_STORAGE_KEY_DISPLAY,
   BINARY_EDITOR_STORAGE_KEY_RECENT,
-  BINARY_EDITOR_STORAGE_KEY_BOOKMARKS,
   BINARY_EDITOR_STORAGE_KEY_SEARCH_HISTORY,
   BINARY_EDITOR_STORAGE_KEY_TEMPLATES,
-  BINARY_EDITOR_STORAGE_KEY_PREFERENCES,
   BINARY_EDITOR_STORAGE_KEY_ONBOARDING,
   BINARY_EDITOR_STORAGE_KEY_TIPS_OVERLAY,
   BINARY_EDITOR_STORAGE_KEY_SORT_FIELD,

@@ -16,7 +16,6 @@ import { SIGNAL_COLORS, BUS_WIRE_MIXED_COLOR } from "@/tools/logic/lib/constants
 export const JUNCTION_RADIUS = 4;
 
 /** Larger radius for bus junctions */
-export const BUS_JUNCTION_RADIUS = 5;
 
 export interface JunctionProps {
   junction: JunctionType;

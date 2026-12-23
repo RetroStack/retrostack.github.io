@@ -20,6 +20,7 @@ import { DEFAULT_DISPLAY_SETTINGS, Bookmark } from "@/tools/binary-editor/lib/ty
 import { createDocumentFromFile } from "@/tools/binary-editor/lib/types";
 import { bytesForEditor } from "@/tools/binary-editor/lib/import/openFile";
 import { copyAsHex, copyAsAscii, pasteBytes } from "@/tools/binary-editor/lib/utils/clipboard";
+import { AUTO_SAVE_INTERVAL } from "@/tools/binary-editor/lib/storage/keys";
 import {
   indexedDBDocumentStorage,
   settingsStorage as defaultSettingsStorage,
@@ -212,7 +213,7 @@ function sameBookmarks(a: Bookmark[], b: Bookmark[]): boolean {
  */
 export function useBinaryEditor({
   initialDocument = null,
-  autoSaveInterval = 30000,
+  autoSaveInterval = AUTO_SAVE_INTERVAL,
   onChange,
   onSave,
   onPersist,

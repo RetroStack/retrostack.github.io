@@ -2248,6 +2248,13 @@ Landed early, as the part needed before Phase 2:
   builder for a record type the exporter never writes. The export
   module uses the two extension getters that remain where it had
   private copies of them.
+- Constants that sat unused while their values were written out
+  elsewhere are now the ones in use: the binary editor's autosave
+  interval and recent-files limit, the logic simulator's tick
+  interval, Hz refresh, duplicate offset and canvas attribute, and the
+  IDE's blank-disk track counts. Constants with no use at all are
+  deleted: two copies of the database name and version, two storage
+  keys nothing ever wrote, and three logic drawing sizes.
 - The character library's filter bar takes "is any filter set" and the
   number on its filter toggle from the filter module's functions,
   where it had kept a copy of each. Two helpers of that module that

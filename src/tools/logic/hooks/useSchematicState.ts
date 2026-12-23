@@ -67,6 +67,7 @@ import { getDeviceDefinition } from "@/tools/logic/lib/devices";
 import { translateDecoration } from "@/tools/logic/lib/decoration-geometry";
 import { connectionFailureNotice } from "@/tools/logic/lib/notices";
 import { nextIdFrom } from "@/tools/logic/lib/id-generators";
+import { DEFAULT_DEVICE_OFFSET } from "@/tools/logic/lib/constants";
 
 export interface UseSchematicStateOptions {
   initialMode?: ComponentMode;
@@ -1076,14 +1077,14 @@ export function useSchematicState(
     if (!selection) return null;
 
     if (selection.type === "device") {
-      const newId = duplicateDevice(selection.deviceId, 20, 20);
+      const newId = duplicateDevice(selection.deviceId, DEFAULT_DEVICE_OFFSET, DEFAULT_DEVICE_OFFSET);
       if (newId) {
         setSelection({ type: "device", deviceId: newId });
         return [newId];
       }
       return null;
     } else if (selection.type === "decoration") {
-      const newId = duplicateDecoration(selection.decorationId, 20, 20);
+      const newId = duplicateDecoration(selection.decorationId, DEFAULT_DEVICE_OFFSET, DEFAULT_DEVICE_OFFSET);
       if (newId) {
         setSelection({ type: "decoration", decorationId: newId });
       }
@@ -1094,14 +1095,14 @@ export function useSchematicState(
 
       // Duplicate devices
       for (const deviceId of selection.deviceIds) {
-        const newId = duplicateDevice(deviceId, 20, 20);
+        const newId = duplicateDevice(deviceId, DEFAULT_DEVICE_OFFSET, DEFAULT_DEVICE_OFFSET);
         if (newId) newDeviceIds.push(newId);
       }
 
       // Duplicate decorations
       if (selection.decorationIds) {
         for (const decorationId of selection.decorationIds) {
-          const newId = duplicateDecoration(decorationId, 20, 20);
+          const newId = duplicateDecoration(decorationId, DEFAULT_DEVICE_OFFSET, DEFAULT_DEVICE_OFFSET);
           if (newId) newDecorationIds.push(newId);
         }
       }

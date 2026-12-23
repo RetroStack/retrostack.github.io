@@ -5,18 +5,20 @@ import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { useDiskStore } from "@/tools/ide/store/disk-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { readFileBytes, reportFileReadError } from "@/tools/ide/lib/read-file";
-import { blankDisk, diskFormatFromName, emptyDrive, type BlankDiskFormat } from "@/tools/ide/lib/blank-disk";
+import {
+  BLANK_DISK_TRACKS,
+  blankDisk,
+  diskFormatFromName,
+  emptyDrive,
+  type BlankDiskFormat,
+} from "@/tools/ide/lib/blank-disk";
 
 const DISK_FORMAT_OPTIONS = [
   { value: "jv1", label: "JV1" },
   { value: "jv3", label: "JV3" },
 ];
 
-const TRACK_COUNT_OPTIONS = [
-  { value: 35, label: "35" },
-  { value: 40, label: "40" },
-  { value: 80, label: "80" },
-];
+const TRACK_COUNT_OPTIONS = BLANK_DISK_TRACKS.map((tracks) => ({ value: tracks, label: String(tracks) }));
 
 
 /** Single floppy drive slot with status and controls */

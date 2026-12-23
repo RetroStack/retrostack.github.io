@@ -18,6 +18,7 @@ import {
   BINARY_EDITOR_AUTOSAVE_STORE,
   BINARY_EDITOR_STORAGE_KEY_DISPLAY,
   BINARY_EDITOR_STORAGE_KEY_RECENT,
+  MAX_RECENT_FILES,
 } from "./keys";
 import type { IAsyncKeyValueStorage } from "@/core/lib/storage/interfaces";
 import { asyncLocalStorage } from "@/core/lib/storage/interfaces";
@@ -571,8 +572,8 @@ export function createSettingsStorage(storage: IAsyncKeyValueStorage = asyncLoca
       // Add to front
       filtered.unshift({ id, name, openedAt: Date.now() });
 
-      // Keep only last 10
-      const limited = filtered.slice(0, 10);
+      // Keep only the most recent
+      const limited = filtered.slice(0, MAX_RECENT_FILES);
 
       await storage.setItem(BINARY_EDITOR_STORAGE_KEY_RECENT, JSON.stringify(limited));
     },
@@ -651,8 +652,8 @@ export function addRecentFile(id: string, name: string): void {
   // Add to front
   filtered.unshift({ id, name, openedAt: Date.now() });
 
-  // Keep only last 10
-  const limited = filtered.slice(0, 10);
+  // Keep only the most recent
+  const limited = filtered.slice(0, MAX_RECENT_FILES);
 
   localStorage.setItem(BINARY_EDITOR_STORAGE_KEY_RECENT, JSON.stringify(limited));
 }

@@ -25,16 +25,11 @@ import type {
   PinConfigOptions,
 } from "@/tools/logic/lib/types";
 import type { QueueDebugInfo } from "@/tools/logic/lib/LogicRuntime";
+import { DEFAULT_TICK_INTERVAL_MS, HZ_UPDATE_INTERVAL_MS } from "@/tools/logic/lib/constants";
 import {
   createRuntimeStatusStore,
   type RuntimeStatusStore,
 } from "@/tools/logic/lib/runtime-status-store";
-
-/** Default tick interval in milliseconds */
-const DEFAULT_TICK_INTERVAL = 16; // ~60 fps
-
-/** How often the measured Hz is republished while the loop runs */
-const HZ_UPDATE_INTERVAL = 200;
 
 export interface UseLogicRuntimeOptions {
   /** Initial tick interval in milliseconds */
@@ -118,7 +113,7 @@ export function useLogicRuntime(
   initialData?: SerializedRuntime,
   options?: UseLogicRuntimeOptions
 ): UseLogicRuntimeReturn {
-  const { tickInterval: initialTickInterval = DEFAULT_TICK_INTERVAL, autoStart = false } = options ?? {};
+  const { tickInterval: initialTickInterval = DEFAULT_TICK_INTERVAL_MS, autoStart = false } = options ?? {};
 
   // Create runtime instance (stable reference)
   const runtimeRef = useRef<LogicRuntime | null>(null);
@@ -247,7 +242,7 @@ export function useLogicRuntime(
       } else {
         intervalRef.current = setInterval(processTick, interval);
       }
-      hzIntervalRef.current = setInterval(publishActualHz, HZ_UPDATE_INTERVAL);
+      hzIntervalRef.current = setInterval(publishActualHz, HZ_UPDATE_INTERVAL_MS);
     },
     [clearTimers, processTick, runMaxSpeedLoop, publishActualHz]
   );

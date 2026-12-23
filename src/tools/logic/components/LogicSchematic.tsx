@@ -37,6 +37,7 @@ import { DebugToolbar } from "@/tools/logic/components/DebugToolbar";
 import { TabbedBottomPanel } from "@/tools/logic/components/TabbedBottomPanel";
 import { WarningsPanel } from "@/tools/logic/components/WarningsPanel";
 import { ExportModal } from "@/tools/logic/components/ExportModal";
+import { SCHEMATIC_CANVAS_ATTR } from "@/tools/logic/lib/svg-export";
 import { useIsSmallScreen } from "@/core/hooks/useMediaQuery";
 
 export interface LogicSchematicProps {
@@ -147,7 +148,7 @@ function LogicSchematicContent({
 
   // The canvas SVG is looked up under this editor's root, never page-wide.
   const getCanvasSvg = useCallback(
-    () => rootRef.current?.querySelector<SVGSVGElement>("svg[data-schematic-canvas]") ?? null,
+    () => rootRef.current?.querySelector<SVGSVGElement>(`svg[${SCHEMATIC_CANVAS_ATTR}]`) ?? null,
     []
   );
 

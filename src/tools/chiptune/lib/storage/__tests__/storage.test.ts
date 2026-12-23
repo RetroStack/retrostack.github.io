@@ -11,12 +11,10 @@ import {
   CHIPTUNE_STORAGE_KEY_BUILTIN_VERSION,
   CHIPTUNE_STORAGE_KEY_FALLBACK,
   CHIPTUNE_STORE_NAME,
-  DB_VERSION,
 } from "../keys";
 import { corruptKeyFor } from "@/core/lib/storage/storedJson";
 import { seedBuiltinSongs } from "@/tools/chiptune/lib/content/seed";
 import { builtinSongs } from "@/tools/chiptune/lib/content/builtinSongs";
-import { SHARED_DB_CONFIG } from "@/core/lib/storage/keyGenerator";
 
 function song(name: string, chips: Array<"ay" | "sid"> = ["ay"]): SerializedSong {
   let value = createSong(name);
@@ -36,10 +34,9 @@ afterEach(() => {
 });
 
 describe("keys", () => {
-  it("derives store names and version from the single schema authority", () => {
+  it("derives store names from the single schema authority", () => {
     expect(CHIPTUNE_STORE_NAME).toBe("chiptune-songs");
     expect(CHIPTUNE_SNAPSHOTS_STORE).toBe("chiptune-snapshots");
-    expect(DB_VERSION).toBe(SHARED_DB_CONFIG.version);
   });
 
   it("follows the retrostack-<tool>-<setting> naming convention", () => {

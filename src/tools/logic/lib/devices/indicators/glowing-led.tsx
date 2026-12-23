@@ -12,7 +12,6 @@ import { getDisplayValueColor } from "@/tools/logic/lib/utils";
 
 const WIDTH = 40;
 const HEIGHT = 40;
-const PIN_LENGTH = 15;
 
 const PIN_CONFIG: PinConfiguration = {
   IN: { x: 0, y: HEIGHT / 2, direction: "input" },

@@ -51,6 +51,7 @@ import { GoToOffsetModal } from "@/tools/binary-editor/components/modals/GoToOff
 import { useToolTipsOverlay } from "@/core/hooks/useToolContext";
 import { useKeyboardShortcuts } from "@/tools/binary-editor/hooks/useKeyboardShortcuts";
 import type { BinaryEditorModal } from "@/tools/binary-editor/lib/modals";
+import { AUTO_SAVE_INTERVAL } from "@/tools/binary-editor/lib/storage/keys";
 import { useEditAgentTools } from "@/tools/binary-editor/views/edit/useEditAgentTools";
 import { SpinnerIcon } from "@/core/components/icons/UIIcons";
 
@@ -114,7 +115,7 @@ export function Page() {
   // Use the main binary editor hook
   const editor = useBinaryEditor({
     initialDocument: initialDocument,
-    autoSaveInterval: 30000,
+    autoSaveInterval: AUTO_SAVE_INTERVAL,
     // A character ROM is written into its character set, anything else into the binary store.
     documentStorage,
     onSave: (doc) => {

@@ -6,18 +6,10 @@
  * version come from the single schema authority rather than being restated here.
  */
 
-import {
-  CHIPTUNE_STORES,
-  createCommonStorageKeys,
-  createStorageKey,
-  SHARED_DB_CONFIG,
-} from "@/core/lib/storage/keyGenerator";
+import { CHIPTUNE_STORES, createCommonStorageKeys, createStorageKey } from "@/core/lib/storage/keyGenerator";
 
 const TOOL_NAME = "chiptune";
 const commonKeys = createCommonStorageKeys(TOOL_NAME);
-
-export const DB_NAME = SHARED_DB_CONFIG.name;
-export const DB_VERSION = SHARED_DB_CONFIG.version;
 
 export const CHIPTUNE_STORE_NAME = CHIPTUNE_STORES.main;
 export const CHIPTUNE_SNAPSHOTS_STORE = CHIPTUNE_STORES.snapshots;
