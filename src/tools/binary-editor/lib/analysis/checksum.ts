@@ -9,24 +9,11 @@
  * @module lib/binary-editor/analysis/checksum
  */
 
-// =============================================================================
-// CRC32 Implementation
-// =============================================================================
+import { crc32, sha256Hex as sha256 } from "@/core/lib/checksum";
 
-/**
- * Pre-computed CRC32 lookup table for fast calculation
- */
-const CRC32_TABLE: Uint32Array = (() => {
-  const table = new Uint32Array(256);
-  for (let i = 0; i < 256; i++) {
-    let crc = i;
-    for (let j = 0; j < 8; j++) {
-      crc = crc & 1 ? (crc >>> 1) ^ 0xedb88320 : crc >>> 1;
-    }
-    table[i] = crc >>> 0;
-  }
-  return table;
-})();
+// =============================================================================
+// CRC32
+// =============================================================================
 
 /**
  * Calculate CRC32 checksum
@@ -35,11 +22,7 @@ const CRC32_TABLE: Uint32Array = (() => {
  * @returns CRC32 value as unsigned 32-bit integer
  */
 export function calculateCRC32(data: Uint8Array): number {
-  let crc = 0xffffffff;
-  for (let i = 0; i < data.length; i++) {
-    crc = (crc >>> 8) ^ CRC32_TABLE[(crc ^ data[i]) & 0xff];
-  }
-  return (crc ^ 0xffffffff) >>> 0;
+  return crc32(data);
 }
 
 /**
@@ -104,10 +87,7 @@ export async function sha256Hex(data: Uint8Array): Promise<string> {
   if (!isCryptoAvailable()) {
     throw new Error("Web Crypto API not available");
   }
-  // Create a new Uint8Array to ensure ArrayBuffer compatibility
-  const input = new Uint8Array(data);
-  const buffer = await crypto.subtle.digest("SHA-256", input);
-  return arrayBufferToHex(buffer);
+  return (await sha256(data)).toUpperCase();
 }
 
 /**

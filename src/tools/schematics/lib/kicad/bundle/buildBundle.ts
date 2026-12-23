@@ -1,3 +1,4 @@
+import { sha256Hex } from "@/core/lib/checksum";
 import { checkAnnotationsFile } from "@/tools/schematics/lib/annotations/annotationTypes";
 import { createAnchorResolver, findOrphans } from "@/tools/schematics/lib/annotations/resolveAnchors";
 import { stableJson } from "@/tools/schematics/lib/stableJson";
@@ -50,11 +51,6 @@ export interface ProjectBundle {
   report: ImportReportFile;
 }
 
-async function sha256(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
 /**
  * Imports one KiCad project: the root schematic and every sheet it uses, the board,
  * the drawing sheet, connectivity and the schematic/board cross-reference. Output is
@@ -65,7 +61,7 @@ export async function buildBundle(input: BundleInput): Promise<ProjectBundle> {
   const sources: SourceFile[] = [];
   const skipped: Record<string, Record<string, number>> = {};
   const record = async (path: string, text: string, kind: SourceFile["kind"], parsed?: { version?: number; generator?: string; skipped?: Record<string, number> }) => {
-    sources.push({ path, sha256: await sha256(text), kind, ...(parsed?.version !== undefined ? { version: parsed.version } : {}), ...(parsed?.generator ? { generator: parsed.generator } : {}) });
+    sources.push({ path, sha256: await sha256Hex(new TextEncoder().encode(text)), kind, ...(parsed?.version !== undefined ? { version: parsed.version } : {}), ...(parsed?.generator ? { generator: parsed.generator } : {}) });
     if (parsed?.skipped && Object.keys(parsed.skipped).length > 0) skipped[path] = parsed.skipped;
   };
 

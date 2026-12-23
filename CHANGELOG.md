@@ -2449,6 +2449,11 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 10 - Shared foundations
 
+- One CRC-32 and one SHA-256 hex, in `core/lib/checksum`. CRC-32
+  was written out three times (the Binary ROM Editor's checksums,
+  its snapshots, and the PNG export's chunks), one of them building
+  its 256-entry table again on every call; SHA-256 hex three times.
+  Every checksum comes out as it did.
 - Copying has one implementation, `copyText` in `core/lib/clipboard`,
   and a button's "Copied" one hook, `useCopyFeedback`. The copy tries
   the clipboard, then the older select-and-copy way, and answers

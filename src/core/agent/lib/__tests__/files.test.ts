@@ -4,11 +4,11 @@ import {
   MAX_INLINE_BYTES,
   pageText,
   readFileArgument,
-  sha256,
   TEXT_PAGE_CHARS,
   textOutput,
 } from "@/core/agent/lib/files";
 import { AgentToolError } from "@/core/agent/lib/registry";
+import { sha256Hex } from "@/core/lib/checksum";
 import { createMemoryFileSystem } from "@/core/vfs/lib/instance";
 
 const bytes = (...values: number[]) => new Uint8Array(values);
@@ -100,19 +100,13 @@ describe("pageText", () => {
   });
 });
 
-describe("sha256", () => {
-  it("hashes to lowercase hex", async () => {
-    await expect(sha256(new TextEncoder().encode("abc"))).resolves.toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
-  });
-});
-
 describe("fileOutput", () => {
   it("returns a small file inline with its hash", async () => {
     const download = jest.fn();
     await expect(fileOutput(bytes(0, 1, 255), { name: "rom.bin" }, { download })).resolves.toEqual({
       name: "rom.bin",
       size: 3,
-      sha256: await sha256(bytes(0, 1, 255)),
+      sha256: await sha256Hex(bytes(0, 1, 255)),
       base64: "AAH/",
       downloaded: false,
     });
@@ -122,7 +116,7 @@ describe("fileOutput", () => {
   it("saves the file when asked, instead of returning it", async () => {
     const download = jest.fn();
     const out = await fileOutput(bytes(1, 2), { name: "out.bin", type: "application/x-binary", download: true }, { download });
-    expect(out).toEqual({ name: "out.bin", size: 2, sha256: await sha256(bytes(1, 2)), downloaded: true });
+    expect(out).toEqual({ name: "out.bin", size: 2, sha256: await sha256Hex(bytes(1, 2)), downloaded: true });
     const [blob, name] = download.mock.calls[0] as [Blob, string];
     expect(name).toBe("out.bin");
     expect(blob.type).toBe("application/x-binary");

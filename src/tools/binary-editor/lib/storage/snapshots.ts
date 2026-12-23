@@ -12,6 +12,7 @@ import { bytesToBase64, base64ToBytes } from "@/tools/binary-editor/lib/utils/co
 import type { SnapshotBase, ISnapshotStorageBase } from "@/core/lib/storage/snapshotInterfaces";
 import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
 import { openSharedDatabase } from "@/core/lib/storage/database";
+import { crc32 } from "@/core/lib/checksum";
 
 /**
  * Snapshot metadata and data for binary documents
@@ -59,30 +60,6 @@ export interface IBinarySnapshotStorage extends ISnapshotStorageBase<BinarySnaps
 }
 
 /**
- * Simple CRC32 calculation for checksums
- */
-function crc32(data: Uint8Array): string {
-  let crc = 0xffffffff;
-  const table: number[] = [];
-
-  // Generate CRC table
-  for (let i = 0; i < 256; i++) {
-    let c = i;
-    for (let j = 0; j < 8; j++) {
-      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    }
-    table[i] = c;
-  }
-
-  // Calculate CRC
-  for (let i = 0; i < data.length; i++) {
-    crc = table[(crc ^ data[i]) & 0xff] ^ (crc >>> 8);
-  }
-
-  return ((crc ^ 0xffffffff) >>> 0).toString(16).padStart(8, "0");
-}
-
-/**
  * Create a snapshot from binary data
  */
 export function createBinarySnapshot(
@@ -98,7 +75,7 @@ export function createBinarySnapshot(
     createdAt: Date.now(),
     binaryData: bytesToBase64(data),
     fileSize: data.length,
-    checksum: crc32(data),
+    checksum: crc32(data).toString(16).padStart(8, "0"),
     description,
   };
 }

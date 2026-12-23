@@ -18,6 +18,7 @@ import { AgentToolError } from "@/core/agent/lib/registry";
 import { s, type Infer } from "@/core/agent/lib/schema";
 import { triggerDownload } from "@/core/lib/download";
 import { bytesToBlob } from "@/core/lib/downloadFile";
+import { sha256Hex } from "@/core/lib/checksum";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { getFileSystem } from "@/core/vfs/lib/instance";
 import { base64ToBytes, bytesToBase64 } from "@/core/lib/encoding/base64";
@@ -135,12 +136,6 @@ export function pageText(text: string, options: { offset?: number; limit?: numbe
   return { text: text.slice(offset, end), offset, total: text.length, nextOffset: end < text.length ? end : null };
 }
 
-/** Lowercase hex SHA-256, so an agent can check a file it received or saved. */
-export async function sha256(bytes: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes));
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
 export interface FileOutput {
   name: string;
   size: number;
@@ -162,7 +157,7 @@ export async function fileOutput(
   options: { name: string; type?: string; download?: boolean },
   deps: { download?: (blob: Blob, filename: string) => void } = {},
 ): Promise<FileOutput> {
-  const out: FileOutput = { name: options.name, size: bytes.length, sha256: await sha256(bytes), downloaded: false };
+  const out: FileOutput = { name: options.name, size: bytes.length, sha256: await sha256Hex(bytes), downloaded: false };
   if (options.download) {
     (deps.download ?? triggerDownload)(bytesToBlob(bytes, options.type), options.name);
     out.downloaded = true;
