@@ -1,20 +1,17 @@
 import { renderHook, act } from "@testing-library/react";
-import {
-  useDatabaseCorruption,
-  DatabaseCorruptionState,
-  DatabaseCorruptionHandlers,
-} from "../useDatabaseCorruption";
+import { useDatabaseCorruption, DatabaseCorruptionHandlers } from "../useDatabaseCorruption";
+import type { CorruptionState } from "@/core/lib/storage/corruption";
 
 /**
  * Creates mock handlers for testing useDatabaseCorruption.
  * Includes a triggerCorruption helper to simulate corruption events.
  */
 const createMockHandlers = (
-  initialState: DatabaseCorruptionState = { isCorrupted: false }
+  initialState: CorruptionState = { isCorrupted: false }
 ): DatabaseCorruptionHandlers & {
-  triggerCorruption: (state: DatabaseCorruptionState) => void;
+  triggerCorruption: (state: CorruptionState) => void;
 } => {
-  let callback: ((state: DatabaseCorruptionState) => void) | null = null;
+  let callback: ((state: CorruptionState) => void) | null = null;
   let currentState = initialState;
 
   return {
@@ -308,7 +305,7 @@ describe("useDatabaseCorruption", () => {
   describe("cleanup", () => {
     it("does not call callback after unmount", () => {
       const handlers = createMockHandlers({ isCorrupted: false });
-      let capturedCallback: ((state: DatabaseCorruptionState) => void) | null =
+      let capturedCallback: ((state: CorruptionState) => void) | null =
         null;
 
       handlers.onDatabaseCorruption = jest.fn((cb) => {

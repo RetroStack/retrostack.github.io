@@ -7,12 +7,7 @@
  * @module core/lib/toolConfig/types
  */
 
-import type { DatabaseCorruptionState } from "@/core/hooks/useDatabaseCorruption";
-
-/**
- * Corruption state callback type for database corruption tracking
- */
-export type CorruptionCallback = (state: DatabaseCorruptionState) => void;
+import type { CorruptionCallback, CorruptionState } from "@/core/lib/storage/corruption";
 
 /**
  * Database corruption handlers for a tool
@@ -21,7 +16,7 @@ export interface ToolDatabaseHandlers {
   /** Subscribe to database corruption events */
   onDatabaseCorruption: (callback: CorruptionCallback) => () => void;
   /** Get current corruption state */
-  getDatabaseCorruptionState: () => DatabaseCorruptionState;
+  getDatabaseCorruptionState: () => CorruptionState;
   /** Reset the database to recover from corruption */
   resetDatabase: () => Promise<void>;
 }

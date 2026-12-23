@@ -17,7 +17,7 @@ import {
   createLocalStorageWrapper,
   type IKeyValueStorage,
 } from "@/core/lib/storage/interfaces";
-import { sharedDatabaseCorruption, type DatabaseCorruptionState } from "@/core/lib/storage/corruption";
+import { sharedDatabaseCorruption, type CorruptionCallback, type CorruptionState } from "@/core/lib/storage/corruption";
 import { readStoredJson } from "@/core/lib/storage/storedJson";
 import type { IChiptuneStorage, SerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
 import { chipsKeyFor, toSerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
@@ -242,11 +242,11 @@ export async function getSharedDatabase(): Promise<IDBDatabase | null> {
 // Database corruption handlers, wired into ToolConfig
 // ---------------------------------------------------------------------------
 
-export function onDatabaseCorruption(callback: (state: DatabaseCorruptionState) => void): () => void {
+export function onDatabaseCorruption(callback: CorruptionCallback): () => void {
   return sharedDatabaseCorruption.subscribe(callback);
 }
 
-export function getDatabaseCorruptionState(): DatabaseCorruptionState {
+export function getDatabaseCorruptionState(): CorruptionState {
   return sharedDatabaseCorruption.getState();
 }
 

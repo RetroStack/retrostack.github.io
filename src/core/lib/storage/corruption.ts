@@ -193,15 +193,3 @@ export const sharedDatabaseCorruption = createCorruptionManager();
 // =============================================================================
 // Legacy Compatibility Exports
 // =============================================================================
-
-/**
- * Database corruption state type (legacy alias)
- * @deprecated Use CorruptionState instead
- */
-export type DatabaseCorruptionState = CorruptionState;
-
-/**
- * Database corruption callback type (legacy alias)
- * @deprecated Use CorruptionCallback instead
- */
-export type DatabaseCorruptionCallback = CorruptionCallback;

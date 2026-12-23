@@ -30,8 +30,8 @@ import {
   closeSharedDatabase,
   resetToolStores,
   sharedDatabaseCorruption,
-  type CorruptionState,
 } from "@/core/lib/storage/database";
+import type { CorruptionCallback, CorruptionState } from "@/core/lib/storage/corruption";
 
 // =============================================================================
 // Database Corruption State (uses shared manager)
@@ -49,7 +49,7 @@ export function getDatabaseCorruptionState(): CorruptionState {
  * @param listener - Callback when corruption is detected
  * @returns Unsubscribe function
  */
-export function onDatabaseCorruption(listener: (state: CorruptionState) => void): () => void {
+export function onDatabaseCorruption(listener: CorruptionCallback): () => void {
   return sharedDatabaseCorruption.subscribe(listener);
 }
 

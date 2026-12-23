@@ -680,4 +680,3 @@ export function getSharedDatabaseInstance(): IDBDatabase | null {
 
 export { SHARED_DB_CONFIG, CHARACTER_EDITOR_STORES, BINARY_EDITOR_STORES, CHIPTUNE_STORES, VFS_STORES };
 export { sharedDatabaseCorruption, isCorruptionError };
-export type { CorruptionState, CorruptionCallback, ICorruptionManager } from "./corruption";

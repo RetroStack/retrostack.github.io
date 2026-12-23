@@ -2229,7 +2229,10 @@ Landed early, as the part needed before Phase 2:
   open is declared once, beside the opener, where the character
   editor and Chiptune Studio each had their own copy. The binary
   editor throws it too: its storage reported a blocked upgrade as a
-  plain error, with nothing to tell it from a failure.
+  plain error, with nothing to tell it from a failure. The state a
+  corrupted database is reported in is likewise declared once; a
+  second interface, two deprecated aliases and three re-exports of it
+  are gone.
 - The binary editor has one data inspector. A second, unused one in
   the conversion module is removed, and the live one reads its
   integers and floats with that module's tested readers where it had

@@ -12,19 +12,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import type { CorruptionSource } from "@/core/lib/storage/corruption";
-
-/**
- * Database corruption state
- */
-export interface DatabaseCorruptionState {
-  /** Whether the database is corrupted */
-  isCorrupted: boolean;
-  /** Error message describing the corruption */
-  errorMessage?: string;
-  /** Who reported it: the file store's faults need the file store's reset. */
-  source?: CorruptionSource;
-}
+import type { CorruptionCallback, CorruptionState } from "@/core/lib/storage/corruption";
 
 /**
  * Handlers for database corruption events
@@ -36,14 +24,14 @@ export interface DatabaseCorruptionHandlers {
    * @param callback Function called when corruption state changes
    * @returns Unsubscribe function
    */
-  onDatabaseCorruption: (callback: (state: DatabaseCorruptionState) => void) => () => void;
+  onDatabaseCorruption: (callback: CorruptionCallback) => () => void;
   /**
    * Get the current corruption state
    */
-  getDatabaseCorruptionState: () => DatabaseCorruptionState;
+  getDatabaseCorruptionState: () => CorruptionState;
 }
 
-export type UseDatabaseCorruptionResult = DatabaseCorruptionState;
+export type UseDatabaseCorruptionResult = CorruptionState;
 
 /**
  * Hook for tracking database corruption state.
@@ -66,7 +54,7 @@ export type UseDatabaseCorruptionResult = DatabaseCorruptionState;
  */
 export function useDatabaseCorruption(handlers: DatabaseCorruptionHandlers): UseDatabaseCorruptionResult {
   // Initialize state from current corruption state
-  const [state, setState] = useState<DatabaseCorruptionState>(() => {
+  const [state, setState] = useState<CorruptionState>(() => {
     // This runs only on initial mount to capture any corruption that was already detected
     return handlers.getDatabaseCorruptionState();
   });

@@ -26,17 +26,16 @@ import {
 import {
   isCorruptionError,
   sharedDatabaseCorruption,
-  type DatabaseCorruptionState,
-  type DatabaseCorruptionCallback,
+  type CorruptionState,
+  type CorruptionCallback,
 } from "@/core/lib/storage/corruption";
 
-/**
+/*
  * Corruption state and notifications come from the shared database opener's
  * corruption manager. This module used to keep a private copy that nothing
  * ever set, so corruption detected while opening the shared database reached
  * the binary editor's recovery dialog but never the character editor's.
  */
-export type { DatabaseCorruptionState, DatabaseCorruptionCallback };
 
 /**
  * Subscribe to database corruption state changes
@@ -44,14 +43,14 @@ export type { DatabaseCorruptionState, DatabaseCorruptionCallback };
  * once if the database is already known to be corrupted
  * @returns Unsubscribe function
  */
-export function onDatabaseCorruption(callback: DatabaseCorruptionCallback): () => void {
+export function onDatabaseCorruption(callback: CorruptionCallback): () => void {
   return sharedDatabaseCorruption.subscribe(callback);
 }
 
 /**
  * Get current database corruption state
  */
-export function getDatabaseCorruptionState(): DatabaseCorruptionState {
+export function getDatabaseCorruptionState(): CorruptionState {
   return sharedDatabaseCorruption.getState();
 }
 
