@@ -2227,7 +2227,8 @@ Landed early, as the part needed before Phase 2:
 
 - A shared module of generic filter-state helpers that only its own
   test imported is removed. The tools count their active filters with
-  the helpers of the filter-state module beside it, which stays.
+  the helpers of the filter-state module beside it, which stays. A
+  module of generic search matchers in the same state goes with it.
 - The error a tool's storage throws when the shared database will not
   open is declared once, beside the opener, where the character
   editor and Chiptune Studio each had their own copy. The binary

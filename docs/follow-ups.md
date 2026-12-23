@@ -22,8 +22,6 @@ Still dead, still deliberately left:
 | Module | Note |
 |---|---|
 | `core/components/SnapshotsModal/` (4 files) | Zero external importers; blocked on the type split in item 4. |
-| `core/lib/filters/searchUtils.ts` | Test-only, unchanged. |
-| `tools/character-editor/lib/defaults.ts` — `getDefaultCharacterSets`, `isBuiltInCharacterSet` | Zero non-test consumers. |
 | `tools/binary-editor/components/modals/ChecksumModal.tsx` | Only survivor of the dead-modal family: `SearchModal` and `GoToOffsetModal` are now rendered by the edit page, `ExportModal` was deleted, this one is still rendered nowhere. |
 
 The localStorage storage chain is half gone. The character editor's
