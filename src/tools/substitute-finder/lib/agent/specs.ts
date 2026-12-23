@@ -51,7 +51,7 @@ export const finderSetOptions = defineAgentTool({
 export const finderGetSubstitutes = defineAgentTool({
   name: "finder_get_substitutes",
   title: "Read the substitutes",
-  description: `Read the part in the socket and what else fits it, best first, with each card's detail. Outcome, line-up, pins to tie off and cuts; up to ${FIT_LIMIT}, a page at a time.`,
+  description: `Read the part in the socket and what else fits it, best first, with each card's detail. Outcome, whether it does the same job, line-up, pins to tie off and cuts; up to ${FIT_LIMIT}, a page at a time.`,
   inputSchema: s.object({
     offset: s.integer({ minimum: 0, description: "The first substitute to return (default 0)" }),
     limit: s.integer({ minimum: 1, maximum: FIT_LIMIT, description: "How many to return (default 10)" }),

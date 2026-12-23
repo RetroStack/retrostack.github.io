@@ -103,6 +103,45 @@ describe("opened by a link that names a part", () => {
   });
 });
 
+/*
+ * A 7408 fits a 74LS00 socket pin for pin and is an AND gate. With the
+ * toggle on it was listed as a "Drop-in" like any other, with nothing on its
+ * card to say it does a different job - and ahead of real stand-ins such as
+ * the 74S00, which the list's limit then cut off.
+ */
+describe("parts that fit but do a different job", () => {
+  const cardOf = (part: string) => screen.getByRole("heading", { name: part, level: 3 }).closest("article")!;
+
+  it("are marked as such on their cards, and the others are not", async () => {
+    open("part=74LS00");
+    await screen.findByText("In the socket");
+    const sameJob = screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
+
+    fireEvent.click(screen.getByRole("switch", { name: "Include parts that fit but do a different job" }));
+
+    expect(cardOf("7408")).toHaveTextContent("Different job");
+    // Every part that does the same job is still there, the last of them included.
+    expect(sameJob).toContain("DN74LS00");
+    for (const part of sameJob) expect([part, cardOf(part!).textContent?.includes("Different job")]).toEqual([part, false]);
+  });
+
+  it("are listed after the parts that do the same job, within each kind of fit", async () => {
+    open("part=74LS00");
+    await screen.findByText("In the socket");
+    const sameJob = new Set(screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent));
+    expect(sameJob.size).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("switch", { name: "Include parts that fit but do a different job" }));
+
+    // The drop-ins: every one that does the same job, then the rest.
+    const dropIns = screen.getByRole("heading", { name: /Drop-in/, level: 2 }).closest("section")!;
+    const order = Array.from(dropIns.querySelectorAll("article")).map((card) => !card.textContent!.includes("Different job"));
+    expect(order).toContain(false);
+    expect(order).toEqual([...order].sort((a, b) => Number(b) - Number(a)));
+    expect(order[0]).toBe(true);
+  });
+});
+
 describe("what the page says when there is nothing to show", () => {
   const row = (overrides: Partial<FootprintRow> = {}): FootprintRow => ({
     key: "LONELY1",

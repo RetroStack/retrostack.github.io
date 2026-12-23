@@ -1788,6 +1788,12 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Substitution Finder: a part that fits but does a different job says
+  so on its card ("Different job"), and is listed after the parts that
+  do the same job. With the toggle on, an AND gate was a "Drop-in" for
+  a NAND like any other, and such parts filled the list of 60 ahead of
+  real stand-ins, which were cut off. `finder_get_substitutes` reports
+  `sameFunction` for each.
 - Substitution Finder: "What else fits this socket" on a Datasheets
   part opens the Finder on that part. Every such link opened an empty
   Finder, since nothing there read the part in the address. A part that

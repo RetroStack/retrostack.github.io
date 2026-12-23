@@ -55,6 +55,8 @@ export function describeFit(fit: Fit, socket: FootprintRow) {
     part: fit.candidate.part,
     description: fit.candidate.description ?? null,
     outcome: OUTCOME_LABEL[fit.outcome],
+    // False for a part that fits and does a different job: its card says so.
+    sameFunction: fit.sameFunction,
     package: `DIP-${fit.candidate.pinCount}`,
     lineUp: fit.needsCarrier
       ? { socketPin: socketPinOne(socket.pins, fit.candidate.pinCount, fit.offset), partPin: partPinOne(socket.pins, fit.candidate.pinCount, fit.offset) }

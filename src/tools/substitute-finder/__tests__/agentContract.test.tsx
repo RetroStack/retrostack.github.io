@@ -115,6 +115,24 @@ runAgentContracts({
         },
       },
       {
+        // A card says "Different job" on a part that only fits; the tool says the same of it.
+        name: "says which substitutes do the same job, the ones that do first",
+        input: { offset: 0, limit: 60 },
+        arrange: async ({ call }) => {
+          await call("finder_choose_part", { part: "74LS00" });
+          await call("finder_set_options", { differentFunction: true });
+        },
+        assert: (outcome) => {
+          const { substitutes } = data<{ substitutes: { part: string; sameFunction: boolean }[] }>(outcome);
+          const jobs = substitutes.map((fit) => fit.sameFunction);
+          // An AND gate that fits a NAND's socket, and a NAND the list's limit used to cut off.
+          expect(substitutes.find((fit) => fit.part === "7408")).toMatchObject({ sameFunction: false });
+          expect(substitutes.find((fit) => fit.part === "DN74LS00")).toMatchObject({ sameFunction: true });
+          expect(jobs).toContain(true);
+          expect(jobs).toEqual([...jobs].sort((a, b) => Number(b) - Number(a)));
+        },
+      },
+      {
         name: "pages through the substitutes",
         input: { offset: 10, limit: 5 },
         arrange: async ({ call }) => {

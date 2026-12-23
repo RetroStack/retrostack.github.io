@@ -164,6 +164,30 @@ describe("findSubstitutes", () => {
     expect(fits[1].outcome).toBe("rework");
   });
 
+  /*
+   * With parts that do a different job let in, they were ranked with the
+   * rest by how much work they need. A part that only fits needs none, so it
+   * came out on top: an AND gate listed above every real stand-in for a NAND.
+   */
+  it("ranks every part that does the same job before one that only fits", () => {
+    // Pin for pin a 2764, and half its width: it drops in, and holds the wrong thing.
+    const narrow: SubstitutionCandidate = { ...rom("2764N", P2764, 8192), memWidthBits: 4 };
+    const fits = findSubstitutes(socket2764, [narrow, ...candidates], { includeDifferentFunction: true });
+
+    expect(fits.map((fit) => [fit.candidate.part, fit.outcome, fit.sameFunction])).toEqual([
+      ["27128", "tie-off", true],
+      ["27256", "rework", true],
+      ["2764N", "drop-in", false],
+    ]);
+  });
+
+  it("keeps the parts that do the same job when the list is cut short", () => {
+    const narrow: SubstitutionCandidate = { ...rom("2764N", P2764, 8192), memWidthBits: 4 };
+    const fits = findSubstitutes(socket2764, [narrow, ...candidates], { includeDifferentFunction: true, limit: 2 });
+
+    expect(fits.map((fit) => fit.candidate.part)).toEqual(["27128", "27256"]);
+  });
+
   it("will not offer a smaller memory for a larger socket", () => {
     // A 2716 fits a 2732 socket mechanically and holds half the data.
     const fits = findSubstitutes(socket2732, [rom("2716", P2732, 2048)]);

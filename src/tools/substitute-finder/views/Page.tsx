@@ -63,9 +63,17 @@ function FitCard({ fit, socket }: { fit: Fit; socket: FootprintRow }) {
             <p className="text-sm text-gray-300 mt-0.5">{fit.candidate.description}</p>
           )}
         </div>
-        <span className={`px-1.5 py-0.5 text-[10px] uppercase tracking-wider rounded ${OUTCOME_CLASS[fit.outcome]}`}>
-          {OUTCOME_LABEL[fit.outcome]}
-        </span>
+        <div className="flex flex-shrink-0 flex-col items-end gap-1">
+          <span className={`px-1.5 py-0.5 text-[10px] uppercase tracking-wider rounded ${OUTCOME_CLASS[fit.outcome]}`}>
+            {OUTCOME_LABEL[fit.outcome]}
+          </span>
+          {/* It fits, which is all the outcome above says. An AND gate fits a NAND's socket. */}
+          {!fit.sameFunction && (
+            <span className="px-1.5 py-0.5 text-[10px] uppercase tracking-wider rounded bg-retro-amber/15 text-retro-amber-text">
+              Different job
+            </span>
+          )}
+        </div>
       </div>
 
       <dl className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-[11px] text-gray-400">

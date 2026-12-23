@@ -263,7 +263,11 @@ const ORDER: Record<FitOutcome, number> = { "drop-in": 0, "tie-off": 1, adapter:
 /**
  * Rank every candidate that could stand in for the socket's part.
  *
- * Bucketed by how much work each needs, then by how many pins land correctly.
+ * Parts that do the same job first. A part that only fits needs no work at
+ * all, so ranked by work alone it came out on top: an AND gate above every
+ * real stand-in for a NAND, and ahead of them when the list is cut short.
+ * Then bucketed by how much work each needs, then by how many pins land
+ * correctly.
  */
 export function findSubstitutes(
   socket: Socket,
@@ -287,6 +291,7 @@ export function findSubstitutes(
   }
   fits.sort(
     (a, b) =>
+      Number(b.sameFunction) - Number(a.sameFunction) ||
       ORDER[a.outcome] - ORDER[b.outcome] ||
       a.reworks.length - b.reworks.length ||
       a.tieOffs.length - b.tieOffs.length ||
