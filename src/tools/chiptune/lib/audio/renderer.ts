@@ -41,6 +41,14 @@ import { VOICES_PER_CHIP } from "@/tools/chiptune/lib/types";
 export const RELEASE_TAIL_TICKS = 128;
 
 /**
+ * Ticks before a SID note in which its voice is prepared for it.
+ *
+ * Two, as on the machine: the envelope's counter wraps in at most 33 ms, and
+ * two ticks are 40.
+ */
+const PREPARE_TICKS = 2;
+
+/**
  * Engine ticks per second. Fifty, as the chips of the era ran.
  *
  * Exported so anything that has to reason about the rendered length in seconds —
@@ -322,10 +330,35 @@ export class SongRenderer {
       };
     });
 
-    runtime.driver.applyFrame(frame, this.frameRate);
+    runtime.driver.applyFrame(frame, this.frameRate, this.voicesToPrepare(runtime, tick));
     if (runtime.driver.warnings.length > 0) {
       this.warningLog.push(...runtime.driver.warnings);
     }
+  }
+
+  /**
+   * The voices a note is about to start on, which a SID driver prepares for it.
+   *
+   * A voice is prepared for the `PREPARE_TICKS` before its next note. A note
+   * still held on it gives up those ticks, but never more than it has already
+   * had: a note of two or three ticks keeps the first half of itself, at the
+   * cost of the next one being prepared for a shorter time.
+   */
+  private voicesToPrepare(runtime: TrackRuntime, tick: number): boolean[] | undefined {
+    if (runtime.track.chip !== "sid") return undefined;
+
+    const preparing = runtime.voices.map(() => false);
+    // Past the cursor every note starts after this tick, soonest first.
+    for (let index = runtime.cursor; index < runtime.notes.length; index++) {
+      const note = runtime.notes[index];
+      const wait = Math.round(note.startRow * this.ticksPerRow) - tick;
+      if (wait > PREPARE_TICKS) break;
+      const voiceIndex = runtime.voices[note.voice] ? note.voice : 0;
+      const voice = runtime.voices[voiceIndex];
+      const held = voice.note !== null && voice.releaseTick === null;
+      if (!held || tick - voice.startTick >= wait) preparing[voiceIndex] = true;
+    }
+    return preparing;
   }
 
   /**

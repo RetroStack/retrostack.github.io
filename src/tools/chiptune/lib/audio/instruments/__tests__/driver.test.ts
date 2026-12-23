@@ -528,6 +528,60 @@ describe("SidDriver — envelope and gating", () => {
     });
   });
 
+  /*
+   * A hard restart, as players on the machine do it: for the ticks before a
+   * note, the voice's gate is down and its envelope rates are the fastest, so
+   * the envelope's counter is where an attack can start at once.
+   */
+  describe("a voice being prepared for its next note", () => {
+    it("has its gate lowered and its envelope set to the fastest rates, with the waveform kept", () => {
+      const { chip, driver } = makeSid();
+      const instrument = sidInstrument({ adsr: { attack: 3, decay: 5, sustain: 9, release: 7 } });
+      driver.applyFrame([note(instrument, { tick: 4 })], FRAME_RATE);
+      const sounding = chip.read(4);
+
+      driver.applyFrame([note(instrument, { tick: 5 })], FRAME_RATE, [true, false, false]);
+
+      expect(chip.read(4)).toBe(sounding & ~CONTROL_GATE);
+      expect(chip.read(5)).toBe(0);
+      expect(chip.read(6)).toBe(0);
+    });
+
+    it("is prepared the same way when it is at rest", () => {
+      const { chip, driver } = makeSid();
+      driver.applyFrame([note(sidInstrument({ adsr: { attack: 3, decay: 5, sustain: 9, release: 7 } }))], FRAME_RATE);
+      driver.applyFrame([null], FRAME_RATE);
+
+      driver.applyFrame([null], FRAME_RATE, [true, false, false]);
+
+      expect(chip.read(5)).toBe(0);
+      expect(chip.read(6)).toBe(0);
+      expect(chip.read(4) & CONTROL_GATE).toBe(0);
+    });
+
+    it("gets the note's own envelope back with the note", () => {
+      const { chip, driver } = makeSid();
+      const instrument = sidInstrument({ adsr: { attack: 3, decay: 5, sustain: 9, release: 7 } });
+      driver.applyFrame([null], FRAME_RATE, [true, false, false]);
+
+      driver.applyFrame([note(instrument, { tick: 0 })], FRAME_RATE);
+
+      expect(chip.read(5)).toBe(0x35);
+      expect(chip.read(6)).toBe(0x97);
+      expect(chip.read(4) & CONTROL_GATE).not.toBe(0);
+    });
+
+    it("leaves the other voices as they are", () => {
+      const { chip, driver } = makeSid();
+      const instrument = sidInstrument({ adsr: { attack: 3, decay: 5, sustain: 9, release: 7 } });
+
+      driver.applyFrame([note(instrument), note(instrument, { pitch: 64 })], FRAME_RATE, [true, false, false]);
+
+      expect(chip.read(7 + 5)).toBe(0x35);
+      expect(chip.read(7 + 4) & CONTROL_GATE).not.toBe(0);
+    });
+  });
+
   // "Release when the note ends" was stored, shown and served to agents, and read by nothing.
   it("holds the gate past the end of a note whose instrument does not release there", () => {
     const { chip, driver } = makeSid();

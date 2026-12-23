@@ -1788,6 +1788,13 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune Studio, SID: notes start on their tick. Most began up to
+  33 ms late, each by a different amount, because the chip's envelope
+  cannot start an attack until its counter has come round, and nothing
+  brought it round. The driver now prepares a voice for the two ticks
+  before each note, as players on the machine do (a "hard restart").
+  (Changed playback and exports: a SID note followed by another on its
+  voice ends up to two ticks early; a short one keeps at least half.)
 - Chiptune Studio: a looped song starts again straight after its last
   row. Each time round it used to play on for the two and a half
   seconds kept for the final notes to die away, and wait a moment more,

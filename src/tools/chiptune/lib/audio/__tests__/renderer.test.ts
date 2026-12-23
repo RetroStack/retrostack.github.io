@@ -427,6 +427,74 @@ describe("SongRenderer — SID notes one after another", () => {
   });
 });
 
+/*
+ * A SID envelope counts its steps with a counter that is never reset. Start an
+ * attack while that counter is past the attack's short period, and nothing
+ * happens until it has wrapped: up to 33 ms. After a note's release, which
+ * counts in long periods, that is nearly always where the counter is, so most
+ * notes began late and by a different amount each. Players on the real machine
+ * prepare the voice two frames ahead of every note - a hard restart - and the
+ * driver, whose envelope emulates the delay on the promise of one, had none.
+ */
+describe("SongRenderer — SID notes start on their tick", () => {
+  // Full level at once, and a release that counts in periods of about a millisecond.
+  const lead = { ...(SID_PRESETS[0] as SidInstrument), id: "lead", adsr: { attack: 0, decay: 0, sustain: 15, release: 9 } };
+  const TICK = SAMPLE_RATE / 50;
+  const firstSoundAfter = (audio: Float32Array, from: number) => {
+    for (let index = from; index < audio.length; index++) if (Math.abs(audio[index]) > 0.02) return index - from;
+    return Infinity;
+  };
+  /** How long a note takes to be heard at the very start, where the counter stands at zero: the path's own delay. */
+  const prompt = firstSoundAfter(renderSongToBuffers(sidVoiceSong(lead, [{ startRow: 0, lengthRows: 4 }]), { sampleRate: SAMPLE_RATE }).left, 0);
+  const late = (audio: Float32Array, row: number) => (firstSoundAfter(audio, row * SAMPLES_PER_ROW) - prompt) / (SAMPLE_RATE / 1000);
+
+  it("after a note that was released, whenever that note ended", () => {
+    // The second note at row 16; the first ends at different points, which leaves the counter at different places.
+    const delays = [4, 5, 7, 10].map((lengthRows) => {
+      const song = sidVoiceSong(lead, [{ startRow: 0, lengthRows }, { startRow: 16, lengthRows: 8, pitch: 67 }], 32);
+      // As far as two rows into the second note; the rest is not needed to hear it start.
+      return late(new SongRenderer(song, { sampleRate: SAMPLE_RATE }).render(18 * SAMPLES_PER_ROW).left, 16);
+    });
+
+    // Within 5 ms, every time. (Without the restart: up to 33.)
+    expect(Math.max(...delays)).toBeLessThan(5);
+  });
+
+  it("straight after the note before it, which gives up its last two ticks", () => {
+    const song = sidVoiceSong(lead, [{ startRow: 0, lengthRows: 8 }, { startRow: 8, lengthRows: 8, pitch: 67 }], 16);
+    const audio = renderSongToBuffers(song, { sampleRate: SAMPLE_RATE }).left;
+
+    expect(late(audio, 8)).toBeLessThan(5);
+    // Still sounding three ticks before the next note, silent in the tick before it.
+    const before = (ticks: number) => audio.subarray(8 * SAMPLES_PER_ROW - ticks * TICK, 8 * SAMPLES_PER_ROW - (ticks - 1) * TICK);
+    expect(peakLevel(before(4))).toBeGreaterThan(0.05);
+    expect(peakLevel(before(1))).toBeLessThan(0.01);
+  });
+
+  it("leaves a note at least half of itself, however short it is", () => {
+    // Notes of one row, a little over three ticks, one after another.
+    const song = sidVoiceSong(lead, [0, 1, 2, 3].map((startRow) => ({ startRow, lengthRows: 1 })), 16);
+    const audio = renderSongToBuffers(song, { sampleRate: SAMPLE_RATE }).left;
+
+    for (const row of [0, 1, 2]) {
+      const firstHalf = audio.subarray(row * SAMPLES_PER_ROW + prompt, row * SAMPLES_PER_ROW + prompt + Math.floor(1.5 * TICK));
+      expect([row, peakLevel(firstHalf) > 0.05]).toEqual([row, true]);
+    }
+  });
+
+  it("renders the same in chunks as in one pass", () => {
+    const song = () => sidVoiceSong(lead, [{ startRow: 0, lengthRows: 3 }, { startRow: 3, lengthRows: 2 }, { startRow: 8, lengthRows: 4, pitch: 67 }], 16);
+    const frames = 16 * SAMPLES_PER_ROW;
+    const whole = new SongRenderer(song(), { sampleRate: SAMPLE_RATE }).render(frames);
+
+    const chunked = new SongRenderer(song(), { sampleRate: SAMPLE_RATE });
+    const left = new Float32Array(frames);
+    for (let written = 0; written < frames; written += 257) left.set(chunked.render(Math.min(257, frames - written)).left, written);
+
+    expect(Array.from(left)).toEqual(Array.from(whole.left));
+  });
+});
+
 describe("SongRenderer — a SID note that does not release at its end", () => {
   // Sustains at full level, and falls away in about a tenth of a second once released.
   const organ = { ...(SID_PRESETS[0] as SidInstrument), id: "held", adsr: { attack: 0, decay: 0, sustain: 15, release: 4 } };

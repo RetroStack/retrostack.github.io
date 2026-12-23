@@ -63,8 +63,13 @@ export interface DriverWarning {
 }
 
 export interface ChipDriver {
-  /** Write one engine tick's worth of registers. */
-  applyFrame(voices: readonly (VoiceNote | null)[], frameRate: number): void;
+  /**
+   * Write one engine tick's worth of registers.
+   *
+   * `preparing` marks the voices a note is about to start on, for a chip whose
+   * voices need preparing (see `SidDriver`). The others take no notice of it.
+   */
+  applyFrame(voices: readonly (VoiceNote | null)[], frameRate: number, preparing?: readonly boolean[]): void;
   /** Warnings raised by the most recent frame. */
   readonly warnings: readonly DriverWarning[];
   reset(): void;
@@ -270,7 +275,7 @@ export class SidDriver implements ChipDriver {
     this.chip.reset();
   }
 
-  applyFrame(voices: readonly (VoiceNote | null)[], frameRate: number): void {
+  applyFrame(voices: readonly (VoiceNote | null)[], frameRate: number, preparing?: readonly boolean[]): void {
     this.frameWarnings = [];
 
     let routing = (this.config.filter.resonance & 0x0f) << 4;
@@ -279,6 +284,27 @@ export class SidDriver implements ChipDriver {
     for (let voice = 0; voice < 3; voice++) {
       const base = voice * 7;
       const note = voices[voice] ?? null;
+
+      /*
+       * Hard restart, as players on the machine do it.
+       *
+       * The envelope counts its steps with a counter that nothing resets. An
+       * attack started while that counter is past the attack's short period
+       * does not begin until the counter has wrapped, up to 33 ms later, and
+       * after a release, which counts in long periods, that is nearly always
+       * the case. So for the ticks before a note the gate is down and the
+       * rates are the fastest there are: the counter is brought round to the
+       * bottom, and the note starts on its tick. Whatever was still sounding
+       * on the voice ends here, a little early.
+       */
+      if (preparing?.[voice]) {
+        this.chip.write(base + 5, 0);
+        this.chip.write(base + 6, 0);
+        const held = this.previousControl[voice] & ~CONTROL_GATE;
+        this.chip.write(base + 4, held);
+        this.previousControl[voice] = held;
+        continue;
+      }
 
       if (note === null || isAyInstrument(note.instrument)) {
         // Clearing the gate leaves the rest of the control byte intact so the
