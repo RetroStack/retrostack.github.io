@@ -59,11 +59,8 @@
   --text-secondary: #9ca3af;
   --text-muted: #9ca3af; /* gray-400: 7.7:1 on --retro-dark (gray-500 measured 4.06:1) */
 
-  /* Surface colors for components */
-  --surface-primary: #0a0a1a;
+  /* Surface color for components */
   --surface-secondary: #1a1a3e;
-  --surface-elevated: #1a1a3e;
-  --surface-overlay: rgba(10, 10, 26, 0.95);
 
   /* Border colors */
   --border-subtle: rgba(42, 42, 90, 0.5);
@@ -87,19 +84,8 @@
   --header-height: clamp(56px, 5vw + 40px, 72px);
   --toolbar-height: clamp(44px, 4vw + 32px, 56px);
 
-  /* Fluid spacing scale */
-  --space-xs: clamp(4px, 1vw, 8px);
-  --space-sm: clamp(8px, 2vw, 16px);
+  /* Fluid spacing */
   --space-md: clamp(16px, 3vw, 24px);
-  --space-lg: clamp(24px, 4vw, 48px);
-
-  /* Fluid font sizes */
-  --font-size-sm: clamp(12px, 0.8vw + 10px, 14px);
-  --font-size-base: clamp(14px, 1vw + 12px, 16px);
-  --font-size-lg: clamp(16px, 1.5vw + 12px, 20px);
-  --font-size-xl: clamp(20px, 2vw + 14px, 28px);
-  --font-size-2xl: clamp(24px, 3vw + 12px, 40px);
-  --font-size-3xl: clamp(28px, 4vw + 12px, 48px);
 }
 
 /* Light Theme - High Contrast */
@@ -135,11 +121,8 @@ html.light {
   --text-secondary: #3d4451;
   --text-muted: #5c6370;
 
-  /* Surface colors for components */
-  --surface-primary: #ffffff;
+  /* Surface color for components */
   --surface-secondary: #f5f5fa;
-  --surface-elevated: #ffffff;
-  --surface-overlay: rgba(255, 255, 255, 0.95);
 
   /* Border colors */
   --border-subtle: #e0e0ea;
@@ -192,15 +175,6 @@ html.light .neon-violet {
 
 html.light .neon-amber {
   text-shadow: 0 0 2px var(--retro-amber-glow), 0 0 6px var(--retro-amber-glow);
-}
-
-/* Light theme neon borders - softer glow */
-html.light .neon-border-pink {
-  box-shadow: 0 0 4px var(--retro-pink-glow), 0 0 8px var(--retro-pink-glow);
-}
-
-html.light .neon-border-cyan {
-  box-shadow: 0 0 4px var(--retro-cyan-glow), 0 0 8px var(--retro-cyan-glow);
 }
 
 /* Light theme buttons - adjusted hover states */
@@ -353,10 +327,8 @@ html * {
   --color-text-secondary: var(--text-secondary);
   --color-text-muted: var(--text-muted);
 
-  /* Semantic surface colors - auto-switch with theme */
-  --color-surface-primary: var(--surface-primary);
+  /* Semantic surface color - auto-switch with theme */
   --color-surface-secondary: var(--surface-secondary);
-  --color-surface-elevated: var(--surface-elevated);
 
   /* Semantic border colors - auto-switch with theme */
   --color-border-subtle: var(--border-subtle);
@@ -367,11 +339,6 @@ html * {
   --font-terminal: "VT323", monospace;
   --font-display: "Press Start 2P", cursive;
   --font-ui: "Orbitron", sans-serif;
-
-  /* Custom shadows for neon effects - reduced for better readability */
-  --shadow-neon-pink: 0 0 3px var(--retro-pink), 0 0 8px var(--retro-pink), 0 0 15px var(--retro-pink);
-  --shadow-neon-cyan: 0 0 3px var(--retro-cyan), 0 0 8px var(--retro-cyan), 0 0 15px var(--retro-cyan);
-  --shadow-neon-violet: 0 0 3px var(--retro-violet), 0 0 8px var(--retro-violet), 0 0 15px var(--retro-violet);
 }
 
 /* Base Styles */
@@ -577,17 +544,6 @@ body {
   80% {
     filter: brightness(0.995);
   }
-}
-
-/* Neon Border Effects */
-.neon-border-pink {
-  border: 1px solid var(--retro-pink);
-  box-shadow: 0 0 5px var(--retro-pink), 0 0 10px var(--retro-pink), inset 0 0 5px rgba(255, 42, 109, 0.1);
-}
-
-.neon-border-cyan {
-  border: 1px solid var(--retro-cyan);
-  box-shadow: 0 0 5px var(--retro-cyan), 0 0 10px var(--retro-cyan), inset 0 0 5px rgba(0, 245, 255, 0.1);
 }
 
 /* Glass Morphism */
@@ -864,26 +820,6 @@ body {
   font-family: var(--font-ui);
 }
 
-/* Responsive Container */
-.container-retro {
-  width: 100%;
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 0 1rem;
-}
-
-@media (min-width: 640px) {
-  .container-retro {
-    padding: 0 1.5rem;
-  }
-}
-
-@media (min-width: 1024px) {
-  .container-retro {
-    padding: 0 2rem;
-  }
-}
-
 /* Safe Area Utilities for iPhone notch/home indicator */
 .safe-top {
   padding-top: env(safe-area-inset-top);
@@ -893,10 +829,6 @@ body {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-.safe-left {
-  padding-left: env(safe-area-inset-left);
-}
-
 .safe-right {
   padding-right: env(safe-area-inset-right);
 }
@@ -904,10 +836,6 @@ body {
 .safe-x {
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
-}
-
-.safe-all {
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
 /* Touch Target Utility - 44px minimum for iOS accessibility */
@@ -925,18 +853,6 @@ body {
 @supports (height: 100dvh) {
   .tool-canvas {
     height: calc(100dvh - var(--header-height) - var(--toolbar-height));
-  }
-}
-
-/* Fixed full viewport height (for tool layouts) */
-.viewport-height {
-  height: 100vh; /* fallback */
-  height: 100dvh;
-}
-
-@supports (height: 100dvh) {
-  .viewport-height {
-    height: 100dvh;
   }
 }
 
@@ -1015,43 +931,12 @@ body:has(.viewport-locked) {
   gap: var(--space-md);
 }
 
-.grid-fluid-sm {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--space-sm);
-}
-
-.grid-fluid-lg {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: var(--space-lg);
-}
-
 /* Touch-specific styles */
 @media (pointer: coarse) {
   /* Increase touch targets on touch devices */
   .touch-target-auto {
     min-height: 44px;
     min-width: 44px;
-  }
-
-  /* Add more spacing between interactive elements */
-  .touch-spacing > * + * {
-    margin-top: 8px;
-  }
-}
-
-/* Tablet-specific adjustments */
-@media (min-width: 640px) and (max-width: 1024px) {
-  .tablet-compact {
-    padding: var(--space-sm);
-  }
-}
-
-/* Wide desktop - maximize space */
-@media (min-width: 1920px) {
-  .wide-expand {
-    max-width: 1800px;
   }
 }
 
@@ -1065,63 +950,6 @@ body:has(.viewport-locked) {
   border: 1px solid rgba(42, 42, 90, 0.5);
   border-radius: 0.5rem;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
-}
-
-/* Section header - cyan uppercase label for content sections */
-.section-header {
-  font-size: 0.625rem;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--retro-cyan);
-  background-color: rgba(0, 245, 255, 0.1);
-  padding: 0.25rem 0.5rem;
-  border-radius: 0.25rem;
-}
-
-/* Preset button styles - for option chips/pills */
-.preset-button {
-  padding: 0.125rem 0.5rem;
-  font-size: 0.75rem;
-  border-radius: 0.25rem;
-  transition: all 0.15s ease;
-}
-
-.preset-button-default {
-  background-color: rgba(255, 184, 0, 0.15);
-  color: var(--retro-amber);
-}
-
-.preset-button-default:hover {
-  background-color: rgba(255, 184, 0, 0.3);
-  color: white;
-}
-
-.preset-button-selected {
-  background-color: rgba(255, 184, 0, 0.4);
-  color: var(--retro-amber);
-  box-shadow: 0 0 0 1px var(--retro-amber);
-}
-
-/* Dropdown trigger - 3D raised button style */
-.dropdown-trigger {
-  color: var(--retro-cyan);
-  border-radius: 0.25rem;
-  background: linear-gradient(to bottom, rgba(75, 85, 99, 0.5), rgba(55, 65, 81, 0.5));
-  border: 1px solid rgba(0, 245, 255, 0.5);
-  border-top-color: rgba(0, 245, 255, 0.7);
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
-  transition: all 0.15s ease;
-}
-
-.dropdown-trigger:hover {
-  background: linear-gradient(to bottom, rgba(107, 114, 128, 0.5), rgba(75, 85, 99, 0.5));
-  border-color: var(--retro-cyan);
-}
-
-.dropdown-trigger:active {
-  background: linear-gradient(to bottom, rgba(55, 65, 81, 0.5), rgba(31, 41, 55, 0.5));
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
 }
 
 /* Dropdown panel - floating menu container */

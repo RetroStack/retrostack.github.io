@@ -2225,6 +2225,10 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- The stylesheets lose what no page uses: thirteen utility classes
+  and nineteen tokens in the global stylesheet, and four display
+  effects in the IDE's, whose header promised effects the emulator
+  never used.
 - The tool layout's content area takes a left and a right sidebar. Its
   older single-sidebar props, and a switch to opt out of the bottom
   sheets on small screens, were passed by tests alone and are removed.
