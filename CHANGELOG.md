@@ -2225,6 +2225,11 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- The error a tool's storage throws when the shared database will not
+  open is declared once, beside the opener, where the character
+  editor and Chiptune Studio each had their own copy. The binary
+  editor throws it too: its storage reported a blocked upgrade as a
+  plain error, with nothing to tell it from a failure.
 - The binary editor has one data inspector. A second, unused one in
   the conversion module is removed, and the live one reads its
   integers and floats with that module's tested readers where it had

@@ -12,7 +12,7 @@ import { useChiptuneLibrary } from "@/tools/chiptune/hooks/useChiptuneLibrary";
 import { createSong } from "@/tools/chiptune/lib/model/defaults";
 import { addTrack } from "@/tools/chiptune/lib/model/reducers";
 import { toSerializedSong, type IChiptuneStorage, type SerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
-import { StorageInitError } from "@/tools/chiptune/lib/storage/storage";
+import { StorageInitError } from "@/core/lib/storage/database";
 import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
 import { builtinSongs } from "@/tools/chiptune/lib/content/builtinSongs";
 

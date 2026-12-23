@@ -21,7 +21,7 @@ import { storageFailure } from "@/core/lib/storage/storageErrors";
 import {
   openSharedDatabase,
   resetToolStores,
-  type DatabaseOpenFailureReason,
+  StorageInitError,
 } from "@/core/lib/storage/database";
 import {
   isCorruptionError,
@@ -87,25 +87,6 @@ export async function resetDatabase(reload?: () => void): Promise<void> {
     localKeys: [CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE],
     reload,
   });
-}
-
-/** Why the storage could not be initialised; mirrors the opener's reasons. */
-export type StorageInitFailureReason = DatabaseOpenFailureReason;
-
-/**
- * Thrown by CharacterStorage.initialize() (and therefore by every operation)
- * when the shared database could not be opened for a reason a retry or the
- * user can act on. "unavailable" never throws: it selects the localStorage
- * fallback instead.
- */
-export class StorageInitError extends Error {
-  readonly reason: StorageInitFailureReason;
-
-  constructor(reason: StorageInitFailureReason, message: string) {
-    super(message);
-    this.name = "StorageInitError";
-    this.reason = reason;
-  }
 }
 
 /** Storage backend type */

@@ -42,7 +42,6 @@ jest.mock("@/tools/chiptune/lib/storage/storage", () => ({
   get chiptuneStorage() {
     return storageRef.current;
   },
-  StorageInitError: class StorageInitError extends Error {},
 }));
 
 // The export page's WAV path reaches the real worker factory, which Jest

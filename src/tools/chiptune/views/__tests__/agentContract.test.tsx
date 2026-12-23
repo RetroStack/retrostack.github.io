@@ -34,7 +34,6 @@ jest.mock("@/tools/chiptune/lib/storage/storage", () => ({
   get chiptuneStorage() {
     return storageRef.current;
   },
-  StorageInitError: class StorageInitError extends Error {},
 }));
 
 jest.mock("@/core/lib/download", () => ({ triggerDownload: jest.fn() }));

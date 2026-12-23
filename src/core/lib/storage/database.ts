@@ -60,6 +60,21 @@ export interface StoreConfig {
 export type DatabaseOpenFailureReason = "unavailable" | "blocked" | "outdated" | "failed";
 
 /**
+ * What a tool's storage throws when the shared database would not open for a
+ * reason a retry or the user can act on. The reason is the opener's, so a
+ * caller can tell a blocked upgrade from a failure.
+ */
+export class StorageInitError extends Error {
+  constructor(
+    readonly reason: DatabaseOpenFailureReason,
+    message: string,
+  ) {
+    super(message);
+    this.name = "StorageInitError";
+  }
+}
+
+/**
  * Database open result
  */
 export interface DatabaseOpenResult {

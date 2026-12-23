@@ -220,6 +220,25 @@ describe("a document whose stored bytes are damaged", () => {
   });
 });
 
+describe("a database that will not open", () => {
+  it("says why, so a caller can tell a blocked upgrade from a failure", async () => {
+    const storage = await freshStorage();
+    // Another tab still on the last release: it holds the old version open.
+    const blocker = await openRaw(SHARED_DB_CONFIG.name, SHARED_DB_CONFIG.version - 1, (db) => {
+      db.createObjectStore("placeholder", { keyPath: "id" });
+    });
+
+    try {
+      await expect(storage.saveDocument(sampleDocument("blocked.bin"))).rejects.toMatchObject({
+        name: "StorageInitError",
+        reason: "blocked",
+      });
+    } finally {
+      blocker.close();
+    }
+  });
+});
+
 describe("localStorage fallback", () => {
   /**
    * Remove IndexedDB entirely, the way a restricted context does. This is the

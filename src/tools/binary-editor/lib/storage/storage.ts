@@ -26,6 +26,7 @@ import { LocalStorageBinaryDocumentStorage } from "./localStorageBinaryDocumentS
 import { decodeStoredBytes } from "./storedBytes";
 import {
   openSharedDatabase,
+  StorageInitError,
   closeSharedDatabase,
   resetToolStores,
   sharedDatabaseCorruption,
@@ -187,9 +188,9 @@ export const legacyMigration: Promise<void> = typeof window !== "undefined" ? mi
  * Open the shared database for binary editor operations
  */
 async function openDatabase(): Promise<IDBDatabase> {
-  const { db, success, error } = await openSharedDatabase();
+  const { db, success, reason, error } = await openSharedDatabase();
   if (!success || !db) {
-    throw new Error(error || "Failed to open database");
+    throw new StorageInitError(reason ?? "failed", error || "Failed to open database");
   }
 
   // Verify the binary editor store exists

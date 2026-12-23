@@ -11,7 +11,7 @@
  * data was durable.
  */
 
-import { openSharedDatabase, resetToolStores, type DatabaseOpenFailureReason } from "@/core/lib/storage/database";
+import { openSharedDatabase, resetToolStores, StorageInitError } from "@/core/lib/storage/database";
 import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
 import {
   createLocalStorageWrapper,
@@ -31,19 +31,6 @@ import {
 import { generateId } from "@/tools/chiptune/lib/model/defaults";
 
 const isSongList = (value: unknown): value is SerializedSong[] => Array.isArray(value);
-
-export type StorageInitFailureReason = DatabaseOpenFailureReason;
-
-/** Distinguishes "retry might work" from "fall back to localStorage". */
-export class StorageInitError extends Error {
-  constructor(
-    readonly reason: StorageInitFailureReason,
-    message: string,
-  ) {
-    super(message);
-    this.name = "StorageInitError";
-  }
-}
 
 export class ChiptuneStorage implements IChiptuneStorage {
   private db: IDBDatabase | null = null;

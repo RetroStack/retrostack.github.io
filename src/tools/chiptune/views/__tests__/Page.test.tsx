@@ -52,14 +52,6 @@ jest.mock("@/tools/chiptune/lib/storage/storage", () => ({
   get chiptuneStorage() {
     return storageRef.current;
   },
-  StorageInitError: class StorageInitError extends Error {
-    constructor(
-      message: string,
-      readonly reason: string,
-    ) {
-      super(message);
-    }
-  },
 }));
 
 const storageRef = { current: storage };
