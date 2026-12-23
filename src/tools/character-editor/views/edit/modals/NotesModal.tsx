@@ -1,5 +1,4 @@
 "use client";
-/* eslint-disable react-hooks/set-state-in-effect -- Modal state reset on open/close is intentional */
 
 import { useState, useCallback, useEffect } from "react";
 import { Button } from "@/core/components/Button";
@@ -42,6 +41,7 @@ export function NotesModal({
   // Reset state when modal opens/closes
   useEffect(() => {
     if (isOpen) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Modal state reset on open/close is intentional
       setNewNoteText("");
       setEditingId(null);
       setConfirmDeleteId(null);

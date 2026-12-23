@@ -13,7 +13,6 @@
  * @module components/ui/ResponsiveToolbar
  */
 "use client";
-/* eslint-disable react-hooks/set-state-in-effect -- DOM measurement requires effect */
 
 import { useRef, useState, useEffect, useCallback } from "react";
 import { OverflowMenu, type OverflowMenuItemOrSeparator } from "./OverflowMenu";
@@ -154,6 +153,7 @@ export function ResponsiveToolbar({
 
   useEffect(() => {
     // Initial calculation and resize observer for responsive toolbar
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- DOM measurement requires effect
     calculateVisibleItems();
 
     const observer = new ResizeObserver(() => {

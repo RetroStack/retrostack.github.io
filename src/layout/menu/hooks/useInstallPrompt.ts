@@ -14,7 +14,6 @@
  * @module hooks/useInstallPrompt
  */
 "use client";
-/* eslint-disable react-hooks/set-state-in-effect -- SSR-safe hydration from browser state */
 
 import { useState, useEffect, useCallback } from "react";
 
@@ -69,6 +68,7 @@ export function useInstallPrompt(): UseInstallPromptResult {
       window.matchMedia("(display-mode: standalone)").matches ||
       (window.navigator as { standalone?: boolean }).standalone === true;
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- SSR-safe hydration from browser state
     setIsInstalled(isStandalone);
 
     // Detect iOS. An iPad says it is a Macintosh, and a Mac has no touch

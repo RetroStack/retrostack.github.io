@@ -11,6 +11,7 @@
  * The tools' own suites cover what they do; this covers only that they hold
  * the key, so it reads the store rather than either tool's internals.
  */
+import { readFileSync } from "node:fs";
 import { act, renderHook } from "@testing-library/react";
 import { useScreensaverInhibit } from "../hooks/useScreensaverInhibit";
 import {
@@ -83,8 +84,6 @@ describe("the call sites", () => {
   ];
 
   it.each(sources)("%s holds a key", (_label, file, key) => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { readFileSync } = require("node:fs") as typeof import("node:fs");
     const source = readFileSync(file, "utf8");
 
     expect(source).toContain("useScreensaverInhibit");

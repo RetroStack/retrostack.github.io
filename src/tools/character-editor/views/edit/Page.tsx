@@ -449,7 +449,7 @@ export function Page() {
     }
 
     loadCharacterSet();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- getById and editor are stable refs from hooks
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the load is keyed on the address and on the library having loaded; `editor` is a new object on every render and must not start it again
   }, [id, libraryLoading]);
 
   // Handle save

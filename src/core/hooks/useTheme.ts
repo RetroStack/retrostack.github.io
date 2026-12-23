@@ -15,7 +15,6 @@
  * @module hooks/useTheme
  */
 "use client";
-/* eslint-disable react-hooks/set-state-in-effect -- SSR-safe hydration from localStorage */
 
 import { useState, useEffect, useCallback } from "react";
 import { IKeyValueStorage, createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
@@ -100,6 +99,7 @@ export function useTheme(options?: UseThemeOptions): UseThemeResult {
     // as a class name and handed to the toggle. Anything else is the default.
     const stored = storage.getItem(CORE_STORAGE_KEY_THEME);
     const initialTheme: Theme = stored === "dark" || stored === "light" || stored === "system" ? stored : "dark";
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- SSR-safe hydration from localStorage
     setThemeState(initialTheme);
     applyTheme(resolveTheme(initialTheme));
     setMounted(true);

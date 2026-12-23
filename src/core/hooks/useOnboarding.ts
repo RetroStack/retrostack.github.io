@@ -16,7 +16,6 @@
  * @module hooks/useOnboarding
  */
 "use client";
-/* eslint-disable react-hooks/set-state-in-effect -- SSR-safe hydration from localStorage */
 
 import { useState, useEffect, useCallback } from "react";
 import { IKeyValueStorage, createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
@@ -151,6 +150,7 @@ export function useOnboarding(options: UseOnboardingOptions): UseOnboardingResul
   // Load state from storage on mount
   useEffect(() => {
     const loaded = loadState(storage, storageKey);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- SSR-safe hydration from localStorage
     setState(loaded);
     setMounted(true);
   }, [storage, storageKey]);

@@ -2225,6 +2225,12 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- Lint suppressions are held to account. One that suppresses nothing
+  now fails the lint, a parent-relative import is an error where it
+  was a warning, and ten suppressions that covered a whole file each
+  cover the one line that needs it. Three suppressions went with the
+  code they excused, and one whose stated reason was false says what
+  is true.
 - Two test fixtures nothing read are deleted: an image, and a font in
   the EOT format, which the importer does not accept. The font
   loading test gains the one format it did not cover, a plain

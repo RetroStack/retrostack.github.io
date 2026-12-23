@@ -1,5 +1,4 @@
 "use client";
-/* eslint-disable react-hooks/set-state-in-effect -- Modal state reset on open/close is intentional */
 
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { Button } from "@/core/components/Button";
@@ -85,6 +84,7 @@ export function SnapshotsModal({
         hour: "numeric",
         minute: "2-digit",
       });
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Modal state reset on open/close is intentional
       setNewSnapshotName(`Snapshot - ${timestamp}`);
       setSelectedSnapshot(null);
       setPreview(null);

@@ -101,8 +101,8 @@ describe("validateRomCount", () => {
 
 describe("validatePackOptions", () => {
   it("accepts anything, because pack mode has no constraints", () => {
-    expect(validatePackOptions(one)).toEqual({ valid: true, error: null, warnings: [] });
-    expect(validatePackOptions([]).valid).toBe(true);
+    expect(validatePackOptions()).toEqual({ valid: true, error: null, warnings: [] });
+    expect(validateLayoutOptions([], { mode: "pack" })).toEqual({ valid: true, error: null, warnings: [] });
   });
 });
 

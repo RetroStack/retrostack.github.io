@@ -89,9 +89,8 @@ export function validateRomCount(
 /**
  * Validate Pack mode options
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function validatePackOptions(roms: RomEntry[]): ValidationResult {
-  // Pack mode has no constraints - roms param kept for consistent signature
+export function validatePackOptions(): ValidationResult {
+  // Pack mode has no constraints
   return success();
 }
 
@@ -321,7 +320,7 @@ export function validateLayoutOptions(
 ): ValidationResult {
   switch (layoutOptions.mode) {
     case "pack":
-      return validatePackOptions(roms);
+      return validatePackOptions();
     case "slot":
       return validateSlotOptions(roms, layoutOptions);
     case "page-aligned":

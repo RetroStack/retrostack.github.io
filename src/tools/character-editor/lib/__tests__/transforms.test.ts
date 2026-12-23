@@ -50,15 +50,6 @@ function charFromPattern(pattern: string): Character {
 }
 
 /**
- * Convert a character to a visual pattern string for debugging
- * Kept for debugging purposes - can be used in console.log
- */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-function charToPattern(char: Character): string {
-  return char.pixels.map((row) => row.map((p) => (p ? "#" : ".")).join("")).join("\n");
-}
-
-/**
  * Count the number of on pixels in a character
  */
 function countOnPixels(char: Character): number {

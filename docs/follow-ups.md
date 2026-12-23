@@ -54,6 +54,17 @@ tool-name string match, `useSimplifiedMode` is deleted); and the character
 editor's shared route is a thin wrapper around its view, with metadata of its
 own, as the binary editor's is.
 
+One cross-tool import is left, deliberately, and the lint config suppresses
+the layering rule for it in two places:
+
+| Where | Rule suppressed | Why |
+|---|---|---|
+| `tools/binary-editor/hooks/useBinaryLibrary.ts` (`loadDefaultAdapter`) | `no-restricted-syntax` | The binary library lists character ROMs, so it loads the character editor's storage, lazily, to keep it off binary-only routes. |
+| `tools/binary-editor/lib/integration/__tests__/characterRomListing.test.ts` | `no-restricted-imports` | The test of that pairing builds the character editor's storage itself. |
+
+A suppression that no longer suppresses anything now fails the lint
+(`reportUnusedDisableDirectives`), so this table cannot outlive the code.
+
 ---
 
 ## 3. Duplication that a single commit could remove

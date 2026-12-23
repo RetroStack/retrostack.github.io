@@ -14,7 +14,6 @@
  * @module components/ui/Tooltip
  */
 "use client";
-/* eslint-disable react-hooks/set-state-in-effect -- SSR-safe client detection */
 
 import { useState, useRef, useEffect, ReactNode, useCallback } from "react";
 import { createPortal } from "react-dom";
@@ -70,6 +69,7 @@ export function Tooltip({
 
   // Ensure we only render portal on client
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- SSR-safe client detection
     setMounted(true);
   }, []);
 

@@ -23,10 +23,12 @@ import nextTs from "eslint-config-next/typescript";
  * reaching into another tool's view-private directory. The violation count
  * is zero, so the rules are `error` and gate the commit hook and CI.
  *
- * One documented exception remains, carrying an inline
- * `eslint-disable-next-line no-restricted-syntax`: the binary editor's lazy
- * `import()` of the character editor's storage in `hooks/useBinaryLibrary.ts`.
- * It is load-bearing under `error` and is tracked in docs/follow-ups.md.
+ * One documented exception remains, and it is suppressed in two places: the
+ * binary editor's lazy `import()` of the character editor's storage in
+ * `hooks/useBinaryLibrary.ts` (`no-restricted-syntax`), and the test that
+ * exercises that pairing, `lib/integration/__tests__/characterRomListing.test.ts`
+ * (`no-restricted-imports`). Both are load-bearing under `error` and are
+ * listed in docs/follow-ups.md, section 2.
  *
  * Known blind spot: `no-restricted-imports` only visits ImportDeclaration,
  * ExportNamedDeclaration, ExportAllDeclaration and TSImportEqualsDeclaration.
@@ -385,7 +387,7 @@ const layering = [
     files: ["src/**/*.ts", "src/**/*.tsx"],
     ignores: ["src/**/__tests__/**"],
     plugins: { retrostack },
-    rules: { "retrostack/no-parent-imports": "warn" },
+    rules: { "retrostack/no-parent-imports": "error" },
   },
   {
     // WebMCP is reached through one adapter, so no page can register a tool
@@ -454,6 +456,11 @@ const eslintConfig = defineConfig([
     ".cache/**",
   ]),
   ...layering,
+  {
+    // A suppression that suppresses nothing is a claim about the code that
+    // stopped being true. It fails the lint rather than staying behind.
+    linterOptions: { reportUnusedDisableDirectives: "error" },
+  },
 ]);
 
 export default eslintConfig;

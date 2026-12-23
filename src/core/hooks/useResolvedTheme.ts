@@ -19,7 +19,6 @@
  * @module hooks/useResolvedTheme
  */
 "use client";
-/* eslint-disable react-hooks/set-state-in-effect -- reads a DOM class the server cannot know */
 
 import { useEffect, useState } from "react";
 
@@ -40,6 +39,7 @@ export function useResolvedTheme(): ResolvedTheme {
   const [theme, setTheme] = useState<ResolvedTheme>("dark");
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads a DOM class the server cannot know
     setTheme(readTheme());
 
     // `useTheme` swaps the class on the root element; nothing emits an event for

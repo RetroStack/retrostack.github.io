@@ -16,7 +16,6 @@
  * @module hooks/useTipsOverlay
  */
 "use client";
-/* eslint-disable react-hooks/set-state-in-effect -- SSR-safe hydration from localStorage */
 
 import { useState, useEffect, useCallback } from "react";
 import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
@@ -115,6 +114,7 @@ export function useTipsOverlay(options: UseTipsOverlayOptions): UseTipsOverlayRe
   // Load preferences from storage on mount
   useEffect(() => {
     const loaded = loadPreferences(storage, storageKey);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- SSR-safe hydration from localStorage
     setPreferences(loaded);
     setMounted(true);
   }, [storage, storageKey]);
