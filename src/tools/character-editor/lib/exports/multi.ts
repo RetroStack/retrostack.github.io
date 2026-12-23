@@ -8,7 +8,6 @@
  */
 
 import { Character, CharacterSetConfig, PaddingDirection, BitDirection, ByteOrder } from "@/tools/character-editor/lib/types";
-import { serializeCharacterRom } from "@/tools/character-editor/lib/import/binary";
 
 // Re-export new type system
 export * from "./multiTypes";
@@ -190,58 +189,6 @@ export function calculateRomSize(characters: Character[], config: CharacterSetCo
 }
 
 /**
- * Calculate the effective slot size for each ROM
- */
-export function getEffectiveSlotSize(
-  roms: RomEntry[],
-  arrangementOptions: MultiArrangementOptions
-): number {
-  if (arrangementOptions.useFixedSize) {
-    return arrangementOptions.fixedSlotSize;
-  }
-  // Use the size of the largest ROM
-  return Math.max(...roms.map((r) => r.size), 0);
-}
-
-/**
- * Calculate the total export size
- */
-export function calculateTotalSize(
-  roms: RomEntry[],
-  arrangementOptions: MultiArrangementOptions
-): number {
-  if (!arrangementOptions.useFixedSize) {
-    // Pack mode: sum of all ROM sizes
-    return roms.reduce((sum, rom) => sum + rom.size, 0);
-  }
-  // Slot mode: uniform slots
-  const slotSize = getEffectiveSlotSize(roms, arrangementOptions);
-  return slotSize * calculateSlotCount(roms.length, arrangementOptions);
-}
-
-/**
- * Validate arrangement options
- * Returns an error message if invalid, or null if valid
- */
-export function validateArrangementOptions(
-  roms: RomEntry[],
-  arrangementOptions: MultiArrangementOptions
-): string | null {
-  if (!arrangementOptions.useFixedSize) {
-    return null;
-  }
-
-  const fixedSize = arrangementOptions.fixedSlotSize;
-  for (const rom of roms) {
-    if (rom.size > fixedSize) {
-      return `ROM "${rom.name}" (${formatByteSize(rom.size)}) exceeds fixed slot size (${formatByteSize(fixedSize)})`;
-    }
-  }
-
-  return null;
-}
-
-/**
  * Number of slots the image needs for `romCount` ROMs.
  *
  * Plain LSB addressing fills slots 0..n-1. Bit reversal or inversion spreads
@@ -378,53 +325,6 @@ export function calculateSlotAssignments(
 }
 
 /**
- * Calculate ROM blocks for visual preview.
- * The blocks are ordered by their position in the binary file (slot index),
- * so the preview accurately shows the sequence ROMs are written.
- */
-export function calculateRomBlocks(
-  roms: RomEntry[],
-  arrangementOptions: MultiArrangementOptions
-): RomBlock[] {
-  if (roms.length === 0) {
-    return [];
-  }
-
-  const blocks: RomBlock[] = [];
-
-  // Pack mode: simple sequential concatenation
-  if (!arrangementOptions.useFixedSize) {
-    let currentAddress = 0;
-    for (let i = 0; i < roms.length; i++) {
-      const rom = roms[i];
-      blocks.push({
-        rom,
-        isFiller: false,
-        startAddress: currentAddress,
-        endAddress: currentAddress + rom.size,
-        color: rom.color,
-        label: rom.name,
-        size: rom.size,
-        selectionIndex: i,
-        romIndex: i,
-      });
-      currentAddress += rom.size;
-    }
-    return blocks;
-  }
-
-  // Slot mode: uniform slots with addressing
-  const slotSize = getEffectiveSlotSize(roms, arrangementOptions);
-  const slotAssignments = calculateSlotAssignments(roms.length, arrangementOptions);
-  const slotCount = calculateSlotCount(roms.length, arrangementOptions);
-
-  return buildSlotBlocks(roms, slotAssignments, slotCount, slotSize, 0, {
-    filler: "Filler",
-    empty: "Empty slot",
-  });
-}
-
-/**
  * Format an address based on the selected format
  */
 export function formatAddress(address: number, format: MultiPreviewOptions["addressFormat"]): string {
@@ -451,71 +351,6 @@ export function formatByteSize(bytes: number): string {
     const mb = bytes / (1024 * 1024);
     return mb % 1 === 0 ? `${mb} MB` : `${mb.toFixed(1)} MB`;
   }
-}
-
-/**
- * Generate the combined multi-ROM binary
- */
-export function generateMultiRomBinary(
-  roms: RomEntry[],
-  binaryOptions: MultiBinaryOptions,
-  arrangementOptions: MultiArrangementOptions
-): Uint8Array {
-  if (roms.length === 0) {
-    return new Uint8Array(0);
-  }
-
-  // Pack mode: simple sequential concatenation
-  if (!arrangementOptions.useFixedSize) {
-    const totalSize = roms.reduce((sum, rom) => sum + rom.size, 0);
-    const output = new Uint8Array(totalSize);
-    let offset = 0;
-
-    for (const rom of roms) {
-      const exportConfig: CharacterSetConfig = {
-        ...rom.config,
-        padding: binaryOptions.padding,
-        bitDirection: binaryOptions.bitDirection,
-        byteOrder: binaryOptions.byteOrder,
-      };
-
-      const romBytes = serializeCharacterRom(rom.characters, exportConfig);
-      output.set(romBytes, offset);
-      offset += romBytes.length;
-    }
-
-    return output;
-  }
-
-  // Slot mode: uniform slots with filler and addressing
-  const slotSize = getEffectiveSlotSize(roms, arrangementOptions);
-  const totalSize = slotSize * calculateSlotCount(roms.length, arrangementOptions);
-
-  // Create output buffer filled with filler byte
-  const output = new Uint8Array(totalSize);
-  output.fill(arrangementOptions.fillerByte);
-
-  // Get slot assignments (handles LSB/MSB and inversion)
-  const slotAssignments = calculateSlotAssignments(roms.length, arrangementOptions);
-
-  // Write each ROM at its assigned slot position
-  for (let romIndex = 0; romIndex < roms.length; romIndex++) {
-    const rom = roms[romIndex];
-    const slotIndex = slotAssignments[romIndex];
-
-    const exportConfig: CharacterSetConfig = {
-      ...rom.config,
-      padding: binaryOptions.padding,
-      bitDirection: binaryOptions.bitDirection,
-      byteOrder: binaryOptions.byteOrder,
-    };
-
-    const romBytes = serializeCharacterRom(rom.characters, exportConfig);
-    const offset = slotIndex * slotSize;
-    output.set(romBytes, offset);
-  }
-
-  return output;
 }
 
 /**

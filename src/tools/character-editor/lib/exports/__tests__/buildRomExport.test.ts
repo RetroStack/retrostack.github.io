@@ -41,6 +41,15 @@ describe("buildRomExport", () => {
     expect(new Uint8Array(await blob.arrayBuffer())).toHaveLength((4 + 2) * 8);
   });
 
+  it("downloads a truncated image at its truncated size", async () => {
+    // A mirrored image cut to its target is a view over the whole ROM's bytes.
+    // A blob made from that view's buffer holds all of them: the page said 16
+    // bytes and the file on disk had 32.
+    const layoutOptions = { mode: "mirrored", targetSize: 16, truncateToTarget: true } as const;
+    const { blob } = await buildRomExport([rom("a", 0)], sets, { ...BINARY, layoutOptions }, "alpha");
+    expect(blob.size).toBe(16);
+  });
+
   it("gives source code as the text Copy copies, swapping the extension for the language", async () => {
     const { blob, filename } = await buildRomExport([rom("a", 0)], sets, SOURCE, "alpha.h");
     expect(filename).toBe("alpha.asm");

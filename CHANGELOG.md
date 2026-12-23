@@ -2222,3 +2222,12 @@ Landed early, as the part needed before Phase 2:
   fails, and no longer buries the test output under the static server's
   request log. A suite that is skipped for want of ROMs or KiCad sources
   raises a warning in the run's summary.
+
+### Phase 9 - Dead-code removal
+
+- The character editor's first multi-ROM export engine is removed. The
+  ROM export wizard has built its images through the layout modes
+  since they were written, and only tests still called the older
+  functions. The one guard they carried that the live path lacked, a
+  truncated image downloading at its truncated size, now tests the
+  export builder.
