@@ -11,7 +11,7 @@
     "prebuild": "node scripts/copy-monaco.mjs",
     "build": "next build",
     "postbuild": "node scripts/stamp-sw.mjs && node scripts/stamp-csp.mjs",
-    "start": "next start",
+    "start": "python3 -m http.server 3000 --bind 127.0.0.1 --directory out",
     "clean": "rm -rf .next out coverage playwright-report test-results",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",

@@ -2129,6 +2129,11 @@ phase adds its line here.
 
 ### Phase 8 - Test and CI safety net
 
+- `npm run start` serves the static export in `out/`. It ran
+  `next start`, which refuses to run for a site built as a static
+  export, so the script only ever printed an error. The README's row
+  for `test:devices` now says what it runs: every suite of the logic
+  simulator.
 - The binary editor's storage tests wait for the migration that runs
   when the storage module loads, where they waited a fixed 50 ms. On a
   loaded machine that was too short: the test then read the database

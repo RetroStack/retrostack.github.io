@@ -137,7 +137,7 @@ Open [http://localhost:3000](http://localhost:3000) to view the site. (`predev` 
 | -------------------------------- | ----------------------------------------------------------------------- |
 | `npm run dev`                    | Start development server (stages Monaco first via `predev`)             |
 | `npm run build`                  | Create the static export in `out/` (stamps the service worker after)    |
-| `npm run start`                  | Serve a non-exported `next build` (not the static `out/`)               |
+| `npm run start`                  | Serve the static export in `out/` at 127.0.0.1:3000 (build first)       |
 | `npm run clean`                  | Remove build and test output directories                                |
 | `npm run lint`                   | Run ESLint                                                              |
 | `npm run typecheck`              | Run TypeScript type checking                                            |
@@ -146,7 +146,7 @@ Open [http://localhost:3000](http://localhost:3000) to view the site. (`predev` 
 | `npm run test:e2e`               | Run Playwright end-to-end tests (the visual specs are left out)         |
 | `npm run test:visual`            | Run visual regression tests (macOS only)                                |
 | `npm run test:visual:update`     | Regenerate visual baselines                                             |
-| `npm run test:devices`           | Run only the logic-simulator device suites                              |
+| `npm run test:devices`           | Run every logic-simulator suite, the device suites among them           |
 | `npm run test:devices:report`    | Device test report; fails on drift against the known-failing allowlist  |
 | `npm run test:devices:allowlist` | Regenerate the known-failing device allowlist                           |
 | `npm run generate:catalog`       | Regenerate component-catalog data from the research corpus              |
