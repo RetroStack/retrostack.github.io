@@ -9,6 +9,7 @@
 import type { GalType, JedecData, OLMCConfig, OperatingMode } from '@/tools/gal/lib/compiler/types';
 import { controlRows, getChipConfig, getOLMCRowMapping, getOLMCSize, type ControlSuffix } from '@/tools/gal/lib/compiler/constants';
 import type { InputColumnInfo } from './chipInternalsTypes';
+import { findSignalForColumn } from './layoutCalculator';
 
 /**
  * Result of tracing a product term.
@@ -181,24 +182,6 @@ function traceProductTerm(
     booleanExpression,
     isActive,
   };
-}
-
-/**
- * Find which signal a column represents.
- */
-function findSignalForColumn(
-  column: number,
-  inputColumns: InputColumnInfo[]
-): { name: string; isComplement: boolean } | null {
-  for (const input of inputColumns) {
-    if (column === input.trueColumn) {
-      return { name: input.pinName, isComplement: false };
-    }
-    if (column === input.complementColumn) {
-      return { name: input.pinName, isComplement: true };
-    }
-  }
-  return null;
 }
 
 /**

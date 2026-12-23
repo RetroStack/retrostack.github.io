@@ -243,12 +243,12 @@ export function getOLMCDisplayInfos(
 }
 
 /**
- * Get signal name for a fuse column.
+ * Which signal a fuse column carries, or null for a column no input drives.
  */
-export function getSignalName(
+export function findSignalForColumn(
   column: number,
   inputColumns: InputColumnInfo[]
-): { name: string; isComplement: boolean } {
+): { name: string; isComplement: boolean } | null {
   for (const input of inputColumns) {
     if (column === input.trueColumn) {
       return { name: input.pinName, isComplement: false };
@@ -257,5 +257,15 @@ export function getSignalName(
       return { name: input.pinName, isComplement: true };
     }
   }
-  return { name: `C${column}`, isComplement: false };
+  return null;
+}
+
+/**
+ * Get signal name for a fuse column, with the column number where it has none.
+ */
+export function getSignalName(
+  column: number,
+  inputColumns: InputColumnInfo[]
+): { name: string; isComplement: boolean } {
+  return findSignalForColumn(column, inputColumns) ?? { name: `C${column}`, isComplement: false };
 }

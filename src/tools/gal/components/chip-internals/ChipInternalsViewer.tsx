@@ -291,16 +291,6 @@ export function ChipInternalsViewer({
           <defs>
             {/* Arrow marker for connections */}
             <marker
-              id="arrowhead"
-              markerWidth="6"
-              markerHeight="4"
-              refX="5"
-              refY="2"
-              orient="auto"
-            >
-              <polygon points="0 0, 6 2, 0 4" fill="#6b7280" />
-            </marker>
-            <marker
               id="arrowhead-active"
               markerWidth="6"
               markerHeight="4"

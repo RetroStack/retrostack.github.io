@@ -2,6 +2,7 @@ import {
   calculateLayout,
   getInputColumns,
   getOLMCDisplayInfos,
+  findSignalForColumn,
   getSignalName,
 } from "@/tools/gal/lib/chip-internals/layoutCalculator";
 import {
@@ -333,6 +334,15 @@ describe("getSignalName", () => {
 
   it("falls back to the column number for a column no pin drives", () => {
     expect(getSignalName(999, columns)).toEqual({ name: "C999", isComplement: false });
+  });
+
+  it("has no signal for that column where the caller wants to know, not a made-up name", () => {
+    // The path tracer leaves such a column out of a term rather than naming it.
+    expect(findSignalForColumn(999, columns)).toBeNull();
+    expect(findSignalForColumn(columns[0].trueColumn, columns)).toEqual({
+      name: columns[0].pinName,
+      isComplement: false,
+    });
   });
 
   it("falls back when there are no input columns at all", () => {
