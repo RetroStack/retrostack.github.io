@@ -23,10 +23,6 @@ import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
 import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
 import { TipsOverlayPreferences, DEFAULT_TIPS_PREFERENCES } from "@/core/lib/tips/types";
 
-// Re-export types for convenience
-export type { TipsOverlayPreferences } from "@/core/lib/tips/types";
-export { DEFAULT_TIPS_PREFERENCES } from "@/core/lib/tips/types";
-
 /**
  * Default localStorage wrapper
  */

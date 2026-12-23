@@ -13,7 +13,8 @@ import {
   CHARACTER_EDITOR_STORAGE_KEY_FALLBACK,
   CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE,
 } from "./keys";
-import type { ICharacterSetStorage, IKeyValueStorage } from "./interfaces";
+import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
+import type { ICharacterSetStorage } from "./interfaces";
 import { VfsCharacterSetStorage } from "./vfsCharacterSetStorage";
 import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
 import { storageFailure } from "@/core/lib/storage/storageErrors";
@@ -715,8 +716,6 @@ export async function getSharedDatabase(): Promise<IDBDatabase | null> {
 }
 
 
-// Re-export types from interfaces for convenience
-export type { AutoSaveData, IKeyValueStorage, ICharacterSetStorage } from "./interfaces";
 
 // =============================================================================
 // Storage Factory with Automatic Fallback
@@ -763,6 +762,3 @@ export async function createCharacterSetStorage(kvStorage?: IKeyValueStorage): P
   await lsStorage.initialize();
   return { storage: lsStorage, backend: "localstorage" };
 }
-
-// Export the localStorage storage class for direct use if needed
-export { LocalStorageCharacterSetStorage } from "./localStorageCharacterSetStorage";

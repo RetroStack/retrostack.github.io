@@ -876,6 +876,4 @@ export async function createBinaryDocumentStorage(kvStorage?: IKeyValueStorage):
   return result.storage;
 }
 
-// Export the localStorage storage class for direct use if needed
-export { LocalStorageBinaryDocumentStorage } from "./localStorageBinaryDocumentStorage";
 export { IndexedDBBinaryDocumentStorage };

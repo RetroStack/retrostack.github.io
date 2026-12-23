@@ -15,10 +15,8 @@ import {
 import { createSnapshot } from "@/tools/character-editor/lib/storage/snapshots";
 import { createMockCharacters, createMockSerializedCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
 import { createDefaultConfig } from "@/core/lib/rom/types";
-import {
-  StorageInitError,
-  type ICharacterSetStorage,
-} from "@/tools/character-editor/lib/storage/storage";
+import type { ICharacterSetStorage } from "@/tools/character-editor/lib/storage/interfaces";
+import { StorageInitError } from "@/tools/character-editor/lib/storage/storage";
 
 function storageThatFailsOnce(reason: "blocked" | "failed", message: string): ICharacterSetStorage {
   const storage = createMockCharacterSetStorageWithDefaults() as ICharacterSetStorage & {

@@ -11,22 +11,8 @@ import type {
   Character,
   CharacterSetNote,
 } from "@/tools/character-editor/lib/types";
-import type {
-  SnapshotBase,
-  ISnapshotStorageBase,
-  AutoSaveDataBase,
-  IAutoSaveStorageBase,
-} from "@/core/lib/storage/snapshotInterfaces";
+import type { SnapshotBase, ISnapshotStorageBase } from "@/core/lib/storage/snapshotInterfaces";
 import type { IEntityStorageExtended } from "@/core/lib/storage/entityStorageInterface";
-
-// Re-export shared storage interfaces
-export type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
-export { createLocalStorageWrapper, createMemoryStorage } from "@/core/lib/storage/interfaces";
-export type { SnapshotBase, ISnapshotStorageBase, AutoSaveDataBase, IAutoSaveStorageBase };
-export type {
-  IEntityStorageBase,
-  IEntityStorageExtended,
-} from "@/core/lib/storage/entityStorageInterface";
 
 /**
  * Character set storage interface (IndexedDB abstraction)

@@ -23,11 +23,8 @@ import {
   CharacterSetMetadata,
   generateId,
 } from "@/tools/character-editor/lib/types";
-import {
-  characterStorage,
-  type ICharacterSetStorage,
-} from "@/tools/character-editor/lib/storage/storage";
-import type { ISnapshotStorage } from "@/tools/character-editor/lib/storage/interfaces";
+import { characterStorage } from "@/tools/character-editor/lib/storage/storage";
+import type { ICharacterSetStorage, ISnapshotStorage } from "@/tools/character-editor/lib/storage/interfaces";
 import { indexedDBSnapshotStorage } from "@/tools/character-editor/lib/storage/snapshots";
 import {
   deserializeCharacterSet,

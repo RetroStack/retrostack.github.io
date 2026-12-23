@@ -6,8 +6,8 @@
  * JavaScript environment (Node.js, JSDOM, etc.)
  */
 
+import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
 import type {
-  IKeyValueStorage,
   ICharacterSetStorage,
   ISnapshotStorage,
   Snapshot,

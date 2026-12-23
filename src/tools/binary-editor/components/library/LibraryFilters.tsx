@@ -61,9 +61,6 @@ export const ORIGIN_OPTIONS: { value: DocumentOrigin; label: string }[] = [
   { value: "shared", label: "Shared Link" },
 ];
 
-// Re-export IS_PINNED_OPTIONS from shared module for backward compatibility
-export { IS_PINNED_OPTIONS } from "@/core/lib/filters/filterOptions";
-
 export const DATE_RANGE_OPTIONS: { value: DateRangeFilter; label: string }[] = [
   { value: "today", label: "Today" },
   { value: "this-week", label: "This Week" },

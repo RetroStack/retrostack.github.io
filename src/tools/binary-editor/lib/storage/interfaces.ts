@@ -15,24 +15,6 @@ import type {
   SearchQuery,
 } from "@/tools/binary-editor/lib/types";
 
-// Re-export shared storage interfaces
-export type { IKeyValueStorage, IAsyncKeyValueStorage } from "@/core/lib/storage/interfaces";
-export {
-  createLocalStorageWrapper,
-  createMemoryStorage,
-  createAsyncLocalStorageWrapper,
-  createAsyncMemoryStorage,
-  asyncLocalStorage,
-} from "@/core/lib/storage/interfaces";
-export type {
-  SnapshotBase,
-  ISnapshotStorageBase,
-  AutoSaveDataBase,
-  IAutoSaveStorageBase,
-} from "@/core/lib/storage/snapshotInterfaces";
-export type { IEntityStorageBase } from "@/core/lib/storage/entityStorageInterface";
-
-// Import for local use in this file
 import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
 import type { IEntityStorageBase } from "@/core/lib/storage/entityStorageInterface";
 

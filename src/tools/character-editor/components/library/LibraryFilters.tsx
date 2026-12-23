@@ -65,9 +65,6 @@ export const SORT_OPTIONS: { value: SortField; label: string }[] = [
   { value: "locale", label: "Locale" },
 ];
 
-// Re-export IS_PINNED_OPTIONS from shared module for backward compatibility
-export { IS_PINNED_OPTIONS } from "@/core/lib/filters/filterOptions";
-
 export const ORIGIN_OPTIONS: { value: OriginFilterValue; label: string }[] = [
   { value: "built-in", label: "Built-in" },
   { value: "created", label: "Created" },

@@ -36,7 +36,3 @@ export interface TipCategory extends TipCategoryBase<TipCategoryIcon> {
   /** Tips within this category */
   tips: Tip[];
 }
-
-// Re-export shared preferences types
-export type { TipsOverlayPreferences } from "@/core/lib/tips/types";
-export { DEFAULT_TIPS_PREFERENCES } from "@/core/lib/tips/types";

@@ -1,11 +1,7 @@
 import { renderHook, act, waitFor } from "@testing-library/react";
-import {
-  useTipsOverlay,
-  DEFAULT_TIPS_PREFERENCES,
-  type UseTipsOverlayOptions,
-} from "@/core/hooks/useTipsOverlay";
+import { useTipsOverlay, type UseTipsOverlayOptions } from "@/core/hooks/useTipsOverlay";
 import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
-import type { TipsOverlayPreferences } from "@/core/lib/tips/types";
+import { DEFAULT_TIPS_PREFERENCES, type TipsOverlayPreferences } from "@/core/lib/tips/types";
 
 /**
  * Mock storage type with jest mocks for method tracking
