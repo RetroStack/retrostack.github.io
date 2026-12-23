@@ -12,7 +12,6 @@
  */
 
 import type { ComponentFactory } from "@/tools/ide/lib/core/emulator/registry";
-import type { CassetteCodec } from "@/tools/ide/lib/core/emulator/cassette/cassette-codec-registry";
 import type { CassetteFormat } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
 import type { DiskFormatPlugin } from "@/tools/ide/lib/core/emulator/disk/disk-format-registry";
 
@@ -22,9 +21,6 @@ export interface HardwarePlugin {
 
   /** Hardware component factories to register with ComponentRegistry */
   components?: { type: string; factory: ComponentFactory }[];
-
-  /** Cassette codecs — raw-byte encodings (e.g. TRS-80 CAS, Apple 1 ACI) */
-  cassetteCodecs?: CassetteCodec[];
 
   /** Cassette formats — container file parsers (e.g. TZX, WAV, CSW) */
   cassetteFormats?: CassetteFormat[];

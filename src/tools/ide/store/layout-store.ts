@@ -10,10 +10,7 @@ import {
   defaultLayoutJson,
   LAYOUT_STORAGE_KEY,
   LAYOUT_VERSION,
-  ALL_PANEL_IDS,
   DEBUG_PANEL_IDS,
-  ASSEMBLY_PANEL_IDS,
-  BASIC_PANEL_IDS,
   EMULATOR_PANEL_IDS,
   PANEL_LABELS,
 } from "@/tools/ide/lib/default-layout";
@@ -208,8 +205,6 @@ interface LayoutState {
   resetLayout: () => void;
   toggleDebugPanels: () => void;
   toggleEmulatorPanels: () => void;
-  toggleAssemblyPanels: () => void;
-  toggleBasicPanels: () => void;
   /** Show a group without hiding it when it is already up. */
   showPanelGroup: (groupKey: string, panelIds: readonly string[]) => void;
   /** Hide a group, remembering what was open so showing it restores just that. */
@@ -218,7 +213,6 @@ interface LayoutState {
   selectPanel: (componentId: string) => void;
   addPanel: (componentId: string, targetTabsetId?: string, index?: number) => void;
   getVisiblePanelIds: () => string[];
-  getHiddenPanels: () => string[];
   /** False, with a toast, for the name that means the built-in layout. */
   saveConfigAs: (name: string) => boolean;
   loadConfig: (name: string) => void;
@@ -395,8 +389,6 @@ export const useLayoutStore = create<LayoutState>((set, get) => {
 
   toggleDebugPanels: () => togglePanelGroup(GROUP_DEBUG, DEBUG_PANEL_IDS),
   toggleEmulatorPanels: () => togglePanelGroup(GROUP_EMULATOR, EMULATOR_PANEL_IDS),
-  toggleAssemblyPanels: () => togglePanelGroup(GROUP_ASSEMBLY, ASSEMBLY_PANEL_IDS),
-  toggleBasicPanels: () => togglePanelGroup(GROUP_BASIC, BASIC_PANEL_IDS),
 
   showPanelGroup: (groupKey, panelIds) => showPanelGroupFn(groupKey, panelIds, get, set),
   hidePanelGroup: (groupKey, panelIds) => hidePanelGroupFn(groupKey, panelIds, get, set),
@@ -459,11 +451,6 @@ export const useLayoutStore = create<LayoutState>((set, get) => {
       }
     });
     return ids;
-  },
-
-  getHiddenPanels: () => {
-    const visible = get().getVisiblePanelIds();
-    return ALL_PANEL_IDS.filter((id) => !visible.includes(id));
   },
 
   saveConfigAs: (name: string) => {

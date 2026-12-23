@@ -175,6 +175,14 @@ Two mutually incompatible export shapes exist and **neither has a reader**:
 The second dumps the internal `SerializedCharacterSet` shape, so any change to
 that type silently invalidates existing backups. Adding an import route needs a
 `format` discriminator so the two stop colliding on `version`.
+- **Two IDE features are started and not finished, and are kept.** The worker
+  has an auto-RUN branch for a BASIC program just loaded (`loadBasicProgram`'s
+  `autoRun`, which the page always sends as `false`): written as it stands it
+  would press the wrong key, so it needs finishing, not switching on. And the
+  worker answers three port commands nothing sends (`disconnectPort`,
+  `getAvailablePorts`, `getPortConnections`): the peripheral bus behind them
+  works and is tested, but no panel shows or edits the wiring. Neither is dead
+  code to remove; each is a feature waiting for its other half.
 
 ---
 

@@ -1,6 +1,6 @@
 /**
  * Shared terminal buffer with cursor management, scrolling, and character handling.
- * Used by TerminalDisplay and SerialTerminal to avoid code duplication.
+ * Used by SerialTerminal.
  */
 export class TerminalBuffer {
   readonly cols: number;

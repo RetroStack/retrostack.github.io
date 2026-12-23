@@ -1,13 +1,12 @@
 /**
  * Hardware plugin registry — dispatches HardwarePlugin manifest entries to the
- * domain-specific registries (components, cassette codecs and formats, disk formats).
+ * domain-specific registries (components, cassette formats, disk formats).
  *
  * Display adapters are registered separately, on the main thread, via registerUiPlugin.
  */
 
 import type { HardwarePlugin } from "@/tools/ide/lib/types/hardware-plugin";
 import { defaultRegistry } from "./emulator/registry";
-import { cassetteCodecRegistry } from "./emulator/cassette/cassette-codec-registry";
 import { cassetteFormatRegistry } from "./emulator/cassette/cassette-format-registry";
 import { diskFormatRegistry } from "./emulator/disk/disk-format-registry";
 
@@ -15,11 +14,6 @@ import { diskFormatRegistry } from "./emulator/disk/disk-format-registry";
 export function registerPlugin(plugin: HardwarePlugin): void {
   for (const { type, factory } of plugin.components ?? []) {
     defaultRegistry.register(type, factory);
-  }
-
-  // Raw-byte cassette encodings
-  for (const codec of plugin.cassetteCodecs ?? []) {
-    cassetteCodecRegistry.register(codec);
   }
 
   // Cassette container file parsers

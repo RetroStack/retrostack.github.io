@@ -2225,6 +2225,14 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- Unused plumbing leaves the IDE: a registry for cassette codecs that
+  no plugin filled and nothing read, a terminal display component no
+  machine is built with, six store actions and one store field that
+  nothing called or read, and a floppy controller override that
+  returned the same sector size either way. The auto-RUN branch and
+  the three port commands the audit also listed are unfinished
+  features, not dead code; they stay and are recorded in the
+  follow-ups.
 - Lint suppressions are held to account. One that suppresses nothing
   now fails the lint, a parent-relative import is an error where it
   was a warning, and ten suppressions that covered a whole file each

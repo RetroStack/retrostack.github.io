@@ -36,6 +36,7 @@ export type WorkerCommand =
   | { type: "cpuReset" }
   | { type: "setBreakpoints"; breakpoints: { address: number; condition?: string; action?: "pause" | "log"; logExpression?: string }[] }
   | ({ type: "readMemory"; address: number; length: number; space?: string } & Requested)
+  /** Sent only by tests: the IDE writes memory with debugWriteMemory, which ignores ROM protection. */
   | { type: "writeMemory"; address: number; data: number[]; space?: string }
   | { type: "debugWriteMemory"; address: number; data: number[]; space?: string }
   | { type: "getMemoryMap" }

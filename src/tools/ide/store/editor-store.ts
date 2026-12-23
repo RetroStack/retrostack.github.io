@@ -68,7 +68,6 @@ interface EditorState {
    */
   projectFile: ProjectFileRef | null;
   loadAddress: string;
-  defaultLoadAddress: string;
 
   /**
    * False until hydrate() has read persisted state. Nothing may write to storage while
@@ -125,7 +124,6 @@ interface EditorState {
 
   // Assembly actions
   setSource: (source: string) => void;
-  setCpu: (cpu: CpuType) => void;
   setSyntaxVariant: (variant: SyntaxVariant) => void;
   setMachineId: (id: string) => void;
   setAssemblyResult: (result: AssemblerResult) => void;
@@ -257,7 +255,6 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   fileName: null,
   projectFile: null,
   loadAddress: "0x4000",
-  defaultLoadAddress: "0x4000",
 
   hydrated: false,
 
@@ -462,7 +459,6 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   /** The only setter that marks the buffer dirty. Its sole caller is the editor's onChange. */
   setSource: (source) => set({ source, dirty: true }),
-  setCpu: (cpu) => set({ cpu }),
   setSyntaxVariant: (variant) => set({ syntaxVariant: variant }),
   setMachineId: (id) => set({ machineId: id, basicDialect: null }),
 
@@ -485,7 +481,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set({ assemblyResult: result, errors: result.errors, assembling: false }),
   setAssembling: (assembling) => set({ assembling }),
   setLoadAddress: (address) => set({ loadAddress: address }),
-  setDefaultLoadAddress: (address) => set({ defaultLoadAddress: address, loadAddress: address }),
+  setDefaultLoadAddress: (address) => set({ loadAddress: address }),
   setFileName: (name) => set({ fileName: name }),
   /**
    * The program was stored under a name. That is a copy: the buffer is written

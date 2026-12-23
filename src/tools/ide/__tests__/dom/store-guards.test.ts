@@ -137,9 +137,9 @@ describe("display-store version migration", () => {
 describe("clearing state for a new machine", () => {
   it("drops everything read out of the old machine", () => {
     const emu = useEmulatorStore.getState();
-    emu.setCpuState({ pc: 0xfff2, a: 0xc5, sp: 0x00fb });
+    useEmulatorStore.setState({ cpuState: { pc: 0xfff2, a: 0xc5, sp: 0x00fb }, pc: 0xfff2 });
     emu.setTotalCycles(123456);
-    emu.setDisplayBuffer(new Uint8Array([1, 2, 3]));
+    useEmulatorStore.setState({ displayBuffer: new Uint8Array([1, 2, 3]) });
     emu.setEffectiveClockHz(1_480_000);
 
     useEmulatorStore.getState().clearMachineState();

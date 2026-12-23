@@ -2,8 +2,7 @@
  * Cassette tape image format registry — for container formats that
  * produce pre-timed transitions directly (TZX, Commodore TAP, WAV, CSW, UEF, etc.).
  *
- * Unlike CassetteCodec (which converts raw bytes ↔ FSK transitions),
- * CassetteFormat handles structured container files that already contain
+ * A CassetteFormat handles structured container files that already contain
  * timing or pulse data.
  */
 

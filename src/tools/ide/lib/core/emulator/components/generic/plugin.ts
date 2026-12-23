@@ -2,7 +2,6 @@ import type { HardwarePlugin } from "@/tools/ide/lib/types/hardware-plugin";
 import { GenericRAM } from "./ram";
 import { GenericROM } from "./rom";
 import { VideoRAM } from "./video-ram";
-import { TerminalDisplay } from "./terminal-display";
 import { KeyboardMatrix } from "./keyboard-matrix";
 import { AddressKeypad } from "./address-keypad";
 import { SevenSegmentDisplay } from "./seven-segment";
@@ -16,7 +15,6 @@ const genericPlugin: HardwarePlugin = {
     { type: "generic-ram", factory: (id, config) => new GenericRAM(id, config) },
     { type: "generic-rom", factory: (id, config) => new GenericROM(id, config) },
     { type: "video-ram", factory: (id, config) => new VideoRAM(id, config) },
-    { type: "terminal-display", factory: (id, config) => new TerminalDisplay(id, config) },
     { type: "seven-segment", factory: (id, config) => new SevenSegmentDisplay(id, config) },
     { type: "serial-terminal", factory: (id, config) => new SerialTerminal(id, config) },
     { type: "keyboard-matrix", factory: (id, config) => new KeyboardMatrix(id, config) },

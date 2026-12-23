@@ -35,9 +35,7 @@ interface EmulatorState {
   // Actions
   setRunState: (state: EmulatorRunState) => void;
   setMachineId: (id: string) => void;
-  setCpuState: (state: Record<string, unknown>) => void;
   setTotalCycles: (cycles: number) => void;
-  setDisplayBuffer: (buffer: Uint8Array) => void;
   setMissingRoms: (roms: string[]) => void;
   /**
    * Whether the loaded machine has anything that can drive a terminal.
@@ -69,12 +67,7 @@ export const useEmulatorStore = create<EmulatorState>((set) => ({
 
   setRunState: (runState) => set({ runState }),
   setMachineId: (machineId) => set({ machineId }),
-  setCpuState: (cpuState) => {
-    const pc = typeof cpuState.pc === "number" ? cpuState.pc : null;
-    set({ cpuState, pc });
-  },
   setTotalCycles: (totalCycles) => set({ totalCycles }),
-  setDisplayBuffer: (displayBuffer) => set({ displayBuffer }),
   setMissingRoms: (missingRoms) => set({ missingRoms }),
   setLoadedMachineId: (loadedMachineId) => set({ loadedMachineId }),
   hasSerial: false,

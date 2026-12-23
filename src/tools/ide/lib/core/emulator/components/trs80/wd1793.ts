@@ -1,4 +1,4 @@
-import { Trs80FdcBase, STATUS_RNF } from "./trs80-fdc-base";
+import { Trs80FdcBase, STATUS_RNF, CMD_READ_ADDR } from "./trs80-fdc-base";
 import { idCrc } from "@/tools/ide/lib/core/emulator/disk/crc";
 
 /**
@@ -25,14 +25,6 @@ export class WD1793 extends Trs80FdcBase {
 
   constructor(id: string, config: Record<string, unknown>) {
     super(id, config, 0x37e0);
-  }
-
-  protected override get sectorSize(): number {
-    return this.doubleDensity ? 256 : 256; // Both use 256 for TRS-80 compatibility
-  }
-
-  private get sectorsPerTrack(): number {
-    return this.doubleDensity ? 18 : 10;
   }
 
   /** The side the latch selects is the side that is read and written. */
@@ -72,7 +64,7 @@ export class WD1793 extends Trs80FdcBase {
 
   protected executeTypeIII(cmd: number): void {
     const cmdType = cmd & 0xf0;
-    if (cmdType === 0xc0) { // CMD_READ_ADDR
+    if (cmdType === CMD_READ_ADDR) {
       const disk = this.disks[this.currentDrive];
       if (!disk) {
         this.statusReg |= STATUS_RNF;
