@@ -82,18 +82,20 @@ describe("filterParts", () => {
   ];
 
   it("matches part numbers, descriptions and vendors", () => {
-    expect(filterParts(rows, { query: "6116" }).map((r) => r.key)).toEqual(["6116"]);
-    expect(filterParts(rows, { query: "NAND" }).map((r) => r.key)).toEqual(["74LS00"]);
-    expect(filterParts(rows, { query: "hitachi" }).map((r) => r.key)).toEqual(["6116"]);
+    expect(filterParts(rows, { query: "6116" }).rows.map((r) => r.key)).toEqual(["6116"]);
+    expect(filterParts(rows, { query: "NAND" }).rows.map((r) => r.key)).toEqual(["74LS00"]);
+    expect(filterParts(rows, { query: "hitachi" }).rows.map((r) => r.key)).toEqual(["6116"]);
   });
 
   it("narrows by kind and by package", () => {
-    expect(filterParts(rows, { categoryClass: "logic" }).map((r) => r.key)).toEqual(["74LS00"]);
-    expect(filterParts(rows, { pinCount: 24 }).map((r) => r.key)).toEqual(["6116"]);
+    expect(filterParts(rows, { categoryClass: "logic" }).rows.map((r) => r.key)).toEqual(["74LS00"]);
+    expect(filterParts(rows, { pinCount: 24 }).rows.map((r) => r.key)).toEqual(["6116"]);
   });
 
-  it("stops at the limit rather than rendering the whole corpus", () => {
-    expect(filterParts(rows, {}, 2)).toHaveLength(2);
+  it("stops at the limit rather than rendering the whole corpus, and still counts every match", () => {
+    // The count used to be whatever the limit let through, so a list cut short read as a short list.
+    expect(filterParts(rows, {}, 2)).toEqual({ rows: rows.slice(0, 2), total: 3 });
+    expect(filterParts(rows, { query: "6116" }, 2)).toMatchObject({ total: 1 });
   });
 });
 

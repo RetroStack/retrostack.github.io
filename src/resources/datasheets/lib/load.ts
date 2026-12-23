@@ -128,19 +128,27 @@ export interface CorpusFilter {
   pinCount?: number | null;
 }
 
+/** How many parts the list shows at once, and how many more each "Show more" adds. */
+export const PARTS_PAGE_SIZE = 200;
+
 /**
  * A linear scan, deliberately.
  *
  * 2,533 rows of about 90 bytes is nothing to walk on a keystroke, and a search
  * library in the bundle would cost more than the data it indexes.
+ *
+ * `rows` stops at the limit, since that many cards is all a page should draw;
+ * `total` is every match. The scan used to stop with the rows, so the only
+ * count there was to show was the limit's own.
  */
 export function filterParts(
   rows: readonly CorpusIndexRow[],
   filter: CorpusFilter,
-  limit = 200,
-): CorpusIndexRow[] {
+  limit = PARTS_PAGE_SIZE,
+): { rows: CorpusIndexRow[]; total: number } {
   const q = (filter.query ?? "").trim().toUpperCase();
   const out: CorpusIndexRow[] = [];
+  let total = 0;
   for (const row of rows) {
     if (filter.categoryClass && row.categoryClass !== filter.categoryClass) continue;
     if (filter.pinCount && !row.pins.includes(filter.pinCount)) continue;
@@ -152,10 +160,10 @@ export function filterParts(
         row.vendors.some((v) => v.toUpperCase().includes(q));
       if (!hit) continue;
     }
-    out.push(row);
-    if (out.length >= limit) break;
+    total++;
+    if (out.length < limit) out.push(row);
   }
-  return out;
+  return { rows: out, total };
 }
 
 /** A citation line, matching the one the importer writes into provenance. */

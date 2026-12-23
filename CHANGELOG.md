@@ -1788,6 +1788,11 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Datasheets: the list says how many parts there are and reaches all of
+  them. It stopped at 200 and gave that as the count ("200 of 2533
+  parts" with nothing typed), so 2,333 parts could be reached only by
+  searching for them by name. It now counts every match, says "Showing
+  200 of N." when there are more, and "Show more" adds the next 200.
 - Substitution Finder: a part that fits but does a different job says
   so on its card ("Different job"), and is listed after the parts that
   do the same job. With the toggle on, an AND gate was a "Drop-in" for

@@ -18,6 +18,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { PageLayout } from "@/layout/PageLayout";
+import { Button } from "@/core/components/Button";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { DipPackageView, dipPinTableFromNames } from "@/core/components/dip/DipPackageView";
 import { CATALOG_SLUGS } from "@/resources/catalog/lib/data/slugs";
@@ -26,6 +27,7 @@ import {
   filterParts,
   loadIndex,
   loadShard,
+  PARTS_PAGE_SIZE,
   type CorpusIndex,
   type CorpusIndexRow,
   type CorpusPart,
@@ -248,15 +250,26 @@ export function Page() {
 
   const part = loaded && loaded.key === selectedKey ? loaded.part : null;
 
-  const results = useMemo(
+  /*
+   * How many parts are shown. The list stops there, and "Show more" moves it
+   * on: it used to stop at 200 for good, so with nothing typed 2,333 parts
+   * could be reached only by searching for them by name. A new search starts
+   * from the top again (previous-value pattern, during render).
+   */
+  const [shown, setShown] = useState(PARTS_PAGE_SIZE);
+  const search = `${query}|${categoryClass}`;
+  const [shownFor, setShownFor] = useState(search);
+  if (shownFor !== search) {
+    setShownFor(search);
+    setShown(PARTS_PAGE_SIZE);
+  }
+
+  const { rows: results, total } = useMemo(
     () =>
       index
-        ? filterParts(index.parts, {
-            query,
-            categoryClass: categoryClass === ALL ? null : categoryClass,
-          })
-        : [],
-    [index, query, categoryClass],
+        ? filterParts(index.parts, { query, categoryClass: categoryClass === ALL ? null : categoryClass }, shown)
+        : { rows: [], total: 0 },
+    [index, query, categoryClass, shown],
   );
 
   return (
@@ -311,10 +324,8 @@ export function Page() {
           {index && (
             <>
               <p className="text-xs text-gray-400 mb-4">
-                {results.length === index.parts.length
-                  ? `${index.parts.length} parts`
-                  : `${results.length} of ${index.parts.length} parts`}{" "}
-                · {index.databooks.length} databooks
+                {total === index.parts.length ? `${index.parts.length} parts` : `${total} of ${index.parts.length} parts`} ·{" "}
+                {index.databooks.length} databooks
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 mb-10">
@@ -335,6 +346,17 @@ export function Page() {
                   </Link>
                 ))}
               </div>
+
+              {results.length < total && (
+                <div className="flex flex-wrap items-center gap-3 -mt-6 mb-10">
+                  <p className="text-xs text-gray-400" role="status">
+                    Showing {results.length} of {total}.
+                  </p>
+                  <Button variant="cyan" size="sm" onClick={() => setShown((count) => count + PARTS_PAGE_SIZE)}>
+                    Show more
+                  </Button>
+                </div>
+              )}
 
               <section>
                 <h2 className="text-sm font-ui uppercase tracking-wider text-retro-pink mb-3">The databooks</h2>
