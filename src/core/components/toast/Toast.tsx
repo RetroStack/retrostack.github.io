@@ -10,7 +10,12 @@
  * - warning: Yellow/amber - warnings
  * - info: Cyan - informational messages
  *
- * Auto-dismisses after duration (default 4s), clickable to dismiss early.
+ * Auto-dismisses after its duration, clickable to dismiss early. It waits
+ * while the pointer or the focus is on it, and one with no duration stays
+ * until it is dismissed. It may carry one action, such as "Reload".
+ *
+ * A success or a note is announced politely (`role="status"`); an error or a
+ * warning interrupts (`role="alert"`).
  *
  * @module components/ui/Toast
  */
@@ -20,11 +25,19 @@ import { useCallback, useEffect, useState } from "react";
 
 export type ToastVariant = "success" | "error" | "info" | "warning";
 
+/** Something the toast offers to do: "Reload". Pressing it also dismisses the toast. */
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
 export interface ToastProps {
   id: string;
   message: string;
   variant?: ToastVariant;
-  duration?: number;
+  /** Milliseconds before it goes by itself; null keeps it until it is dismissed. */
+  duration?: number | null;
+  action?: ToastAction;
   onDismiss: (id: string) => void;
 }
 
@@ -81,9 +94,11 @@ const variantIcons: Record<ToastVariant, React.ReactNode> = {
   ),
 };
 
-export function Toast({ id, message, variant = "info", duration = 4000, onDismiss }: ToastProps) {
+export function Toast({ id, message, variant = "info", duration = 4000, action, onDismiss }: ToastProps) {
   const [isVisible, setIsVisible] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
+  // While the pointer or the focus is on it, it is being read or used.
+  const [isHeld, setIsHeld] = useState(false);
 
   const handleDismiss = useCallback(() => {
     setIsLeaving(true);
@@ -93,17 +108,15 @@ export function Toast({ id, message, variant = "info", duration = 4000, onDismis
   useEffect(() => {
     // Trigger enter animation
     const enterTimer = setTimeout(() => setIsVisible(true), 10);
+    return () => clearTimeout(enterTimer);
+  }, []);
 
-    // Auto-dismiss
-    const dismissTimer = setTimeout(() => {
-      handleDismiss();
-    }, duration);
-
-    return () => {
-      clearTimeout(enterTimer);
-      clearTimeout(dismissTimer);
-    };
-  }, [duration, handleDismiss]);
+  // Auto-dismiss. Held, it waits; let go, it counts again from the start.
+  useEffect(() => {
+    if (duration === null || isHeld) return;
+    const dismissTimer = setTimeout(handleDismiss, duration);
+    return () => clearTimeout(dismissTimer);
+  }, [duration, isHeld, handleDismiss]);
 
   const styles = variantStyles[variant];
 
@@ -132,16 +145,34 @@ export function Toast({ id, message, variant = "info", duration = 4000, onDismis
         transition: "transform 300ms ease-out, opacity 300ms ease-out",
       }}
       onClick={handleDismiss}
-      role="alert"
+      onMouseEnter={() => setIsHeld(true)}
+      onMouseLeave={() => setIsHeld(false)}
+      onFocus={() => setIsHeld(true)}
+      onBlur={() => setIsHeld(false)}
+      role={variant === "error" || variant === "warning" ? "alert" : "status"}
     >
       <span className={styles.icon}>{variantIcons[variant]}</span>
       <span className="flex-1 text-sm text-text-primary font-ui">{message}</span>
+      {action && (
+        <button
+          type="button"
+          onClick={(e) => {
+            // The press is the action's: on its way up it would dismiss the toast a second time.
+            e.stopPropagation();
+            action.onClick();
+            handleDismiss();
+          }}
+          className="touch-target-auto shrink-0 px-2 py-1 text-sm font-medium text-retro-cyan hover:underline"
+        >
+          {action.label}
+        </button>
+      )}
       <button
         onClick={(e) => {
           e.stopPropagation();
           handleDismiss();
         }}
-        className="text-gray-400 hover:text-text-primary transition-colors p-1"
+        className="touch-target-auto flex items-center justify-center text-gray-400 hover:text-text-primary transition-colors p-1"
         aria-label="Dismiss"
       >
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

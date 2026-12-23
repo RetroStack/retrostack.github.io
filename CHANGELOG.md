@@ -2449,6 +2449,15 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 10 - Shared foundations
 
+- The "new version is available" notice stays until it is answered
+  and has a Reload button; it used to vanish after four seconds with
+  nothing to press. Toasts can carry one action and can be kept until
+  dismissed. A toast waits while the pointer or the focus is on it,
+  where it could go while it was being read, and a longer message is
+  given longer (seventy milliseconds a character, four seconds at
+  least). A success or a note is announced politely to a screen
+  reader; only an error or a warning interrupts, where every toast
+  did. The dismiss button is finger-sized on a touch screen.
 - Showing a toast no longer throws where the site is served over
   plain HTTP from another machine, which a browser does not treat as
   a secure context and so gives no `crypto.randomUUID`. A new

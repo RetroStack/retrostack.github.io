@@ -149,7 +149,11 @@ export function ServiceWorkerRegistration() {
       if (!hadController) {
         return;
       }
-      showToast("A new version of RetroStack is available. Reload to update.", "info");
+      // It waits to be answered. The reload is the user's to make: see above.
+      showToast("A new version of RetroStack is available. Reload to update.", "info", {
+        duration: null,
+        action: { label: "Reload", onClick: () => window.location.reload() },
+      });
     };
     navigator.serviceWorker.addEventListener("controllerchange", handleControllerChange);
 

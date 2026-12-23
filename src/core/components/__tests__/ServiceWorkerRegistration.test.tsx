@@ -53,7 +53,12 @@ describe("ServiceWorkerRegistration update notice", () => {
 
     listeners.controllerchange?.();
 
-    expect(mockShowToast).toHaveBeenCalledWith(expect.stringMatching(/new version/i), "info");
+    // It stays until it is answered, and offers the reload itself: it used to
+    // be gone in four seconds, with nothing to press.
+    expect(mockShowToast).toHaveBeenCalledWith(expect.stringMatching(/new version/i), "info", {
+      duration: null,
+      action: { label: "Reload", onClick: expect.any(Function) },
+    });
   });
 });
 

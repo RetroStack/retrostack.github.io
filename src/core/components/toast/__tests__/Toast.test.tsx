@@ -18,7 +18,7 @@ const STATUS: Record<ToastVariant, { border: string; icon: string }> = {
 describe.each(Object.keys(STATUS) as ToastVariant[])("a %s toast", (variant) => {
   it("sits on the theme's own surface, and says its kind with its border and icon", () => {
     render(<Toast id="t" message="Saved" variant={variant} onDismiss={jest.fn()} />);
-    const toast = screen.getByRole("alert");
+    const toast = screen.getByRole(variant === "error" || variant === "warning" ? "alert" : "status");
 
     expect(toast).toHaveClass("bg-retro-navy/95", STATUS[variant].border);
     expect(toast.querySelector("span")).toHaveClass(STATUS[variant].icon);
@@ -37,4 +37,24 @@ it("brightens its dismiss button to the page's text colour, not to a grey fixed 
   expect(dismiss).toHaveClass("hover:text-text-primary");
   expect(dismiss).not.toHaveClass("hover:text-gray-200");
   fireEvent.click(dismiss);
+});
+
+it("gives its dismiss button a finger-sized target on a touch screen", () => {
+  render(<Toast id="t" message="Saved" onDismiss={jest.fn()} />);
+
+  expect(screen.getByRole("button", { name: "Dismiss" })).toHaveClass("touch-target-auto");
+});
+
+it("does not dismiss twice when its action is pressed: the press is the action's, not the toast's", () => {
+  jest.useFakeTimers();
+  const onDismiss = jest.fn();
+  const onClick = jest.fn();
+  render(<Toast id="t" message="Update ready" duration={null} action={{ label: "Reload", onClick }} onDismiss={onDismiss} />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Reload" }));
+  jest.advanceTimersByTime(1000);
+
+  expect(onClick).toHaveBeenCalledTimes(1);
+  expect(onDismiss).toHaveBeenCalledTimes(1);
+  jest.useRealTimers();
 });

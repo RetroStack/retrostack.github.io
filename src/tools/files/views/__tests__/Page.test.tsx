@@ -431,8 +431,9 @@ describe("the Files browser", () => {
 
         await userEvent.dblClick(listing().getByRole("option", { name: /decoder\.pld/ }));
 
-        // The toast, not the note that is in the details all along.
-        expect(await screen.findByRole("alert")).toHaveTextContent(note);
+        // The toast, not the note that is in the details all along. It is a
+        // note, not an error: said politely, among the notifications.
+        expect(await within(screen.getByLabelText("Notifications")).findByRole("status")).toHaveTextContent(note);
         expect(push).not.toHaveBeenCalled();
       });
     });
