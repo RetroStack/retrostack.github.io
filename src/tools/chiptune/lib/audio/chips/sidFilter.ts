@@ -97,16 +97,6 @@ export class SidFilter {
     this.updateCoefficients(0, 0);
   }
 
-  setCharacter(character: SidFilterCharacter): void {
-    if (character === this.character) return;
-    this.character = character;
-    // Force a recompute: the same register value now means a different frequency.
-    const cutoff = this.cutoff;
-    const resonance = this.resonance;
-    this.cutoff = -1;
-    this.updateCoefficients(cutoff, resonance);
-  }
-
   /** Recompute only when the registers actually changed; this runs per sample. */
   private updateCoefficients(cutoff: number, resonance: number): void {
     if (cutoff === this.cutoff && resonance === this.resonance) return;

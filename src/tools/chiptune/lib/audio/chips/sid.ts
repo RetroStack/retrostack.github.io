@@ -101,7 +101,6 @@ export class SidChip implements ChipCore {
   private readonly envelopes: SidEnvelope[] = [];
   private readonly filter: SidFilter;
   private volumeCurve: Float64Array;
-  private model: SidModel;
   private filterConfig: SidFilterConfig = {
     cutoff: 0,
     resonance: 0,
@@ -112,7 +111,6 @@ export class SidChip implements ChipCore {
 
   constructor(config: SidConfig) {
     this.internalRate = config.clockHz;
-    this.model = config.model;
     this.volumeCurve = buildVolumeCurve(config.model);
     this.filter = new SidFilter(config.clockHz, config.filterCharacter);
 
@@ -129,13 +127,6 @@ export class SidChip implements ChipCore {
     for (const envelope of this.envelopes) envelope.reset();
     this.filter.reset();
     this.refreshFilterConfig();
-  }
-
-  /** Switch model at runtime; the volume curve and filter character follow. */
-  setModel(model: SidModel, filterCharacter: SidConfig["filterCharacter"]): void {
-    this.model = model;
-    this.volumeCurve = buildVolumeCurve(model);
-    this.filter.setCharacter(filterCharacter);
   }
 
   private refreshFilterConfig(): void {

@@ -2225,6 +2225,8 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- The SID chip no longer has a way to change model on a running chip:
+  nothing used it, since an edit to the chip rebuilds the renderer.
 - The KiCad viewer's board tests build their net resolver the way the
   board parser does, in place of a second resolver that only the
   tests ran and that had drifted from it. Four helpers nothing used

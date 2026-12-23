@@ -240,13 +240,10 @@ describe("SidFilter", () => {
     expect(at(15)).toBeGreaterThan(at(0) * 2);
   });
 
-  it("retunes when the character changes", () => {
-    const filter = new SidFilter(CLOCK, "6581-average");
+  it("tunes differently for a different character", () => {
     const options = config({ cutoff: 1024 });
-    const murky = sweep(filter, 4000, options);
-
-    filter.setCharacter("6581-bright");
-    const bright = sweep(filter, 4000, options);
+    const murky = sweep(new SidFilter(CLOCK, "6581-average"), 4000, options);
+    const bright = sweep(new SidFilter(CLOCK, "6581-bright"), 4000, options);
 
     // The same register value opens further on the bright curve.
     expect(bright).toBeGreaterThan(murky);
@@ -464,9 +461,8 @@ describe("SidChip — through the decimator", () => {
 });
 
 describe("SidChip — model and determinism", () => {
-  it("uses a linear volume curve after switching to the 8580", () => {
-    const chip = makeSid();
-    chip.setModel("8580", "8580-linear");
+  it("uses a linear volume curve as an 8580", () => {
+    const chip = makeSid({ model: "8580", filterCharacter: "8580-linear" });
 
     const level = (volume: number) => {
       chip.reset();
