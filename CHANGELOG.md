@@ -2225,6 +2225,10 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- The logic simulator's schematic comparator, which only its own test
+  used, is removed with that test and the one fixture it alone read.
+  The headless runtime it was built on says in its header that it is
+  test support.
 - Three icons nothing used are removed, and both icon galleries are
   corrected. The core gallery shows all thirteen icon modules, where
   it left five out, and its usage sample imports the pencil from the

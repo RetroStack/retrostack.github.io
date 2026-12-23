@@ -12,7 +12,7 @@ Served at `/tools/logic` (the editor, opened on a blank sheet) and
 - `lib/devices/` — the device library (gates, flip-flops, memory, displays, the 74xx
   series, …); see [`lib/devices/README.md`](lib/devices/README.md) for the device
   authoring guide
-- `lib/testing/` — the device self-test runner, comparator and allowlist report
+- `lib/testing/` — the device self-test runner and allowlist report
 - `components/` — canvas, toolbars, panels, property panel, decorations, interaction layer
 - `hooks/` — editor state hooks (`useSchematicState` and the hooks extracted from it)
 - `views/` — the two pages above

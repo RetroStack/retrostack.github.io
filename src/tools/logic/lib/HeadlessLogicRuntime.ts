@@ -1,6 +1,10 @@
 /**
  * HeadlessLogicRuntime - A wrapper around LogicRuntime for headless/testing use
  *
+ * Test support: nothing in the simulator imports this file. Its users are the
+ * suites under `__tests__/`, which load a saved schematic and drive it by
+ * label without a canvas.
+ *
  * Provides a simplified API for:
  * - Loading schematics from JSON
  * - Setting inputs by label
