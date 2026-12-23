@@ -1,4 +1,3 @@
-/** @jest-environment jsdom */
 import { render } from "@testing-library/react";
 import type { DeviceContext } from "@/tools/logic/lib/types";
 import type { DeviceComponentProps } from "@/tools/logic/lib/devices/index";

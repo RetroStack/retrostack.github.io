@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The pieces of the site shell that sit outside any tool.
  *

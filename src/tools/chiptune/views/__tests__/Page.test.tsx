@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The song library — the tool's landing page.
  *

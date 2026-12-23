@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * What is selected when a sheet is exported.
  *

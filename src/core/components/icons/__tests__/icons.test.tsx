@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * Every icon, at every size.
  *

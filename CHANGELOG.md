@@ -2129,6 +2129,13 @@ phase adds its line here.
 
 ### Phase 8 - Test and CI safety net
 
+- Jest's configuration keeps only what Jest needs different from
+  `tsconfig.json`; a suite is `*.test.ts(x)` and nothing else; 77 suites
+  no longer restate the default environment; coverage counts `index.ts`
+  files and `scripts/`. Five more shared directories have a coverage
+  threshold beside the virtual file system's: the agent registry, the
+  shared hooks, the editor and library frames, and the catalogue's
+  functions.
 - `npm run validate` runs what CI runs, then the e2e and visual suites:
   it gains the corpus artifact check, the device allowlist report and
   the build. CI's unit-test step runs with coverage, so the virtual

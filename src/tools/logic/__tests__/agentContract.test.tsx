@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 import { screen } from "@testing-library/react";
 import type { AgentResult } from "@/core/agent/lib/registry";
 import type { AgentContractContext } from "@/core/agent/testing/runAgentContracts";

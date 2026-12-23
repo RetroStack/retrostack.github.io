@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * What stands on a filled control can be told from the fill.
  *

@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The homepage's four untested sections.
  *

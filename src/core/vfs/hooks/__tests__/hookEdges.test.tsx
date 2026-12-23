@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The branches every VFS hook takes before the filesystem is open, and the
  * ones it takes when a call fails.

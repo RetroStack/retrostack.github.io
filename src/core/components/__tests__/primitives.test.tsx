@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The shared primitives that no test had ever rendered.
  *

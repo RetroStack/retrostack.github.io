@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * A sheet that opens in a mode has entered it.
  *

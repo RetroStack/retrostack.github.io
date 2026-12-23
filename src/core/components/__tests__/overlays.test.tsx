@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The overlay and dropdown primitives that no test had rendered:
  * `MultiSelectDropdown`, `AdaptivePresetSelector`, `BottomSheet` and the three

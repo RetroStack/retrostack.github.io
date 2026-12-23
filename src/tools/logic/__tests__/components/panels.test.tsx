@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The simulator's nine large panels, rendered.
  *

@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The agent tools on Chiptune Studio's pages around the editor, run against
  * the real pages over an in-memory library: what a call returns, what it

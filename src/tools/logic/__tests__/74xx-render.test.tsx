@@ -1,4 +1,3 @@
-/** @jest-environment jsdom */
 /**
  * Smoke-renders every 74xx device component.
  *

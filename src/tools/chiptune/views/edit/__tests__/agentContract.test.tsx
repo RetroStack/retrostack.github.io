@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The editor's agent tools, run against the real editor over an in-memory
  * library: what a call returns, what the song became, and what the editor

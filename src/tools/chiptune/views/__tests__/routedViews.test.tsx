@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The four routed views around the editor: export, new, import and shared.
  *

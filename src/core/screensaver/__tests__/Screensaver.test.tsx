@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The mount point, and the map it draws into.
  *

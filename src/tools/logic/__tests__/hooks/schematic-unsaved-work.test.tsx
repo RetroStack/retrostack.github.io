@@ -1,4 +1,3 @@
-/** @jest-environment jsdom */
 /**
  * Whether the sheet holds work that is in no file.
  *

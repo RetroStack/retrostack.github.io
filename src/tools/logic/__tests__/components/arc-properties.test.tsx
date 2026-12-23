@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The "Fill %" of a circle's or an ellipse's arc.
  *

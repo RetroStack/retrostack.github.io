@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The header's control cluster: theme, install, report-a-bug, and the mobile
  * menu behind them.

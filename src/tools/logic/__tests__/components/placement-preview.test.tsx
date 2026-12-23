@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The ghost of a device that is about to be placed.
  *

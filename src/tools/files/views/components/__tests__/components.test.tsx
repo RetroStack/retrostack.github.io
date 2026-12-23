@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The three components the Files page is built from.
  *

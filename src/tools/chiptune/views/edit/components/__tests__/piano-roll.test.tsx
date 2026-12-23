@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The piano roll.
  *

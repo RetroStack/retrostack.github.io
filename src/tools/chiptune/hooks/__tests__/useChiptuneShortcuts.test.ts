@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The studio's keys.
  *

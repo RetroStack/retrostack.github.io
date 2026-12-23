@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * A rail button's menu.
  *

@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * A text on the sheet, being edited in place.
  *

@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The loop that ties the simulation, the renderer and the audio together.
  *

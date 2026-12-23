@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The studio itself — the 327-statement page every other view leads to.
  *

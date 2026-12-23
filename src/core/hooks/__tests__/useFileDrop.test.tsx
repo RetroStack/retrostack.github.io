@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The drag-and-drop state machine every page-level drop target shares.
  *

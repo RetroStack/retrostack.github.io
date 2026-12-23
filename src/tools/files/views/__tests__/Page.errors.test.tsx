@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The Files page when the filesystem will not open, and its search mode.
  *

@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The chord lane, the share modal and the audio debug overlay — the last three
  * view files that no test reached.

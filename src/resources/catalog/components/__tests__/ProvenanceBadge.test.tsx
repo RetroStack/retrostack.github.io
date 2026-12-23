@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The one untested file in an otherwise excellent area.
  *

@@ -1,4 +1,3 @@
-/** @jest-environment jsdom */
 /**
  * Opening and saving files through useSchematicState.
  *

@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * Zoom and pan for the schematic and preview surfaces.
  *

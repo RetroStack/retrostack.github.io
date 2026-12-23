@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * Three shared controls that were only partly covered: the tooltip every
  * toolbar button wraps, the tag input in every metadata form, and the overflow

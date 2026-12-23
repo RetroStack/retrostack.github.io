@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * Debug-mode instrumentation and bezier point editing, both reached through
  * `useSchematicState` the way the editor reaches them.

@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * Every route's metadata, in one table.
  *

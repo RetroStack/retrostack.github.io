@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The id a patterned fill names.
  *

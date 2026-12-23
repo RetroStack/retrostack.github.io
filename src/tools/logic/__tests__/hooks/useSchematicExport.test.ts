@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * Exporting the sheet as SVG, PNG and PDF.
  *

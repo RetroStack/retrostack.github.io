@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * That the two tools which keep working without input actually hold the
  * screensaver off.

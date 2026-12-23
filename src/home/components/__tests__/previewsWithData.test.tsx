@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The preview sections against data they do not have today.
  *

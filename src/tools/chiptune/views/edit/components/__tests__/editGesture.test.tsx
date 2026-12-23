@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * A gesture on a control, as the page's history hears it: opened once when a
  * pointer or key goes down, closed once when it comes up, wherever that is.

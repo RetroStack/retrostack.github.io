@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * Configuring the pins of several devices at once.
  *

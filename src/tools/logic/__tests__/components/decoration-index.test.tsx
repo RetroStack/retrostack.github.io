@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * Every decoration type must render on the canvas and while being drawn.
  * Before the index existed, the draw preview and the layer dispatched through

@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The library shell's presentational layer.
  *

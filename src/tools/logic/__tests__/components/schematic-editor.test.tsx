@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The editor itself: the canvas, the toolbars, the side panel, and the two
  * routed views that assemble them.

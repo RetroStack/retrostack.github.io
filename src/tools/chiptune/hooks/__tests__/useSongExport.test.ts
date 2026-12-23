@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * Every way a song leaves the tool.
  *

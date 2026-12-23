@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The arrangement surface: the timeline of clips that is the tool's top level.
  *

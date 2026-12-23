@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The schematic context is split into slices so that a component which reads
  * one slice re-renders only when that slice changes. Before the split every

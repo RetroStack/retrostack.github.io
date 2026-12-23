@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The editor's panels: the drum grid, the transport, the issues and help
  * dialogs, the mixer, the scope and the pattern toolbar.

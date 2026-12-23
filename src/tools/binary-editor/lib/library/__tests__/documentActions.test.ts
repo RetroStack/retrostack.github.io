@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 import { takePendingFile } from "@/core/lib/rom/handoff";
 import { createSerializedDocument } from "@/tools/binary-editor/lib/__tests__/testUtils";
 import {

@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * A drawn wire ends on the pins it joins.
  *

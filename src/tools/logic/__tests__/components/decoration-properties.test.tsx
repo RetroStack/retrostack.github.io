@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The image section of a shape's properties: choosing the picture.
  *

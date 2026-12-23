@@ -26,8 +26,12 @@ import {
   byteXor,
 } from "../checksum";
 
-// Check if Web Crypto API is available for SHA tests
-const hasCrypto = isCryptoAvailable();
+// The SHA cases need Web Crypto, which jest.setup.ts installs. They used to be
+// skipped where it was missing: no longer possible, and a skip nobody would
+// have seen. This says so if the setup ever stops providing it.
+it("runs with the Web Crypto the SHA cases need", () => {
+  expect(isCryptoAvailable()).toBe(true);
+});
 
 describe("CRC32", () => {
   describe("calculateCRC32", () => {
@@ -120,9 +124,7 @@ describe("MD5", () => {
 
 // SHA algorithms require Web Crypto API which may not be available in Jest
 // These tests are conditionally run
-const describeIfCrypto = hasCrypto ? describe : describe.skip;
-
-describeIfCrypto("SHA algorithms", () => {
+describe("SHA algorithms", () => {
   describe("sha1Hex", () => {
     it("should return 40-character hex string", async () => {
       const data = new Uint8Array([0x01, 0x02, 0x03]);
@@ -184,14 +186,12 @@ describe("calculateChecksum", () => {
   });
 
   // SHA tests require Web Crypto API
-  const itIfCrypto = hasCrypto ? it : it.skip;
-
-  itIfCrypto("should calculate SHA-1", async () => {
+  it("should calculate SHA-1", async () => {
     const result = await calculateChecksum(testData, "sha1");
     expect(result).toHaveLength(40);
   });
 
-  itIfCrypto("should calculate SHA-256", async () => {
+  it("should calculate SHA-256", async () => {
     const result = await calculateChecksum(testData, "sha256");
     expect(result).toHaveLength(64);
   });
@@ -204,9 +204,7 @@ describe("calculateChecksum", () => {
 });
 
 // calculateAllChecksums requires Web Crypto API for SHA
-const describeAllChecksums = hasCrypto ? describe : describe.skip;
-
-describeAllChecksums("calculateAllChecksums", () => {
+describe("calculateAllChecksums", () => {
   it("should calculate all common checksums", async () => {
     const data = new Uint8Array([0x01, 0x02, 0x03]);
     const result = await calculateAllChecksums(data);

@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The editor's whole state machine.
  *

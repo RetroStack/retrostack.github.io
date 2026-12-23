@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * Where a click on a shape lands, when the sheet is zoomed or panned or the
  * shape is turned.

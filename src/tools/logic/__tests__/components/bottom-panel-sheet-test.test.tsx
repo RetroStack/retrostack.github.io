@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The bottom panel's Sheet Test tab.
  *

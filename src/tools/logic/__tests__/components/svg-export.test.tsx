@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * Export used to clone the canvas SVG as it was on screen: the viewBox was
  * the viewport (so the export showed whatever was panned into view, at the

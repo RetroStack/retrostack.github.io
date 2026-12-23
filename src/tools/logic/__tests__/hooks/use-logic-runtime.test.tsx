@@ -1,4 +1,3 @@
-/** @jest-environment jsdom */
 import { act, render, renderHook } from "@testing-library/react";
 import { useLogicRuntime, type UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
 import { useRuntimeStatus } from "@/tools/logic/hooks/useRuntimeStatus";

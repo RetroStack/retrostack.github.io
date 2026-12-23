@@ -1,4 +1,3 @@
-/** @jest-environment jsdom */
 import { act, renderHook } from "@testing-library/react";
 import * as compiler from "@/tools/gal/lib/compiler/index";
 import { useCompiler } from "@/tools/gal/hooks/useCompiler";

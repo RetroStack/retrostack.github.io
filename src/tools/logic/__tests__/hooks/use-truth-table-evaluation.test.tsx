@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * A truth-table run from the panel: a row at a time, with a timer between
  * rows so the progress shows.

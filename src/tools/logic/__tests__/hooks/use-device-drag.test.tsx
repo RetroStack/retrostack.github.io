@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * Dragging a device takes its wires with it.
  *

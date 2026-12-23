@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The client binder between the route pages and `ToolPageWrapper`.
  *

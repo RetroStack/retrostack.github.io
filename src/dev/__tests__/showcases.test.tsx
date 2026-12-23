@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The two developer showcase pages, both at 0 %.
  *

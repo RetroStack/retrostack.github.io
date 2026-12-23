@@ -1,4 +1,3 @@
-/** @jest-environment jsdom */
 import { act, renderHook } from "@testing-library/react";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { useSheetTest } from "@/tools/logic/hooks/useSheetTest";

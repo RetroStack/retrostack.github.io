@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * Clicks with a modifier on the sheet, for every kind of item.
  *

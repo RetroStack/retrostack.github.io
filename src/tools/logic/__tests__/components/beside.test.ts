@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * Where a rail's tooltip or menu is put: against the window, from the
  * control's rectangle. The rails scroll, and a scrolling box clips what hangs

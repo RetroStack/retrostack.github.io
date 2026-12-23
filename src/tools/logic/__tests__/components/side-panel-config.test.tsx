@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The side panel's Properties tab and a config value that is a list.
  *

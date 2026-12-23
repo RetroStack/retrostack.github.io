@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The inspectors down the right-hand side: the clip, the instrument and the
  * two chip panels, the macro editor, the preset picker and the preview graph.

@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * The interaction layer: everything drawn on top of the schematic that is not
  * part of the circuit.

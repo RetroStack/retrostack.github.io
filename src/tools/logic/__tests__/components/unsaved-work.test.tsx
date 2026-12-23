@@ -1,4 +1,3 @@
-/** @jest-environment jsdom */
 /**
  * Leaving the Logic Simulator with work that is in no file.
  *

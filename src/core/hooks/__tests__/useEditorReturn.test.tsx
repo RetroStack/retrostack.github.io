@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * Return-to-editor navigation.
  *

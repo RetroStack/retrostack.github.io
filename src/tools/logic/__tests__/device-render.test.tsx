@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * Smoke-renders every device component that is not a 74xx part.
  *

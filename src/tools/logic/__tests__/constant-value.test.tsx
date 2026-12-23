@@ -1,5 +1,3 @@
-/** @jest-environment jsdom */
-
 /**
  * A CONSTANT's value and its width.
  *
