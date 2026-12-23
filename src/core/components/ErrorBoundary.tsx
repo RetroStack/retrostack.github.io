@@ -139,7 +139,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               <summary className="text-gray-400 cursor-pointer hover:text-gray-400">
                 Error details
               </summary>
-              <pre className="mt-2 p-4 bg-retro-navy rounded text-xs text-red-400 overflow-auto">
+              <pre className="mt-2 p-4 bg-retro-navy rounded text-xs text-status-error overflow-auto">
                 {error.message}
                 {"\n\n"}
                 {error.stack}

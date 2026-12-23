@@ -103,7 +103,7 @@ export const TagInput = forwardRef<HTMLInputElement, TagInputProps>(
             tabIndex={0}
             role="button"
             aria-label={`Remove tag: ${tag}`}
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs cursor-pointer transition-colors bg-retro-amber/20 text-retro-amber-text border border-retro-amber/30 hover:bg-red-500/20 hover:border-red-500/50 hover:text-red-400"
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs cursor-pointer transition-colors bg-retro-amber/20 text-retro-amber-text border border-retro-amber/30 hover:bg-status-error/15 hover:border-status-error/50 hover:text-status-error"
           >
             {tag}
             <svg

@@ -119,7 +119,7 @@ export function OverflowMenu({
         item.disabled
           ? "text-gray-500 cursor-not-allowed"
           : item.variant === "danger"
-            ? "text-red-400 hover:bg-red-500/20 hover:text-red-300"
+            ? "text-status-error hover:bg-status-error/15"
             : "text-gray-200 hover:bg-retro-purple/40 hover:text-retro-cyan"
       }
     `;

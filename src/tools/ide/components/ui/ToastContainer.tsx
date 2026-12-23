@@ -2,10 +2,11 @@
 
 import { useToastStore } from "@/tools/ide/store/toast-store";
 
+// The site's toast surface, opaque: a tint let whatever was under the toast show through its text.
 const typeStyles = {
-  info: "bg-retro-grid/30 border-retro-grid/50 text-text-primary",
-  success: "bg-status-ok/20 border-status-ok/50 text-status-ok",
-  error: "bg-status-error/20 border-status-error/50 text-status-error",
+  info: "bg-retro-navy/95 border-retro-grid/50 text-text-primary",
+  success: "bg-retro-navy/95 border-status-ok/60 text-status-ok",
+  error: "bg-retro-navy/95 border-status-error/60 text-status-error",
 };
 
 export default function ToastContainer() {

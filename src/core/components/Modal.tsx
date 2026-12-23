@@ -149,7 +149,7 @@ const maxHeightClasses: Record<ModalMaxHeight, string> = {
 const confirmVariantClasses: Record<ModalActionVariant, string> = {
   cyan: "btn-neon-cyan",
   pink: "btn-neon-pink",
-  danger: "bg-red-500/20 border border-red-500 text-red-400 hover:bg-red-500/30",
+  danger: "bg-status-error/15 border border-status-error text-status-error hover:bg-status-error/25",
 };
 
 // ============================================================================

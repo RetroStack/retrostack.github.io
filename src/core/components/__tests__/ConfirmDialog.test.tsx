@@ -173,17 +173,19 @@ describe("ConfirmDialog", () => {
     it("applies danger variant styles", () => {
       render(<ConfirmDialog {...defaultProps} variant="danger" />);
       const confirmButton = screen.getByRole("button", { name: "Confirm" });
-      expect(confirmButton).toHaveClass("bg-red-500/20");
-      expect(confirmButton).toHaveClass("border-red-500");
-      expect(confirmButton).toHaveClass("text-red-400");
+      // The status colour, which each theme sets: red-400 has no light value and measured 2.6:1 there.
+      expect(confirmButton).toHaveClass("bg-status-error/15");
+      expect(confirmButton).toHaveClass("border-status-error");
+      expect(confirmButton).toHaveClass("text-status-error");
+      expect(confirmButton.className).not.toMatch(/red-\d00/);
     });
 
     it("applies warning variant styles", () => {
       render(<ConfirmDialog {...defaultProps} variant="warning" />);
       const confirmButton = screen.getByRole("button", { name: "Confirm" });
-      expect(confirmButton).toHaveClass("bg-orange-500/20");
-      expect(confirmButton).toHaveClass("border-orange-500");
-      expect(confirmButton).toHaveClass("text-orange-400");
+      expect(confirmButton).toHaveClass("bg-status-warn/15");
+      expect(confirmButton).toHaveClass("border-status-warn");
+      expect(confirmButton).toHaveClass("text-status-warn");
     });
 
     it("applies info variant styles explicitly", () => {

@@ -28,26 +28,33 @@ export interface ToastProps {
   onDismiss: (id: string) => void;
 }
 
+/*
+ * One surface for every kind, which the theme defines for both modes; the
+ * kind is in the border and the icon, in the status colours. Each kind used
+ * to sit on a dark shade of its own colour under the page's text colour,
+ * which in the light theme is near-black: about 2.3:1.
+ */
+const SURFACE = "bg-retro-navy/95";
 const variantStyles: Record<ToastVariant, { bg: string; border: string; icon: string }> = {
   success: {
-    bg: "bg-green-900/90",
-    border: "border-green-500/50",
-    icon: "text-green-400",
+    bg: SURFACE,
+    border: "border-status-ok/60",
+    icon: "text-status-ok",
   },
   error: {
-    bg: "bg-red-900/90",
-    border: "border-red-500/50",
-    icon: "text-red-400",
+    bg: SURFACE,
+    border: "border-status-error/60",
+    icon: "text-status-error",
   },
   info: {
-    bg: "bg-retro-navy/90",
+    bg: SURFACE,
     border: "border-retro-cyan/50",
     icon: "text-retro-cyan",
   },
   warning: {
-    bg: "bg-yellow-900/90",
-    border: "border-yellow-500/50",
-    icon: "text-yellow-400",
+    bg: SURFACE,
+    border: "border-status-warn/60",
+    icon: "text-status-warn",
   },
 };
 
@@ -134,7 +141,7 @@ export function Toast({ id, message, variant = "info", duration = 4000, onDismis
           e.stopPropagation();
           handleDismiss();
         }}
-        className="text-gray-400 hover:text-gray-200 transition-colors p-1"
+        className="text-gray-400 hover:text-text-primary transition-colors p-1"
         aria-label="Dismiss"
       >
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

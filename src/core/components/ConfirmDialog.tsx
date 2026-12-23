@@ -66,8 +66,9 @@ export interface ConfirmDialogProps {
 }
 
 const variantStyles = {
-  danger: "bg-red-500/20 border-red-500 text-red-400 hover:bg-red-500/30",
-  warning: "bg-orange-500/20 border-orange-500 text-orange-400 hover:bg-orange-500/30",
+  // The status colours, which each theme sets. The raw shades had no light values: red-400 as text measured 2.6:1 there.
+  danger: "bg-status-error/15 border-status-error text-status-error hover:bg-status-error/25",
+  warning: "bg-status-warn/15 border-status-warn text-status-warn hover:bg-status-warn/25",
   info: "bg-retro-cyan/20 border-retro-cyan text-retro-cyan hover:bg-retro-cyan/30",
 };
 

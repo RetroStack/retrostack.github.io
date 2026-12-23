@@ -178,9 +178,29 @@ function contrastOf(needle: string): number | null {
   // Computed styles come back as `lab()` wherever a colour has been through
   // Tailwind v4's interpolation, and a regex over the string reads those as
   // near-black — which is how a light grey nav measured 1.3:1 on a dark page.
+  // A colour with an opacity comes back as `oklab(L a b / alpha)`. Read as plain numbers
+  // that is near-black at any lightness, which made a pale toast measure 1.14:1 under dark text.
+  const oklabToRgb = (L: number, a: number, bStar: number, alpha: number) => {
+    const l = (L + 0.3963377774 * a + 0.2158037573 * bStar) ** 3;
+    const m = (L - 0.1055613458 * a - 0.0638541728 * bStar) ** 3;
+    const s = (L - 0.0894841775 * a - 1.291485548 * bStar) ** 3;
+    const lin = [
+      4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+      -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+      -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+    ];
+    const enc = (v: number) =>
+      Math.max(0, Math.min(255, Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055))));
+    return { r: enc(lin[0]), g: enc(lin[1]), b: enc(lin[2]), a: alpha };
+  };
+
   const parse = (c: string) => {
+    const opacity = c.match(/\/\s*([\d.]+)(%?)\s*\)$/);
+    const alpha = opacity ? Number(opacity[1]) / (opacity[2] ? 100 : 1) : 1;
+    const oklab = c.match(/^oklab\(([-\d.]+)(%?)\s+([-\d.]+)\s+([-\d.]+)/);
+    if (oklab) return oklabToRgb(Number(oklab[1]) / (oklab[2] ? 100 : 1), Number(oklab[3]), Number(oklab[4]), alpha);
     const lab = c.match(/^lab\(([-\d.]+)%?\s+([-\d.]+)\s+([-\d.]+)/);
-    if (lab) return labToRgb(Number(lab[1]), Number(lab[2]), Number(lab[3]));
+    if (lab) return { ...labToRgb(Number(lab[1]), Number(lab[2]), Number(lab[3])), a: alpha };
     const p = (c.match(/[\d.]+/g) ?? []).map(Number);
     return { r: p[0] ?? 0, g: p[1] ?? 0, b: p[2] ?? 0, a: p[3] === undefined ? 1 : p[3] };
   };
@@ -217,14 +237,20 @@ function contrastOf(needle: string): number | null {
     return out;
   };
 
-  const el = [...document.querySelectorAll("*")].find(
-    (n) =>
-      n.children.length === 0 && (n.textContent ?? "").trim().toLowerCase() === needle.toLowerCase(),
-  );
+  // By its text, or - for one of several elements that say the same - by a selector, given as "css=…".
+  const el = needle.startsWith("css=")
+    ? document.querySelector(needle.slice(4))
+    : [...document.querySelectorAll("*")].find(
+        (n) =>
+          n.children.length === 0 && (n.textContent ?? "").trim().toLowerCase() === needle.toLowerCase(),
+      );
   if (!el) return null;
 
-  const a = lum(parse(getComputedStyle(el).color));
-  const b = lum(bgOf(el));
+  const behind = bgOf(el);
+  const ink = parse(getComputedStyle(el).color);
+  // Text with an opacity is seen over what is behind it.
+  const a = lum({ r: ink.r * ink.a + behind.r * (1 - ink.a), g: ink.g * ink.a + behind.g * (1 - ink.a), b: ink.b * ink.a + behind.b * (1 - ink.a) });
+  const b = lum(behind);
   const [hi, lo] = a > b ? [a, b] : [b, a];
   return Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
 }
@@ -237,6 +263,64 @@ async function setTheme(page: Page, theme: "dark" | "light"): Promise<void> {
   await settle(page);
   await page.waitForTimeout(600);
 }
+
+/*
+ * Status colours on things that have to be opened: a toast, the button that
+ * confirms a deletion, and the Delete entry of a card's menu. They used raw
+ * shades (green-900 under the page's text colour, red-400 as text) that the
+ * light theme has no values for.
+ */
+test.describe("status colours that have to be opened", () => {
+  for (const theme of ["dark", "light"] as const) {
+    test(`clear 4.5:1 in the ${theme} theme`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== "chromium", "colours do not vary by device");
+      test.setTimeout(120_000);
+      const measured: Record<string, number | null> = {};
+
+      // A toast, and the button that confirms a deletion: Files makes a folder and offers to delete it.
+      await gotoSettled(page, "/tools/files");
+      await setTheme(page, theme);
+      await page.getByRole("button", { name: "New folder" }).click();
+      await page.getByRole("dialog").getByRole("textbox").fill("Contrast check");
+      await page.getByRole("dialog").getByRole("button", { name: "Create" }).click();
+      await expect(page.getByRole("alert").filter({ hasText: "Created Contrast check" })).toBeVisible();
+      await page.waitForTimeout(400);
+      measured["a success toast's message"] = await page.evaluate(contrastOf, "Created Contrast check");
+
+      await page.getByRole("listbox", { name: "Files" }).getByRole("option", { name: /Contrast check/ }).click();
+      await page.getByRole("complementary", { name: "Selected item" }).getByRole("button", { name: "Delete" }).click();
+      const confirm = page.getByRole("alertdialog").getByRole("button", { name: "Delete" });
+      await expect(confirm).toBeVisible();
+      await page.waitForTimeout(400);
+      // Two buttons say Delete here; this one is marked so that the measure finds it.
+      await confirm.evaluate((node) => node.setAttribute("data-contrast-probe", "confirm"));
+      measured["the button that confirms a deletion"] = await page.evaluate(contrastOf, 'css=[data-contrast-probe="confirm"]');
+      await page.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
+
+      // The Delete entry of a card's menu: a song of one's own has one.
+      await gotoSettled(page, "/tools/chiptune-studio/new/");
+      await page.getByRole("button", { name: /simple loop/i }).click();
+      await page.getByRole("button", { name: /create song/i }).click();
+      await page.waitForURL(/\/edit\/?\?id=/, { timeout: 30_000 });
+      await gotoSettled(page, "/tools/chiptune-studio/");
+      await setTheme(page, theme);
+      // The newest song is one's own: the built-in ones have no Delete. Its menu is the first that offers one.
+      const menus = page.getByRole("button", { name: "Song actions" });
+      await expect(menus.first()).toBeVisible({ timeout: 20_000 });
+      const entry = page.getByRole("menuitem", { name: "Delete" });
+      for (let at = 0; at < (await menus.count()) && !(await entry.isVisible()); at++) {
+        await menus.nth(at).click();
+        if (!(await entry.isVisible())) await page.keyboard.press("Escape");
+      }
+      await expect(entry).toBeVisible();
+      await page.waitForTimeout(400);
+      await entry.evaluate((node) => node.setAttribute("data-contrast-probe", "menu"));
+      measured["a menu's Delete entry"] = await page.evaluate(contrastOf, 'css=[data-contrast-probe="menu"]');
+
+      expect(Object.entries(measured).filter(([, ratio]) => ratio === null || ratio < 4.5)).toEqual([]);
+    });
+  }
+});
 
 test.describe("small text contrast", () => {
   for (const theme of ["dark", "light"] as const) {

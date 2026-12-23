@@ -67,7 +67,7 @@ export function DatabaseCorruptionDialog({
       details={
         <div className="space-y-3">
           {errorMessage && (
-            <p className="text-red-400/80 font-mono text-xs break-all">
+            <p className="text-status-error font-mono text-xs break-all">
               Error: {errorMessage}
             </p>
           )}
@@ -90,7 +90,7 @@ export function DatabaseCorruptionDialog({
             If the database is too damaged to repair in place, all RetroStack data stored in this browser is removed instead.
           </p>
           {resetError && (
-            <p role="alert" className="text-red-400">
+            <p role="alert" className="text-status-error">
               The reset did not finish: {resetError}
             </p>
           )}

@@ -1788,6 +1788,14 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Toasts and danger controls can be read in the light theme. A toast
+  sat on a dark shade of its own colour under the page's text, which is
+  near-black there: 2.45:1. The button that confirms a deletion
+  measured 1.93:1 and a menu's Delete entry 2.56:1. Toasts now share the
+  theme's own surface and say their kind with a border and an icon;
+  danger and warning controls use the status colours. The contrast
+  check opens a toast, a delete confirmation and a card's menu in both
+  themes, and its measure now reads colours that carry an opacity.
 - Phones: a tool's sidebar sheet holds its content and scrolls it. The
   content ran off the bottom of the screen, where nothing scrolled: on
   a 390 x 844 screen a long character grid ended at 1,447 px, and the

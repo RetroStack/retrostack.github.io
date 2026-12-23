@@ -585,7 +585,9 @@ describe("ModalActions", () => {
     it("applies danger variant", () => {
       render(<ModalActions {...defaultActionProps} confirmVariant="danger" />);
       const confirmButton = screen.getByRole("button", { name: "Apply" });
-      expect(confirmButton).toHaveClass("bg-red-500/20", "border-red-500", "text-red-400");
+      // The status colour, which each theme sets: red-400 has no light value and measured 2.6:1 there.
+      expect(confirmButton).toHaveClass("bg-status-error/15", "border-status-error", "text-status-error");
+      expect(confirmButton.className).not.toMatch(/red-\d00/);
     });
   });
 
