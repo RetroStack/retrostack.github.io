@@ -4,7 +4,6 @@
  * Provides hooks for observing element size changes using ResizeObserver:
  * - useResizeObserver: Returns a ref and tracks element size
  * - useElementSize: Takes an existing ref and returns size
- * - useItemsFit: Calculates how many items fit in a container
  *
  * Useful for container-based responsive behavior rather than viewport-based.
  *
@@ -118,26 +117,4 @@ export function useElementSize<T extends HTMLElement>(
   }, [elementRef]);
 
   return size;
-}
-
-/**
- * Hook that calculates how many items can fit in a container.
- * Useful for responsive toolbars and navigation.
- *
- * @param containerRef - Ref to the container element
- * @param itemWidth - Width of each item (including gap)
- * @param minItems - Minimum number of items to always show
- * @returns Number of items that can fit
- */
-export function useItemsFit<T extends HTMLElement>(
-  containerRef: RefObject<T | null>,
-  itemWidth: number,
-  minItems: number = 1
-): number {
-  const size = useElementSize(containerRef);
-
-  if (size.width === 0) return minItems;
-
-  const itemsThatFit = Math.floor(size.width / itemWidth);
-  return Math.max(itemsThatFit, minItems);
 }

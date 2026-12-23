@@ -1,5 +1,5 @@
 import { renderHook, act } from "@testing-library/react";
-import { useResizeObserver, useElementSize, useItemsFit, useMeasuredElement } from "../useResizeObserver";
+import { useResizeObserver, useElementSize, useMeasuredElement } from "../useResizeObserver";
 
 // Mock ResizeObserver
 class MockResizeObserver {
@@ -135,55 +135,6 @@ describe("useResizeObserver", () => {
 
       // Size should be updated from getBoundingClientRect
       expect(result.current).toEqual({ width: 300, height: 150 });
-    });
-  });
-
-  describe("useItemsFit", () => {
-    it("should return minItems when container has no size", () => {
-      const ref = { current: null };
-      const { result } = renderHook(() => useItemsFit(ref, 50, 3));
-
-      expect(result.current).toBe(3);
-    });
-
-    it("should calculate items that fit based on container width", () => {
-      const mockElement = createMockElement(200, 50);
-      const ref = { current: mockElement };
-
-      const { result } = renderHook(() => useItemsFit(ref, 50, 1));
-
-      // 200px / 50px per item = 4 items
-      expect(result.current).toBe(4);
-    });
-
-    it("should not go below minItems", () => {
-      const mockElement = createMockElement(80, 50);
-      const ref = { current: mockElement };
-
-      const { result } = renderHook(() => useItemsFit(ref, 50, 3));
-
-      // 80px / 50px = 1 item, but minItems is 3
-      expect(result.current).toBe(3);
-    });
-
-    it("should use default minItems of 1", () => {
-      const mockElement = createMockElement(30, 50);
-      const ref = { current: mockElement };
-
-      const { result } = renderHook(() => useItemsFit(ref, 50));
-
-      // 30px / 50px = 0 items, but minItems defaults to 1
-      expect(result.current).toBe(1);
-    });
-
-    it("should handle fractional results by flooring", () => {
-      const mockElement = createMockElement(175, 50);
-      const ref = { current: mockElement };
-
-      const { result } = renderHook(() => useItemsFit(ref, 50, 1));
-
-      // 175px / 50px = 3.5, should floor to 3
-      expect(result.current).toBe(3);
     });
   });
 });

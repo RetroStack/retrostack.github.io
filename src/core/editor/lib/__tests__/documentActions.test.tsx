@@ -10,8 +10,6 @@ import {
   DOCUMENT_ACTIONS,
   ACTIONS_BY_GROUP,
   GROUP_ORDER,
-  STANDARD_ACTION_ORDER,
-  GROUP_BOUNDARIES,
   type DocumentActionConfig,
 } from "../documentActions";
 import type { DocumentActionId, DocumentActionGroup } from "../types";
@@ -428,102 +426,6 @@ describe("GROUP_ORDER", () => {
     expect(GROUP_ORDER).toHaveLength(groupsFromActionsByGroup.length);
     groupsFromActionsByGroup.forEach((group) => {
       expect(GROUP_ORDER).toContain(group);
-    });
-  });
-});
-
-describe("STANDARD_ACTION_ORDER", () => {
-  it("contains all action IDs", () => {
-    const allActionIds = Object.keys(DOCUMENT_ACTIONS);
-    expect(STANDARD_ACTION_ORDER).toHaveLength(allActionIds.length);
-    allActionIds.forEach((actionId) => {
-      expect(STANDARD_ACTION_ORDER).toContain(actionId);
-    });
-  });
-
-  it("has no duplicate action IDs", () => {
-    const uniqueIds = new Set(STANDARD_ACTION_ORDER);
-    expect(uniqueIds.size).toBe(STANDARD_ACTION_ORDER.length);
-  });
-
-  it("actions are in logical group order", () => {
-    // Build expected order by concatenating groups in GROUP_ORDER
-    const expectedOrder = GROUP_ORDER.flatMap(
-      (group) => ACTIONS_BY_GROUP[group]
-    );
-    expect(STANDARD_ACTION_ORDER).toEqual(expectedOrder);
-  });
-
-  it("document actions come first", () => {
-    const documentActions = ACTIONS_BY_GROUP.document;
-    documentActions.forEach((actionId, index) => {
-      expect(STANDARD_ACTION_ORDER[index]).toBe(actionId);
-    });
-  });
-
-  it("help actions come last", () => {
-    const helpActions = ACTIONS_BY_GROUP.help;
-    const startIndex = STANDARD_ACTION_ORDER.length - helpActions.length;
-    helpActions.forEach((actionId, index) => {
-      expect(STANDARD_ACTION_ORDER[startIndex + index]).toBe(actionId);
-    });
-  });
-});
-
-describe("GROUP_BOUNDARIES", () => {
-  it("contains expected boundary actions", () => {
-    expect(GROUP_BOUNDARIES).toContain("delete");
-    expect(GROUP_BOUNDARIES).toContain("notes");
-    expect(GROUP_BOUNDARIES).toContain("snapshots");
-    expect(GROUP_BOUNDARIES).toContain("share");
-  });
-
-  it("has 4 boundaries (no boundary after help group)", () => {
-    expect(GROUP_BOUNDARIES).toHaveLength(4);
-  });
-
-  it("has correct order matching group order", () => {
-    expect(GROUP_BOUNDARIES).toEqual([
-      "delete", // End of document group
-      "notes", // End of edit group
-      "snapshots", // End of history group
-      "share", // End of import-export group
-    ]);
-  });
-
-  it("delete is end of document group", () => {
-    expect(GROUP_BOUNDARIES[0]).toBe("delete");
-    const documentGroup = ACTIONS_BY_GROUP.document;
-    expect(documentGroup[documentGroup.length - 1]).toBe("delete");
-  });
-
-  it("notes is end of edit group", () => {
-    expect(GROUP_BOUNDARIES[1]).toBe("notes");
-    const editGroup = ACTIONS_BY_GROUP.edit;
-    expect(editGroup[editGroup.length - 1]).toBe("notes");
-  });
-
-  it("snapshots is end of history group", () => {
-    expect(GROUP_BOUNDARIES[2]).toBe("snapshots");
-    const historyGroup = ACTIONS_BY_GROUP.history;
-    expect(historyGroup[historyGroup.length - 1]).toBe("snapshots");
-  });
-
-  it("share is end of import-export group", () => {
-    expect(GROUP_BOUNDARIES[3]).toBe("share");
-    const importExportGroup = ACTIONS_BY_GROUP["import-export"];
-    expect(importExportGroup[importExportGroup.length - 1]).toBe("share");
-  });
-
-  it("does not include tools group boundary (empty group)", () => {
-    // Tools group is empty, so no boundary action exists for it
-    expect(ACTIONS_BY_GROUP.tools).toHaveLength(0);
-    // Boundary should skip from history to import-export
-  });
-
-  it("all boundaries exist in DOCUMENT_ACTIONS", () => {
-    GROUP_BOUNDARIES.forEach((actionId) => {
-      expect(DOCUMENT_ACTIONS).toHaveProperty(actionId);
     });
   });
 });

@@ -232,20 +232,3 @@ export function formatShortcutDisplay(
 
   return parts.join(separator);
 }
-
-/**
- * Group shortcuts by context/category
- */
-export function groupShortcutsByContext<T extends KeyboardShortcutBase>(
-  shortcuts: T[]
-): Record<string, T[]> {
-  const groups: Record<string, T[]> = {};
-  for (const shortcut of shortcuts) {
-    const context = shortcut.context || "Other";
-    if (!groups[context]) {
-      groups[context] = [];
-    }
-    groups[context].push(shortcut);
-  }
-  return groups;
-}

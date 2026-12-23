@@ -1,5 +1,5 @@
 import { renderHook, act } from "@testing-library/react";
-import { useTimer, useInterval } from "../useTimer";
+import { useTimer } from "../useTimer";
 
 describe("useTimer", () => {
   beforeEach(() => {
@@ -131,90 +131,5 @@ describe("useTimer", () => {
 
     expect(result.current.set).toBe(initialSet);
     expect(result.current.clear).toBe(initialClear);
-  });
-});
-
-describe("useInterval", () => {
-  beforeEach(() => {
-    jest.useFakeTimers();
-  });
-
-  afterEach(() => {
-    jest.useRealTimers();
-  });
-
-  it("initializes with isActive as false", () => {
-    const { result } = renderHook(() => useInterval());
-    expect(result.current.isActive).toBe(false);
-  });
-
-  it("executes callback repeatedly at interval", () => {
-    const { result } = renderHook(() => useInterval());
-    const callback = jest.fn();
-
-    act(() => {
-      result.current.set(callback, 1000);
-    });
-
-    expect(callback).not.toHaveBeenCalled();
-
-    act(() => {
-      jest.advanceTimersByTime(1000);
-    });
-    expect(callback).toHaveBeenCalledTimes(1);
-
-    act(() => {
-      jest.advanceTimersByTime(1000);
-    });
-    expect(callback).toHaveBeenCalledTimes(2);
-
-    act(() => {
-      jest.advanceTimersByTime(1000);
-    });
-    expect(callback).toHaveBeenCalledTimes(3);
-  });
-
-  it("stops repeating when clear() is called", () => {
-    const { result } = renderHook(() => useInterval());
-    const callback = jest.fn();
-
-    act(() => {
-      result.current.set(callback, 1000);
-    });
-
-    act(() => {
-      jest.advanceTimersByTime(2500);
-    });
-    expect(callback).toHaveBeenCalledTimes(2);
-
-    act(() => {
-      result.current.clear();
-    });
-
-    act(() => {
-      jest.advanceTimersByTime(2000);
-    });
-    expect(callback).toHaveBeenCalledTimes(2); // Still 2, not increased
-  });
-
-  it("clears interval on unmount", () => {
-    const { result, unmount } = renderHook(() => useInterval());
-    const callback = jest.fn();
-
-    act(() => {
-      result.current.set(callback, 1000);
-    });
-
-    act(() => {
-      jest.advanceTimersByTime(1500);
-    });
-    expect(callback).toHaveBeenCalledTimes(1);
-
-    unmount();
-
-    act(() => {
-      jest.advanceTimersByTime(2000);
-    });
-    expect(callback).toHaveBeenCalledTimes(1); // Still 1, not increased
   });
 });

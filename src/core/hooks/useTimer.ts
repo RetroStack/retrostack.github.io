@@ -1,14 +1,13 @@
 /**
  * Timer Management Hooks
  *
- * Provides useTimer for setTimeout and useInterval for setInterval
- * with automatic cleanup on unmount. Prevents memory leaks and
- * ensures only one timer/interval is active at a time per hook instance.
+ * Provides useTimer for setTimeout with automatic cleanup on unmount.
+ * Prevents memory leaks and ensures only one timer is active at a time
+ * per hook instance.
  *
  * Common use cases:
  * - Debounced actions (e.g., search input)
  * - Long press detection
- * - Auto-save intervals
  * - Animation delays
  *
  * @module hooks/useTimer
@@ -114,62 +113,6 @@ export function useTimer(): UseTimerResult {
     clear,
     // Return current state - note this won't trigger re-renders
     // For UI that needs to react to timer state, use useState instead
-    get isActive() {
-      return isActiveRef.current;
-    },
-  };
-}
-
-/**
- * Hook for managing setInterval with automatic cleanup.
- * Similar to useTimer but for repeating intervals.
- *
- * @example
- * ```tsx
- * function AutoSave() {
- *   const interval = useInterval();
- *
- *   useEffect(() => {
- *     interval.set(() => saveData(), 30000);
- *   }, []);
- *
- *   return <div>Auto-saving every 30s...</div>;
- * }
- * ```
- */
-export function useInterval(): UseTimerResult {
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const isActiveRef = useRef(false);
-
-  const clear = useCallback(() => {
-    if (intervalRef.current !== null) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-      isActiveRef.current = false;
-    }
-  }, []);
-
-  const set = useCallback(
-    (callback: () => void, delay: number) => {
-      // Clear any existing interval first
-      clear();
-
-      isActiveRef.current = true;
-      intervalRef.current = setInterval(callback, delay);
-    },
-    [clear],
-  );
-
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      clear();
-    };
-  }, [clear]);
-
-  return {
-    set,
-    clear,
     get isActive() {
       return isActiveRef.current;
     },

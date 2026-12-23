@@ -11,13 +11,12 @@
  */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AdaptivePresetSelector } from "../AdaptivePresetSelector";
-import { BottomSheet, useBottomSheet } from "../BottomSheet";
+import { BottomSheet } from "../BottomSheet";
 import { MultiSelectDropdown } from "../MultiSelectDropdown";
 import { NewSnapshotForm } from "../SnapshotsModal/NewSnapshotForm";
 import { SnapshotListItem } from "../SnapshotsModal/SnapshotListItem";
 import { SnapshotsModal } from "../SnapshotsModal/SnapshotsModal";
 import type { SnapshotBase } from "../SnapshotsModal/types";
-import { act, renderHook } from "@testing-library/react";
 
 beforeAll(() => {
   if (!("ResizeObserver" in globalThis)) {
@@ -382,28 +381,6 @@ describe("BottomSheet", () => {
     mount({ headerActions: <button type="button">Reset</button>, accentColor: "retro-amber" });
 
     expect(screen.getByRole("button", { name: "Reset" })).toBeInTheDocument();
-  });
-});
-
-describe("useBottomSheet", () => {
-  it("opens, closes and toggles", () => {
-    const { result } = renderHook(() => useBottomSheet());
-    expect(result.current.isOpen).toBe(false);
-
-    act(() => result.current.open());
-    expect(result.current.isOpen).toBe(true);
-
-    act(() => result.current.close());
-    expect(result.current.isOpen).toBe(false);
-
-    act(() => result.current.toggle());
-    expect(result.current.isOpen).toBe(true);
-  });
-
-  it("can start open", () => {
-    const { result } = renderHook(() => useBottomSheet(true));
-
-    expect(result.current.isOpen).toBe(true);
   });
 });
 

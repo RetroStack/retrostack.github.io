@@ -2225,6 +2225,12 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- Hooks and components that only their own tests used are removed
+  from the shared code: a compact manufacturer and system picker, a
+  bottom sheet state hook, an interval hook, a media query hook for
+  large screens, an items-that-fit hook, an optional tool config
+  hook, a filesystem node hook, a shortcut grouping helper and two
+  document action tables.
 - No file imports a name it does not use: the 88 unused imports the
   lint reported are removed, with three type re-exports nothing took.
   The lint's warnings fall from 244 to 156.

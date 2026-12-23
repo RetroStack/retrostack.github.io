@@ -3,7 +3,7 @@ import { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { MemoryBackend } from "@/core/vfs/lib/MemoryBackend";
 import { VfsJournal } from "@/core/vfs/lib/journal";
 import { createMemoryStorage } from "@/core/lib/storage/interfaces";
-import { useFileSystem, useVfsListing, useVfsNode, useVfsSearch } from "../useFileSystem";
+import { useFileSystem, useVfsListing, useVfsSearch } from "../useFileSystem";
 import type { VfsPayload } from "@/core/vfs/lib/types";
 
 const bytes = (...values: number[]): VfsPayload => ({
@@ -140,41 +140,5 @@ describe("useVfsSearch", () => {
     rerender({ typeId: "binary-rom" });
 
     expect(result.current.nodes[0].name).toBe("b.bin");
-  });
-});
-
-describe("useVfsNode", () => {
-  it("returns the node at a path", async () => {
-    const fs = await makeFileSystem();
-    await fs.writeFile("/a.chr", bytes(1));
-
-    const { result } = renderHook(() => useVfsNode("/a.chr", fs));
-
-    expect(result.current.node?.name).toBe("a.chr");
-  });
-
-  it("returns null for a path with nothing at it", async () => {
-    const fs = await makeFileSystem();
-    const { result } = renderHook(() => useVfsNode("/missing.chr", fs));
-    expect(result.current.node).toBeNull();
-  });
-
-  it("returns null when asked for nothing", async () => {
-    const fs = await makeFileSystem();
-    const { result } = renderHook(() => useVfsNode(null, fs));
-    expect(result.current.node).toBeNull();
-  });
-
-  it("follows a rename", async () => {
-    const fs = await makeFileSystem();
-    await fs.writeFile("/a.chr", bytes(1));
-    const { result } = renderHook(() => useVfsNode("/b.chr", fs));
-    expect(result.current.node).toBeNull();
-
-    await act(async () => {
-      await fs.rename("/a.chr", "b.chr");
-    });
-
-    await waitFor(() => expect(result.current.node?.name).toBe("b.chr"));
   });
 });

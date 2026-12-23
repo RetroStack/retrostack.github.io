@@ -14,7 +14,7 @@
 "use client";
 
 import { useMemo, useState, useCallback } from "react";
-import { KNOWN_MANUFACTURERS, getSystemsForManufacturer } from "@/core/lib/reference/systems";
+import { KNOWN_MANUFACTURERS } from "@/core/lib/reference/systems";
 import { useDropdown } from "@/core/hooks/useDropdown";
 import {
   DropdownPanel,
@@ -24,7 +24,6 @@ import {
   Picker3DButton,
   pickerInputClasses,
 } from "@/core/components/DropdownPrimitives";
-import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 
 export interface ManufacturerSystemSelectProps {
   /** Currently selected manufacturer */
@@ -185,75 +184,6 @@ export function ManufacturerSystemSelect({
           </DropdownPanel>
         )}
       </div>
-    </div>
-  );
-}
-
-/**
- * Compact version for use in filters
- */
-export function ManufacturerSystemSelectCompact({
-  manufacturer,
-  system,
-  onManufacturerChange,
-  onSystemChange,
-  disabled = false,
-  className = "",
-}: ManufacturerSystemSelectProps) {
-  const allManufacturers = useMemo(() => KNOWN_MANUFACTURERS.map((m) => m.name), []);
-  const availableSystems = useMemo(() => {
-    if (!manufacturer) return [];
-    return getSystemsForManufacturer(manufacturer);
-  }, [manufacturer]);
-
-  const manufacturerOptions = useMemo(
-    () => [{ value: "", label: "All manufacturers" }, ...allManufacturers.map((m) => ({ value: m, label: m }))],
-    [allManufacturers],
-  );
-
-  const systemOptions = useMemo(
-    () => [
-      { value: "", label: manufacturer ? "All systems" : "Select manufacturer..." },
-      ...availableSystems.map((s) => ({ value: s, label: s })),
-    ],
-    [manufacturer, availableSystems],
-  );
-
-  const handleManufacturerChange = (value: string) => {
-    onManufacturerChange(value);
-    if (value !== manufacturer) onSystemChange("");
-  };
-
-  if (disabled) {
-    return (
-      <div className={`flex gap-2 ${className}`}>
-        <div className="px-3 py-1.5 bg-retro-navy/50 border border-retro-grid/50 rounded text-sm text-gray-400 opacity-50">
-          {manufacturer || "All manufacturers"}
-        </div>
-        <div className="px-3 py-1.5 bg-retro-navy/50 border border-retro-grid/50 rounded text-sm text-gray-400 opacity-50">
-          {system || (manufacturer ? "All systems" : "Select manufacturer...")}
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className={`flex gap-2 ${className}`}>
-      <SingleSelectDropdown
-        options={manufacturerOptions}
-        value={manufacturer}
-        onChange={handleManufacturerChange}
-        className="min-w-[140px]"
-        ariaLabel="Select manufacturer"
-      />
-
-      <SingleSelectDropdown
-        options={systemOptions}
-        value={system}
-        onChange={onSystemChange}
-        className="min-w-[140px]"
-        ariaLabel="Select system"
-      />
     </div>
   );
 }

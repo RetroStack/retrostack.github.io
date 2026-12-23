@@ -1,7 +1,6 @@
 import { renderHook, act } from "@testing-library/react";
 import {
   useIsSmallScreen,
-  useIsLargeScreen,
   useIsTouchScreen,
 } from "../useMediaQuery";
 
@@ -168,85 +167,6 @@ describe("useMediaQuery hooks", () => {
     });
   });
 
-  describe("useIsLargeScreen", () => {
-    const LARGE_SCREEN_QUERY = "(min-width: 1024px)";
-
-    it("returns true when min-width: 1024px matches", () => {
-      window.matchMedia = createMatchMedia(true);
-
-      const { result } = renderHook(() => useIsLargeScreen());
-
-      expect(result.current).toBe(true);
-      expect(window.matchMedia).toHaveBeenCalledWith(LARGE_SCREEN_QUERY);
-    });
-
-    it("returns false when min-width: 1024px does not match", () => {
-      window.matchMedia = createMatchMedia(false);
-
-      const { result } = renderHook(() => useIsLargeScreen());
-
-      expect(result.current).toBe(false);
-      expect(window.matchMedia).toHaveBeenCalledWith(LARGE_SCREEN_QUERY);
-    });
-
-    it("updates when media query changes from true to false", () => {
-      window.matchMedia = createMatchMedia(true);
-
-      const { result } = renderHook(() => useIsLargeScreen());
-      expect(result.current).toBe(true);
-
-      const mockInstance = getMockInstance(LARGE_SCREEN_QUERY);
-
-      act(() => {
-        mockInstance!._trigger(false);
-      });
-
-      expect(result.current).toBe(false);
-    });
-
-    it("updates when media query changes from false to true", () => {
-      window.matchMedia = createMatchMedia(false);
-
-      const { result } = renderHook(() => useIsLargeScreen());
-      expect(result.current).toBe(false);
-
-      const mockInstance = getMockInstance(LARGE_SCREEN_QUERY);
-
-      act(() => {
-        mockInstance!._trigger(true);
-      });
-
-      expect(result.current).toBe(true);
-    });
-
-    it("adds event listener on mount", () => {
-      window.matchMedia = createMatchMedia(true);
-
-      renderHook(() => useIsLargeScreen());
-
-      const mockInstance = getMockInstance(LARGE_SCREEN_QUERY);
-      expect(mockInstance!.addEventListener).toHaveBeenCalledWith(
-        "change",
-        expect.any(Function)
-      );
-    });
-
-    it("removes event listener on unmount", () => {
-      window.matchMedia = createMatchMedia(true);
-
-      const { unmount } = renderHook(() => useIsLargeScreen());
-
-      const mockInstance = getMockInstance(LARGE_SCREEN_QUERY);
-
-      unmount();
-
-      expect(mockInstance!.removeEventListener).toHaveBeenCalledWith(
-        "change",
-        expect.any(Function)
-      );
-    });
-  });
-
   describe("useIsTouchScreen", () => {
     const TOUCH_SCREEN_QUERY = "(pointer: coarse)";
 
@@ -395,11 +315,9 @@ describe("useMediaQuery hooks", () => {
       window.matchMedia = createMatchMedia(false);
 
       const { result: smallResult } = renderHook(() => useIsSmallScreen());
-      const { result: largeResult } = renderHook(() => useIsLargeScreen());
       const { result: touchResult } = renderHook(() => useIsTouchScreen());
 
       expect(smallResult.current).toBe(false);
-      expect(largeResult.current).toBe(false);
       expect(touchResult.current).toBe(false);
 
       // Trigger only the small screen query
@@ -409,7 +327,6 @@ describe("useMediaQuery hooks", () => {
       });
 
       expect(smallResult.current).toBe(true);
-      expect(largeResult.current).toBe(false);
       expect(touchResult.current).toBe(false);
     });
   });
@@ -478,12 +395,6 @@ describe("useMediaQuery hooks", () => {
       window.matchMedia = createMatchMedia(false);
       renderHook(() => useIsSmallScreen());
       expect(window.matchMedia).toHaveBeenCalledWith("(max-width: 1023px)");
-    });
-
-    it("useIsLargeScreen uses correct query string", () => {
-      window.matchMedia = createMatchMedia(false);
-      renderHook(() => useIsLargeScreen());
-      expect(window.matchMedia).toHaveBeenCalledWith("(min-width: 1024px)");
     });
 
     it("useIsTouchScreen uses correct query string", () => {

@@ -167,22 +167,3 @@ export function useVfsSearch(
 }
 
 /** One node, kept current. Null while opening, or when it does not exist. */
-export function useVfsNode(
-  pathOrNull: string | null,
-  provided?: FileSystem,
-): { node: VfsNode | null; ready: boolean } {
-  const { fs, ready } = useFileSystem(provided);
-  const version = useVfsVersion(fs);
-
-  const node = useMemo(() => {
-    if (!fs || pathOrNull === null) return null;
-    try {
-      return fs.stat(pathOrNull);
-    } catch {
-      return null;
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fs, pathOrNull, version]);
-
-  return { node, ready };
-}

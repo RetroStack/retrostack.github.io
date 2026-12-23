@@ -65,10 +65,6 @@ export function useIsSmallScreen(): boolean {
   return useMediaQuery("(max-width: 1023px)");
 }
 
-export function useIsLargeScreen(): boolean {
-  return useMediaQuery("(min-width: 1024px)");
-}
-
 export function useIsTouchScreen(): boolean {
   return useMediaQuery("(pointer: coarse)");
 }

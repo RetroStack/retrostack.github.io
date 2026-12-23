@@ -12,7 +12,7 @@ import { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { MemoryBackend } from "@/core/vfs/lib/MemoryBackend";
 import { VfsJournal } from "@/core/vfs/lib/journal";
 import { createMemoryStorage } from "@/core/lib/storage/interfaces";
-import { useFileSystem, useVfsListing, useVfsNode, useVfsSearch } from "../useFileSystem";
+import { useFileSystem, useVfsListing, useVfsSearch } from "../useFileSystem";
 import { useVfsBrowser } from "../useVfsBrowser";
 import { useVfsDocument } from "../useVfsDocument";
 import { useVfsSpace } from "../useVfsSpace";
@@ -57,12 +57,6 @@ describe("before the filesystem is open", () => {
     expect(result.current).toMatchObject({ nodes: [], total: 0, ready: false });
   });
 
-  it("useVfsNode answers with no node", () => {
-    const { result } = renderHook(() => useVfsNode("/a.chr"));
-
-    expect(result.current).toMatchObject({ node: null, ready: false });
-  });
-
   it("useVfsSpace has no reading to report, and refreshing is a no-op", () => {
     const { result } = renderHook(() => useVfsSpace());
 
@@ -90,24 +84,6 @@ describe("before the filesystem is open", () => {
 });
 
 describe("asking for something that is not there", () => {
-  it("useVfsNode returns null for a path the filesystem refuses", async () => {
-    const fs = await makeFileSystem();
-
-    const { result } = renderHook(() => useVfsNode("not a path at all", fs));
-
-    // A malformed path is a null node, not a thrown render.
-    expect(result.current.node).toBeNull();
-  });
-
-  it("useVfsNode returns null when asked for nothing", async () => {
-    const fs = await makeFileSystem();
-
-    const { result } = renderHook(() => useVfsNode(null, fs));
-
-    expect(result.current.node).toBeNull();
-    expect(result.current.ready).toBe(true);
-  });
-
   it("useVfsSpace refreshes on demand once there is a filesystem", async () => {
     const fs = await makeFileSystem();
     const { result } = renderHook(() => useVfsSpace(fs));

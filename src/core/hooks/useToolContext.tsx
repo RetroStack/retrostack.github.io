@@ -94,15 +94,6 @@ export function useToolConfig(): ToolConfig {
   return config;
 }
 
-/**
- * Get the current tool configuration from context, or null if not in a ToolProvider
- *
- * @returns Current tool configuration or null
- */
-export function useOptionalToolConfig(): ToolConfig | null {
-  return useContext(ToolContext);
-}
-
 // =============================================================================
 // Unified Hooks
 // =============================================================================

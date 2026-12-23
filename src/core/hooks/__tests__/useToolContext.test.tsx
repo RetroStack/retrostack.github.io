@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import {
   ToolProvider,
   useToolConfig,
-  useOptionalToolConfig,
   useToolEditorReturn,
   useToolTipsOverlay,
   useToolOnboarding,
@@ -49,11 +48,6 @@ describe("useToolConfig", () => {
     jest.spyOn(console, "error").mockImplementation(() => undefined);
     expect(() => renderHook(() => useToolConfig())).toThrow(/ToolProvider/);
     jest.restoreAllMocks();
-  });
-
-  it("returns null outside a provider through the optional hook", () => {
-    const { result } = renderHook(() => useOptionalToolConfig());
-    expect(result.current).toBeNull();
   });
 });
 
