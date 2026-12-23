@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useCopyFeedback } from "@/core/hooks/useCopyFeedback";
 
 import { Button } from "@/core/components/Button";
 import { Modal, ModalContent, ModalHeader } from "@/core/components/Modal";
@@ -26,7 +27,8 @@ export const SHARE_PATH = `${CHIPTUNE_BASE_PATH}/shared/`;
  * sends a link that a chat app will silently truncate.
  */
 export function ShareModal({ song, isOpen, onClose }: ShareModalProps) {
-  const [copied, setCopied] = useState(false);
+  // "Copied" is said of a copy that was made; a refusal had no handler at all.
+  const { state: copyState, message: copyMessage, copy } = useCopyFeedback();
 
   const encoded = useMemo(() => {
     if (!isOpen) return null;
@@ -65,13 +67,12 @@ export function ShareModal({ song, isOpen, onClose }: ShareModalProps) {
               </span>
 
               <Button
-                onClick={() => {
-                  void navigator.clipboard?.writeText(encoded.url).then(() => setCopied(true));
-                }}
+                onClick={() => void copy(encoded.url)}
                 variant="cyan"
                 disabled={tooBig}
+                title={copyState === "failed" ? (copyMessage ?? undefined) : undefined}
               >
-                {copied ? "Copied" : "Copy link"}
+                {copyState === "copied" ? "Copied" : copyState === "failed" ? "Copy Failed" : "Copy link"}
               </Button>
             </div>
 

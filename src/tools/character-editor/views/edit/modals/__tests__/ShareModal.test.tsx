@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { ShareModal } from "../ShareModal";
 import { createMockCharacters, createMockConfig } from "@/tools/character-editor/lib/__tests__/testUtils";
 import type { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
@@ -51,5 +51,38 @@ describe("ShareModal", () => {
 
     expect(screen.getByText("Long URL Warning")).toBeInTheDocument();
     expect(screen.getByRole("textbox")).toBeInTheDocument();
+  });
+});
+
+describe("ShareModal: copying the link", () => {
+  const refusing = { writeText: async () => Promise.reject(new DOMException("denied", "NotAllowedError")) };
+  function browser(clipboard: unknown, execCommand: (() => boolean) | undefined) {
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: clipboard });
+    Object.defineProperty(document, "execCommand", { configurable: true, value: execCommand });
+  }
+  afterEach(() => browser(undefined, undefined));
+  const config = createMockConfig({ width: 8, height: 8 });
+
+  it("says copied once the link is on the clipboard", async () => {
+    const written: string[] = [];
+    browser({ writeText: async (text: string) => void written.push(text) }, undefined);
+    renderModal(createMockCharacters(4, 8, 8), config);
+
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+
+    expect(await screen.findByRole("button", { name: "Copied!" })).toBeInTheDocument();
+    expect(written[0]).toMatch(/\/tools\/character-rom-editor\/shared#2:/);
+  });
+
+  it("says the copy failed when the clipboard refuses and the older way copies nothing", async () => {
+    // The fallback ran execCommand and showed "Copied!" whatever it answered.
+    browser(refusing, () => false);
+    renderModal(createMockCharacters(4, 8, 8), config);
+
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+
+    const button = await screen.findByRole("button", { name: "Copy Failed" });
+    expect(button).toHaveAttribute("title", "The browser refused access to the clipboard.");
+    expect(screen.queryByRole("button", { name: "Copied!" })).toBeNull();
   });
 });

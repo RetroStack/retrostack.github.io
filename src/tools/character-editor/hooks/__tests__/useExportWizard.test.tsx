@@ -1187,8 +1187,7 @@ describe("copying source to the clipboard", () => {
     expect(writeText).not.toHaveBeenCalled();
   });
 
-  it("reports a clipboard the browser refused", async () => {
-    const failed = jest.spyOn(console, "error").mockImplementation(() => {});
+  it("reports a clipboard the browser refused, with the reason", async () => {
     writeText.mockRejectedValue(new Error("denied"));
     seed("a", "Alpha", 2);
     const { result } = await ready(["a"], "source-code");
@@ -1199,8 +1198,24 @@ describe("copying source to the clipboard", () => {
     });
 
     expect(copied).toBe(false);
-    expect(toasts).toContainEqual({ kind: "error", message: "Failed to copy to clipboard" });
-    failed.mockRestore();
+    expect(toasts).toContainEqual({ kind: "error", message: "The browser refused access to the clipboard." });
+    expect(toasts).not.toContainEqual({ kind: "success", message: "Copied to clipboard" });
+  });
+
+  it("says why where the page has no clipboard at all", async () => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+    Object.defineProperty(window, "isSecureContext", { value: false, configurable: true });
+    seed("a", "Alpha", 2);
+    const { result } = await ready(["a"], "source-code");
+
+    let copied = true;
+    await act(async () => {
+      copied = await result.current.copyToClipboard();
+    });
+    Object.defineProperty(window, "isSecureContext", { value: true, configurable: true });
+
+    expect(copied).toBe(false);
+    expect(toasts).toContainEqual({ kind: "error", message: "Clipboard access needs a secure context (https:// or localhost)." });
   });
 
   it("declines when the selection loaded nothing", async () => {

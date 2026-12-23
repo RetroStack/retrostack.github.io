@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import { useCopyFeedback } from "@/core/hooks/useCopyFeedback";
 import { AnnotationIndex, AttachedAnnotations } from "@/tools/schematics/components/viewer/AnnotationsPanel";
 import { SelectionSection } from "@/tools/schematics/components/viewer/SelectionSection";
 import { useAnnotations } from "@/tools/schematics/hooks/useAnnotations";
@@ -18,7 +19,7 @@ export function Inspector({ loaded }: { loaded: LoadedProject }) {
   const locate = useViewer((state) => state.locate);
   const showSheet = useViewer((state) => state.showSheet);
   const focus = useViewer((state) => state.focus);
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const { state: copyState, copy: copyTables } = useCopyFeedback();
   const tables = useRef<HTMLDivElement>(null);
   // Each pin shown brings its row into view; where several sections list it, the first.
   useEffect(() => {
@@ -34,13 +35,7 @@ export function Inspector({ loaded }: { loaded: LoadedProject }) {
       </div>
     );
   }
-  const copy = () => {
-    navigator.clipboard.writeText(netReportTsv(loaded, reports.map(({ report }) => report))).then(
-      () => setCopyState("copied"),
-      () => setCopyState("failed"),
-    );
-    setTimeout(() => setCopyState("idle"), 2000);
-  };
+  const copy = () => void copyTables(netReportTsv(loaded, reports.map(({ report }) => report)));
   return (
     <section aria-label="Net inspector" className="flex h-full flex-col lg:flex-row">
       <div ref={tables} className="min-w-0 flex-1 overflow-auto">

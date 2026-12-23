@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback, useMemo } from "react";
+import { readText } from "@/core/lib/clipboard";
 import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/core/components/Modal";
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
 import {
@@ -68,13 +69,16 @@ export function HexPasteModal({ isOpen, onClose, currentConfig, onImport }: HexP
     }
   }, [parseResult, onImport, onClose]);
 
-  // Handle paste from clipboard
+  // Handle paste from clipboard. A browser may refuse the read; pasting into
+  // the box with the keyboard needs no permission, so that is what is offered.
+  const [clipboardError, setClipboardError] = useState<string | null>(null);
   const handlePasteFromClipboard = useCallback(async () => {
-    try {
-      const text = await navigator.clipboard.readText();
-      setHexInput(text);
-    } catch {
-      // Clipboard read failed, user may need to use Ctrl+V
+    const read = await readText();
+    if (read.ok) {
+      setClipboardError(null);
+      setHexInput(read.text);
+    } else {
+      setClipboardError(`${read.message} Click in the box and press Ctrl+V (Cmd+V on a Mac) instead.`);
     }
   }, []);
 
@@ -102,12 +106,20 @@ export function HexPasteModal({ isOpen, onClose, currentConfig, onImport }: HexP
           </div>
           <textarea
             value={hexInput}
-            onChange={(e) => setHexInput(e.target.value)}
+            onChange={(e) => {
+              setHexInput(e.target.value);
+              setClipboardError(null);
+            }}
             placeholder="Paste hex data here...&#10;Supports: 0x00, $FF, 255, 0b00000000"
             className={`w-full h-32 ${textInputClasses} font-mono resize-none`}
             autoFocus
             spellCheck={false}
           />
+          {clipboardError && (
+            <p role="alert" className="text-xs mt-1 text-red-400">
+              {clipboardError}
+            </p>
+          )}
           {summary && (
             <p className={`text-xs mt-1 ${parseResult?.error ? "text-red-400" : "text-gray-400"}`}>{summary}</p>
           )}

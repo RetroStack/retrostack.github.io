@@ -2465,6 +2465,16 @@ Landed early, as the part needed before Phase 2:
   clipboard was refused, and a refused paste looked like an empty
   clipboard. Each now says what happened, and Cut removes only what
   it has copied.
+- The same for the rest of the site's copy buttons. The Character ROM
+  Editor's Share dialog said "Copied!" after a fallback it never
+  checked; Chiptune Studio's Share button did nothing at all when
+  the clipboard was refused or missing. Both now read "Copy Failed"
+  with the reason. "Paste from clipboard" in Paste Hex Data says
+  when the browser refuses and how to paste with the keyboard
+  instead. The ROM export's Copy and the KiCad Viewer's inspector
+  Copy use the same helper, so they also work where there is no
+  clipboard API. A test keeps every clipboard call inside the
+  helper.
 - What a person is told when the file system refuses comes from one
   place, `describeVfsError`. A locked file says what to do about it
   ("Unlock it in Files to change it."). A file that is gone says so

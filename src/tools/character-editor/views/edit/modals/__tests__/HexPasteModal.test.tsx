@@ -48,3 +48,42 @@ describe("pasting hex at a size that is not the set's", () => {
     expect(imported[0]![0]!.pixels).toHaveLength(16);
   });
 });
+
+describe("Paste from clipboard", () => {
+  function clipboard(readText: (() => Promise<string>) | undefined) {
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: readText ? { readText } : undefined });
+  }
+  afterEach(() => clipboard(undefined));
+
+  it("puts the clipboard's text in the box", async () => {
+    clipboard(async () => "0xFF, 0x00");
+    open();
+
+    fireEvent.click(screen.getByRole("button", { name: "Paste from clipboard" }));
+
+    expect(await screen.findByDisplayValue("0xFF, 0x00")).toBeInTheDocument();
+  });
+
+  it("says so when the browser refuses, and how to paste instead", async () => {
+    // Nothing happened and nothing was said: the button looked broken.
+    clipboard(async () => Promise.reject(new DOMException("denied", "NotAllowedError")));
+    open();
+
+    fireEvent.click(screen.getByRole("button", { name: "Paste from clipboard" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The browser refused access to the clipboard. Click in the box and press Ctrl+V (Cmd+V on a Mac) instead.",
+    );
+  });
+
+  it("takes the message away once there is something in the box", async () => {
+    clipboard(async () => Promise.reject(new DOMException("denied", "NotAllowedError")));
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Paste from clipboard" }));
+    await screen.findByRole("alert");
+
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "0xFF" } });
+
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});

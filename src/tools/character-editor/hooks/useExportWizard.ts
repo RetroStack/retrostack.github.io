@@ -13,6 +13,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { copyText } from "@/core/lib/clipboard";
 import { useSearchParams, usePathname } from "next/navigation";
 import { useCharacterLibrary } from "./useCharacterLibrary";
 import { useToast } from "@/core/components/toast/useToast";
@@ -747,7 +748,11 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
         return false;
       }
 
-      await navigator.clipboard.writeText(sourceCodeText(characterSets, formatOptions));
+      const copied = await copyText(sourceCodeText(characterSets, formatOptions));
+      if (!copied.ok) {
+        toast.error(copied.message);
+        return false;
+      }
       toast.success("Copied to clipboard");
       return true;
     } catch (e) {

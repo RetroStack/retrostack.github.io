@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useCallback, useMemo, useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
+import { useCopyFeedback } from "@/core/hooks/useCopyFeedback";
 import { QRCodeSVG } from "qrcode.react";
 import { Button } from "@/core/components/Button";
 import { triggerDownload } from "@/core/lib/download";
@@ -24,7 +25,9 @@ export interface ShareModalProps {
  * Modal for sharing character sets via URL
  */
 export function ShareModal({ isOpen, onClose, name, description, characters, config }: ShareModalProps) {
-  const [copied, setCopied] = useState(false);
+  // "Copied!" is said of a copy that was made. The older way of copying was
+  // tried and then shown as a success whatever it had answered.
+  const copyFeedback = useCopyFeedback();
   const qrRef = useRef<SVGSVGElement>(null);
 
   // The modal is mounted only while open, so the URL is derived once from the
@@ -34,25 +37,10 @@ export function ShareModal({ isOpen, onClose, name, description, characters, con
   const { url: shareUrl, error } = useMemo(() => shareLink(name, description, characters, config), [name, description, characters, config]);
 
   // Handle copy to clipboard
-  const handleCopy = useCallback(async () => {
-    if (!shareUrl) return;
-
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Fallback for older browsers
-      const textArea = document.createElement("textarea");
-      textArea.value = shareUrl;
-      document.body.appendChild(textArea);
-      textArea.select();
-      document.execCommand("copy");
-      document.body.removeChild(textArea);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  }, [shareUrl]);
+  const copyLink = copyFeedback.copy;
+  const handleCopy = useCallback(() => {
+    if (shareUrl) void copyLink(shareUrl);
+  }, [shareUrl, copyLink]);
 
   // Handle download QR code as PNG
   const handleDownloadQR = useCallback(() => {
@@ -188,8 +176,14 @@ export function ShareModal({ isOpen, onClose, name, description, characters, con
                   {shareUrl.length} chars
                 </span>
               </div>
-              <Button onClick={handleCopy} variant="cyan" size="sm" className="whitespace-nowrap">
-                {copied ? "Copied!" : "Copy"}
+              <Button
+                onClick={handleCopy}
+                variant="cyan"
+                size="sm"
+                className="whitespace-nowrap"
+                title={copyFeedback.state === "failed" ? (copyFeedback.message ?? undefined) : undefined}
+              >
+                {copyFeedback.state === "copied" ? "Copied!" : copyFeedback.state === "failed" ? "Copy Failed" : "Copy"}
               </Button>
             </div>
           </div>

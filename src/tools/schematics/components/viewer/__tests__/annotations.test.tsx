@@ -163,4 +163,20 @@ describe("Inspector", () => {
     expect(print).toHaveBeenCalled();
     print.mockRestore();
   });
+
+  it("says the copy failed when the browser refuses the clipboard", async () => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: jest.fn().mockRejectedValue(new DOMException("denied", "NotAllowedError")) },
+      configurable: true,
+    });
+    const loaded = await loadMiniProject();
+    const store = storeFor(loaded);
+    renderInView(<Inspector loaded={loaded} />, store);
+    act(() => store.getState().pickDevice("schematic", "R11", "replace", "external"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+
+    expect(await screen.findByRole("button", { name: "Copy failed" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Copied" })).toBeNull();
+  });
 });

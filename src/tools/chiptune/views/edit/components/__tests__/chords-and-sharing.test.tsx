@@ -158,6 +158,44 @@ describe("ShareModal", () => {
 
     expect(screen.queryByLabelText("Share link")).toBeNull();
   });
+
+  describe("copying the link", () => {
+    function browser(clipboard: unknown, execCommand: (() => boolean) | undefined) {
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: clipboard });
+      Object.defineProperty(document, "execCommand", { configurable: true, value: execCommand });
+    }
+    afterEach(() => browser(undefined, undefined));
+
+    it("says copied once the link is on the clipboard", async () => {
+      const written: string[] = [];
+      browser({ writeText: async (text: string) => void written.push(text) }, undefined);
+      render(<ShareModal song={audibleSong()} isOpen onClose={jest.fn()} />);
+
+      fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+
+      expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
+      expect(written[0]).toBe((screen.getByLabelText("Share link") as HTMLTextAreaElement).value);
+    });
+
+    it("says the copy failed when the browser refuses", async () => {
+      // The refusal had no handler: the button stayed "Copy link" and nothing was said.
+      browser({ writeText: async () => Promise.reject(new DOMException("denied", "NotAllowedError")) }, () => false);
+      render(<ShareModal song={audibleSong()} isOpen onClose={jest.fn()} />);
+
+      fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+
+      expect(await screen.findByRole("button", { name: "Copy Failed" })).toBeInTheDocument();
+    });
+
+    it("says the copy failed where there is no clipboard, instead of doing nothing", async () => {
+      browser(undefined, undefined);
+      render(<ShareModal song={audibleSong()} isOpen onClose={jest.fn()} />);
+
+      fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+
+      expect(await screen.findByRole("button", { name: "Copy Failed" })).toBeInTheDocument();
+    });
+  });
 });
 
 describe("AudioDebugHud", () => {
