@@ -204,6 +204,7 @@ export function EditorSidebar({
         totalItems={characters.length}
         onSelectAll={selectionMode.selectAll}
         onClearSelection={selectionMode.clearSelection}
+        minSelection={1}
         onExitMode={selectionMode.exitSelectionMode}
         fixed
       />

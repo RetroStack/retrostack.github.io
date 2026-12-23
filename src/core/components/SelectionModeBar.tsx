@@ -49,6 +49,12 @@ export interface SelectionModeBarProps {
   actions?: SelectionModeAction[];
   /** Whether to use fixed positioning (stays at bottom of screen) */
   fixed?: boolean;
+  /**
+   * The fewest items the list keeps selected, at which "None" has nothing
+   * left to clear. Defaults to 0: a list that may have none selected. It was
+   * fixed at one, so such a list's last item could not be let go.
+   */
+  minSelection?: number;
   /** Additional CSS classes */
   className?: string;
 }
@@ -83,6 +89,7 @@ export function SelectionModeBar({
   onExitMode: _onExitMode,
   actions = [],
   fixed = false,
+  minSelection = 0,
   className = "",
 }: SelectionModeBarProps) {
   // Reserved for future use - part of the interface
@@ -129,7 +136,7 @@ export function SelectionModeBar({
           </button>
           <button
             onClick={onClearSelection}
-            disabled={selectionCount <= 1}
+            disabled={selectionCount <= minSelection}
             className="px-2 py-1 text-xs text-gray-400 hover:text-retro-pink disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             None

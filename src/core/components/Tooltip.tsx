@@ -51,6 +51,10 @@ export function Tooltip({
   // All hooks must be called unconditionally (before any early returns)
   const showTooltip = useCallback(() => {
     if (disabled || isTouchScreen) return;
+    // One pending show at a time. A control that is focused and then hovered
+    // asks twice; each asking started a timer and only the last was kept, so
+    // leaving cancelled one and the other opened the tooltip afterwards.
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
     timeoutRef.current = setTimeout(() => {
       setIsVisible(true);
     }, delay);

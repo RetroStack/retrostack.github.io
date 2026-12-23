@@ -58,6 +58,10 @@ export function OnboardingTour({
     (e: React.KeyboardEvent) => {
       if (e.key === "Escape") {
         onSkip();
+      } else if (e.key === "Enter" && e.target !== e.currentTarget) {
+        // Enter on one of the tour's buttons is that button's own key. Taken
+        // here as well, Enter on Next went on two steps.
+        return;
       } else if (e.key === "ArrowRight" || e.key === "Enter") {
         onNext();
       } else if (e.key === "ArrowLeft") {

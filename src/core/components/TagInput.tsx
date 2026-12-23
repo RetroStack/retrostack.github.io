@@ -29,7 +29,7 @@ export interface TagInputProps extends Omit<InputHTMLAttributes<HTMLInputElement
 }
 
 export const TagInput = forwardRef<HTMLInputElement, TagInputProps>(
-  ({ tags, onTagsChange, placeholder = "Add tags...", maxTags, idPrefix = "tag-input", className = "", ...props }, ref) => {
+  ({ tags, onTagsChange, placeholder = "Add tags...", maxTags, idPrefix = "tag-input", className = "", onBlur, ...props }, ref) => {
     const [inputValue, setInputValue] = useState("");
 
     const addTag = useCallback(
@@ -131,6 +131,12 @@ export const TagInput = forwardRef<HTMLInputElement, TagInputProps>(
             value={inputValue}
             onChange={handleChange}
             onKeyDown={handleKeyDown}
+            onBlur={(event) => {
+              // What was typed and not yet made a tag becomes one: it used to be
+              // dropped, and the form around it saved without it.
+              addTag(inputValue);
+              onBlur?.(event);
+            }}
             placeholder={tags.length === 0 ? placeholder : ""}
             className="flex-1 min-w-[100px] bg-transparent text-white placeholder-gray-400 focus:outline-none"
             id={`${idPrefix}-input`}

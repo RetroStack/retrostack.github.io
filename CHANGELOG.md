@@ -1788,6 +1788,13 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Five small faults in shared components. Enter on the onboarding
+  tour's Next button went on two steps. A tooltip could open after the
+  pointer had left, when its button had been focused and then hovered.
+  A tag typed but not yet entered was dropped when the field was left.
+  The tips overlay opened its first section again whenever the last
+  one was closed. And "None" in a selection bar could not let go of the
+  last selected item, in lists that may have none selected.
 - Toasts and danger controls can be read in the light theme. A toast
   sat on a dark shade of its own colour under the page's text, which is
   near-black there: 2.45:1. The button that confirms a deletion

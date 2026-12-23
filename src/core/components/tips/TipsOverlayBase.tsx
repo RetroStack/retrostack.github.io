@@ -9,7 +9,7 @@
  */
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/core/components/Modal";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { LightbulbIcon } from "@/core/components/icons/ActionIcons";
@@ -69,9 +69,14 @@ export function TipsOverlayBase<TIcon extends string = string>({
     onClose();
   };
 
-  // Expand first category by default if nothing is expanded
+  // Expand first category by default if nothing is expanded - when the overlay
+  // opens, and only then. Done whenever nothing was expanded, it opened the
+  // first section again as soon as the reader closed the last one.
+  const wasOpen = useRef(false);
   useEffect(() => {
-    if (isOpen && expandedCategories.length === 0 && categories.length > 0) {
+    const justOpened = isOpen && !wasOpen.current;
+    wasOpen.current = isOpen;
+    if (justOpened && expandedCategories.length === 0 && categories.length > 0) {
       // Find the first category with defaultExpanded or use the first category
       const defaultCategory = categories.find((cat) => cat.defaultExpanded) || categories[0];
       onToggleCategory(defaultCategory.id);
