@@ -16,6 +16,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { PageLayout } from "@/layout/PageLayout";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { DipPackageView, dipPinTableFromNames } from "@/core/components/dip/DipPackageView";
@@ -25,6 +26,8 @@ import { annotationsFor } from "@/tools/substitute-finder/lib/annotations";
 import { catalogHref, FIT_LIMIT, groupFits, OUTCOME_LABEL, partPinOne, socketPinOne } from "@/tools/substitute-finder/lib/fits";
 import { useFinderAgentTools } from "@/tools/substitute-finder/views/useFinderAgentTools";
 import {
+  findPackages,
+  FOOTPRINTS_LOAD_ERROR,
   loadFootprints,
   searchRows,
   toCandidate,
@@ -178,11 +181,38 @@ export function Page() {
     let live = true;
     loadFootprints()
       .then((loaded) => live && setRows(loaded))
-      .catch((e: Error) => live && setError(e.message));
+      .catch((cause: unknown) => {
+        console.error("Could not load the footprint table:", cause);
+        if (live) setError(FOOTPRINTS_LOAD_ERROR);
+      });
     return () => {
       live = false;
     };
   }, []);
+
+  /*
+   * A link may name the part: "What else fits this socket" on every part of
+   * the Datasheets page does, and nothing here read it, so each opened an
+   * empty Finder. Once the table is there, the link's part is looked up as
+   * typing it and choosing its match would: in the socket if it comes in one
+   * package or the link says which, and otherwise its packages are listed.
+   * Followed once per link (previous-value pattern, during render), so what
+   * the reader does next is theirs.
+   */
+  const params = useSearchParams();
+  const linkedPart = params.get("part")?.trim() || null;
+  const linkedPins = params.get("pins");
+  const link = linkedPart ? `${linkedPart}|${linkedPins ?? ""}` : null;
+  const [followedLink, setFollowedLink] = useState<string | null>(null);
+  if (rows && link !== followedLink) {
+    setFollowedLink(link);
+    if (linkedPart) {
+      const packages = findPackages(rows, linkedPart);
+      const row = linkedPins === null ? (packages.length === 1 ? packages[0] : null) : (packages.find((found) => found.pins === Number(linkedPins)) ?? null);
+      setQuery(row?.part ?? packages[0]?.part ?? linkedPart);
+      setSocket(row);
+    }
+  }
 
   const matches = useMemo(() => (rows ? searchRows(rows, query) : []), [rows, query]);
 
@@ -235,9 +265,10 @@ export function Page() {
         />
 
         {rows === null && !error && <p className="mt-3 text-sm text-gray-400">Loading the datasheet corpus…</p>}
-        {error && (
-          <p className="mt-3 text-sm text-retro-pink">
-            The footprint table could not be loaded ({error}). Reload to try again.
+        {error && <p className="mt-3 text-sm text-retro-pink">{error}</p>}
+        {rows !== null && !socket && matches.length === 0 && query.trim().length >= 2 && (
+          <p className="mt-3 text-sm text-gray-400" role="status">
+            No part matches &quot;{query.trim()}&quot;.
           </p>
         )}
 
@@ -299,7 +330,7 @@ export function Page() {
 
               {grouped.length === 0 ? (
                 <div className="py-12 text-center text-gray-400">
-                  Nothing in the corpus fits this socket. Try the toggle above.
+                  Nothing in the corpus fits this socket.{includeDifferentFunction ? "" : " Try the toggle above."}
                 </div>
               ) : (
                 grouped.map((group) => (

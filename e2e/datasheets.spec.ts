@@ -24,6 +24,18 @@ test.describe("Datasheets", () => {
     await expect(page.getByRole("link", { name: /What else fits this socket/ })).toBeVisible();
   });
 
+  test("hands the part to the Substitution Finder, which opens on it", async ({ page }) => {
+    await page.goto("/resources/datasheets/?part=2764");
+    await expect(page.getByRole("heading", { name: "2764", level: 2 })).toBeVisible({ timeout: 20000 });
+
+    await page.getByRole("link", { name: /What else fits this socket/ }).click();
+
+    // The link used to open an empty Finder: nothing there read the part it carries.
+    await expect(page.getByRole("heading", { name: "Substitution Finder", level: 1 })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole("heading", { name: "In the socket" })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole("heading", { name: /Drop-in/i })).toBeVisible();
+  });
+
   test("is reachable from Resources with nothing coming soon", async ({ page }) => {
     await page.goto("/resources/");
     await expect(page.getByRole("link", { name: /Datasheets/ }).first()).toBeVisible();

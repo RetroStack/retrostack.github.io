@@ -2,6 +2,7 @@
  * Loading and searching the footprint table.
  */
 import {
+  findPackages,
   FOOTPRINTS_URL,
   loadFootprints,
   resetFootprints,
@@ -27,6 +28,21 @@ function row(overrides: Partial<FootprintRow> = {}): FootprintRow {
     ...overrides,
   };
 }
+
+describe("findPackages", () => {
+  const rows = [row(), row({ key: "6506", part: "6506", pins: 28 }), row({ key: "6506", part: "6506", pins: 40 }), row({ key: "TS27C64", part: "TS27C64" })];
+
+  it("finds every package of a part, by its name whatever the case", () => {
+    expect(findPackages(rows, " 6506 ").map((found) => found.pins)).toEqual([28, 40]);
+    expect(findPackages(rows, "ts27c64").map((found) => found.part)).toEqual(["TS27C64"]);
+  });
+
+  it("finds nothing for a name that is only the start of one", () => {
+    // A search would offer these; a part named outright is that part or nothing.
+    expect(findPackages(rows, "27")).toEqual([]);
+    expect(findPackages(rows, "")).toEqual([]);
+  });
+});
 
 describe("loadFootprints", () => {
   beforeEach(resetFootprints);

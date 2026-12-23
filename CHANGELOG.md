@@ -1788,6 +1788,15 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Substitution Finder: "What else fits this socket" on a Datasheets
+  part opens the Finder on that part. Every such link opened an empty
+  Finder, since nothing there read the part in the address. A part that
+  comes in one package goes in the socket; one that comes in several
+  has its packages listed (`&pins=` picks one). The page also says
+  'No part matches "…"' for a search or a link that finds nothing,
+  suggests the toggle only while it is off, reports a failed load
+  without the server's status line, and says "pin" in the pin map's
+  legend as it does everywhere else.
 - Chiptune Studio, AY: the Buzz Bass sounds at the pitch of its note.
   Its triangle envelope, which follows the note, ran at half the note's
   frequency, so the bass sounded an octave below what was written. The

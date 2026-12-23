@@ -14,7 +14,7 @@ import { AgentToolError } from "@/core/agent/lib/registry";
 import type { Fit } from "@/resources/catalog/lib/substitution/search";
 import { FINDER_SPECS } from "@/tools/substitute-finder/lib/agent/specs";
 import { describeFit, groupFits, OUTCOME_LABEL } from "@/tools/substitute-finder/lib/fits";
-import { searchRows, type FootprintRow } from "@/tools/substitute-finder/lib/load";
+import { findPackages, FOOTPRINTS_LOAD_ERROR, searchRows, type FootprintRow } from "@/tools/substitute-finder/lib/load";
 
 export interface FinderAgentState {
   rows: FootprintRow[] | null;
@@ -38,7 +38,7 @@ export function useFinderAgentTools(state: FinderAgentState): void {
 
   const loaded = (): FootprintRow[] => {
     const { rows, loadError } = latest.current;
-    if (!rows) throw new AgentToolError("failed", `The footprint table could not be loaded (${loadError ?? "it is still loading"}). Reload to try again.`);
+    if (!rows) throw new AgentToolError("failed", loadError ?? FOOTPRINTS_LOAD_ERROR);
     return rows;
   };
 
@@ -69,8 +69,7 @@ export function useFinderAgentTools(state: FinderAgentState): void {
       },
       finder_choose_part: ({ part, pins }, ctx) => {
         const rows = loaded();
-        const wanted = part.trim().toUpperCase();
-        const packages = rows.filter((row) => row.part.toUpperCase() === wanted || row.key === wanted);
+        const packages = findPackages(rows, part);
         const row = pins === undefined ? packages[0] : packages.find((candidate) => candidate.pins === pins);
         if (!row) {
           const near = searchRows(rows, part, 5).map((candidate) => `${candidate.part} (DIP-${candidate.pins})`);

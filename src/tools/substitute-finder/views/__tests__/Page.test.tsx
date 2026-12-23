@@ -1,0 +1,162 @@
+/**
+ * The Substitution Finder's page: what a link with a part in it opens, and
+ * what the page says when there is nothing to show.
+ */
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fireEvent, render, screen } from "@testing-library/react";
+import type { FootprintRow } from "@/tools/substitute-finder/lib/load";
+import { Page } from "../Page";
+
+jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
+jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
+
+const searchParams = { current: new URLSearchParams() };
+jest.mock("next/navigation", () => ({
+  useSearchParams: () => searchParams.current,
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
+  usePathname: () => "/tools/substitute-finder",
+}));
+
+/** What the table's fetch gives: rows, or the failure it ends in. */
+const table: { current: FootprintRow[] | Error } = { current: [] };
+jest.mock("@/tools/substitute-finder/lib/load", () => {
+  const actual = jest.requireActual<typeof import("@/tools/substitute-finder/lib/load")>("@/tools/substitute-finder/lib/load");
+  return {
+    ...actual,
+    loadFootprints: () => (table.current instanceof Error ? Promise.reject(table.current) : Promise.resolve(table.current)),
+  };
+});
+
+const CORPUS = JSON.parse(readFileSync(path.join(process.cwd(), "public/data/corpus/footprints.json"), "utf8")) as FootprintRow[];
+
+const searchBox = () => screen.getByLabelText("Search for the part in the socket") as HTMLInputElement;
+
+function open(query = "", rows: FootprintRow[] | Error = CORPUS) {
+  table.current = rows;
+  searchParams.current = new URLSearchParams(query);
+  return render(<Page />);
+}
+
+/*
+ * Every part on the Datasheets page links here as "What else fits this
+ * socket", with the part in the address. Nothing here read the address: each
+ * of those links opened an empty Finder.
+ */
+describe("opened by a link that names a part", () => {
+  it("puts a part that comes in one package in the socket, and shows what fits it", async () => {
+    open("part=2764");
+
+    expect(await screen.findByText("In the socket")).toBeInTheDocument();
+    expect(searchBox().value).toBe("2764");
+    expect(screen.getByText("29 parts could stand in")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Drop-in/ })).toBeInTheDocument();
+  });
+
+  it("lists the packages of a part that comes in several, for the reader to say which", async () => {
+    open("part=6506");
+
+    expect(await screen.findByRole("button", { name: /6506\s*DIP-28/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /6506\s*DIP-40/ })).toBeInTheDocument();
+    expect(searchBox().value).toBe("6506");
+    expect(screen.queryByText("In the socket")).toBeNull();
+  });
+
+  it("takes the package from the link when the link says which", async () => {
+    open("part=6506&pins=40");
+
+    expect(await screen.findByText("In the socket")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "6506 DIP-40 pinout" })).toBeInTheDocument();
+  });
+
+  it("finds the part by the key the Datasheets page sends, whatever its case", async () => {
+    open("part=ts27c64");
+
+    expect(await screen.findByText("In the socket")).toBeInTheDocument();
+    expect(searchBox().value).toBe("TS27C64");
+  });
+
+  it("says so when the corpus has no such part, and leaves the name in the box to be corrected", async () => {
+    open("part=NOPE99");
+
+    expect(await screen.findByText('No part matches "NOPE99".')).toBeInTheDocument();
+    expect(searchBox().value).toBe("NOPE99");
+  });
+
+  it("leaves the reader's own choice alone afterwards", async () => {
+    open("part=2764");
+    await screen.findByText("In the socket");
+
+    fireEvent.change(searchBox(), { target: { value: "6116" } });
+
+    // Typing is a new search: the link's part is not put back.
+    expect(screen.queryByText("In the socket")).toBeNull();
+    expect(searchBox().value).toBe("6116");
+  });
+
+  it("opens empty when the link names nothing", async () => {
+    open("");
+
+    expect(await screen.findByLabelText("Search for the part in the socket")).toBeInTheDocument();
+    expect(searchBox().value).toBe("");
+    expect(screen.queryByText(/No part matches/)).toBeNull();
+  });
+});
+
+describe("what the page says when there is nothing to show", () => {
+  const row = (overrides: Partial<FootprintRow> = {}): FootprintRow => ({
+    key: "LONELY1",
+    part: "LONELY1",
+    pins: 8,
+    names: "A|B|C|GND|D|E|F|VCC",
+    category: "other",
+    categoryClass: "other",
+    description: "A part like no other",
+    tier: "single",
+    vendors: "ACME",
+    ...overrides,
+  });
+
+  it("says that nothing matches what was typed", async () => {
+    open("", [row()]);
+    await screen.findByLabelText("Search for the part in the socket");
+    // Wait for the table: the search has nothing to say before it.
+    await screen.findByText(/Which part is in the board/);
+
+    fireEvent.change(searchBox(), { target: { value: "zz99" } });
+
+    expect(await screen.findByText('No part matches "zz99".')).toBeInTheDocument();
+  });
+
+  it("says nothing of the kind for a single letter, which is not searched", async () => {
+    open("", [row()]);
+    await screen.findByLabelText("Search for the part in the socket");
+
+    fireEvent.change(searchBox(), { target: { value: "z" } });
+
+    expect(screen.queryByText(/No part matches/)).toBeNull();
+  });
+
+  it("suggests the toggle only while it is off", async () => {
+    open("part=LONELY1", [row()]);
+    await screen.findByText("In the socket");
+
+    expect(screen.getByText("Nothing in the corpus fits this socket. Try the toggle above.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("switch", { name: "Include parts that fit but do a different job" }));
+
+    expect(screen.getByText("Nothing in the corpus fits this socket.")).toBeInTheDocument();
+    expect(screen.queryByText(/Try the toggle above/)).toBeNull();
+  });
+
+  it("says the table could not be loaded in its own words, not the server's", async () => {
+    const quiet = jest.spyOn(console, "error").mockImplementation(() => {});
+    open("", new Error("404 Not Found"));
+
+    expect(await screen.findByText("The footprint table could not be loaded. Reload to try again.")).toBeInTheDocument();
+    expect(screen.queryByText(/404/)).toBeNull();
+    // The cause is kept where a developer looks for it.
+    expect(quiet).toHaveBeenCalledWith(expect.stringContaining("footprint table"), expect.any(Error));
+    quiet.mockRestore();
+  });
+});

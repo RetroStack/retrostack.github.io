@@ -10,9 +10,9 @@
 import type { DipPinAnnotation, DipPinMark } from "@/core/components/dip/DipPackageView";
 
 const ROW: Record<DipPinMark, { swatch: string; color: string; text: string }> = {
-  "tie-gnd": { swatch: "▼", color: "text-retro-violet-text", text: "tie this leg to ground" },
-  "tie-vcc": { swatch: "▲", color: "text-retro-violet-text", text: "tie this leg high" },
-  cut: { swatch: "✂", color: "text-retro-pink", text: "cut this leg - the name beside it is what the board carries" },
+  "tie-gnd": { swatch: "▼", color: "text-retro-violet-text", text: "tie this pin to ground" },
+  "tie-vcc": { swatch: "▲", color: "text-retro-violet-text", text: "tie this pin high" },
+  cut: { swatch: "✂", color: "text-retro-pink", text: "cut this pin - the name beside it is what the board carries" },
   outside: { swatch: "◯", color: "text-retro-pink", text: "hangs past the socket, wire it by hand" },
 };
 

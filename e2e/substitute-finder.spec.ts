@@ -25,6 +25,25 @@ test.describe("Substitution Finder", () => {
     await expect(first).toContainText(/Pins that match\s*28\/28/);
   });
 
+  test("opens on the part a link names, with what fits it", async ({ page }) => {
+    // The address every "What else fits this socket" link on the Datasheets page has.
+    await gotoSettled(page, "/tools/substitute-finder/?part=2764");
+
+    await expect(page.getByRole("heading", { name: "In the socket" })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole("searchbox", { name: "Search for the part in the socket" })).toHaveValue("2764");
+    await expect(page.getByRole("heading", { name: /Drop-in/i })).toBeVisible();
+    await expect(page.locator("article").first()).toContainText(/Pins that match\s*28\/28/);
+  });
+
+  test("lists the packages of a linked part that comes in several, and says when there is no such part", async ({ page }) => {
+    await gotoSettled(page, "/tools/substitute-finder/?part=6506");
+    await expect(page.getByRole("button", { name: /^6506\s*DIP-28/ })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole("button", { name: /^6506\s*DIP-40/ })).toBeVisible();
+
+    await gotoSettled(page, "/tools/substitute-finder/?part=NOPE99");
+    await expect(page.getByText('No part matches "NOPE99".')).toBeVisible({ timeout: 20000 });
+  });
+
   test("works out the adapter for a bigger part in a smaller socket", async ({ page }) => {
     await gotoSettled(page, "/tools/substitute-finder/");
 
@@ -55,7 +74,7 @@ test.describe("Substitution Finder", () => {
     await carried.getByRole("group").click();
 
     await expect(carried.locator("[data-mark]").first()).toBeVisible();
-    await expect(carried.getByText(/tie this leg to ground/i)).toBeVisible();
+    await expect(carried.getByText(/tie this pin to ground/i)).toBeVisible();
   });
 
   test("says where the answers come from", async ({ page }) => {

@@ -30,6 +30,9 @@ export interface FootprintRow {
 
 export const FOOTPRINTS_URL = "/data/corpus/footprints.json";
 
+/** What the page and the agent tools say when the table did not arrive. The cause goes to the console. */
+export const FOOTPRINTS_LOAD_ERROR = "The footprint table could not be loaded. Reload to try again.";
+
 export function toCandidate(row: FootprintRow): SubstitutionCandidate {
   return {
     key: row.key,
@@ -85,6 +88,19 @@ export function loadFootprints(fetcher: typeof fetch = fetch): Promise<Footprint
 /** Test seam: forget what was loaded. */
 export function resetFootprints(): void {
   pending = null;
+}
+
+/**
+ * Every package of the part named outright, by its name or its key.
+ *
+ * What a link with a part in it and the agent's `finder_choose_part` both ask:
+ * not a search, which offers near misses, but that part or nothing. One row
+ * for each package it comes in.
+ */
+export function findPackages(rows: readonly FootprintRow[], part: string): FootprintRow[] {
+  const wanted = part.trim().toUpperCase();
+  if (!wanted) return [];
+  return rows.filter((row) => row.part.toUpperCase() === wanted || row.key === wanted);
 }
 
 /**

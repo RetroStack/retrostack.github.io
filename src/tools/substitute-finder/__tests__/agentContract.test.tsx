@@ -13,6 +13,11 @@ import { Page } from "@/tools/substitute-finder/views/Page";
 
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
+// The page reads the part a link names from the address; here it is opened with none.
+jest.mock("next/navigation", () => {
+  const none = new URLSearchParams();
+  return { useSearchParams: () => none };
+});
 jest.mock("@/tools/substitute-finder/lib/load", () => {
   const actual = jest.requireActual<typeof import("@/tools/substitute-finder/lib/load")>("@/tools/substitute-finder/lib/load");
   return { ...actual, loadFootprints: () => Promise.resolve(ROWS) };

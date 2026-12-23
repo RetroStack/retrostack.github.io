@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 import { Page as SubstituteFinderView } from "@/tools/substitute-finder/views/Page";
@@ -11,7 +12,10 @@ export const metadata: Metadata = {
 export default function SubstituteFinderPage() {
   return (
     <ErrorBoundary>
-      <SubstituteFinderView />
+      {/* useSearchParams needs a boundary under static export. */}
+      <Suspense fallback={null}>
+        <SubstituteFinderView />
+      </Suspense>
     </ErrorBoundary>
   );
 }
