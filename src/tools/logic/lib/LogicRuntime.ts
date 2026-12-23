@@ -799,15 +799,6 @@ export class LogicRuntime {
   }
 
   /**
-   * Get all config values for a device as a plain object
-   */
-  getDeviceConfigs(deviceId: DeviceId): Record<string, unknown> | undefined {
-    const device = this.devices.get(deviceId);
-    if (!device) return undefined;
-    return Object.fromEntries(device.context.config);
-  }
-
-  /**
    * Get all pin configs with semantic context for UI display
    * Returns info for all pin types (input, output, and bidirectional)
    */
@@ -2235,12 +2226,5 @@ export class LogicRuntime {
     }
 
     return result;
-  }
-
-  /**
-   * Serialize to JSON string
-   */
-  toJSON(options?: SerializeOptions): string {
-    return JSON.stringify(this.serialize(options), null, 2);
   }
 }

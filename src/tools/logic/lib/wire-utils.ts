@@ -599,16 +599,6 @@ export function splitWireAtPointForJunction(
 }
 
 /**
- * Check if a wire endpoint is connected to a junction
- */
-export function isWireConnectedToJunction(
-  wire: WireSegment,
-  junctionId: JunctionId
-): boolean {
-  return wire.fromJunction === junctionId || wire.toJunction === junctionId;
-}
-
-/**
  * Merge two wires at a junction point
  * Used when deleting a junction with exactly 2 wires to create a single continuous wire
  *

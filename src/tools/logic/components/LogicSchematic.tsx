@@ -10,14 +10,13 @@
  * Mode behaviors:
  * - Edit mode: Device selection, placement, dragging, wire drawing, pin configuration
  * - Run mode: Runtime simulation active, signal visualization, interactive inputs
- * - View mode: Static display only, zoom/pan navigation, no editing
  */
 
 import { useState, useCallback, useContext, useEffect, useRef } from "react";
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
 import { ToastContext } from "@/core/components/toast/ToastProvider";
 import { isInsideModal } from "@/core/hooks/useKeyboardShortcuts";
-import type { ComponentMode, SchematicData, DeviceId, WireId, Point } from "@/tools/logic/lib/types";
+import type { ComponentMode, SchematicData, DeviceId, WireId } from "@/tools/logic/lib/types";
 import { SchematicProvider, useSchematicMode, useSchematicSelection, useSchematicInteraction, useSchematicActions, useSchematicFile } from "@/tools/logic/lib/SchematicContext";
 import { SchematicToolbar } from "@/tools/logic/components/SchematicToolbar";
 import { TopToolbar } from "@/tools/logic/components/TopToolbar";
@@ -55,10 +54,6 @@ export interface LogicSchematicProps {
   onDeviceSelect?: (deviceId: DeviceId | null) => void;
   /** Callback when a wire is selected */
   onWireSelect?: (wireId: WireId | null) => void;
-  /** Callback when a device is moved */
-  onDeviceMove?: (deviceId: DeviceId, position: Point) => void;
-  /** Callback when schematic data changes */
-  onSchematicChange?: (data: SchematicData) => void;
   /** Which agent tools to serve: the editor's, a showcase demo's, or none (default). */
   agentTools?: SchematicAgentTools;
 }
@@ -80,8 +75,6 @@ export function LogicSchematic({
   showZoomControls = true,
   onDeviceSelect,
   onWireSelect,
-  onDeviceMove,
-  onSchematicChange,
   agentTools,
 }: LogicSchematicProps) {
   return (
@@ -94,8 +87,6 @@ export function LogicSchematic({
         showZoomControls={showZoomControls}
         onDeviceSelect={onDeviceSelect}
         onWireSelect={onWireSelect}
-        onDeviceMove={onDeviceMove}
-        onSchematicChange={onSchematicChange}
         agentTools={agentTools}
       />
     </SchematicProvider>
@@ -110,16 +101,12 @@ function LogicSchematicContent({
   showZoomControls,
   onDeviceSelect,
   onWireSelect,
-  onDeviceMove,
-  onSchematicChange,
   agentTools,
 }: {
   showPropertyPanel: boolean;
   showZoomControls: boolean;
   onDeviceSelect?: (deviceId: DeviceId | null) => void;
   onWireSelect?: (wireId: WireId | null) => void;
-  onDeviceMove?: (deviceId: DeviceId, position: Point) => void;
-  onSchematicChange?: (data: SchematicData) => void;
   agentTools?: SchematicAgentTools;
 }) {
   const { mode } = useSchematicMode();
@@ -137,7 +124,6 @@ function LogicSchematicContent({
 
   const [isCatalogOpen, setIsCatalogOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
-  const [exportFormat, setExportFormat] = useState<"png" | "svg" | "pdf">("png");
   const isSmallScreen = useIsSmallScreen();
   // Closed by default on a small screen: the canvas is what the user came for,
   // and the panel is one tap away.
@@ -490,7 +476,6 @@ function LogicSchematicContent({
       <ExportModal
         isOpen={isExportModalOpen}
         onClose={handleCloseExportModal}
-        initialFormat={exportFormat}
         getSvg={getCanvasSvg}
       />
     </div>

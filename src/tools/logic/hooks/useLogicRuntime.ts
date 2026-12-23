@@ -18,7 +18,6 @@ import type {
   SerializedRuntime,
   DeviceId,
   PinName,
-  LogicValue,
   CompositePin,
   ConnectResult,
   ValidationResult,
@@ -34,8 +33,6 @@ import {
 export interface UseLogicRuntimeOptions {
   /** Initial tick interval in milliseconds */
   tickInterval?: number;
-  /** Auto-start simulation when runtime is created */
-  autoStart?: boolean;
 }
 
 export interface UseLogicRuntimeReturn {
@@ -84,16 +81,12 @@ export interface UseLogicRuntimeReturn {
   getConfig: <T = unknown>(deviceId: DeviceId, key: string) => T | undefined;
   /** Set config value for a device */
   setConfig: (deviceId: DeviceId, key: string, value: unknown) => void;
-  /** Get pin config for a device */
-  getPinConfig: (deviceId: DeviceId, pinName: PinName) => PinConfigOptions | undefined;
   /** Set pin config for a device */
   setPinConfig: (deviceId: DeviceId, pinName: PinName, options: PinConfigOptions) => void;
   /** Set a single pin config option for a device */
   setPinConfigOption: (deviceId: DeviceId, pinName: PinName, option: keyof PinConfigOptions, value: boolean) => void;
 
   // Input trigger
-  /** Trigger an external input change */
-  triggerInput: (deviceId: DeviceId, pinName: PinName, value: LogicValue) => void;
   /** Trigger a virtual click on a device (for run-mode interactions) */
   triggerClick: (deviceId: DeviceId, clickId?: string) => void;
 
@@ -113,26 +106,24 @@ export function useLogicRuntime(
   initialData?: SerializedRuntime,
   options?: UseLogicRuntimeOptions
 ): UseLogicRuntimeReturn {
-  const { tickInterval: initialTickInterval = DEFAULT_TICK_INTERVAL_MS, autoStart = false } = options ?? {};
+  const { tickInterval: initialTickInterval = DEFAULT_TICK_INTERVAL_MS } = options ?? {};
 
   // Create runtime instance (stable reference)
-  const runtimeRef = useRef<LogicRuntime | null>(null);
-  if (!runtimeRef.current) {
-    runtimeRef.current = initialData ? LogicRuntime.fromSerialized(initialData) : new LogicRuntime();
-  }
+  const [runtime] = useState(() => (initialData ? LogicRuntime.fromSerialized(initialData) : new LogicRuntime()));
+  const runtimeRef = useRef<LogicRuntime | null>(runtime);
 
   // Volatile status lives here, not in React state, so ticks never re-render
   // the component that owns the runtime.
   const [store] = useState(() =>
     createRuntimeStatusStore({
-      tickCount: runtimeRef.current?.getTickCount() ?? 0,
-      queueSize: runtimeRef.current?.getQueueSize() ?? 0,
-      isRunning: autoStart,
+      tickCount: runtime.getTickCount(),
+      queueSize: runtime.getQueueSize(),
+      isRunning: false,
       isStepMode: false,
       tickInterval: initialTickInterval,
       actualHz: 0,
       configVersion: 0,
-      diagnosticsVersion: runtimeRef.current?.getDiagnosticsVersion() ?? 0,
+      diagnosticsVersion: runtime.getDiagnosticsVersion(),
     })
   );
 
@@ -153,7 +144,7 @@ export function useLogicRuntime(
    * stays false when start() is called in step mode, so leaving step mode
    * only restarts a loop that was actually running.
    */
-  const isRunningRef = useRef(autoStart);
+  const isRunningRef = useRef(false);
   // Ref to track tick interval synchronously
   const tickIntervalRef = useRef(initialTickInterval);
 
@@ -203,14 +194,17 @@ export function useLogicRuntime(
 
   // Max speed loop using recursive setTimeout
   const runMaxSpeedLoop = useCallback(() => {
-    if (!maxSpeedRunningRef.current) return;
+    function loop() {
+      if (!maxSpeedRunningRef.current) return;
 
-    processTick();
+      processTick();
 
-    // Schedule next tick immediately
-    if (maxSpeedRunningRef.current) {
-      timeoutRef.current = setTimeout(runMaxSpeedLoop, 0);
+      // Schedule next tick immediately
+      if (maxSpeedRunningRef.current) {
+        timeoutRef.current = setTimeout(loop, 0);
+      }
     }
+    loop();
   }, [processTick]);
 
   /** Stop whichever timer is live and zero the measured Hz. Safe to call when none is. */
@@ -384,10 +378,6 @@ export function useLogicRuntime(
     [updateState, bumpConfigVersion]
   );
 
-  const getPinConfig = useCallback((deviceId: DeviceId, pinName: PinName) => {
-    return runtimeRef.current?.getPinConfig(deviceId, pinName);
-  }, []);
-
   const setPinConfig = useCallback(
     (deviceId: DeviceId, pinName: PinName, options: PinConfigOptions) => {
       runtimeRef.current?.setPinConfig(deviceId, pinName, options);
@@ -408,15 +398,6 @@ export function useLogicRuntime(
       bumpConfigVersion();
     },
     [updateState, bumpConfigVersion]
-  );
-
-  // Trigger input
-  const triggerInput = useCallback(
-    (deviceId: DeviceId, pinName: PinName, value: LogicValue) => {
-      runtimeRef.current?.triggerInput(deviceId, pinName, value);
-      updateState();
-    },
-    [updateState]
   );
 
   // Trigger click (for run-mode device interactions)
@@ -457,19 +438,10 @@ export function useLogicRuntime(
     };
   }, [clearTimers]);
 
-  // Auto-start if configured
-  useEffect(() => {
-    if (autoStart && !isStepModeRef.current) {
-      start();
-    }
-    // Only run on mount
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   // Every dependency is stable, so this object is built once per runtime.
   return useMemo(
     () => ({
-      runtime: runtimeRef.current!,
+      runtime,
       status: store,
       loadRuntime,
       clearRuntime,
@@ -485,15 +457,14 @@ export function useLogicRuntime(
       removeConnection,
       getConfig,
       setConfig,
-      getPinConfig,
       setPinConfig,
       setPinConfigOption,
-      triggerInput,
       triggerClick,
       validate,
       getQueueDebugInfo,
     }),
     [
+      runtime,
       store,
       loadRuntime,
       clearRuntime,
@@ -509,10 +480,8 @@ export function useLogicRuntime(
       removeConnection,
       getConfig,
       setConfig,
-      getPinConfig,
       setPinConfig,
       setPinConfigOption,
-      triggerInput,
       triggerClick,
       validate,
       getQueueDebugInfo,

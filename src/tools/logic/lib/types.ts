@@ -126,13 +126,6 @@ export function isBusValue(value: SignalValue): value is BusValue {
 }
 
 /**
- * Type guard to check if a value is a single-bit LogicValue
- */
-export function isSingleBitValue(value: SignalValue): value is LogicValue {
-  return !isBusValue(value);
-}
-
-/**
  * Get the width of a signal value
  * - Single-bit values return 1
  * - Bus values return the number of signals
@@ -272,11 +265,6 @@ export type DeviceContext = {
 };
 
 /**
- * Mapping of device IDs to their runtime contexts
- */
-export type LogicContext = Map<DeviceId, DeviceContext>;
-
-/**
  * Validated device from the schematic, as handed to verifyJSONConfig.
  * x/y are present when the source carries the position on the device (the
  * showcase format); a saved document keeps positions beside the circuit.
@@ -293,14 +281,6 @@ export interface ParsedJSONDevice {
     output: Record<PinName, SignalValue>;
     state: Record<string, unknown>;
   };
-}
-
-/**
- * Validated connection from the schematic
- */
-export interface DeviceConnection {
-  from: CompositePin;
-  to: CompositePin;
 }
 
 export type ComputeResult = {
@@ -897,29 +877,6 @@ export interface WireDrawState {
 }
 
 /**
- * Runtime control state for the simulation
- */
-export interface RuntimeControlState {
-  tickRate: number; // Milliseconds between ticks
-  isStepMode: boolean;
-  isPaused: boolean;
-}
-
-/**
- * Extended schematic data with visual wires, junctions, and decorations
- * Adds wire/junction/decoration rendering data on top of the base SchematicData
- * Note: decorations and nextDecorationId are overridden to use runtime types
- */
-export interface ExtendedSchematicData extends Omit<SchematicData, "decorations" | "nextDecorationId"> {
-  wires: Map<WireId, WireSegment>;
-  junctions: Map<JunctionId, Junction>;
-  decorations: Map<DecorationId, Decoration>;
-  nextWireId: number;
-  nextJunctionId: number;
-  nextDecorationId: number;
-}
-
-/**
  * Device placement state for adding new devices
  */
 export interface DevicePlacementState {
@@ -990,14 +947,6 @@ export interface SnifferData {
   sniffer: Sniffer;
   samples: SnifferSample[];
 }
-
-/**
- * Selection target for sniffers
- */
-export type SnifferSelectionTarget = {
-  type: "sniffer";
-  snifferId: SnifferId;
-} | null;
 
 // ============================================================================
 // Tick Log Types (for debugging compute history)
@@ -1089,9 +1038,6 @@ export type DistributionAxis = "horizontal" | "vertical";
 
 /** Rotation angle in degrees (0-360) */
 export type RotationAngle = number;
-
-/** Rotation direction */
-export type RotationDirection = "cw" | "ccw";
 
 // ============================================================================
 // Device Transform Types

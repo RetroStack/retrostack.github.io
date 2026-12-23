@@ -24,7 +24,6 @@ import {
   getPinAbsolutePosition,
   getSegmentAxis,
   isPointNearWire,
-  isWireConnectedToJunction,
   mergeWiresAtJunction,
   pointNearLineSegment,
   simplifyWirePath,
@@ -445,12 +444,6 @@ describe("splitting a wire at a junction", () => {
 
 describe("junction membership", () => {
   const junction = "J0" as JunctionId;
-
-  it("knows which end of a wire meets a junction", () => {
-    expect(isWireConnectedToJunction(wire([at(0, 0), at(10, 0)], { toJunction: junction }), junction)).toBe(true);
-    expect(isWireConnectedToJunction(wire([at(0, 0), at(10, 0)], { fromJunction: junction }), junction)).toBe(true);
-    expect(isWireConnectedToJunction(wire([at(0, 0), at(10, 0)]), junction)).toBe(false);
-  });
 
   it("merges the two wires that met there back into one", () => {
     const first = wire([at(0, 0), at(100, 0)], {

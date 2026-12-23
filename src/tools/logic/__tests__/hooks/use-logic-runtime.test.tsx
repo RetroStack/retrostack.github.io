@@ -122,4 +122,36 @@ describe("useLogicRuntime", () => {
       jest.useRealTimers();
     }
   });
+
+  it("at interval 0 ticks once at once, keeps ticking on zero-delay timers, and stops when told", () => {
+    jest.useFakeTimers();
+    try {
+      const { result } = renderHook(() => useLogicRuntime(undefined, { tickInterval: 0 }));
+      const api = result.current;
+
+      act(() => {
+        api.start();
+      });
+      // Maximum speed has no interval to wait for: the first tick is synchronous.
+      expect(api.status.getSnapshot().tickCount).toBe(1);
+
+      act(() => {
+        jest.advanceTimersByTime(5);
+      });
+      // Each tick schedules the next, so the loop is still going five turns later.
+      const running = api.status.getSnapshot().tickCount;
+      expect(running).toBeGreaterThanOrEqual(6);
+
+      act(() => {
+        api.stop();
+      });
+      act(() => {
+        jest.advanceTimersByTime(50);
+      });
+      expect(api.status.getSnapshot().tickCount).toBe(running);
+      expect(api.status.getSnapshot().isRunning).toBe(false);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });

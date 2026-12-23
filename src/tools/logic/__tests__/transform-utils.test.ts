@@ -9,10 +9,6 @@
  */
 import {
   addRotation,
-  flipPinOrientationH,
-  flipPinOrientationV,
-  flipPointHorizontal,
-  flipPointVertical,
   flipTransformH,
   flipTransformV,
   generateDeviceSVGTransform,
@@ -20,19 +16,15 @@ import {
   generateTextCounterTransformAtPosition,
   getDeviceBounds,
   getEffectiveTransform,
-  getRotationOffset,
   getTransformedDimensions,
   isIdentityTransform,
   normalizeRotation,
   parseRotation,
-  rotatePinOrientation,
   rotatePoint,
-  rotatePointAroundCenter,
   rotateTransform,
-  transformPinOrientation,
   transformPinPosition,
 } from "@/tools/logic/lib/transform-utils";
-import type { DeviceRotation, DeviceTransform, PinOrientation, Point } from "@/tools/logic/lib/types";
+import type { DeviceRotation, DeviceTransform, Point } from "@/tools/logic/lib/types";
 
 const at = (x: number, y: number): Point => ({ x, y });
 const t = (rotation: DeviceRotation, flipH = false, flipV = false): DeviceTransform => ({
@@ -52,49 +44,6 @@ describe("rotating a point", () => {
 
   it("returns the point unchanged for an angle that is not a quarter turn", () => {
     expect(rotatePoint(at(10, 5), 45 as DeviceRotation)).toEqual(at(10, 5));
-  });
-
-  it("rotates about a centre, leaving the centre itself fixed", () => {
-    expect(rotatePointAroundCenter(at(50, 50), at(50, 50), 90)).toEqual(at(50, 50));
-    expect(rotatePointAroundCenter(at(60, 50), at(50, 50), 90)).toEqual(at(50, 60));
-  });
-
-  it("mirrors a point on each axis", () => {
-    expect(flipPointHorizontal(at(10, 5), 40)).toEqual(at(30, 5));
-    // Vertically, y = 0 is the device's own centre line, so the width is not
-    // involved at all.
-    expect(flipPointVertical(at(10, 5), 40)).toEqual(at(10, -5));
-  });
-});
-
-describe("pin orientations", () => {
-  it("turns clockwise with the device", () => {
-    expect(rotatePinOrientation("left", 90)).toBe("down");
-    expect(rotatePinOrientation("down", 90)).toBe("right");
-    expect(rotatePinOrientation("right", 90)).toBe("up");
-    expect(rotatePinOrientation("up", 90)).toBe("left");
-    expect(rotatePinOrientation("left", 180)).toBe("right");
-    expect(rotatePinOrientation("left", 0)).toBe("left");
-  });
-
-  it("leaves an orientation it does not know alone", () => {
-    expect(rotatePinOrientation("sideways" as PinOrientation, 90)).toBe("sideways");
-  });
-
-  it("swaps only the axis being flipped", () => {
-    expect(flipPinOrientationH("left")).toBe("right");
-    expect(flipPinOrientationH("right")).toBe("left");
-    expect(flipPinOrientationH("up")).toBe("up");
-    expect(flipPinOrientationV("up")).toBe("down");
-    expect(flipPinOrientationV("down")).toBe("up");
-    expect(flipPinOrientationV("left")).toBe("left");
-  });
-
-  it("flips before it rotates, which is the order the SVG transform uses", () => {
-    // flip then rotate: left -> right -> up. The other order gives down.
-    expect(transformPinOrientation("left", t(90, true))).toBe("up");
-    expect(transformPinOrientation("up", t(0, false, true))).toBe("down");
-    expect(transformPinOrientation("left", t(0))).toBe("left");
   });
 });
 
@@ -138,14 +87,6 @@ describe("device geometry", () => {
     expect(getTransformedDimensions(60, 40, 90)).toEqual({ width: 40, height: 60 });
     expect(getTransformedDimensions(60, 40, 180)).toEqual({ width: 60, height: 40 });
     expect(getTransformedDimensions(60, 40, 270)).toEqual({ width: 40, height: 60 });
-  });
-
-  it("offsets the bounding box corner on a quarter turn only", () => {
-    expect(getRotationOffset(60, 40, 0)).toEqual({ offsetX: 0, offsetY: 0 });
-    expect(getRotationOffset(60, 40, 180)).toEqual({ offsetX: 0, offsetY: 0 });
-    expect(getRotationOffset(60, 40, 90)).toEqual({ offsetX: 10, offsetY: -10 });
-    expect(getRotationOffset(60, 40, 270)).toEqual({ offsetX: 10, offsetY: -10 });
-    expect(getRotationOffset(60, 40, 45 as DeviceRotation)).toEqual({ offsetX: 0, offsetY: 0 });
   });
 
   it("boxes an untransformed device around its body and its pins", () => {

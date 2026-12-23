@@ -363,30 +363,6 @@ export const ExportIcon = () => (
   </svg>
 );
 
-export const ExportPNGIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-    <rect x="2" y="3" width="14" height="12" rx="1" stroke="currentColor" strokeWidth="1.5" />
-    <path d="M2 12L6 8L9 11L12 7L16 12" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-    <circle cx="13" cy="6" r="1.5" fill="currentColor" />
-  </svg>
-);
-
-export const ExportSVGIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-    <rect x="2" y="2" width="14" height="14" rx="1" stroke="currentColor" strokeWidth="1.5" />
-    <path d="M5 11L7 7L9 11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M9 11L11 7L13 11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
-
-export const ExportPDFIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-    <path d="M4 2H11L14 5V16H4V2Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-    <path d="M11 2V5H14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-    <text x="6" y="13" fontSize="6" fontWeight="bold" fill="currentColor" fontFamily="sans-serif">PDF</text>
-  </svg>
-);
-
 // ============================================================================
 // Group/Rotation Icons
 // ============================================================================
@@ -486,13 +462,5 @@ export const TransformIcon = () => (
     <circle cx="14" cy="4" r="1.5" fill="currentColor" />
     <circle cx="4" cy="14" r="1.5" fill="currentColor" />
     <circle cx="14" cy="14" r="1.5" fill="currentColor" />
-  </svg>
-);
-
-export const FlipIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-    <path d="M9 2V16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeDasharray="2 2" />
-    <polygon points="3,5 7,9 3,13" fill="currentColor" fillOpacity="0.5" stroke="currentColor" strokeWidth="1" />
-    <polygon points="15,5 11,9 15,13" fill="currentColor" fillOpacity="0.5" stroke="currentColor" strokeWidth="1" />
   </svg>
 );

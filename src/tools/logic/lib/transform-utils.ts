@@ -8,7 +8,6 @@
 
 import type {
   Point,
-  PinOrientation,
   DeviceRotation,
   DeviceTransform,
 } from "@/tools/logic/lib/types";
@@ -46,87 +45,6 @@ export function rotatePoint(point: Point, rotation: DeviceRotation): Point {
       return { x: point.y, y: -point.x };
     default:
       return point;
-  }
-}
-
-/**
- * Rotate a point around a center point by the given angle
- */
-export function rotatePointAroundCenter(
-  point: Point,
-  center: Point,
-  rotation: DeviceRotation
-): Point {
-  // Translate to origin
-  const translated = { x: point.x - center.x, y: point.y - center.y };
-  // Rotate around origin
-  const rotated = rotatePoint(translated, rotation);
-  // Translate back
-  return { x: rotated.x + center.x, y: rotated.y + center.y };
-}
-
-/**
- * Flip a point horizontally (mirror around Y-axis at x=width/2)
- */
-export function flipPointHorizontal(point: Point, width: number): Point {
-  return { x: width - point.x, y: point.y };
-}
-
-/**
- * Flip a point vertically (mirror around X-axis at y=height/2)
- * Note: height is the full height, and y=0 is at the center of the device
- */
-export function flipPointVertical(point: Point, height: number): Point {
-  return { x: point.x, y: -point.y };
-}
-
-// ============================================================================
-// Pin Orientation Transforms
-// ============================================================================
-
-/**
- * Rotate a pin orientation clockwise by the given angle
- * Pin orientations rotate: left -> down -> right -> up -> left (clockwise)
- */
-export function rotatePinOrientation(
-  orientation: PinOrientation,
-  rotation: DeviceRotation
-): PinOrientation {
-  const orientations: PinOrientation[] = ["left", "down", "right", "up"];
-  const currentIndex = orientations.indexOf(orientation);
-  if (currentIndex === -1) return orientation;
-
-  // Calculate rotation steps (each step is 90°)
-  const steps = rotation / 90;
-  const newIndex = (currentIndex + steps) % 4;
-  return orientations[newIndex];
-}
-
-/**
- * Flip a pin orientation horizontally (left <-> right)
- */
-export function flipPinOrientationH(orientation: PinOrientation): PinOrientation {
-  switch (orientation) {
-    case "left":
-      return "right";
-    case "right":
-      return "left";
-    default:
-      return orientation;
-  }
-}
-
-/**
- * Flip a pin orientation vertically (up <-> down)
- */
-export function flipPinOrientationV(orientation: PinOrientation): PinOrientation {
-  switch (orientation) {
-    case "up":
-      return "down";
-    case "down":
-      return "up";
-    default:
-      return orientation;
   }
 }
 
@@ -186,54 +104,6 @@ export function transformPinPosition(
   };
 
   return point;
-}
-
-/**
- * Transform a pin orientation based on device transform
- * Transform order: flip first, then rotate
- */
-export function transformPinOrientation(
-  orientation: PinOrientation,
-  transform: DeviceTransform
-): PinOrientation {
-  let result = orientation;
-
-  // Step 1: Apply flips
-  if (transform.flipH) {
-    result = flipPinOrientationH(result);
-  }
-  if (transform.flipV) {
-    result = flipPinOrientationV(result);
-  }
-
-  // Step 2: Apply rotation
-  result = rotatePinOrientation(result, transform.rotation);
-
-  return result;
-}
-
-/**
- * Get the offset needed to keep the transformed device at the correct position
- * When rotating, the bounding box corner shifts
- */
-export function getRotationOffset(
-  width: number,
-  height: number,
-  rotation: DeviceRotation
-): { offsetX: number; offsetY: number } {
-  switch (rotation) {
-    case 0:
-      return { offsetX: 0, offsetY: 0 };
-    case 90:
-      // After 90° CW rotation, the device's top-left corner moves
-      return { offsetX: (width - height) / 2, offsetY: -(width - height) / 2 };
-    case 180:
-      return { offsetX: 0, offsetY: 0 };
-    case 270:
-      return { offsetX: (width - height) / 2, offsetY: -(width - height) / 2 };
-    default:
-      return { offsetX: 0, offsetY: 0 };
-  }
 }
 
 /**

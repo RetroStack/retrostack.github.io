@@ -2225,6 +2225,12 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- Dead code leaves the logic simulator: eight transform helpers, two
+  runtime methods, an auto-start option that was only ever off, two
+  hook members, seven types and helpers, four toolbar icons, two
+  props nothing passed and an export format state nothing set. The
+  runtime hook passes the lint's compiler rules, which a suppression
+  in the removed code had switched off for the whole hook.
 - The logic simulator's schematic comparator, which only its own test
   used, is removed with that test and the one fixture it alone read.
   The headless runtime it was built on says in its header that it is

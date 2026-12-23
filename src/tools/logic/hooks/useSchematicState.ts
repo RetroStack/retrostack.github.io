@@ -250,7 +250,7 @@ export function useSchematicState(
   const [bezierEditMode, setBezierEditMode] = useState<BezierEditMode>("normal");
 
   // Runtime hook
-  const runtime = useLogicRuntime(schematicData.runtime, { tickInterval, autoStart: false });
+  const runtime = useLogicRuntime(schematicData.runtime, { tickInterval });
   // Config edits must reach every consumer (property panels, lists showing
   // refs), so this one counter is part of the context; ticks are not.
   const configVersion = useRuntimeStatus(runtime.status, (s) => s.configVersion);
