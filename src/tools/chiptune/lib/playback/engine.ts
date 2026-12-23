@@ -297,7 +297,10 @@ export class AudioEngine {
     this.dropQueuedChunks();
     this.cursorFrame = target;
     this.exhausted = false;
-    this.post({ type: "seek", generation: this.generation, frame: target });
+    // Under a new generation, as a pause is. A bare seek kept the old one, and
+    // chunks asked for before it, not yet answered, came back looking wanted:
+    // a moment of the old place was heard and the position jumped back.
+    this.reload(target);
     this.nextStartTime = (this.context?.currentTime ?? 0) + START_LEAD_SECONDS;
     if (wasPlaying) this.fill();
     else this.emit();

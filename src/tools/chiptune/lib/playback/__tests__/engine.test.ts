@@ -138,6 +138,33 @@ describe("seek", () => {
     expect(chunk.startedAt).toBeGreaterThanOrEqual(harness.context.currentTime);
   });
 
+  /*
+   * A seek told the worker where to go on from and kept the generation, the
+   * number that marks which answers are still wanted. Chunks asked for before
+   * the seek and not yet answered came back under the same number and were
+   * scheduled as if they followed it: a fifth of a second of the old place was
+   * heard, the position jumped back, and the queue ran over its depth.
+   */
+  it("plays nothing that was asked for before it", async () => {
+    const harness = setup({ queueDepth: 3 });
+    await harness.engine.load(audibleSong());
+    harness.worker.flush();
+    // Playing, with its first chunks asked for and none answered yet.
+    await harness.engine.play();
+    const target = 3 * framesPerChunk;
+
+    harness.engine.seek(target);
+    harness.worker.flush();
+
+    // What is heard first is the place sought.
+    const first = harness.context.liveSources()[0];
+    harness.context.currentTime = (first.startedAt ?? 0) + 0.001;
+    expect(harness.engine.snapshot().positionFrame).toBeGreaterThanOrEqual(target);
+    // And the queue is as deep as it is set to be, not deeper.
+    expect(harness.context.liveSources()).toHaveLength(3);
+    expect(harness.engine.snapshot().stats.queueDepth).toBe(3);
+  });
+
   it("clamps to the song rather than accepting nonsense", async () => {
     const harness = setup();
     await loadAndPlay(harness);

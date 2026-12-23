@@ -1788,6 +1788,9 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune Studio: jumping to another point while a song plays no longer
+  plays a moment of the old place first, with the position jumping
+  back.
 - Chiptune Studio, AY: a note on the hardware envelope (the Buzz Bass)
   goes on sounding after a seek into it, or an edit made while the song
   plays. It fell silent until its next note.
