@@ -14,17 +14,17 @@ import {
 describe("formatFileSize", () => {
   describe("bytes", () => {
     it("formats zero bytes", () => {
-      expect(formatFileSize(0)).toBe("0 Bytes");
+      expect(formatFileSize(0)).toBe("0 bytes");
     });
 
     it("formats singular byte", () => {
-      expect(formatFileSize(1)).toBe("1 Byte");
+      expect(formatFileSize(1)).toBe("1 byte");
     });
 
     it("formats plural bytes", () => {
-      expect(formatFileSize(2)).toBe("2 Bytes");
-      expect(formatFileSize(512)).toBe("512 Bytes");
-      expect(formatFileSize(1023)).toBe("1023 Bytes");
+      expect(formatFileSize(2)).toBe("2 bytes");
+      expect(formatFileSize(512)).toBe("512 bytes");
+      expect(formatFileSize(1023)).toBe("1023 bytes");
     });
   });
 
@@ -79,7 +79,7 @@ describe("formatFileSize", () => {
 
   describe("what is not a size", () => {
     it.each([0.4, -1, -2048, Number.NaN, Number.POSITIVE_INFINITY])("says there are no bytes for %p, where it named no unit", (value) => {
-      expect(formatFileSize(value)).toBe("0 Bytes");
+      expect(formatFileSize(value)).toBe("0 bytes");
     });
   });
 
@@ -167,6 +167,30 @@ describe("formatTimestamp", () => {
 
     expect(typeof result).toBe("string");
     expect(result.length).toBeGreaterThan(0);
+  });
+});
+
+describe("formatFileSize in decimal units", () => {
+  it("counts in thousands when asked, as a download size and a disk's label are quoted", () => {
+    // The assistant quoted model sizes in millions of bytes with a formatter of
+    // its own; the Files meter counts in 1024s. One formatter, told which.
+    expect(formatFileSize(1_000, { base: 1000 })).toBe("1 KB");
+    expect(formatFileSize(637_400_000, { base: 1000, decimals: 0 })).toBe("637 MB");
+    expect(formatFileSize(1_360_000_000, { base: 1000 })).toBe("1.4 GB");
+    expect(formatFileSize(999, { base: 1000 })).toBe("999 bytes");
+  });
+
+  it("names the unit exactly at each thousand", () => {
+    expect(formatFileSize(1e6, { base: 1000 })).toBe("1 MB");
+    expect(formatFileSize(1e9, { base: 1000 })).toBe("1 GB");
+    expect(formatFileSize(1e12, { base: 1000 })).toBe("1 TB");
+    expect(formatFileSize(1e15, { base: 1000 })).toBe("1 PB");
+  });
+
+  it("counts in 1024s unless told otherwise", () => {
+    expect(formatFileSize(1_000)).toBe("1000 bytes");
+    expect(formatFileSize(1_000_000)).toBe("976.6 KB");
+    expect(formatFileSize(1536, { decimals: 0 })).toBe("2 KB");
   });
 });
 

@@ -3,11 +3,12 @@
 import { useCallback } from "react";
 import { PageLayout } from "@/layout/PageLayout";
 import { useDiskConverterStore } from "@/tools/ide/store/disk-converter-store";
-import { formatBytes, DISK_FORMATS } from "@/tools/ide/lib/disk-converter/convert";
+import { DISK_FORMATS } from "@/tools/ide/lib/disk-converter/convert";
 import { convertOpenImage, openDiskImage } from "@/tools/ide/lib/disk-converter/session";
 import { useDiskConverterAgentTools } from "@/tools/ide/views/disk-converter/useDiskConverterAgentTools";
 import DropZone from "./components/DropZone";
 import { downloadBytes } from "@/core/lib/downloadFile";
+import { formatFileSize } from "@/core/lib/utils/formatting";
 
 export function Page() {
   const inputFileName = useDiskConverterStore((s) => s.inputFileName);
@@ -79,7 +80,7 @@ export function Page() {
               </div>
               <div>
                 <span className="text-text-muted text-xs block">File Size</span>
-                <span className="text-text-primary">{formatBytes(inputFileSize)}</span>
+                <span className="text-text-primary">{formatFileSize(inputFileSize)}</span>
               </div>
               <div>
                 <span className="text-text-muted text-xs block">Tracks</span>

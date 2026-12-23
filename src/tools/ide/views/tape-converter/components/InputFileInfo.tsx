@@ -1,7 +1,8 @@
 "use client";
 
 import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
-import { formatSize, formatDuration } from "@/tools/ide/lib/tape-converter/convert";
+import { formatDuration } from "@/tools/ide/lib/tape-converter/convert";
+import { formatFileSize } from "@/core/lib/utils/formatting";
 import ContentTabs from "./ContentTabs";
 
 export default function InputFileInfo() {
@@ -22,7 +23,7 @@ export default function InputFileInfo() {
         </div>
         <div>
           <span className="text-text-muted">Size: </span>
-          <span className="text-text-primary">{formatSize(fileSize)}</span>
+          <span className="text-text-primary">{formatFileSize(fileSize)}</span>
         </div>
         <div>
           <span className="text-text-muted">Format: </span>

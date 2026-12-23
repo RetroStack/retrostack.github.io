@@ -12,7 +12,7 @@
  * here is self-describing, and the spec-level assertions live next door.
  */
 import { blankDisk } from "@/tools/ide/lib/blank-disk";
-import { convertDisk, detectAndParse, DISK_FORMATS, formatBytes } from "@/tools/ide/lib/disk-converter/convert";
+import { convertDisk, detectAndParse, DISK_FORMATS } from "@/tools/ide/lib/disk-converter/convert";
 
 const SECTORS_PER_TRACK = 10;
 const SECTOR_SIZE = 256;
@@ -289,20 +289,5 @@ describe("a blank disk, as the floppy panel creates one", () => {
     if ("error" in asItWas) throw new Error(asItWas.error);
 
     expect([0, 1].map((sector) => asItWas.disk.readSector(0, sector)?.[0])).toEqual([1, 1]);
-  });
-});
-
-describe("formatBytes", () => {
-  it.each([
-    [0, /0/],
-    [512, /512/],
-    [1024, /1/],
-    [1024 * 1024, /1/],
-  ])("renders %i", (value, pattern) => {
-    expect(formatBytes(value)).toMatch(pattern);
-  });
-
-  it("names the unit rather than printing a bare number", () => {
-    expect(formatBytes(1024)).toMatch(/[KMB]/i);
   });
 });

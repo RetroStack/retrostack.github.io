@@ -104,7 +104,7 @@ describe("with a decodable link", () => {
     open();
     await screen.findByRole("heading", { name: "Kernal" });
 
-    expect(screen.getByText("48 Bytes")).toBeInTheDocument();
+    expect(screen.getByText("48 bytes")).toBeInTheDocument();
     expect(screen.getByText("48")).toBeInTheDocument();
   });
 

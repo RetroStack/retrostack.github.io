@@ -115,13 +115,6 @@ export function estimateDuration(transitions: Transition[], clockHz: number): nu
   return transitions[transitions.length - 1].tState / clockHz;
 }
 
-/** Format bytes as human-readable size */
-export function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
 /** Format duration as m:ss or h:mm:ss */
 export function formatDuration(seconds: number): string {
   if (seconds < 60) return `${seconds.toFixed(1)}s`;

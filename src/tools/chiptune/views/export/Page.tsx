@@ -21,6 +21,7 @@ import { chiptuneStorage } from "@/tools/chiptune/lib/storage/storage";
 import { CHIPTUNE_BASE_PATH } from "@/tools/chiptune/lib/toolConfig";
 import type { Song } from "@/tools/chiptune/lib/types";
 import { useExportAgentTools } from "@/tools/chiptune/views/export/useExportAgentTools";
+import { formatFileSize } from "@/core/lib/utils/formatting";
 
 const BIT_DEPTH_OPTIONS: { value: WavBitDepth; label: string }[] = [
   { value: 16, label: "16-bit (standard)" },
@@ -51,11 +52,8 @@ interface VgmCoverageState {
   failure?: string;
 }
 
-/** Rough file size, in a unit a person reads. */
-function formatBytes(bytes: number): string {
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  return `${Math.max(1, Math.round(bytes / 1024))} kB`;
-}
+/** Rough file size, in a unit a person reads: whole kilobytes, tenths of a megabyte. */
+const roughSize = (bytes: number) => formatFileSize(bytes, { decimals: bytes >= 1024 * 1024 ? 1 : 0 });
 
 /**
  * Render a song to audio files.
@@ -263,11 +261,11 @@ export function Page() {
 
                 {estimate && (
                   <p className="text-xs text-gray-400">
-                    About {formatBytes(totalBytes)}
+                    About {roughSize(totalBytes)}
                     {songs.length > 1
                       ? ` across ${totalFiles} files`
                       : stems && song.tracks.length > 1
-                        ? ` across ${song.tracks.length} files (${formatBytes(estimate.perFile)} each)`
+                        ? ` across ${song.tracks.length} files (${roughSize(estimate.perFile)} each)`
                         : ""}
                     .
                   </p>

@@ -2,7 +2,7 @@
  * The Tape Converter's agent tools, run against the real page and store.
  */
 import "./setup";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
 import { TAPE_SPECS } from "@/tools/ide/lib/agent/tape/specs";
 import { detectAndParse, ensureFormatsRegistered, transitionsToWav } from "@/tools/ide/lib/tape-converter/convert";
@@ -162,7 +162,8 @@ runAgentContracts({
         arrange: decodeKcs,
         assert: (outcome) => {
           expect(outcome).toEqual({ ok: true, result: { tab: "hex" } });
-          expect(screen.getByText("16 bytes")).toBeInTheDocument();
+          // In the hex dump's own panel: the summary beside it gives the same size in the same words now.
+          expect(within(screen.getByRole("tabpanel", { name: "Hex Dump" })).getByText("16 bytes")).toBeInTheDocument();
         },
       },
       {

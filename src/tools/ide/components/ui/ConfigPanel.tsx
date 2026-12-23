@@ -14,6 +14,7 @@ import { getEnabledPeripherals } from "@/tools/ide/lib/peripherals";
 import type { CharRomBank } from "@/tools/ide/lib/char-rom-bank";
 import { romForChoice } from "@/tools/ide/lib/rom-choice";
 import { useMachineOptionsStore } from "@/tools/ide/store/machine-options-store";
+import { formatFileSize } from "@/core/lib/utils/formatting";
 
 
 interface ConfigPanelProps {
@@ -28,12 +29,6 @@ function formatAddress(hex: string): string {
   return hex.toUpperCase().replace(/^0X/, "0x");
 }
 
-/** Calculate size in human-readable form */
-function formatSize(sizeHex: string): string {
-  const size = parseInt(sizeHex, 16);
-  if (size >= 1024) return `${size / 1024}KB`;
-  return `${size}B`;
-}
 
 /** Get end address from start + size */
 function endAddress(startHex: string, sizeHex: string): string {
@@ -206,7 +201,7 @@ function ComponentSection({
   );
 
   const addressRange = start && size ? `${formatAddress(start)}\u2013${endAddress(start, size)}` : "";
-  const sizeLabel = size ? formatSize(size) : "";
+  const sizeLabel = size ? formatFileSize(parseInt(size, 16)) : "";
   const dimensions = cols && rows ? ` ${cols}\u00D7${rows}` : "";
 
   return (

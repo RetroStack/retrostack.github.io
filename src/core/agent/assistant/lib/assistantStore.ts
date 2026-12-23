@@ -22,7 +22,7 @@ import type { TranscriptEntry } from "@/core/agent/assistant/lib/prompt";
 import type { LlmErrorCode } from "@/core/agent/assistant/lib/protocol";
 import type { AgentResult } from "@/core/agent/lib/registry";
 import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
-import { formatCount } from "@/core/lib/utils/formatting";
+import { formatCount, formatFileSize } from "@/core/lib/utils/formatting";
 import { CORE_STORAGE_KEY_ASSISTANT_DOWNLOADED, CORE_STORAGE_KEY_ASSISTANT_MODEL } from "@/core/lib/storage/keys";
 
 export type ModelStatus =
@@ -83,7 +83,8 @@ export interface AssistantDeps {
   page: Omit<AssistantEnvironment, "complete">;
 }
 
-const megabytes = (bytes: number) => `${Math.ceil(bytes / 1e6).toLocaleString("en")} MB`;
+/** A size in the "not enough storage" message: rounded up to a whole megabyte first, so "needs" never says less than it takes. */
+const megabytes = (bytes: number) => formatFileSize(Math.ceil(bytes / 1e6) * 1e6, { base: 1000 });
 
 function readDownloaded(storage: IKeyValueStorage): string[] {
   try {

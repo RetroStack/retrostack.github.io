@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
 import { encodingAdapters } from "@/tools/ide/lib/tape-converter/encoding-adapters";
-import { formatSize } from "@/tools/ide/lib/tape-converter/convert";
+import { formatFileSize } from "@/core/lib/utils/formatting";
 import EncodingTable from "./EncodingTable";
 
 export default function CrossEncodingPanel() {
@@ -74,7 +74,7 @@ export default function CrossEncodingPanel() {
       {decodedBytes && (
         <div className="mb-4">
           <span className="text-xs text-text-muted">
-            Decoded: <span className="text-status-ok">{formatSize(decodedBytes.length)}</span>
+            Decoded: <span className="text-status-ok">{formatFileSize(decodedBytes.length)}</span>
             {" "}({decodedBytes.length.toLocaleString()} bytes)
           </span>
         </div>

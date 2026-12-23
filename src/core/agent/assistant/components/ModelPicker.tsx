@@ -15,9 +15,11 @@ import type { AssistantState, ModelStatus } from "@/core/agent/assistant/lib/ass
 import { ASSISTANT_MODELS, findModel, MODEL_HOSTS, variantFor } from "@/core/agent/assistant/lib/models";
 import { Button } from "@/core/components/Button";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
+import { formatFileSize } from "@/core/lib/utils/formatting";
 
-export function formatBytes(bytes: number): string {
-  return bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.round(bytes / 1e6)} MB`;
+/** A model's size as its host quotes it: decimal units, whole megabytes, tenths of a gigabyte. */
+export function formatModelSize(bytes: number): string {
+  return formatFileSize(bytes, { base: 1000, decimals: bytes >= 1e9 ? 1 : 0 });
 }
 
 /** What to do about a failure, beyond what it says. */
@@ -68,9 +70,9 @@ export function ModelPicker({ store, onBack, onStart }: ModelPickerProps) {
         />
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
           <dt className="text-gray-400">Download</dt>
-          <dd>{isDownloaded ? "Downloaded" : `${formatBytes(variant.downloadBytes)} from ${MODEL_HOSTS.join(" and ")}`}</dd>
+          <dd>{isDownloaded ? "Downloaded" : `${formatModelSize(variant.downloadBytes)} from ${MODEL_HOSTS.join(" and ")}`}</dd>
           <dt className="text-gray-400">Video memory</dt>
-          <dd>About {formatBytes(variant.vramMB * 1e6)}</dd>
+          <dd>About {formatModelSize(variant.vramMB * 1e6)}</dd>
           <dt className="text-gray-400">Licence</dt>
           <dd>
             <a href={model.card} target="_blank" rel="noopener noreferrer" className="text-retro-cyan underline-offset-2 hover:underline">

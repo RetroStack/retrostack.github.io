@@ -2449,6 +2449,15 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 10 - Shared foundations
 
+- File sizes are worded one way. `formatFileSize` writes "512 bytes"
+  where it wrote "512 Bytes", and takes a base, so a model's download
+  size (counted in thousands, as its host quotes it) and a file's
+  size (counted in 1024s) come from one formatter. The assistant's
+  model picker and its "not enough storage" message, the IDE's Tape
+  and Disk Converters, its memory map and cassette deck, and
+  Chiptune Studio's export sizes each had a formatter of their own:
+  "12 B", "16KB", "12 kB". They read "12 bytes", "16 KB", "12 KB"
+  now.
 - `downloadBytes`, `downloadText` and `bytesToBlob` build the file a
   download hands to the browser. Sixteen places built their own, and
   three of them made it from a typed array's `.buffer`, which is the

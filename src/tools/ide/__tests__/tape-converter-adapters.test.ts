@@ -22,7 +22,6 @@ import {
   reEncode,
   getImpliedEncoding,
   estimateDuration,
-  formatSize,
   formatDuration,
 } from "@/tools/ide/lib/tape-converter/convert";
 import { FORMAT_TO_ENCODING } from "@/tools/ide/lib/tape-converter/constants";
@@ -419,11 +418,6 @@ describe("the readouts", () => {
 
   it("reports zero for an empty tape", () => {
     expect(estimateDuration([], 1_000_000)).toBe(0);
-  });
-
-  it("names a unit rather than printing a bare byte count", () => {
-    expect(formatSize(1024)).toMatch(/[KMB]/i);
-    expect(formatSize(0)).toMatch(/0/);
   });
 
   it("renders a duration in minutes and seconds", () => {

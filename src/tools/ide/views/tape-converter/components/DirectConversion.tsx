@@ -1,7 +1,7 @@
 "use client";
 
 import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
-import { formatSize } from "@/tools/ide/lib/tape-converter/convert";
+import { formatFileSize } from "@/core/lib/utils/formatting";
 import { OUTPUT_FORMATS } from "@/tools/ide/lib/tape-converter/constants";
 
 const btnClass =
@@ -43,7 +43,7 @@ export default function DirectConversion() {
             <span className="text-sm text-text-secondary">WAV</span>
             <span className="text-xs text-text-muted ml-2">{OUTPUT_FORMATS.wav}</span>
             {wavResult && (
-              <span className="text-xs text-text-muted ml-2">{formatSize(wavResult.size)}</span>
+              <span className="text-xs text-text-muted ml-2">{formatFileSize(wavResult.size)}</span>
             )}
             {wavError && <span className="text-xs text-status-error ml-2">{wavError}</span>}
           </div>
@@ -61,7 +61,7 @@ export default function DirectConversion() {
             <span className="text-sm text-text-secondary">CSW</span>
             <span className="text-xs text-text-muted ml-2">{OUTPUT_FORMATS.csw}</span>
             {cswResult && (
-              <span className="text-xs text-text-muted ml-2">{formatSize(cswResult.size)}</span>
+              <span className="text-xs text-text-muted ml-2">{formatFileSize(cswResult.size)}</span>
             )}
             {cswError && <span className="text-xs text-status-error ml-2">{cswError}</span>}
           </div>

@@ -5,6 +5,7 @@ import { useCassetteStore } from "@/tools/ide/store/cassette-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { downloadBytes } from "@/core/lib/downloadFile";
 import { readFileBytes, reportFileReadError } from "@/tools/ide/lib/read-file";
+import { formatFileSize } from "@/core/lib/utils/formatting";
 
 /** SVG reel with rotation based on position */
 function Reel({ cx, cy, r, rotation }: { cx: number; cy: number; r: number; rotation: number }) {
@@ -138,7 +139,7 @@ export default function CassetteDeckPanel() {
       </div>
       {length > 0 && (
         <div className="text-[10px] text-text-muted font-mono">
-          {(length / 1024).toFixed(1)} KB
+          {formatFileSize(length)}
         </div>
       )}
 

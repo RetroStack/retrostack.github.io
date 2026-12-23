@@ -192,7 +192,7 @@ describe("the binary wizard", () => {
     // 64 glyphs of 8 bytes: the count is derived from the file size and the
     // chosen dimensions, so it is the first thing that would break.
     // 64 glyphs of 8 rows, one byte per row.
-    await waitFor(() => expect(screen.getAllByText("512 Bytes").length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getAllByText("512 bytes").length).toBeGreaterThan(0));
     expect(screen.getAllByText("chargen.bin").length).toBeGreaterThan(0);
 
     await user.click(screen.getByRole("button", { name: /^next$/i }));

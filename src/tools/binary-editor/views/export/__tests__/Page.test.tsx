@@ -114,7 +114,7 @@ describe("the page's shell", () => {
 
     expect(title().closest("main")).toHaveClass("pt-24");
     expect(screen.getByRole("link", { name: "Back to Editor" })).toHaveAttribute("href", "/tools/binary-rom-editor/edit?id=doc-1");
-    expect(screen.getByText('Export "kernal.rom" (8 Bytes) in your preferred format')).toBeInTheDocument();
+    expect(screen.getByText('Export "kernal.rom" (8 bytes) in your preferred format')).toBeInTheDocument();
   });
 
   it("is the same while the document loads", () => {
@@ -140,7 +140,7 @@ describe("loading the document", () => {
   it("names the document and its size", async () => {
     await open();
     expect(screen.getByText(/kernal\.rom/)).toBeInTheDocument();
-    expect(screen.getAllByText(/8 Bytes/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/8 bytes/).length).toBeGreaterThan(0);
   });
 
   it("asks the character-ROM loader for a char- id, not the document store", async () => {

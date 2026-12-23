@@ -2,7 +2,7 @@
 
 import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
 import { encodingAdapters } from "@/tools/ide/lib/tape-converter/encoding-adapters";
-import { formatSize } from "@/tools/ide/lib/tape-converter/convert";
+import { formatFileSize } from "@/core/lib/utils/formatting";
 
 const dlBtnClass =
   "px-2 py-0.5 rounded text-xs font-mono border border-retro-grid/50 hover:bg-retro-purple/30 disabled:opacity-20 disabled:cursor-not-allowed transition-colors";
@@ -66,7 +66,7 @@ export default function EncodingTable() {
                       className={dlBtnClass}
                       onClick={() => handleDownload(adapter.id, "wav")}
                       disabled={convertingId === wavKey}
-                      title={wavError ?? (wavResult ? formatSize(wavResult.size) : "Convert to WAV")}
+                      title={wavError ?? (wavResult ? formatFileSize(wavResult.size) : "Convert to WAV")}
                     >
                       {convertingId === wavKey ? "..." : wavError ? "ERR" : "WAV"}
                     </button>
@@ -76,7 +76,7 @@ export default function EncodingTable() {
                       className={dlBtnClass}
                       onClick={() => handleDownload(adapter.id, "csw")}
                       disabled={convertingId === cswKey}
-                      title={cswError ?? (cswResult ? formatSize(cswResult.size) : "Convert to CSW")}
+                      title={cswError ?? (cswResult ? formatFileSize(cswResult.size) : "Convert to CSW")}
                     >
                       {convertingId === cswKey ? "..." : cswError ? "ERR" : "CSW"}
                     </button>

@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AssistantLauncher } from "@/core/agent/assistant/components/AssistantLauncher";
-import { formatBytes } from "@/core/agent/assistant/components/ModelPicker";
+import { formatModelSize } from "@/core/agent/assistant/components/ModelPicker";
 import { AssistantPanel } from "@/core/agent/assistant/components/AssistantPanel";
 import { AssistantContext } from "@/core/agent/assistant/hooks/assistantContext";
 import type { AssistantEnvironment } from "@/core/agent/assistant/lib/assistantLoop";
@@ -111,7 +111,7 @@ describe("the model picker", () => {
     openPanel();
 
     const variant = DEFAULT.variants.f16;
-    expect(await screen.findByText(`${formatBytes(variant.downloadBytes)} from huggingface.co and raw.githubusercontent.com`)).toBeInTheDocument();
+    expect(await screen.findByText(`${formatModelSize(variant.downloadBytes)} from huggingface.co and raw.githubusercontent.com`)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Apache-2.0" })).toHaveAttribute("href", DEFAULT.card);
     expect(client.load).not.toHaveBeenCalled();
 

@@ -24,27 +24,45 @@ export function formatCount(count: number, singular: string, plural: string = `$
 // File Size Formatting
 // =============================================================================
 
+export interface FileSizeOptions {
+  /** Decimal places (default 1). Trailing zeros are dropped: "1 KB", not "1.0 KB". */
+  decimals?: number;
+  /**
+   * What a KB is: 1024 bytes (the default, as the editors and the Files meter
+   * count) or 1000, as a download size and a disk's label are quoted.
+   */
+  base?: 1024 | 1000;
+}
+
 /**
  * Format a file size in bytes as a human-readable string
  * @param bytes Number of bytes
- * @param decimals Number of decimal places (default: 1)
- * @returns Formatted string (e.g., "1.5 KB")
+ * @param options Decimal places, as a number, or the options above
+ * @returns Formatted string (e.g., "1.5 KB", "512 bytes")
  */
-export function formatFileSize(bytes: number, decimals: number = 1): string {
+export function formatFileSize(bytes: number, options: number | FileSizeOptions = {}): string {
+  const { decimals = 1, base = 1024 } = typeof options === "number" ? { decimals: options } : options;
   // Nothing, less than one byte, or not a number at all: there is no unit to name.
-  if (!Number.isFinite(bytes) || bytes < 1) return "0 Bytes";
+  if (!Number.isFinite(bytes) || bytes < 1) return "0 bytes";
 
-  const k = 1024;
-  const sizes = ["Bytes", "KB", "MB", "GB", "TB", "PB"];
-  // Held to the units there are. A storage quota of a terabyte used to index
-  // past the end of them and read "1.1 undefined".
-  const i = Math.min(sizes.length - 1, Math.floor(Math.log(bytes) / Math.log(k)));
-
-  if (i === 0) {
-    return `${bytes} ${bytes === 1 ? "Byte" : "Bytes"}`;
+  const sizes = ["bytes", "KB", "MB", "GB", "TB", "PB"];
+  // Stepped rather than taken from a quotient of logarithms, which is not
+  // exact at every power (log(1000) / log(10) is 2.9999999999999996): a size
+  // on a boundary must not fall into the unit below. Held to the units there
+  // are: a storage quota of a terabyte used to index past the end of them and
+  // read "1.1 undefined".
+  let i = 0;
+  let value = bytes;
+  while (value >= base && i < sizes.length - 1) {
+    value /= base;
+    i++;
   }
 
-  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(decimals))} ${sizes[i]}`;
+  if (i === 0) {
+    return formatCount(bytes, "byte");
+  }
+
+  return `${parseFloat(value.toFixed(decimals))} ${sizes[i]}`;
 }
 
 /**

@@ -10,10 +10,10 @@ import { SYSTEMS, getRomChipsForSystem } from "@/core/lib/reference/systems";
 
 describe("formatFileSize", () => {
   it("formats bytes correctly", () => {
-    expect(formatFileSize(0)).toBe("0 Bytes");
-    expect(formatFileSize(1)).toBe("1 Byte");
-    expect(formatFileSize(512)).toBe("512 Bytes");
-    expect(formatFileSize(1023)).toBe("1023 Bytes");
+    expect(formatFileSize(0)).toBe("0 bytes");
+    expect(formatFileSize(1)).toBe("1 byte");
+    expect(formatFileSize(512)).toBe("512 bytes");
+    expect(formatFileSize(1023)).toBe("1023 bytes");
   });
 
   it("formats kilobytes correctly", () => {

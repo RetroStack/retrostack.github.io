@@ -174,7 +174,7 @@ runAgentContracts({
           });
           expect(doc.metadata).toMatchObject({ description: "Imported from intel-hex (address: 0x100)", tags: ["imported-intel-hex"] });
           expect(bytesOf(doc)).toEqual([0x41, 0x42, 0x43, 0x44]);
-          expect(toasts).toEqual(['Imported "boot" (4 Bytes)']);
+          expect(toasts).toEqual(['Imported "boot" (4 bytes)']);
           expect(await screen.findByText("Import Successful!")).toBeInTheDocument();
         },
       },
