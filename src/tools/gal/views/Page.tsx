@@ -18,6 +18,7 @@ import { Examples } from '@/tools/gal/components/Sidebar/Examples';
 import { useCompiler } from '@/tools/gal/hooks/useCompiler';
 import { GAL_STORAGE_KEY_SOURCE } from '@/tools/gal/lib/storage/keys';
 import { useToast } from '@/core/components/toast/useToast';
+import { SITE_CONFIG } from '@/core/lib/constants';
 import { createLocalStorageWrapper } from '@/core/lib/storage/interfaces';
 import { storageFailure } from '@/core/lib/storage/storageErrors';
 import { EXAMPLES } from '@/tools/gal/lib/examples';
@@ -166,7 +167,7 @@ export function Page() {
         priority: 0,
         content: (
           <a
-            href="https://github.com/RetroStack/retrostack.github.io"
+            href={SITE_CONFIG.repository}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Source repository on GitHub"

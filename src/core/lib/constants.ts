@@ -253,6 +253,8 @@ export const SITE_CONFIG = {
   name: "RetroStack",
   tagline: "Vintage Computing, Modern Tools",
   description: description,
+  /** The site's source repository, where its issues are filed. */
+  repository: "https://github.com/RetroStack/retrostack.github.io",
 } as const;
 
 /**

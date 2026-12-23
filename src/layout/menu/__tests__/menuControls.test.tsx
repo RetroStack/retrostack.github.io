@@ -19,6 +19,10 @@ import { ThemeButton } from "@/layout/menu/ThemeButton";
 import { useInstallPrompt, type BeforeInstallPromptEvent } from "@/layout/menu/hooks/useInstallPrompt";
 import { NAV_ITEMS } from "@/core/lib/constants";
 
+/** What the router says the path is; null where there is no router, as in most suites. */
+let mockPathname: string | null = null;
+jest.mock("next/navigation", () => ({ ...jest.requireActual("next/navigation"), usePathname: () => mockPathname }));
+
 /**
  * Every real top-level section is live, so this file adds one that is not: the enabled flag is
  * what keeps a half-built section out of the menu, and it has to stay honoured.
@@ -358,14 +362,58 @@ describe("IOSInstallModal", () => {
 });
 
 describe("IssueButton", () => {
-  it("opens the project's issue tracker in a new tab, safely", () => {
+  const report = () => new URL(screen.getByRole("link", { name: "Report a bug" }).getAttribute("href")!);
+
+  afterEach(() => {
+    mockPathname = null;
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("opens the project's bug report form in a new tab, safely", () => {
     render(<IssueButton />);
 
     const link = screen.getByRole("link", { name: "Report a bug" });
-    expect(link).toHaveAttribute("href", "https://github.com/RetroStack/retrostack.github.io/issues");
+    // The bare issue list it used to open left the reporter to find the form.
+    expect(`${report().origin}${report().pathname}`).toBe("https://github.com/RetroStack/retrostack.github.io/issues/new");
+    expect(report().searchParams.get("template")).toBe("bug-report.yml");
     expect(link).toHaveAttribute("target", "_blank");
     // Without `noopener` the opened page can reach back through `window.opener`.
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  it("says which tool, page, browser and build the report is about", () => {
+    mockPathname = "/tools/logic/devices/";
+    render(<IssueButton />);
+
+    expect(report().searchParams.get("tool")).toBe("Device Showcase");
+    expect(report().searchParams.get("url")).toBe(`${window.location.origin}/tools/logic/devices/`);
+    expect(report().searchParams.get("browser")).toBe(navigator.userAgent);
+    expect(report().searchParams.get("build")).toBe("dev");
+  });
+
+  it("names the site itself on a page that belongs to no tool", () => {
+    mockPathname = "/resources/datasheets/";
+    render(<IssueButton />);
+
+    expect(report().searchParams.get("tool")).toBe("Website/Navigation");
+  });
+
+  it("keeps a shared document out of the report: no query and no fragment", () => {
+    // A share link carries the whole document in its address, and an issue is public.
+    window.history.replaceState(null, "", "/tools/character-rom-editor/shared/?d=SECRETDOCUMENT#SECRETFRAGMENT");
+    mockPathname = "/tools/character-rom-editor/shared/";
+    render(<IssueButton />);
+
+    expect(report().searchParams.get("url")).toBe(`${window.location.origin}/tools/character-rom-editor/shared/`);
+    expect(report().href).not.toContain("SECRET");
+  });
+
+  it("still opens the form where the page's path is not known", () => {
+    // No router above it: the form opens, and names the site.
+    render(<IssueButton />);
+
+    expect(report().searchParams.get("template")).toBe("bug-report.yml");
+    expect(report().searchParams.get("tool")).toBe("Website/Navigation");
   });
 });
 

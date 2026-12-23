@@ -2449,6 +2449,15 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 10 - Shared foundations
 
+- The header's "Report a bug" button opens the bug report form with
+  the tool, the page, the browser and the build filled in; it used to
+  open the bare issue list. The page is given without its query and
+  fragment, because a share link carries a whole document there and
+  an issue is public. The build is a new identifier in the bundle:
+  the short commit CI is building, or the one checked out for a local
+  deploy. The form lists every tool of the site (it listed two) and
+  has fields for the page and the build. The repository's address is
+  in `SITE_CONFIG` once instead of written out twice.
 - The number fields of a shape's properties in the Logic Simulator
   take a number as it is typed. Each of the forty clamped and applied
   a fallback on every keystroke and the field was rewritten under the

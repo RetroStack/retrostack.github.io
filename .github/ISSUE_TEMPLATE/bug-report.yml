@@ -9,9 +9,25 @@ body:
     id: tool
     attributes:
       label: Affected Tool
+      # The site's "Report a bug" button fills this in, which works only for a
+      # value that is one of these to the letter: they are the navigation's
+      # tool labels (src/core/lib/constants.ts), and issueUrl.test.ts checks it.
       options:
+        - Files
         - Character ROM Editor
         - Binary ROM Editor
+        - Substitution Finder
+        - ROM Export
+        - Assembly IDE
+        - Assembly Converter
+        - Disassembler
+        - Tape Converter
+        - Disk Converter
+        - GAL Assembler
+        - Logic Simulator
+        - Chiptune Studio
+        - Device Showcase
+        - KiCad Viewer
         - Website/Navigation
         - Other
     validations:
@@ -48,6 +64,18 @@ body:
     attributes:
       label: Screenshots
       description: If applicable, add screenshots to help explain the problem
+
+  - type: input
+    id: url
+    attributes:
+      label: Page
+      description: The address of the page the problem is on, without anything after a "?" or "#"
+
+  - type: input
+    id: build
+    attributes:
+      label: Build
+      description: Filled in when you come from the site's "Report a bug" button
 
   - type: input
     id: browser
