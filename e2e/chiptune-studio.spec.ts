@@ -364,7 +364,8 @@ test.describe("Chiptune Studio - Help and diagnostics", () => {
    * named the catalogue's all the same: Ctrl+Alt+S and Ctrl+Shift+E, which do
    * nothing here, and E, which picks the eraser.
    */
-  test("names in its toolbar tooltips only keys that do what they say", async ({ page }) => {
+  test("names in its toolbar tooltips only keys that do what they say", async ({ page, isMobile }) => {
+    test.skip(Boolean(isMobile), "a tooltip opens on hover, which a touch screen does not have");
     await page.setViewportSize({ width: 1600, height: 900 });
     await openSong(page, BLIP_TEST_ID);
     const tipOf = async (name: string) => {
