@@ -1788,6 +1788,12 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- The assistant says what is wrong when a browser has WebGPU but no
+  usable GPU. It is only offered where there is WebGPU, so that was
+  the one way to reach its "no GPU" text, which named other browsers
+  to try. It now points at the graphics driver and the browser's
+  hardware acceleration setting. A download that will not delete is
+  reported in the model picker; it failed with nothing on screen.
 - File sizes of a terabyte and more are named. The units stopped at
   GB, so a browser that reports a storage quota that large read
   "1.1 undefined" in the storage meter on Files and in the Save and

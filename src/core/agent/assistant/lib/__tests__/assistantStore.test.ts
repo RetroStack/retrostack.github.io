@@ -23,12 +23,14 @@ const listSongs = defineAgentTool({
 
 interface Options {
   gpu?: GpuReport | null;
+  /** Whether the browser has WebGPU at all, whatever its GPU. */
+  webGpu?: boolean;
   headroom?: number | null;
   script?: ScriptEntry[];
   storage?: ReturnType<typeof createMemoryStorage>;
 }
 
-function setup({ gpu = { shaderF16: true, maxBufferBytes: 2 ** 30 }, headroom = 10e9, script = [], storage = createMemoryStorage() }: Options = {}) {
+function setup({ gpu = { shaderF16: true, maxBufferBytes: 2 ** 30 }, webGpu = gpu !== null, headroom = 10e9, script = [], storage = createMemoryStorage() }: Options = {}) {
   const model = scriptedModel(script);
   const client = {
     load: jest.fn(async (modelId: string, options?: { onProgress?(progress: number, text: string): void; signal?: AbortSignal }) => {
@@ -37,7 +39,7 @@ function setup({ gpu = { shaderF16: true, maxBufferBytes: 2 ** 30 }, headroom = 
     }),
     complete: jest.fn((request, options) => model.complete(request, options)) as unknown as AssistantDeps["client"]["complete"],
     cached: jest.fn(async (modelIds: string[]) => modelIds),
-    delete: jest.fn(async () => null),
+    delete: jest.fn(async (_modelId: string): Promise<null> => null),
   };
   const page: Omit<AssistantEnvironment, "complete"> = {
     tools: () => [listSongs],
@@ -45,7 +47,7 @@ function setup({ gpu = { shaderF16: true, maxBufferBytes: 2 ** 30 }, headroom = 
     route: () => "/tools/chiptune-studio",
     whenReady: async () => true,
   };
-  const deps: AssistantDeps = { client, storage, probeGpu: jest.fn(async () => gpu), storageHeadroom: jest.fn(async () => headroom), page };
+  const deps: AssistantDeps = { client, storage, probeGpu: jest.fn(async () => gpu), hasWebGpu: () => webGpu, storageHeadroom: jest.fn(async () => headroom), page };
   const store = createAssistantStore(deps);
   return { store, state: () => store.getState(), client, deps, storage };
 }
@@ -133,6 +135,32 @@ describe("assistant store: the model", () => {
     await ready(store);
     expect(client.load).not.toHaveBeenCalled();
     expect(state().status).toMatchObject({ kind: "error", code: "no-webgpu" });
+    expect(state().noGpu).toBe("no-webgpu");
+  });
+
+  /*
+   * A browser can have WebGPU and still give no adapter: the graphics driver
+   * is on its blocklist, or hardware acceleration is turned off. That was
+   * reported as "This browser has no WebGPU", which sends the reader looking
+   * for another browser when this one would do with a setting changed.
+   */
+  it("tells a browser that has WebGPU but no usable GPU from one with no WebGPU", async () => {
+    const { store, state, client } = setup({ gpu: null, webGpu: true });
+    await ready(store);
+
+    expect(client.load).not.toHaveBeenCalled();
+    expect(state().noGpu).toBe("no-adapter");
+    expect(state().status).toEqual({
+      kind: "error",
+      code: "no-webgpu",
+      message: "This browser has WebGPU, but no usable GPU adapter was found. The assistant needs one to run a model.",
+    });
+  });
+
+  it("has nothing to say about a missing GPU where there is one", async () => {
+    const { store, state } = setup();
+    await ready(store);
+    expect(state().noGpu).toBeNull();
   });
 
   it("goes back to idle when the download is cancelled, and reports any other failure with its code", async () => {
@@ -162,6 +190,46 @@ describe("assistant store: the model", () => {
     expect(client.delete).not.toHaveBeenCalledWith(F32);
     expect(state().downloaded).toEqual([]);
     expect(state().status).toEqual({ kind: "idle" });
+  });
+
+  /*
+   * Deleting is asked for with nobody waiting on the answer, and had no
+   * catch: files the browser would not remove were an unhandled rejection,
+   * and the picker went on as if nothing had been asked.
+   */
+  describe("a download that will not delete", () => {
+    it("says so, with the reason, and keeps the model on the list of downloads", async () => {
+      const logged = jest.spyOn(console, "error").mockImplementation(() => {});
+      const { store, state, client } = setup();
+      await ready(store);
+      client.delete.mockRejectedValueOnce(new LlmError("failed", "The cache is locked by another tab"));
+
+      await expect(state().deleteModel(SMALL.id)).resolves.toBeUndefined();
+
+      expect(state().status).toEqual({
+        kind: "error",
+        code: "failed",
+        message: "Qwen3 0.6B could not be deleted: The cache is locked by another tab",
+      });
+      // Still there as far as anyone knows, so it is still offered for deletion.
+      expect(state().downloaded).toEqual([F16]);
+      expect(logged).toHaveBeenCalledWith(expect.stringContaining("Qwen3 0.6B"), expect.any(LlmError));
+      logged.mockRestore();
+    });
+
+    it("forgets the builds it did delete before the one that would not go", async () => {
+      const logged = jest.spyOn(console, "error").mockImplementation(() => {});
+      const storage = createMemoryStorage();
+      storage.setItem(CORE_STORAGE_KEY_ASSISTANT_DOWNLOADED, JSON.stringify([F16, F32]));
+      const { state, client } = setup({ storage });
+      client.delete.mockResolvedValueOnce(null).mockRejectedValueOnce(new Error("QuotaExceededError"));
+
+      await state().deleteModel(SMALL.id);
+
+      expect(state().downloaded).toEqual([F32]);
+      expect(state().status).toMatchObject({ kind: "error", code: "failed", message: "Qwen3 0.6B could not be deleted: QuotaExceededError" });
+      logged.mockRestore();
+    });
   });
 
   it("keeps a model it does not know off the list", () => {

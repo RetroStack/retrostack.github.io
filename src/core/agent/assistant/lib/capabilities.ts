@@ -31,6 +31,16 @@ function navigatorGpu(): GpuLike | undefined {
   return typeof navigator === "undefined" ? undefined : (navigator as Navigator & { gpu?: GpuLike }).gpu;
 }
 
+/**
+ * Whether the browser has WebGPU at all, whatever its GPU. A browser can have
+ * it and still give no adapter: a graphics driver on its blocklist, or
+ * hardware acceleration turned off. `probeGpu` answers null for both, and
+ * this is what tells them apart.
+ */
+export function hasWebGpu(gpu: GpuLike | undefined = navigatorGpu()): boolean {
+  return gpu !== undefined;
+}
+
 /** What the GPU offers, without opening a device. Null where there is no WebGPU or no adapter. */
 export async function probeGpu(gpu: GpuLike | undefined = navigatorGpu()): Promise<GpuReport | null> {
   if (!gpu) return null;
@@ -38,7 +48,9 @@ export async function probeGpu(gpu: GpuLike | undefined = navigatorGpu()): Promi
     const adapter = await gpu.requestAdapter({ powerPreference: "high-performance" });
     if (!adapter) return null;
     return { shaderF16: adapter.features.has("shader-f16"), maxBufferBytes: adapter.limits.maxBufferSize };
-  } catch {
+  } catch (cause) {
+    // Not the same as having no GPU, though it is answered the same way: say why.
+    console.warn("The assistant could not ask WebGPU for an adapter:", cause);
     return null;
   }
 }

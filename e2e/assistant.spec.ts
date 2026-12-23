@@ -37,8 +37,13 @@ test("says so when the browser has no GPU to give", async ({ page }) => {
   await page.getByRole("button", { name: "Assistant" }).click();
 
   await expect(panel(page).getByText(/this browser offers no GPU to it/)).toBeVisible();
+  // The assistant is only offered where there is WebGPU, so this is the one way to get here:
+  // WebGPU and no adapter. Another browser is not the advice; this one's own GPU is what is missing.
+  await expect(panel(page).getByText(/It has WebGPU, but found no graphics adapter it can use/)).toBeVisible();
+  await expect(panel(page).getByText(/Chrome and Edge do on most computers/)).toHaveCount(0);
   await expect(panel(page).getByRole("button", { name: "Download and start" })).toHaveCount(0);
 });
+
 
 test("explains a download that fails, and fetched nothing before it was asked to", async ({ page, context }) => {
   test.setTimeout(180_000);

@@ -27,11 +27,13 @@ const DEFAULT = findModel(DEFAULT_MODEL_ID)!;
 
 interface Options {
   gpu?: GpuReport | null;
+  /** Whether the browser has WebGPU at all, whatever its GPU. */
+  webGpu?: boolean;
   script?: ScriptEntry[];
   owner?: boolean;
 }
 
-function setup({ gpu = { shaderF16: true, maxBufferBytes: 2 ** 30 }, script = [], owner = true }: Options = {}) {
+function setup({ gpu = { shaderF16: true, maxBufferBytes: 2 ** 30 }, webGpu = gpu !== null, script = [], owner = true }: Options = {}) {
   if (owner) localStorage.setItem(CORE_STORAGE_KEY_OWNER_MODE, "true");
   const model = scriptedModel(script);
   const client = {
@@ -46,7 +48,7 @@ function setup({ gpu = { shaderF16: true, maxBufferBytes: 2 ** 30 }, script = []
     route: () => "/tools/chiptune-studio",
     whenReady: async () => true,
   };
-  const store = createAssistantStore({ client, storage: createMemoryStorage(), probeGpu: async () => gpu, storageHeadroom: async () => null, page });
+  const store = createAssistantStore({ client, storage: createMemoryStorage(), probeGpu: async () => gpu, hasWebGpu: () => webGpu, storageHeadroom: async () => null, page });
   render(
     <AssistantContext.Provider value={store}>
       <AssistantLauncher />
@@ -150,6 +152,20 @@ describe("the model picker", () => {
     setup({ gpu: null });
     openPanel();
     expect(await screen.findByText(/this browser offers no GPU to it/)).toBeInTheDocument();
+    // No WebGPU at all: another browser is the way on.
+    expect(screen.getByText(/Chrome and Edge do on most computers/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Download and start" })).toBeNull();
+  });
+
+  // This browser would do: it has WebGPU. Sending its reader to another one was the wrong advice.
+  it("points at the graphics driver and the browser's settings where there is WebGPU but no usable GPU", async () => {
+    setup({ gpu: null, webGpu: true });
+    openPanel();
+
+    const said = await screen.findByText(/this browser offers no GPU to it/);
+    expect(said).toHaveTextContent("It has WebGPU, but found no graphics adapter it can use");
+    expect(said).toHaveTextContent("hardware acceleration");
+    expect(said).not.toHaveTextContent("Chrome and Edge do on most computers");
     expect(screen.queryByRole("button", { name: "Download and start" })).toBeNull();
   });
 });

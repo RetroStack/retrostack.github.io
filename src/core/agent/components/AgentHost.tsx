@@ -22,7 +22,7 @@ import { useStore } from "zustand";
 import { AssistantPanel } from "@/core/agent/assistant/components/AssistantPanel";
 import { AssistantContext } from "@/core/agent/assistant/hooks/assistantContext";
 import { createAssistantStore, type AssistantDeps } from "@/core/agent/assistant/lib/assistantStore";
-import { probeGpu, storageHeadroom } from "@/core/agent/assistant/lib/capabilities";
+import { hasWebGpu, probeGpu, storageHeadroom } from "@/core/agent/assistant/lib/capabilities";
 import { LlmClient } from "@/core/agent/assistant/lib/llmClient";
 import { AgentConfirmDialog } from "@/core/agent/components/AgentConfirmDialog";
 import { AgentContext, type AgentContextValue } from "@/core/agent/hooks/agentContext";
@@ -116,6 +116,7 @@ export function AgentHost({ children, llmClient }: AgentHostProps) {
       client,
       storage: createLocalStorageWrapper(),
       probeGpu: () => probeGpu(),
+      hasWebGpu: () => hasWebGpu(),
       storageHeadroom: () => storageHeadroom(),
       page: {
         tools: () => registry.list(),

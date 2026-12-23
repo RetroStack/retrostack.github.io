@@ -67,14 +67,18 @@ function Panel({ store }: { store: StoreApi<AssistantState> }) {
 
 function PanelContent({ store }: { store: StoreApi<AssistantState> }) {
   const gpu = useStore(store, (state) => state.gpu);
+  const noGpu = useStore(store, (state) => state.noGpu);
   const ready = useStore(store, (state) => state.status.kind === "ready");
   const [picking, setPicking] = useState(false);
 
   if (gpu === null) {
     return (
       <p className="p-4 text-sm text-gray-300">
-        The assistant runs its model on the GPU, through WebGPU, and this browser offers no GPU to it. Chrome and Edge do on most computers, and
-        Safari does from version 26. A browser with its own AI agent can still use this site&apos;s tools directly.
+        The assistant runs its model on the GPU, through WebGPU, and this browser offers no GPU to it.{" "}
+        {noGpu === "no-adapter"
+          ? "It has WebGPU, but found no graphics adapter it can use: the graphics driver may be blocked, or hardware acceleration may be turned off in the browser's settings."
+          : "Chrome and Edge do on most computers, and Safari does from version 26."}{" "}
+        A browser with its own AI agent can still use this site&apos;s tools directly.
       </p>
     );
   }

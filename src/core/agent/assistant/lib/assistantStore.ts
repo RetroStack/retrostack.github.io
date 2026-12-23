@@ -42,6 +42,12 @@ export interface AssistantState {
   open: boolean;
   /** The GPU, once asked about: null where there is none. */
   gpu: GpuReport | null | "unknown";
+  /**
+   * Why there is no GPU, once that is known: the browser has no WebGPU, or it
+   * has and found no adapter it can use. Null while there is a GPU or nobody
+   * has asked.
+   */
+  noGpu: "no-webgpu" | "no-adapter" | null;
   /** The chosen model's id. */
   modelId: string;
   /** WebLLM ids of the builds this browser downloaded. */
@@ -69,6 +75,8 @@ export interface AssistantDeps {
   client: Pick<LlmClient, "load" | "complete" | "cached" | "delete">;
   storage: IKeyValueStorage;
   probeGpu(): Promise<GpuReport | null>;
+  /** Whether the browser has WebGPU at all, whatever its GPU. */
+  hasWebGpu(): boolean;
   storageHeadroom(): Promise<number | null>;
   /** The page around the assistant: its tools, its calls, its route and when it is ready. */
   page: Omit<AssistantEnvironment, "complete">;
@@ -147,6 +155,7 @@ export function createAssistantStore(deps: AssistantDeps): StoreApi<AssistantSta
     return {
       open: false,
       gpu: "unknown",
+      noGpu: null,
       modelId: storedModel && findModel(storedModel) ? storedModel : DEFAULT_MODEL_ID,
       downloaded: readDownloaded(storage),
       status: { kind: "idle" },
@@ -166,7 +175,7 @@ export function createAssistantStore(deps: AssistantDeps): StoreApi<AssistantSta
         const known = get().gpu;
         if (known !== "unknown") return known;
         const gpu = await deps.probeGpu();
-        set({ gpu });
+        set({ gpu, noGpu: gpu ? null : deps.hasWebGpu() ? "no-adapter" : "no-webgpu" });
         return gpu;
       },
 
@@ -174,7 +183,12 @@ export function createAssistantStore(deps: AssistantDeps): StoreApi<AssistantSta
         if (get().status.kind === "loading") return;
         const gpu = await get().probe();
         if (!gpu) {
-          set({ status: { kind: "error", code: "no-webgpu", message: "This browser has no WebGPU, which the assistant needs to run a model." } });
+          // Two different things to do about it: another browser, or this one with its GPU allowed.
+          const message =
+            get().noGpu === "no-adapter"
+              ? "This browser has WebGPU, but no usable GPU adapter was found. The assistant needs one to run a model."
+              : "This browser has no WebGPU, which the assistant needs to run a model.";
+          set({ status: { kind: "error", code: "no-webgpu", message } });
           return;
         }
         const model = findModel(get().modelId);
@@ -225,9 +239,19 @@ export function createAssistantStore(deps: AssistantDeps): StoreApi<AssistantSta
         const model = findModel(id);
         if (!model || get().step !== null || get().status.kind === "loading") return;
         const builds = [model.variants.f16.modelId, model.variants.f32.modelId].filter((modelId) => get().downloaded.includes(modelId));
-        for (const modelId of builds) {
-          await client.delete(modelId);
-          setDownloaded(get().downloaded.filter((entry) => entry !== modelId));
+        try {
+          for (const modelId of builds) {
+            await client.delete(modelId);
+            setDownloaded(get().downloaded.filter((entry) => entry !== modelId));
+          }
+        } catch (error) {
+          // The picker asks for this without waiting on it, so a refusal has to
+          // be said here: it was an unhandled rejection and nothing on screen.
+          // A build that did go is already off the list; the rest stay on it.
+          console.error(`The assistant could not delete ${model.label}:`, error);
+          const reason = error instanceof Error ? error.message : String(error);
+          set({ status: { kind: "error", code: error instanceof LlmError ? error.code : "failed", message: `${model.label} could not be deleted: ${reason}` } });
+          return;
         }
         const status = get().status;
         if (status.kind === "ready" && builds.includes(status.modelId)) set({ status: { kind: "idle" } });
