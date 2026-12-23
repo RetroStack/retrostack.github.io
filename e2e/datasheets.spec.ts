@@ -38,6 +38,29 @@ test.describe("Datasheets", () => {
     await expect(page.getByRole("link", { name: /What else fits this socket/ })).toBeVisible();
   });
 
+  test("opens a part without the list of all parts showing on the way", async ({ page }) => {
+    // The list used to stay up until the part's own file had arrived.
+    await page.addInitScript(() => {
+      const seen = window as unknown as { sawList?: boolean };
+      new MutationObserver(() => {
+        if (document.querySelector('input[aria-label="Search the datasheet corpus"]')) seen.sawList = true;
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await page.goto("/resources/datasheets/?part=2764");
+    await expect(page.getByRole("heading", { name: "2764", level: 2 })).toBeVisible({ timeout: 20000 });
+
+    expect(await page.evaluate(() => (window as unknown as { sawList?: boolean }).sawList ?? false)).toBe(false);
+  });
+
+  test("says so for a part the corpus does not have", async ({ page }) => {
+    await page.goto("/resources/datasheets/?part=NOPE99");
+
+    await expect(page.getByText('No part "NOPE99" in the corpus.')).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole("searchbox", { name: "Search the datasheet corpus" })).toHaveCount(0);
+    await page.getByRole("button", { name: /Back to all parts/ }).click();
+    await expect(page.getByRole("searchbox", { name: "Search the datasheet corpus" })).toBeVisible({ timeout: 20000 });
+  });
+
   test("hands the part to the Substitution Finder, which opens on it", async ({ page }) => {
     await page.goto("/resources/datasheets/?part=2764");
     await expect(page.getByRole("heading", { name: "2764", level: 2 })).toBeVisible({ timeout: 20000 });

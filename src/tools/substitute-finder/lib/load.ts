@@ -31,7 +31,7 @@ export interface FootprintRow {
 export const FOOTPRINTS_URL = "/data/corpus/footprints.json";
 
 /** What the page and the agent tools say when the table did not arrive. The cause goes to the console. */
-export const FOOTPRINTS_LOAD_ERROR = "The footprint table could not be loaded. Reload to try again.";
+export const FOOTPRINTS_LOAD_ERROR = "The footprint table could not be loaded. Try again, or reload the page.";
 
 export function toCandidate(row: FootprintRow): SubstitutionCandidate {
   return {

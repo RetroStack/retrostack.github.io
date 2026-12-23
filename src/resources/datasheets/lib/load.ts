@@ -81,6 +81,15 @@ export interface CorpusPart {
   equivalents: Array<{ part: string; family?: string; vendor?: string; basis: string; databook: string }>;
 }
 
+/**
+ * How many databooks the corpus was read from.
+ *
+ * The index lists them, and the page counts that list where it can. Its
+ * heading and the route's description are written before the index is there,
+ * and said 72 beside a list of 74. A test holds this to the index that ships.
+ */
+export const DATABOOK_COUNT = 74;
+
 export const INDEX_URL = "/data/corpus/index.json";
 export const shardUrl = (shard: string) => `/data/corpus/parts/${shard}.json`;
 

@@ -4,7 +4,7 @@
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { FootprintRow } from "@/tools/substitute-finder/lib/load";
 import { Page } from "../Page";
 
@@ -228,10 +228,24 @@ describe("what the page says when there is nothing to show", () => {
     const quiet = jest.spyOn(console, "error").mockImplementation(() => {});
     open("", new Error("404 Not Found"));
 
-    expect(await screen.findByText("The footprint table could not be loaded. Reload to try again.")).toBeInTheDocument();
+    expect(await screen.findByText("The footprint table could not be loaded. Try again, or reload the page.")).toBeInTheDocument();
     expect(screen.queryByText(/404/)).toBeNull();
     // The cause is kept where a developer looks for it.
     expect(quiet).toHaveBeenCalledWith(expect.stringContaining("footprint table"), expect.any(Error));
+    quiet.mockRestore();
+  });
+
+  it("loads the table on Try again, where the only way was to reload the page", async () => {
+    const quiet = jest.spyOn(console, "error").mockImplementation(() => {});
+    open("part=2764", new Error("Failed to fetch"));
+    const alert = await screen.findByRole("alert");
+
+    // Back online: the same page, and the part its link named.
+    table.current = CORPUS;
+    fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("In the socket")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
     quiet.mockRestore();
   });
 });

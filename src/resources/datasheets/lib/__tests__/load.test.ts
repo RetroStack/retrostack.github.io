@@ -1,7 +1,10 @@
 /**
  * Fetching and filtering the corpus index.
  */
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import {
+  DATABOOK_COUNT,
   INDEX_URL,
   citeDatabook,
   filterParts,
@@ -9,6 +12,7 @@ import {
   loadShard,
   resetCorpusCache,
   shardUrl,
+  type CorpusIndex,
   type CorpusIndexRow,
   type DatabookRow,
 } from "@/resources/datasheets/lib/load";
@@ -56,6 +60,15 @@ describe("loading", () => {
     await expect(loadIndex(failing as unknown as typeof fetch)).rejects.toThrow("503");
     const working = jest.fn().mockResolvedValue(ok({ databooks: [], parts: [] }));
     await expect(loadIndex(working as unknown as typeof fetch)).resolves.toEqual({ databooks: [], parts: [] });
+  });
+});
+
+describe("DATABOOK_COUNT", () => {
+  // The page's heading and the route's description say this number; the index is where it comes from.
+  it("is the number of databooks in the index that ships", () => {
+    const shipped = JSON.parse(readFileSync(path.join(process.cwd(), "public/data/corpus/index.json"), "utf8")) as CorpusIndex;
+
+    expect(DATABOOK_COUNT).toBe(shipped.databooks.length);
   });
 });
 

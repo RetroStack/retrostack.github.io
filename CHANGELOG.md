@@ -1788,6 +1788,16 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Datasheets: an opened part has the page to itself and says where it
+  stands. The list of all parts stayed up while a part loaded; a part
+  the corpus does not have left the list there with no word; a part's
+  file that failed to load was reported as the whole index failing, and
+  stayed reported whatever was opened next. It now says "Loading …",
+  'No part "…" in the corpus.', or "This part's details could not be
+  loaded." with Try again; the index and the Substitution Finder's
+  table have Try again too. A pin the sheets name differently is marked
+  "≠", not by colour alone. The page said 72 databooks above a list of
+  74, and "1 parts".
 - Small amber and violet text can be read in the light theme. Badges,
   notes and active buttons that put the amber accent on its own tint
   measured 2.44:1 there (the "Unconfirmed" badge on every part page,

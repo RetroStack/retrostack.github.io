@@ -1,7 +1,7 @@
 /**
  * Datasheets - what the databooks say.
  *
- * 6,414 datasheets were cut out of 72 semiconductor databooks and read into a
+ * 6,414 datasheets were cut out of 74 semiconductor databooks and read into a
  * structured form. This browses the result: which books exist, which parts
  * they document, and for one part, every vendor's reading of its pinout side
  * by side - including where those readings disagree, which they do for 140 of
@@ -24,6 +24,7 @@ import { DipPackageView, dipPinTableFromNames } from "@/core/components/dip/DipP
 import { CATALOG_SLUGS } from "@/resources/catalog/lib/data/slugs";
 import {
   citeDatabook,
+  DATABOOK_COUNT,
   filterParts,
   loadIndex,
   loadShard,
@@ -56,6 +57,15 @@ const TIER_CLASS: Record<CorpusIndexRow["tier"], string> = {
   contested: "bg-retro-amber/15 text-retro-amber-text",
   split: "bg-retro-pink/15 text-retro-pink",
 };
+
+/** "1 part", "2 parts": the page said "1 parts" of a databook that documents one. */
+const countOf = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
+
+/** Whether any pin is named differently on one sheet than on another. */
+const sheetsDiffer = (footprints: CorpusPart["footprints"], pinCount: number) =>
+  Array.from({ length: pinCount }, (_, pin) => pin).some((pin) =>
+    footprints.some((sheet) => (sheet.names[pin] ?? "") !== (footprints[0].names[pin] ?? "")),
+  );
 
 function PartDetail({ part, index }: { part: CorpusPart; index: CorpusIndex }) {
   const books = useMemo(() => new Map(index.databooks.map((b) => [b.id, b])), [index.databooks]);
@@ -166,6 +176,13 @@ function PartDetail({ part, index }: { part: CorpusPart; index: CorpusIndex }) {
                           key={j}
                           className={`py-1 pr-4 font-mono ${agree ? "text-gray-200" : "text-retro-amber-text"}`}
                         >
+                          {/* Said as well as coloured: the colour alone was all that marked it. */}
+                          {!agree && (
+                            <>
+                              <span aria-hidden="true">≠ </span>
+                              <span className="sr-only">differs: </span>
+                            </>
+                          )}
                           {name}
                         </td>
                       ))}
@@ -175,6 +192,14 @@ function PartDetail({ part, index }: { part: CorpusPart; index: CorpusIndex }) {
               </tbody>
             </table>
           </div>
+          {sheetsDiffer(footprints, pinCount) && (
+            <p className="mt-2 text-[11px] text-gray-400">
+              <span aria-hidden="true" className="text-retro-amber-text">
+                ≠
+              </span>{" "}
+              marks a pin the sheets name differently.
+            </p>
+          )}
           <div className="mt-3">
             <DipPackageView
               className="w-full max-w-72 mx-auto"
@@ -215,40 +240,74 @@ export function Page() {
   const selectedKey = params.get("part");
 
   const [index, setIndex] = useState<CorpusIndex | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [indexFailed, setIndexFailed] = useState(false);
+  /** Counts "Try again" on the index: a new number runs its fetch again. */
+  const [indexAttempt, setIndexAttempt] = useState(0);
   // Keyed by the part it belongs to, so switching parts shows nothing rather
   // than the previous one - and without a synchronous setState in the effect.
   const [loaded, setLoaded] = useState<{ key: string; part: CorpusPart } | null>(null);
+  /*
+   * What went wrong with one part, kept with the part it went wrong for. A
+   * part's file that failed to load used to be reported as the index failing,
+   * and stayed reported whatever was opened next.
+   */
+  const [partProblem, setPartProblem] = useState<{ key: string; kind: "missing" | "failed" } | null>(null);
+  const [partAttempt, setPartAttempt] = useState(0);
   const [query, setQuery] = useState("");
   const [categoryClass, setCategoryClass] = useState<string>(ALL);
 
   useEffect(() => {
     let live = true;
     loadIndex()
-      .then((loaded) => live && setIndex(loaded))
-      .catch((e: Error) => live && setError(e.message));
+      .then((loaded) => {
+        if (!live) return;
+        setIndex(loaded);
+        setIndexFailed(false);
+      })
+      .catch((cause: unknown) => {
+        console.error("Could not load the corpus index:", cause);
+        if (live) setIndexFailed(true);
+      });
     return () => {
       live = false;
     };
-  }, []);
+  }, [indexAttempt]);
+
+  const selectedRow = useMemo(
+    () => (index && selectedKey ? index.parts.find((p) => p.key === selectedKey) : undefined),
+    [index, selectedKey],
+  );
 
   useEffect(() => {
-    if (!index || !selectedKey) return;
-    const row = index.parts.find((p) => p.key === selectedKey);
-    if (!row) return;
+    if (!selectedRow || !selectedKey) return;
     let live = true;
-    loadShard(row.shard)
+    loadShard(selectedRow.shard)
       .then((shard) => {
+        if (!live) return;
         const found = shard[selectedKey];
-        if (live && found) setLoaded({ key: selectedKey, part: found });
+        if (found) setLoaded({ key: selectedKey, part: found });
+        else setPartProblem({ key: selectedKey, kind: "missing" });
       })
-      .catch((e: Error) => live && setError(e.message));
+      .catch((cause: unknown) => {
+        console.error(`Could not load the details of ${selectedKey}:`, cause);
+        if (live) setPartProblem({ key: selectedKey, kind: "failed" });
+      });
     return () => {
       live = false;
     };
-  }, [index, selectedKey]);
+  }, [selectedRow, selectedKey, partAttempt]);
 
   const part = loaded && loaded.key === selectedKey ? loaded.part : null;
+  /** Where the opened part stands, for the one of four things the page shows in its place. */
+  const partState: "ready" | "loading" | "missing" | "failed" | null = !selectedKey
+    ? null
+    : part
+      ? "ready"
+      : index && !selectedRow
+        ? "missing"
+        : partProblem?.key === selectedKey
+          ? partProblem.kind
+          : "loading";
 
   /*
    * How many parts are shown. The list stops there, and "Show more" moves it
@@ -276,17 +335,28 @@ export function Page() {
     <PageLayout
       title="Datasheets"
       titleColor="cyan"
-      description="6,414 datasheets from 72 semiconductor databooks, read into a structured form"
+      description={`6,414 datasheets from ${DATABOOK_COUNT} semiconductor databooks, read into a structured form`}
       backUrl="/resources"
       backText="Back to Resources"
     >
-      {error && (
-        <p className="card-retro p-4 mb-6 text-sm text-retro-pink">
-          The corpus index could not be loaded ({error}). Reload to try again.
-        </p>
+      {indexFailed && (
+        <div role="alert" className="card-retro p-4 mb-6 flex flex-wrap items-center gap-3 text-sm text-retro-pink">
+          <p>The corpus index could not be loaded. Try again, or reload the page.</p>
+          <Button
+            variant="pink"
+            size="sm"
+            onClick={() => {
+              setIndexFailed(false);
+              setIndexAttempt((attempt) => attempt + 1);
+            }}
+          >
+            Try again
+          </Button>
+        </div>
       )}
 
-      {selectedKey && part ? (
+      {/* An opened part has the page to itself: the list of all parts used to stay up while it loaded. */}
+      {selectedKey ? (
         <>
           <button
             type="button"
@@ -295,7 +365,30 @@ export function Page() {
           >
             ← Back to all parts
           </button>
-          {index && <PartDetail part={part} index={index} />}
+          {partState === "ready" && part && index && <PartDetail part={part} index={index} />}
+          {partState === "loading" && !indexFailed && (
+            <p role="status" className="text-sm text-gray-400">
+              Loading {selectedRow?.part ?? selectedKey}…
+            </p>
+          )}
+          {partState === "missing" && (
+            <p className="card-retro p-4 text-sm text-gray-300">No part &quot;{selectedKey}&quot; in the corpus.</p>
+          )}
+          {partState === "failed" && (
+            <div role="alert" className="card-retro p-4 flex flex-wrap items-center gap-3 text-sm text-retro-pink">
+              <p>This part&apos;s details could not be loaded.</p>
+              <Button
+                variant="pink"
+                size="sm"
+                onClick={() => {
+                  setPartProblem(null);
+                  setPartAttempt((attempt) => attempt + 1);
+                }}
+              >
+                Try again
+              </Button>
+            </div>
+          )}
         </>
       ) : (
         <>
@@ -319,13 +412,13 @@ export function Page() {
             />
           </div>
 
-          {index === null && !error && <p className="text-sm text-gray-400">Loading the corpus index…</p>}
+          {index === null && !indexFailed && <p className="text-sm text-gray-400">Loading the corpus index…</p>}
 
           {index && (
             <>
               <p className="text-xs text-gray-400 mb-4">
-                {total === index.parts.length ? `${index.parts.length} parts` : `${total} of ${index.parts.length} parts`} ·{" "}
-                {index.databooks.length} databooks
+                {total === index.parts.length ? countOf(index.parts.length, "part") : `${total} of ${countOf(index.parts.length, "part")}`} ·{" "}
+                {countOf(index.databooks.length, "databook")}
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 mb-10">
@@ -368,7 +461,7 @@ export function Page() {
                   {index.databooks.map((book) => (
                     <li key={book.id} className="flex items-baseline justify-between gap-2 border-t border-retro-grid/30 py-1">
                       <span className="text-gray-300 truncate">{citeDatabook(book, book.id)}</span>
-                      <span className="text-xs text-gray-400 flex-shrink-0">{book.devices} parts</span>
+                      <span className="text-xs text-gray-400 flex-shrink-0">{countOf(book.devices, "part")}</span>
                     </li>
                   ))}
                 </ul>

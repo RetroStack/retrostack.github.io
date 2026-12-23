@@ -18,6 +18,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { PageLayout } from "@/layout/PageLayout";
+import { Button } from "@/core/components/Button";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { DipPackageView, dipPinTableFromNames } from "@/core/components/dip/DipPackageView";
 import { findSubstitutes, type Fit, type FitOutcome } from "@/resources/catalog/lib/substitution/search";
@@ -186,6 +187,9 @@ export function Page() {
   const [socket, setSocket] = useState<FootprintRow | null>(null);
   const [includeDifferentFunction, setIncludeDifferentFunction] = useState(false);
 
+  /** Counts "Try again": a new number runs the fetch again. */
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
     let live = true;
     loadFootprints()
@@ -197,7 +201,7 @@ export function Page() {
     return () => {
       live = false;
     };
-  }, []);
+  }, [attempt]);
 
   /*
    * A link may name the part: "What else fits this socket" on every part of
@@ -280,7 +284,21 @@ export function Page() {
         />
 
         {rows === null && !error && <p className="mt-3 text-sm text-gray-400">Loading the datasheet corpus…</p>}
-        {error && <p className="mt-3 text-sm text-retro-pink">{error}</p>}
+        {error && (
+          <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 text-sm text-retro-pink">
+            <p>{error}</p>
+            <Button
+              variant="pink"
+              size="sm"
+              onClick={() => {
+                setError(null);
+                setAttempt((count) => count + 1);
+              }}
+            >
+              Try again
+            </Button>
+          </div>
+        )}
         {rows !== null && !socket && matches.length === 0 && query.trim().length >= 2 && (
           <p className="mt-3 text-sm text-gray-400" role="status">
             No part matches &quot;{query.trim()}&quot;.

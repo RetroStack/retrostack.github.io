@@ -1,12 +1,13 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ErrorBoundary } from "@/core/components/ErrorBoundary";
+import { DATABOOK_COUNT } from "@/resources/datasheets/lib/load";
 import { Page as DatasheetsView } from "@/resources/datasheets/views/Page";
 
 export const metadata: Metadata = {
   title: "Datasheets - RetroStack",
   description:
-    "6,414 datasheets from 72 semiconductor databooks, read into a structured form: pinouts per vendor, part numbers, and which book documents which part.",
+`   "6,414 datasheets from ${DATABOOK_COUNT} semiconductor databooks, read into a structured form: pinouts per vendor, part numbers, and which book documents which part.`,
 };
 
 export default function DatasheetsPage() {
