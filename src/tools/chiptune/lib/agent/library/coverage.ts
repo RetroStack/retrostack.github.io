@@ -45,9 +45,7 @@ const FILTER_BAR: AgentCoverageMap<Handlers<SongFiltersProps>, ChiptuneToolName>
   onSelectAll: { excluded: SELECTION },
   onCancelSelection: { excluded: SELECTION },
   onDeleteSelected: { tool: "chiptune_delete_songs" },
-  onExportSelected: {
-    excluded: "Opens the export page with several ids, which it cannot load; a song exports from its own export page",
-  },
+  onExportSelected: { tool: "chiptune_go_to", op: "ids" },
 };
 
 const EXPORT_FORMATS: AgentCoverageMap<ExportFormat, ChiptuneToolName> = {

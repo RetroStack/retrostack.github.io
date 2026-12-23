@@ -5,7 +5,7 @@
  * the real pages over an in-memory library: what a call returns, what it
  * stored, and what the page shows afterwards.
  */
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
 import { triggerDownload } from "@/core/lib/download";
 import { EXPORT_SPECS, IMPORT_SPECS, LIBRARY_SPECS, NEW_SONG_SPECS, SHARED_SPECS } from "@/tools/chiptune/lib/agent/library/specs";
@@ -296,6 +296,11 @@ runAgentContracts({
     ],
     chiptune_go_to: [
       {
+        name: "opens the export page for several songs at once, as Export does for a selection",
+        input: { page: "export", ids: ["neon-drive", "Slow Lullaby"] },
+        assert: async () => navigatedTo("/tools/chiptune-studio/export/?id=neon-drive,slow-lullaby"),
+      },
+      {
         name: "opens the New Song page after returning",
         input: { page: "new" },
         assert: async (result) => {
@@ -490,6 +495,8 @@ runAgentContracts({
 });
 
 const duet = { ...twoChipSong(), metadata: { id: "duet", name: "Duet", createdAt: 0, updatedAt: 0 } };
+/** A second song, of one AY track, for the export page opened for several. */
+const solo = makeSong({ metadata: { id: "solo", name: "Solo", createdAt: 0, updatedAt: 0 }, tracks: [ayTrack()] });
 const downloads = () => jest.mocked(triggerDownload).mock.calls.map(([, name]) => name);
 
 /** The export hook logs a failed render; the case that causes one keeps it out of the output. */
@@ -503,8 +510,10 @@ runAgentContracts({
   surface: "/tools/chiptune-studio/export",
   specs: EXPORT_SPECS,
   render: () => {
-    storageRef.current = createStorageDouble([toStored(duet)]);
-    searchParams.current = new URLSearchParams("id=duet");
+    // The library's Export sends every selected song here; those cases say "several songs".
+    const several = expect.getState().currentTestName?.includes("several songs") ?? false;
+    storageRef.current = createStorageDouble(several ? [toStored(duet), toStored(solo)] : [toStored(duet)]);
+    searchParams.current = new URLSearchParams(several ? "id=duet,solo" : "id=duet");
     return <ExportPage />;
   },
   snapshot: () => downloads(),
@@ -528,8 +537,74 @@ runAgentContracts({
           expect(options.vgm.excludedTracks).toEqual([{ name: duet.tracks[1].name, reason: expect.stringMatching(/SID/) }]);
         },
       },
+      {
+        name: "describes each of several songs, under its id",
+        input: {},
+        assert: (result) => {
+          const options = resultOf<{ sampleRate: number; songs: { id: string; seconds: number; stemFiles: number; song: { name: string } }[] }>(result);
+          expect(options.sampleRate).toBe(44100);
+          expect(options.songs.map((entry) => [entry.id, entry.song.name, entry.stemFiles])).toEqual([
+            ["duet", "Duet", 2],
+            ["solo", "Solo", 1],
+          ]);
+          expect(screen.getByRole("heading", { name: "2 songs" })).toBeInTheDocument();
+        },
+      },
     ],
     chiptune_export_song: [
+      {
+        name: "downloads a MIDI file for each of several songs, as the Export button does",
+        input: { format: "midi", download: true },
+        assert: async (result) => {
+          expect(result).toEqual({ ok: true, result: { format: "midi", downloaded: true, songs: ["Duet", "Solo"] } });
+          expect(downloads()).toEqual(["Duet.mid", "Solo.mid"]);
+
+          // The button itself, with the format the call left chosen.
+          jest.mocked(triggerDownload).mockClear();
+          fireEvent.click(screen.getByRole("button", { name: "Export MIDI" }));
+          await waitFor(() => expect(downloads()).toEqual(["Duet.mid", "Solo.mid"]));
+        },
+      },
+      {
+        name: "renders a WAV for each of several songs, one after another",
+        input: { format: "wav", download: true },
+        assert: (result) => {
+          expect(result).toEqual({ ok: true, result: { format: "wav", bitDepth: 16, files: 2, downloaded: true, songs: ["Duet", "Solo"] } });
+          expect(downloads()).toEqual(["Duet.wav", "Solo.wav"]);
+        },
+      },
+      {
+        name: "exports only the one named, of several songs",
+        input: { format: "midi", ids: ["solo"] },
+        assert: (result) => {
+          const { files } = resultOf<{ files: { name: string }[] }>(result);
+          expect(files.map((file) => file.name)).toEqual(["Solo.mid"]);
+          expect(downloads()).toEqual([]);
+        },
+      },
+      {
+        name: "names each of several songs that could not be exported",
+        input: { format: "wav", download: true },
+        arrange: () => {
+          worker.fails = true;
+          quiet = jest.spyOn(console, "error").mockImplementation(() => undefined);
+        },
+        assert: async (result) => {
+          expect(result).toMatchObject({
+            ok: false,
+            error: { code: "failed", message: "Duet: The render worker ran out of memory; Solo: The render worker ran out of memory" },
+          });
+          const alert = await screen.findByRole("alert");
+          expect(alert).toHaveTextContent("2 of the 2 songs could not be exported");
+          expect(alert).toHaveTextContent("Duet");
+          expect(alert).toHaveTextContent("Solo");
+        },
+      },
+      {
+        name: "knows only the page's own songs, of several songs",
+        input: { format: "midi", ids: ["neon-drive"] },
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "not-found" } }),
+      },
       {
         name: "hands back the MIDI file instead of downloading it, and shows MIDI chosen",
         input: { format: "midi" },

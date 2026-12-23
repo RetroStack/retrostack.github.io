@@ -83,6 +83,53 @@ describe("the export view", () => {
     expect(await screen.findByText(/no longer in your library/)).toBeInTheDocument();
   });
 
+  /*
+   * The library's "Export (N)" opens this page with every selected id. The
+   * page looked the whole list up as one id and said "That song is no longer
+   * in your library", which reads as if the songs had been lost.
+   */
+  describe("opened for several songs", () => {
+    const song = (id: string, name: string) => ({ ...audibleSong(), metadata: { ...audibleSong().metadata, id, name } });
+
+    it("lists each of them, and says nothing about a missing one", async () => {
+      storageRef.current = createStorageDouble([toStored(song("a", "Alpha")), toStored(song("b", "Beta"))]);
+      searchParams.current = new URLSearchParams("id=a,b");
+      render(<ExportPage />);
+
+      expect(await screen.findByText("Alpha")).toBeInTheDocument();
+      expect(screen.getByText("Beta")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "2 songs" })).toBeInTheDocument();
+      expect(screen.queryByText(/no longer/)).toBeNull();
+    });
+
+    it("exports the ones that are there, and says how many are not", async () => {
+      storageRef.current = createStorageDouble([toStored(song("a", "Alpha")), toStored(song("b", "Beta"))]);
+      searchParams.current = new URLSearchParams("id=a,gone,b");
+      render(<ExportPage />);
+
+      expect(await screen.findByText("Alpha")).toBeInTheDocument();
+      expect(screen.getByText("Beta")).toBeInTheDocument();
+      expect(screen.getByText("1 of the 3 songs chosen is no longer in your library.")).toBeInTheDocument();
+    });
+
+    it("says so when none of them is there", async () => {
+      searchParams.current = new URLSearchParams("id=gone,lost");
+      render(<ExportPage />);
+
+      expect(await screen.findByText("Those songs are no longer in your library.")).toBeInTheDocument();
+    });
+
+    it("goes back to the library, there being no one song to go back to", async () => {
+      storageRef.current = createStorageDouble([toStored(song("a", "Alpha")), toStored(song("b", "Beta"))]);
+      searchParams.current = new URLSearchParams("id=a,b");
+      render(<ExportPage />);
+      await screen.findByText("Alpha");
+
+      // The library, not an editor: with or without the slash the site's own config adds.
+      expect(screen.getByRole("link", { name: /Back to songs/ })).toHaveAttribute("href", expect.stringMatching(/^\/tools\/chiptune-studio\/?$/));
+    });
+  });
+
   it("names the song, its tracks and how long the file will be", async () => {
     await open();
 

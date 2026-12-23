@@ -7,7 +7,7 @@ import { Button } from "@/core/components/Button";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { estimateWavBytes, type WavBitDepth } from "@/core/lib/audio/wav";
 import { PageLayout } from "@/layout/PageLayout";
-import { useSongExport } from "@/tools/chiptune/hooks/useSongExport";
+import { NOTHING_TO_RENDER, useSongExport } from "@/tools/chiptune/hooks/useSongExport";
 import { EXPORT_SAMPLE_RATE, type ExportFormat } from "@/tools/chiptune/lib/export/build";
 import { logSongRegisters, type LoggedTrack } from "@/tools/chiptune/lib/export/registerLog";
 import { vgmCoverage, type ExcludedTrack } from "@/tools/chiptune/lib/export/vgm";
@@ -67,49 +67,60 @@ function formatBytes(bytes: number): string {
 export function Page() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const songId = searchParams.get("id");
+  // One song from the studio, or every song selected in the library: "a,b,c".
+  const idParam = searchParams.get("id") ?? "";
+  const songIds = useMemo(() => [...new Set(idParam.split(",").filter(Boolean))], [idParam]);
 
-  const [song, setSong] = useState<Song | null>(null);
+  const [songs, setSongs] = useState<Song[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [bitDepth, setBitDepth] = useState<WavBitDepth>(16);
   const [format, setFormat] = useState<ExportFormat>("wav");
 
   const exporter = useSongExport();
-  const { isExporting, progress, error, exportWav, exportMidi, exportVgm, cancel } = exporter;
+  const { isExporting, progress, error, run, failures, exportSongs, cancel } = exporter;
   const stems = format === "stems";
   const isAudio = format === "wav" || format === "stems";
+  const several = (songs?.length ?? songIds.length) > 1;
+  const missing = songs ? songIds.length - songs.length : 0;
 
   /**
-   * What a VGM would and would not contain.
+   * What a VGM would and would not contain, song by song.
    *
    * Worked out before anyone presses the button, not after: a file whose
    * bassline is missing is a bad way to learn that VGM has no SID in it. The
    * register log is cheap — no audio is rendered — but it is still only built
    * when the format is actually selected.
    */
-  const coverage = useMemo((): VgmCoverageState | null => {
-    if (format !== "vgm" || !song || song.tracks.length === 0) return null;
-    try {
-      return vgmCoverage(logSongRegisters(song));
-    } catch (caught) {
-      return { included: [], excluded: [], failure: caught instanceof Error ? caught.message : "Too long to log." };
-    }
-  }, [format, song]);
+  const coverages = useMemo((): (VgmCoverageState | null)[] | null => {
+    if (format !== "vgm" || !songs) return null;
+    return songs.map((song) => {
+      if (song.tracks.length === 0) return null;
+      try {
+        return vgmCoverage(logSongRegisters(song));
+      } catch (caught) {
+        return { included: [], excluded: [], failure: caught instanceof Error ? caught.message : "Too long to log." };
+      }
+    });
+  }, [format, songs]);
 
   useEffect(() => {
-    if (!songId) return;
+    if (songIds.length === 0) return;
 
     let cancelled = false;
     void (async () => {
       try {
         await chiptuneStorage.initialize();
-        const stored = await chiptuneStorage.getById(songId);
+        const found: Song[] = [];
+        for (const id of songIds) {
+          const stored = await chiptuneStorage.getById(id);
+          if (stored) found.push(fromSerializedSong(stored));
+        }
         if (cancelled) return;
-        if (!stored) {
-          setLoadError("That song is no longer in your library.");
+        if (found.length === 0) {
+          setLoadError(songIds.length === 1 ? "That song is no longer in your library." : "Those songs are no longer in your library.");
           return;
         }
-        setSong(fromSerializedSong(stored));
+        setSongs(found);
       } catch (caught) {
         if (!cancelled) setLoadError(caught instanceof Error ? caught.message : "Could not open that song.");
       }
@@ -118,46 +129,58 @@ export function Page() {
     return () => {
       cancelled = true;
     };
-  }, [songId]);
+  }, [songIds]);
 
   // A missing id is knowable during render, so it is derived rather than
   // written into state from an effect.
-  const displayedError = songId ? loadError : "No song was chosen to export.";
+  const displayedError = songIds.length > 0 ? loadError : "No song was chosen to export.";
 
-  useExportAgentTools({ song, error: displayedError, setFormat, setBitDepth, exporter, push: router.push });
+  useExportAgentTools({ songs, error: displayedError, setFormat, setBitDepth, exporter, push: router.push });
 
-  const estimate = useMemo(() => {
-    if (!song) return null;
-    /*
-     * The last row is not the end of the file.
-     *
-     * `SongRenderer` runs `RELEASE_TAIL_TICKS` past the final row so notes can
-     * finish their release — 128 ticks at 50 per second, so 2.56 seconds. The
-     * estimate left it out, and on a short song that is most of the difference:
-     * Blip Test was shown as 0:08 and about 1.3 MB against an actual 10.56s and
-     * 1,862,828 bytes, 32% under.
-     */
-    const seconds =
-      rowsToSeconds(resolveSongEndRow(song), song.tempo) + RELEASE_TAIL_TICKS / RENDER_FRAME_RATE;
-    const frames = Math.ceil(seconds * EXPORT_SAMPLE_RATE);
-    const perFile = estimateWavBytes(frames, 2, bitDepth);
-    return { seconds, perFile, total: perFile * (stems ? Math.max(1, song.tracks.length) : 1) };
-  }, [song, bitDepth, stems]);
+  const estimates = useMemo(() => {
+    if (!songs) return null;
+    return songs.map((song) => {
+      /*
+       * The last row is not the end of the file.
+       *
+       * `SongRenderer` runs `RELEASE_TAIL_TICKS` past the final row so notes can
+       * finish their release — 128 ticks at 50 per second, so 2.56 seconds. The
+       * estimate left it out, and on a short song that is most of the difference:
+       * Blip Test was shown as 0:08 and about 1.3 MB against an actual 10.56s and
+       * 1,862,828 bytes, 32% under.
+       */
+      const seconds =
+        rowsToSeconds(resolveSongEndRow(song), song.tempo) + RELEASE_TAIL_TICKS / RENDER_FRAME_RATE;
+      const frames = Math.ceil(seconds * EXPORT_SAMPLE_RATE);
+      const perFile = estimateWavBytes(frames, 2, bitDepth);
+      const files = stems ? Math.max(1, song.tracks.length) : 1;
+      return { seconds, perFile, files, total: perFile * files };
+    });
+  }, [songs, bitDepth, stems]);
 
+  // Every song listed, each to files of its own. The agent's tool makes the same call.
   const handleExport = useCallback(() => {
-    if (!song) return;
-    if (format === "midi") exportMidi(song);
-    else if (format === "vgm") exportVgm(song);
-    else void exportWav(song, { bitDepth, stems });
-  }, [song, format, exportWav, exportMidi, exportVgm, bitDepth, stems]);
+    if (songs) void exportSongs(songs, { format, bitDepth });
+  }, [songs, format, exportSongs, bitDepth]);
+
+  const song = songs?.[0];
+  const estimate = estimates?.[0];
+  const coverage = coverages?.[0] ?? null;
+  const totalBytes = estimates?.reduce((sum, entry) => sum + entry.total, 0) ?? 0;
+  const totalFiles = estimates?.reduce((sum, entry) => sum + entry.files, 0) ?? 0;
+  const nothingToRender = songs?.every((entry) => entry.tracks.length === 0) ?? false;
 
   return (
     <PageLayout
-      title="Export Song"
+      title={several ? "Export Songs" : "Export Song"}
       titleColor="amber"
-      description="Render this song to audio, or write out the notes for another program"
-      backUrl={songId ? `${CHIPTUNE_BASE_PATH}/edit/?id=${songId}` : `${CHIPTUNE_BASE_PATH}/`}
-      backText="Back to the studio"
+      description={
+        several
+          ? "Render these songs to audio, or write out their notes for another program"
+          : "Render this song to audio, or write out the notes for another program"
+      }
+      backUrl={songIds.length === 1 ? `${CHIPTUNE_BASE_PATH}/edit/?id=${songIds[0]}` : `${CHIPTUNE_BASE_PATH}/`}
+      backText={songIds.length > 1 ? "Back to songs" : "Back to the studio"}
     >
       {displayedError ? (
         <div className="card-retro p-6 text-center">
@@ -166,7 +189,7 @@ export function Page() {
             Back to songs
           </Button>
         </div>
-      ) : !song ? (
+      ) : !songs || !song ? (
         <div className="card-retro p-6 animate-pulse">
           <div className="h-4 bg-retro-grid/30 rounded w-1/3" />
           <div className="h-3 bg-retro-grid/20 rounded w-2/3 mt-3" />
@@ -174,11 +197,38 @@ export function Page() {
       ) : (
         <div className="flex flex-col gap-4 max-w-xl">
           <section className="card-retro p-6">
-            <h2 className="text-sm font-medium text-retro-cyan mb-1">{song.metadata.name}</h2>
-            <p className="text-xs text-gray-400 font-mono">
-              {song.tracks.length} track{song.tracks.length === 1 ? "" : "s"} ·{" "}
-              {estimate ? formatDuration(estimate.seconds) : "—"} · {EXPORT_SAMPLE_RATE / 1000} kHz
-            </p>
+            {songs.length === 1 ? (
+              <>
+                <h2 className="text-sm font-medium text-retro-cyan mb-1">{song.metadata.name}</h2>
+                <p className="text-xs text-gray-400 font-mono">
+                  {song.tracks.length} track{song.tracks.length === 1 ? "" : "s"} ·{" "}
+                  {estimate ? formatDuration(estimate.seconds) : "—"} · {EXPORT_SAMPLE_RATE / 1000} kHz
+                </p>
+              </>
+            ) : (
+              <>
+                <h2 className="text-sm font-medium text-retro-cyan mb-2">{songs.length} songs</h2>
+                <ul className="flex flex-col gap-1">
+                  {songs.map((entry, index) => (
+                    <li key={entry.metadata.id} className="flex items-baseline justify-between gap-3 text-xs">
+                      <span className="text-gray-200 truncate">{entry.metadata.name}</span>
+                      <span className="text-gray-400 font-mono flex-shrink-0">
+                        {entry.tracks.length} track{entry.tracks.length === 1 ? "" : "s"} ·{" "}
+                        {estimates ? formatDuration(estimates[index].seconds) : "—"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-xs text-gray-400 mt-3">
+                  Each song is exported in turn, to files of its own, at {EXPORT_SAMPLE_RATE / 1000} kHz.
+                </p>
+              </>
+            )}
+            {missing > 0 && (
+              <p className="text-xs text-retro-amber mt-3">
+                {missing} of the {songIds.length} songs chosen {missing === 1 ? "is" : "are"} no longer in your library.
+              </p>
+            )}
           </section>
 
           <section className="card-retro p-6 flex flex-col gap-4">
@@ -213,10 +263,12 @@ export function Page() {
 
                 {estimate && (
                   <p className="text-xs text-gray-400">
-                    About {formatBytes(estimate.total)}
-                    {stems && song.tracks.length > 1
-                      ? ` across ${song.tracks.length} files (${formatBytes(estimate.perFile)} each)`
-                      : ""}
+                    About {formatBytes(totalBytes)}
+                    {songs.length > 1
+                      ? ` across ${totalFiles} files`
+                      : stems && song.tracks.length > 1
+                        ? ` across ${song.tracks.length} files (${formatBytes(estimate.perFile)} each)`
+                        : ""}
                     .
                   </p>
                 )}
@@ -228,17 +280,47 @@ export function Page() {
               </>
             )}
 
-            {coverage && <VgmCoverageNotice coverage={coverage} />}
+            {songs.length === 1
+              ? coverage && <VgmCoverageNotice coverage={coverage} />
+              : coverages?.map(
+                  (entry, index) =>
+                    entry && (
+                      <div key={songs[index].metadata.id} className="flex flex-col gap-1">
+                        <p className="text-xs text-gray-200">{songs[index].metadata.name}</p>
+                        <VgmCoverageNotice coverage={entry} />
+                      </div>
+                    ),
+                )}
           </section>
 
-          {error && (
+          {songs.length === 1 && error && (
             <p role="alert" className="rounded border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-400">
               {error}
             </p>
           )}
 
+          {songs.length > 1 && failures.length > 0 && (
+            <div role="alert" className="rounded border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+              <p className="mb-1">
+                {failures.length} of the {songs.length} songs could not be exported:
+              </p>
+              <ul className="list-disc list-inside">
+                {failures.map((failure) => (
+                  <li key={failure.name}>
+                    <span className="text-gray-200">{failure.name}</span> — {failure.error}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {isExporting && progress && (
             <section className="card-retro p-6" aria-live="polite">
+              {run && (
+                <p className="text-xs text-gray-400 mb-2">
+                  Song {run.index + 1} of {run.total}: <span className="text-gray-200">{run.name}</span>
+                </p>
+              )}
               <div className="flex items-center justify-between text-xs text-gray-300 mb-2">
                 <span>Rendering {progress.label}…</span>
                 <span className="font-mono">{Math.round(progress.fraction * 100)}%</span>
@@ -256,7 +338,7 @@ export function Page() {
             <Button
               onClick={handleExport}
               variant="amber"
-              disabled={isExporting || song.tracks.length === 0 || Boolean(coverage?.failure)}
+              disabled={isExporting || nothingToRender || (songs.length === 1 && Boolean(coverage?.failure))}
             >
               {isExporting
                 ? "Rendering…"
@@ -275,8 +357,10 @@ export function Page() {
             )}
           </div>
 
-          {song.tracks.length === 0 && (
-            <p className="text-xs text-retro-amber">This song has no tracks yet, so there is nothing to render.</p>
+          {nothingToRender && (
+            <p className="text-xs text-retro-amber">
+              {songs.length === 1 ? NOTHING_TO_RENDER : "None of these songs has a track yet, so there is nothing to render."}
+            </p>
           )}
         </div>
       )}

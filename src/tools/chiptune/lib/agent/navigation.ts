@@ -21,11 +21,12 @@ export const chiptuneGoTo = defineAgentTool({
   name: "chiptune_go_to",
   title: "Open a Chiptune page",
   description:
-    "Open a Chiptune Studio page: the library, new song, import, or a song's editor or export page. Edit and export need id. Returns where it is going; that page's tools replace these.",
+    "Open a Chiptune Studio page: the library, new song, import, or a song's editor or export page. Edit and export need id; export takes ids for several songs at once. Returns where it is going; that page's tools replace these.",
   inputSchema: s.object(
     {
       page: s.enumOf(CHIPTUNE_PAGES),
       id: s.string({ description: "The song, for edit and export: its id, or on the library page its exact name too", minLength: 1 }),
+      ids: s.array(s.string({ minLength: 1 }), { description: "For export: several songs to export together, as the library's Export does for a selection", minItems: 1 }),
     },
     { required: ["page"] },
   ),
@@ -45,7 +46,8 @@ export function chiptunePageHref(page: ChiptunePage, id?: string): string {
     case "edit":
       return `${CHIPTUNE_EDIT_PATH}/?id=${encodeURIComponent(id ?? "")}`;
     case "export":
-      return `${CHIPTUNE_BASE_PATH}/export/?id=${encodeURIComponent(id ?? "")}`;
+      // One id, or several joined by commas, which the address keeps as they are.
+      return `${CHIPTUNE_BASE_PATH}/export/?id=${(id ?? "").split(",").map(encodeURIComponent).join(",")}`;
   }
 }
 
@@ -55,10 +57,13 @@ export function chiptunePageHref(page: ChiptunePage, id?: string): string {
  * its id, or says why it cannot.
  */
 export function goToBinding(push: (href: string) => void, resolve?: (idOrName: string) => string) {
-  return ({ page, id }: { page: ChiptunePage; id?: string }) => {
-    if ((page === "edit" || page === "export") && !id) {
+  return ({ page, id, ids }: { page: ChiptunePage; id?: string; ids?: string[] }) => {
+    // Several songs go to the export page as the library's own Export sends a selection: one list of ids.
+    const wanted = page === "export" && ids?.length ? ids : id ? [id] : [];
+    if ((page === "edit" || page === "export") && wanted.length === 0) {
       throw new AgentToolError("invalid-input", `Give the song's id to open its ${page} page (see chiptune_list_songs).`);
     }
-    return navigateAfterCall(push, chiptunePageHref(page, id && resolve ? resolve(id) : id));
+    const resolved = wanted.map((entry) => (resolve ? resolve(entry) : entry));
+    return navigateAfterCall(push, chiptunePageHref(page, resolved.length > 0 ? resolved.join(",") : undefined));
   };
 }

@@ -169,7 +169,8 @@ export const chiptuneSaveSharedSong = defineAgentTool({
 export const chiptuneGetExportOptions = defineAgentTool({
   name: "chiptune_get_export_options",
   title: "Read the export options",
-  description: "Read what exporting this song would produce: its length, each WAV size, and what a VGM holds.",
+  description:
+    "Read what exporting this song would produce: its length, each WAV size, and what a VGM holds. A page opened for several songs lists them under songs, each with its id.",
   inputSchema: s.object({}),
   effect: "read",
   untrustedOutput: true,
@@ -179,12 +180,13 @@ export const chiptuneExportSong = defineAgentTool({
   name: "chiptune_export_song",
   title: "Export the song",
   description:
-    "Export the song as WAV, WAV stems, MIDI or VGM (plus SID register dumps), as the Export button does. WAV needs download: true; MIDI and VGM come back as files unless downloaded.",
+    "Export the song as WAV, WAV stems, MIDI or VGM (plus SID register dumps), as the Export button does. WAV needs download: true; MIDI and VGM come back as files unless downloaded. A page opened for several songs exports each in turn.",
   inputSchema: s.object(
     {
       format: s.enumOf(EXPORT_FORMATS),
       bitDepth: s.enumOf(["8", "16", "24"], { description: "WAV only (default 16)" }),
       download: downloadArgument,
+      ids: s.array(s.string({ minLength: 1 }), { description: "Of several songs on the page, the ones to export, by id or exact name (default: all)" }),
     },
     { required: ["format"] },
   ),

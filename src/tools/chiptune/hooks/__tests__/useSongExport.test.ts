@@ -292,3 +292,78 @@ describe("exporting VGM", () => {
     expect(downloads).toHaveLength(0);
   });
 });
+
+/*
+ * The library's "Export (N)" sends every selected song to the export page.
+ * The page knew one song: it looked the whole list of ids up as one id, found
+ * nothing, and said the song was no longer in the library.
+ */
+describe("exporting several songs", () => {
+  const named = (name: string, song: Song = audibleSong()): Song => ({ ...song, metadata: { ...song.metadata, id: name.toLowerCase(), name } });
+
+  it("writes a file for each, in the order given", async () => {
+    const { result } = mount();
+
+    let run!: Awaited<ReturnType<typeof result.current.exportSongs>>;
+    await act(async () => {
+      run = await result.current.exportSongs([named("First"), named("Second")], { format: "midi" });
+    });
+
+    expect(downloads.map((file) => file.filename)).toEqual(["First.mid", "Second.mid"]);
+    expect(run).toEqual({ cancelled: false, failures: [] });
+    expect(result.current.isExporting).toBe(false);
+    expect(result.current.run).toBeNull();
+  });
+
+  it("goes on past a song it cannot export, and names that song", async () => {
+    const { result } = mount();
+    const empty = named("Empty", makeSong({ tracks: [] }));
+
+    await act(async () => {
+      await result.current.exportSongs([empty, named("Full")], { format: "vgm" });
+    });
+
+    expect(downloads.map((file) => file.filename)).toEqual(["Full.vgm"]);
+    expect(result.current.failures).toEqual([{ name: "Empty", error: expect.stringMatching(/no tracks/i) }]);
+    // The one error line is for a single song; here each failure carries its song's name.
+    expect(result.current.error).toBeNull();
+  });
+
+  it("keeps a single song's error where it has always been", async () => {
+    const errors = jest.spyOn(console, "error").mockImplementation(() => {});
+    const { result } = mount();
+
+    await act(async () => {
+      await result.current.exportSongs([{ ...makeSong(), tempo: null as never }], { format: "midi" });
+    });
+
+    expect(result.current.error).toBeTruthy();
+    expect(result.current.failures).toHaveLength(1);
+    errors.mockRestore();
+  });
+
+  it("says which song it is on, and stops the whole run when cancelled", async () => {
+    // A worker that never answers: the first song's render stays in flight.
+    const { result } = mount(() => new FakeWorker());
+
+    let pending!: ReturnType<typeof result.current.exportSongs>;
+    act(() => {
+      pending = result.current.exportSongs([named("First"), named("Second")], { format: "wav" });
+    });
+    await waitFor(() => expect(result.current.run).toEqual({ index: 0, total: 2, name: "First" }));
+    expect(result.current.isExporting).toBe(true);
+
+    act(() => result.current.cancel());
+    let run!: Awaited<typeof pending>;
+    await act(async () => {
+      run = await pending;
+    });
+
+    // Not on to the second song: a cancel is of the export, not of one file.
+    expect(run).toEqual({ cancelled: true, failures: [] });
+    expect(downloads).toEqual([]);
+    expect(result.current.run).toBeNull();
+    expect(result.current.isExporting).toBe(false);
+    expect(result.current.progress).toBeNull();
+  });
+});

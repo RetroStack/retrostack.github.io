@@ -432,6 +432,33 @@ test.describe("Chiptune Studio - Export", () => {
     const path = await file.path();
     expect(path).toBeTruthy();
   });
+
+  /*
+   * The library's "Export (N)" opens this page with every selected song's id
+   * in one address. The page knew one song, looked the list up as a single id,
+   * and said "That song is no longer in your library".
+   */
+  test("exports every song the library sent, a file each", async ({ page, browserName, isMobile }) => {
+    test.skip(browserName !== "chromium" || Boolean(isMobile), "download assertions run on desktop chromium only");
+
+    await gotoSettled(page, "/tools/chiptune-studio");
+    await waitForLibrary(page);
+    await gotoSettled(page, `/tools/chiptune-studio/export/?id=${BLIP_TEST_ID},${NEON_ARCADE_ID}`);
+
+    await expect(page.getByRole("heading", { name: "2 songs" })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/no longer in your library/)).toHaveCount(0);
+
+    await page.getByLabel("Export format").click();
+    await page.getByRole("option", { name: /MIDI/ }).first().click();
+
+    const names: string[] = [];
+    page.on("download", (file) => names.push(file.suggestedFilename()));
+    await page.getByRole("button", { name: /export midi/i }).click();
+
+    await expect.poll(() => names.length, { timeout: 30_000 }).toBe(2);
+    expect(new Set(names).size).toBe(2);
+    for (const name of names) expect(name).toMatch(/\.mid$/);
+  });
 });
 
 test.describe("Chiptune Studio - Sharing", () => {

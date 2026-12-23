@@ -1788,6 +1788,14 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune Studio: "Export (N)" in the library exports every selected
+  song. The export page knew one song, looked the list of ids up as one
+  id, and said "That song is no longer in your library". It now lists
+  the songs, takes one choice of format for all, and exports each in
+  turn to files of its own, naming any it could not. For agents,
+  `chiptune_go_to` takes `ids` for the export page, and
+  `chiptune_export_song` exports all of the page's songs or the `ids`
+  named.
 - Chiptune Studio: Ctrl+Y redoes, as the Redo tooltip said it would. The
   tooltips of Save as File, Export Audio and Share no longer name keys:
   two of those did nothing here, and the third, E, picks the eraser.
