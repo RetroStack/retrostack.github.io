@@ -5,15 +5,20 @@
  * immediately — that is the one thing that lets someone who cannot read music
  * find the note they want by ear rather than by name.
  *
- * Rendered on the main thread rather than in the worker. An audition is a few
- * hundred milliseconds of one voice: at the fast tier that is a few hundred
- * thousand chip steps, well under a frame, and going through the worker would
- * add a round trip to the one interaction that must feel instant. It is the same
- * `SongRenderer` either way, so it sounds like what playback will sound like.
+ * Rendered on the main thread rather than in the worker: going through the
+ * worker would add a round trip to the one interaction that must feel instant.
+ * It is the same `SongRenderer` either way, so it sounds like what playback
+ * will sound like.
+ *
+ * It is rendered a short block at a time, and only as far as it is heard. The
+ * one-note song it plays is about three seconds long, most of that the time
+ * kept for a release to die away, and most sounds are over in half a second:
+ * rendering all of it for every click was millions of chip steps nobody heard.
  */
 
 import type { QualityTier } from "@/core/lib/audio/dsp";
-import { renderSongToBuffers } from "@/tools/chiptune/lib/audio/renderer";
+import { peakLevel } from "@/core/lib/audio/mix";
+import { SongRenderer } from "@/tools/chiptune/lib/audio/renderer";
 import { createNote, createPattern, createSong, createTrack, defaultChipConfig } from "@/tools/chiptune/lib/model/defaults";
 import type { EngineAudioContext } from "@/tools/chiptune/lib/playback/types";
 import type { ChipConfig, Instrument, Song } from "@/tools/chiptune/lib/types";
@@ -54,6 +59,43 @@ export function auditionSong(pitch: number | readonly number[], instrument: Inst
   });
 }
 
+/** How much is rendered at a time, before asking whether there is anything left to hear. */
+const BLOCK_SECONDS = 0.05;
+/** A block quieter than this throughout is silence: 90 dB under full scale. */
+const SILENCE = 10 ** (-90 / 20);
+
+/**
+ * Render an audition's song as far as it can be heard.
+ *
+ * Block by block, which the renderer makes the same sound as one pass, until
+ * the note has been let go and a whole block has come back silent. So every
+ * sample that could be heard is kept, and a sound with a long release is
+ * rendered for as long as it lasts.
+ */
+export function renderAudition(song: Song, sampleRate: number) {
+  const renderer = new SongRenderer(song, { sampleRate, quality: AUDITION_QUALITY });
+  const blockFrames = Math.max(1, Math.round(BLOCK_SECONDS * sampleRate));
+  const blocks: Array<{ left: Float32Array; right: Float32Array }> = [];
+
+  let frames = 0;
+  while (frames < renderer.totalFrames) {
+    const block = renderer.render(Math.min(blockFrames, renderer.totalFrames - frames));
+    blocks.push(block);
+    frames += block.left.length;
+    if (frames > renderer.songEndFrame && Math.max(peakLevel(block.left), peakLevel(block.right)) < SILENCE) break;
+  }
+
+  const left = new Float32Array(frames);
+  const right = new Float32Array(frames);
+  let at = 0;
+  for (const block of blocks) {
+    left.set(block.left, at);
+    right.set(block.right, at);
+    at += block.left.length;
+  }
+  return { left, right };
+}
+
 export interface AuditionPlayerOptions {
   /** Shared with the transport, so an audition uses the same output device. */
   getContext: () => EngineAudioContext | null;
@@ -81,8 +123,7 @@ export class AuditionPlayer {
     this.stop();
     this.sampleRate = context.sampleRate;
 
-    const song = auditionSong(pitch, instrument, chipConfig);
-    const block = renderSongToBuffers(song, { sampleRate: context.sampleRate, quality: AUDITION_QUALITY });
+    const block = renderAudition(auditionSong(pitch, instrument, chipConfig), context.sampleRate);
     if (block.left.length === 0) return;
 
     const buffer = context.createBuffer(2, block.left.length, context.sampleRate);

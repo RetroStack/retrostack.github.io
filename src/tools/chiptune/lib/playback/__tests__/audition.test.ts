@@ -1,4 +1,7 @@
-import { AUDITION_SECONDS, AuditionPlayer, auditionSong } from "../audition";
+import { AUDITION_SECONDS, AuditionPlayer, auditionSong, renderAudition } from "../audition";
+import { peakLevel } from "@/core/lib/audio/mix";
+import { SongRenderer } from "@/tools/chiptune/lib/audio/renderer";
+import type { SidInstrument } from "@/tools/chiptune/lib/types";
 import { FakeAudioContext, FakeSource } from "./fakes";
 import { renderSongToBuffers } from "@/tools/chiptune/lib/audio/renderer";
 import { AY_PRESETS, SID_PRESETS } from "@/tools/chiptune/lib/audio/instruments/presets";
@@ -139,5 +142,87 @@ describe("AuditionPlayer", () => {
 
     expect(connected).toHaveLength(1);
     expect(context.sources[0].startedAt).not.toBeNull();
+  });
+});
+
+/*
+ * Every click on a piano key, a drum cell or a preset rendered the whole of a
+ * one-note song before it played any of it: the note, and after it the time
+ * kept for a release to die away, about three seconds in all, on the main
+ * thread. Most sounds are over in half a second. An audition is now rendered
+ * a short block at a time and stops when the note has been let go and a block
+ * comes back silent.
+ */
+describe("renderAudition", () => {
+  const RATE = 8000;
+  const SILENT = 10 ** (-80 / 20);
+  /** The same song rendered straight through: as far as the audition went, then a second more. */
+  function straightThrough(song: ReturnType<typeof auditionSong>, frames: number) {
+    const renderer = new SongRenderer(song, { sampleRate: RATE, quality: "fast" });
+    return { same: renderer.render(frames), after: renderer.render(Math.min(RATE, renderer.totalFrames - frames)), totalFrames: renderer.totalFrames };
+  }
+
+  it.each([
+    ["an AY lead", AY_PRESETS[0]],
+    ["a SID lead", SID_PRESETS[0]],
+  ])("renders %s as far as it is heard, and no further", (_name, preset) => {
+    const song = auditionSong(60, preset);
+
+    const audition = renderAudition(song, RATE);
+    const whole = straightThrough(song, audition.left.length);
+
+    // Sample for sample the start of the whole render: nothing about the sound changes.
+    expect(Array.from(audition.left)).toEqual(Array.from(whole.same.left));
+    expect(Array.from(audition.right)).toEqual(Array.from(whole.same.right));
+    // Everything heard is in it: what the whole render has next is silence.
+    expect(peakLevel(whole.after.left)).toBeLessThan(SILENT);
+    // And it is a fraction of the three seconds it used to be.
+    expect(audition.left.length).toBeLessThan(whole.totalFrames / 2);
+    expect(audition.left.length / RATE).toBeGreaterThan(AUDITION_SECONDS);
+  });
+
+  it("goes on for as long as a slow release can be heard", () => {
+    // A release of about 1.5 s, where the lead's is a few tens of milliseconds.
+    const slow = { ...(SID_PRESETS[0] as SidInstrument), id: "slow", adsr: { attack: 0, decay: 0, sustain: 15, release: 11 } };
+
+    const quick = renderAudition(auditionSong(60, SID_PRESETS[0]), RATE);
+    const long = renderAudition(auditionSong(60, slow), RATE);
+
+    expect(long.left.length).toBeGreaterThan(quick.left.length + RATE / 2);
+    // Still sounding a second after the note was let go.
+    const from = Math.round((AUDITION_SECONDS + 0.9) * RATE);
+    expect(peakLevel(long.left.subarray(from, from + RATE / 10))).toBeGreaterThan(SILENT);
+  });
+
+});
+
+describe("AuditionPlayer — how much it renders for a click", () => {
+  /** The lengths of the buffers a player asks its context for. */
+  function played(pitch: number, preset: (typeof AY_PRESETS)[number]) {
+    const context = new FakeAudioContext();
+    const made: number[] = [];
+    const createBuffer = context.createBuffer.bind(context);
+    context.createBuffer = (channels: number, length: number) => {
+      made.push(length);
+      return createBuffer(channels, length);
+    };
+    new AuditionPlayer({ getContext: () => context }).play(pitch, preset);
+    return { made, sampleRate: context.sampleRate };
+  }
+
+  it("is the note and what is heard after it, not the three seconds of the song it is taken from", () => {
+    const { made, sampleRate } = played(60, AY_PRESETS[0]);
+    const whole = new SongRenderer(auditionSong(60, AY_PRESETS[0]), { sampleRate, quality: "fast" }).totalFrames;
+
+    expect(made).toHaveLength(1);
+    expect(whole / sampleRate).toBeGreaterThan(2.5);
+    expect(made[0] / sampleRate).toBeGreaterThan(AUDITION_SECONDS);
+    expect(made[0] / sampleRate).toBeLessThan(1);
+  });
+
+  it("is what renderAudition gives", () => {
+    const { made, sampleRate } = played(60, AY_PRESETS[0]);
+
+    expect(made).toEqual([renderAudition(auditionSong(60, AY_PRESETS[0]), sampleRate).left.length]);
   });
 });

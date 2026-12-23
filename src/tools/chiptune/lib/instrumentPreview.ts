@@ -6,8 +6,11 @@
  * instrument produces before you choose it. It is this tool's signature
  * interaction, and it transfers directly.
  *
- * Pure and synchronous: a preview is a fraction of a second of one voice at the
- * cheapest tier, which is well under a frame, so it does not need the worker.
+ * Pure and synchronous. A preview renders the whole of a one-note song, the
+ * note and the time kept for its release, about three seconds at a thumbnail's
+ * sample rate: the graph spans all of it, so none of it can be left out. That
+ * is not well under a frame, and the graph is mounted afresh each time a
+ * tooltip opens, so a picture is worked out once and kept.
  */
 
 import { renderSongToBuffers } from "@/tools/chiptune/lib/audio/renderer";
@@ -44,6 +47,24 @@ export function previewInstrument(
   const columns = Math.max(1, options.envelopeColumns ?? 48);
   const waveformSamples = Math.max(1, options.waveformSamples ?? 96);
 
+  // By what the picture is made from, not by which object brought it: a
+  // song's copy of a preset is the same instrument.
+  const key = JSON.stringify([instrument, chipConfig ?? null, columns, waveformSamples]);
+  const kept = previews.get(key);
+  if (kept) return kept;
+
+  const preview = renderPreview(instrument, chipConfig, columns, waveformSamples);
+  // The oldest goes first: a Map keeps its keys in the order they were added.
+  if (previews.size >= PREVIEWS_KEPT) previews.delete(previews.keys().next().value as string);
+  previews.set(key, preview);
+  return preview;
+}
+
+/** Pictures worked out so far. Every preset of both chips fits several times over. */
+const PREVIEWS_KEPT = 128;
+const previews = new Map<string, InstrumentPreview>();
+
+function renderPreview(instrument: Instrument, chipConfig: ChipConfig | undefined, columns: number, waveformSamples: number): InstrumentPreview {
   const song = auditionSong(PREVIEW_PITCH, instrument, chipConfig);
   const block = renderSongToBuffers(song, { sampleRate: PREVIEW_SAMPLE_RATE, quality: "fast" });
   const samples = block.left;

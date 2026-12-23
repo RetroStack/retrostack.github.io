@@ -1788,6 +1788,13 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune: clicking a piano key, a drum cell or a preset answers
+  sooner. Each click rendered about three seconds of sound before it
+  played any, though most sounds are over in half a second; it now
+  renders only as far as the sound can be heard. Measured here, a SID
+  note went from 2.7 s of work to under half a second, an AY note
+  from 270 ms to about 50. A preset's waveform picture is worked out
+  once, not on every hover.
 - Chiptune playback recovers after its render worker fails to start.
   The dead worker was kept, so the next Play showed Pause over
   silence; a new one is now made for the next attempt. A song that

@@ -60,3 +60,35 @@ describe("previewInstrument", () => {
     expect(PREVIEW_PITCH).toBe(60);
   });
 });
+
+/*
+ * A preview renders the whole of a one-note song, about three seconds of it,
+ * and the graph that shows it is mounted afresh each time a preset's tooltip
+ * opens. The same picture was worked out again on every hover.
+ */
+describe("previewInstrument — a picture worked out before", () => {
+  const lead = AY_PRESETS[0];
+
+  it("is handed back for the same instrument, however it arrives", () => {
+    const first = previewInstrument(lead);
+
+    // Not the same object: the same instrument, as a copy of a song's would be.
+    expect(previewInstrument(structuredClone(lead))).toBe(first);
+  });
+
+  it("is worked out anew for another instrument, chip or size", () => {
+    const first = previewInstrument(lead);
+
+    expect(previewInstrument({ ...lead, noiseEnabled: !lead.noiseEnabled })).not.toBe(first);
+    expect(previewInstrument(lead, { kind: "ay", variant: "ym2149", clockHz: 2_000_000, stereoMode: "abc" })).not.toBe(first);
+    expect(previewInstrument(lead, undefined, { envelopeColumns: 12 })).not.toBe(first);
+  });
+
+  it("is the same picture either way", () => {
+    const again = previewInstrument(structuredClone(lead), undefined, { envelopeColumns: 20, waveformSamples: 30 });
+
+    expect(again.envelope).toHaveLength(20);
+    expect(again.waveform).toHaveLength(30);
+    expect(again.peak).toBeGreaterThan(0);
+  });
+});
