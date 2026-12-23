@@ -1788,6 +1788,11 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Offline, opening another document in an editor opens the editor. The
+  service worker kept an editor's page under the address it was asked
+  for, document id included, so with the page stored for one document
+  a visit to another fell back to the homepage. It now answers from
+  the same page under any query before it falls back.
 - The screensaver's drive noise comes back after the tab was hidden.
   Hiding the tab pauses the run and lets go of the audio device, and
   only the start of a run took it back, so after Resume the run was

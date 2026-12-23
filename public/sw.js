@@ -351,6 +351,15 @@ async function networkFirst(event, request, cacheName) {
     // - a ROM example, a router payload, a JSON file - must get an error, not an
     // HTML document standing in for the bytes the caller asked for.
     if (request.mode === "navigate") {
+      // The same page under another query first. A page is one static file
+      // whatever its query: an editor reads `?id=` in the browser. Stored for
+      // one document, it is the page for every other, which used to land on
+      // the homepage offline.
+      const samePage = await caches.match(request, { cacheName, ignoreSearch: true });
+      if (samePage) {
+        return samePage;
+      }
+
       const fallback = await caches.match("/", { cacheName: PAGES_CACHE });
       if (fallback) {
         return fallback;

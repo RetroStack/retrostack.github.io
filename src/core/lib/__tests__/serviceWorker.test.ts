@@ -35,8 +35,24 @@ function makeRequest(path: string, options: { mode?: string; accept?: string } =
   };
 }
 
+/**
+ * What an entry is stored and found under: the path with its query, as the
+ * browser's Cache Storage has it. This stub used to drop the query, which made
+ * every `?id=` of a page one entry and hid that the worker treated them as
+ * different pages.
+ */
 function keyOf(request: StubRequest | string): string {
-  return typeof request === "string" ? new URL(request, ORIGIN).pathname : new URL(request.url).pathname;
+  const url = new URL(typeof request === "string" ? request : request.url, ORIGIN);
+  return url.pathname + url.search;
+}
+
+/** An entry for the request: its own, or with `ignoreSearch` the first of its path whatever the query. */
+function findIn(store: Map<string, Response> | undefined, request: StubRequest | string, ignoreSearch = false): Response | undefined {
+  const own = store?.get(keyOf(request));
+  if (own || !ignoreSearch || !store) return own;
+  const path = keyOf(request).split("?")[0];
+  for (const [key, response] of store) if (key.split("?")[0] === path) return response;
+  return undefined;
 }
 
 /** An in-memory Cache Storage that records what the worker stores where. */
@@ -69,8 +85,8 @@ function createCaches() {
             store.set(keyOf(url), response);
           }
         },
-        async match(request: StubRequest | string) {
-          return store.get(keyOf(request));
+        async match(request: StubRequest | string, options?: { ignoreSearch?: boolean }) {
+          return findIn(store, request, options?.ignoreSearch);
         },
         async keys() {
           return [...store.keys()].map((pathname) => ({ url: ORIGIN + pathname }));
@@ -80,10 +96,10 @@ function createCaches() {
         },
       };
     },
-    async match(request: StubRequest | string, options?: { cacheName?: string }) {
+    async match(request: StubRequest | string, options?: { cacheName?: string; ignoreSearch?: boolean }) {
       const names = options?.cacheName ? [options.cacheName] : [...stores.keys()];
       for (const name of names) {
-        const hit = stores.get(name)?.get(keyOf(request));
+        const hit = findIn(stores.get(name), request, options?.ignoreSearch);
         if (hit) return hit;
       }
       return undefined;
@@ -409,6 +425,65 @@ describe("public/sw.js", () => {
 
       expect(await caches.keys()).toEqual(expect.arrayContaining(["retrostack-meta", "retrostack-static", "retrostack-pages-buildB"]));
       expect(await caches.keys()).not.toContain("retrostack-pages-buildA");
+    });
+  });
+
+  /*
+   * An editor's page is one static file whatever document it opens: the id
+   * is in the query and read in the browser. The worker stores a page under
+   * the address it was asked for, and looked it up by that address alone, so
+   * offline it had the page for `?id=A` and none for `?id=B`: opening another
+   * document landed on the homepage.
+   */
+  describe("an offline navigation to another document on a page it has", () => {
+    const EDIT = "/tools/chiptune-studio/edit/";
+    const navigate = (path: string) => dispatchFetch(makeRequest(path, { mode: "navigate", accept: "text/html" }));
+
+    /** Online visits to these addresses, then the network gone. */
+    async function visitedThenOffline(...paths: string[]) {
+      loadWorker();
+      await install();
+      for (const path of paths) await navigate(path);
+      fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+    }
+
+    it("answers with that page, not with the homepage", async () => {
+      await visitedThenOffline(`${EDIT}?id=A`);
+
+      const { response } = await navigate(`${EDIT}?id=B`);
+
+      expect(response?.status).toBe(200);
+      expect(await response!.text()).toBe(`body of ${EDIT}?id=A`);
+    });
+
+    it("answers with the page for that very address where it has it", async () => {
+      await visitedThenOffline(`${EDIT}?id=A`, `${EDIT}?id=B`);
+
+      expect(await (await navigate(`${EDIT}?id=B`)).response!.text()).toBe(`body of ${EDIT}?id=B`);
+    });
+
+    it("answers the page asked for with no query from one stored with a query", async () => {
+      await visitedThenOffline(`${EDIT}?id=A`);
+
+      expect(await (await navigate(EDIT)).response!.text()).toBe(`body of ${EDIT}?id=A`);
+    });
+
+    it("still falls back to the homepage for a page it has never seen", async () => {
+      await visitedThenOffline(`${EDIT}?id=A`);
+
+      expect(await (await navigate("/tools/binary-rom-editor/edit/?id=B")).response!.text()).toBe("body of /");
+    });
+
+    // Only a page is the same whatever its query. A data file asked for with another query is another file.
+    it("does not answer a request for data with what it stored under another query", async () => {
+      loadWorker();
+      await install();
+      await dispatchFetch(makeRequest("/data/corpus/index.json?v=1"));
+      fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+
+      const { response } = await dispatchFetch(makeRequest("/data/corpus/index.json?v=2"));
+
+      expect(response?.status).toBe(503);
     });
   });
 
