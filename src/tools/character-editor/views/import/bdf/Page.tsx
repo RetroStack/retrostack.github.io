@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useCallback, useMemo } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Header } from "@/layout/views/Header";
 import { Footer } from "@/layout/views/Footer";
@@ -13,10 +12,7 @@ import { CharacterPreview } from "@/tools/character-editor/components/character/
 import { ImportStepIndicator } from "@/core/components/wizard/ImportStepIndicator";
 import { FileDropZone } from "@/core/components/FileDropZone";
 import { MetadataStep } from "@/tools/character-editor/components/import/MetadataStep";
-import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
-import { useToolEditorReturn } from "@/core/hooks/useToolContext";
-import { importedSet } from "@/tools/character-editor/lib/library/newSets";
-import { saveUnderFreeName } from "@/tools/character-editor/lib/library/setActions";
+import { useImportWizardState } from "@/tools/character-editor/hooks/useImportWizardState";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
 import { importBdf } from "@/tools/character-editor/lib/agent/imports";
@@ -31,8 +27,7 @@ import {
   getBdfCodeRange,
 } from "@/tools/character-editor/lib/import/bdfImport";
 import { errorMessage } from "@/core/lib/errors";
-
-type WizardStep = 1 | 2 | 3;
+import { createDefaultConfig } from "@/tools/character-editor/lib/types";
 
 const STEP_LABELS = ["Upload", "Configure", "Metadata"];
 
@@ -40,21 +35,34 @@ const STEP_LABELS = ["Upload", "Configure", "Metadata"];
  * BDF font import view - Import characters from X11 BDF font files
  */
 export function Page() {
-  const router = useRouter();
-  const { save, nameExists } = useCharacterLibrary();
-  const { buildEditorReturnParams } = useToolEditorReturn();
-  const editorParams = buildEditorReturnParams();
-  const importHubUrl = editorParams
-    ? `/tools/character-rom-editor/import?${editorParams}`
-    : "/tools/character-rom-editor/import";
+  // The wizard's steps, the set's details and the save, as every import page has them.
+  const {
+    step,
+    handleNext,
+    handleBack,
+    metadata: { name, description, manufacturer, system, chip, locale, source, tags },
+    setName,
+    setDescription,
+    setManufacturer,
+    setSystem,
+    setChip,
+    setLocale,
+    setSource,
+    setTags,
+    saving,
+    saveError,
+    handleSave: saveSet,
+    importHubUrl,
+    isMetadataValid,
+    save,
+    nameExists,
+    router,
+  } = useImportWizardState({ origin: "font" });
 
-  // Current step
   useAgentTools(IMPORT_BDF_SPECS, {
     charrom_import_bdf: (input) => importBdf(input, { save, nameExists, push: router.push }),
     charrom_go_to: charromGoToBinding(router.push),
   });
-
-  const [step, setStep] = useState<WizardStep>(1);
 
   // Step 1: File state
   const [file, setFile] = useState<File | null>(null);
@@ -64,20 +72,6 @@ export function Page() {
 
   // Step 2: Import options
   const [options, setOptions] = useState<BdfImportOptions>(getDefaultBdfImportOptions());
-
-  // Step 3: Metadata state
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [manufacturer, setManufacturer] = useState("");
-  const [system, setSystem] = useState("");
-  const [chip, setChip] = useState("");
-  const [locale, setLocale] = useState("");
-  const [source, setSource] = useState("");
-  const [tags, setTags] = useState<string[]>([]);
-
-  // Saving state
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Parse result
   const parseResult = useMemo(() => {
@@ -94,7 +88,7 @@ export function Page() {
   // Step validation
   const canProceedStep1 = font !== null && !loading;
   const canProceedStep2 = parseResult && parseResult.characters.length > 0;
-  const canProceedStep3 = name.trim().length > 0;
+  const canProceedStep3 = isMetadataValid;
   const canSave = canProceedStep1 && canProceedStep2 && canProceedStep3;
 
   // Handle file selection
@@ -120,52 +114,11 @@ export function Page() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [setName]);
 
-  const handleNext = useCallback(() => {
-    if (step < 3) {
-      setStep((step + 1) as WizardStep);
-    }
-  }, [step]);
-
-  const handleBack = useCallback(() => {
-    if (step > 1) {
-      setStep((step - 1) as WizardStep);
-    }
-  }, [step]);
-
-  const handleSave = useCallback(
-    async (openEditor: boolean = false) => {
-      if (!parseResult || !name.trim()) {
-        setSaveError("Please provide a name for the character set");
-        return;
-      }
-
-      try {
-        setSaving(true);
-        setSaveError(null);
-
-        const characterSet = importedSet(
-          { name, description, source, manufacturer, system, chip, locale, tags },
-          "font",
-          parseResult.characters,
-          parseResult.config,
-        );
-        const { id } = await saveUnderFreeName({ save, nameExists }, characterSet);
-
-        if (openEditor) {
-          router.push(`/tools/character-rom-editor/edit?id=${id}`);
-        } else {
-          router.push("/tools/character-rom-editor");
-        }
-      } catch (e) {
-        setSaveError(errorMessage(e, "Failed to save character set"));
-      } finally {
-        setSaving(false);
-      }
-    },
-    [parseResult, name, description, source, manufacturer, system, chip, locale, tags, save, nameExists, router],
-  );
+  // Save is offered only once there are characters to save; the hook checks
+  // the name and the characters again, and says which of the two is missing.
+  const handleSave = (openEditor: boolean = false) => saveSet(parseResult?.characters ?? [], parseResult?.config ?? createDefaultConfig(), openEditor);
 
   return (
     <div className="min-h-screen flex flex-col safe-top">

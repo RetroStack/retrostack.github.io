@@ -11,24 +11,16 @@ import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useCharacterLibrary } from "./useCharacterLibrary";
 import { useToolEditorReturn } from "@/core/hooks/useToolContext";
+import { useMetadataFormState, type MetadataFormValues } from "@/core/hooks/useMetadataFormState";
 import { importedSet } from "@/tools/character-editor/lib/library/newSets";
-import { saveUnderFreeName } from "@/tools/character-editor/lib/library/setActions";
+import { CHARACTER_EDITOR_PATH, editHref, saveUnderFreeName } from "@/tools/character-editor/lib/library/setActions";
 import { CharacterSetConfig, Character, CharacterSet, CharacterSetOrigin } from "@/tools/character-editor/lib/types";
 import { errorMessage } from "@/core/lib/errors";
 
 export type WizardStep = 1 | 2 | 3;
 
 /** Common metadata state for imports */
-export interface ImportMetadataState {
-  name: string;
-  description: string;
-  manufacturer: string;
-  system: string;
-  chip: string;
-  locale: string;
-  source: string;
-  tags: string[];
-}
+export type ImportMetadataState = MetadataFormValues;
 
 /** Options for the import wizard hook */
 export interface UseImportWizardStateOptions {
@@ -124,22 +116,14 @@ export function useImportWizardState(options: UseImportWizardStateOptions): UseI
   const { save, nameExists } = useCharacterLibrary();
   const { buildEditorReturnParams } = useToolEditorReturn();
   const editorParams = buildEditorReturnParams();
-  const importHubUrl = editorParams
-    ? `/tools/character-rom-editor/import?${editorParams}`
-    : "/tools/character-rom-editor/import";
+  const importHubUrl = editorParams ? `${CHARACTER_EDITOR_PATH}/import?${editorParams}` : `${CHARACTER_EDITOR_PATH}/import`;
 
   // Step state
   const [step, setStep] = useState<WizardStep>(1);
 
   // Metadata state
-  const [name, setName] = useState(initialName);
-  const [description, setDescription] = useState("");
-  const [manufacturer, setManufacturer] = useState("");
-  const [system, setSystem] = useState("");
-  const [chip, setChip] = useState("");
-  const [locale, setLocale] = useState("");
-  const [source, setSource] = useState("");
-  const [tags, setTags] = useState<string[]>([]);
+  const { values: metadata, ...metadataSetters } = useMetadataFormState({ name: initialName });
+  const { name } = metadata;
 
   // Saving state
   const [saving, setSaving] = useState(false);
@@ -178,21 +162,17 @@ export function useImportWizardState(options: UseImportWizardStateOptions): UseI
         setSaving(true);
         setSaveError(null);
 
-        const characterSet = importedSet({ name, description, source, manufacturer, system, chip, locale, tags }, origin, characters, config);
+        const characterSet = importedSet(metadata, origin, characters, config);
         const { id } = await saveUnderFreeName({ save, nameExists }, characterSet);
 
-        if (openEditor) {
-          router.push(`/tools/character-rom-editor/edit?id=${id}`);
-        } else {
-          router.push("/tools/character-rom-editor");
-        }
+        router.push(openEditor ? editHref(id) : CHARACTER_EDITOR_PATH);
       } catch (e) {
         setSaveError(errorMessage(e, "Failed to save character set"));
       } finally {
         setSaving(false);
       }
     },
-    [name, description, source, manufacturer, system, chip, locale, tags, origin, save, nameExists, router],
+    [name, metadata, origin, save, nameExists, router],
   );
 
   return {
@@ -203,24 +183,8 @@ export function useImportWizardState(options: UseImportWizardStateOptions): UseI
     handleBack,
 
     // Metadata
-    metadata: {
-      name,
-      description,
-      manufacturer,
-      system,
-      chip,
-      locale,
-      source,
-      tags,
-    },
-    setName,
-    setDescription,
-    setManufacturer,
-    setSystem,
-    setChip,
-    setLocale,
-    setSource,
-    setTags,
+    metadata,
+    ...metadataSetters,
 
     // Saving
     saving,

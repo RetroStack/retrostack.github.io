@@ -2651,3 +2651,9 @@ Landed early, as the part needed before Phase 2:
   is not there says so, a save where there is no database fails
   instead of doing nothing, and a database without the index is
   still read. One suite holds all three stores to the same contract.
+- The Character ROM Editor's import pages (BDF, PSF, binary, font,
+  image) each declared the same eight details of a set, the same
+  saving state and the same save. They use `useImportWizardState`
+  now, as the text import always did, built on a shared
+  `useMetadataFormState`. A save with nothing to save says "No
+  characters to save" where the pages' own copy blamed the name.
