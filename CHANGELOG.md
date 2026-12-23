@@ -2230,4 +2230,6 @@ Landed early, as the part needed before Phase 2:
   since they were written, and only tests still called the older
   functions. The one guard they carried that the live path lacked, a
   truncated image downloading at its truncated size, now tests the
-  export builder.
+  export builder. Fifteen helpers of that engine that only tests
+  called go with it, a second ROM colour palette among them that
+  differed from the one the wizard shows.

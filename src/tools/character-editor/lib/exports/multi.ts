@@ -1,8 +1,9 @@
 /**
  * Multi-ROM Export Types and Utilities
  *
- * Types, color palette, and export utilities for exporting multiple ROMs
- * as a single combined binary file.
+ * The entry and option types of a multi-ROM export, and the slot helpers the
+ * layout modes share: slot counts and assignments, sizes and their labels.
+ * The images themselves are built in `multiModes.ts`.
  *
  * @module lib/character-editor/exports/multi
  */
@@ -22,31 +23,6 @@ export {
   type SplitPreviewInfo,
 } from "./multiPreview";
 export { generateBinaryByMode, calculateTotalSizeByMode } from "./multiModes";
-
-/**
- * Color palette for ROM identification in the visual preview.
- * 10 distinct colors that work well on dark backgrounds.
- */
-export const ROM_COLORS = [
-  "#ff2a6d", // retro-pink
-  "#00f5ff", // retro-cyan
-  "#9d4edd", // retro-violet
-  "#ffb800", // retro-amber
-  "#4ade80", // green-400
-  "#f472b6", // pink-400
-  "#38bdf8", // sky-400
-  "#fb923c", // orange-400
-  "#a78bfa", // violet-400
-  "#34d399", // emerald-400
-] as const;
-
-/**
- * Get a color for a ROM at a specific index.
- * Cycles through the palette for indices beyond 10.
- */
-export function getRomColor(index: number): string {
-  return ROM_COLORS[index % ROM_COLORS.length];
-}
 
 /**
  * Represents a single ROM entry in the multi-ROM export list
@@ -94,13 +70,6 @@ export interface MultiArrangementOptions {
 }
 
 /**
- * Preview options for address display
- */
-export interface MultiPreviewOptions {
-  addressFormat: "dec" | "bin";
-}
-
-/**
  * Block info for visual preview
  */
 export interface RomBlock {
@@ -125,39 +94,6 @@ export interface RomBlock {
 }
 
 /**
- * Default binary options
- */
-export function getDefaultBinaryOptions(): MultiBinaryOptions {
-  return {
-    padding: "right",
-    bitDirection: "msb",
-    byteOrder: "big",
-  };
-}
-
-/**
- * Default arrangement options
- */
-export function getDefaultArrangementOptions(): MultiArrangementOptions {
-  return {
-    useFixedSize: false,
-    fixedSlotSize: 2048, // 2K default
-    fillerByte: 0x00,
-    addressingDirection: "lsb",
-    invertAddressBits: false,
-  };
-}
-
-/**
- * Default preview options
- */
-export function getDefaultPreviewOptions(): MultiPreviewOptions {
-  return {
-    addressFormat: "dec",
-  };
-}
-
-/**
  * Common fixed slot size presets in bytes
  */
 export const FIXED_SIZE_PRESETS = [
@@ -178,15 +114,6 @@ export const FILLER_BYTE_PRESETS = [
   { value: 0x00, label: "$00 (Zero)" },
   { value: 0xff, label: "$FF (Erased)" },
 ] as const;
-
-/**
- * Calculate the size of a ROM in bytes based on its characters and config
- */
-export function calculateRomSize(characters: Character[], config: CharacterSetConfig): number {
-  const bytesPerLine = Math.ceil(config.width / 8);
-  const bytesPerChar = bytesPerLine * config.height;
-  return characters.length * bytesPerChar;
-}
 
 /**
  * Number of slots the image needs for `romCount` ROMs.
@@ -325,20 +252,6 @@ export function calculateSlotAssignments(
 }
 
 /**
- * Format an address based on the selected format
- */
-export function formatAddress(address: number, format: MultiPreviewOptions["addressFormat"]): string {
-  switch (format) {
-    case "dec":
-      return address.toString();
-    case "bin":
-      return "%" + address.toString(2).padStart(16, "0");
-    default:
-      return address.toString();
-  }
-}
-
-/**
  * Format byte size for display
  */
 export function formatByteSize(bytes: number): string {
@@ -351,44 +264,6 @@ export function formatByteSize(bytes: number): string {
     const mb = bytes / (1024 * 1024);
     return mb % 1 === 0 ? `${mb} MB` : `${mb.toFixed(1)} MB`;
   }
-}
-
-/**
- * Generate a suggested filename for multi-ROM export
- */
-export function generateMultiRomFilename(roms: RomEntry[]): string {
-  if (roms.length === 0) {
-    return "multi-rom.bin";
-  }
-
-  if (roms.length === 1) {
-    const name = roms[0].name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "");
-    return `${name || "rom"}.bin`;
-  }
-
-  // Use first ROM name + count
-  const firstName = roms[0].name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return `${firstName || "rom"}-multi-${roms.length}.bin`;
-}
-
-/**
- * Create a download blob from binary data
- */
-export function createMultiRomBlob(data: Uint8Array): Blob {
-  // Copy rather than reaching for .buffer. A Uint8Array can be a *view* over a
-  // larger buffer - generateMirroredBinary returns subarray(0, targetSize)
-  // when truncation is enabled - and .buffer discards byteOffset and
-  // byteLength, so the Blob would contain the whole underlying buffer. The
-  // user asked for a truncated ROM, the toast reported the truncated size, and
-  // the file on disk was the full untruncated one.
-  const copy = new Uint8Array(data);
-  return new Blob([copy.buffer], { type: "application/octet-stream" });
 }
 
 /**
@@ -423,58 +298,6 @@ export function reverseBits(value: number, bitCount: number): number {
 }
 
 /**
- * Generate bit-reversal permutation indices for MSB addressing
- * For n ROMs, returns an array where result[i] is the position for ROM i
- */
-export function getBitReversalOrder(romCount: number): number[] {
-  if (romCount <= 1) return [0];
-
-  const bitCount = getRomSelectionBitCount(romCount);
-  const order: number[] = [];
-
-  for (let i = 0; i < romCount; i++) {
-    order.push(reverseBits(i, bitCount));
-  }
-
-  return order;
-}
-
-/**
- * Get the bit position where ROM selection starts (slot size determines this)
- */
-export function getRomSelectionBitStart(slotSize: number): number {
-  return Math.ceil(Math.log2(slotSize));
-}
-
-/**
- * Format the ROM index as selection bits
- * @param romIndex - Index of the ROM (0, 1, 2, ...)
- * @param totalRoms - Total number of ROMs
- * @param format - "dec" or "bin"
- * @param invert - Invert the bits for negative logic (active-low)
- */
-export function formatRomSelectionBits(
-  romIndex: number,
-  totalRoms: number,
-  format: "dec" | "bin",
-  invert: boolean = false
-): string {
-  const bitCount = getRomSelectionBitCount(totalRoms);
-
-  // Apply inversion: flip all bits within the bit count
-  let value = romIndex;
-  if (invert && bitCount > 0) {
-    const mask = (1 << bitCount) - 1; // e.g., for 2 bits: 0b11
-    value = (~romIndex) & mask; // Invert and mask to bit count
-  }
-
-  if (format === "dec") {
-    return value.toString();
-  }
-  return value.toString(2).padStart(bitCount, "0");
-}
-
-/**
  * Generate slot size options based on the largest ROM
  * Options start at the minimum size needed to fit the largest ROM
  * and double up to a reasonable maximum (64KB)
@@ -501,32 +324,4 @@ export function generateSlotSizeOptions(roms: RomEntry[]): { value: number; labe
   }
 
   return options;
-}
-
-/**
- * Check if any ROM needs filler bytes (ROM size < slot size)
- */
-export function needsFillerBytes(
-  roms: RomEntry[],
-  arrangementOptions: MultiArrangementOptions
-): boolean {
-  if (!arrangementOptions.useFixedSize) return false;
-  return roms.some((rom) => rom.size < arrangementOptions.fixedSlotSize);
-}
-
-/**
- * Format the ROM selection address bits description
- * Returns a string like "A11-A12" for the address bits used for ROM selection
- */
-export function formatRomSelectionBitsRange(
-  slotSize: number,
-  romCount: number
-): string {
-  if (romCount <= 1) return "";
-  const startBit = getRomSelectionBitStart(slotSize);
-  const bitCount = getRomSelectionBitCount(romCount);
-  if (bitCount === 1) {
-    return `A${startBit}`;
-  }
-  return `A${startBit}-A${startBit + bitCount - 1}`;
 }

@@ -14,7 +14,7 @@ import {
   calculateTotalSizeByMode,
 } from "../multiModes";
 import type { RomEntry, MultiBinaryOptions } from "../multi";
-import { getRomColor } from "../multi";
+import { getRomColor } from "../wizardTypes";
 import type {
   LayoutOptions,
   SlotLayoutOptions,
@@ -25,7 +25,6 @@ import type {
   SplitLayoutOptions,
 } from "../multiTypes";
 import type { CharacterSetConfig, Character } from "../../types";
-import { createMultiRomBlob } from "@/tools/character-editor/lib/exports/multi";
 import { calculateSlotBlocks, calculateBankedBlocks } from "../multiPreview";
 
 // Helper to create a simple character
@@ -71,7 +70,7 @@ function createRomEntry(
     characters,
     config,
     size: characterCount * bytesPerChar,
-    color: getRomColor(colorIndex),
+    color: getRomColor(colorIndex).value,
   };
 }
 
@@ -558,39 +557,6 @@ describe("calculateTotalSizeByMode", () => {
     };
     const size = calculateTotalSizeByMode(roms, options);
     expect(size).toBe(8); // 4 words * 2 bytes (split doesn't change total)
-  });
-});
-
-describe("mirrored export truncation reaches the file", () => {
-  it("truncates the ROM when truncateToTarget is set", () => {
-    const rom = new Uint8Array(64).fill(0xaa);
-    const truncated = rom.subarray(0, 16);
-
-    expect(truncated.length).toBe(16);
-    // A subarray is a view: .buffer is still the full 64 bytes. Building a Blob
-    // from .buffer therefore wrote the untruncated ROM while the UI reported
-    // the truncated length.
-    expect(truncated.buffer.byteLength).toBe(64);
-  });
-
-  it("writes only the truncated bytes into the download blob", () => {
-    const rom = new Uint8Array(64);
-    for (let i = 0; i < 64; i++) rom[i] = i;
-    const truncated = rom.subarray(0, 16);
-
-    const blob = createMultiRomBlob(truncated);
-
-    // Size is the whole bug: this produced a 64-byte file while the UI
-    // reported 16.
-    expect(blob.size).toBe(16);
-  });
-
-  it("writes a full array unchanged", () => {
-    const rom = new Uint8Array([1, 2, 3, 4]);
-
-    const blob = createMultiRomBlob(rom);
-
-    expect(blob.size).toBe(4);
   });
 });
 
