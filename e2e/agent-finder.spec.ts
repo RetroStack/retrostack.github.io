@@ -1,13 +1,14 @@
 import { expect, test } from "./support/fixtures";
 import { gotoSettled } from "./support/settle";
 import { callAgentTool, installWebMcp, waitForAgentTools } from "./support/webmcp";
+import { chromiumOnly } from "./support/projects";
 
 /** The Substitution Finder's agent tools in the browser, through WebMCP, over the real footprint table. */
 
 const TOOLS = ["finder_choose_part", "finder_get_substitutes", "finder_search_parts", "finder_set_options"];
 
 test.beforeEach(async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "chromium", "WebMCP ships in Chromium");
+  chromiumOnly(testInfo, "WebMCP ships in Chromium");
   await installWebMcp(page);
   await gotoSettled(page, "/tools/substitute-finder/");
   await waitForAgentTools(page, TOOLS);

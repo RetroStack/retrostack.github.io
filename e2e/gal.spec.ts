@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { gal } from "./support/importedTools";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * The GAL editor accepted an autocomplete suggestion when the user pressed Enter,
@@ -66,7 +67,7 @@ function offeredSuggestion(page: import("@playwright/test").Page) {
  */
 test.describe("GAL editor", () => {
   test("Enter breaks the line instead of accepting a suggestion", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "a Monaco option; one engine settles it");
+    chromiumOnly(testInfo, "a Monaco option; one engine settles it");
 
     await gal.goto(page);
     await gal.loadExample(page, /4-Bit Counter/i);
@@ -93,7 +94,7 @@ test.describe("GAL editor", () => {
   });
 
   test("Tab still accepts a suggestion", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "a Monaco option; one engine settles it");
+    chromiumOnly(testInfo, "a Monaco option; one engine settles it");
 
     await gal.goto(page);
     await gal.loadExample(page, /4-Bit Counter/i);

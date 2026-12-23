@@ -3,6 +3,7 @@ import { IDE_SPECS } from "@/tools/ide/lib/agent/ide/specs";
 import { ide } from "./support/importedTools";
 import { gotoSettled } from "./support/settle";
 import { callAgentTool, installWebMcp, listAgentTools, waitForAgentTools } from "./support/webmcp";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * The Assembly IDE's agent tools in the browser, called through WebMCP as a
@@ -16,7 +17,7 @@ const IDE_TOOLS = IDE_SPECS.map((spec) => spec.name);
 const PROGRAM = ["    ORG 0000H", "START:", "    MVI A,42H", "    STA 0100H", "    HLT", ""].join("\n");
 
 test.beforeEach(async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "chromium", "WebMCP ships in Chromium");
+  chromiumOnly(testInfo, "WebMCP ships in Chromium");
   await installWebMcp(page);
   await page.addInitScript(() => {
     if (!localStorage.getItem("retro-asm-ide:settings")) {

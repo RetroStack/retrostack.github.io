@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { logic } from "./support/importedTools";
 import { expectNoHorizontalOverflow, PHONE, TABLET } from "./support/layout";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * The Logic Simulator had no drawing surface on a phone.
@@ -162,7 +163,7 @@ test.describe("Logic tool rails on a short window", () => {
     { width: 375, height: 667 },
   ]) {
     test(`every action can be scrolled to at ${viewport.width}×${viewport.height}`, async ({ page }, testInfo) => {
-      test.skip(testInfo.project.name !== "chromium", "wheel scrolling is measured once, in a desktop browser");
+      chromiumOnly(testInfo, "wheel scrolling is measured once, in a desktop browser");
       await page.setViewportSize(viewport);
       await logic.goto(page);
 
@@ -179,7 +180,7 @@ test.describe("Logic tool rails on a short window", () => {
     });
 
     test(`a rail's menu opens whole, not cut off by the rail, at ${viewport.width}×${viewport.height}`, async ({ page }, testInfo) => {
-      test.skip(testInfo.project.name !== "chromium", "measured once, in a desktop browser");
+      chromiumOnly(testInfo, "measured once, in a desktop browser");
       await page.setViewportSize(viewport);
       await logic.goto(page);
 

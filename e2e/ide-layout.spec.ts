@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { ide } from "./support/importedTools";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * IDE toolbar controls were unreachable below about 1400px.
@@ -21,7 +22,7 @@ test.describe("IDE toolbar reachability", () => {
   test("every control is on screen at every width", async ({ page }, testInfo) => {
     // One project: this sets five widths of its own, so a device profile has
     // nothing to add, and booting the IDE is expensive.
-    test.skip(testInfo.project.name !== "chromium", "sets its own widths; one project is enough");
+    chromiumOnly(testInfo, "sets its own widths; one project is enough");
 
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
@@ -72,7 +73,7 @@ test.describe("IDE toolbar reachability", () => {
  */
 test.describe("IDE emulator screen", () => {
   test("fits its panel instead of being clipped", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "sets its own widths; one project is enough");
+    chromiumOnly(testInfo, "sets its own widths; one project is enough");
 
     for (const width of [1920, 1600, 1280] as const) {
       await page.setViewportSize({ width, height: 1000 });

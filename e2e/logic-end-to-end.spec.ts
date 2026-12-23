@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { settle } from "./support/settle";
 import { logic } from "./support/importedTools";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * The Logic Simulator, driven the way a person uses it.
@@ -81,7 +82,7 @@ async function buildLitLed(page: Page): Promise<void> {
 
 test.describe("Logic editor circuit", () => {
   test("wires a source to an indicator and runs it", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await logic.goto(page);
     await buildLitLed(page);
@@ -107,7 +108,7 @@ test.describe("Logic editor circuit", () => {
   });
 
   test("a click on a pin's own stub starts a wire from it", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await logic.goto(page);
     await placeDevice(page, "VCC (High)", VCC.x, VCC.y);
@@ -122,7 +123,7 @@ test.describe("Logic editor circuit", () => {
   });
 
   test("a click on a device's body still selects the device", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await logic.goto(page);
     await placeDevice(page, "VCC (High)", VCC.x, VCC.y);
@@ -140,7 +141,7 @@ test.describe("Logic editor circuit", () => {
   });
 
   test("in Debug, a click on a pin's own stub highlights the pin for a sniffer", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await logic.goto(page);
     await buildLitLed(page);
@@ -155,7 +156,7 @@ test.describe("Logic editor circuit", () => {
   });
 
   test("moving a device re-routes its wire", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await logic.goto(page);
     await buildLitLed(page);
@@ -179,7 +180,7 @@ test.describe("Logic editor circuit", () => {
   });
 
   test("a device let go of outside the canvas stays where it was let go", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await logic.goto(page);
     await buildLitLed(page);
@@ -204,7 +205,7 @@ test.describe("Logic editor circuit", () => {
   });
 
   test("Add Device places a device when the Pan mouse mode was on", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await logic.goto(page);
     await page.getByRole("button", { name: "Pan", exact: true }).click();
@@ -218,7 +219,7 @@ test.describe("Logic editor circuit", () => {
   });
 
   test("aligning two devices re-routes their wires", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await logic.goto(page);
     await buildLitLed(page);
@@ -277,7 +278,7 @@ test.describe("Logic editor circuit", () => {
  */
 test.describe("Logic device showcase", () => {
   test("every device's demo parses", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "walks the whole catalogue");
+    chromiumOnly(testInfo, "walks the whole catalogue");
     test.setTimeout(300_000);
 
     await logic.gotoDevices(page);
@@ -305,7 +306,7 @@ test.describe("Logic device showcase", () => {
   });
 
   test("a device's demo draws its wiring", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await logic.gotoDevices(page);
 
@@ -318,7 +319,7 @@ test.describe("Logic device showcase", () => {
   });
 
   test("wires carry the signal's colour, not one flat grey", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await logic.gotoDevices(page);
 

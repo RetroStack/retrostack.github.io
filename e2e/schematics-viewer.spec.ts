@@ -19,6 +19,7 @@ import {
   type PaneName,
 } from "./support/schematics";
 import { pinTheme } from "./support/theme";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * The KiCad Viewer, driven as a user drives it: the original app's browser tests, ported, and the
@@ -29,7 +30,7 @@ test.describe.configure({ mode: "serial" });
 test.use({ viewport: { width: 1600, height: 900 } });
 
 test.beforeEach(async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "chromium", "one project is enough");
+  chromiumOnly(testInfo, "one project is enough");
   await prepareViewer(page);
 });
 

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { suppressStorageInfoToast } from "./support/firstRunOverlays";
 import { gotoSettled } from "./support/settle";
 import { schematicCanvas } from "./support/schematics";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * The TRS-80 Model I system page: its sections, its board cards into the KiCad Viewer, and the
@@ -25,7 +26,7 @@ test.describe("the TRS-80 Model I page", () => {
   });
 
   test("opens a board in the KiCad Viewer from its card", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
     await gotoSettled(page, PAGE);
     await page.getByRole("link", { name: "Open in the KiCad Viewer: TRS-80 Model I Rev G" }).click();
     await expect(page).toHaveURL(/\/tools\/schematics\/trs80-model-i-g-e1\/?$/);
@@ -33,7 +34,7 @@ test.describe("the TRS-80 Model I page", () => {
   });
 
   test("opens every link off the site in a new tab, without an opener", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
     await gotoSettled(page, PAGE);
     const external = await page.locator('main a[href^="https://"]').all();
     expect(external.length).toBeGreaterThan(40);

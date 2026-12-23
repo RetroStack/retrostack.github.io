@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./support/fixtures";
 import { gotoSettled } from "./support/settle";
 import { callAgentTool, installWebMcp, listAgentTools, waitForAgentTools } from "./support/webmcp";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * Chiptune Studio's agent tools in the browser, called through WebMCP as a
@@ -28,7 +29,7 @@ async function listSongs(page: Page): Promise<Listed> {
 }
 
 test.beforeEach(async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "chromium", "WebMCP ships in Chromium");
+  chromiumOnly(testInfo, "WebMCP ships in Chromium");
   await installWebMcp(page);
 });
 

@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./support/fixtures";
 import { gotoSettled } from "./support/settle";
 import { callAgentTool, installWebMcp, listAgentTools, waitForAgentTools } from "./support/webmcp";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * The Logic Simulator's agent tools in the browser, called through WebMCP as
@@ -72,7 +73,7 @@ const ledInput = async (page: Page) =>
   ((await call(page, "logic_read_signals", { devices: ["D3"] })).devices as { pins: Record<string, string> }[])[0]!.pins.IN;
 
 test.beforeEach(async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "chromium", "WebMCP ships in Chromium");
+  chromiumOnly(testInfo, "WebMCP ships in Chromium");
   await installWebMcp(page);
 });
 

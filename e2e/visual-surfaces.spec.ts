@@ -22,6 +22,7 @@ import { REV_G, inspector, openViewer, paneBar, search } from "./support/schemat
 import { gotoSettled, settleForScreenshot } from "./support/settle";
 import { pinTheme } from "./support/theme";
 import { callAgentTool, installWebMcp, waitForAgentTools } from "./support/webmcp";
+import { chromiumOnly } from "./support/projects";
 
 /** The viewer loads a board of several megabytes, and a route's first visit compiles it. */
 test.describe.configure({ timeout: 120_000 });
@@ -47,7 +48,7 @@ async function shoot(page: Page, element: Locator, name: string) {
 for (const theme of ["dark", "light"] as const) {
   test.describe(`Surfaces Visual Regression - ${theme} theme`, () => {
     test.beforeEach(async ({ page }, testInfo) => {
-      test.skip(testInfo.project.name !== "chromium", "Baselines of the large-screen layout; one engine keeps them");
+      chromiumOnly(testInfo, "Baselines of the large-screen layout; one engine keeps them");
       await suppressFirstRunOverlays(page);
       await suppressStorageInfoToast(page);
       await pinTheme(page, theme);

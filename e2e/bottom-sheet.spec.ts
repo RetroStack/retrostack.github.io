@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { openCharacterSet, openFirstCharacterSet } from "./support/characterEditor";
 import { suppressFirstRunOverlays, suppressStorageInfoToast } from "./support/firstRunOverlays";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * The bottom sheet a tool's sidebars open in on a phone.
@@ -16,7 +17,7 @@ test.use({ viewport: { width: 390, height: 844 } });
 const LONG_SET_ID = "apple-ii-chargenlcpbm-chargen";
 
 test.beforeEach(async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "chromium", "One phone-sized viewport is the case; the device projects bring their own sizes");
+  chromiumOnly(testInfo, "One phone-sized viewport is the case; the device projects bring their own sizes");
   await suppressFirstRunOverlays(page);
   await suppressStorageInfoToast(page);
 });

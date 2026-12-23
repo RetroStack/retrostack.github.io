@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { gotoSettled, settle } from "./support/settle";
 import { suppressFirstRunOverlays } from "./support/firstRunOverlays";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * The compare view rendered at a fixed width regardless of the screen.
@@ -24,7 +25,7 @@ test.describe("compare view width", () => {
   test("fills the space it is given", async ({ page }, testInfo) => {
     // One project: this measures a desktop layout at three widths of its own,
     // so a phone or tablet profile has nothing to add.
-    test.skip(testInfo.project.name !== "chromium", "desktop-width layout; one project is enough");
+    chromiumOnly(testInfo, "desktop-width layout; one project is enough");
 
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });

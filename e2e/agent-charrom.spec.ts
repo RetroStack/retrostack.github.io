@@ -5,13 +5,14 @@ import { createDefaultConfig } from "@/core/lib/rom/types";
 import { encodeCharacterSet } from "@/tools/character-editor/lib/storage/sharing";
 import { gotoSettled } from "./support/settle";
 import { callAgentTool, installWebMcp, waitForAgentTools } from "./support/webmcp";
+import { chromiumOnly } from "./support/projects";
 
 /** The Character ROM Editor's agent tools in the browser, through WebMCP, over the real library. */
 
 const LIBRARY_TOOLS = ["charrom_delete_sets", "charrom_duplicate_set", "charrom_go_to", "charrom_list_sets", "charrom_open_set", "charrom_set_library_view", "charrom_update_set"];
 
 test.beforeEach(async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "chromium", "WebMCP ships in Chromium");
+  chromiumOnly(testInfo, "WebMCP ships in Chromium");
   await installWebMcp(page);
 });
 

@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { gotoSettled, settle } from "./support/settle";
 import { ide, hasTrs80Roms, announceRomSkip, TRS80_ROMS } from "./support/importedTools";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * The Assembly IDE, driven the way a person uses it.
@@ -47,7 +48,7 @@ const BREAK_ADDRESS = "4002";
 
 test.describe("IDE assembly", () => {
   test("assembles a program from the toolbar", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
+    chromiumOnly(testInfo, "booting the IDE is expensive");
 
     await ide.goto(page);
     await ide.setSource(page, PROGRAM);
@@ -60,7 +61,7 @@ test.describe("IDE assembly", () => {
   });
 
   test("Ctrl+B assembles from inside the editor", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
+    chromiumOnly(testInfo, "booting the IDE is expensive");
 
     await ide.goto(page);
     await ide.setSource(page, PROGRAM);
@@ -93,7 +94,7 @@ test.describe("IDE assembly", () => {
   });
 
   test("reports a real error on the line that has it", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
+    chromiumOnly(testInfo, "booting the IDE is expensive");
 
     await ide.goto(page);
     await ide.setSource(page, ["\tORG 4000H", "\tXYZZY A,B", "\tEND"].join("\n"));
@@ -138,7 +139,7 @@ test.describe("IDE buffers", () => {
   });
 
   test("undo in the BASIC buffer does not bring the assembly program into it", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
+    chromiumOnly(testInfo, "booting the IDE is expensive");
     test.skip(!hasTrs80Roms(), "needs the TRS-80 Model 1 ROMs in public/roms/");
 
     await ide.goto(page);
@@ -189,7 +190,7 @@ test.describe("IDE share links to a BASIC program", () => {
   });
 
   test("a link to a BASIC program opens in the BASIC editor", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
+    chromiumOnly(testInfo, "booting the IDE is expensive");
     test.skip(!hasTrs80Roms(), "needs the TRS-80 Model 1 ROMs in public/roms/");
 
     // Share took the assembly program whatever the editor showed, so there was
@@ -237,7 +238,7 @@ test.describe("IDE emulator", () => {
   });
 
   test("Build & Run reports that it is running", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
+    chromiumOnly(testInfo, "booting the IDE is expensive");
     test.skip(!hasTrs80Roms(), "needs the TRS-80 Model 1 ROMs in public/roms/");
 
     await ide.goto(page);
@@ -257,7 +258,7 @@ test.describe("IDE emulator", () => {
   });
 
   test("a breakpoint halts the program and can be resumed from", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
+    chromiumOnly(testInfo, "booting the IDE is expensive");
     test.skip(!hasTrs80Roms(), "needs the TRS-80 Model 1 ROMs in public/roms/");
     test.setTimeout(180_000);
 
@@ -298,7 +299,7 @@ test.describe("IDE emulator", () => {
   test("switching machines does not leave the old one's registers on screen", async ({
     page,
   }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
+    chromiumOnly(testInfo, "booting the IDE is expensive");
     test.skip(!hasTrs80Roms(), "needs the TRS-80 Model 1 ROMs in public/roms/");
     test.setTimeout(180_000);
 
@@ -348,7 +349,7 @@ test.describe("IDE emulator", () => {
  */
 test.describe("IDE share links", () => {
   test("applies a share link pasted into the open tab", async ({ page, context }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
+    chromiumOnly(testInfo, "booting the IDE is expensive");
 
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 

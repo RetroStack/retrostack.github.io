@@ -1,12 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { gotoSettled } from "./support/settle";
 import { disableScreensaver, enableOwnerMode, enableScreensaver } from "./support/screensaver";
+import { chromiumOnly } from "./support/projects";
 
 const OVERLAY = '[data-testid="screensaver-overlay"]';
 
 // The behaviour here is browser-independent, and one project is enough for it.
 test.beforeEach(async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "chromium", "one project is enough");
+  chromiumOnly(testInfo, "one project is enough");
   await enableOwnerMode(page);
 });
 

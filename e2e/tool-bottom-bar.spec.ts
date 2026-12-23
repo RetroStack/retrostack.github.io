@@ -3,6 +3,7 @@ import { openBinaryEditorWithBytes, rampBytes } from "./support/binaryEditor";
 import { settle } from "./support/settle";
 import { PHONE } from "./support/layout";
 import { suppressFirstRunOverlays } from "./support/firstRunOverlays";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * The fixed bottom bar covered the bottom of every small-screen tool.
@@ -26,7 +27,7 @@ test.describe("small screen bottom bar", () => {
     // measurement on eleven device profiles adds nothing — and seeding a
     // document is heavy enough that the whole matrix in parallel times out on
     // whichever project happens to lose the race.
-    test.skip(testInfo.project.name !== "chromium", "seeding is slow; one project is enough");
+    chromiumOnly(testInfo, "seeding is slow; one project is enough");
 
     await page.setViewportSize(PHONE);
     await openBinaryEditorWithBytes(page, rampBytes(), "bottom-bar-probe.bin");

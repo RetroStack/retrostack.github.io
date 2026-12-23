@@ -3,6 +3,7 @@ import { transitionsToWav } from "@/tools/ide/lib/tape-converter/convert";
 import { getEncodingAdapter } from "@/tools/ide/lib/tape-converter/encoding-adapters";
 import { gotoSettled } from "./support/settle";
 import { callAgentTool, installWebMcp, waitForAgentTools } from "./support/webmcp";
+import { chromiumOnly } from "./support/projects";
 
 /** The Tape Converter's agent tools in the browser, through WebMCP. */
 
@@ -25,7 +26,7 @@ function kcsWav(): string {
 }
 
 test.beforeEach(async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "chromium", "WebMCP ships in Chromium");
+  chromiumOnly(testInfo, "WebMCP ships in Chromium");
   await installWebMcp(page);
   await gotoSettled(page, "/tools/tape-converter/");
   await waitForAgentTools(page, TOOLS);

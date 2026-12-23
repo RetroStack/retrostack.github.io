@@ -1,13 +1,14 @@
 import { expect, test } from "./support/fixtures";
 import { gotoSettled } from "./support/settle";
 import { callAgentTool, installWebMcp, waitForAgentTools } from "./support/webmcp";
+import { chromiumOnly } from "./support/projects";
 
 /** ROM Export's agent tools in the browser, through WebMCP, over the real character library. */
 
 const TOOLS = ["romexport_export_roms", "romexport_get_export", "romexport_list_roms", "romexport_set_options", "romexport_set_roms", "romexport_set_view"];
 
 test.beforeEach(async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "chromium", "WebMCP ships in Chromium");
+  chromiumOnly(testInfo, "WebMCP ships in Chromium");
   await installWebMcp(page);
   await gotoSettled(page, "/tools/rom-export/");
   await waitForAgentTools(page, TOOLS);

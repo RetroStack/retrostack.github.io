@@ -3,6 +3,7 @@ import { gotoSettled, settle } from "./support/settle";
 import { gal } from "./support/importedTools";
 import { BLIP_TEST_ID, openSongDirectly, selectFirstClip } from "./support/chiptune";
 import { suppressFirstRunOverlays } from "./support/firstRunOverlays";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * The accessibility findings from the Chrome audit.
@@ -25,7 +26,7 @@ test.beforeEach(async ({ page }) => {
  */
 test.describe("GAL output tabs", () => {
   test("are a tablist, and say which one is selected", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await gal.goto(page);
 
@@ -45,7 +46,7 @@ test.describe("GAL output tabs", () => {
   });
 
   test("moves between tabs with the arrow keys", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await gal.goto(page);
     // The source editor takes the focus when it has loaded, which can be a
@@ -83,7 +84,7 @@ test.describe("GAL output tabs", () => {
  */
 test.describe("piano keys on a read-only song", () => {
   test("are disabled rather than silently inert", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await openSongDirectly(page, BLIP_TEST_ID);
     await selectFirstClip(page);
@@ -273,7 +274,7 @@ async function setTheme(page: Page, theme: "dark" | "light"): Promise<void> {
 test.describe("status colours that have to be opened", () => {
   for (const theme of ["dark", "light"] as const) {
     test(`clear 4.5:1 in the ${theme} theme`, async ({ page }, testInfo) => {
-      test.skip(testInfo.project.name !== "chromium", "colours do not vary by device");
+      chromiumOnly(testInfo, "colours do not vary by device");
       test.setTimeout(120_000);
       const measured: Record<string, number | null> = {};
 
@@ -325,7 +326,7 @@ test.describe("status colours that have to be opened", () => {
 test.describe("small text contrast", () => {
   for (const theme of ["dark", "light"] as const) {
     test(`clears 4.5:1 in the ${theme} theme`, async ({ page }, testInfo) => {
-      test.skip(testInfo.project.name !== "chromium", "colours do not vary by device");
+      chromiumOnly(testInfo, "colours do not vary by device");
       // Fifteen pages, one after another; beside a full run's other workers each can take seconds.
       test.setTimeout(180_000);
 

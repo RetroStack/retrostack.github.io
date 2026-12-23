@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 import { gotoSettled, settle } from "./support/settle";
 import { suppressFirstRunOverlays } from "./support/firstRunOverlays";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * The import and export routes, driven in a browser.
@@ -100,7 +101,7 @@ const REJECTIONS = [
 for (const importer of REJECTIONS) {
   test.describe(`${importer.name} importer`, () => {
     test("refuses a file it cannot read, and says so", async ({ page }, testInfo) => {
-      test.skip(testInfo.project.name !== "chromium", "one project is enough");
+      chromiumOnly(testInfo, "one project is enough");
 
       await gotoSettled(page, `/tools/character-rom-editor/import/${importer.route}`);
       await uploadBytes(page, importer.file.name, importer.file.bytes);
@@ -114,7 +115,7 @@ for (const importer of REJECTIONS) {
 
 test.describe("PSF importer", () => {
   test("reads a gzipped font, as Linux ships its console fonts", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     // A PSF1 font: the magic, mode 0, sixteen rows a glyph, 256 glyphs.
     const font = Buffer.concat([Buffer.from([0x36, 0x04, 0x00, 16]), Buffer.alloc(256 * 16)]);
@@ -133,7 +134,7 @@ test.describe("text importer", () => {
   test("counts what it understood and disables Next when that is not enough", async ({
     page,
   }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await gotoSettled(page, "/tools/character-rom-editor/import/text");
 
@@ -149,7 +150,7 @@ test.describe("text importer", () => {
   });
 
   test("accepts a real byte list", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await gotoSettled(page, "/tools/character-rom-editor/import/text");
 
@@ -166,7 +167,7 @@ test.describe("text importer", () => {
 
 test.describe("binary importer", () => {
   test("imports a whole ROM bank", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await gotoSettled(page, "/tools/character-rom-editor/import/binary");
 
@@ -189,7 +190,7 @@ test.describe("binary importer", () => {
  */
 test.describe("ROM export wizard", () => {
   test("runs all four steps and produces a file", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
     test.setTimeout(120_000);
 
     await gotoSettled(page, "/tools/rom-export");
@@ -236,7 +237,7 @@ test.describe("ROM export wizard", () => {
  */
 test.describe("PNG round trip", () => {
   test("re-imports its own export without being told how", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "drives two wizards end to end");
+    chromiumOnly(testInfo, "drives two wizards end to end");
     test.setTimeout(180_000);
 
     // --- Export ---
@@ -295,7 +296,7 @@ const CONVERTERS = [
 for (const converter of CONVERTERS) {
   test.describe(converter.name, () => {
     test("refuses a file that is not what its name claims", async ({ page }, testInfo) => {
-      test.skip(testInfo.project.name !== "chromium", "one project is enough");
+      chromiumOnly(testInfo, "one project is enough");
 
       await gotoSettled(page, converter.route);
 

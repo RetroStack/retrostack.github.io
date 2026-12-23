@@ -1,6 +1,7 @@
 import { expect, test } from "./support/fixtures";
 import { gotoSettled } from "./support/settle";
 import { callAgentTool, installWebMcp, waitForAgentTools } from "./support/webmcp";
+import { chromiumOnly } from "./support/projects";
 
 /** The Assembly Converter's agent tools in the browser, through WebMCP. */
 
@@ -8,7 +9,7 @@ const TOOLS = ["asmconv_convert", "asmconv_get_text", "asmconv_list_syntaxes", "
 const Z80 = "START:  LD      A,(HL)\n        INC     HL\n        JP      START\n";
 
 test.beforeEach(async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "chromium", "WebMCP ships in Chromium");
+  chromiumOnly(testInfo, "WebMCP ships in Chromium");
   await installWebMcp(page);
   await gotoSettled(page, "/tools/assembly-converter/");
   await waitForAgentTools(page, TOOLS);

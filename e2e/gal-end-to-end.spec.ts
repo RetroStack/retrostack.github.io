@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { test, expect } from "@playwright/test";
 import { settle } from "./support/settle";
 import { gal } from "./support/importedTools";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * The GAL Assembler, driven the way a person uses it.
@@ -38,7 +39,7 @@ const SIMPLE_GATES = "simple-gates-gal16v8";
 
 test.describe("GAL compile path", () => {
   test("compiles a design to the JEDEC its golden records", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await gal.goto(page);
     await gal.setSource(page, read(`${SIMPLE_GATES}.pld`));
@@ -53,7 +54,7 @@ test.describe("GAL compile path", () => {
   });
 
   test("recompiles when the source changes", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await gal.goto(page);
     await gal.setSource(page, read(`${SIMPLE_GATES}.pld`));
@@ -67,7 +68,7 @@ test.describe("GAL compile path", () => {
   });
 
   test("names the pins the source declared", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await gal.goto(page);
     await gal.setSource(page, read(`${SIMPLE_GATES}.pld`));
@@ -102,7 +103,7 @@ test.describe("GAL compile path", () => {
  */
 test.describe("GAL internals view", () => {
   test("reads the equations out of the fuse map", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await gal.goto(page);
     await gal.setSource(page, read(`${SIMPLE_GATES}.pld`));
@@ -123,7 +124,7 @@ test.describe("GAL internals view", () => {
   });
 
   test("draws far more intact fuses than blown ones", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await gal.goto(page);
     await gal.setSource(page, read(`${SIMPLE_GATES}.pld`));
@@ -169,7 +170,7 @@ test.describe("GAL internals view", () => {
  */
 test.describe("GAL error reporting", () => {
   test("reports one end-of-file error, not one per missing pin", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await gal.goto(page);
     await gal.setSource(page, "GAL16V8\n");
@@ -181,7 +182,7 @@ test.describe("GAL error reporting", () => {
   });
 
   test("points at the line the mistake is on", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await gal.goto(page);
     // GND belongs on pin 10 of a 20-pin part; here it is on pin 3, and the
@@ -202,7 +203,7 @@ test.describe("GAL error reporting", () => {
   test("says the GAL type is missing rather than one error per character", async ({
     page,
   }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await gal.goto(page);
     await gal.setSource(page, "!!!!\nB C D E F G H I J GND\n");
@@ -215,7 +216,7 @@ test.describe("GAL error reporting", () => {
   });
 
   test("a broken design does not break the page", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     const problems: string[] = [];
     page.on("pageerror", (e) => problems.push(String(e)));

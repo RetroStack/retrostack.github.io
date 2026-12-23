@@ -3,6 +3,7 @@ import { openBinaryEditorWithBytes, rampBytes } from "./support/binaryEditor";
 import { gotoSettled, settle } from "./support/settle";
 import { PHONE, TABLET, expectNoHorizontalOverflow } from "./support/layout";
 import { suppressFirstRunOverlays } from "./support/firstRunOverlays";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * The three library pages scroll sideways on a phone.
@@ -116,7 +117,7 @@ test.describe("binary ROM editor library", () => {
   }
 
   test("does not scroll sideways on a phone, with a document to filter", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "seeding is slow; one project is enough");
+    chromiumOnly(testInfo, "seeding is slow; one project is enough");
 
     await seedDocument(page);
 

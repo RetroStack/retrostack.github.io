@@ -1,6 +1,7 @@
 import { expect, test } from "./support/fixtures";
 import { gotoSettled } from "./support/settle";
 import { callAgentTool, installWebMcp, waitForAgentTools } from "./support/webmcp";
+import { chromiumOnly } from "./support/projects";
 
 /** The Binary ROM Editor library's agent tools in the browser, through WebMCP, over the real library. */
 
@@ -16,7 +17,7 @@ const TOOLS = [
 ];
 
 test.beforeEach(async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "chromium", "WebMCP ships in Chromium");
+  chromiumOnly(testInfo, "WebMCP ships in Chromium");
   await installWebMcp(page);
   await gotoSettled(page, "/tools/binary-rom-editor/");
   await waitForAgentTools(page, TOOLS);

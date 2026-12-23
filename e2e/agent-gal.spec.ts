@@ -2,6 +2,7 @@ import { expect, test } from "./support/fixtures";
 import { gal } from "./support/importedTools";
 import { gotoSettled } from "./support/settle";
 import { callAgentTool, installWebMcp, listAgentTools, waitForAgentTools } from "./support/webmcp";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * The GAL Assembler's agent tools in the browser, called through WebMCP as a
@@ -31,7 +32,7 @@ One AND gate.
 `;
 
 test.beforeEach(async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "chromium", "WebMCP ships in Chromium");
+  chromiumOnly(testInfo, "WebMCP ships in Chromium");
   await installWebMcp(page);
 });
 

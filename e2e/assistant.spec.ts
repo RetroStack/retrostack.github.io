@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { gotoSettled } from "./support/settle";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * The on-device assistant's panel, where it cannot run a model: a browser
@@ -9,7 +10,7 @@ import { gotoSettled } from "./support/settle";
  */
 
 test.beforeEach(({}, testInfo) => {
-  test.skip(testInfo.project.name !== "chromium", "The assistant's panel is the same in every browser; Chromium runs its worker");
+  chromiumOnly(testInfo, "The assistant's panel is the same in every browser; Chromium runs its worker");
 });
 
 /** Owner mode and the automated-browser opt-in, with WebGPU as `gpu` describes it. */

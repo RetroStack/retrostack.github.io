@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { test, expect } from "@playwright/test";
 import { settle } from "./support/settle";
 import { gal, ide } from "./support/importedTools";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * Small GAL and IDE defects, each costing one interaction.
@@ -22,7 +23,7 @@ const COUNTER = readFileSync(join(FIXTURES, "4-bit-counter-gal16v8.pld"), "utf8"
 
 test.describe("GAL pin names", () => {
   test("a negated pin is not slashed twice", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await gal.goto(page);
     await gal.setSource(page, COUNTER);
@@ -40,7 +41,7 @@ test.describe("GAL pin names", () => {
 
 test.describe("GAL JEDEC output", () => {
   test("downloads under the device's name and confirms a copy", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await gal.goto(page);
     await gal.setSource(page, COUNTER);
@@ -65,7 +66,7 @@ test.describe("IDE dialogs", () => {
   test("Save asks for a name in the app, not in the browser chrome", async ({
     page,
   }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
+    chromiumOnly(testInfo, "booting the IDE is expensive");
 
     // A native prompt would be caught here instead of ever reaching the page.
     let nativeDialogs = 0;
@@ -101,7 +102,7 @@ test.describe("IDE dialogs", () => {
   });
 
   test("no route still reaches for a native prompt", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
+    chromiumOnly(testInfo, "booting the IDE is expensive");
 
     let nativeDialogs = 0;
     page.on("dialog", async (d) => {
@@ -136,7 +137,7 @@ test.describe("IDE dialogs", () => {
 
 test.describe("IDE terminal", () => {
   test("says why it is empty on a machine with no serial port", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
+    chromiumOnly(testInfo, "booting the IDE is expensive");
 
     await ide.goto(page);
     await ide.openPanel(page, "Terminal");

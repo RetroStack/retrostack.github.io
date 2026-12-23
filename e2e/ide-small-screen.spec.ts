@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { settle } from "./support/settle";
 import { ide } from "./support/importedTools";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * The IDE below `lg`.
@@ -36,7 +37,7 @@ test.describe("IDE small-screen layout", () => {
   test("gives the editor the whole width instead of a fourteenth of it", async ({
     page,
   }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "sets its own widths");
+    chromiumOnly(testInfo, "sets its own widths");
     test.setTimeout(120_000);
 
     for (const size of [PHONE, TABLET]) {
@@ -59,7 +60,7 @@ test.describe("IDE small-screen layout", () => {
   });
 
   test("switches panels one at a time, and keeps them reachable", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "sets its own widths");
+    chromiumOnly(testInfo, "sets its own widths");
     test.setTimeout(120_000);
 
     await page.setViewportSize(PHONE);
@@ -89,7 +90,7 @@ test.describe("IDE small-screen layout", () => {
   });
 
   test("keeps the editor's state across a panel switch", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "sets its own widths");
+    chromiumOnly(testInfo, "sets its own widths");
     test.setTimeout(120_000);
 
     await page.setViewportSize(PHONE);
@@ -131,7 +132,7 @@ test.describe("IDE small-screen layout", () => {
   });
 
   test("leaves the desktop dock alone", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "sets its own widths");
+    chromiumOnly(testInfo, "sets its own widths");
     test.setTimeout(120_000);
 
     // Narrow first, so the small-screen layout has been mounted and could have

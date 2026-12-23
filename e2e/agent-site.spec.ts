@@ -1,6 +1,7 @@
 import { expect, test } from "./support/fixtures";
 import { gotoSettled } from "./support/settle";
 import { callAgentTool, installWebMcp, listAgentTools, waitForAgentTools } from "./support/webmcp";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * The site tools, driven through WebMCP as a browser's agent drives them:
@@ -9,7 +10,7 @@ import { callAgentTool, installWebMcp, listAgentTools, waitForAgentTools } from 
 
 // WebMCP is a Chromium feature; one project is enough for the site's side of it.
 test.beforeEach(async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "chromium", "WebMCP ships in Chromium");
+  chromiumOnly(testInfo, "WebMCP ships in Chromium");
   await installWebMcp(page);
 });
 

@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { gotoSettled, settle } from "./support/settle";
 import { suppressFirstRunOverlays } from "./support/firstRunOverlays";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * Small Chiptune and binary-editor defects.
@@ -30,7 +31,7 @@ async function createDocument(page: import("@playwright/test").Page, name: strin
 
 test.describe("binary editor: a new file's size", () => {
   test("says why a size is refused instead of snapping back", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await gotoSettled(page, "/tools/binary-rom-editor/add");
 
@@ -70,7 +71,7 @@ test.describe("binary editor: a new file's size", () => {
 
 test.describe("binary editor: a search that matches nothing", () => {
   test("says so rather than leaving a blank region", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     // Seeded first: the filter bar does not render on an empty library, so
     // without a document this would pass for the wrong reason.
@@ -101,7 +102,7 @@ test.describe("binary editor: a search that matches nothing", () => {
 
 test.describe("binary editor: the import route's size cap", () => {
   test("refuses a file the other entry points would refuse", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await gotoSettled(page, "/tools/binary-rom-editor/import");
 

@@ -3,6 +3,7 @@ import { canvasPixels, editorCanvas, openCharacterSet } from "./support/characte
 import { suppressFirstRunOverlays, suppressStorageInfoToast } from "./support/firstRunOverlays";
 import { gotoSettled, settleForScreenshot } from "./support/settle";
 import { pinTheme } from "./support/theme";
+import { largeScreenOnly } from "./support/projects";
 
 /**
  * Visual regression tests for the Character ROM Editor
@@ -133,8 +134,7 @@ test.describe("Character Editor Visual Regression - Character Selection", () => 
     // click resolves the locator and then times out - so this assertion is
     // scoped to the layout it is actually about. The small-screen layouts have
     // their own full-page screenshots in the Mobile/Tablet blocks below.
-    const vp = page.viewportSize();
-    test.skip(!vp || vp.width < 1024, "sidebar grid is not interactive below lg");
+    largeScreenOnly(page, "sidebar grid is not interactive below lg");
 
     await openCharacterSet(page, FIXTURE_SET_ID);
     await settleForScreenshot(page);
@@ -160,8 +160,7 @@ test.describe("Character Editor Visual Regression - Character Selection", () => 
     // click resolves the locator and then times out - so this assertion is
     // scoped to the layout it is actually about. The small-screen layouts have
     // their own full-page screenshots in the Mobile/Tablet blocks below.
-    const vp = page.viewportSize();
-    test.skip(!vp || vp.width < 1024, "sidebar grid is not interactive below lg");
+    largeScreenOnly(page, "sidebar grid is not interactive below lg");
 
     await openCharacterSet(page, FIXTURE_SET_ID);
     await settleForScreenshot(page);
@@ -303,8 +302,7 @@ test.describe("Character Editor Visual Regression - UI Components", () => {
     // containing "transform", neither of which the toolbar has, behind two
     // `if (await x.isVisible())` guards - so it never took a screenshot, and
     // there was no baseline to miss.
-    const vp = page.viewportSize();
-    test.skip(!vp || vp.width < 1024, "the transform toolbar is a column only in the large-screen layout");
+    largeScreenOnly(page, "the transform toolbar is a column only in the large-screen layout");
 
     await openCharacterSet(page, FIXTURE_SET_ID);
     await settleForScreenshot(page);

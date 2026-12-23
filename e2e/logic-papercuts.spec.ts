@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { settle } from "./support/settle";
 import { logic } from "./support/importedTools";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * Five small Logic defects that each cost one interaction.
@@ -31,7 +32,7 @@ async function draw(
 
 test.describe("Logic decorations", () => {
   test("a shape reaches the cursor rather than half way to it", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await logic.goto(page);
     // 200 across and 150 down: a 250px drag, by 3-4-5.
@@ -54,7 +55,7 @@ test.describe("Logic decorations", () => {
   });
 
   test("stays selected after being drawn", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await logic.goto(page);
     await draw(page, "Rectangle", { x: 250, y: 220 }, { x: 470, y: 360 });
@@ -66,7 +67,7 @@ test.describe("Logic decorations", () => {
   });
 
   test("an image placeholder does not request an empty URL", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     const problems: string[] = [];
     page.on("console", (m) => {
@@ -87,7 +88,7 @@ test.describe("Logic decorations", () => {
 
 test.describe("Logic export modal", () => {
   test("switching format logs no style conflict", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     const problems: string[] = [];
     page.on("console", (m) => {
@@ -111,7 +112,7 @@ test.describe("Logic export modal", () => {
 
 test.describe("Logic wire selection", () => {
   test("does not outlive the wire it points at", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await logic.goto(page);
 

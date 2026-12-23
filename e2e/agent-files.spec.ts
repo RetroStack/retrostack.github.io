@@ -1,6 +1,7 @@
 import { expect, test } from "./support/fixtures";
 import { gotoSettled, settle } from "./support/settle";
 import { callAgentTool, installWebMcp, waitForAgentTools } from "./support/webmcp";
+import { chromiumOnly } from "./support/projects";
 
 /** The Files page's agent tools in the browser, through WebMCP, over the browser's own storage. */
 
@@ -19,7 +20,7 @@ const TOOLS = [
 ];
 
 test.beforeEach(async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "chromium", "WebMCP ships in Chromium");
+  chromiumOnly(testInfo, "WebMCP ships in Chromium");
   await installWebMcp(page);
   await gotoSettled(page, "/tools/files/");
   await waitForAgentTools(page, TOOLS);

@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { settle } from "./support/settle";
 import { logic } from "./support/importedTools";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * The Logic Simulator used native `<select>` elements — the last seven of the
@@ -66,7 +67,7 @@ async function setColour(page: Page, label: string, value: string): Promise<void
 
 test.describe("logic device showcase picker", () => {
   test("uses the shared dropdown, not a native select", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await logic.gotoDevices(page);
 
@@ -75,7 +76,7 @@ test.describe("logic device showcase picker", () => {
   });
 
   test("carries the category in the label and can search by it", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await logic.gotoDevices(page);
 
@@ -103,7 +104,7 @@ test.describe("logic device showcase picker", () => {
   });
 
   test("selecting a device shows it", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await logic.gotoDevices(page);
 
@@ -127,7 +128,7 @@ test.describe("logic device showcase picker", () => {
 
 test.describe("logic export modal", () => {
   test("uses the shared dropdown for scale and page size", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await logic.goto(page);
 
@@ -169,7 +170,7 @@ test.describe("logic export modal", () => {
 
 test.describe("logic decoration properties", () => {
   test("uses the shared dropdown for a shape's two pickers", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await logic.goto(page);
     expect(await drawAndSelect(page, "Rectangle")).toBe(true);
@@ -209,7 +210,7 @@ test.describe("logic decoration properties", () => {
   });
 
   test("uses the shared dropdown for a text's two pickers", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await logic.goto(page);
     expect(await drawAndSelect(page, "Text")).toBe(true);
@@ -250,7 +251,7 @@ test.describe("logic decoration properties", () => {
   });
 
   test("changing the line style reaches the drawing", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
 
     await logic.goto(page);
     expect(await drawAndSelect(page, "Rectangle")).toBe(true);

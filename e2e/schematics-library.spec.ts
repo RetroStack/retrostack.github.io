@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { zipSync } from "fflate";
 import { gotoSettled, settle } from "./support/settle";
 import { LIBRARY, REV_G, box, openViewer, pane, prepareViewer, schematicCanvas } from "./support/schematics";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * The KiCad Viewer around the viewer: the library, the project files in Files, importing one's
@@ -37,7 +38,7 @@ async function openLibrary(page: Page) {
 
 test.describe("the library and Files", () => {
   test("seeds the hosted projects into Files, where Open lands on the project's own page", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
     await openLibrary(page);
     await expect(card(page, "XRX")).toBeVisible();
 
@@ -53,7 +54,7 @@ test.describe("the library and Files", () => {
   });
 
   test("imports a zipped project, opens it, renames it and deletes it", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "one project is enough");
+    chromiumOnly(testInfo, "one project is enough");
     await openLibrary(page);
     await page.getByRole("link", { name: /Import/ }).first().click();
     await expect(page).toHaveURL(/\/tools\/schematics\/import\/?$/);
@@ -84,7 +85,7 @@ test.describe("the library and Files", () => {
 });
 
 test("prints only the report, across more than one page", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "chromium", "PDF output is Chromium's");
+  chromiumOnly(testInfo, "PDF output is Chromium's");
   // Every pin on ground: far more rows than one page holds.
   await openViewer(page, `${REV_G}?select=net:GND`);
   await page.emulateMedia({ media: "print" });

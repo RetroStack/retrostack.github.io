@@ -1,6 +1,7 @@
 import { expect, test } from "./support/fixtures";
 import { gotoSettled } from "./support/settle";
 import { callAgentTool, installWebMcp, waitForAgentTools } from "./support/webmcp";
+import { chromiumOnly } from "./support/projects";
 
 /** The Disk Converter's agent tools in the browser, through WebMCP. */
 
@@ -27,7 +28,7 @@ const DOUBLE_DENSITY = jv3(sectors(18, 0x80));
 const TWO_SIDED = jv3([...sectors(10, 0x00), ...sectors(10, 0x10)]);
 
 test.beforeEach(async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "chromium", "WebMCP ships in Chromium");
+  chromiumOnly(testInfo, "WebMCP ships in Chromium");
   await installWebMcp(page);
   await gotoSettled(page, "/tools/disk-converter/");
   await waitForAgentTools(page, TOOLS);

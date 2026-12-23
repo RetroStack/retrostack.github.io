@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { settle } from "./support/settle";
 import { ide } from "./support/importedTools";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * The IDE's panels used native `<select>` elements — twelve of them.
@@ -50,7 +51,7 @@ async function openPanel(page: Page, name: string): Promise<void> {
 
 test.describe("IDE panel dropdowns", () => {
   test("the debugger panels use the shared dropdown", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
+    chromiumOnly(testInfo, "booting the IDE is expensive");
 
     await openIde(page);
 
@@ -71,7 +72,7 @@ test.describe("IDE panel dropdowns", () => {
   test("a memory region jump moves the view and keeps its placeholder", async ({
     page,
   }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
+    chromiumOnly(testInfo, "booting the IDE is expensive");
 
     await openIde(page);
     await openPanel(page, "Memory");
@@ -111,7 +112,7 @@ test.describe("IDE panel dropdowns", () => {
   });
 
   test("the watchpoint type keeps its declared order", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
+    chromiumOnly(testInfo, "booting the IDE is expensive");
 
     await openIde(page);
     await openPanel(page, "Breakpoints");
@@ -127,7 +128,7 @@ test.describe("IDE panel dropdowns", () => {
   });
 
   test("the settings modal uses the shared dropdown", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
+    chromiumOnly(testInfo, "booting the IDE is expensive");
 
     await openIde(page);
 
@@ -161,7 +162,7 @@ test.describe("IDE panel dropdowns", () => {
   test("the configuration panel's ROM pickers hold their selection", async ({
     page,
   }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
+    chromiumOnly(testInfo, "booting the IDE is expensive");
 
     await openIde(page);
     await openPanel(page, "Configuration");
@@ -206,7 +207,7 @@ test.describe("IDE panel dropdowns", () => {
   });
 
   test("the blank-disk dialog uses the shared dropdown", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
+    chromiumOnly(testInfo, "booting the IDE is expensive");
 
     await openIde(page);
     await openPanel(page, "Floppy Drives");

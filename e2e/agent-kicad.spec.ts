@@ -6,6 +6,7 @@ import { zipSync } from "fflate";
 import { inspector, param, prepareViewer, REV_G, schematicCanvas } from "./support/schematics";
 import { gotoSettled } from "./support/settle";
 import { callAgentTool, installWebMcp, waitForAgentTools } from "./support/webmcp";
+import { chromiumOnly } from "./support/projects";
 
 /** The KiCad Viewer's library, import and viewer pages through WebMCP, over the browser's own storage. */
 
@@ -45,7 +46,7 @@ function miniZip(): string {
 const cards = (page: Page) => page.locator("main .card-retro").getByRole("heading", { level: 3 });
 
 test.beforeEach(async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "chromium", "WebMCP ships in Chromium");
+  chromiumOnly(testInfo, "WebMCP ships in Chromium");
   await installWebMcp(page);
   await prepareViewer(page);
 });

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { boardCanvas, pane, param, prepareViewer } from "./support/schematics";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * /h/, the TRS-80 Model I Test Harness's short link, as a phone opens it from the harness's QR codes:
@@ -15,7 +16,7 @@ const BASE64URL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz012345678
 const encode = (states: number[]) => Array.from({ length: Math.ceil(states.length / 2) }, (_, i) => BASE64URL[states[2 * i]! * 8 + (states[2 * i + 1] ?? 7)]).join("");
 
 test.beforeEach(async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "chromium", "one project is enough");
+  chromiumOnly(testInfo, "one project is enough");
   await prepareViewer(page);
 });
 

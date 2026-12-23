@@ -1,6 +1,7 @@
 import { expect, test } from "./support/fixtures";
 import { gotoSettled } from "./support/settle";
 import { callAgentTool, installWebMcp, waitForAgentTools } from "./support/webmcp";
+import { chromiumOnly } from "./support/projects";
 
 /** The Disassembler's agent tools in the browser, through WebMCP. */
 
@@ -10,7 +11,7 @@ const TOOLS = ["disasm_export_asm", "disasm_get_listing", "disasm_open_file", "d
 const PROGRAM = Buffer.from([0x3e, 0x01, 0x32, 0x00, 0x40, 0xc3, 0x00, 0xc0]).toString("base64");
 
 test.beforeEach(async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "chromium", "WebMCP ships in Chromium");
+  chromiumOnly(testInfo, "WebMCP ships in Chromium");
   await installWebMcp(page);
   await gotoSettled(page, "/tools/disassembler/");
   await waitForAgentTools(page, TOOLS);

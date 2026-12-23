@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { settle } from "./support/settle";
 import { ide } from "./support/importedTools";
+import { chromiumOnly } from "./support/projects";
 
 /**
  * The debugger as a workflow, and the dock's layout persistence.
@@ -75,7 +76,7 @@ async function openAltairWithProgram(page: Page) {
 
 test.describe("IDE debugger workflow", () => {
   test("steps through a program and reads what it did", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
+    chromiumOnly(testInfo, "booting the IDE is expensive");
     test.setTimeout(180_000);
 
     await openAltairWithProgram(page);
@@ -102,7 +103,7 @@ test.describe("IDE debugger workflow", () => {
   test("a breakpoint set from the disassembly is listed in the breakpoints panel", async ({
     page,
   }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
+    chromiumOnly(testInfo, "booting the IDE is expensive");
     test.setTimeout(180_000);
 
     await openAltairWithProgram(page);
@@ -134,7 +135,7 @@ test.describe("IDE debugger workflow", () => {
   });
 
   test("the memory panel goes to an address and shows bytes there", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
+    chromiumOnly(testInfo, "booting the IDE is expensive");
     test.setTimeout(180_000);
 
     await openAltairWithProgram(page);
@@ -157,7 +158,7 @@ test.describe("IDE debugger workflow", () => {
 
 test.describe("IDE layout persistence", () => {
   test("saves a named layout and offers it back", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
+    chromiumOnly(testInfo, "booting the IDE is expensive");
     test.setTimeout(120_000);
 
     await ide.goto(page);
@@ -179,7 +180,7 @@ test.describe("IDE layout persistence", () => {
   });
 
   test("a saved layout survives a reload", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
+    chromiumOnly(testInfo, "booting the IDE is expensive");
     test.setTimeout(120_000);
 
     await ide.goto(page);
@@ -199,7 +200,7 @@ test.describe("IDE layout persistence", () => {
   });
 
   test("resets the dock back to the default arrangement", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "chromium", "booting the IDE is expensive");
+    chromiumOnly(testInfo, "booting the IDE is expensive");
     test.setTimeout(120_000);
 
     await ide.goto(page);
