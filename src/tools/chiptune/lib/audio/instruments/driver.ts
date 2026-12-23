@@ -209,9 +209,15 @@ export class AyDriver implements ChipDriver {
     let period = envelope.period;
     if (envelope.syncToNote) {
       // Tracking the note pitch is what turns the envelope into an oscillator —
-      // the buzz that gives an AY bass its growl. A full cycle is 256 * period
-      // clocks, and the envelope should run one cycle per waveform period.
-      period = Math.max(1, Math.min(0xffff, Math.round(this.config.clockHz / (256 * frequency))));
+      // the buzz that gives an AY bass its growl. The envelope should run one
+      // cycle per waveform period. The register counts one ramp, 256 * period
+      // clocks; a sawtooth repeats every ramp, but a triangle (continue and
+      // alternate, no hold: shapes 10 and 14) falls on one ramp and rises on
+      // the next, so its cycle is two. Given the sawtooth's period it ran at
+      // half the note's frequency, and the bass sounded an octave down.
+      const shape = envelope.shape & 0x0f;
+      const rampsPerCycle = (shape & 0b1011) === 0b1010 ? 2 : 1;
+      period = Math.max(1, Math.min(0xffff, Math.round(this.config.clockHz / (256 * rampsPerCycle * frequency))));
     }
     this.chip.write(11, period & 0xff);
     this.chip.write(12, (period >> 8) & 0xff);

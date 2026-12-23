@@ -353,6 +353,45 @@ function sidVoiceSong(instrument: SidInstrument, notes: Array<{ startRow: number
   });
 }
 
+describe("SongRenderer — the Buzz Bass", () => {
+  it("sounds at the pitch of its note, where it sounded an octave below", () => {
+    // A-2, 110 Hz, held for half a second.
+    const buzz = findPreset("ay-buzz-bass") as AyInstrument;
+    const pattern = makePattern({ lengthRows: 16, notes: [makeNote({ id: "n", startRow: 0, lengthRows: 8, pitch: 45, instrumentId: buzz.id })] });
+    const song = makeSong({
+      tempo: { bpm: 240, rowsPerBeat: 4, beatsPerBar: 4, swing: 0 },
+      tracks: [ayTrack({ id: "ay", clips: [makeClip(pattern.id, { startRow: 0 })] })],
+      patterns: { [pattern.id]: pattern },
+      instruments: { [buzz.id]: buzz },
+    });
+    const audio = renderSongToBuffers(song, { sampleRate: SAMPLE_RATE }).left;
+
+    /** How alike the sound is to itself `lag` samples on: 1 when it repeats with that period. */
+    const alikeAt = (lag: number) => {
+      const from = 2400; // a tenth of a second in, clear of the start
+      const length = 2400;
+      let mean = 0;
+      for (let index = from; index < from + length + lag; index++) mean += audio[index];
+      mean /= length + lag;
+      let both = 0;
+      let here = 0;
+      let there = 0;
+      for (let index = from; index < from + length; index++) {
+        const a = audio[index] - mean;
+        const b = audio[index + lag] - mean;
+        both += a * b;
+        here += a * a;
+        there += b * b;
+      }
+      return both / Math.sqrt(here * there);
+    };
+
+    // One period of 110 Hz is 218 samples at the test rate.
+    const period = Math.round(SAMPLE_RATE / 110);
+    expect(alikeAt(period)).toBeGreaterThan(0.6);
+  });
+});
+
 describe("SongRenderer — the end of an AY note", () => {
   // One note of four rows: a quarter of a second, 6,000 samples at the test rate.
   function oneNote(instrument: AyInstrument) {

@@ -1788,6 +1788,12 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune Studio, AY: the Buzz Bass sounds at the pitch of its note.
+  Its triangle envelope, which follows the note, ran at half the note's
+  frequency, so the bass sounded an octave below what was written. The
+  same holds for any AY instrument with a note-following triangle
+  envelope (shapes 10 and 14); sawtooth shapes were right.
+  (Changed playback and exports: such notes sound an octave higher.)
 - Chiptune Studio, MIDI export: checked that a song with 5, 7, 9, 10,
   11, 13, 14 or 15 rows to the beat stays in time (a note is at most
   half a tick from its place and beats are exact), and corrected the

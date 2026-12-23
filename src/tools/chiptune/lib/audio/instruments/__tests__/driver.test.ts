@@ -263,6 +263,46 @@ describe("AyDriver — the end of a note", () => {
  * while the song plays - a note already sounding is past that tick, and the
  * chip is back on its power-on shape: the note fell silent.
  */
+/*
+ * An envelope that follows the note is the AY's second oscillator: the buzz of
+ * a buzz bass. Its period register counts one ramp. A sawtooth shape repeats
+ * every ramp, but a triangle goes down one ramp and up the next, so it repeats
+ * every two - and it was given the sawtooth's period, which ran it at half the
+ * note's frequency: the bass sounded an octave below the note written.
+ */
+describe("AyDriver — a hardware envelope that follows the note", () => {
+  const A2 = nameToMidi("A-2")!;
+  const following = (shape: number) => ayInstrument({ hardwareEnvelope: { enabled: true, shape, period: 0, syncToNote: true } });
+  const periodFor = (shape: number) => {
+    const { chip, driver } = makeAy();
+    driver.applyFrame([note(following(shape), { pitch: A2 })], FRAME_RATE);
+    return chip.read(11) | (chip.read(12) << 8);
+  };
+  /** The register for an envelope whose shape repeats every `ramps` ramps of 256 clocks a step. */
+  const oncePerNote = (ramps: number) => Math.round(AY_CONFIG.clockHz / (256 * ramps * midiToFrequency(A2)));
+
+  it.each([0b1010, 0b1110])("runs a triangle (shape %i) once per note, which is two ramps", (shape) => {
+    expect(periodFor(shape)).toBe(oncePerNote(2));
+  });
+
+  it.each([0b1000, 0b1100])("runs a sawtooth (shape %i) once per note, which is one ramp, as it did", (shape) => {
+    expect(periodFor(shape)).toBe(oncePerNote(1));
+  });
+
+  it.each([0b0000, 0b0100, 0b1001, 0b1011, 0b1101, 0b1111])("gives a shape that does not repeat (%i) one ramp of the note's length, as it did", (shape) => {
+    expect(periodFor(shape)).toBe(oncePerNote(1));
+  });
+
+  it("is what the Buzz Bass preset plays", () => {
+    const buzz = AY_PRESETS.find((preset) => preset.id === "ay-buzz-bass") as AyInstrument;
+    const { chip, driver } = makeAy();
+
+    driver.applyFrame([note(buzz, { pitch: A2 })], FRAME_RATE);
+
+    expect(chip.read(11) | (chip.read(12) << 8)).toBe(oncePerNote(2));
+  });
+});
+
 describe("AyDriver — the hardware envelope after a reset", () => {
   const buzz = findPreset("ay-buzz-bass") as AyInstrument;
 
