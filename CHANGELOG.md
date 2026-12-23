@@ -2232,6 +2232,10 @@ Landed early, as the part needed before Phase 2:
   metadata helpers and six library page-state types. One test that
   used the getter to close the connection behind the opener's back
   now takes the same connection from the opener.
+- The audio helpers' FFT module says what it is: support for the chip
+  fidelity tests, not part of the studio's scope. The scope reading
+  the agent gets takes its peak and RMS from the shared level
+  functions, and an unused hard-clamp helper is removed.
 - A shared module of generic filter-state helpers that only its own
   test imported is removed. The tools count their active filters with
   the helpers of the filter-state module beside it, which stays. A

@@ -92,12 +92,6 @@ export function applySoftLimiter(buffer: Float32Array): void {
 }
 
 /** Hard clamp to [-1, 1] in place, for paths that must not exceed full scale. */
-export function clampBuffer(buffer: Float32Array): void {
-  for (let i = 0; i < buffer.length; i++) {
-    const value = buffer[i];
-    buffer[i] = value > 1 ? 1 : value < -1 ? -1 : value;
-  }
-}
 
 /**
  * Add a mono source into a stereo pair with per-side gains.

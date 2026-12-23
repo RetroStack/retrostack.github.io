@@ -61,6 +61,7 @@ import { toFileName } from "@/tools/chiptune/lib/export/renderJob";
 import { NOTE_LENGTH_STEPS, PATTERN_LENGTHS } from "@/tools/chiptune/lib/patternOptions";
 import { commonChords } from "@/tools/chiptune/lib/theory/chords";
 import { midiToName, NOTE_NAMES } from "@/tools/chiptune/lib/theory/pitch";
+import { peakLevel, rmsLevel } from "@/core/lib/audio/mix";
 import type { Clip, Song, Track, TrackId } from "@/tools/chiptune/lib/types";
 import type { RollTool } from "@/tools/chiptune/views/edit/components/PianoRollSurface";
 import { SHARE_PATH } from "@/tools/chiptune/views/edit/components/ShareModal";
@@ -146,8 +147,8 @@ function scopeReading(analyser: AnalyserNode | null) {
   if (!analyser || typeof analyser.getFloatTimeDomainData !== "function") return null;
   const wave = new Float32Array(analyser.fftSize);
   analyser.getFloatTimeDomainData(wave);
-  const peak = wave.reduce((max, sample) => Math.max(max, Math.abs(sample)), 0);
-  const rms = Math.sqrt(wave.reduce((sum, sample) => sum + sample * sample, 0) / Math.max(1, wave.length));
+  const peak = peakLevel(wave);
+  const rms = rmsLevel(wave);
   const spectrum = new Float32Array(analyser.frequencyBinCount);
   analyser.getFloatFrequencyData(spectrum);
   const loudest = spectrum.reduce((best, level, bin) => (level > spectrum[best] ? bin : best), 0);

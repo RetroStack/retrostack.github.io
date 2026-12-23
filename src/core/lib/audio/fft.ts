@@ -1,9 +1,10 @@
 /**
  * Radix-2 FFT and spectrum helpers.
  *
- * Used by the chip emulators' fidelity tests to measure where energy actually
- * lands — a square wave must show odd harmonics at 1/n and nothing else above
- * the aliasing floor — and by the studio's spectrum scope.
+ * Test support. The chip emulators' fidelity tests use it to measure where
+ * energy actually lands: a square wave must show odd harmonics at 1/n and
+ * nothing else above the aliasing floor. No shipped code imports it; the
+ * studio's scope reads its spectrum from an AnalyserNode.
  *
  * Deliberately small: in-place iterative radix-2, power-of-two lengths only.
  * Nothing here needs to handle arbitrary sizes.

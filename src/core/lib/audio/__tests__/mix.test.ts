@@ -1,7 +1,6 @@
 import {
   amplitudeToDb,
   applySoftLimiter,
-  clampBuffer,
   DcBlocker,
   DEFAULT_DC_BLOCK_HZ,
   mixMonoInto,
@@ -144,7 +143,7 @@ describe("softLimit", () => {
   });
 });
 
-describe("applySoftLimiter and clampBuffer", () => {
+describe("applySoftLimiter", () => {
   it("limits a buffer in place", () => {
     const buffer = Float32Array.from([0.5, 2, -2]);
 
@@ -153,14 +152,6 @@ describe("applySoftLimiter and clampBuffer", () => {
     expect(buffer[0]).toBeCloseTo(0.5, 6);
     expect(buffer[1]).toBeLessThan(1);
     expect(buffer[2]).toBeGreaterThan(-1);
-  });
-
-  it("hard-clamps a buffer in place", () => {
-    const buffer = Float32Array.from([0.5, 2, -2]);
-
-    clampBuffer(buffer);
-
-    expect(Array.from(buffer)).toEqual([0.5, 1, -1]);
   });
 });
 
