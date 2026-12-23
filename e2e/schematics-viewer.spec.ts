@@ -161,8 +161,14 @@ test("centres the board on the pad of a pin clicked in the schematic", async ({ 
   await expect(canvasTooltip(board)).toContainText("Pad Z40:14");
   await board.press("Home");
   // A pixel's move redraws the tooltip for whatever the fitted board has at its centre.
-  await hoverCentre(page, board, 1);
-  await expect(canvasTooltip(board)).not.toContainText("Pad Z40:14");
+  // The move is made again until it does: one that arrives before the fitted view has been
+  // drawn is answered from the view before it, and nothing redraws the tooltip after that.
+  let nudge = 0;
+  await expect(async () => {
+    nudge = nudge === 1 ? 2 : 1;
+    await hoverCentre(page, board, nudge);
+    await expect(canvasTooltip(board)).not.toContainText("Pad Z40:14", { timeout: 500 });
+  }).toPass({ timeout: 10_000 });
   await clickNearCentre(page);
   await expect.poll(() => centreText(page, board)).toContain("Pad Z40:14");
 });
