@@ -2225,6 +2225,11 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- The character editor's localStorage storage class is removed, with
+  the factory that was its only user. No page called the factory, and
+  no released build stored a set through that class; the sets an
+  earlier release did keep in localStorage are read by the adoption
+  code, which does not use it.
 - Re-exports that nothing imported are removed from the character and
   binary editors' storage, tips and library-filter modules and from
   the tips hook, and the four imports that did go through one take the

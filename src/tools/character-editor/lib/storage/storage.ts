@@ -678,10 +678,9 @@ export class CharacterStorage implements ICharacterSetStorage {
  * The library's storage.
  *
  * Character sets live in the virtual filesystem, so this is the adapter over
- * it rather than the IndexedDB store above. `CharacterStorage` and
- * `LocalStorageCharacterSetStorage` are still here and still exercised by their
- * own tests; nothing in the app reaches for them, and they come out with the
- * old object stores.
+ * it rather than the IndexedDB store above. `CharacterStorage` is still here
+ * for the sets an earlier release saved: the adoption of those reads through
+ * it for as long as the old store is kept.
  */
 export const characterStorage: ICharacterSetStorage = new VfsCharacterSetStorage();
 
@@ -713,52 +712,4 @@ export async function getSharedDatabase(): Promise<IDBDatabase | null> {
   }
 
   return db;
-}
-
-
-
-// =============================================================================
-// Storage Factory with Automatic Fallback
-// =============================================================================
-
-import { LocalStorageCharacterSetStorage } from "./localStorageCharacterSetStorage";
-import { isIndexedDBAvailable } from "@/core/lib/storage/database";
-
-/** Result of storage creation */
-export interface CharacterStorageResult {
-  storage: ICharacterSetStorage;
-  backend: StorageBackendType;
-}
-
-/**
- * Create character set storage with automatic fallback
- *
- * Tries IndexedDB first, falls back to localStorage if unavailable.
- * The storage interface is the same regardless of backend.
- *
- * @param kvStorage - Optional key-value storage for testing
- * @returns Promise resolving to storage with backend metadata
- *
- * @example
- * ```typescript
- * const { storage, backend } = await createCharacterSetStorage();
- * console.log(`Using ${backend} storage`);
- * const sets = await storage.getAll();
- * ```
- */
-export async function createCharacterSetStorage(kvStorage?: IKeyValueStorage): Promise<CharacterStorageResult> {
-  // Try IndexedDB first if available. A blocked or failed open propagates as a
-  // StorageInitError rather than being swallowed into the fallback.
-  if (isIndexedDBAvailable()) {
-    const idbStorage = new CharacterStorage(kvStorage);
-    await idbStorage.initialize();
-    if (idbStorage.backend === "indexeddb") {
-      return { storage: idbStorage, backend: "indexeddb" };
-    }
-  }
-
-  // IndexedDB is unavailable: fall back to localStorage
-  const lsStorage = new LocalStorageCharacterSetStorage(kvStorage);
-  await lsStorage.initialize();
-  return { storage: lsStorage, backend: "localstorage" };
 }

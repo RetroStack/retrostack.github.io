@@ -26,13 +26,12 @@ Still dead, still deliberately left:
 | `tools/character-editor/lib/defaults.ts` — `getDefaultCharacterSets`, `isBuiltInCharacterSet` | Zero non-test consumers. |
 | `tools/binary-editor/components/modals/ChecksumModal.tsx` | Only survivor of the dead-modal family: `SearchModal` and `GoToOffsetModal` are now rendered by the edit page, `ExportModal` was deleted, this one is still rendered nowhere. |
 
-One family was consolidated rather than deleted: the localStorage storage
-chain. `createCharacterSetStorage` in
-`character-editor/lib/storage/storage.ts` now falls back to
-`LocalStorageCharacterSetStorage` (which uses `localStorageEntityStorage`)
-when IndexedDB is unavailable — but nothing calls that factory yet; the live
-pages construct the IndexedDB storage directly, so the fallback path is
-reachable only from tests.
+The localStorage storage chain is half gone. The character editor's
+`LocalStorageCharacterSetStorage` and the `createCharacterSetStorage` factory
+that fell back to it were removed: no page ever called the factory, and no
+shipped build wrote through that class. `core/lib/storage/localStorageEntityStorage.ts`,
+which it was built on, is kept and now has no importer but a test: whether it
+serves the fallback for browsers without IndexedDB is decided with that work.
 
 **The old stores are no longer dead, and must stay.** The library reads the
 virtual filesystem, but the build deployed before it kept sets in the

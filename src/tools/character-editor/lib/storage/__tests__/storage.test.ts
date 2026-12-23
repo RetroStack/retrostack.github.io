@@ -157,17 +157,6 @@ describe("CharacterStorage initialisation", () => {
       });
     }
   });
-
-  it("does not fall back to localStorage in the storage factory either", async () => {
-    const { createCharacterSetStorage } = await freshStorage();
-    const blocker = await holdPreviousVersion();
-
-    try {
-      await expect(createCharacterSetStorage()).rejects.toMatchObject({ reason: "blocked" });
-    } finally {
-      blocker.close();
-    }
-  });
 });
 
 describe("corruption notifications", () => {
