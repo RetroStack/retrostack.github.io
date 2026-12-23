@@ -25,7 +25,7 @@ import { goToBinding } from "@/tools/chiptune/lib/agent/navigation";
 import { ALL_PRESETS, findPreset, presetsForChip } from "@/tools/chiptune/lib/audio/instruments/presets";
 import type { UsePlaybackResult } from "@/tools/chiptune/hooks/usePlayback";
 import type { UseSongEditorResult } from "@/tools/chiptune/hooks/useSongEditor";
-import { DEFAULT_ZOOM_INDEX, ZOOM_LEVELS } from "@/tools/chiptune/lib/arrangementGeometry";
+import { ZOOM_LEVELS } from "@/tools/chiptune/lib/arrangementGeometry";
 import { SNAP_DIVISIONS } from "@/tools/chiptune/lib/clipDrag";
 import type { InspectorTab } from "@/tools/chiptune/lib/inspectorTabs";
 import { explainSilence, findSongIssues, type IssueTarget } from "@/tools/chiptune/lib/model/diagnostics";
@@ -120,6 +120,8 @@ export interface EditorAgentState {
   view: {
     zoomIndex: number;
     setZoomIndex(index: number): void;
+    /** The zoom at which the whole song shows, as the Zoom to fit button sets. */
+    zoomIndexToFit(): number;
     snapDivision: number;
     setSnapDivision(rows: number): void;
     rollTool: RollTool;
@@ -606,7 +608,7 @@ export function useEditorAgentTools(state: EditorAgentState): void {
         if (trackId !== undefined || clipId !== undefined || patternId !== undefined) state.goTo({ trackId: trackId ?? clipTrackId, clipId, patternId });
         if (noteIds !== undefined) state.selectNotes(noteIds);
         const zoomIndex =
-          zoom === undefined ? view.zoomIndex : zoom === "fit" ? DEFAULT_ZOOM_INDEX : Math.max(0, Math.min(ZOOM_LEVELS.length - 1, view.zoomIndex + (zoom === "in" ? 1 : -1)));
+          zoom === undefined ? view.zoomIndex : zoom === "fit" ? view.zoomIndexToFit() : Math.max(0, Math.min(ZOOM_LEVELS.length - 1, view.zoomIndex + (zoom === "in" ? 1 : -1)));
         const keyHeightIndex =
           keyHeight === undefined ? view.keyHeightIndex : Math.max(0, Math.min(KEY_HEIGHTS.length - 1, view.keyHeightIndex + (keyHeight === "taller" ? 1 : -1)));
         // Scrolling stops where the lowest key would leave the window.

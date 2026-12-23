@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, type ReactNode, type Ref } from "react";
 
 import type { ArrangementScale } from "@/tools/chiptune/lib/arrangementGeometry";
 import { arrangementWidth, laneTop, rowToX, rulerMarks } from "@/tools/chiptune/lib/arrangementGeometry";
@@ -28,6 +28,8 @@ export interface ArrangementGridProps {
   onScrub: (row: number) => void;
   /** The chord lane, rendered inside this component's scroll container. */
   chordLane?: ReactNode;
+  /** The scroll container, whose width is what a song is fitted into. */
+  scrollRef?: Ref<HTMLDivElement>;
 }
 
 /**
@@ -51,6 +53,7 @@ export function ArrangementGrid({
   onDragEnd,
   onScrub,
   chordLane,
+  scrollRef,
 }: ArrangementGridProps) {
   const endRow = useMemo(() => resolveSongEndRow(song), [song]);
   const timeline = useMemo(() => resolveSongTimeline(song), [song]);
@@ -68,7 +71,7 @@ export function ArrangementGrid({
   );
 
   return (
-    <div className="flex-1 min-h-0 overflow-auto bg-retro-dark" data-testid="arrangement-grid">
+    <div ref={scrollRef} className="flex-1 min-h-0 overflow-auto bg-retro-dark" data-testid="arrangement-grid">
       <div style={{ width }} className="relative">
         {/* Inside the scroll container, above the ruler: a chord has to stay
             over the bar it names when the arrangement is scrolled. */}

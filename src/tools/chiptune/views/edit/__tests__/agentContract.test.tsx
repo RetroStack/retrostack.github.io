@@ -700,6 +700,19 @@ runAgentContracts({
         },
       },
       {
+        // "fit" was the zoom a song opens at, whatever its length.
+        name: "fits the whole song into the arrangement on zoom fit",
+        arrange: () => {
+          // The duet is 16 rows; in 256 pixels that is sixteen pixels a row.
+          Object.defineProperty(screen.getByTestId("arrangement-grid"), "clientWidth", { configurable: true, value: 256 });
+        },
+        input: { zoom: "fit" },
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: true, result: { zoom: 16 } });
+          expect(screen.getByTestId("zoom-controls")).toHaveTextContent(/(^|\D)16(\D|$)/);
+        },
+      },
+      {
         name: "offers only the snaps the status bar offers",
         input: { snap: 3 },
         assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "invalid-input" } }),

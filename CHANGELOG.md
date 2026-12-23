@@ -1788,6 +1788,9 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune Studio: "Zoom to fit" fits the song into the arrangement. It
+  set the zoom a song opens at, whatever the song's length. The agent's
+  `chiptune_set_view` with `zoom: "fit"` does the same.
 - Chiptune Studio, SID: notes start on their tick. Most began up to
   33 ms late, each by a different amount, because the chip's envelope
   cannot start an attack until its counter has come round, and nothing

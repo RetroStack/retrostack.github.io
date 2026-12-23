@@ -182,6 +182,21 @@ describe("the studio", () => {
     expect(((await screen.findByLabelText("Master")) as HTMLInputElement).value).toBe(String(before));
   });
 
+  // "Zoom to fit" set the zoom back to where a song opens, whatever the song's length: it fitted nothing.
+  it("fits the whole song into the arrangement when asked to zoom to fit", async () => {
+    // Sixteen bars: 256 rows, in an arrangement 512 pixels wide. Two pixels a row shows all of it.
+    await open(audibleSong({ loopMode: "untilNext", lengthBars: 16 }));
+    Object.defineProperty(screen.getByTestId("arrangement-grid"), "clientWidth", { configurable: true, value: 512 });
+
+    fireEvent.click(screen.getByRole("button", { name: "Zoom to fit" }));
+
+    // The readout between the two zoom buttons: 2, where a song opens at 3.
+    expect(screen.getByTestId("zoom-controls")).toHaveTextContent(/(^|\D)2(\D|$)/);
+    // And once more changes nothing: it is where the song fits, not a step along.
+    fireEvent.click(screen.getByRole("button", { name: "Zoom to fit" }));
+    expect(screen.getByTestId("zoom-controls")).toHaveTextContent(/(^|\D)2(\D|$)/);
+  });
+
   it("counts the issues in the button that opens them", async () => {
     await open();
 

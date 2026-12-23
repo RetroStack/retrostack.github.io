@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { useAgentLeaveGuard } from "@/core/agent/hooks/useAgentLeaveGuard";
@@ -86,6 +86,7 @@ import {
   arrangementWidth,
   DEFAULT_LANE_HEIGHT,
   DEFAULT_ZOOM_INDEX,
+  fitZoomIndex,
   stepZoomIndex,
   ZOOM_LEVELS,
   type ArrangementScale,
@@ -144,6 +145,17 @@ export function Page() {
   const [selectedTrackId, setSelectedTrackId] = useState<TrackId | null>(null);
   const [selectedClipId, setSelectedClipId] = useState<string | null>(null);
   const [zoomIndex, setZoomIndex] = useState(DEFAULT_ZOOM_INDEX);
+  const arrangementRef = useRef<HTMLDivElement>(null);
+  /**
+   * The zoom at which the whole song shows in the arrangement.
+   *
+   * What "Zoom to fit" and the agent's `zoom: "fit"` both set. They set the
+   * zoom a song opens at, whatever its length, and fitted nothing.
+   */
+  const zoomIndexToFit = useCallback(() => {
+    const opened = editor.song;
+    return fitZoomIndex(opened ? resolveSongEndRow(opened) : 0, arrangementRef.current?.clientWidth ?? 0);
+  }, [editor.song]);
   const [snapDivision, setSnapDivision] = useState(4);
   const [rollTool, setRollTool] = useState<RollTool>("draw");
   const [keyHeightIndex, setKeyHeightIndex] = useState(DEFAULT_KEY_HEIGHT_INDEX);
@@ -590,6 +602,7 @@ export function Page() {
     view: {
       zoomIndex,
       setZoomIndex,
+      zoomIndexToFit,
       snapDivision,
       setSnapDivision,
       rollTool,
@@ -835,7 +848,7 @@ export function Page() {
                 zoomStep={1}
                 zoomUnit=""
                 onZoomChange={(requested) => setZoomIndex((index) => stepZoomIndex(index, requested))}
-                onZoomToFit={() => setZoomIndex(DEFAULT_ZOOM_INDEX)}
+                onZoomToFit={() => setZoomIndex(zoomIndexToFit())}
               />
               {QUALITY_LABELS[quality]}
             </span>
@@ -853,6 +866,7 @@ export function Page() {
           <EmptyArrangement onAddAy={() => handleAddTrack("ay")} onAddSid={() => handleAddTrack("sid")} />
         ) : (
           <ArrangementGrid
+            scrollRef={arrangementRef}
             song={song}
             scale={scale}
             snapDivision={snapDivision}
