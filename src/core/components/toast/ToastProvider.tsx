@@ -15,6 +15,7 @@
 "use client";
 
 import { createContext, useCallback, useState, ReactNode } from "react";
+import { newId } from "@/core/lib/id";
 import { Toast, ToastVariant } from "./Toast";
 
 export interface ToastItem {
@@ -45,7 +46,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const showToast = useCallback(
     (message: string, variant: ToastVariant = "info", duration: number = 4000) => {
-      const id = crypto.randomUUID();
+      const id = newId();
       const newToast: ToastItem = { id, message, variant, duration };
 
       setToasts((prev) => {

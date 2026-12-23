@@ -2449,6 +2449,11 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 10 - Shared foundations
 
+- Showing a toast no longer throws where the site is served over
+  plain HTTP from another machine, which a browser does not treat as
+  a secure context and so gives no `crypto.randomUUID`. A new
+  `newId()` uses that function where it exists and builds the same
+  kind of id from `crypto.getRandomValues` where it does not.
 - A confirmation that destroys something opens with the focus on
   Cancel. The confirm button had it whatever was asked, so an Enter
   meant for the page behind a dialog that had just appeared deleted a
