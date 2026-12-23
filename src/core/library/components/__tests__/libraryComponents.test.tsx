@@ -787,6 +787,27 @@ describe("RenameModal", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it("is a dialog by name, with a named field, that Escape closes from any of its controls", () => {
+    // It was a bare overlay: no role, no name for itself or its field, and
+    // Escape did nothing unless the caret was in the field.
+    const { onClose } = mount({ itemLabel: "Character Set" });
+
+    const dialog = screen.getByRole("dialog", { name: "Rename Character Set" });
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(screen.getByRole("textbox", { name: "New name" })).toHaveValue("Commodore 64");
+
+    fireEvent.keyDown(screen.getByRole("button", { name: /^cancel$/i }), { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives up once on Escape in the field, not twice", () => {
+    const { onClose } = mount();
+
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "Escape" });
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it("refuses to rename to nothing", () => {
     const { onRename } = mount({ currentName: "   " });
 

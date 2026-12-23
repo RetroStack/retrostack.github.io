@@ -614,6 +614,35 @@ describe("shortcuts while something is open over the editor", () => {
     expect(screen.queryByText("Delete Character Set?")).toBeNull();
   });
 
+  it("asks for a Save As name in a dialog with a named field, which Escape closes from any control", async () => {
+    // Save As and Duplicate were bare overlays too, and Escape worked only from the field.
+    seed("a", "Alpha");
+    const user = await open("a");
+    await toolbar(user, /^Save Set As$/);
+
+    const dialog = await screen.findByRole("dialog", { name: "Save As" });
+    expect(within(dialog).getByRole("textbox", { name: "New name" })).toBeInTheDocument();
+
+    within(dialog).getByRole("button", { name: "Cancel" }).focus();
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("dialog", { name: "Save As" })).toBeNull();
+  });
+
+  it("asks for a duplicate's name in a dialog as well", async () => {
+    seed("a", "Alpha");
+    const user = await open("a");
+    await toolbar(user, /^Duplicate Set$/);
+
+    const dialog = await screen.findByRole("dialog", { name: "Duplicate Character Set" });
+    expect(within(dialog).getByRole("textbox", { name: "Name for duplicate" })).toBeInTheDocument();
+
+    within(dialog).getByRole("button", { name: "Cancel" }).focus();
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("dialog", { name: "Duplicate Character Set" })).toBeNull();
+  });
+
   it("asks about resetting the set in a dialog as well", async () => {
     seed("a", "Alpha");
     const user = await open("a");

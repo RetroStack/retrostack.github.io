@@ -53,6 +53,7 @@ import {
   PasteHexIcon,
 } from "@/core/components/icons/FileIcons";
 import { MetadataEditModal } from "@/tools/character-editor/components/modals/MetadataEditModal";
+import { Modal } from "@/core/components/Modal";
 import { leaveQuestion, type LeaveReason } from "@/tools/character-editor/lib/leaveQuestion";
 import {
   planSnapshotRestore,
@@ -1785,109 +1786,94 @@ export function Page() {
       )}
 
       {/* Save As dialog */}
-      {modals.isOpen("save-as") && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => modals.close("save-as")} />
-          <div className="relative w-full max-w-md bg-retro-navy border border-retro-grid/50 rounded-lg shadow-xl p-6">
-            <h2 className="text-lg font-medium text-white mb-4">Save As</h2>
-            <div className="mb-4">
-              <label className="block text-sm text-gray-300 mb-1">New name</label>
-              <TextInput
-                type="text"
-                value={saveAsName}
-                onChange={(e) => {
-                  setSaveAsName(e.target.value);
-                  setSaveAsError(null);
-                }}
-                placeholder="Character set name"
-                autoFocus
-                onKeyDown={(e) => {
-                  if (isImeComposing(e)) return;
-                  if (e.key === "Enter" && saveAsName.trim()) {
-                    handleSaveAs();
-                  } else if (e.key === "Escape") {
-                    modals.close("save-as");
-                  }
-                }}
-              />
-              {saveAsError && (
-                <p role="alert" className="mt-2 text-sm text-red-400">
-                  {saveAsError}
-                </p>
-              )}
-            </div>
-            <div className="flex gap-3">
-              <button
-                onClick={() => modals.close("save-as")}
-                className="flex-1 px-4 py-2 text-sm border border-retro-grid/50 rounded text-gray-400 hover:border-retro-grid hover:text-white transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleSaveAs}
-                disabled={!saveAsName.trim() || savingAs}
-                className="flex-1 px-4 py-2 text-sm bg-retro-cyan/20 border border-retro-cyan rounded text-retro-cyan hover:bg-retro-cyan/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {savingAs ? "Saving..." : "Save"}
-              </button>
-            </div>
-          </div>
+      <Modal isOpen={modals.isOpen("save-as")} onClose={() => modals.close("save-as")} size="md" className="p-6" ariaLabel="Save As">
+        <h2 className="text-lg font-medium text-white mb-4">Save As</h2>
+        <div className="mb-4">
+          <label className="block text-sm text-gray-300 mb-1">New name</label>
+          <TextInput
+            type="text"
+            aria-label="New name"
+            value={saveAsName}
+            onChange={(e) => {
+              setSaveAsName(e.target.value);
+              setSaveAsError(null);
+            }}
+            placeholder="Character set name"
+            autoFocus
+            onKeyDown={(e) => {
+              if (isImeComposing(e)) return;
+              if (e.key === "Enter" && saveAsName.trim()) {
+                handleSaveAs();
+              }
+            }}
+          />
+          {saveAsError && (
+            <p role="alert" className="mt-2 text-sm text-red-400">
+              {saveAsError}
+            </p>
+          )}
         </div>
-      )}
+        <div className="flex gap-3">
+          <button
+            onClick={() => modals.close("save-as")}
+            className="flex-1 px-4 py-2 text-sm border border-retro-grid/50 rounded text-gray-400 hover:border-retro-grid hover:text-white transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleSaveAs}
+            disabled={!saveAsName.trim() || savingAs}
+            className="flex-1 px-4 py-2 text-sm bg-retro-cyan/20 border border-retro-cyan rounded text-retro-cyan hover:bg-retro-cyan/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {savingAs ? "Saving..." : "Save"}
+          </button>
+        </div>
+      </Modal>
 
       {/* Duplicate dialog */}
-      {modals.isOpen("duplicate") && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
-            onClick={() => modals.close("duplicate")}
+      <Modal isOpen={modals.isOpen("duplicate")} onClose={() => modals.close("duplicate")} size="md" className="p-6" ariaLabel="Duplicate Character Set">
+        <h2 className="text-lg font-medium text-white mb-4">Duplicate Character Set</h2>
+        <div className="mb-4">
+          <label className="block text-sm text-gray-300 mb-1">Name for duplicate</label>
+          <TextInput
+            type="text"
+            aria-label="Name for duplicate"
+            value={duplicateName}
+            onChange={(e) => {
+              setDuplicateName(e.target.value);
+              setDuplicateError(null);
+            }}
+            placeholder="Character set name"
+            autoFocus
+            onKeyDown={(e) => {
+              if (isImeComposing(e)) return;
+              if (e.key === "Enter" && duplicateName.trim()) {
+                handleDuplicate();
+              }
+            }}
           />
-          <div className="relative w-full max-w-md bg-retro-navy border border-retro-grid/50 rounded-lg shadow-xl p-6">
-            <h2 className="text-lg font-medium text-white mb-4">Duplicate Character Set</h2>
-            <div className="mb-4">
-              <label className="block text-sm text-gray-300 mb-1">Name for duplicate</label>
-              <TextInput
-                type="text"
-                value={duplicateName}
-                onChange={(e) => {
-                  setDuplicateName(e.target.value);
-                  setDuplicateError(null);
-                }}
-                placeholder="Character set name"
-                autoFocus
-                onKeyDown={(e) => {
-                  if (isImeComposing(e)) return;
-                  if (e.key === "Enter" && duplicateName.trim()) {
-                    handleDuplicate();
-                  } else if (e.key === "Escape") {
-                    modals.close("duplicate");
-                  }
-                }}
-              />
-              {duplicateError && (
-                <p role="alert" className="mt-2 text-sm text-red-400">
-                  {duplicateError}
-                </p>
-              )}
-            </div>
-            <div className="flex gap-3">
-              <button
-                onClick={() => modals.close("duplicate")}
-                className="flex-1 px-4 py-2 text-sm border border-retro-grid/50 rounded text-gray-400 hover:border-retro-grid hover:text-white transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleDuplicate}
-                disabled={!duplicateName.trim() || duplicating}
-                className="flex-1 px-4 py-2 text-sm bg-retro-cyan/20 border border-retro-cyan rounded text-retro-cyan hover:bg-retro-cyan/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {duplicating ? "Duplicating..." : "Duplicate"}
-              </button>
-            </div>
-          </div>
+          {duplicateError && (
+            <p role="alert" className="mt-2 text-sm text-red-400">
+              {duplicateError}
+            </p>
+          )}
         </div>
-      )}
+        <div className="flex gap-3">
+          <button
+            onClick={() => modals.close("duplicate")}
+            className="flex-1 px-4 py-2 text-sm border border-retro-grid/50 rounded text-gray-400 hover:border-retro-grid hover:text-white transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleDuplicate}
+            disabled={!duplicateName.trim() || duplicating}
+            className="flex-1 px-4 py-2 text-sm bg-retro-cyan/20 border border-retro-cyan rounded text-retro-cyan hover:bg-retro-cyan/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {duplicating ? "Duplicating..." : "Duplicate"}
+          </button>
+        </div>
+      </Modal>
 
       {/* Delete confirmation dialog */}
       <ConfirmDialog

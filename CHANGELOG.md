@@ -2449,6 +2449,12 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 10 - Shared foundations
 
+- The libraries' Rename dialog and the Character ROM Editor's Save As
+  and Duplicate were bare overlays: no dialog role, no name for the
+  dialog or its field, nothing to keep the focus inside, and Escape
+  closed them only while the caret was in the field. Each now sits in
+  the shared `Modal` with its markup unchanged, so it looks the same
+  and behaves as a dialog.
 - File sizes are worded one way. `formatFileSize` writes "512 bytes"
   where it wrote "512 Bytes", and takes a base, so a model's download
   size (counted in thousands, as its host quotes it) and a file's
