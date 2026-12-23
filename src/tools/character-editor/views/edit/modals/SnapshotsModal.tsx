@@ -409,6 +409,8 @@ export function SnapshotsModal({
                                 if (e.key === "Enter") {
                                   handleFinishRename();
                                 } else if (e.key === "Escape") {
+                                  // The name's own Escape: it must not go on to close the dialog around it.
+                                  e.stopPropagation();
                                   setEditingId(null);
                                 }
                               }}

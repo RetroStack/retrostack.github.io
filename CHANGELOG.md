@@ -1788,6 +1788,14 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Dialogs: Enter confirms from a field, and only when the dialog can be
+  confirmed. It confirmed whatever had the focus: on Cancel it applied
+  the change being cancelled (Resize, Scale, Save and five more), on
+  the confirm button it confirmed twice, in a text area it confirmed
+  instead of starting a line, and it confirmed with the button
+  disabled. In the binary editor's Go to Offset, Enter closed the
+  dialog without going anywhere. Escape in a snapshot's name or a note
+  being edited gives up that edit, where it closed the whole dialog.
 - Datasheets: an opened part has the page to itself and says where it
   stands. The list of all parts stayed up while a part loaded; a part
   the corpus does not have left the list there with no word; a part's

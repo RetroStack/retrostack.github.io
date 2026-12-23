@@ -150,6 +150,7 @@ export function SearchModal({
       size="lg"
       ariaLabel="Search"
       confirmOnEnter
+      confirmDisabled={!isValidPattern || isSearching}
       onConfirm={handleSubmit}
     >
       <ModalHeader onClose={onClose} showCloseButton>

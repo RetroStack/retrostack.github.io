@@ -21,7 +21,7 @@ describe("GoToOffsetModal", () => {
       fireEvent.change(input, { target: { value: "FFZ" } });
 
       expect(screen.getByText("Invalid offset format")).toBeInTheDocument();
-      fireEvent.submit(input.closest("form") as HTMLFormElement);
+      fireEvent.keyDown(input, { key: "Enter" });
       expect(onGoTo).not.toHaveBeenCalled();
     });
 
@@ -33,7 +33,7 @@ describe("GoToOffsetModal", () => {
       fireEvent.change(input, { target: { value: "12G" } });
 
       expect(screen.getByText("Invalid offset format")).toBeInTheDocument();
-      fireEvent.submit(input.closest("form") as HTMLFormElement);
+      fireEvent.keyDown(input, { key: "Enter" });
       expect(onGoTo).not.toHaveBeenCalled();
     });
 
@@ -43,9 +43,48 @@ describe("GoToOffsetModal", () => {
 
       fireEvent.change(input, { target: { value: "1FF" } });
       expect(screen.queryByText("Invalid offset format")).toBeNull();
-      fireEvent.submit(input.closest("form") as HTMLFormElement);
+      fireEvent.keyDown(input, { key: "Enter" });
 
       expect(onGoTo).toHaveBeenCalledWith(0x1ff);
+    });
+  });
+
+  /*
+   * The dialog was a form whose first button with no type was Cancel. Enter in
+   * the offset field submits a form by "clicking" that button: the dialog
+   * closed, and nothing was gone to.
+   */
+  describe("Enter in the offset field", () => {
+    function open() {
+      const onGoTo = jest.fn();
+      const onClose = jest.fn();
+      render(<GoToOffsetModal isOpen onClose={onClose} onGoTo={onGoTo} dataLength={4096} />);
+      return { onGoTo, onClose, input: screen.getByRole("textbox") as HTMLInputElement };
+    }
+
+    it("goes to the offset typed, and closes", () => {
+      const { onGoTo, onClose, input } = open();
+      fireEvent.change(input, { target: { value: "10" } });
+
+      fireEvent.keyDown(input, { key: "Enter" });
+
+      expect(onGoTo).toHaveBeenCalledWith(0x10);
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it("has no form to submit, so no button is clicked on the way", () => {
+      const { input } = open();
+
+      expect(input.closest("form")).toBeNull();
+    });
+
+    it("does nothing with nothing typed, as the Go button does", () => {
+      const { onGoTo, onClose, input } = open();
+
+      fireEvent.keyDown(input, { key: "Enter" });
+
+      expect(onGoTo).not.toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
     });
   });
 

@@ -241,6 +241,23 @@ test.describe("Binary ROM Editor - Keyboard Navigation", () => {
     expect(errors).toEqual([]);
   });
 
+  test("Go to Offset goes there on Enter", async ({ page }) => {
+    const errors = collectPageErrors(page);
+    await openBinaryEditorWithBytes(page, rampBytes());
+    await page.getByTestId("hex-data-grid").focus();
+    await expect.poll(() => cursorOffset(page)).toBe(0);
+
+    await page.keyboard.press("Control+g");
+    const dialog = page.getByRole("dialog", { name: "Go to offset" });
+    await dialog.getByRole("textbox").fill("40");
+    // The dialog was a form, and Enter in a form's field clicks its first button with no type: Cancel.
+    await page.keyboard.press("Enter");
+
+    await expect(dialog).toHaveCount(0);
+    await expect.poll(() => cursorOffset(page)).toBe(0x40);
+    expect(errors).toEqual([]);
+  });
+
   test("Home and End keys work", async ({ page }) => {
     const errors = collectPageErrors(page);
     await openBinaryEditorWithBytes(page, rampBytes());

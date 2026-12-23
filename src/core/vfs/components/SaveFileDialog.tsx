@@ -150,6 +150,7 @@ function SaveFileDialogBody({
       ariaLabel={title}
       onConfirm={confirm}
       confirmOnEnter
+      confirmDisabled={!path || Boolean(problem?.blocking)}
       initialFocusRef={nameRef}
     >
       <ModalHeader onClose={onClose} showCloseButton>

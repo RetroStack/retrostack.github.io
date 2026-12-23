@@ -86,7 +86,7 @@ export function ScaleModal({
   const previewScale = 2; // Scale for preview thumbnails
 
   return (
-    <Modal ariaLabel="Scale Characters" isOpen={isOpen} onClose={onClose} onConfirm={handleApply} confirmOnEnter size="lg">
+    <Modal ariaLabel="Scale Characters" isOpen={isOpen} onClose={onClose} onConfirm={handleApply} confirmOnEnter confirmDisabled={scale === 1 || scale <= 0 || scale > 10} size="lg">
       <ModalContent>
         <h2 className="text-lg font-medium text-white mb-4">Scale Characters</h2>
 

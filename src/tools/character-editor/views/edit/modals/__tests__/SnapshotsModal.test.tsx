@@ -5,7 +5,7 @@
  * its preview with the set's current size and handed the restore only the
  * characters, so a snapshot from before a resize was shown and restored wrong.
  */
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
 import { createMockCharacters, createMockConfig } from "@/tools/character-editor/lib/__tests__/testUtils";
@@ -71,6 +71,43 @@ function renderModal(
 }
 
 const sizes = () => screen.getAllByTestId("preview-grid").map((grid) => grid.getAttribute("data-size"));
+
+describe("SnapshotsModal — renaming", () => {
+  // Escape in the name being edited went on to the dialog, which closed with it.
+  it("gives up a rename on Escape, and stays open", async () => {
+    const onClose = jest.fn();
+    const onRename = jest.fn(async () => true);
+    render(
+      <SnapshotsModal
+        isOpen
+        onClose={onClose}
+        snapshots={[snapshot("a", "First"), snapshot("b", "Second")]}
+        loading={false}
+        error={null}
+        isAtCapacity={false}
+        maxSnapshots={10}
+        currentCharacters={createMockCharacters(2, 8, 8)}
+        currentConfig={SET_CONFIG}
+        foregroundColor="#ffffff"
+        backgroundColor="#000000"
+        onSave={jest.fn()}
+        onRestore={jest.fn(async () => null)}
+        onDelete={jest.fn()}
+        onRename={onRename}
+        onRestoreApply={jest.fn()}
+      />,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getAllByTitle("Rename")[0]);
+    const name = screen.getByDisplayValue("First");
+
+    fireEvent.keyDown(name, { key: "Escape" });
+
+    expect(screen.queryByDisplayValue("First")).toBeNull();
+    expect(screen.getByText("First")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});
 
 describe("SnapshotsModal", () => {
   it("previews a snapshot at the size it was taken, beside the set at the size it is", async () => {

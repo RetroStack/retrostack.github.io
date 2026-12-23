@@ -44,19 +44,18 @@ export function GoToOffsetModal({
   dataLength,
   defaultBase = "hex",
 }: GoToOffsetModalProps) {
-  // The modal is mounted only while open, so the inner form gets fresh state
-  // from React on every open - no reset counter or remount key needed.
+  // The dialog is mounted only while open, so its fields get fresh state from
+  // React on every open - no reset counter or remount key needed.
+  if (!isOpen) return null;
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="sm" ariaLabel="Go to offset">
-      <GoToOffsetForm
-        onClose={onClose}
-        onGoTo={onGoTo}
-        currentOffset={currentOffset}
-        dataLength={dataLength}
-        defaultBase={defaultBase}
-        autoFocus={isOpen}
-      />
-    </Modal>
+    <GoToOffsetForm
+      onClose={onClose}
+      onGoTo={onGoTo}
+      currentOffset={currentOffset}
+      dataLength={dataLength}
+      defaultBase={defaultBase}
+      autoFocus
+    />
   );
 }
 
@@ -117,11 +116,9 @@ function GoToOffsetForm({
     setError(null);
   }, []);
 
-  // Handle form submit
+  // Go to the offset typed: the Go button, and Enter in the field.
   const handleSubmit = useCallback(
-    (e?: React.FormEvent) => {
-      e?.preventDefault();
-
+    () => {
       const parsed = parseOffset(inputValue, inputBase);
       if (parsed === null) {
         setError("Invalid offset format");
@@ -146,12 +143,16 @@ function GoToOffsetForm({
   const placeholder = inputBase === "hex" ? "e.g., 0x1000 or 1000h" : "e.g., 4096";
 
   return (
-    <>
+    // Enter goes through Modal's own `confirmOnEnter`, as in the Search dialog,
+    // and not through a <form>. The form's first button with no type was
+    // Cancel, and Enter in a form's field "clicks" that button: the dialog
+    // closed without going anywhere.
+    <Modal isOpen onClose={onClose} size="sm" ariaLabel="Go to offset" confirmOnEnter confirmDisabled={!isValid} onConfirm={handleSubmit}>
       <ModalHeader onClose={onClose} showCloseButton>
         <h2 className="text-lg font-medium text-white">Go to Offset</h2>
       </ModalHeader>
 
-      <form onSubmit={handleSubmit}>
+      <>
         <ModalContent>
           {/* Base selector */}
           <div className="mb-4">
@@ -236,8 +237,8 @@ function GoToOffsetForm({
           confirmLabel="Go"
           confirmDisabled={!isValid}
         />
-      </form>
-    </>
+      </>
+    </Modal>
   );
 }
 

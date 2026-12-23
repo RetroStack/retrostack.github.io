@@ -40,6 +40,11 @@ export interface ModalProps {
   onConfirm?: () => void;
   /** Whether Enter key triggers onConfirm. Defaults to false */
   confirmOnEnter?: boolean;
+  /**
+   * Whether the confirmation is unavailable just now, as its button being
+   * disabled says. Enter then does nothing, where it used to confirm anyway.
+   */
+  confirmDisabled?: boolean;
   /** Modal content */
   children: ReactNode;
   /** Additional CSS classes for the modal container */
@@ -151,6 +156,9 @@ const confirmVariantClasses: Record<ModalActionVariant, string> = {
 // Modal Component
 // ============================================================================
 
+/** What has a use of its own for Enter: there the key is not a confirmation. */
+const KEEPS_ENTER = 'button, a[href], textarea, select, [role="button"], [role="combobox"], [role="listbox"], [role="option"], [role="menuitem"]';
+
 /**
  * Reusable modal wrapper component.
  * Handles backdrop, positioning, keyboard events (Escape/Enter), and sizing.
@@ -173,6 +181,7 @@ export function Modal({
   maxHeight = "auto",
   onConfirm,
   confirmOnEnter = false,
+  confirmDisabled = false,
   children,
   className = "",
   ariaLabel,
@@ -192,11 +201,21 @@ export function Modal({
     (e: KeyboardEvent<HTMLDivElement>) => {
       if (e.key === "Escape") {
         onClose();
-      } else if (e.key === "Enter" && confirmOnEnter && onConfirm) {
+      } else if (e.key === "Enter" && confirmOnEnter && onConfirm && !confirmDisabled) {
+        /*
+         * Enter confirms from a field, not from whatever has the focus. On a
+         * button it is that button's own key: on Cancel it used to confirm
+         * and then cancel, and on the confirm button it confirmed twice. In a
+         * text area it starts a line, on a link it follows it, and in a list
+         * or a menu it chooses. And it is not ours while text is being
+         * composed, or once what had the focus has dealt with it.
+         */
+        if (e.defaultPrevented || e.nativeEvent.isComposing) return;
+        if ((e.target as Element).closest?.(KEEPS_ENTER)) return;
         onConfirm();
       }
     },
-    [onClose, confirmOnEnter, onConfirm],
+    [onClose, confirmOnEnter, onConfirm, confirmDisabled],
   );
 
   if (!isOpen) return null;
@@ -248,6 +267,7 @@ export function ModalHeader({ children, onClose, showCloseButton = false, classN
       <div className="flex-1">{children}</div>
       {showCloseButton && onClose && (
         <button
+          type="button"
           onClick={onClose}
           className="p-1 text-gray-400 hover:text-white transition-colors flex-shrink-0 ml-2"
           aria-label="Close"
@@ -309,10 +329,12 @@ export function ModalActions({
 
   return (
     <div className={`flex justify-end gap-4 p-4 border-t border-retro-grid/30 ${className}`}>
-      <button onClick={onCancel} className="px-4 py-2 text-sm text-gray-400 hover:text-white transition-colors">
+      {/* Typed, so that inside a form neither is the button Enter "clicks". */}
+      <button type="button" onClick={onCancel} className="px-4 py-2 text-sm text-gray-400 hover:text-white transition-colors">
         {cancelLabel}
       </button>
       <button
+        type="button"
         onClick={onConfirm}
         disabled={confirmDisabled || isLoading}
         className={`px-6 py-2 text-sm rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed btn-neon ${variantClass}`}

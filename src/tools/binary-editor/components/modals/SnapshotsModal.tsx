@@ -89,6 +89,8 @@ function SnapshotItem({
       if (e.key === "Enter") {
         handleSaveEdit();
       } else if (e.key === "Escape") {
+        // The name's own Escape: it must not go on to close the dialog around it.
+        e.stopPropagation();
         handleCancelEdit();
       }
     },

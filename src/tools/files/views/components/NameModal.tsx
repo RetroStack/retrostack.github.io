@@ -56,6 +56,7 @@ function NameModalBody({
       ariaLabel={title}
       onConfirm={confirm}
       confirmOnEnter
+      confirmDisabled={!isValid}
       initialFocusRef={inputRef}
     >
       <ModalHeader onClose={onClose} showCloseButton>

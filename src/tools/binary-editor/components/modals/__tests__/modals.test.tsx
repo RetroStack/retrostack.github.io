@@ -9,7 +9,7 @@
  */
 jest.mock("@/core/hooks/useFocusTrap", () => ({ useFocusTrap: () => ({ current: null }) }));
 
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { execFileSync } from "node:child_process";
 import { SnapshotsModal } from "../SnapshotsModal";
@@ -72,6 +72,21 @@ describe("SnapshotsModal", () => {
   it("says so when there are none, rather than showing an empty list", () => {
     open({ snapshots: [], count: 0 });
     expect(screen.getByText("No snapshots yet")).toBeInTheDocument();
+  });
+
+  // Escape in the name being edited went on to the dialog, which closed with it.
+  it("gives up a rename on Escape, and stays open", async () => {
+    const user = open();
+    await user.click(screen.getAllByTitle("Rename")[0]);
+    const name = screen.getByDisplayValue("Before edits");
+    await user.type(name, " and more");
+
+    fireEvent.keyDown(name, { key: "Escape" });
+
+    expect(screen.queryByDisplayValue(/Before edits/)).toBeNull();
+    expect(screen.getByText("Before edits")).toBeInTheDocument();
+    expect(handlers.onRenameSnapshot).not.toHaveBeenCalled();
+    expect(handlers.onClose).not.toHaveBeenCalled();
   });
 
   it("shows a spinner while loading rather than the empty state", () => {

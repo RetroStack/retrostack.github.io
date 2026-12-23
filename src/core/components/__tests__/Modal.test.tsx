@@ -159,6 +159,107 @@ describe("Modal", () => {
       expect(onClose).not.toHaveBeenCalled();
     });
 
+    /*
+     * Enter confirmed whatever had the focus. On Cancel that ran the
+     * confirmation and then the button's own click; on the confirm button it
+     * confirmed twice; in a text area it confirmed instead of starting a line;
+     * and it confirmed while the confirm button was disabled.
+     */
+    describe("Enter, by what has the focus", () => {
+      function open(extra: Partial<React.ComponentProps<typeof Modal>> = {}) {
+        const onConfirm = jest.fn();
+        const onCancel = jest.fn();
+        render(
+          <Modal {...defaultProps} onConfirm={onConfirm} confirmOnEnter {...extra}>
+            <input aria-label="Name" />
+            <textarea aria-label="Notes" />
+            <a href="#help">Help</a>
+            <div role="listbox" aria-label="Choices" tabIndex={0}>
+              <div role="option" aria-selected="false" tabIndex={0}>
+                One
+              </div>
+            </div>
+            <div role="combobox" aria-label="Kind" aria-expanded="false" aria-controls="none" tabIndex={0} />
+            <div role="menuitem" tabIndex={0}>
+              Rename
+            </div>
+            <ModalActions onCancel={onCancel} onConfirm={onConfirm} />
+          </Modal>,
+        );
+        return { onConfirm, onCancel };
+      }
+      const enter = (target: Element, init: KeyboardEventInit = {}) => fireEvent.keyDown(target, { key: "Enter", ...init });
+
+      it("confirms from a field, once", () => {
+        const { onConfirm } = open();
+
+        enter(screen.getByLabelText("Name"));
+
+        expect(onConfirm).toHaveBeenCalledTimes(1);
+      });
+
+      it("leaves Cancel to be Cancel", () => {
+        const { onConfirm } = open();
+
+        enter(screen.getByRole("button", { name: "Cancel" }));
+
+        expect(onConfirm).not.toHaveBeenCalled();
+      });
+
+      it("leaves the confirm button to its own click, so it confirms once and not twice", () => {
+        const { onConfirm } = open();
+
+        enter(screen.getByRole("button", { name: "Apply" }));
+
+        // The key does nothing here; the browser's click on the button is the one confirmation.
+        expect(onConfirm).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ["a text area, where it starts a line", () => screen.getByLabelText("Notes")],
+        ["a link, which it follows", () => screen.getByRole("link", { name: "Help" })],
+        ["an option of a list", () => screen.getByRole("option", { name: "One" })],
+        ["a list", () => screen.getByRole("listbox", { name: "Choices" })],
+        ["a combo box", () => screen.getByRole("combobox", { name: "Kind" })],
+        ["a menu item", () => screen.getByRole("menuitem", { name: "Rename" })],
+      ])("is left to %s", (_what, target) => {
+        const { onConfirm } = open();
+
+        enter(target());
+
+        expect(onConfirm).not.toHaveBeenCalled();
+      });
+
+      it("does nothing while the confirmation is disabled", () => {
+        const { onConfirm } = open({ confirmDisabled: true });
+
+        enter(screen.getByLabelText("Name"));
+
+        expect(onConfirm).not.toHaveBeenCalled();
+      });
+
+      it("does nothing when what had the focus has already dealt with the key", () => {
+        const onConfirm = jest.fn();
+        render(
+          <Modal {...defaultProps} onConfirm={onConfirm} confirmOnEnter>
+            <input aria-label="Tag" onKeyDown={(event) => event.preventDefault()} />
+          </Modal>,
+        );
+
+        enter(screen.getByLabelText("Tag"));
+
+        expect(onConfirm).not.toHaveBeenCalled();
+      });
+
+      it("does nothing while text is being composed, where Enter accepts the composition", () => {
+        const { onConfirm } = open();
+
+        enter(screen.getByLabelText("Name"), { isComposing: true });
+
+        expect(onConfirm).not.toHaveBeenCalled();
+      });
+    });
+
     it("does not call handlers for other keys", () => {
       const onClose = jest.fn();
       const onConfirm = jest.fn();
@@ -300,6 +401,22 @@ describe("ModalHeader", () => {
 // ============================================================================
 // ModalContent Tests
 // ============================================================================
+
+describe("buttons inside a form", () => {
+  // A button with no type submits the form it is in. Enter in a field of such a form "clicked" Cancel.
+  it("are plain buttons, which submit nothing", () => {
+    render(
+      <form>
+        <ModalHeader onClose={jest.fn()} showCloseButton>
+          Title
+        </ModalHeader>
+        <ModalActions onCancel={jest.fn()} onConfirm={jest.fn()} />
+      </form>,
+    );
+
+    for (const button of screen.getAllByRole("button")) expect([button.textContent || button.getAttribute("aria-label"), button.getAttribute("type")]).toEqual([expect.any(String), "button"]);
+  });
+});
 
 describe("ModalContent", () => {
   it("renders children correctly", () => {
