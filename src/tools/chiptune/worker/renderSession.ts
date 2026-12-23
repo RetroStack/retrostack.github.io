@@ -90,6 +90,7 @@ export class RenderSession {
         type: "loaded",
         generation: command.generation,
         totalFrames: this.renderer.totalFrames,
+        songEndFrame: this.renderer.songEndFrame,
         sampleRate: this.renderer.sampleRate,
         frameRate: this.renderer.frameRate,
         ticksPerRow: this.renderer.ticksPerRow,

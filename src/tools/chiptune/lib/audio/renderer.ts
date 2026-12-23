@@ -104,6 +104,8 @@ export class SongRenderer {
   readonly sampleRate: number;
   readonly ticksPerRow: number;
   readonly totalFrames: number;
+  /** Where the last row ends, before the release tail. A looped song starts again from here. */
+  readonly songEndFrame: number;
   readonly frameRate: number;
 
   private readonly runtimes: TrackRuntime[] = [];
@@ -141,6 +143,7 @@ export class SongRenderer {
     const endTick = Math.ceil(sequenced.songEndRow * this.ticksPerRow);
     this.totalTicks = endTick + RELEASE_TAIL_TICKS;
     this.totalFrames = Math.ceil(this.totalTicks * this.samplesPerTick);
+    this.songEndFrame = Math.round(sequenced.songEndRow * this.ticksPerRow * this.samplesPerTick);
 
     this.blockerLeft = new DcBlocker(this.sampleRate);
     this.blockerRight = new DcBlocker(this.sampleRate);

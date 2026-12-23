@@ -1788,6 +1788,12 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune Studio: a looped song starts again straight after its last
+  row. Each time round it used to play on for the two and a half
+  seconds kept for the final notes to die away, and wait a moment more,
+  before it began again. (Changed playback: notes still ringing at the
+  end are cut where the loop turns. Without Loop, and in exports, the
+  tail is kept.)
 - Chiptune Studio, WAV stems: each track's file holds that track. A
   muted track's file was silence, and with one track soloed so was
   every other track's. (Changed output: stems of songs with muted or

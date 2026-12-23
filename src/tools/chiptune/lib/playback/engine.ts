@@ -116,6 +116,10 @@ export class AudioEngine {
   private exhausted = false;
 
   private totalFrames = 0;
+  /** Where the song's last row ends, from the worker. Zero until it has said. */
+  private songEndFrame = 0;
+  /** The song frame the next chunk asked for will start at. */
+  private requestFrame = 0;
   private frameRate = 0;
   private ticksPerRow = 0;
   private trackIds: TrackId[] = [];
@@ -365,6 +369,7 @@ export class AudioEngine {
     this.exhausted = false;
     this.pending = 0;
     this.cursorFrame = frame;
+    this.requestFrame = frame;
 
     this.post({
       type: "load",
@@ -380,10 +385,28 @@ export class AudioEngine {
   private fill(): void {
     if (this.state !== "playing" || this.exhausted || !this.context) return;
 
-    const frames = Math.max(1, Math.round(this.options.chunkSeconds * this.context.sampleRate));
+    const chunk = Math.max(1, Math.round(this.options.chunkSeconds * this.context.sampleRate));
     while (this.scheduled.length + this.pending < this.options.queueDepth) {
+      let frames = chunk;
+      /*
+       * A looped song turns at its last row. Left to run out, each pass also
+       * played the tail kept for the final notes to die away, then waited out
+       * a scheduling lead before it began again: a hole in the loop every time
+       * round. So the pass is asked for only as far as the last row, the
+       * worker is sent back to the top in the same generation, and the chunks
+       * that follow are scheduled straight on from the ones before. Notes
+       * still ringing at the turn are cut there.
+       */
+      if (this.loopEnabled && this.songEndFrame > 0) {
+        if (this.requestFrame >= this.songEndFrame) {
+          this.post({ type: "seek", generation: this.generation, frame: 0 });
+          this.requestFrame = 0;
+        }
+        frames = Math.min(chunk, this.songEndFrame - this.requestFrame);
+      }
       this.pending += 1;
       this.post({ type: "render", generation: this.generation, chunkId: this.nextChunkId++, frames });
+      this.requestFrame += frames;
     }
     this.emit();
   }
@@ -396,6 +419,7 @@ export class AudioEngine {
     switch (event.type) {
       case "loaded":
         this.totalFrames = event.totalFrames;
+        this.songEndFrame = event.songEndFrame;
         this.frameRate = event.frameRate;
         this.ticksPerRow = event.ticksPerRow;
         this.trackIds = event.trackIds;
@@ -515,6 +539,7 @@ export class AudioEngine {
   private restartForLoop(): void {
     this.exhausted = false;
     this.cursorFrame = 0;
+    this.requestFrame = 0;
     this.post({ type: "seek", generation: this.generation, frame: 0 });
     this.nextStartTime = Math.max(this.nextStartTime, (this.context?.currentTime ?? 0) + START_LEAD_SECONDS);
     this.fill();

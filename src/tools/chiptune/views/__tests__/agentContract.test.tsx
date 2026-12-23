@@ -65,7 +65,7 @@ jest.mock("@/tools/chiptune/worker/renderWorkerFactory", () => ({
         const { type, generation, chunkId, frames } = message as { type: string; generation: number; chunkId: number; frames: number };
         const reply = (data: unknown) => queueMicrotask(() => instance.onmessage?.({ data } as MessageEvent));
         if (worker.fails) reply({ type: "error", generation, message: "The render worker ran out of memory" });
-        else if (type === "load") reply({ type: "loaded", generation, totalFrames: 4410, sampleRate: 44100, frameRate: 50, ticksPerRow: 6, trackIds: [] });
+        else if (type === "load") reply({ type: "loaded", generation, totalFrames: 4410, songEndFrame: 4410, sampleRate: 44100, frameRate: 50, ticksPerRow: 6, trackIds: [] });
         else if (type === "render") {
           const silence = () => new Float32Array(frames);
           reply({ type: "chunk", generation, chunkId, startFrame: 0, left: silence(), right: silence(), trackPeaks: [], finished: true, renderMs: 0 });

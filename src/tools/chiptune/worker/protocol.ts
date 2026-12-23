@@ -42,6 +42,8 @@ export type WorkerEvent =
       type: "loaded";
       generation: number;
       totalFrames: number;
+      /** Where the song's last row ends: `totalFrames` without the tail kept for the final notes. A loop turns here. */
+      songEndFrame: number;
       sampleRate: number;
       /** Engine tick rate, so the UI can map ticks to macro steps. */
       frameRate: number;
