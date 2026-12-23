@@ -226,11 +226,16 @@ export class AudioEngine {
     await this.context?.resume();
   }
 
-  async load(song: Song): Promise<void> {
+  /**
+   * `startSeconds` is where in the song to begin: a place chosen before there
+   * was anything loaded to seek in. In seconds, because frames need this
+   * context's sample rate, which nothing outside has until the graph exists.
+   */
+  async load(song: Song, startSeconds = 0): Promise<void> {
     this.song = song;
     this.ensureGraph();
     this.setState("loading");
-    this.reload(0);
+    this.reload(Math.max(0, Math.round(startSeconds * (this.context?.sampleRate ?? 0))));
     await this.context?.resume();
   }
 

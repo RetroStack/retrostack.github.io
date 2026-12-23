@@ -25,6 +25,7 @@ import { audibleSong } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
 import { resetTestIds } from "@/tools/chiptune/lib/model/__tests__/fixtures";
 import { setTempo } from "@/tools/chiptune/lib/model/reducers";
 import type { Song } from "@/tools/chiptune/lib/types";
+import { rowsToSeconds } from "@/tools/chiptune/lib/model/position";
 
 beforeEach(resetTestIds);
 
@@ -91,7 +92,15 @@ describe("before the first play", () => {
     const { result } = render(audibleSong(), fakes);
 
     expect(result.current.getPositionFrame()).toBe(0);
+    expect(result.current.frameToRow(result.current.getPositionFrame())).toBe(0);
+  });
+
+  it("has no row length to divide by when there is no song at all", () => {
+    const fakes = harness();
+    const { result } = render(null, fakes);
+
     expect(result.current.frameToRow(1000)).toBe(0);
+    expect(result.current.rowToFrame(8)).toBe(0);
   });
 
   it("does nothing on play with no song", async () => {
@@ -253,6 +262,47 @@ describe("teardown", () => {
  * whole-repo contention. The work is genuinely slow, not hung.
  */
 const AUDITION_TIMEOUT_MS = 60_000;
+
+/*
+ * A click on the ruler before the first Play did nothing. Rows are turned
+ * into frames with numbers the worker reports once a song is loaded, and
+ * nothing is loaded until the first Play: every row came out as frame zero,
+ * sent to an engine that did not exist yet.
+ */
+describe("a place chosen before the first play", () => {
+  it("is where the playhead stands, and where playback starts", async () => {
+    const fakes = harness();
+    const song = audibleSong({ loopMode: "untilNext", lengthBars: 4 });
+    const { result } = render(song, fakes);
+
+    act(() => result.current.seekRow(24));
+
+    // Drawn there at once, with nothing loaded and no audio asked for.
+    expect(result.current.frameToRow(result.current.getPositionFrame())).toBeCloseTo(24, 3);
+    expect(fakes.created).toBe(0);
+
+    await act(async () => {
+      await result.current.play();
+    });
+    await waitFor(() => expect(result.current.isPlaying).toBe(true));
+    await waitFor(() => expect(fakes.context.sources.length).toBeGreaterThan(0));
+
+    // The worker was sent to that row before it rendered anything, and that is where the song is.
+    const frame = Math.round(rowsToSeconds(24, song.tempo) * fakes.context.sampleRate);
+    expect(fakes.worker.commands.filter((command) => command.type === "seek")).toEqual([expect.objectContaining({ frame })]);
+    expect(result.current.frameToRow(result.current.getPositionFrame())).toBeGreaterThanOrEqual(24);
+  }, AUDITION_TIMEOUT_MS);
+
+  it("is given up on Stop, which goes back to the start", () => {
+    const fakes = harness();
+    const { result } = render(audibleSong(), fakes);
+
+    act(() => result.current.seekRow(24));
+    act(() => result.current.stop());
+
+    expect(result.current.getPositionFrame()).toBe(0);
+  });
+});
 
 describe("auditioning before the first play", () => {
   const PITCH = 60;

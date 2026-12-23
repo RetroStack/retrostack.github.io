@@ -126,8 +126,40 @@ export function PianoRoll({
       element.clientHeight,
     );
     if (top !== null) element.scrollTop = top;
+    // The window's own position is not among these: moving it by the wheel
+    // must not send the pane back to the notes.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- see the note above
-  }, [pattern.id, scale.keyHeight, scale.topPitch, scale.visiblePitches]);
+  }, [pattern.id, scale.keyHeight, scale.visiblePitches]);
+
+  /*
+   * One wheel, one scroll.
+   *
+   * The roll is a window of keys onto the whole keyboard, and taller than its
+   * pane. The wheel scrolls the pane, as it does anything tall; when the pane
+   * is at its top or bottom, the window moves on instead, so every key is a
+   * wheel away. It used to do both at every step. A native listener, because
+   * React's `onWheel` is passive and cannot keep the page behind from
+   * scrolling when the window is what moves.
+   */
+  const scrollPitch = useRef(onScrollPitch);
+  useEffect(() => {
+    scrollPitch.current = onScrollPitch;
+  }, [onScrollPitch]);
+  useEffect(() => {
+    const element = scrollRef.current;
+    if (!element) return;
+
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || event.metaKey || event.deltaY === 0) return;
+      const down = event.deltaY > 0;
+      const atEnd = down ? element.scrollTop + element.clientHeight >= element.scrollHeight - 1 : element.scrollTop <= 0;
+      if (!atEnd) return;
+      event.preventDefault();
+      scrollPitch.current(down ? -2 : 2);
+    };
+    element.addEventListener("wheel", onWheel, { passive: false });
+    return () => element.removeEventListener("wheel", onWheel);
+  }, []);
 
   return (
     <div ref={scrollRef} className="flex-1 min-h-0 flex overflow-auto bg-retro-dark" data-testid="piano-roll">
@@ -162,7 +194,6 @@ export function PianoRoll({
           onResizeNote={onResizeNote}
           onEraseNote={onEraseNote}
           onAudition={onAudition}
-          onScrollPitch={onScrollPitch}
           onDragStart={onDragStart}
           onDragEnd={onDragEnd}
         />

@@ -7,6 +7,7 @@ import { useScreensaverInhibit } from "@/core/screensaver/hooks/useScreensaverIn
 import type { DriverWarning } from "@/tools/chiptune/lib/audio/instruments/driver";
 import { AudioEngine, type PlaybackSnapshot } from "@/tools/chiptune/lib/playback/engine";
 import { AuditionPlayer } from "@/tools/chiptune/lib/playback/audition";
+import { rowsToSeconds } from "@/tools/chiptune/lib/model/position";
 import { readQualityPreference } from "@/tools/chiptune/lib/playback/quality";
 import type { EngineAudioContext, EngineWorker, PlaybackStats } from "@/tools/chiptune/lib/playback/types";
 import type { ChipConfig, Instrument, Song } from "@/tools/chiptune/lib/types";
@@ -68,6 +69,9 @@ export interface UsePlaybackResult {
   audition: (pitch: number | readonly number[], instrument: Instrument, chipConfig?: ChipConfig) => void;
 }
 
+/** A sample rate to count frames in before there is an audio context to ask. */
+const NOMINAL_SAMPLE_RATE = 48_000;
+
 const EMPTY_STATS: PlaybackStats = {
   queueDepth: 0,
   pending: 0,
@@ -98,6 +102,16 @@ export function usePlayback(song: Song | null, options: UsePlaybackOptions = {})
    * and drops the queue, which would turn resume-from-pause into a restart.
    */
   const loadedRef = useRef(false);
+  /**
+   * A row chosen on the ruler before anything is loaded.
+   *
+   * Rows become frames through numbers the worker reports with a loaded song,
+   * and nothing is loaded until the first Play, so a click on the ruler before
+   * then came out as frame zero, sent to an engine that did not exist. The row
+   * is kept instead: the playhead is drawn at it, and the first Play starts
+   * from it.
+   */
+  const [pendingRow, setPendingRow] = useState<number | null>(null);
   const [snapshot, setSnapshot] = useState<PlaybackSnapshot | null>(null);
   const [warnings, setWarnings] = useState<DriverWarning[]>([]);
   const [loop, setLoopState] = useState(false);
@@ -157,15 +171,20 @@ export function usePlayback(song: Song | null, options: UsePlaybackOptions = {})
     // graph does, which is why it is picked up here rather than at construction.
     if (!loadedRef.current) {
       loadedRef.current = true;
-      await engine.load(song);
+      setPendingRow(null);
+      await engine.load(song, pendingRow === null ? 0 : rowsToSeconds(pendingRow, song.tempo));
       setAnalyser(engine.analyser);
     }
     engine.setLoop(loop);
     await engine.play();
-  }, [song, ensureEngine, loop]);
+  }, [song, ensureEngine, loop, pendingRow]);
 
   const pause = useCallback(() => engineRef.current?.pause(), []);
-  const stop = useCallback(() => engineRef.current?.stop(), []);
+  const stop = useCallback(() => {
+    // Back to the start, also from a place chosen before anything played.
+    setPendingRow(null);
+    engineRef.current?.stop();
+  }, []);
   const seek = useCallback((frame: number) => engineRef.current?.seek(frame), []);
 
   const setLoop = useCallback((enabled: boolean) => {
@@ -175,7 +194,6 @@ export function usePlayback(song: Song | null, options: UsePlaybackOptions = {})
 
   const setMasterVolume = useCallback((volume: number) => engineRef.current?.setMasterVolume(volume), []);
 
-  const getPositionFrame = useCallback(() => engineRef.current?.positionFrame ?? 0, []);
   const getTrackPeaks = useCallback(() => engineRef.current?.snapshot().trackPeaks ?? [], []);
 
   const audition = useCallback(
@@ -201,13 +219,15 @@ export function usePlayback(song: Song | null, options: UsePlaybackOptions = {})
   /**
    * Frames per row, from the numbers the worker reported.
    *
-   * Zero until a song has loaded — the conversions guard on that rather than
-   * dividing by it.
+   * Until a song has loaded there are none, and a row's length comes from the
+   * song's own tempo, at the context's rate if there is one yet and a nominal
+   * rate if not. That rate only has to be the same in both directions: it is
+   * what lets a place on the ruler be chosen, and shown, before the first Play.
    */
   const framesPerRow = useMemo(() => {
-    if (!snapshot || snapshot.frameRate <= 0) return 0;
-    return (snapshot.ticksPerRow * snapshot.sampleRate) / snapshot.frameRate;
-  }, [snapshot]);
+    if (snapshot && snapshot.frameRate > 0) return (snapshot.ticksPerRow * snapshot.sampleRate) / snapshot.frameRate;
+    return song ? rowsToSeconds(1, song.tempo) * (snapshot?.sampleRate || NOMINAL_SAMPLE_RATE) : 0;
+  }, [snapshot, song]);
 
   // Someone listening to a song is not an idle page, but a mouse-based timer
   // cannot tell the difference and would cover the studio up mid-playback.
@@ -215,7 +235,17 @@ export function usePlayback(song: Song | null, options: UsePlaybackOptions = {})
 
   const frameToRow = useCallback((frame: number) => (framesPerRow > 0 ? frame / framesPerRow : 0), [framesPerRow]);
   const rowToFrame = useCallback((row: number) => Math.round(row * framesPerRow), [framesPerRow]);
-  const seekRow = useCallback((row: number) => seek(rowToFrame(row)), [seek, rowToFrame]);
+  const seekRow = useCallback(
+    (row: number) => {
+      if (loadedRef.current) seek(rowToFrame(row));
+      else setPendingRow(Math.max(0, row));
+    },
+    [seek, rowToFrame],
+  );
+  const getPositionFrame = useCallback(
+    () => (pendingRow !== null ? rowToFrame(pendingRow) : (engineRef.current?.positionFrame ?? 0)),
+    [pendingRow, rowToFrame],
+  );
 
   return {
     isPlaying: snapshot?.state === "playing",

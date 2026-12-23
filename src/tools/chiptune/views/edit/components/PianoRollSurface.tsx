@@ -33,7 +33,6 @@ export interface PianoRollSurfaceProps {
   onEraseNote: (noteId: string) => void;
   onAudition: (pitch: number) => void;
   /** Move the visible pitch window by a number of semitones. */
-  onScrollPitch: (semitones: number) => void;
   onDragStart: () => void;
   onDragEnd: (label: string) => void;
 }
@@ -74,7 +73,6 @@ export function PianoRollSurface({
   onResizeNote,
   onEraseNote,
   onAudition,
-  onScrollPitch,
   onDragStart,
   onDragEnd,
 }: PianoRollSurfaceProps) {
@@ -358,12 +356,6 @@ export function PianoRollSurface({
       onPointerUp={endGesture}
       onPointerCancel={endGesture}
       onPointerLeave={handlePointerLeave}
-      onWheel={(event) => {
-        // The roll shows a window onto a 128-key keyboard, so the wheel has to
-        // move the window — there is nothing for the browser to scroll.
-        if (event.ctrlKey || event.metaKey || event.deltaY === 0) return;
-        onScrollPitch(event.deltaY > 0 ? -2 : 2);
-      }}
     />
   );
 }

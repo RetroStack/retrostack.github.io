@@ -74,7 +74,6 @@ describe("PianoRollSurface", () => {
       onResizeNote: jest.fn(),
       onEraseNote: jest.fn(),
       onAudition: jest.fn(),
-      onScrollPitch: jest.fn(),
       onDragStart: jest.fn(),
       onDragEnd: jest.fn(),
     };
@@ -210,13 +209,6 @@ describe("PianoRollSurface", () => {
     expect(onAddNote).not.toHaveBeenCalled();
   });
 
-  it("scrolls the pitch window on a wheel with the modifier", () => {
-    const { surface, onScrollPitch } = mount();
-
-    fireEvent.wheel(surface, { deltaY: 100, shiftKey: true });
-
-    expect(onScrollPitch).toHaveBeenCalled();
-  });
 });
 
 describe("PianoKeys", () => {
@@ -496,5 +488,102 @@ describe("PianoRoll", () => {
     mount({ readOnly: true });
 
     expect(screen.queryByRole("button", { name: /^Play/ })).toBeNull();
+  });
+
+  /*
+   * The roll is a window of sixty keys onto the whole keyboard, taller than
+   * its pane. The wheel did two things at once: the pane scrolled, as any
+   * tall thing does, and the window moved by two keys as well; and moving the
+   * window set off the scroll that centres a clip's notes when it is opened.
+   * Now it does one: the pane scrolls, and at either end of the pane the
+   * window moves on, so the whole keyboard is still a wheel away.
+   */
+  describe("under the wheel", () => {
+    /** The pane, scrolled to `top` of a roll 600 pixels tall in 300 pixels of pane. */
+    function paneAt(top: number, onScrollPitch = jest.fn()) {
+      mount({ onScrollPitch });
+      const pane = screen.getByTestId("piano-roll");
+      Object.defineProperty(pane, "clientHeight", { configurable: true, value: 300 });
+      Object.defineProperty(pane, "scrollHeight", { configurable: true, value: 600 });
+      pane.scrollTop = top;
+      return { pane, onScrollPitch, surface: screen.getByTestId("piano-roll-surface") };
+    }
+    const wheel = (target: Element, deltaY: number) => {
+      const event = new WheelEvent("wheel", { deltaY, bubbles: true, cancelable: true });
+      target.dispatchEvent(event);
+      return event;
+    };
+
+    it("lets the pane scroll, and leaves the window alone, while there is pane left to scroll", () => {
+      const { surface, onScrollPitch } = paneAt(150);
+
+      const down = wheel(surface, 100);
+      const up = wheel(surface, -100);
+
+      expect(onScrollPitch).not.toHaveBeenCalled();
+      expect([down.defaultPrevented, up.defaultPrevented]).toEqual([false, false]);
+    });
+
+    it("moves the window down, once, when the pane is at its bottom", () => {
+      const { surface, onScrollPitch } = paneAt(300);
+
+      const event = wheel(surface, 100);
+
+      expect(onScrollPitch.mock.calls).toEqual([[-2]]);
+      // Taken from the browser, which would otherwise scroll the page behind the roll.
+      expect(event.defaultPrevented).toBe(true);
+    });
+
+    it("moves the window up, once, when the pane is at its top", () => {
+      const { surface, onScrollPitch } = paneAt(0);
+
+      wheel(surface, -100);
+
+      expect(onScrollPitch.mock.calls).toEqual([[2]]);
+    });
+
+    it("leaves a pinch or a zoom gesture to the browser", () => {
+      const { surface, onScrollPitch } = paneAt(300);
+
+      surface.dispatchEvent(new WheelEvent("wheel", { deltaY: 100, ctrlKey: true, bubbles: true, cancelable: true }));
+
+      expect(onScrollPitch).not.toHaveBeenCalled();
+    });
+  });
+
+  it("stays where it was scrolled to when the window moves, and goes to a clip's notes only when one is opened", () => {
+    const view = mount();
+    const pane = screen.getByTestId("piano-roll");
+    Object.defineProperty(pane, "clientHeight", { configurable: true, value: 300 });
+    pane.scrollTop = 123;
+
+    view.rerender(
+      <PianoRoll
+        song={song}
+        clipStartRow={0}
+        pattern={pattern()}
+        scale={{ ...SCALE, topPitch: SCALE.topPitch - 2 }}
+        tempo={TEMPO}
+        rowsPerBeat={4}
+        rowsPerBar={16}
+        tool="draw"
+        snapDivision={4}
+        snapRows={4}
+        defaultLengthRows={4}
+        readOnly={false}
+        selectedNoteIds={new Set()}
+        onSelectNotes={jest.fn()}
+        onAddNote={jest.fn(() => "n3")}
+        onMoveNote={jest.fn()}
+        onResizeNote={jest.fn()}
+        onEraseNote={jest.fn()}
+        onAudition={jest.fn()}
+        onScrollPitch={jest.fn()}
+        onDragStart={jest.fn()}
+        onDragEnd={jest.fn()}
+      />,
+    );
+
+    expect(pane.scrollTop).toBe(123);
   });
 });

@@ -1788,6 +1788,11 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune Studio: a click on the ruler before the first Play is where
+  the playhead goes and where Play starts; it was ignored. And the
+  wheel over the piano roll scrolls once: the pane scrolls, and at its
+  top or bottom the window of keys moves on. It did both at every step,
+  and jumped back to the clip's notes.
 - Chiptune Studio: four failures that nobody heard are reported. An
   export whose render worker cannot be made ends with its reason, where
   the page stayed on "Rendering…" for good. A song file that cannot be
