@@ -171,8 +171,66 @@ describe("useInstallPrompt", () => {
     expect(result.current.canInstall).toBe(false);
   });
 
-  it("keeps the prompt when the user declines, so they can change their mind", async () => {
-    (window as PromptWindow).__pwaInstallPrompt = fakePrompt("dismissed");
+  /*
+   * The browser's prompt can be shown once. After a "no" the hook kept the
+   * spent event, here and on the window for the next page: the button stayed,
+   * and a second click called prompt() on it, which rejects with nobody
+   * listening. The offer comes back when the browser makes a new one.
+   */
+  describe("after the reader declines", () => {
+    async function decline() {
+      const spent = fakePrompt("dismissed");
+      (window as PromptWindow).__pwaInstallPrompt = spent;
+      const hook = renderHook(() => useInstallPrompt());
+      let accepted: boolean | undefined;
+      await act(async () => {
+        accepted = await hook.result.current.promptInstall();
+      });
+      return { ...hook, spent, accepted };
+    }
+
+    it("withdraws the offer, since the prompt it had is spent", async () => {
+      const { result, accepted } = await decline();
+
+      expect(accepted).toBe(false);
+      expect(result.current.canInstall).toBe(false);
+      // Nor is it left for the next page to find.
+      expect((window as PromptWindow).__pwaInstallPrompt).toBeNull();
+    });
+
+    it("never shows the spent prompt again", async () => {
+      const { result, spent } = await decline();
+
+      await act(async () => {
+        expect(await result.current.promptInstall()).toBe(false);
+      });
+
+      expect(spent.prompt).toHaveBeenCalledTimes(1);
+    });
+
+    it("offers again when the browser does", async () => {
+      const { result } = await decline();
+      const again = fakePrompt("accepted");
+
+      act(() => {
+        window.dispatchEvent(again);
+      });
+
+      expect(result.current.canInstall).toBe(true);
+      await act(async () => {
+        expect(await result.current.promptInstall()).toBe(true);
+      });
+      expect(again.prompt).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("says no, and why in the console, when the browser refuses to show the prompt", async () => {
+    const warned = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const refused = fakePrompt();
+    refused.prompt = jest.fn(async () => {
+      throw new DOMException("The prompt() method must be called with a user gesture", "NotAllowedError");
+    });
+    (window as PromptWindow).__pwaInstallPrompt = refused;
     const { result } = renderHook(() => useInstallPrompt());
 
     let accepted: boolean | undefined;
@@ -181,7 +239,49 @@ describe("useInstallPrompt", () => {
     });
 
     expect(accepted).toBe(false);
-    expect(result.current.canInstall).toBe(true);
+    expect(result.current.canInstall).toBe(false);
+    expect(warned).toHaveBeenCalledWith(expect.stringContaining("install prompt"), expect.any(DOMException));
+    warned.mockRestore();
+  });
+
+  it("leaves no prompt on the window once the app is installed", () => {
+    (window as PromptWindow).__pwaInstallPrompt = fakePrompt();
+    renderHook(() => useInstallPrompt());
+
+    act(() => {
+      window.dispatchEvent(new Event("appinstalled"));
+    });
+
+    expect((window as PromptWindow).__pwaInstallPrompt).toBeNull();
+  });
+
+  /*
+   * An iPad says it is a Macintosh. It has no install prompt either, so it
+   * needs the same manual steps as an iPhone, and was offered nothing.
+   */
+  describe("on an iPad, which calls itself a Mac", () => {
+    const setTouchPoints = (value: number) => Object.defineProperty(window.navigator, "maxTouchPoints", { configurable: true, value });
+    afterEach(() => setTouchPoints(0));
+
+    it("offers the manual steps, by its touch screen", () => {
+      setUserAgent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/604.1");
+      setTouchPoints(5);
+
+      const { result } = renderHook(() => useInstallPrompt());
+
+      expect(result.current.isIOS).toBe(true);
+      expect(result.current.canInstall).toBe(true);
+    });
+
+    it("does not take a real Mac for one", () => {
+      setUserAgent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/604.1");
+      setTouchPoints(0);
+
+      const { result } = renderHook(() => useInstallPrompt());
+
+      expect(result.current.isIOS).toBe(false);
+      expect(result.current.canInstall).toBe(false);
+    });
   });
 
   it("says no rather than throwing when there is nothing to prompt with", async () => {
@@ -231,12 +331,14 @@ describe("InstallAppButton", () => {
 });
 
 describe("IOSInstallModal", () => {
-  it("gives the three Safari steps in order", () => {
+  it("gives the three steps in order, for whichever browser is in use", () => {
     render(<IOSInstallModal isOpen onClose={jest.fn()} />);
 
     const items = screen.getAllByRole("listitem");
     expect(items).toHaveLength(3);
     expect(items[0]).toHaveTextContent("Share");
+    // Every browser on iOS can add to the Home Screen now, each from its own Share menu.
+    expect(items[0]).not.toHaveTextContent("Safari");
     expect(items[1]).toHaveTextContent("Add to Home Screen");
     expect(items[2]).toHaveTextContent("Add");
   });

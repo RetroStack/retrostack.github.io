@@ -2,10 +2,10 @@
  * iOS Install Instructions Modal
  *
  * Shows step-by-step instructions for installing the PWA on iOS devices
- * using the "Add to Home Screen" Safari feature.
+ * using the browser's "Add to Home Screen" feature.
  *
  * iOS does not support the beforeinstallprompt API, so users must
- * manually add the app to their home screen via Safari's share menu.
+ * manually add the app to their home screen via the browser's share menu.
  *
  * @module components/ui/IOSInstallModal
  */
@@ -54,7 +54,7 @@ export function IOSInstallModal({ isOpen, onClose }: IOSInstallModalProps) {
                   />
                 </svg>
               </strong>{" "}
-              button in Safari
+              button of your browser
             </span>
           </li>
           <li className="flex items-start gap-3">

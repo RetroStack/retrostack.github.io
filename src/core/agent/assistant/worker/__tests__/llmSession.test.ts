@@ -223,6 +223,49 @@ describe("LlmSession: one command at a time, and stopping", () => {
     expect(answer(1)).toMatchObject({ type: "error", error: { code: "aborted" } });
   });
 
+  /*
+   * Stopping is asked of the engine without waiting for its answer, and the
+   * engine can refuse: a completion already over, a load already torn down.
+   * The refusal had nowhere to go, and surfaced as an unhandled rejection in
+   * the worker.
+   */
+  it("hears out an engine that refuses to stop, for a completion and for a load", async () => {
+    const heard: string[] = [];
+    const refusal = (what: string) => {
+      const promise = Promise.reject(new Error(`${what} refused`));
+      const then = promise.then.bind(promise);
+      promise.then = ((onFulfilled?: unknown, onRejected?: unknown) => {
+        if (onRejected) heard.push(what);
+        return then(onFulfilled as never, onRejected as never);
+      }) as typeof promise.then;
+      then(undefined, () => undefined);
+      return promise;
+    };
+
+    const first = setup();
+    await first.send({ type: "load", id: 1, modelId: OURS });
+    first.engine.interruptGenerate.mockImplementationOnce(() => refusal("interrupt"));
+    let finishReply!: (reply: AsyncIterable<EngineChunk>) => void;
+    first.engine.chat.completions.create.mockImplementationOnce(() => new Promise((resolve) => (finishReply = resolve)));
+    const completing = first.send(complete(2));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await first.send({ type: "abort", id: 2 });
+    finishReply(streamOf({ choices: [{ message: { content: "Partly" }, finish_reason: "abort" }] }));
+    await completing;
+
+    const second = setup();
+    second.engine.unload.mockImplementationOnce(() => refusal("unload"));
+    let failLoad!: (error: Error) => void;
+    second.engine.reload.mockImplementationOnce(() => new Promise<void>((_, reject) => (failLoad = reject)));
+    const loading = second.send({ type: "load", id: 1, modelId: OURS });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await second.send({ type: "abort", id: 1 });
+    failLoad(new Error("Engine.unload() is called."));
+    await loading;
+
+    expect(heard).toEqual(["interrupt", "unload"]);
+  });
+
   it("drops a queued command without running it", async () => {
     const { send, answer, engine } = setup();
     let finishLoad!: () => void;

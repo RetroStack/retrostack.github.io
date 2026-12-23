@@ -72,6 +72,60 @@ describe("installAudioUnlock", () => {
     expect(created[0].suspendCalls).toBe(1);
   });
 
+  /*
+   * `resume()` and `suspend()` answer with promises, and a context that is
+   * closing, or that the browser will not start, rejects them. Each call sat
+   * in a try/catch, which catches what is thrown and not what a promise later
+   * rejects with: the rejection went unhandled.
+   */
+  describe("a context that refuses", () => {
+    /** A promise that rejects, and whether anything was listening when it did. */
+    function refusal() {
+      const promise = Promise.reject(new DOMException("The context is closing", "InvalidStateError"));
+      let heard = false;
+      const then = promise.then.bind(promise);
+      promise.then = ((onFulfilled?: unknown, onRejected?: unknown) => {
+        if (onRejected) heard = true;
+        return then(onFulfilled as never, onRejected as never);
+      }) as typeof promise.then;
+      // Kept quiet for the test run itself, without counting as a listener.
+      then(undefined, () => undefined);
+      return { promise, wasHeard: () => heard };
+    }
+
+    function unlockWith(overrides: Partial<Pick<UnlockableContext, "resume" | "suspend">>) {
+      installAudioUnlock(() => Object.assign(new UnlockableContext(), overrides));
+      window.dispatchEvent(new Event("pointerdown"));
+    }
+
+    it("is heard out when it will not suspend after being unlocked", () => {
+      const refused = refusal();
+
+      unlockWith({ suspend: () => refused.promise });
+
+      expect(refused.wasHeard()).toBe(true);
+    });
+
+    it("is heard out when it will not resume", () => {
+      const refused = refusal();
+      unlockWith({ resume: () => refused.promise });
+
+      // Still worth using, as far as can be told at once: the answer comes later.
+      expect(resumeUnlockedContext()).toBe(true);
+      expect(refused.wasHeard()).toBe(true);
+    });
+
+    it("is heard out when it will not go back to sleep", () => {
+      const refused = refusal();
+      unlockWith({});
+      Object.assign(getUnlockedContext() as object, { suspend: () => refused.promise });
+
+      suspendUnlockedContext();
+
+      expect(refused.wasHeard()).toBe(true);
+    });
+  });
+
   it("unlocks from a keydown or a touch as well as a pointer", () => {
     for (const type of ["keydown", "touchstart"]) {
       resetAudioUnlockForTests();

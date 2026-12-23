@@ -103,9 +103,11 @@ export class LlmSession {
     } else if (this.running?.id === id) {
       this.cancelled.add(id);
       // A completion stops at the next token and answers with what it has;
-      // a load is torn down, which makes it fail.
-      if (this.running.type === "complete") void this.options.engine.interruptGenerate();
-      if (this.running.type === "load") void this.options.engine.unload();
+      // a load is torn down, which makes it fail. Neither is waited for, and
+      // an engine that refuses - there is nothing left to stop - is heard
+      // out: the command's own answer is what says how it ended.
+      if (this.running.type === "complete") Promise.resolve(this.options.engine.interruptGenerate()).catch(() => undefined);
+      if (this.running.type === "load") this.options.engine.unload().catch(() => undefined);
     }
   }
 

@@ -1788,6 +1788,17 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Installing the site as an app. After a "no" to the browser's install
+  prompt the Install button stayed, and a second click used the spent
+  prompt, which fails; the button now goes until the browser offers
+  again. An iPad, which calls itself a Mac, is offered the manual steps
+  like an iPhone, and those steps no longer say Safari. The installed
+  icon keeps its lettering: the device crops a "maskable" icon to its
+  own shape, and the art ran to the edges, so there is now a padded one
+  for that. Every page linked the manifest and the touch icon twice.
+- Five promises that could fail with nobody listening are heard out:
+  the install prompt, the screensaver's audio starting, stopping and
+  being put to sleep, and the assistant's engine being told to stop.
 - Five small faults in shared components. Enter on the onboarding
   tour's Next button went on two steps. A tooltip could open after the
   pointer had left, when its button had been focused and then hovered.

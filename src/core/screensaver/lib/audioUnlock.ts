@@ -80,7 +80,7 @@ export function installAudioUnlock(factory?: ContextFactory): void {
       primeForIos(created);
       // Suspended immediately: unlocked and idle costs nothing, unlocked and
       // running holds an audio device open on every page of the site.
-      void (created as { suspend?: () => Promise<void> }).suspend?.();
+      (created as { suspend?: () => Promise<void> }).suspend?.()?.catch(ignoreRefusal);
     } catch {
       // No Web Audio, or a policy that refuses construction. Run silent.
     } finally {
@@ -100,6 +100,14 @@ export function installAudioUnlock(factory?: ContextFactory): void {
   }
   teardown = release;
 }
+
+/**
+ * What a context's refusal to start or to sleep comes to: nothing. It is
+ * closing, or the browser will not run it, and the screensaver runs silent
+ * either way. Given to each promise, because a `try` around the call catches
+ * what is thrown and not what is rejected later.
+ */
+const ignoreRefusal = () => undefined;
 
 /** The unlocked context, or null if no gesture has happened yet. */
 export function getUnlockedContext(): AudioContextLike | null {
@@ -124,7 +132,9 @@ export function resumeUnlockedContext(): boolean {
   const ctx = context as (AudioContextLike & { resume?: () => Promise<void> }) | null;
   if (!ctx || ctx.state === "closed") return false;
   try {
-    void ctx.resume?.();
+    // Not awaited, and a refusal is heard out: the `catch` below sees only
+    // what the call throws, not what its promise later rejects with.
+    ctx.resume?.()?.catch(ignoreRefusal);
   } catch {
     return false;
   }
@@ -135,7 +145,7 @@ export function resumeUnlockedContext(): boolean {
 export function suspendUnlockedContext(): void {
   const ctx = context as (AudioContextLike & { suspend?: () => Promise<void> }) | null;
   try {
-    void ctx?.suspend?.();
+    ctx?.suspend?.()?.catch(ignoreRefusal);
   } catch {
     // Already suspended or closed.
   }

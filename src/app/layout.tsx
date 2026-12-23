@@ -82,8 +82,7 @@ export default function RootLayout({
         <meta name="theme-color" content="#0a0a1a" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <link rel="apple-touch-icon" href="/web-app-manifest-192x192.png" />
-        <link rel="manifest" href="/manifest.json" />
+        {/* The manifest and the touch icon are linked by Next, from manifest.json and apple-icon.png beside this file. Links written here as well put two of each in every page. */}
         {/* The one HTML sink in the app: a constant string, with nothing interpolated into it. */}
         <script
           // eslint-disable-next-line react/no-danger
