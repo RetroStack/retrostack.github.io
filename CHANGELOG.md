@@ -2129,6 +2129,11 @@ phase adds its line here.
 
 ### Phase 8 - Test and CI safety net
 
+- Visual baselines, in both themes, for ten surfaces that had none:
+  the KiCad Viewer's header, a pane's bar and its inspector, the Files
+  details card, a Substitution Finder result, a part on the Datasheets
+  page, a catalogue part, the assistant's panel and the confirmation an
+  agent's call waits on. Each is a picture of one element.
 - The agent browser specs fail on an exception the page did not catch
   and on anything its content security policy refuses, through a
   shared test fixture; console errors are attached to the report. The
