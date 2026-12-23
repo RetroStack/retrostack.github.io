@@ -1,21 +1,12 @@
 /**
  * MOS 6502 / 6510 CPU Module
  *
- * Consolidates all 6502-related functionality: emulation, assembly, disassembly,
- * syntax profile, and documentation.
+ * The 6502's definition: what the registry needs to offer it. The parts it is
+ * made of are imported from their own files beside this one.
  *
  * The 6510 variant (used in the Commodore 64) shares the same instruction set
  * but adds an I/O port at addresses $00-$01 for memory bank switching.
  */
-export { M6502 } from './emulator';
-export { M6502Registers } from './registers';
-export { M6502ALU } from './alu';
-export { M6502OpcodeTable } from './assembler';
-export { disassemble6502 } from './disassembler';
-export { m6502StandardProfile, m6502Ca65Profile, m6502DasmProfile, m6502MerlinProfile } from './syntax';
-export { m6502Instructions } from './docs';
-export * from './decoder';
-
 import type { CpuDefinition, RegisterDisplayGroup } from '@/tools/ide/lib/types/cpu-definition';
 import { M6502 } from './emulator';
 import { M6502OpcodeTable } from './assembler';

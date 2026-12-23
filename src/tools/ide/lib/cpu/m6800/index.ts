@@ -1,22 +1,13 @@
 /**
  * Motorola 6800 CPU Module
  *
- * Consolidates all 6800-related functionality: emulation, assembly, disassembly,
- * syntax profile, and documentation.
+ * The 6800's definition: what the registry needs to offer it. The parts it is
+ * made of are imported from their own files beside this one.
  *
  * The 6800 is notable for its dual-accumulator architecture (ACCA/ACCB) and
  * big-endian byte ordering — making it architecturally distinct from both the
  * Intel 8080 family and the MOS 6502 (which was designed by ex-Motorola engineers).
  */
-export { M6800CPU } from './emulator';
-export { M6800Registers } from './registers';
-export { M6800ALU } from './alu';
-export { M6800OpcodeTable } from './assembler';
-export { disassemble6800 } from './disassembler';
-export { m6800MotorolaProfile, m6800AsProfile } from './syntax';
-export { m6800Instructions } from './docs';
-export * from './decoder';
-
 import type { CpuDefinition, RegisterDisplayGroup } from '@/tools/ide/lib/types/cpu-definition';
 import { M6800CPU } from './emulator';
 import { M6800OpcodeTable } from './assembler';

@@ -1,8 +1,8 @@
 /**
  * Z80 CPU Module
  *
- * Consolidates all Z80-related functionality: emulation, assembly, disassembly,
- * syntax profiles, and documentation. Import from '@/tools/ide/lib/cpu/z80' for any Z80 feature.
+ * The Z80's definition: what the registry needs to offer it. The parts it is
+ * made of are imported from their own files beside this one.
  *
  * To add a new CPU to the system, create a similar directory structure with:
  * - emulator.ts: CPU emulation (implements CpuComponent)
@@ -13,18 +13,8 @@
  * - disassembler.ts: Machine code -> mnemonic conversion
  * - syntax.ts: Syntax profile(s) for the lexer
  * - docs.ts: Instruction documentation for editor hover/autocomplete
- * - index.ts: Public API re-exports
+ * - index.ts: The CPU's definition, which `register-all.ts` registers
  */
-export { Z80 } from './emulator';
-export { Z80Registers } from './registers';
-export { Z80ALU } from './alu';
-export { Z80OpcodeTable } from './assembler';
-export { disassembleZ80 } from './disassembler';
-export { z80ZilogProfile, z80ModernProfile, z80EdtasmProfile, z80TdlProfile, z80SjasmProfile, z80TasmProfile } from './syntax';
-export { z80Instructions } from './docs';
-// Re-export decoder utilities
-export * from './decoder';
-
 import type { CpuDefinition, RegisterDisplayGroup } from '@/tools/ide/lib/types/cpu-definition';
 import { Z80 } from './emulator';
 import { Z80OpcodeTable } from './assembler';

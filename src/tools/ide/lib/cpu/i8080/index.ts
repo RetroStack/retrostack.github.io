@@ -1,17 +1,10 @@
 /**
  * Intel 8080 CPU Module
  *
- * Consolidates all 8080-related functionality. The 8085 extends this module
- * with additional instructions (RIM, SIM) and interrupt lines.
+ * The 8080's definition: what the registry needs to offer it. The parts it is
+ * made of are imported from their own files beside this one. The 8085 extends
+ * this module with additional instructions (RIM, SIM) and interrupt lines.
  */
-export { I8080 } from './emulator';
-export { I8080Registers } from './registers';
-export { I8080OpcodeTable } from './assembler';
-export { disassemble8080 } from './disassembler';
-export { i8080IntelProfile } from './syntax';
-export { i8080Instructions } from './docs';
-export * from './decoder';
-
 import type { CpuDefinition, MonacoLanguageDef, RegisterDisplayGroup } from '@/tools/ide/lib/types/cpu-definition';
 import type { Bus } from '@/tools/ide/lib/types/emulator';
 import { I8080 } from './emulator';

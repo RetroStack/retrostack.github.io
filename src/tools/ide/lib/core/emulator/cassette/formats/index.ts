@@ -1,5 +1,5 @@
 /**
- * Barrel export and registration for all cassette tape file format parsers.
+ * Registration of all cassette tape file format parsers.
  *
  * Format summary (9 total):
  *
@@ -27,17 +27,6 @@ import { uefFormat } from "./uef";
 import { cswFormat } from "./csw";
 import { wavFormat } from "./wav";
 import { ddpFormat } from "./ddp";
-
-// Re-export all format objects
-export { tzxFormat } from "./tzx";
-export { tapSpectrumFormat } from "./tap-spectrum";
-export { tapCommodoreFormat } from "./tap-commodore";
-export { casAtariFormat } from "./cas-atari";
-export { casMsxFormat } from "./cas-msx";
-export { uefFormat } from "./uef";
-export { cswFormat } from "./csw";
-export { wavFormat } from "./wav";
-export { ddpFormat } from "./ddp";
 
 /** Register all cassette file format parsers with the global registry. */
 export function registerAllCassetteFormats(): void {

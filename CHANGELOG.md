@@ -2228,7 +2228,9 @@ Landed early, as the part needed before Phase 2:
 - Re-exports that nothing imported are removed from the character and
   binary editors' storage, tips and library-filter modules and from
   the tips hook, and the four imports that did go through one take the
-  name from where it is declared.
+  name from where it is declared. The IDE's five CPU index files and
+  its cassette-format index keep the definition or registration they
+  are for and no longer hand on the parts beside them.
 - The character editor's first multi-ROM export engine is removed. The
   ROM export wizard has built its images through the layout modes
   since they were written, and only tests still called the older
