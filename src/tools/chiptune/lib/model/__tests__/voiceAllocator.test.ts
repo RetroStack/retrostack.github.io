@@ -160,6 +160,86 @@ describe("allocateVoices — voiceLock", () => {
   });
 });
 
+/*
+ * Pinned notes are placed first, and a voice was then taken to be busy until
+ * the end of the last note pinned to it, from the first row on. A track is
+ * allocated whole, so one note pinned to a voice far into a song took that
+ * voice away from every unpinned note before it: a three-note chord at the
+ * start lost a note to a pin forty bars later.
+ */
+describe("allocateVoices — a pinned note and the unpinned notes around it", () => {
+  it("leaves its voice to notes that are over before it starts", () => {
+    const notes = [
+      makeNote({ id: "pinned", startRow: 640, lengthRows: 4, voiceLock: 0 }),
+      ...chord([60, 64, 67], 0, 4),
+    ];
+
+    const { assignment, dropped } = allocateVoices(notes);
+
+    expect(dropped).toEqual([]);
+    expect(new Set(chord([60, 64, 67], 0, 4).map((note) => assignment.get(note.id)))).toEqual(new Set([0, 1, 2]));
+    expect(assignment.get("pinned")).toBe(0);
+  });
+
+  it("gives its voice back when it is over", () => {
+    const notes = [
+      makeNote({ id: "pinned", startRow: 0, lengthRows: 4, voiceLock: 0 }),
+      ...chord([60, 64, 67], 8, 4),
+    ];
+
+    expect(allocateVoices(notes).dropped).toEqual([]);
+  });
+
+  it("keeps off its voice a note that would still be sounding when it starts", () => {
+    const notes = [
+      makeNote({ id: "pinned", startRow: 4, lengthRows: 4, voiceLock: 0 }),
+      makeNote({ id: "long", startRow: 0, lengthRows: 8, pitch: 60 }),
+    ];
+
+    const { assignment, dropped } = allocateVoices(notes);
+
+    expect(dropped).toEqual([]);
+    expect(assignment.get("pinned")).toBe(0);
+    expect(assignment.get("long")).not.toBe(0);
+  });
+
+  it("drops a note that fits no voice without running into a pinned one, and never the pinned one", () => {
+    const notes = [
+      makeNote({ id: "pin0", startRow: 4, lengthRows: 4, voiceLock: 0 }),
+      makeNote({ id: "pin1", startRow: 4, lengthRows: 4, voiceLock: 1 }),
+      makeNote({ id: "pin2", startRow: 4, lengthRows: 4, voiceLock: 2 }),
+      makeNote({ id: "long", startRow: 0, lengthRows: 8, pitch: 60 }),
+      makeNote({ id: "short", startRow: 0, lengthRows: 4, pitch: 64 }),
+    ];
+
+    const { assignment, dropped } = allocateVoices(notes);
+
+    // The short note is over in time; the long one is not.
+    expect(dropped).toEqual(["long"]);
+    expect([assignment.get("pin0"), assignment.get("pin1"), assignment.get("pin2")]).toEqual([0, 1, 2]);
+    expect(assignment.has("short")).toBe(true);
+  });
+
+  it("keeps a line on the voice a pinned note has just left, as it does after any note", () => {
+    const notes = [
+      makeNote({ id: "pinned", startRow: 0, lengthRows: 4, voiceLock: 2 }),
+      makeNote({ id: "next", startRow: 4, lengthRows: 4, pitch: 62 }),
+    ];
+
+    expect(allocateVoices(notes).assignment.get("next")).toBe(2);
+  });
+
+  it("does this for a pin in every pass of a looped pattern", () => {
+    // Four passes of a pattern of 16 rows: a pin on voice 0 at row 8, and a chord at row 0.
+    const notes = [0, 16, 32, 48].flatMap((offset) => [
+      makeNote({ id: `pin-${offset}`, startRow: offset + 8, lengthRows: 4, voiceLock: 0 }),
+      ...chord([60, 64, 67], offset, 4).map((note) => ({ ...note, id: `${note.id}-${offset}` })),
+    ]);
+
+    expect(allocateVoices(notes).dropped).toEqual([]);
+  });
+});
+
 describe("allocateVoices — determinism", () => {
   it("allocates identically regardless of input order", () => {
     const notes = chord([67, 60, 64], 0, 4);

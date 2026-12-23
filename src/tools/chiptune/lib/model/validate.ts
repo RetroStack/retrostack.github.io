@@ -293,6 +293,43 @@ function readNoteExtras(note: Record<string, unknown>): Pick<Note, "voiceLock" |
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
+/**
+ * Give every item of a list an id of its own, and report it if any had to
+ * change.
+ *
+ * Edits find a note, a clip or a track by its id. A file could give two the
+ * same one and it was kept: moving one note moved both, deleting one deleted
+ * both, and a MIDI export gave the second of two tracks the first one's
+ * notes. The first to use an id keeps it; each later one takes the id with a
+ * number after it that nothing in the list has.
+ */
+function giveOwnIds(items: ReadonlyArray<{ id: string }>, path: string, what: string, issues: ValidationIssue[]): void {
+  const used = new Set(items.map((item) => item.id));
+  const seen = new Set<string>();
+  let renamed = 0;
+
+  for (const item of items) {
+    if (!seen.has(item.id)) {
+      seen.add(item.id);
+      continue;
+    }
+    let copy = 2;
+    while (used.has(`${item.id}-${copy}`)) copy++;
+    item.id = `${item.id}-${copy}`;
+    used.add(item.id);
+    seen.add(item.id);
+    renamed++;
+  }
+
+  if (renamed > 0) {
+    issues.push({
+      path,
+      message: `${plural(renamed, what)} repeated an id used before, and ${renamed === 1 ? "was given a new one" : "were given new ones"}.`,
+      repaired: true,
+    });
+  }
+}
+
 /** The most of a value from the file that an issue repeats. */
 const MAX_QUOTED = 64;
 
@@ -359,12 +396,14 @@ export function validateSong(input: unknown): ValidationResult {
   } else if (!sameJson(song.chords, rawChords)) {
     issues.push({ path: "chords", message: "Brought chords back into range.", repaired: true });
   }
+  giveOwnIds(song.chords, "chords", "chord", issues);
 
   const rawSections = Array.isArray(input.sections) ? input.sections : [];
   song.sections = rawSections.map(readSection).filter((section): section is SectionMarker => section !== null);
   if (!sameJson(song.sections, rawSections)) {
     issues.push({ path: "sections", message: "Repaired or dropped malformed section markers.", repaired: true });
   }
+  giveOwnIds(song.sections, "sections", "section marker", issues);
 
   song.instruments = {};
   for (const [id, value] of Object.entries(isRecord(input.instruments) ? input.instruments : {})) {
@@ -402,6 +441,7 @@ export function validateSong(input: unknown): ValidationResult {
     if (notes.length !== rawNotes.length) {
       issues.push({ path: `patterns.${quoted(id)}.notes`, message: "Dropped malformed notes.", repaired: true });
     }
+    giveOwnIds(notes, `patterns.${quoted(id)}.notes`, "note", issues);
 
     song.patterns[id] = {
       id,
@@ -460,15 +500,18 @@ export function validateSong(input: unknown): ValidationResult {
       });
     }
 
+    const kept = clips
+      .filter(hasPattern)
+      .sort((a, b) => a.startRow - b.startRow)
+      .filter((clip, position, all) => position === 0 || all[position - 1].startRow !== clip.startRow);
+    giveOwnIds(kept, `tracks[${index}].clips`, "clip", issues);
+
     return {
       id: typeof track.id === "string" ? track.id : `track-${index}`,
       name,
       chip,
       chipConfig: readChipConfig(track.chipConfig, chip),
-      clips: clips
-        .filter(hasPattern)
-        .sort((a, b) => a.startRow - b.startRow)
-        .filter((clip, position, all) => position === 0 || all[position - 1].startRow !== clip.startRow),
+      clips: kept,
       volume: numberOr(track.volume, 0.8, 0, 1),
       pan: numberOr(track.pan, 0, -1, 1),
       muted: track.muted === true,
@@ -480,6 +523,7 @@ export function validateSong(input: unknown): ValidationResult {
   if (song.tracks.length !== rawTracks.length) {
     issues.push({ path: "tracks", message: "Dropped malformed tracks.", repaired: true });
   }
+  giveOwnIds(song.tracks, "tracks", "track", issues);
 
   return { song, issues };
 }

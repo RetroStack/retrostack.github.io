@@ -95,6 +95,48 @@ describe("vgmCoverage", () => {
     expect(coverage.excluded[0].reason).toMatch(/share one clock field/);
   });
 
+  /*
+   * The header has one byte for the kind of chip, and both chips of a file
+   * are that kind. A song with an AY-3-8910 track and a YM2149 track, which a
+   * file or a link can bring, was written whole under the first track's kind:
+   * the second then plays with the wrong chip's levels, and nothing said so.
+   */
+  describe("a second AY track of the other kind of chip", () => {
+    function mixedKinds(): Song {
+      const song = aySong(2);
+      const track = song.tracks[1];
+      return updateTrack(song, track.id, { chipConfig: { ...(track.chipConfig as AyConfig), variant: "ym2149" } }).song;
+    }
+
+    it("is left out, with both kinds named", () => {
+      const coverage = vgmCoverage(logSongRegisters(mixedKinds()));
+
+      expect(coverage.included.map((track) => track.variant)).toEqual(["ay-3-8910"]);
+      expect(coverage.excluded).toHaveLength(1);
+      expect(coverage.excluded[0].reason).toBe(
+        "Both AY chips share one chip type, and this track is a YM2149 where the first is an AY-3-8910.",
+      );
+    });
+
+    it("is not in the file", () => {
+      const result = encodeVgm(logSongRegisters(mixedKinds()), META);
+
+      expect(result.included).toHaveLength(1);
+      // One chip: the dual-chip bit of the clock field is clear.
+      expect(u32(result.bytes, 0x74) & 0x40000000).toBe(0);
+    });
+
+    it("is taken where both tracks are the same kind, whichever it is", () => {
+      let song = aySong(2);
+      for (const track of song.tracks) song = updateTrack(song, track.id, { chipConfig: { ...(track.chipConfig as AyConfig), variant: "ym2149" } }).song;
+
+      const coverage = vgmCoverage(logSongRegisters(song));
+
+      expect(coverage.included).toHaveLength(2);
+      expect(coverage.excluded).toEqual([]);
+    });
+  });
+
   it("accounts for every track of the mixed flagship, one way or the other", () => {
     // The flagship has more AY tracks than VGM holds and SID tracks it cannot
     // hold at all, so it exercises both exclusions at once. Whichever way each

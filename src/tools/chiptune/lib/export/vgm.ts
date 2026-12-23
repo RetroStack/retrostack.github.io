@@ -111,10 +111,27 @@ export function vgmCoverage(log: SongRegisterLog): VgmCoverage {
       continue;
     }
 
+    // The chip-type byte is one for the file as well. A second track of the
+    // other kind was written under the first's, to play with the wrong
+    // chip's levels, and nothing said so.
+    if (first && first.variant !== track.variant) {
+      excluded.push({
+        track,
+        reason: `Both AY chips share one chip type, and this track is ${chipName(track.variant)} where the first is ${chipName(first.variant)}.`,
+      });
+      continue;
+    }
+
     included.push(track);
   }
 
   return { included, excluded };
+}
+
+/** A chip variant as it is written, with its article: "an AY-3-8910", "a YM2149". */
+function chipName(variant: string): string {
+  const name = variant.toUpperCase();
+  return `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`;
 }
 
 /** A growable byte buffer with the little-endian writes the header needs. */

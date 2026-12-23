@@ -117,3 +117,81 @@ describe("an instrument's optional macros, from a file", () => {
     expect(read({ chip: "sid", pulseWidthMacro: null })).toMatchObject({ pulseWidthMacro: null });
   });
 });
+
+/*
+ * Edits find a note, a clip or a track by its id. A file could give two the
+ * same one, and it was kept: moving one note then moved both, deleting one
+ * deleted both, and a MIDI export gave the second of two tracks the first
+ * one's notes. The app makes ids that cannot repeat; a file written by hand,
+ * or to do harm, can.
+ */
+describe("ids a song file repeats", () => {
+  const note = (id: string, startRow: number) => ({ id, startRow, lengthRows: 1, pitch: 60, instrumentId: "lead", velocity: 1 });
+  const pattern = (notes: unknown[]) => ({ name: "P", lengthRows: 16, notes });
+  const clip = (id: string, startRow: number) => ({ id, patternId: "a", startRow, loopMode: "once", repeats: 1, transposeSemitones: 0 });
+  const track = (id: string, clips: unknown[] = []) => ({ id, name: id, chip: "ay", chipConfig: { kind: "ay", variant: "ay-3-8910", clockHz: 1_773_400, stereoMode: "mono" }, clips });
+  const read = (parts: Record<string, unknown>) => validateSong({ schemaVersion: 1, metadata: { name: "Probe" }, tempo: { bpm: 120, rowsPerBeat: 4, beatsPerBar: 4, swing: 0 }, ...parts });
+  const about = (issues: Array<{ path: string; message: string }>, path: string) => issues.filter((issue) => issue.path === path).map((issue) => issue.message);
+
+  it("gives the second of two notes with one id, in one pattern, an id of its own", () => {
+    const { song, issues } = read({ patterns: { a: pattern([note("n", 0), note("n", 4), note("m", 8), note("n", 12)]) } });
+
+    const ids = song!.patterns.a.notes.map((entry) => entry.id);
+    expect(ids).toHaveLength(4);
+    expect(new Set(ids).size).toBe(4);
+    // The first keeps the id, so whatever pointed at it still does.
+    expect(ids[0]).toBe("n");
+    expect(song!.patterns.a.notes.map((entry) => entry.startRow)).toEqual([0, 4, 8, 12]);
+    expect(about(issues, "patterns.a.notes")).toEqual(["2 notes repeated an id used before, and were given new ones."]);
+  });
+
+  it("leaves alone an id that two patterns each use once", () => {
+    const { song, issues } = read({ patterns: { a: pattern([note("n", 0)]), b: pattern([note("n", 0)]) } });
+
+    expect([song!.patterns.a.notes[0].id, song!.patterns.b.notes[0].id]).toEqual(["n", "n"]);
+    expect(issues.filter((issue) => issue.message.includes("repeated"))).toEqual([]);
+  });
+
+  it("does the same for the clips of a track", () => {
+    const { song, issues } = read({ patterns: { a: pattern([note("n", 0)]) }, tracks: [track("t", [clip("c", 0), clip("c", 16)])] });
+
+    const ids = song!.tracks[0].clips.map((entry) => entry.id);
+    expect(ids).toHaveLength(2);
+    expect(new Set(ids).size).toBe(2);
+    expect(about(issues, "tracks[0].clips")).toEqual(["1 clip repeated an id used before, and was given a new one."]);
+  });
+
+  it("does the same for tracks, chords and section markers", () => {
+    const { song, issues } = read({
+      tracks: [track("t"), track("t")],
+      chords: [
+        { id: "c", startRow: 0, lengthRows: 4, root: 0, quality: "major" },
+        { id: "c", startRow: 4, lengthRows: 4, root: 5, quality: "major" },
+      ],
+      sections: [
+        { id: "s", startRow: 0, name: "Intro", color: "#00f5ff" },
+        { id: "s", startRow: 16, name: "Verse", color: "#00f5ff" },
+      ],
+    });
+
+    for (const list of [song!.tracks, song!.chords, song!.sections]) {
+      expect(list).toHaveLength(2);
+      expect(new Set(list.map((entry) => entry.id)).size).toBe(2);
+    }
+    expect(about(issues, "tracks")).toEqual(["1 track repeated an id used before, and was given a new one."]);
+    expect(about(issues, "chords")).toEqual(["1 chord repeated an id used before, and was given a new one."]);
+    expect(about(issues, "sections")).toEqual(["1 section marker repeated an id used before, and was given a new one."]);
+  });
+
+  it("does not hand out an id that another item already has", () => {
+    const { song } = read({ patterns: { a: pattern([note("n", 0), note("n", 4), note("n-2", 8)]) } });
+
+    expect(new Set(song!.patterns.a.notes.map((entry) => entry.id)).size).toBe(3);
+  });
+
+  it("says nothing about a song whose ids are all its own", () => {
+    const { issues } = read({ patterns: { a: pattern([note("n", 0), note("m", 4)]) }, tracks: [track("t", [clip("c", 0)]), track("u")] });
+
+    expect(issues.filter((issue) => issue.message.includes("repeated"))).toEqual([]);
+  });
+});

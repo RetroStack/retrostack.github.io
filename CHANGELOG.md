@@ -1788,6 +1788,14 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune, three faults a song file could bring. A VGM export wrote
+  an AY-3-8910 track and a YM2149 track under one chip type; the
+  second is now left out, with the reason, as a track on another
+  clock is. A note pinned to a voice late in a song took that voice
+  from every note before it, so an early chord lost a note; a pin now
+  holds its voice for its own rows only. And two notes, clips or
+  tracks sharing an id were edited as one; a repeated id is now given
+  one of its own when the file is read.
 - Chiptune: an edit made while a song plays no longer makes the sound
   jump. Each edit rebuilt the chips, so a held note started its wave
   again and the standing level under an AY note came through as a
