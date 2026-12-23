@@ -2,14 +2,14 @@
  * Filesystem error vocabulary
  *
  * Every refusal the filesystem makes carries a code, so callers branch on
- * `error.code` rather than matching message text. The UI mapping lives in
- * `useVfsErrorHandler`; the codes themselves are here because both
- * implementations and every adapter need them.
+ * `error.code` rather than matching message text. `describeVfsError` turns a
+ * refusal into the sentence a person is shown; the codes themselves are here
+ * because both implementations and every adapter need them.
  *
  * @module core/vfs/lib/errors
  */
 
-import { classifyStorageError } from "@/core/lib/storage/storageErrors";
+import { classifyStorageError, STORAGE_FULL_MESSAGE, STORAGE_UNAVAILABLE_MESSAGE } from "@/core/lib/storage/storageErrors";
 
 /**
  * Why an operation was refused.
@@ -85,5 +85,43 @@ export function codeForDomException(error: unknown): VfsErrorCode {
       return "NOT_FOUND";
     default:
       return "IO";
+  }
+}
+
+
+/** What to do about a lock, said once wherever a lock refuses. */
+const UNLOCK_STEP = "Unlock it in Files to change it.";
+
+/**
+ * A refusal as the sentence a person is shown, with what to do next where
+ * there is something to do.
+ *
+ * The filesystem's own message is right for a refusal it worded itself: it
+ * names the path. It is wrong in three cases, and this is where they are put
+ * right: a file looked up by id (the message quotes an id nobody has seen),
+ * a database error (the message is the browser's), and a lock (the message
+ * stops at "is locked").
+ *
+ * `fallback` says what could not be done, for an error that is not a
+ * filesystem refusal or that the database gave no usable reason for.
+ */
+export function describeVfsError(error: unknown, fallback: string): string {
+  if (!isVfsError(error)) return fallback;
+  switch (error.code) {
+    case "NOT_FOUND":
+      // A path is absolute; anything else in `target` is an id.
+      return error.target?.startsWith("/") ? error.message : "That file no longer exists.";
+    case "LOCKED":
+      return error.message.includes(UNLOCK_STEP) ? error.message : `${error.message} ${UNLOCK_STEP}`;
+    case "QUOTA_EXCEEDED":
+      return `${STORAGE_FULL_MESSAGE} Free some space, then try again.`;
+    case "UNAVAILABLE":
+      return STORAGE_UNAVAILABLE_MESSAGE;
+    case "BLOCKED":
+      return "RetroStack is open in another tab on an older version. Close the other tabs, then reload this one.";
+    case "IO":
+      return fallback;
+    default:
+      return error.message;
   }
 }

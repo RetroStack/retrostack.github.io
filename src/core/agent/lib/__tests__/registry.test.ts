@@ -616,6 +616,29 @@ describe("AgentRegistry results", () => {
     });
     await expect(returning(() => Promise.reject(new VfsError("IO", "Disk.")))).resolves.toMatchObject({ error: { code: "failed" } });
   });
+
+  it("tells an agent what to do about a lock, and keeps the path it is on", async () => {
+    await expect(returning(() => Promise.reject(new VfsError("LOCKED", '"/ROMs/boot.bin" is locked.', "/ROMs/boot.bin")))).resolves.toEqual({
+      ok: false,
+      error: { code: "conflict", message: '"/ROMs/boot.bin" is locked. Unlock it in Files to change it.' },
+    });
+  });
+
+  it("keeps the id an agent asked for in the answer that it is not there", async () => {
+    await expect(returning(() => Promise.reject(new VfsError("NOT_FOUND", 'No file with id "abc".', "abc")))).resolves.toEqual({
+      ok: false,
+      error: { code: "not-found", message: 'No file with id "abc".' },
+    });
+  });
+
+  it("says a full store in the site's words, not the browser's, and still as a write that did not land", async () => {
+    const full = new VfsError("QUOTA_EXCEEDED", "The quota has been exceeded.", undefined, new DOMException("The quota has been exceeded.", "QuotaExceededError"));
+
+    await expect(returning(() => Promise.reject(full))).resolves.toEqual({
+      ok: false,
+      error: { code: "failed", message: "Browser storage is full. Free some space, then try again." },
+    });
+  });
 });
 
 describe("AgentRegistry registration", () => {

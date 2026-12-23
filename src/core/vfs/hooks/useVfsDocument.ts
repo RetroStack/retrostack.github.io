@@ -24,7 +24,7 @@
 
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { useFileSystem } from "@/core/vfs/hooks/useFileSystem";
-import { VfsError, isVfsError } from "@/core/vfs/lib/errors";
+import { VfsError, describeVfsError, isVfsError } from "@/core/vfs/lib/errors";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { parentOf, ROOT_PATH } from "@/core/vfs/lib/path";
 import {
@@ -254,6 +254,9 @@ function isFolder(fs: FileSystem, path: string | null): boolean {
   return fs.stat(path)?.kind === "folder";
 }
 
+/** The refusal with the sentence a person is shown as its message, since the message is what the tools show. */
 function toVfsError(cause: unknown, fallback: string): VfsError {
-  return isVfsError(cause) ? cause : new VfsError("IO", fallback, undefined, cause);
+  if (!isVfsError(cause)) return new VfsError("IO", fallback, undefined, cause);
+  const said = describeVfsError(cause, fallback);
+  return said === cause.message ? cause : new VfsError(cause.code, said, cause.target, cause);
 }

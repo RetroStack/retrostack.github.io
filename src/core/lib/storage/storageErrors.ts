@@ -42,13 +42,18 @@ export function classifyStorageError(e: unknown): StorageErrorKind {
   return "unknown";
 }
 
+/** What a full store is called, wherever it is said. */
+export const STORAGE_FULL_MESSAGE = "Browser storage is full.";
+/** What a store the browser will not open is called. */
+export const STORAGE_UNAVAILABLE_MESSAGE = "Browser storage is unavailable (private mode, or site data is blocked).";
+
 export function storageFailure(e: unknown): StorageResult {
   const kind = classifyStorageError(e);
   const message =
     kind === "quota"
-      ? "Browser storage is full."
+      ? STORAGE_FULL_MESSAGE
       : kind === "unavailable"
-        ? "Browser storage is unavailable (private mode, or site data is blocked)."
+        ? STORAGE_UNAVAILABLE_MESSAGE
         : e instanceof Error
           ? e.message
           : String(e);

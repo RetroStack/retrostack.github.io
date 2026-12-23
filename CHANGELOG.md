@@ -2449,6 +2449,15 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 10 - Shared foundations
 
+- What a person is told when the file system refuses comes from one
+  place, `describeVfsError`. A locked file says what to do about it
+  ("Unlock it in Files to change it."). A file that is gone says so
+  instead of quoting an id nobody has seen. A full or unavailable
+  store, and an upgrade held up by another tab, are said in the
+  site's words where the browser's own text for the database error
+  was shown. Files, the tools' open and save errors and the answers
+  agents get use it; an agent still gets the path, and the id it
+  asked for.
 - The libraries' Rename dialog and the Character ROM Editor's Save As
   and Duplicate were bare overlays: no dialog role, no name for the
   dialog or its field, nothing to keep the focus inside, and Escape

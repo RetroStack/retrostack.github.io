@@ -23,7 +23,7 @@
 import { cancelNavigation } from "@/core/agent/lib/navigation";
 import { formatSchemaErrors, validate } from "@/core/agent/lib/schema";
 import type { AgentConfirmation, AgentToolSpec } from "@/core/agent/lib/types";
-import { isVfsError, type VfsErrorCode } from "@/core/vfs/lib/errors";
+import { describeVfsError, isVfsError, type VfsErrorCode } from "@/core/vfs/lib/errors";
 
 /** Who is calling. Shown to the user when a call needs confirming. */
 export type AgentCaller = "browser" | "assistant";
@@ -252,7 +252,11 @@ const VFS_CODES: Partial<Record<VfsErrorCode, AgentErrorCode>> = {
 
 function toFailure(error: unknown): AgentResult {
   if (error instanceof AgentToolError) return failure(error.code, error.message);
-  if (isVfsError(error)) return failure(VFS_CODES[error.code] ?? "failed", error.message);
+  if (isVfsError(error)) {
+    // The caller named the file it asked for, by id included: that message stays as it is.
+    const message = error.code === "NOT_FOUND" ? error.message : describeVfsError(error, error.message);
+    return failure(VFS_CODES[error.code] ?? "failed", message);
+  }
   return failure("failed", error instanceof Error ? error.message : String(error));
 }
 

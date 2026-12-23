@@ -25,7 +25,7 @@ import { useVfsBrowser } from "@/core/vfs/hooks/useVfsBrowser";
 import { useFileSystem, useVfsSearch } from "@/core/vfs/hooks/useFileSystem";
 import { useVfsSpace } from "@/core/vfs/hooks/useVfsSpace";
 import { openActionFor } from "@/core/vfs/lib/fileTypes";
-import { isVfsError } from "@/core/vfs/lib/errors";
+import { describeVfsError } from "@/core/vfs/lib/errors";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { createFilesActions } from "@/tools/files/lib/actions";
 import { useFilesAgentTools } from "@/tools/files/views/useFilesAgentTools";
@@ -127,7 +127,7 @@ export function Page({ fs: provided }: PageProps = {}) {
     try {
       await actions.download(selected);
     } catch (cause) {
-      showToast(messageFor(cause, "That file could not be read."), "error");
+      showToast(describeVfsError(cause, "That file could not be read."), "error");
     }
   }, [actions, selected, showToast]);
 
@@ -139,7 +139,7 @@ export function Page({ fs: provided }: PageProps = {}) {
         else if (selected) await actions.rename(selected, name);
         setNameModal(null);
       } catch (cause) {
-        showToast(messageFor(cause, "That name could not be used."), "error");
+        showToast(describeVfsError(cause, "That name could not be used."), "error");
       }
     },
     [actions, nameModal, browser.path, selected, showToast],
@@ -153,7 +153,7 @@ export function Page({ fs: provided }: PageProps = {}) {
       await actions.remove(target);
       browser.select(null);
     } catch (cause) {
-      showToast(messageFor(cause, "That could not be deleted."), "error");
+      showToast(describeVfsError(cause, "That could not be deleted."), "error");
     }
   }, [actions, pendingDelete, browser, showToast]);
 
@@ -164,7 +164,7 @@ export function Page({ fs: provided }: PageProps = {}) {
         if (change === "lock") await actions.setLocked(selected, !selected.locked);
         else await actions.setPinned(selected, !selected.isPinned);
       } catch (cause) {
-        showToast(messageFor(cause, "That change could not be made."), "error");
+        showToast(describeVfsError(cause, "That change could not be made."), "error");
       }
     },
     [actions, selected, showToast],
@@ -292,9 +292,4 @@ export function Page({ fs: provided }: PageProps = {}) {
       />
     </PageLayout>
   );
-}
-
-/** A filesystem error already says what went wrong; anything else does not. */
-function messageFor(cause: unknown, fallback: string): string {
-  return isVfsError(cause) ? cause.message : fallback;
 }
