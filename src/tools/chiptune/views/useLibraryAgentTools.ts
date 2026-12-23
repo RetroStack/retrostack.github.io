@@ -14,7 +14,7 @@ import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { deleteQuestion } from "@/core/agent/lib/confirmText";
 import type { ToastContextType } from "@/core/components/toast/ToastProvider";
-import type { IsPinnedFilterValue, SortDirection, ViewMode } from "@/core/lib/filters/types";
+import type { SortDirection, ViewMode } from "@/core/lib/filters/types";
 import type { PageSize } from "@/core/lib/pagination/paginationUtils";
 import type { UseChiptuneLibraryResult } from "@/tools/chiptune/hooks/useChiptuneLibrary";
 import { describeSongItem } from "@/tools/chiptune/lib/agent/describe";
@@ -28,6 +28,7 @@ import {
 } from "@/tools/chiptune/lib/library/filters";
 import type { SongListItem } from "@/tools/chiptune/lib/library/listItem";
 import { orNull, resolveByIdOrName } from "@/core/agent/lib/lookup";
+import { filtersTouched, listPage, pinnedFiltersFrom, setLibraryView } from "@/core/agent/lib/library";
 
 export interface LibraryAgentState {
   songs: SongListItem[];
@@ -74,7 +75,7 @@ function applyQuery(current: SongFilterState, query: QueryInput): SongFilterStat
     tagFilters: query.tags ?? filters.tagFilters,
     authorFilters: query.authors ?? filters.authorFilters,
     isPinnedFilters:
-      query.pinned === undefined ? filters.isPinnedFilters : query.pinned === "any" ? [] : [query.pinned as IsPinnedFilterValue],
+      pinnedFiltersFrom(query.pinned, filters.isPinnedFilters),
   };
 }
 
@@ -107,24 +108,28 @@ export function useLibraryAgentTools(state: LibraryAgentState): void {
           (input.sort as SongSortField | undefined) ?? sortField,
           (input.direction as SortDirection | undefined) ?? sortDirection,
         );
-        const offset = input.offset ?? 0;
-        const page = matched.slice(offset, offset + (input.limit ?? 50));
-        return { total: songs.length, matched: matched.length, offset, storage: storageBackend, songs: page.map(describeSongItem) };
+        const { items, ...counts } = listPage(songs, matched, input, describeSongItem);
+        return { ...counts, storage: storageBackend, songs: items };
       },
       chiptune_set_library_view: (input, ctx) => {
         // A new filter sends the page back to page 1, so a page asked for in
         // the same call is set after it; the filters are only replaced when
         // the call changes them, as the page only resets when they change.
-        const filtersChanged = FILTER_FIELDS.some((field) => input[field] !== undefined);
-        ctx.commit(() => {
-          const current = latest.current;
-          if (filtersChanged) current.setFilters(applyQuery(current.filters, input));
-          if (input.sort) current.setSortField(input.sort as SongSortField);
-          if (input.direction) current.setSortDirection(input.direction as SortDirection);
-          if (input.view) current.setViewMode(input.view as ViewMode);
-          if (input.pageSize) current.setPageSize((input.pageSize === "all" ? "all" : Number(input.pageSize)) as PageSize);
+        setLibraryView(input, ctx, {
+          filtersChanged: filtersTouched(input, FILTER_FIELDS),
+          resetsPage: true,
+          page: () => {
+            const current = latest.current;
+            return {
+              applyFilters: () => current.setFilters(applyQuery(current.filters, input)),
+              setSortField: (field) => current.setSortField(field as SongSortField),
+              setSortDirection: current.setSortDirection,
+              setViewMode: (view) => current.setViewMode(view as ViewMode),
+              setPageSize: current.setPageSize,
+              setCurrentPage: current.setCurrentPage,
+            };
+          },
         });
-        if (input.page || filtersChanged) ctx.commit(() => latest.current.setCurrentPage(input.page ?? 1));
         const { visible, totalFiltered } = latest.current;
         return { matched: totalFiltered, onScreen: visible.map(describeSongItem) };
       },

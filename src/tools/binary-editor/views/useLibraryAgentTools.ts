@@ -35,9 +35,7 @@ import {
   filterAndSortDocuments,
   type DateRangeFilter,
   type FileSizeRange,
-  type IsPinnedFilterValue,
   type LibraryFilterState,
-  type PageSize,
   type SortDirection,
   type SortField,
 } from "@/tools/binary-editor/lib/library/filters";
@@ -45,6 +43,7 @@ import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
 import type { DocumentOrigin, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
 import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
 import { orNull, resolveByIdOrName } from "@/core/agent/lib/lookup";
+import { filtersTouched, listPage, pinnedFiltersFrom, setLibraryView } from "@/core/agent/lib/library";
 
 export interface BinaryLibraryAgentState {
   library: UseBinaryLibraryResult;
@@ -85,7 +84,7 @@ function applyQuery(current: LibraryFilterState, query: QueryInput): LibraryFilt
     chipFilters: query.chips ?? filters.chipFilters,
     localeFilters: query.locales ?? filters.localeFilters,
     sourceFilters: query.sources ?? filters.sourceFilters,
-    isPinnedFilters: query.pinned === undefined ? filters.isPinnedFilters : query.pinned === "any" ? [] : [query.pinned as IsPinnedFilterValue],
+    isPinnedFilters: pinnedFiltersFrom(query.pinned, filters.isPinnedFilters),
   };
 }
 
@@ -145,12 +144,10 @@ export function useLibraryAgentTools(state: BinaryLibraryAgentState): void {
           (input.sort as SortField | undefined) ?? library.sortField,
           (input.direction as SortDirection | undefined) ?? library.sortDirection,
         );
-        const offset = input.offset ?? 0;
+        const { items, ...counts } = listPage(docs, matched, input, describe);
         return {
-          total: docs.length,
-          matched: matched.length,
-          offset,
-          documents: matched.slice(offset, offset + (input.limit ?? 50)).map(describe),
+          ...counts,
+          documents: items,
           ...(input.filterValues && {
             filterValues: {
               origin: library.availableOrigins,
@@ -167,30 +164,34 @@ export function useLibraryAgentTools(state: BinaryLibraryAgentState): void {
       },
       binrom_set_library_view: (input, ctx) => {
         documents();
-        const filtersChanged = FILTER_FIELDS.some((field) => input[field] !== undefined);
-        ctx.commit(() => {
-          const { library, setViewMode } = latest.current;
-          if (filtersChanged) {
-            const next = applyQuery(library.filters, input);
-            library.setSearchQuery(next.searchQuery);
-            library.setOriginFilters(next.originFilters);
-            library.setFileSizeFilters(next.fileSizeFilters);
-            library.setDateRangeFilters(next.dateRangeFilters);
-            library.setTagFilters(next.tagFilters);
-            library.setManufacturerFilters(next.manufacturerFilters);
-            library.setSystemFilters(next.systemFilters);
-            library.setChipFilters(next.chipFilters);
-            library.setLocaleFilters(next.localeFilters);
-            library.setSourceFilters(next.sourceFilters);
-            library.setIsPinnedFilters(next.isPinnedFilters);
-          }
-          if (input.sort) library.setSortField(input.sort as SortField);
-          if (input.direction) library.setSortDirection(input.direction as SortDirection);
-          if (input.view) setViewMode(input.view as ViewMode);
-          if (input.pageSize) library.setPageSize((input.pageSize === "all" ? "all" : Number(input.pageSize)) as PageSize);
+        setLibraryView(input, ctx, {
+          filtersChanged: filtersTouched(input, FILTER_FIELDS),
+          resetsPage: true,
+          page: () => {
+            const { library, setViewMode } = latest.current;
+            return {
+              applyFilters: () => {
+                const next = applyQuery(library.filters, input);
+                library.setSearchQuery(next.searchQuery);
+                library.setOriginFilters(next.originFilters);
+                library.setFileSizeFilters(next.fileSizeFilters);
+                library.setDateRangeFilters(next.dateRangeFilters);
+                library.setTagFilters(next.tagFilters);
+                library.setManufacturerFilters(next.manufacturerFilters);
+                library.setSystemFilters(next.systemFilters);
+                library.setChipFilters(next.chipFilters);
+                library.setLocaleFilters(next.localeFilters);
+                library.setSourceFilters(next.sourceFilters);
+                library.setIsPinnedFilters(next.isPinnedFilters);
+              },
+              setSortField: (field) => library.setSortField(field as SortField),
+              setSortDirection: library.setSortDirection,
+              setViewMode: (view) => setViewMode(view as ViewMode),
+              setPageSize: library.setPageSize,
+              setCurrentPage: library.setCurrentPage,
+            };
+          },
         });
-        // A new filter sends the page back to page 1, so a page asked for in the same call is set after it.
-        if (input.page || filtersChanged) ctx.commit(() => latest.current.library.setCurrentPage(input.page ?? 1));
         const { paginatedDocuments, filteredDocuments } = latest.current.library;
         return { matched: filteredDocuments.length, onScreen: paginatedDocuments.items.map(describe) };
       },

@@ -17,13 +17,13 @@ import {
   getAvailableSources,
   getAvailableSystems,
   getAvailableTags,
-  type IsPinnedFilterValue,
   type LibraryFilterState,
   type OriginFilterValue,
   type SortField,
 } from "@/tools/character-editor/lib/library/filters";
 import { getCharacterCount, type SerializedCharacterSet } from "@/tools/character-editor/lib/types";
 import { resolveByIdOrName } from "@/core/agent/lib/lookup";
+import { listPage, pinnedFiltersFrom } from "@/core/agent/lib/library";
 
 export interface QueryInput {
   clearFilters?: boolean;
@@ -58,7 +58,7 @@ export function applyQuery(current: LibraryFilterState, query: QueryInput): Libr
     localeFilters: query.locales ?? filters.localeFilters,
     tagFilters: query.tags ?? filters.tagFilters,
     sourceFilters: query.sources ?? filters.sourceFilters,
-    isPinnedFilters: query.pinned === undefined ? filters.isPinnedFilters : query.pinned === "any" ? [] : [query.pinned as IsPinnedFilterValue],
+    isPinnedFilters: pinnedFiltersFrom(query.pinned, filters.isPinnedFilters),
     originFilters: (query.origin as OriginFilterValue[] | undefined) ?? filters.originFilters,
   };
 }
@@ -106,12 +106,10 @@ export function listSets(
 ) {
   const query = applyQuery(page.filters, input);
   const matched = filterAndSortCharacterSets(all, query, (input.sort as SortField | undefined) ?? page.sortField, input.direction ?? page.sortDirection);
-  const offset = input.offset ?? 0;
+  const { items, ...counts } = listPage(all, matched, input, describeSet);
   return {
-    total: all.length,
-    matched: matched.length,
-    offset,
-    sets: matched.slice(offset, offset + (input.limit ?? 50)).map(describeSet),
+    ...counts,
+    sets: items,
     ...(input.filterValues && {
       filterValues: {
         sizes: page.sizes,

@@ -2668,3 +2668,9 @@ Landed early, as the part needed before Phase 2:
   `orNull` and `watchForNewEntry` replace six try-or-null wrappers
   and three waits for a newly made snapshot or note. What an agent
   is told is unchanged.
+- The four libraries' `list` and `set_library_view` agent tools share
+  what they did alike (`core/agent/lib/library`): cutting a page out
+  of what matched, mapping the pinned choice, telling whether a call
+  touches the filters, and setting the page number in a commit of
+  its own after new filters. Each keeps its filters, its description
+  of an item and its setters; the results are unchanged.

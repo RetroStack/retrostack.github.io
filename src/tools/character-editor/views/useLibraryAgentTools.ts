@@ -17,7 +17,6 @@ import { AgentToolError } from "@/core/agent/lib/registry";
 import { deleteQuestion } from "@/core/agent/lib/confirmText";
 import type { UseLibrarySortPaginationResult } from "@/core/library/hooks/useLibrarySortPagination";
 import type { ViewMode } from "@/core/lib/filters/types";
-import type { PageSize } from "@/core/lib/pagination/paginationUtils";
 import type { UseCharacterLibraryResult } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
 import { LIBRARY_SPECS } from "@/tools/character-editor/lib/agent/specs";
@@ -26,6 +25,7 @@ import type { LibraryFilterState, SortField } from "@/tools/character-editor/lib
 import { duplicateSet, editHref, exportHref, metadataFromEdit } from "@/tools/character-editor/lib/library/setActions";
 import type { SerializedCharacterSet } from "@/tools/character-editor/lib/types";
 import { orNull } from "@/core/agent/lib/lookup";
+import { filtersTouched, setLibraryView } from "@/core/agent/lib/library";
 
 export interface CharacterLibraryAgentState {
   library: UseCharacterLibraryResult;
@@ -64,17 +64,22 @@ export function useLibraryAgentTools(state: CharacterLibraryAgentState): void {
       },
       charrom_set_library_view: (input, ctx) => {
         sets();
-        const filtersChanged = FILTER_FIELDS.some((field) => input[field] !== undefined);
-        ctx.commit(() => {
-          const { filters, applyFilters, sortPagination, setViewMode } = latest.current;
-          if (filtersChanged) applyFilters(applyQuery(filters, input));
-          if (input.sort) sortPagination.setSortField(input.sort as SortField);
-          if (input.direction) sortPagination.setSortDirection(input.direction);
-          if (input.view) setViewMode(input.view as ViewMode);
-          if (input.pageSize) sortPagination.setPageSize((input.pageSize === "all" ? "all" : Number(input.pageSize)) as PageSize);
+        // The page goes back to its first page by itself when its filters change.
+        setLibraryView(input, ctx, {
+          filtersChanged: filtersTouched(input, FILTER_FIELDS),
+          resetsPage: false,
+          page: () => {
+            const { filters, applyFilters, sortPagination, setViewMode } = latest.current;
+            return {
+              applyFilters: () => applyFilters(applyQuery(filters, input)),
+              setSortField: (field) => sortPagination.setSortField(field as SortField),
+              setSortDirection: sortPagination.setSortDirection,
+              setViewMode: (view) => setViewMode(view as ViewMode),
+              setPageSize: sortPagination.setPageSize,
+              setCurrentPage: sortPagination.setCurrentPage,
+            };
+          },
         });
-        // A new filter sends the page back to page 1, so a page asked for in the same call is set after it.
-        if (input.page) ctx.commit(() => latest.current.sortPagination.setCurrentPage(input.page!));
         return { matched: latest.current.filteredCount, onScreen: latest.current.onScreen.map(describeSet) };
       },
       charrom_open_set: ({ ids, in: where }) => {

@@ -15,7 +15,7 @@ import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { deleteQuestion } from "@/core/agent/lib/confirmText";
-import type { IsPinnedFilterValue, SortDirection, ViewMode } from "@/core/lib/filters/types";
+import type { SortDirection, ViewMode } from "@/core/lib/filters/types";
 import type { PageSize } from "@/core/lib/pagination/paginationUtils";
 import { kicadGoToBinding } from "@/tools/schematics/lib/agent/navigation";
 import { LIBRARY_SPECS } from "@/tools/schematics/lib/agent/specs";
@@ -29,6 +29,7 @@ import {
 } from "@/tools/schematics/lib/library/filters";
 import type { ProjectListItem } from "@/tools/schematics/lib/library/projectItems";
 import { orNull, resolveByIdOrName } from "@/core/agent/lib/lookup";
+import { filtersTouched, listPage, pinnedFiltersFrom, setLibraryView } from "@/core/agent/lib/library";
 
 export interface KicadLibraryAgentState {
   items: ProjectListItem[];
@@ -71,7 +72,7 @@ function applyQuery(current: ProjectFilterState, query: QueryInput): ProjectFilt
     searchQuery: query.search ?? filters.searchQuery,
     originFilters: (query.origin as ProjectOriginFilter[] | undefined) ?? filters.originFilters,
     boardFilters: (query.board as ProjectBoardFilter[] | undefined) ?? filters.boardFilters,
-    isPinnedFilters: query.pinned === undefined ? filters.isPinnedFilters : query.pinned === "any" ? [] : [query.pinned as IsPinnedFilterValue],
+    isPinnedFilters: pinnedFiltersFrom(query.pinned, filters.isPinnedFilters),
   };
 }
 
@@ -129,27 +130,30 @@ export function useLibraryAgentTools(state: KicadLibraryAgentState): void {
           (input.sort as ProjectSortField | undefined) ?? sortField,
           (input.direction as SortDirection | undefined) ?? sortDirection,
         );
-        const offset = input.offset ?? 0;
+        const { items: page, ...counts } = listPage(items, matched, input, describeProject);
         return {
-          total: items.length,
-          matched: matched.length,
-          offset,
-          projects: matched.slice(offset, offset + (input.limit ?? 50)).map(describeProject),
+          ...counts,
+          projects: page,
           ...(hostedProblem && { hostedProblem: `The hosted projects could not be listed (${hostedProblem}). Projects you imported are still here.` }),
         };
       },
       kicad_set_library_view: (input, ctx) => {
         // A new filter sends the page back to page 1, so a page asked for in the same call is set after it.
-        const filtersChanged = FILTER_FIELDS.some((field) => input[field] !== undefined);
-        ctx.commit(() => {
-          const current = latest.current;
-          if (filtersChanged) current.setFilters(applyQuery(current.filters, input));
-          if (input.sort) current.setSortField(input.sort as ProjectSortField);
-          if (input.direction) current.setSortDirection(input.direction as SortDirection);
-          if (input.view) current.setViewMode(input.view as ViewMode);
-          if (input.pageSize) current.setPageSize((input.pageSize === "all" ? "all" : Number(input.pageSize)) as PageSize);
+        setLibraryView(input, ctx, {
+          filtersChanged: filtersTouched(input, FILTER_FIELDS),
+          resetsPage: true,
+          page: () => {
+            const current = latest.current;
+            return {
+              applyFilters: () => current.setFilters(applyQuery(current.filters, input)),
+              setSortField: (field) => current.setSortField(field as ProjectSortField),
+              setSortDirection: current.setSortDirection,
+              setViewMode: (view) => current.setViewMode(view as ViewMode),
+              setPageSize: current.setPageSize,
+              setCurrentPage: current.setCurrentPage,
+            };
+          },
         });
-        if (input.page || filtersChanged) ctx.commit(() => latest.current.setCurrentPage(input.page ?? 1));
         const { visible, totalFiltered } = latest.current;
         return { matched: totalFiltered, onScreen: visible.map(describeProject) };
       },
