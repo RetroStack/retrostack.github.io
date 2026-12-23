@@ -2127,7 +2127,15 @@ phase adds its line here.
   never fired. The same now holds for a digit shortcut on a keyboard
   that puts digits behind Shift.
 
-### Phase 8 - Test and CI safety net (the part needed before Phase 2)
+### Phase 8 - Test and CI safety net
+
+- The binary editor's storage tests wait for the migration that runs
+  when the storage module loads, where they waited a fixed 50 ms. On a
+  loaded machine that was too short: the test then read the database
+  first and found it without its stores. They also read through the
+  app's own opener now.
+
+Landed early, as the part needed before Phase 2:
 
 - `npm run test:e2e` no longer runs the visual specs, whose baselines exist
   for macOS only; `npm run test:visual` runs them. `validate` and `test:all`

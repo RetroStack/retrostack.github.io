@@ -28,8 +28,10 @@ async function freshStorage() {
   jest.resetModules();
   const storage = await import("@/tools/binary-editor/lib/storage/storage");
   const database = await import("@/core/lib/storage/database");
-  // The legacy migration runs at module load; let it settle.
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  // The legacy migration runs at module load. It is waited for, not given a
+  // fixed 50 ms: on a loaded machine that was not enough, and a read that got
+  // to the database first found it without its stores.
+  await storage.legacyMigration;
   return { ...storage, database };
 }
 
@@ -46,18 +48,26 @@ async function databaseNames(): Promise<string[]> {
   return (await indexedDB.databases()).map((entry) => entry.name ?? "");
 }
 
+/**
+ * The shared database, opened the way the app opens it: through the opener,
+ * which creates the stores. A bare `indexedDB.open` at the current version
+ * creates a database with none, if it is the first to get there.
+ */
+async function sharedDatabase(): Promise<IDBDatabase> {
+  const { openSharedDatabase } = await import("@/core/lib/storage/database");
+  const { db } = await openSharedDatabase();
+  if (!db) throw new Error("The shared database could not be opened.");
+  return db;
+}
+
 async function readAll(store: string): Promise<unknown[]> {
-  const db = await openRaw(SHARED_DB_CONFIG.name, SHARED_DB_CONFIG.version);
-  try {
-    return await new Promise<unknown[]>((resolve, reject) => {
-      const tx = db.transaction([store], "readonly");
-      const request = tx.objectStore(store).getAll();
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-  } finally {
-    db.close();
-  }
+  const db = await sharedDatabase();
+  return new Promise<unknown[]>((resolve, reject) => {
+    const tx = db.transaction([store], "readonly");
+    const request = tx.objectStore(store).getAll();
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
 }
 
 async function putRaw(store: string, record: object): Promise<void> {

@@ -170,10 +170,13 @@ async function deleteLegacyDatabase(): Promise<void> {
   });
 }
 
-// Run migration on module load (if in browser)
-if (typeof window !== "undefined") {
-  migrateLegacyData().catch(console.error);
-}
+/**
+ * The migration, run when this module loads (in a browser). Its promise is
+ * here for whoever has to know it is over, which today is its test: that
+ * waited a fixed 50 ms and, on a loaded machine, read the database first.
+ * It settles either way; a failure is logged, not thrown.
+ */
+export const legacyMigration: Promise<void> = typeof window !== "undefined" ? migrateLegacyData().catch(console.error) : Promise.resolve();
 
 // =============================================================================
 // IndexedDB Access (uses shared database)
