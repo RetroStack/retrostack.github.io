@@ -96,6 +96,20 @@ function bleedBus(anded: number): number {
 }
 
 /**
+ * The bus model's answer for every 12-bit input, worked out once.
+ *
+ * A pulse combined with a sawtooth or a triangle asked `bleedBus` afresh on
+ * every chip cycle the pulse was high: two arrays and two passes over the
+ * twelve lines, about a million times a second for each voice. Its answer
+ * depends on nothing but its input.
+ */
+const BLEED_TABLE = (() => {
+  const table = new Uint16Array(WAVEFORM_MAX + 1);
+  for (let anded = 0; anded <= WAVEFORM_MAX; anded++) table[anded] = bleedBus(anded);
+  return table;
+})();
+
+/**
  * Combination table for sawtooth plus triangle, the one pairing where both
  * inputs are full 12-bit waveforms.
  *
@@ -110,7 +124,7 @@ const SAW_TRIANGLE_TABLE = (() => {
     // Triangle from the same accumulator position, without ring modulation.
     const folded = top >= 0x800 ? (top ^ 0xfff) : top;
     const triangle = (folded << 1) & WAVEFORM_MAX;
-    table[top] = bleedBus(saw & triangle);
+    table[top] = BLEED_TABLE[saw & triangle];
   }
   return table;
 })();
@@ -268,8 +282,8 @@ export class SidOscillator {
     if (useTriangle && useSawtooth) {
       return SAW_TRIANGLE_TABLE[this.top12];
     }
-    if (useSawtooth) return bleedBus(this.sawtooth());
-    return bleedBus(this.triangle(ringSourceMsb));
+    if (useSawtooth) return BLEED_TABLE[this.sawtooth()];
+    return BLEED_TABLE[this.triangle(ringSourceMsb)];
   }
 }
 

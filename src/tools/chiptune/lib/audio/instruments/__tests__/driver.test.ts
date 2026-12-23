@@ -740,6 +740,25 @@ describe("SidDriver — chip-wide settings", () => {
   });
 });
 
+/*
+ * An empty macro is no macro. The panel and the agent store one as null, but a
+ * song file could carry `{ "steps": [] }`, and the driver took any macro that
+ * was not null: an empty one reads 0 at every tick, a pulse of width 0 never
+ * rises, and the voice was silent.
+ */
+describe("SidDriver — a pulse-width macro with no steps", () => {
+  it("plays the instrument's own pulse width", () => {
+    const { chip, driver } = makeSid();
+    const instrument = sidInstrument({ pulseWidth: 2048, pulseWidthMacro: { steps: [], loopStart: null, releaseStart: null } });
+
+    driver.applyFrame([note(instrument, { tick: 0 })], FRAME_RATE);
+    expect(chip.read(2) | ((chip.read(3) & 0x0f) << 8)).toBe(2048);
+
+    driver.applyFrame([note(instrument, { tick: 7 })], FRAME_RATE);
+    expect(chip.read(2) | ((chip.read(3) & 0x0f) << 8)).toBe(2048);
+  });
+});
+
 describe("drivers — cross-chip safety", () => {
   it("ignores a SID instrument handed to the AY driver", () => {
     const { chip, driver } = makeAy();

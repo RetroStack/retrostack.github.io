@@ -83,3 +83,37 @@ describe("what a song's issues quote from the file", () => {
     );
   });
 });
+
+/*
+ * An optional macro a file gives with no steps, or as something that is not
+ * a macro at all, was read as an empty macro. The editor stores "no macro"
+ * as null, and code that asks "is there a macro" asks for exactly that.
+ */
+describe("an instrument's optional macros, from a file", () => {
+  const read = (instrument: Record<string, unknown>) =>
+    validateSong({ schemaVersion: 1, metadata: { name: "Probe" }, instruments: { lead: { id: "lead", name: "Lead", ...instrument } } }).song!.instruments.lead;
+
+  it("reads a pulse-width macro with no steps as no macro", () => {
+    expect(read({ chip: "sid", pulseWidthMacro: { steps: [] } })).toMatchObject({ pulseWidthMacro: null });
+  });
+
+  it.each([
+    ["with no steps", { steps: [] }],
+    ["that is not a macro", "hiss"],
+    ["that is a number", 7],
+  ])("reads a noise macro %s as no macro", (_what, noiseMacro) => {
+    expect(read({ chip: "ay", noiseMacro })).toMatchObject({ noiseMacro: null });
+  });
+
+  it("fills a macro that is not one from the chip's default, as it does a missing one", () => {
+    const missing = read({ chip: "sid" });
+    expect(read({ chip: "sid", pulseWidthMacro: "wide" })).toMatchObject({ pulseWidthMacro: (missing as { pulseWidthMacro: unknown }).pulseWidthMacro });
+  });
+
+  it("keeps a macro that has steps, and one given as null", () => {
+    expect(read({ chip: "sid", pulseWidthMacro: { steps: [100, 3000], loopStart: 0 } })).toMatchObject({
+      pulseWidthMacro: { steps: [100, 3000], loopStart: 0, releaseStart: null },
+    });
+    expect(read({ chip: "sid", pulseWidthMacro: null })).toMatchObject({ pulseWidthMacro: null });
+  });
+});

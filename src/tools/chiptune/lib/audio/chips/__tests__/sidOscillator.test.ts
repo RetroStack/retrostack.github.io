@@ -340,6 +340,29 @@ describe("SidOscillator — combined waveforms", () => {
     }
   });
 
+  /*
+   * Every value each combination can produce, summed, as it was when the bus
+   * model ran for every chip cycle. It is looked up now: this is what says
+   * the lookup changed no sample.
+   */
+  it.each([
+    ["pulse and sawtooth", CONTROL_PULSE | CONTROL_SAWTOOTH, 1170753820],
+    ["pulse and triangle", CONTROL_PULSE | CONTROL_TRIANGLE, 1291157504],
+    ["sawtooth and triangle", CONTROL_SAWTOOTH | CONTROL_TRIANGLE, 2728047849],
+    ["all three", CONTROL_PULSE | CONTROL_SAWTOOTH | CONTROL_TRIANGLE, 2728047849],
+  ])("gives %s the values it always had, across the whole cycle", (_name, control, expected) => {
+    const oscillator = makeOscillator(0, control);
+    oscillator.pulseWidth = 0;
+
+    let sum = 0;
+    for (let top = 0; top <= WAVEFORM_MAX; top++) {
+      oscillator.accumulator = top << 12;
+      sum = (sum * 31 + oscillator.output(0)) >>> 0;
+    }
+
+    expect(sum).toBe(expected);
+  });
+
   it("lets pulse gate the other waveforms", () => {
     const oscillator = makeOscillator(0x10000, CONTROL_PULSE | CONTROL_SAWTOOTH);
     oscillator.pulseWidth = 0x800;

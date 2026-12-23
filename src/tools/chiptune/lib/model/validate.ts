@@ -155,8 +155,17 @@ function readMacro(value: unknown, fallback: Macro): Macro {
   return { steps, loopStart: marker(value.loopStart), releaseStart: marker(value.releaseStart) };
 }
 
-const readOptionalMacro = (value: unknown, fallback: Macro | null): Macro | null =>
-  value === null ? null : value === undefined ? fallback : readMacro(value, fallback ?? { steps: [], loopStart: null, releaseStart: null });
+/**
+ * An optional macro: null where the instrument has none. One with no steps
+ * is none either, which is how the editor stores it; read as an empty macro
+ * it silenced a SID pulse voice, whose width it gave as 0 at every tick.
+ */
+function readOptionalMacro(value: unknown, fallback: Macro | null): Macro | null {
+  if (value === null) return null;
+  if (value === undefined) return fallback;
+  const macro = readMacro(value, fallback ?? { steps: [], loopStart: null, releaseStart: null });
+  return macro.steps.length > 0 ? macro : null;
+}
 
 const booleanOr = (value: unknown, fallback: boolean) => (typeof value === "boolean" ? value : fallback);
 

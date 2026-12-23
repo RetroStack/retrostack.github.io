@@ -349,9 +349,12 @@ export class SidDriver implements ChipDriver {
       this.chip.write(base, frequency & 0xff);
       this.chip.write(base + 1, (frequency >> 8) & 0xff);
 
-      const pulseWidth = instrument.pulseWidthMacro
-        ? macroValueAt(instrument.pulseWidthMacro, note.tick, note.releaseTick)
-        : instrument.pulseWidth;
+      // A macro with no steps is no macro, as for the AY's noise: it reads 0
+      // at every tick, and a pulse of width 0 never rises.
+      const pulseWidth =
+        instrument.pulseWidthMacro && instrument.pulseWidthMacro.steps.length > 0
+          ? macroValueAt(instrument.pulseWidthMacro, note.tick, note.releaseTick)
+          : instrument.pulseWidth;
       const clampedWidth = Math.max(0, Math.min(0xfff, Math.round(pulseWidth)));
       this.chip.write(base + 2, clampedWidth & 0xff);
       this.chip.write(base + 3, (clampedWidth >> 8) & 0x0f);

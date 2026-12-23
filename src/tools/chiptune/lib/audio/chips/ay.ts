@@ -213,8 +213,14 @@ export class AyChip implements ChipCore {
    * The YM2149's 32 steps subdivide the AY's 16, so AY level `n` is the same
    * amplitude as YM level `2n + 1` — not `2n`, which would sit half a step low
    * and leave level 15 short of full scale.
+   *
+   * Level 0 is the exception on both: it is off, the table's first entry.
+   * Lifted like the others it read the YM table's second entry, 22.5 dB under
+   * full scale, so an idle channel held a steady level and a volume macro
+   * that had decayed to 0 was still heard.
    */
   private fixedLevelIndex(level: number): number {
+    if (level === 0) return 0;
     return this.envelopeShift === 0 ? level * 2 + 1 : level;
   }
 

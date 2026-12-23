@@ -1788,6 +1788,14 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune, three faults in the chips. A YM2149 channel at volume 0
+  was not silent: it held a level 22.5 dB under full scale, so idle
+  channels hummed and a decayed note went on sounding. A SID pulse
+  voice whose pulse-width macro came from a file with no steps was
+  silent; an empty macro now counts as none, in the player and when a
+  file is read. And a pulse combined with a sawtooth or triangle no
+  longer works the bus model out afresh on every chip cycle; the
+  sound is the same, sample for sample.
 - Offline, opening another document in an editor opens the editor. The
   service worker kept an editor's page under the address it was asked
   for, document id included, so with the page stored for one document

@@ -207,6 +207,44 @@ describe("AyChip — output shape", () => {
     for (const sample of samples) expect(sample).toBeGreaterThanOrEqual(0);
   });
 
+  /*
+   * A fixed level of 0 switches the channel off on both chips. The YM2149's
+   * finer table was read at 2n+1 for every n, so level 0 read its second
+   * entry, 22.5 dB under full scale: an idle channel held that as a steady
+   * level, and a volume macro that had decayed to 0 was still heard.
+   */
+  describe("a fixed level of 0 on the YM2149", () => {
+    it("is silent with the tone on", () => {
+      const chip = makeChip("ym2149");
+      chip.write(7, mixerToneOnly([0]));
+      chip.write(8, 0);
+      chip.write(0, 4);
+
+      expect(Math.max(...renderChannel(chip, 1000))).toBe(0);
+    });
+
+    it("is silent with both sources off, where a channel sits at its level", () => {
+      const chip = makeChip("ym2149");
+      chip.write(7, 0xff);
+      chip.write(8, 0);
+
+      expect(Math.max(...renderChannel(chip, 100))).toBe(0);
+    });
+
+    it("leaves every level above it where it was: AY level n is YM level 2n+1", () => {
+      for (let level = 1; level < 16; level++) {
+        const ay = makeChip("ay-3-8910");
+        const ym = makeChip("ym2149");
+        for (const chip of [ay, ym]) {
+          chip.write(7, 0xff);
+          chip.write(8, level);
+        }
+        expect(renderChannel(ym, 4)[3]).toBeCloseTo(renderChannel(ay, 4)[3], 10);
+        expect(renderChannel(ym, 4)[3]).toBeGreaterThan(0);
+      }
+    });
+  });
+
   it("is silent when a channel's sources are disabled and its level is zero", () => {
     const chip = makeChip();
     chip.write(7, 0xff);
