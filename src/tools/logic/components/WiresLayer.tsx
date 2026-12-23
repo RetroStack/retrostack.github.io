@@ -23,15 +23,13 @@ import { wireSignals } from "@/tools/logic/lib/wire-signals";
 import { selectionItems, selectionModifierOf } from "@/tools/logic/lib/selection";
 
 export interface WiresLayerProps {
-  onWireClick?: (wireId: WireId) => void;
   onWireMouseDown?: (wireId: WireId, e: React.MouseEvent) => void;
-  onJunctionClick?: (junctionId: JunctionId) => void;
 }
 
 /**
  * WiresLayer component
  */
-function WiresLayerComponent({ onWireClick, onWireMouseDown, onJunctionClick }: WiresLayerProps) {
+function WiresLayerComponent({ onWireMouseDown }: WiresLayerProps) {
   const { mode, touchSelectMode } = useSchematicMode();
   const { runtime } = useSchematicRuntime();
   const { wires, junctions } = useSchematicDocument();
@@ -49,10 +47,9 @@ function WiresLayerComponent({ onWireClick, onWireMouseDown, onJunctionClick }: 
         // With Shift, Ctrl or the Multi-Select mode as for a device: a click
         // on a wire took the place of whatever was selected.
         selectWith([{ type: "wire", wireId }], selectionModifierOf(e, touchSelectMode));
-        onWireClick?.(wireId);
       }
     },
-    [mode, selectWith, touchSelectMode, onWireClick]
+    [mode, selectWith, touchSelectMode]
   );
 
   // Handle wire mouse down (for segment dragging)
@@ -70,10 +67,9 @@ function WiresLayerComponent({ onWireClick, onWireMouseDown, onJunctionClick }: 
     (junctionId: JunctionId, e: React.MouseEvent) => {
       if (mode === "edit") {
         selectWith([{ type: "junction", junctionId }], selectionModifierOf(e, touchSelectMode));
-        onJunctionClick?.(junctionId);
       }
     },
-    [mode, selectWith, touchSelectMode, onJunctionClick]
+    [mode, selectWith, touchSelectMode]
   );
 
   // What each wire and junction carries, by net. Read afresh on every

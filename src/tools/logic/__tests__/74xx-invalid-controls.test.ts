@@ -49,8 +49,8 @@ describe("an Invalid control is taken for released", () => {
     ["74LS122", "CLR", { pulseCount: 3, prevGate: false }, "Q"],
     ["74LS123", "1CLR", { pulse1: 3, pulse2: 3, pulseCount1: 3, pulseCount2: 3 }, "1Q"],
     ["74LS123", "2CLR", { pulse1: 3, pulse2: 3, pulseCount1: 3, pulseCount2: 3 }, "2Q"],
-    ["74LS221", "1CLR", { pulse1: 3, locked1: true, pulse2: 3, locked2: true }, "1Q"],
-    ["74LS221", "2CLR", { pulse1: 3, locked1: true, pulse2: 3, locked2: true }, "2Q"],
+    ["74LS221", "1CLR", { pulse1: 3, pulse2: 3 }, "1Q"],
+    ["74LS221", "2CLR", { pulse1: 3, pulse2: 3 }, "2Q"],
   ] as const)("%s: a pulse under way is not cut short by an Invalid %s", (type, control, state, q) => {
     // The trigger inputs are held where they open no gate: every A high.
     const held = Object.fromEntries(Object.keys(ALL[type]!.getLayout(new Map()).pins).filter((name) => /A\d?$/.test(name)).map((name) => [name, true]));

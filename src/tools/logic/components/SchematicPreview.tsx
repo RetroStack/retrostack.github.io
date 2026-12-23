@@ -33,8 +33,6 @@ export interface SchematicPreviewProps {
   height?: number;
   /** Whether to enable zoom/pan interactions (default: true) */
   enableZoomPan?: boolean;
-  /** Whether to run the simulation (default: false - static display) */
-  runSimulation?: boolean;
   /** Whether to auto-fit content on load (default: true) */
   autoFit?: boolean;
   /** Padding around content when auto-fitting (default: 20) */
@@ -55,7 +53,6 @@ function SchematicPreviewComponent({
   width = 400,
   height = 300,
   enableZoomPan = true,
-  runSimulation = false,
   autoFit = true,
   fitPadding = 20,
   backgroundColor = "var(--retro-dark)",
@@ -76,17 +73,6 @@ function SchematicPreviewComponent({
     }
     return rt;
   }, [schematicData.runtime]);
-
-  // Run simulation loop if enabled
-  useEffect(() => {
-    if (!runSimulation) return;
-
-    const intervalId = setInterval(() => {
-      runtime.loop();
-    }, 16); // ~60fps
-
-    return () => clearInterval(intervalId);
-  }, [runSimulation, runtime]);
 
   // Device positions
   const positions = useMemo(

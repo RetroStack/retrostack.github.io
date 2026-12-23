@@ -52,7 +52,7 @@ function mount() {
   const { container } = render(
     <SchematicProvider schematicData={data} options={{ initialMode: "edit" }}>
       <Handle ref={sheet} />
-      <SchematicCanvas width={600} height={400} />
+      <SchematicCanvas />
     </SchematicProvider>,
   );
   const canvas = () => container.querySelector("svg[data-schematic-canvas]") as SVGSVGElement;

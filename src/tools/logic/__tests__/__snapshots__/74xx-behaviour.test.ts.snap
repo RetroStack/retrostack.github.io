@@ -1786,12 +1786,12 @@ exports[`74xx behaviour 74LS219 1`] = `
 exports[`74xx behaviour 74LS221 1`] = `
 [
   "meta 74LS221|74xx-special|basic=0|ttl=1|fanout=10|role=-|Dual Monostable Multivibrator with Schmitt Trigger (16-pin DIP)",
-  "state {locked1=0,locked2=0,prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0} config {isTickDriven=1}",
+  "state {prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0} config {isTickDriven=1}",
   "showcase 74LS221 Demo|400x340|devices=5|connections=4 tests sequences=5",
-  "empty 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{locked1=0,locked2=0,prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0}",
-  "null 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{locked1=0,locked2=0,prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0}",
-  "false 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{locked1=0,locked2=0,prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0}",
-  "true 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{locked1=0,locked2=0,prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0}",
+  "empty 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0}",
+  "null 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0}",
+  "false 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0}",
+  "true 0:{1Q=0,1QN=1,2Q=0,2QN=1}|{prev1A=0,prev1B=0,prev2A=0,prev2B=0,pulse1=0,pulse2=0}",
 ]
 `;
 

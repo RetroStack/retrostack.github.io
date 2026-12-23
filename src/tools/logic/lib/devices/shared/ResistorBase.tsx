@@ -25,7 +25,7 @@ export function ResistorBase({ x, y, mode, outputValue, type }: ResistorBaseProp
   const isPullUp = type === "pull-up";
 
   // Common zigzag path for the resistor body
-  const zigzagPath = `M ${RESISTOR_WIDTH / 2} ${isPullUp ? 0 : 0}
+  const zigzagPath = `M ${RESISTOR_WIDTH / 2} 0
       L ${RESISTOR_WIDTH / 2} 5
       L ${RESISTOR_WIDTH / 2 + 6} 10
       L ${RESISTOR_WIDTH / 2 - 6} 18

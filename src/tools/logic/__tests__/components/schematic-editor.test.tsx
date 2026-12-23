@@ -62,7 +62,7 @@ describe("SchematicCanvas", () => {
   function mountCanvas(data: SchematicData = circuit().data, mode: "edit" | "run" | "debug" = "edit") {
     return render(
       <SchematicProvider schematicData={data} options={{ initialMode: mode }}>
-        <SchematicCanvas width={600} height={400} />
+        <SchematicCanvas />
       </SchematicProvider>,
     );
   }
@@ -144,7 +144,7 @@ describe("SchematicCanvas", () => {
     function mountLit(as: Drawing, mode: "edit" | "run" | "debug") {
       const view = render(
         <SchematicProvider schematicData={lit()} options={{ initialMode: "edit" }}>
-          <SchematicCanvas width={600} height={400} />
+          <SchematicCanvas />
           <Watch as={as} mode={mode} />
         </SchematicProvider>,
       );
@@ -216,12 +216,11 @@ describe("SchematicCanvas", () => {
     }
   });
 
-  it("fills its container rather than the size it is given", () => {
-    // `width`/`height` are the viewport the fit-to-view maths uses; the svg
-    // itself is always 100 % so the sheet resizes with the window.
+  it("fills its container", () => {
+    // The svg is always 100 %, so the sheet resizes with the window.
     const { container } = render(
       <SchematicProvider schematicData={circuit().data}>
-        <SchematicCanvas width={321} height={234} />
+        <SchematicCanvas />
       </SchematicProvider>,
     );
 
@@ -295,9 +294,9 @@ describe("SchematicPreview", () => {
   });
 
   it("settles the signals before drawing, so the preview is not mid-tick", () => {
-    // It runs ten ticks on mount whether or not the simulation is on; a
-    // preview drawn at tick zero shows every wire undefined.
-    const { container } = render(<SchematicPreview schematicData={circuit().data} runSimulation={false} />);
+    // It runs ten ticks on mount; a preview drawn at tick zero shows every
+    // wire undefined.
+    const { container } = render(<SchematicPreview schematicData={circuit().data} />);
 
     expect(container.innerHTML.length).toBeGreaterThan(100);
   });

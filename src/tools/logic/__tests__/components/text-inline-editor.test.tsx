@@ -48,7 +48,7 @@ function editing() {
   const { container } = render(
     <SchematicProvider schematicData={data} options={{ initialMode: "edit" }}>
       <Handle ref={sheet} />
-      <SchematicCanvas width={600} height={400} />
+      <SchematicCanvas />
     </SchematicProvider>,
   );
   let id!: DecorationId;

@@ -98,7 +98,7 @@ function ValueDisplayComponent({ x, y, mode, context }: DeviceComponentProps) {
       </text>
 
       {/* Connection dot at input */}
-      <circle cx={0} cy={centerY} r={3} fill={getDisplayValueColor(inputValue, mode)} />
+      <circle cx={0} cy={centerY} r={3} fill={inputColor} />
     </g>
   );
 }

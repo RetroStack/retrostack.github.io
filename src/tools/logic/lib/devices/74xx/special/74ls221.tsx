@@ -55,8 +55,6 @@ export const IC_74LS221_DEFINITION = defineDipDevice({
     prev1B: false,
     prev2A: false,
     prev2B: false,
-    locked1: false,
-    locked2: false,
   }),
 
   compute: (context: DeviceContext): ComputeResults => {
@@ -66,8 +64,6 @@ export const IC_74LS221_DEFINITION = defineDipDevice({
     const prev1B = context.state.get("prev1B") as boolean | undefined;
     const prev2A = context.state.get("prev2A") as boolean | undefined;
     const prev2B = context.state.get("prev2B") as boolean | undefined;
-    let locked1 = (context.state.get("locked1") as boolean) ?? false;
-    let locked2 = (context.state.get("locked2") as boolean) ?? false;
 
     const a1 = getSingleInput(context.input, "1A") === true;
     const b1 = getSingleInput(context.input, "1B") === true;
@@ -85,39 +81,26 @@ export const IC_74LS221_DEFINITION = defineDipDevice({
     // Monostable 1 (non-retriggerable)
     // Clear is asserted at low and at nothing else: an Invalid clear cut
     // the pulse short, where most parts take an Invalid control for released.
+    // Not retriggerable: a trigger is looked for only while no pulse is out.
     if (clr1 === false) {
       pulse1 = state.pulse1 = 0;
-      locked1 = state.locked1 = false;
     } else if (pulse1 > 0) {
-      if (tick) {
-        pulse1 = state.pulse1 = pulse1 - 1;
-        if (pulse1 === 0) locked1 = state.locked1 = false;
-      }
-    } else if (!locked1) {
+      if (tick) pulse1 = state.pulse1 = pulse1 - 1;
+    } else {
       const aFalling = prev1A && !a1;
       const bRising = !prev1B && b1;
-      if ((aFalling && b1) || (bRising && !a1)) {
-        pulse1 = state.pulse1 = 4;
-        locked1 = state.locked1 = true;
-      }
+      if ((aFalling && b1) || (bRising && !a1)) pulse1 = state.pulse1 = 4;
     }
 
     // Monostable 2 (non-retriggerable)
     if (clr2 === false) {
       pulse2 = state.pulse2 = 0;
-      locked2 = state.locked2 = false;
     } else if (pulse2 > 0) {
-      if (tick) {
-        pulse2 = state.pulse2 = pulse2 - 1;
-        if (pulse2 === 0) locked2 = state.locked2 = false;
-      }
-    } else if (!locked2) {
+      if (tick) pulse2 = state.pulse2 = pulse2 - 1;
+    } else {
       const aFalling = prev2A && !a2;
       const bRising = !prev2B && b2;
-      if ((aFalling && b2) || (bRising && !a2)) {
-        pulse2 = state.pulse2 = 4;
-        locked2 = state.locked2 = true;
-      }
+      if ((aFalling && b2) || (bRising && !a2)) pulse2 = state.pulse2 = 4;
     }
 
     const q1 = pulse1 > 0;
@@ -140,21 +123,21 @@ export const IC_74LS221_DEFINITION = defineDipDevice({
     sequences: [
       {
         description: "1CLR=L clears output 1",
-        initialState: { pulse1: 3, pulse2: 0, prev1A: false, prev1B: true, prev2A: false, prev2B: false, locked1: true, locked2: false },
+        initialState: { pulse1: 3, pulse2: 0, prev1A: false, prev1B: true, prev2A: false, prev2B: false },
         steps: [
           { tick: 0, inputs: { "1CLR": false, "1A": false, "1B": false }, expectedOutputs: { "1Q": false, "1QN": true } },
         ],
       },
       {
         description: "Trigger mono 1: A low, B rising",
-        initialState: { pulse1: 0, pulse2: 0, prev1A: false, prev1B: false, prev2A: false, prev2B: false, locked1: false, locked2: false },
+        initialState: { pulse1: 0, pulse2: 0, prev1A: false, prev1B: false, prev2A: false, prev2B: false },
         steps: [
           { tick: 0, inputs: { "1CLR": true, "1A": false, "1B": true }, expectedOutputs: { "1Q": true, "1QN": false } },
         ],
       },
       {
         description: "The pulse ends by itself: four ticks high with the inputs held, then low",
-        initialState: { pulse1: 0, pulse2: 0, prev1A: true, prev1B: true, prev2A: true, prev2B: true, locked1: false, locked2: false },
+        initialState: { pulse1: 0, pulse2: 0, prev1A: true, prev1B: true, prev2A: true, prev2B: true },
         steps: [
           { tick: 0, inputs: { "1CLR": true, "1B": false, "1A": false, "2CLR": true, "2B": false, "2A": false } },
           { tick: 1, inputs: { "1B": true }, expectedOutputs: { "1Q": true, "1QN": false } },
@@ -164,7 +147,7 @@ export const IC_74LS221_DEFINITION = defineDipDevice({
       },
       {
         description: "A trigger during the pulse does not start it again",
-        initialState: { pulse1: 0, pulse2: 0, prev1A: true, prev1B: true, prev2A: true, prev2B: true, locked1: false, locked2: false },
+        initialState: { pulse1: 0, pulse2: 0, prev1A: true, prev1B: true, prev2A: true, prev2B: true },
         steps: [
           { tick: 0, inputs: { "1CLR": true, "1B": false, "1A": false } },
           { tick: 1, inputs: { "1B": true }, expectedOutputs: { "1Q": true } },
@@ -175,7 +158,7 @@ export const IC_74LS221_DEFINITION = defineDipDevice({
       },
       {
         description: "One half's pulse is as long whatever the other half's inputs do",
-        initialState: { pulse1: 0, pulse2: 0, prev1A: true, prev1B: true, prev2A: true, prev2B: true, locked1: false, locked2: false },
+        initialState: { pulse1: 0, pulse2: 0, prev1A: true, prev1B: true, prev2A: true, prev2B: true },
         steps: [
           { tick: 0, inputs: { "1CLR": true, "1B": false, "1A": false, "2CLR": true, "2B": false, "2A": true } },
           { tick: 1, inputs: { "1B": true }, expectedOutputs: { "1Q": true } },

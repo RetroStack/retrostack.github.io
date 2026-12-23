@@ -397,7 +397,7 @@ export class LogicRuntime {
       }
     }
 
-    // Trigger initiators for this device
+    // Compute the device once, so its outputs reflect its inputs
     this.settleDevice(deviceId);
 
     // A label that joins a net reads what the net already carries
@@ -840,7 +840,8 @@ export class LogicRuntime {
    * Add a connection between two pins
    * Propagates current value from source to target
    * Stored from the pin that drives to the pin that reads (see orientEdge)
-   * Returns false if the target pin already has a connection or bus widths mismatch
+   * A pin may have several drivers; the result says whether the connection
+   * was made, and refuses one between two bus widths
    */
   addConnection(from: CompositePin, to: CompositePin): ConnectResult {
     return this.connect(from, to, false);
@@ -964,7 +965,7 @@ export class LogicRuntime {
 
   /**
    * Remove a connection between two pins
-   * Resets target input to unconnected (null)
+   * The target then reads whatever drivers it has left, or its resting value
    * Also removes reverse connection for bidirectional pins
    */
   removeConnection(from: CompositePin, to: CompositePin): void {
@@ -1305,10 +1306,6 @@ export class LogicRuntime {
   }
 
   /**
-   * Propagate a value to a target pin and compute resulting changes
-   * Handles both single-bit LogicValue and multi-signal BusValue
-   */
-  /**
    * What every driver attached to a pin puts on it, combined.
    *
    * Strong drivers (ordinary outputs) decide the net; weak drivers (pull
@@ -1421,22 +1418,6 @@ export class LogicRuntime {
     }
   }
 
-  /**
-   * Compute and enqueue results from initiator outputs
-   * Called when a device is added
-   */
-  /**
-   * Compute a device once so its outputs reflect the inputs it was created with.
-   *
-   * This replaces an earlier version that only computed devices declaring an
-   * `initiator` output pin. That was enough while every input rested at null,
-   * but TTL parts rest their inputs HIGH, and a driver applying HIGH to a pin
-   * that already reads HIGH is not a change - so nothing ever computed and the
-   * outputs stayed null forever.
-   *
-   * Exactly one compute. Calling it twice would enqueue two results for
-   * generators whose compute advances a counter, shifting their phase.
-   */
   /**
    * Run a device's compute, containing any throw.
    *
@@ -1616,6 +1597,18 @@ export class LogicRuntime {
     return this.diagnosticsVersion;
   }
 
+  /**
+   * Compute a device once so its outputs reflect the inputs it was created with.
+   *
+   * This replaces an earlier version that only computed devices declaring an
+   * `initiator` output pin. That was enough while every input rested at null,
+   * but TTL parts rest their inputs HIGH, and a driver applying HIGH to a pin
+   * that already reads HIGH is not a change - so nothing ever computed and the
+   * outputs stayed null forever.
+   *
+   * Exactly one compute. Calling it twice would enqueue two results for
+   * generators whose compute advances a counter, shifting their phase.
+   */
   private settleDevice(deviceId: DeviceId): void {
     const device = this.devices.get(deviceId);
     if (!device) return;
@@ -1674,7 +1667,7 @@ export class LogicRuntime {
         device.context.state.set(key, value);
       }
 
-      // Re-trigger initiators
+      // Compute the device again from its default state
       this.settleDevice(deviceId);
     }
   }
@@ -1938,7 +1931,6 @@ export class LogicRuntime {
 
     // Track which pins have connections (as targets)
     const connectedInputs = new Set<PinRef>();
-    const connectedOutputs = new Set<PinRef>();
 
     // Check all connections for errors
     for (const [fromPinRef, targets] of this.connections) {
@@ -1963,9 +1955,6 @@ export class LogicRuntime {
         // Track connected pins
         if (toPinDef.direction === "input" || toPinDef.direction === "bidirectional") {
           connectedInputs.add(toPinRef);
-        }
-        if (fromPinDef.direction === "output" || fromPinDef.direction === "bidirectional") {
-          connectedOutputs.add(fromPinRef);
         }
 
         // Check: input -> output (wrong direction)

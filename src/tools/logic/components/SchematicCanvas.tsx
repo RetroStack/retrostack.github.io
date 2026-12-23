@@ -40,8 +40,6 @@ export interface SchematicViewport {
 }
 
 export interface SchematicCanvasProps {
-  width?: number;
-  height?: number;
   /** Whether to show zoom controls (default: true) */
   showZoomControls?: boolean;
   /** Filled with the canvas's zoom while it is mounted. */
@@ -52,8 +50,6 @@ export interface SchematicCanvasProps {
  * SchematicCanvas component
  */
 function SchematicCanvasComponent({
-  width = 800,
-  height = 600,
   showZoomControls = true,
   viewportRef,
 }: SchematicCanvasProps) {

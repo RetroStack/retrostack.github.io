@@ -35,10 +35,6 @@ export interface WireSegmentProps {
   isSelected?: boolean;
   onClick?: (wireId: WireId, e: React.MouseEvent) => void;
   onMouseDown?: (wireId: WireId, e: React.MouseEvent) => void;
-  /** Whether to show the start endpoint dot (hidden when connected to junction) */
-  showStartDot?: boolean;
-  /** Whether to show the end endpoint dot (hidden when connected to junction) */
-  showEndDot?: boolean;
   /** Whether this wire carries a bus signal */
   isBus?: boolean;
   /** Width of the bus signal (number of signals) */
@@ -168,8 +164,6 @@ function WireSegmentComponent({
   isSelected = false,
   onClick,
   onMouseDown,
-  showStartDot = true,
-  showEndDot = true,
   isBus = false,
   busWidth,
   isWireDrawing = false,
@@ -211,8 +205,8 @@ function WireSegmentComponent({
 
   // Determine if we should show endpoint dots
   // Don't show dots when connected to a junction (junction handles the visual)
-  const shouldShowStartDot = showStartDot && !wire.fromJunction;
-  const shouldShowEndDot = showEndDot && !wire.toJunction;
+  const shouldShowStartDot = !wire.fromJunction;
+  const shouldShowEndDot = !wire.toJunction;
 
   return (
     <g className="wire-segment">

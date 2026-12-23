@@ -607,7 +607,7 @@ compute: (context: DeviceContext): ComputeResults => {
   // Return results (can schedule multiple outputs at different times)
   return [
     {
-      ticks: 0,           // Immediate (0) or delayed (>0)
+      ticks: 0,           // Next level (0 or 1), or the n-th tick from now (2 and up)
       output: { OUT: output },
       state: { prevValue: output },  // Optional state update
     },

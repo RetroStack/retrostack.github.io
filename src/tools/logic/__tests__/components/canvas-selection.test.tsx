@@ -87,7 +87,7 @@ function mount() {
   const { container } = render(
     <SchematicProvider schematicData={data}>
       <Handle ref={sheet} />
-      <SchematicCanvas width={600} height={400} />
+      <SchematicCanvas />
       <ItemListPanel />
       <ActionToolbar />
     </SchematicProvider>,

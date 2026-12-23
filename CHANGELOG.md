@@ -2225,6 +2225,12 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- The logic simulator loses two state flags of the 74LS221 that could
+  not differ from what its pulse counters already say, props that no
+  caller passed, a preview timer that was always off and a set its
+  validation filled and never read. Comments in the runtime that
+  described functions since removed, or behaviour since changed, say
+  what the code does.
 - The IDE's tape code, converter and chip models lose a gap encoder
   and a byte writer nothing called, a constant nothing read, an
   inline copy of the shared half-cycle measure and four fields that
