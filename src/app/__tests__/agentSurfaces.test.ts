@@ -40,6 +40,9 @@ interface ToolAgentModules {
   surfaces: AgentSurfaces;
   /** Every spec the specs module exports, published or not. */
   exported: AgentToolSpec[];
+  /** Where the coverage maps should be, and whether they are. */
+  coverageFile: string;
+  hasCoverage: boolean;
   coverage: Readonly<Record<string, Readonly<Record<string, AgentCoverage<string>>>>>;
 }
 
@@ -48,11 +51,14 @@ const TOOLS: ToolAgentModules[] = globSync("src/tools/*/lib/agent/**/specs.ts", 
   .map((file) => {
     const specsModule = load(file);
     const coverageFile = path.join(path.dirname(file), "coverage.ts");
-    const coverageModule = globSync(coverageFile, { cwd: root }).length ? load(coverageFile) : {};
+    const hasCoverage = globSync(coverageFile, { cwd: root }).length > 0;
+    const coverageModule = hasCoverage ? load(coverageFile) : {};
     return {
       tool: path.dirname(path.relative("src/tools", file)).replace("/lib/agent", ""),
       surfaces: (specsModule.AGENT_SURFACES ?? {}) as AgentSurfaces,
       exported: Object.values(specsModule).filter(isSpec),
+      coverageFile,
+      hasCoverage,
       coverage: (coverageModule.AGENT_COVERAGE ?? {}) as ToolAgentModules["coverage"],
     };
   });
@@ -214,6 +220,16 @@ describe("agent surfaces", () => {
       return exported.filter((spec) => !published.has(spec)).map((spec) => spec.name);
     });
     expect(orphans).toEqual([]);
+  });
+
+  it("each keep their coverage maps beside their specs", () => {
+    // A missing `coverage.ts` used to load as no maps at all, and no maps have
+    // no problems: a tool with nothing mapped passed the check below.
+    const missing = TOOLS.filter(({ hasCoverage }) => !hasCoverage).map(({ coverageFile }) => coverageFile);
+    const empty = TOOLS.filter(({ hasCoverage, coverage }) => hasCoverage && Object.keys(coverage).length === 0).map(
+      ({ coverageFile }) => `${coverageFile} exports no AGENT_COVERAGE maps`,
+    );
+    expect([...missing, ...empty]).toEqual([]);
   });
 
   it("map every catalogued feature to a tool their tool publishes, or say why not", () => {
