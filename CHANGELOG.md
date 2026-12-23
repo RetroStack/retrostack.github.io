@@ -2234,7 +2234,8 @@ Landed early, as the part needed before Phase 2:
   the factory that was its only user. No page called the factory, and
   no released build stored a set through that class; the sets an
   earlier release did keep in localStorage are read by the adoption
-  code, which does not use it.
+  code, which does not use it. The matching factory for snapshots,
+  which nothing called either, is removed with its localStorage class.
 - Re-exports that nothing imported are removed from the character and
   binary editors' storage, tips and library-filter modules and from
   the tips hook, and the four imports that did go through one take the
