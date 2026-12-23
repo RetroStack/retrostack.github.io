@@ -243,61 +243,6 @@ export function steppedRegionIndex(count: number, current: number, step: RegionS
 }
 
 /**
- * Find the next difference region from a given offset
- */
-export function findNextDiffRegion(
-  result: DiffResult,
-  fromOffset: number,
-  wrap: boolean = true
-): DiffRegion | null {
-  if (result.regions.length === 0) {
-    return null;
-  }
-
-  // Find first region starting after fromOffset
-  for (const region of result.regions) {
-    if (region.startOffset > fromOffset) {
-      return region;
-    }
-  }
-
-  // If wrapping, return the first region
-  if (wrap && result.regions.length > 0) {
-    return result.regions[0];
-  }
-
-  return null;
-}
-
-/**
- * Find the previous difference region from a given offset
- */
-export function findPreviousDiffRegion(
-  result: DiffResult,
-  fromOffset: number,
-  wrap: boolean = true
-): DiffRegion | null {
-  if (result.regions.length === 0) {
-    return null;
-  }
-
-  // Find last region ending before fromOffset
-  for (let i = result.regions.length - 1; i >= 0; i--) {
-    const region = result.regions[i];
-    if (region.endOffset < fromOffset) {
-      return region;
-    }
-  }
-
-  // If wrapping, return the last region
-  if (wrap && result.regions.length > 0) {
-    return result.regions[result.regions.length - 1];
-  }
-
-  return null;
-}
-
-/**
  * Get the region containing a specific offset
  */
 export function getRegionAtOffset(
@@ -319,23 +264,6 @@ export function getRegionIndexAtOffset(
   offset: number
 ): number {
   return findLastRegionStartingAtOrBefore(result.regions, offset);
-}
-
-/**
- * Check if two binary arrays are identical
- */
-export function areIdentical(left: Uint8Array, right: Uint8Array): boolean {
-  if (left.length !== right.length) {
-    return false;
-  }
-
-  for (let i = 0; i < left.length; i++) {
-    if (left[i] !== right[i]) {
-      return false;
-    }
-  }
-
-  return true;
 }
 
 /**
@@ -366,36 +294,4 @@ export function getDiffSummary(result: DiffResult): string {
       : `${stats.regionCount} regions`;
 
   return `${parts.join(", ")} (${regionText})`;
-}
-
-/**
- * Get CSS class for diff type highlighting
- */
-export function getDiffTypeClass(type: DiffType): string {
-  switch (type) {
-    case "modified":
-      return "bg-yellow-500/30 text-yellow-200";
-    case "added":
-      return "bg-green-500/30 text-green-200";
-    case "removed":
-      return "bg-red-500/30 text-red-200";
-    default:
-      return "";
-  }
-}
-
-/**
- * Get display color for diff type
- */
-export function getDiffTypeColor(type: DiffType): string {
-  switch (type) {
-    case "modified":
-      return "#f59e0b"; // amber
-    case "added":
-      return "#22c55e"; // green
-    case "removed":
-      return "#ef4444"; // red
-    default:
-      return "inherit";
-  }
 }

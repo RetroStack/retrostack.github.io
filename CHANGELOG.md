@@ -2231,6 +2231,10 @@ Landed early, as the part needed before Phase 2:
   private copies of all eight. Removed with it: two integer writers,
   two download helpers, a hex input parser and a duplicate
   byte-to-ASCII, none of them called.
+- The binary compare view loses what it never rendered: a highlight
+  wrapper and a badge component, the compact forms of its legend and
+  statistics, five diff helpers only tests called, and an older diff
+  model in the shared types that no code used.
 - The character library's filter bar takes "is any filter set" and the
   number on its filter toggle from the filter module's functions,
   where it had kept a copy of each. Two helpers of that module that

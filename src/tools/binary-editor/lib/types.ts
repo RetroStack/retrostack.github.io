@@ -358,48 +358,6 @@ export interface DataInspectorValues {
 }
 
 // =============================================================================
-// Diff Types
-// =============================================================================
-
-/**
- * Type of difference between two files
- */
-export type DiffType = "equal" | "modified" | "added" | "removed";
-
-/**
- * A chunk of differences
- */
-export interface DiffChunk {
-  type: DiffType;
-  /** Offset in first file */
-  offset1: number;
-  /** Offset in second file */
-  offset2: number;
-  /** Length of the chunk */
-  length: number;
-  /** Data from first file (for modified/removed) */
-  data1?: Uint8Array;
-  /** Data from second file (for modified/added) */
-  data2?: Uint8Array;
-}
-
-/**
- * Complete diff result between two files
- */
-export interface DiffResult {
-  /** All difference chunks */
-  chunks: DiffChunk[];
-  /** Number of bytes that are equal */
-  equalBytes: number;
-  /** Number of bytes that differ */
-  differentBytes: number;
-  /** Number of bytes added in file 2 */
-  addedBytes: number;
-  /** Number of bytes removed from file 1 */
-  removedBytes: number;
-}
-
-// =============================================================================
 // ROM Template Types
 // =============================================================================
 

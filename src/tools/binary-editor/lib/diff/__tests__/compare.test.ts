@@ -11,15 +11,10 @@
 import {
   compareBinary,
   getDiffTypeAtOffset,
-  findNextDiffRegion,
-  findPreviousDiffRegion,
   getRegionAtOffset,
   getRegionIndexAtOffset,
   steppedRegionIndex,
-  areIdentical,
   getDiffSummary,
-  getDiffTypeClass,
-  getDiffTypeColor,
   type DiffResult,
 } from "../compare";
 
@@ -283,65 +278,6 @@ describe("getDiffTypeAtOffset", () => {
   });
 });
 
-describe("findNextDiffRegion", () => {
-  const left = new Uint8Array([0xFF, 0x02, 0x03, 0xFF, 0x05]);
-  const right = new Uint8Array([0x01, 0x02, 0x03, 0x04, 0x05]);
-  let result: DiffResult;
-
-  beforeAll(() => {
-    result = compareBinary(left, right);
-  });
-
-  it("should find next region from offset", () => {
-    const region = findNextDiffRegion(result, 1);
-    expect(region).toBeDefined();
-    expect(region?.startOffset).toBe(3);
-  });
-
-  it("should wrap to first region when past last", () => {
-    const region = findNextDiffRegion(result, 4, true);
-    expect(region).toBeDefined();
-    expect(region?.startOffset).toBe(0);
-  });
-
-  it("should return null when not wrapping and past last", () => {
-    const region = findNextDiffRegion(result, 4, false);
-    expect(region).toBeNull();
-  });
-
-  it("should return null for no differences", () => {
-    const identical = compareBinary(left, left);
-    expect(findNextDiffRegion(identical, 0)).toBeNull();
-  });
-});
-
-describe("findPreviousDiffRegion", () => {
-  const left = new Uint8Array([0xFF, 0x02, 0x03, 0xFF, 0x05]);
-  const right = new Uint8Array([0x01, 0x02, 0x03, 0x04, 0x05]);
-  let result: DiffResult;
-
-  beforeAll(() => {
-    result = compareBinary(left, right);
-  });
-
-  it("should find previous region from offset", () => {
-    const region = findPreviousDiffRegion(result, 4);
-    expect(region).toBeDefined();
-    expect(region?.startOffset).toBe(3);
-  });
-
-  it("should wrap to last region when before first", () => {
-    const region = findPreviousDiffRegion(result, 0, true);
-    expect(region).toBeDefined();
-    expect(region?.startOffset).toBe(3);
-  });
-
-  it("should return null when not wrapping and before first", () => {
-    const region = findPreviousDiffRegion(result, 0, false);
-    expect(region).toBeNull();
-  });
-});
-
 describe("getRegionAtOffset", () => {
   const left = new Uint8Array([0xFF, 0xFF, 0x03, 0x04]);
   const right = new Uint8Array([0x01, 0x02, 0x03, 0x04]);
@@ -437,36 +373,6 @@ describe("steppedRegionIndex", () => {
   });
 });
 
-describe("areIdentical", () => {
-  it("should return true for identical arrays", () => {
-    const data = new Uint8Array([0x01, 0x02, 0x03]);
-    expect(areIdentical(data, data)).toBe(true);
-  });
-
-  it("should return true for identical content in different arrays", () => {
-    const left = new Uint8Array([0x01, 0x02, 0x03]);
-    const right = new Uint8Array([0x01, 0x02, 0x03]);
-    expect(areIdentical(left, right)).toBe(true);
-  });
-
-  it("should return false for different content", () => {
-    const left = new Uint8Array([0x01, 0x02, 0x03]);
-    const right = new Uint8Array([0x01, 0xFF, 0x03]);
-    expect(areIdentical(left, right)).toBe(false);
-  });
-
-  it("should return false for different lengths", () => {
-    const left = new Uint8Array([0x01, 0x02]);
-    const right = new Uint8Array([0x01, 0x02, 0x03]);
-    expect(areIdentical(left, right)).toBe(false);
-  });
-
-  it("should return true for empty arrays", () => {
-    const empty = new Uint8Array(0);
-    expect(areIdentical(empty, empty)).toBe(true);
-  });
-});
-
 describe("getDiffSummary", () => {
   it("should return 'Files are identical' for no changes", () => {
     const data = new Uint8Array([0x01, 0x02]);
@@ -500,41 +406,5 @@ describe("getDiffSummary", () => {
     const right = new Uint8Array([0x01, 0x02]);
     const result = compareBinary(left, right);
     expect(getDiffSummary(result)).toContain("1 region");
-  });
-});
-
-describe("getDiffTypeClass", () => {
-  it("should return correct class for modified", () => {
-    expect(getDiffTypeClass("modified")).toContain("yellow");
-  });
-
-  it("should return correct class for added", () => {
-    expect(getDiffTypeClass("added")).toContain("green");
-  });
-
-  it("should return correct class for removed", () => {
-    expect(getDiffTypeClass("removed")).toContain("red");
-  });
-
-  it("should return empty string for unchanged", () => {
-    expect(getDiffTypeClass("unchanged")).toBe("");
-  });
-});
-
-describe("getDiffTypeColor", () => {
-  it("should return amber for modified", () => {
-    expect(getDiffTypeColor("modified")).toBe("#f59e0b");
-  });
-
-  it("should return green for added", () => {
-    expect(getDiffTypeColor("added")).toBe("#22c55e");
-  });
-
-  it("should return red for removed", () => {
-    expect(getDiffTypeColor("removed")).toBe("#ef4444");
-  });
-
-  it("should return inherit for unchanged", () => {
-    expect(getDiffTypeColor("unchanged")).toBe("inherit");
   });
 });

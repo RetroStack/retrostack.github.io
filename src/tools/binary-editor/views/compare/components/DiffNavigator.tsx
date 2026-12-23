@@ -228,8 +228,6 @@ export function DiffNavigator({
 export interface DiffStatsProps {
   /** Diff result to display stats for */
   diffResult: DiffResult | null;
-  /** Compact mode */
-  compact?: boolean;
   /** Additional CSS classes */
   className?: string;
 }
@@ -239,29 +237,12 @@ export interface DiffStatsProps {
  *
  * Displays statistics about the diff.
  */
-export function DiffStats({ diffResult, compact = false, className = "" }: DiffStatsProps) {
+export function DiffStats({ diffResult, className = "" }: DiffStatsProps) {
   if (!diffResult) {
     return null;
   }
 
   const { stats, leftLength, rightLength } = diffResult;
-
-  if (compact) {
-    return (
-      <div className={`flex items-center gap-4 text-xs ${className}`}>
-        <span className="text-gray-400">
-          <span className="text-amber-400 font-mono">{stats.modifiedBytes}</span> mod
-        </span>
-        <span className="text-gray-400">
-          <span className="text-green-400 font-mono">{stats.addedBytes}</span> add
-        </span>
-        <span className="text-gray-400">
-          <span className="text-red-400 font-mono">{stats.removedBytes}</span> del
-        </span>
-        <span className="text-gray-400">{stats.changedPercent.toFixed(1)}% changed</span>
-      </div>
-    );
-  }
 
   return (
     <div className={`space-y-2 text-sm ${className}`}>
