@@ -43,11 +43,6 @@ import {
 /** A version for sets that carry none, so an update can still be published. */
 const UNVERSIONED = 1;
 
-export interface SeedCharacterSetsResult extends VfsSeedReport {
-  /** False when the optional external sets could not be fetched. */
-  externalsLoaded: boolean;
-}
-
 /** Turn one bundled set into something the filesystem can seed. */
 export function seedEntryFor(builtInId: string, set: SerializedCharacterSet): VfsSeedEntry {
   return {
@@ -71,7 +66,7 @@ export function seedEntryFor(builtInId: string, set: SerializedCharacterSet): Vf
  * as unchanged, so this is safe on every page load. A bundled name the user
  * has taken for a file of their own is skipped and listed in `blocked`.
  */
-export async function seedCharacterSets(fs: FileSystem): Promise<SeedCharacterSetsResult> {
+export async function seedCharacterSets(fs: FileSystem): Promise<VfsSeedReport> {
   const entries: VfsSeedEntry[] = [];
 
   for (const id of getBuiltInIds()) {
@@ -79,7 +74,6 @@ export async function seedCharacterSets(fs: FileSystem): Promise<SeedCharacterSe
     if (set) entries.push(seedEntryFor(id, set));
   }
 
-  let externalsLoaded = true;
   try {
     for (const id of await getExternalIds()) {
       const set = await getExternalCharacterSetById(id);
@@ -88,9 +82,7 @@ export async function seedCharacterSets(fs: FileSystem): Promise<SeedCharacterSe
   } catch {
     // Optional extras. A library without them is usable; one that refuses to
     // open because a fetch failed is not.
-    externalsLoaded = false;
   }
 
-  const report = await fs.seedBuiltins(entries);
-  return { ...report, externalsLoaded };
+  return fs.seedBuiltins(entries);
 }

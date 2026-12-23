@@ -319,64 +319,6 @@ export interface WizardUrlState {
 }
 
 /**
- * Parse URL search params into wizard state
- */
-export function parseWizardUrlState(searchParams: URLSearchParams): WizardUrlState {
-  const state: WizardUrlState = {};
-
-  const ids = searchParams.get("ids");
-  if (ids) {
-    state.ids = ids.split(",").filter(Boolean);
-  }
-
-  const format = searchParams.get("format");
-  if (format && isValidFormat(format)) {
-    state.format = format;
-  }
-
-  const step = searchParams.get("step");
-  if (step) {
-    const stepNum = parseInt(step, 10);
-    if (stepNum >= 1 && stepNum <= 4) {
-      state.step = stepNum as WizardStep;
-    }
-  }
-
-  const source = searchParams.get("source");
-  if (source && isValidSource(source)) {
-    state.source = source;
-  }
-
-  return state;
-}
-
-/**
- * Serialize wizard state to URL search params
- */
-export function serializeWizardUrlState(state: WizardUrlState): string {
-  const params = new URLSearchParams();
-
-  if (state.ids && state.ids.length > 0) {
-    params.set("ids", state.ids.join(","));
-  }
-
-  if (state.format) {
-    params.set("format", state.format);
-  }
-
-  if (state.step && state.step > 1) {
-    params.set("step", state.step.toString());
-  }
-
-  if (state.source) {
-    params.set("source", state.source);
-  }
-
-  const result = params.toString();
-  return result ? `?${result}` : "";
-}
-
-/**
  * Check if a string is a valid wizard export format
  */
 export function isValidFormat(format: string): format is WizardExportFormat {

@@ -2225,6 +2225,14 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- The character editor's in-memory storage, a test double of 500
+  lines, moves out of the product library and beside the tool's other
+  test helpers. Dead with nothing but tests behind it, and removed:
+  four helpers for bundled and external sets, a second parser and
+  serializer for the export wizard's address, the address display
+  options, a preset list and a flag on the seeding result that
+  nothing read. The check that an address with an unknown format or
+  source is not trusted now tests the parser the wizard uses.
 - Six helpers of the character editor's utility module that only its
   own tests called are removed: size parsing, a config check, a file
   name suggestion, and its copies of debounce, throttle and clamp.

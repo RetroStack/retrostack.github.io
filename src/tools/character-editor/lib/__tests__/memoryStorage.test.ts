@@ -14,7 +14,7 @@ import {
   createMockCharacterSetStorage,
   createMockSnapshotStorage,
   createMockAutoSaveStorage,
-} from "@/tools/character-editor/lib/storage/memoryStorage";
+} from "@/tools/character-editor/lib/__tests__/memoryStorage";
 import { createMockSerializedCharacterSet, createMockSnapshot } from "@/tools/character-editor/lib/__tests__/testUtils";
 import type { AutoSaveData } from "@/tools/character-editor/lib/storage/interfaces";
 

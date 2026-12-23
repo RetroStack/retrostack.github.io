@@ -25,7 +25,7 @@ jest.mock("@/core/hooks/useToolContext", () => ({
 }));
 
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { createMockCharacterSetStorage } from "@/tools/character-editor/lib/storage/memoryStorage";
+import { createMockCharacterSetStorage } from "@/tools/character-editor/lib/__tests__/memoryStorage";
 import {
   createMockCharacters,
   createMockConfig,

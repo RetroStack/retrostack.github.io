@@ -108,13 +108,6 @@ function createCharacterSetFromSource(
 }
 
 /**
- * Get all default character sets
- */
-export function getDefaultCharacterSets(): SerializedCharacterSet[] {
-  return builtinCharsets.map((source) => createCharacterSetFromSource(source));
-}
-
-/**
  * Get all built-in character set IDs
  */
 export function getBuiltInIds(): string[] {
@@ -129,13 +122,6 @@ export function getBuiltInCharacterSetById(id: string): SerializedCharacterSet |
   const source = builtinCharsets.find((s) => s.id === id);
   if (!source) return null;
   return createCharacterSetFromSource(source);
-}
-
-/**
- * Check if a character set is a built-in default
- */
-export function isBuiltInCharacterSet(id: string): boolean {
-  return builtinCharsets.some((source) => source.id === id);
 }
 
 /**
@@ -211,30 +197,6 @@ async function fetchExternalCharsets(
 }
 
 /**
- * Fetch all character sets from all enabled external sources
- * Returns combined array of all successfully fetched character sets
- */
-export async function fetchAllExternalCharsets(): Promise<SerializedCharacterSet[]> {
-  const sources = getEnabledExternalSources();
-  if (sources.length === 0) {
-    return [];
-  }
-
-  const results = await Promise.all(sources.map(fetchExternalCharsets));
-
-  const allCharsets: SerializedCharacterSet[] = [];
-  for (const charsets of results) {
-    if (charsets) {
-      for (const source of charsets) {
-        allCharsets.push(createCharacterSetFromSource(source));
-      }
-    }
-  }
-
-  return allCharsets;
-}
-
-/**
  * Get all external character set IDs from all enabled sources
  * Returns array of IDs from successfully fetched sources
  */
@@ -283,20 +245,4 @@ export async function getExternalCharacterSetById(
   }
 
   return null;
-}
-
-/**
- * Check if a character set ID belongs to an external source
- */
-export async function isExternalCharacterSet(id: string): Promise<boolean> {
-  const externalIds = await getExternalIds();
-  return externalIds.includes(id);
-}
-
-/**
- * Clear the external charset cache
- * Useful for forcing a refresh from external sources
- */
-export function clearExternalCache(): void {
-  externalCharsetCache.clear();
 }

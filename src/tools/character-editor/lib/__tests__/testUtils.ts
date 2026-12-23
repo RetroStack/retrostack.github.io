@@ -26,7 +26,7 @@ export {
   createMockCharacterSetStorage,
   createMockSnapshotStorage,
   createMockAutoSaveStorage,
-} from "../storage/memoryStorage";
+} from "./memoryStorage";
 
 // ============================================================================
 // Character Factories

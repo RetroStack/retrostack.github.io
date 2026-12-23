@@ -13,10 +13,10 @@ import type {
   Snapshot,
   AutoSaveData,
   IAutoSaveStorage,
-} from "./interfaces";
+} from "@/tools/character-editor/lib/storage/interfaces";
 import type { SerializedCharacterSet, CharacterSetNote } from "@/tools/character-editor/lib/types";
 import { generateId } from "@/tools/character-editor/lib/types";
-import { getDefaultCharacterSets } from "@/tools/character-editor/lib/defaults";
+import { getBuiltInCharacterSetById, getBuiltInIds } from "@/tools/character-editor/lib/defaults";
 
 /**
  * In-memory key-value storage implementation
@@ -454,8 +454,9 @@ export function createMockCharacterSetStorage(): InMemoryCharacterSetStorage {
 export function createMockCharacterSetStorageWithDefaults(): InMemoryCharacterSetStorage {
   const storage = new InMemoryCharacterSetStorage();
   storage.seedProvidedContent = async () => {
-    for (const set of getDefaultCharacterSets()) {
-      await storage.save({ ...set, metadata: { ...set.metadata } });
+    for (const id of getBuiltInIds()) {
+      const set = getBuiltInCharacterSetById(id);
+      if (set) await storage.save({ ...set, metadata: { ...set.metadata } });
     }
   };
   return storage;

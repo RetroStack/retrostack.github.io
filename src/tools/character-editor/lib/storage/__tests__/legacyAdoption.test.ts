@@ -27,7 +27,7 @@ import { bytesToBase64 } from "../vfsMapping";
  * run, so it is switched off here except where the order of the two matters.
  */
 type Seed = (fs: FileSystem) => Promise<unknown>;
-const mockNoSeed: Seed = async () => ({ written: 0, updated: 0, unchanged: 0, blocked: [], externalsLoaded: true });
+const mockNoSeed: Seed = async () => ({ written: 0, updated: 0, unchanged: 0, blocked: [] });
 let mockSeed: Seed = mockNoSeed;
 jest.mock("../seedCharacterSets", () => ({
   ...jest.requireActual("../seedCharacterSets"),

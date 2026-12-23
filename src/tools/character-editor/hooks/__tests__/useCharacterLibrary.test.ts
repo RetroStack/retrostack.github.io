@@ -11,7 +11,7 @@ import {
   createMockCharacterSetStorage,
   createMockCharacterSetStorageWithDefaults,
   createMockSnapshotStorage,
-} from "@/tools/character-editor/lib/storage/memoryStorage";
+} from "@/tools/character-editor/lib/__tests__/memoryStorage";
 import { createSnapshot } from "@/tools/character-editor/lib/storage/snapshots";
 import { createMockCharacters, createMockSerializedCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
 import { createDefaultConfig } from "@/core/lib/rom/types";

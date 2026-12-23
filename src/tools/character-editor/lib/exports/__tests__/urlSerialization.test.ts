@@ -592,6 +592,12 @@ describe("buildWizardUrl / parseWizardFullUrl", () => {
     expect(parsed.formatOptions?.format).toBe("source-code");
   });
 
+  it("drops a format or a source it does not recognise rather than trusting the URL", () => {
+    const parsed = parseWizardFullUrl(new URLSearchParams("ids=a,b&format=bitmap&source=elsewhere"), "");
+
+    expect(parsed).toEqual({ ids: ["a", "b"] });
+  });
+
   it("should handle empty state", () => {
     const state: WizardUrlFullState = {};
 

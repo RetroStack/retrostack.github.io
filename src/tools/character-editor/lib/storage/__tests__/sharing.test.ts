@@ -24,7 +24,7 @@ import {
 import type { CharacterSetConfig } from "../../types";
 import { compressData, base64urlEncode } from "@/core/lib/storage/sharingUtils";
 import { deserializeCharacterSet } from "@/core/lib/rom/codec";
-import { getDefaultCharacterSets } from "@/tools/character-editor/lib/defaults";
+import { getBuiltInCharacterSetById, getBuiltInIds } from "@/tools/character-editor/lib/defaults";
 
 // ============================================================================
 // Encode/Decode Round-trip Tests
@@ -267,7 +267,7 @@ describe("how much a link may hold", () => {
   });
 
   it("round-trips every bundled set", () => {
-    const sets = getDefaultCharacterSets().map(deserializeCharacterSet);
+    const sets = getBuiltInIds().map((id) => deserializeCharacterSet(getBuiltInCharacterSetById(id)!));
     expect(sets.length).toBeGreaterThan(0);
     for (const set of sets) {
       const encoded = encodeCharacterSet(set.metadata.name, set.metadata.description, set.characters, set.config);

@@ -232,40 +232,6 @@ export type LayoutOptions =
   | SplitLayoutOptions;
 
 /**
- * Address format for display
- */
-export type AddressFormat = "hex" | "decimal";
-
-/**
- * Address display options (visual only - affects preview, not binary output)
- */
-export interface AddressDisplayOptions {
-  /** Show addresses in preview */
-  showAddresses: boolean;
-  /** Address format: hex ($0000) or decimal */
-  format: AddressFormat;
-  /** Starting address offset */
-  baseAddress: number;
-  /** Show page numbers in preview */
-  showPageNumbers: boolean;
-  /** Page size for page number calculations (default 256) */
-  pageSize: number;
-}
-
-/**
- * Get default address display options
- */
-export function getDefaultAddressDisplayOptions(): AddressDisplayOptions {
-  return {
-    showAddresses: false,
-    format: "hex",
-    baseAddress: 0,
-    showPageNumbers: false,
-    pageSize: 256,
-  };
-}
-
-/**
  * Get default options for Pack mode
  */
 export function getDefaultPackOptions(): PackLayoutOptions {
@@ -420,14 +386,6 @@ export const INTERLEAVE_UNIT_PRESETS = [
 export const SPLIT_WORD_SIZE_PRESETS = [
   { value: 16 as const, label: "16-bit (2 sections)" },
   { value: 32 as const, label: "32-bit (4 sections)" },
-];
-
-/**
- * Split byte order presets
- */
-export const SPLIT_BYTE_ORDER_PRESETS = [
-  { value: "high-first" as const, label: "High byte first" },
-  { value: "low-first" as const, label: "Low byte first" },
 ];
 
 /**

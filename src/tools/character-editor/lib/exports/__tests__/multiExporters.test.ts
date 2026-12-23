@@ -44,8 +44,6 @@ import {
   isSourceCodeFormat,
   isValidFormat,
   isValidSource,
-  parseWizardUrlState,
-  serializeWizardUrlState,
   ROM_COLORS,
   WIZARD_FORMAT_INFO,
   WIZARD_STEP_LABELS,
@@ -480,34 +478,5 @@ describe("wizardTypes - the format vocabulary", () => {
 
   it("falls back to a sensible destination when the source is unknown", () => {
     expect(getBackNavigation(undefined).url).toBeTruthy();
-  });
-});
-
-describe("wizardTypes - the URL state", () => {
-  it("round-trips a configured wizard through the query string", () => {
-    // The wizard's advertised feature: a configured export is a shareable link.
-    const state = { ids: ["a", "b"], format: "png" as const, step: 3 as const, source: "character-rom-editor" as const };
-    const parsed = parseWizardUrlState(new URLSearchParams(serializeWizardUrlState(state)));
-    expect(parsed).toMatchObject(state);
-  });
-
-  it("parses nothing from an empty query string", () => {
-    expect(parseWizardUrlState(new URLSearchParams())).toEqual({});
-  });
-
-  it("splits the id list on commas", () => {
-    expect(parseWizardUrlState(new URLSearchParams("ids=a,b,c")).ids).toEqual(["a", "b", "c"]);
-  });
-
-  it("drops a format it does not recognise rather than trusting the URL", () => {
-    expect(parseWizardUrlState(new URLSearchParams("format=bitmap")).format).toBeUndefined();
-  });
-
-  it("drops a source it does not recognise", () => {
-    expect(parseWizardUrlState(new URLSearchParams("source=elsewhere")).source).toBeUndefined();
-  });
-
-  it("omits empty fields from the serialised string", () => {
-    expect(serializeWizardUrlState({ ids: [] })).toBe("");
   });
 });
