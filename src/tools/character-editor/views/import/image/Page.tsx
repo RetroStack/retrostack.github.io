@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useCallback, useEffect, useMemo } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Header } from "@/layout/views/Header";
 import { Footer } from "@/layout/views/Footer";
@@ -16,8 +15,6 @@ import { ImportStepIndicator } from "@/core/components/wizard/ImportStepIndicato
 import { FileDropZone } from "@/core/components/FileDropZone";
 import { MetadataStep } from "@/tools/character-editor/components/import/MetadataStep";
 import { DimensionPresetSelector } from "@/tools/character-editor/components/selectors/DimensionPresetSelector";
-import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
-import { useToolEditorReturn } from "@/core/hooks/useToolContext";
 import { useMeasuredElement } from "@/core/hooks/useResizeObserver";
 import {
   ImageImportOptions,
@@ -28,16 +25,13 @@ import {
   ReadingOrder,
 } from "@/tools/character-editor/lib/import/imageImport";
 import { CharacterSetConfig, Character } from "@/tools/character-editor/lib/types";
-import { importedSet } from "@/tools/character-editor/lib/library/newSets";
-import { saveUnderFreeName } from "@/tools/character-editor/lib/library/setActions";
+import { useImportWizardState } from "@/tools/character-editor/hooks/useImportWizardState";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
 import { importImage } from "@/tools/character-editor/lib/agent/imports";
 import { IMPORT_IMAGE_SPECS } from "@/tools/character-editor/lib/agent/specs";
 import { imageConfig, imageFileProblem, readImageFile } from "@/tools/character-editor/lib/import/importFiles";
 import { errorMessage } from "@/core/lib/errors";
-
-type WizardStep = 1 | 2 | 3;
 
 const STEP_LABELS = ["Configure", "Metadata", "Save"];
 
@@ -59,23 +53,36 @@ interface PickerState {
  * Image import view - Extract characters from PNG/image files
  */
 export function Page() {
-  const router = useRouter();
-  const { save, nameExists } = useCharacterLibrary();
-  const { buildEditorReturnParams } = useToolEditorReturn();
-  const editorParams = buildEditorReturnParams();
-  const importHubUrl = editorParams
-    ? `/tools/character-rom-editor/import?${editorParams}`
-    : "/tools/character-rom-editor/import";
+  // The wizard's steps, the set's details and the save, as every import page has them.
+  const {
+    step,
+    handleNext,
+    handleBack,
+    metadata: { name, description, manufacturer, system, chip, locale, source, tags },
+    setName,
+    setDescription,
+    setManufacturer,
+    setSystem,
+    setChip,
+    setLocale,
+    setSource,
+    setTags,
+    saving,
+    saveError,
+    handleSave: saveSet,
+    importHubUrl,
+    isMetadataValid,
+    save,
+    nameExists,
+    router,
+  } = useImportWizardState({ origin: "image" });
   // The preview is drawn only once there is something to show, so its element comes after the page mounts.
   const { ref: previewContainerRef, size: previewSize } = useMeasuredElement<HTMLDivElement>();
 
-  // Current step
   useAgentTools(IMPORT_IMAGE_SPECS, {
     charrom_import_image: (input) => importImage(input, { save, nameExists, push: router.push }),
     charrom_go_to: charromGoToBinding(router.push),
   });
-
-  const [step, setStep] = useState<WizardStep>(1);
 
   // Step 1: File state
   // Note: file state is tracked for potential future use (e.g., displaying filename)
@@ -97,20 +104,6 @@ export function Page() {
   const [options, setOptions] = useState<ImageImportOptions>(getDefaultImageImportOptions());
   /** True when the settings below came from the file rather than the pickers. */
   const [detectedFromFile, setDetectedFromFile] = useState(false);
-
-  // Step 2: Metadata state
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [manufacturer, setManufacturer] = useState("");
-  const [system, setSystem] = useState("");
-  const [chip, setChip] = useState("");
-  const [locale, setLocale] = useState("");
-  const [source, setSource] = useState("");
-  const [tags, setTags] = useState<string[]>([]);
-
-  // Saving state
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Picker wizard state for clicking on source image
   const [picker, setPicker] = useState<PickerState>({ mode: null, step: 0, points: [] });
@@ -215,7 +208,7 @@ export function Page() {
 
   // Step validation
   const canProceedStep1 = imageData && parseResult && parseResult.characters.length > 0;
-  const canProceedStep2 = name.trim().length > 0;
+  const canProceedStep2 = isMetadataValid;
   const canSave = canProceedStep1 && canProceedStep2;
 
   // Handle file selection
@@ -256,7 +249,7 @@ export function Page() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [setName]);
 
   // Update option handlers
   const updateOption = useCallback(<K extends keyof ImageImportOptions>(key: K, value: ImageImportOptions[K]) => {
@@ -337,50 +330,9 @@ export function Page() {
     return null;
   }, [picker]);
 
-  const handleNext = useCallback(() => {
-    if (step < 3) {
-      setStep((step + 1) as WizardStep);
-    }
-  }, [step]);
-
-  const handleBack = useCallback(() => {
-    if (step > 1) {
-      setStep((step - 1) as WizardStep);
-    }
-  }, [step]);
-
-  const handleSave = useCallback(
-    async (openEditor: boolean = false) => {
-      if (!parseResult || !name.trim()) {
-        setSaveError("Please provide a name for the character set");
-        return;
-      }
-
-      try {
-        setSaving(true);
-        setSaveError(null);
-
-        const characterSet = importedSet(
-          { name, description, source, manufacturer, system, chip, locale, tags },
-          "image",
-          parseResult.characters,
-          config,
-        );
-        const { id } = await saveUnderFreeName({ save, nameExists }, characterSet);
-
-        if (openEditor) {
-          router.push(`/tools/character-rom-editor/edit?id=${id}`);
-        } else {
-          router.push("/tools/character-rom-editor");
-        }
-      } catch (e) {
-        setSaveError(errorMessage(e, "Failed to save character set"));
-      } finally {
-        setSaving(false);
-      }
-    },
-    [parseResult, name, description, source, manufacturer, system, chip, locale, tags, config, save, nameExists, router],
-  );
+  // Save is offered only once there are characters to save; the hook checks
+  // the name and the characters again, and says which of the two is missing.
+  const handleSave = (openEditor: boolean = false) => saveSet(parseResult?.characters ?? [], config, openEditor);
 
   return (
     <div className="min-h-screen flex flex-col safe-top">
