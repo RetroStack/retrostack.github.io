@@ -7,6 +7,7 @@ import type { ProjectIndexFile } from "@/tools/schematics/lib/kicad/bundle/bundl
 import { projectItems, type ProjectListItem } from "@/tools/schematics/lib/library/projectItems";
 import { loadHostedIndex, type LoadHostedIndex } from "@/tools/schematics/lib/storage/hostedIndex";
 import { PROJECT_EXTENSION, PROJECT_TYPE_ID, seedHostedProjects } from "@/tools/schematics/lib/storage/projectFiles";
+import { errorMessage } from "@/core/lib/errors";
 
 export interface UseProjectLibraryOptions {
   /** The file system to use; the shared one when absent. */
@@ -31,8 +32,6 @@ export interface UseProjectLibraryResult {
 
 const PROJECT_FILES = { typeIds: [PROJECT_TYPE_ID] };
 
-const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
-
 /** The KiCad projects in the file system, with the hosted ones seeded on the first visit. */
 export function useProjectLibrary({ fs: provided, loadIndex = loadHostedIndex }: UseProjectLibraryOptions = {}): UseProjectLibraryResult {
   const { fs, error } = useFileSystem(provided);
@@ -51,7 +50,7 @@ export function useProjectLibrary({ fs: provided, loadIndex = loadHostedIndex }:
         await seedHostedProjects(fs, loaded);
       })
       .catch((caught: unknown) => {
-        if (!cancelled) setHostedProblem(messageOf(caught));
+        if (!cancelled) setHostedProblem(errorMessage(caught));
       })
       .finally(() => {
         if (!cancelled) setSeeded(true);

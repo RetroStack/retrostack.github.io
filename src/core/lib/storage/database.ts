@@ -21,6 +21,7 @@ import {
   sharedDatabaseCorruption,
 } from "./corruption";
 import { migrateCharacterSetRecords } from "@/core/lib/storage/migrations/characterSets";
+import { errorMessage } from "@/core/lib/errors";
 
 // =============================================================================
 // Types
@@ -362,7 +363,7 @@ export async function openSharedDatabase(): Promise<DatabaseOpenResult> {
       db: null,
       success: false,
       reason: "failed",
-      error: error instanceof Error ? error.message : "Failed to open database",
+      error: errorMessage(error, "Failed to open database"),
     };
   }
 

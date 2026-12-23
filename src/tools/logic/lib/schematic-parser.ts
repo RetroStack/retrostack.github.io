@@ -25,6 +25,7 @@ import { getDeviceDefinition, getLayoutForConfigRecord, oversizedConfig } from "
 import { DECORATION_GEOMETRY, getDecorationGeometry } from "@/tools/logic/lib/decoration-geometry";
 import { MAX_ID_NUMBER, isIdNumber } from "@/tools/logic/lib/id-generators";
 import { isIdentityTransform, parseRotation } from "@/tools/logic/lib/transform-utils";
+import { errorMessage } from "@/core/lib/errors";
 
 /**
  * Successfully parsed and validated schematic
@@ -70,7 +71,7 @@ export function parseSchematicJson(jsonString: string): ParseOutcome<SchematicDa
   } catch (e) {
     return {
       success: false,
-      error: `Invalid JSON: ${e instanceof Error ? e.message : "Parse error"}`,
+      error: `Invalid JSON: ${errorMessage(e, "Parse error")}`,
     };
   }
 

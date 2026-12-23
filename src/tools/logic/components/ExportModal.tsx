@@ -13,6 +13,7 @@ import { useSchematicExport } from "@/tools/logic/hooks/useSchematicExport";
 import { useContentBounds } from "@/tools/logic/hooks/useContentBounds";
 import type { ExportFormat, ExportOptions } from "@/tools/logic/lib/types";
 import { DESTRUCTIVE_TINT, ON_FILL_COLOR } from "@/tools/logic/lib/constants";
+import { errorMessage } from "@/core/lib/errors";
 
 export interface ExportModalProps {
   isOpen: boolean;
@@ -85,7 +86,7 @@ function ExportModalComponent({ isOpen, onClose, initialFormat = "png", getSvg }
       }
       onClose();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorMessage(cause));
     }
   }, [format, padding, scale, pixelsPerMm, pageSize, exportPNG, exportSVG, exportPDF, onClose]);
 

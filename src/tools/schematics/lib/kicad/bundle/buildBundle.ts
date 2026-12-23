@@ -30,6 +30,7 @@ import { buildSheetHierarchy, legacyInstanceMap, resolveSymbolInstance, type She
 import { parseWks } from "@/tools/schematics/lib/kicad/wks/parseWks";
 import { dirOf, resolvePath } from "@/tools/schematics/lib/kicad/common/paths";
 import { sheetTextResolver } from "@/tools/schematics/lib/kicad/common/sheetTextVariables";
+import { errorMessage } from "@/core/lib/errors";
 
 export interface BundleInput {
   id: string;
@@ -169,7 +170,7 @@ export async function buildBundle(input: BundleInput): Promise<ProjectBundle> {
       const file = checkAnnotationsFile(JSON.parse(input.annotations));
       annotations = { items: file.items.length, orphans: findOrphans(file, createAnchorResolver({ netlist, board, crossRef })) };
     } catch (error) {
-      warnings.push(`annotations/index.json was not checked: ${error instanceof Error ? error.message : String(error)}`);
+      warnings.push(`annotations/index.json was not checked: ${errorMessage(error)}`);
     }
   }
 

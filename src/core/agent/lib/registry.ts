@@ -24,6 +24,7 @@ import { cancelNavigation } from "@/core/agent/lib/navigation";
 import { formatSchemaErrors, validate } from "@/core/agent/lib/schema";
 import type { AgentConfirmation, AgentToolSpec } from "@/core/agent/lib/types";
 import { describeVfsError, isVfsError, type VfsErrorCode } from "@/core/vfs/lib/errors";
+import { errorMessage } from "@/core/lib/errors";
 
 /** Who is calling. Shown to the user when a call needs confirming. */
 export type AgentCaller = "browser" | "assistant";
@@ -225,7 +226,7 @@ function toResult(value: unknown): AgentResult {
   try {
     json = JSON.stringify(value);
   } catch (error) {
-    return failure("failed", `The tool returned a value that is not JSON: ${error instanceof Error ? error.message : String(error)}`);
+    return failure("failed", `The tool returned a value that is not JSON: ${errorMessage(error)}`);
   }
   if (json === undefined) return { ok: true, result: null };
   if (json.length > MAX_RESULT_CHARS) {
@@ -257,7 +258,7 @@ function toFailure(error: unknown): AgentResult {
     const message = error.code === "NOT_FOUND" ? error.message : describeVfsError(error, error.message);
     return failure(VFS_CODES[error.code] ?? "failed", message);
   }
-  return failure("failed", error instanceof Error ? error.message : String(error));
+  return failure("failed", errorMessage(error));
 }
 
 type Listener = () => void;

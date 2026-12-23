@@ -35,6 +35,7 @@ import {
 import type { Completion, CompletionRequest } from "@/core/agent/assistant/lib/protocol";
 import type { AgentResult } from "@/core/agent/lib/registry";
 import type { AgentToolSpec } from "@/core/agent/lib/types";
+import { errorMessage } from "@/core/lib/errors";
 
 export type TurnStep = "route" | "arguments" | "reply";
 
@@ -114,7 +115,7 @@ export async function runTurn(
   } catch (error) {
     if (error instanceof Stopped || signal.aborted) return { transcript: entries, ended: { reason: "stopped" } };
     if (error instanceof ContextFull) return { transcript: entries, ended: { reason: "failed", message: CONTEXT_FULL_MESSAGE } };
-    return { transcript: entries, ended: { reason: "failed", message: error instanceof Error ? error.message : String(error) } };
+    return { transcript: entries, ended: { reason: "failed", message: errorMessage(error) } };
   }
 }
 

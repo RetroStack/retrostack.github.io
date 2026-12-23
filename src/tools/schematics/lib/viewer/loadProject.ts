@@ -4,6 +4,7 @@ import { checkBundleFile, crossRefFromFile, netlistFromFile, sheetFromFile, type
 import type { SchNetlist } from "@/tools/schematics/lib/kicad/connectivity/netlist";
 import type { CrossRef } from "@/tools/schematics/lib/kicad/crossref/crossref";
 import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/SchematicTypes";
+import { errorMessage } from "@/core/lib/errors";
 
 export interface LoadedProject {
   /** Where the project's files come from; notes' captures and pictures are read through it too. */
@@ -50,7 +51,7 @@ async function loadAnnotations(fetchAnnotations: FetchJson | undefined): Promise
     const data = await fetchAnnotations?.("index.json");
     return { annotations: data === undefined ? NO_ANNOTATIONS : checkAnnotationsFile(data) };
   } catch (error) {
-    return { annotations: NO_ANNOTATIONS, annotationsProblem: error instanceof Error ? error.message : String(error) };
+    return { annotations: NO_ANNOTATIONS, annotationsProblem: errorMessage(error) };
   }
 }
 

@@ -24,6 +24,7 @@ import type { AgentResult } from "@/core/agent/lib/registry";
 import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
 import { formatCount, formatFileSize } from "@/core/lib/utils/formatting";
 import { CORE_STORAGE_KEY_ASSISTANT_DOWNLOADED, CORE_STORAGE_KEY_ASSISTANT_MODEL } from "@/core/lib/storage/keys";
+import { errorMessage } from "@/core/lib/errors";
 
 export type ModelStatus =
   | { kind: "idle" }
@@ -229,7 +230,7 @@ export function createAssistantStore(deps: AssistantDeps): StoreApi<AssistantSta
           set({ status: { kind: "ready", modelId: variant.modelId } });
         } catch (error) {
           const code = error instanceof LlmError ? error.code : "failed";
-          set({ status: code === "aborted" ? { kind: "idle" } : { kind: "error", code, message: error instanceof Error ? error.message : String(error) } });
+          set({ status: code === "aborted" ? { kind: "idle" } : { kind: "error", code, message: errorMessage(error) } });
         } finally {
           loading = null;
         }
@@ -251,7 +252,7 @@ export function createAssistantStore(deps: AssistantDeps): StoreApi<AssistantSta
           // be said here: it was an unhandled rejection and nothing on screen.
           // A build that did go is already off the list; the rest stay on it.
           console.error(`The assistant could not delete ${model.label}:`, error);
-          const reason = error instanceof Error ? error.message : String(error);
+          const reason = errorMessage(error);
           set({ status: { kind: "error", code: error instanceof LlmError ? error.code : "failed", message: `${model.label} could not be deleted: ${reason}` } });
           return;
         }

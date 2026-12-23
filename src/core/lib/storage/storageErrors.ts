@@ -12,6 +12,7 @@
  * @module core/lib/storage/storageErrors
  */
 
+import { errorMessage } from "@/core/lib/errors";
 export type StorageErrorKind = "quota" | "unavailable" | "unknown";
 
 export type StorageResult =
@@ -54,8 +55,6 @@ export function storageFailure(e: unknown): StorageResult {
       ? STORAGE_FULL_MESSAGE
       : kind === "unavailable"
         ? STORAGE_UNAVAILABLE_MESSAGE
-        : e instanceof Error
-          ? e.message
-          : String(e);
+        : errorMessage(e);
   return { ok: false, kind, message };
 }

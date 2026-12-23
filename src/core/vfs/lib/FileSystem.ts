@@ -69,6 +69,7 @@ import type {
   VfsWriteOptions,
 } from "@/core/vfs/lib/types";
 import { newId } from "@/core/lib/id";
+import { errorMessage } from "@/core/lib/errors";
 
 /** A bundled file's identity: its type and its `builtinKey`. Types keep their own keys. */
 const builtinId = (typeId: string, builtinKey: string) => `${typeId}\u0000${builtinKey}`;
@@ -1317,9 +1318,7 @@ function toPayload(encoding: VfsNodeRecord["encoding"], data: unknown): VfsPaylo
 }
 
 function describe(error: unknown): string {
-  return error instanceof Error
-    ? error.message
-    : "The filesystem could not complete the operation.";
+  return errorMessage(error, "The filesystem could not complete the operation.");
 }
 
 /** navigator.storage is absent in jsdom and in some WebKit builds. */

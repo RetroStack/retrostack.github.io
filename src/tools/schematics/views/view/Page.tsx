@@ -8,6 +8,7 @@ import { ProjectViewer } from "@/tools/schematics/components/viewer/ProjectViewe
 import { readerForDocument } from "@/tools/schematics/lib/storage/projectDocument";
 import { PROJECT_EXTENSION, readProjectFile } from "@/tools/schematics/lib/storage/projectFiles";
 import type { ProjectReader } from "@/tools/schematics/lib/viewer/loadProject";
+import { errorMessage } from "@/core/lib/errors";
 
 type FileState = { status: "reading" } | { status: "ready"; reader: ProjectReader; name: string } | { status: "problem"; message: string };
 
@@ -43,7 +44,7 @@ export function Page() {
         else setState({ status: "ready", reader: readerForDocument(document), name: stripExtension(node.name, PROJECT_EXTENSION) });
       },
       (caught: unknown) => {
-        if (!cancelled) setState({ status: "problem", message: caught instanceof Error ? caught.message : String(caught) });
+        if (!cancelled) setState({ status: "problem", message: errorMessage(caught) });
       },
     );
     return () => {

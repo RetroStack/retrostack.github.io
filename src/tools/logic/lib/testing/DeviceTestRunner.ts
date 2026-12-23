@@ -14,6 +14,7 @@ import type {
   DeviceTestCase,
   DeviceTestSequenceStep,
 } from "@/tools/logic/lib/types";
+import { errorMessage } from "@/core/lib/errors";
 
 /**
  * Result for a single test case
@@ -263,7 +264,7 @@ function runSingleTruthTableTest(
       expected: testCase.expectedOutputs,
       actual: {},
       ticksRun: 0,
-      error: err instanceof Error ? err.message : String(err),
+      error: errorMessage(err),
     };
   }
 }
@@ -370,7 +371,7 @@ function runSequenceTest(
       stepResults.push({
         tick: step.tick,
         passed: false,
-        error: err instanceof Error ? err.message : String(err),
+        error: errorMessage(err),
       });
       allPassed = false;
     }

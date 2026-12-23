@@ -26,6 +26,7 @@ import { getDeviceDefinition, oversizedConfig } from "@/tools/logic/lib/devices"
 import { getDisplayValueColor } from "@/tools/logic/lib/utils";
 import { InputPinLine } from "@/tools/logic/components/InputPinLine";
 import { OutputPinLine } from "@/tools/logic/components/OutputPinLine";
+import { errorMessage } from "@/core/lib/errors";
 
 const MIN_WIDTH = 60;
 const MIN_HEIGHT = 40;
@@ -172,7 +173,7 @@ function parseSchematicText(schematicJson: string): ParsedSchematicConfig {
     return {
       sheetInputs: [],
       sheetOutputs: [],
-      parseError: e instanceof Error ? e.message : "Unknown parse error",
+      parseError: errorMessage(e, "Unknown parse error"),
       serializedRuntime: null,
     };
   }
@@ -434,7 +435,7 @@ export const SCHEMATIC_DEFINITION: DeviceDefinition = {
         return [{
           ticks: 0,
           output: outputs,
-          state: { parseError: e instanceof Error ? e.message : "Runtime creation failed" },
+          state: { parseError: errorMessage(e, "Runtime creation failed") },
         }];
       }
     }

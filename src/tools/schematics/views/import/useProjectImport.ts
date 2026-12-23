@@ -9,6 +9,7 @@ import { readProjectFiles, type ProjectCandidate } from "@/tools/schematics/lib/
 import { loadHostedIndex as loadSiteIndex, type LoadHostedIndex } from "@/tools/schematics/lib/storage/hostedIndex";
 import { saveImportedProject } from "@/tools/schematics/lib/storage/projectFiles";
 import type { ImportJob, ImportResult } from "@/tools/schematics/worker/protocol";
+import { errorMessage } from "@/core/lib/errors";
 
 export type ImportState =
   | { step: "idle" }
@@ -30,8 +31,6 @@ export interface UseProjectImportOptions {
   /** Loads the list of the projects the site hosts, to check a file that only links to one. */
   loadHostedIndex?: LoadHostedIndex;
 }
-
-const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /**
  * Why nothing can be imported while this browser's file store is not open:
@@ -71,7 +70,7 @@ export function useProjectImport({ fs: provided, runJob = importInWorker, onImpo
         onImported?.(node, result);
       } catch (error) {
         // A cancelled import has already gone back to the start.
-        if (!controller.signal.aborted) setState({ step: "failed", message: messageOf(error) });
+        if (!controller.signal.aborted) setState({ step: "failed", message: errorMessage(error) });
       }
     },
     [fs, runJob, onImported],
@@ -108,7 +107,7 @@ export function useProjectImport({ fs: provided, runJob = importInWorker, onImpo
         if (read.candidates.length === 1) return importCandidate(read.candidates[0]!);
         setState({ step: "choosing", sourceName: read.sourceName, candidates: read.candidates });
       } catch (error) {
-        setState({ step: "failed", message: messageOf(error) });
+        setState({ step: "failed", message: errorMessage(error) });
       }
     },
     [fs, storageError, importCandidate, onImported, loadHostedIndex],

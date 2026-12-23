@@ -2449,6 +2449,12 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 10 - Shared foundations
 
+- `errorMessage(error, fallback?)` in `core/lib/errors` is the text of
+  whatever a `catch` was handed: an Error's message, otherwise the
+  fallback, otherwise the value as a string. The expression it
+  replaces was written out at 130 catch sites, and three files had
+  a private helper for it. Every site keeps its own fallback text,
+  so no message changes.
 - One CRC-32 and one SHA-256 hex, in `core/lib/checksum`. CRC-32
   was written out three times (the Binary ROM Editor's checksums,
   its snapshots, and the PNG export's chunks), one of them building

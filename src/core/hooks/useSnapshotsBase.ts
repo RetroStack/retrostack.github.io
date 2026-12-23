@@ -13,6 +13,7 @@
 
 import { useState, useCallback, useEffect, useMemo } from "react";
 import type { SnapshotBase, ISnapshotStorageBase } from "@/core/lib/storage/snapshotInterfaces";
+import { errorMessage } from "@/core/lib/errors";
 
 /**
  * Options for the useSnapshotsBase hook
@@ -104,7 +105,7 @@ export function useSnapshotsBase<TSnapshot extends SnapshotBase, TData>(
       setSnapshots(loaded);
     } catch (e) {
       console.error("Failed to load snapshots:", e);
-      setError(e instanceof Error ? e.message : "Failed to load snapshots");
+      setError(errorMessage(e, "Failed to load snapshots"));
       setSnapshots([]);
     } finally {
       setLoading(false);
@@ -131,7 +132,7 @@ export function useSnapshotsBase<TSnapshot extends SnapshotBase, TData>(
         return true;
       } catch (e) {
         console.error("Failed to save snapshot:", e);
-        setError(e instanceof Error ? e.message : "Failed to save snapshot");
+        setError(errorMessage(e, "Failed to save snapshot"));
         return false;
       }
     },
@@ -152,7 +153,7 @@ export function useSnapshotsBase<TSnapshot extends SnapshotBase, TData>(
         return data;
       } catch (e) {
         console.error("Failed to restore snapshot:", e);
-        setError(e instanceof Error ? e.message : "Failed to restore snapshot");
+        setError(errorMessage(e, "Failed to restore snapshot"));
         return null;
       }
     },
@@ -168,7 +169,7 @@ export function useSnapshotsBase<TSnapshot extends SnapshotBase, TData>(
         return true;
       } catch (e) {
         console.error("Failed to delete snapshot:", e);
-        setError(e instanceof Error ? e.message : "Failed to delete snapshot");
+        setError(errorMessage(e, "Failed to delete snapshot"));
         return false;
       }
     },
@@ -185,7 +186,7 @@ export function useSnapshotsBase<TSnapshot extends SnapshotBase, TData>(
       return true;
     } catch (e) {
       console.error("Failed to delete all snapshots:", e);
-      setError(e instanceof Error ? e.message : "Failed to delete all snapshots");
+      setError(errorMessage(e, "Failed to delete all snapshots"));
       return false;
     }
   }, [entityId, refresh, storage]);
@@ -199,7 +200,7 @@ export function useSnapshotsBase<TSnapshot extends SnapshotBase, TData>(
         return true;
       } catch (e) {
         console.error("Failed to rename snapshot:", e);
-        setError(e instanceof Error ? e.message : "Failed to rename snapshot");
+        setError(errorMessage(e, "Failed to rename snapshot"));
         return false;
       }
     },

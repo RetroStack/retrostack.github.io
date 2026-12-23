@@ -55,6 +55,7 @@ import type {
 } from './types';
 import { getChipConfig, NC_PIN, DUMMY_OLMC_AR, DUMMY_OLMC_SP } from './constants';
 import { createError } from './errors';
+import { errorMessage } from '@/core/lib/errors';
 
 /**
  * The Parser class transforms tokens into a structured representation.
@@ -83,7 +84,7 @@ export class Parser {
       // showed a failed compile with nothing under it.
       if (this.errors.length === 0) {
         const at = this.tokens[Math.min(this.current, this.tokens.length - 1)];
-        const detail = caught instanceof Error ? caught.message : String(caught);
+        const detail = errorMessage(caught);
         this.error(50, at?.line ?? 1, at?.column ?? 1, `Internal compiler error: ${detail}`);
       }
       return { ir: null, errors: this.errors };

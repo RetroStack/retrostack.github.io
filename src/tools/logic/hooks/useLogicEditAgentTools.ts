@@ -35,6 +35,7 @@ import { translateDecoration } from "@/tools/logic/lib/decoration-geometry";
 import { loadFailureNotice } from "@/tools/logic/lib/notices";
 import type { CompositePin, DeviceId, EditorNotice, JunctionId, WireId } from "@/tools/logic/lib/types";
 import { bytesToDataUrl } from "@/core/lib/encoding/base64";
+import { errorMessage } from "@/core/lib/errors";
 
 /** Where a wire starts or ends, as a call gives it. */
 interface WireEnd {
@@ -400,7 +401,7 @@ export function useLogicEditAgentTools({ getSvg, viewportRef }: LogicEditAgentTo
       try {
         file = await buildExport({ format, padding, scale, pageSize, pixelsPerMm });
       } catch (error) {
-        throw new AgentToolError("conflict", error instanceof Error ? error.message : String(error));
+        throw new AgentToolError("conflict", errorMessage(error));
       }
       if (format === "svg" && !download) return textOutput(await file.blob.text(), { name: file.name, type: "image/svg+xml" });
       return fileOutput(new Uint8Array(await file.blob.arrayBuffer()), { name: file.name, type: file.blob.type, download });

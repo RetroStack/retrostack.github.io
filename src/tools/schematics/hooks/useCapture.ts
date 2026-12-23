@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { checkCaptureFile, type CaptureFile } from "@/tools/schematics/lib/scope/captureTypes";
 import type { AnnotationsReader } from "@/tools/schematics/lib/viewer/loadProject";
+import { errorMessage } from "@/core/lib/errors";
 
 export type CaptureState = { status: "loading" } | { status: "ready"; capture: CaptureFile } | { status: "error"; message: string };
 
@@ -22,7 +23,7 @@ export function useCapture(annotations: AnnotationsReader | undefined, path: str
         if (!cancelled) setState({ status: "ready", capture });
       },
       (error: unknown) => {
-        if (!cancelled) setState({ status: "error", message: error instanceof Error ? error.message : String(error) });
+        if (!cancelled) setState({ status: "error", message: errorMessage(error) });
       },
     );
     return () => {

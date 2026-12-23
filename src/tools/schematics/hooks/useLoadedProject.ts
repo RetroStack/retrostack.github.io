@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { loadProject, type LoadedProject, type ProjectReader } from "@/tools/schematics/lib/viewer/loadProject";
+import { errorMessage } from "@/core/lib/errors";
 
 export type ProjectLoadState = { status: "loading" } | { status: "ready"; project: LoadedProject } | { status: "error"; message: string };
 
@@ -17,7 +18,7 @@ export function useLoadedProject(reader: ProjectReader | undefined): ProjectLoad
         if (!cancelled) setState({ status: "ready", project });
       },
       (error: unknown) => {
-        if (!cancelled) setState({ status: "error", message: error instanceof Error ? error.message : String(error) });
+        if (!cancelled) setState({ status: "error", message: errorMessage(error) });
       },
     );
     return () => {

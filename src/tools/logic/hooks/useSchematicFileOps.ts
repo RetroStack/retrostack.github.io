@@ -34,6 +34,7 @@ import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime"
 import { deserializeDecorations } from "@/tools/logic/lib/schematic-parser";
 import { buildSavedSchematic, parseSavedSchematic } from "@/tools/logic/lib/saved-schematic";
 import { nextIdFrom } from "@/tools/logic/lib/id-generators";
+import { errorMessage } from "@/core/lib/errors";
 
 export interface UseSchematicFileOpsReturn {
   newSchematic: () => void;
@@ -87,10 +88,6 @@ export interface UseSchematicFileOpsDeps {
   cancelInteractions: () => void;
 }
 
-
-function errorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
-}
 
 export function useSchematicFileOps({
   runtime,

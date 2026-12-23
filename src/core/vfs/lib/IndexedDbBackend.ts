@@ -26,6 +26,7 @@ import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
 import { VfsError, codeForDomException } from "@/core/vfs/lib/errors";
 import type { VfsBackend, VfsCommitBatch } from "@/core/vfs/lib/backend";
 import type { VfsContentRecord, VfsMetaRecord, VfsNodeRecord } from "@/core/vfs/lib/records";
+import { errorMessage } from "@/core/lib/errors";
 
 const ALL_VFS_STORES = [VFS_STORES.nodes, VFS_STORES.content, VFS_STORES.meta] as const;
 
@@ -204,13 +205,13 @@ export class IndexedDbBackend implements VfsBackend {
           error instanceof Error ? `${error.name}: ${error.message}` : error,
         );
         sharedDatabaseCorruption.setCorrupted(
-          error instanceof Error ? error.message : "The file store appears to be damaged.",
+          errorMessage(error, "The file store appears to be damaged."),
           "files",
         );
       }
       throw new VfsError(
         code,
-        error instanceof Error ? error.message : "The file store rejected the operation.",
+        errorMessage(error, "The file store rejected the operation."),
         undefined,
         error,
       );

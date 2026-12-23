@@ -54,6 +54,7 @@ import {
   signalValuesEqual,
 } from "@/tools/logic/lib/utils";
 import { TICK_INPUT } from "@/tools/logic/lib/devices/shared/tick-driven";
+import { errorMessage } from "@/core/lib/errors";
 
 const MAX_QUEUE_SIZE = 10000;
 
@@ -1457,7 +1458,7 @@ export class LogicRuntime {
 
   /** Record a device fault and drive its outputs to Invalid. */
   private faultDevice(deviceId: DeviceId, device: RegisteredDevice, err: unknown): void {
-    const message = err instanceof Error ? err.message : String(err);
+    const message = errorMessage(err);
     this.faultedDevices.set(deviceId, { message, deviceType: device.type });
     this.diagnosticsVersion++;
 

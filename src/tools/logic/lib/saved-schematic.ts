@@ -73,6 +73,7 @@ import {
 import { isStoredPicture } from "@/tools/logic/lib/decoration-geometry";
 import { getDeviceDefinition, getLayoutForConfigRecord } from "@/tools/logic/lib/devices";
 import { MAX_ID_NUMBER, isIdNumber, nextIdFrom } from "@/tools/logic/lib/id-generators";
+import { errorMessage } from "@/core/lib/errors";
 
 export const SAVED_SCHEMATIC_FORMAT = "webgal-schematic";
 export const SAVED_SCHEMATIC_VERSION = 2;
@@ -116,7 +117,7 @@ export function parseSavedSchematic(json: string): ParseOutcome<ParsedSavedSchem
   try {
     parsed = JSON.parse(json);
   } catch (e) {
-    return fail(`Invalid JSON: ${e instanceof Error ? e.message : "Parse error"}`);
+    return fail(`Invalid JSON: ${errorMessage(e, "Parse error")}`);
   }
 
   if (!isPlainObject(parsed)) {

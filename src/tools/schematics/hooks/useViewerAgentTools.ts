@@ -39,6 +39,7 @@ import { selectedDevices, selectedNets } from "@/tools/schematics/lib/viewer/sel
 import { projectTitle, selectionReportText, sheetLabel, sourceLine } from "@/tools/schematics/lib/viewer/summaries";
 import { hasPart, writeLink, type LinkContext } from "@/tools/schematics/lib/viewer/urlState";
 import type { FocusTarget, PaneId, PanelId, ViewerStore } from "@/tools/schematics/lib/viewer/viewerStore";
+import { errorMessage } from "@/core/lib/errors";
 
 /** A project open in the viewer: what it loaded, the view's store, and what links are written from. */
 export interface OpenedProject {
@@ -255,7 +256,7 @@ export function useViewerAgentTools(state: ViewerAgentState): void {
         }
         // As the inspector's scope screen reads it.
         const capture = await readCapture(loaded.reader.annotations, annotation.capture).catch((error: unknown) => {
-          throw new AgentToolError("unavailable", `The capture could not be read: ${error instanceof Error ? error.message : String(error)}`);
+          throw new AgentToolError("unavailable", `The capture could not be read: ${errorMessage(error)}`);
         });
         if (samples) return { id, ...pageText(captureJson(capture), { offset, limit }) };
         return { ...described, ...describeCapture(capture) };
