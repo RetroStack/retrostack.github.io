@@ -573,6 +573,75 @@ describe("SongRenderer — a track that is not heard", () => {
   });
 });
 
+/*
+ * A seek resets the chips and works out again which notes are sounding. A SID
+ * voice's level is in its envelope, which the reset put back to nothing, and
+ * the next tick then raised the gate on it: a note held across the seek was
+ * struck again, one that had died away sounded again, and one that had been
+ * let go, its tail still ringing, was silent. Every edit made while playing
+ * is a seek, so a fader dragged during playback did this five times a second.
+ * The envelope is now put where the note has brought it.
+ */
+describe("SongRenderer — a seek into a SID note", () => {
+  const TICK = SAMPLE_RATE / 50;
+  /** What is heard from a row on, for a tenth of a second: after a seek there, and played straight through to there. */
+  function heardFrom(song: ReturnType<typeof sidVoiceSong>, row: number) {
+    const frame = row * SAMPLES_PER_ROW;
+    const sought = new SongRenderer(song, { sampleRate: SAMPLE_RATE });
+    sought.seek(frame);
+    const through = new SongRenderer(song, { sampleRate: SAMPLE_RATE });
+    through.render(frame);
+    return { sought: sought.render(5 * TICK).left, through: through.render(5 * TICK).left };
+  }
+
+  it("does not strike again a note that has died away", () => {
+    // Struck, and gone within a few hundredths of a second, though the key stays down.
+    const pluck = { ...(SID_PRESETS[0] as SidInstrument), id: "pluck", adsr: { attack: 0, decay: 2, sustain: 0, release: 0 } };
+
+    const { sought, through } = heardFrom(sidVoiceSong(pluck, [{ startRow: 0, lengthRows: 16 }], 16), 8);
+
+    expect(peakLevel(through)).toBeLessThan(0.01);
+    expect(peakLevel(sought)).toBeLessThan(0.01);
+  });
+
+  it("goes on holding a note that is held, at the level it is held at", () => {
+    const held = { ...(SID_PRESETS[0] as SidInstrument), id: "held", adsr: { attack: 0, decay: 6, sustain: 8, release: 0 } };
+
+    const { sought, through } = heardFrom(sidVoiceSong(held, [{ startRow: 0, lengthRows: 16 }], 16), 8);
+
+    // Not the attack's full level again: about half, where the decay had settled.
+    expect(rmsLevel(sought.subarray(TICK))).toBeGreaterThan(0.8 * rmsLevel(through.subarray(TICK)));
+    expect(rmsLevel(sought.subarray(TICK))).toBeLessThan(1.25 * rmsLevel(through.subarray(TICK)));
+  });
+
+  it("keeps the tail of a note that was let go", () => {
+    // A release of about 2.4 s; the note ends at row 2 and the seek lands at row 6, a quarter of a second on.
+    const ringing = { ...(SID_PRESETS[0] as SidInstrument), id: "ringing", adsr: { attack: 0, decay: 0, sustain: 15, release: 12 } };
+
+    const { sought, through } = heardFrom(sidVoiceSong(ringing, [{ startRow: 0, lengthRows: 2 }], 16), 6);
+
+    expect(rmsLevel(through)).toBeGreaterThan(0.05);
+    expect(rmsLevel(sought.subarray(TICK))).toBeGreaterThan(0.8 * rmsLevel(through.subarray(TICK)));
+    expect(rmsLevel(sought.subarray(TICK))).toBeLessThan(1.25 * rmsLevel(through.subarray(TICK)));
+  });
+
+  it("still starts a note that begins where the seek lands", () => {
+    const lead = { ...(SID_PRESETS[0] as SidInstrument), id: "lead", adsr: { attack: 0, decay: 0, sustain: 15, release: 9 } };
+
+    const { sought, through } = heardFrom(sidVoiceSong(lead, [{ startRow: 8, lengthRows: 4 }], 16), 8);
+
+    expect(rmsLevel(sought.subarray(TICK))).toBeGreaterThan(0.8 * rmsLevel(through.subarray(TICK)));
+  });
+
+  it("leaves a voice with no note silent", () => {
+    const lead = { ...(SID_PRESETS[0] as SidInstrument), id: "lead", adsr: { attack: 0, decay: 0, sustain: 15, release: 0 } };
+
+    const { sought } = heardFrom(sidVoiceSong(lead, [{ startRow: 0, lengthRows: 2 }], 16), 12);
+
+    expect(peakLevel(sought)).toBeLessThan(0.01);
+  });
+});
+
 describe("SongRenderer — the Buzz Bass", () => {
   it("sounds at the pitch of its note, where it sounded an octave below", () => {
     // A-2, 110 Hz, held for half a second.

@@ -245,6 +245,8 @@ export class SongRenderer {
             chip.write(register, value);
           },
           reset: () => chip.reset(),
+          fastForwardEnvelope: (voice, heldCycles, releasedCycles) =>
+            (chip as Partial<Pick<RegisterSink, "fastForwardEnvelope">>).fastForwardEnvelope?.(voice, heldCycles, releasedCycles),
         }
       : chip;
 
@@ -345,6 +347,11 @@ export class SongRenderer {
     }
     this.tick = targetTick;
     this.tickRemainder = 0;
+
+    // What a tick's registers do not set: where each voice's note has brought
+    // it. Without this a held SID note was struck again after every seek, and
+    // every edit made while playing is one.
+    for (const runtime of this.runtimes) runtime.driver.restore?.(this.voiceFrame(runtime, targetTick), this.frameRate);
   }
 
   /** Assign a tick's notes to voices, tracking starts and releases. */
@@ -390,9 +397,9 @@ export class SongRenderer {
     }
   }
 
-  /** Build the driver's view of a tick and write registers. */
-  private applyTick(runtime: TrackRuntime, tick: number): void {
-    const frame: (VoiceNote | null)[] = runtime.voices.map((voice) => {
+  /** The driver's view of a track's voices at a tick. */
+  private voiceFrame(runtime: TrackRuntime, tick: number): (VoiceNote | null)[] {
+    return runtime.voices.map((voice) => {
       if (voice.note === null) return null;
       return {
         pitch: voice.note.pitch,
@@ -402,6 +409,11 @@ export class SongRenderer {
         releaseTick: voice.releaseTick,
       };
     });
+  }
+
+  /** Build the driver's view of a tick and write registers. */
+  private applyTick(runtime: TrackRuntime, tick: number): void {
+    const frame = this.voiceFrame(runtime, tick);
 
     runtime.driver.applyFrame(frame, this.frameRate, this.voicesToPrepare(runtime, tick));
     if (runtime.driver.warnings.length > 0) {

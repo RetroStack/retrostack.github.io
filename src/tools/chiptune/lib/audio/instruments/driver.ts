@@ -53,6 +53,12 @@ export interface VoiceNote {
 export interface RegisterSink {
   write(register: number, value: number): void;
   reset(): void;
+  /**
+   * Put a voice's envelope where a note has brought it, on a chip that keeps
+   * a voice's level in an envelope of its own: the SID. Not a register write,
+   * and so never part of a register log.
+   */
+  fastForwardEnvelope?(voice: number, heldCycles: number, releasedCycles: number | null): void;
 }
 
 /** Something the song asked for that the hardware cannot deliver. */
@@ -73,6 +79,12 @@ export interface ChipDriver {
   /** Warnings raised by the most recent frame. */
   readonly warnings: readonly DriverWarning[];
   reset(): void;
+  /**
+   * Bring the chip to where these notes have brought it, for a chip that
+   * keeps state a tick's registers do not set. Called after a seek, with the
+   * voices as the next tick will find them, before that tick is applied.
+   */
+  restore?(voices: readonly (VoiceNote | null)[], frameRate: number): void;
 }
 
 /** Vibrato depth in cents at a point in a note, respecting its delay. */
@@ -255,6 +267,24 @@ export function sidHighestPitch(clockHz: number): number {
   return highestHz;
 }
 
+/** A note's attack/decay and sustain/release register bytes. */
+function envelopeRegisters(instrument: SidInstrument, note: VoiceNote): [attackDecay: number, sustainRelease: number] {
+  const { attack, decay, sustain, release } = instrument.adsr;
+  // Velocity scales sustain, which is the only level control a SID voice has
+  // short of the chip-wide master volume.
+  const scaledSustain = Math.max(0, Math.min(15, Math.round(sustain * note.velocity)));
+  return [((attack & 0x0f) << 4) | (decay & 0x0f), (scaledSustain << 4) | (release & 0x0f)];
+}
+
+/**
+ * Whether a note's gate is up. It stays up past the end of a note whose
+ * instrument does not release there: the voice holds until another note
+ * takes it, or the renderer retires it.
+ */
+function gateIsUp(instrument: SidInstrument, note: VoiceNote): boolean {
+  return note.releaseTick === null || !instrument.gateOffOnNoteEnd;
+}
+
 /**
  * Driver for the 6581/8580.
  *
@@ -289,6 +319,43 @@ export class SidDriver implements ChipDriver {
     this.previousControl.fill(0);
     this.filtered.fill(false);
     this.chip.reset();
+  }
+
+  /**
+   * Put each voice's envelope where its note has brought it.
+   *
+   * A voice's level is in its envelope, and a seek leaves that at nothing.
+   * The next tick then raised the gate on it: a held note was struck again,
+   * one that had died away sounded again, and the tail of one that had been
+   * let go was silent. Here the envelope is given the note's rates and worked
+   * forward by the time the gate has been up and, if it has fallen, down; the
+   * gate is left as the note has it, so the tick that follows starts nothing.
+   */
+  restore(voices: readonly (VoiceNote | null)[], frameRate: number): void {
+    const cyclesPerTick = this.config.clockHz / frameRate;
+
+    for (let voice = 0; voice < 3; voice++) {
+      const base = voice * 7;
+      const note = voices[voice] ?? null;
+
+      if (note === null || isAyInstrument(note.instrument)) {
+        // No note: whatever sounded here has run out. Down, and at nothing.
+        this.chip.fastForwardEnvelope?.(voice, 0, 0);
+        this.previousControl[voice] &= ~CONTROL_GATE;
+        continue;
+      }
+
+      const instrument = note.instrument as SidInstrument;
+      const [attackDecay, sustainRelease] = envelopeRegisters(instrument, note);
+      this.chip.write(base + 5, attackDecay);
+      this.chip.write(base + 6, sustainRelease);
+
+      const gateUp = gateIsUp(instrument, note);
+      const downFor = gateUp ? null : (note.releaseTick ?? 0);
+      const upFor = Math.max(0, note.tick - (downFor ?? 0));
+      this.chip.fastForwardEnvelope?.(voice, upFor * cyclesPerTick, downFor === null ? null : downFor * cyclesPerTick);
+      this.previousControl[voice] = gateUp ? this.previousControl[voice] | CONTROL_GATE : this.previousControl[voice] & ~CONTROL_GATE;
+    }
   }
 
   applyFrame(voices: readonly (VoiceNote | null)[], frameRate: number, preparing?: readonly boolean[]): void {
@@ -359,12 +426,9 @@ export class SidDriver implements ChipDriver {
       this.chip.write(base + 2, clampedWidth & 0xff);
       this.chip.write(base + 3, (clampedWidth >> 8) & 0x0f);
 
-      const { attack, decay, sustain, release } = instrument.adsr;
-      // Velocity scales sustain, which is the only level control a SID voice has
-      // short of the chip-wide master volume.
-      const scaledSustain = Math.max(0, Math.min(15, Math.round(sustain * note.velocity)));
-      this.chip.write(base + 5, ((attack & 0x0f) << 4) | (decay & 0x0f));
-      this.chip.write(base + 6, (scaledSustain << 4) | (release & 0x0f));
+      const [attackDecay, sustainRelease] = envelopeRegisters(instrument, note);
+      this.chip.write(base + 5, attackDecay);
+      this.chip.write(base + 6, sustainRelease);
 
       let control = 0;
       if (instrument.waveform.triangle) control |= CONTROL_TRIANGLE;
@@ -373,10 +437,7 @@ export class SidDriver implements ChipDriver {
       if (instrument.waveform.noise) control |= CONTROL_NOISE;
       if (instrument.ringMod) control |= CONTROL_RING;
       if (instrument.hardSync) control |= CONTROL_SYNC;
-      // The gate stays up past the end of a note whose instrument does not
-      // release there: the voice holds until another note takes it, or the
-      // renderer retires it.
-      if (note.releaseTick === null || !instrument.gateOffOnNoteEnd) control |= CONTROL_GATE;
+      if (gateIsUp(instrument, note)) control |= CONTROL_GATE;
 
       // An envelope starts again only on the gate's rise. A note taking over a
       // voice whose gate is still up - the next note of a run, a loop's next

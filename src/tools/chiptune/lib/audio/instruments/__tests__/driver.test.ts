@@ -759,6 +759,84 @@ describe("SidDriver — a pulse-width macro with no steps", () => {
   });
 });
 
+/*
+ * After a seek the chip is at power-on and the renderer knows which notes are
+ * sounding. `restore` puts each voice's envelope where its note has brought
+ * it. Voice 3 is used here because its envelope can be read back.
+ */
+describe("SidDriver — restore", () => {
+  const ENV3 = 0x1c;
+  const clockFor = (chip: SidChip, ticks: number) => {
+    const out = new Float32Array(3);
+    for (let cycle = 0; cycle < ticks * (SID_CONFIG.clockHz / FRAME_RATE); cycle++) chip.tick(out);
+  };
+  const onVoice3 = (entry: VoiceNote | null) => [null, null, entry];
+  // Up at once, down to half in a few hundredths of a second, and a slow release.
+  const instrument = sidInstrument({ adsr: { attack: 0, decay: 4, sustain: 8, release: 10 } });
+
+  it("holds a held note at its sustain level, and the next tick does not strike it again", () => {
+    const { chip, driver } = makeSid();
+    const held = note(instrument, { tick: 50 });
+
+    driver.restore(onVoice3(held), FRAME_RATE);
+    expect(chip.read(ENV3)).toBe(0x88);
+
+    driver.applyFrame(onVoice3({ ...held, tick: 51 }), FRAME_RATE);
+    clockFor(chip, 1);
+
+    // A new attack would be at full within a tick.
+    expect(chip.read(ENV3)).toBe(0x88);
+    expect(chip.read(2 * 7 + 4) & CONTROL_GATE).toBe(CONTROL_GATE);
+  });
+
+  it("leaves a note that was let go part of the way down, and falling", () => {
+    const { chip, driver } = makeSid();
+    // Let go ten ticks ago, a fifth of a second into a release of a second and a half.
+    const released = note(instrument, { tick: 60, releaseTick: 10 });
+
+    driver.restore(onVoice3(released), FRAME_RATE);
+    const level = chip.read(ENV3);
+    expect(level).toBeGreaterThan(0x20);
+    expect(level).toBeLessThan(0x88);
+
+    driver.applyFrame(onVoice3({ ...released, tick: 61, releaseTick: 11 }), FRAME_RATE);
+    clockFor(chip, 2);
+
+    expect(chip.read(ENV3)).toBeLessThan(level);
+    expect(chip.read(ENV3)).toBeGreaterThan(0);
+  });
+
+  it("scales the level it restores by the note's velocity, as a tick does", () => {
+    const { chip, driver } = makeSid();
+
+    driver.restore(onVoice3(note(instrument, { tick: 50, velocity: 0.5 })), FRAME_RATE);
+
+    expect(chip.read(ENV3)).toBe(0x44);
+  });
+
+  it("puts a voice with no note at nothing, its gate down", () => {
+    const { chip, driver } = makeSid();
+    driver.applyFrame(onVoice3(note(instrument)), FRAME_RATE);
+    clockFor(chip, 5);
+    expect(chip.read(ENV3)).toBeGreaterThan(0);
+
+    driver.restore(onVoice3(null), FRAME_RATE);
+    driver.applyFrame(onVoice3(null), FRAME_RATE);
+
+    expect(chip.read(ENV3)).toBe(0);
+    expect(chip.read(2 * 7 + 4) & CONTROL_GATE).toBe(0);
+  });
+
+  it("keeps the gate up for a note whose instrument does not release at its end", () => {
+    const { chip, driver } = makeSid();
+    const ringing = sidInstrument({ adsr: { attack: 0, decay: 4, sustain: 8, release: 10 }, gateOffOnNoteEnd: false });
+
+    driver.restore(onVoice3(note(ringing, { tick: 60, releaseTick: 10 })), FRAME_RATE);
+
+    expect(chip.read(ENV3)).toBe(0x88);
+  });
+});
+
 describe("drivers — cross-chip safety", () => {
   it("ignores a SID instrument handed to the AY driver", () => {
     const { chip, driver } = makeAy();

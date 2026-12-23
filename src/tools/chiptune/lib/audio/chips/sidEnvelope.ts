@@ -180,6 +180,57 @@ export class SidEnvelope {
     }
   }
 
+  /**
+   * Put the envelope where a note has brought it: the gate up for `heldCycles`
+   * from nothing, and then, unless `releasedCycles` is null, down for that
+   * many.
+   *
+   * For a seek, which has no time to clock a voice through the seconds a note
+   * has been sounding. It takes the same steps `clock` takes, a step at a
+   * time and not a cycle at a time: one for each rate period on the way up,
+   * and on the way down one for each period times the divisor of the level it
+   * has reached. The rates are the ones in the registers now.
+   *
+   * The gate is left as the note has it, so a driver that writes it again
+   * starts nothing. The rate counter starts from zero, which is where a hard
+   * restart leaves it.
+   */
+  fastForward(heldCycles: number, releasedCycles: number | null): void {
+    const attackPeriod = RATE_PERIODS[this.attack & 0x0f];
+    let level = Math.min(0xff, Math.floor(Math.max(0, heldCycles) / attackPeriod));
+    let cycles = Math.max(0, heldCycles) - level * attackPeriod;
+    // As `clock` leaves it after an attack: undivided until a threshold is met on the way down.
+    let divisor = 1;
+    let stage: EnvelopeStage = level === 0xff ? "decay" : "attack";
+
+    const fallTo = (floor: number, period: number) => {
+      while (level > floor && cycles >= period * divisor) {
+        cycles -= period * divisor;
+        level--;
+        divisor = EXPONENTIAL_THRESHOLDS.find(([threshold]) => threshold === level)?.[1] ?? divisor;
+      }
+    };
+
+    if (stage === "decay") {
+      fallTo(this.sustainLevel, RATE_PERIODS[this.decay & 0x0f]);
+      if (level <= this.sustainLevel) stage = "sustain";
+    }
+    if (releasedCycles !== null) {
+      stage = "release";
+      cycles = Math.max(0, releasedCycles);
+      fallTo(0, RATE_PERIODS[this.release & 0x0f]);
+    }
+
+    this.envelope = level;
+    this.stage = stage;
+    this.gateOn = releasedCycles === null;
+    this.exponentialPeriod = level === 0 ? 1 : divisor;
+    this.exponentialCounter = 0;
+    this.rateCounter = 0;
+    this.awaitingWrap = false;
+    this.holdZero = level === 0 && stage !== "attack";
+  }
+
   /** Advance one chip cycle. */
   clock(): void {
     this.rateCounter++;

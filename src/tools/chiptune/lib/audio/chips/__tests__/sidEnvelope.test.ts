@@ -290,3 +290,89 @@ describe("SidEnvelope — reset and determinism", () => {
     expect(trace()).toEqual(trace());
   });
 });
+
+/*
+ * Where a note has brought its envelope, worked out from how long the gate
+ * has been up and how long down, without clocking a million cycles a second
+ * of it. A seek uses this to put a voice where it would have been. It is held
+ * here to the clocked envelope it stands in for.
+ */
+describe("SidEnvelope — fastForward", () => {
+  /** The envelope clocked cycle by cycle: gate up for `held` cycles, then down for `released`. */
+  function clocked(adsr: [number, number, number, number], held: number, released: number | null): SidEnvelope {
+    const envelope = new SidEnvelope();
+    [envelope.attack, envelope.decay, envelope.sustain, envelope.release] = adsr;
+    envelope.setGate(true);
+    for (let cycle = 0; cycle < held; cycle++) envelope.clock();
+    if (released !== null) {
+      envelope.setGate(false);
+      for (let cycle = 0; cycle < released; cycle++) envelope.clock();
+    }
+    return envelope;
+  }
+
+  function forwarded(adsr: [number, number, number, number], held: number, released: number | null): SidEnvelope {
+    const envelope = new SidEnvelope();
+    [envelope.attack, envelope.decay, envelope.sustain, envelope.release] = adsr;
+    envelope.fastForward(held, released);
+    return envelope;
+  }
+
+  // Release no faster than decay throughout: a faster one strands the rate counter, the
+  // delay bug, which a note worked out from its timings alone has no counter to strand.
+  const CASES: Array<[name: string, adsr: [number, number, number, number], held: number, released: number | null]> = [
+    ["part of the way up a slow attack", [9, 4, 8, 4], 100_000, null],
+    ["at the top of the attack", [4, 4, 8, 4], 38_000, null],
+    ["part of the way down the decay", [0, 8, 4, 8], 60_000, null],
+    ["settled at its sustain level", [0, 4, 8, 4], 400_000, null],
+    ["settled at a sustain of nothing", [0, 2, 0, 2], 200_000, null],
+    ["held at full, with sustain at the top", [2, 6, 15, 6], 300_000, null],
+    ["a little way into its release", [0, 4, 15, 9], 100_000, 50_000],
+    ["far into a slow release", [0, 0, 15, 11], 20_000, 900_000],
+    ["released to nothing", [0, 4, 10, 4], 200_000, 400_000],
+    ["let go while still rising", [10, 9, 8, 9], 200_000, 100_000],
+  ];
+
+  it.each(CASES)("is where the clocked envelope is: %s", (_name, adsr, held, released) => {
+    const real = clocked(adsr, held, released);
+    const quick = forwarded(adsr, held, released);
+
+    expect(Math.abs(quick.output - real.output)).toBeLessThanOrEqual(1);
+  });
+
+  it.each(CASES)("goes on from there as the clocked envelope does: %s", (_name, adsr, held, released) => {
+    const real = clocked(adsr, held, released);
+    const quick = forwarded(adsr, held, released);
+
+    // A twentieth of a second on, then let go where it was still held, and as long again.
+    for (const envelope of [real, quick]) {
+      for (let cycle = 0; cycle < 50_000; cycle++) envelope.clock();
+      envelope.setGate(false);
+      for (let cycle = 0; cycle < 50_000; cycle++) envelope.clock();
+    }
+
+    expect(Math.abs(quick.output - real.output)).toBeLessThanOrEqual(2);
+  });
+
+  it("leaves the gate as the note has it, so writing it again starts nothing", () => {
+    const held = forwarded([0, 4, 8, 4], 400_000, null);
+    const level = held.output;
+
+    // The driver's next tick writes the gate up. Up already, that is no rise, and no new attack.
+    held.setGate(true);
+    for (let cycle = 0; cycle < 2000; cycle++) held.clock();
+
+    expect(held.output).toBe(level);
+    expect(held.currentStage).toBe("sustain");
+  });
+
+  it("starts a note from nothing when it is gated after having been let go", () => {
+    const ended = forwarded([0, 4, 8, 4], 100_000, 500_000);
+    expect(ended.output).toBe(0);
+
+    ended.setGate(true);
+    for (let cycle = 0; cycle < 3000; cycle++) ended.clock();
+
+    expect(ended.output).toBeGreaterThan(200);
+  });
+});

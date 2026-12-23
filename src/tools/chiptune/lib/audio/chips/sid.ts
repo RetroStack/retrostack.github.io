@@ -197,6 +197,14 @@ export class SidChip implements ChipCore {
     }
   }
 
+  /**
+   * Put a voice's envelope where a note has brought it, with the rates now in
+   * its registers. See `SidEnvelope.fastForward`.
+   */
+  fastForwardEnvelope(voice: number, heldCycles: number, releasedCycles: number | null): void {
+    this.envelopes[voice]?.fastForward(heldCycles, releasedCycles);
+  }
+
   read(register: number): number {
     if (register < 0 || register >= SID_REGISTER_COUNT) return 0;
     // Voice 3's oscillator and envelope read back; drivers use the oscillator as

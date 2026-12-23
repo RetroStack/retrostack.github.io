@@ -50,9 +50,13 @@ two-stage polyphase FIR — the playback default) and `maximum` (longer taps, al
 for export). `?debug=audio` reports per-chunk render time, queue depth and underruns on
 the machine actually running it.
 
-**Seeking is not sample-faithful.** Chips are reset and the event layer replayed, so
-envelopes and macros land correctly, but the noise LFSR and filter state do not match a
-from-zero render. Files are the canonical rendition; mid-bar playback is a preview.
+**Seeking is not sample-faithful.** Chips are reset and the event layer replayed. Macros
+land where they would have, since they are read by tick. A SID voice's level is in its
+envelope, which the reset empties, so each voice's envelope is then worked forward from
+its note's timings (`SidEnvelope.fastForward`): a held note is not struck again and a
+release tail is kept, to within a step of the level. Oscillator phase, the noise LFSR
+and filter state do not match a from-zero render. Files are the canonical rendition;
+mid-bar playback is a preview.
 
 ## Chips
 

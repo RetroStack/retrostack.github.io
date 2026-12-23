@@ -1788,6 +1788,13 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune: moving the playhead, or editing while a song plays, no
+  longer strikes SID notes again. Each seek reset the chips and then
+  raised the gate on every sounding voice: held notes were struck
+  again, ones that had died away came back, and release tails went
+  silent. Every edit made during playback is a seek, so dragging a
+  fader did this five times a second. Each voice's envelope is now
+  put where its note has brought it.
 - Chiptune stem export and playback with muted or soloed tracks do
   less work. A track that is not heard had its chip run all the same
   and the result thrown away, so a stem export of N tracks ran N
