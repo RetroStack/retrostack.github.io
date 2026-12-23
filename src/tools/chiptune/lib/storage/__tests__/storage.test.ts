@@ -368,10 +368,12 @@ describe("song snapshots", () => {
     expect(await storage.isAtCapacity(value.metadata.id)).toBe(true);
   });
 
-  it("ignores a rename of a snapshot that does not exist", async () => {
+  it("says so when asked to rename a snapshot that does not exist", async () => {
+    // It used to resolve as though the rename had happened, where the other
+    // editors' stores have always said the snapshot is not there.
     const storage = createMemorySnapshotStorage();
 
-    await expect(storage.rename("nope", "New")).resolves.toBeUndefined();
+    await expect(storage.rename("nope", "New")).rejects.toThrow("Snapshot not found");
   });
 });
 

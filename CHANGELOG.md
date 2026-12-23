@@ -2641,3 +2641,13 @@ Landed early, as the part needed before Phase 2:
   `LibraryStandardModals`, and more of `useLibraryItemActions`),
   where each page wrote them out for itself. Every dialog and toast
   reads as before.
+- One snapshot store for the three editors
+  (`createIndexedDBSnapshotStorage` and `createMemorySnapshotStorage`
+  in `core/lib/storage/snapshotStorage`), in place of three written
+  by hand. The Character and Binary ROM Editors' stores behave and
+  word their errors as before. Chiptune Studio's, which no page uses
+  yet, was the odd one out and is brought in line: a song holds ten
+  snapshots and the eleventh is refused, renaming a snapshot that
+  is not there says so, a save where there is no database fails
+  instead of doing nothing, and a database without the index is
+  still read. One suite holds all three stores to the same contract.

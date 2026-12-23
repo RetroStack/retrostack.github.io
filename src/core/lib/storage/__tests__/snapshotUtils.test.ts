@@ -142,6 +142,11 @@ describe("sortSnapshotsByDate", () => {
 });
 
 describe("getCapacityErrorMessage", () => {
+  it("says what the limit is per, where it is told", () => {
+    expect(getCapacityErrorMessage(10, "character set")).toBe("Maximum of 10 snapshots per character set. Delete an existing snapshot first.");
+    expect(getCapacityErrorMessage(10, "document")).toBe("Maximum of 10 snapshots per document. Delete an existing snapshot first.");
+  });
+
   it("returns message with max value", () => {
     const message = getCapacityErrorMessage(10);
     expect(message).toBe(

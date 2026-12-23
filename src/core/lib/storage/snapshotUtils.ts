@@ -37,8 +37,9 @@ export function sortSnapshotsByDate<T extends SnapshotBase>(snapshots: T[]): T[]
  * Get capacity message for user feedback
  *
  * @param max - Maximum allowed snapshots
+ * @param entityNoun - What the limit is per, where the message should say: "character set"
  * @returns Message string for capacity error
  */
-export function getCapacityErrorMessage(max: number): string {
-  return `Maximum of ${max} snapshots. Delete an existing snapshot first.`;
+export function getCapacityErrorMessage(max: number, entityNoun?: string): string {
+  return `Maximum of ${max} snapshots${entityNoun ? ` per ${entityNoun}` : ""}. Delete an existing snapshot first.`;
 }

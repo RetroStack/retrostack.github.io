@@ -10,7 +10,7 @@
 import { BINARY_EDITOR_SNAPSHOTS_STORE, MAX_SNAPSHOTS_PER_DOCUMENT } from "./keys";
 import { bytesToBase64, base64ToBytes } from "@/tools/binary-editor/lib/utils/conversion";
 import type { SnapshotBase, ISnapshotStorageBase } from "@/core/lib/storage/snapshotInterfaces";
-import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
+import { createIndexedDBSnapshotStorage } from "@/core/lib/storage/snapshotStorage";
 import { openSharedDatabase } from "@/core/lib/storage/database";
 import { crc32 } from "@/core/lib/checksum";
 
@@ -105,178 +105,37 @@ async function getDatabase(): Promise<IDBDatabase | null> {
 }
 
 /**
- * Get all snapshots for a document
+ * Default snapshot storage implementation: the shared store over this tool's
+ * object store, under the base interface's names and the binary editor's own.
  */
-export async function getSnapshotsForDocument(documentId: string): Promise<BinarySnapshot[]> {
-  const database = await getDatabase();
-  if (!database) return [];
+const store = createIndexedDBSnapshotStorage<BinarySnapshot>({
+  storeName: BINARY_EDITOR_SNAPSHOTS_STORE,
+  indexName: "by-documentId",
+  getEntityId: (snapshot) => snapshot.documentId,
+  entityNoun: "document",
+  maxSnapshots: MAX_SNAPSHOTS_PER_DOCUMENT,
+  openDatabase: getDatabase,
+});
 
-  if (!database.objectStoreNames.contains(BINARY_EDITOR_SNAPSHOTS_STORE)) {
-    return [];
-  }
+/** Save a snapshot */
+export const saveSnapshot = store.save;
+/** Get all snapshots for a document, newest first */
+export const getSnapshotsForDocument = store.getForEntity;
+/** Delete all snapshots for a document */
+export const deleteAllSnapshotsForDocument = store.deleteAllForEntity;
 
-  const store = database.transaction([BINARY_EDITOR_SNAPSHOTS_STORE], "readonly").objectStore(BINARY_EDITOR_SNAPSHOTS_STORE);
-
-  // The only unguarded index read in the codebase. If the index is missing -
-  // which is exactly what a database left behind by an older schema looks
-  // like - store.index() throws NotFoundError synchronously, and
-  // NotFoundError is correctly not treated as corruption, so it surfaced as
-  // an unhandled rejection rather than anything the user could act on. The
-  // character editor's equivalent read has always had this guard.
-  const hasIndex = store.indexNames.contains("by-documentId");
-  const all = (await promisifyRequest(hasIndex ? store.index("by-documentId").getAll(documentId) : store.getAll())) as BinarySnapshot[];
-  const snapshots = hasIndex ? all : all.filter((snapshot) => snapshot.documentId === documentId);
-  // Sort by created date, newest first
-  snapshots.sort((a, b) => b.createdAt - a.createdAt);
-  return snapshots;
-}
-
-/**
- * Get a snapshot by ID
- */
-export async function getSnapshotById(id: string): Promise<BinarySnapshot | null> {
-  const database = await getDatabase();
-  if (!database) return null;
-
-  if (!database.objectStoreNames.contains(BINARY_EDITOR_SNAPSHOTS_STORE)) {
-    return null;
-  }
-
-  const store = database.transaction([BINARY_EDITOR_SNAPSHOTS_STORE], "readonly").objectStore(BINARY_EDITOR_SNAPSHOTS_STORE);
-  return (await promisifyRequest(store.get(id))) || null;
-}
-
-/**
- * Save a snapshot to IndexedDB
- */
-export async function saveSnapshot(snapshot: BinarySnapshot): Promise<void> {
-  const database = await getDatabase();
-  if (!database) {
-    throw new Error("Snapshots not available. Please refresh the page.");
-  }
-
-  if (!database.objectStoreNames.contains(BINARY_EDITOR_SNAPSHOTS_STORE)) {
-    throw new Error("Snapshots store not available. Please refresh the page.");
-  }
-
-  // Check if we've exceeded the limit for this document
-  const existingSnapshots = await getSnapshotsForDocument(snapshot.documentId);
-  if (existingSnapshots.length >= MAX_SNAPSHOTS_PER_DOCUMENT) {
-    throw new Error(
-      `Maximum of ${MAX_SNAPSHOTS_PER_DOCUMENT} snapshots per document. Delete an existing snapshot first.`,
-    );
-  }
-
-  const transaction = database.transaction([BINARY_EDITOR_SNAPSHOTS_STORE], "readwrite");
-  transaction.objectStore(BINARY_EDITOR_SNAPSHOTS_STORE).put(snapshot);
-  await promisifyTransaction(transaction, "Snapshot save");
-}
-
-/**
- * Delete a snapshot
- */
-export async function deleteSnapshot(id: string): Promise<void> {
-  const database = await getDatabase();
-  if (!database) {
-    throw new Error("Snapshots not available. Please refresh the page.");
-  }
-
-  if (!database.objectStoreNames.contains(BINARY_EDITOR_SNAPSHOTS_STORE)) {
-    throw new Error("Snapshots store not available. Please refresh the page.");
-  }
-
-  const transaction = database.transaction([BINARY_EDITOR_SNAPSHOTS_STORE], "readwrite");
-  transaction.objectStore(BINARY_EDITOR_SNAPSHOTS_STORE).delete(id);
-  await promisifyTransaction(transaction, "Snapshot delete");
-}
-
-/**
- * Delete all snapshots for a document
- */
-export async function deleteAllSnapshotsForDocument(documentId: string): Promise<void> {
-  const snapshots = await getSnapshotsForDocument(documentId);
-
-  for (const snapshot of snapshots) {
-    await deleteSnapshot(snapshot.id);
-  }
-}
-
-/**
- * Rename a snapshot
- */
-export async function renameSnapshot(id: string, newName: string): Promise<void> {
-  const database = await getDatabase();
-  if (!database) {
-    throw new Error("Snapshots not available. Please refresh the page.");
-  }
-
-  if (!database.objectStoreNames.contains(BINARY_EDITOR_SNAPSHOTS_STORE)) {
-    throw new Error("Snapshots store not available. Please refresh the page.");
-  }
-
-  const snapshot = await getSnapshotById(id);
-  if (!snapshot) {
-    throw new Error("Snapshot not found");
-  }
-
-  const updatedSnapshot: BinarySnapshot = {
-    ...snapshot,
-    name: newName,
-  };
-
-  const transaction = database.transaction([BINARY_EDITOR_SNAPSHOTS_STORE], "readwrite");
-  transaction.objectStore(BINARY_EDITOR_SNAPSHOTS_STORE).put(updatedSnapshot);
-  await promisifyTransaction(transaction, "Snapshot rename");
-}
-
-/**
- * Get snapshot count for a document
- */
-export async function getSnapshotCount(documentId: string): Promise<number> {
-  const snapshots = await getSnapshotsForDocument(documentId);
-  return snapshots.length;
-}
-
-/**
- * Check if snapshots are at capacity
- */
-export async function isAtSnapshotCapacity(documentId: string): Promise<boolean> {
-  const count = await getSnapshotCount(documentId);
-  return count >= MAX_SNAPSHOTS_PER_DOCUMENT;
-}
-
-/**
- * Get max snapshots per document
- */
-export function getMaxSnapshots(): number {
-  return MAX_SNAPSHOTS_PER_DOCUMENT;
-}
-
-/**
- * Default snapshot storage implementation
- * Implements ISnapshotStorageBase with legacy method aliases
- */
 export const indexedDBSnapshotStorage: IBinarySnapshotStorage = {
-  // Base interface methods (ISnapshotStorageBase)
-  save: saveSnapshot,
-  getForEntity: getSnapshotsForDocument,
-  getById: getSnapshotById,
-  delete: deleteSnapshot,
-  deleteAllForEntity: deleteAllSnapshotsForDocument,
-  rename: renameSnapshot,
-  getCount: getSnapshotCount,
-  isAtCapacity: isAtSnapshotCapacity,
-  getMaxSnapshots,
+  ...store,
 
   // Legacy method aliases for backward compatibility
   getSnapshotsForDocument,
-  getSnapshotById,
+  getSnapshotById: store.getById,
   saveSnapshot,
-  deleteSnapshot,
+  deleteSnapshot: store.delete,
   deleteAllSnapshotsForDocument,
-  renameSnapshot,
-  getSnapshotCount,
-  isAtSnapshotCapacity,
+  renameSnapshot: store.rename,
+  getSnapshotCount: store.getCount,
+  isAtSnapshotCapacity: store.isAtCapacity,
 };
 
 // =============================================================================

@@ -5,24 +5,17 @@
  * Snapshots allow users to save multiple versions of their work.
  */
 
-import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
 import { Character, CharacterSetConfig, generateId } from "@/tools/character-editor/lib/types";
 import { serializeCharacterRom, binaryToBase64, base64ToBinary, parseCharacterRom } from "@/tools/character-editor/lib/import/binary";
 import { getSharedDatabase } from "./storage";
 import { CHARACTER_EDITOR_SNAPSHOTS_STORE } from "./keys";
 import type { Snapshot, ISnapshotStorage } from "./interfaces";
-import { DEFAULT_MAX_SNAPSHOTS } from "@/core/lib/storage/snapshotUtils";
+import { createIndexedDBSnapshotStorage } from "@/core/lib/storage/snapshotStorage";
 
 // Re-export Snapshot type for backward compatibility
 export type { Snapshot };
 
 const SNAPSHOTS_STORE = CHARACTER_EDITOR_SNAPSHOTS_STORE;
-
-/**
- * Maximum number of snapshots per character set.
- * Uses the shared default from snapshotUtils.
- */
-const MAX_SNAPSHOTS_PER_SET = DEFAULT_MAX_SNAPSHOTS;
 
 /**
  * Get the IndexedDB database (uses shared database from storage.ts)
@@ -72,157 +65,22 @@ export function restoreSnapshot(snapshot: Snapshot): Character[] {
 }
 
 /**
- * Save a snapshot to IndexedDB
+ * Default snapshot storage implementation: the shared store over this tool's
+ * object store, under the base interface's names and the character editor's own.
  */
-export async function saveSnapshot(snapshot: Snapshot): Promise<void> {
-  const db = await getDatabase();
-  if (!db) {
-    throw new Error("Snapshots not available. Please refresh the page.");
-  }
+const store = createIndexedDBSnapshotStorage<Snapshot>({
+  storeName: SNAPSHOTS_STORE,
+  indexName: "by-character-set",
+  getEntityId: (snapshot) => snapshot.characterSetId,
+  entityNoun: "character set",
+  openDatabase: getDatabase,
+});
 
-  // Check if we've exceeded the limit for this character set
-  const existingSnapshots = await getSnapshotsForCharacterSet(snapshot.characterSetId);
-  if (existingSnapshots.length >= MAX_SNAPSHOTS_PER_SET) {
-    throw new Error(
-      `Maximum of ${MAX_SNAPSHOTS_PER_SET} snapshots per character set. Delete an existing snapshot first.`,
-    );
-  }
+/** Get all snapshots for a character set, newest first */
+export const getSnapshotsForCharacterSet = store.getForEntity;
 
-  const transaction = db.transaction([SNAPSHOTS_STORE], "readwrite");
-  transaction.objectStore(SNAPSHOTS_STORE).put(snapshot);
-  await promisifyTransaction(transaction, "Snapshot save");
-}
-
-/**
- * Get all snapshots for a character set
- * Returns empty array if snapshots store is not available
- */
-export async function getSnapshotsForCharacterSet(characterSetId: string): Promise<Snapshot[]> {
-  const db = await getDatabase();
-  if (!db) {
-    return []; // Gracefully return empty if store not available
-  }
-
-  const store = db.transaction([SNAPSHOTS_STORE], "readonly").objectStore(SNAPSHOTS_STORE);
-
-  // Check if the index exists - if not, fall back to manual filtering
-  const hasIndex = store.indexNames.contains("by-character-set");
-  if (!hasIndex) {
-    console.warn("Snapshots index 'by-character-set' not found, using fallback query");
-  }
-  const request = (hasIndex ? store.index("by-character-set").getAll(characterSetId) : store.getAll()) as IDBRequest<Snapshot[]>;
-  let snapshots = await promisifyRequest(request);
-  // Filter by characterSetId if we used the fallback
-  if (!hasIndex) {
-    snapshots = snapshots.filter((s) => s.characterSetId === characterSetId);
-  }
-  // Sort by created date, newest first
-  snapshots.sort((a, b) => b.createdAt - a.createdAt);
-  return snapshots;
-}
-
-/**
- * Get a snapshot by ID
- */
-export async function getSnapshotById(id: string): Promise<Snapshot | null> {
-  const db = await getDatabase();
-  if (!db) {
-    return null;
-  }
-
-  const store = db.transaction([SNAPSHOTS_STORE], "readonly").objectStore(SNAPSHOTS_STORE);
-  return (await promisifyRequest(store.get(id))) || null;
-}
-
-/**
- * Delete a snapshot
- */
-export async function deleteSnapshot(id: string): Promise<void> {
-  const db = await getDatabase();
-  if (!db) {
-    throw new Error("Snapshots not available. Please refresh the page.");
-  }
-
-  const transaction = db.transaction([SNAPSHOTS_STORE], "readwrite");
-  transaction.objectStore(SNAPSHOTS_STORE).delete(id);
-  await promisifyTransaction(transaction, "Snapshot delete");
-}
-
-/**
- * Delete all snapshots for a character set
- */
-export async function deleteAllSnapshotsForCharacterSet(characterSetId: string): Promise<void> {
-  const snapshots = await getSnapshotsForCharacterSet(characterSetId);
-
-  for (const snapshot of snapshots) {
-    await deleteSnapshot(snapshot.id);
-  }
-}
-
-/**
- * Rename a snapshot
- */
-export async function renameSnapshot(id: string, newName: string): Promise<void> {
-  const db = await getDatabase();
-  if (!db) {
-    throw new Error("Snapshots not available. Please refresh the page.");
-  }
-
-  const snapshot = await getSnapshotById(id);
-  if (!snapshot) {
-    throw new Error("Snapshot not found");
-  }
-
-  const updatedSnapshot: Snapshot = {
-    ...snapshot,
-    name: newName,
-  };
-
-  const transaction = db.transaction([SNAPSHOTS_STORE], "readwrite");
-  transaction.objectStore(SNAPSHOTS_STORE).put(updatedSnapshot);
-  await promisifyTransaction(transaction, "Snapshot rename");
-}
-
-/**
- * Get snapshot count for a character set
- */
-export async function getSnapshotCount(characterSetId: string): Promise<number> {
-  const snapshots = await getSnapshotsForCharacterSet(characterSetId);
-  return snapshots.length;
-}
-
-/**
- * Check if snapshots are at capacity
- */
-export async function isAtSnapshotCapacity(characterSetId: string): Promise<boolean> {
-  const count = await getSnapshotCount(characterSetId);
-  return count >= MAX_SNAPSHOTS_PER_SET;
-}
-
-/**
- * Get max snapshots per character set
- */
-export function getMaxSnapshots(): number {
-  return MAX_SNAPSHOTS_PER_SET;
-}
-
-/**
- * Default snapshot storage implementation
- * Implements ISnapshotStorage with both base interface and character-editor-specific methods
- */
 export const indexedDBSnapshotStorage: ISnapshotStorage = {
-  // Base interface methods (ISnapshotStorageBase)
-  save: saveSnapshot,
-  getForEntity: getSnapshotsForCharacterSet,
-  getById: getSnapshotById,
-  delete: deleteSnapshot,
-  deleteAllForEntity: deleteAllSnapshotsForCharacterSet,
-  rename: renameSnapshot,
-  getCount: getSnapshotCount,
-  isAtCapacity: isAtSnapshotCapacity,
-  getMaxSnapshots,
-
-  // Character-editor-specific method aliases
+  ...store,
   getForCharacterSet: getSnapshotsForCharacterSet,
-  deleteAllForCharacterSet: deleteAllSnapshotsForCharacterSet,
+  deleteAllForCharacterSet: store.deleteAllForEntity,
 };
