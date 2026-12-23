@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { WavBitDepth } from "@/core/lib/audio/wav";
-import { triggerDownload } from "@/core/lib/download";
+import { downloadBytes } from "@/core/lib/downloadFile";
 import { buildMidiFile, buildVgmFiles, renderWavFiles, type ExportFile, type ExportFormat } from "@/tools/chiptune/lib/export/build";
 import { RenderCancelled } from "@/tools/chiptune/lib/export/renderJob";
 import type { EngineWorker } from "@/tools/chiptune/lib/playback/types";
@@ -12,7 +12,7 @@ import { createRenderWorker } from "@/tools/chiptune/worker/renderWorkerFactory"
 
 /** Hand a built file to the browser as a download. */
 function download(file: ExportFile): void {
-  triggerDownload(new Blob([file.bytes.slice().buffer as ArrayBuffer], { type: file.mime }), file.name);
+  downloadBytes(file.bytes, file.name, file.mime);
 }
 
 /** Write the arrangement as a Standard MIDI File. */

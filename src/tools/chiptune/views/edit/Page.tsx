@@ -59,7 +59,7 @@ import { Scope } from "@/tools/chiptune/views/edit/components/Scope";
 import { ShareModal } from "@/tools/chiptune/views/edit/components/ShareModal";
 import { encodeSongFile, SONG_FILE_EXTENSION, SONG_FILE_MIME } from "@/tools/chiptune/lib/export/songFile";
 import { toFileName } from "@/tools/chiptune/lib/export/renderJob";
-import { triggerDownload } from "@/core/lib/download";
+import { downloadText } from "@/core/lib/downloadFile";
 import type { IssueTarget } from "@/tools/chiptune/lib/model/diagnostics";
 import { TabbedPanel } from "@/core/components/TabbedPanel";
 import { updatePattern, upsertInstrument } from "@/tools/chiptune/lib/model/reducers";
@@ -642,8 +642,7 @@ export function Page() {
   /** Save the song as a file, which is the form that survives a cleared browser. */
   const handleSaveFile = useCallback(() => {
     if (!song) return;
-    const blob = new Blob([encodeSongFile(song)], { type: SONG_FILE_MIME });
-    triggerDownload(blob, toFileName(song.metadata.name, SONG_FILE_EXTENSION));
+    downloadText(encodeSongFile(song), toFileName(song.metadata.name, SONG_FILE_EXTENSION), SONG_FILE_MIME);
     toast.success("Song file saved");
   }, [song, toast]);
 

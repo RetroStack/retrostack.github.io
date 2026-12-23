@@ -25,6 +25,7 @@ import {
   createEmptyCharacter,
 } from "@/core/lib/rom/types";
 import { base64ToBytes, bytesToBase64 } from "@/core/lib/encoding/base64";
+import { bytesToBlob } from "@/core/lib/downloadFile";
 
 /**
  * Convert a Uint8Array of bytes to a Character object
@@ -349,5 +350,5 @@ export function createDownloadBlob(
 ): Blob {
   const effectiveConfig = { ...config, ...exportConfig };
   const data = serializeCharacterRom(characters, effectiveConfig);
-  return new Blob([data.buffer as ArrayBuffer], { type: "application/octet-stream" });
+  return bytesToBlob(data);
 }

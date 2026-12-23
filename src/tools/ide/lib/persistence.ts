@@ -9,7 +9,7 @@
  */
 
 import { STORAGE_OK, storageFailure, type StorageResult } from "@/core/lib/storage/storageErrors";
-import { triggerDownload } from "@/core/lib/download";
+import { downloadBytes, downloadText } from "@/core/lib/downloadFile";
 import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
 import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
 import { readStoredList, type StoredList } from "@/core/lib/storage/storedJson";
@@ -116,18 +116,12 @@ export function loadSettings(): StoredSettings | null {
 
 /** Export assembled binary as a downloadable file */
 export function downloadBinary(binary: Uint8Array, filename: string): void {
-  // Copy into an ArrayBuffer-backed view: BlobPart requires ArrayBufferView<ArrayBuffer>,
-  // and a plain Uint8Array is Uint8Array<ArrayBufferLike> (which admits SharedArrayBuffer).
-  // Blob copies its input anyway, so this costs nothing beyond the transient allocation.
-  triggerDownload(
-    new Blob([new Uint8Array(binary)], { type: "application/octet-stream" }),
-    filename,
-  );
+  downloadBytes(binary, filename);
 }
 
 /** Export source code as a downloadable file */
 export function downloadSource(source: string, filename: string): void {
-  triggerDownload(new Blob([source], { type: "text/plain" }), filename);
+  downloadText(source, filename);
 }
 
 // --- Named source CRUD ---

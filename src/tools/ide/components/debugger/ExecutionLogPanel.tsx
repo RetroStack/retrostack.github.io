@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { filterLog, logCsv } from "@/tools/ide/lib/debugger-views";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { hexWord, hexByte } from "@/tools/ide/lib/hex";
-import { triggerDownload } from "@/core/lib/download";
+import { downloadText } from "@/core/lib/downloadFile";
 
 const ENTRIES_PER_PAGE = 20;
 
@@ -39,7 +39,7 @@ export default function ExecutionLogPanel() {
   const filteredLog = useMemo(() => filterLog(executionLog, filter), [executionLog, filter]);
 
   const exportCSV = useCallback(() => {
-    triggerDownload(new Blob([logCsv(filteredLog)], { type: "text/csv" }), `execution-log-${Date.now()}.csv`);
+    downloadText(logCsv(filteredLog), `execution-log-${Date.now()}.csv`, "text/csv");
   }, [filteredLog]);
 
   const totalPages = Math.max(1, Math.ceil(filteredLog.length / visibleRows));

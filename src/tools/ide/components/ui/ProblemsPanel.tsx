@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTabList } from "@/core/hooks/useTabList";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { hexWord } from "@/tools/ide/lib/hex";
-import { triggerDownload } from "@/core/lib/download";
+import { downloadText } from "@/core/lib/downloadFile";
 
 export default function ProblemsPanel() {
   const editorMode = useEditorStore((s) => s.editorMode);
@@ -69,7 +69,7 @@ export default function ProblemsPanel() {
         {hasListing && (
           <button
             onClick={() => {
-              triggerDownload(new Blob([assemblyResult!.listing!], { type: "text/plain" }), "listing.lst");
+              downloadText(assemblyResult!.listing!, "listing.lst");
             }}
             className="text-text-muted hover:text-text-secondary text-[10px]"
             title="Download listing file"

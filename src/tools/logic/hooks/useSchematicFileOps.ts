@@ -12,7 +12,7 @@
  */
 
 import { useCallback, useMemo, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
-import { triggerDownload } from "@/core/lib/download";
+import { downloadText } from "@/core/lib/downloadFile";
 import type {
   CompositePin,
   Decoration,
@@ -276,10 +276,7 @@ export function useSchematicFileOps({
     const includeState = options?.includeState ?? false;
     const saved = captureDocument({ includeState });
     const json = JSON.stringify(saved, null, 2);
-    triggerDownload(
-      new Blob([json], { type: "application/json" }),
-      includeState ? "schematic-snapshot.json" : "schematic.json"
-    );
+    downloadText(json, includeState ? "schematic-snapshot.json" : "schematic.json", "application/json");
   }, [captureDocument]);
 
   return useMemo<UseSchematicFileOpsReturn>(

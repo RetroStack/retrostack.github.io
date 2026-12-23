@@ -11,7 +11,7 @@ import { toIntelHex, type IntelHexOptions } from "./intelHex";
 import { getSRecordExtension, sRecordFormatFor, toSRecord, type SRecordOptions } from "./sRecord";
 import { toCArray, type CArrayOptions } from "./cArray";
 import { getAssemblyExtension, toAssembly, type AssemblyOptions } from "./assembly";
-import { triggerDownload } from "@/core/lib/download";
+import { downloadBytes, downloadText } from "@/core/lib/downloadFile";
 
 /**
  * Export format type
@@ -179,22 +179,13 @@ export function exportBinary(data: Uint8Array, options: ExportOptions): ExportRe
  * @param result - Export result
  */
 export function downloadExport(result: ExportResult): void {
-  let blob: Blob;
-
   if (result.isText && typeof result.data === "string") {
-    blob = new Blob([result.data], { type: result.mimeType });
+    downloadText(result.data, result.fileName, result.mimeType);
   } else if (result.data instanceof Uint8Array) {
-    // Copy first: .buffer ignores byteOffset/byteLength, so a Uint8Array that
-    // is a view over a larger buffer would be written out in full. Not
-    // currently reachable with a view, but the same footgun as the multi-ROM
-    // export path, which was.
-    const copy = new Uint8Array(result.data);
-    blob = new Blob([copy.buffer], { type: result.mimeType });
+    downloadBytes(result.data, result.fileName, result.mimeType);
   } else {
     throw new Error("Invalid export data");
   }
-
-  triggerDownload(blob, result.fileName);
 }
 
 // Re-export types and functions from individual modules

@@ -3,7 +3,7 @@
 import React, { useCallback, useRef } from "react";
 import { useCassetteStore } from "@/tools/ide/store/cassette-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
-import { triggerDownload } from "@/core/lib/download";
+import { downloadBytes } from "@/core/lib/downloadFile";
 import { readFileBytes, reportFileReadError } from "@/tools/ide/lib/read-file";
 
 /** SVG reel with rotation based on position */
@@ -87,8 +87,7 @@ export default function CassetteDeckPanel() {
   // Download recorded data when available
   const handleDownload = useCallback(() => {
     if (!recordedData || recordedData.length === 0) return;
-    const blob = new Blob([recordedData.buffer as ArrayBuffer], { type: "application/octet-stream" });
-    triggerDownload(blob, "recording.cas");
+    downloadBytes(recordedData, "recording.cas");
     useCassetteStore.getState().setRecordedData(null);
   }, [recordedData]);
 

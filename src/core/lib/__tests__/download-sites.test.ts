@@ -32,4 +32,22 @@ describe("browser downloads", () => {
       .filter((f) => f !== OWNER);
     expect(offenders).toEqual([]);
   });
+
+  it("never build a Blob from a typed array's buffer", () => {
+    // `.buffer` is the whole buffer, whatever part of it the array is a view
+    // of: a view written out that way is written out in full. `bytesToBlob`
+    // copies the view. Scanned for across lines, since the call is often split.
+    const pattern = /new Blob\(\s*\[[^\]]*\.buffer\b/;
+    const offenders = sourceFiles(path.join(root, "src"))
+      .filter((f) => pattern.test(readFileSync(f, "utf8")))
+      .map((f) => path.relative(root, f));
+    expect(offenders).toEqual([]);
+  });
+
+  it("would catch one", () => {
+    const pattern = /new Blob\(\s*\[[^\]]*\.buffer\b/;
+    expect(pattern.test('new Blob([data.buffer as ArrayBuffer], { type })')).toBe(true);
+    expect(pattern.test('new Blob(\n      [result.bytes.buffer],\n      { type })')).toBe(true);
+    expect(pattern.test('new Blob([new Uint8Array(bytes)], { type })')).toBe(false);
+  });
 });

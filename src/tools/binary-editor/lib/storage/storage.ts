@@ -9,7 +9,7 @@
 
 import type { BinaryDocument, DisplaySettings, SerializedBinaryDocument, BinaryDocumentMetadata } from "@/tools/binary-editor/lib/types";
 import { bytesToBase64 } from "@/tools/binary-editor/lib/utils/conversion";
-import { triggerDownload } from "@/core/lib/download";
+import { downloadBytes } from "@/core/lib/downloadFile";
 import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
 import { toEpochMs } from "@/core/lib/storage/timestamps";
 import {
@@ -619,18 +619,12 @@ export const indexedDBDocumentStorage = {
  * Export a document as a downloadable file
  */
 export function exportDocument(doc: BinaryDocument): void {
-  // Create a copy of the data to avoid SharedArrayBuffer issues
-  const dataCopy = new Uint8Array(doc.data);
-  const blob = new Blob([dataCopy.buffer as ArrayBuffer], { type: "application/octet-stream" });
-  triggerDownload(blob, doc.metadata.fileName || doc.name);
+  downloadBytes(doc.data, doc.metadata.fileName || doc.name);
 }
 
 /**
  * Export selected bytes as a file
  */
 export function exportBytes(bytes: Uint8Array, filename: string = "selection.bin"): void {
-  // Create a copy of the data to avoid SharedArrayBuffer issues
-  const dataCopy = new Uint8Array(bytes);
-  const blob = new Blob([dataCopy.buffer as ArrayBuffer], { type: "application/octet-stream" });
-  triggerDownload(blob, filename);
+  downloadBytes(bytes, filename);
 }

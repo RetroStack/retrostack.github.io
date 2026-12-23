@@ -13,7 +13,7 @@ import {
 } from "@/tools/ide/lib/tape-converter/convert";
 import { encodingAdapters } from "@/tools/ide/lib/tape-converter/encoding-adapters";
 import { detectAndDetokenize } from "@/tools/ide/lib/tape-converter/basic-detokenizers";
-import { triggerDownload } from "@/core/lib/download";
+import { downloadBytes } from "@/core/lib/downloadFile";
 import { readFileBytes } from "@/tools/ide/lib/read-file";
 
 interface TapeConverterState {
@@ -309,10 +309,7 @@ export const useTapeConverterStore = create<TapeConverterState>((set, get) => ({
       set({ conversionErrors: new Map(get().conversionErrors).set(key, result.error) });
       return;
     }
-    triggerDownload(
-      new Blob([result.bytes.buffer as ArrayBuffer], { type: "application/octet-stream" }),
-      result.filename,
-    );
+    downloadBytes(result.bytes, result.filename);
   },
 
   reset: () => {

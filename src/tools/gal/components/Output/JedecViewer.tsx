@@ -11,7 +11,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { triggerDownload } from '@/core/lib/download';
+import { downloadText } from '@/core/lib/downloadFile';
 import { jedecFileName } from '@/tools/gal/lib/files';
 
 interface JedecViewerProps {
@@ -29,7 +29,7 @@ export function JedecViewer({
 }: JedecViewerProps) {
   /** Download the JEDEC file, named after the device it targets. */
   const handleDownload = useCallback(() => {
-    triggerDownload(new Blob([jedecText], { type: 'text/plain' }), jedecFileName(galType));
+    downloadText(jedecText, jedecFileName(galType));
   }, [jedecText, galType]);
 
   /**

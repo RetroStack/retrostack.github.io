@@ -17,6 +17,7 @@
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { s, type Infer } from "@/core/agent/lib/schema";
 import { triggerDownload } from "@/core/lib/download";
+import { bytesToBlob } from "@/core/lib/downloadFile";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { getFileSystem } from "@/core/vfs/lib/instance";
 import { base64ToBytes, bytesToBase64 } from "@/core/lib/encoding/base64";
@@ -163,7 +164,7 @@ export async function fileOutput(
 ): Promise<FileOutput> {
   const out: FileOutput = { name: options.name, size: bytes.length, sha256: await sha256(bytes), downloaded: false };
   if (options.download) {
-    (deps.download ?? triggerDownload)(new Blob([new Uint8Array(bytes)], { type: options.type ?? "application/octet-stream" }), options.name);
+    (deps.download ?? triggerDownload)(bytesToBlob(bytes, options.type), options.name);
     out.downloaded = true;
   } else if (bytes.length <= MAX_INLINE_BYTES) {
     out.base64 = bytesToBase64(bytes);

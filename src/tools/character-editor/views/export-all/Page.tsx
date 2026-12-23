@@ -29,7 +29,7 @@ import {
   getAvailableOrigins,
 } from "@/tools/character-editor/lib/library/filters";
 import { useToast } from "@/core/components/toast/useToast";
-import { triggerDownload } from "@/core/lib/download";
+import { downloadText } from "@/core/lib/downloadFile";
 import { exportAllFile } from "@/tools/character-editor/lib/exports/exportAll";
 import { useExportAllAgentTools } from "@/tools/character-editor/views/export-all/useExportAllAgentTools";
 
@@ -192,7 +192,7 @@ export function Page() {
       const selectedSets = characterSets.filter((set) => selectedIds.has(set.metadata.id));
 
       const { json, filename } = exportAllFile(selectedSets);
-      triggerDownload(new Blob([json], { type: "application/json" }), filename);
+      downloadText(json, filename, "application/json");
 
       showToast(`Exported ${selectedSets.length} character set${selectedSets.length !== 1 ? "s" : ""}`, "success");
     } catch (err) {

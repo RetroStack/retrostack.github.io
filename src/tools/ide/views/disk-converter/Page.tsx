@@ -7,7 +7,7 @@ import { formatBytes, DISK_FORMATS } from "@/tools/ide/lib/disk-converter/conver
 import { convertOpenImage, openDiskImage } from "@/tools/ide/lib/disk-converter/session";
 import { useDiskConverterAgentTools } from "@/tools/ide/views/disk-converter/useDiskConverterAgentTools";
 import DropZone from "./components/DropZone";
-import { triggerDownload } from "@/core/lib/download";
+import { downloadBytes } from "@/core/lib/downloadFile";
 
 export function Page() {
   const inputFileName = useDiskConverterStore((s) => s.inputFileName);
@@ -26,7 +26,7 @@ export function Page() {
     const converted = convertOpenImage(targetId);
     if (!converted) return;
     // See persistence.downloadBinary — BlobPart needs an ArrayBuffer-backed view.
-    triggerDownload(new Blob([new Uint8Array(converted.bytes)], { type: "application/octet-stream" }), converted.fileName);
+    downloadBytes(converted.bytes, converted.fileName);
   }, []);
 
   const handleReset = useCallback(() => {

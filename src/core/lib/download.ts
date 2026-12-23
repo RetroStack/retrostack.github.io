@@ -6,7 +6,8 @@
  * in the document when it is clicked, and the object URL must outlive the
  * click - revoking it synchronously cancels the download. Every export path
  * calls this so the contract lives once; `download-sites.test.ts` keeps it
- * that way.
+ * that way. `downloadFile.ts` builds the Blob for the two common cases, bytes
+ * and text, and hands it here.
  *
  * @module core/lib/download
  */

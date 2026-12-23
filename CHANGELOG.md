@@ -2449,6 +2449,15 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 10 - Shared foundations
 
+- `downloadBytes`, `downloadText` and `bytesToBlob` build the file a
+  download hands to the browser. Sixteen places built their own, and
+  three of them made it from a typed array's `.buffer`, which is the
+  whole buffer whatever part of it the array looks at: the mistake
+  that once wrote a selection of a ROM out as the whole ROM. The
+  cassette recording, the Tape Converter's output and the character
+  ROM download were the three; each is safe today only because its
+  array happens to be a fresh one. A test now refuses any Blob built
+  that way.
 - One base64 module, `src/core/lib/encoding/base64.ts`, in place of
   nine loops around `btoa` and `atob`. Its encoder goes in chunks,
   which four of the copies did not: they pass every byte as an
