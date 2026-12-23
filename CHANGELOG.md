@@ -2225,6 +2225,10 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- Two test fixtures nothing read are deleted: an image, and a font in
+  the EOT format, which the importer does not accept. The font
+  loading test gains the one format it did not cover, a plain
+  OpenType file.
 - Dead helpers leave the shared storage and library code: a getter
   for the cached database connection, a second list of store names
   that mirrored the real one, two generic entity types, an entity key

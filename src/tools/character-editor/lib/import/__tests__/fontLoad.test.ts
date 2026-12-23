@@ -49,6 +49,13 @@ describe("loading a font file", () => {
     expect((await loadFontFile(file("OpenDyslexic-Regular.woff"))).numGlyphs).toBe(1927);
   });
 
+  it("reads an OpenType font as it is", async () => {
+    const font = await loadFontFile(file("OpenDyslexic-Regular.otf"));
+
+    expect(font.numGlyphs).toBe(1927);
+    expect(font.charToGlyph("A").getPath(0, 0, 64).commands.length).toBeGreaterThan(3);
+  });
+
   it("says a WOFF2 font that is cut short is damaged", async () => {
     const whole = fixture("OpenDyslexic3-Regular.woff2");
 
