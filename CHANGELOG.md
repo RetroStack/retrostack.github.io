@@ -2233,6 +2233,9 @@ Landed early, as the part needed before Phase 2:
   the three port commands the audit also listed are unfinished
   features, not dead code; they stay and are recorded in the
   follow-ups.
+- The GAL compiler's entry module exports the compile function and
+  nothing else: an uncalled validate function, a re-export of every
+  compiler type and one unused parameter are removed.
 - Lint suppressions are held to account. One that suppresses nothing
   now fails the lint, a parent-relative import is an error where it
   was a warning, and ten suppressions that covered a whole file each

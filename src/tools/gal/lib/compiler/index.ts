@@ -48,8 +48,6 @@
 
 import type {
   CompilationResult,
-  CompileResult,
-  CompileFailure,
   CompilerError,
   PinInfo,
   GalType,
@@ -62,9 +60,6 @@ import { analyze } from './analyzer';
 import { generate } from './generator';
 import { formatJedec } from './jedec';
 import { getChipConfig } from './constants';
-
-export type { CompilationResult, CompileResult, CompileFailure, GalType };
-export * from './types';
 
 /**
  * Compile GAL source code to JEDEC format.
@@ -175,7 +170,7 @@ function buildPinInfo(
       type = 'VCC';
     } else if (pin.name === 'NC') {
       type = 'NC';
-    } else if (isOLMCPin(galType, pin.pinNumber, config)) {
+    } else if (isOLMCPin(pin.pinNumber, config)) {
       olmcIndex = pin.pinNumber - config.firstOLMCPin;
       const olmc = olmcConfigs[olmcIndex];
 
@@ -235,39 +230,8 @@ function buildPinInfo(
 /**
  * Check if a pin is an OLMC pin.
  */
-function isOLMCPin(
-  galType: GalType,
-  pinNumber: number,
-  config: ReturnType<typeof getChipConfig>
-): boolean {
+function isOLMCPin(pinNumber: number, config: ReturnType<typeof getChipConfig>): boolean {
   const firstOLMC = config.firstOLMCPin;
   const lastOLMC = firstOLMC + config.numOLMCs - 1;
   return pinNumber >= firstOLMC && pinNumber <= lastOLMC;
-}
-
-/**
- * Validate source code without full compilation.
- * Useful for quick syntax checking.
- */
-export function validate(source: string): CompilationResult {
-  const { tokens, errors: lexerErrors } = tokenize(source);
-
-  if (lexerErrors.length > 0) {
-    return { success: false, errors: lexerErrors };
-  }
-
-  const { ir, errors: parserErrors } = parse(tokens);
-
-  if (parserErrors.length > 0 || !ir) {
-    return { success: false, errors: parserErrors };
-  }
-
-  const { errors: analyzerErrors } = analyze(ir);
-
-  if (analyzerErrors.length > 0) {
-    return { success: false, errors: analyzerErrors };
-  }
-
-  // Return a minimal success result for validation
-  return compile(source);
 }

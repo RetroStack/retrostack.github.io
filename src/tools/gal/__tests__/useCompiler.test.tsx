@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import * as compiler from "@/tools/gal/lib/compiler/index";
+import type { CompilationResult } from "@/tools/gal/lib/compiler/types";
 import { useCompiler } from "@/tools/gal/hooks/useCompiler";
 import { EXAMPLES } from "@/tools/gal/lib/examples";
 
@@ -8,7 +9,7 @@ const VALID = EXAMPLES[0].code;
 /** The first example's pin declarations with an equation for a pin that was never declared. */
 const UNDECLARED_OUTPUT = `${VALID.split("\n").slice(0, 5).join("\n")}\n\n QQ = A\n\nDESCRIPTION:\n`;
 
-function errorCodes(result: compiler.CompilationResult | null): number[] {
+function errorCodes(result: CompilationResult | null): number[] {
   return result && !result.success ? result.errors.map((e) => e.code) : [];
 }
 
