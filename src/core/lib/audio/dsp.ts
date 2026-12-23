@@ -326,18 +326,23 @@ export class ChipDecimator {
   }
 
   /**
-   * Convenience block form: push `input`, then drain up to `output.length`
-   * samples. Returns how many were written.
+   * Convenience block form: push `input`, reading out as it goes, up to
+   * `output.length` samples. Returns how many were written.
+   *
+   * Read after every push, not once after the whole block: the last stage
+   * keeps only the few samples its filter spans, so a block pushed whole had
+   * overwritten all but its tail before anything was read, and came out as
+   * near-silence.
    */
   processBlock(input: Float32Array, output: Float32Array): number {
+    let written = 0;
     for (let i = 0; i < input.length; i++) {
       this.push(input[i]);
-    }
-    let written = 0;
-    while (written < output.length) {
-      const sample = this.fractional.read();
-      if (sample === null) break;
-      output[written++] = sample;
+      while (written < output.length) {
+        const sample = this.fractional.read();
+        if (sample === null) break;
+        output[written++] = sample;
+      }
     }
     return written;
   }

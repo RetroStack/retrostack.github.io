@@ -389,4 +389,39 @@ describe("ChipDecimator — processBlock", () => {
 
     expect(decimator.processBlock(input, output)).toBe(10);
   });
+
+  /*
+   * It pushed the whole block and then read. The last stage keeps only the
+   * few samples its filter spans, so by the time anything was read all but
+   * the block's tail had been overwritten: a block of any real size came out
+   * as near-silence with a blip at the end. The cases above counted samples
+   * and never looked at one.
+   */
+  it("passes a steady level through, where a block came out as near-silence", () => {
+    const decimator = new ChipDecimator(192000, 48000, "fast");
+    const output = new Float32Array(2000);
+
+    const written = decimator.processBlock(new Float32Array(4000).fill(1), output);
+
+    // Once the filters have filled, a constant in is the same constant out.
+    const settled = Array.from(output.subarray(100, written));
+    expect(settled.length).toBeGreaterThan(800);
+    expect(Math.min(...settled)).toBeGreaterThan(0.99);
+    expect(Math.max(...settled)).toBeLessThan(1.01);
+  });
+
+  it("gives what pushing and reading a sample at a time gives", () => {
+    const input = squareWave(4000, 256);
+    const block = new Float32Array(2000);
+    const written = new ChipDecimator(192000, 48000, "fast").processBlock(input, block);
+
+    const stepped = new ChipDecimator(192000, 48000, "fast");
+    const expected: number[] = [];
+    for (const sample of input) {
+      stepped.push(sample);
+      for (let out = stepped.read(); out !== null; out = stepped.read()) expected.push(Math.fround(out));
+    }
+
+    expect(Array.from(block.subarray(0, written))).toEqual(expected);
+  });
 });

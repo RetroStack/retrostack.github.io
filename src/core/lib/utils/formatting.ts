@@ -17,11 +17,14 @@
  * @returns Formatted string (e.g., "1.5 KB")
  */
 export function formatFileSize(bytes: number, decimals: number = 1): string {
-  if (bytes === 0) return "0 Bytes";
+  // Nothing, less than one byte, or not a number at all: there is no unit to name.
+  if (!Number.isFinite(bytes) || bytes < 1) return "0 Bytes";
 
   const k = 1024;
-  const sizes = ["Bytes", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  const sizes = ["Bytes", "KB", "MB", "GB", "TB", "PB"];
+  // Held to the units there are. A storage quota of a terabyte used to index
+  // past the end of them and read "1.1 undefined".
+  const i = Math.min(sizes.length - 1, Math.floor(Math.log(bytes) / Math.log(k)));
 
   if (i === 0) {
     return `${bytes} ${bytes === 1 ? "Byte" : "Bytes"}`;

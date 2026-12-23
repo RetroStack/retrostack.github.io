@@ -1788,6 +1788,15 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- File sizes of a terabyte and more are named. The units stopped at
+  GB, so a browser that reports a storage quota that large read
+  "1.1 undefined" in the storage meter on Files and in the Save and
+  Open dialogs. Sizes now go on to TB and PB, and something that is
+  not a size reads "0 Bytes".
+- The audio decimator's block form returns the sound it was given. It
+  pushed a whole block before reading any of it, by which time all but
+  the block's tail had been overwritten, so a block came out as
+  near-silence. Nothing in the site calls it yet.
 - Installing the site as an app. After a "no" to the browser's install
   prompt the Install button stayed, and a second click used the spent
   prompt, which fails; the button now goes until the browser offers

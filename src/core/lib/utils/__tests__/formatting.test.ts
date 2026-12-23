@@ -58,6 +58,30 @@ describe("formatFileSize", () => {
     });
   });
 
+  /*
+   * The units stopped at GB and nothing held the index to them, so a size
+   * past them was given a unit that does not exist: a browser that reports a
+   * storage quota of a terabyte or more read "1.1 undefined" in the storage
+   * meter on Files and in the Save and Open dialogs.
+   */
+  describe("past gigabytes", () => {
+    it("formats terabytes and petabytes", () => {
+      expect(formatFileSize(2 ** 40)).toBe("1 TB");
+      expect(formatFileSize(1.5 * 2 ** 40)).toBe("1.5 TB");
+      expect(formatFileSize(2 ** 50)).toBe("1 PB");
+    });
+
+    it("stays in the largest unit it has for anything larger still", () => {
+      expect(formatFileSize(2 ** 60)).toBe("1024 PB");
+    });
+  });
+
+  describe("what is not a size", () => {
+    it.each([0.4, -1, -2048, Number.NaN, Number.POSITIVE_INFINITY])("says there are no bytes for %p, where it named no unit", (value) => {
+      expect(formatFileSize(value)).toBe("0 Bytes");
+    });
+  });
+
   describe("decimal places", () => {
     it("respects custom decimal places", () => {
       expect(formatFileSize(1536, 0)).toBe("2 KB");
