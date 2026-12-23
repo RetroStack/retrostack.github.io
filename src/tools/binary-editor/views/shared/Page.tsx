@@ -37,6 +37,7 @@ import { DownloadIcon, SaveIcon } from "@/core/components/icons/ActionIcons";
 import { FileIcon } from "@/core/components/icons/FileIcons";
 import { ErrorIcon } from "@/core/components/icons/StatusIcons";
 import { useSharedAgentTools } from "@/tools/binary-editor/views/shared/useSharedAgentTools";
+import { errorMessage } from "@/core/lib/errors";
 
 /**
  * Hex dump component for displaying binary data
@@ -99,7 +100,7 @@ export function Page() {
       const decoded = decodeBinaryData(hash);
       setSharedData(decoded);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to decode shared data");
+      setError(errorMessage(e, "Failed to decode shared data"));
     }
   }, []);
 
@@ -118,7 +119,7 @@ export function Page() {
       // Open the saved document directly - the library route ignores ?id=.
       router.push(`/tools/binary-rom-editor/edit?id=${doc.id}`);
     } catch (e) {
-      showToast(e instanceof Error ? e.message : "Failed to save", "error");
+      showToast(errorMessage(e, "Failed to save"), "error");
     } finally {
       setIsSaving(false);
     }

@@ -39,6 +39,7 @@ import {
   getNavDataBytes,
   isFromBinaryEditor,
 } from "@/core/lib/rom/handoff";
+import { errorMessage } from "@/core/lib/errors";
 
 type WizardStep = 1 | 2 | 3;
 
@@ -247,7 +248,7 @@ export function Page() {
         height: example.suggestedHeight,
       }));
     } catch (e) {
-      setUploadError(e instanceof Error ? e.message : "Failed to load example file");
+      setUploadError(errorMessage(e, "Failed to load example file"));
     }
   }, []);
 
@@ -276,7 +277,7 @@ export function Page() {
           router.push("/tools/character-rom-editor");
         }
       } catch (e) {
-        setSaveError(e instanceof Error ? e.message : "Failed to save character set");
+        setSaveError(errorMessage(e, "Failed to save character set"));
       } finally {
         setSaving(false);
       }

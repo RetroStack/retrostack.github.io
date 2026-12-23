@@ -29,6 +29,7 @@ import {
   isValidPsfFile,
   getPsfFontInfo,
 } from "@/tools/character-editor/lib/import/psfImport";
+import { errorMessage } from "@/core/lib/errors";
 
 type WizardStep = 1 | 2 | 3;
 
@@ -125,7 +126,7 @@ export function Page() {
       setOptions((prev) => ({ ...prev, ...read.options }));
       setName(read.name);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to parse PSF file");
+      setError(errorMessage(e, "Failed to parse PSF file"));
       setFont(null);
     } finally {
       setLoading(false);
@@ -169,7 +170,7 @@ export function Page() {
           router.push("/tools/character-rom-editor");
         }
       } catch (e) {
-        setSaveError(e instanceof Error ? e.message : "Failed to save character set");
+        setSaveError(errorMessage(e, "Failed to save character set"));
       } finally {
         setSaving(false);
       }

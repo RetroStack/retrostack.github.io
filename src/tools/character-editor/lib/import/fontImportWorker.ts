@@ -61,6 +61,7 @@ export type WorkerResponse =
 import type { Font as OpenTypeFont } from "opentype.js";
 import { fontReadError, isUnreadableFont, parsableFontBytes } from "@/tools/character-editor/lib/import/fontBytes";
 import { getFontFamilyName, type FontNameTable } from "./fontImportUtils";
+import { errorMessage } from "@/core/lib/errors";
 
 // Track cancelled job IDs
 const cancelledJobs = new Set<string>();
@@ -190,7 +191,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest | { type: "cancel"; id
       self.postMessage({
         type: "error",
         id,
-        error: error instanceof Error ? error.message : "Unknown error",
+        error: errorMessage(error, "Unknown error"),
       } as WorkerErrorMessage);
     }
   }

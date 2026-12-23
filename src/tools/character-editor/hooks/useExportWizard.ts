@@ -50,6 +50,7 @@ import { triggerDownload } from "@/core/lib/download";
 import { buildRomExport, byteLayoutMismatch, byteLayoutOf, exportFilename, romExportProblem, sourceCodeText, toRomEntries, type ByteLayout } from "@/tools/character-editor/lib/exports/buildRomExport";
 import { calculateTotalSizeByMode } from "@/tools/character-editor/lib/exports/multiModes";
 import { isModeAvailable } from "@/tools/character-editor/lib/exports/multiValidation";
+import { errorMessage } from "@/core/lib/errors";
 
 /**
  * Options for useExportWizard hook
@@ -420,7 +421,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
           urlSyncRef.current.isUpdatingFromUrl = false;
         });
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Failed to initialize wizard");
+        setError(errorMessage(e, "Failed to initialize wizard"));
         urlSyncRef.current.isUpdatingFromUrl = false;
       } finally {
         setLoading(false);
@@ -729,7 +730,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
       options?.onExportComplete?.();
     } catch (e) {
       console.error("Export failed:", e);
-      toast.error(e instanceof Error ? e.message : "Failed to export");
+      toast.error(errorMessage(e, "Failed to export"));
     } finally {
       setExporting(false);
     }

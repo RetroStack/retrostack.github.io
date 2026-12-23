@@ -29,6 +29,7 @@ import {
   type CorruptionState,
   type CorruptionCallback,
 } from "@/core/lib/storage/corruption";
+import { errorMessage } from "@/core/lib/errors";
 
 /*
  * Corruption state and notifications come from the shared database opener's
@@ -251,7 +252,7 @@ export class CharacterStorage implements ICharacterSetStorage {
     } catch (error) {
       // Transaction creation failed - likely database corruption
       if (isCorruptionError(error)) {
-        const message = error instanceof Error ? error.message : "Failed to create transaction";
+        const message = errorMessage(error, "Failed to create transaction");
         sharedDatabaseCorruption.setCorrupted(message);
       }
       throw new Error("Failed to access database");
@@ -262,7 +263,7 @@ export class CharacterStorage implements ICharacterSetStorage {
       results = await promisifyRequest(transaction.objectStore(CHARACTER_EDITOR_STORE_NAME).getAll());
     } catch (error) {
       if (isCorruptionError(error)) {
-        const message = error instanceof Error ? error.message : "";
+        const message = errorMessage(error, "");
         sharedDatabaseCorruption.setCorrupted(message || "Failed to read character sets - database may be corrupted.");
       }
       throw error;

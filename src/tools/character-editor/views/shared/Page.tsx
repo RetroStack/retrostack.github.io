@@ -20,6 +20,7 @@ import { buildSharedSet, type SharedSet } from "@/tools/character-editor/lib/lib
 import { editHref, saveUnderFreeName } from "@/tools/character-editor/lib/library/setActions";
 import { useSharedAgentTools } from "@/tools/character-editor/views/shared/useSharedAgentTools";
 import { TextInput } from "@/core/components/TextInput";
+import { errorMessage } from "@/core/lib/errors";
 
 /**
  * A character set someone shared by link: a preview, and Save to Library.
@@ -65,7 +66,7 @@ export function Page() {
       setImportName(decoded.name);
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to decode shared character set");
+      setError(errorMessage(e, "Failed to decode shared character set"));
     } finally {
       setLoading(false);
     }
@@ -82,7 +83,7 @@ export function Page() {
       router.push(editHref(saved.id));
     } catch (e) {
       // The preview stays: the set loaded, and the save can be tried again.
-      const message = e instanceof Error ? e.message : "The character set could not be saved.";
+      const message = errorMessage(e, "The character set could not be saved.");
       setImportError(message);
       toast.error(message);
     } finally {

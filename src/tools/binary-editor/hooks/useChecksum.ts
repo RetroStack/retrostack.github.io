@@ -16,6 +16,7 @@ import {
   calculateRegionChecksum,
   verifyChecksum,
 } from "@/tools/binary-editor/lib/analysis/checksum";
+import { errorMessage } from "@/core/lib/errors";
 
 /**
  * Options for the useChecksum hook
@@ -127,7 +128,7 @@ export function useChecksum(options: UseChecksumOptions): UseChecksumResult {
       return result;
     } catch (err) {
       if (!abortRef.current) {
-        setError(err instanceof Error ? err.message : "Calculation failed");
+        setError(errorMessage(err, "Calculation failed"));
       }
       return null;
     } finally {
@@ -148,7 +149,7 @@ export function useChecksum(options: UseChecksumOptions): UseChecksumResult {
     try {
       return await calculateChecksum(dataRef.current, algorithm);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Calculation failed");
+      setError(errorMessage(err, "Calculation failed"));
       return null;
     }
   }, []);
@@ -170,7 +171,7 @@ export function useChecksum(options: UseChecksumOptions): UseChecksumResult {
       try {
         return await calculateRegionChecksum(dataRef.current, start, end, algorithm);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Calculation failed");
+        setError(errorMessage(err, "Calculation failed"));
         return null;
       }
     },

@@ -13,6 +13,7 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { Modal, ModalHeader, ModalContent, ModalActions } from "@/core/components/Modal";
+import { errorMessage } from "@/core/lib/errors";
 
 export interface SaveAsModalProps {
   /** Whether the modal is open */
@@ -82,7 +83,7 @@ export function SaveAsModal({ isOpen, onClose, currentName = "", onCheckNameExis
       await onSave(name.trim(), description.trim() || undefined);
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to save");
+      setError(errorMessage(e, "Failed to save"));
     } finally {
       setSaving(false);
     }

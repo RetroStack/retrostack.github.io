@@ -102,6 +102,7 @@ import { useDocumentAgentTools } from "@/tools/character-editor/views/edit/useDo
 import type { EditAgentState } from "@/tools/character-editor/views/edit/agentState";
 import { isImeComposing } from "@/core/lib/utils/composition";
 import { TextInput } from "@/core/components/TextInput";
+import { errorMessage } from "@/core/lib/errors";
 
 /** What leaving with unsaved changes asks, from the back button or an agent. */
 const LEAVE_WARNING = {
@@ -431,7 +432,7 @@ export function Page() {
       if (failure !== null) {
         openedIdRef.current = null;
         console.error(`[character-editor] character set "${id}" could not be opened:`, failure);
-        setError(failure instanceof Error ? failure.message : "Failed to load character set");
+        setError(errorMessage(failure, "Failed to load character set"));
       } else if (!loaded) {
         openedIdRef.current = null;
         setError("Character set not found");
@@ -604,7 +605,7 @@ export function Page() {
         return newId;
       } catch (e) {
         console.error("Failed to save as:", e);
-        const reason = e instanceof Error ? e.message : "Failed to save copy";
+        const reason = errorMessage(e, "Failed to save copy");
         if (onRefused) onRefused(reason);
         else toast.error(reason);
         return null;
@@ -728,7 +729,7 @@ export function Page() {
         return newId;
       } catch (e) {
         console.error("Failed to duplicate:", e);
-        const reason = e instanceof Error ? e.message : "Failed to duplicate character set";
+        const reason = errorMessage(e, "Failed to duplicate character set");
         if (onRefused) onRefused(reason);
         else toast.error(reason);
         return null;

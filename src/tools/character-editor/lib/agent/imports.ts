@@ -35,6 +35,7 @@ import { getDefaultTextImportOptions, parseTextToCharacters } from "@/tools/char
 import { importedSet } from "@/tools/character-editor/lib/library/newSets";
 import { CHARACTER_EDITOR_PATH, editHref, saveUnderFreeName } from "@/tools/character-editor/lib/library/setActions";
 import type { BitDirection, ByteOrder, Character, CharacterSet, CharacterSetConfig, CharacterSetOrigin, PaddingDirection } from "@/tools/character-editor/lib/types";
+import { errorMessage } from "@/core/lib/errors";
 
 /** The metadata step, previewing and where a save goes: what every import call carries. */
 export interface ImportCommonInput {
@@ -84,7 +85,7 @@ async function reading<T>(read: () => Promise<T> | T): Promise<T> {
     return await read();
   } catch (error) {
     if (error instanceof AgentToolError) throw error;
-    throw new AgentToolError("invalid-input", error instanceof Error ? error.message : String(error));
+    throw new AgentToolError("invalid-input", errorMessage(error));
   }
 }
 

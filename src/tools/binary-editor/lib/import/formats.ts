@@ -18,6 +18,7 @@ import { parseIntelHex, isIntelHex, IntelHexParseError, type IntelHexParseResult
 import { parseSRecord, isSRecord, SRecordParseError, type SRecordParseResult } from "./sRecord";
 import { parseCArray, isCArray, CArrayParseError, type CArrayParseResult } from "./cArray";
 import { parseAssembly, isAssembly, AssemblyParseError, type AssemblyParseResult } from "./assembly";
+import { errorMessage } from "@/core/lib/errors";
 
 /**
  * Supported import format IDs
@@ -338,7 +339,7 @@ export function describeImportError(e: unknown): ImportErrorInfo {
   if (e instanceof CArrayParseError) {
     return { message: e.message };
   }
-  return { message: e instanceof Error ? e.message : "Failed to parse file" };
+  return { message: errorMessage(e, "Failed to parse file") };
 }
 
 /**

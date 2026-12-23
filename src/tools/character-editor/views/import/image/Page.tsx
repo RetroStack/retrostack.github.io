@@ -35,6 +35,7 @@ import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigatio
 import { importImage } from "@/tools/character-editor/lib/agent/imports";
 import { IMPORT_IMAGE_SPECS } from "@/tools/character-editor/lib/agent/specs";
 import { imageConfig, imageFileProblem, readImageFile } from "@/tools/character-editor/lib/import/importFiles";
+import { errorMessage } from "@/core/lib/errors";
 
 type WizardStep = 1 | 2 | 3;
 
@@ -251,7 +252,7 @@ export function Page() {
     } catch (e) {
       // Nothing to show of a file that could not be read.
       setPreviewUrl(null);
-      setError(e instanceof Error ? e.message : "Failed to load image");
+      setError(errorMessage(e, "Failed to load image"));
     } finally {
       setLoading(false);
     }
@@ -373,7 +374,7 @@ export function Page() {
           router.push("/tools/character-rom-editor");
         }
       } catch (e) {
-        setSaveError(e instanceof Error ? e.message : "Failed to save character set");
+        setSaveError(errorMessage(e, "Failed to save character set"));
       } finally {
         setSaving(false);
       }

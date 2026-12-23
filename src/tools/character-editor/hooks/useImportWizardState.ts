@@ -14,6 +14,7 @@ import { useToolEditorReturn } from "@/core/hooks/useToolContext";
 import { importedSet } from "@/tools/character-editor/lib/library/newSets";
 import { saveUnderFreeName } from "@/tools/character-editor/lib/library/setActions";
 import { CharacterSetConfig, Character, CharacterSet, CharacterSetOrigin } from "@/tools/character-editor/lib/types";
+import { errorMessage } from "@/core/lib/errors";
 
 export type WizardStep = 1 | 2 | 3;
 
@@ -186,7 +187,7 @@ export function useImportWizardState(options: UseImportWizardStateOptions): UseI
           router.push("/tools/character-rom-editor");
         }
       } catch (e) {
-        setSaveError(e instanceof Error ? e.message : "Failed to save character set");
+        setSaveError(errorMessage(e, "Failed to save character set"));
       } finally {
         setSaving(false);
       }

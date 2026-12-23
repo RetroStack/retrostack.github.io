@@ -37,6 +37,7 @@ import { importFont } from "@/tools/character-editor/lib/agent/imports";
 import { IMPORT_FONT_SPECS } from "@/tools/character-editor/lib/agent/specs";
 import { fontConfig, fontFileProblem } from "@/tools/character-editor/lib/import/importFiles";
 import { CHARACTER_RANGE_PRESETS } from "@/tools/character-editor/lib/presets";
+import { errorMessage } from "@/core/lib/errors";
 
 type WizardStep = 1 | 2 | 3;
 
@@ -192,7 +193,7 @@ export function Page() {
             return;
           }
 
-          const message = e instanceof Error ? e.message : "Failed to parse font";
+          const message = errorMessage(e, "Failed to parse font");
 
           if (message === "Cancelled") {
             return;
@@ -280,7 +281,7 @@ export function Page() {
           router.push("/tools/character-rom-editor");
         }
       } catch (e) {
-        setSaveError(e instanceof Error ? e.message : "Failed to save character set");
+        setSaveError(errorMessage(e, "Failed to save character set"));
       } finally {
         setSaving(false);
       }

@@ -15,6 +15,7 @@ import {
   decompressData,
   getUrlLengthStatus,
 } from "@/core/lib/storage/sharingUtils";
+import { errorMessage } from "@/core/lib/errors";
 
 // Re-export shared utilities for convenience
 export {
@@ -254,6 +255,6 @@ export function shareLink(name: string, description: string, characters: Charact
     }
     return { url, error: null };
   } catch (e) {
-    return { url: null, error: e instanceof Error ? e.message : "Failed to generate share URL" };
+    return { url: null, error: errorMessage(e, "Failed to generate share URL") };
   }
 }

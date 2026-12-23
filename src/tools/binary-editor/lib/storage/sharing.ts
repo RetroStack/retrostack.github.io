@@ -15,6 +15,7 @@ import {
   getUrlLengthStatus,
   type UrlLengthStatus,
 } from "@/core/lib/storage/sharingUtils";
+import { errorMessage } from "@/core/lib/errors";
 
 // Re-export shared utilities for convenience
 export {
@@ -136,7 +137,7 @@ export function decodeBinaryData(encoded: string): SharedBinaryData {
     if (error instanceof Error && error.message.includes("Invalid share format")) {
       throw error;
     }
-    throw new Error(`Failed to decode shared binary: ${error instanceof Error ? error.message : "Unknown error"}`);
+    throw new Error(`Failed to decode shared binary: ${errorMessage(error, "Unknown error")}`);
   }
 }
 
@@ -156,7 +157,7 @@ export function shareLink(name: string, data: Uint8Array, description = ""): { u
     }
     return { url, error: null, status };
   } catch (e) {
-    return { url: null, error: e instanceof Error ? e.message : "Failed to generate share URL", status: null };
+    return { url: null, error: errorMessage(e, "Failed to generate share URL"), status: null };
   }
 }
 

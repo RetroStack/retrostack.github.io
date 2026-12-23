@@ -20,6 +20,7 @@ import { useState, useCallback, useEffect, useMemo } from "react";
 import type { CharacterSetNote } from "@/tools/character-editor/lib/types";
 import type { ICharacterSetStorage } from "@/tools/character-editor/lib/storage/interfaces";
 import { characterStorage } from "@/tools/character-editor/lib/storage/storage";
+import { errorMessage } from "@/core/lib/errors";
 
 export interface UseNotesOptions {
   /** Character set ID to manage notes for */
@@ -83,7 +84,7 @@ export function useNotes(options: UseNotesOptions): UseNotesResult {
       setNotes(sorted);
     } catch (e) {
       console.error("Failed to load notes:", e);
-      setError(e instanceof Error ? e.message : "Failed to load notes");
+      setError(errorMessage(e, "Failed to load notes"));
       setNotes([]);
     } finally {
       setLoading(false);
@@ -114,7 +115,7 @@ export function useNotes(options: UseNotesOptions): UseNotesResult {
         return true;
       } catch (e) {
         console.error("Failed to add note:", e);
-        setError(e instanceof Error ? e.message : "Failed to add note");
+        setError(errorMessage(e, "Failed to add note"));
         return false;
       }
     },
@@ -140,7 +141,7 @@ export function useNotes(options: UseNotesOptions): UseNotesResult {
         return true;
       } catch (e) {
         console.error("Failed to update note:", e);
-        setError(e instanceof Error ? e.message : "Failed to update note");
+        setError(errorMessage(e, "Failed to update note"));
         return false;
       }
     },
@@ -161,7 +162,7 @@ export function useNotes(options: UseNotesOptions): UseNotesResult {
         return true;
       } catch (e) {
         console.error("Failed to delete note:", e);
-        setError(e instanceof Error ? e.message : "Failed to delete note");
+        setError(errorMessage(e, "Failed to delete note"));
         return false;
       }
     },

@@ -30,6 +30,7 @@ import {
   deserializeCharacterSet,
   serializeCharacterSet,
 } from "@/tools/character-editor/lib/import/binary";
+import { errorMessage } from "@/core/lib/errors";
 
 /**
  * Options for useCharacterLibrary hook
@@ -133,7 +134,7 @@ export function useCharacterLibrary(
       const sizes = await storage.getAvailableSizes();
       setAvailableSizes(sizes);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load library");
+      setError(errorMessage(e, "Failed to load library"));
     } finally {
       setLoading(false);
     }
@@ -173,7 +174,7 @@ export function useCharacterLibrary(
         await refresh();
         return id;
       } catch (e) {
-        throw new Error(e instanceof Error ? e.message : "Failed to save character set");
+        throw new Error(errorMessage(e, "Failed to save character set"));
       }
     },
     [storage, refresh],
@@ -203,7 +204,7 @@ export function useCharacterLibrary(
         await refresh();
         return id;
       } catch (e) {
-        throw new Error(e instanceof Error ? e.message : "Failed to save character set");
+        throw new Error(errorMessage(e, "Failed to save character set"));
       }
     },
     [storage, refresh],
@@ -228,7 +229,7 @@ export function useCharacterLibrary(
         await storage.save(updated);
         await refresh();
       } catch (e) {
-        throw new Error(e instanceof Error ? e.message : "Failed to rename character set");
+        throw new Error(errorMessage(e, "Failed to rename character set"));
       }
     },
     [storage, refresh],
@@ -253,7 +254,7 @@ export function useCharacterLibrary(
         await storage.save(updated);
         await refresh();
       } catch (e) {
-        throw new Error(e instanceof Error ? e.message : "Failed to update metadata");
+        throw new Error(errorMessage(e, "Failed to update metadata"));
       }
     },
     [storage, refresh],
@@ -272,7 +273,7 @@ export function useCharacterLibrary(
         });
         await refresh();
       } catch (e) {
-        throw new Error(e instanceof Error ? e.message : "Failed to delete character set");
+        throw new Error(errorMessage(e, "Failed to delete character set"));
       }
     },
     [storage, snapshotStorage, refresh],
@@ -285,7 +286,7 @@ export function useCharacterLibrary(
         await storage.togglePinned(id);
         await refresh();
       } catch (e) {
-        throw new Error(e instanceof Error ? e.message : "Failed to toggle pinned state");
+        throw new Error(errorMessage(e, "Failed to toggle pinned state"));
       }
     },
     [storage, refresh],

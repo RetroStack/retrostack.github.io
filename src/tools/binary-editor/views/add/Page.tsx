@@ -16,6 +16,7 @@ import { copySources, createdDocument, fileSizeProblem, filledBytes, MAX_NEW_FIL
 import type { SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
 import { useAddAgentTools } from "@/tools/binary-editor/views/add/useAddAgentTools";
 import { TextInput, textInputClasses } from "@/core/components/TextInput";
+import { errorMessage } from "@/core/lib/errors";
 
 type SourceMode = "empty" | "copy";
 type WizardStep = 1 | 2 | 3;
@@ -180,7 +181,7 @@ export function Page() {
       await library.save(newDoc);
       router.push(`/tools/binary-rom-editor/edit?id=${newDoc.id}`);
     } catch (e) {
-      setSaveError(e instanceof Error ? e.message : "Failed to save document");
+      setSaveError(errorMessage(e, "Failed to save document"));
     } finally {
       setSaving(false);
     }
