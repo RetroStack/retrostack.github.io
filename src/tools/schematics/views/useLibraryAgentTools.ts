@@ -28,6 +28,7 @@ import {
   type ProjectSortField,
 } from "@/tools/schematics/lib/library/filters";
 import type { ProjectListItem } from "@/tools/schematics/lib/library/projectItems";
+import { orNull, resolveByIdOrName } from "@/core/agent/lib/lookup";
 
 export interface KicadLibraryAgentState {
   items: ProjectListItem[];
@@ -103,22 +104,9 @@ export function useLibraryAgentTools(state: KicadLibraryAgentState): void {
   };
 
   /** A project by its id, or by its exact name when exactly one project has it. */
-  const find = (ref: string) => {
-    const items = projects();
-    const byId = items.find((item) => item.id === ref);
-    if (byId) return byId;
-    const named = items.filter((item) => item.name.trim().toLowerCase() === ref.trim().toLowerCase());
-    if (named.length === 1) return named[0];
-    if (named.length > 1) throw new AgentToolError("invalid-input", `${named.length} projects are named "${ref}"; give one of their ids: ${named.map((item) => item.id).join(", ")}.`);
-    throw new AgentToolError("not-found", `No project has the id or name "${ref}" (see kicad_list_projects).`);
-  };
-  const findOrNull = (ref: string) => {
-    try {
-      return find(ref);
-    } catch {
-      return null;
-    }
-  };
+  const find = (ref: string) =>
+    resolveByIdOrName(projects(), ref, { id: (item) => item.id, name: (item) => item.name, one: "project", many: "projects", listTool: "kicad_list_projects" });
+  const findOrNull = (ref: string) => orNull(() => find(ref));
 
   const imported = (id: string, verb: string) => {
     const item = find(id);

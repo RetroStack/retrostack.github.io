@@ -44,6 +44,7 @@ import {
 import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
 import type { DocumentOrigin, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
 import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
+import { orNull, resolveByIdOrName } from "@/core/agent/lib/lookup";
 
 export interface BinaryLibraryAgentState {
   library: UseBinaryLibraryResult;
@@ -123,22 +124,9 @@ export function useLibraryAgentTools(state: BinaryLibraryAgentState): void {
   };
 
   /** A document by its id, or by its exact name when one document has it. */
-  const find = (ref: string) => {
-    const docs = documents();
-    const byId = docs.find((doc) => doc.metadata.id === ref);
-    if (byId) return byId;
-    const named = docs.filter((doc) => doc.metadata.name.trim().toLowerCase() === ref.trim().toLowerCase());
-    if (named.length === 1) return named[0]!;
-    if (named.length > 1) throw new AgentToolError("invalid-input", `${named.length} documents are named "${ref}"; give one of their ids: ${named.map((doc) => doc.metadata.id).join(", ")}.`);
-    throw new AgentToolError("not-found", `No document has the id or name "${ref}" (see binrom_list_documents).`);
-  };
-  const findOrNull = (ref: string) => {
-    try {
-      return find(ref);
-    } catch {
-      return null;
-    }
-  };
+  const find = (ref: string) =>
+    resolveByIdOrName(documents(), ref, { id: (doc) => doc.metadata.id, name: (doc) => doc.metadata.name, one: "document", many: "documents", listTool: "binrom_list_documents" });
+  const findOrNull = (ref: string) => orNull(() => find(ref));
   /** A document the card lets the user change: not a character ROM, and for its details not a built-in. */
   const changeable = (doc: SerializedBinaryDocument, details: boolean) => {
     if (latest.current.library.isCharacterRom(doc)) throw new AgentToolError("conflict", `"${doc.metadata.name}" is a character ROM; change it in the Character Editor.`);

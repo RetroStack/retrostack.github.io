@@ -6,7 +6,6 @@
  * @module tools/character-editor/lib/agent/library
  */
 
-import { AgentToolError } from "@/core/agent/lib/registry";
 import {
   createEmptyFilterState,
   filterAndSortCharacterSets,
@@ -24,6 +23,7 @@ import {
   type SortField,
 } from "@/tools/character-editor/lib/library/filters";
 import { getCharacterCount, type SerializedCharacterSet } from "@/tools/character-editor/lib/types";
+import { resolveByIdOrName } from "@/core/agent/lib/lookup";
 
 export interface QueryInput {
   clearFilters?: boolean;
@@ -65,12 +65,7 @@ export function applyQuery(current: LibraryFilterState, query: QueryInput): Libr
 
 /** A set by its id, or by its exact name when one set has it. `listTool` is the tool on the page that lists them. */
 export function findSet(all: readonly SerializedCharacterSet[], ref: string, listTool = "charrom_list_sets"): SerializedCharacterSet {
-  const byId = all.find((set) => set.metadata.id === ref);
-  if (byId) return byId;
-  const named = all.filter((set) => set.metadata.name.trim().toLowerCase() === ref.trim().toLowerCase());
-  if (named.length === 1) return named[0]!;
-  if (named.length > 1) throw new AgentToolError("invalid-input", `${named.length} sets are named "${ref}"; give one of their ids: ${named.map((set) => set.metadata.id).join(", ")}.`);
-  throw new AgentToolError("not-found", `No character set has the id or name "${ref}" (see ${listTool}).`);
+  return resolveByIdOrName(all, ref, { id: (set) => set.metadata.id, name: (set) => set.metadata.name, one: "character set", many: "sets", listTool });
 }
 
 /** A set as list and view calls return it. */

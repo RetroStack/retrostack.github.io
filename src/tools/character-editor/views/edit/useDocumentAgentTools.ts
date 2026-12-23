@@ -20,6 +20,7 @@ import { EDIT_DOCUMENT_SPECS } from "@/tools/character-editor/lib/agent/specs";
 import { CHARACTER_EDITOR_PATH, editHref, exportHref, metadataFromEdit } from "@/tools/character-editor/lib/library/setActions";
 import { shareLink } from "@/tools/character-editor/lib/storage/sharing";
 import { openSet, type EditAgentState } from "@/tools/character-editor/views/edit/agentState";
+import { orNull, resolveByIdOrName, watchForNewEntry } from "@/core/agent/lib/lookup";
 
 export function useDocumentAgentTools(state: EditAgentState): void {
   const latest = useRef(state);
@@ -49,22 +50,9 @@ export function useDocumentAgentTools(state: EditAgentState): void {
     openSet(latest.current);
     return ctx.waitFor(() => !latest.current[list].loading, { what: `the ${list}` });
   };
-  const snapshot = (ref: string) => {
-    const { snapshots } = latest.current.snapshots;
-    const byId = snapshots.find((entry) => entry.id === ref);
-    const byName = snapshots.filter((entry) => entry.name.trim().toLowerCase() === ref.trim().toLowerCase());
-    if (!byId && byName.length > 1) throw new AgentToolError("invalid-input", `${byName.length} snapshots are named "${ref}"; give one of their ids: ${byName.map((entry) => entry.id).join(", ")}.`);
-    const found = byId ?? byName[0];
-    if (!found) throw new AgentToolError("not-found", `No snapshot has the id or name "${ref}" (see charrom_list_snapshots).`);
-    return found;
-  };
-  const snapshotOrNull = (ref: string) => {
-    try {
-      return snapshot(ref);
-    } catch {
-      return null;
-    }
-  };
+  const snapshot = (ref: string) =>
+    resolveByIdOrName(latest.current.snapshots.snapshots, ref, { id: (entry) => entry.id, name: (entry) => entry.name, one: "snapshot", many: "snapshots", listTool: "charrom_list_snapshots" });
+  const snapshotOrNull = (ref: string) => orNull(() => snapshot(ref));
   const note = (id: string) => {
     const found = latest.current.notes.notes.find((entry) => entry.id === id);
     if (!found) throw new AgentToolError("not-found", `No note has the id "${id}" (see charrom_list_notes).`);
@@ -186,10 +174,9 @@ export function useDocumentAgentTools(state: EditAgentState): void {
       charrom_create_snapshot: async ({ name }, ctx) => {
         await loaded(ctx, "snapshots");
         if (latest.current.snapshots.isAtCapacity) throw new AgentToolError("conflict", `The set has its ${latest.current.snapshots.maxSnapshots} snapshots; delete one first.`);
-        const before = new Set(latest.current.snapshots.snapshots.map((entry) => entry.id));
+        const added = watchForNewEntry(() => latest.current.snapshots.snapshots);
         if (!(await latest.current.actions.createSnapshot(name))) return failed("save the snapshot");
-        await ctx.waitFor(() => latest.current.snapshots.snapshots.some((entry) => !before.has(entry.id)), { what: "the new snapshot" });
-        return { id: latest.current.snapshots.snapshots.find((entry) => !before.has(entry.id))!.id, name };
+        return { id: (await added(ctx, "the new snapshot")).id, name };
       },
       // All of the characters or some of them, it is one step of the history, so nothing is asked.
       charrom_restore_snapshot: async ({ id, indices }, ctx) => {
@@ -236,10 +223,9 @@ export function useDocumentAgentTools(state: EditAgentState): void {
           if (!(await latest.current.notes.updateNote(id, text.trim()))) return failed("change the note");
           return { id, text: text.trim() };
         }
-        const before = new Set(latest.current.notes.notes.map((entry) => entry.id));
+        const added = watchForNewEntry(() => latest.current.notes.notes);
         if (!(await latest.current.notes.addNote(text.trim()))) return failed("add the note");
-        await ctx.waitFor(() => latest.current.notes.notes.some((entry) => !before.has(entry.id)), { what: "the new note" });
-        return { id: latest.current.notes.notes.find((entry) => !before.has(entry.id))!.id, text: text.trim() };
+        return { id: (await added(ctx, "the new note")).id, text: text.trim() };
       },
       charrom_delete_note: {
         run: async ({ id }, ctx) => {

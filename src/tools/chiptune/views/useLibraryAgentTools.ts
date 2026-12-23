@@ -27,6 +27,7 @@ import {
   type SongSortField,
 } from "@/tools/chiptune/lib/library/filters";
 import type { SongListItem } from "@/tools/chiptune/lib/library/listItem";
+import { orNull, resolveByIdOrName } from "@/core/agent/lib/lookup";
 
 export interface LibraryAgentState {
   songs: SongListItem[];
@@ -84,22 +85,9 @@ export function useLibraryAgentTools(state: LibraryAgentState): void {
   });
 
   /** A song by its id, or by its exact name when exactly one song has it. */
-  const find = (ref: string) => {
-    const { songs } = latest.current;
-    const byId = songs.find((item) => item.id === ref);
-    if (byId) return byId;
-    const named = songs.filter((item) => item.name.trim().toLowerCase() === ref.trim().toLowerCase());
-    if (named.length === 1) return named[0];
-    if (named.length > 1) throw new AgentToolError("invalid-input", `${named.length} songs are named "${ref}"; give one of their ids: ${named.map((item) => item.id).join(", ")}.`);
-    throw new AgentToolError("not-found", `No song has the id or name "${ref}" (see chiptune_list_songs).`);
-  };
-  const findOrNull = (ref: string) => {
-    try {
-      return find(ref);
-    } catch {
-      return null;
-    }
-  };
+  const find = (ref: string) =>
+    resolveByIdOrName(latest.current.songs, ref, { id: (item) => item.id, name: (item) => item.name, one: "song", many: "songs", listTool: "chiptune_list_songs" });
+  const findOrNull = (ref: string) => orNull(() => find(ref));
 
   useAgentTools(
     LIBRARY_SPECS,

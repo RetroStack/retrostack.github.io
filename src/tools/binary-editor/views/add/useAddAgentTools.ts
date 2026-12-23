@@ -14,6 +14,7 @@ import { binromGoToBinding } from "@/tools/binary-editor/lib/agent/navigation";
 import { ADD_SPECS } from "@/tools/binary-editor/lib/agent/specs";
 import { BINARY_EDITOR_PATH } from "@/tools/binary-editor/lib/library/documentActions";
 import { copySources, createdDocument, filledBytes } from "@/tools/binary-editor/lib/library/newDocuments";
+import { resolveByIdOrName } from "@/core/agent/lib/lookup";
 
 export interface AddAgentState {
   library: UseBinaryLibraryResult;
@@ -54,12 +55,14 @@ export function useAddAgentTools(state: AddAgentState): void {
         let data: Uint8Array;
         if (copyFrom !== undefined) {
           if (size !== undefined || fill !== undefined) throw new AgentToolError("invalid-input", "A copy takes its size and bytes from its source; leave out size and fill.");
-          const candidates = sources();
-          const byId = candidates.find((doc) => doc.metadata.id === copyFrom);
-          const named = candidates.filter((doc) => doc.metadata.name.trim().toLowerCase() === copyFrom.trim().toLowerCase());
-          if (!byId && named.length > 1) throw new AgentToolError("invalid-input", `${named.length} documents are named "${copyFrom}"; give one of their ids: ${named.map((doc) => doc.metadata.id).join(", ")}.`);
-          const source = byId ?? named[0];
-          if (!source) throw new AgentToolError("not-found", `No document to copy has the id or name "${copyFrom}" (see binrom_list_copy_sources; character ROMs are copied with binrom_duplicate_document).`);
+          const source = resolveByIdOrName(sources(), copyFrom, {
+            id: (doc) => doc.metadata.id,
+            name: (doc) => doc.metadata.name,
+            one: "document",
+            many: "documents",
+            listTool: "binrom_list_copy_sources",
+            missing: (ref) => `No document to copy has the id or name "${ref}" (see binrom_list_copy_sources; character ROMs are copied with binrom_duplicate_document).`,
+          });
           const loaded = await library.getById(source.metadata.id);
           if (!loaded) throw new AgentToolError("not-found", "Failed to load source document");
           data = new Uint8Array(loaded.data);

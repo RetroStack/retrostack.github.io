@@ -32,6 +32,7 @@ import { bytesFromClipboardText, hexForClipboard } from "@/tools/binary-editor/l
 import { navigateToCharacterEditor } from "@/tools/binary-editor/lib/utils/crossNavigation";
 import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
 import { MAX_FILE_SIZE, SESSION_TRANSFER_LIMIT } from "@/tools/binary-editor/lib/storage/keys";
+import { orNull, resolveByIdOrName, watchForNewEntry } from "@/core/agent/lib/lookup";
 
 export interface EditAgentState {
   editor: UseBinaryEditorResult;
@@ -118,22 +119,9 @@ export function useEditAgentTools(state: EditAgentState): void {
     }
     return document!;
   };
-  const snapshot = (ref: string) => {
-    const { snapshots } = latest.current.snapshots;
-    const byId = snapshots.find((entry) => entry.id === ref);
-    const named = snapshots.filter((entry) => entry.name.trim().toLowerCase() === ref.trim().toLowerCase());
-    if (!byId && named.length > 1) throw new AgentToolError("invalid-input", `${named.length} snapshots are named "${ref}"; give one of their ids: ${named.map((entry) => entry.id).join(", ")}.`);
-    const found = byId ?? named[0];
-    if (!found) throw new AgentToolError("not-found", `No snapshot has the id or name "${ref}" (see binrom_list_snapshots).`);
-    return found;
-  };
-  const snapshotOrNull = (ref: string) => {
-    try {
-      return snapshot(ref);
-    } catch {
-      return null;
-    }
-  };
+  const snapshot = (ref: string) =>
+    resolveByIdOrName(latest.current.snapshots.snapshots, ref, { id: (entry) => entry.id, name: (entry) => entry.name, one: "snapshot", many: "snapshots", listTool: "binrom_list_snapshots" });
+  const snapshotOrNull = (ref: string) => orNull(() => snapshot(ref));
   const loadedSnapshots = (ctx: { waitFor(predicate: () => boolean, options?: { what?: string }): Promise<void> }) => {
     editor();
     return ctx.waitFor(() => !latest.current.snapshots.loading, { what: "the snapshots" });
@@ -485,10 +473,9 @@ export function useEditAgentTools(state: EditAgentState): void {
         await loadedSnapshots(ctx);
         if (latest.current.snapshots.isAtCapacity) throw new AgentToolError("conflict", `The document has its ${latest.current.snapshots.maxSnapshots} snapshots; delete one first.`);
         // The new one is the one that was not there before: an older snapshot may have its name.
-        const before = new Set(latest.current.snapshots.snapshots.map((entry) => entry.id));
+        const added = watchForNewEntry(() => latest.current.snapshots.snapshots);
         if (!(await latest.current.actions.createSnapshot(name, description))) return failed("create the snapshot");
-        await ctx.waitFor(() => latest.current.snapshots.snapshots.some((entry) => !before.has(entry.id)), { what: "the new snapshot" });
-        return { id: latest.current.snapshots.snapshots.find((entry) => !before.has(entry.id))!.id, name };
+        return { id: (await added(ctx, "the new snapshot")).id, name };
       },
       binrom_restore_snapshot: async ({ id }, ctx) => {
         await loadedSnapshots(ctx);

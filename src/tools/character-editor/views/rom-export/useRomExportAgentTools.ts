@@ -22,6 +22,7 @@ import { getDefaultLayoutOptions, type LayoutOptions } from "@/tools/character-e
 import { isModeAvailable } from "@/tools/character-editor/lib/exports/multiValidation";
 import type { WizardStep } from "@/tools/character-editor/lib/exports/wizardTypes";
 import { bytesPerCharacter } from "@/tools/character-editor/lib/types";
+import { findSet } from "@/tools/character-editor/lib/agent/library";
 
 /** The fields each layout's options panel offers. */
 const LAYOUT_FIELDS: Record<(typeof AGENT_LAYOUT_MODES)[number], readonly string[]> = {
@@ -60,15 +61,7 @@ export function useRomExportAgentTools(wizard: UseExportWizardReturn): void {
   };
 
   /** A library set by id, or by its exact name when one set has it. */
-  const librarySet = (ref: string) => {
-    const sets = latest.current.library.characterSets;
-    const byId = sets.find((set) => set.metadata.id === ref);
-    if (byId) return byId;
-    const named = sets.filter((set) => set.metadata.name.trim().toLowerCase() === ref.trim().toLowerCase());
-    if (named.length === 1) return named[0]!;
-    if (named.length > 1) throw new AgentToolError("invalid-input", `${named.length} sets are named "${ref}"; give one of their ids: ${named.map((set) => set.metadata.id).join(", ")}.`);
-    throw new AgentToolError("not-found", `No character set has the id or name "${ref}" (see romexport_list_roms).`);
-  };
+  const librarySet = (ref: string) => findSet(latest.current.library.characterSets, ref, "romexport_list_roms");
   /** A chosen ROM by id or exact name. */
   const chosen = (ref: string) => {
     const rom = current().roms.find((candidate) => candidate.id === ref || candidate.name.trim().toLowerCase() === ref.trim().toLowerCase());

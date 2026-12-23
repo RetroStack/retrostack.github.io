@@ -25,6 +25,7 @@ import { applyQuery, describeSet, FILTER_FIELDS, findSet, listSets } from "@/too
 import type { LibraryFilterState, SortField } from "@/tools/character-editor/lib/library/filters";
 import { duplicateSet, editHref, exportHref, metadataFromEdit } from "@/tools/character-editor/lib/library/setActions";
 import type { SerializedCharacterSet } from "@/tools/character-editor/lib/types";
+import { orNull } from "@/core/agent/lib/lookup";
 
 export interface CharacterLibraryAgentState {
   library: UseCharacterLibraryResult;
@@ -52,13 +53,7 @@ export function useLibraryAgentTools(state: CharacterLibraryAgentState): void {
   };
 
   const find = (ref: string) => findSet(sets(), ref);
-  const findOrNull = (ref: string) => {
-    try {
-      return find(ref);
-    } catch {
-      return null;
-    }
-  };
+  const findOrNull = (ref: string) => orNull(() => find(ref));
 
   useAgentTools(
     LIBRARY_SPECS,

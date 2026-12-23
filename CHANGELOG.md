@@ -2662,3 +2662,9 @@ Landed early, as the part needed before Phase 2:
   its Configure step, what it says of a font) given to one
   `BitmapFontImportPage`. Both pages produce the same markup as
   before at every step.
+- Agent tools find an item by its id or its name through one
+  function, `resolveByIdOrName` in `core/agent/lib/lookup`, where
+  eight bindings each wrote the lookup out with the same messages;
+  `orNull` and `watchForNewEntry` replace six try-or-null wrappers
+  and three waits for a newly made snapshot or note. What an agent
+  is told is unchanged.
