@@ -49,7 +49,8 @@ export async function callAgentTool(page: Page, name: string, input: Record<stri
       const tool = (await context.getTools()).find((candidate) => candidate.name === toolName);
       if (!tool) throw new Error(`No agent tool named ${toolName}`);
       const text = await context.executeTool(tool, JSON.stringify(args));
-      return text === null ? { ok: false } : JSON.parse(text);
+      // A tool that answers nothing is a fault of its own, told apart from one that answered "not ok".
+      return text === null ? { ok: false, error: { code: "null-result", message: `${toolName} returned nothing` } } : JSON.parse(text);
     },
     [name, input] as const,
   );

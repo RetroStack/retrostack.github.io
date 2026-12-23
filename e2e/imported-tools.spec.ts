@@ -66,6 +66,7 @@ test.describe("Imported tools", () => {
 
     await ide.goto(page);
     await expect(ide.editor(page)).toBeVisible();
-    expect(["Ready", "Running", "Paused"]).toContain(await ide.runState(page));
+    // Polled: the status bar is drawn a moment after the editor is.
+    await expect.poll(() => ide.runState(page)).not.toBe("unknown");
   });
 });

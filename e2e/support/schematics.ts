@@ -45,25 +45,26 @@ export async function search(page: Page, query: string): Promise<void> {
 /** Clicks the schematic canvas a few pixels below its centre, where a located pin lies. */
 export async function clickNearCentre(page: Page, modifiers: ("Shift" | "ControlOrMeta")[] = []): Promise<void> {
   const canvas = schematicCanvas(page);
-  const box = (await canvas.boundingBox())!;
-  await canvas.click({ position: { x: box.width / 2, y: box.height / 2 + 3 }, modifiers });
+  const area = await box(canvas);
+  await canvas.click({ position: { x: area.width / 2, y: area.height / 2 + 3 }, modifiers });
 }
 
 /** Moves the pointer to the centre of a view, where a located pin is shown, or `dx` right and `dy` down from it. */
 export async function hoverCentre(page: Page, canvas: Locator, dx = 0, dy = 0): Promise<void> {
-  const box = (await canvas.boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2 + dx, box.y + box.height / 2 + dy);
+  const area = await box(canvas);
+  await page.mouse.move(area.x + area.width / 2 + dx, area.y + area.height / 2 + dy);
 }
 
 /** The tooltip at the centre of a view (or `dx`, `dy` from it), hovered afresh from a corner so it describes the view as it is now. */
 export async function centreText(page: Page, canvas: Locator, dx = 0, dy = 0): Promise<string> {
-  const box = (await canvas.boundingBox())!;
-  await page.mouse.move(box.x + 1, box.y + 1);
+  const area = await box(canvas);
+  await page.mouse.move(area.x + 1, area.y + 1);
   await hoverCentre(page, canvas, dx, dy);
   const tooltip = canvasTooltip(canvas);
   return (await tooltip.count()) ? ((await tooltip.textContent()) ?? "") : "";
 }
 
+/** Where an element is. One that is hidden has no box, and says so here by name, not as a null read further on. */
 export async function box(locator: Locator) {
   const found = await locator.boundingBox();
   if (!found) throw new Error(`${locator} has no box`);

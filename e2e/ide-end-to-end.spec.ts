@@ -126,6 +126,15 @@ test.describe("IDE assembly", () => {
   });
 });
 
+/*
+ * Three groups below boot a TRS-80, and skip without its ROMs. One notice says
+ * so for the file. Each group used to announce it for itself, in every worker
+ * and on every project, ten of which never run these cases.
+ */
+test.beforeAll(({}, workerInfo) => {
+  announceRomSkip("The IDE cases that boot a TRS-80: buffers, BASIC share links and the emulator", TRS80_ROMS, workerInfo);
+});
+
 /**
  * Everything below needs a machine that actually boots, so it needs ROMs.
  *
@@ -134,10 +143,6 @@ test.describe("IDE assembly", () => {
  * everything skipped looks exactly like one where everything passed.
  */
 test.describe("IDE buffers", () => {
-  test.beforeAll(() => {
-    announceRomSkip("IDE buffers", TRS80_ROMS);
-  });
-
   test("undo in the BASIC buffer does not bring the assembly program into it", async ({ page }, testInfo) => {
     chromiumOnly(testInfo, "booting the IDE is expensive");
     test.skip(!hasTrs80Roms(), "needs the TRS-80 Model 1 ROMs in public/roms/");
@@ -185,10 +190,6 @@ test.describe("IDE buffers", () => {
 });
 
 test.describe("IDE share links to a BASIC program", () => {
-  test.beforeAll(() => {
-    announceRomSkip("IDE share links to a BASIC program", TRS80_ROMS);
-  });
-
   test("a link to a BASIC program opens in the BASIC editor", async ({ page }, testInfo) => {
     chromiumOnly(testInfo, "booting the IDE is expensive");
     test.skip(!hasTrs80Roms(), "needs the TRS-80 Model 1 ROMs in public/roms/");
@@ -233,10 +234,6 @@ test.describe("IDE share links to a BASIC program", () => {
 });
 
 test.describe("IDE emulator", () => {
-  test.beforeAll(() => {
-    announceRomSkip("IDE emulator end-to-end", TRS80_ROMS);
-  });
-
   test("Build & Run reports that it is running", async ({ page }, testInfo) => {
     chromiumOnly(testInfo, "booting the IDE is expensive");
     test.skip(!hasTrs80Roms(), "needs the TRS-80 Model 1 ROMs in public/roms/");

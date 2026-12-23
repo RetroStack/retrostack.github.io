@@ -24,7 +24,8 @@ type Listed = { id: string; name: string; builtIn: boolean }[];
 
 async function listSongs(page: Page): Promise<Listed> {
   const call = await callAgentTool(page, "chiptune_list_songs");
-  expect(call.ok).toBe(true);
+  // The whole answer, so a refusal shows its code and message and not just "false".
+  expect(call).toMatchObject({ ok: true });
   return (call.result as { songs: Listed }).songs;
 }
 

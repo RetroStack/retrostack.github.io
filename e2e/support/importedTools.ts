@@ -1,6 +1,6 @@
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page, type WorkerInfo } from "@playwright/test";
 import { gotoSettled, settle } from "./settle";
 
 /**
@@ -62,9 +62,20 @@ export function hasTrs80Roms(): boolean {
  * `src/tools/ide/__tests__/rom-availability.test.ts`, which is the convention
  * this mirrors rather than inventing a second one.
  */
-export function announceRomSkip(what: string, needed: readonly string[]): void {
+export function announceRomSkip(what: string, needed: readonly string[], workerInfo: WorkerInfo): void {
+  // The cases this speaks for run on one project. The other ten never had them to skip.
+  if (workerInfo.project.name !== "chromium") return;
   const missing = needed.filter((f) => !hasRom(f));
   if (missing.length === 0) return;
+
+  // Once in a run, not once in every worker: the first to put the marker down
+  // speaks. Playwright empties the output folder when a run starts.
+  try {
+    mkdirSync(workerInfo.project.outputDir, { recursive: true });
+    writeFileSync(join(workerInfo.project.outputDir, `.rom-skip-${what.replace(/\W+/g, "-")}`), "", { flag: "wx" });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") return;
+  }
   console.warn(
     `\n[ROMs] "${what}" DID NOT RUN — missing ${missing.length} of ${needed.length}:\n` +
       missing.map((f) => `  - ${f}`).join("\n") +
@@ -438,12 +449,15 @@ export const ide = {
   /**
    * The status bar's run state. `StatusBar.tsx:26` renders exactly one of these
    * three words, so matching on them is stable without a test id.
+   *
+   * "unknown" when none of them is on the page. That used to read as "Ready",
+   * so a status bar that was missing, or not drawn yet, passed for an idle one.
    */
-  async runState(page: Page): Promise<"Ready" | "Running" | "Paused"> {
+  async runState(page: Page): Promise<"Ready" | "Running" | "Paused" | "unknown"> {
     for (const state of ["Running", "Paused", "Ready"] as const) {
       if ((await page.getByText(state, { exact: true }).count()) > 0) return state;
     }
-    return "Ready";
+    return "unknown";
   },
 
   /**
