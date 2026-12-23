@@ -164,26 +164,6 @@ export const UNIFIED_DIMENSION_PRESETS: DimensionPresetWithExamples[] = [
   },
 ];
 
-/**
- * Quick dimension presets for toolbar buttons
- * Subset of the most commonly used presets
- */
-export const QUICK_DIMENSION_PRESETS: DimensionPresetWithExamples[] = [
-  UNIFIED_DIMENSION_PRESETS.find((p) => p.label === "8x8")!,
-  UNIFIED_DIMENSION_PRESETS.find((p) => p.label === "8x16")!,
-  UNIFIED_DIMENSION_PRESETS.find((p) => p.label === "5x7")!,
-];
-
-/**
- * Font import dimension presets (with font size recommendations)
- */
-export const FONT_DIMENSION_PRESETS: DimensionPresetWithExamples[] = [
-  UNIFIED_DIMENSION_PRESETS.find((p) => p.label === "8x8")!,
-  UNIFIED_DIMENSION_PRESETS.find((p) => p.label === "8x16")!,
-  UNIFIED_DIMENSION_PRESETS.find((p) => p.label === "6x8")!,
-  UNIFIED_DIMENSION_PRESETS.find((p) => p.label === "16x16")!,
-];
-
 // ============================================================================
 // Character Count Presets
 // ============================================================================
@@ -253,12 +233,6 @@ export const UNIFIED_CHARACTER_COUNT_PRESETS: CharacterCountPresetWithExamples[]
     priority: 0,
   },
 ];
-
-/**
- * Quick character count presets for toolbar buttons
- */
-export const QUICK_CHARACTER_COUNT_PRESETS: CharacterCountPresetWithExamples[] =
-  UNIFIED_CHARACTER_COUNT_PRESETS;
 
 // ============================================================================
 // Character Range Presets (for font import)
@@ -372,80 +346,4 @@ export function getAnchorPositions(): AnchorPoint[] {
 export function getAnchorPositionLabel(position: AnchorPoint): string {
   const preset = ANCHOR_POSITION_PRESETS.find((p) => p.position === position);
   return preset?.label ?? position;
-}
-
-// ============================================================================
-// Helper Functions
-// ============================================================================
-
-/**
- * Find a dimension preset by width and height
- */
-export function findDimensionPreset(
-  width: number,
-  height: number
-): DimensionPresetWithExamples | undefined {
-  return UNIFIED_DIMENSION_PRESETS.find(
-    (p) => p.width === width && p.height === height
-  );
-}
-
-/**
- * Find a character count preset by count
- */
-export function findCharacterCountPreset(
-  count: number
-): CharacterCountPresetWithExamples | undefined {
-  return UNIFIED_CHARACTER_COUNT_PRESETS.find((p) => p.count === count);
-}
-
-/**
- * Check if dimensions match a preset
- */
-export function isDimensionPreset(width: number, height: number): boolean {
-  return UNIFIED_DIMENSION_PRESETS.some(
-    (p) => p.width === width && p.height === height
-  );
-}
-
-/**
- * Check if count matches a preset
- */
-export function isCharacterCountPreset(count: number): boolean {
-  return UNIFIED_CHARACTER_COUNT_PRESETS.some((p) => p.count === count);
-}
-
-/**
- * Get examples string for a dimension preset
- */
-export function getDimensionExamplesString(
-  width: number,
-  height: number
-): string {
-  const preset = findDimensionPreset(width, height);
-  if (!preset || preset.examples.length === 0) return "";
-  return preset.examples.join(", ");
-}
-
-/**
- * Get examples string for a character count preset
- */
-export function getCharacterCountExamplesString(count: number): string {
-  const preset = findCharacterCountPreset(count);
-  if (!preset || preset.examples.length === 0) return "";
-  return preset.examples.join(", ");
-}
-
-/**
- * Format dimension preset for display with examples
- */
-export function formatDimensionPreset(
-  preset: DimensionPresetWithExamples,
-  options: { showExamples?: boolean } = {}
-): string {
-  const { showExamples = true } = options;
-  if (showExamples && preset.examples.length > 0) {
-    return `${preset.label} (${preset.examples[0]}${preset.examples.length > 1 ? "..." : ""})`;
-  }
-  return preset.label;
 }
