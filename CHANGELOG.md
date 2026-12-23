@@ -2240,6 +2240,14 @@ Landed early, as the part needed before Phase 2:
   all, find next, find previous, count, a string extractor and two
   pattern checks) are removed, with seven display formatters and four
   re-exports of shared formatters. Only tests reached any of them.
+- Smaller dead helpers leave the binary editor: four clipboard
+  functions, two filter helpers, four types and functions of the
+  shared types, two byte checksums, three adapter functions (one of
+  them the reason for a lint exception, which goes too), six
+  per-format extension and MIME getters and an Intel HEX record
+  builder for a record type the exporter never writes. The export
+  module uses the two extension getters that remain where it had
+  private copies of them.
 - The character library's filter bar takes "is any filter set" and the
   number on its filter toggle from the filter module's functions,
   where it had kept a copy of each. Two helpers of that module that

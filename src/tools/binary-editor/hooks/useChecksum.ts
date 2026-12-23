@@ -30,17 +30,6 @@ export interface UseChecksumOptions {
 }
 
 /**
- * Checksum result for a single algorithm
- */
-export interface ChecksumResult {
-  algorithm: ChecksumAlgorithm;
-  value: string | null;
-  isCalculating: boolean;
-  error: string | null;
-  calculationTime: number;
-}
-
-/**
  * Return type for useChecksum hook
  */
 export interface UseChecksumResult {

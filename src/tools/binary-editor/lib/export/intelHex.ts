@@ -10,8 +10,7 @@
  * - Supported record types:
  *   - 00: Data record
  *   - 01: End of File record
- *   - 02: Extended Segment Address (for >64KB files)
- *   - 04: Extended Linear Address (for 32-bit addresses)
+ *   - 04: Extended Linear Address (for addresses past 64 KB)
  *
  * @module lib/binary-editor/export/intelHex
  */
@@ -84,16 +83,6 @@ function createExtendedLinearAddressRecord(upperAddress: number): string {
 }
 
 /**
- * Create an Extended Segment Address record (type 02)
- * For 8086-style segment addressing
- */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-function createExtendedSegmentAddressRecord(segment: number): string {
-  const data = [(segment >> 8) & 0xff, segment & 0xff];
-  return createRecord(0x0000, 0x02, data);
-}
-
-/**
  * Create an End of File record
  */
 function createEofRecord(): string {
@@ -153,18 +142,4 @@ export function toIntelHex(data: Uint8Array, options: IntelHexOptions = {}): str
   lines.push(createEofRecord());
 
   return lines.join("\n") + "\n";
-}
-
-/**
- * Get file extension for Intel HEX
- */
-export function getIntelHexExtension(): string {
-  return ".hex";
-}
-
-/**
- * Get MIME type for Intel HEX
- */
-export function getIntelHexMimeType(): string {
-  return "application/octet-stream";
 }

@@ -85,18 +85,6 @@ export interface ByteSelection {
   anchor: number;
 }
 
-/**
- * Cursor position in the editor
- */
-export interface CursorPosition {
-  /** Byte offset */
-  offset: number;
-  /** Which nibble is selected (for hex editing) */
-  nibble: "high" | "low";
-  /** Whether cursor is in hex or ASCII area */
-  area: "hex" | "ascii";
-}
-
 // =============================================================================
 // Display Settings
 // =============================================================================
@@ -307,16 +295,6 @@ export interface EditOperation {
   timestamp: number;
 }
 
-/**
- * Edit history state
- */
-export interface EditHistory {
-  past: EditOperation[];
-  future: EditOperation[];
-  /** Whether document has unsaved changes */
-  isDirty: boolean;
-}
-
 // =============================================================================
 // Data Inspector Types
 // =============================================================================
@@ -486,14 +464,6 @@ export function createRegion(
 }
 
 /**
- * Check if a selection is valid
- */
-export function isValidSelection(selection: ByteSelection | null, dataLength: number): boolean {
-  if (!selection) return false;
-  return selection.start >= 0 && selection.end >= selection.start && selection.end < dataLength;
-}
-
-/**
  * Get the length of a selection
  */
 export function getSelectionLength(selection: ByteSelection | null): number {
@@ -508,25 +478,4 @@ export function normalizeSelection(selection: ByteSelection): ByteSelection {
   const start = Math.min(selection.start, selection.end);
   const end = Math.max(selection.start, selection.end);
   return { start, end, anchor: selection.anchor };
-}
-
-/**
- * Calculate bytes per row based on container width
- */
-export function calculateBytesPerRow(containerWidth: number, settings: DisplaySettings): BytesPerRow {
-  // Approximate character widths in monospace font
-  const offsetWidth = settings.showOffsets ? 100 : 0;
-  const asciiWidth = settings.showAscii ? 200 : 0;
-  const padding = 48; // Scrollbar and padding
-
-  const availableWidth = containerWidth - offsetWidth - asciiWidth - padding;
-
-  // Each byte needs: 2 hex chars + space = ~24px
-  // Group spacing adds extra
-  const bytesFor32 = 32 * 24 + (32 / settings.grouping - 1) * 8;
-  const bytesFor16 = 16 * 24 + (16 / settings.grouping - 1) * 8;
-
-  if (availableWidth >= bytesFor32) return 32;
-  if (availableWidth >= bytesFor16) return 16;
-  return 8;
 }

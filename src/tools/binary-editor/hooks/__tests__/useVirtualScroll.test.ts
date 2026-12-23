@@ -13,7 +13,6 @@ import { renderHook, act } from "@testing-library/react";
 import {
   useVirtualScroll,
   getRowIndexForOffset,
-  getOffsetForRowIndex,
 } from "@/tools/binary-editor/hooks/useVirtualScroll";
 
 describe("useVirtualScroll", () => {
@@ -430,21 +429,5 @@ describe("getRowIndexForOffset", () => {
     expect(getRowIndexForOffset(5, 16)).toBe(0);
     expect(getRowIndexForOffset(20, 16)).toBe(1);
     expect(getRowIndexForOffset(100, 16)).toBe(6);
-  });
-});
-
-describe("getOffsetForRowIndex", () => {
-  it("should calculate correct offset for row", () => {
-    expect(getOffsetForRowIndex(0, 16)).toBe(0);
-    expect(getOffsetForRowIndex(1, 16)).toBe(16);
-    expect(getOffsetForRowIndex(2, 16)).toBe(32);
-    expect(getOffsetForRowIndex(10, 16)).toBe(160);
-  });
-
-  it("should handle different bytes per row", () => {
-    expect(getOffsetForRowIndex(0, 8)).toBe(0);
-    expect(getOffsetForRowIndex(1, 8)).toBe(8);
-    expect(getOffsetForRowIndex(2, 8)).toBe(16);
-    expect(getOffsetForRowIndex(10, 8)).toBe(80);
   });
 });

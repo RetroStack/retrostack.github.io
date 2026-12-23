@@ -205,17 +205,3 @@ export function toCArray(data: Uint8Array, options: CArrayOptions = {}): string 
 
   return lines.join("\n") + "\n";
 }
-
-/**
- * Get file extension for C header
- */
-export function getCArrayExtension(): string {
-  return ".h";
-}
-
-/**
- * Get MIME type for C source
- */
-export function getCArrayMimeType(): string {
-  return "text/x-c";
-}

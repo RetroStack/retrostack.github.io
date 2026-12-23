@@ -6,7 +6,7 @@
  * implementation's arithmetic proves the two agree with each other, not that
  * either agrees with the format.
  */
-import { getSRecordExtension, getSRecordMimeType, SRecordRangeError, sRecordFormatFor, sRecordRangeProblem, toSRecord } from "../sRecord";
+import { getSRecordExtension, SRecordRangeError, sRecordFormatFor, sRecordRangeProblem, toSRecord } from "../sRecord";
 import { parseSRecord } from "@/tools/binary-editor/lib/import/sRecord";
 
 /** Independent checksum: one's complement of the low byte of the sum. */
@@ -145,10 +145,6 @@ describe("file naming", () => {
 
   it("defaults to the 16-bit variant", () => {
     expect(getSRecordExtension()).toBe(".s19");
-  });
-
-  it("is served as opaque bytes", () => {
-    expect(getSRecordMimeType()).toBe("application/octet-stream");
   });
 });
 

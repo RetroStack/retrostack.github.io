@@ -14,7 +14,7 @@
  * @module lib/binary-editor/integration/characterRomAdapter
  */
 
-import type { SerializedCharacterSet, CharacterSetConfig } from "@/core/lib/rom/types";
+import type { SerializedCharacterSet } from "@/core/lib/rom/types";
 import { bytesPerCharacter } from "@/core/lib/rom/types";
 import {
   base64ToBinary,
@@ -156,41 +156,6 @@ export function getLinkedCharacterSetId(
 }
 
 /**
- * Check if a binary document is linked to a character set
- *
- * @param doc - The binary document or metadata
- * @returns True if linked to a character set
- */
-export function isLinkedToCharacterSet(
-  doc: BinaryDocument | SerializedBinaryDocument | BinaryDocumentMetadata,
-): boolean {
-  return getLinkedCharacterSetId(doc) !== null;
-}
-
-/**
- * Get the character configuration from a binary document
- * that was created from a character set.
- *
- * @param doc - The binary document
- * @returns CharacterSetConfig or null if not a character ROM
- */
-export function getCharacterConfigFromDocument(
-  doc: BinaryDocument | SerializedBinaryDocument,
-): CharacterSetConfig | null {
-  const charRomRegion = doc.regions.find((r) => r.type === "character-rom");
-  if (!charRomRegion?.characterConfig) return null;
-
-  const config = charRomRegion.characterConfig;
-  return {
-    width: config.width,
-    height: config.height,
-    bitDirection: config.bitDirection,
-    padding: config.padding || "left",
-    byteOrder: "big", // Default for character ROMs
-  };
-}
-
-/**
  * Why a ROM's bytes could not be written into its character set. The message
  * is for the user, and says how to keep the edits.
  */
@@ -311,25 +276,4 @@ export class CharacterRomAdapter {
 
     return false;
   }
-}
-
-/**
- * Create a CharacterRomAdapter with the default character storage
- */
-export async function createCharacterRomAdapter(): Promise<CharacterRomAdapter> {
-  // Same documented exception as useBinaryLibrary: this adapter exists to move
-  // data between the two tools, so it needs the character editor's store. The
-  // dynamic import keeps the module off the critical path for binary-only routes
-  // and predates the layering rules; `ICharacterStorageAdapter` above is the seam
-  // that lets callers supply their own.
-  // eslint-disable-next-line no-restricted-syntax -- documented cross-tool exception, see above
-  const { characterStorage } = await import("@/tools/character-editor/lib/storage/storage");
-
-  const adapter: ICharacterStorageAdapter = {
-    getAll: () => characterStorage.getAll(),
-    getById: (id) => characterStorage.getById(id),
-    save: (set) => characterStorage.save(set),
-  };
-
-  return new CharacterRomAdapter(adapter);
 }

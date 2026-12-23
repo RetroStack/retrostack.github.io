@@ -8,9 +8,9 @@
  */
 
 import { toIntelHex, type IntelHexOptions } from "./intelHex";
-import { sRecordFormatFor, toSRecord, type SRecordOptions, type SRecordFormat } from "./sRecord";
+import { getSRecordExtension, sRecordFormatFor, toSRecord, type SRecordOptions } from "./sRecord";
 import { toCArray, type CArrayOptions } from "./cArray";
-import { toAssembly, type AssemblyOptions, type AssemblySyntax } from "./assembly";
+import { getAssemblyExtension, toAssembly, type AssemblyOptions } from "./assembly";
 import { triggerDownload } from "@/core/lib/download";
 
 /**
@@ -172,31 +172,6 @@ export function exportBinary(data: Uint8Array, options: ExportOptions): ExportRe
   }
 }
 
-/**
- * Get file extension for S-Record format
- */
-function getSRecordExtension(format: SRecordFormat): string {
-  switch (format) {
-    case "S19":
-      return ".s19";
-    case "S28":
-      return ".s28";
-    case "S37":
-      return ".s37";
-  }
-}
-
-/**
- * Get file extension for assembly syntax
- */
-function getAssemblyExtension(syntax?: AssemblySyntax): string {
-  switch (syntax) {
-    case "motorola":
-      return ".s";
-    default:
-      return ".asm";
-  }
-}
 
 /**
  * Download exported data as a file

@@ -201,10 +201,3 @@ export function useVirtualScroll({
 export function getRowIndexForOffset(offset: number, bytesPerRow: number): number {
   return Math.floor(offset / bytesPerRow);
 }
-
-/**
- * Calculate the byte offset for the start of a row
- */
-export function getOffsetForRowIndex(rowIndex: number, bytesPerRow: number): number {
-  return rowIndex * bytesPerRow;
-}

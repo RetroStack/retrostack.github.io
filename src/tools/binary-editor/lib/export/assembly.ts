@@ -240,10 +240,3 @@ export function getAssemblyExtension(syntax: AssemblySyntax = "generic"): string
       return ".asm";
   }
 }
-
-/**
- * Get MIME type for assembly
- */
-export function getAssemblyMimeType(): string {
-  return "text/x-asm";
-}

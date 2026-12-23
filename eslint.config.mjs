@@ -23,11 +23,10 @@ import nextTs from "eslint-config-next/typescript";
  * reaching into another tool's view-private directory. The violation count
  * is zero, so the rules are `error` and gate the commit hook and CI.
  *
- * Two documented exceptions remain, each carrying an inline
+ * One documented exception remains, carrying an inline
  * `eslint-disable-next-line no-restricted-syntax`: the binary editor's lazy
- * `import()` of the character editor's storage in `hooks/useBinaryLibrary.ts`
- * and `lib/integration/characterRomAdapter.ts`. They are load-bearing under
- * `error` and are tracked in docs/follow-ups.md.
+ * `import()` of the character editor's storage in `hooks/useBinaryLibrary.ts`.
+ * It is load-bearing under `error` and is tracked in docs/follow-ups.md.
  *
  * Known blind spot: `no-restricted-imports` only visits ImportDeclaration,
  * ExportNamedDeclaration, ExportAllDeclaration and TSImportEqualsDeclaration.

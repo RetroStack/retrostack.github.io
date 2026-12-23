@@ -265,10 +265,3 @@ export function getSRecordExtension(format: SRecordFormat = "S19"): string {
       return ".s37";
   }
 }
-
-/**
- * Get MIME type for S-Record
- */
-export function getSRecordMimeType(): string {
-  return "application/octet-stream";
-}

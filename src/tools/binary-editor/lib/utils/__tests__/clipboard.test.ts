@@ -12,7 +12,6 @@ import {
   hexForClipboard,
   parseHexFromClipboard,
   parseAsciiFromClipboard,
-  formatClipboardPreview,
 } from "../clipboard";
 
 // Note: copyAsHex, copyAsAscii, pasteBytes, etc. use navigator.clipboard
@@ -171,57 +170,6 @@ describe("parseAsciiFromClipboard", () => {
   it("should handle tabs", () => {
     const result = parseAsciiFromClipboard("A\tB");
     expect(result).toEqual(new Uint8Array([0x41, 0x09, 0x42]));
-  });
-});
-
-describe("formatClipboardPreview", () => {
-  it("should format empty bytes as '(empty)'", () => {
-    const result = formatClipboardPreview(new Uint8Array(0));
-    expect(result).toBe("(empty)");
-  });
-
-  it("should format single byte", () => {
-    const result = formatClipboardPreview(new Uint8Array([0xff]));
-    expect(result).toBe("FF (1 byte)");
-  });
-
-  it("should format multiple bytes", () => {
-    const result = formatClipboardPreview(new Uint8Array([0x00, 0xff]));
-    expect(result).toBe("00 FF (2 bytes)");
-  });
-
-  it("should truncate long data with ellipsis", () => {
-    const data = new Uint8Array(32);
-    for (let i = 0; i < 32; i++) {
-      data[i] = i;
-    }
-
-    const result = formatClipboardPreview(data, 16);
-    expect(result).toContain("...");
-    expect(result).toContain("(32 bytes)");
-  });
-
-  it("should respect custom maxLength", () => {
-    const data = new Uint8Array(10);
-    for (let i = 0; i < 10; i++) {
-      data[i] = i;
-    }
-
-    const result = formatClipboardPreview(data, 4);
-    expect(result).toContain("...");
-    expect(result).toContain("(10 bytes)");
-  });
-
-  it("should not truncate when under maxLength", () => {
-    const data = new Uint8Array([0x00, 0x01, 0x02]);
-    const result = formatClipboardPreview(data, 16);
-    expect(result).not.toContain("...");
-    expect(result).toContain("(3 bytes)");
-  });
-
-  it("should use uppercase hex", () => {
-    const result = formatClipboardPreview(new Uint8Array([0xab, 0xcd]));
-    expect(result).toContain("AB CD");
   });
 });
 

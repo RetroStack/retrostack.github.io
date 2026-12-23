@@ -227,45 +227,6 @@ export function useDataInspector({ data, offset }: UseDataInspectorOptions): Use
 }
 
 /**
- * Data type groups for UI display
- */
-export const DATA_TYPE_GROUPS = {
-  integers8: [
-    { key: "uint8" as const, label: "Unsigned 8-bit", bytes: 1 },
-    { key: "int8" as const, label: "Signed 8-bit", bytes: 1 },
-  ],
-  integers16: [
-    { key: "uint16LE" as const, label: "Unsigned 16-bit (LE)", bytes: 2 },
-    { key: "uint16BE" as const, label: "Unsigned 16-bit (BE)", bytes: 2 },
-    { key: "int16LE" as const, label: "Signed 16-bit (LE)", bytes: 2 },
-    { key: "int16BE" as const, label: "Signed 16-bit (BE)", bytes: 2 },
-  ],
-  integers32: [
-    { key: "uint32LE" as const, label: "Unsigned 32-bit (LE)", bytes: 4 },
-    { key: "uint32BE" as const, label: "Unsigned 32-bit (BE)", bytes: 4 },
-    { key: "int32LE" as const, label: "Signed 32-bit (LE)", bytes: 4 },
-    { key: "int32BE" as const, label: "Signed 32-bit (BE)", bytes: 4 },
-  ],
-  integers64: [
-    { key: "uint64LE" as const, label: "Unsigned 64-bit (LE)", bytes: 8 },
-    { key: "uint64BE" as const, label: "Unsigned 64-bit (BE)", bytes: 8 },
-    { key: "int64LE" as const, label: "Signed 64-bit (LE)", bytes: 8 },
-    { key: "int64BE" as const, label: "Signed 64-bit (BE)", bytes: 8 },
-  ],
-  floats: [
-    { key: "float32LE" as const, label: "Float 32-bit (LE)", bytes: 4 },
-    { key: "float32BE" as const, label: "Float 32-bit (BE)", bytes: 4 },
-    { key: "float64LE" as const, label: "Float 64-bit (LE)", bytes: 8 },
-    { key: "float64BE" as const, label: "Float 64-bit (BE)", bytes: 8 },
-  ],
-  text: [
-    { key: "ascii" as const, label: "ASCII", bytes: 16 },
-    { key: "utf8" as const, label: "UTF-8", bytes: 16 },
-  ],
-  binary: [{ key: "binary" as const, label: "Binary", bytes: 4 }],
-} as const;
-
-/**
  * Get simplified data types based on endianness
  */
 export function getDataTypesForEndian(endianMode: EndianMode) {

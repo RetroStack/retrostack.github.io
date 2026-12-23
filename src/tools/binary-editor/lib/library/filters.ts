@@ -93,24 +93,6 @@ export function hasActiveFilters(filters: LibraryFilterState): boolean {
 }
 
 /**
- * Check if any dropdown filters are active (excludes search query)
- */
-export function hasActiveDropdownFilters(filters: LibraryFilterState): boolean {
-  return (
-    filters.fileSizeFilters.length > 0 ||
-    filters.originFilters.length > 0 ||
-    filters.tagFilters.length > 0 ||
-    filters.isPinnedFilters.length > 0 ||
-    filters.sourceFilters.length > 0 ||
-    filters.dateRangeFilters.length > 0 ||
-    filters.manufacturerFilters.length > 0 ||
-    filters.systemFilters.length > 0 ||
-    filters.chipFilters.length > 0 ||
-    filters.localeFilters.length > 0
-  );
-}
-
-/**
  * Count the number of active dropdown filter categories
  */
 export function countActiveDropdownFilters(filters: LibraryFilterState): number {
@@ -126,26 +108,6 @@ export function countActiveDropdownFilters(filters: LibraryFilterState): number 
   if (filters.chipFilters.length > 0) count++;
   if (filters.localeFilters.length > 0) count++;
   return count;
-}
-
-/**
- * Get file size range label
- */
-export function getFileSizeRangeLabel(range: FileSizeRange): string {
-  switch (range) {
-    case "0-1kb":
-      return "0 - 1 KB";
-    case "1-4kb":
-      return "1 - 4 KB";
-    case "4-8kb":
-      return "4 - 8 KB";
-    case "8-16kb":
-      return "8 - 16 KB";
-    case "16kb-1mb":
-      return "16 KB - 1 MB";
-    case "1mb+":
-      return "1 MB+";
-  }
 }
 
 /**

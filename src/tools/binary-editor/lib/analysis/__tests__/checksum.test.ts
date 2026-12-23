@@ -22,8 +22,6 @@ import {
   verifyChecksum,
   getAlgorithmInfo,
   CHECKSUM_ALGORITHMS,
-  byteSum,
-  byteXor,
 } from "../checksum";
 
 // The SHA cases need Web Crypto, which jest.setup.ts installs. They used to be
@@ -306,49 +304,5 @@ describe("CHECKSUM_ALGORITHMS", () => {
 
   it("should have 6 algorithms", () => {
     expect(CHECKSUM_ALGORITHMS).toHaveLength(6);
-  });
-});
-
-describe("byteSum", () => {
-  it("should return 0 for empty data", () => {
-    const result = byteSum(new Uint8Array(0));
-    expect(result).toBe(0);
-  });
-
-  it("should sum all bytes", () => {
-    const data = new Uint8Array([0x01, 0x02, 0x03, 0x04]);
-    const result = byteSum(data);
-    expect(result).toBe(10); // 1+2+3+4
-  });
-
-  it("should handle overflow correctly", () => {
-    const data = new Uint8Array(5).fill(0xff);
-    const result = byteSum(data);
-    expect(result).toBe(5 * 255);
-  });
-});
-
-describe("byteXor", () => {
-  it("should return 0 for empty data", () => {
-    const result = byteXor(new Uint8Array(0));
-    expect(result).toBe(0);
-  });
-
-  it("should XOR all bytes", () => {
-    const data = new Uint8Array([0x01, 0x02, 0x03]);
-    const result = byteXor(data);
-    expect(result).toBe(0x01 ^ 0x02 ^ 0x03); // 0
-  });
-
-  it("should return 0 for identical pairs", () => {
-    const data = new Uint8Array([0xAB, 0xAB, 0xCD, 0xCD]);
-    const result = byteXor(data);
-    expect(result).toBe(0);
-  });
-
-  it("should handle single byte", () => {
-    const data = new Uint8Array([0x42]);
-    const result = byteXor(data);
-    expect(result).toBe(0x42);
   });
 });

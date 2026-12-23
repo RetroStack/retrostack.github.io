@@ -57,19 +57,6 @@ export async function copyAsAscii(bytes: Uint8Array): Promise<void> {
 }
 
 /**
- * Copy bytes to clipboard in multiple formats
- *
- * Copies both hex and ASCII representations
- *
- * @param bytes - Bytes to copy
- * @returns Promise that resolves when copied
- */
-export async function copyBytes(bytes: Uint8Array): Promise<void> {
-  // Copy as hex by default
-  await copyAsHex(bytes);
-}
-
-/**
  * Parse hex string from clipboard into bytes
  *
  * Accepts various formats:
@@ -143,68 +130,4 @@ export async function pasteBytes(): Promise<Uint8Array | null> {
     // Clipboard access denied or not available
     return null;
   }
-}
-
-/**
- * Check if clipboard contains valid hex data
- *
- * @returns Promise that resolves to true if clipboard contains hex
- */
-export async function clipboardContainsHex(): Promise<boolean> {
-  try {
-    const text = await navigator.clipboard.readText();
-    if (!text) return false;
-    return parseHexFromClipboard(text) !== null;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Format bytes for display in clipboard preview
- *
- * @param bytes - Bytes to format
- * @param maxLength - Maximum number of bytes to show
- * @returns Formatted string with ellipsis if truncated
- */
-export function formatClipboardPreview(
-  bytes: Uint8Array,
-  maxLength: number = 16
-): string {
-  if (bytes.length === 0) return "(empty)";
-
-  const previewBytes = bytes.slice(0, maxLength);
-  const hex = bytesToHexString(previewBytes, " ", true);
-
-  if (bytes.length > maxLength) {
-    return `${hex} ... (${bytes.length} bytes)`;
-  }
-
-  return `${hex} (${bytes.length} byte${bytes.length !== 1 ? "s" : ""})`;
-}
-
-/**
- * Copy formatted selection info to clipboard
- *
- * @param bytes - Selected bytes
- * @param startOffset - Start offset of selection
- * @param endOffset - End offset of selection
- * @returns Promise that resolves when copied
- */
-export async function copySelectionInfo(
-  bytes: Uint8Array,
-  startOffset: number,
-  endOffset: number
-): Promise<void> {
-  const hex = bytesToHexString(bytes, " ", true);
-  const startHex = startOffset.toString(16).toUpperCase().padStart(8, "0");
-  const endHex = endOffset.toString(16).toUpperCase().padStart(8, "0");
-
-  const info = [
-    `Offset: 0x${startHex} - 0x${endHex}`,
-    `Length: ${bytes.length} byte${bytes.length !== 1 ? "s" : ""}`,
-    `Data: ${hex}`,
-  ].join("\n");
-
-  await navigator.clipboard.writeText(info);
 }

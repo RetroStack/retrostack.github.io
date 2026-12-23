@@ -441,25 +441,3 @@ export const CHECKSUM_ALGORITHMS: ChecksumAlgorithm[] = [
   "sha384",
   "sha512",
 ];
-
-/**
- * Simple sum of all bytes (useful for quick verification)
- */
-export function byteSum(data: Uint8Array): number {
-  let sum = 0;
-  for (let i = 0; i < data.length; i++) {
-    sum = (sum + data[i]) & 0xffffffff;
-  }
-  return sum;
-}
-
-/**
- * XOR of all bytes
- */
-export function byteXor(data: Uint8Array): number {
-  let xor = 0;
-  for (let i = 0; i < data.length; i++) {
-    xor ^= data[i];
-  }
-  return xor;
-}
