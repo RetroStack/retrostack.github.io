@@ -9,7 +9,7 @@
  * Pure, so the whole rule set is testable without rendering anything.
  */
 
-import { frequencyToMidi, midiToFrequency, midiToName } from "@/tools/chiptune/lib/theory/pitch";
+import { clampMidi, frequencyToMidi, midiToFrequency, midiToName } from "@/tools/chiptune/lib/theory/pitch";
 import { resolveSongEndRow, resolveSongTimeline } from "@/tools/chiptune/lib/model/arrangement";
 import { allocateVoices } from "@/tools/chiptune/lib/model/voiceAllocator";
 import type { ChipConfig, Song, Track } from "@/tools/chiptune/lib/types";
@@ -215,7 +215,8 @@ export function findSongIssues(song: Song): SongIssue[] {
   // track's chip, so they are checked once per pattern rather than per pass.
   for (const track of song.tracks) {
     const range = chipPitchRange(track.chipConfig);
-    const patternIds = new Set((timeline.get(track.id) ?? []).map((scheduled) => scheduled.patternId));
+    const scheduledClips = timeline.get(track.id) ?? [];
+    const patternIds = new Set(scheduledClips.map((scheduled) => scheduled.patternId));
 
     for (const patternId of patternIds) {
       const pattern = song.patterns[patternId];
@@ -236,18 +237,37 @@ export function findSongIssues(song: Song): SongIssue[] {
         );
       }
 
-      for (const note of pattern.notes) {
-        if (note.pitch >= range.lowest && note.pitch <= range.highest) continue;
-        const direction = note.pitch > range.highest ? "above" : "below";
-        issues.push(
-          issue(
-            "out-of-range",
-            "warning",
-            `${midiToName(note.pitch)} in "${pattern.name}" is ${direction} what this chip plays in tune (${midiToName(range.lowest)} to ${midiToName(range.highest)}).`,
-            "Move it into range, or transpose the clip.",
-            { trackId: track.id, patternId, noteId: note.id },
-          ),
-        );
+      /*
+       * The range is checked against what plays, and a clip plays its pattern
+       * transposed: once for each transposition the pattern is played at, and
+       * leading to the first clip that has it, since the clip is where the
+       * transposition is. Checked as written, a clip transposed out of range
+       * went unwarned, and one transposed into range kept its warning.
+       */
+      const transposedBy = new Map<number, string>();
+      for (const scheduled of scheduledClips) {
+        if (scheduled.patternId !== patternId || transposedBy.has(scheduled.transposeSemitones)) continue;
+        transposedBy.set(scheduled.transposeSemitones, scheduled.clipId);
+      }
+
+      for (const [transpose, clipId] of transposedBy) {
+        for (const note of pattern.notes) {
+          const played = clampMidi(note.pitch + transpose);
+          if (played >= range.lowest && played <= range.highest) continue;
+          const direction = played > range.highest ? "above" : "below";
+          const written =
+            transpose === 0 ? "" : ` (written ${midiToName(note.pitch)}, clip transposed ${transpose > 0 ? "+" : ""}${transpose})`;
+          issues.push(
+            issue(
+              "out-of-range",
+              "warning",
+              `${midiToName(played)} in "${pattern.name}"${written} is ${direction} what this chip plays in tune (${midiToName(range.lowest)} to ${midiToName(range.highest)}).`,
+              "Move it into range, or transpose the clip.",
+              transpose === 0 ? { trackId: track.id, patternId, noteId: note.id } : { trackId: track.id, clipId, patternId, noteId: note.id },
+              transpose === 0 ? "" : `transposed${transpose}`,
+            ),
+          );
+        }
       }
     }
   }
@@ -308,7 +328,11 @@ export function explainSilence(song: Song, trackId: string, clipId?: string): st
   }
 
   const range = chipPitchRange(track.chipConfig);
-  const inRange = target.pattern.notes.filter((note) => note.pitch >= range.lowest && note.pitch <= range.highest);
+  // By the pitch that plays: the clip's transposition is part of it.
+  const inRange = target.pattern.notes.filter((note) => {
+    const played = clampMidi(note.pitch + target.transposeSemitones);
+    return played >= range.lowest && played <= range.highest;
+  });
   if (inRange.length === 0) {
     return `Every note in "${target.pattern.name}" is outside what this chip plays in tune (${midiToName(range.lowest)} to ${midiToName(range.highest)}).`;
   }

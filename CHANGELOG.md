@@ -1788,6 +1788,11 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune Studio: the "out of range" warning goes by the pitch a clip
+  plays. A clip transposed out of the chip's range went unwarned, and a
+  pattern written out of range kept its warning however its clip was
+  transposed, although transposing the clip is the fix the warning
+  names. "Why is this silent" goes by the played pitch too.
 - Chiptune Studio: a click on the ruler before the first Play is where
   the playhead goes and where Play starts; it was ignored. And the
   wheel over the piano roll scrolls once: the pane scrolls, and at its

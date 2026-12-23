@@ -108,6 +108,62 @@ describe("findSongIssues", () => {
     expect(range?.severity).toBe("warning");
   });
 
+  /*
+   * A clip plays its pattern transposed, and the range was checked against the
+   * notes as written. So a clip transposed out of range went unwarned, and a
+   * pattern written out of range kept its warning however its clip was
+   * transposed - although "transpose the clip" is the fix the warning names.
+   */
+  describe("with a clip that transposes its pattern", () => {
+    /** One SID pattern holding C-5, played by clips transposed as given, sixteen rows apart. */
+    function transposedSong(transpositions: number[], pitch = 72): Song {
+      const pattern = makePattern({ lengthRows: 16, notes: [makeNote({ id: "n", startRow: 0, lengthRows: 4, pitch })] });
+      const clips = transpositions.map((transposeSemitones, index) =>
+        makeClip(pattern.id, { id: `clip${index}`, startRow: index * 16, loopMode: "once", transposeSemitones }),
+      );
+      return makeSong({ lengthBars: transpositions.length, tracks: [sidTrack({ clips })], patterns: { [pattern.id]: pattern } });
+    }
+    const outOfRange = (song: Song) => findSongIssues(song).filter((issue) => issue.kind === "out-of-range");
+
+    it("reports a note the transposition takes out of range, by the pitch that plays", () => {
+      // C-5 up three octaves is C-8, past the top of the SID's register.
+      const [found, ...others] = outOfRange(transposedSong([36]));
+
+      expect(others).toEqual([]);
+      expect(found.message).toContain(midiToName(108));
+      expect(found.message).toContain("above");
+      // The clip is where the transposition is, so that is where the issue leads.
+      expect(found.target).toMatchObject({ clipId: "clip0", noteId: "n" });
+    });
+
+    it("reports nothing for a note the transposition brings into range, which is the fix it suggests", () => {
+      // Written at C-9, far above the chip; played three octaves down.
+      expect(outOfRange(transposedSong([-36], 120))).toEqual([]);
+      // Written there and played as written, it is still reported.
+      expect(outOfRange(transposedSong([0], 120))).toHaveLength(1);
+    });
+
+    it("reports each transposition of one pattern for itself", () => {
+      // Three clips of the one pattern: as written, and twice out of range by different amounts.
+      const found = outOfRange(transposedSong([0, 36, 40]));
+
+      expect(found.map((issue) => issue.target.clipId)).toEqual(["clip1", "clip2"]);
+      expect(new Set(found.map((issue) => issue.id)).size).toBe(2);
+      expect(found[1].message).toContain(midiToName(112));
+    });
+
+    it("reports a transposition once, however many clips share it", () => {
+      expect(outOfRange(transposedSong([36, 36, 36]))).toHaveLength(1);
+    });
+
+    it("words and identifies an untransposed note as it always has", () => {
+      const [found] = outOfRange(transposedSong([0], 120));
+
+      expect(found.message).toMatch(new RegExp(`^${midiToName(120)} in ".+" is above what this chip plays in tune`));
+      expect(found.target.clipId).toBeUndefined();
+    });
+  });
+
   it("reports a clip with no length", () => {
     const pattern = makePattern({ lengthRows: 16, notes: [makeNote()] });
     const track = ayTrack({
@@ -223,6 +279,21 @@ describe("explainSilence", () => {
     const song = simpleSong({ notes });
     // Three of four fit, so this is not the answer.
     expect(explainSilence(song, song.tracks[0].id)).not.toContain("voice limit");
+  });
+
+  it("goes by the pitches a transposed clip plays, not the ones written", () => {
+    const pattern = makePattern({ lengthRows: 16, notes: [makeNote({ pitch: 72 })] });
+    const song = (transposeSemitones: number, pitch: number) =>
+      makeSong({
+        lengthBars: 1,
+        tracks: [sidTrack({ id: "t", clips: [makeClip(pattern.id, { loopMode: "once", transposeSemitones })] })],
+        patterns: { [pattern.id]: { ...pattern, notes: [makeNote({ pitch })] } },
+      });
+
+    // In range as written, out of it as played.
+    expect(explainSilence(song(36, 72), "t")).toContain("outside what this chip plays in tune");
+    // Out of range as written, in it as played: nothing here keeps it silent.
+    expect(explainSilence(song(-36, 120), "t")).not.toContain("outside what this chip plays in tune");
   });
 
   it("reports every note being out of range", () => {
