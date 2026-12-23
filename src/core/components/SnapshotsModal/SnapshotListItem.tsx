@@ -10,6 +10,7 @@
 
 import { useState, useCallback, type ReactNode } from "react";
 import type { SnapshotBase } from "./types";
+import { isImeComposing } from "@/core/lib/utils/composition";
 
 // Inline SVG icons to avoid dependencies
 const EditIcon = () => (
@@ -96,6 +97,7 @@ export function SnapshotListItem<T extends SnapshotBase>({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
+      if (isImeComposing(e)) return;
       if (e.key === "Enter") {
         handleFinishRename();
       } else if (e.key === "Escape") {

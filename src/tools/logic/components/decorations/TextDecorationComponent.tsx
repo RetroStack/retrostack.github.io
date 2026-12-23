@@ -9,6 +9,7 @@
 import { memo, useState, useRef, useEffect } from "react";
 import type { TextDecoration, DecorationId, ResizeHandle } from "@/tools/logic/lib/types";
 import { getStrokeDasharray } from "@/tools/logic/components/decorations/FillPatternDefs";
+import { isImeComposing } from "@/core/lib/utils/composition";
 
 export interface TextDecorationComponentProps {
   decoration: TextDecoration;
@@ -92,6 +93,8 @@ function TextDecorationComponentImpl({
   };
 
   const handleInputKeyDown = (e: React.KeyboardEvent) => {
+    // The Enter that chooses a candidate while a label is being composed does not end the editing.
+    if (isImeComposing(e)) return;
     if (e.key === "Enter") {
       handleInputBlur();
     } else if (e.key === "Escape") {

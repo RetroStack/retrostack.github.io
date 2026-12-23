@@ -22,6 +22,7 @@ import { CameraIcon, SpinnerIcon, CloseIcon, EditIcon } from "@/core/components/
 import { CheckmarkStrokeIcon } from "@/core/components/icons/StatusIcons";
 import { DeleteIcon } from "@/core/components/icons/ActionIcons";
 import { formatFileSize, formatRelativeTime } from "@/core/lib/utils/formatting";
+import { isImeComposing } from "@/core/lib/utils/composition";
 
 export interface SnapshotsModalProps {
   /** Whether the modal is open */
@@ -86,6 +87,7 @@ function SnapshotItem({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
+      if (isImeComposing(e)) return;
       if (e.key === "Enter") {
         handleSaveEdit();
       } else if (e.key === "Escape") {

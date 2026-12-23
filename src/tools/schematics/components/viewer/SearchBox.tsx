@@ -6,6 +6,7 @@ import { useViewer } from "@/tools/schematics/hooks/useViewer";
 import type { LoadedProject } from "@/tools/schematics/lib/viewer/loadProject";
 import { netDisplayName } from "@/tools/schematics/lib/viewer/netReport";
 import { buildSearchIndex, searchIndex, type SearchResult } from "@/tools/schematics/lib/viewer/netSearch";
+import { isImeComposing } from "@/core/lib/utils/composition";
 
 /** Finds a net by name, a device by reference or a pin as REF:PIN, then selects it (and shows the pin). */
 export function SearchBox({ loaded }: { loaded: LoadedProject }) {
@@ -28,6 +29,8 @@ export function SearchBox({ loaded }: { loaded: LoadedProject }) {
     setOpen(false);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    // While a word is being composed the arrows and Enter are the input method's.
+    if (isImeComposing(event)) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       setOpen(true);

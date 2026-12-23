@@ -9,6 +9,7 @@
 "use client";
 
 import { useCallback } from "react";
+import { isImeComposing } from "@/core/lib/utils/composition";
 
 export interface RenameModalProps {
   /** Whether the modal is open */
@@ -64,6 +65,7 @@ export function RenameModal({
 }: RenameModalProps) {
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (isImeComposing(e)) return;
       if (e.key === "Enter" && currentName.trim()) {
         onRename();
       } else if (e.key === "Escape") {

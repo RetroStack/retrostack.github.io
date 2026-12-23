@@ -171,6 +171,29 @@ describe("the model picker", () => {
 });
 
 describe("the conversation", () => {
+  /*
+   * Enter chooses a candidate while a word is being composed with an input
+   * method. Taken as "send", it sent the message half-written.
+   */
+  it("does not send on the Enter that chooses a candidate while text is being composed", async () => {
+    const { client } = setup();
+    openPanel();
+    fireEvent.click(await screen.findByRole("button", { name: "Download and start" }));
+    const input = await screen.findByRole("textbox", { name: "Message the assistant" });
+    fireEvent.change(input, { target: { value: "こんにち" } });
+
+    // As Chrome and Firefox report it, and as Safari does.
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+
+    expect(client.complete).not.toHaveBeenCalled();
+    expect(input).toHaveValue("こんにち");
+
+    // The next Enter is the reader's own.
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => expect(client.complete).toHaveBeenCalledTimes(1));
+  });
+
   it("shows the message, the tool the assistant used, and its reply", async () => {
     const { page } = setup({ script: [{ route: "chiptune_list_songs" }, { arguments: {} }, { route: "reply" }, { reply: "You have Duet." }] });
     const input = await startModel();

@@ -8,6 +8,7 @@
 import { memo, useState, useCallback } from "react";
 import type { ConfigFieldMetadata } from "@/tools/logic/lib/devices/index";
 import { nameProblemAt } from "@/tools/logic/lib/config-values";
+import { isImeComposing } from "@/core/lib/utils/composition";
 
 export interface StringArrayConfigRowProps {
   label: string;
@@ -147,6 +148,7 @@ function StringArrayConfigRowComponent({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>, index: number) => {
+      if (isImeComposing(e)) return;
       if (e.key === "Enter") {
         (e.target as HTMLInputElement).blur();
       } else if (e.key === "ArrowDown" || e.key === "Tab") {

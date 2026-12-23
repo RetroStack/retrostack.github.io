@@ -17,6 +17,7 @@ import { useSchematicMode, useSchematicRuntime, useSchematicDebug } from "@/tool
 import { useRuntimeStatus } from "@/tools/logic/hooks/useRuntimeStatus";
 import { formatBusValue } from "@/tools/logic/lib/utils";
 import { tickColumns } from "@/tools/logic/lib/sniffer-timeline";
+import { isImeComposing } from "@/core/lib/utils/composition";
 
 /** Height of each signal row */
 const ROW_HEIGHT = 40;
@@ -385,6 +386,7 @@ function SignalLabel({
           onChange={(e) => onEditChange(e.target.value)}
           onBlur={onFinishRename}
           onKeyDown={(e) => {
+            if (isImeComposing(e)) return;
             if (e.key === "Enter") onFinishRename();
             if (e.key === "Escape") onCancelRename();
           }}

@@ -17,6 +17,7 @@ import { memo, useState, useCallback } from "react";
 import { ToggleSwitch } from "@/tools/logic/components/property-panel/ToggleSwitch";
 import type { ConfigFieldMetadata, ConfigFieldType } from "@/tools/logic/lib/devices/index";
 import { constrainNumber } from "@/tools/logic/lib/config-values";
+import { isImeComposing } from "@/core/lib/utils/composition";
 
 export interface ConfigRowProps {
   label: string;
@@ -243,7 +244,7 @@ function ConfigRowComponent({
   );
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
+    if (e.key === "Enter" && !isImeComposing(e)) {
       (e.target as HTMLInputElement).blur();
     }
   }, []);

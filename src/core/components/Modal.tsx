@@ -17,6 +17,7 @@
 
 import { useCallback, type ReactNode, type KeyboardEvent, type RefObject } from "react";
 import { useFocusTrap } from "@/core/hooks/useFocusTrap";
+import { isImeComposing } from "@/core/lib/utils/composition";
 
 // ============================================================================
 // Types
@@ -210,7 +211,7 @@ export function Modal({
          * or a menu it chooses. And it is not ours while text is being
          * composed, or once what had the focus has dealt with it.
          */
-        if (e.defaultPrevented || e.nativeEvent.isComposing) return;
+        if (e.defaultPrevented || isImeComposing(e)) return;
         if ((e.target as Element).closest?.(KEEPS_ENTER)) return;
         onConfirm();
       }

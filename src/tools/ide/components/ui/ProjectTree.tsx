@@ -9,6 +9,7 @@ import { useProjectStore } from "@/tools/ide/store/project-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { deleteProject, deleteProjectFile, openProjectFile, selectProject } from "@/tools/ide/lib/project-files";
 import { exportActiveProject, pickProjectArchive } from "@/tools/ide/lib/project-transfer";
+import { isImeComposing } from "@/core/lib/utils/composition";
 
 export default function ProjectTree() {
   const projects = useProjectStore((s) => s.projects);
@@ -107,7 +108,7 @@ export default function ProjectTree() {
             autoFocus
             value={newProjectName}
             onChange={(e) => setNewProjectName(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter") handleCreate(); if (e.key === "Escape") setShowNewProject(false); }}
+            onKeyDown={(e) => { if (isImeComposing(e)) return; if (e.key === "Enter") handleCreate(); if (e.key === "Escape") setShowNewProject(false); }}
             placeholder="Project name..."
             className="flex-1 bg-retro-dark text-text-primary text-[10px] px-1.5 py-0.5 rounded border border-retro-grid/50 outline-none"
           />

@@ -13,6 +13,7 @@ import { CharacterPreviewGrid } from "@/tools/character-editor/components/charac
 import { CharacterDiffGridItem } from "@/tools/character-editor/components/character/CharacterDiffGridItem";
 import { SelectionModeBar } from "@/core/components/SelectionModeBar";
 import { useDragSelect } from "@/core/hooks/useDragSelect";
+import { isImeComposing } from "@/core/lib/utils/composition";
 
 type Step = "list" | "select-chars";
 
@@ -321,7 +322,7 @@ export function SnapshotsModal({
                     placeholder="Snapshot name"
                     className="flex-1 px-2 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
                     onKeyDown={(e) => {
-                      if (e.key === "Enter" && newSnapshotName.trim() && !isAtCapacity) {
+                      if (e.key === "Enter" && newSnapshotName.trim() && !isAtCapacity && !isImeComposing(e)) {
                         handleSave();
                       }
                     }}
@@ -406,6 +407,7 @@ export function SnapshotsModal({
                               autoFocus
                               onClick={(e) => e.stopPropagation()}
                               onKeyDown={(e) => {
+                                if (isImeComposing(e)) return;
                                 if (e.key === "Enter") {
                                   handleFinishRename();
                                 } else if (e.key === "Escape") {

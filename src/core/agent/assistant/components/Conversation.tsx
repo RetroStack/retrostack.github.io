@@ -14,6 +14,7 @@ import type { AssistantState, ChatItem } from "@/core/agent/assistant/lib/assist
 import { modelOf } from "@/core/agent/assistant/lib/models";
 import { Button } from "@/core/components/Button";
 import { CheckmarkIcon, ErrorIcon, SpinnerIcon } from "@/core/components/icons/StatusIcons";
+import { isImeComposing } from "@/core/lib/utils/composition";
 
 const STEP_LABELS: Record<TurnStep, string> = {
   route: "Choosing what to do…",
@@ -140,7 +141,8 @@ export function Conversation({ store, onChangeModel }: ConversationProps) {
           rows={2}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey) {
+            // The Enter that chooses a candidate from an input method is not "send": it sent the message half-written.
+            if (event.key === "Enter" && !event.shiftKey && !isImeComposing(event)) {
               event.preventDefault();
               send();
             }

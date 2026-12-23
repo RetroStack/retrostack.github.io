@@ -1788,6 +1788,11 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Typing with an input method (Japanese, Chinese, Korean and others):
+  the Enter that chooses a candidate is no longer taken as the page's
+  own. It sent the assistant a half-written message and made a tag of
+  half a word, and it committed names in the rename, snapshot, Save As
+  and new-file fields, a schematic's text labels and the KiCad search.
 - Chiptune, three faults a song file could bring. A VGM export wrote
   an AY-3-8910 track and a YM2149 track under one chip type; the
   second is now left out, with the reason, as a track on another

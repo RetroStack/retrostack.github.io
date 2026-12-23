@@ -10,6 +10,7 @@
 import { useState, useCallback, useEffect } from "react";
 import { Button } from "@/core/components/Button";
 import type { NewSnapshotFormProps } from "./types";
+import { isImeComposing } from "@/core/lib/utils/composition";
 
 /**
  * Form for creating a new snapshot
@@ -54,7 +55,7 @@ export function NewSnapshotForm({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
-      if (e.key === "Enter" && name.trim() && !isAtCapacity) {
+      if (e.key === "Enter" && name.trim() && !isAtCapacity && !isImeComposing(e)) {
         handleSubmit();
       }
     },

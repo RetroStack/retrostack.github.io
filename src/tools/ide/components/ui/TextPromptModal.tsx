@@ -12,6 +12,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Modal from "./Modal";
+import { isImeComposing } from "@/core/lib/utils/composition";
 
 export interface TextPromptModalProps {
   title: string;
@@ -64,6 +65,7 @@ export default function TextPromptModal({
         placeholder={placeholder}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={(e) => {
+          if (isImeComposing(e)) return;
           if (e.key === "Enter") {
             e.preventDefault();
             submit();

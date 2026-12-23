@@ -99,6 +99,7 @@ import { useIsSmallScreen } from "@/core/hooks/useMediaQuery";
 import { useCharacterAgentTools } from "@/tools/character-editor/views/edit/useCharacterAgentTools";
 import { useDocumentAgentTools } from "@/tools/character-editor/views/edit/useDocumentAgentTools";
 import type { EditAgentState } from "@/tools/character-editor/views/edit/agentState";
+import { isImeComposing } from "@/core/lib/utils/composition";
 
 /** What leaving with unsaved changes asks, from the back button or an agent. */
 const LEAVE_WARNING = {
@@ -1803,6 +1804,7 @@ export function Page() {
                 className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
                 autoFocus
                 onKeyDown={(e) => {
+                  if (isImeComposing(e)) return;
                   if (e.key === "Enter" && saveAsName.trim()) {
                     handleSaveAs();
                   } else if (e.key === "Escape") {
@@ -1857,6 +1859,7 @@ export function Page() {
                 className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
                 autoFocus
                 onKeyDown={(e) => {
+                  if (isImeComposing(e)) return;
                   if (e.key === "Enter" && duplicateName.trim()) {
                     handleDuplicate();
                   } else if (e.key === "Escape") {

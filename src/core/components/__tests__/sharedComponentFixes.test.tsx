@@ -126,6 +126,23 @@ describe("the tag input", () => {
   });
 });
 
+describe("the tag input, while a word is being composed", () => {
+  // Enter chooses a candidate from an input method. Taken as "add", it made a tag of half a word.
+  it("does not make a tag of the Enter that chooses a candidate", () => {
+    const onTagsChange = jest.fn();
+    render(<TagInput tags={[]} onTagsChange={onTagsChange} />);
+    const field = screen.getByRole("textbox");
+    fireEvent.change(field, { target: { value: "レト" } });
+
+    fireEvent.keyDown(field, { key: "Enter", isComposing: true });
+    fireEvent.keyDown(field, { key: "Enter", keyCode: 229 });
+    expect(onTagsChange).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(onTagsChange).toHaveBeenCalledWith(["レト"]);
+  });
+});
+
 describe("the tips overlay", () => {
   const categories = [
     { id: "basics", title: "Basics", icon: "a", tips: [] },

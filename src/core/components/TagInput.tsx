@@ -16,6 +16,7 @@
 "use client";
 
 import { forwardRef, useState, useCallback, KeyboardEvent, InputHTMLAttributes } from "react";
+import { isImeComposing } from "@/core/lib/utils/composition";
 
 export interface TagInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange"> {
   /** Current tags array */
@@ -59,6 +60,9 @@ export const TagInput = forwardRef<HTMLInputElement, TagInputProps>(
 
     const handleKeyDown = useCallback(
       (e: KeyboardEvent<HTMLInputElement>) => {
+        // A key pressed while a word is being composed is the input method's:
+        // its Enter chooses a candidate, and made a tag of half a word here.
+        if (isImeComposing(e)) return;
         if (e.key === "Enter" || e.key === ",") {
           e.preventDefault();
           addTag(inputValue);
