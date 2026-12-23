@@ -1788,6 +1788,11 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune: a SID note one row long is heard at tempos where a row is
+  shorter than the 20 ms step the chips are driven at (above 3,000
+  rows a minute, which only a song file reaches today). It began and
+  ended on one step and never sounded. The issues list now says when
+  a song's rows are that short.
 - Chiptune stems and SID register dumps keep their own file names.
   The name was the song's and the track's cut to 64 characters
   together, so under a long song name every file of an export got the

@@ -12,6 +12,7 @@
 import { clampMidi, frequencyToMidi, midiToFrequency, midiToName } from "@/tools/chiptune/lib/theory/pitch";
 import { resolveSongEndRow, resolveSongTimeline } from "@/tools/chiptune/lib/model/arrangement";
 import { allocateVoices } from "@/tools/chiptune/lib/model/voiceAllocator";
+import { RENDER_FRAME_RATE } from "@/tools/chiptune/lib/audio/renderer";
 import type { ChipConfig, Song, Track } from "@/tools/chiptune/lib/types";
 import { isAyConfig, VOICES_PER_CHIP } from "@/tools/chiptune/lib/types";
 
@@ -28,7 +29,8 @@ export type IssueKind =
   | "silenced-by-solo"
   | "silent-track"
   | "silent-master"
-  | "truncated-clip";
+  | "truncated-clip"
+  | "rows-shorter-than-step";
 
 /** Where an issue lives, so a row can click through to the thing it is about. */
 export interface IssueTarget {
@@ -129,6 +131,23 @@ export function findSongIssues(song: Song): SongIssue[] {
         "error",
         "The master volume is at zero, so nothing will be heard.",
         "Raise the master volume in the mixer.",
+        {},
+      ),
+    );
+  }
+
+  // The chips are driven in steps, and a row can be shorter than one. Notes a
+  // row long then share steps: each is cut to one step, and two on one voice
+  // in the same step leave only the second.
+  const stepMs = 1000 / RENDER_FRAME_RATE;
+  const rowMs = 60_000 / Math.max(1, song.tempo.bpm * song.tempo.rowsPerBeat);
+  if (rowMs < stepMs) {
+    issues.push(
+      issue(
+        "rows-shorter-than-step",
+        "warning",
+        `At ${song.tempo.bpm} BPM with ${song.tempo.rowsPerBeat} rows to the beat, a row lasts ${Number(rowMs.toFixed(1))} ms: less than the ${stepMs} ms step the chips are driven at.`,
+        "Notes a row long are cut to one step, and may be lost where two share one. Lower the tempo, or use fewer rows to the beat.",
         {},
       ),
     );

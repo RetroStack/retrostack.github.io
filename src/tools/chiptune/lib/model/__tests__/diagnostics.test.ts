@@ -322,3 +322,35 @@ describe("explainSilence", () => {
     expect(explainSilence(song, song.tracks[0].id)).toContain("should be audible");
   });
 });
+
+/*
+ * Nothing said so when a song's rows were shorter than the 20 ms step the
+ * chips are driven at. Notes a row long then share steps: they are cut to one
+ * step each, and two on one voice in the same step leave only the second.
+ */
+describe("findSongIssues — rows shorter than the step the chips are driven at", () => {
+  const at = (bpm: number, rowsPerBeat: number) => {
+    const song = simpleSong();
+    return findSongIssues({ ...song, tempo: { ...song.tempo, bpm, rowsPerBeat } }).filter((issue) => issue.kind === "rows-shorter-than-step");
+  };
+
+  it("warns, with the tempo and what it does to short notes", () => {
+    const [issue, ...rest] = at(300, 16);
+
+    expect(rest).toEqual([]);
+    expect(issue).toMatchObject({ severity: "warning", target: {} });
+    expect(issue.message).toBe("At 300 BPM with 16 rows to the beat, a row lasts 12.5 ms: less than the 20 ms step the chips are driven at.");
+    expect(issue.fix).toMatch(/Lower the tempo, or use fewer rows to the beat/);
+  });
+
+  it("says nothing where a row is as long as a step, or longer", () => {
+    // 3,000 rows a minute is exactly one row a step.
+    expect(at(300, 10)).toEqual([]);
+    expect(at(120, 4)).toEqual([]);
+    expect(at(300, 4)).toEqual([]);
+  });
+
+  it("warns just past that", () => {
+    expect(at(300, 11)).toHaveLength(1);
+  });
+});

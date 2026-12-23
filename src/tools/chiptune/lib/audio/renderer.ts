@@ -350,10 +350,13 @@ export class SongRenderer {
       voice.releaseTick = null;
     }
 
-    // Gate off anything past its end row.
+    // Gate off anything past its end row - but never in the tick that started
+    // it. Where a row is shorter than a tick, a note one row long begins and
+    // ends on the same one; released there, a SID voice's gate never rose and
+    // the note was silent. Every note that gets a voice holds it for a tick.
     for (const voice of voices) {
       if (voice.note === null || voice.releaseTick !== null) continue;
-      const endTick = Math.round(voice.note.endRow * this.ticksPerRow);
+      const endTick = Math.max(Math.round(voice.note.endRow * this.ticksPerRow), voice.startTick + 1);
       if (tick >= endTick) voice.releaseTick = 0;
     }
   }

@@ -353,6 +353,47 @@ function sidVoiceSong(instrument: SidInstrument, notes: Array<{ startRow: number
   });
 }
 
+/*
+ * The chips are driven fifty times a second. At 300 BPM with 16 rows to the
+ * beat a row lasts 12.5 ms, shorter than that 20 ms step, so a note one row
+ * long can begin and end on the same step. Its gate was lowered in the step
+ * that raised it: a SID voice never sounded at all. An AY voice did, for its
+ * one step, which is what a SID voice does now.
+ */
+describe("SongRenderer — a note shorter than the step the chips are driven at", () => {
+  const lead = { ...(SID_PRESETS[0] as SidInstrument), id: "lead", adsr: { attack: 0, decay: 0, sustain: 15, release: 0 } };
+  const fast = (notes: Array<{ startRow: number; lengthRows: number }>) => ({
+    ...sidVoiceSong(lead, notes, 16),
+    tempo: { bpm: 300, rowsPerBeat: 16, beatsPerBar: 4, swing: 0 },
+  });
+
+  it("is heard on a SID voice, where it began and ended on one step", () => {
+    // Row 1 begins at 12.5 ms and ends at 25: both round to the step at 20 ms.
+    const renderer = new SongRenderer(fast([{ startRow: 1, lengthRows: 1 }]), { sampleRate: SAMPLE_RATE });
+    expect(Math.round(1 * renderer.ticksPerRow)).toBe(Math.round(2 * renderer.ticksPerRow));
+
+    expect(peakLevel(renderer.render(SAMPLE_RATE / 5).left)).toBeGreaterThan(0.05);
+  });
+
+  it("is held for one step and no longer", () => {
+    const TICK = SAMPLE_RATE / 50;
+    const audio = new SongRenderer(fast([{ startRow: 1, lengthRows: 1 }]), { sampleRate: SAMPLE_RATE }).render(SAMPLE_RATE / 5).left;
+
+    // Sounding in its step, which starts at 20 ms; gone two steps later, its release being the fastest there is.
+    expect(peakLevel(audio.subarray(TICK, 2 * TICK))).toBeGreaterThan(0.05);
+    expect(peakLevel(audio.subarray(4 * TICK, 5 * TICK))).toBeLessThan(0.01);
+  });
+
+  it("leaves a note of ordinary length ending where it did", () => {
+    const TICK = SAMPLE_RATE / 50;
+    // Eight rows are five steps here: 100 ms.
+    const audio = new SongRenderer(fast([{ startRow: 0, lengthRows: 8 }]), { sampleRate: SAMPLE_RATE }).render(SAMPLE_RATE / 5).left;
+
+    expect(peakLevel(audio.subarray(4 * TICK, 5 * TICK))).toBeGreaterThan(0.05);
+    expect(peakLevel(audio.subarray(7 * TICK, 8 * TICK))).toBeLessThan(0.01);
+  });
+});
+
 describe("SongRenderer — the Buzz Bass", () => {
   it("sounds at the pitch of its note, where it sounded an octave below", () => {
     // A-2, 110 Hz, held for half a second.
