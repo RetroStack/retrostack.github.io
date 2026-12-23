@@ -6,6 +6,19 @@ import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { Modal, ModalHeader, ModalContent, ModalActions } from "@/core/components/Modal";
 import { MetadataFormFields } from "@/tools/character-editor/components/import/MetadataFormFields";
 import { metadataFromEdit } from "@/tools/character-editor/lib/library/setActions";
+import { useMetadataFormState } from "@/core/hooks/useMetadataFormState";
+
+/** The details the form edits, out of a set's metadata. */
+const detailsOf = (metadata: CharacterSetMetadata) => ({
+  name: metadata.name,
+  description: metadata.description,
+  manufacturer: metadata.manufacturer,
+  system: metadata.system,
+  chip: metadata.chip,
+  locale: metadata.locale,
+  source: metadata.source,
+  tags: metadata.tags ?? [],
+});
 
 export interface MetadataEditModalProps {
   /** Whether the modal is open */
@@ -24,31 +37,19 @@ export interface MetadataEditModalProps {
  * Modal for editing character set metadata
  */
 export function MetadataEditModal({ isOpen, onClose, metadata, onSave, pinOnly = false }: MetadataEditModalProps) {
-  const [name, setName] = useState(metadata.name);
-  const [description, setDescription] = useState(metadata.description);
-  const [source, setSource] = useState(metadata.source);
-  const [manufacturer, setManufacturer] = useState(metadata.manufacturer);
-  const [system, setSystem] = useState(metadata.system);
-  const [chip, setChip] = useState(metadata.chip);
-  const [locale, setLocale] = useState(metadata.locale);
-  const [tags, setTags] = useState<string[]>(metadata.tags ?? []);
+  const form = useMetadataFormState(detailsOf(metadata));
+  const { name, description, manufacturer, system, chip, locale, source, tags } = form.values;
+  const { setName, setDescription, setManufacturer, setSystem, setChip, setLocale, setSource, setTags, reset } = form;
   const [isPinned, setIsPinned] = useState(metadata.isPinned ?? false);
   const [saving, setSaving] = useState(false);
 
   // Reset form when modal opens with new metadata
   useEffect(() => {
     if (isOpen) {
-      setName(metadata.name);
-      setDescription(metadata.description);
-      setSource(metadata.source);
-      setManufacturer(metadata.manufacturer);
-      setSystem(metadata.system);
-      setChip(metadata.chip);
-      setLocale(metadata.locale);
-      setTags(metadata.tags ?? []);
+      reset(detailsOf(metadata));
       setIsPinned(metadata.isPinned ?? false);
     }
-  }, [isOpen, metadata]);
+  }, [isOpen, metadata, reset]);
 
   const handleSave = async () => {
     if (!name.trim()) return;

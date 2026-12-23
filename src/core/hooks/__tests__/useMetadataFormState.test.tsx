@@ -62,6 +62,16 @@ describe("useMetadataFormState", () => {
     expect(result.current.values).toBe(before);
   });
 
+  it("starts over from other values when told to, as a dialog does when opened on another item", () => {
+    const { result } = renderHook(() => useMetadataFormState({ name: "First", tags: ["a"], system: "C64" }));
+    const reset = result.current.reset;
+
+    act(() => result.current.reset({ name: "Second", chip: "2513" }));
+
+    expect(result.current.values).toEqual({ name: "Second", description: "", manufacturer: "", system: "", chip: "2513", locale: "", source: "", tags: [] });
+    expect(result.current.reset).toBe(reset);
+  });
+
   it("does not go back to its opening values when they change later", () => {
     // A form is opened once; an importer that learns a name afterwards sets it.
     const { result, rerender } = renderHook(({ name }) => useMetadataFormState({ name }), { initialProps: { name: "First" } });

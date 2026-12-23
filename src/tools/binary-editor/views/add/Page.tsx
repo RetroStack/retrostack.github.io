@@ -17,6 +17,7 @@ import type { SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
 import { useAddAgentTools } from "@/tools/binary-editor/views/add/useAddAgentTools";
 import { TextInput, textInputClasses } from "@/core/components/TextInput";
 import { errorMessage } from "@/core/lib/errors";
+import { useMetadataFormState } from "@/core/hooks/useMetadataFormState";
 
 type SourceMode = "empty" | "copy";
 type WizardStep = 1 | 2 | 3;
@@ -50,14 +51,9 @@ export function Page() {
   const [step, setStep] = useState<WizardStep>(1);
 
   // Step 1: Metadata state
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [manufacturer, setManufacturer] = useState("");
-  const [system, setSystem] = useState("");
-  const [chip, setChip] = useState("");
-  const [locale, setLocale] = useState("");
-  const [source, setSource] = useState("");
-  const [tags, setTags] = useState<string[]>([]);
+  const form = useMetadataFormState();
+  const { name, description, manufacturer, system, chip, locale, source, tags } = form.values;
+  const { setName, setDescription, setManufacturer, setSystem, setChip, setLocale, setSource, setTags } = form;
 
   // Step 2: Source mode
   const [sourceMode, setSourceMode] = useState<SourceMode>("empty");

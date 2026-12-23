@@ -32,6 +32,8 @@ export interface UseMetadataFormStateResult {
   setLocale: (locale: string) => void;
   setSource: (source: string) => void;
   setTags: (tags: string[]) => void;
+  /** Start over from these values; a field not given goes back to empty */
+  reset: (values?: Partial<MetadataFormValues>) => void;
 }
 
 const EMPTY: MetadataFormValues = { name: "", description: "", manufacturer: "", system: "", chip: "", locale: "", source: "", tags: [] };
@@ -55,6 +57,7 @@ export function useMetadataFormState(initial: Partial<MetadataFormValues> = {}):
       setLocale: set("locale"),
       setSource: set("source"),
       setTags: set("tags"),
+      reset: (next: Partial<MetadataFormValues> = {}) => setValues({ ...EMPTY, ...next }),
     };
   }, []);
 

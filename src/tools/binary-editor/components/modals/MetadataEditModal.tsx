@@ -15,6 +15,7 @@
 "use client";
 
 import { useState } from "react";
+import { useMetadataFormState } from "@/core/hooks/useMetadataFormState";
 import { Modal, ModalHeader, ModalContent, ModalActions } from "@/core/components/Modal";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { BinaryMetadataFormFields } from "@/tools/binary-editor/components/import/BinaryMetadataFormFields";
@@ -47,14 +48,18 @@ function MetadataEditForm({
   isSaving: boolean;
 }) {
   // Initialize form state from metadata (key-based reset handles re-initialization)
-  const [name, setName] = useState(metadata.name || "");
-  const [description, setDescription] = useState(metadata.description || "");
-  const [manufacturer, setManufacturer] = useState(metadata.manufacturer || "");
-  const [system, setSystem] = useState(metadata.system || "");
-  const [chip, setChip] = useState(metadata.chip || "");
-  const [locale, setLocale] = useState(metadata.locale || "");
-  const [source, setSource] = useState(metadata.source || "");
-  const [tags, setTags] = useState<string[]>(metadata.tags || []);
+  const form = useMetadataFormState({
+    name: metadata.name || "",
+    description: metadata.description || "",
+    manufacturer: metadata.manufacturer || "",
+    system: metadata.system || "",
+    chip: metadata.chip || "",
+    locale: metadata.locale || "",
+    source: metadata.source || "",
+    tags: metadata.tags || [],
+  });
+  const { name, description, manufacturer, system, chip, locale, source, tags } = form.values;
+  const { setName, setDescription, setManufacturer, setSystem, setChip, setLocale, setSource, setTags } = form;
   const [isPinned, setIsPinned] = useState(metadata.isPinned || false);
 
   // The dialog's own, beside the page's `isSaving`: the save it asked for, and why it did not land.
