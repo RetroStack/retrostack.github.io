@@ -13,7 +13,8 @@ import { useResizeObserver } from "@/core/hooks/useResizeObserver";
 import { useVirtualScroll } from "@/tools/binary-editor/hooks/useVirtualScroll";
 import type { DiffResult, DiffType } from "@/tools/binary-editor/lib/diff/compare";
 import { getDiffTypeAtOffset, getRegionAtOffset } from "@/tools/binary-editor/lib/diff/compare";
-import { formatOffsetHex, byteToHex, byteToAscii } from "@/tools/binary-editor/lib/utils/conversion";
+import { formatOffsetHex, byteToHex } from "@/tools/binary-editor/lib/utils/conversion";
+import { byteToAscii } from "@/tools/binary-editor/lib/utils/formatting";
 
 /**
  * Props for DiffView

@@ -13,6 +13,17 @@
 
 import { useMemo } from "react";
 import type { DataInspectorValues, EndianMode } from "@/tools/binary-editor/lib/types";
+import {
+  readFloat32,
+  readFloat64,
+  readInt16,
+  readInt32,
+  readInt64,
+  readUint16,
+  readUint32,
+  readUint64,
+} from "@/tools/binary-editor/lib/utils/conversion";
+import { byteToAscii } from "@/tools/binary-editor/lib/utils/formatting";
 
 /**
  * Options for useDataInspector hook
@@ -53,89 +64,6 @@ function readInt8(data: Uint8Array, offset: number): number | null {
 function readUint8(data: Uint8Array, offset: number): number | null {
   if (offset >= data.length) return null;
   return data[offset];
-}
-
-/**
- * Interpret bytes as signed 16-bit integer
- */
-function readInt16(data: Uint8Array, offset: number, littleEndian: boolean): number | null {
-  if (offset + 1 >= data.length) return null;
-  const view = new DataView(data.buffer, data.byteOffset + offset, 2);
-  return view.getInt16(0, littleEndian);
-}
-
-/**
- * Interpret bytes as unsigned 16-bit integer
- */
-function readUint16(data: Uint8Array, offset: number, littleEndian: boolean): number | null {
-  if (offset + 1 >= data.length) return null;
-  const view = new DataView(data.buffer, data.byteOffset + offset, 2);
-  return view.getUint16(0, littleEndian);
-}
-
-/**
- * Interpret bytes as signed 32-bit integer
- */
-function readInt32(data: Uint8Array, offset: number, littleEndian: boolean): number | null {
-  if (offset + 3 >= data.length) return null;
-  const view = new DataView(data.buffer, data.byteOffset + offset, 4);
-  return view.getInt32(0, littleEndian);
-}
-
-/**
- * Interpret bytes as unsigned 32-bit integer
- */
-function readUint32(data: Uint8Array, offset: number, littleEndian: boolean): number | null {
-  if (offset + 3 >= data.length) return null;
-  const view = new DataView(data.buffer, data.byteOffset + offset, 4);
-  return view.getUint32(0, littleEndian);
-}
-
-/**
- * Interpret bytes as signed 64-bit integer
- */
-function readInt64(data: Uint8Array, offset: number, littleEndian: boolean): bigint | null {
-  if (offset + 7 >= data.length) return null;
-  const view = new DataView(data.buffer, data.byteOffset + offset, 8);
-  return view.getBigInt64(0, littleEndian);
-}
-
-/**
- * Interpret bytes as unsigned 64-bit integer
- */
-function readUint64(data: Uint8Array, offset: number, littleEndian: boolean): bigint | null {
-  if (offset + 7 >= data.length) return null;
-  const view = new DataView(data.buffer, data.byteOffset + offset, 8);
-  return view.getBigUint64(0, littleEndian);
-}
-
-/**
- * Interpret bytes as 32-bit float
- */
-function readFloat32(data: Uint8Array, offset: number, littleEndian: boolean): number | null {
-  if (offset + 3 >= data.length) return null;
-  const view = new DataView(data.buffer, data.byteOffset + offset, 4);
-  return view.getFloat32(0, littleEndian);
-}
-
-/**
- * Interpret bytes as 64-bit float
- */
-function readFloat64(data: Uint8Array, offset: number, littleEndian: boolean): number | null {
-  if (offset + 7 >= data.length) return null;
-  const view = new DataView(data.buffer, data.byteOffset + offset, 8);
-  return view.getFloat64(0, littleEndian);
-}
-
-/**
- * Convert byte to displayable ASCII character
- */
-function byteToAscii(byte: number): string {
-  // Printable ASCII range: 32-126
-  if (byte >= 32 && byte <= 126) {
-    return String.fromCharCode(byte);
-  }
-  return ".";
 }
 
 /**
@@ -208,27 +136,27 @@ export function inspectBytes(data: Uint8Array, offset: number): DataInspectorVal
   return {
     // Signed integers
     int8: readInt8(data, offset),
-    int16LE: readInt16(data, offset, true),
-    int16BE: readInt16(data, offset, false),
-    int32LE: readInt32(data, offset, true),
-    int32BE: readInt32(data, offset, false),
-    int64LE: readInt64(data, offset, true),
-    int64BE: readInt64(data, offset, false),
+    int16LE: readInt16(data, offset, "little"),
+    int16BE: readInt16(data, offset, "big"),
+    int32LE: readInt32(data, offset, "little"),
+    int32BE: readInt32(data, offset, "big"),
+    int64LE: readInt64(data, offset, "little"),
+    int64BE: readInt64(data, offset, "big"),
 
     // Unsigned integers
     uint8: readUint8(data, offset),
-    uint16LE: readUint16(data, offset, true),
-    uint16BE: readUint16(data, offset, false),
-    uint32LE: readUint32(data, offset, true),
-    uint32BE: readUint32(data, offset, false),
-    uint64LE: readUint64(data, offset, true),
-    uint64BE: readUint64(data, offset, false),
+    uint16LE: readUint16(data, offset, "little"),
+    uint16BE: readUint16(data, offset, "big"),
+    uint32LE: readUint32(data, offset, "little"),
+    uint32BE: readUint32(data, offset, "big"),
+    uint64LE: readUint64(data, offset, "little"),
+    uint64BE: readUint64(data, offset, "big"),
 
     // Floating point
-    float32LE: readFloat32(data, offset, true),
-    float32BE: readFloat32(data, offset, false),
-    float64LE: readFloat64(data, offset, true),
-    float64BE: readFloat64(data, offset, false),
+    float32LE: readFloat32(data, offset, "little"),
+    float32BE: readFloat32(data, offset, "big"),
+    float64LE: readFloat64(data, offset, "little"),
+    float64BE: readFloat64(data, offset, "big"),
 
     // Text
     ascii: readAscii(data, offset),

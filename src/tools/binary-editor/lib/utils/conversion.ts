@@ -5,11 +5,10 @@
  * - Hex strings <-> bytes
  * - Base64 <-> bytes
  * - Different integer representations
- * - File reading/writing
+ * - File reading
  */
 
-import type { EndianMode, DataInspectorValues } from "@/tools/binary-editor/lib/types";
-import { triggerDownload } from "@/core/lib/download";
+import type { EndianMode } from "@/tools/binary-editor/lib/types";
 
 // =============================================================================
 // Hex String Conversions
@@ -24,27 +23,6 @@ import { triggerDownload } from "@/core/lib/download";
 export function byteToHex(byte: number, uppercase: boolean = true): string {
   const hex = (byte & 0xff).toString(16).padStart(2, "0");
   return uppercase ? hex.toUpperCase() : hex;
-}
-
-/**
- * Convert a byte to an ASCII character
- * @param byte The byte value (0-255)
- * @returns Printable ASCII character or '.' for non-printable
- */
-export function byteToAscii(byte: number): string {
-  return byte >= 32 && byte < 127 ? String.fromCharCode(byte) : ".";
-}
-
-/**
- * Convert a hex string to a byte
- * @param hex Two-character hex string
- * @returns Byte value (0-255) or null if invalid
- */
-export function hexToByte(hex: string): number | null {
-  if (!/^[0-9a-fA-F]{1,2}$/.test(hex)) {
-    return null;
-  }
-  return parseInt(hex, 16);
 }
 
 /**
@@ -89,34 +67,6 @@ export function hexStringToBytes(hex: string): Uint8Array | null {
   }
 
   return bytes;
-}
-
-/**
- * Parse a hex input string that may have prefixes
- * Supports: 0xFF, $FF, FFh, FF
- * @param input The input string
- * @returns Byte value or null if invalid
- */
-export function parseHexInput(input: string): number | null {
-  const trimmed = input.trim();
-
-  // Try different formats
-  let hex = trimmed;
-
-  // Remove 0x prefix
-  if (hex.startsWith("0x") || hex.startsWith("0X")) {
-    hex = hex.slice(2);
-  }
-  // Remove $ prefix (6502 style)
-  else if (hex.startsWith("$")) {
-    hex = hex.slice(1);
-  }
-  // Remove h suffix (Intel style)
-  else if (hex.endsWith("h") || hex.endsWith("H")) {
-    hex = hex.slice(0, -1);
-  }
-
-  return hexToByte(hex);
 }
 
 // =============================================================================
@@ -359,105 +309,6 @@ export function readFloat64(
 }
 
 // =============================================================================
-// Write Operations
-// =============================================================================
-
-/**
- * Write a 16-bit integer to bytes
- */
-export function writeInt16(
-  bytes: Uint8Array,
-  offset: number,
-  value: number,
-  endian: EndianMode
-): boolean {
-  if (offset + 2 > bytes.length) return false;
-
-  const view = new DataView(bytes.buffer, bytes.byteOffset + offset, 2);
-  view.setInt16(0, value, endian === "little");
-  return true;
-}
-
-/**
- * Write a 32-bit integer to bytes
- */
-export function writeInt32(
-  bytes: Uint8Array,
-  offset: number,
-  value: number,
-  endian: EndianMode
-): boolean {
-  if (offset + 4 > bytes.length) return false;
-
-  const view = new DataView(bytes.buffer, bytes.byteOffset + offset, 4);
-  view.setInt32(0, value, endian === "little");
-  return true;
-}
-
-// =============================================================================
-// Data Inspector Values
-// =============================================================================
-
-/**
- * Get all data inspector values for bytes at an offset
- */
-export function getDataInspectorValues(
-  bytes: Uint8Array,
-  offset: number
-): DataInspectorValues {
-  const slice = bytes.slice(offset, Math.min(offset + 8, bytes.length));
-
-  // Get ASCII representation
-  let ascii = "";
-  let utf8 = "";
-  for (let i = 0; i < slice.length; i++) {
-    const byte = slice[i];
-    ascii += byte >= 32 && byte < 127 ? String.fromCharCode(byte) : ".";
-  }
-
-  // Try to decode as UTF-8
-  try {
-    const decoder = new TextDecoder("utf-8", { fatal: true });
-    utf8 = decoder.decode(slice);
-  } catch {
-    utf8 = ascii;
-  }
-
-  return {
-    // Signed integers
-    int8: slice.length >= 1 ? (slice[0] > 127 ? slice[0] - 256 : slice[0]) : null,
-    int16LE: readInt16(bytes, offset, "little"),
-    int16BE: readInt16(bytes, offset, "big"),
-    int32LE: readInt32(bytes, offset, "little"),
-    int32BE: readInt32(bytes, offset, "big"),
-    int64LE: readInt64(bytes, offset, "little"),
-    int64BE: readInt64(bytes, offset, "big"),
-
-    // Unsigned integers
-    uint8: slice.length >= 1 ? slice[0] : null,
-    uint16LE: readUint16(bytes, offset, "little"),
-    uint16BE: readUint16(bytes, offset, "big"),
-    uint32LE: readUint32(bytes, offset, "little"),
-    uint32BE: readUint32(bytes, offset, "big"),
-    uint64LE: readUint64(bytes, offset, "little"),
-    uint64BE: readUint64(bytes, offset, "big"),
-
-    // Floating point
-    float32LE: readFloat32(bytes, offset, "little"),
-    float32BE: readFloat32(bytes, offset, "big"),
-    float64LE: readFloat64(bytes, offset, "little"),
-    float64BE: readFloat64(bytes, offset, "big"),
-
-    // Text
-    ascii,
-    utf8,
-
-    // Binary representation of first byte
-    binary: slice.length >= 1 ? byteToBinary(slice[0]) : "",
-  };
-}
-
-// =============================================================================
 // File Operations
 // =============================================================================
 
@@ -477,22 +328,6 @@ export function readFileAsBytes(file: File): Promise<Uint8Array> {
     reader.onerror = () => reject(reader.error);
     reader.readAsArrayBuffer(file);
   });
-}
-
-/**
- * Create a download blob from bytes
- */
-export function createDownloadBlob(bytes: Uint8Array): Blob {
-  // Create a new ArrayBuffer copy to avoid SharedArrayBuffer issues
-  const copy = new Uint8Array(bytes);
-  return new Blob([copy.buffer as ArrayBuffer], { type: "application/octet-stream" });
-}
-
-/**
- * Download bytes as a file
- */
-export function downloadBytes(bytes: Uint8Array, filename: string): void {
-  triggerDownload(createDownloadBlob(bytes), filename);
 }
 
 // =============================================================================

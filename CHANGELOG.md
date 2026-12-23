@@ -2225,6 +2225,12 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- The binary editor has one data inspector. A second, unused one in
+  the conversion module is removed, and the live one reads its
+  integers and floats with that module's tested readers where it had
+  private copies of all eight. Removed with it: two integer writers,
+  two download helpers, a hex input parser and a duplicate
+  byte-to-ASCII, none of them called.
 - The character library's filter bar takes "is any filter set" and the
   number on its filter toggle from the filter module's functions,
   where it had kept a copy of each. Two helpers of that module that

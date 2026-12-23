@@ -4,10 +4,8 @@
 
 import {
   byteToHex,
-  hexToByte,
   bytesToHexString,
   hexStringToBytes,
-  parseHexInput,
   byteToBinary,
   binaryToByte,
   byteToDecimal,
@@ -22,7 +20,6 @@ import {
   readUint32,
   readFloat32,
   readFloat64,
-  getDataInspectorValues,
   formatOffsetHex,
   formatOffsetDecimal,
   parseOffset,
@@ -46,29 +43,6 @@ describe("Hex String Conversions", () => {
       expect(byteToHex(256)).toBe("00");
       expect(byteToHex(257)).toBe("01");
       expect(byteToHex(-1)).toBe("FF");
-    });
-  });
-
-  describe("hexToByte", () => {
-    it("should convert valid hex strings to bytes", () => {
-      expect(hexToByte("00")).toBe(0);
-      expect(hexToByte("FF")).toBe(255);
-      expect(hexToByte("ff")).toBe(255);
-      expect(hexToByte("0F")).toBe(15);
-      expect(hexToByte("AB")).toBe(171);
-    });
-
-    it("should handle single digit hex", () => {
-      expect(hexToByte("0")).toBe(0);
-      expect(hexToByte("F")).toBe(15);
-      expect(hexToByte("a")).toBe(10);
-    });
-
-    it("should return null for invalid input", () => {
-      expect(hexToByte("")).toBe(null);
-      expect(hexToByte("GG")).toBe(null);
-      expect(hexToByte("123")).toBe(null);
-      expect(hexToByte("0x00")).toBe(null);
     });
   });
 
@@ -107,33 +81,6 @@ describe("Hex String Conversions", () => {
 
     it("should handle empty string", () => {
       expect(hexStringToBytes("")).toEqual(new Uint8Array([]));
-    });
-  });
-
-  describe("parseHexInput", () => {
-    it("should parse hex with 0x prefix", () => {
-      expect(parseHexInput("0xFF")).toBe(255);
-      expect(parseHexInput("0x00")).toBe(0);
-      expect(parseHexInput("0XAB")).toBe(171);
-    });
-
-    it("should parse hex with $ prefix", () => {
-      expect(parseHexInput("$FF")).toBe(255);
-      expect(parseHexInput("$00")).toBe(0);
-    });
-
-    it("should parse hex with h suffix", () => {
-      expect(parseHexInput("FFh")).toBe(255);
-      expect(parseHexInput("ABH")).toBe(171);
-    });
-
-    it("should parse plain hex", () => {
-      expect(parseHexInput("FF")).toBe(255);
-      expect(parseHexInput("AB")).toBe(171);
-    });
-
-    it("should handle whitespace", () => {
-      expect(parseHexInput("  0xFF  ")).toBe(255);
     });
   });
 });
@@ -330,35 +277,6 @@ describe("Multi-Byte Integer Conversions", () => {
       expect(readFloat32(testData, 5, "little")).toBe(null);
       expect(readFloat64(testData, 1, "little")).toBe(null);
     });
-  });
-});
-
-describe("Data Inspector Values", () => {
-  it("should return all interpretations for a byte", () => {
-    const data = new Uint8Array([0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48]);
-    const values = getDataInspectorValues(data, 0);
-
-    expect(values.uint8).toBe(0x41);
-    expect(values.int8).toBe(0x41);
-    expect(values.ascii).toBe("ABCDEFGH");
-    expect(values.binary).toBe("01000001");
-  });
-
-  it("should handle signed byte values", () => {
-    const data = new Uint8Array([0xFF]);
-    const values = getDataInspectorValues(data, 0);
-
-    expect(values.uint8).toBe(255);
-    expect(values.int8).toBe(-1);
-  });
-
-  it("should handle out of bounds", () => {
-    const data = new Uint8Array([0x41]);
-    const values = getDataInspectorValues(data, 0);
-
-    expect(values.uint8).toBe(0x41);
-    expect(values.uint16LE).toBe(null);
-    expect(values.uint32LE).toBe(null);
   });
 });
 
