@@ -2129,6 +2129,12 @@ phase adds its line here.
 
 ### Phase 8 - Test and CI safety net
 
+- `npm run validate` runs what CI runs, then the e2e and visual suites:
+  it gains the corpus artifact check, the device allowlist report and
+  the build. CI's unit-test step runs with coverage, so the virtual
+  file system's threshold, the only one set, is checked there; it
+  never was. The contributor guide lists the steps and says the visual
+  suite matches on macOS only.
 - The lint rules that keep tools apart now cover every tool. The list
   of tools was written out and had never been given the Files browser
   or the Substitution Finder; it is read from `src/tools/`. `src/layout`

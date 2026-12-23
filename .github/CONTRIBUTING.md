@@ -216,7 +216,18 @@ Before submitting a PR, ensure all checks pass:
 npm run validate
 ```
 
-This runs linting, type checking, and all tests.
+This runs what CI runs, in CI's order, and then the two browser suites CI leaves out:
+
+1. `npm run typecheck`
+2. `npm run lint`
+3. `npm run test:coverage` (the unit tests; the virtual file system has a coverage threshold)
+4. `npm run import:corpus:check` (the committed datasheet artifacts agree with each other)
+5. `npm run test:devices:report` (the logic devices that fail are the ones on the allowlist)
+6. `npm run build` (the static export; stop a running `npm run dev` first)
+7. `npm run test:e2e`
+8. `npm run test:visual`
+
+The visual suite compares against baselines recorded on macOS and only matches there. On Linux or Windows, run steps 1 to 7 and leave the last one out; a reviewer on macOS runs it.
 
 ---
 

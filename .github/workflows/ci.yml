@@ -75,8 +75,11 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Unit tests
-        run: npm run test
+      # With coverage, so that the one threshold the repository sets (the
+      # virtual file system's, in jest.config.js) is checked here. `npm run
+      # test` alone runs the same suites and never looks at it.
+      - name: Unit tests, with the coverage threshold
+        run: npm run test:coverage
 
       # The committed datasheet artefacts agree with each other, and hold
       # nothing but citations and extracted facts: no key the importer does

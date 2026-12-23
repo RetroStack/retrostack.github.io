@@ -18,3 +18,19 @@ describe("npm run start", () => {
     expect(scripts.start).toMatch(/--directory out\b/);
   });
 });
+
+describe("npm run validate", () => {
+  it("runs every check that CI's verify job runs", () => {
+    // What a contributor runs before a pull request and what CI then runs had
+    // drifted apart: CI built the site and checked the corpus artifacts and the
+    // device allowlist, and `validate` did none of the three.
+    const workflow = readFileSync(path.join(process.cwd(), ".github", "workflows", "ci.yml"), "utf8");
+    const verifyJob = workflow.slice(workflow.indexOf("\n  verify:"), workflow.indexOf("\n  agent-e2e:"));
+    const inCi = [...verifyJob.matchAll(/^\s+run: (npm run [\w:]+)$/gm)].map((match) => match[1]);
+    const validate = scripts.validate.split(" && ");
+
+    expect(inCi.length).toBeGreaterThan(4);
+    expect(validate).toEqual(expect.arrayContaining(inCi));
+  });
+});
+

@@ -161,7 +161,7 @@ Open [http://localhost:3000](http://localhost:3000) to view the site. (`predev` 
 | `npm run schematics:examples`    | Regenerate the simulated example captures                               |
 | `npm run schematics:font`        | Rebuild the Newstroke stroke font the renderer draws text with          |
 | `npm run schematics:compare-svg` | Compare the renderer against `kicad-cli` SVG exports                    |
-| `npm run validate`               | typecheck + lint + coverage + e2e + visual tests                        |
+| `npm run validate`               | Everything CI checks, then the e2e and visual suites (see Contributing) |
 | `npm run test:all`               | typecheck + lint + unit + e2e + visual tests                            |
 | `npm run deploy`                 | Build and deploy to GitHub Pages                                        |
 
@@ -245,7 +245,7 @@ Catalog content has its own workflow: `npm run generate:catalog` rebuilds the da
 
 ## 🔁 CI & Deployment
 
-- **CI** (`.github/workflows/ci.yml`) runs on every pull request and working-branch push: typecheck, lint, unit tests, device-allowlist drift check and a full build. A second job runs the agent e2e specs (`e2e/agent-*.spec.ts`) in Chromium against the static export. The rest of the Playwright e2e and the visual suites are deliberately not in CI — they need browsers plus a dev server, and the visual baselines are macOS-only; run them locally via `npm run validate`.
+- **CI** (`.github/workflows/ci.yml`) runs on every pull request and working-branch push: typecheck, lint, unit tests with coverage (the virtual file system's threshold applies), the corpus artifact check, the device-allowlist drift check and a full build. A second job runs the agent e2e specs (`e2e/agent-*.spec.ts`) in Chromium against the static export. The rest of the Playwright e2e and the visual suites are deliberately not in CI — they need browsers plus a dev server, and the visual baselines are macOS-only; run them locally via `npm run validate`.
 - **Deploy** (`.github/workflows/deploy.yml`) runs on `main`: it calls the CI workflow, builds the static export and publishes `out/` to the `gh-pages` branch. `npm run deploy` builds and publishes from a local machine, without the CI checks.
 - Both run `scripts/prune-deploy-output.mjs` between the build and the publish. The export copies `public/` whole, so a local `out/` holds whatever is in `public/roms/`; the script removes `out/roms/` and any `.DS_Store` before anything is pushed. Never publish `out/` by another route: the `gh-pages` history cannot be withdrawn.
 

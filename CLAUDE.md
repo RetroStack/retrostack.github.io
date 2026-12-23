@@ -27,7 +27,7 @@ npm run typecheck    # TypeScript checking
 npm run lint         # ESLint
 npm run test         # Jest unit tests
 npm run test:e2e     # Playwright e2e tests
-npm run validate     # Full validation (typecheck + lint + coverage + e2e + visual)
+npm run validate     # Full validation: what CI checks (typecheck, lint, coverage, corpus check, device report, build), then e2e + visual
 ```
 
 ## Project Structure
