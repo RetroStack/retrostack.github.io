@@ -230,6 +230,46 @@ describe("exporting WAV", () => {
   });
 });
 
+/*
+ * The worker was made before the part that catches failures. One that could
+ * not be made - a browser that refuses workers, a script that fails to load -
+ * threw past it: the page stayed on "Rendering…" for good, with nothing said.
+ */
+describe("a render worker that cannot be made", () => {
+  const noWorker = () => {
+    throw new Error("Workers are not available here");
+  };
+
+  it("ends the export and says why", async () => {
+    const errors = jest.spyOn(console, "error").mockImplementation(() => {});
+    const { result } = mount(noWorker);
+
+    await act(async () => {
+      await result.current.exportWav(audibleSong());
+    });
+
+    expect(result.current.isExporting).toBe(false);
+    expect(result.current.error).toBe("Workers are not available here");
+    expect(downloads).toHaveLength(0);
+    errors.mockRestore();
+  });
+
+  it("is named for each song of a run, which then ends too", async () => {
+    const errors = jest.spyOn(console, "error").mockImplementation(() => {});
+    const { result } = mount(noWorker);
+    const second = { ...audibleSong(), metadata: { ...audibleSong().metadata, id: "second", name: "Second" } };
+
+    let run!: Awaited<ReturnType<typeof result.current.exportSongs>>;
+    await act(async () => {
+      run = await result.current.exportSongs([audibleSong(), second], { format: "wav" });
+    });
+
+    expect(run.failures.map((failure) => failure.error)).toEqual(["Workers are not available here", "Workers are not available here"]);
+    expect(result.current.isExporting).toBe(false);
+    errors.mockRestore();
+  });
+});
+
 describe("exporting MIDI", () => {
   it("writes the notes rather than the sound", () => {
     const { result } = mount();

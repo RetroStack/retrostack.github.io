@@ -150,9 +150,12 @@ export function useSongExport(options: UseSongExportOptions = {}): UseSongExport
     async (song: Song, wavOptions: WavExportOptions): Promise<ExportOutcome> => {
       const controller = new AbortController();
       abortRef.current = controller;
-      const worker = createWorker?.() ?? (createRenderWorker() as unknown as EngineWorker);
+      // Made inside the try: a worker that cannot be made is a failed export
+      // like any other, where it used to leave the page rendering for good.
+      let worker: EngineWorker | null = null;
 
       try {
+        worker = createWorker?.() ?? (createRenderWorker() as unknown as EngineWorker);
         await renderWavFiles(song, {
           bitDepth: wavOptions.bitDepth ?? 16,
           stems: wavOptions.stems,
@@ -172,7 +175,7 @@ export function useSongExport(options: UseSongExportOptions = {}): UseSongExport
         console.error("Export failed:", caught);
         return { status: "failed", error: caught instanceof Error ? caught.message : "Export failed" };
       } finally {
-        worker.terminate();
+        worker?.terminate();
         abortRef.current = null;
       }
     },

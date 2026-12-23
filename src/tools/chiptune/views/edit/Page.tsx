@@ -571,7 +571,7 @@ export function Page() {
     // well as closing whatever it was pressed to close.
     enabled: !helpOpen && !mixerOpen && !shareOpen && !issuesOpen && !editor.autoSave.hasRecoveryData,
     handlers: {
-      playPause: () => (playback.isPlaying ? playback.pause() : void playback.play()),
+      playPause: () => (playback.isPlaying ? playback.pause() : play()),
       stop: playback.stop,
       save: () => void handleSave(),
       undo: editor.undo,
@@ -620,6 +620,19 @@ export function Page() {
     },
     recovery: { available: editor.autoSave.hasRecoveryData, recover: handleRecover, discard: editor.autoSave.discard },
   });
+
+  /**
+   * Start playback, and say so if it cannot start.
+   *
+   * A browser that will not give the page audio rejects here, and nothing was
+   * listening: the button was pressed and nothing happened.
+   */
+  const play = useCallback(() => {
+    playback.play().catch((caught: unknown) => {
+      console.error("Chiptune playback failed:", caught);
+      toast.error("Playback could not start");
+    });
+  }, [playback, toast]);
 
   const getPositionRow = useCallback(
     () => playback.frameToRow(playback.getPositionFrame()),
@@ -782,7 +795,7 @@ export function Page() {
             loop={playback.loop}
             tempo={(heardSong ?? song).tempo}
             getPositionRow={getPositionRow}
-            onPlay={() => void playback.play()}
+            onPlay={play}
             onPause={playback.pause}
             onStop={playback.stop}
             onLoopToggle={() => playback.setLoop(!playback.loop)}

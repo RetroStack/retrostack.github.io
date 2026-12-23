@@ -1788,6 +1788,12 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune Studio: four failures that nobody heard are reported. An
+  export whose render worker cannot be made ends with its reason, where
+  the page stayed on "Rendering…" for good. A song file that cannot be
+  read says so. A repaired import whose save fails stays on offer with
+  the reason. And Play says "Playback could not start" when the browser
+  gives the page no audio.
 - Chiptune Studio: "Zoom to fit" fits the song into the arrangement. It
   set the zoom a song opens at, whatever the song's length. The agent's
   `chiptune_set_view` with `zoom: "fit"` does the same.

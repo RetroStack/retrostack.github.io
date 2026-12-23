@@ -82,7 +82,18 @@ export function Page() {
     async (files: FileList | null) => {
       const file = files?.[0];
       if (!file) return;
-      await importText(await file.text(), "file");
+      let text: string;
+      try {
+        text = await file.text();
+      } catch (caught) {
+        // Gone, or not ours to read: said here, where it used to be said nowhere.
+        console.error("Could not read the song file:", caught);
+        setIssues([]);
+        setRepaired(null);
+        setError("Could not read that file.");
+        return;
+      }
+      await importText(text, "file");
     },
     [importText],
   );
@@ -168,7 +179,14 @@ export function Page() {
                 onClick={() => {
                   const song = repaired;
                   setRepaired(null);
-                  void save(song);
+                  setError(null);
+                  save(song).catch((caught: unknown) => {
+                    // Still on offer: the song is nowhere else.
+                    console.error("Could not save the imported song:", caught);
+                    setRepaired(song);
+                    setError(caught instanceof Error ? caught.message : "Could not save that song.");
+                    toast.error("Could not save that song");
+                  });
                 }}
                 className="mt-3 px-3 py-1 rounded bg-retro-amber/20 hover:bg-retro-amber/30 text-retro-amber border border-retro-amber/40"
               >

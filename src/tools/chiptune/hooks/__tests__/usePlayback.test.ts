@@ -275,6 +275,22 @@ describe("auditioning before the first play", () => {
     expect(result.current.totalFrames).toBeGreaterThan(0);
   }, AUDITION_TIMEOUT_MS);
 
+  it("reports an audition the browser will not give audio for, where its failure went unheard", async () => {
+    const fakes = harness();
+    fakes.context.resume = () => Promise.reject(new Error("no audio here"));
+    const errors = jest.spyOn(console, "error").mockImplementation(() => {});
+    const song = audibleSong();
+    const { result } = render(song, fakes);
+
+    await act(async () => {
+      result.current.audition(PITCH, instrumentOf(song));
+    });
+
+    await waitFor(() => expect(errors).toHaveBeenCalledWith("Chiptune audition failed:", expect.any(Error)));
+    expect(fakes.context.sources).toHaveLength(0);
+    errors.mockRestore();
+  }, AUDITION_TIMEOUT_MS);
+
   it("auditions a chord as one sound: one source, left playing", async () => {
     const fakes = harness();
     const song = audibleSong();

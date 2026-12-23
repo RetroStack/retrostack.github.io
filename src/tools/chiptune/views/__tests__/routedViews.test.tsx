@@ -14,7 +14,7 @@ import { Page as ImportPage } from "../import/Page";
 import { Page as NewPage } from "../new/Page";
 import { Page as SharedPage } from "../shared/Page";
 import { SONG_TEMPLATES } from "@/tools/chiptune/lib/content/templates";
-import { encodeShareUrl } from "@/tools/chiptune/lib/export/songFile";
+import { encodeShareUrl, encodeSongFile } from "@/tools/chiptune/lib/export/songFile";
 import type { Song } from "@/tools/chiptune/lib/types";
 import { makeSong } from "@/tools/chiptune/lib/model/__tests__/fixtures";
 import { audibleSong, twoChipSong } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
@@ -218,6 +218,49 @@ describe("the import view", () => {
 
     await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument());
     expect(storageRef.current.songs.size).toBe(0);
+  });
+
+  it("says so when the file itself cannot be read", async () => {
+    // A file that has gone by the time it is read: moved, or on a drive that was taken out.
+    const quiet = jest.spyOn(console, "error").mockImplementation(() => {});
+    render(<ImportPage />);
+    const file = new File(["x"], "gone.rsong.json", { type: "application/json" });
+    Object.defineProperty(file, "text", { value: async () => Promise.reject(new DOMException("gone", "NotFoundError")) });
+
+    fireEvent.change(document.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [file] } });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not read that file.");
+    quiet.mockRestore();
+  });
+
+  /*
+   * A file that needed repairing is held with its list of repairs and an
+   * "Open it anyway" button. The button put the list's song away and saved it
+   * with nobody waiting for the answer: when the save failed, the button was
+   * gone, nothing was said, and the song with it.
+   */
+  it("keeps a repaired song on offer, and says so, when saving it fails", async () => {
+    const quiet = jest.spyOn(console, "error").mockImplementation(() => {});
+    render(<ImportPage />);
+    // A file with its tempo missing: repaired on the way in, and the repair listed.
+    const parsed = JSON.parse(encodeSongFile(audibleSong())) as { song: { tempo?: unknown } };
+    delete parsed.song.tempo;
+    const damaged = JSON.stringify(parsed);
+    const file = new File([damaged], "song.rsong.json", { type: "application/json" });
+    Object.defineProperty(file, "text", { value: async () => damaged });
+    fireEvent.change(document.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [file] } });
+    const openAnyway = await screen.findByRole("button", { name: "Open it anyway" });
+    storageRef.current.save = async () => {
+      throw new Error("The storage is full");
+    };
+
+    fireEvent.click(openAnyway);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("The storage is full");
+    expect(screen.getByRole("button", { name: "Open it anyway" })).toBeInTheDocument();
+    expect(toasts).toContainEqual({ kind: "error", message: "Could not save that song" });
+    expect(push).not.toHaveBeenCalled();
+    quiet.mockRestore();
   });
 
   it("takes a share link as well as a file", async () => {

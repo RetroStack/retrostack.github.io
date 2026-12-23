@@ -137,6 +137,18 @@ describe("the studio", () => {
     expect(screen.getByLabelText("Tempo in beats per minute")).toBeInTheDocument();
   });
 
+  // Here there is no audio to be had at all, which is what a browser that refuses it looks like to the page.
+  it("says so when playback cannot start, where it said nothing", async () => {
+    const quiet = jest.spyOn(console, "error").mockImplementation(() => {});
+    await open();
+
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+
+    await waitFor(() => expect(toasts).toContainEqual({ kind: "error", message: "Playback could not start" }));
+    expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument();
+    quiet.mockRestore();
+  });
+
   it("changes the tempo, and the document goes dirty", async () => {
     await open();
 

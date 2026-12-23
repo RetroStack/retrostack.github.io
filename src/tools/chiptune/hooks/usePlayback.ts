@@ -186,10 +186,14 @@ export function usePlayback(song: Song | null, options: UsePlaybackOptions = {})
 
       // The context may still be suspended on the very first click; resuming is
       // async, so the note is played once it is running rather than dropped.
-      void engine.prepare().then(() => {
-        setAnalyser(engine.analyser);
-        player.play(pitch, instrument, chipConfig);
-      });
+      engine
+        .prepare()
+        .then(() => {
+          setAnalyser(engine.analyser);
+          player.play(pitch, instrument, chipConfig);
+        })
+        // Reported as the engine reports its own failures; a preview is not worth a message.
+        .catch((caught: unknown) => console.error("Chiptune audition failed:", caught));
     },
     [ensureEngine],
   );
