@@ -510,37 +510,6 @@ export function isValidPsfFile(file: File): boolean {
 }
 
 /**
- * Validate PSF font content
- */
-export async function validatePsfContent(file: File): Promise<{
-  valid: boolean;
-  error?: string;
-  font?: PsfFont;
-}> {
-  try {
-    const buffer = await file.arrayBuffer();
-    const version = detectPsfVersion(buffer);
-
-    if (!version) {
-      return { valid: false, error: "Not a valid PSF font file" };
-    }
-
-    const font = parsePsfFont(buffer);
-
-    if (font.glyphs.length === 0) {
-      return { valid: false, error: "No glyphs found in PSF file" };
-    }
-
-    return { valid: true, font };
-  } catch (err) {
-    return {
-      valid: false,
-      error: err instanceof Error ? err.message : "Failed to parse PSF file",
-    };
-  }
-}
-
-/**
  * Get PSF font information summary
  */
 export function getPsfFontInfo(font: PsfFont): {

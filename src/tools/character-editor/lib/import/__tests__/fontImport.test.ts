@@ -6,9 +6,7 @@
  * - isValidFontFile
  * - getSupportedFontExtensions
  * - getCharacterRangePreview
- * - CHARACTER_RANGES constant
  * - FontParseController state management
- * - debounce utility
  *
  * The Worker is constructed in fontImportWorkerFactory.ts so that the real
  * FontParseController can be exercised here: that factory is mocked (factory
@@ -52,9 +50,8 @@ import {
   isValidFontFile,
   getSupportedFontExtensions,
   getCharacterRangePreview,
-  CHARACTER_RANGES,
-  debounce,
 } from "@/tools/character-editor/lib/import/fontImportUtils";
+import { CHARACTER_RANGE_PRESETS } from "@/tools/character-editor/lib/presets";
 import { FontParseController } from "@/tools/character-editor/lib/import/fontImport";
 
 // ============================================================================
@@ -346,102 +343,6 @@ describe("getSupportedFontExtensions", () => {
     const result = getSupportedFontExtensions();
     const extensions = result.split(",").map((s) => s.trim());
     expect(extensions).toHaveLength(4);
-  });
-});
-
-// ============================================================================
-// CHARACTER_RANGES Tests
-// ============================================================================
-
-describe("CHARACTER_RANGES", () => {
-  it("is an array", () => {
-    expect(Array.isArray(CHARACTER_RANGES)).toBe(true);
-  });
-
-  it("contains at least one range", () => {
-    expect(CHARACTER_RANGES.length).toBeGreaterThan(0);
-  });
-
-  it("each range has name, startCode, endCode, and count", () => {
-    CHARACTER_RANGES.forEach((range) => {
-      expect(range).toHaveProperty("name");
-      expect(range).toHaveProperty("startCode");
-      expect(range).toHaveProperty("endCode");
-      expect(range).toHaveProperty("count");
-    });
-  });
-
-  it("each range has correct count calculation", () => {
-    CHARACTER_RANGES.forEach((range) => {
-      const expectedCount = range.endCode - range.startCode + 1;
-      expect(range.count).toBe(expectedCount);
-    });
-  });
-
-  it("contains Printable ASCII range", () => {
-    const printableAscii = CHARACTER_RANGES.find((r) => r.name === "Printable ASCII");
-    expect(printableAscii).toBeDefined();
-    expect(printableAscii!.startCode).toBe(32);
-    expect(printableAscii!.endCode).toBe(126);
-    expect(printableAscii!.count).toBe(95);
-  });
-
-  it("contains Extended ASCII range", () => {
-    const extendedAscii = CHARACTER_RANGES.find((r) => r.name === "Extended ASCII");
-    expect(extendedAscii).toBeDefined();
-    expect(extendedAscii!.startCode).toBe(32);
-    expect(extendedAscii!.endCode).toBe(255);
-    expect(extendedAscii!.count).toBe(224);
-  });
-
-  it("contains Uppercase Only range", () => {
-    const uppercase = CHARACTER_RANGES.find((r) => r.name === "Uppercase Only");
-    expect(uppercase).toBeDefined();
-    expect(uppercase!.startCode).toBe(65); // 'A'
-    expect(uppercase!.endCode).toBe(90); // 'Z'
-    expect(uppercase!.count).toBe(26);
-  });
-
-  it("contains Lowercase Only range", () => {
-    const lowercase = CHARACTER_RANGES.find((r) => r.name === "Lowercase Only");
-    expect(lowercase).toBeDefined();
-    expect(lowercase!.startCode).toBe(97); // 'a'
-    expect(lowercase!.endCode).toBe(122); // 'z'
-    expect(lowercase!.count).toBe(26);
-  });
-
-  it("contains Digits Only range", () => {
-    const digits = CHARACTER_RANGES.find((r) => r.name === "Digits Only");
-    expect(digits).toBeDefined();
-    expect(digits!.startCode).toBe(48); // '0'
-    expect(digits!.endCode).toBe(57); // '9'
-    expect(digits!.count).toBe(10);
-  });
-
-  it("contains Full 256 range", () => {
-    const full256 = CHARACTER_RANGES.find((r) => r.name.includes("256"));
-    expect(full256).toBeDefined();
-    expect(full256!.startCode).toBe(0);
-    expect(full256!.endCode).toBe(255);
-    expect(full256!.count).toBe(256);
-  });
-
-  it("all ranges have non-negative startCode", () => {
-    CHARACTER_RANGES.forEach((range) => {
-      expect(range.startCode).toBeGreaterThanOrEqual(0);
-    });
-  });
-
-  it("all ranges have endCode >= startCode", () => {
-    CHARACTER_RANGES.forEach((range) => {
-      expect(range.endCode).toBeGreaterThanOrEqual(range.startCode);
-    });
-  });
-
-  it("all ranges have endCode <= 255 (8-bit)", () => {
-    CHARACTER_RANGES.forEach((range) => {
-      expect(range.endCode).toBeLessThanOrEqual(255);
-    });
   });
 });
 
@@ -849,290 +750,6 @@ describe("FontParseController with the real worker protocol", () => {
   });
 });
 
-describe("debounce", () => {
-  beforeEach(() => {
-    jest.useFakeTimers();
-  });
-
-  afterEach(() => {
-    jest.useRealTimers();
-  });
-
-  describe("basic functionality", () => {
-    it("returns an object with call and cancel functions", () => {
-      const fn = jest.fn();
-      const debounced = debounce(fn, 100);
-
-      expect(debounced).toHaveProperty("call");
-      expect(debounced).toHaveProperty("cancel");
-      expect(typeof debounced.call).toBe("function");
-      expect(typeof debounced.cancel).toBe("function");
-    });
-
-    it("does not call function immediately", () => {
-      const fn = jest.fn();
-      const debounced = debounce(fn, 100);
-
-      debounced.call();
-
-      expect(fn).not.toHaveBeenCalled();
-    });
-
-    it("calls function after delay", () => {
-      const fn = jest.fn();
-      const debounced = debounce(fn, 100);
-
-      debounced.call();
-      jest.advanceTimersByTime(100);
-
-      expect(fn).toHaveBeenCalledTimes(1);
-    });
-
-    it("does not call function before delay completes", () => {
-      const fn = jest.fn();
-      const debounced = debounce(fn, 100);
-
-      debounced.call();
-      jest.advanceTimersByTime(99);
-
-      expect(fn).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("debouncing behavior", () => {
-    it("resets timer on subsequent calls", () => {
-      const fn = jest.fn();
-      const debounced = debounce(fn, 100);
-
-      debounced.call();
-      jest.advanceTimersByTime(50);
-      debounced.call();
-      jest.advanceTimersByTime(50);
-
-      expect(fn).not.toHaveBeenCalled();
-
-      jest.advanceTimersByTime(50);
-
-      expect(fn).toHaveBeenCalledTimes(1);
-    });
-
-    it("only calls function once for multiple rapid calls", () => {
-      const fn = jest.fn();
-      const debounced = debounce(fn, 100);
-
-      debounced.call();
-      debounced.call();
-      debounced.call();
-      debounced.call();
-      debounced.call();
-
-      jest.advanceTimersByTime(100);
-
-      expect(fn).toHaveBeenCalledTimes(1);
-    });
-
-    it("calls function again after delay if called after execution", () => {
-      const fn = jest.fn();
-      const debounced = debounce(fn, 100);
-
-      debounced.call();
-      jest.advanceTimersByTime(100);
-      expect(fn).toHaveBeenCalledTimes(1);
-
-      debounced.call();
-      jest.advanceTimersByTime(100);
-      expect(fn).toHaveBeenCalledTimes(2);
-    });
-  });
-
-  describe("argument passing", () => {
-    it("passes arguments to debounced function", () => {
-      const fn = jest.fn();
-      const debounced = debounce(fn, 100);
-
-      debounced.call("arg1", "arg2");
-      jest.advanceTimersByTime(100);
-
-      expect(fn).toHaveBeenCalledWith("arg1", "arg2");
-    });
-
-    it("uses latest arguments when called multiple times", () => {
-      const fn = jest.fn();
-      const debounced = debounce(fn, 100);
-
-      debounced.call("first");
-      debounced.call("second");
-      debounced.call("third");
-      jest.advanceTimersByTime(100);
-
-      expect(fn).toHaveBeenCalledTimes(1);
-      expect(fn).toHaveBeenCalledWith("third");
-    });
-
-    it("handles multiple arguments correctly", () => {
-      const fn = jest.fn();
-      const debounced = debounce(fn, 100);
-
-      debounced.call(1, 2, 3, 4, 5);
-      jest.advanceTimersByTime(100);
-
-      expect(fn).toHaveBeenCalledWith(1, 2, 3, 4, 5);
-    });
-
-    it("handles no arguments", () => {
-      const fn = jest.fn();
-      const debounced = debounce(fn, 100);
-
-      debounced.call();
-      jest.advanceTimersByTime(100);
-
-      expect(fn).toHaveBeenCalledWith();
-    });
-  });
-
-  describe("cancellation", () => {
-    it("cancel() prevents function execution", () => {
-      const fn = jest.fn();
-      const debounced = debounce(fn, 100);
-
-      debounced.call();
-      debounced.cancel();
-      jest.advanceTimersByTime(100);
-
-      expect(fn).not.toHaveBeenCalled();
-    });
-
-    it("cancel() can be called multiple times safely", () => {
-      const fn = jest.fn();
-      const debounced = debounce(fn, 100);
-
-      debounced.call();
-      debounced.cancel();
-      debounced.cancel();
-      debounced.cancel();
-      jest.advanceTimersByTime(100);
-
-      expect(fn).not.toHaveBeenCalled();
-    });
-
-    it("cancel() before any call does not throw", () => {
-      const fn = jest.fn();
-      const debounced = debounce(fn, 100);
-
-      expect(() => debounced.cancel()).not.toThrow();
-    });
-
-    it("can call again after cancel", () => {
-      const fn = jest.fn();
-      const debounced = debounce(fn, 100);
-
-      debounced.call();
-      debounced.cancel();
-      debounced.call();
-      jest.advanceTimersByTime(100);
-
-      expect(fn).toHaveBeenCalledTimes(1);
-    });
-
-    it("cancel() only affects pending call", () => {
-      const fn = jest.fn();
-      const debounced = debounce(fn, 100);
-
-      // First call completes
-      debounced.call("first");
-      jest.advanceTimersByTime(100);
-      expect(fn).toHaveBeenCalledTimes(1);
-
-      // Second call is cancelled
-      debounced.call("second");
-      debounced.cancel();
-      jest.advanceTimersByTime(100);
-      expect(fn).toHaveBeenCalledTimes(1);
-
-      // Third call completes
-      debounced.call("third");
-      jest.advanceTimersByTime(100);
-      expect(fn).toHaveBeenCalledTimes(2);
-      expect(fn).toHaveBeenLastCalledWith("third");
-    });
-  });
-
-  describe("timing", () => {
-    it("respects different delay values", () => {
-      const fn1 = jest.fn();
-      const fn2 = jest.fn();
-      const debounced1 = debounce(fn1, 50);
-      const debounced2 = debounce(fn2, 200);
-
-      debounced1.call();
-      debounced2.call();
-
-      jest.advanceTimersByTime(50);
-      expect(fn1).toHaveBeenCalledTimes(1);
-      expect(fn2).not.toHaveBeenCalled();
-
-      jest.advanceTimersByTime(150);
-      expect(fn1).toHaveBeenCalledTimes(1);
-      expect(fn2).toHaveBeenCalledTimes(1);
-    });
-
-    it("handles zero delay", () => {
-      const fn = jest.fn();
-      const debounced = debounce(fn, 0);
-
-      debounced.call();
-
-      // Even with 0 delay, should use setTimeout
-      expect(fn).not.toHaveBeenCalled();
-
-      jest.advanceTimersByTime(0);
-      expect(fn).toHaveBeenCalledTimes(1);
-    });
-
-    it("handles very long delay", () => {
-      const fn = jest.fn();
-      const debounced = debounce(fn, 10000);
-
-      debounced.call();
-      jest.advanceTimersByTime(9999);
-      expect(fn).not.toHaveBeenCalled();
-
-      jest.advanceTimersByTime(1);
-      expect(fn).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  describe("edge cases", () => {
-    it("handles function that throws", () => {
-      const fn = jest.fn().mockImplementation(() => {
-        throw new Error("Test error");
-      });
-      const debounced = debounce(fn, 100);
-
-      debounced.call();
-
-      expect(() => jest.advanceTimersByTime(100)).toThrow("Test error");
-      expect(fn).toHaveBeenCalledTimes(1);
-    });
-
-    it("multiple debounced instances are independent", () => {
-      const fn1 = jest.fn();
-      const fn2 = jest.fn();
-      const debounced1 = debounce(fn1, 100);
-      const debounced2 = debounce(fn2, 100);
-
-      debounced1.call();
-      debounced2.call();
-      debounced1.cancel();
-
-      jest.advanceTimersByTime(100);
-
-      expect(fn1).not.toHaveBeenCalled();
-      expect(fn2).toHaveBeenCalledTimes(1);
-    });
-  });
-});
-
 // ============================================================================
 // Integration Tests
 // ============================================================================
@@ -1140,14 +757,14 @@ describe("debounce", () => {
 describe("font import integration", () => {
   it("default options match Printable ASCII range", () => {
     const options = getDefaultFontImportOptions();
-    const printableRange = CHARACTER_RANGES.find((r) => r.name === "Printable ASCII");
+    const printableRange = CHARACTER_RANGE_PRESETS.find((r) => r.name === "Printable ASCII");
 
     expect(options.startCode).toBe(printableRange!.startCode);
     expect(options.endCode).toBe(printableRange!.endCode);
   });
 
-  it("getCharacterRangePreview works with CHARACTER_RANGES values", () => {
-    CHARACTER_RANGES.forEach((range) => {
+  it("getCharacterRangePreview works with the ranges the page offers", () => {
+    CHARACTER_RANGE_PRESETS.forEach((range) => {
       const preview = getCharacterRangePreview(range.startCode, range.endCode);
 
       expect(Array.isArray(preview)).toBe(true);

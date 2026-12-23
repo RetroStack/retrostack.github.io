@@ -419,37 +419,6 @@ export function isValidBdfFile(file: File): boolean {
 }
 
 /**
- * Validate BDF font content
- */
-export async function validateBdfContent(file: File): Promise<{
-  valid: boolean;
-  error?: string;
-  font?: BdfFont;
-}> {
-  try {
-    const content = await file.text();
-
-    // Quick validation: check for STARTFONT
-    if (!content.includes("STARTFONT")) {
-      return { valid: false, error: "Not a valid BDF file: missing STARTFONT" };
-    }
-
-    const font = parseBdfFont(content);
-
-    if (font.glyphs.size === 0) {
-      return { valid: false, error: "No glyphs found in BDF file" };
-    }
-
-    return { valid: true, font };
-  } catch (err) {
-    return {
-      valid: false,
-      error: err instanceof Error ? err.message : "Failed to parse BDF file",
-    };
-  }
-}
-
-/**
  * Get available code point range from a BDF font
  */
 export function getBdfCodeRange(font: BdfFont): {

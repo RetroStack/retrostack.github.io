@@ -2228,6 +2228,10 @@ Landed early, as the part needed before Phase 2:
 - Six helpers of the character editor's utility module that only its
   own tests called are removed: size parsing, a config check, a file
   name suggestion, and its copies of debounce, throttle and clamp.
+  The font, BDF and PSF importers lose the one-shot parse and the
+  content checks that their readers and the parse controller replaced,
+  and a second list of character ranges; the tests that leaned on that
+  list now check the ranges the import page offers.
 - Character editor components nothing rendered are removed: a
   display-only character grid, whose file had come to serve only as a
   second import path for two other grids, two preview variants and a

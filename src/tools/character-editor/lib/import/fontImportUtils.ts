@@ -1,8 +1,8 @@
 /**
  * Font Import Utilities (browser-free)
  *
- * Option defaults, character ranges, file validation and the debounce helper
- * used by the font import wizard. Nothing here touches the DOM, Workers or
+ * Option defaults, character range previews and file validation used by the
+ * font import wizard. Nothing here touches the DOM, Workers or
  * opentype.js, so it can be unit-tested directly; the parsing pipeline lives
  * in fontImport.ts.
  */
@@ -44,18 +44,6 @@ export function getDefaultFontImportOptions(): FontImportOptions {
     baselineOffset: 0,
   };
 }
-
-/**
- * Common character ranges for import
- */
-export const CHARACTER_RANGES = [
-  { name: "Printable ASCII", startCode: 32, endCode: 126, count: 95 },
-  { name: "Extended ASCII", startCode: 32, endCode: 255, count: 224 },
-  { name: "Uppercase Only", startCode: 65, endCode: 90, count: 26 },
-  { name: "Lowercase Only", startCode: 97, endCode: 122, count: 26 },
-  { name: "Digits Only", startCode: 48, endCode: 57, count: 10 },
-  { name: "Full 256 (with blanks)", startCode: 0, endCode: 255, count: 256 },
-];
 
 /**
  * Check if a file is a valid font file
@@ -149,33 +137,4 @@ export function getFontFamilyName(names: FontNameTable | undefined, fallback = "
     }
   }
   return fallback;
-}
-
-/**
- * Create a debounced version of a function
- */
-export function debounce<T extends (...args: Parameters<T>) => void>(
-  fn: T,
-  delay: number
-): { call: (...args: Parameters<T>) => void; cancel: () => void } {
-  let timeoutId: ReturnType<typeof setTimeout> | null = null;
-
-  const call = (...args: Parameters<T>) => {
-    if (timeoutId) {
-      clearTimeout(timeoutId);
-    }
-    timeoutId = setTimeout(() => {
-      fn(...args);
-      timeoutId = null;
-    }, delay);
-  };
-
-  const cancel = () => {
-    if (timeoutId) {
-      clearTimeout(timeoutId);
-      timeoutId = null;
-    }
-  };
-
-  return { call, cancel };
 }

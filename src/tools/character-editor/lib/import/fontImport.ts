@@ -11,7 +11,7 @@
  *
  * Note: opentype.js is loaded lazily as its own chunk on first use.
  *
- * The browser-free helpers (options, ranges, file validation, debounce) live
+ * The browser-free helpers (options, range previews, file validation) live
  * in fontImportUtils.ts and the Worker construction in fontImportWorkerFactory.ts,
  * so this module's Worker and opentype.js dependencies stay out of the pure
  * code paths that unit tests exercise directly.
@@ -37,18 +37,6 @@ export interface FontParseResult {
   importedCount: number;
   /** Number of missing glyphs (replaced with blank) */
   missingCount: number;
-}
-
-/**
- * Check if opentype.js is available
- */
-export function isOpentypeAvailable(): boolean {
-  try {
-    // Check if opentype is available (would be imported dynamically)
-    return typeof window !== "undefined" && "opentype" in window;
-  } catch {
-    return false;
-  }
 }
 
 /** The worker's finding that a font cannot be read, as distinct from the worker failing. */
@@ -167,43 +155,6 @@ function createEmptyCharacter(width: number, height: number): Character {
     pixels.push(new Array(width).fill(false));
   }
   return { pixels };
-}
-
-/**
- * Parse a font file into characters
- */
-export async function parseFontToCharacters(
-  file: File,
-  options: FontImportOptions
-): Promise<FontParseResult> {
-  const font = await loadFontFile(file);
-
-  const fontFamily = getFontFamilyName(font.names as FontNameTable | undefined);
-
-  const characters: Character[] = [];
-  let importedCount = 0;
-  let missingCount = 0;
-
-  for (let code = options.startCode; code <= options.endCode; code++) {
-    const char = renderGlyphToCharacter(font, code, options);
-    characters.push(char);
-
-    // Check if glyph was found (has any pixels set)
-    const hasPixels = char.pixels.some((row) => row.some((p) => p));
-    if (hasPixels) {
-      importedCount++;
-    } else if (code >= 33) {
-      // Only count as missing if it's a printable character (not space/control)
-      missingCount++;
-    }
-  }
-
-  return {
-    characters,
-    fontFamily,
-    importedCount,
-    missingCount,
-  };
 }
 
 /**
