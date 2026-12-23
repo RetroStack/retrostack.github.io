@@ -465,7 +465,15 @@ export class FileSystem {
     const wanted = ids.filter((id) => this.index.getRecord(id)?.kind === "file");
     if (wanted.length === 0) return new Map();
 
-    const fromBackend = wanted.filter((id) => !this.pendingContent.has(id));
+    // What is staged is taken now, before the backend is asked for the rest.
+    // A commit that lands during that wait drops its content from the pending
+    // map, and the backend was never asked for it: the file came back empty.
+    const staged = new Map<string, VfsContentRecord>();
+    for (const id of wanted) {
+      const content = this.pendingContent.get(id);
+      if (content) staged.set(id, content);
+    }
+    const fromBackend = wanted.filter((id) => !staged.has(id));
     const stored =
       fromBackend.length > 0
         ? await this.run(() => this.backend.readContentMany(fromBackend))
@@ -478,7 +486,8 @@ export class FileSystem {
       const node = this.index.getNode(id) as VfsFileNode | null;
       if (!record || !node) continue;
 
-      const content = this.pendingContent.get(id) ?? stored.get(id);
+      // A write staged since is newer than either.
+      const content = this.pendingContent.get(id) ?? staged.get(id) ?? stored.get(id);
       out.set(id, {
         node: { ...node, encoding: record.encoding },
         meta: metas.get(id) ?? { meta: {}, notes: [] },

@@ -2129,6 +2129,14 @@ phase adds its line here.
 
 ### Phase 8 - Test and CI safety net
 
+- Files: reading many files at once no longer hands one back empty
+  when its write lands during the read. The read decided per file
+  whether to take the content still held in memory or ask the store,
+  then waited on the store; a write that landed meanwhile was dropped
+  from memory, and the store had not been asked for it. The character
+  library showed it: a set with no preview and no characters until the
+  next load. It is also what made the library's full-page screenshots
+  differ from run to run by one row of pixels.
 - `npm run start` serves the static export in `out/`. It ran
   `next start`, which refuses to run for a site built as a static
   export, so the script only ever printed an error. The README's row
