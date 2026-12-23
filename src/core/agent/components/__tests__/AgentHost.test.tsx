@@ -13,7 +13,7 @@ import { defineAgentTool } from "@/core/agent/lib/types";
 import type { WebMcpTool } from "@/core/agent/lib/webmcp";
 import { ToastProvider } from "@/core/components/toast/ToastProvider";
 import { CORE_STORAGE_KEY_OWNER_MODE } from "@/core/lib/storage/keys";
-import { isScreensaverInhibited, resetScreensaverStoreForTests } from "@/core/screensaver/lib/store";
+import { getScreensaverSnapshot, resetScreensaverStoreForTests } from "@/core/screensaver/lib/store";
 
 // The host builds the assistant's client, whose factory Jest cannot compile; nothing here starts its worker.
 jest.mock("@/core/agent/assistant/worker/llmWorkerFactory", () => ({ createLlmWorker: jest.fn() }));
@@ -275,13 +275,13 @@ describe("AgentHost confirmations", () => {
 
   it("holds the screensaver off while a call waits for the user", async () => {
     renderHost();
-    expect(isScreensaverInhibited()).toBe(false);
+    expect(getScreensaverSnapshot().inhibited).toBe(false);
     const call = start("test_discard");
     await screen.findByRole("dialog");
-    expect(isScreensaverInhibited()).toBe(true);
+    expect(getScreensaverSnapshot().inhibited).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await settle(call);
-    await waitFor(() => expect(isScreensaverInhibited()).toBe(false));
+    await waitFor(() => expect(getScreensaverSnapshot().inhibited).toBe(false));
   });
 });
 
@@ -322,13 +322,13 @@ describe("AgentHost assistant", () => {
 
     const question = await screen.findByRole("dialog", { name: "Discard the draft?" });
     expect(question).toHaveTextContent("The RetroStack assistant asks");
-    expect(isScreensaverInhibited()).toBe(true);
+    expect(getScreensaverSnapshot().inhibited).toBe(true);
     const confirm = screen.getByRole("button", { name: "Discard" });
     await waitFor(() => expect(confirm).toBeEnabled(), { timeout: ARM_DELAY_MS * 3 });
     fireEvent.click(confirm);
 
     expect(await screen.findByText("Discarded the draft.")).toBeInTheDocument();
     expect(screen.getByTestId("draft")).toHaveTextContent("");
-    await waitFor(() => expect(isScreensaverInhibited()).toBe(false));
+    await waitFor(() => expect(getScreensaverSnapshot().inhibited).toBe(false));
   });
 });

@@ -39,17 +39,6 @@ export const CLUSTER_WRITING = 6;
 
 export type ClusterState = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
-/** Every state, in legend order. */
-export const CLUSTER_STATES: readonly ClusterState[] = [
-  CLUSTER_OPTIMIZED,
-  CLUSTER_USED,
-  CLUSTER_FREE,
-  CLUSTER_UNMOVABLE,
-  CLUSTER_BAD,
-  CLUSTER_READING,
-  CLUSTER_WRITING,
-];
-
 // =============================================================================
 // Simulation
 // =============================================================================

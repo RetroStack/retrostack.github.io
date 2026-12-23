@@ -2225,6 +2225,10 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- Five exports of the screensaver that only tests used are removed.
+  The tests that used them as probes now read what the screensaver
+  itself reads, and the no-web-font rule is checked on the stylesheet,
+  which is where the font stack lives.
 - Twelve helpers nothing in Chiptune Studio called are removed from
   its libraries. What their tests said about harmony, that a note can
   be in the key and still wrong over the chord, is now asserted on

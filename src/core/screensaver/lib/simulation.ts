@@ -365,13 +365,3 @@ export function advance(
     dirty,
   };
 }
-
-/** Count clusters by state. Used by tests and by the status bar. */
-export function countByState(sim: DefragSimulation): Record<number, number> {
-  const counts: Record<number, number> = {};
-  for (let i = 0; i < sim.totalClusters; i++) {
-    const state = sim.clusters[i];
-    counts[state] = (counts[state] ?? 0) + 1;
-  }
-  return counts;
-}

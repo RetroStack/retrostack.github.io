@@ -1,7 +1,6 @@
 import {
   getScreensaverServerSnapshot,
   getScreensaverSnapshot,
-  isScreensaverInhibited,
   resetScreensaverStoreForTests,
   setScreensaverInhibited,
   startScreensaver,
@@ -89,7 +88,6 @@ describe("subscribers", () => {
 describe("inhibitors", () => {
   it("reports inhibited while any holder is active", () => {
     setScreensaverInhibited("chiptune", true);
-    expect(isScreensaverInhibited()).toBe(true);
     expect(getScreensaverSnapshot().inhibited).toBe(true);
   });
 
@@ -98,16 +96,16 @@ describe("inhibitors", () => {
     setScreensaverInhibited("chiptune", true);
     setScreensaverInhibited("ide-emulator", true);
     setScreensaverInhibited("chiptune", false);
-    expect(isScreensaverInhibited()).toBe(true);
+    expect(getScreensaverSnapshot().inhibited).toBe(true);
     setScreensaverInhibited("ide-emulator", false);
-    expect(isScreensaverInhibited()).toBe(false);
+    expect(getScreensaverSnapshot().inhibited).toBe(false);
   });
 
   it("treats repeated holds from one key as a single hold", () => {
     setScreensaverInhibited("chiptune", true);
     setScreensaverInhibited("chiptune", true);
     setScreensaverInhibited("chiptune", false);
-    expect(isScreensaverInhibited()).toBe(false);
+    expect(getScreensaverSnapshot().inhibited).toBe(false);
   });
 
   it("does not stop a run that is already going", () => {

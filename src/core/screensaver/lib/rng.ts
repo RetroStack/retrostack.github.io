@@ -52,15 +52,3 @@ export function nextRange(rng: RngState, lo: number, hi: number): number {
   if (hi <= lo) return lo;
   return lo + nextInt(rng, hi - lo + 1);
 }
-
-/**
- * A generator whose stream is independent of its parent's.
- *
- * The audio layer jitters its click timing, and it must be able to do so
- * without consuming draws from the simulation's generator - otherwise
- * muting the sound would change the cluster map, and the determinism
- * guarantee above would quietly be a lie.
- */
-export function forkRng(rng: RngState, salt: number): RngState {
-  return createRng((rng.s ^ Math.imul(salt, 0x9e3779b1)) | 0);
-}

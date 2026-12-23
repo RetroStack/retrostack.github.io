@@ -53,18 +53,6 @@ export const WIN95 = {
   disabledText: "#808080",
 } as const;
 
-/**
- * The type stack.
- *
- * No web font. A real Windows machine has MS Sans Serif and gets it exactly
- * right; everyone else lands on Tahoma, its metrically close successor.
- * Shipping a fourth webfont would add bytes for every visitor and slow the
- * `document.fonts.ready` wait that every end-to-end test settles on, all for
- * a feature most visits never see.
- */
-export const WIN95_FONT_STACK =
-  '"MS Sans Serif", "Microsoft Sans Serif", Tahoma, Geneva, Verdana, sans-serif';
-
 // =============================================================================
 // Cluster colours
 // =============================================================================

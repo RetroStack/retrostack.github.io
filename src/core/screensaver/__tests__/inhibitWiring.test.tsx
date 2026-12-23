@@ -15,7 +15,6 @@ import { readFileSync } from "node:fs";
 import { act, renderHook } from "@testing-library/react";
 import { useScreensaverInhibit } from "../hooks/useScreensaverInhibit";
 import {
-  isScreensaverInhibited,
   resetScreensaverStoreForTests,
   startScreensaver,
   getScreensaverSnapshot,
@@ -30,7 +29,7 @@ describe("the keys the tools hold", () => {
     // The store does not refuse a start — a manual launch is always honoured.
     // What a hold does is disarm the automatic one, through the snapshot the
     // mount point reads.
-    expect(isScreensaverInhibited()).toBe(true);
+    expect(getScreensaverSnapshot().inhibited).toBe(true);
     expect(getScreensaverSnapshot().inhibited).toBe(true);
   });
 
@@ -49,7 +48,7 @@ describe("the keys the tools hold", () => {
 
     rerender({ active: false });
 
-    expect(isScreensaverInhibited()).toBe(false);
+    expect(getScreensaverSnapshot().inhibited).toBe(false);
   });
 
   it("releases when the holder navigates away mid-run", () => {
@@ -59,7 +58,7 @@ describe("the keys the tools hold", () => {
 
     // A tool page left while playing would otherwise hold the screensaver off
     // for the rest of the session.
-    expect(isScreensaverInhibited()).toBe(false);
+    expect(getScreensaverSnapshot().inhibited).toBe(false);
   });
 
   it("keeps one holder's release from freeing another's", () => {
@@ -69,7 +68,7 @@ describe("the keys the tools hold", () => {
     playback.unmount();
 
     // Keyed rather than counted, which is exactly this case.
-    expect(isScreensaverInhibited()).toBe(true);
+    expect(getScreensaverSnapshot().inhibited).toBe(true);
   });
 });
 

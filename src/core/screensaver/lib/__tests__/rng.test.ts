@@ -1,4 +1,4 @@
-import { createRng, forkRng, nextFloat, nextInt, nextRange } from "../rng";
+import { createRng, nextFloat, nextInt, nextRange } from "../rng";
 
 describe("createRng / nextFloat", () => {
   it("reproduces the same sequence from the same seed", () => {
@@ -73,31 +73,5 @@ describe("nextRange", () => {
     const rng = createRng(3);
     expect(nextRange(rng, 7, 7)).toBe(7);
     expect(nextRange(rng, 7, 2)).toBe(7);
-  });
-});
-
-describe("forkRng", () => {
-  it("produces a stream independent of the parent's", () => {
-    const parent = createRng(99);
-    const fork = forkRng(parent, 0x5eed);
-    const forkSeq = Array.from({ length: 20 }, () => nextFloat(fork));
-    const parentSeq = Array.from({ length: 20 }, () => nextFloat(parent));
-    expect(forkSeq).not.toEqual(parentSeq);
-  });
-
-  it("does not consume draws from the parent", () => {
-    // The whole point: the audio layer jitters its timing from a fork, and
-    // that must not shift the cluster map by a single byte.
-    const withFork = createRng(5150);
-    forkRng(withFork, 0x5eed);
-    const withoutFork = createRng(5150);
-    expect(nextFloat(withFork)).toBe(nextFloat(withoutFork));
-  });
-
-  it("gives different streams for different salts", () => {
-    const parent = createRng(1);
-    const a = forkRng(parent, 1);
-    const b = forkRng(parent, 2);
-    expect(nextFloat(a)).not.toBe(nextFloat(b));
   });
 });

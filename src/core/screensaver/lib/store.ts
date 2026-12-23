@@ -110,11 +110,6 @@ export function setScreensaverInhibited(key: string, inhibited: boolean): void {
   publish();
 }
 
-/** Whether an automatic start is currently blocked. */
-export function isScreensaverInhibited(): boolean {
-  return inhibitors.size > 0;
-}
-
 /** Test seam: return the module to its initial state. */
 export function resetScreensaverStoreForTests(): void {
   listeners.clear();

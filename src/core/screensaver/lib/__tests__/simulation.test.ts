@@ -1,5 +1,5 @@
 import { MAX_TICKS_PER_FRAME, TICK_MS } from "../constants";
-import { advance, countByState, createSimulation, isComplete, tick } from "../simulation";
+import { advance, createSimulation, isComplete, tick } from "../simulation";
 import {
   CLUSTER_BAD,
   CLUSTER_FREE,
@@ -22,6 +22,16 @@ function config(overrides: Partial<DefragConfig> = {}): DefragConfig {
     badCount: 2,
     ...overrides,
   };
+}
+
+/** How many clusters are in each state. */
+function countByState(sim: DefragSimulation): Record<number, number> {
+  const counts: Record<number, number> = {};
+  for (let i = 0; i < sim.totalClusters; i++) {
+    const state = sim.clusters[i];
+    counts[state] = (counts[state] ?? 0) + 1;
+  }
+  return counts;
 }
 
 /** Run to completion, or throw if it does not terminate within the budget. */
