@@ -8,7 +8,7 @@
  * - Display mode formatting
  */
 
-import type { DisplayMode, ByteGrouping, DisplaySettings } from "@/tools/binary-editor/lib/types";
+import type { DisplayMode } from "@/tools/binary-editor/lib/types";
 import { byteToHex, byteToBinary, byteToDecimal, byteToOctal } from "./conversion";
 
 // =============================================================================
@@ -50,7 +50,7 @@ export function bytesToAscii(bytes: Uint8Array, placeholder: string = "."): stri
 // File Size Formatting (Re-exported from shared utils)
 // =============================================================================
 
-export { formatFileSize, formatBytesDetailed } from "@/core/lib/utils/formatting";
+export { formatFileSize } from "@/core/lib/utils/formatting";
 
 // =============================================================================
 // Display Mode Formatting
@@ -78,52 +78,6 @@ export function formatByte(byte: number, mode: DisplayMode, uppercase: boolean =
   }
 }
 
-/**
- * Get the width (in characters) of a byte in a given display mode
- * @param mode The display mode
- * @returns Number of characters
- */
-export function getByteWidth(mode: DisplayMode): number {
-  switch (mode) {
-    case "hex":
-      return 2;
-    case "binary":
-      return 8;
-    case "decimal":
-      return 3;
-    case "octal":
-      return 3;
-    default:
-      return 2;
-  }
-}
-
-/**
- * Format a row of bytes according to display settings
- * @param bytes The byte array
- * @param settings Display settings
- * @returns Formatted string with grouping
- */
-export function formatByteRow(bytes: Uint8Array, settings: DisplaySettings): string {
-  const parts: string[] = [];
-
-  for (let i = 0; i < bytes.length; i++) {
-    // Add group separator
-    if (i > 0 && i % settings.grouping === 0) {
-      parts.push(" ");
-    }
-
-    parts.push(formatByte(bytes[i], settings.mode, settings.uppercase));
-
-    // Add space between bytes (within group)
-    if (i < bytes.length - 1 && (i + 1) % settings.grouping !== 0) {
-      parts.push(" ");
-    }
-  }
-
-  return parts.join("");
-}
-
 // =============================================================================
 // Offset Formatting
 // =============================================================================
@@ -143,20 +97,6 @@ export function formatOffset(offset: number, base: "hex" | "decimal", dataLength
   } else {
     const maxDigits = Math.max(4, Math.ceil(Math.log10(dataLength + 1)));
     return offset.toString(10).padStart(maxDigits, " ");
-  }
-}
-
-/**
- * Get the offset label width for a given data length
- * @param dataLength Total data length
- * @param base Display base
- * @returns Width in characters
- */
-export function getOffsetWidth(dataLength: number, base: "hex" | "decimal"): number {
-  if (base === "hex") {
-    return Math.max(4, Math.ceil(Math.log2(dataLength + 1) / 4));
-  } else {
-    return Math.max(4, Math.ceil(Math.log10(dataLength + 1)));
   }
 }
 
@@ -183,104 +123,6 @@ export function formatSelectionRange(start: number, end: number, base: "hex" | "
     return `${start} - ${end} (${length} bytes)`;
   }
 }
-
-/**
- * Format a single offset for status display
- * @param offset The offset value
- * @param base Display base
- * @returns Formatted offset string with prefix
- */
-export function formatStatusOffset(offset: number, base: "hex" | "decimal"): string {
-  if (base === "hex") {
-    return "0x" + offset.toString(16).toUpperCase();
-  } else {
-    return offset.toString(10);
-  }
-}
-
-// =============================================================================
-// Grouping Formatting
-// =============================================================================
-
-/**
- * Get display label for byte grouping
- * @param grouping The grouping value
- * @returns Human-readable label
- */
-export function getGroupingLabel(grouping: ByteGrouping): string {
-  switch (grouping) {
-    case 1:
-      return "None";
-    case 2:
-      return "Word (2 bytes)";
-    case 4:
-      return "DWord (4 bytes)";
-    case 8:
-      return "QWord (8 bytes)";
-    default:
-      return "None";
-  }
-}
-
-/**
- * Get display label for display mode
- * @param mode The display mode
- * @returns Human-readable label
- */
-export function getDisplayModeLabel(mode: DisplayMode): string {
-  switch (mode) {
-    case "hex":
-      return "Hexadecimal";
-    case "binary":
-      return "Binary";
-    case "decimal":
-      return "Decimal";
-    case "octal":
-      return "Octal";
-    default:
-      return "Hexadecimal";
-  }
-}
-
-// =============================================================================
-// Checksum Formatting
-// =============================================================================
-
-/**
- * Format a checksum value for display
- * @param checksum The checksum value
- * @param type The checksum type
- * @returns Formatted checksum string
- */
-export function formatChecksum(checksum: string | undefined, type: "crc32" | "md5" | "sha1" | "sha256"): string {
-  if (!checksum) {
-    return "Not calculated";
-  }
-
-  // Format based on type
-  switch (type) {
-    case "crc32":
-      return checksum.toUpperCase();
-    case "md5":
-    case "sha1":
-    case "sha256":
-      // Group into 4-character blocks for readability
-      return (
-        checksum
-          .toLowerCase()
-          .match(/.{1,4}/g)
-          ?.join(" ") || checksum
-      );
-    default:
-      return checksum;
-  }
-}
-
-// =============================================================================
-// Time Formatting (Re-exported from shared utils)
-// =============================================================================
-
-export { formatTimestamp, formatRelativeTime, formatDateWithTime } from "@/core/lib/utils/formatting";
 
 // =============================================================================
 // Region Type Formatting

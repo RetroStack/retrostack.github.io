@@ -11,10 +11,6 @@
 import {
   parseHexPattern,
   searchHex,
-  findAllHex,
-  findNextHex,
-  findPreviousHex,
-  countHexMatches,
 } from "../hexSearch";
 
 describe("parseHexPattern", () => {
@@ -214,82 +210,5 @@ describe("searchHex", () => {
       const result = searchHex(testData, "00 01 02");
       expect(result.searchTime).toBeGreaterThanOrEqual(0);
     });
-  });
-});
-
-describe("findAllHex", () => {
-  it("should find all occurrences", () => {
-    const data = new Uint8Array([0x00, 0xff, 0x00, 0xff, 0x00]);
-    const matches = findAllHex(data, "00");
-    expect(matches).toHaveLength(3);
-    expect(matches.map((m) => m.offset)).toEqual([0, 2, 4]);
-  });
-
-  it("should respect maxResults", () => {
-    const data = new Uint8Array([0x00, 0xff, 0x00, 0xff, 0x00]);
-    const matches = findAllHex(data, "00", 2);
-    expect(matches).toHaveLength(2);
-  });
-});
-
-describe("findNextHex", () => {
-  const data = new Uint8Array([0x00, 0xff, 0x00, 0xff, 0x00]);
-
-  it("should find next occurrence", () => {
-    const match = findNextHex(data, "00", 0);
-    expect(match?.offset).toBe(0);
-  });
-
-  it("should find from offset", () => {
-    const match = findNextHex(data, "00", 1);
-    expect(match?.offset).toBe(2);
-  });
-
-  it("should wrap around", () => {
-    const match = findNextHex(data, "00", 5, true);
-    expect(match?.offset).toBe(0);
-  });
-
-  it("should return null if no match and no wrap", () => {
-    const data2 = new Uint8Array([0x00, 0xff, 0xff, 0xff, 0xff]);
-    const match = findNextHex(data2, "00", 1, false);
-    expect(match).toBeNull();
-  });
-});
-
-describe("findPreviousHex", () => {
-  const data = new Uint8Array([0x00, 0xff, 0x00, 0xff, 0x00]);
-
-  it("should find previous occurrence", () => {
-    const match = findPreviousHex(data, "00", 4);
-    expect(match?.offset).toBe(4);
-  });
-
-  it("should find from offset backward", () => {
-    const match = findPreviousHex(data, "00", 3);
-    expect(match?.offset).toBe(2);
-  });
-
-  it("should wrap around from end to find last match", () => {
-    // When searching backward from offset 0, it finds at 0 first
-    // For wrap to work, we search for something not at offset 0
-    const data2 = new Uint8Array([0xff, 0x00, 0xff, 0x00, 0xff]);
-    const match = findPreviousHex(data2, "00", 0, true);
-    // Wraps and finds at offset 3 (last 00)
-    expect(match?.offset).toBe(3);
-  });
-});
-
-describe("countHexMatches", () => {
-  it("should count all occurrences", () => {
-    const data = new Uint8Array([0x00, 0xff, 0x00, 0xff, 0x00]);
-    const count = countHexMatches(data, "00");
-    expect(count).toBe(3);
-  });
-
-  it("should return 0 for no matches", () => {
-    const data = new Uint8Array([0xff, 0xff, 0xff]);
-    const count = countHexMatches(data, "00");
-    expect(count).toBe(0);
   });
 });

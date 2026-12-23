@@ -7,23 +7,12 @@ import {
   byteToAscii,
   bytesToAscii,
   formatFileSize,
-  formatBytesDetailed,
   formatByte,
-  getByteWidth,
-  formatByteRow,
   formatOffset,
-  getOffsetWidth,
   formatSelectionRange,
-  formatStatusOffset,
-  getGroupingLabel,
-  getDisplayModeLabel,
-  formatChecksum,
-  formatTimestamp,
-  formatRelativeTime,
   getRegionTypeLabel,
   getRegionTypeColor,
 } from "../utils/formatting";
-import { DEFAULT_DISPLAY_SETTINGS } from "../types";
 
 describe("ASCII Formatting", () => {
   describe("isPrintableAscii", () => {
@@ -102,17 +91,6 @@ describe("File Size Formatting", () => {
       expect(formatFileSize(1536, 3)).toBe("1.5 KB");
     });
   });
-
-  describe("formatBytesDetailed", () => {
-    it("should show exact byte count for small files", () => {
-      expect(formatBytesDetailed(512)).toBe("512 bytes");
-    });
-
-    it("should show both exact and human-readable for large files", () => {
-      expect(formatBytesDetailed(1024)).toBe("1,024 bytes (1 KB)");
-      expect(formatBytesDetailed(1048576)).toBe("1,048,576 bytes (1 MB)");
-    });
-  });
 });
 
 describe("Display Mode Formatting", () => {
@@ -142,32 +120,6 @@ describe("Display Mode Formatting", () => {
       expect(formatByte(171, "hex", false)).toBe("ab");
     });
   });
-
-  describe("getByteWidth", () => {
-    it("should return correct widths for each mode", () => {
-      expect(getByteWidth("hex")).toBe(2);
-      expect(getByteWidth("binary")).toBe(8);
-      expect(getByteWidth("decimal")).toBe(3);
-      expect(getByteWidth("octal")).toBe(3);
-    });
-  });
-
-  describe("formatByteRow", () => {
-    it("should format row with default settings", () => {
-      const bytes = new Uint8Array([0x00, 0xFF, 0xAB]);
-      const result = formatByteRow(bytes, DEFAULT_DISPLAY_SETTINGS);
-      expect(result).toBe("00 FF AB");
-    });
-
-    it("should format with grouping", () => {
-      const bytes = new Uint8Array([0x00, 0xFF, 0xAB, 0xCD]);
-      const settings = { ...DEFAULT_DISPLAY_SETTINGS, grouping: 2 as const };
-      const result = formatByteRow(bytes, settings);
-      // With grouping of 2, bytes within a group are space-separated,
-      // and groups are space-separated (single space between groups)
-      expect(result).toBe("00 FF AB CD");
-    });
-  });
 });
 
 describe("Offset Formatting", () => {
@@ -191,18 +143,6 @@ describe("Offset Formatting", () => {
     });
   });
 
-  describe("getOffsetWidth", () => {
-    it("should return minimum of 4 for small files", () => {
-      expect(getOffsetWidth(100, "hex")).toBe(4);
-      expect(getOffsetWidth(100, "decimal")).toBe(4);
-    });
-
-    it("should scale for larger files", () => {
-      expect(getOffsetWidth(1000000, "hex")).toBeGreaterThan(4);
-      expect(getOffsetWidth(1000000, "decimal")).toBeGreaterThan(4);
-    });
-  });
-
   describe("formatSelectionRange", () => {
     it("should format hex range", () => {
       const result = formatSelectionRange(0, 255, "hex");
@@ -212,100 +152,6 @@ describe("Offset Formatting", () => {
     it("should format decimal range", () => {
       const result = formatSelectionRange(0, 255, "decimal");
       expect(result).toBe("0 - 255 (256 bytes)");
-    });
-  });
-
-  describe("formatStatusOffset", () => {
-    it("should format hex with prefix", () => {
-      expect(formatStatusOffset(255, "hex")).toBe("0xFF");
-      expect(formatStatusOffset(4096, "hex")).toBe("0x1000");
-    });
-
-    it("should format decimal without prefix", () => {
-      expect(formatStatusOffset(255, "decimal")).toBe("255");
-      expect(formatStatusOffset(4096, "decimal")).toBe("4096");
-    });
-  });
-});
-
-describe("Label Functions", () => {
-  describe("getGroupingLabel", () => {
-    it("should return correct labels", () => {
-      expect(getGroupingLabel(1)).toBe("None");
-      expect(getGroupingLabel(2)).toBe("Word (2 bytes)");
-      expect(getGroupingLabel(4)).toBe("DWord (4 bytes)");
-      expect(getGroupingLabel(8)).toBe("QWord (8 bytes)");
-    });
-  });
-
-  describe("getDisplayModeLabel", () => {
-    it("should return correct labels", () => {
-      expect(getDisplayModeLabel("hex")).toBe("Hexadecimal");
-      expect(getDisplayModeLabel("binary")).toBe("Binary");
-      expect(getDisplayModeLabel("decimal")).toBe("Decimal");
-      expect(getDisplayModeLabel("octal")).toBe("Octal");
-    });
-  });
-});
-
-describe("Checksum Formatting", () => {
-  describe("formatChecksum", () => {
-    it("should format CRC32 in uppercase", () => {
-      expect(formatChecksum("deadbeef", "crc32")).toBe("DEADBEEF");
-    });
-
-    it("should group other checksums", () => {
-      const md5 = "d41d8cd98f00b204e9800998ecf8427e";
-      const formatted = formatChecksum(md5, "md5");
-      expect(formatted).toContain(" ");
-      expect(formatted.split(" ").length).toBeGreaterThan(1);
-    });
-
-    it("should handle undefined", () => {
-      expect(formatChecksum(undefined, "md5")).toBe("Not calculated");
-    });
-  });
-});
-
-describe("Time Formatting", () => {
-  describe("formatTimestamp", () => {
-    it("should format timestamp as locale string", () => {
-      const timestamp = Date.now();
-      const formatted = formatTimestamp(timestamp);
-      expect(typeof formatted).toBe("string");
-      expect(formatted.length).toBeGreaterThan(0);
-    });
-  });
-
-  describe("formatRelativeTime", () => {
-    it("should show 'Just now' for recent times", () => {
-      expect(formatRelativeTime(Date.now())).toBe("Just now");
-    });
-
-    it("should show minutes ago", () => {
-      const fiveMinutesAgo = Date.now() - 5 * 60 * 1000;
-      expect(formatRelativeTime(fiveMinutesAgo)).toBe("5 minutes ago");
-    });
-
-    it("should show hours ago", () => {
-      const twoHoursAgo = Date.now() - 2 * 60 * 60 * 1000;
-      expect(formatRelativeTime(twoHoursAgo)).toBe("2 hours ago");
-    });
-
-    it("should show days ago", () => {
-      const threeDaysAgo = Date.now() - 3 * 24 * 60 * 60 * 1000;
-      expect(formatRelativeTime(threeDaysAgo)).toBe("3 days ago");
-    });
-
-    it("should use singular form correctly", () => {
-      const oneMinuteAgo = Date.now() - 1 * 60 * 1000;
-      expect(formatRelativeTime(oneMinuteAgo)).toBe("1 minute ago");
-
-      const oneHourAgo = Date.now() - 1 * 60 * 60 * 1000;
-      expect(formatRelativeTime(oneHourAgo)).toBe("1 hour ago");
-
-      const oneDayAgo = Date.now() - 1 * 24 * 60 * 60 * 1000;
-      expect(formatRelativeTime(oneDayAgo)).toBe("1 day ago");
     });
   });
 });

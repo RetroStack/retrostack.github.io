@@ -2235,6 +2235,11 @@ Landed early, as the part needed before Phase 2:
   wrapper and a badge component, the compact forms of its legend and
   statistics, five diff helpers only tests called, and an older diff
   model in the shared types that no code used.
+- The binary editor's three search modules keep the search and parse
+  functions the editor calls; fourteen wrappers around them (find
+  all, find next, find previous, count, a string extractor and two
+  pattern checks) are removed, with seven display formatters and four
+  re-exports of shared formatters. Only tests reached any of them.
 - The character library's filter bar takes "is any filter set" and the
   number on its filter toggle from the filter module's functions,
   where it had kept a copy of each. Two helpers of that module that

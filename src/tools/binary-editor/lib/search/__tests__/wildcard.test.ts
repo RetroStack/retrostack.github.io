@@ -11,11 +11,6 @@
 import {
   parseWildcardPattern,
   searchWildcard,
-  findAllWildcard,
-  findNextWildcard,
-  findPreviousWildcard,
-  isValidWildcardPattern,
-  getPatternLength,
 } from "../wildcard";
 
 describe("parseWildcardPattern", () => {
@@ -262,79 +257,5 @@ describe("searchWildcard", () => {
       const result = searchWildcard(testData, "FF FF FF");
       expect(result.matches).toHaveLength(0);
     });
-  });
-});
-
-describe("findAllWildcard", () => {
-  const data = new Uint8Array([0x00, 0x10, 0x20, 0x30, 0x40]);
-
-  it("should find all matches", () => {
-    const matches = findAllWildcard(data, "?0");
-    expect(matches).toHaveLength(5);
-  });
-
-  it("should respect maxResults", () => {
-    const matches = findAllWildcard(data, "?0", 3);
-    expect(matches).toHaveLength(3);
-  });
-});
-
-describe("findNextWildcard", () => {
-  const data = new Uint8Array([0x00, 0x10, 0x20, 0x30, 0x40]);
-
-  it("should find next match", () => {
-    const match = findNextWildcard(data, "?0", 0);
-    expect(match?.offset).toBe(0);
-  });
-
-  it("should find from offset", () => {
-    const match = findNextWildcard(data, "?0", 1);
-    expect(match?.offset).toBe(1);
-  });
-
-  it("should wrap around", () => {
-    const match = findNextWildcard(data, "00", 3, true);
-    expect(match?.offset).toBe(0);
-  });
-});
-
-describe("findPreviousWildcard", () => {
-  const data = new Uint8Array([0x00, 0x10, 0x20, 0x30, 0x40]);
-
-  it("should find previous match", () => {
-    const match = findPreviousWildcard(data, "?0", 4);
-    expect(match?.offset).toBe(4);
-  });
-
-  it("should wrap around", () => {
-    const match = findPreviousWildcard(data, "40", 0, true);
-    expect(match?.offset).toBe(4);
-  });
-});
-
-describe("isValidWildcardPattern", () => {
-  it("should return true for valid patterns", () => {
-    expect(isValidWildcardPattern("00 FF")).toBe(true);
-    expect(isValidWildcardPattern("?? ?? ??")).toBe(true);
-    expect(isValidWildcardPattern("?F A?")).toBe(true);
-  });
-
-  it("should return false for invalid patterns", () => {
-    expect(isValidWildcardPattern("")).toBe(false);
-    expect(isValidWildcardPattern("GG")).toBe(false);
-    expect(isValidWildcardPattern("invalid")).toBe(false);
-  });
-});
-
-describe("getPatternLength", () => {
-  it("should return correct length", () => {
-    expect(getPatternLength("00 FF")).toBe(2);
-    expect(getPatternLength("?? ?? ?? ??")).toBe(4);
-    expect(getPatternLength("00FFA5")).toBe(3);
-  });
-
-  it("should return 0 for invalid pattern", () => {
-    expect(getPatternLength("")).toBe(0);
-    expect(getPatternLength("invalid")).toBe(0);
   });
 });

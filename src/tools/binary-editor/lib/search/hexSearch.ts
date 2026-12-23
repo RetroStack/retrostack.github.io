@@ -209,71 +209,6 @@ export function searchHex(
 }
 
 /**
- * Find all occurrences of a hex pattern
- *
- * @param data - Binary data to search in
- * @param pattern - Hex string pattern to find
- * @param maxResults - Maximum number of results
- * @returns All matches
- */
-export function findAllHex(
-  data: Uint8Array,
-  pattern: string,
-  maxResults: number = 10000
-): SearchMatch[] {
-  const result = searchHex(data, pattern, { maxResults });
-  return result.matches;
-}
-
-/**
- * Find the next occurrence of a hex pattern from a given offset
- *
- * @param data - Binary data to search in
- * @param pattern - Hex string pattern to find
- * @param fromOffset - Starting offset for search
- * @param wrap - Whether to wrap around at end
- * @returns First match found or null
- */
-export function findNextHex(
-  data: Uint8Array,
-  pattern: string,
-  fromOffset: number = 0,
-  wrap: boolean = true
-): SearchMatch | null {
-  const result = searchHex(data, pattern, {
-    startOffset: fromOffset,
-    maxResults: 1,
-    direction: "forward",
-    wrap,
-  });
-  return result.matches[0] || null;
-}
-
-/**
- * Find the previous occurrence of a hex pattern from a given offset
- *
- * @param data - Binary data to search in
- * @param pattern - Hex string pattern to find
- * @param fromOffset - Starting offset for search
- * @param wrap - Whether to wrap around at beginning
- * @returns First match found or null
- */
-export function findPreviousHex(
-  data: Uint8Array,
-  pattern: string,
-  fromOffset: number,
-  wrap: boolean = true
-): SearchMatch | null {
-  const result = searchHex(data, pattern, {
-    startOffset: fromOffset,
-    maxResults: 1,
-    direction: "backward",
-    wrap,
-  });
-  return result.matches[0] || null;
-}
-
-/**
  * Check if pattern matches at a specific offset
  */
 function matchesAt(data: Uint8Array, pattern: Uint8Array, offset: number): boolean {
@@ -288,15 +223,4 @@ function matchesAt(data: Uint8Array, pattern: Uint8Array, offset: number): boole
   }
 
   return true;
-}
-
-/**
- * Count total occurrences of a hex pattern
- *
- * @param data - Binary data to search in
- * @param pattern - Hex string pattern to find
- * @returns Number of matches
- */
-export function countHexMatches(data: Uint8Array, pattern: string): number {
-  return findAllHex(data, pattern).length;
 }
