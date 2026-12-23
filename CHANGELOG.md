@@ -2657,3 +2657,8 @@ Landed early, as the part needed before Phase 2:
   now, as the text import always did, built on a shared
   `useMetadataFormState`. A save with nothing to save says "No
   characters to save" where the pages' own copy blamed the name.
+- The BDF and PSF import pages were two copies of one wizard. They
+  are now two descriptions of a format (its strings, the fields of
+  its Configure step, what it says of a font) given to one
+  `BitmapFontImportPage`. Both pages produce the same markup as
+  before at every step.
