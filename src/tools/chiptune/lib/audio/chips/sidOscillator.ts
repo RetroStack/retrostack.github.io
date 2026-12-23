@@ -11,8 +11,8 @@
  * - **Noise** is a 23-bit LFSR clocked from accumulator bit 19, with eight of its
  *   bits scattered into the output.
  *
- * **Ring modulation** replaces the triangle's folding bit with the previous
- * voice's MSB, and **hard sync** resets this voice's accumulator when the
+ * **Ring modulation** folds the triangle on this voice's MSB XOR the previous
+ * voice's, and **hard sync** resets this voice's accumulator when the
  * previous voice's accumulator wraps. Both are wired between adjacent voices in
  * hardware — voice 0 reads voice 2, voice 1 reads voice 0, voice 2 reads voice 1
  * — which is why using either costs a voice.
@@ -199,11 +199,15 @@ export class SidOscillator {
   /**
    * Triangle, folded around the MSB.
    *
-   * With ring modulation the fold uses the *previous voice's* MSB instead of this
-   * one's, which is what turns a plain triangle into a clangorous bell.
+   * With ring modulation the fold is on this voice's MSB XOR the *previous
+   * voice's*: the triangle turns over each time the other voice's top bit
+   * changes, which is what makes a plain triangle a clangorous bell. With the
+   * other voice at rest it is the plain triangle. (The source's bit alone, in
+   * place of this voice's, never folds at all: a sawtooth an octave up.)
    */
   triangle(ringSourceMsb: number): number {
-    const msb = (this.control & CONTROL_RING) !== 0 ? ringSourceMsb : this.accumulator & ACCUMULATOR_MSB;
+    const ring = (this.control & CONTROL_RING) !== 0 ? ringSourceMsb : 0;
+    const msb = (this.accumulator ^ ring) & ACCUMULATOR_MSB;
     const folded = msb !== 0 ? this.accumulator ^ ACCUMULATOR_MASK : this.accumulator;
     return (folded >> 11) & WAVEFORM_MAX;
   }

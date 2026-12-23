@@ -145,15 +145,34 @@ describe("SidOscillator — triangle", () => {
     expect(belowFold).toBe(aboveFold);
   });
 
-  it("uses the ring source's MSB instead of its own when ring modulation is on", () => {
-    const plain = makeOscillator(0, CONTROL_TRIANGLE);
-    const ringed = makeOscillator(0, CONTROL_TRIANGLE | CONTROL_RING);
-    plain.accumulator = 0x200000;
-    ringed.accumulator = 0x200000;
+  /*
+   * Ring modulation folds the triangle on this voice's top bit XOR the source
+   * voice's. It was modelled as the source's bit *instead of* this voice's:
+   * with the source at rest the triangle never folded and came out a sawtooth
+   * an octave up, which is what a lone Ring Bell played.
+   */
+  describe("with ring modulation on", () => {
+    const pair = (accumulator: number) => {
+      const plain = makeOscillator(0, CONTROL_TRIANGLE);
+      const ringed = makeOscillator(0, CONTROL_TRIANGLE | CONTROL_RING);
+      plain.accumulator = accumulator;
+      ringed.accumulator = accumulator;
+      return { plain, ringed };
+    };
 
-    // With the ring source's MSB set the fold inverts, which complements the
-    // 12-bit output.
-    expect(ringed.triangle(0x800000)).toBe(WAVEFORM_MAX - plain.triangle(0));
+    it("is the plain triangle while the source's top bit is clear, in both halves of the cycle", () => {
+      for (const accumulator of [0x200000, 0x7fffff, 0x800000, 0xa00000, 0xffffff]) {
+        const { plain, ringed } = pair(accumulator);
+        expect([accumulator, ringed.triangle(0)]).toEqual([accumulator, plain.triangle(0)]);
+      }
+    });
+
+    it("is the triangle turned over while the source's top bit is set, in both halves", () => {
+      for (const accumulator of [0x200000, 0x7fffff, 0x800000, 0xa00000, 0xffffff]) {
+        const { plain, ringed } = pair(accumulator);
+        expect([accumulator, ringed.triangle(0x800000)]).toEqual([accumulator, WAVEFORM_MAX - plain.triangle(0)]);
+      }
+    });
   });
 
   it("ignores the ring source when the RING bit is clear", () => {

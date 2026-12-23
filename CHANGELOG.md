@@ -1788,6 +1788,11 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune Studio, SID: ring modulation folds the triangle on both
+  voices' top bits together, as the chip does. With the other voice at
+  rest a ring-modulated sound was a sawtooth an octave up; it is now
+  the triangle. The Ring Bell and any sound with Ring on sound
+  different.
 - Chiptune Studio: jumping to another point while a song plays no longer
   plays a moment of the old place first, with the position jumping
   back.
