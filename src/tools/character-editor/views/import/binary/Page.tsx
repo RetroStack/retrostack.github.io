@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useMemo, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Header } from "@/layout/views/Header";
 import { Footer } from "@/layout/views/Footer";
@@ -16,8 +16,6 @@ import { MetadataStep } from "@/tools/character-editor/components/import/Metadat
 import { PaddingDirectionSelector } from "@/tools/character-editor/components/selectors/PaddingDirectionSelector";
 import { BitDirectionSelector } from "@/tools/character-editor/components/selectors/BitDirectionSelector";
 import { ByteOrderSelector } from "@/tools/character-editor/components/selectors/ByteOrderSelector";
-import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
-import { useToolEditorReturn } from "@/core/hooks/useToolContext";
 import {
   CharacterSetConfig,
   PaddingDirection,
@@ -27,8 +25,7 @@ import {
 } from "@/tools/character-editor/lib/types";
 import { parseCharacterRom } from "@/tools/character-editor/lib/import/binary";
 import { EXAMPLE_FILES, fetchExample, fileBaseName, type ExampleFile, skipLeadingBytes, suggestedSkipBytes } from "@/tools/character-editor/lib/import/importFiles";
-import { importedSet } from "@/tools/character-editor/lib/library/newSets";
-import { saveUnderFreeName } from "@/tools/character-editor/lib/library/setActions";
+import { useImportWizardState } from "@/tools/character-editor/hooks/useImportWizardState";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
 import { importBinary, type HandedOffBytes } from "@/tools/character-editor/lib/agent/imports";
@@ -41,22 +38,37 @@ import {
 } from "@/core/lib/rom/handoff";
 import { errorMessage } from "@/core/lib/errors";
 
-type WizardStep = 1 | 2 | 3;
-
 const STEP_LABELS = ["Upload", "Metadata", "Configure"];
 
 /**
  * Binary import view - Multi-step wizard for importing binary ROM files
  */
 export function Page() {
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const { save, nameExists } = useCharacterLibrary();
-  const { buildEditorReturnParams } = useToolEditorReturn();
-  const editorParams = buildEditorReturnParams();
-  const importHubUrl = editorParams
-    ? `/tools/character-rom-editor/import?${editorParams}`
-    : "/tools/character-rom-editor/import";
+  // The wizard's steps, the set's details and the save, as every import page has them.
+  const {
+    step,
+    setStep,
+    handleNext,
+    handleBack,
+    metadata: { name, description, manufacturer, system, chip, locale, source, tags },
+    setName,
+    setDescription,
+    setManufacturer,
+    setSystem,
+    setChip,
+    setLocale,
+    setSource,
+    setTags,
+    saving,
+    saveError,
+    handleSave: saveSet,
+    importHubUrl,
+    isMetadataValid,
+    save,
+    nameExists,
+    router,
+  } = useImportWizardState({ origin: "binary" });
 
   // Track if data came from Binary Editor
   const [fromBinaryEditor, setFromBinaryEditor] = useState(false);
@@ -73,9 +85,6 @@ export function Page() {
     charrom_go_to: charromGoToBinding(router.push),
   });
 
-  // Current step
-  const [step, setStep] = useState<WizardStep>(1);
-
   // Step 1: File state
   const [file, setFile] = useState<File | null>(null);
   const [fileData, setFileData] = useState<ArrayBuffer | null>(null);
@@ -83,22 +92,9 @@ export function Page() {
   const [skipBytes, setSkipBytes] = useState(0);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
-  // Step 2: Metadata state
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [manufacturer, setManufacturer] = useState("");
-  const [system, setSystem] = useState("");
-  const [chip, setChip] = useState("");
-  const [locale, setLocale] = useState("");
-  const [source, setSource] = useState("");
-  const [tags, setTags] = useState<string[]>([]);
-
   // Step 3: Config state
   const [config, setConfig] = useState<CharacterSetConfig>(createDefaultConfig());
 
-  // Saving state
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Load data from Binary Editor if coming from there
   useEffect(() => {
@@ -115,6 +111,7 @@ export function Page() {
             type: "application/octet-stream",
           });
 
+          // eslint-disable-next-line react-hooks/set-state-in-effect -- The hand-off is in session storage, which is read after mount
           setFile(virtualFile);
           setFileData(arrayBuffer);
           setHandedOff({ bytes: arrayBuffer, name: navData.fileName, width: navData.width, height: navData.height });
@@ -139,7 +136,7 @@ export function Page() {
         }
       }
     }
-  }, [searchParams]);
+  }, [searchParams, setName, setStep]);
 
   // The ROM in the file: what follows the bytes to skip
   const romData = useMemo(() => (fileData ? skipLeadingBytes(fileData, skipBytes) : null), [fileData, skipBytes]);
@@ -167,7 +164,7 @@ export function Page() {
 
   // Step validation
   const canProceedStep1 = file && fileData;
-  const canProceedStep2 = name.trim().length > 0;
+  const canProceedStep2 = isMetadataValid;
   const canSave = canProceedStep1 && canProceedStep2 && characters.length > 0;
 
   // Handlers
@@ -179,19 +176,7 @@ export function Page() {
     setUploadError(null);
 
     setName(fileBaseName(selectedFile.name));
-  }, []);
-
-  const handleNext = useCallback(() => {
-    if (step < 3) {
-      setStep((step + 1) as WizardStep);
-    }
-  }, [step]);
-
-  const handleBack = useCallback(() => {
-    if (step > 1) {
-      setStep((step - 1) as WizardStep);
-    }
-  }, [step]);
+  }, [setName]);
 
   const handleWidthChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const value = parseInt(e.target.value, 10);
@@ -250,40 +235,11 @@ export function Page() {
     } catch (e) {
       setUploadError(errorMessage(e, "Failed to load example file"));
     }
-  }, []);
+  }, [setName, setDescription]);
 
-  const handleSave = useCallback(
-    async (openEditor: boolean = false) => {
-      if (!fileData || !name.trim()) {
-        setSaveError("Please provide a name for the character set");
-        return;
-      }
-
-      try {
-        setSaving(true);
-        setSaveError(null);
-
-        const characterSet = importedSet(
-          { name, description, source, manufacturer, system, chip, locale, tags },
-          "binary",
-          characters,
-          config,
-        );
-        const { id } = await saveUnderFreeName({ save, nameExists }, characterSet);
-
-        if (openEditor) {
-          router.push(`/tools/character-rom-editor/edit?id=${id}`);
-        } else {
-          router.push("/tools/character-rom-editor");
-        }
-      } catch (e) {
-        setSaveError(errorMessage(e, "Failed to save character set"));
-      } finally {
-        setSaving(false);
-      }
-    },
-    [fileData, name, description, source, manufacturer, system, chip, locale, tags, config, characters, save, nameExists, router],
-  );
+  // Save is offered only once there are characters to save; the hook checks
+  // the name and the characters again, and says which of the two is missing.
+  const handleSave = (openEditor: boolean = false) => saveSet(characters, config, openEditor);
 
   return (
     <div className="min-h-screen flex flex-col safe-top">
