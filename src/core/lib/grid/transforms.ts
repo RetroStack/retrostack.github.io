@@ -28,28 +28,6 @@ export function getGridDimensions(grid: BooleanGrid): {
 }
 
 /**
- * Create an empty grid with given dimensions
- */
-export function createEmptyGrid(width: number, height: number): BooleanGrid {
-  const cells: boolean[][] = [];
-  for (let row = 0; row < height; row++) {
-    cells.push(new Array(width).fill(false));
-  }
-  return { cells };
-}
-
-/**
- * Create a filled grid with given dimensions
- */
-export function createFilledGrid(width: number, height: number): BooleanGrid {
-  const cells: boolean[][] = [];
-  for (let row = 0; row < height; row++) {
-    cells.push(new Array(width).fill(true));
-  }
-  return { cells };
-}
-
-/**
  * Rotate a grid by 90 degrees, keeping the grid's original dimensions.
  *
  * A true 90 degree rotation of a WxH grid is HxW. Every character in a set

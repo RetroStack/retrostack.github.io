@@ -5,7 +5,6 @@
  */
 
 import { scaleGrid } from "../scaling";
-import { createEmptyGrid, createFilledGrid } from "../transforms";
 import type { BooleanGrid, AnchorPoint } from "../types";
 
 // ============================================================================
@@ -207,14 +206,14 @@ describe("scaleGrid", () => {
     });
 
     it("handles empty grid", () => {
-      const empty = createEmptyGrid(8, 8);
+      const empty = createMockGrid(8, 8, "empty");
       const result = scaleGrid(empty, 2, "mc", "nearest");
 
       expect(countOnCells(result)).toBe(0);
     });
 
     it("handles filled grid", () => {
-      const filled = createFilledGrid(8, 8);
+      const filled = createMockGrid(8, 8, "filled");
       const result = scaleGrid(filled, 2, "mc", "nearest");
 
       // Scaled up filled should still have some filled cells

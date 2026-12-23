@@ -2225,6 +2225,9 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- Seven helpers only their tests used are removed from the filter,
+  grid and catalogue libraries; the grid tests build their empty and
+  filled grids with the builder they already had.
 - Hooks and components that only their own tests used are removed
   from the shared code: a compact manufacturer and system picker, a
   bottom sheet state hook, an interval hook, a media query hook for

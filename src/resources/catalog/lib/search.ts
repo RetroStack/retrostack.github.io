@@ -88,21 +88,6 @@ export function filterComponents<T extends CatalogIndexEntry>(
 }
 
 /**
- * Group entries by category, preserving input order within groups.
- */
-export function groupByCategory<T extends CatalogIndexEntry>(
-  entries: readonly T[],
-): Map<ComponentCategory, T[]> {
-  const groups = new Map<ComponentCategory, T[]>();
-  for (const entry of entries) {
-    const list = groups.get(entry.category);
-    if (list) list.push(entry);
-    else groups.set(entry.category, [entry]);
-  }
-  return groups;
-}
-
-/**
  * The distinct technologies present, sorted, for filter dropdowns.
  */
 export function listTechnologies(entries: readonly CatalogIndexEntry[]): string[] {

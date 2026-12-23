@@ -15,8 +15,6 @@ import {
   getUniqueNumbers,
   getSystemsForManufacturers,
   removeInvalidSystemFilters,
-  countNonEmptyArrays,
-  hasAnyNonEmptyArray,
 } from "../utils";
 
 import type { IsPinnedFilterValue } from "../types";
@@ -787,96 +785,6 @@ describe("removeInvalidSystemFilters", () => {
 });
 
 // ============================================================================
-// countNonEmptyArrays
-// ============================================================================
-
-describe("countNonEmptyArrays", () => {
-  describe("basic counting", () => {
-    it("returns 0 when all arrays are empty", () => {
-      expect(countNonEmptyArrays([], [], [])).toBe(0);
-    });
-
-    it("returns correct count for single non-empty array", () => {
-      expect(countNonEmptyArrays([1], [], [])).toBe(1);
-      expect(countNonEmptyArrays([], ["a"], [])).toBe(1);
-      expect(countNonEmptyArrays([], [], [true])).toBe(1);
-    });
-
-    it("returns correct count for multiple non-empty arrays", () => {
-      expect(countNonEmptyArrays([1], ["a"], [])).toBe(2);
-      expect(countNonEmptyArrays([1], ["a"], [true])).toBe(3);
-    });
-
-    it("counts all non-empty arrays correctly", () => {
-      expect(countNonEmptyArrays([1, 2], ["a", "b", "c"], [true], [])).toBe(3);
-    });
-  });
-
-  describe("edge cases", () => {
-    it("handles no arguments", () => {
-      expect(countNonEmptyArrays()).toBe(0);
-    });
-
-    it("handles single empty array", () => {
-      expect(countNonEmptyArrays([])).toBe(0);
-    });
-
-    it("handles single non-empty array", () => {
-      expect(countNonEmptyArrays([1, 2, 3])).toBe(1);
-    });
-
-    it("handles arrays with different types", () => {
-      const stringArray = ["a", "b"];
-      const numberArray = [1, 2, 3];
-      const objectArray = [{ id: 1 }];
-      const emptyArray: unknown[] = [];
-
-      expect(countNonEmptyArrays(stringArray, numberArray, objectArray, emptyArray)).toBe(3);
-    });
-  });
-});
-
-// ============================================================================
-// hasAnyNonEmptyArray
-// ============================================================================
-
-describe("hasAnyNonEmptyArray", () => {
-  describe("basic functionality", () => {
-    it("returns false when all arrays are empty", () => {
-      expect(hasAnyNonEmptyArray([], [], [])).toBe(false);
-    });
-
-    it("returns true when any array is non-empty", () => {
-      expect(hasAnyNonEmptyArray([1], [], [])).toBe(true);
-      expect(hasAnyNonEmptyArray([], ["a"], [])).toBe(true);
-      expect(hasAnyNonEmptyArray([], [], [true])).toBe(true);
-    });
-
-    it("returns true when multiple arrays are non-empty", () => {
-      expect(hasAnyNonEmptyArray([1], ["a"], [true])).toBe(true);
-    });
-  });
-
-  describe("edge cases", () => {
-    it("handles no arguments", () => {
-      expect(hasAnyNonEmptyArray()).toBe(false);
-    });
-
-    it("handles single empty array", () => {
-      expect(hasAnyNonEmptyArray([])).toBe(false);
-    });
-
-    it("handles single non-empty array", () => {
-      expect(hasAnyNonEmptyArray([1])).toBe(true);
-    });
-
-    it("handles arrays with different types", () => {
-      expect(hasAnyNonEmptyArray(["string"], [42], [{ key: "value" }], [])).toBe(true);
-    });
-  });
-});
-
-// ============================================================================
 // Integration Tests
 // ============================================================================
 
@@ -906,25 +814,6 @@ describe("Integration", () => {
 
       expect(updatedSystemFilters).toEqual(["Model A"]);
       expect(updatedSystemFilters).not.toContain("System X");
-    });
-  });
-
-  describe("filter state helpers integration", () => {
-    it("countNonEmptyArrays and hasAnyNonEmptyArray are consistent", () => {
-      const arrays1: unknown[][] = [[], [], []];
-      const arrays2: unknown[][] = [[1], [], []];
-      const arrays3: unknown[][] = [[1], [2], [3]];
-
-      // When count is 0, hasAny should be false
-      expect(countNonEmptyArrays(...arrays1)).toBe(0);
-      expect(hasAnyNonEmptyArray(...arrays1)).toBe(false);
-
-      // When count > 0, hasAny should be true
-      expect(countNonEmptyArrays(...arrays2)).toBe(1);
-      expect(hasAnyNonEmptyArray(...arrays2)).toBe(true);
-
-      expect(countNonEmptyArrays(...arrays3)).toBe(3);
-      expect(hasAnyNonEmptyArray(...arrays3)).toBe(true);
     });
   });
 

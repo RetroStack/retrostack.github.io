@@ -1,7 +1,6 @@
 import { slugify, isValidSlug, findSlugCollisions } from "@/resources/catalog/lib/slug";
 import {
   filterComponents,
-  groupByCategory,
   isFullyConfirmed,
   listTechnologies,
   toIndexEntry,
@@ -97,10 +96,7 @@ describe("search and filtering", () => {
     expect(isFullyConfirmed(makeEntry({ provenance: {} }))).toBe(false);
   });
 
-  it("groups by category and lists technologies for dropdowns", () => {
-    const groups = groupByCategory(indexed);
-    expect([...groups.keys()]).toEqual(["logic", "rom", "sram"]);
-    expect(groups.get("rom")).toHaveLength(1);
+  it("lists technologies for dropdowns", () => {
     expect(listTechnologies(indexed)).toEqual(["NMOS", "TTL (Low-power Schottky)"]);
   });
 });

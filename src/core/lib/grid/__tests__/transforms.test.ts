@@ -7,8 +7,6 @@
 import {
   rotationClipsContent,
   getGridDimensions,
-  createEmptyGrid,
-  createFilledGrid,
   rotateGrid,
   shiftGrid,
   resizeGrid,
@@ -98,58 +96,24 @@ function countOnCells(grid: BooleanGrid): number {
 
 describe("getGridDimensions", () => {
   it("returns correct dimensions for square grid", () => {
-    const grid = createEmptyGrid(8, 8);
+    const grid = createMockGrid(8, 8, "empty");
     const { width, height } = getGridDimensions(grid);
     expect(width).toBe(8);
     expect(height).toBe(8);
   });
 
   it("returns correct dimensions for wide grid", () => {
-    const grid = createEmptyGrid(16, 8);
+    const grid = createMockGrid(16, 8, "empty");
     const { width, height } = getGridDimensions(grid);
     expect(width).toBe(16);
     expect(height).toBe(8);
   });
 
   it("returns correct dimensions for tall grid", () => {
-    const grid = createEmptyGrid(8, 16);
+    const grid = createMockGrid(8, 16, "empty");
     const { width, height } = getGridDimensions(grid);
     expect(width).toBe(8);
     expect(height).toBe(16);
-  });
-});
-
-// ============================================================================
-// createEmptyGrid Tests
-// ============================================================================
-
-describe("createEmptyGrid", () => {
-  it("creates grid with correct dimensions", () => {
-    const grid = createEmptyGrid(8, 8);
-    expect(grid.cells.length).toBe(8);
-    expect(grid.cells[0].length).toBe(8);
-  });
-
-  it("creates grid with all cells off", () => {
-    const grid = createEmptyGrid(4, 4);
-    expect(countOnCells(grid)).toBe(0);
-  });
-});
-
-// ============================================================================
-// createFilledGrid Tests
-// ============================================================================
-
-describe("createFilledGrid", () => {
-  it("creates grid with correct dimensions", () => {
-    const grid = createFilledGrid(8, 8);
-    expect(grid.cells.length).toBe(8);
-    expect(grid.cells[0].length).toBe(8);
-  });
-
-  it("creates grid with all cells on", () => {
-    const grid = createFilledGrid(4, 4);
-    expect(countOnCells(grid)).toBe(16);
   });
 });
 

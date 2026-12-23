@@ -6,7 +6,7 @@
  * the generator last produced. The expected answers are the adapters people
  * actually build.
  */
-import { placePin, offsetsFor, rowOf } from "../geometry";
+import { placePin, offsetsFor } from "../geometry";
 import { fitInto, findSubstitutes, type SubstitutionCandidate, type Socket } from "../search";
 
 // prettier-ignore
@@ -69,13 +69,6 @@ describe("geometry", () => {
     expect(offsetsFor(14, 14)).toEqual([0]);
     expect(offsetsFor(24, 25)).toEqual([]); // odd pin count
     expect(offsetsFor(28, 24)).toEqual([]); // small and large the wrong way round
-  });
-
-  it("counts rows from the top down both sides", () => {
-    expect(rowOf(1, 24)).toBe(1);
-    expect(rowOf(12, 24)).toBe(12);
-    expect(rowOf(13, 24)).toBe(12);
-    expect(rowOf(24, 24)).toBe(1);
   });
 });
 

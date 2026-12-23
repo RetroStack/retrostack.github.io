@@ -71,11 +71,3 @@ export function partKey(printed: string): string {
 export function spellingKey(printed: string): string {
   return foldMicro(printed ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
-
-/**
- * Whether two printed part numbers name the same part.
- */
-export function samePart(a: string, b: string): boolean {
-  const ka = partKey(a);
-  return ka !== "" && ka === partKey(b);
-}

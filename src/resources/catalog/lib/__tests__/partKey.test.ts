@@ -6,7 +6,7 @@
  * test is a mirror of that test: if these drift, the site and the corpus
  * disagree about what a part is called and no cross-reference lines up.
  */
-import { partKey, samePart } from "@/resources/catalog/lib/partKey";
+import { partKey } from "@/resources/catalog/lib/partKey";
 
 describe("partKey", () => {
   it("keeps a single letter that is not a vendor prefix", () => {
@@ -53,10 +53,7 @@ describe("partKey", () => {
     expect(partKey("MSM27C1024")).toBe("27C1024");
   });
 
-  it("is empty for an empty name, and never matches on empty", () => {
+  it("is empty for an empty name", () => {
     expect(partKey("")).toBe("");
-    expect(samePart("", "")).toBe(false);
-    expect(samePart("SN74LS00", "T74LS00")).toBe(true);
-    expect(samePart("74LS00", "74LS08")).toBe(false);
   });
 });

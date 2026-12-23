@@ -30,12 +30,5 @@ export function offsetsFor(small: number, large: number): number[] {
 }
 
 /** Which physical row a pin sits on, counting from the top. Pin 1 is row 1. */
-export function rowOf(pin: number, pinCount: number): number {
-  const half = pinCount / 2;
-  return pin <= half ? pin : pinCount - pin + 1;
-}
 
 /** Which side of the package a pin is on. */
-export function sideOf(pin: number, pinCount: number): "left" | "right" {
-  return pin <= pinCount / 2 ? "left" : "right";
-}
