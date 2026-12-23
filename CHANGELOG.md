@@ -2129,6 +2129,11 @@ phase adds its line here.
 
 ### Phase 8 - Test and CI safety net
 
+- The check that every tool serves agents closes three gaps: a tool
+  whose coverage maps are missing fails where it passed with nothing
+  mapped; a spec no page lists is looked for in every agent module, not
+  only those named `specs.ts`; and a page counts as contract-tested by
+  the call that runs its cases, not by its route appearing in a file.
 - The commit gate passes a failed check's output on: the type error or
   lint error is in what the hook reports, where it used to say only
   which check failed. The corpus evidence suite fails when the

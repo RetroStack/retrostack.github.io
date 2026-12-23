@@ -84,9 +84,10 @@ function navToolFor(route: string) {
   return NAV_TOOLS.filter((child) => route === child.href || route.startsWith(`${child.href}/`)).sort((a, b) => b.href.length - a.href.length)[0];
 }
 
-const CONTRACT_SOURCES = globSync("src/tools/**/__tests__/**/*.test.tsx", { cwd: root })
-  .map((file) => readFileSync(path.join(root, file), "utf8"))
-  .filter((source) => source.includes("runAgentContracts("));
+/** The surface each contract test runs: what its `runAgentContracts({ surface: "…" })` call names. */
+const CONTRACT_SURFACES = globSync("src/tools/**/__tests__/**/*.test.tsx", { cwd: root }).flatMap((file) =>
+  [...readFileSync(path.join(root, file), "utf8").matchAll(/runAgentContracts\(\{\s*surface: "([^"]+)"/g)].map((match) => match[1]),
+);
 
 describe("agent surfaces", () => {
   it("serve every tool route, and nothing else", () => {
@@ -255,8 +256,12 @@ describe("agent surfaces", () => {
   });
 
   it("each have a contract test that runs their cases", () => {
-    const untested = SERVED_ROUTES.filter((route) => !CONTRACT_SOURCES.some((source) => source.includes(`surface: "${route}"`)));
-    expect(untested).toEqual([]);
+    // Read from the call that runs the cases. This used to look for the
+    // route's text anywhere in a file that ran some contract, so a route named
+    // in a comment, or in a case's data, counted as tested.
+    expect(SERVED_ROUTES.filter((route) => !CONTRACT_SURFACES.includes(route))).toEqual([]);
+    // And the other way: a contract test for a page that is no longer served tests nothing.
+    expect(CONTRACT_SURFACES.filter((route) => !SERVED_ROUTES.includes(route))).toEqual([]);
   });
 
   it("use every served tool's prefix", () => {
