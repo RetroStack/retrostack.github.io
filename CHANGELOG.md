@@ -1788,6 +1788,11 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune stems and SID register dumps keep their own file names.
+  The name was the song's and the track's cut to 64 characters
+  together, so under a long song name every file of an export got the
+  same name, and two tracks of one name collided as well. The song's
+  part is now cut first, and names that still match are numbered.
 - Chiptune, three faults in the chips. A YM2149 channel at volume 0
   was not silent: it held a level 22.5 dB under full scale, so idle
   channels hummed and a decayed note went on sounding. A SID pulse

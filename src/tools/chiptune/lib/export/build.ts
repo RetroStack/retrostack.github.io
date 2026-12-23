@@ -11,7 +11,7 @@
 import { encodeWavPcm, type WavBitDepth } from "@/core/lib/audio/wav";
 import { encodeMidi, MIDI_FILE_EXTENSION, MIDI_MIME } from "@/tools/chiptune/lib/export/midi";
 import { logSongRegisters } from "@/tools/chiptune/lib/export/registerLog";
-import { renderSongInWorker, toFileName } from "@/tools/chiptune/lib/export/renderJob";
+import { renderSongInWorker, toFileName, toPartFileNames } from "@/tools/chiptune/lib/export/renderJob";
 import { encodeSidDump, SID_DUMP_EXTENSION, SID_DUMP_MIME, sidTracks } from "@/tools/chiptune/lib/export/sidDump";
 import { encodeVgm, VGM_FILE_EXTENSION, VGM_MIME } from "@/tools/chiptune/lib/export/vgm";
 import type { EngineWorker } from "@/tools/chiptune/lib/playback/types";
@@ -58,14 +58,11 @@ export function buildVgmFiles(song: Song): { files: ExportFile[]; error?: string
     const { bytes } = encodeVgm(log, { title: song.metadata.name, author: song.metadata.author ?? "" });
     files.push({ name: toFileName(song.metadata.name, VGM_FILE_EXTENSION), mime: VGM_MIME, bytes });
   }
-  for (const track of dumps) {
+  const dumpNames = toPartFileNames(song.metadata.name, dumps.map((track) => track.name), SID_DUMP_EXTENSION, "-sid");
+  dumps.forEach((track, index) => {
     const { csv } = encodeSidDump(log, track.trackId);
-    files.push({
-      name: toFileName(`${song.metadata.name}-${track.name}-sid`, SID_DUMP_EXTENSION),
-      mime: SID_DUMP_MIME,
-      bytes: new TextEncoder().encode(csv),
-    });
-  }
+    files.push({ name: dumpNames[index], mime: SID_DUMP_MIME, bytes: new TextEncoder().encode(csv) });
+  });
   return { files };
 }
 
@@ -84,9 +81,10 @@ export interface WavRenderOptions {
 /** Render the song, or each track of it, to WAV. Rejects with `RenderCancelled` when aborted. */
 export async function renderWavFiles(song: Song, options: WavRenderOptions): Promise<void> {
   const bitDepth = options.bitDepth ?? 16;
+  const stemNames = toPartFileNames(song.metadata.name, song.tracks.map((track) => track.name), "wav");
   const jobs = options.stems
-    ? song.tracks.map((track) => ({ label: track.name, soloTrackId: track.id as string | undefined, name: `${song.metadata.name}-${track.name}` }))
-    : [{ label: song.metadata.name, soloTrackId: undefined, name: song.metadata.name }];
+    ? song.tracks.map((track, index) => ({ label: track.name, soloTrackId: track.id as string | undefined, name: stemNames[index] }))
+    : [{ label: song.metadata.name, soloTrackId: undefined, name: toFileName(song.metadata.name, "wav") }];
 
   for (let index = 0; index < jobs.length; index++) {
     const job = jobs[index];
@@ -98,7 +96,7 @@ export async function renderWavFiles(song: Song, options: WavRenderOptions): Pro
       onProgress: (fraction) => options.onProgress?.(job.label, (index + fraction) / jobs.length),
     });
     options.onFile({
-      name: toFileName(job.name, "wav"),
+      name: job.name,
       mime: "audio/wav",
       bytes: encodeWavPcm([rendered.left, rendered.right], rendered.sampleRate, bitDepth),
     });

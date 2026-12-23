@@ -1,4 +1,5 @@
 import { buildMidiFile, buildVgmFiles } from "@/tools/chiptune/lib/export/build";
+import { toPartFileNames } from "@/tools/chiptune/lib/export/renderJob";
 import { addTrack } from "@/tools/chiptune/lib/model/reducers";
 import { createSong } from "@/tools/chiptune/lib/model/defaults";
 import { builtinSongs } from "@/tools/chiptune/lib/content/builtinSongs";
@@ -40,5 +41,63 @@ describe("buildVgmFiles", () => {
 
   it("builds every built-in song's files", () => {
     for (const song of builtinSongs()) expect(buildVgmFiles(song).files.length).toBeGreaterThan(0);
+  });
+});
+
+/*
+ * One file per track: stems, and a register dump for each SID track. The name
+ * was "<song>-<track>" cut to 64 characters as a whole, so a song name of 64
+ * or more left no room for the track and every file got the same name. Two
+ * tracks called the same collided too. The browser then saved "name (1).wav",
+ * and an agent was handed several files under one name.
+ */
+describe("the names of an export's per-track files", () => {
+  const LONG = "The Seventy Character Song Name That Leaves No Room For Anything Else";
+
+  it("still tells the tracks apart under a song name longer than a file name may be", () => {
+    const names = toPartFileNames(LONG, ["Lead", "Bass", "Drums"], "wav");
+
+    expect(new Set(names).size).toBe(3);
+    expect(names[0]).toMatch(/-Lead\.wav$/);
+    expect(names[1]).toMatch(/-Bass\.wav$/);
+    expect(names[2]).toMatch(/-Drums\.wav$/);
+    // The song is still what each name starts with, and none outgrows the limit.
+    for (const name of names) {
+      expect(name.startsWith("The-Seventy-Character-Song-Name")).toBe(true);
+      expect(name.length).toBeLessThanOrEqual(64 + ".wav".length);
+    }
+  });
+
+  it("numbers tracks that share a name, whatever their case", () => {
+    expect(toPartFileNames("Duet", ["Lead", "lead", "Lead"], "wav")).toEqual(["Duet-Lead.wav", "Duet-lead-2.wav", "Duet-Lead-3.wav"]);
+  });
+
+  it("keeps a dump's marker at the end of a long track name", () => {
+    const names = toPartFileNames(LONG, ["A Track Name That Goes On And On", "Another One That Does"], "csv", "-sid");
+
+    expect(new Set(names).size).toBe(2);
+    for (const name of names) expect(name).toMatch(/-sid\.csv$/);
+  });
+
+  it("names ordinary files as it always did", () => {
+    expect(toPartFileNames("Neon Arcade", ["Lead", "Bass Line"], "wav")).toEqual(["Neon-Arcade-Lead.wav", "Neon-Arcade-Bass-Line.wav"]);
+    expect(toPartFileNames("Mixed", ["SID 1"], "csv", "-sid")).toEqual(["Mixed-SID-1-sid.csv"]);
+  });
+
+  it("gives each SID track of a long-named song a dump of its own", () => {
+    let song = createSong(LONG);
+    song = addTrack(addTrack(song, "sid").song, "sid").song;
+
+    const names = buildVgmFiles(song).files.map((file) => file.name);
+
+    expect(names).toHaveLength(2);
+    expect(new Set(names).size).toBe(2);
+  });
+
+  it("gives two SID tracks of the same name a dump each", () => {
+    let song = addTrack(addTrack(createSong("Twins"), "sid").song, "sid").song;
+    song = { ...song, tracks: song.tracks.map((track) => ({ ...track, name: "Lead" })) };
+
+    expect(buildVgmFiles(song).files.map((file) => file.name)).toEqual(["Twins-Lead-sid.csv", "Twins-Lead-sid-2.csv"]);
   });
 });

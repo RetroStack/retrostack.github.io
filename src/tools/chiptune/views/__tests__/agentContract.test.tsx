@@ -659,7 +659,10 @@ runAgentContracts({
         input: { format: "stems", download: true },
         assert: (result) => {
           expect(result).toMatchObject({ ok: true, result: { files: 2 } });
-          expect(downloads()).toEqual(duet.tracks.map((track) => `Duet-${track.name}.wav`));
+          // Both of the duet's tracks are called "Track". Each still gets a file of its own:
+          // this used to expect one name twice, which is one file saved over the other.
+          expect(duet.tracks.map((track) => track.name)).toEqual(["Track", "Track"]);
+          expect(downloads()).toEqual(["Duet-Track.wav", "Duet-Track-2.wav"]);
         },
       },
       {

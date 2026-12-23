@@ -157,15 +157,48 @@ export function renderSongInWorker(worker: EngineWorker, options: RenderJobOptio
   });
 }
 
+/** The longest a file's name gets, before its extension. */
+const FILE_NAME_LENGTH = 64;
+/** The most of it the song's name takes where a track's name follows. */
+const SONG_PART_LENGTH = 40;
+
+/** A name with only what is safe in a file name left in it. */
+function sanitise(name: string): string {
+  return name
+    .trim()
+    .replace(/[^\w\s.-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^[-.]+|[-.]+$/g, "");
+}
+
 /** Sanitise a song or track name for use in a filename. */
 export function toFileName(name: string, extension: string): string {
-  const safe =
-    name
-      .trim()
-      .replace(/[^\w\s.-]/g, "")
-      .replace(/\s+/g, "-")
-      .replace(/-+/g, "-")
-      .replace(/^[-.]+|[-.]+$/g, "")
-      .slice(0, 64) || "song";
-  return `${safe}.${extension}`;
+  return `${sanitise(name).slice(0, FILE_NAME_LENGTH) || "song"}.${extension}`;
+}
+
+/**
+ * The names of the files an export writes one of for each part of a song: a
+ * stem for each track, a register dump for each SID track. Each is
+ * `<song>-<part><suffix>`, and no two are the same.
+ *
+ * The song's name is cut before the part's is added. Cut afterwards, as a
+ * whole, a song name of 64 characters left no room for the part, and every
+ * file of the export got one name. Parts that still come out the same, two
+ * tracks of one name, are numbered from the second on.
+ */
+export function toPartFileNames(songName: string, partNames: readonly string[], extension: string, suffix = ""): string[] {
+  const cut = (name: string, length: number) => sanitise(name).slice(0, Math.max(0, length)).replace(/[-.]+$/, "");
+  const song = cut(songName, SONG_PART_LENGTH);
+  const taken = new Set<string>();
+
+  return partNames.map((partName) => {
+    const part = cut(partName, FILE_NAME_LENGTH - song.length - 1 - suffix.length);
+    const base = ([song, part].filter(Boolean).join("-") || "song") + suffix;
+    let name = base;
+    // File systems that ignore case would still take "Lead" and "lead" for one file.
+    for (let copy = 2; taken.has(name.toLowerCase()); copy++) name = `${base}-${copy}`;
+    taken.add(name.toLowerCase());
+    return `${name}.${extension}`;
+  });
 }
