@@ -266,23 +266,3 @@ export class LocalStorageSnapshotStorage<TSnapshot extends SnapshotBase>
     return "localStorage";
   }
 }
-
-// =============================================================================
-// Factory Function
-// =============================================================================
-
-/**
- * Create a localStorage snapshot storage instance
- *
- * @param config - Configuration for the snapshot type
- * @param kvStorage - Optional key-value storage (for testing)
- * @returns LocalStorageSnapshotStorage instance
- */
-export function createLocalStorageSnapshotStorage<
-  TSnapshot extends SnapshotBase
->(
-  config: LocalStorageSnapshotConfig<TSnapshot>,
-  kvStorage?: IKeyValueStorage
-): LocalStorageSnapshotStorage<TSnapshot> {
-  return new LocalStorageSnapshotStorage(config, kvStorage);
-}

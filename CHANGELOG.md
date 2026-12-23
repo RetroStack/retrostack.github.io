@@ -2225,6 +2225,13 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- Dead helpers leave the shared storage and library code: a getter
+  for the cached database connection, a second list of store names
+  that mirrored the real one, two generic entity types, an entity key
+  builder, a snapshot storage factory, three snapshot helpers, two
+  metadata helpers and six library page-state types. One test that
+  used the getter to close the connection behind the opener's back
+  now takes the same connection from the opener.
 - A shared module of generic filter-state helpers that only its own
   test imported is removed. The tools count their active filters with
   the helpers of the filter-state module beside it, which stays. A

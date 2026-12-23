@@ -119,12 +119,13 @@ describe("the IndexedDB backend when its connection fails", () => {
     const { backend, database, record, corruption } = await setUp();
 
     // What a tab put to sleep leaves behind: the connection is closed, and
-    // nothing told the module that still caches it.
-    database.getSharedDatabaseInstance()!.close();
+    // nothing told the module that still caches it. The opener hands back
+    // the connection it caches, so closing that one closes it under the module.
+    (await database.openSharedDatabase()).db!.close();
 
     await expect(backend.load()).resolves.toEqual([record]);
 
-    database.getSharedDatabaseInstance()!.close();
+    (await database.openSharedDatabase()).db!.close();
     const renamed = { ...record, name: "b.bin", nameKey: "b.bin" };
     await backend.commit({ puts: [{ record: renamed }], deletes: [] });
 

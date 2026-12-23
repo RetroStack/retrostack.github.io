@@ -5,10 +5,7 @@
 import {
   DEFAULT_MAX_SNAPSHOTS,
   generateSnapshotId,
-  validateSnapshotName,
   sortSnapshotsByDate,
-  formatSnapshotDate,
-  isAtCapacity,
   getCapacityErrorMessage,
 } from "../snapshotUtils";
 import type { SnapshotBase } from "../snapshotInterfaces";
@@ -56,114 +53,6 @@ describe("generateSnapshotId", () => {
   it("calls crypto.randomUUID", () => {
     generateSnapshotId();
     expect(mockUUID).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("validateSnapshotName", () => {
-  describe("valid names", () => {
-    it("returns valid result for normal name", () => {
-      const result = validateSnapshotName("My Snapshot");
-      expect(result).toEqual({ valid: true, name: "My Snapshot" });
-    });
-
-    it("trims leading whitespace", () => {
-      const result = validateSnapshotName("  My Snapshot");
-      expect(result).toEqual({ valid: true, name: "My Snapshot" });
-    });
-
-    it("trims trailing whitespace", () => {
-      const result = validateSnapshotName("My Snapshot   ");
-      expect(result).toEqual({ valid: true, name: "My Snapshot" });
-    });
-
-    it("trims both leading and trailing whitespace", () => {
-      const result = validateSnapshotName("   My Snapshot   ");
-      expect(result).toEqual({ valid: true, name: "My Snapshot" });
-    });
-
-    it("accepts name at maximum length", () => {
-      const name = "a".repeat(100);
-      const result = validateSnapshotName(name);
-      expect(result).toEqual({ valid: true, name });
-    });
-
-    it("accepts single character name", () => {
-      const result = validateSnapshotName("A");
-      expect(result).toEqual({ valid: true, name: "A" });
-    });
-  });
-
-  describe("invalid names", () => {
-    it("returns error for empty string", () => {
-      const result = validateSnapshotName("");
-      expect(result).toEqual({
-        valid: false,
-        error: "Snapshot name cannot be empty",
-      });
-    });
-
-    it("returns error for whitespace-only string", () => {
-      const result = validateSnapshotName("   ");
-      expect(result).toEqual({
-        valid: false,
-        error: "Snapshot name cannot be empty",
-      });
-    });
-
-    it("returns error for tabs and spaces", () => {
-      const result = validateSnapshotName("\t  \t  ");
-      expect(result).toEqual({
-        valid: false,
-        error: "Snapshot name cannot be empty",
-      });
-    });
-
-    it("returns error for name exceeding max length", () => {
-      const name = "a".repeat(101);
-      const result = validateSnapshotName(name);
-      expect(result).toEqual({
-        valid: false,
-        error: "Snapshot name cannot exceed 100 characters",
-      });
-    });
-
-    it("returns error message with custom max length", () => {
-      const name = "a".repeat(51);
-      const result = validateSnapshotName(name, 50);
-      expect(result).toEqual({
-        valid: false,
-        error: "Snapshot name cannot exceed 50 characters",
-      });
-    });
-  });
-
-  describe("custom maxLength", () => {
-    it("accepts shorter max length", () => {
-      const result = validateSnapshotName("Short", 10);
-      expect(result).toEqual({ valid: true, name: "Short" });
-    });
-
-    it("rejects name exceeding custom max length", () => {
-      const result = validateSnapshotName("This is too long", 10);
-      expect(result).toEqual({
-        valid: false,
-        error: "Snapshot name cannot exceed 10 characters",
-      });
-    });
-
-    it("accepts name at custom max length", () => {
-      const name = "a".repeat(20);
-      const result = validateSnapshotName(name, 20);
-      expect(result).toEqual({ valid: true, name });
-    });
-
-    it("works with very small max length", () => {
-      const result = validateSnapshotName("ab", 1);
-      expect(result).toEqual({
-        valid: false,
-        error: "Snapshot name cannot exceed 1 characters",
-      });
-    });
   });
 });
 
@@ -249,74 +138,6 @@ describe("sortSnapshotsByDate", () => {
 
     expect(sorted[0].customField).toBe("value2");
     expect(sorted[1].customField).toBe("value1");
-  });
-});
-
-describe("formatSnapshotDate", () => {
-  it("returns a locale string", () => {
-    const timestamp = Date.now();
-    const result = formatSnapshotDate(timestamp);
-
-    expect(typeof result).toBe("string");
-    expect(result.length).toBeGreaterThan(0);
-  });
-
-  it("formats specific date correctly", () => {
-    // Use a known timestamp: January 15, 2024, 10:30:00 AM UTC
-    const timestamp = new Date("2024-01-15T10:30:00Z").getTime();
-    const result = formatSnapshotDate(timestamp);
-
-    // The exact format depends on locale, but should contain year
-    expect(result).toContain("2024");
-  });
-
-  it("handles zero timestamp (Unix epoch)", () => {
-    const result = formatSnapshotDate(0);
-    expect(typeof result).toBe("string");
-    // Unix epoch is Jan 1, 1970 in UTC, but may show as Dec 31, 1969 in some timezones
-    expect(result).toMatch(/1969|1970/);
-  });
-
-  it("handles recent timestamps", () => {
-    const now = Date.now();
-    const result = formatSnapshotDate(now);
-
-    expect(typeof result).toBe("string");
-    expect(result.length).toBeGreaterThan(0);
-  });
-});
-
-describe("isAtCapacity", () => {
-  it("returns true when count equals max", () => {
-    expect(isAtCapacity(10, 10)).toBe(true);
-  });
-
-  it("returns true when count exceeds max", () => {
-    expect(isAtCapacity(11, 10)).toBe(true);
-    expect(isAtCapacity(100, 10)).toBe(true);
-  });
-
-  it("returns false when count is below max", () => {
-    expect(isAtCapacity(9, 10)).toBe(false);
-    expect(isAtCapacity(0, 10)).toBe(false);
-    expect(isAtCapacity(5, 10)).toBe(false);
-  });
-
-  it("works with custom max values", () => {
-    expect(isAtCapacity(5, 5)).toBe(true);
-    expect(isAtCapacity(4, 5)).toBe(false);
-    expect(isAtCapacity(6, 5)).toBe(true);
-  });
-
-  it("works with max of 1", () => {
-    expect(isAtCapacity(0, 1)).toBe(false);
-    expect(isAtCapacity(1, 1)).toBe(true);
-    expect(isAtCapacity(2, 1)).toBe(true);
-  });
-
-  it("works with count of 0", () => {
-    expect(isAtCapacity(0, 0)).toBe(true);
-    expect(isAtCapacity(0, 1)).toBe(false);
   });
 });
 

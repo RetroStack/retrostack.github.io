@@ -83,37 +83,3 @@ export interface BaseEntityMetadata extends UserMetadata {
   /** User-defined tags for organization */
   tags?: string[];
 }
-
-/**
- * Type guard to check if an object has the base metadata fields
- */
-export function hasBaseMetadataFields(obj: unknown): obj is BaseEntityMetadata {
-  if (typeof obj !== "object" || obj === null) return false;
-  const metadata = obj as Record<string, unknown>;
-  return (
-    typeof metadata.id === "string" &&
-    typeof metadata.name === "string" &&
-    typeof metadata.createdAt === "number" &&
-    typeof metadata.updatedAt === "number"
-  );
-}
-
-/**
- * Create default values for optional base metadata fields
- */
-export function createBaseMetadataDefaults(): Pick<
-  BaseEntityMetadata,
-  "description" | "source" | "manufacturer" | "system" | "chip" | "locale" | "tags" | "isPinned" | "isBuiltIn"
-> {
-  return {
-    description: undefined,
-    source: undefined,
-    manufacturer: undefined,
-    system: undefined,
-    chip: undefined,
-    locale: undefined,
-    tags: undefined,
-    isPinned: undefined,
-    isBuiltIn: undefined,
-  };
-}

@@ -665,15 +665,6 @@ export async function resetToolStores({
   reload();
 }
 
-/**
- * Get the current database instance without opening
- *
- * Returns null if the database hasn't been opened yet.
- */
-export function getSharedDatabaseInstance(): IDBDatabase | null {
-  return dbInstance;
-}
-
 // =============================================================================
 // Re-exports for convenience
 // =============================================================================

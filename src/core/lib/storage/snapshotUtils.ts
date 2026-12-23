@@ -1,8 +1,8 @@
 /**
  * Shared Snapshot Utilities
  *
- * Common utilities for snapshot management across tools.
- * Provides ID generation, validation, and sorting functions.
+ * Common utilities for snapshot management across tools: ID generation,
+ * sorting and the capacity message.
  *
  * @module lib/storage/snapshotUtils
  */
@@ -23,34 +23,6 @@ export function generateSnapshotId(): string {
 }
 
 /**
- * Validate a snapshot name.
- * Names must be non-empty and not too long.
- *
- * @param name - The name to validate
- * @param maxLength - Maximum allowed length (default: 100)
- * @returns Validation result with trimmed name or error
- */
-export function validateSnapshotName(
-  name: string,
-  maxLength: number = 100
-): { valid: true; name: string } | { valid: false; error: string } {
-  const trimmed = name.trim();
-
-  if (!trimmed) {
-    return { valid: false, error: "Snapshot name cannot be empty" };
-  }
-
-  if (trimmed.length > maxLength) {
-    return {
-      valid: false,
-      error: `Snapshot name cannot exceed ${maxLength} characters`,
-    };
-  }
-
-  return { valid: true, name: trimmed };
-}
-
-/**
  * Sort snapshots by creation date (newest first)
  *
  * @param snapshots - Array of snapshots to sort
@@ -58,27 +30,6 @@ export function validateSnapshotName(
  */
 export function sortSnapshotsByDate<T extends SnapshotBase>(snapshots: T[]): T[] {
   return [...snapshots].sort((a, b) => b.createdAt - a.createdAt);
-}
-
-/**
- * Format a snapshot creation date for display
- *
- * @param createdAt - Timestamp in milliseconds
- * @returns Formatted date string
- */
-export function formatSnapshotDate(createdAt: number): string {
-  return new Date(createdAt).toLocaleString();
-}
-
-/**
- * Check if snapshots are at capacity
- *
- * @param count - Current number of snapshots
- * @param max - Maximum allowed snapshots
- * @returns True if at or over capacity
- */
-export function isAtCapacity(count: number, max: number): boolean {
-  return count >= max;
 }
 
 /**

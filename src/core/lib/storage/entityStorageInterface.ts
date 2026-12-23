@@ -129,17 +129,3 @@ export interface IEntityStorageExtended<TEntity, TId = string>
    */
   isEmpty(): Promise<boolean>;
 }
-
-/**
- * Type helper to get the entity ID type from an entity storage interface
- */
-export type EntityIdType<T> = T extends IEntityStorageBase<unknown, infer TId>
-  ? TId
-  : string;
-
-/**
- * Type helper to get the entity type from an entity storage interface
- */
-export type EntityType<T> = T extends IEntityStorageBase<infer TEntity, unknown>
-  ? TEntity
-  : unknown;

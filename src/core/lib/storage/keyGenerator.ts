@@ -82,30 +82,6 @@ export function createStorageKey(toolName: string, keyName: string): string {
 }
 
 /**
- * Create an entity-specific storage key
- *
- * Useful for per-document or per-entity storage.
- *
- * @param toolName - The tool identifier
- * @param entityId - The entity identifier
- * @param keyName - The specific key name
- * @returns The full storage key
- *
- * @example
- * ```typescript
- * createEntityStorageKey("binary-editor", "doc-123", "bookmarks")
- * // Returns: "retrostack-binary-editor-doc-123-bookmarks"
- * ```
- */
-export function createEntityStorageKey(
-  toolName: string,
-  entityId: string,
-  keyName: string
-): string {
-  return `retrostack-${toolName}-${entityId}-${keyName}`;
-}
-
-/**
  * Common IndexedDB store name patterns
  */
 export interface CommonStoreNames {
@@ -172,24 +148,6 @@ export const VFS_STORES = {
   content: "vfs-content",
   meta: "vfs-meta",
 } as const;
-
-/** All store names used in the shared database */
-// Deliberately omits CHARACTER_EDITOR_STORES.autosave and
-// CHIPTUNE_STORES.autosave: no upgrade handler creates them and nothing reads
-// or writes them. Both tools keep their autosave in localStorage, under their
-// own *_STORAGE_KEY_AUTOSAVE key.
-export const ALL_STORE_NAMES = [
-  CHARACTER_EDITOR_STORES.main,
-  CHARACTER_EDITOR_STORES.snapshots,
-  BINARY_EDITOR_STORES.main,
-  BINARY_EDITOR_STORES.snapshots,
-  BINARY_EDITOR_STORES.autosave,
-  CHIPTUNE_STORES.main,
-  CHIPTUNE_STORES.snapshots,
-  VFS_STORES.nodes,
-  VFS_STORES.content,
-  VFS_STORES.meta,
-] as const;
 
 /**
  * Shared IndexedDB configuration

@@ -5,12 +5,9 @@
 import {
   createCommonStorageKeys,
   createStorageKey,
-  createEntityStorageKey,
   createCommonStoreNames,
   CHARACTER_EDITOR_STORES,
   BINARY_EDITOR_STORES,
-  CHIPTUNE_STORES,
-  ALL_STORE_NAMES,
   SHARED_DB_CONFIG,
   type CommonStorageKeys,
   type CommonStoreNames,
@@ -146,56 +143,6 @@ describe("createStorageKey", () => {
   });
 });
 
-describe("createEntityStorageKey", () => {
-  describe("creates key with entity ID", () => {
-    it("creates key with retrostack-{tool}-{entity}-{key} format", () => {
-      const key = createEntityStorageKey("binary-editor", "doc-123", "bookmarks");
-      expect(key).toBe("retrostack-binary-editor-doc-123-bookmarks");
-    });
-
-    it("creates key for character-editor", () => {
-      const key = createEntityStorageKey("character-editor", "set-456", "metadata");
-      expect(key).toBe("retrostack-character-editor-set-456-metadata");
-    });
-  });
-
-  describe("correct format with various inputs", () => {
-    it("handles UUID-style entity ID", () => {
-      const key = createEntityStorageKey(
-        "editor",
-        "550e8400-e29b-41d4-a716-446655440000",
-        "state"
-      );
-      expect(key).toBe("retrostack-editor-550e8400-e29b-41d4-a716-446655440000-state");
-    });
-
-    it("handles numeric entity ID", () => {
-      const key = createEntityStorageKey("editor", "123", "settings");
-      expect(key).toBe("retrostack-editor-123-settings");
-    });
-
-    it("handles hyphenated entity ID", () => {
-      const key = createEntityStorageKey("editor", "my-document-id", "history");
-      expect(key).toBe("retrostack-editor-my-document-id-history");
-    });
-
-    it("handles empty entity ID", () => {
-      const key = createEntityStorageKey("editor", "", "setting");
-      expect(key).toBe("retrostack-editor--setting");
-    });
-
-    it("handles empty key name", () => {
-      const key = createEntityStorageKey("editor", "entity", "");
-      expect(key).toBe("retrostack-editor-entity-");
-    });
-
-    it("handles all empty parameters", () => {
-      const key = createEntityStorageKey("", "", "");
-      expect(key).toBe("retrostack---");
-    });
-  });
-});
-
 describe("createCommonStoreNames", () => {
   describe("returns main, snapshots, autosave stores", () => {
     it("returns object with all store names", () => {
@@ -316,60 +263,6 @@ describe("BINARY_EDITOR_STORES", () => {
     expect(BINARY_EDITOR_STORES.main).toBe(expected.main);
     expect(BINARY_EDITOR_STORES.snapshots).toBe(expected.snapshots);
     expect(BINARY_EDITOR_STORES.autosave).toBe(expected.autosave);
-  });
-});
-
-describe("ALL_STORE_NAMES", () => {
-  it("contains the character editor stores that exist in the database", () => {
-    expect(ALL_STORE_NAMES).toContain(CHARACTER_EDITOR_STORES.main);
-    expect(ALL_STORE_NAMES).toContain(CHARACTER_EDITOR_STORES.snapshots);
-  });
-
-  it("omits the autosave stores that do not exist", () => {
-    // No upgrade handler creates these and nothing reads or writes them - the
-    // character editor and Chiptune Studio both keep autosave in localStorage.
-    // Listing one here implies a store that was never there, which is a trap
-    // for any consumer that iterates this list to open a transaction.
-    expect(ALL_STORE_NAMES).not.toContain(CHARACTER_EDITOR_STORES.autosave);
-    expect(ALL_STORE_NAMES).not.toContain(CHIPTUNE_STORES.autosave);
-  });
-
-  it("contains the Chiptune Studio stores", () => {
-    expect(ALL_STORE_NAMES).toContain(CHIPTUNE_STORES.main);
-    expect(ALL_STORE_NAMES).toContain(CHIPTUNE_STORES.snapshots);
-  });
-
-  it("contains all binary editor stores", () => {
-    expect(ALL_STORE_NAMES).toContain(BINARY_EDITOR_STORES.main);
-    expect(ALL_STORE_NAMES).toContain(BINARY_EDITOR_STORES.snapshots);
-    expect(ALL_STORE_NAMES).toContain(BINARY_EDITOR_STORES.autosave);
-  });
-
-  it("lists every store and nothing more", () => {
-    expect(ALL_STORE_NAMES).toHaveLength(10);
-  });
-
-  it("is a readonly array", () => {
-    // TypeScript const assertion makes it readonly
-    // At runtime, we can verify the values are present
-    const storeNames: readonly string[] = ALL_STORE_NAMES;
-    expect(storeNames).toEqual([
-      "character-editor-sets",
-      "character-editor-snapshots",
-      "binary-editor-documents",
-      "binary-editor-snapshots",
-      "binary-editor-autosave",
-      "chiptune-songs",
-      "chiptune-snapshots",
-      "vfs-nodes",
-      "vfs-content",
-      "vfs-meta",
-    ]);
-  });
-
-  it("has no duplicate entries", () => {
-    const uniqueNames = new Set(ALL_STORE_NAMES);
-    expect(uniqueNames.size).toBe(ALL_STORE_NAMES.length);
   });
 });
 
