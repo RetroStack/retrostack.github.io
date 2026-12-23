@@ -324,11 +324,15 @@ deliberately deferred. Re-verified after the sweep:
   `SHARED_DB_CONFIG`. No `ToolConfig`/`ToolPageWrapper`. (The read-once
   migration shim for an unprefixed `display-settings` key is gone; the
   display store now carries a plain zustand version guard.)
-- **Lint warnings.** `npm run lint` reports 0 errors and 156 warnings (down
-  from ~330 at import time): 149 `no-unused-vars`, none of them an import any
-  more, mostly unused parameters and locals in the imported code, and 7
-  `react-hooks/exhaustive-deps`. `retrostack/no-parent-imports` is an error
-  now and has no violation.
+- **Lint warnings.** `npm run lint` reports 0 errors and 142 warnings (down
+  from ~330 at import time): nearly all `no-unused-vars`, none of them an
+  import any more, mostly unused parameters and locals in the imported code,
+  and a few `react-hooks/exhaustive-deps`. `retrostack/no-parent-imports` is
+  an error now and has no violation. One thing the count hides: a
+  `react-hooks` suppression anywhere in a component makes the lint's
+  compiler-based rules skip that whole component, so each of the remaining
+  suppressions may be covering findings of those rules. Removing one in the
+  logic runtime hook surfaced five.
 - **Dead code carried over — resolved.** The sweep deleted
   `LogicSchematicEditor.tsx`, `LogicSchematicViewer.tsx` and
   `HeadlessRunnerPanel.tsx`, and removed the folderless `rom-export` entry
