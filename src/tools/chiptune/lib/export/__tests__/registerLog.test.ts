@@ -153,3 +153,21 @@ describe("dropRedundantWrites", () => {
     expect(dropRedundantWrites(once)).toEqual(once);
   });
 });
+
+/*
+ * The log clocks no chip and makes no sound, but it is taken from a renderer,
+ * and the renderer could not be built for a chip slower than its output: an
+ * AY under about 353 kHz, which a song file may give. So a song that only
+ * wanted its registers written out threw as well.
+ */
+describe("logSongRegisters — a chip clocked slower than a renderer's output", () => {
+  const slow = { ...blip, tracks: blip.tracks.map((track) => ({ ...track, chipConfig: { ...track.chipConfig, clockHz: 250_000 } })) };
+
+  it("logs the song, where the renderer under it threw", () => {
+    const log = logSongRegisters(slow as typeof blip);
+
+    expect(log.frames).toHaveLength(logSongRegisters(blip).frames.length);
+    expect(countWrites(log)).toBeGreaterThan(0);
+    expect(log.tracks[0].clockHz).toBe(250_000);
+  });
+});

@@ -394,6 +394,96 @@ describe("SongRenderer — a note shorter than the step the chips are driven at"
   });
 });
 
+/*
+ * A song file may give a chip any clock from 100 kHz to 8 MHz. An AY runs at
+ * an eighth of its clock, so below about 384 kHz it produces fewer samples a
+ * second than the output takes, and the resampler, built to reduce a rate,
+ * refused: playback, export, the register dump and audition all threw. The
+ * chip's level is now held between its samples, as its output pin holds it.
+ */
+describe("SongRenderer — a chip slower than the output", () => {
+  /** A-4 for half a second on an AY at this clock. */
+  function slowSong(clockHz: number) {
+    // A steady square at a steady level: no vibrato, arpeggio or pitch slide to move the divider.
+    const still = { steps: [], loopStart: null, releaseStart: null };
+    const instrument: AyInstrument = {
+      ...(AY_PRESETS[0] as AyInstrument),
+      id: "plain",
+      volume: { steps: [15], loopStart: 0, releaseStart: null },
+      arpeggio: still,
+      pitch: still,
+      vibrato: { depthCents: 0, rateHz: 0, delayTicks: 0 },
+    };
+    const pattern = makePattern({ lengthRows: 16, notes: [makeNote({ id: "n", startRow: 0, lengthRows: 8, pitch: 69, instrumentId: instrument.id })] });
+    return makeSong({
+      tempo: { bpm: 240, rowsPerBeat: 4, beatsPerBar: 4, swing: 0 },
+      tracks: [ayTrack({ id: "ay", chipConfig: { kind: "ay", variant: "ay-3-8910", clockHz, stereoMode: "mono" }, clips: [makeClip(pattern.id, { startRow: 0 })] })],
+      patterns: { [pattern.id]: pattern },
+      instruments: { [instrument.id]: instrument },
+    });
+  }
+
+  /** The pitch of a steady tone, from the spacing of its upward zero crossings. */
+  function pitchOf(audio: Float32Array, sampleRate: number): number {
+    const mean = audio.reduce((total, sample) => total + sample, 0) / audio.length;
+    const crossings: number[] = [];
+    for (let index = 1; index < audio.length; index++) {
+      if (audio[index - 1] - mean < 0 && audio[index] - mean >= 0) crossings.push(index);
+    }
+    return ((crossings.length - 1) * sampleRate) / (crossings[crossings.length - 1] - crossings[0]);
+  }
+
+  // 250 kHz gives 31,250 chip samples a second, and 100 kHz, the lowest a file may give, 12,500.
+  it.each([250_000, 100_000])("plays its note in tune at a clock of %i Hz, where it threw", (clockHz) => {
+    const sampleRate = 48_000;
+    const renderer = new SongRenderer(slowSong(clockHz), { sampleRate });
+
+    const audio = renderer.render(sampleRate / 2).left;
+
+    // What the chip itself can make of 440 Hz at this clock, its divider being whole.
+    const divider = Math.round(clockHz / (16 * 440));
+    const played = clockHz / (16 * divider);
+    expect(peakLevel(audio)).toBeGreaterThan(0.05);
+    expect(pitchOf(audio.subarray(2400, 21_600), sampleRate)).toBeCloseTo(played, 0);
+  });
+
+  it("renders the same in chunks as in one pass", () => {
+    const sampleRate = 48_000;
+    const whole = new SongRenderer(slowSong(250_000), { sampleRate }).render(9600);
+    const chunked = new SongRenderer(slowSong(250_000), { sampleRate });
+    const left = new Float32Array(9600);
+    for (let written = 0; written < 9600; ) {
+      const block = chunked.render(Math.min(257, 9600 - written));
+      left.set(block.left, written);
+      written += block.left.length;
+    }
+
+    expect(Array.from(left)).toEqual(Array.from(whole.left));
+  });
+
+  it("starts over cleanly after a seek", () => {
+    const sampleRate = 48_000;
+    const renderer = new SongRenderer(slowSong(250_000), { sampleRate });
+    const first = Array.from(renderer.render(4800).left);
+
+    renderer.render(333);
+    renderer.seek(0);
+
+    expect(Array.from(renderer.render(4800).left)).toEqual(first);
+  });
+
+  // The ordinary case, a chip faster than the output, as it was before: taken from the renderer as it stood.
+  it("leaves every chip that is faster than the output sample for sample as it was", () => {
+    const { left, right } = new SongRenderer(twoChipSong(), { sampleRate: SAMPLE_RATE }).render(12_000);
+
+    let sum = 0;
+    for (let index = 0; index < left.length; index++) {
+      sum = (sum * 31 + Math.round(left[index] * 1e6) + 7 * Math.round(right[index] * 1e6)) | 0;
+    }
+    expect(sum).toBe(-515535608);
+  });
+});
+
 describe("SongRenderer — the Buzz Bass", () => {
   it("sounds at the pitch of its note, where it sounded an octave below", () => {
     // A-2, 110 Hz, held for half a second.

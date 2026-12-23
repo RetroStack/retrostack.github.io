@@ -144,6 +144,17 @@ interface TrackRuntime {
   driver: ChipDriver;
   decimatorLeft: ChipDecimator;
   decimatorRight: ChipDecimator;
+  /**
+   * How many times each chip sample goes into the decimators. One for a chip
+   * faster than the output, which is every chip at its usual clock. A chip
+   * slower than the output has its level held between samples, as its output
+   * pin holds it, so the decimators are still given more than they give out.
+   */
+  hold: number;
+  /** Of the sample being held: how many more times it goes in, and what it is. */
+  holdsLeft: number;
+  heldLeft: number;
+  heldRight: number;
   /** Per-voice channel gains, `[l0, r0, l1, r1, l2, r2]`. */
   matrix: Float64Array;
   voices: VoiceState[];
@@ -260,12 +271,23 @@ export class SongRenderer {
       matrix[voice * 2 + 1] *= panRight * Math.SQRT2;
     }
 
+    // A song file may clock a chip so slowly that it makes fewer samples than
+    // the output takes: an AY runs at an eighth of its clock. The decimator
+    // reduces a rate and refuses anything else, so every render path threw.
+    // Such a chip's samples are repeated until there are at least twice as
+    // many as the output needs.
+    const hold = chip.internalRate >= this.sampleRate ? 1 : Math.ceil((2 * this.sampleRate) / chip.internalRate);
+
     return {
       track,
       chip,
       driver,
-      decimatorLeft: new ChipDecimator(chip.internalRate, this.sampleRate, quality),
-      decimatorRight: new ChipDecimator(chip.internalRate, this.sampleRate, quality),
+      decimatorLeft: new ChipDecimator(chip.internalRate * hold, this.sampleRate, quality),
+      decimatorRight: new ChipDecimator(chip.internalRate * hold, this.sampleRate, quality),
+      hold,
+      holdsLeft: 0,
+      heldLeft: 0,
+      heldRight: 0,
       matrix,
       voices: Array.from({ length: VOICES_PER_CHIP }, () => ({
         note: null,
@@ -303,6 +325,7 @@ export class SongRenderer {
       runtime.driver.reset();
       runtime.decimatorLeft.reset();
       runtime.decimatorRight.reset();
+      runtime.holdsLeft = 0;
       runtime.cursor = 0;
       for (const voice of runtime.voices) {
         voice.note = null;
@@ -451,6 +474,33 @@ export class SongRenderer {
 
         const wanted = Math.min(frames - written, Math.ceil(remainder));
         let produced = 0;
+        // A chip slower than the output: each of its samples goes in `hold`
+        // times. What is left of a sample when this block is full is carried
+        // to the next, so a render in chunks is the render in one pass.
+        while (runtime.hold > 1 && produced < wanted) {
+          if (runtime.holdsLeft === 0) {
+            runtime.chip.tick(runtime.levels);
+            runtime.heldLeft = 0;
+            runtime.heldRight = 0;
+            for (let voice = 0; voice < VOICES_PER_CHIP; voice++) {
+              const level = runtime.levels[voice];
+              runtime.heldLeft += level * runtime.matrix[voice * 2];
+              runtime.heldRight += level * runtime.matrix[voice * 2 + 1];
+            }
+            runtime.holdsLeft = runtime.hold;
+          }
+          runtime.holdsLeft--;
+          runtime.decimatorLeft.push(runtime.heldLeft);
+          runtime.decimatorRight.push(runtime.heldRight);
+
+          const sampleLeft = runtime.decimatorLeft.read();
+          const sampleRight = runtime.decimatorRight.read();
+          if (sampleLeft === null || sampleRight === null) continue;
+
+          trackLeft[written + produced] = sampleLeft;
+          trackRight[written + produced] = sampleRight;
+          produced++;
+        }
         while (produced < wanted) {
           runtime.chip.tick(runtime.levels);
           let mixLeft = 0;

@@ -1788,6 +1788,12 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune plays a song whose chip is clocked slower than the sound
+  card. A song file may give an AY any clock from 100 kHz; under
+  about 384 kHz the chip makes fewer samples than the output takes,
+  and playback, WAV and VGM export and audition all failed with an
+  error. The chip's level is now held between its samples. Songs at
+  the usual clocks are sample for sample what they were.
 - Chiptune: a SID note one row long is heard at tempos where a row is
   shorter than the 20 ms step the chips are driven at (above 3,000
   rows a minute, which only a song file reaches today). It began and
