@@ -550,7 +550,7 @@ export class M6800CPU implements CpuComponent {
       return 12;
     }
 
-    // Check IRQ (maskable)
+    // Check IRQ (maskable). A masked IRQ leaves a WAI waiting: nothing is done and it stays halted.
     if (this.bus.checkInterrupts()) {
       if (!this.regs.flagI) {
         if (this.waiPending) {
@@ -563,9 +563,6 @@ export class M6800CPU implements CpuComponent {
         this.regs.flagI = true;
         this.regs.pc = this.readVector(VEC_IRQ);
         return 12;
-      } else if (this.waiPending) {
-        // IRQ pending but masked — WAI continues waiting
-        // Do nothing, stay halted
       }
     }
 

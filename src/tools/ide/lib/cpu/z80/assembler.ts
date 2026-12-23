@@ -57,7 +57,6 @@ function isReg16(op: Operand): boolean {
   return op.type === "register" && typeof op.value === "string" && op.value in REG16;
 }
 
-/** Check if operand is an immediate/address value (number, expression, or label) */
 /**
  * An indirect operand that denotes a plain address — `(0x1234)`, `($8004)`, `(BUF)`.
  *
@@ -71,6 +70,7 @@ function isMemPtr(op: Operand): boolean {
   return op.type === "indirect" && op.inner !== undefined;
 }
 
+/** Check if operand is an immediate/address value (number, expression, or label) */
 function isImm(op: Operand): boolean {
   // The "identifier tagged as register" fallback that used to live here is gone:
   // registerNames is required on every SyntaxProfile, so labels arrive as "expression".
@@ -147,12 +147,6 @@ function copyRegister(op: Operand): number | null {
   if (op.type !== "register" || typeof op.value !== "string") return null;
   const code = REG8[op.value.toUpperCase()];
   return code === undefined || code === 6 ? null : code;
-}
-
-function indexedImm(operandIndex: number, disp: number): ImmediateSpec[] {
-  // Return a spec that emits the displacement byte (which is a fixed value, not from operands)
-  // We handle this by returning a dummy spec; the caller encodes the disp in the bytes array
-  return [];
 }
 
 // entry() is an alias for opcodeEntry() from shared helpers
@@ -385,11 +379,7 @@ export class Z80OpcodeTable implements OpcodeTable {
     // LD (DE),A
     if (isIndirect(dst, "(DE)") && sv === "A") return entry([0x12], 7);
 
-    // LD A,(nn)
-    if (dv === "A" && dst.type === "register" && src.type === "indirect" && isImm({ type: "address", value: 0 }) && typeof src.value !== "string") {
-      // indirect with numeric value, e.g. (0x1234)
-    }
-    // Handle LD A,(nn) and LD (nn),A via address-indirect pattern
+    // LD A,(nn) and LD (nn),A via address-indirect pattern
     if (dv === "A" && isMemPtr(src)) {
       return entry([0x3A], 13, imm16(1));
     }

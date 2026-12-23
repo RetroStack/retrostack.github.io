@@ -2225,6 +2225,9 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- The Z80, 8080 and 6800 cores lose locals nothing read, a register
+  field the 8080 only ever reset, a flag setter and an opcode helper
+  nothing called, and two branches with empty bodies.
 - Step Over on an 8080 or 8085 machine steps over the three
   undocumented call opcodes (DD, ED, FD), which both processors run
   as CALL. It took one step and stopped inside the routine. The

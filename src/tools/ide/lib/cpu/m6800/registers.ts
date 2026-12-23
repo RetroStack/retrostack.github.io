@@ -82,12 +82,6 @@ export class M6800Registers {
     else this.ccr &= ~FLAG_H;
   }
 
-  /** Set N and Z flags based on an 8-bit value */
-  setNZ(value: number): void {
-    this.flagN = (value & 0x80) !== 0;
-    this.flagZ = (value & 0xFF) === 0;
-  }
-
   /** Ensure bits 6-7 are always set */
   normalizeCCR(): void {
     this.ccr = (this.ccr | FLAG_ALWAYS) & 0xFF;

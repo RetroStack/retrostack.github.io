@@ -219,7 +219,6 @@ export class I8080OpcodeTable implements OpcodeTable {
 
     // --- Jump/Call with 16-bit address ---
     if (mn in JUMP_CALL && operands.length === 1) {
-      const isCall = mn === "CALL" || (mn.length <= 3 && mn[0] === "C" && mn !== "CMP");
       const isCallMn = mn === "CALL" || mn === "CNZ" || mn === "CZ" || mn === "CNC" ||
         mn === "CC" || mn === "CPO" || mn === "CPE" || mn === "CP" || mn === "CM";
       return {

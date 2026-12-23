@@ -54,9 +54,6 @@ export class I8080Registers {
   sp: number = 0;
   pc: number = 0;
 
-  // Interrupt flip-flop
-  inte: boolean = false;
-
   // --- 16-bit pair accessors ---
 
   get af(): number {
@@ -170,6 +167,5 @@ export class I8080Registers {
     this.l = 0;
     this.sp = 0;
     this.pc = 0;
-    this.inte = false;
   }
 }

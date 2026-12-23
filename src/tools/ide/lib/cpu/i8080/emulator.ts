@@ -277,7 +277,6 @@ export class I8080 implements CpuComponent {
     }
 
     // Process pending EI (one-instruction delay)
-    const wasEiPending = this.eiPending;
     if (this.eiPending) {
       this.eiPending = false;
       this.interruptEnabled = true;
