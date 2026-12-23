@@ -2225,6 +2225,12 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- The IDE's tape code, converter and chip models lose a gap encoder
+  and a byte writer nothing called, a constant nothing read, an
+  inline copy of the shared half-cycle measure and four fields that
+  were written and never read. The Z80 to 8080 converter says outright
+  that a bare RLC has no 8080 form, where it fell through to the same
+  answer.
 - The emulated printer no longer keeps every character it ever printed
   in a history nothing read, which grew for as long as the machine
   ran. Two machine methods without a caller are removed.

@@ -62,7 +62,6 @@ export abstract class Trs80FdcBase implements BusComponent {
   protected trackReg = 0;
   protected sectorReg = 0;
   protected dataReg = 0;
-  protected commandReg = 0;
 
   // Internal state
   protected busy = false;
@@ -221,7 +220,6 @@ export abstract class Trs80FdcBase implements BusComponent {
     this.trackReg = 0;
     this.sectorReg = 0;
     this.dataReg = 0;
-    this.commandReg = 0;
     this.busy = false;
     this.drq = false;
     this.busyCyclesRemaining = 0;
@@ -292,8 +290,6 @@ export abstract class Trs80FdcBase implements BusComponent {
   }
 
   private executeCommand(cmd: number): void {
-    this.commandReg = cmd;
-
     // Force interrupt always works, even when busy
     if ((cmd & 0xf0) === CMD_FORCE_INT) {
       // Per the datasheet, Force Interrupt leaves the status register in its Type I form.

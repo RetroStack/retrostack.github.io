@@ -33,7 +33,6 @@ export class ACIA6850 implements BusComponent {
 
   // Registers
   private receiveData = 0;
-  private transmitData = 0;
   private control = 0;
 
   // Buffers
@@ -92,7 +91,6 @@ export class ACIA6850 implements BusComponent {
       }
     } else {
       // Data register (transmit)
-      this.transmitData = value;
       this.tdre = true; // Ready for next byte immediately (simplified)
       this.onTransmit?.(value);
     }
@@ -103,7 +101,6 @@ export class ACIA6850 implements BusComponent {
     this.rdrf = false;
     this.tdre = true;
     this.receiveData = 0;
-    this.transmitData = 0;
     this.control = 0;
     this.rxBuffer = [];
   }

@@ -408,14 +408,6 @@ export function encodeCycle(
 }
 
 /**
- * Encode a silence/gap of the given duration in T-states.
- * Advances tState without generating any transitions.
- */
-export function encodeGap(tState: number, durationTStates: number): number {
-  return tState + durationTStates;
-}
-
-/**
  * Scale T-states from one clock rate to another.
  * Used when a format (e.g. TZX) specifies timing at a reference clock
  * that differs from the emulated machine's clock.

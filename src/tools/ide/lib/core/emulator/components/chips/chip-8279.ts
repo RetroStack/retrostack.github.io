@@ -44,7 +44,6 @@ export class Chip8279 implements BusComponent {
   private lastKey = 0;
   /** Which of the two a data read gives: the display's memory after Read Display RAM, the queue otherwise. */
   private readsDisplay = false;
-  private mode = 0;
   private writePointer = 0;
   private readPointer = 0;
   private writeAdvances = false;
@@ -140,8 +139,7 @@ export class Chip8279 implements BusComponent {
       return;
     }
     switch ((value >> 5) & 0x07) {
-      case 0: // Keyboard/Display mode set
-        this.mode = value & 0x1f;
+      case 0: // Keyboard/Display mode set: accepted; the one mode emulated is the only one
         break;
       case 1: // Clock divider
         break;

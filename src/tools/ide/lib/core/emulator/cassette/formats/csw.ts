@@ -112,13 +112,6 @@ function writeU16(buf: Uint8Array, offset: number, value: number): void {
   buf[offset + 1] = (value >> 8) & 0xff;
 }
 
-function writeU32(buf: Uint8Array, offset: number, value: number): void {
-  buf[offset] = value & 0xff;
-  buf[offset + 1] = (value >> 8) & 0xff;
-  buf[offset + 2] = (value >> 16) & 0xff;
-  buf[offset + 3] = (value >>> 24) & 0xff;
-}
-
 /**
  * Serialize transitions to CSW v1 format (RLE-compressed).
  *

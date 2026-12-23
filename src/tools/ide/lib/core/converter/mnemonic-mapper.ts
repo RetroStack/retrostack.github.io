@@ -273,20 +273,9 @@ const Z80_ONLY = new Set([
 function z80ToI8080Transform(mnemonic: string, ops: Operand[]): MappedInstruction | null {
   const mn = mnemonic.toUpperCase();
 
-  // Z80-only instructions
-  if (Z80_ONLY.has(mn)) {
-    // Some Z80 mnemonics like RLC overlap — RLC without operands is RLCA (handled below)
-    // RLC with operand(s) is Z80-only CB-prefix
-    if ((mn === "RLC" || mn === "RRC" || mn === "RL" || mn === "RR" ||
-         mn === "SLA" || mn === "SRA" || mn === "SRL" || mn === "SLL") && ops.length > 0) {
-      return null; // Z80-only
-    }
-    if (mn === "RLC" && ops.length === 0) {
-      // Ambiguous: could be Z80 RLCA intent — let it fall through
-    } else {
-      return null;
-    }
-  }
+  // Z80-only instructions. A bare RLC is one of them: it is not RLCA, which
+  // has its own line below, and no rule there takes it.
+  if (Z80_ONLY.has(mn)) return null;
 
   // LD — the big one
   if (mn === "LD") {

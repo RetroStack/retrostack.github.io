@@ -33,7 +33,6 @@ const DDP_BLOCK_SIZE = 1024;
 const DDP_TOTAL_BLOCKS = 256;
 const DDP_TOTAL_SIZE = DDP_BLOCK_SIZE * DDP_TOTAL_BLOCKS;
 const DATA_RATE = 8000; // bps
-const MARK_FREQ = 8000; // Hz — carrier/sync tone
 const ZERO_FREQ = 4000; // Hz — "0" bit
 const ONE_FREQ = 8000;  // Hz — "1" bit
 

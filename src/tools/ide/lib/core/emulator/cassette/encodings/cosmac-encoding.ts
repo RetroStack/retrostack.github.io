@@ -27,6 +27,7 @@ import {
   encodeFskBit,
   encodeFskCycles,
   parityBit,
+  measureHalfCycles,
   classifyHalfCycles,
 } from "./fsk-utils";
 
@@ -92,11 +93,7 @@ export function cosmacDecode(transitions: Transition[], clockHz: number): Uint8A
   const threshold = (markHalf + spaceHalf) / 2;
 
   // Measure and classify half-cycles
-  const durations: number[] = [];
-  for (let i = 0; i < transitions.length - 1; i++) {
-    durations.push(transitions[i + 1].tState - transitions[i].tState);
-  }
-  const isShort = classifyHalfCycles(durations, threshold);
+  const isShort = classifyHalfCycles(measureHalfCycles(transitions), threshold);
 
   // Pair half-cycles into bits (each bit = 2 half-cycles = 1 full cycle)
   // Short = "0" (2000 Hz), Long = "1" (800 Hz)

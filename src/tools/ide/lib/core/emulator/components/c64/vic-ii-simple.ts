@@ -27,7 +27,6 @@ export class VicIISimple implements BusComponent {
   private borderColor = 14;     // Light blue
   private backgroundColor = 6;  // Blue
   private screenMemOffset = 0x0400;
-  private charMemOffset = 0xd000;
 
   private bus?: Bus;
   private readonly screen = new Uint8Array(40 * 25);
@@ -73,7 +72,6 @@ export class VicIISimple implements BusComponent {
         break;
       case 0x18: // Memory setup
         this.screenMemOffset = ((value >> 4) & 0x0f) * 0x400;
-        this.charMemOffset = ((value >> 1) & 0x07) * 0x800;
         break;
       case 0x20: this.borderColor = value & 0x0f; break;
       case 0x21: this.backgroundColor = value & 0x0f; break;
