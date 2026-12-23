@@ -248,7 +248,7 @@ export function BitmapFontImportPage<TFont, TOptions, TResult extends BitmapFont
                   </FileDropZone>
 
                   {error && (
-                    <div className="text-red-400 text-sm p-3 bg-red-500/10 border border-red-500/30 rounded">
+                    <div role="alert" className="text-red-400 text-sm p-3 bg-red-500/10 border border-red-500/30 rounded">
                       {error}
                     </div>
                   )}
@@ -289,7 +289,7 @@ export function BitmapFontImportPage<TFont, TOptions, TResult extends BitmapFont
               )}
 
               {saveError && (
-                <div className="mt-4 text-red-400 text-sm p-3 bg-red-500/10 border border-red-500/30 rounded">
+                <div role="alert" className="mt-4 text-red-400 text-sm p-3 bg-red-500/10 border border-red-500/30 rounded">
                   {saveError}
                 </div>
               )}

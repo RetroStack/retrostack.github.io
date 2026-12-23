@@ -91,4 +91,26 @@ describe("font import page", () => {
     expect(nameInput.value).toBe("My Font");
     expect(mockParse).toHaveBeenCalledTimes(1);
   });
+
+  it("announces a font it cannot read", async () => {
+    // Red text alone tells a screen reader nothing.
+    mockParse.mockRejectedValue(new Error("Not a font this importer reads"));
+    render(<Page />);
+    expect(screen.queryAllByRole("alert")).toEqual([]);
+
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const file = new File([new Uint8Array(16)], "broken.ttf", { type: "font/ttf" });
+    Object.defineProperty(fileInput, "files", { value: [file], configurable: true });
+    await act(async () => {
+      fireEvent.change(fileInput);
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(250);
+    });
+    await act(async () => {});
+
+    const said = screen.getAllByRole("alert").map((alert) => alert.textContent);
+    expect(said.length).toBeGreaterThan(0);
+    for (const text of said) expect(text).toContain("Not a font this importer reads");
+  });
 });

@@ -124,7 +124,7 @@ export function ImportDropZone({
 
       {/* Error message */}
       {displayError && (
-        <div className="mt-3 flex items-center gap-2 text-sm text-red-400">
+        <div role="alert" className="mt-3 flex items-center gap-2 text-sm text-red-400">
           <ErrorIcon className="w-4 h-4 flex-shrink-0" />
           <span>{displayError}</span>
         </div>

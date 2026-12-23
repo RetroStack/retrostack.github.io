@@ -2681,3 +2681,6 @@ Landed early, as the part needed before Phase 2:
   "$EA (6502 NOP)". Three panels had lists of their own; the other
   four gain the $EA entry, and "$FF (All ones)" reads "$FF (Erased)"
   everywhere.
+- Character import: a refused file, a font that cannot be read and a
+  save that fails are announced to screen readers in all six
+  wizards. They were red text and nothing more.

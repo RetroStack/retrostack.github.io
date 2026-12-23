@@ -303,7 +303,7 @@ export function Page() {
                     </FileDropZone>
 
                     {error && (
-                      <div className="flex items-start gap-2 text-sm text-red-400">
+                      <div role="alert" className="flex items-start gap-2 text-sm text-red-400">
                         <svg
                           className="w-4 h-4 mt-0.5 flex-shrink-0"
                           fill="none"
@@ -530,7 +530,7 @@ export function Page() {
                         </div>
 
                         {error ? (
-                          <div className="flex items-start gap-2 text-sm text-red-400 py-8">
+                          <div role="alert" className="flex items-start gap-2 text-sm text-red-400 py-8">
                             <svg
                               className="w-4 h-4 mt-0.5 flex-shrink-0"
                               fill="none"
@@ -706,7 +706,11 @@ export function Page() {
                 </div>
 
                 {/* Error message */}
-                {saveError && <div className="text-sm text-red-400 text-center">{saveError}</div>}
+                {saveError && (
+                  <div role="alert" className="text-sm text-red-400 text-center">
+                    {saveError}
+                  </div>
+                )}
 
                 {/* Navigation */}
                 <div className="flex justify-between pt-4">

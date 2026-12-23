@@ -434,7 +434,11 @@ Examples:
           </div>
 
           {/* Error message */}
-          {saveError && <div className="text-sm text-red-400 text-center">{saveError}</div>}
+          {saveError && (
+            <div role="alert" className="text-sm text-red-400 text-center">
+              {saveError}
+            </div>
+          )}
 
           {/* Navigation */}
           <div className="flex justify-between pt-4">
