@@ -44,6 +44,7 @@ import { formatBarBeat } from "@/tools/chiptune/lib/model/position";
 import { CHIPTUNE_BASE_PATH } from "@/tools/chiptune/lib/toolConfig";
 import { INSPECTOR_TAB_LABELS, type InspectorTab } from "@/tools/chiptune/lib/inspectorTabs";
 import { TransportControls } from "@/tools/chiptune/views/edit/components/TransportControls";
+import { EditGestureProvider } from "@/tools/chiptune/views/edit/components/editGesture";
 import { useEditorAgentTools } from "@/tools/chiptune/views/edit/useEditorAgentTools";
 import { ArrangementGrid } from "@/tools/chiptune/views/edit/components/ArrangementGrid";
 import { ChordLane, ChordRailHeader } from "@/tools/chiptune/views/edit/components/ChordLane";
@@ -633,6 +634,10 @@ export function Page() {
 
   const responsiveConfig: EditorResponsiveConfig = useMemo(() => ({ showHistorySlider: true, showStatusBar: true }), []);
 
+  // A fader's sweep or a macro's stroke is one step of history, as a clip's drag is.
+  const { startBatch, endBatch } = editor;
+  const editGesture = useMemo(() => ({ start: startBatch, end: () => endBatch() }), [startBatch, endBatch]);
+
   if (editor.loading) {
     return <CentredMessage message="Loading song…" spinner />;
   }
@@ -647,7 +652,7 @@ export function Page() {
   }
 
   return (
-    <>
+    <EditGestureProvider value={editGesture}>
       <EditorPageLayout
         toolName="Chiptune Studio"
         pageTitle={`${song.metadata.name} - Chiptune Studio`}
@@ -996,7 +1001,7 @@ export function Page() {
         onRecover={handleRecover}
         onDiscard={editor.autoSave.discard}
       />
-    </>
+    </EditGestureProvider>
   );
 }
 

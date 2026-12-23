@@ -1,6 +1,6 @@
 "use client";
 
-import { Slider } from "@/core/components/Slider";
+import { BatchedSlider } from "@/tools/chiptune/views/edit/components/editGesture";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { Tooltip } from "@/core/components/Tooltip";
 import { decodeEnvelopeShape } from "@/tools/chiptune/lib/audio/chips/ay";
@@ -82,7 +82,7 @@ export function AyInstrumentPanel({ instrument, onChange, readOnly = false }: Ay
               The AY has one noise generator for all three voices. Two voices asking for different noise periods will
               disagree, and the studio reports it.
             </SharedWarning>
-            <Slider
+            <BatchedSlider
               label="Noise period"
               value={instrument.noisePeriod}
               onChange={(noisePeriod) => update({ noisePeriod })}
@@ -161,7 +161,7 @@ export function AyInstrumentPanel({ instrument, onChange, readOnly = false }: Ay
             </p>
 
             {!envelope.syncToNote && (
-              <Slider
+              <BatchedSlider
                 label="Envelope period"
                 value={envelope.period}
                 onChange={(period) => update({ hardwareEnvelope: { ...envelope, period } })}
@@ -187,7 +187,7 @@ export function AyInstrumentPanel({ instrument, onChange, readOnly = false }: Ay
           formatValue={(value) => `${value > 0 ? "+" : ""}${value}`}
         />
         <div className="mt-2">
-          <Slider
+          <BatchedSlider
             label="Vibrato depth"
             value={instrument.vibrato.depthCents}
             onChange={(depthCents) => update({ vibrato: { ...instrument.vibrato, depthCents } })}
@@ -197,7 +197,7 @@ export function AyInstrumentPanel({ instrument, onChange, readOnly = false }: Ay
             disabled={readOnly}
             formatValue={(value) => `${value} cents`}
           />
-          <Slider
+          <BatchedSlider
             label="Vibrato rate"
             value={instrument.vibrato.rateHz}
             onChange={(rateHz) => update({ vibrato: { ...instrument.vibrato, rateHz } })}

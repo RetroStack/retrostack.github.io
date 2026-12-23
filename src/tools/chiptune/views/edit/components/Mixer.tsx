@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import { Modal, ModalContent, ModalHeader } from "@/core/components/Modal";
-import { Slider } from "@/core/components/Slider";
+import { BatchedSlider } from "@/tools/chiptune/views/edit/components/editGesture";
 import { amplitudeToDb } from "@/core/lib/audio/mix";
 import { isTrackAudible } from "@/tools/chiptune/lib/model/diagnostics";
 import type { Song, Track, TrackId } from "@/tools/chiptune/lib/types";
@@ -79,7 +79,7 @@ export function Mixer({
         )}
 
         <div className="pt-3 border-t border-retro-grid/30">
-          <Slider
+          <BatchedSlider
             label="Master"
             value={Math.round(song.master.volume * 100)}
             onChange={(value) => onMasterVolume(value / 100)}
@@ -157,7 +157,7 @@ function TrackStrip({
       <LevelMeter index={index} color={track.color} isPlaying={isPlaying} getTrackPeaks={getTrackPeaks} />
 
       <div className="grid grid-cols-2 gap-3 mt-2">
-        <Slider
+        <BatchedSlider
           label="Level"
           value={Math.round(track.volume * 100)}
           onChange={(value) => onVolume(value / 100)}
@@ -167,7 +167,7 @@ function TrackStrip({
           disabled={readOnly}
           formatValue={(value) => (value === 0 ? "−∞" : `${amplitudeToDb(value / 100).toFixed(1)} dB`)}
         />
-        <Slider
+        <BatchedSlider
           label="Pan"
           value={Math.round(track.pan * 100)}
           onChange={(value) => onPan(value / 100)}

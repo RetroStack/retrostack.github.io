@@ -1788,6 +1788,11 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune Studio: a fader dragged from end to end, or a macro painted
+  across its steps, is one step to undo. Each position along the way
+  was a step of its own, and the history holds a hundred: one sweep
+  pushed out the steps that could have brought back a deleted clip.
+  The same goes for a key held down on a slider.
 - Chiptune Studio: "Export (N)" in the library exports every selected
   song. The export page knew one song, looked the list of ids up as one
   id, and said "That song is no longer in your library". It now lists

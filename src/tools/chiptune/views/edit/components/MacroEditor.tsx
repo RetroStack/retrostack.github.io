@@ -3,6 +3,7 @@
 import { useCallback, useRef } from "react";
 
 import type { Macro } from "@/tools/chiptune/lib/types";
+import { useEditGesture } from "@/tools/chiptune/views/edit/components/editGesture";
 
 export interface MacroEditorProps {
   macro: Macro;
@@ -46,6 +47,7 @@ export function MacroEditor({
   maxSteps = DEFAULT_MAX_STEPS,
 }: MacroEditorProps) {
   const surfaceRef = useRef<HTMLDivElement>(null);
+  const gesture = useEditGesture();
   const paintingRef = useRef(false);
 
   const valueAt = useCallback(
@@ -114,6 +116,8 @@ export function MacroEditor({
           if (readOnly) return;
           event.currentTarget.setPointerCapture(event.pointerId);
           paintingRef.current = true;
+          // A stroke across the steps is one edit to undo, not one a step.
+          gesture.start();
           paint(event.clientX, event.clientY);
         }}
         onPointerMove={(event) => {

@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 
-import { Slider } from "@/core/components/Slider";
+import { BatchedSlider } from "@/tools/chiptune/views/edit/components/editGesture";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { ATTACK_TIMES_MS } from "@/tools/chiptune/lib/audio/chips/sidEnvelope";
 import { EMPTY_MACRO } from "@/tools/chiptune/lib/audio/instruments/macro";
@@ -85,7 +85,7 @@ export function SidInstrumentPanel({ instrument, onChange, readOnly = false }: S
 
         {instrument.waveform.pulse && (
           <>
-            <Slider
+            <BatchedSlider
               label="Pulse width"
               value={instrument.pulseWidth}
               onChange={(pulseWidth) => update({ pulseWidth })}
@@ -116,7 +116,7 @@ export function SidInstrumentPanel({ instrument, onChange, readOnly = false }: S
       </Section>
 
       <Section title="Envelope">
-        <Slider
+        <BatchedSlider
           label="Attack"
           value={instrument.adsr.attack}
           onChange={(attack) => update({ adsr: { ...instrument.adsr, attack } })}
@@ -126,7 +126,7 @@ export function SidInstrumentPanel({ instrument, onChange, readOnly = false }: S
           disabled={readOnly}
           formatValue={() => adsrTiming.attack}
         />
-        <Slider
+        <BatchedSlider
           label="Decay"
           value={instrument.adsr.decay}
           onChange={(decay) => update({ adsr: { ...instrument.adsr, decay } })}
@@ -136,7 +136,7 @@ export function SidInstrumentPanel({ instrument, onChange, readOnly = false }: S
           disabled={readOnly}
           formatValue={() => adsrTiming.decay}
         />
-        <Slider
+        <BatchedSlider
           label="Sustain"
           value={instrument.adsr.sustain}
           onChange={(sustain) => update({ adsr: { ...instrument.adsr, sustain } })}
@@ -146,7 +146,7 @@ export function SidInstrumentPanel({ instrument, onChange, readOnly = false }: S
           disabled={readOnly}
           formatValue={(value) => `${Math.round((value / 15) * 100)}%`}
         />
-        <Slider
+        <BatchedSlider
           label="Release"
           value={instrument.adsr.release}
           onChange={(release) => update({ adsr: { ...instrument.adsr, release } })}
@@ -220,7 +220,7 @@ export function SidInstrumentPanel({ instrument, onChange, readOnly = false }: S
           readOnly={readOnly}
           formatValue={(value) => `${value > 0 ? "+" : ""}${value}`}
         />
-        <Slider
+        <BatchedSlider
           label="Vibrato depth"
           value={instrument.vibrato.depthCents}
           onChange={(depthCents) => update({ vibrato: { ...instrument.vibrato, depthCents } })}
@@ -230,7 +230,7 @@ export function SidInstrumentPanel({ instrument, onChange, readOnly = false }: S
           disabled={readOnly}
           formatValue={(value) => `${value} cents`}
         />
-        <Slider
+        <BatchedSlider
           label="Vibrato rate"
           value={instrument.vibrato.rateHz}
           onChange={(rateHz) => update({ vibrato: { ...instrument.vibrato, rateHz } })}

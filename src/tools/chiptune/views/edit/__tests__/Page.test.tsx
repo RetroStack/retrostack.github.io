@@ -153,6 +153,35 @@ describe("the studio", () => {
     expect(await screen.findByText("Master")).toBeInTheDocument();
   });
 
+  /*
+   * Every step of a fader's travel was an edit of its own, and the history
+   * holds a hundred. One sweep of the Master fader filled half of it and
+   * pushed out the steps that could have taken back a deleted clip.
+   */
+  it("makes one undo step of a fader's whole sweep, and Undo takes all of it back", async () => {
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: /mixer/i }));
+    const before = Number(((await screen.findByLabelText("Master")) as HTMLInputElement).value);
+
+    const master = screen.getByLabelText("Master");
+    fireEvent.pointerDown(master);
+    for (let step = 1; step <= 50; step++) fireEvent.change(master, { target: { value: String(before - step) } });
+    // Let go, wherever the pointer has got to by then.
+    fireEvent.pointerUp(window);
+    expect((screen.getByLabelText("Master") as HTMLInputElement).value).toBe(String(before - 50));
+
+    const history = screen.getByRole("slider", { name: "History timeline", hidden: true });
+    expect(history).toHaveAttribute("aria-valuemax", "1");
+
+    // The mixer holds the keyboard while it is open.
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByLabelText("Master")).toBeNull());
+    fireEvent.keyDown(document, { key: "z", ctrlKey: true });
+    fireEvent.click(screen.getByRole("button", { name: /mixer/i }));
+
+    expect(((await screen.findByLabelText("Master")) as HTMLInputElement).value).toBe(String(before));
+  });
+
   it("counts the issues in the button that opens them", async () => {
     await open();
 
