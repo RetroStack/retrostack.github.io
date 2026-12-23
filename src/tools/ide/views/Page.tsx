@@ -43,6 +43,7 @@ import { useIdeDebugAgentTools } from "@/tools/ide/views/useIdeDebugAgentTools";
 import { useIdeDeviceAgentTools } from "@/tools/ide/views/useIdeDeviceAgentTools";
 import { useIdeFileAgentTools } from "@/tools/ide/views/useIdeFileAgentTools";
 import { useIdeProgramAgentTools } from "@/tools/ide/views/useIdeProgramAgentTools";
+import { errorMessage } from "@/core/lib/errors";
 
 export function Page() {
   const router = useRouter();
@@ -140,7 +141,7 @@ export function Page() {
       worker.loadMachine(JSON.stringify(config));
     }).catch((e) => {
       // The config is a chunk of the build, which can fail to load after a deploy or offline.
-      if (!cancelled) useToastStore.getState().addToast(`Could not load the machine ${machineId}: ${e instanceof Error ? e.message : String(e)}`, "error");
+      if (!cancelled) useToastStore.getState().addToast(`Could not load the machine ${machineId}: ${errorMessage(e)}`, "error");
     });
     return () => { cancelled = true; };
   }, [machineId, hydrated]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -194,7 +195,7 @@ export function Page() {
       .catch((e) => {
         useToastStore
           .getState()
-          .addToast(`ROM loading failed: ${e instanceof Error ? e.message : String(e)}`, "error");
+          .addToast(`ROM loading failed: ${errorMessage(e)}`, "error");
       });
   }, [missingRoms, machineConfig, worker]);
 

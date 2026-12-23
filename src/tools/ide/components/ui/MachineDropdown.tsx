@@ -5,6 +5,7 @@ import type { MachineManifestEntry } from "@/tools/ide/lib/machine-manifest";
 import { getMachineManifest } from "@/tools/ide/lib/machine-manifest";
 import { useDropdown } from "@/tools/ide/hooks/useDropdown";
 import { useToastStore } from "@/tools/ide/store/toast-store";
+import { errorMessage } from "@/core/lib/errors";
 
 export type MachineOption = MachineManifestEntry;
 
@@ -36,7 +37,7 @@ export default function MachineDropdown({ value, onChange }: MachineDropdownProp
         if (!cancelled) setMachines(list);
       })
       .catch((e) => {
-        if (!cancelled) useToastStore.getState().addToast(`Could not load the list of machines: ${e instanceof Error ? e.message : String(e)}`, "error");
+        if (!cancelled) useToastStore.getState().addToast(`Could not load the list of machines: ${errorMessage(e)}`, "error");
       });
     return () => {
       cancelled = true;

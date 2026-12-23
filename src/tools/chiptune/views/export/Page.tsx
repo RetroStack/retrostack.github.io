@@ -22,6 +22,7 @@ import { CHIPTUNE_BASE_PATH } from "@/tools/chiptune/lib/toolConfig";
 import type { Song } from "@/tools/chiptune/lib/types";
 import { useExportAgentTools } from "@/tools/chiptune/views/export/useExportAgentTools";
 import { formatFileSize } from "@/core/lib/utils/formatting";
+import { errorMessage } from "@/core/lib/errors";
 
 const BIT_DEPTH_OPTIONS: { value: WavBitDepth; label: string }[] = [
   { value: 16, label: "16-bit (standard)" },
@@ -96,7 +97,7 @@ export function Page() {
       try {
         return vgmCoverage(logSongRegisters(song));
       } catch (caught) {
-        return { included: [], excluded: [], failure: caught instanceof Error ? caught.message : "Too long to log." };
+        return { included: [], excluded: [], failure: errorMessage(caught, "Too long to log.") };
       }
     });
   }, [format, songs]);
@@ -120,7 +121,7 @@ export function Page() {
         }
         setSongs(found);
       } catch (caught) {
-        if (!cancelled) setLoadError(caught instanceof Error ? caught.message : "Could not open that song.");
+        if (!cancelled) setLoadError(errorMessage(caught, "Could not open that song."));
       }
     })();
 

@@ -7,6 +7,7 @@ import { useFocusTrap } from "@/core/hooks/useFocusTrap";
 
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import { readFileBytes, reportFileReadError } from "@/tools/ide/lib/read-file";
+import { errorMessage } from "@/core/lib/errors";
 
 interface RomUploadDialogProps {
   config: MachineConfig;
@@ -74,7 +75,7 @@ export default function RomUploadDialog({
       setRomSlots(slots);
       // Said once: the slots are drawn as if no ROM of the user's own were stored, which may not be so.
       if (unreadable) {
-        useToastStore.getState().addToast(`ROM storage unavailable: ${unreadable instanceof Error ? unreadable.message : String(unreadable)}`, "error");
+        useToastStore.getState().addToast(`ROM storage unavailable: ${errorMessage(unreadable)}`, "error");
       }
     }
     void checkSlots();
@@ -97,7 +98,7 @@ export default function RomUploadDialog({
             .getState()
             .addToast(
               `${componentId} loaded, but could not be saved for next time: ${
-                e instanceof Error ? e.message : String(e)
+                errorMessage(e)
               }`,
               "error",
             );
@@ -127,7 +128,7 @@ export default function RomUploadDialog({
       } catch (e) {
         // The user's ROM could not be removed, so it is still the one in use:
         // the slot stays as it is. It was drawn as missing, with the ROM still stored.
-        useToastStore.getState().addToast(`${componentId}: the custom ROM could not be removed: ${e instanceof Error ? e.message : String(e)}`, "error");
+        useToastStore.getState().addToast(`${componentId}: the custom ROM could not be removed: ${errorMessage(e)}`, "error");
         return;
       }
       if (restored) onRomLoaded(componentId, restored);

@@ -37,6 +37,7 @@ import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
 import { copyToClipboard } from "@/tools/ide/lib/clipboard";
 import TextPromptModal from "./TextPromptModal";
 import { loadMachineConfig } from "@/tools/ide/lib/machine-manifest";
+import { errorMessage } from "@/core/lib/errors";
 registerAllCpus();
 
 export default function Toolbar() {
@@ -79,7 +80,7 @@ export default function Toolbar() {
     } catch (e) {
       // The assembly example is loaded by the store, which says so itself if that fails too.
       if (editorMode !== "basic") loadExample(machineId);
-      else useToastStore.getState().addToast(`Could not load the examples for ${machineId}: ${e instanceof Error ? e.message : String(e)}`, "error");
+      else useToastStore.getState().addToast(`Could not load the examples for ${machineId}: ${errorMessage(e)}`, "error");
     }
   }, [machineId, editorMode, loadExample]);
 

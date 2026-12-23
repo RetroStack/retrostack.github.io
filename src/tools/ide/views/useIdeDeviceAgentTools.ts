@@ -33,6 +33,7 @@ import { usePrinterStore } from "@/tools/ide/store/printer-store";
 import { useTerminalStore } from "@/tools/ide/store/terminal-store";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import { expectAnswer, hex, loadedMachine, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
+import { errorMessage } from "@/core/lib/errors";
 
 /** What an agent is asked before leaving with edits the autosave has not written yet. */
 const LEAVE_WARNING = {
@@ -304,7 +305,7 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
           try {
             await saveUserRom(config.id, component, bytes);
           } catch (e) {
-            useToastStore.getState().addToast(`${component} loaded, but could not be saved for next time: ${e instanceof Error ? e.message : String(e)}`, "error");
+            useToastStore.getState().addToast(`${component} loaded, but could not be saved for next time: ${errorMessage(e)}`, "error");
           }
           latest.current.romUploaded(component, bytes);
           const note = romSizeNote(config, component, bytes.length);

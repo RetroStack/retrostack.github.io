@@ -10,6 +10,7 @@ import { chiptuneStorage } from "@/tools/chiptune/lib/storage/storage";
 import { toSongListItem, type SongListItem } from "@/tools/chiptune/lib/library/listItem";
 import { seedBuiltinSongs } from "@/tools/chiptune/lib/content/seed";
 import { createLocalStorageWrapper, type IKeyValueStorage } from "@/core/lib/storage/interfaces";
+import { errorMessage } from "@/core/lib/errors";
 
 export interface UseChiptuneLibraryOptions {
   /** Injected for tests; defaults to the shared IndexedDB store. */
@@ -71,9 +72,7 @@ export function useChiptuneLibrary(options: UseChiptuneLibraryOptions = {}): Use
       const message =
         caught instanceof StorageInitError && caught.reason === "blocked"
           ? "Another tab is using an older version of the database. Close it and try again."
-          : caught instanceof Error
-            ? caught.message
-            : "Could not load your songs.";
+          : errorMessage(caught, "Could not load your songs.");
       setError(message);
       setSongs([]);
     } finally {

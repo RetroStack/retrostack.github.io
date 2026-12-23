@@ -65,6 +65,7 @@ import { peakLevel, rmsLevel } from "@/core/lib/audio/mix";
 import type { Clip, Song, Track, TrackId } from "@/tools/chiptune/lib/types";
 import type { RollTool } from "@/tools/chiptune/views/edit/components/PianoRollSurface";
 import { SHARE_PATH } from "@/tools/chiptune/views/edit/components/ShareModal";
+import { errorMessage } from "@/core/lib/errors";
 
 export interface EditorAgentState {
   editor: Pick<
@@ -484,7 +485,7 @@ export function useEditorAgentTools(state: EditorAgentState): void {
           await editor.save();
         } catch (caught) {
           state.toast.error("Failed to save song");
-          throw new AgentToolError("failed", caught instanceof Error ? caught.message : "The song could not be saved.");
+          throw new AgentToolError("failed", errorMessage(caught, "The song could not be saved."));
         }
         state.toast.success("Song saved");
         return { saved: current.metadata.name };

@@ -18,6 +18,7 @@ import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
 import { getShareDataFromUrl, type ShareData } from "@/tools/ide/lib/url-share";
 import { useProjectStore } from "@/tools/ide/store/project-store";
 import { useToastStore } from "@/tools/ide/store/toast-store";
+import { errorMessage } from "@/core/lib/errors";
 
 export type EditorMode = "assembly" | "basic";
 
@@ -238,7 +239,7 @@ function loadExampleInto(
     })
     .catch((e) => {
       // The editor keeps whatever placeholder switchMachine already set.
-      useToastStore.getState().addToast(`Could not load the example for ${machineId}: ${e instanceof Error ? e.message : String(e)}`, "error");
+      useToastStore.getState().addToast(`Could not load the example for ${machineId}: ${errorMessage(e)}`, "error");
     });
 }
 

@@ -16,6 +16,7 @@ import { chipsKeyFor, toSerializedSong } from "@/tools/chiptune/lib/storage/inte
 import { CHIPTUNE_BASE_PATH, CHIPTUNE_EDIT_PATH } from "@/tools/chiptune/lib/toolConfig";
 import type { Song } from "@/tools/chiptune/lib/types";
 import { useSharedSongAgentTools } from "@/tools/chiptune/views/shared/useSharedSongAgentTools";
+import { errorMessage } from "@/core/lib/errors";
 
 /**
  * The fragment is the song, and it can change with the page left standing: a
@@ -51,7 +52,7 @@ export function Page() {
     try {
       return { song: decodeShareUrl(href).song, error: null };
     } catch (caught) {
-      return { song: null, error: caught instanceof Error ? caught.message : "That link could not be opened." };
+      return { song: null, error: errorMessage(caught, "That link could not be opened.") };
     }
   }, [href]);
 

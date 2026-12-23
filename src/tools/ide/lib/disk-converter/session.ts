@@ -6,6 +6,7 @@
 
 import { conversionReport, convertDisk, detectAndParse, DISK_FORMATS } from "@/tools/ide/lib/disk-converter/convert";
 import { useDiskConverterStore } from "@/tools/ide/store/disk-converter-store";
+import { errorMessage } from "@/core/lib/errors";
 
 /** Open a file: detect its format and read its geometry, or record why it is not a disk image. */
 export function openDiskImage(name: string, data: Uint8Array): void {
@@ -26,7 +27,7 @@ export function openDiskImage(name: string, data: Uint8Array): void {
     );
     store.setInputFormat(result.formatId, result.formatName, result.info, conversions);
   } catch (e) {
-    store.setParseError(e instanceof Error ? e.message : String(e));
+    store.setParseError(errorMessage(e));
   }
 }
 
@@ -53,7 +54,7 @@ export function convertOpenImage(targetId: string): ConvertedImage | null {
     const baseName = store.inputFileName?.replace(/\.[^.]+$/, "") ?? "disk";
     return { bytes: converted, fileName: baseName + (target?.extension ?? ".bin") };
   } catch (e) {
-    useDiskConverterStore.getState().setParseError(e instanceof Error ? e.message : String(e));
+    useDiskConverterStore.getState().setParseError(errorMessage(e));
     return null;
   }
 }

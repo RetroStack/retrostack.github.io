@@ -14,6 +14,7 @@ import { getAllCpus } from "@/tools/ide/lib/cpu/registry";
 import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
 import { ASTEmitter } from "./emitter";
 import { mapNodes } from "./mnemonic-mapper";
+import { errorMessage } from "@/core/lib/errors";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -113,7 +114,7 @@ export function convert(options: ConvertOptions): ConvertResult {
     const lexer = new Lexer(source, sourceProfile);
     tokens = lexer.tokenize();
   } catch (e) {
-    return { output: "", errors: [`Lexer error: ${e instanceof Error ? e.message : String(e)}`], nodeCount: 0 };
+    return { output: "", errors: [`Lexer error: ${errorMessage(e)}`], nodeCount: 0 };
   }
 
   let nodes;
@@ -121,7 +122,7 @@ export function convert(options: ConvertOptions): ConvertResult {
     const parser = new Parser(tokens, sourceProfile);
     nodes = parser.parse();
   } catch (e) {
-    return { output: "", errors: [`Parser error: ${e instanceof Error ? e.message : String(e)}`], nodeCount: 0 };
+    return { output: "", errors: [`Parser error: ${errorMessage(e)}`], nodeCount: 0 };
   }
 
   // Step 2: Cross-CPU mnemonic mapping (if needed)

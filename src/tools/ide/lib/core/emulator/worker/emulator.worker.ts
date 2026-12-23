@@ -20,6 +20,7 @@ import { evaluateWatch } from "@/tools/ide/lib/core/debugger/watch-eval";
 import { defaultRegistry } from "@/tools/ide/lib/core/emulator/registry";
 import { readBasicVariables } from "@/tools/ide/lib/core/basic/variable-reader";
 import type { CpuType } from "@/tools/ide/lib/types/machine-config";
+import { errorMessage } from "@/core/lib/errors";
 
 // Register all component types and display adapters via plugin system
 registerAllPlugins();
@@ -923,7 +924,7 @@ function handleCassetteLoad(cmd: Cmd<"cassetteLoad">) {
   } catch (e) {
     post({
       type: "error",
-      message: `Could not load "${label}": ${e instanceof Error ? e.message : String(e)}`,
+      message: `Could not load "${label}": ${errorMessage(e)}`,
     });
   }
 }
@@ -959,7 +960,7 @@ function handleDiskLoad(cmd: Cmd<"diskLoad">) {
     post({
       type: "error",
       message: `Could not load disk in drive ${cmd.drive}: ${
-        e instanceof Error ? e.message : String(e)
+        errorMessage(e)
       }`,
     });
   }
@@ -1287,7 +1288,7 @@ function handleCommand(cmd: WorkerCommand) {
   } catch (e) {
     // Individual handlers were hardened one at a time; this catches the ones that were not,
     // so a bad payload produces an error event instead of killing the dispatcher.
-    post({ type: "error", message: `${cmd.type}: ${e instanceof Error ? e.message : String(e)}`, requestId });
+    post({ type: "error", message: `${cmd.type}: ${errorMessage(e)}`, requestId });
     return;
   }
   // Every handler answers before it returns. One that had nothing to answer
@@ -1387,7 +1388,7 @@ function startEmulationLoop() {
       if (frameInterval) { clearTimeout(frameInterval); frameInterval = null; }
       post({
         type: "error",
-        message: `Emulation stopped: ${e instanceof Error ? e.message : String(e)}`,
+        message: `Emulation stopped: ${errorMessage(e)}`,
         fatal: true,
       });
     }

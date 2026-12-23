@@ -14,6 +14,7 @@ import { fromSerializedSong, toSerializedSong } from "@/tools/chiptune/lib/stora
 import { chiptuneStorage } from "@/tools/chiptune/lib/storage/storage";
 import type { Song } from "@/tools/chiptune/lib/types";
 import type { UseAutoSaveBaseResult } from "@/core/hooks/useAutoSaveBase";
+import { errorMessage } from "@/core/lib/errors";
 
 /**
  * How many undo steps to keep.
@@ -129,7 +130,7 @@ export function useSongEditor(options: UseSongEditorOptions): UseSongEditorResul
         resetState(loaded);
         setIsReadOnly(loaded.metadata.isBuiltIn === true);
       } catch (caught) {
-        if (!cancelled) setError(caught instanceof Error ? caught.message : "Could not open that song.");
+        if (!cancelled) setError(errorMessage(caught, "Could not open that song."));
       } finally {
         if (!cancelled) setLoading(false);
       }

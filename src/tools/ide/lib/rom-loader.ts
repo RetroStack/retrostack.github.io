@@ -11,6 +11,7 @@
 import type { MachineConfig, RomSource } from "@/tools/ide/lib/types/machine-config";
 import { loadRom, saveRom, deleteRom } from "@/tools/ide/lib/persistence";
 import { parseNum } from "@/tools/ide/lib/parse-num";
+import { errorMessage } from "@/core/lib/errors";
 
 /** A ROM the user supplied. Survives deploys; only the user clears it. */
 export const romUserKey = (machineId: string, componentId: string) =>
@@ -53,7 +54,7 @@ export async function loadMachineRoms(
   // cause. Every failure used to be caught and dropped, so a store that could
   // be neither read nor written looked like one with nothing in it.
   const storageFailed = (e: unknown) => {
-    const problem = `ROM storage unavailable: ${e instanceof Error ? e.message : String(e)}`;
+    const problem = `ROM storage unavailable: ${errorMessage(e)}`;
     if (!report.errors.includes(problem)) report.errors.push(problem);
   };
 

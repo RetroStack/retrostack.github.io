@@ -7,6 +7,7 @@
 
 import type { DisplayConfig } from "@/tools/ide/lib/types/machine-config";
 import { tryBase64ToBytes } from "@/core/lib/encoding/base64";
+import { errorMessage } from "@/core/lib/errors";
 
 export type CharRomBank = NonNullable<DisplayConfig["characterRomBank"]>;
 
@@ -47,7 +48,7 @@ export async function loadCharRomBank(bank: CharRomBank, fetchFn?: typeof fetch)
     if (response.ok) return new Uint8Array(await response.arrayBuffer());
     console.warn(`Character ROM bank ${url} could not be loaded: HTTP ${response.status}`);
   } catch (error) {
-    console.warn(`Character ROM bank ${url} could not be loaded: ${error instanceof Error ? error.message : String(error)}`);
+    console.warn(`Character ROM bank ${url} could not be loaded: ${errorMessage(error)}`);
   }
   return null;
 }

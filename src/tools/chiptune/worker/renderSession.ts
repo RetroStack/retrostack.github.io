@@ -12,6 +12,7 @@ import { SongRenderer } from "@/tools/chiptune/lib/audio/renderer";
 import type { QualityTier } from "@/core/lib/audio/dsp";
 import type { Song } from "@/tools/chiptune/lib/types";
 import type { WorkerCommand, WorkerEvent } from "@/tools/chiptune/worker/protocol";
+import { errorMessage } from "@/core/lib/errors";
 
 export interface RenderSessionOptions {
   /**
@@ -77,7 +78,7 @@ export class RenderSession {
         {
           type: "error",
           generation: command.generation,
-          message: caught instanceof Error ? caught.message : "Render failed",
+          message: errorMessage(caught, "Render failed"),
         },
       ];
     }

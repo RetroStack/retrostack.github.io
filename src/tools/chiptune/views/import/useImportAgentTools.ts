@@ -18,6 +18,7 @@ import { decodeShareUrl, decodeSongFile } from "@/tools/chiptune/lib/export/song
 import { saveImportedSong } from "@/tools/chiptune/lib/library/songActions";
 import type { ValidationIssue } from "@/tools/chiptune/lib/model/validate";
 import type { Song } from "@/tools/chiptune/lib/types";
+import { errorMessage } from "@/core/lib/errors";
 
 /** What the page shows after an attempt: an error, or the repairs and the song held back for them. */
 export interface ImportOutcome {
@@ -44,7 +45,7 @@ export function useImportAgentTools(state: ImportAgentState): void {
         decoded = file ? decodeSongFile(new TextDecoder().decode((await readFileArgument(file)).bytes)) : decodeShareUrl(link as string);
       } catch (caught) {
         if (caught instanceof AgentToolError) throw caught;
-        const message = caught instanceof Error ? caught.message : "Could not read that song.";
+        const message = errorMessage(caught, "Could not read that song.");
         ctx.commit(() => state.show({ error: message, issues: [], repaired: null }));
         throw new AgentToolError("invalid-input", message);
       }

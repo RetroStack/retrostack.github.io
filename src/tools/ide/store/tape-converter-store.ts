@@ -15,6 +15,7 @@ import { encodingAdapters } from "@/tools/ide/lib/tape-converter/encoding-adapte
 import { detectAndDetokenize } from "@/tools/ide/lib/tape-converter/basic-detokenizers";
 import { downloadBytes } from "@/core/lib/downloadFile";
 import { readFileBytes } from "@/tools/ide/lib/read-file";
+import { errorMessage } from "@/core/lib/errors";
 
 interface TapeConverterState {
   // Input
@@ -143,7 +144,7 @@ export const useTapeConverterStore = create<TapeConverterState>((set, get) => ({
       cache.set(key, { filename: result.filename, size: result.bytes.length });
       set({ conversionCache: cache });
     } catch (e) {
-      const message = e instanceof Error ? e.message : String(e);
+      const message = errorMessage(e);
       set({ conversionErrors: new Map(get().conversionErrors).set(key, message) });
     } finally {
       set({ convertingId: null });

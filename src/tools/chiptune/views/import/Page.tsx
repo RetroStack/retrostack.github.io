@@ -14,6 +14,7 @@ import { CHIPTUNE_EDIT_PATH } from "@/tools/chiptune/lib/toolConfig";
 import type { Song } from "@/tools/chiptune/lib/types";
 import { useImportAgentTools } from "@/tools/chiptune/views/import/useImportAgentTools";
 import { TextInput } from "@/core/components/TextInput";
+import { errorMessage } from "@/core/lib/errors";
 
 /**
  * Bring a song in from a file or a link.
@@ -63,7 +64,7 @@ export function Page() {
         }
         await save(result.song);
       } catch (caught) {
-        setError(caught instanceof Error ? caught.message : "Could not read that song.");
+        setError(errorMessage(caught, "Could not read that song."));
       }
     },
     [save],
@@ -185,7 +186,7 @@ export function Page() {
                     // Still on offer: the song is nowhere else.
                     console.error("Could not save the imported song:", caught);
                     setRepaired(song);
-                    setError(caught instanceof Error ? caught.message : "Could not save that song.");
+                    setError(errorMessage(caught, "Could not save that song."));
                     toast.error("Could not save that song");
                   });
                 }}

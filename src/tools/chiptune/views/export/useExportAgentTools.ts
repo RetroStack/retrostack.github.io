@@ -24,6 +24,7 @@ import { vgmCoverage } from "@/tools/chiptune/lib/export/vgm";
 import { resolveSongEndRow } from "@/tools/chiptune/lib/model/arrangement";
 import { rowsToSeconds } from "@/tools/chiptune/lib/model/position";
 import type { Song } from "@/tools/chiptune/lib/types";
+import { errorMessage } from "@/core/lib/errors";
 
 export interface ExportAgentState {
   /** The page's songs: one from the studio, or every one selected in the library. */
@@ -75,7 +76,7 @@ export function useExportAgentTools(state: ExportAgentState): void {
         excludedTracks: coverage.excluded.map((entry) => ({ name: entry.track.name, reason: entry.reason })),
       };
     } catch (caught) {
-      vgm = { failure: caught instanceof Error ? caught.message : "Too long to log." };
+      vgm = { failure: errorMessage(caught, "Too long to log.") };
     }
     return {
       song: describeSong(current),

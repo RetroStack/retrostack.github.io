@@ -19,6 +19,7 @@ import { createNote, generateId } from "@/tools/chiptune/lib/model/defaults";
 import { addNote, removeNote, removeNotes, updateNote, updatePattern, upsertInstrument, type SongEdit } from "@/tools/chiptune/lib/model/reducers";
 import { clampMidi } from "@/tools/chiptune/lib/theory/pitch";
 import type { ChipKind, Note, Pattern, Song } from "@/tools/chiptune/lib/types";
+import { errorMessage } from "@/core/lib/errors";
 
 const aChip = (chip: ChipKind) => (chip === "ay" ? "an AY" : "a SID");
 const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
@@ -90,7 +91,7 @@ export function writeNotes(
     try {
       parsed = notesFromText(voice.text, { instrumentId, transpose: voice.transpose });
     } catch (caught) {
-      throw new AgentToolError("invalid-input", `voices[${index}]: ${caught instanceof Error ? caught.message : "unreadable"}.`);
+      throw new AgentToolError("invalid-input", `voices[${index}]: ${errorMessage(caught, "unreadable")}.`);
     }
     for (const note of parsed) {
       const startRow = note.startRow + offset;

@@ -7,16 +7,17 @@
  */
 
 import { useToastStore } from "@/tools/ide/store/toast-store";
+import { errorMessage } from "@/core/lib/errors";
 
 export async function readFileBytes(file: File): Promise<Uint8Array> {
   try {
     return new Uint8Array(await file.arrayBuffer());
   } catch (e) {
-    throw new Error(`Could not read "${file.name}": ${e instanceof Error ? e.message : String(e)}`);
+    throw new Error(`Could not read "${file.name}": ${errorMessage(e)}`);
   }
 }
 
 /** For pages that mount the toast container; tool pages keep their own error state. */
 export function reportFileReadError(e: unknown): void {
-  useToastStore.getState().addToast(e instanceof Error ? e.message : String(e), "error");
+  useToastStore.getState().addToast(errorMessage(e), "error");
 }
