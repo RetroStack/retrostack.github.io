@@ -138,5 +138,3 @@ export function useCompiler(
     compile,
   };
 }
-
-export default useCompiler;

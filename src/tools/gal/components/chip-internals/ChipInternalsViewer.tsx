@@ -357,5 +357,3 @@ export function ChipInternalsViewer({
     </div>
   );
 }
-
-export default ChipInternalsViewer;

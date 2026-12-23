@@ -267,5 +267,3 @@ export function OutputPanel({ result, isCompiling, activeTab: controlledTab, onT
     </div>
   );
 }
-
-export default OutputPanel;

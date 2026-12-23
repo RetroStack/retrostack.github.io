@@ -338,5 +338,3 @@ export const ChipPackage = memo(function ChipPackage({
     </g>
   );
 });
-
-export default ChipPackage;

@@ -293,5 +293,3 @@ export function ChecksumModal({ isOpen, onClose, data, selection, fileName = "Fi
     </Modal>
   );
 }
-
-export default ChecksumModal;

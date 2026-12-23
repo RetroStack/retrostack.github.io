@@ -241,5 +241,3 @@ function GoToOffsetForm({
     </Modal>
   );
 }
-
-export default GoToOffsetModal;

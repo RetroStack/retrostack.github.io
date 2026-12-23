@@ -318,5 +318,3 @@ export const DiffView = memo(function DiffView({
     </div>
   );
 });
-
-export default DiffView;

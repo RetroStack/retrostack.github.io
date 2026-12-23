@@ -96,5 +96,3 @@ export function Examples({ onSelectExample }: ExamplesProps) {
     </div>
   );
 }
-
-export default Examples;

@@ -212,5 +212,3 @@ export function FileInfoPanel({
     </div>
   );
 }
-
-export default FileInfoPanel;

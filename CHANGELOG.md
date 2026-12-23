@@ -2255,6 +2255,9 @@ Landed early, as the part needed before Phase 2:
   IDE's blank-disk track counts. Constants with no use at all are
   deleted: two copies of the database name and version, two storage
   keys nothing ever wrote, and three logic drawing sizes.
+- Twenty-five components and hooks of the binary editor and the GAL
+  assembler exported themselves twice, by name and as the default.
+  Everything imports them by name; the default exports are removed.
 - The character library's filter bar takes "is any filter set" and the
   number on its filter toggle from the filter module's functions,
   where it had kept a copy of each. Two helpers of that module that

@@ -247,5 +247,3 @@ export function SearchResultsPanel({
     </div>
   );
 }
-
-export default SearchResultsPanel;

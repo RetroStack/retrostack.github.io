@@ -13,7 +13,7 @@ import { allocateVoices } from "@/tools/chiptune/lib/model/voiceAllocator";
 import { harmonySpans as computeHarmonySpans } from "@/tools/chiptune/lib/model/chordTrack";
 import { isInScale } from "@/tools/chiptune/lib/theory/scales";
 import type { Note, Pattern, Song, SongKey, SongTempo } from "@/tools/chiptune/lib/types";
-import { PianoKeys, PIANO_KEYS_WIDTH } from "@/tools/chiptune/views/edit/components/PianoKeys";
+import { PianoKeys } from "@/tools/chiptune/views/edit/components/PianoKeys";
 import { PianoRollCanvas } from "@/tools/chiptune/views/edit/components/PianoRollCanvas";
 import { PianoRollNoteList } from "@/tools/chiptune/views/edit/components/PianoRollNoteList";
 import { PianoRollSurface, type RollTool } from "@/tools/chiptune/views/edit/components/PianoRollSurface";
@@ -224,6 +224,3 @@ export function PianoRoll({
 export function isNoteInKey(pitch: number, songKey: SongKey | null): boolean {
   return songKey ? isInScale(pitch, songKey) : true;
 }
-
-/** The width the keyboard gutter takes, so callers can align a ruler over it. */
-export { PIANO_KEYS_WIDTH };

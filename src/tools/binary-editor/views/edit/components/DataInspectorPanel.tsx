@@ -289,5 +289,3 @@ export const DataInspectorPanel = memo(function DataInspectorPanel({
 });
 
 DataInspectorPanel.displayName = "DataInspectorPanel";
-
-export default DataInspectorPanel;

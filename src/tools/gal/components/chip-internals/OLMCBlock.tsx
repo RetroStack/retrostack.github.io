@@ -556,5 +556,3 @@ export const OLMCBlock = memo(function OLMCBlock({
     </g>
   );
 });
-
-export default OLMCBlock;

@@ -182,5 +182,3 @@ export function FuseMatrixViewer({
     </div>
   );
 }
-
-export default FuseMatrixViewer;

@@ -111,5 +111,3 @@ export function JedecViewer({
     </div>
   );
 }
-
-export default JedecViewer;

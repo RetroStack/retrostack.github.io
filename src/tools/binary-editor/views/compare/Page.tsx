@@ -443,5 +443,3 @@ export function Page() {
     </ToolLayout>
   );
 }
-
-export default Page;

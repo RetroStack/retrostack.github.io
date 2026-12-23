@@ -116,5 +116,3 @@ export const FuseCell = memo(function FuseCell({
     </g>
   );
 });
-
-export default FuseCell;

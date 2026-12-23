@@ -114,5 +114,3 @@ export function ZoomControls({
     </div>
   );
 }
-
-export default ZoomControls;

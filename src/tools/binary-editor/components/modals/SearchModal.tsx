@@ -260,5 +260,3 @@ export function SearchModal({
     </Modal>
   );
 }
-
-export default SearchModal;

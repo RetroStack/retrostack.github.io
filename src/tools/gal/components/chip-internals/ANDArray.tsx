@@ -424,5 +424,3 @@ export const ANDArray = memo(function ANDArray({
     </g>
   );
 });
-
-export default ANDArray;

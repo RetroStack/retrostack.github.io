@@ -461,5 +461,3 @@ export function BookmarksPanel({
     </div>
   );
 }
-
-export default BookmarksPanel;

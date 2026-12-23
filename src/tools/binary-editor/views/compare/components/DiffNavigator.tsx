@@ -286,5 +286,3 @@ export function DiffStats({ diffResult, className = "" }: DiffStatsProps) {
     </div>
   );
 }
-
-export default DiffNavigator;

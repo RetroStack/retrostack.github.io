@@ -118,5 +118,3 @@ function getTypeLabel(type: PinInfo['type']): string {
       return type;
   }
 }
-
-export default PinTable;

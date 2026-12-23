@@ -273,5 +273,3 @@ function RegionCard({ region, index, isHighlighted, onSelect, onOpenInCharEditor
     </div>
   );
 }
-
-export default CharacterRomPanel;

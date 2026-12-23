@@ -254,5 +254,3 @@ export function ChipVisualizer({
     </div>
   );
 }
-
-export default ChipVisualizer;
