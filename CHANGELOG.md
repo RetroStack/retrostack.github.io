@@ -2232,4 +2232,6 @@ Landed early, as the part needed before Phase 2:
   truncated image downloading at its truncated size, now tests the
   export builder. Fifteen helpers of that engine that only tests
   called go with it, a second ROM colour palette among them that
-  differed from the one the wizard shows.
+  differed from the one the wizard shows. The module no longer
+  re-exports three others; the ROM export components import each name
+  from the module that declares it.

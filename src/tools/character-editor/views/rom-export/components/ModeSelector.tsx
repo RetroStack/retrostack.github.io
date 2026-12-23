@@ -3,8 +3,10 @@
 import { useMemo, useCallback } from "react";
 import { useDropdown } from "@/core/hooks/useDropdown";
 import { Tooltip } from "@/core/components/Tooltip";
-import type { LayoutMode, RomEntry } from "@/tools/character-editor/lib/exports/multi";
-import { LAYOUT_MODE_INFO, isModeAvailable } from "@/tools/character-editor/lib/exports/multi";
+import type { RomEntry } from "@/tools/character-editor/lib/exports/multi";
+import type { LayoutMode } from "@/tools/character-editor/lib/exports/multiTypes";
+import { LAYOUT_MODE_INFO } from "@/tools/character-editor/lib/exports/multiTypes";
+import { isModeAvailable } from "@/tools/character-editor/lib/exports/multiValidation";
 
 interface ModeSelectorProps {
   mode: LayoutMode;

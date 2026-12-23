@@ -4,7 +4,8 @@ import { useCallback, useMemo } from "react";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { Tooltip } from "@/core/components/Tooltip";
-import type { PackLayoutOptions, RomEntry } from "@/tools/character-editor/lib/exports/multi";
+import type { RomEntry } from "@/tools/character-editor/lib/exports/multi";
+import type { PackLayoutOptions } from "@/tools/character-editor/lib/exports/multiTypes";
 import { formatByteSize, nextPowerOf2 } from "@/tools/character-editor/lib/exports/multi";
 
 interface PackOptionsProps {

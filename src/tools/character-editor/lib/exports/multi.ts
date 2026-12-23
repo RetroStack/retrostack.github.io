@@ -10,20 +10,6 @@
 
 import { Character, CharacterSetConfig, PaddingDirection, BitDirection, ByteOrder } from "@/tools/character-editor/lib/types";
 
-// Re-export new type system
-export * from "./multiTypes";
-export * from "./multiValidation";
-export { calculateBlocksByMode } from "./multiPreview";
-export {
-  getInterleavedPreviewInfo,
-  getMirroredPreviewInfo,
-  getSplitPreviewInfo,
-  type InterleavedPreviewInfo,
-  type MirroredPreviewInfo,
-  type SplitPreviewInfo,
-} from "./multiPreview";
-export { generateBinaryByMode, calculateTotalSizeByMode } from "./multiModes";
-
 /**
  * Represents a single ROM entry in the multi-ROM export list
  */

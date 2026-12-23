@@ -3,13 +3,11 @@
 import { useState, useCallback, useMemo } from "react";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { Tooltip } from "@/core/components/Tooltip";
-import type { BankedLayoutOptions, RomEntry } from "@/tools/character-editor/lib/exports/multi";
-import {
-  BANK_SIZE_PRESETS,
-  BANK_HEADER_FORMAT_PRESETS,
-  FILLER_BYTE_PRESETS,
-  validateBankedOptions,
-} from "@/tools/character-editor/lib/exports/multi";
+import type { RomEntry } from "@/tools/character-editor/lib/exports/multi";
+import type { BankedLayoutOptions } from "@/tools/character-editor/lib/exports/multiTypes";
+import { FILLER_BYTE_PRESETS } from "@/tools/character-editor/lib/exports/multi";
+import { BANK_SIZE_PRESETS, BANK_HEADER_FORMAT_PRESETS } from "@/tools/character-editor/lib/exports/multiTypes";
+import { validateBankedOptions } from "@/tools/character-editor/lib/exports/multiValidation";
 
 interface BankedOptionsProps {
   options: BankedLayoutOptions;

@@ -4,18 +4,11 @@ import { useCallback, useMemo } from "react";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { Tooltip } from "@/core/components/Tooltip";
-import type {
-  SplitLayoutOptions,
-  SplitWordSize,
-  SplitByteOrder,
-  OddSizeHandling,
-  RomEntry,
-} from "@/tools/character-editor/lib/exports/multi";
-import {
-  SPLIT_WORD_SIZE_PRESETS,
-  validateSplitOptions,
-  formatByteSize,
-} from "@/tools/character-editor/lib/exports/multi";
+import type { RomEntry } from "@/tools/character-editor/lib/exports/multi";
+import type { SplitLayoutOptions, SplitWordSize, SplitByteOrder, OddSizeHandling } from "@/tools/character-editor/lib/exports/multiTypes";
+import { formatByteSize } from "@/tools/character-editor/lib/exports/multi";
+import { SPLIT_WORD_SIZE_PRESETS } from "@/tools/character-editor/lib/exports/multiTypes";
+import { validateSplitOptions } from "@/tools/character-editor/lib/exports/multiValidation";
 
 /**
  * Filler byte presets

@@ -4,12 +4,10 @@ import { useState, useCallback, useMemo } from "react";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { Tooltip } from "@/core/components/Tooltip";
-import type { SlotLayoutOptions, RomEntry } from "@/tools/character-editor/lib/exports/multi";
-import {
-  FILLER_BYTE_PRESETS,
-  generateSlotSizeOptions,
-  validateSlotOptions,
-} from "@/tools/character-editor/lib/exports/multi";
+import type { RomEntry } from "@/tools/character-editor/lib/exports/multi";
+import type { SlotLayoutOptions } from "@/tools/character-editor/lib/exports/multiTypes";
+import { FILLER_BYTE_PRESETS, generateSlotSizeOptions } from "@/tools/character-editor/lib/exports/multi";
+import { validateSlotOptions } from "@/tools/character-editor/lib/exports/multiValidation";
 
 interface SlotOptionsProps {
   options: SlotLayoutOptions;
