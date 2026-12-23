@@ -38,8 +38,6 @@ const isSpec = (value: unknown): value is AgentToolSpec =>
 interface ToolAgentModules {
   tool: string;
   surfaces: AgentSurfaces;
-  /** Every spec the specs module exports, published or not. */
-  exported: AgentToolSpec[];
   /** Where the coverage maps should be, and whether they are. */
   coverageFile: string;
   hasCoverage: boolean;
@@ -56,12 +54,26 @@ const TOOLS: ToolAgentModules[] = globSync("src/tools/*/lib/agent/**/specs.ts", 
     return {
       tool: path.dirname(path.relative("src/tools", file)).replace("/lib/agent", ""),
       surfaces: (specsModule.AGENT_SURFACES ?? {}) as AgentSurfaces,
-      exported: Object.values(specsModule).filter(isSpec),
       coverageFile,
       hasCoverage,
       coverage: (coverageModule.AGENT_COVERAGE ?? {}) as ToolAgentModules["coverage"],
     };
   });
+
+/**
+ * Every spec a tool declares, with the module that declares it: whatever any
+ * module under its `lib/agent/` exports, not only the ones named `specs.ts`.
+ * The character editor's are in `editSpecs.ts` and `importSpecs.ts`, and a
+ * page-to-page tool sits in a `navigation.ts`.
+ */
+const DECLARED = globSync("src/tools/*/lib/agent/**/*.ts", { cwd: root })
+  .filter((file) => !file.includes("__tests__"))
+  .sort()
+  .flatMap((file) =>
+    Object.values(load(file))
+      .filter(isSpec)
+      .map((spec) => ({ file, spec })),
+  );
 
 const SURFACES = TOOLS.flatMap(({ tool, surfaces }) => Object.entries(surfaces).map(([route, specs]) => ({ tool, route, specs })));
 const SERVED_ROUTES = SURFACES.map((surface) => surface.route).sort();
@@ -161,7 +173,7 @@ describe("agent surfaces", () => {
     // The flag was optional and 153 of 283 tools left it out, which read as
     // "no" whether or not anyone had looked. A browser's agent is told
     // nothing about such a result. Now each tool says, either way.
-    const all = [...TOOLS.flatMap(({ exported }) => exported), ...SURFACES.flatMap(({ specs }) => specs), ...SITE_TOOLS];
+    const all = [...DECLARED.map(({ spec }) => spec), ...SURFACES.flatMap(({ specs }) => specs), ...SITE_TOOLS];
     const undeclared = new Set(all.filter((spec) => typeof spec.untrustedOutput !== "boolean").map((spec) => spec.name));
     expect([...undeclared]).toEqual([]);
     expect(new Set(all.map((spec) => spec.name)).size).toBeGreaterThan(250);
@@ -215,10 +227,12 @@ describe("agent surfaces", () => {
   });
 
   it("publish every spec their tools declare", () => {
-    const orphans = TOOLS.flatMap(({ surfaces, exported }) => {
-      const published = new Set(Object.values(surfaces).flat());
-      return exported.filter((spec) => !published.has(spec)).map((spec) => spec.name);
-    });
+    // A spec that no surface lists is a tool nobody can call. Only the modules
+    // named `specs.ts` used to be looked at, so the forty or so specs declared
+    // elsewhere could have been left off every page unnoticed.
+    const published = new Set(SURFACES.flatMap(({ specs }) => specs));
+    const orphans = DECLARED.filter(({ spec }) => !published.has(spec)).map(({ file, spec }) => `${spec.name} (${file})`);
+    expect(DECLARED.length).toBeGreaterThan(published.size / 2);
     expect(orphans).toEqual([]);
   });
 
