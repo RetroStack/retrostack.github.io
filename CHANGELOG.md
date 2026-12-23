@@ -2449,6 +2449,19 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 10 - Shared foundations
 
+- The number fields of a shape's properties in the Logic Simulator
+  take a number as it is typed. Each of the forty clamped and applied
+  a fallback on every keystroke and the field was rewritten under the
+  cursor: 12 for a font size became 82, a width of 25 became 105, an
+  end angle of 0 became 360 and the minus sign of a coordinate became
+  0. They are `NumberField`s now, with their old minimums, and with
+  the maximums the fields stated but did not enforce (font size 72,
+  stroke width 20, border width 10, padding 50, angles 360). A
+  rotation still wraps round the circle, below zero included.
+  `NumberField` takes one limit or none for this, and no longer asks
+  a phone for its number pad on a field that can be negative, where
+  the pad's missing minus key made Transpose's negative values
+  impossible to type.
 - A shared logger, `createLogger(scope)` in `src/core/lib/log.ts`:
   errors and warnings always print and open with `[scope]`; debug
   lines print only when the address says `?debug=<scope>` or

@@ -140,6 +140,55 @@ describe("NumberField", () => {
     expect(field).not.toHaveAttribute("aria-invalid");
   });
 
+  it("takes any number where it has no limits, and describes none", () => {
+    // A coordinate: no least, no most.
+    const onCommit = jest.fn();
+    render(<NumberField aria-label="X" value={10} integer={false} onCommit={onCommit} />);
+    const field = screen.getByRole("spinbutton", { name: "X" }) as HTMLInputElement;
+
+    type(field, "-12345.5");
+    expect(field).not.toHaveAttribute("aria-invalid");
+    fireEvent.blur(field);
+
+    expect(onCommit).toHaveBeenCalledWith(-12345.5);
+    expect(field).not.toHaveAttribute("title");
+    expect(field).not.toHaveAttribute("min");
+    expect(field).not.toHaveAttribute("max");
+  });
+
+  it("holds to the one limit it has, and names it", () => {
+    const onCommit = jest.fn();
+    render(<NumberField aria-label="Width" value={100} min={10} onCommit={onCommit} />);
+    const field = screen.getByRole("spinbutton", { name: "Width" }) as HTMLInputElement;
+    expect(field).toHaveAccessibleDescription("10 or more");
+
+    type(field, "3");
+    expect(field).toHaveAccessibleDescription("Out of range: 10 or more");
+    fireEvent.blur(field);
+    expect(onCommit).toHaveBeenLastCalledWith(10);
+
+    type(field, "5000");
+    fireEvent.blur(field);
+    expect(onCommit).toHaveBeenLastCalledWith(5000);
+  });
+
+  it("asks a phone for its number pad only where no value is negative", () => {
+    // The pad has no minus key: on a field that goes below zero it made -5 impossible to type.
+    render(
+      <>
+        <NumberField aria-label="Tempo" value={120} min={40} max={300} onCommit={jest.fn()} />
+        <NumberField aria-label="Level" value={0.5} min={0} max={1} integer={false} onCommit={jest.fn()} />
+        <NumberField aria-label="Transpose" value={0} min={-24} max={24} onCommit={jest.fn()} />
+        <NumberField aria-label="X" value={0} onCommit={jest.fn()} />
+      </>,
+    );
+
+    expect(screen.getByRole("spinbutton", { name: "Tempo" })).toHaveAttribute("inputmode", "numeric");
+    expect(screen.getByRole("spinbutton", { name: "Level" })).toHaveAttribute("inputmode", "decimal");
+    expect(screen.getByRole("spinbutton", { name: "Transpose" })).not.toHaveAttribute("inputmode");
+    expect(screen.getByRole("spinbutton", { name: "X" })).not.toHaveAttribute("inputmode");
+  });
+
   it("rounds to a whole number unless told that fractions are wanted", () => {
     const whole = mount();
     type(whole.field, "99.6");

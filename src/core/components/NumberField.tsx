@@ -18,7 +18,8 @@
  * It renders the input and nothing else, so it can stand wherever an input
  * stood, inside a label included. Its range is its description (the `title`);
  * while the text is outside the range the field is marked invalid, its
- * description says so and its border takes the error colour.
+ * description says so and its border takes the error colour. A field may have
+ * one limit, or none: a coordinate has no range.
  *
  * @module core/components/NumberField
  */
@@ -34,8 +35,10 @@ export interface NumberFieldProps
   > {
   /** The committed value. */
   value: number;
-  min: number;
-  max: number;
+  /** The least it takes. Without one there is no lower limit. */
+  min?: number;
+  /** The most it takes. Without one there is no upper limit. */
+  max?: number;
   /** Called once per edit, with a value inside the range, and only when it differs from `value`. */
   onCommit: (value: number) => void;
   /** Whole numbers only (default true). */
@@ -63,13 +66,20 @@ export function NumberField({
 
   const typed = draft === null || draft.trim() === "" ? Number.NaN : Number(draft);
   const readable = Number.isFinite(typed);
-  const outOfRange = readable && (typed < min || typed > max);
-  const range = `${min} to ${max}`;
+  const outOfRange = readable && ((min !== undefined && typed < min) || (max !== undefined && typed > max));
+  const range =
+    min !== undefined && max !== undefined
+      ? `${min} to ${max}`
+      : min !== undefined
+        ? `${min} or more`
+        : max !== undefined
+          ? `${max} or less`
+          : undefined;
 
   const settle = (candidate: number) => {
     // Ten places is past anything a step adds, and takes the 0.30000000000000004 out of 0.1 + 0.2.
     const rounded = integer ? Math.round(candidate) : Number(candidate.toFixed(10));
-    return Math.min(max, Math.max(min, rounded));
+    return Math.min(max ?? Infinity, Math.max(min ?? -Infinity, rounded));
   };
 
   const commit = (candidate: number) => {
@@ -112,7 +122,8 @@ export function NumberField({
       {...rest}
       ref={ref}
       type="number"
-      inputMode={integer ? "numeric" : "decimal"}
+      // A phone's number pad has no minus key, so the hint is given only where no value is negative
+      inputMode={min !== undefined && min >= 0 ? (integer ? "numeric" : "decimal") : undefined}
       min={min}
       max={max}
       step={step}

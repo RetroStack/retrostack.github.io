@@ -8,6 +8,7 @@
  */
 
 import { memo, useCallback, type ComponentType } from "react";
+import { NumberField } from "@/core/components/NumberField";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import type {
   DecorationId,
@@ -332,10 +333,10 @@ function DecorationPropertiesImpl({ decorationId }: DecorationPropertiesProps) {
           </div>
           <div style={panelStyles.row}>
             <span style={panelStyles.label}>Stroke Width</span>
-            <input
-              type="number"
+            <NumberField
+              integer={false}
               value={decoration.style.strokeWidth}
-              onChange={(e) => handleStyleChange("strokeWidth", parseFloat(e.target.value) || 1)}
+              onCommit={(value) => handleStyleChange("strokeWidth", value)}
               min={1}
               max={20}
               step={0.5}
@@ -430,17 +431,14 @@ function DecorationPropertiesImpl({ decorationId }: DecorationPropertiesProps) {
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>Rotation</span>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <input
-              type="number"
+            <NumberField
+              integer={false}
               value={decoration.rotation ?? 0}
-              onChange={(e) => {
-                const value = parseFloat(e.target.value) || 0;
-                // Normalize to 0-360 range
+              onCommit={(value) => {
+                // No limits on the field: a turn past 360 or below 0 wraps round
                 const normalized = ((value % 360) + 360) % 360;
                 handlePropertyChange("rotation", normalized === 0 ? undefined : normalized);
               }}
-              min={0}
-              max={360}
               step={1}
               style={{ ...panelStyles.input, width: 60 }}
             />
@@ -481,44 +479,44 @@ function LinePositionSection({
       <div style={panelStyles.sectionTitle}>Position</div>
       <div style={panelStyles.row}>
         <span style={panelStyles.label}>Start X</span>
-        <input
-          type="number"
+        <NumberField
+          integer={false}
           value={decoration.start.x}
-          onChange={(e) =>
-            onPropertyChange("start", { ...decoration.start, x: parseFloat(e.target.value) || 0 })
+          onCommit={(value) =>
+            onPropertyChange("start", { ...decoration.start, x: value })
           }
           style={panelStyles.input}
         />
       </div>
       <div style={panelStyles.row}>
         <span style={panelStyles.label}>Start Y</span>
-        <input
-          type="number"
+        <NumberField
+          integer={false}
           value={decoration.start.y}
-          onChange={(e) =>
-            onPropertyChange("start", { ...decoration.start, y: parseFloat(e.target.value) || 0 })
+          onCommit={(value) =>
+            onPropertyChange("start", { ...decoration.start, y: value })
           }
           style={panelStyles.input}
         />
       </div>
       <div style={panelStyles.row}>
         <span style={panelStyles.label}>End X</span>
-        <input
-          type="number"
+        <NumberField
+          integer={false}
           value={decoration.end.x}
-          onChange={(e) =>
-            onPropertyChange("end", { ...decoration.end, x: parseFloat(e.target.value) || 0 })
+          onCommit={(value) =>
+            onPropertyChange("end", { ...decoration.end, x: value })
           }
           style={panelStyles.input}
         />
       </div>
       <div style={panelStyles.row}>
         <span style={panelStyles.label}>End Y</span>
-        <input
-          type="number"
+        <NumberField
+          integer={false}
           value={decoration.end.y}
-          onChange={(e) =>
-            onPropertyChange("end", { ...decoration.end, y: parseFloat(e.target.value) || 0 })
+          onCommit={(value) =>
+            onPropertyChange("end", { ...decoration.end, y: value })
           }
           style={panelStyles.input}
         />
@@ -540,13 +538,13 @@ function RectanglePositionSection({
       <div style={panelStyles.sectionTitle}>Position & Size</div>
       <div style={panelStyles.row}>
         <span style={panelStyles.label}>X</span>
-        <input
-          type="number"
+        <NumberField
+          integer={false}
           value={decoration.position.x}
-          onChange={(e) =>
+          onCommit={(value) =>
             onPropertyChange("position", {
               ...decoration.position,
-              x: parseFloat(e.target.value) || 0,
+              x: value,
             })
           }
           style={panelStyles.input}
@@ -554,13 +552,13 @@ function RectanglePositionSection({
       </div>
       <div style={panelStyles.row}>
         <span style={panelStyles.label}>Y</span>
-        <input
-          type="number"
+        <NumberField
+          integer={false}
           value={decoration.position.y}
-          onChange={(e) =>
+          onCommit={(value) =>
             onPropertyChange("position", {
               ...decoration.position,
-              y: parseFloat(e.target.value) || 0,
+              y: value,
             })
           }
           style={panelStyles.input}
@@ -568,30 +566,30 @@ function RectanglePositionSection({
       </div>
       <div style={panelStyles.row}>
         <span style={panelStyles.label}>Width</span>
-        <input
-          type="number"
+        <NumberField
+          integer={false}
           value={decoration.width}
-          onChange={(e) => onPropertyChange("width", Math.max(10, parseFloat(e.target.value) || 10))}
+          onCommit={(value) => onPropertyChange("width", value)}
           min={10}
           style={panelStyles.input}
         />
       </div>
       <div style={panelStyles.row}>
         <span style={panelStyles.label}>Height</span>
-        <input
-          type="number"
+        <NumberField
+          integer={false}
           value={decoration.height}
-          onChange={(e) => onPropertyChange("height", Math.max(10, parseFloat(e.target.value) || 10))}
+          onCommit={(value) => onPropertyChange("height", value)}
           min={10}
           style={panelStyles.input}
         />
       </div>
       <div style={panelStyles.row}>
         <span style={panelStyles.label}>Corner Radius</span>
-        <input
-          type="number"
+        <NumberField
+          integer={false}
           value={decoration.cornerRadius ?? 0}
-          onChange={(e) => onPropertyChange("cornerRadius", Math.max(0, parseFloat(e.target.value) || 0))}
+          onCommit={(value) => onPropertyChange("cornerRadius", value)}
           min={0}
           style={panelStyles.input}
         />
@@ -617,32 +615,32 @@ function CirclePositionSection({
         <div style={panelStyles.sectionTitle}>Position & Size</div>
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>Center X</span>
-          <input
-            type="number"
+          <NumberField
+            integer={false}
             value={decoration.center.x}
-            onChange={(e) =>
-              onPropertyChange("center", { ...decoration.center, x: parseFloat(e.target.value) || 0 })
+            onCommit={(value) =>
+              onPropertyChange("center", { ...decoration.center, x: value })
             }
             style={panelStyles.input}
           />
         </div>
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>Center Y</span>
-          <input
-            type="number"
+          <NumberField
+            integer={false}
             value={decoration.center.y}
-            onChange={(e) =>
-              onPropertyChange("center", { ...decoration.center, y: parseFloat(e.target.value) || 0 })
+            onCommit={(value) =>
+              onPropertyChange("center", { ...decoration.center, y: value })
             }
             style={panelStyles.input}
           />
         </div>
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>Radius</span>
-          <input
-            type="number"
+          <NumberField
+            integer={false}
             value={decoration.radius}
-            onChange={(e) => onPropertyChange("radius", Math.max(10, parseFloat(e.target.value) || 10))}
+            onCommit={(value) => onPropertyChange("radius", value)}
             min={10}
             style={panelStyles.input}
           />
@@ -678,10 +676,10 @@ function CirclePositionSection({
           <>
             <div style={panelStyles.row}>
               <span style={panelStyles.label}>Start Angle</span>
-              <input
-                type="number"
+              <NumberField
+                integer={false}
                 value={decoration.startAngle ?? 0}
-                onChange={(e) => onPropertyChange("startAngle", parseFloat(e.target.value) || 0)}
+                onCommit={(value) => onPropertyChange("startAngle", value)}
                 min={0}
                 max={360}
                 style={panelStyles.input}
@@ -689,10 +687,10 @@ function CirclePositionSection({
             </div>
             <div style={panelStyles.row}>
               <span style={panelStyles.label}>End Angle</span>
-              <input
-                type="number"
+              <NumberField
+                integer={false}
                 value={decoration.endAngle ?? 360}
-                onChange={(e) => onPropertyChange("endAngle", parseFloat(e.target.value) || 360)}
+                onCommit={(value) => onPropertyChange("endAngle", value)}
                 min={0}
                 max={360}
                 style={panelStyles.input}
@@ -722,42 +720,42 @@ function EllipsePositionSection({
         <div style={panelStyles.sectionTitle}>Position & Size</div>
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>Center X</span>
-          <input
-            type="number"
+          <NumberField
+            integer={false}
             value={decoration.center.x}
-            onChange={(e) =>
-              onPropertyChange("center", { ...decoration.center, x: parseFloat(e.target.value) || 0 })
+            onCommit={(value) =>
+              onPropertyChange("center", { ...decoration.center, x: value })
             }
             style={panelStyles.input}
           />
         </div>
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>Center Y</span>
-          <input
-            type="number"
+          <NumberField
+            integer={false}
             value={decoration.center.y}
-            onChange={(e) =>
-              onPropertyChange("center", { ...decoration.center, y: parseFloat(e.target.value) || 0 })
+            onCommit={(value) =>
+              onPropertyChange("center", { ...decoration.center, y: value })
             }
             style={panelStyles.input}
           />
         </div>
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>Radius X</span>
-          <input
-            type="number"
+          <NumberField
+            integer={false}
             value={decoration.radiusX}
-            onChange={(e) => onPropertyChange("radiusX", Math.max(10, parseFloat(e.target.value) || 10))}
+            onCommit={(value) => onPropertyChange("radiusX", value)}
             min={10}
             style={panelStyles.input}
           />
         </div>
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>Radius Y</span>
-          <input
-            type="number"
+          <NumberField
+            integer={false}
             value={decoration.radiusY}
-            onChange={(e) => onPropertyChange("radiusY", Math.max(10, parseFloat(e.target.value) || 10))}
+            onCommit={(value) => onPropertyChange("radiusY", value)}
             min={10}
             style={panelStyles.input}
           />
@@ -793,10 +791,10 @@ function EllipsePositionSection({
           <>
             <div style={panelStyles.row}>
               <span style={panelStyles.label}>Start Angle</span>
-              <input
-                type="number"
+              <NumberField
+                integer={false}
                 value={decoration.startAngle ?? 0}
-                onChange={(e) => onPropertyChange("startAngle", parseFloat(e.target.value) || 0)}
+                onCommit={(value) => onPropertyChange("startAngle", value)}
                 min={0}
                 max={360}
                 style={panelStyles.input}
@@ -804,10 +802,10 @@ function EllipsePositionSection({
             </div>
             <div style={panelStyles.row}>
               <span style={panelStyles.label}>End Angle</span>
-              <input
-                type="number"
+              <NumberField
+                integer={false}
                 value={decoration.endAngle ?? 360}
-                onChange={(e) => onPropertyChange("endAngle", parseFloat(e.target.value) || 360)}
+                onCommit={(value) => onPropertyChange("endAngle", value)}
                 min={0}
                 max={360}
                 style={panelStyles.input}
@@ -863,13 +861,13 @@ function TextPropertiesSection({
         <div style={panelStyles.sectionTitle}>Position</div>
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>X</span>
-          <input
-            type="number"
+          <NumberField
+            integer={false}
             value={decoration.position.x}
-            onChange={(e) =>
+            onCommit={(value) =>
               onPropertyChange("position", {
                 ...decoration.position,
-                x: parseFloat(e.target.value) || 0,
+                x: value,
               })
             }
             style={panelStyles.input}
@@ -877,13 +875,13 @@ function TextPropertiesSection({
         </div>
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>Y</span>
-          <input
-            type="number"
+          <NumberField
+            integer={false}
             value={decoration.position.y}
-            onChange={(e) =>
+            onCommit={(value) =>
               onPropertyChange("position", {
                 ...decoration.position,
-                y: parseFloat(e.target.value) || 0,
+                y: value,
               })
             }
             style={panelStyles.input}
@@ -900,10 +898,10 @@ function TextPropertiesSection({
         />
         <div style={{ ...panelStyles.row, marginTop: 8 }}>
           <span style={panelStyles.label}>Font Size</span>
-          <input
-            type="number"
+          <NumberField
+            integer={false}
             value={decoration.fontSize}
-            onChange={(e) => onPropertyChange("fontSize", Math.max(8, parseFloat(e.target.value) || 14))}
+            onCommit={(value) => onPropertyChange("fontSize", value)}
             min={8}
             max={72}
             style={panelStyles.input}
@@ -1034,10 +1032,10 @@ function TextPropertiesSection({
           <>
             <div style={panelStyles.row}>
               <span style={panelStyles.label}>Border Width</span>
-              <input
-                type="number"
+              <NumberField
+                integer={false}
                 value={decoration.borderWidth ?? 1}
-                onChange={(e) => onPropertyChange("borderWidth", Math.max(1, parseFloat(e.target.value) || 1))}
+                onCommit={(value) => onPropertyChange("borderWidth", value)}
                 min={1}
                 max={10}
                 style={panelStyles.input}
@@ -1056,10 +1054,10 @@ function TextPropertiesSection({
             </div>
             <div style={panelStyles.row}>
               <span style={panelStyles.label}>Padding</span>
-              <input
-                type="number"
+              <NumberField
+                integer={false}
                 value={decoration.padding ?? 4}
-                onChange={(e) => onPropertyChange("padding", Math.max(0, parseFloat(e.target.value) || 0))}
+                onCommit={(value) => onPropertyChange("padding", value)}
                 min={0}
                 max={50}
                 style={panelStyles.input}
@@ -1086,22 +1084,22 @@ function BezierPropertiesSection({
         <div style={panelStyles.sectionTitle}>Start Point</div>
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>X</span>
-          <input
-            type="number"
+          <NumberField
+            integer={false}
             value={decoration.start.x}
-            onChange={(e) =>
-              onPropertyChange("start", { ...decoration.start, x: parseFloat(e.target.value) || 0 })
+            onCommit={(value) =>
+              onPropertyChange("start", { ...decoration.start, x: value })
             }
             style={panelStyles.input}
           />
         </div>
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>Y</span>
-          <input
-            type="number"
+          <NumberField
+            integer={false}
             value={decoration.start.y}
-            onChange={(e) =>
-              onPropertyChange("start", { ...decoration.start, y: parseFloat(e.target.value) || 0 })
+            onCommit={(value) =>
+              onPropertyChange("start", { ...decoration.start, y: value })
             }
             style={panelStyles.input}
           />
@@ -1112,22 +1110,22 @@ function BezierPropertiesSection({
         <div style={panelStyles.sectionTitle}>End Point</div>
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>X</span>
-          <input
-            type="number"
+          <NumberField
+            integer={false}
             value={decoration.end.x}
-            onChange={(e) =>
-              onPropertyChange("end", { ...decoration.end, x: parseFloat(e.target.value) || 0 })
+            onCommit={(value) =>
+              onPropertyChange("end", { ...decoration.end, x: value })
             }
             style={panelStyles.input}
           />
         </div>
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>Y</span>
-          <input
-            type="number"
+          <NumberField
+            integer={false}
             value={decoration.end.y}
-            onChange={(e) =>
-              onPropertyChange("end", { ...decoration.end, y: parseFloat(e.target.value) || 0 })
+            onCommit={(value) =>
+              onPropertyChange("end", { ...decoration.end, y: value })
             }
             style={panelStyles.input}
           />
@@ -1138,22 +1136,22 @@ function BezierPropertiesSection({
         <div style={panelStyles.sectionTitle}>Control Point 1</div>
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>X</span>
-          <input
-            type="number"
+          <NumberField
+            integer={false}
             value={decoration.controlPoint1.x}
-            onChange={(e) =>
-              onPropertyChange("controlPoint1", { ...decoration.controlPoint1, x: parseFloat(e.target.value) || 0 })
+            onCommit={(value) =>
+              onPropertyChange("controlPoint1", { ...decoration.controlPoint1, x: value })
             }
             style={panelStyles.input}
           />
         </div>
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>Y</span>
-          <input
-            type="number"
+          <NumberField
+            integer={false}
             value={decoration.controlPoint1.y}
-            onChange={(e) =>
-              onPropertyChange("controlPoint1", { ...decoration.controlPoint1, y: parseFloat(e.target.value) || 0 })
+            onCommit={(value) =>
+              onPropertyChange("controlPoint1", { ...decoration.controlPoint1, y: value })
             }
             style={panelStyles.input}
           />
@@ -1164,22 +1162,22 @@ function BezierPropertiesSection({
         <div style={panelStyles.sectionTitle}>Control Point 2</div>
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>X</span>
-          <input
-            type="number"
+          <NumberField
+            integer={false}
             value={decoration.controlPoint2.x}
-            onChange={(e) =>
-              onPropertyChange("controlPoint2", { ...decoration.controlPoint2, x: parseFloat(e.target.value) || 0 })
+            onCommit={(value) =>
+              onPropertyChange("controlPoint2", { ...decoration.controlPoint2, x: value })
             }
             style={panelStyles.input}
           />
         </div>
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>Y</span>
-          <input
-            type="number"
+          <NumberField
+            integer={false}
             value={decoration.controlPoint2.y}
-            onChange={(e) =>
-              onPropertyChange("controlPoint2", { ...decoration.controlPoint2, y: parseFloat(e.target.value) || 0 })
+            onCommit={(value) =>
+              onPropertyChange("controlPoint2", { ...decoration.controlPoint2, y: value })
             }
             style={panelStyles.input}
           />
@@ -1261,42 +1259,42 @@ function ImagePropertiesSection({
         <div style={panelStyles.sectionTitle}>Position & Size</div>
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>X</span>
-          <input
-            type="number"
+          <NumberField
+            integer={false}
             value={decoration.position.x}
-            onChange={(e) =>
-              onPropertyChange("position", { ...decoration.position, x: parseFloat(e.target.value) || 0 })
+            onCommit={(value) =>
+              onPropertyChange("position", { ...decoration.position, x: value })
             }
             style={panelStyles.input}
           />
         </div>
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>Y</span>
-          <input
-            type="number"
+          <NumberField
+            integer={false}
             value={decoration.position.y}
-            onChange={(e) =>
-              onPropertyChange("position", { ...decoration.position, y: parseFloat(e.target.value) || 0 })
+            onCommit={(value) =>
+              onPropertyChange("position", { ...decoration.position, y: value })
             }
             style={panelStyles.input}
           />
         </div>
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>Width</span>
-          <input
-            type="number"
+          <NumberField
+            integer={false}
             value={decoration.width}
-            onChange={(e) => onPropertyChange("width", Math.max(20, parseFloat(e.target.value) || 50))}
+            onCommit={(value) => onPropertyChange("width", value)}
             min={20}
             style={panelStyles.input}
           />
         </div>
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>Height</span>
-          <input
-            type="number"
+          <NumberField
+            integer={false}
             value={decoration.height}
-            onChange={(e) => onPropertyChange("height", Math.max(20, parseFloat(e.target.value) || 50))}
+            onCommit={(value) => onPropertyChange("height", value)}
             min={20}
             style={panelStyles.input}
           />
@@ -1314,10 +1312,10 @@ function ImagePropertiesSection({
         </div>
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>Border Radius</span>
-          <input
-            type="number"
+          <NumberField
+            integer={false}
             value={decoration.borderRadius ?? 0}
-            onChange={(e) => onPropertyChange("borderRadius", Math.max(0, parseFloat(e.target.value) || 0))}
+            onCommit={(value) => onPropertyChange("borderRadius", value)}
             min={0}
             style={panelStyles.input}
           />
