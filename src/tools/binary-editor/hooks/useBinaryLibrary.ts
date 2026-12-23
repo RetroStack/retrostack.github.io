@@ -75,6 +75,8 @@ export interface IBinaryLibraryStorage {
   updateDocumentMetadata(id: string, updates: Partial<BinaryDocumentMetadata>): Promise<void>;
   documentNameExists(name: string, excludeId?: string): Promise<boolean>;
   renameDocument(id: string, newName: string): Promise<void>;
+  /** Where the documents are kept. A storage that does not say is taken to be the database. */
+  backend?(): Promise<"indexeddb" | "localstorage">;
 }
 
 /**
@@ -140,6 +142,8 @@ export interface UseBinaryLibraryResult {
   characterRomsLoaded: boolean;
   /** Error state */
   error: string | null;
+  /** Where documents are kept, once the library has been read: localStorage in a browser without IndexedDB */
+  storageBackend: "indexeddb" | "localstorage" | null;
   /** Total document count */
   totalCount: number;
 
@@ -290,6 +294,7 @@ const defaultStorage: IBinaryLibraryStorage = {
   updateDocumentMetadata: indexedDBDocumentStorage.updateDocumentMetadata,
   documentNameExists: indexedDBDocumentStorage.documentNameExists,
   renameDocument: indexedDBDocumentStorage.renameDocument,
+  backend: indexedDBDocumentStorage.backend,
 };
 
 /**
@@ -369,6 +374,7 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
   const [characterRomDocuments, setCharacterRomDocuments] = useState<SerializedBinaryDocument[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [storageBackend, setStorageBackend] = useState<"indexeddb" | "localstorage" | null>(null);
 
   // Character ROM adapter state, for the document list. `loadCharacterRom`
   // does not read it: it resolves the adapter itself, so it can be called
@@ -474,6 +480,7 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     try {
       const docs = await storage.getAllSerializedDocuments();
       setBinaryDocuments(docs);
+      setStorageBackend((await storage.backend?.()) ?? "indexeddb");
     } catch (e) {
       throw new Error(errorMessage(e, "Failed to load binary documents"));
     }
@@ -802,6 +809,7 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     loading,
     characterRomsLoaded,
     error,
+    storageBackend,
     totalCount: documents.length,
 
     // Available filter options

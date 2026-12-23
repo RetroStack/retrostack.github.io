@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 
 import { useToast } from "@/core/components/toast/useToast";
 import { paginateItems } from "@/core/lib/pagination/paginationUtils";
-import { DeleteConfirmModal, DeleteMultipleConfirmModal } from "@/core/library/components/DeleteConfirmModal";
+import { LibraryStandardModals } from "@/core/library/components/LibraryStandardModals";
 import { LibraryGridEmptyResultsBase, LibraryGridErrorBase } from "@/core/library/components/LibraryGridBase";
-import { RenameModal } from "@/core/library/components/RenameModal";
+import { StorageFallbackNotice } from "@/core/library/components/StorageFallbackNotice";
 import { useLibraryItemActions } from "@/core/library/hooks/useLibraryItemActions";
 import { useLibraryPageState } from "@/core/library/hooks/useLibraryPageState";
 import { useLibrarySortPagination } from "@/core/library/hooks/useLibrarySortPagination";
@@ -85,6 +85,12 @@ export function Page() {
     updateMetadata,
     togglePinned,
     itemLabel: "song",
+    duplicateItem: async (id) => {
+      const song = await getById(id);
+      return song ? saveAs(song, `${song.metadata.name} (Copy)`) : null;
+    },
+    onDuplicated: (newId) => router.push(`${CHIPTUNE_EDIT_PATH}/?id=${newId}`),
+    isSelectable: (song) => !song.isBuiltIn,
   });
 
   // A narrowed list can leave the current page empty; go back to the first one.
@@ -115,29 +121,13 @@ export function Page() {
     router.push(`${CHIPTUNE_BASE_PATH}/import/`);
   }, [router]);
 
-  const handleDuplicate = useCallback(
-    async (id: string) => {
-      try {
-        const song = await getById(id);
-        if (!song) return;
-        const newId = await saveAs(song, `${song.metadata.name} (Copy)`);
-        toast.success("Song duplicated");
-        router.push(`${CHIPTUNE_EDIT_PATH}/?id=${newId}`);
-      } catch (caught) {
-        console.error("Failed to duplicate song:", caught);
-        toast.error("Failed to duplicate song");
-      }
-    },
-    [getById, saveAs, router, toast],
-  );
-
   const handleExportSelected = useCallback(() => {
     if (pageState.selectedIds.size === 0) return;
     router.push(`${CHIPTUNE_BASE_PATH}/export/?id=${Array.from(pageState.selectedIds).join(",")}`);
   }, [pageState.selectedIds, router]);
 
   const handleSelectAll = useCallback(() => {
-    itemActions.handleSelectAll(paginatedResult.items.filter((song) => !song.isBuiltIn).map((song) => song.id));
+    itemActions.handleSelectVisible(paginatedResult.items);
   }, [paginatedResult.items, itemActions]);
 
   const handleClearFilters = useCallback(() => setFilters(createEmptySongFilters()), []);
@@ -204,15 +194,7 @@ export function Page() {
       )}
       renderContent={() => (
         <>
-          {storageBackend === "localstorage" && (
-            <p
-              role="status"
-              className="mb-4 rounded border border-retro-amber/40 bg-retro-amber/10 px-4 py-3 text-sm text-retro-amber-text"
-            >
-              This browser is not providing IndexedDB, so songs are kept in localStorage. They stay on this device but
-              are not moved into the database if it becomes available later.
-            </p>
-          )}
+          <StorageFallbackNotice backend={storageBackend} itemsLabel="songs" />
           {error ? (
             <LibraryGridErrorBase error={error} onRetry={refresh} />
           ) : filtersActive && filteredSongs.length === 0 ? (
@@ -228,7 +210,7 @@ export function Page() {
               onEdit={handleEdit}
               onExport={handleExport}
               onDelete={itemActions.handleDelete}
-              onDuplicate={handleDuplicate}
+              onDuplicate={itemActions.handleDuplicate}
               onRename={itemActions.handleRename}
               onTogglePinned={itemActions.handleTogglePinned}
               onCreate={handleCreate}
@@ -239,30 +221,12 @@ export function Page() {
       )}
       renderModals={() => (
         <>
-          <DeleteConfirmModal
-            isOpen={!!pageState.deleteId && !!songToDelete}
-            itemName={songToDelete?.name ?? ""}
+          <LibraryStandardModals
+            pageState={pageState}
+            actions={itemActions}
             itemLabel="song"
-            onConfirm={itemActions.confirmDelete}
-            onCancel={() => pageState.setDeleteId(null)}
-          />
-
-          <DeleteMultipleConfirmModal
-            isOpen={pageState.deleteMultipleIds.length > 0}
-            count={pageState.deleteMultipleIds.length}
-            itemLabel="song"
-            onConfirm={itemActions.confirmDeleteMultiple}
-            onCancel={pageState.clearDeleteMultiple}
-          />
-
-          <RenameModal
-            isOpen={!!pageState.renameId}
-            currentName={pageState.renameName}
-            itemLabel="Song"
-            isLoading={pageState.isRenaming}
-            onNameChange={pageState.setRenameName}
-            onRename={itemActions.confirmRename}
-            onClose={pageState.cancelRename}
+            itemTitle="Song"
+            deleteItemName={songToDelete?.name ?? null}
           />
         </>
       )}

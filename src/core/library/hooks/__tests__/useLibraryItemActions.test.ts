@@ -805,4 +805,156 @@ describe("useLibraryItemActions", () => {
       expect(toast.error).not.toHaveBeenCalled();
     });
   });
+
+  /*
+   * What the three library pages each wrote out for themselves: Duplicate with
+   * its two toasts, "select all" less the items that cannot be selected, and
+   * the binary library's own copy of the metadata save.
+   */
+  describe("what the library pages restated", () => {
+    type Options = Partial<Parameters<typeof useLibraryItemActions<TestItem, TestMetadata>>[0]>;
+
+    function mount(overrides: Options = {}) {
+      const toast = createMockToast();
+      const ops = createMockOperations();
+      const items = [createTestItem("item-1", "Item 1"), createTestItem("built-in", "Built-in"), createTestItem("item-2", "Item 2")];
+      const hook = renderHook(() => {
+        const pageState = useLibraryPageState();
+        const actions = useLibraryItemActions<TestItem, TestMetadata>({
+          pageState,
+          toast,
+          items,
+          getItemId: (item) => item.metadata.id,
+          getItemName: (item) => item.metadata.name,
+          deleteItem: ops.deleteItem,
+          renameItem: ops.renameItem,
+          updateMetadata: ops.updateMetadata,
+          togglePinned: ops.togglePinned,
+          itemLabel: "character set",
+          ...overrides,
+        });
+        return { pageState, actions };
+      });
+      return { ...hook, toast, ops, items };
+    }
+
+    describe("duplicate", () => {
+      it("copies the item, says so, and hands over the copy's id", async () => {
+        const duplicateItem = jest.fn().mockResolvedValue("copy-1");
+        const onDuplicated = jest.fn();
+        const { result, toast } = mount({ duplicateItem, onDuplicated });
+
+        await act(async () => {
+          await result.current.actions.handleDuplicate("item-1");
+        });
+
+        expect(duplicateItem).toHaveBeenCalledWith("item-1");
+        expect(toast.success).toHaveBeenCalledWith("Character set duplicated");
+        expect(onDuplicated).toHaveBeenCalledWith("copy-1");
+      });
+
+      it("says nothing when the item to copy is no longer there", async () => {
+        const onDuplicated = jest.fn();
+        const { result, toast } = mount({ duplicateItem: jest.fn().mockResolvedValue(null), onDuplicated });
+
+        await act(async () => {
+          await result.current.actions.handleDuplicate("gone");
+        });
+
+        expect(toast.success).not.toHaveBeenCalled();
+        expect(toast.error).not.toHaveBeenCalled();
+        expect(onDuplicated).not.toHaveBeenCalled();
+      });
+
+      it("says the copy failed, and goes nowhere", async () => {
+        const logged = jest.spyOn(console, "error").mockImplementation(() => {});
+        const onDuplicated = jest.fn();
+        const { result, toast } = mount({ duplicateItem: jest.fn().mockRejectedValue(new Error("quota")), onDuplicated });
+
+        await act(async () => {
+          await result.current.actions.handleDuplicate("item-1");
+        });
+
+        expect(toast.error).toHaveBeenCalledWith("Failed to duplicate character set");
+        expect(toast.success).not.toHaveBeenCalled();
+        expect(onDuplicated).not.toHaveBeenCalled();
+        logged.mockRestore();
+      });
+    });
+
+    describe("selecting everything on show", () => {
+      it("selects the items given, less those that cannot be selected", () => {
+        const { result, items } = mount({ isSelectable: (item) => item.metadata.id !== "built-in" });
+
+        act(() => result.current.actions.handleSelectVisible(items));
+
+        expect([...result.current.pageState.selectedIds].sort()).toEqual(["item-1", "item-2"]);
+      });
+
+      it("selects all of them where nothing is said about which can be", () => {
+        const { result, items } = mount();
+
+        act(() => result.current.actions.handleSelectVisible(items.slice(0, 2)));
+
+        expect([...result.current.pageState.selectedIds].sort()).toEqual(["built-in", "item-1"]);
+      });
+    });
+
+    describe("saving metadata", () => {
+      it("says it is saving for as long as the write takes", async () => {
+        let land!: () => void;
+        const updateMetadata = jest.fn(() => new Promise<void>((resolve) => (land = resolve)));
+        const { result } = mount({ updateMetadata });
+        act(() => result.current.actions.handleEditMetadata("item-1"));
+        expect(result.current.actions.isSavingMetadata).toBe(false);
+
+        let saving!: Promise<void>;
+        act(() => {
+          saving = result.current.actions.handleSaveMetadata({ name: "Renamed" });
+        });
+        expect(result.current.actions.isSavingMetadata).toBe(true);
+
+        await act(async () => {
+          land();
+          await saving;
+        });
+        expect(result.current.actions.isSavingMetadata).toBe(false);
+        expect(result.current.pageState.editMetadataId).toBeNull();
+      });
+
+      it("stops saying so when the write fails, and leaves the dialog open", async () => {
+        const logged = jest.spyOn(console, "error").mockImplementation(() => {});
+        const { result, toast } = mount({ updateMetadata: jest.fn().mockRejectedValue(new Error("quota")) });
+        act(() => result.current.actions.handleEditMetadata("item-1"));
+
+        await act(async () => {
+          await result.current.actions.handleSaveMetadata({ name: "Renamed" });
+        });
+
+        expect(result.current.actions.isSavingMetadata).toBe(false);
+        expect(result.current.pageState.editMetadataId).toBe("item-1");
+        expect(toast.error).toHaveBeenCalledWith("Failed to update metadata");
+        logged.mockRestore();
+      });
+
+      it("uses a page's own words for the two outcomes where it gives them", async () => {
+        const logged = jest.spyOn(console, "error").mockImplementation(() => {});
+        const messages = { metadataSaved: "Document updated", metadataFailed: "Failed to update document" };
+        const saved = mount({ messages });
+        act(() => saved.result.current.actions.handleEditMetadata("item-1"));
+        await act(async () => {
+          await saved.result.current.actions.handleSaveMetadata({ name: "Renamed" });
+        });
+        expect(saved.toast.success).toHaveBeenCalledWith("Document updated");
+
+        const failed = mount({ messages, updateMetadata: jest.fn().mockRejectedValue(new Error("quota")) });
+        act(() => failed.result.current.actions.handleEditMetadata("item-1"));
+        await act(async () => {
+          await failed.result.current.actions.handleSaveMetadata({ name: "Renamed" });
+        });
+        expect(failed.toast.error).toHaveBeenCalledWith("Failed to update document");
+        logged.mockRestore();
+      });
+    });
+  });
 });

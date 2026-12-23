@@ -2633,3 +2633,11 @@ Landed early, as the part needed before Phase 2:
   used to encode the sheet as a PNG, read that back and load it into
   an image only to learn the canvas's size. One routine fits a sheet
   to a page for both PDF exports. The files come out as before.
+- The Binary ROM Editor's library now says, as the other two libraries
+  do, when this browser has no IndexedDB and documents are being kept
+  in localStorage; it only wrote a warning to the console. The three
+  library pages share that notice, their Delete and Rename dialogs,
+  Duplicate and "select all" (`StorageFallbackNotice`,
+  `LibraryStandardModals`, and more of `useLibraryItemActions`),
+  where each page wrote them out for itself. Every dialog and toast
+  reads as before.

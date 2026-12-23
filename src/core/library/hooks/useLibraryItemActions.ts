@@ -4,6 +4,7 @@
  * Provides common CRUD action handlers for library items:
  * - Delete (single and multiple)
  * - Rename
+ * - Duplicate
  * - Metadata editing
  * - Toggle pinned
  * - Selection mode actions
@@ -15,7 +16,7 @@
  * @module core/library/hooks/useLibraryItemActions
  */
 
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { UseLibraryPageStateResult } from "@/core/library/hooks/useLibraryPageState";
 import { lockedItemReason } from "@/core/library/lib/lockedItems";
 
@@ -61,9 +62,26 @@ export interface UseLibraryItemActionsOptions<TItem, TMetadata> {
 
   /** Plural label for the item type (e.g., "character sets", "documents") */
   itemLabelPlural?: string;
+
+  /** Copy an item; resolves to the copy's id, or to nothing when the item is no longer there. */
+  duplicateItem?: (id: string) => Promise<string | null | undefined>;
+
+  /** Told the copy's id once it exists, to open it. */
+  onDuplicated?: (newId: string) => void;
+
+  /** Whether an item can be selected at all (a built-in one cannot). Every item can, unless this says otherwise. */
+  isSelectable?: (item: TItem) => boolean;
+
+  /** A page's own words for an outcome, where it has them. */
+  messages?: {
+    /** Instead of "Metadata updated". */
+    metadataSaved?: string;
+    /** Instead of "Failed to update metadata". */
+    metadataFailed?: string;
+  };
 }
 
-export interface UseLibraryItemActionsResult<TMetadata> {
+export interface UseLibraryItemActionsResult<TMetadata, TItem = never> {
   // Delete handlers
   /** Open delete confirmation for a single item */
   handleDelete: (id: string) => void;
@@ -78,11 +96,17 @@ export interface UseLibraryItemActionsResult<TMetadata> {
   /** Confirm and execute rename */
   confirmRename: () => Promise<void>;
 
+  // Duplicate handler
+  /** Copy an item, say so, and hand the copy's id to `onDuplicated` */
+  handleDuplicate: (id: string) => Promise<void>;
+
   // Metadata handlers
   /** Open metadata edit modal for an item */
   handleEditMetadata: (id: string) => void;
   /** Save metadata changes */
   handleSaveMetadata: (metadata: TMetadata) => Promise<void>;
+  /** True while that save is being written */
+  isSavingMetadata: boolean;
 
   // Pin handler
   /** Toggle pinned status for an item */
@@ -93,6 +117,8 @@ export interface UseLibraryItemActionsResult<TMetadata> {
   handleSelect: (id: string, selected: boolean) => void;
   /** Select all items from provided IDs */
   handleSelectAll: (selectableIds: string[]) => void;
+  /** Select every one of these items that can be selected: "select all" for the items on show */
+  handleSelectVisible: (visible: readonly TItem[]) => void;
   /** Exit selection mode and clear selection */
   handleCancelSelection: () => void;
   /** Enter selection mode */
@@ -129,7 +155,7 @@ export interface UseLibraryItemActionsResult<TMetadata> {
  */
 export function useLibraryItemActions<TItem, TMetadata>(
   options: UseLibraryItemActionsOptions<TItem, TMetadata>,
-): UseLibraryItemActionsResult<TMetadata> {
+): UseLibraryItemActionsResult<TMetadata, TItem> {
   const {
     pageState,
     toast,
@@ -144,6 +170,10 @@ export function useLibraryItemActions<TItem, TMetadata>(
     togglePinned,
     itemLabel,
     itemLabelPlural = `${itemLabel}s`,
+    duplicateItem,
+    onDuplicated,
+    isSelectable,
+    messages,
   } = options;
 
   // Use ref to always access the latest pageState values in callbacks
@@ -255,6 +285,27 @@ export function useLibraryItemActions<TItem, TMetadata>(
   }, [renameItem, toast, itemLabel]);
 
   // ============================================
+  // Duplicate handler
+  // ============================================
+
+  const handleDuplicate = useCallback(
+    async (id: string) => {
+      if (!duplicateItem) return;
+      try {
+        const newId = await duplicateItem(id);
+        if (newId) {
+          toast.success(`${capitalize(itemLabel)} duplicated`);
+          onDuplicated?.(newId);
+        }
+      } catch (e) {
+        console.error(`Failed to duplicate ${itemLabel}:`, e);
+        toast.error(`Failed to duplicate ${itemLabel}`);
+      }
+    },
+    [duplicateItem, onDuplicated, toast, itemLabel],
+  );
+
+  // ============================================
   // Metadata handlers
   // ============================================
 
@@ -262,22 +313,29 @@ export function useLibraryItemActions<TItem, TMetadata>(
     pageStateRef.current.setEditMetadataId(id);
   }, []);
 
+  const [isSavingMetadata, setIsSavingMetadata] = useState(false);
+  const metadataSaved = messages?.metadataSaved ?? "Metadata updated";
+  const metadataFailed = messages?.metadataFailed ?? "Failed to update metadata";
+
   const handleSaveMetadata = useCallback(
     async (metadata: TMetadata) => {
       const state = pageStateRef.current;
       const idToUpdate = state.editMetadataId;
       if (!idToUpdate) return;
 
+      setIsSavingMetadata(true);
       try {
         await updateMetadata(idToUpdate, metadata);
-        toast.success("Metadata updated");
+        toast.success(metadataSaved);
         state.setEditMetadataId(null);
       } catch (e) {
         console.error("Failed to update metadata:", e);
-        toast.error("Failed to update metadata");
+        toast.error(metadataFailed);
+      } finally {
+        setIsSavingMetadata(false);
       }
     },
-    [updateMetadata, toast],
+    [updateMetadata, toast, metadataSaved, metadataFailed],
   );
 
   // ============================================
@@ -308,6 +366,13 @@ export function useLibraryItemActions<TItem, TMetadata>(
     pageStateRef.current.selectAll(selectableIds);
   }, []);
 
+  const handleSelectVisible = useCallback(
+    (visible: readonly TItem[]) => {
+      pageStateRef.current.selectAll((isSelectable ? visible.filter(isSelectable) : visible).map(getItemId));
+    },
+    [isSelectable, getItemId],
+  );
+
   const handleCancelSelection = useCallback(() => {
     pageStateRef.current.exitSelectionMode();
   }, []);
@@ -333,9 +398,13 @@ export function useLibraryItemActions<TItem, TMetadata>(
     handleRename,
     confirmRename,
 
+    // Duplicate handler
+    handleDuplicate,
+
     // Metadata handlers
     handleEditMetadata,
     handleSaveMetadata,
+    isSavingMetadata,
 
     // Pin handler
     handleTogglePinned,
@@ -343,6 +412,7 @@ export function useLibraryItemActions<TItem, TMetadata>(
     // Selection handlers
     handleSelect,
     handleSelectAll,
+    handleSelectVisible,
     handleCancelSelection,
     handleEnterSelectionMode,
     handleDeleteSelected,

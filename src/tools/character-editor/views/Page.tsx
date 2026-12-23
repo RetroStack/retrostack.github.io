@@ -22,8 +22,8 @@ import { LibraryPageLayout } from "@/core/library/layout/LibraryPageLayout";
 import { useLibraryPageState } from "@/core/library/hooks/useLibraryPageState";
 import { useLibraryItemActions } from "@/core/library/hooks/useLibraryItemActions";
 import { useLibrarySortPagination } from "@/core/library/hooks/useLibrarySortPagination";
-import { DeleteConfirmModal, DeleteMultipleConfirmModal } from "@/core/library/components/DeleteConfirmModal";
-import { RenameModal } from "@/core/library/components/RenameModal";
+import { LibraryStandardModals } from "@/core/library/components/LibraryStandardModals";
+import { StorageFallbackNotice } from "@/core/library/components/StorageFallbackNotice";
 import {
   filterAndSortCharacterSets,
   hasActiveFilters as checkActiveFilters,
@@ -187,6 +187,9 @@ export function Page() {
     updateMetadata: (id, metadata) => updateMetadata(id, metadata as Parameters<typeof updateMetadata>[1]),
     togglePinned,
     itemLabel: "character set",
+    duplicateItem: (id) => duplicateSet({ getById, saveAs, nameExists }, id),
+    onDuplicated: (newId) => router.push(editHref(newId)),
+    isSelectable: (set) => !set.metadata.isBuiltIn,
   });
 
   // Reset to page 1 when filters change
@@ -208,22 +211,6 @@ export function Page() {
       router.push(exportHref([id]));
     },
     [router],
-  );
-
-  const handleDuplicate = useCallback(
-    async (id: string) => {
-      try {
-        const newId = await duplicateSet({ getById, saveAs, nameExists }, id);
-        if (newId) {
-          toast.success("Character set duplicated");
-          router.push(editHref(newId));
-        }
-      } catch (e) {
-        console.error("Failed to duplicate:", e);
-        toast.error("Failed to duplicate character set");
-      }
-    },
-    [getById, saveAs, nameExists, router, toast],
   );
 
   const handleImport = useCallback(() => {
@@ -327,8 +314,7 @@ export function Page() {
 
   // Select all callback (needs access to paginatedResult)
   const handleSelectAll = useCallback(() => {
-    const selectableIds = paginatedResult.items.filter((set) => !set.metadata.isBuiltIn).map((set) => set.metadata.id);
-    itemActions.handleSelectAll(selectableIds);
+    itemActions.handleSelectVisible(paginatedResult.items);
   }, [paginatedResult.items, itemActions]);
 
   useLibraryAgentTools({
@@ -422,15 +408,7 @@ export function Page() {
       )}
       renderContent={() => (
         <>
-          {storageBackend === "localstorage" && (
-            <p
-              role="status"
-              className="mb-4 rounded border border-retro-amber/40 bg-retro-amber/10 px-4 py-3 text-sm text-retro-amber-text"
-            >
-              This browser is not providing IndexedDB, so character sets are kept in localStorage. They stay
-              on this device but are not moved into the database if it becomes available later.
-            </p>
-          )}
+          <StorageFallbackNotice backend={storageBackend} itemsLabel="character sets" />
           {error ? (
             <LibraryGridError error={error} onRetry={refresh} />
           ) : hasActiveFilters && filteredSets.length === 0 ? (
@@ -446,7 +424,7 @@ export function Page() {
               onEdit={handleEdit}
               onExport={handleExport}
               onDelete={itemActions.handleDelete}
-              onDuplicate={handleDuplicate}
+              onDuplicate={itemActions.handleDuplicate}
               onRename={itemActions.handleRename}
               onEditMetadata={itemActions.handleEditMetadata}
               onTogglePinned={itemActions.handleTogglePinned}
@@ -458,33 +436,13 @@ export function Page() {
       )}
       renderModals={() => (
         <>
-          {/* Delete confirmation modal */}
-          <DeleteConfirmModal
-            isOpen={!!pageState.deleteId && !!setToDelete}
-            itemName={setToDelete?.metadata.name ?? ""}
+          {/* Delete (one, and the selection) and Rename */}
+          <LibraryStandardModals
+            pageState={pageState}
+            actions={itemActions}
             itemLabel="character set"
-            onConfirm={itemActions.confirmDelete}
-            onCancel={() => pageState.setDeleteId(null)}
-          />
-
-          {/* Delete multiple confirmation modal */}
-          <DeleteMultipleConfirmModal
-            isOpen={pageState.deleteMultipleIds.length > 0}
-            count={pageState.deleteMultipleIds.length}
-            itemLabel="character set"
-            onConfirm={itemActions.confirmDeleteMultiple}
-            onCancel={pageState.clearDeleteMultiple}
-          />
-
-          {/* Rename modal */}
-          <RenameModal
-            isOpen={!!pageState.renameId}
-            currentName={pageState.renameName}
-            itemLabel="Character Set"
-            isLoading={pageState.isRenaming}
-            onNameChange={pageState.setRenameName}
-            onRename={itemActions.confirmRename}
-            onClose={pageState.cancelRename}
+            itemTitle="Character Set"
+            deleteItemName={setToDelete?.metadata.name ?? null}
           />
 
           {/* Edit metadata modal */}

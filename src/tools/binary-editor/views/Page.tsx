@@ -38,8 +38,8 @@ import { PlusIcon } from "@/core/components/icons/UIIcons";
 import { LibraryPageLayout } from "@/core/library/layout/LibraryPageLayout";
 import { useLibraryPageState } from "@/core/library/hooks/useLibraryPageState";
 import { useLibraryItemActions } from "@/core/library/hooks/useLibraryItemActions";
-import { DeleteConfirmModal, DeleteMultipleConfirmModal } from "@/core/library/components/DeleteConfirmModal";
-import { RenameModal } from "@/core/library/components/RenameModal";
+import { LibraryStandardModals } from "@/core/library/components/LibraryStandardModals";
+import { StorageFallbackNotice } from "@/core/library/components/StorageFallbackNotice";
 import type { BinaryDocumentMetadata } from "@/tools/binary-editor/lib/types";
 import { useLibraryAgentTools } from "@/tools/binary-editor/views/useLibraryAgentTools";
 
@@ -92,15 +92,18 @@ export function Page() {
     updateMetadata: library.updateMetadata,
     togglePinned: library.togglePinned,
     itemLabel: "document",
+    // Works for both binary docs and character ROMs
+    duplicateItem: (id) => duplicateDocument(library, id),
+    onDuplicated: (newId) => router.push(`/tools/binary-rom-editor/edit?id=${newId}`),
+    // Character sets listed as ROMs cannot be selected, so "all" does not count them.
+    isSelectable: (doc) => !isCharacterRomDocument(doc),
+    messages: { metadataSaved: "Document updated", metadataFailed: "Failed to update document" },
   });
 
   // File input ref for file selection
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [isLoading, setIsLoading] = useState(false);
-
-  // Metadata saving state
-  const [isSavingMetadata, setIsSavingMetadata] = useState(false);
 
   // Get document name for delete confirmation
   const deleteDocName = useMemo(() => {
@@ -197,23 +200,6 @@ export function Page() {
     [router],
   );
 
-  // Handle duplicate (works for both binary docs and character ROMs)
-  const handleDuplicate = useCallback(
-    async (id: string) => {
-      try {
-        const newId = await duplicateDocument(library, id);
-        if (newId) {
-          toast.success("Document duplicated");
-          router.push(`/tools/binary-rom-editor/edit?id=${newId}`);
-        }
-      } catch (error) {
-        console.error("Failed to duplicate document:", error);
-        toast.error("Failed to duplicate document");
-      }
-    },
-    [library, router, toast],
-  );
-
   // Handle open document (including character ROMs)
   const handleOpen = useCallback(
     (id: string) => {
@@ -233,29 +219,9 @@ export function Page() {
     [router, library],
   );
 
-  // Handle save metadata (custom pattern with isSavingMetadata state)
-  const handleSaveMetadata = useCallback(
-    async (updatedMetadata: BinaryDocumentMetadata) => {
-      setIsSavingMetadata(true);
-      try {
-        await library.updateMetadata(updatedMetadata.id, updatedMetadata);
-        toast.success("Document updated");
-        pageState.setEditMetadataId(null);
-      } catch (error) {
-        console.error("Failed to update metadata:", error);
-        toast.error("Failed to update document");
-      } finally {
-        setIsSavingMetadata(false);
-      }
-    },
-    [library, toast, pageState],
-  );
-
   // Select all callback (needs access to paginatedDocuments)
   const handleSelectAll = useCallback(() => {
-    // Character sets listed as ROMs cannot be selected, so "all" does not count them.
-    const allIds = library.paginatedDocuments.items.filter((d) => !isCharacterRomDocument(d)).map((d) => d.metadata.id);
-    itemActions.handleSelectAll(allIds);
+    itemActions.handleSelectVisible(library.paginatedDocuments.items);
   }, [library.paginatedDocuments.items, itemActions]);
 
   // Cast viewMode for the filters (they use a different type)
@@ -400,6 +366,7 @@ export function Page() {
       )}
       renderContent={() => (
         <>
+          <StorageFallbackNotice backend={library.storageBackend} itemsLabel="documents" />
           {/* The grid draws the placeholders while the library is read and the reason,
               with Try again, when it could not be. The invitation to get started is
               for a library that was read and holds nothing: it showed for both. */}
@@ -416,7 +383,7 @@ export function Page() {
                 onOpen={handleOpen}
                 onExport={handleExport}
                 onDelete={itemActions.handleDelete}
-                onDuplicate={handleDuplicate}
+                onDuplicate={itemActions.handleDuplicate}
                 onRename={itemActions.handleRename}
                 onEditMetadata={itemActions.handleEditMetadata}
                 onTogglePin={itemActions.handleTogglePinned}
@@ -457,33 +424,13 @@ export function Page() {
       )}
       renderModals={() => (
         <>
-          {/* Delete confirmation dialog (single) */}
-          <DeleteConfirmModal
-            isOpen={!!pageState.deleteId}
-            itemName={deleteDocName}
+          {/* Delete (one, and the selection) and Rename */}
+          <LibraryStandardModals
+            pageState={pageState}
+            actions={itemActions}
             itemLabel="document"
-            onConfirm={itemActions.confirmDelete}
-            onCancel={() => pageState.setDeleteId(null)}
-          />
-
-          {/* Delete confirmation dialog (multiple) */}
-          <DeleteMultipleConfirmModal
-            isOpen={pageState.deleteMultipleIds.length > 0}
-            count={pageState.deleteMultipleIds.length}
-            itemLabel="document"
-            onConfirm={itemActions.confirmDeleteMultiple}
-            onCancel={pageState.clearDeleteMultiple}
-          />
-
-          {/* Rename modal */}
-          <RenameModal
-            isOpen={!!pageState.renameId}
-            currentName={pageState.renameName}
-            itemLabel="Document"
-            isLoading={pageState.isRenaming}
-            onNameChange={pageState.setRenameName}
-            onRename={itemActions.confirmRename}
-            onClose={pageState.cancelRename}
+            itemTitle="Document"
+            deleteItemName={deleteDocName}
           />
 
           {/* Metadata edit modal */}
@@ -491,8 +438,8 @@ export function Page() {
             isOpen={!!pageState.editMetadataId}
             onClose={() => pageState.setEditMetadataId(null)}
             metadata={editMetadata}
-            onSave={handleSaveMetadata}
-            isSaving={isSavingMetadata}
+            onSave={itemActions.handleSaveMetadata}
+            isSaving={itemActions.isSavingMetadata}
           />
 
           {/* Onboarding tour */}

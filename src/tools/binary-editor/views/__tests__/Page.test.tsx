@@ -66,6 +66,8 @@ const loadDocument = jest.fn(async (id: string): Promise<BinaryDocument | null> 
 });
 /** What the library reads; a test may hold it back or have it fail. */
 const getAllSerializedDocuments = jest.fn(async (): Promise<SerializedBinaryDocument[]> => stored);
+/** Where the documents are kept: the database, or localStorage in a browser without one. */
+let storageBackend: "indexeddb" | "localstorage" = "indexeddb";
 jest.mock("@/tools/binary-editor/lib/storage/storage", () => ({
   indexedDBDocumentStorage: {
     getAllSerializedDocuments: () => getAllSerializedDocuments(),
@@ -76,6 +78,7 @@ jest.mock("@/tools/binary-editor/lib/storage/storage", () => ({
     updateDocumentMetadata: () => updateDocumentMetadata(),
     documentNameExists: async () => false,
     renameDocument: () => renameDocument(),
+    backend: async () => storageBackend,
   },
 }));
 
@@ -110,6 +113,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   stored = [];
+  storageBackend = "indexeddb";
   toasts.length = 0;
   push.mockReset();
   setPendingFile.mockReset();
@@ -231,6 +235,32 @@ describe("before the library is known", () => {
 
     expect(await invitation()).toBeInTheDocument();
     expect(document.querySelectorAll(".animate-pulse")).toHaveLength(0);
+  });
+});
+
+/*
+ * Without IndexedDB the documents go to localStorage. The character and
+ * chiptune libraries say so above their lists; this one only wrote a warning
+ * to the console, so a library that would stay behind looked like any other.
+ */
+describe("in a browser without a database", () => {
+  const NOTICE =
+    "This browser is not providing IndexedDB, so documents are kept in localStorage. They stay on this device but are not moved into the database if it becomes available later.";
+
+  it("says above the list that documents are kept in localStorage", async () => {
+    storageBackend = "localstorage";
+    stored = [createSerializedDocument("kernal.bin")];
+    await open();
+
+    expect(await screen.findByText(NOTICE)).toHaveAttribute("role", "status");
+  });
+
+  it("says nothing of it where the database is there", async () => {
+    stored = [createSerializedDocument("kernal.bin")];
+    await open();
+    await screen.findAllByText("kernal.bin");
+
+    expect(screen.queryByText(NOTICE)).toBeNull();
   });
 });
 

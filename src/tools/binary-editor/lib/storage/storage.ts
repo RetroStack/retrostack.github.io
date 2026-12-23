@@ -252,6 +252,11 @@ async function getFallbackStorage(): Promise<LocalStorageBinaryDocumentStorage |
   return fallbackStorage;
 }
 
+/** Where documents are kept: the database, or localStorage in a browser that offers none. */
+export async function documentStorageBackend(): Promise<"indexeddb" | "localstorage"> {
+  return (await getFallbackStorage()) ? "localstorage" : "indexeddb";
+}
+
 // =============================================================================
 // Document Storage Functions
 // =============================================================================
@@ -609,6 +614,7 @@ export const indexedDBDocumentStorage = {
   updateDocumentMetadata,
   documentNameExists,
   renameDocument,
+  backend: documentStorageBackend,
 };
 
 // =============================================================================
