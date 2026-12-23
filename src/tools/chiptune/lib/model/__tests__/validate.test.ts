@@ -202,12 +202,14 @@ describe("ids a song file repeats", () => {
 
     const { song, issues } = read({ patterns: { a: pattern(notes) } });
 
-    // Quadratic, this is twenty thousand million lookups: minutes. Linear, well under a second.
-    expect(performance.now() - started).toBeLessThan(5000);
+    // Quadratic, this is twenty thousand million lookups: many minutes. Linear, well
+    // under a second, and five on a loaded machine that is also counting coverage,
+    // which is what a bound of five seconds met. The bound only has to tell the two apart.
+    expect(performance.now() - started).toBeLessThan(60_000);
     const ids = new Set(song!.patterns.a.notes.map((entry) => entry.id));
     expect(ids.size).toBe(COUNT);
     expect(about(issues, "patterns.a.notes")).toEqual([`${COUNT - 1} notes repeated an id used before, and were given new ones.`]);
-  });
+  }, 120_000);
 
   it("still finds a free number where the file has taken the first ones itself", () => {
     const { song } = read({ patterns: { a: pattern([note("n", 0), note("n-2", 1), note("n-3", 2), note("n", 3), note("n", 4), note("n", 5)]) } });
