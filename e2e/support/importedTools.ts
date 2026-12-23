@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Locator, type Page, type WorkerInfo } from "@playwright/test";
 import { gotoSettled, settle } from "./settle";
@@ -11,8 +11,8 @@ import { gotoSettled, settle } from "./settle";
  * interaction specs can drive them the way a person does — the audit's defects
  * were all in interaction, none visible from a smoke test.
  *
- * These tools keep their standalone chrome (see CLAUDE.md), so they have no site
- * header and their controls are addressed by their own labels, not the site's.
+ * These tools render inside the site's layouts like every other tool (see
+ * CLAUDE.md), but their controls are addressed by their own labels, not the site's.
  *
  * Every selector here was checked against the rendered DOM. Where a tool has no
  * stable hook the helper uses the structure that exists (`.devices-layer`,
@@ -37,13 +37,8 @@ export const ROUTES = {
 
 const ROM_DIR = join(process.cwd(), "public", "roms");
 
-/** The ROMs on disk. `public/roms/` is gitignored, so a fresh clone has none. */
-export function romsOnDisk(): string[] {
-  if (!existsSync(ROM_DIR)) return [];
-  return readdirSync(ROM_DIR).filter((f) => !f.startsWith("."));
-}
-
-export function hasRom(file: string): boolean {
+/** Whether a ROM is on disk. `public/roms/` is gitignored, so a fresh clone has none. */
+function hasRom(file: string): boolean {
   return existsSync(join(ROM_DIR, file));
 }
 
@@ -213,20 +208,12 @@ export const gal = {
     });
   },
 
-  /** Whether Monaco's suggestion popup is currently showing. */
-  async suggestOpen(page: Page): Promise<boolean> {
-    return page.evaluate(() => {
-      const w = document.querySelector(".suggest-widget");
-      return !!(w && w.classList.contains("visible"));
-    });
-  },
-
   /**
    * The suggestion the widget currently has selected, or null.
    *
    * The stronger precondition, and the one the keyboard tests actually need.
    * The widget gets its `visible` class before its rows are computed, so a test
-   * that waited only for `suggestOpen` could press Tab against an empty list —
+   * that waited only for the widget to show could press Tab against an empty list —
    * which inserts a literal tab and reads as "completion is broken". That
    * happened on ten of the eleven projects under load and on none of them alone.
    */
@@ -278,7 +265,7 @@ export const gal = {
   },
 };
 
-export type GalTabName = "JEDEC" | "Fuse Table" | "Pin Table" | "Chip Diagram" | "Internals";
+type GalTabName = "JEDEC" | "Fuse Table" | "Pin Table" | "Chip Diagram" | "Internals";
 
 // ---------------------------------------------------------------------------
 // Logic Simulator
@@ -497,10 +484,5 @@ export const ide = {
     await ide.focusEditor(page);
     const mac = await page.evaluate(() => navigator.userAgent.includes("Macintosh"));
     await page.keyboard.press(mac ? "Meta+z" : "Control+z");
-  },
-
-  /** The machine selector's current label, e.g. "TRS-80 Model 1". */
-  async machineName(page: Page): Promise<string> {
-    return (await page.locator("header, [class*='toolbar']").first().innerText()).split("\n")[0]?.trim() ?? "";
   },
 };

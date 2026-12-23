@@ -52,6 +52,6 @@ export async function settleForScreenshot(page: Page, delayMs = 500): Promise<vo
  */
 export async function hideDevIndicator(page: Page): Promise<void> {
   await page.addStyleTag({
-    content: "nextjs-portal, [data-nextjs-toast], #__next-build-watcher { display: none !important; }",
+    content: "nextjs-portal, [data-nextjs-toast] { display: none !important; }",
   });
 }

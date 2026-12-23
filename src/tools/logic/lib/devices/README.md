@@ -322,11 +322,6 @@ renderBody: ({ mode, context }) => {
 `DipPackage` puts the part label at y = 0 when it is alone, at y = -4 above
 a sublabel (y = 8), and at y = -8 above children.
 
-`scripts/migrate-74xx-dip-package.ts` converts a device file of the old
-hand-written shape (`leftPins` / `rightPins` arrays mapped to PinLine
-components) to this form; `--check` reports what would change and `--write`
-rewrites. It refuses anything it does not recognise rather than guessing.
-
 ## Pin Configuration
 
 ### Pin Directions

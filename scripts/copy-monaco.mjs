@@ -43,9 +43,9 @@ async function main() {
 
 /**
  * Stage `src` as `destRoot/vs`, stamped with `version`. Returns whether anything was
- * copied. Exported so the behaviour is testable against a scratch tree.
+ * copied.
  */
-export async function syncMonaco({ src, destRoot, version, log = console.log }) {
+async function syncMonaco({ src, destRoot, version, log = console.log }) {
   const dest = path.join(destRoot, "vs");
   const stamp = path.join(destRoot, ".version");
   const label = path.relative(process.cwd(), dest) || dest;

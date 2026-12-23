@@ -52,17 +52,13 @@ const PRECACHE_ASSETS = [
   // Tips & Tricks images - Drawing
   "/images/tips/drawing/click-toggle.png",
   "/images/tips/drawing/color-presets.png",
-  "/images/tips/drawing/editor-overview.png",
   "/images/tips/drawing/zoom-controls.png",
   // Tips & Tricks images - Navigation
   "/images/tips/navigation/ascii-map.png",
-  "/images/tips/navigation/character-overview.png",
   "/images/tips/navigation/go-to-dialog.png",
   "/images/tips/navigation/sidebar-click.png",
   // Tips & Tricks images - Transform
   "/images/tips/transform/center.png",
-  "/images/tips/transform/clear.png",
-  "/images/tips/transform/fill.png",
   "/images/tips/transform/flip.png",
   "/images/tips/transform/invert.png",
   "/images/tips/transform/rotate.png",
@@ -73,7 +69,6 @@ const PRECACHE_ASSETS = [
   "/images/tips/selection/select-all.png",
   "/images/tips/selection/selection-bar.png",
   "/images/tips/selection/shift-range.png",
-  "/images/tips/selection/sidebar-selection.png",
   // Tips & Tricks images - Overlay
   "/images/tips/overlay/overlay-selector.png",
   // Tips & Tricks images - Saving

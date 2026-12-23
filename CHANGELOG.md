@@ -2225,6 +2225,11 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- The service worker no longer downloads five tip images that no tip
+  shows, and a test keeps its list to the images the tips use. Three
+  browser-test helpers nothing called are removed, and the logic
+  device guide no longer describes a migration script that was never
+  in the repository.
 - The GAL assembler loses what nothing read: five lexer methods no
   rule called, a token type no token has, six fuse-map constants,
   twelve layout fields the chip view computed and never drew from,
