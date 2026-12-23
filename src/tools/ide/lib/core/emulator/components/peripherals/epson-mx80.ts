@@ -34,8 +34,6 @@ export class EpsonMX80 implements BusComponent, PortProvider, OutputProvider {
 
   /** Characters waiting to be sent to the UI panel */
   private outputBuffer: number[] = [];
-  /** All printed text (for full output history) */
-  private printedText = "";
   private busy = false;
 
   constructor(id: string, config: Record<string, unknown>) {
@@ -66,38 +64,18 @@ export class EpsonMX80 implements BusComponent, PortProvider, OutputProvider {
   reset(): void {
     this.outputBuffer = [];
     this.busy = false;
-    // Keep printedText history across resets
   }
 
   getState(): Record<string, unknown> {
     return {
       busy: this.busy,
       outputBufferLength: this.outputBuffer.length,
-      printedLength: this.printedText.length,
     };
   }
 
   /** Accept a byte for printing */
   private acceptByte(byte: number): void {
     this.outputBuffer.push(byte & 0xff);
-    // Build printable text
-    if (byte === 0x0d) {
-      // CR — ignore (we use LF for line breaks)
-    } else if (byte === 0x0a) {
-      this.printedText += "\n";
-    } else if (byte >= 0x20 && byte < 0x7f) {
-      this.printedText += String.fromCharCode(byte);
-    }
-  }
-
-  /** Get all printed text (for UI) */
-  getPrintedText(): string {
-    return this.printedText;
-  }
-
-  /** Clear print history */
-  clearHistory(): void {
-    this.printedText = "";
   }
 
   /** This frame's printed bytes; the worker drains every OutputProvider once per frame. */

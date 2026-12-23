@@ -2225,6 +2225,9 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- The emulated printer no longer keeps every character it ever printed
+  in a history nothing read, which grew for as long as the machine
+  ran. Two machine methods without a caller are removed.
 - The Z80, 8080 and 6800 cores lose locals nothing read, a register
   field the 8080 only ever reset, a flag setter and an opcode helper
   nothing called, and two branches with empty bodies.

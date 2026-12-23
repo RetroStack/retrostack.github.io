@@ -105,7 +105,9 @@ export abstract class MachineTestHarness {
 
   /** Run the given number of T-state cycles */
   runCycles(n: number): void {
-    this.machine.runFrame(n);
+    const cpu = this.machine.getCpu();
+    let run = 0;
+    while (run < n && !cpu.halted) run += this.machine.step();
   }
 
   /** Run for the given number of milliseconds (emulated time) */

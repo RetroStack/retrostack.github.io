@@ -1,4 +1,4 @@
-import type { MachineConfig, RomSource } from "@/tools/ide/lib/types/machine-config";
+import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
 import type { CpuComponent, BusComponent } from "@/tools/ide/lib/types/emulator";
 import { isRomLoadable } from "@/tools/ide/lib/types/emulator";
 import { SystemBus } from "./bus";
@@ -121,28 +121,6 @@ export class Machine {
     }
   }
 
-  /** Load assembled program at the configured address */
-  loadProgram(binary: Uint8Array): void {
-    const loadAddr = parseNum(this.config.programLoad.address);
-    for (let i = 0; i < binary.length; i++) {
-      this.bus.writeByte(loadAddr + i, binary[i]);
-    }
-
-    // Set reset vector for 6502/6800 systems
-    if (this.config.programLoad.resetVector) {
-      const resetVec = parseNum(this.config.programLoad.resetVector);
-      if (this.config.cpu === "m6800") {
-        // 6800: big-endian vectors (high byte at lower address)
-        this.bus.writeByte(resetVec, (loadAddr >> 8) & 0xff);
-        this.bus.writeByte(resetVec + 1, loadAddr & 0xff);
-      } else {
-        // 6502 and others: little-endian vectors
-        this.bus.writeByte(resetVec, loadAddr & 0xff);
-        this.bus.writeByte(resetVec + 1, (loadAddr >> 8) & 0xff);
-      }
-    }
-  }
-
   /** Execute one instruction, return T-states */
   step(): number {
     const cpu = this.getCpu();
@@ -163,16 +141,6 @@ export class Machine {
     }
 
     return cycles + intCycles;
-  }
-
-  /** Run for a given number of cycles (one frame) */
-  runFrame(maxCycles: number): number {
-    let cyclesRun = 0;
-    const cpu = this.getCpu();
-    while (cyclesRun < maxCycles && !cpu.halted) {
-      cyclesRun += this.step();
-    }
-    return cyclesRun;
   }
 
   /** Reset the entire machine */
@@ -205,18 +173,5 @@ export class Machine {
 
   addCycles(n: number): void {
     this.totalCycles += n;
-  }
-
-  /** Get list of ROMs that still need loading */
-  getMissingRoms(): RomSource[] {
-    return this.config.roms.filter((rom) => {
-      if (rom.optional) return false;
-      if (rom.base64) return false;
-      const component = this.bus.getComponent(rom.componentId);
-      if (component && isRomLoadable(component)) {
-        return !component.isLoaded();
-      }
-      return true;
-    });
   }
 }

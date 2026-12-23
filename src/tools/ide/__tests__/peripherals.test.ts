@@ -29,22 +29,22 @@ describe("EpsonMX80", () => {
     expect(p.read(0x37e8)).toBe(0x30);
   });
 
-  it("getPrintedText accumulates text", () => {
+  it("hands what was written to the panel, once, in the order it came", () => {
     const p = new EpsonMX80("printer", { start: "0x37E8" });
-    p.write(0x37e8, 0x48); // H
-    p.write(0x37e8, 0x45); // E
-    p.write(0x37e8, 0x4c); // L
-    p.write(0x37e8, 0x4c); // L
-    p.write(0x37e8, 0x4f); // O
-    expect(p.getPrintedText()).toBe("HELLO");
+    for (const byte of [0x48, 0x45, 0x4c, 0x4c, 0x4f]) p.write(0x37e8, byte); // HELLO
+
+    expect(p.drainPeripheralOutput()).toEqual({ kind: "printer", bytes: [0x48, 0x45, 0x4c, 0x4c, 0x4f] });
+    // Drained is gone: the next frame has nothing to send.
+    expect(p.drainPeripheralOutput()).toBeNull();
   });
 
-  it("LF in text produces newline", () => {
+  it("passes a line feed on as the byte it is", () => {
     const p = new EpsonMX80("printer", { start: "0x37E8" });
     p.write(0x37e8, 0x41); // A
     p.write(0x37e8, 0x0a); // LF
     p.write(0x37e8, 0x42); // B
-    expect(p.getPrintedText()).toBe("A\nB");
+
+    expect(p.drainPeripheralOutput()).toEqual({ kind: "printer", bytes: [0x41, 0x0a, 0x42] });
   });
 
   it("implements PortProvider", () => {
@@ -60,14 +60,7 @@ describe("EpsonMX80", () => {
     const handler = p.getPortHandler("serial-in");
     expect(handler).not.toBeNull();
     (handler as { receive(b: number): void }).receive(0x41);
-    expect(p.getPrintedText()).toBe("A");
-  });
-
-  it("clearHistory clears text", () => {
-    const p = new EpsonMX80("printer", { start: "0x37E8" });
-    p.write(0x37e8, 0x41);
-    p.clearHistory();
-    expect(p.getPrintedText()).toBe("");
+    expect(p.drainPeripheralOutput()).toEqual({ kind: "printer", bytes: [0x41] });
   });
 
   it("ignores addresses outside range", () => {
