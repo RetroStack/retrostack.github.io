@@ -1788,6 +1788,10 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune Studio, VGM export: every note on an AY hardware envelope is
+  struck in the file. Only the first of a run was; the rest had been
+  left out as repeats of the same register value. VGM files of songs
+  with such notes change.
 - Chiptune Studio, SID: ring modulation folds the triangle on both
   voices' top bits together, as the chip does. With the other voice at
   rest a ring-modulated sound was a sawtooth an octave up; it is now

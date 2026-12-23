@@ -102,6 +102,9 @@ export function logSongRegisters(song: Song): SongRegisterLog {
   };
 }
 
+/** R13 of an AY: a write to it restarts the envelope generator. */
+const AY_ENVELOPE_SHAPE = 13;
+
 /**
  * Drop writes that change nothing.
  *
@@ -111,14 +114,21 @@ export function logSongRegisters(song: Song): SongRegisterLog {
  * its naive size and changes nothing about how it plays, since a register that
  * is not written keeps its value.
  *
- * The SID's gate bit is the one exception that matters and it needs no special
- * case: a retrigger writes a different control byte, so it survives.
+ * One register is not like that. Writing the AY's envelope shape starts the
+ * envelope again whatever value is written, which is how a note on the
+ * envelope is struck, and the driver writes it only then. Every such write is
+ * kept: dropped as repeats, they left a run of notes on a one-shot envelope
+ * with only its first note sounding.
+ *
+ * The SID's gate bit needs no special case: a retrigger writes a different
+ * control byte, so it survives.
  */
 export function dropRedundantWrites(log: SongRegisterLog): SongRegisterLog {
   const seen = new Map<string, number>();
 
   const frames = log.frames.map((frame) =>
     frame.filter((write) => {
+      if (write.register === AY_ENVELOPE_SHAPE && log.tracks[write.trackIndex]?.chip === "ay") return true;
       const key = `${write.trackIndex}:${write.register}`;
       if (seen.get(key) === write.value) return false;
       seen.set(key, write.value);

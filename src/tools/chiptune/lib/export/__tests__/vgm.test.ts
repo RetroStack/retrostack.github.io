@@ -3,7 +3,10 @@ import { logSongRegisters } from "../registerLog";
 import { builtinSongs } from "@/tools/chiptune/lib/content/builtinSongs";
 import { createSong } from "@/tools/chiptune/lib/model/defaults";
 import { addTrack, updateTrack } from "@/tools/chiptune/lib/model/reducers";
-import type { AyConfig, Song } from "@/tools/chiptune/lib/types";
+import type { AyConfig, AyInstrument, Song } from "@/tools/chiptune/lib/types";
+import { findPreset } from "@/tools/chiptune/lib/audio/instruments/presets";
+import { makeClip, makeNote, makePattern, makeSong } from "@/tools/chiptune/lib/model/__tests__/fixtures";
+import { ayTrack } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
 
 const blip = builtinSongs().find((song) => song.metadata.name === "Blip Test")!;
 const lullaby = builtinSongs().find((song) => song.metadata.name === "SID Lullaby")!;
@@ -152,6 +155,37 @@ describe("encodeVgm", () => {
   it("ends the stream, or a player reads past the data", () => {
     const commands = readCommands(encodeVgm(logSongRegisters(blip), META).bytes);
     expect(commands[commands.length - 1].code).toBe(0x66);
+  });
+
+  /*
+   * Writing the AY's envelope shape register starts the envelope again, even
+   * with the value it already holds: that is how a note on the envelope is
+   * struck. The file leaves out writes that repeat a register's value, and
+   * left these out with them, so in a VGM only the first note of a run on a
+   * one-shot envelope sounded.
+   */
+  it("writes the envelope shape for every note that strikes it, though the value repeats", () => {
+    const thump: AyInstrument = {
+      ...(findPreset("ay-buzz-bass") as AyInstrument),
+      id: "thump",
+      hardwareEnvelope: { enabled: true, shape: 0b0000, period: 600, syncToNote: false },
+    };
+    const pattern = makePattern({
+      lengthRows: 16,
+      notes: [0, 4, 8].map((startRow, index) => makeNote({ id: `n${index}`, startRow, lengthRows: 4, pitch: 36, instrumentId: thump.id, voiceLock: 0 })),
+    });
+    const song = makeSong({
+      tracks: [ayTrack({ id: "ay", clips: [makeClip(pattern.id, { startRow: 0 })] })],
+      patterns: { [pattern.id]: pattern },
+      instruments: { [thump.id]: thump },
+    });
+
+    const commands = readCommands(encodeVgm(logSongRegisters(song), META).bytes);
+
+    const shapeWrites = commands.filter((command) => command.code === 0xa0 && command.data[0] === 0x0d);
+    expect(shapeWrites.map((command) => command.data[1])).toEqual([0, 0, 0]);
+    // Nothing else is written over and over: the tone period is sent once for the three notes.
+    expect(commands.filter((command) => command.code === 0xa0 && command.data[0] === 0x00)).toHaveLength(1);
   });
 
   it("waits one frame per frame, at the song's own rate", () => {

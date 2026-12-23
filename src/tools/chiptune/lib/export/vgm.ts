@@ -217,7 +217,8 @@ function writeGd3(writer: ByteWriter, metadata: VgmMetadata): void {
  *
  * Redundant writes are dropped first: the drivers rewrite every register every
  * frame, and a file that re-sends an unchanged tone period fifty times a second
- * is several times larger for no difference in playback.
+ * is several times larger for no difference in playback. (The envelope shape
+ * is kept each time it is written: see `dropRedundantWrites`.)
  */
 export function encodeVgm(log: SongRegisterLog, metadata: VgmMetadata): VgmResult {
   const coverage = vgmCoverage(log);
