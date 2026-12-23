@@ -77,8 +77,6 @@ export const SCHEMATIC_LAYERS = [
   "reference",
 ] as const;
 
-export type SchematicLayer = (typeof SCHEMATIC_LAYERS)[number];
-
 const BACKGROUND_LAYERS = new Set<string>(["notes_background", "sheet_background", "device_background", "shapes_background"]);
 
 /** Colour role for an item: its own colour when set, else the theme entry. */

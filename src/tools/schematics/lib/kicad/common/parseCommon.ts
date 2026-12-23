@@ -2,21 +2,11 @@ import type { Fill, FillType, HJustify, Paper, Rgba, Stroke, StrokeType, TextEff
 import { paperSizeMm } from "@/tools/schematics/lib/kicad/common/paperSizes";
 import { SNode } from "@/tools/schematics/lib/kicad/sexpr/parseSexpr";
 
-export interface Placement {
-  at: Vec2;
-  angle: number;
-}
-
 export function parseXY(node: SNode | undefined): Vec2 | undefined {
   if (!node) return undefined;
   const x = node.num(0);
   const y = node.num(1);
   return x === undefined || y === undefined ? undefined : [x, y];
-}
-
-export function parsePlacement(node: SNode | undefined): Placement | undefined {
-  const at = parseXY(node);
-  return at ? { at, angle: node?.num(2) ?? 0 } : undefined;
 }
 
 /** Circle centre through three points, or undefined when they are collinear. */

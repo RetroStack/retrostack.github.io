@@ -61,10 +61,3 @@ export function expandLayers(names: string[], copper: string[]): string[] {
   }
   return out;
 }
-
-/** The layer on the other side (F.* ↔ B.*); other layers map to themselves. */
-export function flipLayerName(name: string): string {
-  if (name.startsWith("F.")) return `B.${name.slice(2)}`;
-  if (name.startsWith("B.")) return `F.${name.slice(2)}`;
-  return name;
-}

@@ -2225,6 +2225,10 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- The KiCad viewer's board tests build their net resolver the way the
+  board parser does, in place of a second resolver that only the
+  tests ran and that had drifted from it. Four helpers nothing used
+  are removed.
 - The service worker no longer downloads five tip images that no tip
   shows, and a test keeps its list to the images the tips use. Three
   browser-test helpers nothing called are removed, and the logic

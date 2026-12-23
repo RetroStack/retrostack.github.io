@@ -1,22 +1,14 @@
 /** @jest-environment node */
-import { copperLayers, expandLayers, flipLayerName, parseLayerTable } from "@/tools/schematics/lib/kicad/board/boardLayers";
-import { createNetResolver, parseBoardShape, parseBoardText } from "@/tools/schematics/lib/kicad/board/parseBoardShapes";
+import { copperLayers, expandLayers, parseLayerTable } from "@/tools/schematics/lib/kicad/board/boardLayers";
+import { createBoardNets } from "@/tools/schematics/lib/kicad/board/parseBoard";
+import { parseBoardShape, parseBoardText } from "@/tools/schematics/lib/kicad/board/parseBoardShapes";
 import { parseFootprint, parsePad, type FootprintContext } from "@/tools/schematics/lib/kicad/board/parseFootprint";
 import { parseSexpr } from "@/tools/schematics/lib/kicad/sexpr/parseSexpr";
 
-const nets = createNetResolver(
-  new Map([
-    [0, 0],
-    [1, 1],
-    [48, 2],
-    [85, 3],
-  ]),
-  new Map([
-    ["", 0],
-    ["GND", 1],
-    ["/Address Decoder/~{RAS}", 2],
-    ["Net-(Q1-B)", 3],
-  ]),
+// The resolver a board gets, built the way the board parser builds it: from the
+// file's own net table.
+const { nets: netTable, resolver: nets } = createBoardNets(
+  parseSexpr('(kicad_pcb (net 0 "") (net 1 "GND") (net 48 "/Address Decoder/~{RAS}") (net 85 "Net-(Q1-B)"))'),
 );
 const ctx: FootprintContext = { nets, copper: ["F.Cu", "B.Cu"] };
 
@@ -48,8 +40,6 @@ describe("board layers", () => {
   it("expands wildcards against the board's copper layers", () => {
     expect(expandLayers(["*.Cu", "*.Mask"], ["F.Cu", "B.Cu"])).toEqual(["F.Cu", "B.Cu", "F.Mask", "B.Mask"]);
     expect(expandLayers(["*In.Cu", "F&B.Cu"], ["F.Cu", "In1.Cu", "B.Cu"])).toEqual(["In1.Cu", "F.Cu", "B.Cu"]);
-    expect(flipLayerName("F.SilkS")).toBe("B.SilkS");
-    expect(flipLayerName("Edge.Cuts")).toBe("Edge.Cuts");
   });
 });
 
@@ -59,6 +49,17 @@ describe("net resolver", () => {
     expect(nets.resolve(parseSexpr("(net 48)"))).toBe(2);
     expect(nets.resolve(parseSexpr('(net "GND")'))).toBe(1);
     expect(nets.resolve(undefined)).toBe(0);
+  });
+
+  it("gives a name first seen on an item a net of its own, once", () => {
+    // KiCad 10 writes no net table at all, so the items are where names appear.
+    const before = netTable.length;
+
+    const first = nets.resolve(parseSexpr('(net "Net-(U7-Pad3)")'));
+    expect(first).toBe(before);
+    expect(netTable[first]).toEqual({ name: "Net-(U7-Pad3)" });
+    expect(nets.resolve(parseSexpr('(net "Net-(U7-Pad3)")'))).toBe(first);
+    expect(netTable).toHaveLength(before + 1);
   });
 });
 

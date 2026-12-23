@@ -72,7 +72,13 @@ export const BOARD_COLORS = {
 
 export type BoardColor = keyof typeof BOARD_COLORS;
 
-/** Alpha multipliers from KiCad's default `.kicad_prl` opacity settings. */
+/**
+ * Alpha multipliers from KiCad's default `.kicad_prl` opacity settings.
+ *
+ * The whole table is kept as KiCad has it, on purpose, so it can be checked
+ * against the file it mirrors. Only `zones` is applied today: the others are
+ * 1, or belong to something this viewer does not draw.
+ */
 export const BOARD_OPACITY = { tracks: 1, vias: 1, pads: 1, zones: 0.6, shapes: 1, images: 0.6 } as const;
 
 const LAYER_COLORS: Record<string, Rgba> = {

@@ -38,10 +38,6 @@ export function toSheet(symbol: PlacedSymbol, m: SymbolMatrix, p: Vec2): Vec2 {
 
 const DIRECTIONS: Record<PinOrientation, Vec2> = { right: [1, 0], up: [0, -1], left: [-1, 0], down: [0, 1] };
 
-export function orientationVector(orientation: PinOrientation): Vec2 {
-  return DIRECTIONS[orientation];
-}
-
 export function transformOrientation(m: SymbolMatrix, orientation: PinOrientation): PinOrientation {
   const [dx, dy] = applyMatrix(m, DIRECTIONS[orientation]);
   if (dx > 0) return "right";

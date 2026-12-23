@@ -27,7 +27,7 @@ const IGNORED_TOKENS = new Set([
 ]);
 
 /** Net table that also registers names first seen on items (KiCad 10 writes no codes). */
-function createBoardNets(root: SNode): { nets: BoardNet[]; resolver: NetResolver } {
+export function createBoardNets(root: SNode): { nets: BoardNet[]; resolver: NetResolver } {
   const nets: BoardNet[] = [{ name: "" }];
   const byCode = new Map<number, number>([[0, 0]]);
   const byName = new Map<string, number>([["", 0]]);

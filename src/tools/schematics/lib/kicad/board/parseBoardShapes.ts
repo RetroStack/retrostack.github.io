@@ -11,20 +11,6 @@ export interface NetResolver {
   resolve(node: SNode | undefined): number;
 }
 
-export function createNetResolver(byCode: Map<number, number>, byName: Map<string, number>): NetResolver {
-  return {
-    resolve(node) {
-      if (!node) return 0;
-      const first = node.atom(0);
-      const name = node.atom(1);
-      if (typeof name === "string" && byName.has(name)) return byName.get(name)!;
-      if (typeof first === "number") return byCode.get(first) ?? 0;
-      if (typeof first === "string") return byName.get(first) ?? 0;
-      return 0;
-    },
-  };
-}
-
 const SHAPE_KINDS: Record<string, BoardShape["kind"]> = {
   line: "line",
   rect: "rect",

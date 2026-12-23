@@ -5,7 +5,6 @@ import {
   parseEffects,
   parseFill,
   parsePaper,
-  parsePlacement,
   parsePts,
   parseStroke,
   parseTitleBlock,
@@ -16,11 +15,6 @@ import { parseSexpr } from "@/tools/schematics/lib/kicad/sexpr/parseSexpr";
 const node = (text: string) => parseSexpr(text);
 
 describe("placements and points", () => {
-  it("reads (at x y angle) and defaults the angle to 0", () => {
-    expect(parsePlacement(node("(at 139.7 76.2 90)"))).toEqual({ at: [139.7, 76.2], angle: 90 });
-    expect(parsePlacement(node("(at 1 2)"))).toEqual({ at: [1, 2], angle: 0 });
-  });
-
   it("reads point lists and splices tessellated arcs without duplicating the joint", () => {
     const pts = parsePts(node("(pts (xy 0 0) (xy 10 0) (arc (start 10 0) (mid 15 5) (end 10 10)) (xy 0 10))"));
     expect(pts[0]).toEqual([0, 0]);
