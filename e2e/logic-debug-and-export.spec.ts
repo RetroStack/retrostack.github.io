@@ -28,8 +28,33 @@ async function clickNearPin(page: Page, pin: { x: number; y: number }): Promise<
   await settle(page);
 }
 
+/**
+ * Where the two devices go. Both points are inside the narrowest canvas the
+ * suite runs on, a phone's 253 px. At the 300 and 520 this file used, a click
+ * on a phone landed beside the canvas and placed nothing, so every case there
+ * ran on an empty sheet.
+ */
+const SOURCE = { x: 60, y: 240 };
+const BUFFER = { x: 180, y: 240 };
+/** A source's pin is 30 px under where it is placed; a buffer's input is 20 px to the left. */
+const SOURCE_PIN = { x: SOURCE.x, y: SOURCE.y + 30 };
+const BUFFER_INPUT = { x: BUFFER.x - 20, y: BUFFER.y };
+
+/**
+ * Bring up the side panel where it is put away.
+ *
+ * Below 1024 px the panel floats over the canvas behind a button; from there
+ * up it is always shown and there is no button. The width decides which, so a
+ * button that should be there and is not fails the case.
+ */
+async function showSidePanel(page: Page): Promise<void> {
+  if ((page.viewportSize()?.width ?? 1280) >= 1024) return;
+  await page.getByRole("button", { name: "Open panel" }).click();
+  await settle(page);
+}
+
 /** Place a device from the catalogue at a point on the canvas. */
-async function placeDevice(page: Page, name: string, dx: number, dy: number): Promise<void> {
+async function placeDevice(page: Page, name: string, at: { x: number; y: number }): Promise<void> {
   await page.getByRole("button", { name: "Add Device" }).click();
   await settle(page);
   await page.locator(".device-catalog-overlay input").first().fill(name);
@@ -38,18 +63,21 @@ async function placeDevice(page: Page, name: string, dx: number, dy: number): Pr
   await settle(page);
 
   const box = await logic.canvas(page).boundingBox();
-  await page.mouse.click(box!.x + dx, box!.y + dy);
+  await page.mouse.click(box!.x + at.x, box!.y + at.y);
   await settle(page);
+  // The cases below are about a sheet with something on it.
+  await expect.poll(() => logic.deviceCount(page)).toBeGreaterThan(0);
 }
 
 test.describe("Logic editor debug mode", () => {
   test.beforeEach(async ({ page }) => {
     await logic.goto(page);
-    await placeDevice(page, "VCC (High)", 300, 240);
+    await placeDevice(page, "VCC (High)", SOURCE);
   });
 
   test("offers step controls that run mode does not", async ({ page }) => {
     await logic.setMode(page, "Run");
+    await showSidePanel(page);
     await expect(page.getByText("Step Size (ticks)")).toBeHidden();
 
     await logic.setMode(page, "Debug");
@@ -61,6 +89,7 @@ test.describe("Logic editor debug mode", () => {
 
   test("offers a tick log that run mode does not", async ({ page }) => {
     await logic.setMode(page, "Run");
+    await showSidePanel(page);
     await expect(page.getByRole("button", { name: "Tick Log" })).toBeHidden();
 
     await logic.setMode(page, "Debug");
@@ -70,6 +99,7 @@ test.describe("Logic editor debug mode", () => {
 
   test("the tick log starts empty and invites a step", async ({ page }) => {
     await logic.setMode(page, "Debug");
+    await showSidePanel(page);
     await page.getByRole("button", { name: "Tick Log" }).click();
 
     await expect(page.getByText(/Step through ticks to see compute history/i)).toBeVisible();
@@ -79,10 +109,12 @@ test.describe("Logic editor debug mode", () => {
     // A buffer downstream of the source, wired to it. An entry is written for a
     // device whose compute produced outputs, so a source on its own — or a lamp
     // that produces none — logs nothing however many ticks are stepped.
-    await placeDevice(page, "Buffer", 520, 240);
-    await clickNearPin(page, { x: 300, y: 270 });
-    await clickNearPin(page, { x: 500, y: 240 });
+    await placeDevice(page, "Buffer", BUFFER);
+    await expect.poll(() => logic.deviceCount(page)).toBe(2);
+    await clickNearPin(page, SOURCE_PIN);
+    await clickNearPin(page, BUFFER_INPUT);
     await logic.setMode(page, "Debug");
+    await showSidePanel(page);
 
     // Step from the Debug tab; the log is on its own tab beside it.
     for (let i = 0; i < 4; i += 1) {
@@ -97,6 +129,7 @@ test.describe("Logic editor debug mode", () => {
 
   test("keeps the circuit when leaving debug mode again", async ({ page }) => {
     await logic.setMode(page, "Debug");
+    await showSidePanel(page);
     await page.getByRole("button", { name: /^Step/ }).click();
     await settle(page);
 
@@ -109,7 +142,7 @@ test.describe("Logic editor debug mode", () => {
 test.describe("Logic editor export", () => {
   test.beforeEach(async ({ page }) => {
     await logic.goto(page);
-    await placeDevice(page, "VCC (High)", 300, 240);
+    await placeDevice(page, "VCC (High)", SOURCE);
   });
 
   /** Open the export dialog and pick a format. */
