@@ -138,7 +138,7 @@ export function Page() {
       renderContent={() => (
         <>
           {hostedProblem && (
-            <p role="status" className="mb-4 rounded border border-retro-amber/40 bg-retro-amber/10 px-4 py-3 text-sm text-retro-amber">
+            <p role="status" className="mb-4 rounded border border-retro-amber/40 bg-retro-amber/10 px-4 py-3 text-sm text-retro-amber-text">
               The hosted projects could not be listed ({hostedProblem}). Projects you imported are still here.
             </p>
           )}

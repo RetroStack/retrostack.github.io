@@ -26,7 +26,7 @@ export function ProvenanceBadge({ provenance }: { provenance: SectionProvenance 
 
   return (
     <span
-      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] uppercase tracking-wider bg-retro-amber/15 text-retro-amber"
+      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] uppercase tracking-wider bg-retro-amber/15 text-retro-amber-text"
       title={`Not yet manually confirmed - ${provenance.confidence} confidence, from ${provenance.source}`}
     >
       Unconfirmed · {provenance.confidence} · {provenance.source}

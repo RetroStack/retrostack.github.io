@@ -1363,7 +1363,7 @@ export function Page() {
                             onClick={() => setOverlayMode("pixel")}
                             className={`px-3 py-1 rounded transition-colors touch-target ${
                               overlayMode === "pixel"
-                                ? "bg-retro-amber/20 text-retro-amber"
+                                ? "bg-retro-amber/20 text-retro-amber-text"
                                 : "text-gray-400 hover:text-retro-cyan"
                             }`}
                           >
@@ -1373,7 +1373,7 @@ export function Page() {
                             onClick={() => setOverlayMode("stretch")}
                             className={`px-3 py-1 rounded transition-colors touch-target ${
                               overlayMode === "stretch"
-                                ? "bg-retro-amber/20 text-retro-amber"
+                                ? "bg-retro-amber/20 text-retro-amber-text"
                                 : "text-gray-400 hover:text-retro-cyan"
                             }`}
                           >
@@ -1383,7 +1383,7 @@ export function Page() {
                             onClick={() => setOverlayMode("side-by-side")}
                             className={`px-3 py-1 rounded transition-colors touch-target ${
                               overlayMode === "side-by-side"
-                                ? "bg-retro-amber/20 text-retro-amber"
+                                ? "bg-retro-amber/20 text-retro-amber-text"
                                 : "text-gray-400 hover:text-retro-cyan"
                             }`}
                           >

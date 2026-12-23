@@ -166,8 +166,8 @@ export function DropdownChipButton({
 }: DropdownChipButtonProps) {
   const variantStyles = {
     amber: isSelected
-      ? "bg-retro-amber/40 text-retro-amber ring-1 ring-retro-amber"
-      : "bg-retro-amber/15 text-retro-amber hover:bg-retro-amber/30 hover:text-white",
+      ? "bg-retro-amber/40 text-retro-amber-text ring-1 ring-retro-amber"
+      : "bg-retro-amber/15 text-retro-amber-text hover:bg-retro-amber/30 hover:text-white",
     pink: isSelected
       ? "bg-retro-pink/40 text-retro-pink ring-1 ring-retro-pink"
       : "bg-retro-pink/15 text-retro-pink hover:bg-retro-pink/30 hover:text-white",

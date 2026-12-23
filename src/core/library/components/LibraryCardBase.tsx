@@ -90,7 +90,7 @@ export function LibraryCardBase<T extends LibraryItemBase>({
               {item.tags.map((tag, index) => (
                 <span
                   key={`tag-${index}`}
-                  className="px-1.5 py-0.5 bg-retro-amber/15 text-retro-amber/80 rounded text-[10px]"
+                  className="px-1.5 py-0.5 bg-retro-amber/15 text-retro-amber-text rounded text-[10px]"
                 >
                   {tag}
                 </span>
@@ -119,7 +119,7 @@ export function LibraryCardBase<T extends LibraryItemBase>({
                 e.stopPropagation();
                 onEdit();
               }}
-              className="px-2 py-1 text-xs bg-retro-amber/20 text-retro-amber rounded transition-all shadow-[0_0_8px_rgba(255,184,0,0.25)] hover:bg-retro-amber hover:text-retro-dark hover:shadow-[0_0_8px_var(--retro-amber),0_0_15px_var(--retro-amber),0_0_30px_var(--retro-amber)]"
+              className="px-2 py-1 text-xs bg-retro-amber/20 text-retro-amber-text rounded transition-all shadow-[0_0_8px_rgba(255,184,0,0.25)] hover:bg-retro-amber hover:text-retro-dark hover:shadow-[0_0_8px_var(--retro-amber),0_0_15px_var(--retro-amber),0_0_30px_var(--retro-amber)]"
             >
               {actionLabel}
             </button>

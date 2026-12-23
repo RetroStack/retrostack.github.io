@@ -57,7 +57,7 @@ export function NetSummary({ loaded, item, report, onShowSheet }: { loaded: Load
         </div>
       )}
       {issues.map((issue, i) => (
-        <p key={i} role="status" className="rounded border border-retro-amber/40 bg-retro-amber/10 px-2 py-1 text-retro-amber print:border-amber-700 print:bg-amber-50 print:text-amber-900">
+        <p key={i} role="status" className="rounded border border-retro-amber/40 bg-retro-amber/10 px-2 py-1 text-retro-amber-text print:border-amber-700 print:bg-amber-50 print:text-amber-900">
           {issue.kind === "split" ? (
             <>
               The board splits schematic net <NetName name={issue.net} /> over {issue.parts.length} board nets:{" "}

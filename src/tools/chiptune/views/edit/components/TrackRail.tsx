@@ -131,7 +131,7 @@ export function TrackRail({
                     label="S"
                     title={track.soloed ? "Unsolo" : "Solo"}
                     active={track.soloed}
-                    activeClass="bg-retro-amber/20 text-retro-amber"
+                    activeClass="bg-retro-amber/20 text-retro-amber-text"
                     disabled={disabled}
                     onClick={() => onToggleSolo(track.id)}
                   />

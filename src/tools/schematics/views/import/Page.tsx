@@ -94,7 +94,7 @@ export function Page(options: Omit<UseProjectImportOptions, "onImported"> = {}) 
               Choose a folder
             </Button>
           </div>
-          {folderDropped && <p className="mt-3 text-xs text-retro-amber">A dropped folder cannot be read here; use Choose a folder.</p>}
+          {folderDropped && <p className="mt-3 text-xs text-retro-amber-text">A dropped folder cannot be read here; use Choose a folder.</p>}
         </section>
 
         {/* Why the two buttons are disabled. This was told to agents only; a person saw the buttons and no reason. */}
@@ -141,7 +141,7 @@ export function Page(options: Omit<UseProjectImportOptions, "onImported"> = {}) 
             <h2 className="text-sm font-medium text-text-primary">
               Saved as {state.node.name} in {PROJECTS_FOLDER}. The import noted:
             </h2>
-            <ul className="list-inside list-disc text-xs text-retro-amber">
+            <ul className="list-inside list-disc text-xs text-retro-amber-text">
               {lines.map((line) => (
                 <li key={line}>{line}</li>
               ))}

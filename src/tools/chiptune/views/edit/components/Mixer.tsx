@@ -145,7 +145,7 @@ function TrackStrip({
           aria-pressed={track.soloed}
           className={`w-6 h-6 rounded text-[10px] font-mono transition-colors disabled:opacity-40 ${
             track.soloed
-              ? "bg-retro-amber/20 text-retro-amber"
+              ? "bg-retro-amber/20 text-retro-amber-text"
               : "text-gray-500 hover:text-gray-300 hover:bg-retro-purple/30"
           }`}
           title={track.soloed ? "Unsolo" : "Solo"}

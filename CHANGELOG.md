@@ -1788,6 +1788,13 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Small amber and violet text can be read in the light theme. Badges,
+  notes and active buttons that put the amber accent on its own tint
+  measured 2.44:1 there (the "Unconfirmed" badge on every part page,
+  the read-only badge of every editor, library tags, KiCad import
+  notes); they now use the weight of amber made for text, and small
+  violet text the weight of violet. 57 places; the dark theme's amber
+  is unchanged, its small violet text is a little lighter.
 - Files: a search with more than 200 matches says "Showing 200 of N."
   and "Show more" lists the next 200. It said "N matches" over a list
   cut at 200, with no way to the rest.

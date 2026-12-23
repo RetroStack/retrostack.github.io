@@ -222,7 +222,7 @@ export function ToolContent({
         case "pink":
           return "bg-retro-pink/20 text-retro-pink";
         case "amber":
-          return "bg-retro-amber/20 text-retro-amber";
+          return "bg-retro-amber/20 text-retro-amber-text";
         default:
           return "bg-retro-cyan/20 text-retro-cyan";
       }

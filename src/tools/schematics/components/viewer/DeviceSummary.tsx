@@ -43,7 +43,7 @@ export function DeviceSummary({ loaded, reference, device, report, onShowSheet }
         </div>
       )}
       {warning && (
-        <p role="status" className="rounded border border-retro-amber/40 bg-retro-amber/10 px-2 py-1 text-retro-amber print:bg-amber-50 print:text-amber-900">
+        <p role="status" className="rounded border border-retro-amber/40 bg-retro-amber/10 px-2 py-1 text-retro-amber-text print:bg-amber-50 print:text-amber-900">
           {warning}
         </p>
       )}

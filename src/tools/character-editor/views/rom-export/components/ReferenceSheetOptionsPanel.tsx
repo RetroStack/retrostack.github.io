@@ -95,7 +95,7 @@ export function ReferenceSheetOptionsPanel({ wizard }: ReferenceSheetOptionsPane
             }
             className={`flex-1 px-4 py-3 rounded-lg border-2 transition-colors ${
               sheetOptions.outputFormat === "png"
-                ? "border-retro-violet bg-retro-violet/10 text-retro-violet"
+                ? "border-retro-violet bg-retro-violet/10 text-retro-violet-text"
                 : "border-retro-grid/30 text-gray-400 hover:border-retro-grid/50"
             }`}
           >
@@ -110,7 +110,7 @@ export function ReferenceSheetOptionsPanel({ wizard }: ReferenceSheetOptionsPane
             }
             className={`flex-1 px-4 py-3 rounded-lg border-2 transition-colors ${
               sheetOptions.outputFormat === "pdf"
-                ? "border-retro-violet bg-retro-violet/10 text-retro-violet"
+                ? "border-retro-violet bg-retro-violet/10 text-retro-violet-text"
                 : "border-retro-grid/30 text-gray-400 hover:border-retro-grid/50"
             }`}
           >

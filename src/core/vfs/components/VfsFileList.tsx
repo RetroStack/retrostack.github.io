@@ -140,7 +140,7 @@ function VfsRowBadges({ node }: { node: VfsNode }) {
         </span>
       )}
       {node.readOnly && (
-        <span className="text-retro-violet rounded bg-white/5 px-1.5 py-0.5 text-[0.625rem] tracking-wide uppercase">
+        <span className="text-retro-violet-text rounded bg-white/5 px-1.5 py-0.5 text-[0.625rem] tracking-wide uppercase">
           Built-in
         </span>
       )}

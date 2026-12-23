@@ -127,9 +127,9 @@ function getOriginColorClass(origin: string): string {
     case "created":
       return "bg-retro-pink/20 text-retro-pink";
     case "character-editor":
-      return "bg-retro-violet/20 text-retro-violet";
+      return "bg-retro-violet/20 text-retro-violet-text";
     case "shared":
-      return "bg-retro-amber/20 text-retro-amber";
+      return "bg-retro-amber/20 text-retro-amber-text";
     default:
       return "bg-retro-grid/30 text-gray-400";
   }
@@ -349,7 +349,7 @@ export function LibraryCard({
 
             {/* Built-in badge */}
             {itemMeta.isBuiltIn && (
-              <span className="px-1.5 py-0.5 bg-retro-amber/20 text-retro-amber rounded">Built-in</span>
+              <span className="px-1.5 py-0.5 bg-retro-amber/20 text-retro-amber-text rounded">Built-in</span>
             )}
 
             {/* Character Editor link icon - clickable */}
@@ -359,7 +359,7 @@ export function LibraryCard({
                   e.stopPropagation();
                   onOpenInCharacterEditor();
                 }}
-                className="text-retro-violet hover:text-retro-pink transition-colors"
+                className="text-retro-violet-text hover:text-retro-pink transition-colors"
                 title="Open in Character Editor"
               >
                 <CharacterRomLinkIcon className="w-3.5 h-3.5" />

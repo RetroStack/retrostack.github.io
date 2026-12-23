@@ -295,7 +295,7 @@ export function ResponsiveToolbar({
                       ? "text-gray-600 cursor-not-allowed"
                       : item.active
                       ? item.activeVariant === "amber"
-                        ? "text-retro-amber bg-retro-amber/20"
+                        ? "text-retro-amber-text bg-retro-amber/20"
                         : "text-retro-cyan bg-retro-purple/40"
                       : "text-gray-300 hover:text-retro-cyan hover:bg-retro-purple/30"
                   }

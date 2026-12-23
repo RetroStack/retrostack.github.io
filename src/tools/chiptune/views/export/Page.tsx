@@ -396,7 +396,7 @@ function VgmCoverageNotice({ coverage }: { coverage: VgmCoverageState }) {
       </p>
 
       {coverage.excluded.length > 0 && (
-        <div className="rounded border border-retro-amber/40 bg-retro-amber/10 px-3 py-2 text-retro-amber">
+        <div className="rounded border border-retro-amber/40 bg-retro-amber/10 px-3 py-2 text-retro-amber-text">
           <p className="mb-1">Not in the VGM:</p>
           <ul className="list-disc list-inside">
             {coverage.excluded.map((entry) => (

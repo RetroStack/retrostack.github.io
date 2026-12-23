@@ -165,7 +165,7 @@ export function Page() {
         )}
 
         {issues.length > 0 && (
-          <div className="rounded border border-retro-amber/40 bg-retro-amber/10 px-4 py-3 text-xs text-retro-amber">
+          <div className="rounded border border-retro-amber/40 bg-retro-amber/10 px-4 py-3 text-xs text-retro-amber-text">
             <p className="mb-1">The file needed repairing before it could be opened:</p>
             <ul className="list-disc list-inside">
               {issues.map((issue) => (
@@ -188,7 +188,7 @@ export function Page() {
                     toast.error("Could not save that song");
                   });
                 }}
-                className="mt-3 px-3 py-1 rounded bg-retro-amber/20 hover:bg-retro-amber/30 text-retro-amber border border-retro-amber/40"
+                className="mt-3 px-3 py-1 rounded bg-retro-amber/20 hover:bg-retro-amber/30 text-retro-amber-text border border-retro-amber/40"
               >
                 Open it anyway
               </button>

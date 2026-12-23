@@ -89,11 +89,11 @@ function getFormatColorClasses(color: "cyan" | "pink" | "amber" | "violet", isSe
       ? "border-retro-pink bg-retro-pink/10 text-retro-pink"
       : "border-retro-grid/30 text-retro-pink/70 hover:border-retro-pink/50",
     amber: isSelected
-      ? "border-retro-amber bg-retro-amber/10 text-retro-amber"
-      : "border-retro-grid/30 text-retro-amber/70 hover:border-retro-amber/50",
+      ? "border-retro-amber bg-retro-amber/10 text-retro-amber-text"
+      : "border-retro-grid/30 text-retro-amber-text/70 hover:border-retro-amber/50",
     violet: isSelected
-      ? "border-retro-violet bg-retro-violet/10 text-retro-violet"
-      : "border-retro-grid/30 text-retro-violet/70 hover:border-retro-violet/50",
+      ? "border-retro-violet bg-retro-violet/10 text-retro-violet-text"
+      : "border-retro-grid/30 text-retro-violet-text/70 hover:border-retro-violet/50",
   };
   return colors[color];
 }

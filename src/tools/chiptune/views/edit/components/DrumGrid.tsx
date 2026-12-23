@@ -91,7 +91,7 @@ export function DrumGrid({ pattern, tempo, chip, readOnly, onAddNote, onEraseNot
       </div>
 
       {stranded.length > 0 && (
-        <p className="mt-4 max-w-md rounded border border-retro-amber/40 bg-retro-amber/10 px-3 py-2 text-xs text-retro-amber">
+        <p className="mt-4 max-w-md rounded border border-retro-amber/40 bg-retro-amber/10 px-3 py-2 text-xs text-retro-amber-text">
           {stranded.length} note{stranded.length === 1 ? "" : "s"} in this pattern {stranded.length === 1 ? "is" : "are"}{" "}
           not on a drum sound, so {stranded.length === 1 ? "it is" : "they are"} not shown here. Switch back to the
           piano roll to see {stranded.length === 1 ? "it" : "them"} — nothing has been lost.

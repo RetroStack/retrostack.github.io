@@ -135,7 +135,7 @@ function FillModeToggle({ fillMode, onFillModeChange, disabled, tooltipPosition 
           p-2.5 rounded transition-all duration-150 touch-target
           ${
             isFilled
-              ? "bg-retro-amber/20 text-retro-amber border border-retro-amber/50"
+              ? "bg-retro-amber/20 text-retro-amber-text border border-retro-amber/50"
               : "text-gray-400 hover:text-white hover:bg-gray-700/50 border border-transparent"
           }
           ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
@@ -319,7 +319,7 @@ export function DrawingToolbar({
                       w-5 h-5 rounded text-xs font-mono transition-all duration-150
                       ${
                         brushSize === size
-                          ? "bg-retro-amber/20 text-retro-amber border border-retro-amber/50"
+                          ? "bg-retro-amber/20 text-retro-amber-text border border-retro-amber/50"
                           : "text-gray-400 hover:text-white hover:bg-gray-700/50 border border-transparent"
                       }
                       ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}

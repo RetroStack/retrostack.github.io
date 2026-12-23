@@ -40,7 +40,9 @@ describe("ReadOnlyBadge", () => {
     render(<ReadOnlyBadge />);
     const badge = screen.getByText("Read-only");
     expect(badge).toHaveClass("bg-retro-amber/20");
-    expect(badge).toHaveClass("text-retro-amber");
+    // The weight of amber made to be read on its own tint: the accent itself is 2:1 there in the light theme.
+    expect(badge).toHaveClass("text-retro-amber-text");
+    expect(badge).not.toHaveClass("text-retro-amber");
     expect(badge).toHaveClass("border-retro-amber/30");
   });
 });

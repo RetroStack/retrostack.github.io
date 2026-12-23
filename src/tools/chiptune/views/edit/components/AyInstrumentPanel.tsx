@@ -133,7 +133,7 @@ export function AyInstrumentPanel({ instrument, onChange, readOnly = false }: Ay
                     onClick={() => update({ hardwareEnvelope: { ...envelope, shape: shape.value } })}
                     className={`px-1 py-1.5 rounded border font-mono text-[11px] transition-colors disabled:opacity-40 ${
                       envelope.shape === shape.value
-                        ? "border-retro-amber bg-retro-amber/15 text-retro-amber"
+                        ? "border-retro-amber bg-retro-amber/15 text-retro-amber-text"
                         : "border-retro-grid/30 text-gray-400 hover:border-retro-grid/60 hover:bg-retro-purple/30"
                     }`}
                   >
@@ -235,7 +235,7 @@ export function Row({ label, children }: { label: string; children: React.ReactN
 /** Chip-wide registers are the surprise the piano roll cannot show. */
 export function SharedWarning({ children }: { children: React.ReactNode }) {
   return (
-    <p className="rounded border border-retro-amber/30 bg-retro-amber/10 px-2 py-1.5 text-[10px] text-retro-amber/90">
+    <p className="rounded border border-retro-amber/30 bg-retro-amber/10 px-2 py-1.5 text-[10px] text-retro-amber-text/90">
       {children}
     </p>
   );

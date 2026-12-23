@@ -325,7 +325,7 @@ export function SnapshotsModal({
             </div>
           ) : (
             <div className="mb-4 p-4 rounded border border-retro-violet/30 bg-retro-violet/5">
-              <h3 className="text-sm font-medium text-retro-violet mb-3">New Snapshot</h3>
+              <h3 className="text-sm font-medium text-retro-violet-text mb-3">New Snapshot</h3>
               <NewSnapshotForm onSubmit={handleCreate} onCancel={() => setShowNewForm(false)} disabled={isCreating} />
             </div>
           )}

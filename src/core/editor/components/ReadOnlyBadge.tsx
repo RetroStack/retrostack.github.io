@@ -28,7 +28,7 @@ export function ReadOnlyBadge({
 }: ReadOnlyBadgeProps) {
   return (
     <span
-      className={`flex-shrink-0 text-xs px-2 py-0.5 rounded bg-retro-amber/20 text-retro-amber border border-retro-amber/30 ${className}`}
+      className={`flex-shrink-0 text-xs px-2 py-0.5 rounded bg-retro-amber/20 text-retro-amber-text border border-retro-amber/30 ${className}`}
       title={tooltip}
     >
       {label}

@@ -260,14 +260,14 @@ Examples:
                 </p>
                 <ul className="list-disc list-inside space-y-0.5 text-gray-600">
                   <li>
-                    Hex: <code className="text-retro-violet">0x00</code>, <code className="text-retro-violet">$FF</code>
+                    Hex: <code className="text-retro-violet-text">0x00</code>, <code className="text-retro-violet-text">$FF</code>
                   </li>
                   <li>
-                    Decimal: <code className="text-retro-violet">0</code>,{" "}
-                    <code className="text-retro-violet">255</code>
+                    Decimal: <code className="text-retro-violet-text">0</code>,{" "}
+                    <code className="text-retro-violet-text">255</code>
                   </li>
                   <li>
-                    Binary: <code className="text-retro-violet">0b00000000</code>
+                    Binary: <code className="text-retro-violet-text">0b00000000</code>
                   </li>
                 </ul>
               </div>

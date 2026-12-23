@@ -158,7 +158,7 @@ export function PngOptionsPanel({ wizard }: PngOptionsPanelProps) {
               onClick={() => handleMultiRomOutputChange("combined")}
               className={`w-full px-3 py-2 rounded-lg border-2 text-left transition-colors ${
                 formatOptions.multiRomOutput === "combined"
-                  ? "border-retro-amber bg-retro-amber/10 text-retro-amber"
+                  ? "border-retro-amber bg-retro-amber/10 text-retro-amber-text"
                   : "border-retro-grid/30 text-gray-400 hover:border-retro-grid/50"
               }`}
             >
@@ -169,7 +169,7 @@ export function PngOptionsPanel({ wizard }: PngOptionsPanelProps) {
               onClick={() => handleMultiRomOutputChange("separate-zip")}
               className={`w-full px-3 py-2 rounded-lg border-2 text-left transition-colors ${
                 formatOptions.multiRomOutput === "separate-zip"
-                  ? "border-retro-amber bg-retro-amber/10 text-retro-amber"
+                  ? "border-retro-amber bg-retro-amber/10 text-retro-amber-text"
                   : "border-retro-grid/30 text-gray-400 hover:border-retro-grid/50"
               }`}
             >

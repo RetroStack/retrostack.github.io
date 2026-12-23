@@ -46,7 +46,7 @@ export interface ToolbarButtonProps {
 function getActiveClasses(color: ToolbarActiveColor): string {
   switch (color) {
     case "amber":
-      return "bg-retro-amber/20 text-retro-amber border border-retro-amber/50 shadow-sm shadow-retro-amber/20";
+      return "bg-retro-amber/20 text-retro-amber-text border border-retro-amber/50 shadow-sm shadow-retro-amber/20";
     case "pink":
       return "bg-retro-pink/20 text-retro-pink border border-retro-pink/50 shadow-sm shadow-retro-pink/20";
     case "cyan":

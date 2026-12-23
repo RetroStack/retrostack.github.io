@@ -33,7 +33,7 @@ export function AnnotationCard({
         <span className="text-text-muted">{KIND_LABELS[annotation.kind]}</span>
         <h3 className="font-medium text-text-primary">{annotation.title}</h3>
         {annotation.date && <span className="text-text-muted">{annotation.date}</span>}
-        {synthetic && <span className="rounded bg-retro-amber/20 px-1 text-retro-amber">synthetic</span>}
+        {synthetic && <span className="rounded bg-retro-amber/20 px-1 text-retro-amber-text">synthetic</span>}
       </header>
       {annotation.text && <p className="whitespace-pre-line text-text-secondary">{annotation.text}</p>}
       <div className="flex flex-wrap gap-1">

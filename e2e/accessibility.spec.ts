@@ -137,6 +137,19 @@ const CONTRAST_TARGETS = [
   { path: "/tools/schematics/trs80-model-i-g-e1?mark=suspect:Z19", text: "Suspect" },
   { path: "/systems/computers/trs80-model-i", text: "Preferred" },
   { path: "/systems/computers/trs80-model-i", text: "Released" },
+
+  /*
+   * Small amber and violet text that used the accent itself, where the theme
+   * has a weight of each made to be read. The accents are mid-tones: fine as a
+   * border or a fill, and under 4.5:1 as small text on their own tint. The
+   * badge on every section of every part page, the read-only badge of every
+   * editor, a library card's tag and the home page's category label stand
+   * for the rest.
+   */
+  { path: "/", text: "Computers", was: { dark: 4.26 } },
+  { path: "/resources/components/2764", text: "Unconfirmed · medium · unified_ic_catalog.json", was: { light: 2.44 } },
+  { path: "/tools/chiptune-studio/edit?id=builtin-blip-test", text: "Built-in" },
+  { path: "/tools/chiptune-studio", text: "example" },
 ] as const;
 
 /** Runs in the page: the composited contrast ratio for the first exact match. */

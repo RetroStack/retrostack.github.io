@@ -163,7 +163,7 @@ export function PatternToolbar({
             : `Round notes to what fits ${harmonyLabel}`
         }
         className={`px-2 py-1 rounded text-[10px] transition-colors disabled:opacity-40 touch-target ${
-          snapToKey ? "bg-retro-amber/20 text-retro-amber" : "text-gray-400 hover:bg-retro-purple/30"
+          snapToKey ? "bg-retro-amber/20 text-retro-amber-text" : "text-gray-400 hover:bg-retro-purple/30"
         }`}
       >
         In key{harmonyLabel ? ` · ${harmonyLabel}` : ""}

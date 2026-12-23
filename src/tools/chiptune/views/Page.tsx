@@ -207,7 +207,7 @@ export function Page() {
           {storageBackend === "localstorage" && (
             <p
               role="status"
-              className="mb-4 rounded border border-retro-amber/40 bg-retro-amber/10 px-4 py-3 text-sm text-retro-amber"
+              className="mb-4 rounded border border-retro-amber/40 bg-retro-amber/10 px-4 py-3 text-sm text-retro-amber-text"
             >
               This browser is not providing IndexedDB, so songs are kept in localStorage. They stay on this device but
               are not moved into the database if it becomes available later.

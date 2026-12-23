@@ -71,7 +71,7 @@ export function SystemsPreview() {
               </div>
 
               {/* Category */}
-              <span className="text-[10px] sm:text-xs text-retro-violet uppercase tracking-wider">
+              <span className="text-[10px] sm:text-xs text-retro-violet-text uppercase tracking-wider">
                 {system.category}
               </span>
 

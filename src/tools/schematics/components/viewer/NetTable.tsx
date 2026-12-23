@@ -50,7 +50,7 @@ export function NetTable({ loaded, report, onLocate, marked }: { loaded: LoadedP
                   ) : (
                     <Fragment>
                       <NetName name={loaded.board?.nets[row.pcbNet!]?.name ?? ""} />
-                      {differs.has(row) && <span className="ml-1 text-retro-amber print:text-amber-700">differs</span>}
+                      {differs.has(row) && <span className="ml-1 text-retro-amber-text print:text-amber-700">differs</span>}
                     </Fragment>
                   )}
                 </td>

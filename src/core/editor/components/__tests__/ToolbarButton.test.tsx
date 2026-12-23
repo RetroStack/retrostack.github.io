@@ -171,7 +171,7 @@ describe("ToolbarButton", () => {
     it("applies amber active color styles (default)", () => {
       render(<ToolbarButton {...defaultProps} active activeColor="amber" />);
       const button = screen.getByRole("button");
-      expect(button).toHaveClass("text-retro-amber");
+      expect(button).toHaveClass("text-retro-amber-text");
       expect(button).toHaveClass("bg-retro-amber/20");
     });
 
@@ -185,7 +185,7 @@ describe("ToolbarButton", () => {
     it("defaults to amber when active with no color specified", () => {
       render(<ToolbarButton {...defaultProps} active />);
       const button = screen.getByRole("button");
-      expect(button).toHaveClass("text-retro-amber");
+      expect(button).toHaveClass("text-retro-amber-text");
       expect(button).toHaveClass("bg-retro-amber/20");
     });
   });

@@ -312,7 +312,7 @@ export function Page() {
                 </button>
                 <button
                   onClick={selectFiltered}
-                  className="px-3 py-1.5 text-xs bg-retro-violet/20 text-retro-violet rounded hover:bg-retro-violet/30 transition-colors"
+                  className="px-3 py-1.5 text-xs bg-retro-violet/20 text-retro-violet-text rounded hover:bg-retro-violet/30 transition-colors"
                   title="Add all filtered items to selection"
                 >
                   Add Filtered
@@ -330,7 +330,7 @@ export function Page() {
               <button
                 onClick={handleExport}
                 disabled={selectedIds.size === 0 || exporting}
-                className="px-4 py-2 text-sm bg-retro-amber/20 text-retro-amber rounded transition-all shadow-[0_0_8px_rgba(255,184,0,0.25)] hover:bg-retro-amber hover:text-retro-dark hover:shadow-[0_0_8px_var(--retro-amber),0_0_15px_var(--retro-amber),0_0_30px_var(--retro-amber)] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-retro-amber/20 disabled:hover:text-retro-amber disabled:hover:shadow-[0_0_8px_rgba(255,184,0,0.25)]"
+                className="px-4 py-2 text-sm bg-retro-amber/20 text-retro-amber-text rounded transition-all shadow-[0_0_8px_rgba(255,184,0,0.25)] hover:bg-retro-amber hover:text-retro-dark hover:shadow-[0_0_8px_var(--retro-amber),0_0_15px_var(--retro-amber),0_0_30px_var(--retro-amber)] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-retro-amber/20 disabled:hover:text-retro-amber disabled:hover:shadow-[0_0_8px_rgba(255,184,0,0.25)]"
               >
                 {exporting ? "Exporting..." : `Export ${selectedIds.size > 0 ? `(${selectedIds.size})` : ""}`}
               </button>
