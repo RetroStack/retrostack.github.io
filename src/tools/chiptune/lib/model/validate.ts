@@ -306,6 +306,10 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 function giveOwnIds(items: ReadonlyArray<{ id: string }>, path: string, what: string, issues: ValidationIssue[]): void {
   const used = new Set(items.map((item) => item.id));
   const seen = new Set<string>();
+  // The number to try next for each id that repeats. A file can repeat one id
+  // as often as it likes; looking from 2 again each time was quadratic, and a
+  // few hundred thousand notes with one id froze the tab.
+  const nextCopy = new Map<string, number>();
   let renamed = 0;
 
   for (const item of items) {
@@ -313,9 +317,11 @@ function giveOwnIds(items: ReadonlyArray<{ id: string }>, path: string, what: st
       seen.add(item.id);
       continue;
     }
-    let copy = 2;
-    while (used.has(`${item.id}-${copy}`)) copy++;
-    item.id = `${item.id}-${copy}`;
+    const repeated = item.id;
+    let copy = nextCopy.get(repeated) ?? 2;
+    while (used.has(`${repeated}-${copy}`)) copy++;
+    nextCopy.set(repeated, copy + 1);
+    item.id = `${repeated}-${copy}`;
     used.add(item.id);
     seen.add(item.id);
     renamed++;

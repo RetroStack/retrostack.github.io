@@ -189,6 +189,32 @@ describe("ids a song file repeats", () => {
     expect(new Set(song!.patterns.a.notes.map((entry) => entry.id)).size).toBe(3);
   });
 
+  /*
+   * A file can repeat one id as often as it likes. Looking for a free number
+   * from 2 again for every repeat made that quadratic: a few hundred thousand
+   * notes with one id, which a file of a few megabytes holds, froze the tab.
+   * The search now goes on from where the last one for that id stopped.
+   */
+  it("renames a great many repeats of one id in time that grows with their number, not its square", () => {
+    const COUNT = 200_000;
+    const notes = Array.from({ length: COUNT }, (_, index) => note("n", index % 16));
+    const started = performance.now();
+
+    const { song, issues } = read({ patterns: { a: pattern(notes) } });
+
+    // Quadratic, this is twenty thousand million lookups: minutes. Linear, well under a second.
+    expect(performance.now() - started).toBeLessThan(5000);
+    const ids = new Set(song!.patterns.a.notes.map((entry) => entry.id));
+    expect(ids.size).toBe(COUNT);
+    expect(about(issues, "patterns.a.notes")).toEqual([`${COUNT - 1} notes repeated an id used before, and were given new ones.`]);
+  });
+
+  it("still finds a free number where the file has taken the first ones itself", () => {
+    const { song } = read({ patterns: { a: pattern([note("n", 0), note("n-2", 1), note("n-3", 2), note("n", 3), note("n", 4), note("n", 5)]) } });
+
+    expect(song!.patterns.a.notes.map((entry) => entry.id)).toEqual(["n", "n-2", "n-3", "n-4", "n-5", "n-6"]);
+  });
+
   it("says nothing about a song whose ids are all its own", () => {
     const { issues } = read({ patterns: { a: pattern([note("n", 0), note("m", 4)]) }, tracks: [track("t", [clip("c", 0)]), track("u")] });
 
