@@ -13,7 +13,7 @@
  */
 
 import { createStore, type StoreApi } from "zustand/vanilla";
-import { runTurn, type AssistantEnvironment, type TurnEvent, type TurnStep } from "@/core/agent/assistant/lib/assistantLoop";
+import { MAX_CALLS, runTurn, type AssistantEnvironment, type TurnEvent, type TurnStep } from "@/core/agent/assistant/lib/assistantLoop";
 import { checkStorage, type GpuReport } from "@/core/agent/assistant/lib/capabilities";
 import type { LlmClient } from "@/core/agent/assistant/lib/llmClient";
 import { LlmError } from "@/core/agent/assistant/lib/llmError";
@@ -22,6 +22,7 @@ import type { TranscriptEntry } from "@/core/agent/assistant/lib/prompt";
 import type { LlmErrorCode } from "@/core/agent/assistant/lib/protocol";
 import type { AgentResult } from "@/core/agent/lib/registry";
 import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
+import { formatCount } from "@/core/lib/utils/formatting";
 import { CORE_STORAGE_KEY_ASSISTANT_DOWNLOADED, CORE_STORAGE_KEY_ASSISTANT_MODEL } from "@/core/lib/storage/keys";
 
 export type ModelStatus =
@@ -138,7 +139,7 @@ export function createAssistantStore(deps: AssistantDeps): StoreApi<AssistantSta
             id: nextId++,
             kind: "notice",
             tone: "info",
-            text: event.reason === "calls" ? "Stopped after ten tool calls." : "Stopped calling tools: their results fill the model's memory.",
+            text: event.reason === "calls" ? `Stopped after ${formatCount(MAX_CALLS, "tool call")}.` : "Stopped calling tools: their results fill the model's memory.",
           });
           break;
         case "delta":

@@ -2449,6 +2449,14 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 10 - Shared foundations
 
+- One of a thing is said in the singular. An agent tool's input was
+  refused with "must be at least 1 characters" (113 of the site's
+  string fields ask for at least one), a list with "at least 1
+  items", and a library filtered down from one entry read "Showing 0
+  of 1 songs". A shared `formatCount` words them, and the relative
+  times and the bulk delete question use it too. The assistant's
+  "stopped after ten tool calls" notice and two tool descriptions take
+  their numbers from the limits themselves instead of restating them.
 - A shared `TextInput`, and `textInputClasses` for a text area or a
   field that sizes itself another way. The same class string was
   written out at twenty-one fields and in two private constants; all

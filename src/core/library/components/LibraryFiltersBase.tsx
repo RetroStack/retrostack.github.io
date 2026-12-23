@@ -19,6 +19,7 @@ import { SortControls } from "@/core/library/components/SortControls";
 import { SelectionModeControls } from "@/core/library/components/SelectionModeControls";
 import { ViewModeToggle } from "@/core/library/components/ViewModeToggle";
 import type { SortDirection, ViewMode } from "@/core/lib/filters/types";
+import { formatCount } from "@/core/lib/utils/formatting";
 
 /**
  * Generic pagination result interface
@@ -287,8 +288,8 @@ export function LibraryFiltersBase<TSortField extends string = string>({
         <div className="flex items-center gap-3">
           <span>
             {showFilteredCount && filteredCount !== undefined
-              ? `Showing ${filteredCount} of ${totalCount} ${itemLabel}`
-              : `${totalCount} ${totalCount !== 1 ? itemLabel : itemLabelSingular}`}
+              ? `Showing ${filteredCount} of ${formatCount(totalCount, itemLabelSingular, itemLabel)}`
+              : formatCount(totalCount, itemLabelSingular, itemLabel)}
           </span>
         </div>
 

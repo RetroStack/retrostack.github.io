@@ -29,7 +29,7 @@ export function fileArgument(description: string) {
   return s.object(
     {
       name: s.string({ description: "File name; its extension picks the format where that matters", minLength: 1, maxLength: 255 }),
-      base64: s.string({ description: "The file's bytes, base64-encoded (up to 16 MB)" }),
+      base64: s.string({ description: `The file's bytes, base64-encoded (up to ${MAX_FILE_INPUT_BYTES / 1024 / 1024} MB)` }),
       text: s.string({ description: "The file's contents, for text formats" }),
       path: s.string({ description: "A file in the site's Files, such as /Character ROMs/font.bin", minLength: 1 }),
     },
@@ -52,7 +52,7 @@ export const pageArguments = {
 
 /** Asks for a file result through the browser's download rather than inline. */
 export const downloadArgument = s.boolean({
-  description: "Save the file through the browser's download instead of returning it (needed above 64 KB)",
+  description: `Save the file through the browser's download instead of returning it (needed above ${MAX_INLINE_BYTES / 1024} KB)`,
 });
 
 const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;

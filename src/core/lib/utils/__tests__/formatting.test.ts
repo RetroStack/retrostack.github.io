@@ -8,6 +8,7 @@ import {
   formatRelativeTime,
   formatDateWithTime,
   formatTimestamp,
+  formatCount,
 } from "../formatting";
 
 describe("formatFileSize", () => {
@@ -166,5 +167,30 @@ describe("formatTimestamp", () => {
 
     expect(typeof result).toBe("string");
     expect(result.length).toBeGreaterThan(0);
+  });
+});
+
+describe("formatCount", () => {
+  it("says one of a thing in the singular", () => {
+    // "must be at least 1 characters", "Showing 0 of 1 songs".
+    expect(formatCount(1, "character")).toBe("1 character");
+    expect(formatCount(1, "song")).toBe("1 song");
+  });
+
+  it("says none, and several, in the plural", () => {
+    expect(formatCount(0, "item")).toBe("0 items");
+    expect(formatCount(2, "item")).toBe("2 items");
+    expect(formatCount(1500, "byte")).toBe("1500 bytes");
+  });
+
+  it("takes a plural that is not the singular with an s", () => {
+    expect(formatCount(1, "entry", "entries")).toBe("1 entry");
+    expect(formatCount(3, "entry", "entries")).toBe("3 entries");
+    expect(formatCount(2, "character set", "character sets")).toBe("2 character sets");
+  });
+
+  it("says a fraction and a negative number in the plural", () => {
+    expect(formatCount(0.5, "bar")).toBe("0.5 bars");
+    expect(formatCount(-1, "step")).toBe("-1 steps");
   });
 });

@@ -120,6 +120,11 @@ describe("validate", () => {
     const name = s.string({ minLength: 2, maxLength: 3 });
     expect(validate(name, "a")).toEqual([{ path: "", message: "must be at least 2 characters" }]);
     expect(validate(name, "abcd")).toEqual([{ path: "", message: "must be at most 3 characters" }]);
+    expect(validate({ type: "string", minLength: 1 }, "")).toEqual([{ path: "", message: "must be at least 1 character" }]);
+    expect(validate({ type: "string", maxLength: 1 }, "ab")).toEqual([{ path: "", message: "must be at most 1 character" }]);
+    expect(validate({ type: "array", items: { type: "boolean" }, maxItems: 1 }, [true, false])).toEqual([
+      { path: "", message: "must have at most 1 item" },
+    ]);
     expect(validate(name, "abc")).toEqual([]);
   });
 
@@ -132,7 +137,8 @@ describe("validate", () => {
 
   it("checks array length at both ends", () => {
     const list = s.array(s.boolean(), { minItems: 1, maxItems: 2 });
-    expect(validate(list, [])).toEqual([{ path: "", message: "must have at least 1 items" }]);
+    // One of a thing is singular: 113 of the site's string fields say "at least 1".
+    expect(validate(list, [])).toEqual([{ path: "", message: "must have at least 1 item" }]);
     expect(validate(list, [true, false, true])).toEqual([{ path: "", message: "must have at most 2 items" }]);
   });
 

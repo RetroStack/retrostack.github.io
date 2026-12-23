@@ -453,6 +453,13 @@ describe("LibraryFiltersBase", () => {
 
     expect(screen.getByText("Showing 4 of 10 documents")).toBeInTheDocument();
   });
+
+  it("says one of a thing in the singular there too", () => {
+    // "Showing 0 of 1 songs".
+    mount({ totalCount: 1, filteredCount: 0, searchQuery: "zz", itemLabel: "songs", itemLabelSingular: "song" });
+
+    expect(screen.getByText("Showing 0 of 1 song")).toBeInTheDocument();
+  });
 });
 
 describe("PaginationControls", () => {

@@ -21,6 +21,8 @@
  * @module core/agent/lib/schema
  */
 
+import { formatCount } from "@/core/lib/utils/formatting";
+
 declare const INPUT: unique symbol;
 
 /** Carries the TypeScript type of the value a schema accepts. Never set at runtime. */
@@ -162,10 +164,10 @@ export function validate(schema: JsonSchema, value: unknown, path = ""): SchemaE
         fail(`must be one of ${schema.enum.map((v) => JSON.stringify(v)).join(", ")}`);
       }
       if (schema.minLength !== undefined && value.length < schema.minLength) {
-        fail(`must be at least ${schema.minLength} characters`);
+        fail(`must be at least ${formatCount(schema.minLength, "character")}`);
       }
       if (schema.maxLength !== undefined && value.length > schema.maxLength) {
-        fail(`must be at most ${schema.maxLength} characters`);
+        fail(`must be at most ${formatCount(schema.maxLength, "character")}`);
       }
       if (schema.pattern !== undefined && !new RegExp(`^(?:${schema.pattern})$`).test(value)) {
         fail(`must match ${schema.pattern}`);
@@ -197,10 +199,10 @@ export function validate(schema: JsonSchema, value: unknown, path = ""): SchemaE
         break;
       }
       if (schema.minItems !== undefined && value.length < schema.minItems) {
-        fail(`must have at least ${schema.minItems} items`);
+        fail(`must have at least ${formatCount(schema.minItems, "item")}`);
       }
       if (schema.maxItems !== undefined && value.length > schema.maxItems) {
-        fail(`must have at most ${schema.maxItems} items`);
+        fail(`must have at most ${formatCount(schema.maxItems, "item")}`);
       }
       value.forEach((item, index) => errors.push(...validate(schema.items, item, `${path}/${index}`)));
       break;

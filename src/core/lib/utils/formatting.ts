@@ -7,6 +7,20 @@
  */
 
 // =============================================================================
+// Counts
+// =============================================================================
+
+/**
+ * A number with the word for what it counts: "1 character", "2 characters".
+ *
+ * Only exactly one is singular. Give the plural where it is not the singular
+ * with an s ("entry", "entries").
+ */
+export function formatCount(count: number, singular: string, plural: string = `${singular}s`): string {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
+
+// =============================================================================
 // File Size Formatting
 // =============================================================================
 
@@ -68,13 +82,13 @@ export function formatRelativeTime(timestamp: number): string {
   const days = Math.floor(hours / 24);
 
   if (days > 0) {
-    return `${days} day${days === 1 ? "" : "s"} ago`;
+    return `${formatCount(days, "day")} ago`;
   }
   if (hours > 0) {
-    return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+    return `${formatCount(hours, "hour")} ago`;
   }
   if (minutes > 0) {
-    return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+    return `${formatCount(minutes, "minute")} ago`;
   }
   return "Just now";
 }

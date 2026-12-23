@@ -8,6 +8,7 @@
  */
 
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
+import { formatCount } from "@/core/lib/utils/formatting";
 
 export interface DeleteConfirmModalProps {
   /** Whether the modal is open */
@@ -91,14 +92,13 @@ export function DeleteMultipleConfirmModal({
   onConfirm,
   onCancel,
 }: DeleteMultipleConfirmModalProps) {
-  const plural = count !== 1;
-  const itemLabelFormatted = plural ? `${itemLabel}s` : itemLabel;
+  const itemLabelFormatted = count === 1 ? itemLabel : `${itemLabel}s`;
 
   return (
     <ConfirmDialog
       isOpen={isOpen}
       title={`Delete ${itemLabelFormatted.charAt(0).toUpperCase() + itemLabelFormatted.slice(1)}`}
-      message={`Are you sure you want to delete ${count} ${itemLabelFormatted}? This action cannot be undone.`}
+      message={`Are you sure you want to delete ${formatCount(count, itemLabel)}? This action cannot be undone.`}
       confirmLabel={`Delete ${count}`}
       cancelLabel="Cancel"
       onConfirm={onConfirm}
