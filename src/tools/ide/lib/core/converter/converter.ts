@@ -10,7 +10,7 @@
 import type { SyntaxProfile, SyntaxVariant } from "@/tools/ide/lib/types/assembler";
 import { Lexer } from "@/tools/ide/lib/core/assembler/lexer";
 import { Parser } from "@/tools/ide/lib/core/assembler/parser";
-import { getCpu, getAllCpus } from "@/tools/ide/lib/cpu/registry";
+import { getAllCpus } from "@/tools/ide/lib/cpu/registry";
 import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
 import { ASTEmitter } from "./emitter";
 import { mapNodes } from "./mnemonic-mapper";

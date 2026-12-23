@@ -20,7 +20,6 @@ import { Tooltip } from "@/core/components/Tooltip";
 import { TabbedPanel, TabDefinition } from "@/core/components/TabbedPanel";
 import { Modal, ModalHeader, ModalContent, ModalActions } from "@/core/components/Modal";
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
-import { GearIcon } from "@/core/components/icons/UIIcons";
 
 /**
  * Component section wrapper

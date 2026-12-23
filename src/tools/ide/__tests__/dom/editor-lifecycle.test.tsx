@@ -10,7 +10,7 @@ import { render, act } from "@testing-library/react";
 import { useEditorStore, WELCOME_BASIC_SOURCE } from "@/tools/ide/store/editor-store";
 import { leaveBasicWithoutDialect } from "@/tools/ide/lib/editor-mode";
 import { useAutoSave } from "@/tools/ide/lib/auto-save";
-import { saveSource, saveSettings } from "@/tools/ide/lib/persistence";
+import { saveSource } from "@/tools/ide/lib/persistence";
 import { resetStorageReports } from "@/tools/ide/lib/storage-report";
 import type { CpuType, MachineConfig } from "@/tools/ide/lib/types/machine-config";
 import type { SyntaxVariant } from "@/tools/ide/lib/types/assembler";

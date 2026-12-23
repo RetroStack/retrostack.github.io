@@ -4,7 +4,7 @@
 
 import { create } from "zustand";
 import type { SyntaxVariant, CpuType } from "@/tools/ide/lib/types/assembler";
-import { convert, getAvailableVariants, isCrossCpuSupported } from "@/tools/ide/lib/core/converter/converter";
+import { convert, getAvailableVariants } from "@/tools/ide/lib/core/converter/converter";
 import { detectSyntax } from "@/tools/ide/lib/core/assembler/syntax/detect";
 
 export interface ConverterState {

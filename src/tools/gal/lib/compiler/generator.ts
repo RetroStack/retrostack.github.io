@@ -40,7 +40,6 @@
 import type {
   CompilerIR,
   Equation,
-  Expression,
   ProductTerm,
   PinReference,
   OLMCConfig,

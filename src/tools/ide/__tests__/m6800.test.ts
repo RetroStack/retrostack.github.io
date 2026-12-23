@@ -1,5 +1,4 @@
 import { M6800CPU } from "@/tools/ide/lib/cpu/m6800/emulator";
-import { FLAG_ALWAYS, FLAG_I, FLAG_C, FLAG_Z, FLAG_N, FLAG_V, FLAG_H } from "@/tools/ide/lib/cpu/m6800/registers";
 
 function createTestBus() {
   const memory = new Uint8Array(65536);

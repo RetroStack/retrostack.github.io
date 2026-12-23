@@ -3,7 +3,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { filterLog, logCsv } from "@/tools/ide/lib/debugger-views";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
-import type { ExecutionLogEntry } from "@/tools/ide/store/debugger-store";
 import { hexWord, hexByte } from "@/tools/ide/lib/hex";
 import { triggerDownload } from "@/core/lib/download";
 

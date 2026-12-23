@@ -2225,6 +2225,9 @@ Landed early, as the part needed before Phase 2:
 
 ### Phase 9 - Dead-code removal
 
+- No file imports a name it does not use: the 88 unused imports the
+  lint reported are removed, with three type re-exports nothing took.
+  The lint's warnings fall from 244 to 156.
 - The stylesheets lose what no page uses: thirteen utility classes
   and nineteen tokens in the global stylesheet, and four display
   effects in the IDE's, whose header promised effects the emulator

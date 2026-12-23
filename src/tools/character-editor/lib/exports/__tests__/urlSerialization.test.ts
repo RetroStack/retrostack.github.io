@@ -12,14 +12,13 @@ import {
   type WizardUrlFullState,
 } from "../urlSerialization";
 import type {
-  FormatOptions,
   BinaryFormatOptions,
   SourceCodeFormatOptions,
   PngFormatOptions,
   ReferenceSheetFormatOptions,
   JsonFormatOptions,
 } from "../wizardTypes";
-import { getDefaultLayoutOptions, type LayoutOptions, type PackLayoutOptions, type SlotLayoutOptions } from "../multiTypes";
+import { getDefaultLayoutOptions, type LayoutOptions, type SlotLayoutOptions } from "../multiTypes";
 
 describe("serializeFormatOptionsToObject / deserializeFormatOptionsFromObject", () => {
   describe("Binary format", () => {

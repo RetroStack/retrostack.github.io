@@ -14,7 +14,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { assemble } from "@/tools/ide/lib/assembler-service";
 import { resolveLoadAddress } from "@/tools/ide/lib/load-address";
-import type { MachineConfig, ExampleProgram } from "@/tools/ide/lib/types/machine-config";
+import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
 import type { SyntaxVariant } from "@/tools/ide/lib/types/assembler";
 
 const MACHINES_DIR = path.join(process.cwd(), "src/tools/ide/lib/machines");

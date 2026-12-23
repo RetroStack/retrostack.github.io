@@ -27,7 +27,6 @@ import {
   encodeFskBit,
   encodeFskCycles,
   parityBit,
-  measureHalfCycles,
   classifyHalfCycles,
 } from "./fsk-utils";
 

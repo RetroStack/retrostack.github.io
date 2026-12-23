@@ -9,8 +9,7 @@
  */
 
 import { memo, useRef, useCallback, useMemo, useState, useEffect, useLayoutEffect, type ComponentType } from "react";
-import type { Point, DeviceId, WireId, DecorationId, SelectionModifier, DeviceTransform } from "@/tools/logic/lib/types";
-import { DEFAULT_DEVICE_TRANSFORM } from "@/tools/logic/lib/types";
+import type { Point, DeviceId, WireId, DecorationId, SelectionModifier } from "@/tools/logic/lib/types";
 import { selectionModifierOf } from "@/tools/logic/lib/selection";
 import { generateDeviceSVGTransform, getEffectiveTransform } from "@/tools/logic/lib/transform-utils";
 import { useSchematicMode, useSchematicRuntime, useSchematicDocument, useSchematicSelection, useSchematicInteraction } from "@/tools/logic/lib/SchematicContext";

@@ -9,7 +9,7 @@
  */
 
 import { memo, useState, useCallback } from "react";
-import type { PinName, LogicValue, SignalValue, DeviceId } from "@/tools/logic/lib/types";
+import type { PinName, SignalValue, DeviceId } from "@/tools/logic/lib/types";
 import { isBusValue } from "@/tools/logic/lib/types";
 import { useSchematicRuntime, useSchematicSelection, useSchematicDebug } from "@/tools/logic/lib/SchematicContext";
 import { useRuntimeStatus } from "@/tools/logic/hooks/useRuntimeStatus";

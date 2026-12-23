@@ -19,7 +19,7 @@ import {
   hasAnyNonEmptyArray,
 } from "../utils";
 
-import type { IsPinnedFilterValue, SortDirection } from "../types";
+import type { IsPinnedFilterValue } from "../types";
 
 // ============================================================================
 // Test Data Types

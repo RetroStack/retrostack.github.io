@@ -7,7 +7,7 @@
  */
 
 import { memo } from "react";
-import type { Point, CompositePin, Sniffer, SnifferId } from "@/tools/logic/lib/types";
+import type { Point, CompositePin, Sniffer } from "@/tools/logic/lib/types";
 
 export interface SnifferMarkerProps {
   sniffer: Sniffer;

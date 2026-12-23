@@ -1,5 +1,5 @@
 import { I8080 } from "@/tools/ide/lib/cpu/i8080/emulator";
-import { I8080Registers, FLAG_CY, FLAG_Z, FLAG_S, FLAG_P, FLAG_AC } from "@/tools/ide/lib/cpu/i8080/registers";
+import { I8080Registers } from "@/tools/ide/lib/cpu/i8080/registers";
 import { I8085 } from "@/tools/ide/lib/cpu/i8085/emulator";
 import { OPCODES_8080 } from "@/tools/ide/lib/cpu/i8080/decoder";
 import type { Bus } from "@/tools/ide/lib/types/emulator";

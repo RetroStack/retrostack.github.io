@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useCallback, useRef, useState, useMemo } from "react";
+import { useEffect, useCallback, useRef, useMemo } from "react";
 import { ToolLayout } from "@/layout/ToolLayout";
 import { EditorStatusBar } from "@/core/editor/sections/EditorStatusBar";
 import type { ToolbarItem } from "@/core/components/ResponsiveToolbar";

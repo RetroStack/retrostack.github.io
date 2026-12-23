@@ -11,7 +11,6 @@ import type {
   PinConfiguration,
   ComputeResults,
   DeviceId,
-  LogicValue,
   SignalValue,
   SerializedRuntime,
 } from "@/tools/logic/lib/types";

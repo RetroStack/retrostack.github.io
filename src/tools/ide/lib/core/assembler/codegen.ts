@@ -4,7 +4,6 @@ import type {
   AssemblerError,
   SourceMapEntry,
   SyntaxProfile,
-  CpuType,
 } from "@/tools/ide/lib/types/assembler";
 import type { OpcodeTable, OpcodeEntry } from "./opcodes/types";
 import { processDirective } from "./directives";

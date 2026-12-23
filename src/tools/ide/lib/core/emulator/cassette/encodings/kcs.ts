@@ -18,7 +18,6 @@
 import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
 import {
   halfPeriodTStates,
-  encodeFskCycles,
   encodeSerialByte,
   encodeLeader,
   measureHalfCycles,

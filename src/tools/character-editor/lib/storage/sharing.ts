@@ -13,10 +13,6 @@ import {
   base64urlDecode,
   compressData,
   decompressData,
-  extractFromUrl,
-  getHashFromUrl,
-  isUrlWithinRecommendedLength,
-  isUrlWithinMaxLength,
   getUrlLengthStatus,
 } from "@/core/lib/storage/sharingUtils";
 

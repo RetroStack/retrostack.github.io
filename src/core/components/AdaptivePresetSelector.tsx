@@ -226,8 +226,3 @@ export {
   DropdownGroup as PresetDropdownGroup,
   DropdownChipButton as PresetDropdownButton,
 } from "@/core/components/DropdownPrimitives";
-
-// Re-export types for backward compatibility
-export type { DropdownSectionProps as PresetDropdownSectionProps } from "@/core/components/DropdownPrimitives";
-export type { DropdownGroupProps as PresetDropdownGroupProps } from "@/core/components/DropdownPrimitives";
-export type { DropdownChipButtonProps as PresetDropdownButtonProps } from "@/core/components/DropdownPrimitives";

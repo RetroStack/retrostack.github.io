@@ -13,7 +13,6 @@ import { createContext, useContext, type ReactNode } from "react";
 import {
   useSchematicState,
   type UseSchematicStateOptions,
-  type SchematicSlices,
   type SchematicModeSlice,
   type SchematicRuntimeSlice,
   type SchematicDocumentSlice,

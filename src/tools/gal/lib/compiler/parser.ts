@@ -43,14 +43,12 @@
 
 import type {
   Token,
-  TokenType,
   GalType,
   PinDeclaration,
   PinReference,
   Equation,
   Expression,
   ProductTerm,
-  SumOfProducts,
   Suffix,
   CompilerError,
   CompilerIR,

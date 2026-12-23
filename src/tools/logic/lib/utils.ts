@@ -12,7 +12,6 @@ import type {
 } from "@/tools/logic/lib/types";
 import {
   isBusValue,
-  isSingleBitValue,
   SINGLE_BIT_KEY,
   getPinSignalNames,
 } from "@/tools/logic/lib/types";

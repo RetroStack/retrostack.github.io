@@ -6,17 +6,15 @@
  */
 
 import { useCallback, useMemo } from "react";
-import type { Point, CompositePin, DeviceId, WireId, JunctionId, Junction, WireSegment } from "@/tools/logic/lib/types";
+import type { Point, CompositePin, WireId, JunctionId, Junction, WireSegment } from "@/tools/logic/lib/types";
 import { useSchematicRuntime, useSchematicDocument, useSchematicInteraction } from "@/tools/logic/lib/SchematicContext";
 import {
   getPinAbsolutePosition,
   snapPointToGrid,
   distance,
   PIN_HIT_RADIUS,
-  findNearestPointOnWire,
   isPointNearWire,
 } from "@/tools/logic/lib/wire-utils";
-import { getDeviceDefinition } from "@/tools/logic/lib/devices";
 import { getEffectiveTransform } from "@/tools/logic/lib/transform-utils";
 
 export interface UseWireDrawingReturn {

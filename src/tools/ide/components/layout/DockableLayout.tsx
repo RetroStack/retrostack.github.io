@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo } from "react";
-import { Layout, Model, TabNode, TabSetNode, BorderNode, ITabSetRenderValues, Action, Actions } from "flexlayout-react";
+import { Layout, TabNode, TabSetNode, BorderNode, ITabSetRenderValues, Actions } from "flexlayout-react";
 import dynamic from "next/dynamic";
 import { useLayoutStore } from "@/tools/ide/store/layout-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";

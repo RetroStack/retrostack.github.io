@@ -16,7 +16,7 @@
  */
 
 import type { Bus, CpuComponent } from "@/tools/ide/lib/types/emulator";
-import { M6800Registers, FLAG_ALWAYS, FLAG_I } from "./registers";
+import { M6800Registers, FLAG_ALWAYS } from "./registers";
 import { M6800ALU } from "./alu";
 import { OPCODES, AddrMode } from "./decoder";
 import { setNamedRegister, restoreRegisters, stateFlag, type RegisterWidths } from "@/tools/ide/lib/cpu/register-access";

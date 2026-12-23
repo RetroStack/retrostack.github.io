@@ -5,7 +5,7 @@
  * An input-only device that displays the received LogicValue
  */
 
-import type { DeviceContext, PinConfiguration, ComputeResults, LogicValue, SignalValue } from "@/tools/logic/lib/types";
+import type { DeviceContext, PinConfiguration, ComputeResults, SignalValue } from "@/tools/logic/lib/types";
 import { isBusValue } from "@/tools/logic/lib/types";
 import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
 import { InputPinLine } from "@/tools/logic/components/InputPinLine";

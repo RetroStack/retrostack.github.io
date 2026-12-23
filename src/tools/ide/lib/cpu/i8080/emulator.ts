@@ -12,7 +12,7 @@
  */
 
 import type { Bus, CpuComponent } from "@/tools/ide/lib/types/emulator";
-import { I8080Registers, FLAG_CY, FLAG_AC, parity } from "./registers";
+import { I8080Registers } from "./registers";
 import { OPCODES_8080, type OpcodeEntry } from "./decoder";
 import { setNamedRegister, restoreRegisters, stateFlag, type RegisterWidths } from "@/tools/ide/lib/cpu/register-access";
 

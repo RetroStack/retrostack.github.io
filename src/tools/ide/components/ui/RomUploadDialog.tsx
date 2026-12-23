@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useState, useEffect } from "react";
-import type { MachineConfig, RomSource } from "@/tools/ide/lib/types/machine-config";
+import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
 import { hasUserRom, saveUserRom, clearUserRom, romSizeNote } from "@/tools/ide/lib/rom-loader";
 import { useFocusTrap } from "@/core/hooks/useFocusTrap";
 

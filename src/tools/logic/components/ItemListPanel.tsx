@@ -12,7 +12,7 @@
  */
 
 import { memo, useState, useCallback, useEffect, useRef, useMemo } from "react";
-import type { DeviceId, DecorationId, HighlightedConnection, Decoration, DecorationType } from "@/tools/logic/lib/types";
+import type { DeviceId, DecorationId, Decoration, DecorationType } from "@/tools/logic/lib/types";
 import { useSchematicRuntime, useSchematicDocument, useSchematicSelection, useSchematicFile } from "@/tools/logic/lib/SchematicContext";
 import { DECORATION_GEOMETRY, getDecorationGeometry } from "@/tools/logic/lib/decoration-geometry";
 import { formatDeviceId, formatDeviceIdentifier } from "@/tools/logic/lib/utils";

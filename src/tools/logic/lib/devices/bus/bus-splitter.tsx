@@ -16,7 +16,6 @@ import type {
   DeviceComponentProps,
   ConfigMetadata,
 } from "@/tools/logic/lib/devices/index";
-import { getDisplayValueColor } from "@/tools/logic/lib/utils";
 import { InputPinLine } from "@/tools/logic/components/InputPinLine";
 import { OutputPinLine } from "@/tools/logic/components/OutputPinLine";
 import { isBusValue } from "@/tools/logic/lib/types";

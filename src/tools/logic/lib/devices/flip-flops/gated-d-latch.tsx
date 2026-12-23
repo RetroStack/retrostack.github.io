@@ -9,7 +9,6 @@
 import type {
   DeviceContext,
   PinConfiguration,
-  LogicValue,
   ComputeResults,
 } from "@/tools/logic/lib/types";
 import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";

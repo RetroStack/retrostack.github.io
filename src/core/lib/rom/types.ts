@@ -18,7 +18,7 @@
  * @module core/lib/rom/types
  */
 
-import type { EntityNote, UserMetadata as BaseUserMetadata } from "@/core/lib/types/metadata";
+import type { EntityNote } from "@/core/lib/types/metadata";
 
 // Padding direction for byte alignment
 export type PaddingDirection = "left" | "right";

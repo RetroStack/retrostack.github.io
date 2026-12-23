@@ -18,7 +18,6 @@ import {
   type KeyboardShortcutBase,
   formatShortcutDisplay,
   matchesShortcut,
-  isInputField,
 } from "@/core/hooks/useKeyboardShortcuts";
 import { useKeyboardShortcutsBase } from "@/core/hooks/useKeyboardShortcutsBase";
 

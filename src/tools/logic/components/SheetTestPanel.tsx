@@ -7,7 +7,7 @@
  * Provides a table for defining input sequences and tracks output changes.
  */
 
-import { memo, useCallback, useContext, useMemo, useState } from "react";
+import { memo, useCallback, useContext, useState } from "react";
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
 import { ToastContext } from "@/core/components/toast/ToastProvider";
 import { useSchematicRuntime } from "@/tools/logic/lib/SchematicContext";

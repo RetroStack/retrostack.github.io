@@ -8,7 +8,7 @@
  */
 
 import { memo, useState, useCallback } from "react";
-import type { TickLogData, ComputeLogEntry, DeviceId, LogicValue, SignalValue, BusValue } from "@/tools/logic/lib/types";
+import type { TickLogData, ComputeLogEntry, DeviceId, SignalValue } from "@/tools/logic/lib/types";
 import { isBusValue } from "@/tools/logic/lib/types";
 import { useSchematicMode, useSchematicRuntime, useSchematicSelection, useSchematicDebug } from "@/tools/logic/lib/SchematicContext";
 import { formatDeviceIdentifier, formatBusValue } from "@/tools/logic/lib/utils";

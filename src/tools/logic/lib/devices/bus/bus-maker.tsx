@@ -20,7 +20,7 @@ import type {
 import { getRawInput } from "@/tools/logic/lib/utils";
 import { InputPinLine } from "@/tools/logic/components/InputPinLine";
 import { OutputPinLine } from "@/tools/logic/components/OutputPinLine";
-import { isBusValue, getPinWidth } from "@/tools/logic/lib/types";
+import { isBusValue } from "@/tools/logic/lib/types";
 import { widenedSignalNames } from "@/tools/logic/lib/config-values";
 
 const WIDTH = 50;

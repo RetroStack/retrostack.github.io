@@ -17,7 +17,6 @@ import type {
   PinName,
   CompositePin,
   ConnectResult,
-  LogicValue,
   SignalValue,
   BusValue,
   DeviceContext,
@@ -46,8 +45,6 @@ import {
 import { getDeviceDefinition, type DeviceDefinition, type DeviceLayout } from "@/tools/logic/lib/devices";
 import { nextIdFrom } from "@/tools/logic/lib/id-generators";
 import {
-  applyInversion,
-  applyOpenCollector,
   applySignalInversion,
   applySignalOpenCollector,
   arePinWidthsCompatible,

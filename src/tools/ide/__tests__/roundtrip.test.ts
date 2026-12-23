@@ -11,7 +11,6 @@
  */
 import {
   roundTripAll,
-  describeFailures,
   type OpcodeLayout,
   type RoundTripFailure,
 } from "./helpers/roundtrip";

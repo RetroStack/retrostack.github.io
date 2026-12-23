@@ -7,7 +7,6 @@
  */
 
 import type {
-  DeviceContext,
   PinConfiguration,
   LogicValue,
   ComputeResults,

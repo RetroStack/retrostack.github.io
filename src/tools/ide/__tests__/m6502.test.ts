@@ -1,5 +1,5 @@
 import { M6502 } from "@/tools/ide/lib/cpu/m6502/emulator";
-import { M6502Registers, FLAG_C, FLAG_Z, FLAG_I, FLAG_D, FLAG_B, FLAG_U, FLAG_V, FLAG_N } from "@/tools/ide/lib/cpu/m6502/registers";
+import { M6502Registers, FLAG_C, FLAG_I, FLAG_B, FLAG_U } from "@/tools/ide/lib/cpu/m6502/registers";
 import { M6502ALU } from "@/tools/ide/lib/cpu/m6502/alu";
 import { OPCODE_TABLE, AddressingMode } from "@/tools/ide/lib/cpu/m6502/decoder";
 import { BY_OPCODE } from "@/tools/ide/lib/cpu/m6502/spec";

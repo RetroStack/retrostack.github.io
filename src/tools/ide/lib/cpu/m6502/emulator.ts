@@ -15,7 +15,7 @@
  */
 
 import type { Bus, CpuComponent } from "@/tools/ide/lib/types/emulator";
-import { M6502Registers, FLAG_U, FLAG_B } from "./registers";
+import { M6502Registers } from "./registers";
 import { M6502ALU } from "./alu";
 import { AddressingMode, OPCODE_TABLE } from "./decoder";
 import {

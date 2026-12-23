@@ -29,10 +29,8 @@ import type {
   EditorNotice,
 } from "@/tools/logic/lib/types";
 import { decorationForSignature } from "@/tools/logic/lib/document-signature";
-import { DEFAULT_DEVICE_TRANSFORM } from "@/tools/logic/lib/types";
 import {
   getEffectiveTransform,
-  transformPinPosition,
   getDeviceBounds,
 } from "@/tools/logic/lib/transform-utils";
 import { useLogicRuntime, type UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
@@ -58,7 +56,6 @@ import {
   generateWireId,
   createOrthogonalPath,
   snapPointToGrid,
-  isWireConnectedToJunction,
   PIN_HIT_RADIUS,
   findFloatingWireEndpointNear,
   getPinAbsolutePosition,

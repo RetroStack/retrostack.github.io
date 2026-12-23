@@ -13,9 +13,8 @@ import type {
   WireId,
   JunctionId,
   WireSegment as WireSegmentType,
-  LogicValue,
 } from "@/tools/logic/lib/types";
-import { isBusValue, getPinWidth, isPinBus } from "@/tools/logic/lib/types";
+import { getPinWidth, isPinBus } from "@/tools/logic/lib/types";
 import { WireSegment } from "@/tools/logic/components/WireSegment";
 import { Junction } from "@/tools/logic/components/Junction";
 import { useSchematicMode, useSchematicRuntime, useSchematicDocument, useSchematicSelection, useSchematicInteraction } from "@/tools/logic/lib/SchematicContext";

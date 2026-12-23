@@ -5,7 +5,7 @@
  * Handles ghost preview, grid snapping, and placement completion.
  */
 
-import { useCallback, useMemo, useEffect } from "react";
+import { useMemo, useEffect } from "react";
 import type { Point, DeviceId } from "@/tools/logic/lib/types";
 import { useSchematicInteraction } from "@/tools/logic/lib/SchematicContext";
 import { getDeviceDefinition } from "@/tools/logic/lib/devices";

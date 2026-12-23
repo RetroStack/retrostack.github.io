@@ -5,7 +5,7 @@
  * Buffer with enable input - outputs high-Z when disabled
  */
 
-import type { DeviceContext, PinConfiguration, LogicValue, SignalValue, ComputeResults } from "@/tools/logic/lib/types";
+import type { DeviceContext, PinConfiguration, SignalValue, ComputeResults } from "@/tools/logic/lib/types";
 import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
 import { getRawInput } from "@/tools/logic/lib/utils";
 import { InputPinLine } from "@/tools/logic/components/InputPinLine";

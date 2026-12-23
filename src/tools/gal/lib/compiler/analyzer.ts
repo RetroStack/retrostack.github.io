@@ -39,13 +39,10 @@
 
 import type {
   CompilerIR,
-  GalType,
   Equation,
   Expression,
-  ProductTerm,
   PinReference,
   OLMCConfig,
-  OLMCPinType,
   OperatingMode,
   CompilerError,
 } from './types';

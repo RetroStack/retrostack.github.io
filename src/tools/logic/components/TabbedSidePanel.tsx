@@ -13,7 +13,6 @@ import { memo, useState, useCallback, type ReactNode } from "react";
 import type { ComponentMode, DeviceId, CompositePin, PinConfigInfo, RegisteredDevice, WireId, WireSegment } from "@/tools/logic/lib/types";
 import { useSchematicMode, useSchematicRuntime, useSchematicDocument, useSchematicSelection, useSchematicFile } from "@/tools/logic/lib/SchematicContext";
 import { detachedWiresNotice } from "@/tools/logic/lib/notices";
-import { PropertyPanel } from "@/tools/logic/components/PropertyPanel";
 import { pinsOnEveryDevice } from "@/tools/logic/lib/common-pins";
 import { ItemListPanel } from "@/tools/logic/components/ItemListPanel";
 import { RuntimeControlPanel } from "@/tools/logic/components/RuntimeControlPanel";
