@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useCallback, useRef, useMemo, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Header } from "@/layout/views/Header";
 import { Footer } from "@/layout/views/Footer";
@@ -15,8 +14,6 @@ import { ImportStepIndicator } from "@/core/components/wizard/ImportStepIndicato
 import { FileDropZone } from "@/core/components/FileDropZone";
 import { MetadataStep } from "@/tools/character-editor/components/import/MetadataStep";
 import { DimensionPresetSelector } from "@/tools/character-editor/components/selectors/DimensionPresetSelector";
-import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
-import { useToolEditorReturn } from "@/core/hooks/useToolContext";
 import { useMeasuredElement } from "@/core/hooks/useResizeObserver";
 import {
   FontImportOptions,
@@ -29,8 +26,7 @@ import {
   FontParseController,
 } from "@/tools/character-editor/lib/import/fontImport";
 import { CharacterSetConfig, Character } from "@/tools/character-editor/lib/types";
-import { importedSet } from "@/tools/character-editor/lib/library/newSets";
-import { saveUnderFreeName } from "@/tools/character-editor/lib/library/setActions";
+import { useImportWizardState } from "@/tools/character-editor/hooks/useImportWizardState";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
 import { importFont } from "@/tools/character-editor/lib/agent/imports";
@@ -39,8 +35,6 @@ import { fontConfig, fontFileProblem } from "@/tools/character-editor/lib/import
 import { CHARACTER_RANGE_PRESETS } from "@/tools/character-editor/lib/presets";
 import { errorMessage } from "@/core/lib/errors";
 
-type WizardStep = 1 | 2 | 3;
-
 const STEP_LABELS = ["Configure", "Metadata", "Save"];
 const DEBOUNCE_DELAY = 200;
 
@@ -48,13 +42,29 @@ const DEBOUNCE_DELAY = 200;
  * Font import view - Rasterize characters from TTF/OTF/WOFF/WOFF2 font files
  */
 export function Page() {
-  const router = useRouter();
-  const { save, nameExists } = useCharacterLibrary();
-  const { buildEditorReturnParams } = useToolEditorReturn();
-  const editorParams = buildEditorReturnParams();
-  const importHubUrl = editorParams
-    ? `/tools/character-rom-editor/import?${editorParams}`
-    : "/tools/character-rom-editor/import";
+  // The wizard's steps, the set's details and the save, as every import page has them.
+  const {
+    step,
+    handleNext,
+    handleBack,
+    metadata: { name, description, manufacturer, system, chip, locale, source, tags },
+    setName,
+    setDescription,
+    setManufacturer,
+    setSystem,
+    setChip,
+    setLocale,
+    setSource,
+    setTags,
+    saving,
+    saveError,
+    handleSave: saveSet,
+    importHubUrl,
+    isMetadataValid,
+    save,
+    nameExists,
+    router,
+  } = useImportWizardState({ origin: "font" });
   // The preview is drawn only once there is something to show, so its element comes after the page mounts.
   const { ref: previewContainerRef, size: previewSize } = useMeasuredElement<HTMLDivElement>();
 
@@ -62,13 +72,10 @@ export function Page() {
   const parseControllerRef = useRef<FontParseController | null>(null);
   const debounceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Current step
   useAgentTools(IMPORT_FONT_SPECS, {
     charrom_import_font: (input) => importFont(input, { save, nameExists, push: router.push }),
     charrom_go_to: charromGoToBinding(router.push),
   });
-
-  const [step, setStep] = useState<WizardStep>(1);
 
   // Step 1: File state
   const [file, setFile] = useState<File | null>(null);
@@ -80,25 +87,12 @@ export function Page() {
   // Import options
   const [options, setOptions] = useState<FontImportOptions>(getDefaultFontImportOptions());
 
-  // Step 2: Metadata state
-  const [name, setName] = useState("");
   // The parse effect only reads the name to decide whether to suggest the
   // font family; a ref keeps typing a name from re-parsing the font.
   const nameRef = useRef(name);
   useEffect(() => {
     nameRef.current = name;
   }, [name]);
-  const [description, setDescription] = useState("");
-  const [manufacturer, setManufacturer] = useState("");
-  const [system, setSystem] = useState("");
-  const [chip, setChip] = useState("");
-  const [locale, setLocale] = useState("");
-  const [source, setSource] = useState("");
-  const [tags, setTags] = useState<string[]>([]);
-
-  // Saving state
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Preview of character range
   const rangePreview = useMemo(
@@ -149,7 +143,7 @@ export function Page() {
 
   // Step validation
   const canProceedStep1 = parseResult && parseResult.characters.length > 0 && !loading;
-  const canProceedStep2 = name.trim().length > 0;
+  const canProceedStep2 = isMetadataValid;
   const canSave = canProceedStep1 && canProceedStep2;
 
   // Parse font when file or options change (with debouncing)
@@ -218,7 +212,7 @@ export function Page() {
       }
       parseControllerRef.current?.cancel();
     };
-  }, [file, options]);
+  }, [file, options, setName]);
 
   // Handle file selection
   const handleFileSelect = useCallback(async (selectedFile: File) => {
@@ -244,50 +238,9 @@ export function Page() {
     setOptions((prev) => ({ ...prev, startCode, endCode }));
   }, []);
 
-  const handleNext = useCallback(() => {
-    if (step < 3) {
-      setStep((step + 1) as WizardStep);
-    }
-  }, [step]);
-
-  const handleBack = useCallback(() => {
-    if (step > 1) {
-      setStep((step - 1) as WizardStep);
-    }
-  }, [step]);
-
-  const handleSave = useCallback(
-    async (openEditor: boolean = false) => {
-      if (!parseResult || !name.trim()) {
-        setSaveError("Please provide a name for the character set");
-        return;
-      }
-
-      try {
-        setSaving(true);
-        setSaveError(null);
-
-        const characterSet = importedSet(
-          { name, description, source, manufacturer, system, chip, locale, tags },
-          "font",
-          parseResult.characters,
-          config,
-        );
-        const { id } = await saveUnderFreeName({ save, nameExists }, characterSet);
-
-        if (openEditor) {
-          router.push(`/tools/character-rom-editor/edit?id=${id}`);
-        } else {
-          router.push("/tools/character-rom-editor");
-        }
-      } catch (e) {
-        setSaveError(errorMessage(e, "Failed to save character set"));
-      } finally {
-        setSaving(false);
-      }
-    },
-    [parseResult, name, description, source, manufacturer, system, chip, locale, tags, config, save, nameExists, router],
-  );
+  // Save is offered only once there are characters to save; the hook checks
+  // the name and the characters again, and says which of the two is missing.
+  const handleSave = (openEditor: boolean = false) => saveSet(parseResult?.characters ?? [], config, openEditor);
 
   return (
     <div className="min-h-screen flex flex-col safe-top">
