@@ -16,6 +16,7 @@ import type { IEntityStorageExtended } from "./entityStorageInterface";
 import type { IKeyValueStorage } from "./interfaces";
 import { createLocalStorageWrapper } from "./interfaces";
 import { readStoredJson } from "@/core/lib/storage/storedJson";
+import { newId } from "@/core/lib/id";
 
 // =============================================================================
 // Types
@@ -237,10 +238,10 @@ export class LocalStorageEntityStorage<TEntity>
   }
 
   async saveAs(entity: TEntity, newName: string): Promise<string> {
-    const newId = crypto.randomUUID();
-    const copy = this.config.createCopy(entity, newId, newName);
+    const copyId = newId();
+    const copy = this.config.createCopy(entity, copyId, newName);
     await this.save(copy);
-    return newId;
+    return copyId;
   }
 
   async togglePinned(id: string): Promise<boolean> {

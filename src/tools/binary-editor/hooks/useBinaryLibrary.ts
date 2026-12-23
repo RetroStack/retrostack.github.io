@@ -60,6 +60,7 @@ import {
 } from "@/tools/binary-editor/lib/integration/characterRomAdapter";
 import { recoverCharacterRomShadows } from "@/tools/binary-editor/lib/integration/characterRomShadows";
 import type { EditorDocumentStorage } from "@/tools/binary-editor/hooks/useBinaryEditor";
+import { newId } from "@/core/lib/id";
 
 /**
  * Storage interface for dependency injection
@@ -557,16 +558,16 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
   const saveAs = useCallback(
     async (doc: BinaryDocument, newName: string, options?: { description?: string }): Promise<string> => {
       try {
-        const newId = crypto.randomUUID();
+        const copyId = newId();
         const now = Date.now();
 
         const newDoc: BinaryDocument = {
           ...doc,
-          id: newId,
+          id: copyId,
           name: newName,
           metadata: {
             ...doc.metadata,
-            id: newId,
+            id: copyId,
             name: newName,
             // `||` on purpose: an empty description from the Save As modal
             // keeps the source's text (pre-existing call-site behaviour).
@@ -582,7 +583,7 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
 
         await storage.saveDocument(newDoc);
         await refresh();
-        return newId;
+        return copyId;
       } catch (e) {
         throw new Error(e instanceof Error ? e.message : "Failed to save document");
       }

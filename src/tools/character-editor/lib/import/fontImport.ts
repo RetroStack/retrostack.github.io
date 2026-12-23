@@ -24,6 +24,7 @@ import type { WorkerRequest, WorkerResponse } from "./fontImportWorker";
 import type { FontImportOptions, FontNameTable } from "./fontImportUtils";
 import { getFontFamilyName } from "./fontImportUtils";
 import { createFontImportWorker } from "./fontImportWorkerFactory";
+import { newId } from "@/core/lib/id";
 
 /**
  * Result of parsing a font
@@ -256,7 +257,7 @@ class FontWorkerManager {
     options: FontImportOptions,
     onProgress?: (processed: number, total: number) => void
   ): { promise: Promise<FontParseResult>; cancel: () => void } {
-    const id = crypto.randomUUID();
+    const id = newId();
 
     const promise = new Promise<FontParseResult>((resolve, reject) => {
       this.pendingRequests.set(id, { resolve, reject, onProgress });

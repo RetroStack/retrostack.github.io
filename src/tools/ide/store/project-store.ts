@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { reportDiscarded, reportStorageFailure } from "@/tools/ide/lib/storage-report";
 import { STORAGE_OK, storageFailure, type StorageResult } from "@/core/lib/storage/storageErrors";
 import { isRecord, readJsonList } from "@/tools/ide/lib/persistence";
+import { newId } from "@/core/lib/id";
 
 const PROJECT_STORAGE_KEY = "retro-asm-ide:projects";
 
@@ -95,7 +96,7 @@ function saveProjects(projects: Project[]) {
   reportStorageFailure(writeProjects(projects), "your projects");
 }
 
-const newProjectId = () => crypto.randomUUID();
+const newProjectId = () => newId();
 
 export const useProjectStore = create<ProjectState>((set, get) => ({
   projects: loadProjects(),

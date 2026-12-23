@@ -68,6 +68,7 @@ import type {
   VfsUserMetaPatch,
   VfsWriteOptions,
 } from "@/core/vfs/lib/types";
+import { newId } from "@/core/lib/id";
 
 /** A bundled file's identity: its type and its `builtinKey`. Types keep their own keys. */
 const builtinId = (typeId: string, builtinKey: string) => `${typeId}\u0000${builtinKey}`;
@@ -116,7 +117,7 @@ export class FileSystem {
     this.journal = options.journal ?? new VfsJournal();
     this.channel = options.channel ?? null;
     this.now = options.now ?? (() => Date.now());
-    this.newId = options.newId ?? (() => crypto.randomUUID());
+    this.newId = options.newId ?? (newId);
   }
 
   // ---------------------------------------------------------------------------

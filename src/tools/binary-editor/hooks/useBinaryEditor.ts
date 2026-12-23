@@ -27,6 +27,7 @@ import {
   exportDocument,
   exportBytes,
 } from "@/tools/binary-editor/lib/storage/storage";
+import { newId } from "@/core/lib/id";
 
 /** The slice of document storage the editor writes through. */
 export type EditorDocumentStorage = Pick<typeof indexedDBDocumentStorage, "saveDocument">;
@@ -477,7 +478,7 @@ export function useBinaryEditor({
   // New document
   const newDocument = useCallback(() => {
     const now = Date.now();
-    const id = crypto.randomUUID();
+    const id = newId();
     const doc: BinaryDocument = {
       id,
       name: "Untitled",

@@ -12,6 +12,7 @@ import type { ImportResult } from "@/tools/binary-editor/lib/import/formats";
 import { applyMetadataEdit, type MetadataEdit } from "@/tools/binary-editor/lib/library/documentActions";
 import type { SharedBinaryData } from "@/tools/binary-editor/lib/storage/sharing";
 import type { BinaryDocument, BinaryDocumentMetadata, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
+import { newId } from "@/core/lib/id";
 
 /** The largest file the New page will make. Five megabytes of zeroes is plenty. */
 export const MAX_NEW_FILE_SIZE = 5_242_880;
@@ -54,7 +55,7 @@ export function copySources(
 }
 
 function newDocument(data: Uint8Array, metadata: Omit<BinaryDocumentMetadata, "id" | "fileSize" | "createdAt" | "updatedAt">): BinaryDocument {
-  const id = crypto.randomUUID();
+  const id = newId();
   const now = Date.now();
   return {
     id,

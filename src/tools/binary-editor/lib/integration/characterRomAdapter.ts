@@ -23,6 +23,7 @@ import {
   serializeCharacterRom,
 } from "@/core/lib/rom/codec";
 import type { BinaryDocument, SerializedBinaryDocument, BinaryDocumentMetadata } from "@/tools/binary-editor/lib/types";
+import { newId } from "@/core/lib/id";
 
 /**
  * Interface for character storage (for dependency injection)
@@ -73,7 +74,7 @@ export function characterSetToBinaryDocument(characterSet: SerializedCharacterSe
     binaryData: characterSet.binaryData, // Already Base64
     regions: [
       {
-        id: crypto.randomUUID(),
+        id: newId(),
         name: "Character Data",
         start: 0,
         end: fileSize - 1,

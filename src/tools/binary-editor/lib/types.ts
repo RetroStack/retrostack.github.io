@@ -6,6 +6,7 @@
  */
 
 import type { BaseEntityMetadata } from "@/core/lib/types/metadata";
+import { newId } from "@/core/lib/id";
 
 // =============================================================================
 // Core Document Types
@@ -385,7 +386,7 @@ export interface RegionDefinition {
  */
 export function createEmptyDocument(name: string = "Untitled"): BinaryDocument {
   const now = Date.now();
-  const id = crypto.randomUUID();
+  const id = newId();
 
   return {
     id,
@@ -410,7 +411,7 @@ export function createEmptyDocument(name: string = "Untitled"): BinaryDocument {
  */
 export function createDocumentFromFile(file: File, data: Uint8Array): BinaryDocument {
   const now = Date.now();
-  const id = crypto.randomUUID();
+  const id = newId();
 
   return {
     id,
@@ -435,7 +436,7 @@ export function createDocumentFromFile(file: File, data: Uint8Array): BinaryDocu
  */
 export function createBookmark(offset: number, name: string, color?: string): Bookmark {
   return {
-    id: crypto.randomUUID(),
+    id: newId(),
     offset,
     name,
     color,
@@ -454,7 +455,7 @@ export function createRegion(
   color: string = "#ff2a6d",
 ): Region {
   return {
-    id: crypto.randomUUID(),
+    id: newId(),
     name,
     start,
     end,

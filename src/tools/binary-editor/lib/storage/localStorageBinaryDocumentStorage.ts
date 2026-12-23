@@ -15,6 +15,7 @@ import type { IBinaryDocumentStorage } from "./interfaces";
 import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
 import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
 import { readStoredJson } from "@/core/lib/storage/storedJson";
+import { newId } from "@/core/lib/id";
 
 // =============================================================================
 // localStorage Key Prefix
@@ -218,16 +219,16 @@ export class LocalStorageBinaryDocumentStorage implements IBinaryDocumentStorage
   }
 
   async saveAs(doc: BinaryDocument, newName: string): Promise<string> {
-    const newId = crypto.randomUUID();
+    const copyId = newId();
     const now = Date.now();
 
     const newDoc: BinaryDocument = {
       ...doc,
-      id: newId,
+      id: copyId,
       name: newName,
       metadata: {
         ...doc.metadata,
-        id: newId,
+        id: copyId,
         name: newName,
         createdAt: now,
         updatedAt: now,
@@ -235,7 +236,7 @@ export class LocalStorageBinaryDocumentStorage implements IBinaryDocumentStorage
     };
 
     await this.save(newDoc);
-    return newId;
+    return copyId;
   }
 
   async exists(id: string): Promise<boolean> {

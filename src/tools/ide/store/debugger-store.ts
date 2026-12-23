@@ -5,6 +5,7 @@ import { EXECUTION_LOG_CAP } from "@/tools/ide/lib/core/emulator/worker/protocol
 import type { MemoryRegion, AddressSpace, ExecutionLogEntry } from "@/tools/ide/lib/core/emulator/worker/protocol";
 import type { BasicSourceMapEntry, BasicVariable } from "@/tools/ide/lib/types/basic";
 import { builtAddressOfLine } from "@/tools/ide/lib/breakpoint-lines";
+import { newId } from "@/core/lib/id";
 
 export type { MemoryRegion, AddressSpace, ExecutionLogEntry };
 
@@ -174,7 +175,7 @@ export const useDebuggerStore = create<DebuggerState>((set) => ({
     set((s) => ({
       watchExpressions: [
         ...s.watchExpressions,
-        { id: crypto.randomUUID(), label: label ?? expr, expr, value: "", prevValue: "" },
+        { id: newId(), label: label ?? expr, expr, value: "", prevValue: "" },
       ],
     })),
   removeWatch: (id) =>

@@ -22,6 +22,7 @@ import type {
 import { AY_CLOCKS } from "@/tools/chiptune/lib/audio/chips/ay";
 import { SID_CLOCKS } from "@/tools/chiptune/lib/audio/chips/sid";
 import { defaultInstrumentFor } from "@/tools/chiptune/lib/audio/instruments/presets";
+import { newId } from "@/core/lib/id";
 
 /** Track and clip colours, drawn from the site's palette. */
 export const TRACK_COLORS = ["#ff2a6d", "#00f5ff", "#9d4edd", "#ffb800", "#3ddc84", "#ff7043"] as const;
@@ -50,7 +51,7 @@ export const DEFAULT_MASTER = { volume: 0.9, limiter: true } as const;
 
 /** Ids are UUIDs so a song can be merged or shared without collisions. */
 export function generateId(): string {
-  return crypto.randomUUID();
+  return newId();
 }
 
 /** Colour for the nth track, cycling through the palette. */

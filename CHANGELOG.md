@@ -2453,7 +2453,11 @@ Landed early, as the part needed before Phase 2:
   plain HTTP from another machine, which a browser does not treat as
   a secure context and so gives no `crypto.randomUUID`. A new
   `newId()` uses that function where it exists and builds the same
-  kind of id from `crypto.getRandomValues` where it does not.
+  kind of id from `crypto.getRandomValues` where it does not. Every
+  other place that made an id did so the same way and failed the same
+  way there: new documents, snapshots and copies in the editors, IDE
+  projects and watches, and the file system's own ids. They all use
+  `newId()` now.
 - A confirmation that destroys something opens with the focus on
   Cancel. The confirm button had it whatever was asked, so an Enter
   meant for the page behind a dialog that had just appeared deleted a

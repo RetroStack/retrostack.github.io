@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { newId } from "@/core/lib/id";
 
 export type ToastType = "info" | "success" | "error";
 
@@ -22,7 +23,7 @@ const MAX_PER_TYPE = 3;
 export const useToastStore = create<ToastState>((set) => ({
   toasts: [],
   addToast: (message, type = "info") => {
-    const id = crypto.randomUUID();
+    const id = newId();
     set((s) => {
       const sameType = s.toasts.filter((t) => t.type === type);
       const drop = Math.max(0, sameType.length + 1 - MAX_PER_TYPE);

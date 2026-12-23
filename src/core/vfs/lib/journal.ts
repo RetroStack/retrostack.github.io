@@ -43,6 +43,7 @@ import type {
   VfsMetaRecord,
   VfsNodeRecord,
 } from "@/core/vfs/lib/records";
+import { newId } from "@/core/lib/id";
 
 /** A payload as it survives in localStorage: bytes become base64. */
 export type SerializedPayload =
@@ -146,7 +147,7 @@ export class VfsJournal {
    */
   constructor(
     private readonly storage: IEnumerableKeyValueStorage = createLocalStorageWrapper(),
-    tabId: string = crypto.randomUUID(),
+    tabId: string = newId(),
   ) {
     this.key = `${VFS_STORAGE_KEY_JOURNAL}:${tabId}`;
   }

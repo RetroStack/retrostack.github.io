@@ -92,7 +92,7 @@ export function createBinarySnapshot(
   description?: string,
 ): BinarySnapshot {
   return {
-    id: crypto.randomUUID(),
+    id: newId(),
     documentId,
     name,
     createdAt: Date.now(),
@@ -312,6 +312,7 @@ import {
 } from "@/core/lib/storage/localStorageSnapshotStorage";
 import { isIndexedDBAvailable } from "@/core/lib/storage/database";
 import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
+import { newId } from "@/core/lib/id";
 
 /**
  * Configuration for binary editor snapshot localStorage storage

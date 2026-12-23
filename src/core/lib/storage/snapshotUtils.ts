@@ -8,6 +8,7 @@
  */
 
 import type { SnapshotBase } from "./snapshotInterfaces";
+import { newId } from "@/core/lib/id";
 
 /**
  * Default maximum number of snapshots per entity.
@@ -16,10 +17,10 @@ import type { SnapshotBase } from "./snapshotInterfaces";
 export const DEFAULT_MAX_SNAPSHOTS = 10;
 
 /**
- * Generate a unique snapshot ID using crypto.randomUUID
+ * Generate a unique snapshot ID
  */
 export function generateSnapshotId(): string {
-  return crypto.randomUUID();
+  return newId();
 }
 
 /**
