@@ -484,6 +484,95 @@ describe("SongRenderer — a chip slower than the output", () => {
   });
 });
 
+/*
+ * A track that will not be heard, muted or outside a solo, had its chip
+ * clocked and resampled all the same and the result thrown away. A stem
+ * export renders the song once for each track with the others silent, so a
+ * song of N tracks clocked N chips N times over for N files. The chip of a
+ * silent track is no longer clocked; its registers are still written, so
+ * warnings and register logs are what they were.
+ */
+describe("SongRenderer — a track that is not heard", () => {
+  const checksum = (left: Float32Array, right: Float32Array) => {
+    let sum = 0;
+    for (let index = 0; index < left.length; index++) sum = (sum * 31 + Math.round(left[index] * 1e6) + 7 * Math.round(right[index] * 1e6)) | 0;
+    return sum;
+  };
+  const muting = (index: number) => {
+    const song = twoChipSong();
+    return { ...song, tracks: song.tracks.map((track, at) => ({ ...track, muted: at === index })) };
+  };
+
+  // Taken from the renderer while it still clocked every chip.
+  it.each([
+    [0, -573910944],
+    [1, 1413556824],
+  ])("leaves the stem of track %i sample for sample as it was", (index, expected) => {
+    const song = twoChipSong();
+    const stem = new SongRenderer(song, { sampleRate: SAMPLE_RATE, soloTrackId: song.tracks[index].id }).render(12_000);
+
+    expect(checksum(stem.left, stem.right)).toBe(expected);
+  });
+
+  it.each([
+    [0, 1413556824],
+    [1, -573910944],
+  ])("leaves the mix with track %i muted sample for sample as it was", (index, expected) => {
+    const mix = new SongRenderer(muting(index), { sampleRate: SAMPLE_RATE }).render(12_000);
+
+    expect(checksum(mix.left, mix.right)).toBe(expected);
+  });
+
+  it("still writes the silent track's registers, tick for tick", () => {
+    const writesOf = (song: ReturnType<typeof twoChipSong>) => {
+      const writes: string[] = [];
+      new SongRenderer(song, { sampleRate: SAMPLE_RATE, onRegisterWrite: (track, register, value) => writes.push(`${track}:${register}=${value}`) }).render(12_000);
+      return writes;
+    };
+
+    const muted = writesOf(muting(1));
+
+    expect(muted.filter((write) => write.startsWith("1:")).length).toBeGreaterThan(0);
+    expect(muted).toEqual(writesOf(twoChipSong()));
+  });
+
+  it("does not clock the silent track's chip", () => {
+    const song = twoChipSong();
+    const ticks = [0, 0];
+    const counting = (index: number) => {
+      const renderer = new SongRenderer(song, { sampleRate: SAMPLE_RATE, soloTrackId: song.tracks[index].id });
+      // Each track's chip, as the renderer holds it.
+      const runtimes = (renderer as unknown as { runtimes: Array<{ chip: { tick(out: Float32Array): void } }> }).runtimes;
+      runtimes.forEach((runtime, at) => {
+        const tick = runtime.chip.tick.bind(runtime.chip);
+        runtime.chip.tick = (out) => {
+          ticks[at] += 1;
+          tick(out);
+        };
+      });
+      renderer.render(2400);
+    };
+
+    counting(0);
+
+    expect(ticks[0]).toBeGreaterThan(0);
+    expect(ticks[1]).toBe(0);
+  });
+
+  it("keeps the song's clock, so the position after a block is the same with or without it", () => {
+    const heard = new SongRenderer(twoChipSong(), { sampleRate: SAMPLE_RATE });
+    const silent = new SongRenderer(muting(0), { sampleRate: SAMPLE_RATE });
+
+    for (const frames of [64, 257, 1000, 333]) {
+      heard.render(frames);
+      silent.render(frames);
+    }
+
+    expect((silent as unknown as { tick: number }).tick).toBe((heard as unknown as { tick: number }).tick);
+    expect((silent as unknown as { tickRemainder: number }).tickRemainder).toBeCloseTo((heard as unknown as { tickRemainder: number }).tickRemainder, 9);
+  });
+});
+
 describe("SongRenderer — the Buzz Bass", () => {
   it("sounds at the pitch of its note, where it sounded an octave below", () => {
     // A-2, 110 Hz, held for half a second.

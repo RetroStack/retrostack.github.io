@@ -1788,6 +1788,11 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune stem export and playback with muted or soloed tracks do
+  less work. A track that is not heard had its chip run all the same
+  and the result thrown away, so a stem export of N tracks ran N
+  chips for each of its N files. The files and the mix are sample for
+  sample what they were.
 - Chiptune: clicking a piano key, a drum cell or a preset answers
   sooner. Each click rendered about three seconds of sound before it
   played any, though most sounds are over in half a second; it now

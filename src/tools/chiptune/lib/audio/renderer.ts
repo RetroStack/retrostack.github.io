@@ -473,6 +473,19 @@ export class SongRenderer {
         }
 
         const wanted = Math.min(frames - written, Math.ceil(remainder));
+        /*
+         * A track that will not be heard, muted or outside a solo, keeps time
+         * and has its registers written, so warnings and register logs are
+         * what they would be. Its chip is not clocked: the samples were made,
+         * resampled and thrown away, and a stem export, which renders the
+         * song once per track with the others silent, clocked every chip for
+         * every file.
+         */
+        if (!runtime.audible) {
+          written += wanted;
+          remainder -= wanted;
+          continue;
+        }
         let produced = 0;
         // A chip slower than the output: each of its samples goes in `hold`
         // times. What is left of a sample when this block is full is carried
