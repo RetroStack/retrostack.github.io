@@ -114,6 +114,8 @@ export class AudioEngine {
   private cursorFrame = 0;
   /** Set once the worker reports there is nothing left to render. */
   private exhausted = false;
+  /** The generation whose failure has been reported, so that it is reported once. */
+  private failedGeneration = -1;
 
   private totalFrames = 0;
   /** Where the song's last row ends, from the worker. Zero until it has said. */
@@ -272,11 +274,13 @@ export class AudioEngine {
 
   async play(): Promise<void> {
     if (!this.song) return;
-    this.ensureGraph();
+    const newWorker = this.ensureGraph();
     await this.context?.resume();
 
     if (this.state === "playing") return;
     if (this.exhausted && this.scheduled.length === 0) this.seek(0);
+    // A worker made just now, in place of one that died, has no song yet.
+    else if (newWorker) this.reload(this.cursorFrame);
 
     this.setState("playing");
     this.nextStartTime = Math.max(this.nextStartTime, (this.context?.currentTime ?? 0) + START_LEAD_SECONDS);
@@ -344,26 +348,44 @@ export class AudioEngine {
   // Internals
   // -------------------------------------------------------------------------
 
-  private ensureGraph(): void {
-    if (this.context) return;
+  /** Build what is missing of the graph. Answers whether it made a worker. */
+  private ensureGraph(): boolean {
+    if (!this.context) {
+      const context = this.options.createContext();
+      const master = context.createGain();
+      const analyser = context.createAnalyser();
+      master.connect(analyser);
+      analyser.connect(context.destination);
 
-    const context = this.options.createContext();
-    const master = context.createGain();
-    const analyser = context.createAnalyser();
-    master.connect(analyser);
-    analyser.connect(context.destination);
+      this.context = context;
+      this.master = master;
+      this.analyserNode = analyser;
+    }
+    if (this.worker) return false;
 
     const worker = this.options.createWorker();
     worker.onmessage = (event: MessageEvent) => this.receive(event.data as WorkerEvent);
     // A worker that fails to load answers nothing at all, and without these the
     // transport shows Pause over silence for ever with nothing in the console.
-    worker.onerror = (event: unknown) => this.fail(describeWorkerFailure(event));
-    worker.onmessageerror = () => this.fail("a message from the render worker could not be read");
-
-    this.context = context;
-    this.master = master;
-    this.analyserNode = analyser;
+    worker.onerror = (event: unknown) => this.workerDied(worker, describeWorkerFailure(event));
+    worker.onmessageerror = () => this.workerDied(worker, "a message from the render worker could not be read");
     this.worker = worker;
+    return true;
+  }
+
+  /**
+   * A worker that failed is let go, so that the next attempt gets a new one.
+   *
+   * One whose script never loaded is dead for good. Kept, it was posted to
+   * again on the next Play and nothing ever came back: Pause over silence,
+   * the state `fail` exists to end.
+   */
+  private workerDied(worker: EngineWorker, message: string): void {
+    if (this.worker === worker) {
+      worker.terminate();
+      this.worker = null;
+    }
+    this.fail(message);
   }
 
   /** Send the current song to the worker under a fresh generation. */
@@ -443,6 +465,10 @@ export class AudioEngine {
 
       case "error":
         this.pending = Math.max(0, this.pending - 1);
+        // Once for a song that fails. Each chunk asked for with it fails as
+        // well, and has nothing to add.
+        if (this.failedGeneration === event.generation) return;
+        this.failedGeneration = event.generation;
         this.fail(event.message);
         return;
     }

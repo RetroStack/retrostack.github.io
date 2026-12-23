@@ -77,13 +77,19 @@ export class RenderSession {
   }
 
   private load(command: Extract<WorkerCommand, { type: "load" }>): WorkerEvent[] {
+    // The song before is gone whether or not this one can be loaded. Building
+    // the renderer can throw, and when it did the old song stayed, under its
+    // own generation: what was then asked of the new one looked left over
+    // from before an edit and was dropped without a word. With nothing loaded
+    // it is answered, with "No song is loaded".
+    this.renderer = null;
+    this.generation = command.generation;
+    this.frame = 0;
     this.renderer = new SongRenderer(command.song, {
       sampleRate: command.sampleRate,
       quality: command.quality,
       soloTrackId: command.soloTrackId,
     });
-    this.generation = command.generation;
-    this.frame = 0;
 
     return [
       {

@@ -7,6 +7,7 @@
  */
 
 import { AudioEngine, type PlaybackSnapshot } from "../engine";
+import { FakeAudioContext, FakeWorker } from "./fakes";
 import { CHUNK_SECONDS, SAMPLE_RATE, loadAndPlay, setup } from "./harness";
 import { audibleSong, twoChipSong } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
 import { resetTestIds } from "@/tools/chiptune/lib/model/__tests__/fixtures";
@@ -371,6 +372,121 @@ describe("when the worker fails", () => {
 
     expect(logged).toHaveBeenCalledWith("Chiptune playback failed:", expect.stringContaining("failed to start"));
     expect(harness.engine.snapshot().state).toBe("stopped");
+  });
+
+  /*
+   * A worker whose script never loaded is dead for good. The engine kept it:
+   * the next Play posted to it, nothing ever came back, and the transport
+   * read Pause over silence, the state `fail` exists to end. A new worker is
+   * made for the next attempt, which is what lets a second try succeed after
+   * a network fault.
+   */
+  describe("and Play is pressed again", () => {
+    /** An engine whose first worker dies; every worker it asks for is kept. */
+    function dying() {
+      const workers: FakeWorker[] = [];
+      const context = new FakeAudioContext();
+      const engine = new AudioEngine({
+        createContext: () => context,
+        createWorker: () => {
+          const worker = new FakeWorker();
+          workers.push(worker);
+          return worker;
+        },
+        chunkSeconds: CHUNK_SECONDS,
+        queueDepth: 3,
+        quality: "fast",
+      });
+      return { engine, workers, context };
+    }
+
+    it("plays through a worker made afresh", async () => {
+      const { engine, workers, context } = dying();
+      await engine.load(audibleSong());
+      workers[0].flush();
+      await engine.play();
+      workers[0].onerror?.({ message: "Failed to load", filename: "audio.worker.ts" });
+      expect(engine.snapshot().state).toBe("stopped");
+
+      await engine.play();
+      workers.at(-1)!.flush();
+
+      expect(workers).toHaveLength(2);
+      expect(workers[0].terminated).toBe(true);
+      expect(engine.snapshot().state).toBe("playing");
+      // And it is heard: the new worker was sent the song and answered with audio.
+      expect(workers[1].commands.map((command) => command.type)).toEqual(expect.arrayContaining(["load", "render"]));
+      expect(context.liveSources().length).toBeGreaterThan(0);
+    });
+
+    it("does the same after a message that could not be read", async () => {
+      const { engine, workers, context } = dying();
+      await engine.load(audibleSong());
+      workers[0].flush();
+      await engine.play();
+      workers[0].onmessageerror?.({});
+
+      await engine.play();
+      workers.at(-1)!.flush();
+
+      expect(workers).toHaveLength(2);
+      expect(context.liveSources().length).toBeGreaterThan(0);
+    });
+
+    it("plays from where the playhead was put in the meantime", async () => {
+      const { engine, workers, context } = dying();
+      await engine.load(audibleSong());
+      workers[0].flush();
+      workers[0].onerror?.({});
+
+      // With no worker to tell: the place is kept for the one that is made on Play.
+      engine.seek(2 * framesPerChunk);
+      await engine.play();
+      workers.at(-1)!.flush();
+
+      expect(workers[1].commands.slice(0, 2)).toMatchObject([{ type: "load" }, { type: "seek", frame: 2 * framesPerChunk }]);
+      expect(context.liveSources().length).toBeGreaterThan(0);
+      expect(engine.snapshot().state).toBe("playing");
+    });
+
+    it("keeps one audio context through it", async () => {
+      let contexts = 0;
+      const workers: FakeWorker[] = [];
+      const engine = new AudioEngine({
+        createContext: () => {
+          contexts += 1;
+          return new FakeAudioContext();
+        },
+        createWorker: () => {
+          workers.push(new FakeWorker());
+          return workers.at(-1)!;
+        },
+        chunkSeconds: CHUNK_SECONDS,
+        queueDepth: 3,
+        quality: "fast",
+      });
+      await engine.load(audibleSong());
+      workers[0].onerror?.({});
+
+      await engine.play();
+
+      expect(contexts).toBe(1);
+    });
+  });
+
+  // A song that cannot be loaded fails once. Every chunk asked for with it used to be able to say so again.
+  it("reports a song that will not load once, however many chunks were asked for with it", async () => {
+    const harness = setup();
+    await loadAndPlay(harness);
+    logged.mockClear();
+
+    // A song the renderer cannot be built for: its tempo is not a number.
+    const broken = { ...audibleSong(), tempo: { bpm: Number.NaN, rowsPerBeat: 4, beatsPerBar: 4, swing: 0 } };
+    harness.engine.patch({ ...broken, tracks: null } as never);
+    harness.worker.flush();
+
+    expect(harness.engine.snapshot().state).toBe("stopped");
+    expect(logged).toHaveBeenCalledTimes(1);
   });
 
   it("treats an unreadable message the same way", async () => {

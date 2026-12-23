@@ -1788,6 +1788,11 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Chiptune playback recovers after its render worker fails to start.
+  The dead worker was kept, so the next Play showed Pause over
+  silence; a new one is now made for the next attempt. A song that
+  cannot be loaded is reported once, not once for every chunk that
+  was asked for with it.
 - Chiptune plays a song whose chip is clocked slower than the sound
   card. A song file may give an AY any clock from 100 kHz; under
   about 384 kHz the chip makes fewer samples than the output takes,

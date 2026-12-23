@@ -211,6 +211,47 @@ describe("failure and lifecycle", () => {
     expect(events[0].type).toBe("error");
   });
 
+  /*
+   * A song the renderer cannot be built for. The session answered with the
+   * error and kept the song it had been told to replace, under that song's
+   * generation: what was asked of the new one was then taken for something
+   * left over from before an edit and dropped without a word.
+   */
+  describe("a load that fails", () => {
+    const unloadable = () => loadCommand({ generation: 2, sampleRate: Number.NaN });
+
+    it("is answered with the reason", () => {
+      const session = new RenderSession();
+      session.handle(loadCommand({ generation: 1 }));
+
+      const events = session.handle(unloadable());
+
+      expect(events).toHaveLength(1);
+      expect(events[0]).toMatchObject({ type: "error", generation: 2 });
+    });
+
+    it("leaves nothing loaded, and says so to whatever is asked next", () => {
+      const session = new RenderSession();
+      session.handle(loadCommand({ generation: 1 }));
+      session.handle(unloadable());
+
+      expect(session.handle({ type: "render", generation: 2, chunkId: 0, frames: 64 })).toEqual([
+        { type: "error", generation: 2, message: "No song is loaded" },
+      ]);
+      // Nor does it go on playing the song before, for a command that still carries its generation.
+      expect(chunksOf(session.handle({ type: "render", generation: 1, chunkId: 1, frames: 64 }))).toEqual([]);
+    });
+
+    it("takes the next song that does load", () => {
+      const session = new RenderSession();
+      session.handle(unloadable());
+
+      session.handle(loadCommand({ generation: 3 }));
+
+      expect(chunksOf(session.handle({ type: "render", generation: 3, chunkId: 0, frames: 64 }))).toHaveLength(1);
+    });
+  });
+
   it("releases the renderer on dispose", () => {
     const session = new RenderSession();
     session.handle(loadCommand());
