@@ -382,8 +382,8 @@ test.describe("Chiptune Studio - Help and diagnostics", () => {
     expect(await tipOf("Save as file")).toBe("Save a .rsong.json file you can keep or send");
     expect(await tipOf("Export audio")).toBe("Render this song to WAV");
     expect(await tipOf("Share")).toBe("Copy a link that contains the whole song");
-    // Redo's is a key the studio has.
-    expect(await tipOf("Redo")).toMatch(/(Ctrl\+|⌘)Y$/);
+    // Redo's is a key the studio has. A Mac's is written "Cmd", which is what a browser that says it is on one shows.
+    expect(await tipOf("Redo")).toMatch(/(Ctrl|Cmd)\+Y$/);
   });
 
   test("searches the glossary", async ({ page }) => {

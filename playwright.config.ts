@@ -77,7 +77,22 @@ export default defineConfig({
     },
     {
       name: 'firefox',
-      use: { ...devices['Desktop Firefox'] },
+      use: {
+        ...devices['Desktop Firefox'],
+        /*
+         * The site asks the browser to keep its storage (`navigator.storage.persist()`).
+         * Firefox answers with a prompt, and the prompt hangs from the address bar over
+         * the top of the page: the pointer leaves the document there, so nothing under
+         * it can be hovered. A toolbar tooltip never opened for that reason alone. These
+         * two preferences answer the prompt, as Chromium and WebKit answer without one.
+         */
+        launchOptions: {
+          firefoxUserPrefs: {
+            'dom.storageManager.prompt.testing': true,
+            'dom.storageManager.prompt.testing.allow': true,
+          },
+        },
+      },
     },
     {
       name: 'webkit',
