@@ -189,6 +189,15 @@ export function Page() {
 
   // Load document on mount
   useEffect(() => {
+    /*
+     * A load that has been superseded must not land. In development React
+     * runs this effect twice, so two loads were under way, and each set the
+     * file name to the document's bare name when it came back: a format
+     * chosen after the first had landed lost its extension to the second.
+     * The same went for a document asked for before the address changed.
+     */
+    let superseded = false;
+
     async function loadDocument() {
       if (!id) {
         setError("No document ID provided");
@@ -208,6 +217,7 @@ export function Page() {
           doc = await getById(id, { rethrow: true });
         }
 
+        if (superseded) return;
         if (!doc) {
           setError("Document not found");
         } else {
@@ -219,14 +229,18 @@ export function Page() {
           setAssemblyOptions(defaultAssemblyOptions(baseName));
         }
       } catch (e) {
+        if (superseded) return;
         console.error(`[binary-editor] document "${id}" could not be opened for export:`, e);
         setError(`Could not open this document: ${e instanceof Error && e.message ? e.message : "it could not be read."}`);
       } finally {
-        setLoading(false);
+        if (!superseded) setLoading(false);
       }
     }
 
     loadDocument();
+    return () => {
+      superseded = true;
+    };
   }, [id, getById, loadCharacterRom]);
 
   // Update filename extension when format changes

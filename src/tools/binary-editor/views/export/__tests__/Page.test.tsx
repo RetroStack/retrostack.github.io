@@ -48,7 +48,8 @@ jest.mock("@/core/lib/download", () => ({
   triggerDownload: (blob: Blob, name: string) => triggerDownload(blob, name),
 }));
 
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { StrictMode } from "react";
 import userEvent from "@testing-library/user-event";
 import type { BinaryDocument } from "@/tools/binary-editor/lib/types";
 import { Page } from "../Page";
@@ -525,3 +526,54 @@ function labelledRow(label: string): HTMLElement {
   if (!row) throw new Error(`No row around "${label}"`);
   return row;
 }
+
+/*
+ * The page loads its document in an effect and never let go of a load that
+ * had been superseded. In development React runs an effect twice, so two
+ * loads were under way, and each, when it came back, set the file name to the
+ * document's bare name. A format chosen after the first had landed got its
+ * extension, and the second load then took it away again: "name" for an
+ * Intel HEX file. The agent's export tool hit this three runs in three.
+ */
+describe("a load of the document that has been superseded", () => {
+  /** The File Name field, by the label that stands over it. */
+  const fileNameField = () => screen.getByText("File Name").parentElement!.querySelector("input") as HTMLInputElement;
+
+  it("does not undo the extension of a format chosen since", async () => {
+    const loads: Array<(document: BinaryDocument) => void> = [];
+    getById.mockImplementation(() => new Promise<BinaryDocument | null>((resolve) => loads.push(resolve)));
+    const user = userEvent.setup();
+    render(
+      <StrictMode>
+        <Page />
+      </StrictMode>,
+    );
+    await waitFor(() => expect(loads).toHaveLength(2));
+
+    // The second load, the one still wanted, comes back first.
+    await act(async () => loads[1](document("kernal")));
+    await user.click(await screen.findByRole("button", { name: /Intel HEX/ }));
+    await waitFor(() => expect(fileNameField()).toHaveValue("kernal.hex"));
+
+    // The first, let go of when the effect ran again, comes back late.
+    await act(async () => loads[0](document("kernal")));
+
+    expect(fileNameField()).toHaveValue("kernal.hex");
+  });
+
+  it("does not show a document that was asked for before the address changed", async () => {
+    const loads = new Map<string, (document: BinaryDocument) => void>();
+    getById.mockImplementation((id: string) => new Promise<BinaryDocument | null>((resolve) => loads.set(id, resolve)));
+    const view = render(<Page />);
+    await waitFor(() => expect(loads.has("doc-1")).toBe(true));
+
+    searchParams = new URLSearchParams("id=doc-2");
+    view.rerender(<Page />);
+    await waitFor(() => expect(loads.has("doc-2")).toBe(true));
+    await act(async () => loads.get("doc-2")!(document("second.rom")));
+    await waitFor(() => expect(fileNameField()).toHaveValue("second"));
+    await act(async () => loads.get("doc-1")!(document("first.rom")));
+
+    expect(fileNameField()).toHaveValue("second");
+  });
+});

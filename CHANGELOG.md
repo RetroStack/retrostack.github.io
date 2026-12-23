@@ -1788,6 +1788,11 @@ phase adds its line here.
 
 ### Phase 7 - Chiptune, resources and shell correctness
 
+- Binary export page: a document load that has been superseded no
+  longer lands. A late one put the file name back to the document's
+  bare name, taking away the extension of a format chosen since, and
+  a document asked for before the address changed could replace the
+  one asked for after.
 - Typing with an input method (Japanese, Chinese, Korean and others):
   the Enter that chooses a candidate is no longer taken as the page's
   own. It sent the assistant a half-written message and made a tag of
