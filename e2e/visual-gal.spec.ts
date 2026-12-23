@@ -19,7 +19,8 @@
  */
 
 import { test, expect } from "@playwright/test";
-import { hideDevIndicator, settleForScreenshot } from "./support/settle";
+import { settleForScreenshot } from "./support/settle";
+import { pinTheme } from "./support/theme";
 import { suppressFirstRunOverlays, suppressStorageInfoToast } from "./support/firstRunOverlays";
 import { gal } from "./support/importedTools";
 
@@ -30,13 +31,6 @@ import { gal } from "./support/importedTools";
  */
 test.describe.configure({ timeout: 90_000 });
 
-/**
- * `animations: "disabled"` is not optional here. The site header carries the
- * neon flicker, the compile status pulses, and Monaco blinks a caret — all three
- * land mid-cycle otherwise, which is what made the first recording of these
- * baselines fail on five of sixty-six projects.
- */
-const SHOT = { animations: "disabled", maxDiffPixelRatio: 0.02 } as const;
 
 test.beforeEach(async ({ page }) => {
   // The storage-info toast appears on a timer, so without this it drifts in and
@@ -68,26 +62,6 @@ async function blurEditor(page: import("@playwright/test").Page) {
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
 }
 
-/**
- * Pin the theme before the page loads.
- *
- * Applied through an init script rather than by toggling the class after
- * navigation. `useTheme` seeds itself from localStorage on mount, and Monaco
- * registers and applies its theme once when it initialises — flipping the class
- * afterwards makes the editor re-theme mid-life, and whether the repaint lands
- * before the shot varies by machine. That was half of what made the first
- * recording of these baselines unstable.
- */
-async function useTheme(page: import("@playwright/test").Page, theme: "dark" | "light") {
-  await page.addInitScript(
-    ([key, value]) => {
-      window.localStorage.setItem(key, value);
-      document.documentElement.classList.remove("dark", "light");
-      document.documentElement.classList.add(value);
-    },
-    ["retrostack-theme", theme] as const,
-  );
-}
 
 
 /**
@@ -101,35 +75,32 @@ async function readyForShot(page: import("@playwright/test").Page) {
   await gal.waitForCompile(page);
   await waitForEditorPainted(page);
   await blurEditor(page);
-  await hideDevIndicator(page);
   await settleForScreenshot(page);
 }
 
 test.describe("GAL Assembler Visual Regression", () => {
   test("the assembler in the dark theme", async ({ page }) => {
-    await useTheme(page, "dark");
+    await pinTheme(page, "dark", { setClass: true });
     await gal.goto(page);
     await gal.waitForCompile(page);
     await waitForEditorPainted(page);
     await blurEditor(page);
-    await hideDevIndicator(page);
     await settleForScreenshot(page);
 
-    await expect(page).toHaveScreenshot("gal-dark.png", SHOT);
+    await expect(page).toHaveScreenshot("gal-dark.png");
   });
 
   test("the assembler in the light theme", async ({ page }) => {
-    await useTheme(page, "light");
+    await pinTheme(page, "light", { setClass: true });
     await gal.goto(page);
     await gal.waitForCompile(page);
     await waitForEditorPainted(page);
     await blurEditor(page);
-    await hideDevIndicator(page);
     await settleForScreenshot(page);
 
     // The point of the whole restyle for this tool: the panels, the editor and
     // the site header all follow the theme together.
-    await expect(page).toHaveScreenshot("gal-light.png", SHOT);
+    await expect(page).toHaveScreenshot("gal-light.png");
   });
 
   test("the pin table", async ({ page }) => {
@@ -139,7 +110,7 @@ test.describe("GAL Assembler Visual Regression", () => {
 
     // Pin direction and type are colour-coded, and those colours moved onto the
     // status tokens — this is where that reads as right or wrong.
-    await expect(page).toHaveScreenshot("gal-pin-table.png", SHOT);
+    await expect(page).toHaveScreenshot("gal-pin-table.png");
   });
 
   test("the fuse table", async ({ page }) => {
@@ -147,7 +118,7 @@ test.describe("GAL Assembler Visual Regression", () => {
     await gal.openTab(page, "Fuse Table");
     await settleForScreenshot(page);
 
-    await expect(page).toHaveScreenshot("gal-fuse-table.png", SHOT);
+    await expect(page).toHaveScreenshot("gal-fuse-table.png");
   });
 
   test("the chip diagram", async ({ page }) => {
@@ -157,7 +128,7 @@ test.describe("GAL Assembler Visual Regression", () => {
 
     // The diagram's own hex colours were deliberately left alone; this records
     // that they still sit legibly on the tokenised panel behind them.
-    await expect(page).toHaveScreenshot("gal-chip-diagram.png", SHOT);
+    await expect(page).toHaveScreenshot("gal-chip-diagram.png");
   });
 
   test("the chip internals", async ({ page }) => {
@@ -165,6 +136,6 @@ test.describe("GAL Assembler Visual Regression", () => {
     await gal.openTab(page, "Internals");
     await settleForScreenshot(page);
 
-    await expect(page).toHaveScreenshot("gal-internals.png", SHOT);
+    await expect(page).toHaveScreenshot("gal-internals.png");
   });
 });

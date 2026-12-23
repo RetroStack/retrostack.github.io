@@ -18,6 +18,7 @@ import {
   search,
   type PaneName,
 } from "./support/schematics";
+import { pinTheme } from "./support/theme";
 
 /**
  * The KiCad Viewer, driven as a user drives it: the original app's browser tests, ported, and the
@@ -289,7 +290,7 @@ test("keeps every pane bar control apart and inside its bar when a pane is at it
 
 test("colours a pane toggle differently when it is pressed, in both themes", async ({ page }) => {
   for (const theme of ["dark", "light"] as const) {
-    await page.addInitScript((value) => localStorage.setItem("retrostack-theme", value), theme);
+    await pinTheme(page, theme);
     await openViewer(page, REV_G);
     const follow = pane(page, "Schematic").getByRole("button", { name: "Follow" });
     await expect(follow).toHaveAttribute("aria-pressed", "true");

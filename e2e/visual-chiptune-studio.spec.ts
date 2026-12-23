@@ -35,8 +35,6 @@ import {
  */
 test.describe.configure({ timeout: 90_000 });
 
-const SHOT = { maxDiffPixelRatio: 0.02 } as const;
-const FULL_SHOT = { ...SHOT, fullPage: true } as const;
 
 test.beforeEach(async ({ page }) => {
   await suppressFirstRunOverlays(page);
@@ -47,21 +45,19 @@ test.describe("Chiptune Studio Visual Regression - Library", () => {
   test("library with the built-in songs", async ({ page }) => {
     await gotoSettled(page, "/tools/chiptune-studio");
     await expect(page.getByText("Neon Arcade", { exact: true }).first()).toBeVisible({ timeout: 30_000 });
-    await hideDevIndicator(page);
     await settleForScreenshot(page);
 
     // The cards show relative times, which read "just now" for songs seeded at
     // the start of the run — the same assumption the character editor's
     // baselines already make, so nothing is masked here either.
-    await expect(page).toHaveScreenshot("chiptune-library.png", FULL_SHOT);
+    await expect(page).toHaveScreenshot("chiptune-library.png", { fullPage: true });
   });
 
   test("new song templates", async ({ page }) => {
     await gotoSettled(page, "/tools/chiptune-studio/new/");
-    await hideDevIndicator(page);
     await settleForScreenshot(page);
 
-    await expect(page).toHaveScreenshot("chiptune-new.png", FULL_SHOT);
+    await expect(page).toHaveScreenshot("chiptune-new.png", { fullPage: true });
   });
 });
 
@@ -84,7 +80,7 @@ test.describe("Chiptune Studio Visual Regression - The studio", () => {
     await hideDevIndicator(page);
     await freezeForScreenshot(page);
 
-    await expect(page).toHaveScreenshot("chiptune-arrangement.png", FULL_SHOT);
+    await expect(page).toHaveScreenshot("chiptune-arrangement.png", { fullPage: true });
   });
 
   test("piano roll", async ({ page }) => {
@@ -93,7 +89,7 @@ test.describe("Chiptune Studio Visual Regression - The studio", () => {
     await hideDevIndicator(page);
     await freezeForScreenshot(page);
 
-    await expect(page.getByTestId("piano-roll")).toHaveScreenshot("chiptune-piano-roll.png", SHOT);
+    await expect(page.getByTestId("piano-roll")).toHaveScreenshot("chiptune-piano-roll.png");
   });
 
   test("drum grid", async ({ page }) => {
@@ -106,7 +102,7 @@ test.describe("Chiptune Studio Visual Regression - The studio", () => {
     await hideDevIndicator(page);
     await freezeForScreenshot(page);
 
-    await expect(page.getByTestId("drum-grid")).toHaveScreenshot("chiptune-drum-grid.png", SHOT);
+    await expect(page.getByTestId("drum-grid")).toHaveScreenshot("chiptune-drum-grid.png");
   });
 
   test("chord lane", async ({ page }) => {
@@ -114,7 +110,7 @@ test.describe("Chiptune Studio Visual Regression - The studio", () => {
     await hideDevIndicator(page);
     await freezeForScreenshot(page);
 
-    await expect(page.getByTestId("chord-lane")).toHaveScreenshot("chiptune-chord-lane.png", SHOT);
+    await expect(page.getByTestId("chord-lane")).toHaveScreenshot("chiptune-chord-lane.png");
   });
 
   test("chord lane on a short song", async ({ page }) => {
@@ -126,7 +122,7 @@ test.describe("Chiptune Studio Visual Regression - The studio", () => {
     await hideDevIndicator(page);
     await freezeForScreenshot(page);
 
-    await expect(page.getByTestId("chord-lane")).toHaveScreenshot("chiptune-chord-lane-short.png", SHOT);
+    await expect(page.getByTestId("chord-lane")).toHaveScreenshot("chiptune-chord-lane-short.png");
   });
 
   test("mixer", async ({ page }) => {
@@ -140,7 +136,7 @@ test.describe("Chiptune Studio Visual Regression - The studio", () => {
     await expect(page.getByRole("dialog")).toBeVisible();
     await settleForScreenshot(page);
 
-    await expect(page.getByRole("dialog")).toHaveScreenshot("chiptune-mixer.png", SHOT);
+    await expect(page.getByRole("dialog")).toHaveScreenshot("chiptune-mixer.png");
   });
 
   test("help panel", async ({ page }) => {
@@ -150,7 +146,7 @@ test.describe("Chiptune Studio Visual Regression - The studio", () => {
     await expect(page.getByRole("dialog")).toBeVisible();
     await settleForScreenshot(page);
 
-    await expect(page.getByRole("dialog")).toHaveScreenshot("chiptune-help.png", SHOT);
+    await expect(page.getByRole("dialog")).toHaveScreenshot("chiptune-help.png");
   });
 });
 
@@ -161,9 +157,8 @@ test.describe("Chiptune Studio Visual Regression - Export", () => {
 
     await gotoSettled(page, `/tools/chiptune-studio/export/?id=${BLIP_TEST_ID}`);
     await expect(page.getByLabel("Export format")).toBeVisible({ timeout: 30_000 });
-    await hideDevIndicator(page);
     await settleForScreenshot(page);
 
-    await expect(page).toHaveScreenshot("chiptune-export.png", FULL_SHOT);
+    await expect(page).toHaveScreenshot("chiptune-export.png", { fullPage: true });
   });
 });

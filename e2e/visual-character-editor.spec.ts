@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { canvasPixels, editorCanvas, openCharacterSet } from "./support/characterEditor";
 import { suppressFirstRunOverlays, suppressStorageInfoToast } from "./support/firstRunOverlays";
 import { gotoSettled, settleForScreenshot } from "./support/settle";
+import { pinTheme } from "./support/theme";
 
 /**
  * Visual regression tests for the Character ROM Editor
@@ -64,7 +65,6 @@ test.describe("Character Editor Visual Regression - Library", () => {
 
     await expect(page).toHaveScreenshot("library-default.png", {
       fullPage: true,
-      maxDiffPixelRatio: 0.02,
       // Full-page capture of the heaviest page; webkit's font wait can
       // exceed the default 5s under a full-matrix run.
       timeout: 20_000,
@@ -81,7 +81,6 @@ test.describe("Character Editor Visual Regression - Library", () => {
 
     await expect(page).toHaveScreenshot("library-mobile.png", {
       fullPage: true,
-      maxDiffPixelRatio: 0.02,
       // Full-page capture of the heaviest page; webkit's font wait can
       // exceed the default 5s under a full-matrix run.
       timeout: 20_000,
@@ -98,7 +97,6 @@ test.describe("Character Editor Visual Regression - Library", () => {
 
     await expect(page).toHaveScreenshot("library-tablet.png", {
       fullPage: true,
-      maxDiffPixelRatio: 0.02,
       // Full-page capture of the heaviest page; webkit's font wait can
       // exceed the default 5s under a full-matrix run.
       timeout: 20_000,
@@ -113,7 +111,6 @@ test.describe("Character Editor Visual Regression - Editor Default", () => {
 
     await expect(page).toHaveScreenshot("editor-default.png", {
       fullPage: true,
-      maxDiffPixelRatio: 0.02,
     });
   });
 
@@ -125,9 +122,7 @@ test.describe("Character Editor Visual Regression - Editor Default", () => {
     const mainContent = page.locator("main").first();
     await expect(mainContent).toBeVisible();
 
-    await expect(mainContent).toHaveScreenshot("editor-main-content.png", {
-      maxDiffPixelRatio: 0.02,
-    });
+    await expect(mainContent).toHaveScreenshot("editor-main-content.png");
   });
 });
 
@@ -156,7 +151,6 @@ test.describe("Character Editor Visual Regression - Character Selection", () => 
 
     await expect(page).toHaveScreenshot("editor-character-selected.png", {
       fullPage: true,
-      maxDiffPixelRatio: 0.02,
     });
   });
 
@@ -183,9 +177,7 @@ test.describe("Character Editor Visual Regression - Character Selection", () => 
 
     // Capture just the sidebar area
     const sidebar = page.locator('[class*="sidebar"], [class*="Sidebar"]').first();
-    await expect(sidebar).toHaveScreenshot("editor-sidebar-selection.png", {
-      maxDiffPixelRatio: 0.02,
-    });
+    await expect(sidebar).toHaveScreenshot("editor-sidebar-selection.png");
   });
 });
 
@@ -197,7 +189,6 @@ test.describe("Character Editor Visual Regression - Mobile Views", () => {
 
     await expect(page).toHaveScreenshot("editor-mobile-iphone-se.png", {
       fullPage: true,
-      maxDiffPixelRatio: 0.02,
     });
   });
 
@@ -208,7 +199,6 @@ test.describe("Character Editor Visual Regression - Mobile Views", () => {
 
     await expect(page).toHaveScreenshot("editor-mobile-iphone-16.png", {
       fullPage: true,
-      maxDiffPixelRatio: 0.02,
     });
   });
 
@@ -219,7 +209,6 @@ test.describe("Character Editor Visual Regression - Mobile Views", () => {
 
     await expect(page).toHaveScreenshot("editor-mobile-iphone-16-pro-max.png", {
       fullPage: true,
-      maxDiffPixelRatio: 0.02,
     });
   });
 });
@@ -232,7 +221,6 @@ test.describe("Character Editor Visual Regression - Tablet Views", () => {
 
     await expect(page).toHaveScreenshot("editor-tablet-ipad-mini.png", {
       fullPage: true,
-      maxDiffPixelRatio: 0.02,
     });
   });
 
@@ -243,7 +231,6 @@ test.describe("Character Editor Visual Regression - Tablet Views", () => {
 
     await expect(page).toHaveScreenshot("editor-tablet-ipad.png", {
       fullPage: true,
-      maxDiffPixelRatio: 0.02,
     });
   });
 
@@ -254,7 +241,6 @@ test.describe("Character Editor Visual Regression - Tablet Views", () => {
 
     await expect(page).toHaveScreenshot("editor-tablet-ipad-pro-12.png", {
       fullPage: true,
-      maxDiffPixelRatio: 0.02,
     });
   });
 });
@@ -267,7 +253,6 @@ test.describe("Character Editor Visual Regression - Desktop Wide", () => {
 
     await expect(page).toHaveScreenshot("editor-desktop-wide.png", {
       fullPage: true,
-      maxDiffPixelRatio: 0.02,
     });
   });
 });
@@ -284,26 +269,20 @@ test.describe("Character Editor Visual Regression - Theme", () => {
     if (isDark) {
       await expect(page).toHaveScreenshot("editor-dark-theme.png", {
         fullPage: true,
-        maxDiffPixelRatio: 0.02,
       });
     }
   });
 
   test("editor light theme", async ({ page }) => {
+    // Chosen before the page loads, as a user's choice is on their next visit.
+    // The class used to be put on the document afterwards, which recorded a
+    // page that was light in its colours and dark in everything read on mount.
+    await pinTheme(page, "light");
     await openCharacterSet(page, FIXTURE_SET_ID);
     await settleForScreenshot(page);
 
-    // Toggle to light theme by adding the class
-    await page.evaluate(() => {
-      document.documentElement.classList.add("light");
-      localStorage.setItem("retrostack-theme", "light");
-    });
-
-    // No pause for the colour transition: a screenshot is taken with
-    // animations disabled, which runs a transition to its end first.
     await expect(page).toHaveScreenshot("editor-light-theme.png", {
       fullPage: true,
-      maxDiffPixelRatio: 0.02,
     });
   });
 });
@@ -315,9 +294,7 @@ test.describe("Character Editor Visual Regression - UI Components", () => {
 
     // Capture the toolbar area
     const toolbar = page.locator('[class*="toolbar"], [class*="Toolbar"], [role="toolbar"]').first();
-    await expect(toolbar).toHaveScreenshot("editor-toolbar.png", {
-      maxDiffPixelRatio: 0.02,
-    });
+    await expect(toolbar).toHaveScreenshot("editor-toolbar.png");
   });
 
   test("transform toolbar visible", async ({ page }) => {
@@ -332,9 +309,7 @@ test.describe("Character Editor Visual Regression - UI Components", () => {
     await openCharacterSet(page, FIXTURE_SET_ID);
     await settleForScreenshot(page);
 
-    await expect(page.getByTestId("transform-toolbar")).toHaveScreenshot("editor-transform-toolbar.png", {
-      maxDiffPixelRatio: 0.02,
-    });
+    await expect(page.getByTestId("transform-toolbar")).toHaveScreenshot("editor-transform-toolbar.png");
   });
 
   test("editor canvas area", async ({ page }) => {
@@ -345,9 +320,7 @@ test.describe("Character Editor Visual Regression - UI Components", () => {
     const canvas = page.locator("canvas").first();
     await expect(canvas).toBeVisible();
 
-    await expect(canvas).toHaveScreenshot("editor-canvas.png", {
-      maxDiffPixelRatio: 0.02,
-    });
+    await expect(canvas).toHaveScreenshot("editor-canvas.png");
   });
 
   test("character grid in sidebar", async ({ page }) => {
@@ -356,9 +329,7 @@ test.describe("Character Editor Visual Regression - UI Components", () => {
 
     // Find the character grid
     const characterGrid = page.locator('[role="listbox"][aria-label*="haracter"]').first();
-    await expect(characterGrid).toHaveScreenshot("editor-character-grid.png", {
-      maxDiffPixelRatio: 0.02,
-    });
+    await expect(characterGrid).toHaveScreenshot("editor-character-grid.png");
   });
 });
 
@@ -383,7 +354,6 @@ test.describe("Character Editor Visual Regression - Help Modal", () => {
 
     await expect(page).toHaveScreenshot("editor-help-modal.png", {
       fullPage: true,
-      maxDiffPixelRatio: 0.02,
     });
   });
 });
@@ -423,7 +393,6 @@ test.describe("Character Editor Visual Regression - Error State", () => {
     await expect(page.getByText("Character set not found")).toBeVisible();
     await expect(page).toHaveScreenshot("editor-error-state.png", {
       fullPage: true,
-      maxDiffPixelRatio: 0.02,
     });
   });
 });
@@ -451,8 +420,6 @@ test.describe("Character Editor Visual Regression - Header States", () => {
     const small = (page.viewportSize()?.width ?? 1280) < 1024;
     if (!small) await expect(page.getByTitle("Unsaved changes").first()).toBeVisible();
     const header = page.getByTestId(small ? "small-screen-editor-header" : "editor-document-header");
-    await expect(header).toHaveScreenshot("editor-header-dirty.png", {
-      maxDiffPixelRatio: 0.02,
-    });
+    await expect(header).toHaveScreenshot("editor-header-dirty.png");
   });
 });

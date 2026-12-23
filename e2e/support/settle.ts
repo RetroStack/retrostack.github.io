@@ -32,13 +32,14 @@ export async function reloadSettled(page: Page): Promise<void> {
 }
 
 /**
- * For screenshots: settle, then let entry animations and lazily rendered
- * content finish. The delay is the allowance the visual specs already gave
- * themselves; it is explicit here rather than hidden inside `networkidle`'s
- * idle window.
+ * For screenshots: settle, take `next dev`'s indicator out, then let entry
+ * animations and lazily rendered content finish. The delay is the allowance
+ * the visual specs already gave themselves; it is explicit here rather than
+ * hidden inside `networkidle`'s idle window.
  */
 export async function settleForScreenshot(page: Page, delayMs = 500): Promise<void> {
   await settle(page);
+  await hideDevIndicator(page);
   await page.waitForTimeout(delayMs);
 }
 

@@ -10,7 +10,6 @@ import { settleForScreenshot } from './support/settle';
  * hydration, CSS animations (the neon flicker and glow) are frozen at their final
  * frame, and 2% of pixels may drift before a shot is treated as a regression.
  */
-const SHOT = { fullPage: true, animations: 'disabled', maxDiffPixelRatio: 0.02 } as const;
 
 test.describe('Visual Regression', () => {
   test.beforeEach(async ({ page }) => {
@@ -20,31 +19,31 @@ test.describe('Visual Regression', () => {
   test('home page screenshot', async ({ page }) => {
     await page.goto('/');
     await settleForScreenshot(page);
-    await expect(page).toHaveScreenshot('home.png', SHOT);
+    await expect(page).toHaveScreenshot('home.png', { fullPage: true });
   });
 
   test('home page mobile', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     await page.goto('/');
     await settleForScreenshot(page);
-    await expect(page).toHaveScreenshot('home-mobile.png', SHOT);
+    await expect(page).toHaveScreenshot('home-mobile.png', { fullPage: true });
   });
 
   test('systems page screenshot', async ({ page }) => {
     await page.goto('/systems');
     await settleForScreenshot(page);
-    await expect(page).toHaveScreenshot('systems.png', SHOT);
+    await expect(page).toHaveScreenshot('systems.png', { fullPage: true });
   });
 
   test('tools page screenshot', async ({ page }) => {
     await page.goto('/tools');
     await settleForScreenshot(page);
-    await expect(page).toHaveScreenshot('tools.png', SHOT);
+    await expect(page).toHaveScreenshot('tools.png', { fullPage: true });
   });
 
   test('resources page screenshot', async ({ page }) => {
     await page.goto('/resources');
     await settleForScreenshot(page);
-    await expect(page).toHaveScreenshot('resources.png', SHOT);
+    await expect(page).toHaveScreenshot('resources.png', { fullPage: true });
   });
 });

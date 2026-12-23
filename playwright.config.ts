@@ -63,7 +63,18 @@ export default defineConfig({
    * local run resemble it.
    */
   timeout: 60_000,
-  expect: { timeout: 10_000 },
+  expect: {
+    timeout: 10_000,
+    /*
+     * What every screenshot is compared with, so no spec restates it.
+     *
+     * Animations are run to their end first, which is not optional: the header
+     * carries the neon flicker, a compile status pulses and Monaco blinks a
+     * caret, and all three land mid-cycle otherwise. Two percent of the pixels
+     * may differ; a spec that wants it tighter or looser says so at the shot.
+     */
+    toHaveScreenshot: { animations: 'disabled', maxDiffPixelRatio: 0.02 },
+  },
   reporter: 'html',
   use: {
     baseURL: `http://${host}:${port}`,

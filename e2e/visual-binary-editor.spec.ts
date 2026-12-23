@@ -28,7 +28,7 @@
 import { test, expect, Page } from "@playwright/test";
 import { createStoredBinaryDocument, openBinaryEditorWithBytes, rampBytes } from "./support/binaryEditor";
 import { suppressFirstRunOverlays, suppressStorageInfoToast } from "./support/firstRunOverlays";
-import { gotoSettled, hideDevIndicator, settleForScreenshot } from "./support/settle";
+import { gotoSettled, settleForScreenshot } from "./support/settle";
 
 /**
  * The document wait in `openEditorWithDocument` is allowed 30s, and the test
@@ -48,8 +48,6 @@ test.describe.configure({ timeout: 90_000 });
  * fail hydration, since the server and client then disagree about the time.
  */
 const MASK_VOLATILE = (page: Page) => [page.getByTestId("file-info-dates")];
-const SHOT = { maxDiffPixelRatio: 0.02 } as const;
-const FULL_SHOT = { ...SHOT, fullPage: true } as const;
 
 // Same first-run overlays as the character editor, plus the storage-info toast,
 // which that spec does not yet suppress.
@@ -83,7 +81,7 @@ test.describe("Binary Editor Visual Regression - Library", () => {
   test("library default state", async ({ page }) => {
     await gotoSettled(page, "/tools/binary-rom-editor");
     await settleForScreenshot(page);
-    await expect(page).toHaveScreenshot("binary-library-default.png", { ...FULL_SHOT, mask: MASK_VOLATILE(page) });
+    await expect(page).toHaveScreenshot("binary-library-default.png", { fullPage: true, mask: MASK_VOLATILE(page) });
   });
 });
 
@@ -97,7 +95,7 @@ test.describe("Binary Editor Visual Regression - Edit View", () => {
     // large screens - the empty state and the file-info panel.)
     await expect(page.getByText("No file loaded").first()).toBeVisible({ timeout: 30_000 });
     await settleForScreenshot(page);
-    await expect(page).toHaveScreenshot("binary-edit-empty.png", { ...FULL_SHOT, mask: MASK_VOLATILE(page) });
+    await expect(page).toHaveScreenshot("binary-edit-empty.png", { fullPage: true, mask: MASK_VOLATILE(page) });
   });
 
   test("edit page with a document loaded", async ({ page, isMobile }) => {
@@ -113,7 +111,7 @@ test.describe("Binary Editor Visual Regression - Edit View", () => {
     test.skip(Boolean(isMobile), "document-load shots run on the desktop browser projects only");
 
     await openEditorWithDocument(page);
-    await expect(page).toHaveScreenshot("binary-edit-loaded.png", { ...FULL_SHOT, mask: MASK_VOLATILE(page) });
+    await expect(page).toHaveScreenshot("binary-edit-loaded.png", { fullPage: true, mask: MASK_VOLATILE(page) });
   });
 
   /**
@@ -137,7 +135,7 @@ test.describe("Binary Editor Visual Regression - Edit View", () => {
     const header = page.getByTestId("editor-document-header");
     await expect(header).toBeVisible();
 
-    await expect(header).toHaveScreenshot("binary-edit-header.png", SHOT);
+    await expect(header).toHaveScreenshot("binary-edit-header.png");
   });
 
   /**
@@ -157,7 +155,7 @@ test.describe("Binary Editor Visual Regression - Edit View", () => {
     const footer = page.getByTestId("editor-status-bar");
     await expect(footer).toBeVisible();
 
-    await expect(footer).toHaveScreenshot("binary-edit-status-bar.png", SHOT);
+    await expect(footer).toHaveScreenshot("binary-edit-status-bar.png");
   });
 
   // No dirty-state screenshot.
@@ -202,7 +200,7 @@ test.describe("Binary Editor Visual Regression - Responsive", () => {
     test(`edit page at ${name} (${width}px)`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await openEditorWithDocument(page);
-      await expect(page).toHaveScreenshot(`binary-edit-${name}.png`, { ...FULL_SHOT, mask: MASK_VOLATILE(page) });
+      await expect(page).toHaveScreenshot(`binary-edit-${name}.png`, { fullPage: true, mask: MASK_VOLATILE(page) });
     });
   }
 });
@@ -211,7 +209,7 @@ test.describe("Binary Editor Visual Regression - Compare", () => {
   test("compare view empty state", async ({ page }) => {
     await gotoSettled(page, "/tools/binary-rom-editor/compare");
     await settleForScreenshot(page);
-    await expect(page).toHaveScreenshot("binary-compare-empty.png", { ...FULL_SHOT, mask: MASK_VOLATILE(page) });
+    await expect(page).toHaveScreenshot("binary-compare-empty.png", { fullPage: true, mask: MASK_VOLATILE(page) });
   });
 });
 
@@ -222,9 +220,8 @@ test.describe("Binary Editor Visual Regression - Export", () => {
 
     await gotoSettled(page, `/tools/binary-rom-editor/export/?id=${id}`);
     await expect(page.getByRole("heading", { name: "Export Format" })).toBeVisible({ timeout: 30_000 });
-    await hideDevIndicator(page);
     await settleForScreenshot(page);
-    await expect(page).toHaveScreenshot("binary-export.png", FULL_SHOT);
+    await expect(page).toHaveScreenshot("binary-export.png", { fullPage: true });
   });
 });
 

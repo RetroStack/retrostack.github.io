@@ -19,7 +19,8 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { suppressFirstRunOverlays, suppressStorageInfoToast } from "./support/firstRunOverlays";
 import { REV_G, inspector, openViewer, paneBar, search } from "./support/schematics";
-import { gotoSettled, hideDevIndicator, settleForScreenshot } from "./support/settle";
+import { gotoSettled, settleForScreenshot } from "./support/settle";
+import { pinTheme } from "./support/theme";
 import { callAgentTool, installWebMcp, waitForAgentTools } from "./support/webmcp";
 
 /** The viewer loads a board of several megabytes, and a route's first visit compiles it. */
@@ -35,19 +36,12 @@ test.describe.configure({ timeout: 120_000 });
 test.use({ timezoneId: "UTC", locale: "en-US", viewport: { width: 1280, height: 1000 } });
 const NOW = new Date("2026-06-01T12:00:00Z");
 
-const SHOT = { maxDiffPixelRatio: 0.01 } as const;
-
-/** Picks the theme before the page's own scripts read it, so nothing is shot mid-fade. */
-async function useTheme(page: Page, theme: "dark" | "light") {
-  await page.addInitScript((value) => localStorage.setItem("retrostack-theme", value), theme);
-}
-
+/** One element at a time, and half the difference a page is allowed: a card is small enough for a colour to be most of it. */
 async function shoot(page: Page, element: Locator, name: string) {
-  await hideDevIndicator(page);
   await settleForScreenshot(page);
   // The pointer is where the last click left it, and a hover state is not what is being recorded.
   await page.mouse.move(0, 0);
-  await expect(element).toHaveScreenshot(name, SHOT);
+  await expect(element).toHaveScreenshot(name, { maxDiffPixelRatio: 0.01 });
 }
 
 for (const theme of ["dark", "light"] as const) {
@@ -56,7 +50,7 @@ for (const theme of ["dark", "light"] as const) {
       test.skip(testInfo.project.name !== "chromium", "Baselines of the large-screen layout; one engine keeps them");
       await suppressFirstRunOverlays(page);
       await suppressStorageInfoToast(page);
-      await useTheme(page, theme);
+      await pinTheme(page, theme);
       await page.clock.setFixedTime(NOW);
     });
 
