@@ -12,7 +12,7 @@ import { Page } from "@/tools/gal/views/Page";
  * what the editor holds.
  */
 
-jest.mock("@/tools/gal/components/Editor/CodeEditor", () => ({
+jest.mock("@/tools/gal/components/editor/CodeEditor", () => ({
   CodeEditor: ({ value, onChange }: { value: string; onChange: (next: string) => void }) => (
     <textarea aria-label="Source" value={value} onChange={(event) => onChange(event.target.value)} />
   ),

@@ -53,7 +53,7 @@ jest.mock("@/tools/gal/lib/monaco-gal", () => {
   };
 });
 
-import { CodeEditor } from "@/tools/gal/components/Editor/CodeEditor";
+import { CodeEditor } from "@/tools/gal/components/editor/CodeEditor";
 import { GAL_LANGUAGE_ID } from "@/tools/gal/lib/monaco-gal";
 
 function fakeMountArgs(): MountArgs {

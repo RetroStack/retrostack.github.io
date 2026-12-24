@@ -18,7 +18,7 @@ import { GAL_OUTPUT_TAB_IDS, GAL_OUTPUT_TAB_LABELS, type GalOutputTab } from '@/
 import { JedecViewer } from './JedecViewer';
 import { FuseMatrixViewer } from './FuseMatrixViewer';
 import { PinTable } from './PinTable';
-import { ChipVisualizer } from '@/tools/gal/components/Visualizer/ChipVisualizer';
+import { ChipVisualizer } from '@/tools/gal/components/visualizer/ChipVisualizer';
 import { ChipInternalsViewer, type InternalsZoomHandle } from '@/tools/gal/components/chip-internals/ChipInternalsViewer';
 
 interface OutputPanelProps {

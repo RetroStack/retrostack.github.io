@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { JedecViewer } from "@/tools/gal/components/Output/JedecViewer";
-import { PinTable } from "@/tools/gal/components/Output/PinTable";
-import { FuseMatrixViewer } from "@/tools/gal/components/Output/FuseMatrixViewer";
-import { Examples } from "@/tools/gal/components/Sidebar/Examples";
+import { JedecViewer } from "@/tools/gal/components/output/JedecViewer";
+import { PinTable } from "@/tools/gal/components/output/PinTable";
+import { FuseMatrixViewer } from "@/tools/gal/components/output/FuseMatrixViewer";
+import { Examples } from "@/tools/gal/components/sidebar/Examples";
 import { compile } from "@/tools/gal/lib/compiler/compile";
 import { EXAMPLES } from "@/tools/gal/lib/examples";
 import { getChipConfig } from "@/tools/gal/lib/compiler/constants";

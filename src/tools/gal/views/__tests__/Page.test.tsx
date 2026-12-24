@@ -12,7 +12,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
  * a plain textarea so an edit can be driven from a test.
  */
 
-jest.mock("@/tools/gal/components/Editor/CodeEditor", () => ({
+jest.mock("@/tools/gal/components/editor/CodeEditor", () => ({
   CodeEditor: ({
     value,
     onChange,

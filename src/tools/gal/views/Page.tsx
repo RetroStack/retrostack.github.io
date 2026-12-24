@@ -12,9 +12,9 @@ import '@/tools/gal/styles/gal.css';
  */
 
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { CodeEditor } from '@/tools/gal/components/Editor/CodeEditor';
-import { OutputPanel } from '@/tools/gal/components/Output/OutputPanel';
-import { Examples } from '@/tools/gal/components/Sidebar/Examples';
+import { CodeEditor } from '@/tools/gal/components/editor/CodeEditor';
+import { OutputPanel } from '@/tools/gal/components/output/OutputPanel';
+import { Examples } from '@/tools/gal/components/sidebar/Examples';
 import { useCompiler } from '@/tools/gal/hooks/useCompiler';
 import { GAL_STORAGE_KEY_SOURCE } from '@/tools/gal/lib/storage/keys';
 import { useToast } from '@/core/components/toast/useToast';

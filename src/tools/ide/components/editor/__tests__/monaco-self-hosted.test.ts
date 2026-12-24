@@ -22,7 +22,7 @@ describe("monaco is self-hosted", () => {
 
   it.each([
     ["the IDE's editor", "src/tools/ide/components/editor/MonacoEditor.tsx"],
-    ["the GAL assembler's editor", "src/tools/gal/components/Editor/CodeEditor.tsx"],
+    ["the GAL assembler's editor", "src/tools/gal/components/editor/CodeEditor.tsx"],
   ])("%s configures its loader with that path", (_name, file) => {
     const src = readFileSync(path.join(root, file), "utf8");
 
