@@ -33,6 +33,7 @@ import { navigateToCharacterEditor } from "@/tools/binary-editor/lib/utils/cross
 import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
 import { SESSION_TRANSFER_LIMIT } from "@/tools/binary-editor/lib/storage/keys";
 import { orNull, resolveByIdOrName, watchForNewEntry } from "@/core/agent/lib/lookup";
+import { describeHistory, moveHistory } from "@/core/agent/lib/history";
 
 export interface EditAgentState {
   editor: UseBinaryEditorResult;
@@ -417,30 +418,11 @@ export function useEditAgentTools(state: EditAgentState): void {
         },
         needsConfirm: () => latest.current.editor.isDirty,
       },
-      binrom_get_history: () => {
-        const { history, historyIndex, canUndo, canRedo } = editor();
-        return {
-          current: historyIndex,
-          canUndo,
-          canRedo,
-          steps: history.map((entry, index) => ({ index, label: entry.label, at: new Date(entry.timestamp).toISOString() })),
-        };
-      },
-      binrom_move_history: ({ action, index }, ctx) => {
-        const { canUndo, canRedo, history } = editor();
-        if (action === "jump") {
-          if (index === undefined) throw new AgentToolError("invalid-input", "jump needs an index (binrom_get_history).");
-          if (index >= history.length) throw new AgentToolError("invalid-input", `There are ${history.length} steps; the last is ${history.length - 1}.`);
-          ctx.commit(() => latest.current.editor.jumpToHistory(index));
-        } else if (action === "undo") {
-          if (!canUndo) throw new AgentToolError("conflict", "There is nothing to undo.");
-          ctx.commit(() => latest.current.editor.undo());
-        } else {
-          if (!canRedo) throw new AgentToolError("conflict", "There is nothing to redo.");
-          ctx.commit(() => latest.current.editor.redo());
-        }
-        const { historyIndex, data } = latest.current.editor;
-        return { current: historyIndex, label: latest.current.editor.history[historyIndex]?.label, size: data.length };
+      binrom_get_history: () => describeHistory(editor()),
+      binrom_move_history: (input, ctx) => {
+        editor();
+        const moved = moveHistory(() => latest.current.editor, input, ctx, "binrom_get_history");
+        return { ...moved, size: latest.current.editor.data.length };
       },
       binrom_clear_history: {
         run: (_input, ctx) => {

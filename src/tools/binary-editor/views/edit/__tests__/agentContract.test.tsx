@@ -619,7 +619,8 @@ runAgentContracts({
         input: { action: "undo" },
         arrange: writing,
         assert: async (outcome, ctx) => {
-          expect(outcome).toMatchObject({ ok: true, result: { current: 0 } });
+          // Where the editor stands after the move, and how large the document is there.
+          expect(outcome).toMatchObject({ ok: true, result: { current: 0, size: 64 } });
           expect(await bytesAt(ctx, 0, 1)).toBe("00");
         },
       },
@@ -631,7 +632,7 @@ runAgentContracts({
           await ctx.call("binrom_write_bytes", { offset: 1, hex: "EE" });
         },
         assert: async (outcome, ctx) => {
-          expect(outcome).toMatchObject({ ok: true, result: { current: 1, label: "Edit byte at 0x0" } });
+          expect(outcome).toMatchObject({ ok: true, result: { current: 1, label: "Edit byte at 0x0", size: 64 } });
           expect(await bytesAt(ctx, 0, 2)).toBe("FF 01");
         },
       },

@@ -592,7 +592,8 @@ runAgentContracts({
           await ctx.call("charrom_move_history", { action: "undo" });
         },
         assert: async (outcome, ctx) => {
-          expect(outcome).toMatchObject({ ok: true, result: { current: 1 } });
+          // Where the editor stands after the move, and how many characters the set has there.
+          expect(outcome).toMatchObject({ ok: true, result: { current: 1, characters: 8 } });
           expect(await rowsOf(ctx, 7)).toEqual(new Array(8).fill(FULL));
         },
       },

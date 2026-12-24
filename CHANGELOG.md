@@ -2771,3 +2771,7 @@ Landed early, as the part needed before Phase 2:
   underscores. It is one `fileSlug`; the names come out as before.
   The schematics scripts lose a copy of `option()` and of the
   project-id rule.
+- Agent tools: the Character and the Binary ROM Editor each wrote out
+  how the undo history is listed and how a call moves through it.
+  Both use one `describeHistory` and `moveHistory`; results, messages
+  and schemas are unchanged.

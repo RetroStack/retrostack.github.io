@@ -21,6 +21,7 @@ import { CHARACTER_EDITOR_PATH, editHref, exportHref, metadataFromEdit } from "@
 import { shareLink } from "@/tools/character-editor/lib/storage/sharing";
 import { openSet, type EditAgentState } from "@/tools/character-editor/views/edit/agentState";
 import { orNull, resolveByIdOrName, watchForNewEntry } from "@/core/agent/lib/lookup";
+import { describeHistory, moveHistory } from "@/core/agent/lib/history";
 
 export function useDocumentAgentTools(state: EditAgentState): void {
   const latest = useRef(state);
@@ -129,30 +130,12 @@ export function useDocumentAgentTools(state: EditAgentState): void {
       },
       charrom_get_history: () => {
         openSet(latest.current);
-        const { history, historyIndex, canUndo, canRedo } = latest.current.editor;
-        return {
-          current: historyIndex,
-          canUndo,
-          canRedo,
-          steps: history.map((entry, index) => ({ index, label: entry.label, at: new Date(entry.timestamp).toISOString() })),
-        };
+        return describeHistory(latest.current.editor);
       },
-      charrom_move_history: ({ action, index }, ctx) => {
+      charrom_move_history: (input, ctx) => {
         openSet(latest.current);
-        const { canUndo, canRedo, history } = latest.current.editor;
-        if (action === "jump") {
-          if (index === undefined) throw new AgentToolError("invalid-input", "jump needs an index (charrom_get_history).");
-          if (index >= history.length) throw new AgentToolError("invalid-input", `There are ${history.length} steps; the last is ${history.length - 1}.`);
-          ctx.commit(() => latest.current.editor.jumpToHistory(index));
-        } else if (action === "undo") {
-          if (!canUndo) throw new AgentToolError("conflict", "There is nothing to undo.");
-          ctx.commit(() => latest.current.editor.undo());
-        } else {
-          if (!canRedo) throw new AgentToolError("conflict", "There is nothing to redo.");
-          ctx.commit(() => latest.current.editor.redo());
-        }
-        const { historyIndex, history: steps, characters } = latest.current.editor;
-        return { current: historyIndex, label: steps[historyIndex]?.label, characters: characters.length };
+        const moved = moveHistory(() => latest.current.editor, input, ctx, "charrom_get_history");
+        return { ...moved, characters: latest.current.editor.characters.length };
       },
       charrom_clear_history: {
         run: (_input, ctx) => {
