@@ -3127,5 +3127,6 @@ Landed early, as the part needed before Phase 2:
   `lib/import/imagePreview.ts`, out of the page.
 - The image import page's configure step is drawn by components in
   `views/import/image/components/`: `SourceImagePreview` is the sheet
-  under its overlays, and `ImageLayoutSettings` the settings for how
-  the sheet is laid out.
+  under its overlays, `ImageLayoutSettings` the settings for how the
+  sheet is laid out, and `ImageCellSettings` those for where its cells
+  are and how their pixels are read. The page is 511 lines, from 1,460.
