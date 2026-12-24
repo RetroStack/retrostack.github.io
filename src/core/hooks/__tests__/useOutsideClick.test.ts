@@ -759,4 +759,65 @@ describe("useOutsideClick", () => {
       expect(result.current.current).toBeNull();
     });
   });
+  /*
+   * A popover whose opener is not inside it. A press on the opener is the
+   * opener's to answer: it closes the popover itself. Counted as outside, the
+   * press closed the popover and the click that followed opened it again.
+   */
+  describe("the ignore option", () => {
+    let opener: HTMLButtonElement;
+    let openerIcon: HTMLSpanElement;
+
+    beforeEach(() => {
+      opener = document.createElement("button");
+      opener.setAttribute("data-popover-opener", "");
+      openerIcon = document.createElement("span");
+      opener.appendChild(openerIcon);
+      document.body.appendChild(opener);
+    });
+    afterEach(() => {
+      document.body.removeChild(opener);
+    });
+
+    function mount(callback: () => void) {
+      const { result } = renderHook(() => useOutsideClick<HTMLDivElement>(callback, true, { ignore: "[data-popover-opener]" }));
+      act(() => {
+        (result.current as React.MutableRefObject<HTMLDivElement | null>).current = container;
+      });
+    }
+    const press = (target: Element, type: "mousedown" | "touchstart") =>
+      act(() => {
+        target.dispatchEvent(new Event(type, { bubbles: true, cancelable: true }));
+      });
+
+    it.each(["mousedown", "touchstart"] as const)("does not take a %s on the opener, or on what is in it, for one outside", (type) => {
+      const callback = jest.fn();
+      mount(callback);
+
+      press(opener, type);
+      press(openerIcon, type);
+
+      expect(callback).not.toHaveBeenCalled();
+    });
+
+    it("still closes for a press anywhere else", () => {
+      const callback = jest.fn();
+      mount(callback);
+
+      press(outsideElement, "mousedown");
+
+      expect(callback).toHaveBeenCalledTimes(1);
+    });
+
+    it("still closes on Escape", () => {
+      const callback = jest.fn();
+      mount(callback);
+
+      act(() => {
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      });
+
+      expect(callback).toHaveBeenCalledTimes(1);
+    });
+  });
 });

@@ -2704,3 +2704,9 @@ Landed early, as the part needed before Phase 2:
   without reaching the editor behind, and the focus goes back to
   the button that opened them. Clearing all bookmarks now says how
   many were cleared.
+- Chiptune Studio: the chord picker closes for a press anywhere else
+  and for Escape, which no longer stops the song from inside it.
+  The focus goes into the picker when it opens and back to the chord
+  or the add button when it is done. `useOutsideClick` takes an
+  `ignore` selector for the button that toggles a popover from
+  elsewhere on the page.

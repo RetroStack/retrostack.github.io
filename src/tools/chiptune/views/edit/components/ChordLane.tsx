@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useOutsideClick } from "@/core/hooks/useOutsideClick";
 
 import { TrashIcon } from "@/core/components/icons/FileIcons";
 import { PlusIcon } from "@/core/components/icons/UIIcons";
@@ -56,6 +57,7 @@ export function ChordRailHeader({
         onClick={() => onAddingChange(!isAdding)}
         disabled={readOnly}
         aria-expanded={isAdding}
+        {...PICKER_OPENER}
         className="p-1 rounded text-gray-400 hover:text-retro-cyan hover:bg-retro-purple/30 transition-colors disabled:opacity-40"
         title="Add a chord"
       >
@@ -64,6 +66,14 @@ export function ChordRailHeader({
     </div>
   );
 }
+
+/**
+ * What marks a button that opens the picker: a chord in the lane, or the add
+ * button in the rail. A press on one is its own to answer, not a press outside
+ * the picker, and the one that is open is where the focus goes back to.
+ */
+const PICKER_OPENER = { "data-chord-picker-opener": "" };
+const PICKER_OPENER_SELECTOR = "[data-chord-picker-opener]";
 
 /** The octave a stamped or auditioned chord is voiced in. Middle of the roll. */
 const CHORD_OCTAVE = 4;
@@ -195,6 +205,7 @@ function ChordBlock({
         onMouseEnter={onAudition}
         disabled={readOnly}
         aria-expanded={isOpen}
+        {...PICKER_OPENER}
         className={`h-full w-full px-2 rounded text-left font-mono text-xs transition-colors ${
           isOpen
             ? "bg-retro-violet/40 text-white ring-2 ring-retro-cyan"
@@ -241,8 +252,35 @@ function ChordPicker({
   const [showAll, setShowAll] = useState(false);
   const suggested = useMemo(() => (song.key ? commonChords(song.key) : []), [song.key]);
 
+  // A press anywhere else closes the picker. Escape on the page does too, when the focus is on the opener.
+  const pickerRef = useOutsideClick<HTMLDivElement>(onClose, true, { ignore: PICKER_OPENER_SELECTOR });
+
+  // The focus goes into the picker when it opens, so that it can be used and left by keyboard.
+  useEffect(() => {
+    pickerRef.current?.querySelector<HTMLElement>("button")?.focus();
+  }, [pickerRef]);
+
+  /** Done from inside the picker: the focus goes back to the button that opened it. */
+  const leave = (done: () => void) => {
+    const opener = document.querySelector<HTMLElement>(`${PICKER_OPENER_SELECTOR}[aria-expanded="true"]`);
+    done();
+    opener?.focus();
+  };
+  const choose = (root: number, quality: ChordQuality) => leave(() => onChoose(root, quality));
+
   return (
-    <div className="absolute left-2 top-full z-40 mt-1 w-[22rem] rounded-lg border border-retro-grid/50 bg-retro-navy p-3 shadow-xl">
+    <div
+      ref={pickerRef}
+      role="dialog"
+      aria-label="Choose a Chord"
+      className="absolute left-2 top-full z-40 mt-1 w-[22rem] rounded-lg border border-retro-grid/50 bg-retro-navy p-3 shadow-xl"
+      onKeyDown={(event) => {
+        // Escape here closes the picker and goes no further: on the page it stops the song.
+        if (event.key !== "Escape") return;
+        event.stopPropagation();
+        leave(onClose);
+      }}
+    >
       {suggested.length > 0 && !showAll && (
         <>
           <p className="text-[10px] text-gray-400 uppercase tracking-wider mb-2">Fits this song</p>
@@ -251,7 +289,7 @@ function ChordPicker({
               <button
                 key={`${entry.root}-${entry.quality}`}
                 type="button"
-                onClick={() => onChoose(entry.root, entry.quality)}
+                onClick={() => choose(entry.root, entry.quality)}
                 onMouseEnter={() => onHover(entry.root, entry.quality)}
                 className="rounded bg-retro-purple/30 px-2 py-1.5 text-center transition-colors hover:bg-retro-purple/50"
               >
@@ -265,7 +303,7 @@ function ChordPicker({
         </>
       )}
 
-      {(showAll || suggested.length === 0) && <AllChords onChoose={onChoose} onHover={onHover} />}
+      {(showAll || suggested.length === 0) && <AllChords onChoose={choose} onHover={onHover} />}
 
       <div className="mt-3 flex items-center justify-between">
         {suggested.length > 0 && (
@@ -279,7 +317,7 @@ function ChordPicker({
         )}
         <button
           type="button"
-          onClick={onClose}
+          onClick={() => leave(onClose)}
           className="ml-auto text-[10px] text-gray-400 hover:text-gray-200 transition-colors"
         >
           Close
