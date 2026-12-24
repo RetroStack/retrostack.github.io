@@ -7,6 +7,7 @@ import {
   generateSnapshotId,
   sortSnapshotsByDate,
   getCapacityErrorMessage,
+  defaultSnapshotName,
 } from "../snapshotUtils";
 import type { SnapshotBase } from "../snapshotInterfaces";
 
@@ -179,5 +180,33 @@ describe("getCapacityErrorMessage", () => {
   it("includes delete instruction", () => {
     const message = getCapacityErrorMessage(10);
     expect(message).toContain("Delete an existing snapshot first");
+  });
+});
+
+/*
+ * The name a new snapshot is offered. The shared snapshots dialog and the
+ * character editor's own each wrote it out, the second one twice.
+ */
+describe("defaultSnapshotName", () => {
+  it("is \"Snapshot\" and the moment: month, day, hour and minute, as a US reader writes them", () => {
+    // A quarter past three in the afternoon, local time; the space before PM is a narrow one in newer runtimes.
+    expect(defaultSnapshotName(new Date(2026, 0, 15, 15, 5))).toMatch(/^Snapshot - Jan 15, 3:05\sPM$/);
+    expect(defaultSnapshotName(new Date(2026, 11, 3, 9, 30))).toMatch(/^Snapshot - Dec 3, 9:30\sAM$/);
+  });
+
+  it("leaves the year and the seconds out: the list beside it shows the full date", () => {
+    const name = defaultSnapshotName(new Date(2026, 5, 20, 23, 59, 58));
+
+    expect(name).not.toContain("2026");
+    expect(name).not.toContain("58");
+  });
+
+  it("takes now when it is given no moment", () => {
+    const before = defaultSnapshotName(new Date());
+    const name = defaultSnapshotName();
+    const after = defaultSnapshotName(new Date());
+
+    // Whichever minute it fell in.
+    expect([before, after]).toContain(name);
   });
 });

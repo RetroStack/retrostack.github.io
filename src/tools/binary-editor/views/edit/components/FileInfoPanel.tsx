@@ -16,6 +16,7 @@ import { useChecksum } from "@/tools/binary-editor/hooks/useChecksum";
 import { ChevronDownIcon } from "@/core/components/icons/UIIcons";
 import { CopyIcon } from "@/core/components/icons/ActionIcons";
 import { CheckmarkStrokeIcon, WarningIcon } from "@/core/components/icons/StatusIcons";
+import { formatTimestamp } from "@/core/lib/utils/formatting";
 
 /**
  * Props for FileInfoPanel
@@ -105,11 +106,6 @@ export function FileInfoPanel({
 
   const { metadata, data, regions, bookmarks } = document;
 
-  // Format dates
-  const formatDate = (timestamp: number): string => {
-    return new Date(timestamp).toLocaleString();
-  };
-
   // Sidebar variant
   if (variant === "sidebar") {
     return (
@@ -147,8 +143,8 @@ export function FileInfoPanel({
               <div className="text-xs text-gray-400 uppercase tracking-wider mb-2">Dates</div>
               {/* testid lets visual tests mask these - they change every run */}
               <div className="space-y-1" data-testid="file-info-dates">
-                <InfoRow label="Created" value={formatDate(metadata.createdAt)} />
-                <InfoRow label="Modified" value={formatDate(metadata.updatedAt)} />
+                <InfoRow label="Created" value={formatTimestamp(metadata.createdAt)} />
+                <InfoRow label="Modified" value={formatTimestamp(metadata.updatedAt)} />
               </div>
             </div>
 

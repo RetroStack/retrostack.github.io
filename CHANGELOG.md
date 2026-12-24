@@ -2877,3 +2877,8 @@ Landed early, as the part needed before Phase 2:
   should be passed when the state held a key the expectation did not
   name. The test runner compared the two with a deep equality of its
   own; it uses the core one, which sees the extra key.
+- The name a new snapshot is offered ("Snapshot - Jan 15, 3:05 PM")
+  was written out three times in two dialogs; it is
+  `defaultSnapshotName()` in the snapshot utilities. The Files details
+  pane, the binary editor's File Info and the recovery prompt format
+  their dates through the core `formatTimestamp`, as they read before.

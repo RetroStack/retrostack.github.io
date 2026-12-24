@@ -12,6 +12,7 @@ import { createMockCharacters, createMockConfig } from "@/tools/character-editor
 import type { RestoredSnapshot } from "@/tools/character-editor/lib/snapshotRestore";
 import type { Snapshot } from "@/tools/character-editor/lib/storage/interfaces";
 import type { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
+import { defaultSnapshotName } from "@/core/lib/storage/snapshotUtils";
 import { SnapshotsModal } from "../SnapshotsModal";
 
 jest.mock("@/core/hooks/useFocusTrap", () => ({
@@ -147,5 +148,70 @@ describe("SnapshotsModal", () => {
     expect(applied).toEqual(restored);
     expect([...indices]).toEqual([0, 1]);
     expect(name).toBe("First");
+  });
+});
+
+/*
+ * The name a new snapshot is offered was written out in this dialog twice
+ * (on opening, and again after a save) and once more in the shared one.
+ */
+describe("SnapshotsModal — the name a new snapshot is offered", () => {
+  /** The offered name is of the minute; a test may straddle one. */
+  const nameOfTheMoment = () => expect.stringMatching(/^Snapshot - [A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2}\s[AP]M$/);
+
+  function open(onSave: (name: string) => Promise<boolean>) {
+    render(
+      <SnapshotsModal
+        isOpen
+        onClose={jest.fn()}
+        snapshots={[]}
+        loading={false}
+        error={null}
+        isAtCapacity={false}
+        maxSnapshots={10}
+        currentCharacters={createMockCharacters(2, 8, 8)}
+        currentConfig={SET_CONFIG}
+        foregroundColor="#ffffff"
+        backgroundColor="#000000"
+        onSave={onSave}
+        onRestore={jest.fn()}
+        onDelete={jest.fn()}
+        onRename={jest.fn()}
+        onRestoreApply={jest.fn()}
+      />,
+    );
+    return screen.getByPlaceholderText("Snapshot name") as HTMLInputElement;
+  }
+
+  it("is \"Snapshot\" and the moment, without the year", () => {
+    const before = defaultSnapshotName();
+    const field = open(jest.fn());
+    const after = defaultSnapshotName();
+
+    expect(field.value).toEqual(nameOfTheMoment());
+    expect([before, after]).toContain(field.value);
+  });
+
+  it("is offered afresh once a snapshot has been saved under another name", async () => {
+    const onSave = jest.fn(async () => true);
+    const field = open(onSave);
+
+    fireEvent.change(field, { target: { value: "Before the rewrite" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(field.value).toEqual(nameOfTheMoment()));
+    expect(onSave).toHaveBeenCalledWith("Before the rewrite");
+  });
+
+  it("keeps the name typed when the save did not land, so it can be tried again", async () => {
+    const onSave = jest.fn(async () => false);
+    const field = open(onSave);
+
+    fireEvent.change(field, { target: { value: "Before the rewrite" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled());
+    expect(field.value).toBe("Before the rewrite");
   });
 });

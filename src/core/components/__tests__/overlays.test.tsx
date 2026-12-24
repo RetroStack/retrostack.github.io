@@ -592,6 +592,14 @@ describe("SnapshotsModal", () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledWith("Snapshot - now", undefined));
   });
 
+  it("offers \"Snapshot\" and the moment when it is given no generator", () => {
+    mount({ generateInitialName: undefined });
+
+    expect((screen.getByPlaceholderText("Snapshot name") as HTMLInputElement).value).toMatch(
+      /^Snapshot - [A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2}\s[AP]M$/,
+    );
+  });
+
   it("selects a snapshot and deselects it on a second click", () => {
     const onSelectSnapshot = jest.fn();
     mount({ onSelectSnapshot, selectedSnapshotId: null });

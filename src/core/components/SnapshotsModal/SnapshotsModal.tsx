@@ -15,6 +15,7 @@ import type { SnapshotBase } from "@/core/lib/storage/snapshotInterfaces";
 import type { SnapshotsModalBaseProps } from "./types";
 import { NewSnapshotForm } from "./NewSnapshotForm";
 import { SnapshotListItem } from "./SnapshotListItem";
+import { defaultSnapshotName } from "@/core/lib/storage/snapshotUtils";
 
 // Inline icons
 const ArchiveIcon = () => (
@@ -61,19 +62,6 @@ export interface SnapshotsModalProps<T extends SnapshotBase> extends SnapshotsMo
 }
 
 /**
- * Default name generator
- */
-function defaultGenerateName(): string {
-  const timestamp = new Date().toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-  return `Snapshot - ${timestamp}`;
-}
-
-/**
  * Generic snapshots management modal
  */
 export function SnapshotsModal<T extends SnapshotBase>({
@@ -93,7 +81,7 @@ export function SnapshotsModal<T extends SnapshotBase>({
   renderSnapshotInfo,
   renderPreview,
   renderFooter,
-  generateInitialName = defaultGenerateName,
+  generateInitialName = defaultSnapshotName,
   showDescriptionField = false,
   onSelectSnapshot,
   selectedSnapshotId = null,

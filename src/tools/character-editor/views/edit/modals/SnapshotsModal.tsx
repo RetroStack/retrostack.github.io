@@ -13,6 +13,7 @@ import { CharacterDiffGridItem } from "@/tools/character-editor/components/chara
 import { SelectionModeBar } from "@/core/components/SelectionModeBar";
 import { useDragSelect } from "@/core/hooks/useDragSelect";
 import { isImeComposing } from "@/core/lib/utils/composition";
+import { defaultSnapshotName } from "@/core/lib/storage/snapshotUtils";
 
 type Step = "list" | "select-chars";
 
@@ -78,14 +79,8 @@ export function SnapshotsModal({
   // Reset state when modal opens/closes
   useEffect(() => {
     if (isOpen) {
-      const timestamp = new Date().toLocaleString("en-US", {
-        month: "short",
-        day: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-      });
       // eslint-disable-next-line react-hooks/set-state-in-effect -- Modal state reset on open/close is intentional
-      setNewSnapshotName(`Snapshot - ${timestamp}`);
+      setNewSnapshotName(defaultSnapshotName());
       setSelectedSnapshot(null);
       setPreview(null);
       setEditingId(null);
@@ -113,13 +108,7 @@ export function SnapshotsModal({
     setSaving(false);
 
     if (success) {
-      const timestamp = new Date().toLocaleString("en-US", {
-        month: "short",
-        day: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-      });
-      setNewSnapshotName(`Snapshot - ${timestamp}`);
+      setNewSnapshotName(defaultSnapshotName());
     }
   }, [newSnapshotName, onSave]);
 

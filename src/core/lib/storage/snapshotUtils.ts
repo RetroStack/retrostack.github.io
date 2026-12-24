@@ -2,7 +2,7 @@
  * Shared Snapshot Utilities
  *
  * Common utilities for snapshot management across tools: ID generation,
- * sorting and the capacity message.
+ * sorting, the capacity message and the name a new snapshot is offered.
  *
  * @module lib/storage/snapshotUtils
  */
@@ -42,4 +42,18 @@ export function sortSnapshotsByDate<T extends SnapshotBase>(snapshots: T[]): T[]
  */
 export function getCapacityErrorMessage(max: number, entityNoun?: string): string {
   return `Maximum of ${max} snapshots${entityNoun ? ` per ${entityNoun}` : ""}. Delete an existing snapshot first.`;
+}
+
+/**
+ * The name a new snapshot is offered: "Snapshot" and the moment, without the
+ * year or the seconds. The list it joins shows each snapshot's full date.
+ */
+export function defaultSnapshotName(now: Date = new Date()): string {
+  const moment = now.toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  return `Snapshot - ${moment}`;
 }

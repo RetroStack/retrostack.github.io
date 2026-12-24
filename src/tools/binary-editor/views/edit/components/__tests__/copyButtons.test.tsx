@@ -95,3 +95,15 @@ describe("a value's copy button in the Data Inspector", () => {
     expect(ticked(button)).toBe(false);
   });
 });
+
+describe("the dates in File Info", () => {
+  it("show when the file was created and last changed, date and time, as the reader's locale writes them", () => {
+    const created = Date.UTC(2026, 2, 9, 14, 5, 7);
+    const modified = Date.UTC(2026, 10, 21, 8, 30, 0);
+    const document = createEmptyDocument("kernal");
+    render(<FileInfoPanel document={{ ...document, metadata: { ...document.metadata, createdAt: created, updatedAt: modified }, data: ramp(8) }} />);
+
+    expect(screen.getByText("Created").parentElement).toHaveTextContent(new Date(created).toLocaleString());
+    expect(screen.getByText("Modified").parentElement).toHaveTextContent(new Date(modified).toLocaleString());
+  });
+});

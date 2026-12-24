@@ -12,7 +12,7 @@
 "use client";
 
 import { Button } from "@/core/components/Button";
-import { formatFileSize } from "@/core/lib/utils/formatting";
+import { formatFileSize, formatTimestamp } from "@/core/lib/utils/formatting";
 import { FileTypeIcon } from "@/core/vfs/components/FileTypeIcon";
 import { getFileType, openActionFor } from "@/core/vfs/lib/fileTypes";
 import type { VfsNode } from "@/core/vfs/lib/types";
@@ -63,7 +63,7 @@ export function FileDetails({
       <dl className="flex flex-col gap-1 text-xs">
         <Row label="Kind" value={isFile ? (type?.label ?? "Unrecognised") : "Folder"} />
         {isFile && <Row label="Size" value={formatFileSize(node.size)} />}
-        <Row label="Modified" value={new Date(node.updatedAt).toLocaleString()} />
+        <Row label="Modified" value={formatTimestamp(node.updatedAt)} />
         {node.readOnly && <Row label="Source" value="Built in" />}
         {node.locked && <Row label="Locked" value="Yes" />}
       </dl>

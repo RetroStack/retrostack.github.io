@@ -59,6 +59,13 @@ describe("FileDetails", () => {
     expect(screen.getByText(/Select a file/)).toBeInTheDocument();
   });
 
+  it("says when the file was last changed, date and time, as the reader's locale writes them", () => {
+    mount({ node: node({ updatedAt: Date.UTC(2026, 2, 9, 14, 5, 7) }) });
+
+    const row = screen.getByText("Modified").parentElement!;
+    expect(row).toHaveTextContent(new Date(Date.UTC(2026, 2, 9, 14, 5, 7)).toLocaleString());
+  });
+
   it("describes the selected file", () => {
     mount();
 

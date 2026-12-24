@@ -12,6 +12,7 @@
 "use client";
 
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
+import { formatTimestamp } from "@/core/lib/utils/formatting";
 
 export interface RecoverChangesDialogProps {
   isOpen: boolean;
@@ -32,7 +33,7 @@ export function RecoverChangesDialog({ isOpen, message, lastEdited, onRecover, o
       isOpen={isOpen}
       title="Recover Unsaved Changes?"
       message={`${message} Discard deletes them for good.`}
-      details={lastEdited != null ? `Last edited: ${new Date(lastEdited).toLocaleString()}` : undefined}
+      details={lastEdited != null ? `Last edited: ${formatTimestamp(lastEdited)}` : undefined}
       confirmLabel="Recover"
       cancelLabel="Discard"
       variant="info"
