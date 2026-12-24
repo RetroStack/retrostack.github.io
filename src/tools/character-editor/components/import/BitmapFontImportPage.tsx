@@ -12,19 +12,14 @@
 "use client";
 
 import { useState, useCallback, useMemo, type Dispatch, type ReactNode, type SetStateAction } from "react";
-import Link from "next/link";
-import { Header } from "@/layout/views/Header";
-import { Footer } from "@/layout/views/Footer";
-import { Container } from "@/core/components/Container";
 import { Button } from "@/core/components/Button";
-import { NeonText } from "@/core/components/NeonText";
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
-import { ImportStepIndicator } from "@/core/components/wizard/ImportStepIndicator";
 import { FileDropZone } from "@/core/components/FileDropZone";
 import { MetadataStep } from "@/tools/character-editor/components/import/MetadataStep";
 import { useImportWizardState, type UseImportWizardStateResult } from "@/tools/character-editor/hooks/useImportWizardState";
 import { errorMessage } from "@/core/lib/errors";
 import { createDefaultConfig, type Character, type CharacterSetConfig } from "@/tools/character-editor/lib/types";
+import { ImportWizardLayout } from "@/tools/character-editor/components/import/ImportWizardLayout";
 
 const STEP_LABELS = ["Upload", "Configure", "Metadata"];
 
@@ -156,31 +151,14 @@ export function BitmapFontImportPage<TFont, TOptions, TResult extends BitmapFont
   const handleSave = (openEditor: boolean = false) => saveSet(parseResult?.characters ?? [], parseResult?.config ?? createDefaultConfig(), openEditor);
 
   return (
-    <div className="min-h-screen flex flex-col safe-top">
-      <Header />
-
-      <main className="flex-1 bg-retro-dark pt-24 pb-12">
-        <Container size="default">
-          {/* Page header */}
-          <div className="mb-6">
-            <Link
-              href={importHubUrl}
-              className="text-xs text-gray-400 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
-            >
-              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
-              Back to Import
-            </Link>
-            <h1 className="text-2xl sm:text-3xl font-display">
-              <NeonText color="amber">Import {format.label} Font</NeonText>
-            </h1>
-            <p className="text-sm text-gray-400 mt-1">{format.description}</p>
-          </div>
-
-          {/* Step indicator */}
-          <ImportStepIndicator currentStep={step} totalSteps={3} labels={STEP_LABELS} />
-
+    <ImportWizardLayout
+      title={`Import ${format.label} Font`}
+      subtitle={format.description}
+      currentStep={step}
+      stepLabels={STEP_LABELS}
+      backUrl={importHubUrl}
+      maxContentWidth="max-w-none"
+    >
           <div className="mt-6 grid lg:grid-cols-2 gap-6">
             {/* Left column: Step content */}
             <div className="bg-retro-navy/50 border border-retro-grid/50 rounded-lg p-6">
@@ -354,10 +332,6 @@ export function BitmapFontImportPage<TFont, TOptions, TResult extends BitmapFont
               {font && <div className="mt-4 text-xs text-gray-400 space-y-1">{format.renderDetails(font)}</div>}
             </div>
           </div>
-        </Container>
-      </main>
-
-      <Footer />
-    </div>
+    </ImportWizardLayout>
   );
 }
