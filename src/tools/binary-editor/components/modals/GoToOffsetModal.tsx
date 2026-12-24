@@ -10,7 +10,7 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Modal, ModalHeader, ModalContent, ModalActions } from "@/core/components/Modal";
-import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
+import { formatFileSize } from "@/core/lib/utils/formatting";
 import { formatOffsetHex, formatOffsetDecimal, parseOffset } from "@/tools/binary-editor/lib/utils/conversion";
 
 /**

@@ -15,7 +15,8 @@
 import { useCallback, useMemo } from "react";
 import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/core/components/Modal";
 import { Button } from "@/core/components/Button";
-import { formatFileSize, MAX_RECOMMENDED_URL_LENGTH, MAX_URL_LENGTH, shareLink } from "@/tools/binary-editor/lib/storage/sharing";
+import { formatFileSize } from "@/core/lib/utils/formatting";
+import { MAX_RECOMMENDED_URL_LENGTH, MAX_URL_LENGTH, shareLink } from "@/tools/binary-editor/lib/storage/sharing";
 import { useToast } from "@/core/components/toast/useToast";
 import { copyText } from "@/core/lib/clipboard";
 import { ShareIcon, SpinnerIcon } from "@/core/components/icons/UIIcons";

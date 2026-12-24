@@ -3098,3 +3098,6 @@ Landed early, as the part needed before Phase 2:
 - The character editor's `lib/import/binary.ts` only re-exported the
   ROM codec from `core/lib/rom/codec`; its 27 importers name the codec
   and the file is gone.
+- `formatFileSize` could be imported by five paths. The four that only
+  forwarded it are gone and its 18 importers through them name
+  `core/lib/utils/formatting`.

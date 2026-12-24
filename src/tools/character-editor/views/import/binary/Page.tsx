@@ -22,7 +22,8 @@ import { EXAMPLE_FILES, fetchExample, fileBaseName, type ExampleFile, skipLeadin
 import { useImportWizardState } from "@/tools/character-editor/hooks/useImportWizardState";
 import type { HandedOffBytes } from "@/tools/character-editor/lib/agent/imports";
 import { useImportAgentTools } from "./useImportAgentTools";
-import { calculateCharacterCount, formatFileSize } from "@/tools/character-editor/lib/utils";
+import { formatFileSize } from "@/core/lib/utils/formatting";
+import { calculateCharacterCount } from "@/tools/character-editor/lib/utils";
 import {
   getCharacterEditorNavData,
   getNavDataBytes,

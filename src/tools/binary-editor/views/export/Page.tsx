@@ -37,7 +37,7 @@ import {
   type SRecordOptions,
   type SRecordFormat,
 } from "@/tools/binary-editor/lib/export/formats";
-import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
+import { formatFileSize } from "@/core/lib/utils/formatting";
 import { parseOffset } from "@/tools/binary-editor/lib/utils/conversion";
 import { FileWithLinesIcon } from "@/core/components/icons/FileIcons";
 import {

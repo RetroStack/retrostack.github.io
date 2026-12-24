@@ -19,7 +19,7 @@ import {
 } from "@/tools/binary-editor/lib/analysis/characterRom";
 import { navigateToCharacterEditor } from "@/tools/binary-editor/lib/utils/crossNavigation";
 import { formatOffsetHex } from "@/tools/binary-editor/lib/utils/conversion";
-import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
+import { formatFileSize } from "@/core/lib/utils/formatting";
 import { SESSION_TRANSFER_LIMIT } from "@/tools/binary-editor/lib/storage/keys";
 import { useToast } from "@/core/components/toast/useToast";
 import { SearchIcon, SpinnerIcon, ExternalLinkIcon } from "@/core/components/icons/UIIcons";

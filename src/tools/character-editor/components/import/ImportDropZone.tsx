@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { formatFileSize } from "@/tools/character-editor/lib/utils";
+import { formatFileSize } from "@/core/lib/utils/formatting";
 import { FileIcon, FileWithLinesIcon } from "@/core/components/icons/FileIcons";
 import { ErrorIcon } from "@/core/components/icons/StatusIcons";
 import { FileDropZone } from "@/core/components/FileDropZone";

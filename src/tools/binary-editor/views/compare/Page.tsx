@@ -22,7 +22,7 @@ import {
   type DiffResult,
   type DiffRegion,
 } from "@/tools/binary-editor/lib/diff/compare";
-import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
+import { formatFileSize } from "@/core/lib/utils/formatting";
 import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
 import { useToast } from "@/core/components/toast/useToast";
 import { CloseIcon } from "@/core/components/icons/UIIcons";

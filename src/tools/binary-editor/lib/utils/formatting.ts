@@ -47,12 +47,6 @@ export function bytesToAscii(bytes: Uint8Array, placeholder: string = "."): stri
 }
 
 // =============================================================================
-// File Size Formatting (Re-exported from shared utils)
-// =============================================================================
-
-export { formatFileSize } from "@/core/lib/utils/formatting";
-
-// =============================================================================
 // Display Mode Formatting
 // =============================================================================
 

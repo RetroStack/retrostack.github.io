@@ -16,7 +16,8 @@
  */
 "use client";
 
-import { formatFileSize, formatOffset, formatSelectionRange } from "@/tools/binary-editor/lib/utils/formatting";
+import { formatFileSize } from "@/core/lib/utils/formatting";
+import { formatOffset, formatSelectionRange } from "@/tools/binary-editor/lib/utils/formatting";
 import type { ByteSelection, DisplaySettings, DisplayMode } from "@/tools/binary-editor/lib/types";
 import { UndoIcon, RedoIcon } from "@/core/components/icons/ActionIcons";
 import { CircleFilledIcon } from "@/core/components/icons/StatusIcons";

@@ -16,7 +16,7 @@ import { bytesToBase64 } from "@/tools/binary-editor/lib/utils/conversion";
 import { readFileArgument, type AgentFile, type FileArgument } from "@/core/agent/lib/files";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
-import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
+import { formatFileSize } from "@/core/lib/utils/formatting";
 
 export const BINARY_EDITOR_PATH = "/tools/binary-rom-editor";
 

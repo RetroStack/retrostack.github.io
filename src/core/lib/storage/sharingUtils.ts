@@ -235,9 +235,3 @@ export function shareUrlFor(path: string, encoded: string): { url: string; statu
   const url = `${typeof window !== "undefined" ? window.location.origin : ""}${path}#${encoded}`;
   return { url, status: getUrlLengthStatus(url) };
 }
-
-// ============================================================================
-// Formatting Utilities (Re-exported from shared utils)
-// ============================================================================
-
-export { formatFileSize } from "@/core/lib/utils/formatting";

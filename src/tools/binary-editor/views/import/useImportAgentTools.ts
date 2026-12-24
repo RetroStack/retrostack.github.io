@@ -13,7 +13,7 @@ import { refusedFile } from "@/tools/binary-editor/lib/agent/openFile";
 import { importFile, type ImportResult } from "@/tools/binary-editor/lib/import/formats";
 import { importedDocument } from "@/tools/binary-editor/lib/library/newDocuments";
 import type { BinaryDocument } from "@/tools/binary-editor/lib/types";
-import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
+import { formatFileSize } from "@/core/lib/utils/formatting";
 import { readRomArgument } from "@/tools/binary-editor/lib/library/documentActions";
 import { useLatest } from "@/core/hooks/useLatest";
 import { asFile } from "@/core/agent/lib/files";

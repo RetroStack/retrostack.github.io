@@ -27,7 +27,7 @@ import { useToolOnboarding } from "@/core/hooks/useToolContext";
 import { OnboardingTour } from "@/core/components/OnboardingTour";
 import { BINARY_EDITOR_ONBOARDING_STEPS } from "@/tools/binary-editor/lib/onboarding/steps";
 import { MAX_FILE_SIZE, SESSION_TRANSFER_LIMIT } from "@/tools/binary-editor/lib/storage/keys";
-import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
+import { formatFileSize } from "@/core/lib/utils/formatting";
 import { bytesForEditor, undecodedFileMessage } from "@/tools/binary-editor/lib/import/openFile";
 import { readFileAsBytes } from "@/tools/binary-editor/lib/utils/conversion";
 import {

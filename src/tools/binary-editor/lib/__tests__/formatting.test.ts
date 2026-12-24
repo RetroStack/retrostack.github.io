@@ -2,11 +2,11 @@
  * Unit tests for Binary ROM Editor formatting utilities
  */
 
+import { formatFileSize } from "@/core/lib/utils/formatting";
 import {
   isPrintableAscii,
   byteToAscii,
   bytesToAscii,
-  formatFileSize,
   formatByte,
   formatOffset,
   formatSelectionRange,

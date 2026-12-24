@@ -19,7 +19,6 @@ export {
   isUrlWithinRecommendedLength,
   isUrlWithinMaxLength,
   getUrlLengthStatus,
-  formatFileSize,
 } from "@/core/lib/storage/sharingUtils";
 
 /**

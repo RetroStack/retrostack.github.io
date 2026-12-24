@@ -24,7 +24,7 @@ import { LibraryCardEmptyBase } from "@/core/library/components/LibraryCardEmpty
 import type { LibraryCardMenuItem, LibraryItemBase } from "@/core/library/lib/types";
 import type { SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
 import { isCharacterRomDocument } from "@/tools/binary-editor/lib/integration/characterRomAdapter";
-import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
+import { formatFileSize } from "@/core/lib/utils/formatting";
 import { FileWithLinesIcon, UploadIcon, FolderOpenIcon } from "@/core/components/icons/FileIcons";
 import { PlusIcon, CharacterRomGridIcon, CharacterRomLinkIcon, LinkIcon } from "@/core/components/icons/UIIcons";
 import { buildLibraryCardMenu } from "@/core/library/lib/cardMenu";

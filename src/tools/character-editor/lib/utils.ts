@@ -16,9 +16,6 @@
 import { Character, CharacterSetConfig } from "./types";
 import { getRomChipsForSystem } from "@/core/lib/reference/systems";
 
-// Re-export shared formatting utilities
-export { formatFileSize } from "@/core/lib/utils/formatting";
-
 /**
  * Format character set size for display (e.g., "8x8")
  */

@@ -27,7 +27,7 @@ import { saveFailureMessage, BINARY_EDITOR_PATH } from "@/tools/binary-editor/li
 import { importedDocument, importedName } from "@/tools/binary-editor/lib/library/newDocuments";
 import { indexedDBDocumentStorage } from "@/tools/binary-editor/lib/storage/storage";
 import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
-import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
+import { formatFileSize } from "@/core/lib/utils/formatting";
 import { LightbulbIcon } from "@/core/components/icons/ActionIcons";
 import { FileWithLinesIcon, UploadIcon } from "@/core/components/icons/FileIcons";
 import { TerminalIcon, MicrochipIcon, CodeIcon, ListViewIcon, CircleCheckIcon } from "@/core/components/icons/UIIcons";

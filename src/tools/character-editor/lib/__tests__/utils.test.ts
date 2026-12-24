@@ -1,5 +1,5 @@
+import { formatFileSize } from "@/core/lib/utils/formatting";
 import {
-  formatFileSize,
   formatSize,
   calculateCharacterCount,
   defaultChipForSystem,

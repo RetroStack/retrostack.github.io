@@ -22,9 +22,9 @@ import { Footer } from "@/layout/views/Footer";
 import { Container } from "@/core/components/Container";
 import { NeonText } from "@/core/components/NeonText";
 import { Button } from "@/core/components/Button";
+import { formatFileSize } from "@/core/lib/utils/formatting";
 import {
   decodeBinaryData,
-  formatFileSize,
   type SharedBinaryData,
 } from "@/tools/binary-editor/lib/storage/sharing";
 import { indexedDBDocumentStorage } from "@/tools/binary-editor/lib/storage/storage";
