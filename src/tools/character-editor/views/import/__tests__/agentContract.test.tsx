@@ -87,6 +87,8 @@ jest.setTimeout(30_000);
 
 const A = [0x18, 0x24, 0x42, 0x7e, 0x42, 0x42, 0x42, 0x00];
 const A_ROWS = ["...##...", "..#..#..", ".#....#.", ".######.", ".#....#.", ".#....#.", ".#....#.", "........"];
+/** The same glyph in a 10 by 10 cell, kept at the bottom right: two dark rows above it and two dark columns before it. */
+const A_AT_BOTTOM_RIGHT = ["..........", "..........", ...A_ROWS.map((row) => `..${row}`)];
 /** Two 8×8 characters: an A, then a full block. */
 const ROM = new Uint8Array([...A, ...new Array(8).fill(0xff)]);
 const base64 = (bytes: Uint8Array) => Buffer.from(bytes).toString("base64");
@@ -340,6 +342,17 @@ runAgentContracts({
         name: "imports a gzipped PSF font as the font it packs",
         input: { file: { name: "lat1-08.psf.gz", base64: base64(gzipSync(PSF)) }, startGlyph: 65, endGlyph: 66, preview: true, glyphLimit: 1 },
         assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { name: "lat1-08", characters: 2, glyphs: [{ rows: A_ROWS }] } }),
+      },
+      {
+        // Every other tool takes its anchor as tl…br; this one took only the long names.
+        name: "keeps a glyph's pixels at the anchor given as the other tools take it",
+        input: { file: { name: "lat1-08.psf", base64: base64(PSF) }, width: 10, height: 10, anchor: "br", startGlyph: 65, endGlyph: 65, preview: true },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { width: 10, height: 10, glyphs: [{ rows: A_AT_BOTTOM_RIGHT }] } }),
+      },
+      {
+        name: "still takes the anchor by its long name",
+        input: { file: { name: "lat1-08.psf", base64: base64(PSF) }, width: 10, height: 10, anchor: "bottom-right", startGlyph: 65, endGlyph: 65, preview: true },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { glyphs: [{ rows: A_AT_BOTTOM_RIGHT }] } }),
       },
       {
         name: "refuses a glyph past the font's last",

@@ -9,6 +9,7 @@
 import { readFileArgument, type FileArgument } from "@/core/agent/lib/files";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
+import type { AnchorPoint } from "@/core/lib/grid/types";
 import { createDefaultConfig } from "@/core/lib/rom/types";
 import { glyphPage } from "@/tools/character-editor/lib/glyphText";
 import { parseCharacterRom } from "@/tools/character-editor/lib/import/binary";
@@ -230,8 +231,22 @@ export interface PsfImportInput extends ImportCommonInput {
   height?: number;
   startGlyph?: number;
   endGlyph?: number;
-  anchor?: PsfImportOptions["anchor"];
+  /** As the other tools take an anchor (tl…br), or by the PSF page's own names. */
+  anchor?: AnchorPoint | PsfImportOptions["anchor"];
 }
+
+const PSF_ANCHOR_OF: Record<AnchorPoint, PsfImportOptions["anchor"]> = {
+  tl: "top-left",
+  tc: "top-center",
+  tr: "top-right",
+  ml: "middle-left",
+  mc: "middle-center",
+  mr: "middle-right",
+  bl: "bottom-left",
+  bc: "bottom-center",
+  br: "bottom-right",
+};
+const isShortAnchor = (anchor: string): anchor is AnchorPoint => anchor in PSF_ANCHOR_OF;
 
 export async function importPsf(input: PsfImportInput, deps: ImportDeps) {
   const file = await fileFrom(input.file);
@@ -242,7 +257,7 @@ export async function importPsf(input: PsfImportInput, deps: ImportDeps) {
     targetHeight: input.height ?? start.targetHeight,
     startGlyph: input.startGlyph ?? start.startGlyph,
     endGlyph: input.endGlyph ?? start.endGlyph,
-    anchor: input.anchor ?? start.anchor,
+    anchor: input.anchor === undefined ? start.anchor : isShortAnchor(input.anchor) ? PSF_ANCHOR_OF[input.anchor] : input.anchor,
   };
   checkRange(options.startGlyph, options.endGlyph, "glyph");
   const lastGlyph = read.font.header.glyphCount - 1;

@@ -42,6 +42,9 @@ export async function saveUnderFreeName(library: Pick<UseCharacterLibraryResult,
   return { id, name };
 }
 
+/** The name a copy of a set is offered: the library's duplicate, the editor's Save As and Duplicate, and the agent's. */
+export const copyName = (name: string) => `${name} (Copy)`;
+
 /**
  * Copies a set as a new one. Named "<name> (Copy)", with a counter when that is
  * taken, unless named otherwise; a name given is used as it is, and fails when
@@ -50,7 +53,7 @@ export async function saveUnderFreeName(library: Pick<UseCharacterLibraryResult,
 export async function duplicateSet(library: Pick<UseCharacterLibraryResult, "getById" | "saveAs" | "nameExists">, id: string, name?: string): Promise<string | null> {
   const characterSet = await library.getById(id);
   if (!characterSet) return null;
-  return library.saveAs(characterSet, name ?? (await freeSetName(`${characterSet.metadata.name} (Copy)`, library.nameExists)));
+  return library.saveAs(characterSet, name ?? (await freeSetName(copyName(characterSet.metadata.name), library.nameExists)));
 }
 
 /**

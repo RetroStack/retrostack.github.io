@@ -90,7 +90,7 @@ import { useCharacterEditor } from "@/tools/character-editor/hooks/useCharacterE
 import { useDrawingTools } from "@/tools/character-editor/hooks/useDrawingTools";
 import { useEditorModals } from "@/tools/character-editor/hooks/useEditorModals";
 import { CharacterSet, AnchorPoint, Character } from "@/tools/character-editor/lib/types";
-import { CHARACTER_EDITOR_PATH, copiedSet, editHref } from "@/tools/character-editor/lib/library/setActions";
+import { CHARACTER_EDITOR_PATH, copiedSet, copyName, editHref } from "@/tools/character-editor/lib/library/setActions";
 import { getBrushPixels } from "@/tools/character-editor/lib/drawing";
 import { getActiveColors, CustomColors } from "@/tools/character-editor/lib/data/colorPresets";
 import { base64ToBinary, parseCharacterRom } from "@/tools/character-editor/lib/import/binary";
@@ -707,14 +707,14 @@ export function Page() {
 
   // Open Save As dialog
   const openSaveAsDialog = useCallback(() => {
-    setSaveAsName(characterSet?.metadata.name ? `${characterSet.metadata.name} (copy)` : "");
+    setSaveAsName(characterSet?.metadata.name ? copyName(characterSet.metadata.name) : "");
     setSaveAsError(null);
     modals.open("save-as");
   }, [characterSet?.metadata.name, modals]);
 
   // Open Duplicate dialog
   const openDuplicateDialog = useCallback(() => {
-    setDuplicateName(characterSet?.metadata.name ? `${characterSet.metadata.name} (copy)` : "");
+    setDuplicateName(characterSet?.metadata.name ? copyName(characterSet.metadata.name) : "");
     setDuplicateError(null);
     modals.open("duplicate");
   }, [characterSet?.metadata.name, modals]);

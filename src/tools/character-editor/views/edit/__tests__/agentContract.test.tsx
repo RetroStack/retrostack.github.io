@@ -521,7 +521,8 @@ runAgentContracts({
         name: "duplicates the open set with its changes, without leaving when asked",
         input: { id: "Open set", open: false },
         assert: (outcome) => {
-          expect(store.saved[0]!.metadata.name).toBe("Open set (copy)");
+          // Named as the library names a duplicate: "(Copy)". The editor wrote "(copy)".
+          expect(store.saved[0]!.metadata.name).toBe("Open set (Copy)");
           expect(outcome).toEqual({ ok: true, result: { id: store.saved[0]!.metadata.id } });
         },
       },

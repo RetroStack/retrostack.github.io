@@ -2779,3 +2779,11 @@ Landed early, as the part needed before Phase 2:
   new set's details with defaults, and a page of glyphs as text were
   each written twice. They are `mergeDetails`, `detailsWithDefaults`
   and `glyphPage`.
+- Character ROM Editor: a copy made in the editor is offered the name
+  "<name> (Copy)", as one made in the library is. Save As, Duplicate
+  and the agent's `charrom_duplicate_set` wrote "(copy)" there, which
+  is not what the tool's description says. Sets already saved keep
+  their names.
+- Agent tools: `charrom_import_psf` takes its anchor as `tl` to `br`,
+  as every other character tool does. The long names it took alone,
+  `top-left` to `bottom-right`, still work.

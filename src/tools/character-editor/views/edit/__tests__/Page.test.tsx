@@ -621,7 +621,8 @@ describe("shortcuts while something is open over the editor", () => {
     await toolbar(user, /^Save Set As$/);
 
     const dialog = await screen.findByRole("dialog", { name: "Save As" });
-    expect(within(dialog).getByRole("textbox", { name: "New name" })).toBeInTheDocument();
+    // Offered the name the library gives a duplicate: "(Copy)", not the "(copy)" this page wrote.
+    expect(within(dialog).getByRole("textbox", { name: "New name" })).toHaveValue("Alpha (Copy)");
 
     within(dialog).getByRole("button", { name: "Cancel" }).focus();
     await user.keyboard("{Escape}");
@@ -635,7 +636,7 @@ describe("shortcuts while something is open over the editor", () => {
     await toolbar(user, /^Duplicate Set$/);
 
     const dialog = await screen.findByRole("dialog", { name: "Duplicate Character Set" });
-    expect(within(dialog).getByRole("textbox", { name: "Name for duplicate" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("textbox", { name: "Name for duplicate" })).toHaveValue("Alpha (Copy)");
 
     within(dialog).getByRole("button", { name: "Cancel" }).focus();
     await user.keyboard("{Escape}");

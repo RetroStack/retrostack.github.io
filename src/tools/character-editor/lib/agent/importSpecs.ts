@@ -9,6 +9,7 @@
 import { fileArgument } from "@/core/agent/lib/files";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
+import type { AnchorPoint } from "@/core/lib/grid/types";
 import type { BitDirection, ByteOrder, PaddingDirection } from "@/core/lib/rom/types";
 import type { ReadingOrder } from "@/tools/character-editor/lib/import/imageImport";
 import { EXAMPLE_FILES } from "@/tools/character-editor/lib/import/importFiles";
@@ -17,6 +18,9 @@ import type { PsfImportOptions } from "@/tools/character-editor/lib/import/psfIm
 const PADDINGS = ["left", "right"] as const satisfies readonly PaddingDirection[];
 const BIT_DIRECTIONS = ["msb", "lsb"] as const satisfies readonly BitDirection[];
 const BYTE_ORDERS = ["big", "little"] as const satisfies readonly ByteOrder[];
+/** An anchor as every other tool of the editor takes it. */
+const ANCHORS = ["tl", "tc", "tr", "ml", "mc", "mr", "bl", "bc", "br"] as const satisfies readonly AnchorPoint[];
+/** The PSF page's own names for the same nine, which this tool took alone and still takes. */
 const PSF_ANCHORS = [
   "top-left",
   "top-center",
@@ -122,7 +126,7 @@ export const charromImportPsf = defineAgentTool({
       height: CELL("Character height (default: the font's)"),
       startGlyph: s.integer({ minimum: 0, description: "First glyph (default 0)" }),
       endGlyph: s.integer({ minimum: 0, description: "Last glyph (default: the font's last, at most 255)" }),
-      anchor: s.enumOf(PSF_ANCHORS, { description: "Where a resized glyph keeps its pixels (default top-left)" }),
+      anchor: s.enumOf([...ANCHORS, ...PSF_ANCHORS], { description: "Where a resized glyph keeps its pixels: t/m/b and l/c/r (default tl). The long names, top-left to bottom-right, are taken too" }),
       ...COMMON,
     },
     { required: ["file"] },
