@@ -578,15 +578,14 @@ describe("ExportModal", () => {
     expect(container.textContent).toBeTruthy();
   });
 
-  it("closes", () => {
+  it("closes from its close button and from Cancel", () => {
     const onClose = jest.fn();
     mount(<ExportModal isOpen onClose={onClose} getSvg={() => svg()} />);
 
-    const close =
-      screen.queryByRole("button", { name: /close|cancel/i }) ?? screen.getAllByRole("button")[0];
-    fireEvent.click(close);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
-    expect(onClose).toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(2);
   });
 });
 

@@ -2832,3 +2832,9 @@ Landed early, as the part needed before Phase 2:
   it. A saved source and an example can be reached with Tab and
   chosen with Enter or Space; both lists answered only a click. An
   example's first lines show while the keyboard is on it.
+- Logic Simulator, Export Schematic and Add Device, and the IDE's
+  Create Blank Disk: each is announced as a dialog with its heading
+  for a name, keeps Tab inside it, gives the focus back when it
+  closes, and closes on Escape, which the two Logic dialogs ignored.
+  Their "×" buttons say Close, and the search field's says Clear
+  search.

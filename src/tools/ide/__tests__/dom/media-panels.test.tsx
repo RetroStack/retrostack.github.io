@@ -112,6 +112,60 @@ describe("the floppy drives", () => {
     expect(screen.queryByText("Create Blank Disk")).toBeNull();
   });
 
+  describe("the New Disk dialog", () => {
+    // jsdom lays nothing out, and the focus trap passes over what has no layout.
+    const offsetParent = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetParent");
+    beforeAll(() =>
+      Object.defineProperty(HTMLElement.prototype, "offsetParent", {
+        configurable: true,
+        get(this: HTMLElement) {
+          return this.parentNode;
+        },
+      }),
+    );
+    afterAll(() => {
+      if (offsetParent) Object.defineProperty(HTMLElement.prototype, "offsetParent", offsetParent);
+    });
+
+    function openDialog() {
+      render(<FloppyDrivePanel />);
+      const opener = screen.getByRole("button", { name: "New Disk" });
+      opener.focus();
+      fireEvent.click(opener);
+      return opener;
+    }
+
+    it("is a dialog, named by its heading", () => {
+      openDialog();
+
+      expect(screen.getByRole("dialog", { name: "Create Blank Disk" })).toHaveAttribute("aria-modal", "true");
+    });
+
+    it("closes on Escape without making a disk, and gives the focus back", async () => {
+      const opener = openDialog();
+      const dialog = screen.getByRole("dialog");
+      await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+
+      fireEvent.keyDown(dialog, { key: "Escape" });
+
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(told).toEqual([]);
+      await waitFor(() => expect(opener).toHaveFocus());
+    });
+
+    it("keeps Tab inside it", () => {
+      openDialog();
+      const dialog = screen.getByRole("dialog");
+      const create = within(dialog).getByRole("button", { name: "Create" });
+
+      create.focus();
+      fireEvent.keyDown(dialog, { key: "Tab" });
+
+      expect(dialog.contains(document.activeElement)).toBe(true);
+      expect(create).not.toHaveFocus();
+    });
+  });
+
   it("puts no new disk anywhere when a drive filled up while the dialog was open", () => {
     render(<FloppyDrivePanel />);
     fireEvent.click(screen.getByRole("button", { name: "New Disk" }));

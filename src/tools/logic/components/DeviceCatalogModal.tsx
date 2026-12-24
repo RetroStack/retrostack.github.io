@@ -7,7 +7,8 @@
  * Organized by category with device previews.
  */
 
-import { memo, useState, useCallback, useMemo, useSyncExternalStore } from "react";
+import { memo, useState, useCallback, useId, useMemo, useSyncExternalStore } from "react";
+import { useFocusTrap } from "@/core/hooks/useFocusTrap";
 import type { DeviceCategory } from "@/tools/logic/lib/types";
 import { DEVICE_INDEX, getInitialLayout, type DeviceDefinition } from "@/tools/logic/lib/devices";
 import { SchematicPreview } from "@/tools/logic/components/SchematicPreview";
@@ -173,6 +174,17 @@ function DeviceCatalogModalComponent({
     [onClose]
   );
 
+  const titleId = useId();
+  // Tab stays inside while it is open, and the focus goes back to what opened it.
+  const panelRef = useFocusTrap<HTMLDivElement>({ isActive: isOpen });
+  /** Escape closes the dialog, and is kept from the page behind it; an open list inside has the key first. */
+  const closeOnEscape = (event: React.KeyboardEvent) => {
+    if (event.key !== "Escape") return;
+    if ((event.target as Element).closest('[role="listbox"], [role="menu"], [aria-expanded="true"]')) return;
+    event.stopPropagation();
+    onClose();
+  };
+
   if (!isOpen) return null;
 
   // Responsive styles based on viewport size
@@ -211,7 +223,7 @@ function DeviceCatalogModalComponent({
         zIndex: 1000,
       }}
     >
-      <div className="device-catalog-modal" style={modalStyles}>
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="device-catalog-modal" style={modalStyles} onKeyDown={closeOnEscape}>
         {/* Header */}
         <div
           style={{
@@ -229,7 +241,7 @@ function DeviceCatalogModalComponent({
               marginBottom: 12,
             }}
           >
-            <h2 style={{ margin: 0, fontSize: isMobile ? 16 : 18, color: "var(--text-primary)" }}>Add Device</h2>
+            <h2 id={titleId} style={{ margin: 0, fontSize: isMobile ? 16 : 18, color: "var(--text-primary)" }}>Add Device</h2>
             <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 12 : 16 }}>
               {/* Simple/Advanced toggle */}
               <label
@@ -271,6 +283,7 @@ function DeviceCatalogModalComponent({
               </label>
               <button
                 onClick={onClose}
+                aria-label="Close"
                 style={{
                   background: "none",
                   border: "none",
@@ -307,6 +320,7 @@ function DeviceCatalogModalComponent({
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery("")}
+                aria-label="Clear search"
                 style={{
                   position: "absolute",
                   right: 8,

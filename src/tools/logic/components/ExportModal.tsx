@@ -7,7 +7,8 @@
  * Provides format-specific options like scale, padding, and page size.
  */
 
-import { memo, useState, useCallback, useEffect } from "react";
+import { memo, useState, useCallback, useEffect, useId } from "react";
+import { useFocusTrap } from "@/core/hooks/useFocusTrap";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { useSchematicExport } from "@/tools/logic/hooks/useSchematicExport";
 import { useContentBounds } from "@/tools/logic/hooks/useContentBounds";
@@ -90,16 +91,27 @@ function ExportModalComponent({ isOpen, onClose, initialFormat = "png", getSvg }
     }
   }, [format, padding, scale, pixelsPerMm, pageSize, exportPNG, exportSVG, exportPDF, onClose]);
 
+  const titleId = useId();
+  // Tab stays inside while it is open, and the focus goes back to what opened it.
+  const panelRef = useFocusTrap<HTMLDivElement>({ isActive: isOpen });
+  /** Escape closes the dialog, and is kept from the page behind it; an open list inside has the key first. */
+  const closeOnEscape = (event: React.KeyboardEvent) => {
+    if (event.key !== "Escape") return;
+    if ((event.target as Element).closest('[role="listbox"], [role="menu"], [aria-expanded="true"]')) return;
+    event.stopPropagation();
+    onClose();
+  };
+
   if (!isOpen) {
     return null;
   }
 
   return (
     <div style={styles.overlay} onClick={onClose}>
-      <div style={styles.modal} onClick={(e) => e.stopPropagation()}>
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} style={styles.modal} onClick={(e) => e.stopPropagation()} onKeyDown={closeOnEscape}>
         <div style={styles.header}>
-          <h2 style={styles.title}>Export Schematic</h2>
-          <button style={styles.closeButton} onClick={onClose}>
+          <h2 id={titleId} style={styles.title}>Export Schematic</h2>
+          <button style={styles.closeButton} onClick={onClose} aria-label="Close">
             &times;
           </button>
         </div>

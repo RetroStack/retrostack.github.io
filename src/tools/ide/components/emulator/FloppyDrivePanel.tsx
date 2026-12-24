@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useId, useRef, useState } from "react";
+import { useFocusTrap } from "@/core/hooks/useFocusTrap";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { useDiskStore } from "@/tools/ide/store/disk-store";
 import { createBlankDisk, ejectDisk, loadDisk } from "@/tools/ide/lib/media-actions";
@@ -113,10 +114,28 @@ function NewDiskDialog({ onClose }: { onClose: () => void }) {
     onClose();
   };
 
+  const titleId = useId();
+  // Tab stays inside, and the focus goes back to New Disk when it closes.
+  const panelRef = useFocusTrap<HTMLDivElement>({ isActive: true });
+  /** Escape closes it; an open list of formats or tracks has the key first. */
+  const closeOnEscape = (event: React.KeyboardEvent) => {
+    if (event.key !== "Escape") return;
+    if ((event.target as Element).closest('[role="listbox"], [role="menu"], [aria-expanded="true"]')) return;
+    event.stopPropagation();
+    onClose();
+  };
+
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="bg-retro-navy/50 border border-retro-grid/50 rounded-lg p-5 text-sm text-text-primary min-w-[240px]">
-        <h3 className="font-semibold mb-3">Create Blank Disk</h3>
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        onKeyDown={closeOnEscape}
+        className="bg-retro-navy/50 border border-retro-grid/50 rounded-lg p-5 text-sm text-text-primary min-w-[240px]"
+      >
+        <h3 id={titleId} className="font-semibold mb-3">Create Blank Disk</h3>
         <div className="space-y-2">
           <div className="flex items-center gap-2">
             <label className="text-xs text-text-muted w-14">Format:</label>
