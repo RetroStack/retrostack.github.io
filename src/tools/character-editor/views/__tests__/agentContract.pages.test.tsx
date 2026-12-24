@@ -47,7 +47,7 @@ jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 
 import type { AgentResult } from "@/core/agent/lib/registry";
-import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
+import { resultOf, runAgentContracts } from "@/core/agent/testing/runAgentContracts";
 import { ToolProvider } from "@/core/hooks/useToolContext";
 import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
 import { ADD_SPECS, EXPORT_ALL_SPECS, IMPORT_HUB_SPECS, SHARED_SPECS } from "@/tools/character-editor/lib/agent/specs";
@@ -79,7 +79,6 @@ beforeEach(() => {
 
 afterEach(uninstallCanvas2D);
 
-const result = <T,>(outcome: AgentResult) => (outcome.ok ? outcome.result : undefined) as T;
 const lastSaved = () => store.saved[store.saved.length - 1]!;
 const withTool = (page: React.ReactNode) => <ToolProvider config={characterEditorConfig}>{page}</ToolProvider>;
 
@@ -113,7 +112,7 @@ runAgentContracts({
         name: "copies another set by its name, keeping its size and characters",
         input: { name: "Copy", copyFrom: "pet" },
         assert: (outcome) => {
-          expect(result<{ width: number; height: number; characters: number }>(outcome)).toMatchObject({ width: 8, height: 16, characters: 2 });
+          expect(resultOf<{ width: number; height: number; characters: number }>(outcome)).toMatchObject({ width: 8, height: 16, characters: 2 });
           expect(lastSaved().metadata).toMatchObject({ origin: "copied", copiedFromId: "pet", copiedFromName: "PET" });
         },
       },
@@ -208,7 +207,7 @@ runAgentContracts({
       {
         name: "shows the first glyphs by default",
         input: {},
-        assert: (outcome) => expect(result<{ glyphs: { rows: string[] }[] }>(outcome).glyphs[0]!.rows.slice(0, 2)).toEqual(["#.......", ".#......"]),
+        assert: (outcome) => expect(resultOf<{ glyphs: { rows: string[] }[] }>(outcome).glyphs[0]!.rows.slice(0, 2)).toEqual(["#.......", ".#......"]),
       },
     ],
     charrom_save_shared: [
@@ -246,7 +245,7 @@ runAgentContracts({
   },
 });
 
-const exported = (outcome: AgentResult) => JSON.parse(result<{ text: string }>(outcome).text) as { count: number; characterSets: SerializedCharacterSet[] };
+const exported = (outcome: AgentResult) => JSON.parse(resultOf<{ text: string }>(outcome).text) as { count: number; characterSets: SerializedCharacterSet[] };
 
 runAgentContracts({
   surface: "/tools/character-rom-editor/export-all",
@@ -259,7 +258,7 @@ runAgentContracts({
       {
         name: "lists the sets as the page sorts them, by name descending",
         input: {},
-        assert: (outcome) => expect(result<{ sets: { id: string }[] }>(outcome).sets.map((entry) => entry.id)).toEqual(["trs80", "stock", "pet"]),
+        assert: (outcome) => expect(resultOf<{ sets: { id: string }[] }>(outcome).sets.map((entry) => entry.id)).toEqual(["trs80", "stock", "pet"]),
       },
       {
         name: "filters as the filter bar does",
@@ -273,7 +272,7 @@ runAgentContracts({
         input: { ids: ["PET", "trs80"] },
         assert: (outcome) => {
           const file = exported(outcome);
-          expect(result<{ sets: number; downloaded: boolean; name: string }>(outcome)).toMatchObject({ sets: 2, downloaded: false, name: expect.stringMatching(/^character-sets-export-\d{4}-\d\d-\d\d\.json$/) });
+          expect(resultOf<{ sets: number; downloaded: boolean; name: string }>(outcome)).toMatchObject({ sets: 2, downloaded: false, name: expect.stringMatching(/^character-sets-export-\d{4}-\d\d-\d\d\.json$/) });
           // In the library's order, as the page writes them.
           expect(file.characterSets.map((entry) => entry.metadata.id)).toEqual(["trs80", "pet"]);
           expect(file.characterSets[1]!.binaryData).toBe(store.sets[1]!.binaryData);

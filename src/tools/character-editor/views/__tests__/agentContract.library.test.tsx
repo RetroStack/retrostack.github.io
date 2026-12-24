@@ -71,7 +71,7 @@ jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 
 import { act, screen, waitFor } from "@testing-library/react";
 import type { AgentResult } from "@/core/agent/lib/registry";
-import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
+import { resultOf, runAgentContracts } from "@/core/agent/testing/runAgentContracts";
 import { ToolProvider } from "@/core/hooks/useToolContext";
 import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
 import { LIBRARY_SPECS } from "@/tools/character-editor/lib/agent/specs";
@@ -100,8 +100,7 @@ beforeEach(() => {
 
 afterEach(uninstallCanvas2D);
 
-const result = <T,>(outcome: AgentResult) => (outcome.ok ? outcome.result : undefined) as T;
-const names = (outcome: AgentResult) => result<{ sets: { name: string }[] }>(outcome).sets.map((entry) => entry.name);
+const names = (outcome: AgentResult) => resultOf<{ sets: { name: string }[] }>(outcome).sets.map((entry) => entry.name);
 const stored = (id: string) => store.sets.find((entry) => entry.metadata.id === id)?.metadata;
 
 runAgentContracts({
@@ -138,7 +137,7 @@ runAgentContracts({
         input: { heights: [16], filterValues: true },
         assert: (outcome) => {
           expect(names(outcome)).toEqual(["PET"]);
-          expect(result<{ filterValues: { manufacturers: string[] } }>(outcome).filterValues.manufacturers).toEqual(["Commodore", "Tandy"]);
+          expect(resultOf<{ filterValues: { manufacturers: string[] } }>(outcome).filterValues.manufacturers).toEqual(["Commodore", "Tandy"]);
         },
       },
     ],

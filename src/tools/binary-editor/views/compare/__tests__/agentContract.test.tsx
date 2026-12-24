@@ -18,8 +18,7 @@ jest.mock("@/layout/ToolLayout", () => ({
 }));
 
 import { screen } from "@testing-library/react";
-import type { AgentResult } from "@/core/agent/lib/registry";
-import { runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
+import { resultOf, runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
 import { COMPARE_SPECS } from "@/tools/binary-editor/lib/agent/specs";
 import { Page } from "@/tools/binary-editor/views/compare/Page";
 
@@ -44,7 +43,6 @@ const MODIFIED = file("new.bin", [0, 9, 9, 3, 4, 5, 8, 7, 1]);
 const comparing = async ({ call }: AgentContractContext) => {
   expect(await call("binrom_compare_files", { original: ORIGINAL, modified: MODIFIED })).toMatchObject({ ok: true });
 };
-const result = <T,>(outcome: AgentResult) => (outcome.ok ? outcome.result : undefined) as T;
 
 runAgentContracts({
   surface: "/tools/binary-rom-editor/compare",
@@ -138,7 +136,7 @@ runAgentContracts({
         name: "goes back from the first difference to the last, as Shift+F7 does",
         input: { step: "previous" },
         arrange: comparing,
-        assert: (outcome) => expect(result<{ region: number; regionType: string }>(outcome)).toMatchObject({ offset: 8, region: 2, regionType: "added" }),
+        assert: (outcome) => expect(resultOf<{ region: number; regionType: string }>(outcome)).toMatchObject({ offset: 8, region: 2, regionType: "added" }),
       },
       {
         name: "focuses a byte, as a click does; between differences the navigator keeps the one before",

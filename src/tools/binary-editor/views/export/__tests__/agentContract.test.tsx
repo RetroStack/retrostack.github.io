@@ -41,8 +41,7 @@ jest.mock("@/core/lib/download", () => ({
 }));
 
 import { screen } from "@testing-library/react";
-import type { AgentResult } from "@/core/agent/lib/registry";
-import { runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
+import { resultOf, runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
 import { EXPORT_SPECS } from "@/tools/binary-editor/lib/agent/specs";
 import type { BinaryDocument } from "@/tools/binary-editor/lib/types";
 import { Page } from "@/tools/binary-editor/views/export/Page";
@@ -60,7 +59,6 @@ const choosing =
   async ({ call }: AgentContractContext) => {
     expect(await call("binrom_set_export_options", input)).toMatchObject({ ok: true });
   };
-const result = <T,>(outcome: AgentResult) => (outcome.ok ? outcome.result : undefined) as T;
 
 runAgentContracts({
   surface: "/tools/binary-rom-editor/export",
@@ -132,7 +130,7 @@ runAgentContracts({
         input: {},
         arrange: choosing({ format: "s-record", sRecord: { startAddress: 0xfffe, bytesPerLine: 2 } }),
         assert: (outcome) => {
-          const { name, text } = result<{ name: string; text: string }>(outcome);
+          const { name, text } = resultOf<{ name: string; text: string }>(outcome);
           expect(name).toBe("kernal.s28");
           expect(text.split("\n").filter((line) => line.startsWith("S2")).map((line) => line.slice(4, 10))).toEqual(["00FFFE", "010000"]);
         },
@@ -156,7 +154,7 @@ runAgentContracts({
         input: { download: true },
         arrange: choosing({ format: "assembly" }),
         assert: (outcome) => {
-          expect(result<{ downloaded: boolean }>(outcome).downloaded).toBe(true);
+          expect(resultOf<{ downloaded: boolean }>(outcome).downloaded).toBe(true);
           expect(downloads).toEqual(["kernal.asm"]);
           expect(toasts).toEqual(["Exported kernal.asm"]);
         },

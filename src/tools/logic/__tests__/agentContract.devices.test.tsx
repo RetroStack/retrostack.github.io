@@ -1,7 +1,6 @@
 import { screen } from "@testing-library/react";
-import type { AgentResult } from "@/core/agent/lib/registry";
 import type { AgentContractContext } from "@/core/agent/testing/runAgentContracts";
-import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
+import { callOk, resultOf, runAgentContracts } from "@/core/agent/testing/runAgentContracts";
 import { DEVICES_SPECS } from "@/tools/logic/lib/agent/devices/specs";
 import { Page } from "@/tools/logic/views/devices/Page";
 
@@ -33,22 +32,11 @@ beforeEach(() => push.mockClear());
 
 type Ctx = AgentContractContext;
 
-async function ok<T = Record<string, unknown>>(ctx: Ctx, name: string, input: unknown = {}): Promise<T> {
-  const result = await ctx.call(name, input);
-  if (!result.ok) throw new Error(`${name}: ${result.error.code}: ${result.error.message}`);
-  return result.result as T;
-}
 
-/** A call's result, which must have succeeded. */
-function resultOf<T>(result: AgentResult): T {
-  if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`);
-  return result.result as T;
-}
-
-const pins = async (ctx: Ctx, device: string) => (await ok<{ devices: { pins: Record<string, string> }[] }>(ctx, "devices_read_signals", { devices: [device] })).devices[0]!.pins;
+const pins = async (ctx: Ctx, device: string) => (await callOk<{ devices: { pins: Record<string, string> }[] }>(ctx, "devices_read_signals", { devices: [device] })).devices[0]!.pins;
 const debug = async (ctx: Ctx) => {
-  await ok(ctx, "devices_set_mode", { mode: "debug" });
-  await ok(ctx, "devices_control_runtime", { op: "step", steps: 5 });
+  await callOk(ctx, "devices_set_mode", { mode: "debug" });
+  await callOk(ctx, "devices_control_runtime", { op: "step", steps: 5 });
 };
 
 runAgentContracts({
@@ -83,7 +71,7 @@ runAgentContracts({
           expect(result).toMatchObject({ ok: true, result: { device: "PUSH_BUTTON", title: "Push Button Demo", catalogPage: null } });
           expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Push Button Demo");
           // The new demo's own tools answer for it.
-          const sheet = JSON.parse((await ok<{ text: string }>(ctx, "devices_get_schematic")).text);
+          const sheet = JSON.parse((await callOk<{ text: string }>(ctx, "devices_get_schematic")).text);
           expect(sheet.devices.map((device: { type: string }) => device.type)).toEqual(["VCC", "PUSH_BUTTON", "LED"]);
         },
       },
@@ -98,7 +86,7 @@ runAgentContracts({
         name: "leads to the open device's catalogue page",
         input: {},
         arrange: async (ctx) => {
-          await ok(ctx, "devices_open_showcase", { device: "74LS00" });
+          await callOk(ctx, "devices_open_showcase", { device: "74LS00" });
         },
         assert: async (result) => {
           expect(result).toEqual({ ok: true, result: { device: "74LS00", navigatingTo: "/resources/components/74ls00" } });
@@ -142,7 +130,7 @@ runAgentContracts({
         name: "steps the demo, whose LED lights from both VCC inputs",
         input: { op: "step", steps: 5 },
         arrange: async (ctx) => {
-          await ok(ctx, "devices_set_mode", { mode: "debug" });
+          await callOk(ctx, "devices_set_mode", { mode: "debug" });
         },
         assert: async (result, ctx) => {
           expect(result).toMatchObject({ ok: true, result: { mode: "debug" } });
@@ -155,13 +143,13 @@ runAgentContracts({
         name: "flips one switch of a DIP switch by its target",
         input: { device: "D0", target: "sw0" },
         arrange: async (ctx) => {
-          await ok(ctx, "devices_open_showcase", { device: "74LS00" });
+          await callOk(ctx, "devices_open_showcase", { device: "74LS00" });
           await debug(ctx);
           Object.assign(before, await pins(ctx, "D0"));
         },
         assert: async (result, ctx) => {
           expect(result).toMatchObject({ ok: true, result: { device: "D0", type: "DIP_SWITCH" } });
-          await ok(ctx, "devices_control_runtime", { op: "step", steps: 5 });
+          await callOk(ctx, "devices_control_runtime", { op: "step", steps: 5 });
           expect((await pins(ctx, "D0")).Q0).not.toBe(before.Q0);
         },
       },
@@ -181,7 +169,7 @@ runAgentContracts({
         arrange: debug,
         assert: async (result, ctx) => {
           expect(result).toEqual({ ok: true, result: { id: "S0", name: "Y" } });
-          expect(await ok(ctx, "devices_get_trace", { view: "sniffers" })).toMatchObject({ sniffers: [{ id: "S0", pin: "D2.Y" }] });
+          expect(await callOk(ctx, "devices_get_trace", { view: "sniffers" })).toMatchObject({ sniffers: [{ id: "S0", pin: "D2.Y" }] });
         },
       },
     ],
@@ -191,8 +179,8 @@ runAgentContracts({
         input: { view: "sniffers" },
         arrange: async (ctx) => {
           await debug(ctx);
-          await ok(ctx, "devices_edit_sniffers", { op: "add", device: "D2", pin: "Y" });
-          await ok(ctx, "devices_control_runtime", { op: "step", steps: 3 });
+          await callOk(ctx, "devices_edit_sniffers", { op: "add", device: "D2", pin: "Y" });
+          await callOk(ctx, "devices_control_runtime", { op: "step", steps: 3 });
         },
         assert: (result) =>
           expect(result).toMatchObject({ ok: true, result: { sniffers: [{ samples: [{ value: "1" }, { value: "1" }, { value: "1" }] }] } }),
@@ -203,9 +191,9 @@ runAgentContracts({
         name: "tabulates the Truth Table Input demo, an AND gate",
         input: {},
         arrange: async (ctx) => {
-          await ok(ctx, "devices_open_showcase", { device: "TRUTH_TABLE_INPUT" });
+          await callOk(ctx, "devices_open_showcase", { device: "TRUTH_TABLE_INPUT" });
           await debug(ctx);
-          await ok(ctx, "devices_edit_sniffers", { op: "add", device: "D2", pin: "Y", name: "Y" });
+          await callOk(ctx, "devices_edit_sniffers", { op: "add", device: "D2", pin: "Y", name: "Y" });
         },
         assert: (result) => {
           const { rows } = resultOf<{ rows: { inputs: { A: boolean; B: boolean }; outputs: { Y: string } }[] }>(result);

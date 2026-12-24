@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import type { AgentResult } from "@/core/agent/lib/registry";
 import type { AgentContractContext } from "@/core/agent/testing/runAgentContracts";
-import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
+import { callOk, resultOf, runAgentContracts } from "@/core/agent/testing/runAgentContracts";
 import { triggerDownload } from "@/core/lib/download";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { LOGIC_SPECS } from "@/tools/logic/lib/agent/logic/specs";
@@ -38,18 +38,12 @@ beforeEach(() => {
 
 type Ctx = AgentContractContext;
 
-async function ok<T = Record<string, unknown>>(ctx: Ctx, name: string, input: unknown = {}): Promise<T> {
-  const result = await ctx.call(name, input);
-  if (!result.ok) throw new Error(`${name}: ${result.error.code}: ${result.error.message}`);
-  return result.result as T;
-}
-
 const place = async (ctx: Ctx, type: string, x: number, y: number, config?: { key: string; value: string }[]) =>
-  (await ok<{ id: string }>(ctx, "logic_place_device", { type, x, y, ...(config ? { config } : {}) })).id;
+  (await callOk<{ id: string }>(ctx, "logic_place_device", { type, x, y, ...(config ? { config } : {}) })).id;
 
 const connect = (ctx: Ctx, from: string, to: string) => {
   const end = (pin: string) => ({ device: pin.split(".")[0], pin: pin.split(".")[1] });
-  return ok<{ id: string }>(ctx, "logic_connect", { from: end(from), to: end(to) });
+  return callOk<{ id: string }>(ctx, "logic_connect", { from: end(from), to: end(to) });
 };
 
 /** Two toggles into an AND gate into an LED, wired as a user wires them. */
@@ -71,19 +65,14 @@ async function truthTableCircuit(ctx: Ctx) {
   const gate = await place(ctx, "AND", 200, 80);
   await connect(ctx, `${a}.OUT`, `${gate}.IN0`);
   await connect(ctx, `${b}.OUT`, `${gate}.IN1`);
-  await ok(ctx, "logic_set_mode", { mode: "debug" });
-  await ok(ctx, "logic_edit_sniffers", { op: "add", device: gate, pin: "Y", name: "Y" });
+  await callOk(ctx, "logic_set_mode", { mode: "debug" });
+  await callOk(ctx, "logic_edit_sniffers", { op: "add", device: gate, pin: "Y", name: "Y" });
   return { a, b, gate };
 }
 
-const schematic = async (ctx: Ctx) => JSON.parse((await ok<{ text: string }>(ctx, "logic_get_schematic")).text);
-const signals = async (ctx: Ctx, device: string) => (await ok<{ devices: { pins: Record<string, string> }[] }>(ctx, "logic_read_signals", { devices: [device] })).devices[0]!.pins;
+const schematic = async (ctx: Ctx) => JSON.parse((await callOk<{ text: string }>(ctx, "logic_get_schematic")).text);
+const signals = async (ctx: Ctx, device: string) => (await callOk<{ devices: { pins: Record<string, string> }[] }>(ctx, "logic_read_signals", { devices: [device] })).devices[0]!.pins;
 const devicesDrawn = () => document.querySelectorAll("g.devices-layer > g").length;
-/** A call's result, which must have succeeded. */
-function resultOf<T>(result: AgentResult): T {
-  if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`);
-  return result.result as T;
-}
 const textOf = (result: AgentResult) => resultOf<{ text: string }>(result).text;
 
 /** What an arrangement read, for its assertion. */
@@ -203,7 +192,7 @@ runAgentContracts({
         name: "refuses in run mode",
         input: { type: "AND", x: 0, y: 0 },
         arrange: async (ctx) => {
-          await ok(ctx, "logic_set_mode", { mode: "run" });
+          await callOk(ctx, "logic_set_mode", { mode: "run" });
         },
         assert: (result) => {
           expect(result).toMatchObject({ ok: false, error: { code: "conflict" } });
@@ -256,7 +245,7 @@ runAgentContracts({
           // Halfway along the wire's first segment, where a click on it would land.
           const route = (await schematic(ctx)).wires[0].points as { x: number; y: number }[];
           const at = { x: (route[0]!.x + route[1]!.x) / 2, y: (route[0]!.y + route[1]!.y) / 2 };
-          await ok(ctx, "logic_connect", { from: { wire, ...at }, to: { device: "D2", pin: "IN" } });
+          await callOk(ctx, "logic_connect", { from: { wire, ...at }, to: { device: "D2", pin: "IN" } });
           const sheet = await schematic(ctx);
           expect(sheet.junctions).toHaveLength(1);
           expect(sheet.wires).toHaveLength(3);
@@ -299,7 +288,7 @@ runAgentContracts({
         },
         assert: async (result, ctx) => {
           expect(result).toEqual({ ok: true, result: { deleted: ["D2"] } });
-          expect(await ok(ctx, "logic_get_state")).toMatchObject({ counts: { devices: 3, wires: 0 } });
+          expect(await callOk(ctx, "logic_get_state")).toMatchObject({ counts: { devices: 3, wires: 0 } });
           expect(devicesDrawn()).toBe(3);
         },
       },
@@ -312,8 +301,8 @@ runAgentContracts({
           await place(ctx, "LED", 300, 200);
           const trunk = await connect(ctx, "D0.OUT", "D1.IN");
           // A branch off the trunk, which makes the junction; then the branch is taken away again.
-          const branch = await ok<{ id: string }>(ctx, "logic_connect", { from: { wire: trunk.id, x: 180, y: 60 }, to: { device: "D2", pin: "IN" } });
-          await ok(ctx, "logic_delete_items", { ids: [branch.id] });
+          const branch = await callOk<{ id: string }>(ctx, "logic_connect", { from: { wire: trunk.id, x: 180, y: 60 }, to: { device: "D2", pin: "IN" } });
+          await callOk(ctx, "logic_delete_items", { ids: [branch.id] });
           expect((await schematic(ctx)).junctions.map((junction: { id: string }) => junction.id)).toEqual(["J0"]);
         },
         assert: async (result, ctx) => {
@@ -333,7 +322,7 @@ runAgentContracts({
           await place(ctx, "LED", 300, 40);
           await place(ctx, "LED", 300, 200);
           const trunk = await connect(ctx, "D0.OUT", "D1.IN");
-          await ok(ctx, "logic_connect", { from: { wire: trunk.id, x: 180, y: 60 }, to: { device: "D2", pin: "IN" } });
+          await callOk(ctx, "logic_connect", { from: { wire: trunk.id, x: 180, y: 60 }, to: { device: "D2", pin: "IN" } });
           expect((await schematic(ctx)).junctions).toHaveLength(1);
         },
         assert: async (result, ctx) => {
@@ -344,7 +333,7 @@ runAgentContracts({
           expect(sheet.wires).toHaveLength(1);
           expect(sheet.wires[0]).toMatchObject({ from: "D0.OUT", to: null });
           // And the sheet is one the reader takes back.
-          const file = await ok<{ text: string }>(ctx, "logic_save_file", { kind: "circuit" });
+          const file = await callOk<{ text: string }>(ctx, "logic_save_file", { kind: "circuit" });
           expect((await ctx.call("logic_open_file", { file: { text: file.text, name: "again.json" } })).ok).toBe(true);
         },
       },
@@ -368,8 +357,8 @@ runAgentContracts({
         name: "refuses to move a locked decoration",
         input: { ids: ["R0"], dx: 10, dy: 0 },
         arrange: async (ctx) => {
-          await ok(ctx, "logic_add_decoration", { kind: "rectangle", x: 0, y: 0, width: 100, height: 50 });
-          await ok(ctx, "logic_arrange", { op: "lock", ids: ["R0"] });
+          await callOk(ctx, "logic_add_decoration", { kind: "rectangle", x: 0, y: 0, width: 100, height: 50 });
+          await callOk(ctx, "logic_arrange", { op: "lock", ids: ["R0"] });
         },
         assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "conflict" } }),
       },
@@ -416,9 +405,9 @@ runAgentContracts({
         },
         assert: async (result, ctx) => {
           expect(result).toEqual({ ok: true, result: { selected: ["D0", "D2"] } });
-          expect(await ok(ctx, "logic_get_state")).toMatchObject({ selection: ["D0", "D2"] });
-          await ok(ctx, "logic_select", { ids: [] });
-          expect(await ok(ctx, "logic_get_state")).toMatchObject({ selection: [] });
+          expect(await callOk(ctx, "logic_get_state")).toMatchObject({ selection: ["D0", "D2"] });
+          await callOk(ctx, "logic_select", { ids: [] });
+          expect(await callOk(ctx, "logic_get_state")).toMatchObject({ selection: [] });
         },
       },
     ],
@@ -454,7 +443,7 @@ runAgentContracts({
           // The circuit has let go of it too: what is left is what the two pins still there are wired to.
           expect(saved.wires.map((wire: { to: string | null }) => wire.to).filter(Boolean).sort()).toEqual(["D1.IN0", "D2.IN"]);
           // And what was saved is a file the reader takes.
-          const file = await ok<{ text: string }>(ctx, "logic_save_file", { kind: "circuit" });
+          const file = await callOk<{ text: string }>(ctx, "logic_save_file", { kind: "circuit" });
           expect((await ctx.call("logic_open_file", { file: { text: file.text, name: "again.json" } })).ok).toBe(true);
         },
       },
@@ -466,7 +455,7 @@ runAgentContracts({
         },
         assert: async (result, ctx) => {
           expect(resultOf<{ config: { dutyCycle: unknown } }>(result).config.dutyCycle).toBe(0.25);
-          const file = await ok<{ text: string }>(ctx, "logic_save_file", { kind: "circuit" });
+          const file = await callOk<{ text: string }>(ctx, "logic_save_file", { kind: "circuit" });
           expect((await ctx.call("logic_open_file", { file: { text: file.text, name: "again.json" } })).ok).toBe(true);
         },
       },
@@ -564,7 +553,7 @@ runAgentContracts({
         name: "restyles a rectangle",
         input: { id: "R0", style: { strokeColor: "#ff0000", strokeStyle: "dashed" } },
         arrange: async (ctx) => {
-          await ok(ctx, "logic_add_decoration", { kind: "rectangle", x: 0, y: 0, width: 100, height: 50 });
+          await callOk(ctx, "logic_add_decoration", { kind: "rectangle", x: 0, y: 0, width: 100, height: 50 });
         },
         assert: (result) => expect(result).toMatchObject({ ok: true, result: { type: "rectangle", style: { strokeColor: "#ff0000", strokeStyle: "dashed" } } }),
       },
@@ -572,7 +561,7 @@ runAgentContracts({
         name: "rewrites a text",
         input: { id: "R0", text: "new" },
         arrange: async (ctx) => {
-          await ok(ctx, "logic_add_decoration", { kind: "text", x: 0, y: 80, text: "old" });
+          await callOk(ctx, "logic_add_decoration", { kind: "text", x: 0, y: 80, text: "old" });
         },
         assert: (result) => {
           expect(result).toMatchObject({ ok: true, result: { text: "new" } });
@@ -583,7 +572,7 @@ runAgentContracts({
         name: "refuses text on a rectangle",
         input: { id: "R0", text: "no" },
         arrange: async (ctx) => {
-          await ok(ctx, "logic_add_decoration", { kind: "rectangle", x: 0, y: 0, width: 100, height: 50 });
+          await callOk(ctx, "logic_add_decoration", { kind: "rectangle", x: 0, y: 0, width: 100, height: 50 });
         },
         assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
       },
@@ -594,7 +583,7 @@ runAgentContracts({
         input: { op: "paste" },
         arrange: async (ctx) => {
           await place(ctx, "AND", 200, 80);
-          await ok(ctx, "logic_use_clipboard", { op: "copy", ids: ["D0"] });
+          await callOk(ctx, "logic_use_clipboard", { op: "copy", ids: ["D0"] });
         },
         assert: (result) => {
           expect(result).toEqual({ ok: true, result: { pasted: ["D1"] } });
@@ -610,7 +599,7 @@ runAgentContracts({
         assert: async (result, ctx) => {
           expect(result).toEqual({ ok: true, result: { cut: ["D0"] } });
           expect(devicesDrawn()).toBe(0);
-          expect(await ok(ctx, "logic_get_state")).toMatchObject({ canPaste: true });
+          expect(await callOk(ctx, "logic_get_state")).toMatchObject({ canPaste: true });
         },
       },
       {
@@ -631,7 +620,7 @@ runAgentContracts({
         assert: async (result, ctx) => {
           expect(result).toMatchObject({ ok: true, result: { undone: true, canRedo: true } });
           expect(devicesDrawn()).toBe(0);
-          await ok(ctx, "logic_edit_history", { op: "redo" });
+          await callOk(ctx, "logic_edit_history", { op: "redo" });
           expect(devicesDrawn()).toBe(1);
         },
       },
@@ -683,9 +672,9 @@ runAgentContracts({
         confirm: false,
         arrange: async (ctx) => {
           await andGate(ctx);
-          expect(await ok(ctx, "logic_get_state")).toMatchObject({ unsavedChanges: true });
-          await ok(ctx, "logic_save_file", { kind: "circuit", download: true });
-          expect(await ok(ctx, "logic_get_state")).toMatchObject({ unsavedChanges: false });
+          expect(await callOk(ctx, "logic_get_state")).toMatchObject({ unsavedChanges: true });
+          await callOk(ctx, "logic_save_file", { kind: "circuit", download: true });
+          expect(await callOk(ctx, "logic_get_state")).toMatchObject({ unsavedChanges: false });
         },
         assert: (result) => {
           expect(result).toEqual({ ok: true, result: { cleared: true } });
@@ -698,9 +687,9 @@ runAgentContracts({
         confirm: false,
         arrange: async (ctx) => {
           await place(ctx, "SHEET_INPUT", 40, 40);
-          await ok(ctx, "logic_save_file", { kind: "circuit", download: true });
-          await ok(ctx, "logic_configure_device", { device: "D0", config: [{ key: "label", value: "RESET" }] });
-          expect(await ok(ctx, "logic_get_state")).toMatchObject({ unsavedChanges: true });
+          await callOk(ctx, "logic_save_file", { kind: "circuit", download: true });
+          await callOk(ctx, "logic_configure_device", { device: "D0", config: [{ key: "label", value: "RESET" }] });
+          expect(await callOk(ctx, "logic_get_state")).toMatchObject({ unsavedChanges: true });
         },
         assert: (result) => {
           expect(result).toMatchObject({ ok: false, error: { code: "declined" } });
@@ -713,8 +702,8 @@ runAgentContracts({
         confirm: false,
         arrange: async (ctx) => {
           await place(ctx, "SHEET_INPUT", 40, 40);
-          await ok(ctx, "logic_save_file", { kind: "circuit", download: true });
-          await ok(ctx, "logic_configure_device", { device: "D0", pinOptions: [{ pin: "OUT", option: "inverted", value: true }] });
+          await callOk(ctx, "logic_save_file", { kind: "circuit", download: true });
+          await callOk(ctx, "logic_configure_device", { device: "D0", pinOptions: [{ pin: "OUT", option: "inverted", value: true }] });
         },
         assert: (result) => {
           expect(result).toMatchObject({ ok: false, error: { code: "declined" } });
@@ -727,7 +716,7 @@ runAgentContracts({
         confirm: false,
         arrange: async (ctx) => {
           await andGate(ctx);
-          await ok(ctx, "logic_save_file", { kind: "circuit" });
+          await callOk(ctx, "logic_save_file", { kind: "circuit" });
         },
         assert: (result) => {
           expect(result).toMatchObject({ ok: false, error: { code: "declined" } });
@@ -774,8 +763,8 @@ runAgentContracts({
           expect(result).toMatchObject({ ok: true, result: { name: "schematic.json" } });
           expect(triggerDownload).not.toHaveBeenCalled();
           // What it returns opens again as the same circuit.
-          await ok(ctx, "logic_new_schematic");
-          expect(await ok(ctx, "logic_open_file", { file: { name: "schematic.json", text: textOf(result) } })).toMatchObject({ devices: 4, wires: 3 });
+          await callOk(ctx, "logic_new_schematic");
+          expect(await callOk(ctx, "logic_open_file", { file: { name: "schematic.json", text: textOf(result) } })).toMatchObject({ devices: 4, wires: 3 });
         },
       },
       {
@@ -813,11 +802,11 @@ runAgentContracts({
         },
         assert: async (result, ctx) => {
           expect(result).toMatchObject({ ok: true, result: { mode: "run", running: true } });
-          await ok(ctx, "logic_control_runtime", { op: "pause" });
-          await ok(ctx, "logic_control_runtime", { op: "step", steps: 5 });
+          await callOk(ctx, "logic_control_runtime", { op: "pause" });
+          await callOk(ctx, "logic_control_runtime", { op: "step", steps: 5 });
           expect((await signals(ctx, "D3")).IN).toBe("1");
-          await ok(ctx, "logic_click_device", { device: "D0" });
-          await ok(ctx, "logic_control_runtime", { op: "step", steps: 5 });
+          await callOk(ctx, "logic_click_device", { device: "D0" });
+          await callOk(ctx, "logic_control_runtime", { op: "step", steps: 5 });
           expect((await signals(ctx, "D3")).IN).toBe("0");
         },
       },
@@ -828,10 +817,10 @@ runAgentContracts({
         input: { op: "step", steps: 3 },
         arrange: async (ctx) => {
           await andGate(ctx);
-          await ok(ctx, "logic_set_mode", { mode: "debug" });
+          await callOk(ctx, "logic_set_mode", { mode: "debug" });
           // Once the circuit has settled, nothing is queued, so every step completes a tick.
-          await ok(ctx, "logic_control_runtime", { op: "step", steps: 10 });
-          Object.assign(start, (await ok<{ runtime: { tick: number; queue: number } }>(ctx, "logic_get_state")).runtime);
+          await callOk(ctx, "logic_control_runtime", { op: "step", steps: 10 });
+          Object.assign(start, (await callOk<{ runtime: { tick: number; queue: number } }>(ctx, "logic_get_state")).runtime);
         },
         assert: (result) => {
           expect(start.queue).toBe(0);
@@ -843,18 +832,18 @@ runAgentContracts({
         input: { op: "pause" },
         arrange: async (ctx) => {
           await andGate(ctx);
-          await ok(ctx, "logic_set_mode", { mode: "run" });
+          await callOk(ctx, "logic_set_mode", { mode: "run" });
         },
         assert: async (result, ctx) => {
           expect(result).toMatchObject({ ok: true, result: { mode: "run", running: false } });
-          expect(await ok(ctx, "logic_control_runtime", { op: "play" })).toMatchObject({ mode: "run", running: true });
+          expect(await callOk(ctx, "logic_control_runtime", { op: "play" })).toMatchObject({ mode: "run", running: true });
         },
       },
       {
         name: "sets the clock",
         input: { op: "set_clock", intervalMs: 250 },
         arrange: async (ctx) => {
-          await ok(ctx, "logic_set_mode", { mode: "debug" });
+          await callOk(ctx, "logic_set_mode", { mode: "debug" });
         },
         assert: (result) => expect(result).toMatchObject({ ok: true, result: { intervalMs: 250 } }),
       },
@@ -870,11 +859,11 @@ runAgentContracts({
         input: { device: "D0" },
         arrange: async (ctx) => {
           await place(ctx, "VALUE_TOGGLE", 40, 40);
-          await ok(ctx, "logic_set_mode", { mode: "debug" });
+          await callOk(ctx, "logic_set_mode", { mode: "debug" });
         },
         assert: async (result, ctx) => {
           expect(result).toMatchObject({ ok: true, result: { device: "D0", type: "VALUE_TOGGLE" } });
-          await ok(ctx, "logic_control_runtime", { op: "step", steps: 2 });
+          await callOk(ctx, "logic_control_runtime", { op: "step", steps: 2 });
           expect((await signals(ctx, "D0")).OUT).toBe("0");
         },
       },
@@ -883,14 +872,14 @@ runAgentContracts({
         input: { device: "D0", target: "sw1" },
         arrange: async (ctx) => {
           await place(ctx, "DIP_SWITCH", 40, 40);
-          await ok(ctx, "logic_set_mode", { mode: "debug" });
+          await callOk(ctx, "logic_set_mode", { mode: "debug" });
           // Paused: nothing runs between this click and the one under test.
-          await ok(ctx, "logic_click_device", { device: "D0", target: "sw0" });
+          await callOk(ctx, "logic_click_device", { device: "D0", target: "sw0" });
         },
         assert: async (result, ctx) => {
           // The switches are the device's own state, which the click has already changed.
           expect(result).toMatchObject({ ok: true, result: { device: "D0", state: { sw0: true, sw1: true } } });
-          await ok(ctx, "logic_control_runtime", { op: "step", steps: 2 });
+          await callOk(ctx, "logic_control_runtime", { op: "step", steps: 2 });
           expect(await signals(ctx, "D0")).toMatchObject({ Q0: "1", Q1: "1", Q2: "0" });
         },
       },
@@ -922,9 +911,9 @@ runAgentContracts({
           await place(ctx, "LED", 300, 200);
           const wire = (await connect(ctx, "D0.OUT", "D1.IN")).id;
           const route = (await schematic(ctx)).wires[0].points as { x: number; y: number }[];
-          await ok(ctx, "logic_connect", { from: { wire, x: (route[0]!.x + route[1]!.x) / 2, y: (route[0]!.y + route[1]!.y) / 2 }, to: { device: "D2", pin: "IN" } });
-          await ok(ctx, "logic_set_mode", { mode: "debug" });
-          await ok(ctx, "logic_control_runtime", { op: "step", steps: 5 });
+          await callOk(ctx, "logic_connect", { from: { wire, x: (route[0]!.x + route[1]!.x) / 2, y: (route[0]!.y + route[1]!.y) / 2 }, to: { device: "D2", pin: "IN" } });
+          await callOk(ctx, "logic_set_mode", { mode: "debug" });
+          await callOk(ctx, "logic_control_runtime", { op: "step", steps: 5 });
         },
         // The toggle powers up high, and the branch carries it to the second LED.
         assert: (result) => expect(result).toMatchObject({ ok: true, result: { devices: [{ device: "D2", pins: { IN: "1" } }] } }),
@@ -941,11 +930,11 @@ runAgentContracts({
           await connect(ctx, "D0.OUT", "D2.IN");
           await connect(ctx, "D1.OUT", "D2.IN");
           await connect(ctx, "D1.OUT", "D3.P");
-          await ok(ctx, "logic_set_mode", { mode: "debug" });
-          await ok(ctx, "logic_control_runtime", { op: "step", steps: 3 });
+          await callOk(ctx, "logic_set_mode", { mode: "debug" });
+          await callOk(ctx, "logic_control_runtime", { op: "step", steps: 3 });
           // The second toggle goes LOW against the first, which stays HIGH.
-          await ok(ctx, "logic_click_device", { device: "D1" });
-          await ok(ctx, "logic_control_runtime", { op: "step", steps: 3 });
+          await callOk(ctx, "logic_click_device", { device: "D1" });
+          await callOk(ctx, "logic_control_runtime", { op: "step", steps: 3 });
         },
         assert: (result) =>
           expect(result).toMatchObject({
@@ -965,11 +954,11 @@ runAgentContracts({
         input: { op: "add", device: "D0", pin: "Y", name: "out" },
         arrange: async (ctx) => {
           await place(ctx, "AND", 200, 80);
-          await ok(ctx, "logic_set_mode", { mode: "debug" });
+          await callOk(ctx, "logic_set_mode", { mode: "debug" });
         },
         assert: async (result, ctx) => {
           expect(result).toEqual({ ok: true, result: { id: "S0", name: "out" } });
-          expect(await ok(ctx, "logic_get_trace", { view: "sniffers" })).toMatchObject({ sniffers: [{ id: "S0", name: "out", pin: "D0.Y" }] });
+          expect(await callOk(ctx, "logic_get_trace", { view: "sniffers" })).toMatchObject({ sniffers: [{ id: "S0", name: "out", pin: "D0.Y" }] });
         },
       },
       {
@@ -977,11 +966,11 @@ runAgentContracts({
         input: { op: "add", device: "D0", pin: "constructor", name: "out" },
         arrange: async (ctx) => {
           await place(ctx, "AND", 200, 80);
-          await ok(ctx, "logic_set_mode", { mode: "debug" });
+          await callOk(ctx, "logic_set_mode", { mode: "debug" });
         },
         assert: async (result, ctx) => {
           expect(result).toMatchObject({ ok: false, error: { code: "not-found" } });
-          expect(await ok(ctx, "logic_get_trace", { view: "sniffers" })).toMatchObject({ sniffers: [] });
+          expect(await callOk(ctx, "logic_get_trace", { view: "sniffers" })).toMatchObject({ sniffers: [] });
         },
       },
       {
@@ -989,13 +978,13 @@ runAgentContracts({
         input: { op: "rename", sniffer: "S0", name: "carry" },
         arrange: async (ctx) => {
           await place(ctx, "AND", 200, 80);
-          await ok(ctx, "logic_set_mode", { mode: "debug" });
-          await ok(ctx, "logic_edit_sniffers", { op: "add", device: "D0", pin: "Y" });
+          await callOk(ctx, "logic_set_mode", { mode: "debug" });
+          await callOk(ctx, "logic_edit_sniffers", { op: "add", device: "D0", pin: "Y" });
         },
         assert: async (result, ctx) => {
           expect(result).toEqual({ ok: true, result: { id: "S0", name: "carry" } });
-          await ok(ctx, "logic_edit_sniffers", { op: "remove", sniffer: "S0" });
-          expect(await ok(ctx, "logic_get_trace", { view: "sniffers" })).toEqual({ sniffers: [] });
+          await callOk(ctx, "logic_edit_sniffers", { op: "remove", sniffer: "S0" });
+          expect(await callOk(ctx, "logic_get_trace", { view: "sniffers" })).toEqual({ sniffers: [] });
         },
       },
     ],
@@ -1005,11 +994,11 @@ runAgentContracts({
         input: { view: "sniffers" },
         arrange: async (ctx) => {
           await place(ctx, "VALUE_TOGGLE", 40, 40);
-          await ok(ctx, "logic_set_mode", { mode: "debug" });
-          await ok(ctx, "logic_edit_sniffers", { op: "add", device: "D0", pin: "OUT" });
-          await ok(ctx, "logic_control_runtime", { op: "step", steps: 2 });
-          await ok(ctx, "logic_click_device", { device: "D0" });
-          await ok(ctx, "logic_control_runtime", { op: "step", steps: 2 });
+          await callOk(ctx, "logic_set_mode", { mode: "debug" });
+          await callOk(ctx, "logic_edit_sniffers", { op: "add", device: "D0", pin: "OUT" });
+          await callOk(ctx, "logic_control_runtime", { op: "step", steps: 2 });
+          await callOk(ctx, "logic_click_device", { device: "D0" });
+          await callOk(ctx, "logic_control_runtime", { op: "step", steps: 2 });
         },
         assert: (result) => {
           const values = resultOf<{ sniffers: { samples: { value: string }[] }[] }>(result).sniffers[0]!.samples.map((sample) => sample.value);
@@ -1024,10 +1013,10 @@ runAgentContracts({
           await place(ctx, "VALUE_TOGGLE", 40, 40);
           await place(ctx, "INVERTER", 240, 40);
           await connect(ctx, "D0.OUT", "D1.IN");
-          await ok(ctx, "logic_set_mode", { mode: "debug" });
-          await ok(ctx, "logic_control_runtime", { op: "step", steps: 5 });
-          await ok(ctx, "logic_click_device", { device: "D0" });
-          await ok(ctx, "logic_control_runtime", { op: "step", steps: 2 });
+          await callOk(ctx, "logic_set_mode", { mode: "debug" });
+          await callOk(ctx, "logic_control_runtime", { op: "step", steps: 5 });
+          await callOk(ctx, "logic_click_device", { device: "D0" });
+          await callOk(ctx, "logic_control_runtime", { op: "step", steps: 2 });
         },
         assert: (result) => {
           const ticks = resultOf<{ ticks: { tick: number; computed: { device: string; inputs: Record<string, string> }[] }[] }>(result).ticks;
@@ -1110,7 +1099,7 @@ runAgentContracts({
           await place(ctx, "BUS_MAKER", 100, 80);
           await place(ctx, "BUS_SPLITTER", 300, 80);
           await connect(ctx, "D0.BUS", "D1.BUS");
-          await ok(ctx, "logic_configure_device", { device: "D0", config: [{ key: "signalNames", value: "A,B,C,D" }] });
+          await callOk(ctx, "logic_configure_device", { device: "D0", config: [{ key: "signalNames", value: "A,B,C,D" }] });
         },
         assert: (result) => {
           const { warnings } = resultOf<{ warnings: { code: string; deviceId?: string; pinName?: string; message: string }[] }>(result);

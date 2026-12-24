@@ -60,7 +60,7 @@ jest.mock("@/tools/character-editor/lib/import/fontImport", () => ({
 }));
 
 import type { AgentResult } from "@/core/agent/lib/registry";
-import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
+import { resultOf, runAgentContracts } from "@/core/agent/testing/runAgentContracts";
 import { ToolProvider } from "@/core/hooks/useToolContext";
 import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
 import { binaryToBase64 } from "@/core/lib/rom/codec";
@@ -141,7 +141,6 @@ beforeEach(() => {
 
 afterEach(uninstallCanvas2D);
 
-const result = <T,>(outcome: AgentResult) => (outcome.ok ? outcome.result : undefined) as T;
 const last = () => saved[saved.length - 1]!;
 const withTool = (page: React.ReactNode) => <ToolProvider config={characterEditorConfig}>{page}</ToolProvider>;
 const goToHub = {
@@ -197,7 +196,7 @@ runAgentContracts({
       {
         name: "reads the bits least significant first when asked, as the Bit Direction setting does",
         input: { file: { name: "font.rom", base64: base64(ROM) }, bitDirection: "lsb", preview: true, glyphLimit: 1 },
-        assert: (outcome) => expect(result<{ glyphs: { rows: string[] }[] }>(outcome).glyphs[0]!.rows[1]).toBe("..#..#.."),
+        assert: (outcome) => expect(resultOf<{ glyphs: { rows: string[] }[] }>(outcome).glyphs[0]!.rows[1]).toBe("..#..#.."),
       },
       {
         name: "saves to the library without opening it, as Save to Library does",
@@ -414,7 +413,7 @@ runAgentContracts({
         name: "reads a sheet's grid, lighting the dark pixels, and saves it padded on the left",
         input: { file: { name: "sheet.png", base64: "iVBORw0KGgo=" }, preview: true },
         assert: (outcome) => {
-          const preview = result<{ glyphs: { rows: string[] }[] }>(outcome);
+          const preview = resultOf<{ glyphs: { rows: string[] }[] }>(outcome);
           expect(outcome).toMatchObject({ ok: true, result: { name: "sheet", characters: 2, columns: 2, rows: 1, imageWidth: 16, imageHeight: 8, settingsFromFile: false } });
           expect(preview.glyphs.map((glyph) => glyph.rows[0])).toEqual(["########", "........"]);
         },

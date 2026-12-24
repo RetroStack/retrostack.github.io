@@ -11,8 +11,6 @@
  */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { AgentContext } from "@/core/agent/hooks/agentContext";
-import { AgentRegistry } from "@/core/agent/lib/registry";
 import { ToastProvider } from "@/core/components/toast/ToastProvider";
 import { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { MemoryBackend } from "@/core/vfs/lib/MemoryBackend";
@@ -20,6 +18,7 @@ import { VfsError } from "@/core/vfs/lib/errors";
 import { VfsJournal } from "@/core/vfs/lib/journal";
 import { createMemoryStorage } from "@/core/lib/storage/interfaces";
 import { Page } from "../Page";
+import { mountAgentSurface } from "@/core/agent/testing/runAgentContracts";
 
 const push = jest.fn();
 jest.mock("next/navigation", () => ({
@@ -93,19 +92,10 @@ describe("when the filesystem will not open", () => {
     // data both stop the app storing files." for a tab that only had to close.
     const blocked = "The database is open in another tab and could not be upgraded. Close other RetroStack tabs and reload.";
     open.mockRejectedValue(new VfsError("BLOCKED", blocked));
-    const registry = new AgentRegistry({ confirm: async () => true });
-
-    render(
-      <ToastProvider>
-        <AgentContext.Provider value={{ registry, pathname: "/tools/files" }}>
-          <Page />
-        </AgentContext.Provider>
-      </ToastProvider>,
-    );
+    const { ctx } = await mountAgentSurface(<Page />, { surface: "/tools/files" });
     await screen.findByText(blocked);
-    await waitFor(() => expect(registry.isReady("/tools/files")).toBe(true));
 
-    const outcome = await registry.call("files_list_folder", { path: "/" }, { caller: "assistant" });
+    const outcome = await ctx.call("files_list_folder", { path: "/" });
 
     expect(outcome).toEqual({ ok: false, error: { code: "unavailable", message: blocked } });
   });

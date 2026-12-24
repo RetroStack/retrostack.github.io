@@ -7,14 +7,12 @@
  * browser confirm box.
  */
 
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { ToastProvider } from "@/core/components/toast/ToastProvider";
-import { AgentContext } from "@/core/agent/hooks/agentContext";
-import { AgentRegistry, type AgentConfirmRequest, type AgentResult } from "@/core/agent/lib/registry";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import { triggerDownload } from "@/core/lib/download";
 import { Page } from "@/tools/logic/views/Page";
+import { mountAgentSurface } from "@/core/agent/testing/runAgentContracts";
 
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
@@ -47,34 +45,10 @@ const leave = defineAgentTool({
 });
 
 async function openEditor(answer = true) {
-  const asked: AgentConfirmRequest[] = [];
-  const registry = new AgentRegistry({
-    confirm: async (request) => {
-      asked.push(request);
-      return answer;
-    },
-  });
+  const { ctx } = await mountAgentSurface(<Page />, { surface: SURFACE, confirm: answer });
+  const { call, asked } = ctx;
   const left: string[] = [];
-  registry.register({ spec: leave, execute: () => left.push("left") });
-  render(
-    <ToastProvider>
-      <AgentContext.Provider value={{ registry, pathname: SURFACE }}>
-        <Page />
-      </AgentContext.Provider>
-    </ToastProvider>,
-  );
-  await waitFor(() => expect(registry.isReady(SURFACE)).toBe(true), { timeout: 10_000 });
-
-  const call = async (name: string, input: unknown = {}) => {
-    let pending!: Promise<AgentResult>;
-    act(() => {
-      pending = registry.call(name, input, { caller: "assistant" });
-    });
-    let result: AgentResult | undefined;
-    void pending.then((value) => (result = value));
-    await waitFor(() => expect(result).toBeDefined(), { timeout: 10_000 });
-    return result as AgentResult;
-  };
+  ctx.registry.register({ spec: leave, execute: () => left.push("left") });
   const placeLed = async () => expect(await call("logic_place_device", { type: "LED", x: 40, y: 40 })).toMatchObject({ ok: true });
   return { call, placeLed, asked, left };
 }

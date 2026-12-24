@@ -3055,3 +3055,12 @@ Landed early, as the part needed before Phase 2:
   `import:corpus:check` runs is the one the committed-evidence test
   runs, where the test's copy had fallen behind. The check is tested
   with planted faults for the first time.
+
+### Phase 12 - Test-helper consolidation
+
+- Agent contract suites share `resultOf`, `callOk` and
+  `mountAgentSurface` from the contract runner. Nineteen suites had
+  their own way to take a result out of a call, and gave `undefined`
+  for one that had failed; a failed call now fails the test with the
+  tool's code and message. One assertion had been passing on that
+  `undefined` and says what the tool answers instead.

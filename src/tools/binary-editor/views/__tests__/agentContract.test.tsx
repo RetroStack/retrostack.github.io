@@ -68,7 +68,7 @@ jest.mock("@/core/lib/rom/handoff", () => ({
 
 import { screen, waitFor } from "@testing-library/react";
 import type { AgentResult } from "@/core/agent/lib/registry";
-import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
+import { resultOf, runAgentContracts } from "@/core/agent/testing/runAgentContracts";
 import { ToolProvider } from "@/core/hooks/useToolContext";
 import { LIBRARY_SPECS } from "@/tools/binary-editor/lib/agent/specs";
 import { createSerializedDocument, ramp } from "@/tools/binary-editor/lib/__tests__/testUtils";
@@ -99,8 +99,7 @@ beforeEach(() => {
   localStorage.clear();
 });
 
-const result = <T,>(outcome: AgentResult) => (outcome.ok ? outcome.result : undefined) as T;
-const listedNames = (outcome: AgentResult) => result<{ documents: { name: string }[] }>(outcome).documents.map((doc) => doc.name);
+const listedNames = (outcome: AgentResult) => resultOf<{ documents: { name: string }[] }>(outcome).documents.map((doc) => doc.name);
 const storedDoc = (id: string) => stored.find((doc) => doc.metadata.id === id)?.metadata;
 
 runAgentContracts({
@@ -123,7 +122,7 @@ runAgentContracts({
           let listed = outcome;
           await waitFor(async () => {
             listed = await call("binrom_list_documents");
-            expect(result<{ total: number }>(listed).total).toBe(4);
+            expect(resultOf<{ total: number }>(listed).total).toBe(4);
           });
           expect(listed).toMatchObject({
             ok: true,
@@ -143,7 +142,7 @@ runAgentContracts({
         input: { manufacturers: ["Bolt"], filterValues: true },
         assert: (outcome) => {
           expect(listedNames(outcome)).toEqual(["Beta"]);
-          expect(result<{ filterValues: { manufacturers: string[] } }>(outcome).filterValues.manufacturers).toEqual(expect.arrayContaining(["Acme", "Bolt"]));
+          expect(resultOf<{ filterValues: { manufacturers: string[] } }>(outcome).filterValues.manufacturers).toEqual(expect.arrayContaining(["Acme", "Bolt"]));
           expect(screen.getAllByText("Alpha").length).toBeGreaterThan(0);
         },
       },
@@ -171,7 +170,7 @@ runAgentContracts({
         arrange: async ({ call }) => {
           await call("binrom_set_library_view", { search: "beta" });
         },
-        assert: (outcome) => expect(result<{ matched: number }>(outcome).matched).toBeGreaterThanOrEqual(3),
+        assert: (outcome) => expect(resultOf<{ matched: number }>(outcome).matched).toBeGreaterThanOrEqual(3),
       },
       {
         name: "keeps the filters a call does not name, and adds to them",
@@ -201,7 +200,7 @@ runAgentContracts({
         name: "opens a character ROM in the Character Editor",
         input: { id: "char-cs-1", in: "character-editor" },
         arrange: async ({ call }) => {
-          await waitFor(async () => expect(result<{ total: number }>(await call("binrom_list_documents")).total).toBe(4));
+          await waitFor(async () => expect(resultOf<{ total: number }>(await call("binrom_list_documents")).total).toBe(4));
         },
         assert: (outcome) => expect(outcome).toEqual({ ok: true, result: { navigatingTo: "/tools/character-rom-editor/edit?id=cs-1" } }),
       },
@@ -273,7 +272,7 @@ runAgentContracts({
         name: "copies a character ROM under a new name, staying on the library",
         input: { id: "char-cs-1", name: "My font", open: false },
         arrange: async ({ call }) => {
-          await waitFor(async () => expect(result<{ total: number }>(await call("binrom_list_documents")).total).toBe(4));
+          await waitFor(async () => expect(resultOf<{ total: number }>(await call("binrom_list_documents")).total).toBe(4));
         },
         assert: (outcome) => {
           const copy = stored.find((doc) => doc.metadata.name === "My font")?.metadata;
@@ -297,7 +296,7 @@ runAgentContracts({
         input: { ids: ["alpha", "char-cs-1"] },
         confirm: false,
         arrange: async ({ call }) => {
-          await waitFor(async () => expect(result<{ total: number }>(await call("binrom_list_documents")).total).toBe(4));
+          await waitFor(async () => expect(resultOf<{ total: number }>(await call("binrom_list_documents")).total).toBe(4));
         },
         assert: (outcome) => {
           expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("Character Editor") } });

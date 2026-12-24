@@ -4,7 +4,7 @@
  * stored, and what the page shows afterwards.
  */
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
+import { resultOf, runAgentContracts } from "@/core/agent/testing/runAgentContracts";
 import { triggerDownload } from "@/core/lib/download";
 import { EXPORT_SPECS, IMPORT_SPECS, LIBRARY_SPECS, NEW_SONG_SPECS, SHARED_SPECS } from "@/tools/chiptune/lib/agent/library/specs";
 import { SONG_TEMPLATES } from "@/tools/chiptune/lib/content/templates";
@@ -95,7 +95,6 @@ function library(): SerializedSong[] {
 const songs = () => storageRef.current.songs;
 let libraryReads: jest.SpyInstance;
 const navigatedTo = async (href: string) => waitFor(() => expect(push).toHaveBeenCalledWith(href));
-const resultOf = <T,>(result: { ok: boolean; result?: unknown }) => (result.ok ? result.result : {}) as T;
 
 beforeEach(() => {
   push.mockClear();

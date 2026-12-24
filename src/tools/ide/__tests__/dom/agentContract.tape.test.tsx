@@ -3,7 +3,7 @@
  */
 import "./setup";
 import { screen, within } from "@testing-library/react";
-import { runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
+import { resultOf, runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
 import { TAPE_SPECS } from "@/tools/ide/lib/agent/tape/specs";
 import { detectAndParse, ensureFormatsRegistered, transitionsToWav } from "@/tools/ide/lib/tape-converter/convert";
 import { encodingAdapters, getEncodingAdapter } from "@/tools/ide/lib/tape-converter/encoding-adapters";
@@ -53,7 +53,6 @@ const decodeBasic = async ({ call }: AgentContractContext) => {
   await call("tape_set_encoding", { encoding: "bbc-micro" });
 };
 
-const resultOf = (outcome: { ok: boolean; result?: unknown }) => outcome.result as Record<string, unknown>;
 
 runAgentContracts({
   surface: "/tools/tape-converter",

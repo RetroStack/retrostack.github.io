@@ -6,10 +6,8 @@
  * capture. Only the canvases' controllers are stood in for, as jsdom cannot
  * draw; each records the zooms asked of it.
  */
-import { act, render, screen, waitFor } from "@testing-library/react";
-import { AgentContext } from "@/core/agent/hooks/agentContext";
-import { AgentRegistry, type AgentResult } from "@/core/agent/lib/registry";
-import { runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
+import { screen } from "@testing-library/react";
+import { mountAgentSurface, resultOf, runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
 import { createMemoryFileSystem, setFileSystem } from "@/core/vfs/lib/instance";
 import { ProjectViewer } from "@/tools/schematics/components/viewer/ProjectViewer";
 import { VIEWER_SPECS } from "@/tools/schematics/lib/agent/specs";
@@ -106,7 +104,6 @@ beforeEach(() => {
 
 afterEach(() => setFileSystem(null));
 
-const result = <T,>(outcome: AgentResult) => (outcome.ok ? outcome.result : undefined) as T;
 const inspector = () => screen.queryByRole("region", { name: "Net inspector" });
 type Cases = Parameters<typeof runAgentContracts<typeof VIEWER_SPECS>>[0]["cases"];
 type NoteCases = Cases["kicad_get_notes"];
@@ -137,7 +134,7 @@ function sharedCases(linkPattern: RegExp): Omit<Cases, "kicad_get_notes"> {
               view: { sheet: "Root", panes: { schematic: true, board: true }, boardSide: "front", selected: [] },
             },
           });
-          expect(result<{ view: { link: string } }>(outcome).view.link).toMatch(linkPattern);
+          expect(resultOf<{ view: { link: string } }>(outcome).view.link).toMatch(linkPattern);
         },
       },
     ],
@@ -151,7 +148,7 @@ function sharedCases(linkPattern: RegExp): Omit<Cases, "kicad_get_notes"> {
         name: "lists parts by the start of their reference, to the limit",
         input: { query: "R1", limit: 2 },
         assert: (outcome) =>
-          expect(result<{ results: unknown[] }>(outcome).results).toEqual([
+          expect(resultOf<{ results: unknown[] }>(outcome).results).toEqual([
             { kind: "part", ref: "R10", value: "R", select: "ref:R10" },
             { kind: "part", ref: "R11", value: "R", select: "ref:R11" },
           ]),
@@ -171,7 +168,7 @@ function sharedCases(linkPattern: RegExp): Omit<Cases, "kicad_get_notes"> {
         input: { items: ["U1"], mode: "add" },
         arrange: selecting("/D0"),
         assert: (outcome) => {
-          expect(result<{ selected: { select: string }[] }>(outcome).selected.map((item) => item.select)).toEqual(["net:/D0", "ref:U1"]);
+          expect(resultOf<{ selected: { select: string }[] }>(outcome).selected.map((item) => item.select)).toEqual(["net:/D0", "ref:U1"]);
           expect(screen.getByText("2 items selected")).toBeInTheDocument();
         },
       },
@@ -209,7 +206,7 @@ function sharedCases(linkPattern: RegExp): Omit<Cases, "kicad_get_notes"> {
         input: {},
         arrange: selecting("/D0", "J2"),
         assert: (outcome) => {
-          const { items } = result<{ items: { select: string; rows: { pin: string; differs?: true }[]; warning?: string }[] }>(outcome);
+          const { items } = resultOf<{ items: { select: string; rows: { pin: string; differs?: true }[]; warning?: string }[] }>(outcome);
           expect(items.map((item) => item.select)).toEqual(["net:/D0", "ref:J2"]);
           expect(items[0]!.rows.filter((row) => row.differs).map((row) => row.pin)).toEqual(["R21:1"]);
           expect(items[1]!.warning).toBe("The footprint has no pad for pin 4.");
@@ -220,7 +217,7 @@ function sharedCases(linkPattern: RegExp): Omit<Cases, "kicad_get_notes"> {
         input: { format: "tsv" },
         arrange: selecting("CLK"),
         assert: (outcome) => {
-          const { text, nextOffset } = result<{ text: string; nextOffset: number | null }>(outcome);
+          const { text, nextOffset } = resultOf<{ text: string; nextOffset: number | null }>(outcome);
           expect(text.split("\n")[0]).toBe("Net\tRef\tUnit\tPin\tPin name\tType\tSheet\tPCB net");
           expect(text).toContain("CLK\tU1\tB\t5\t");
           expect(nextOffset).toBeNull();
@@ -230,7 +227,7 @@ function sharedCases(linkPattern: RegExp): Omit<Cases, "kicad_get_notes"> {
         name: "gives the printout as text",
         input: { format: "report" },
         arrange: selecting("CLK"),
-        assert: (outcome) => expect(result<{ text: string }>(outcome).text).toMatch(/^Mini fixture.*\nmini\n\nNet CLK · 3 pins · 3 sheets\n/),
+        assert: (outcome) => expect(resultOf<{ text: string }>(outcome).text).toMatch(/^Mini fixture.*\nmini\n\nNet CLK · 3 pins · 3 sheets\n/),
       },
       {
         name: "refuses Copy with nothing selected, as the inspector offers none",
@@ -356,7 +353,7 @@ function sharedCases(linkPattern: RegExp): Omit<Cases, "kicad_get_notes"> {
         name: "reads another sheet by its path: its parent, parts and nets",
         input: { sheet: "/ChanB/" },
         assert: (outcome) => {
-          const sheet = result<{ parent: string; parts: { ref: string }[]; nets: string[] }>(outcome);
+          const sheet = resultOf<{ parent: string; parts: { ref: string }[]; nets: string[] }>(outcome);
           expect(sheet.parent).toBe("Root");
           expect(sheet.parts.map((part) => part.ref)).toContain("R20");
           expect(sheet.nets).toContain("/ChanB/IN");
@@ -398,7 +395,7 @@ const HOSTED_NOTES: NoteCases = [
     name: "lists those on the selection, as the inspector shows them",
     input: { selected: true },
     arrange: selecting("/D0"),
-    assert: (outcome) => expect(result<{ notes: { id: string }[] }>(outcome).notes.map((note) => note.id)).toEqual(["scope", "d0"]),
+    assert: (outcome) => expect(resultOf<{ notes: { id: string }[] }>(outcome).notes.map((note) => note.id)).toEqual(["scope", "d0"]),
   },
   {
     name: "reads a capture's timing and channels, as its scope screen shows them",
@@ -466,26 +463,17 @@ describe("an imported project opened by its file", () => {
 });
 
 describe("the viewer's agent tools before and without a project", () => {
-  /** Mounts a viewer with its agent tools; `call` waits for the result as the contract runner does. */
-  function mount(ui: React.ReactElement) {
-    const registry = new AgentRegistry({ confirm: async () => false });
-    render(<AgentContext.Provider value={{ registry, pathname: "/tools/schematics/view" }}>{ui}</AgentContext.Provider>);
-    const call = async (name: string, input: unknown = {}) => {
-      let outcome: AgentResult | undefined;
-      act(() => {
-        void registry.call(name, input, { caller: "assistant" }).then((value) => (outcome = value));
-      });
-      await waitFor(() => expect(outcome).toBeDefined(), { timeout: 10_000 });
-      return outcome!;
-    };
-    return { registry, call };
+  /** Mounts a viewer with its agent tools, without waiting for its project. */
+  async function mount(ui: React.ReactElement) {
+    const { ctx } = await mountAgentSurface(ui, { surface: "/tools/schematics/view", confirm: false, toastProvider: false, waitReady: false });
+    return ctx;
   }
 
   it("registers its tools while the project loads, and a call waits for it", async () => {
     let release!: () => void;
     const loading = new Promise<void>((resolve) => (release = resolve));
     const reader: ProjectReader = { bundle: async (file) => (await loading, JSON.parse(bundle.files.get(file)!)) };
-    const { registry, call } = mount(<ProjectViewer reader={reader} name="mini" />);
+    const { registry, call } = await mount(<ProjectViewer reader={reader} name="mini" />);
     expect(registry.list().map((spec) => spec.name)).toContain("kicad_get_project");
     expect(registry.isReady("/tools/schematics/view")).toBe(false);
     const reading = call("kicad_get_project");
@@ -494,7 +482,7 @@ describe("the viewer's agent tools before and without a project", () => {
   });
 
   it("says why a project cannot be opened", async () => {
-    const { call } = mount(<ProjectViewer reader={{ bundle: async () => ({ formatVersion: 0, kind: "project" }) }} name="Old board" />);
+    const { call } = await mount(<ProjectViewer reader={{ bundle: async () => ({ formatVersion: 0, kind: "project" }) }} name="Old board" />);
     expect(await call("kicad_get_project")).toMatchObject({ ok: false, error: { code: "unavailable", message: expect.stringContaining("Unsupported bundle format 0") } });
     expect(await call("kicad_go_to", { page: "library" })).toMatchObject({ ok: true });
   });
@@ -503,7 +491,7 @@ describe("the viewer's agent tools before and without a project", () => {
     setFileSystem(await createMemoryFileSystem());
     mockSearch = new URLSearchParams("file=gone");
     window.history.replaceState(null, "", "/tools/schematics/view/?file=gone");
-    const { call } = mount(<FilePage />);
+    const { call } = await mount(<FilePage />);
     expect(await call("kicad_find_items", { query: "CLK" })).toMatchObject({ ok: false, error: { code: "unavailable", message: expect.stringContaining("not in this browser's files") } });
     expect(screen.getByRole("link", { name: "Back to the projects" })).toHaveAttribute("href", "/tools/schematics");
   });

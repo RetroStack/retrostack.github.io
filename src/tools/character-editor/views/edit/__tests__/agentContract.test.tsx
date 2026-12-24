@@ -61,8 +61,7 @@ jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 
 import { act, fireEvent, screen } from "@testing-library/react";
 import type { AgentContractContext } from "@/core/agent/testing/runAgentContracts";
-import type { AgentResult } from "@/core/agent/lib/registry";
-import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
+import { resultOf, runAgentContracts } from "@/core/agent/testing/runAgentContracts";
 import { ToolProvider } from "@/core/hooks/useToolContext";
 import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
 import { EDIT_SPECS } from "@/tools/character-editor/lib/agent/specs";
@@ -129,12 +128,11 @@ beforeEach(async () => {
 
 afterEach(uninstallCanvas2D);
 
-const result = <T,>(outcome: AgentResult) => (outcome.ok ? outcome.result : undefined) as T;
 /** A character's rows, read back through the tool. */
 const rowsOf = async (ctx: AgentContractContext, index: number) =>
-  result<{ characters: { rows: string[] }[] }>(await ctx.call("charrom_read_characters", { indices: [index] })).characters[0]!.rows;
+  resultOf<{ characters: { rows: string[] }[] }>(await ctx.call("charrom_read_characters", { indices: [index] })).characters[0]!.rows;
 const opened = async (ctx: AgentContractContext) =>
-  result<{ characters: number; width: number; height: number; focused: number; selected: number[]; unsavedChanges: boolean }>(await ctx.call("charrom_get_set"));
+  resultOf<{ characters: number; width: number; height: number; focused: number; selected: number[]; unsavedChanges: boolean }>(await ctx.call("charrom_get_set"));
 
 runAgentContracts({
   surface: "/tools/character-rom-editor/edit",
@@ -198,15 +196,15 @@ runAgentContracts({
         },
         assert: (outcome) => {
           // The diagonal's first two pixels lay in the selection; the rest of it is as it was.
-          expect(result<{ characters: { rows: string[] }[] }>(outcome).characters[0]!.rows).toEqual([BLANK, BLANK, ...DIAGONAL.slice(2)]);
+          expect(resultOf<{ characters: { rows: string[] }[] }>(outcome).characters[0]!.rows).toEqual([BLANK, BLANK, ...DIAGONAL.slice(2)]);
           expect(screen.queryByText("Delete Character?")).not.toBeInTheDocument();
-          expect(result<{ total: number }>(outcome).total).toBe(8);
+          expect(resultOf<{ total: number }>(outcome).total).toBe(8);
         },
       },
       {
         name: "stops a run at the set's end",
         input: { start: 6, count: 16 },
-        assert: (outcome) => expect(result<{ characters: { index: number }[] }>(outcome).characters.map((entry) => entry.index)).toEqual([6, 7]),
+        assert: (outcome) => expect(resultOf<{ characters: { index: number }[] }>(outcome).characters.map((entry) => entry.index)).toEqual([6, 7]),
       },
       {
         name: "refuses an index past the end",
@@ -228,7 +226,7 @@ runAgentContracts({
       {
         name: "selects every character, as Select All does",
         input: { all: true },
-        assert: (outcome) => expect(result<{ selected: number[] }>(outcome).selected).toEqual([0, 1, 2, 3, 4, 5, 6, 7]),
+        assert: (outcome) => expect(resultOf<{ selected: number[] }>(outcome).selected).toEqual([0, 1, 2, 3, 4, 5, 6, 7]),
       },
       {
         name: "refuses two ways of selecting at once",
@@ -742,7 +740,7 @@ runAgentContracts({
         },
         assert: async (outcome, ctx) => {
           expect(outcome).toMatchObject({ ok: true, result: { name: "After" } });
-          expect(result<{ snapshots: { name: string }[] }>(await ctx.call("charrom_list_snapshots")).snapshots.map((entry) => entry.name)).toEqual(["After"]);
+          expect(resultOf<{ snapshots: { name: string }[] }>(await ctx.call("charrom_list_snapshots")).snapshots.map((entry) => entry.name)).toEqual(["After"]);
         },
       },
     ],
@@ -755,7 +753,7 @@ runAgentContracts({
         },
         assert: async (outcome, ctx) => {
           expect(outcome).toMatchObject({ ok: true });
-          expect(result<{ snapshots: unknown[] }>(await ctx.call("charrom_list_snapshots")).snapshots).toEqual([]);
+          expect(resultOf<{ snapshots: unknown[] }>(await ctx.call("charrom_list_snapshots")).snapshots).toEqual([]);
           expect(toasts).toContain("Snapshot deleted");
         },
       },
@@ -776,9 +774,9 @@ runAgentContracts({
         input: { text: " First " },
         assert: async (outcome, ctx) => {
           expect(outcome).toEqual({ ok: true, result: { id: expect.any(String), text: "First" } });
-          const { id } = result<{ id: string }>(outcome);
+          const { id } = resultOf<{ id: string }>(outcome);
           expect(await ctx.call("charrom_set_note", { id, text: "Second" })).toEqual({ ok: true, result: { id, text: "Second" } });
-          expect(result<{ notes: { text: string }[] }>(await ctx.call("charrom_list_notes")).notes.map((entry) => entry.text)).toEqual(["Second"]);
+          expect(resultOf<{ notes: { text: string }[] }>(await ctx.call("charrom_list_notes")).notes.map((entry) => entry.text)).toEqual(["Second"]);
         },
       },
     ],
@@ -792,12 +790,12 @@ runAgentContracts({
           },
         },
         arrange: async (ctx) => {
-          const { id } = result<{ id: string }>(await ctx.call("charrom_set_note", { text: "Gone soon" }));
+          const { id } = resultOf<{ id: string }>(await ctx.call("charrom_set_note", { text: "Gone soon" }));
           noteId = id;
         },
         assert: async (outcome, ctx) => {
           expect(outcome).toMatchObject({ ok: true });
-          expect(result<{ notes: unknown[] }>(await ctx.call("charrom_list_notes")).notes).toEqual([]);
+          expect(resultOf<{ notes: unknown[] }>(await ctx.call("charrom_list_notes")).notes).toEqual([]);
         },
       },
     ],
@@ -806,7 +804,7 @@ runAgentContracts({
         name: "makes a link the Shared page reads back",
         input: {},
         assert: (outcome) => {
-          const { url } = result<{ url: string }>(outcome);
+          const { url } = resultOf<{ url: string }>(outcome);
           expect(url).toMatch(/\/tools\/character-rom-editor\/shared#/);
           const decoded = jest.requireActual("@/tools/character-editor/lib/storage/sharing").decodeCharacterSet(url.split("#")[1]!);
           expect(decoded).toMatchObject({ name: "Open set", characters: OPEN_CHARACTERS });

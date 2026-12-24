@@ -8,7 +8,7 @@ import path from "node:path";
 import { act, screen, waitFor } from "@testing-library/react";
 import { strToU8, zipSync } from "fflate";
 import type { AgentResult } from "@/core/agent/lib/registry";
-import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
+import { resultOf, runAgentContracts } from "@/core/agent/testing/runAgentContracts";
 import { createMemoryFileSystem } from "@/core/vfs/lib/instance";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { IMPORT_SPECS } from "@/tools/schematics/lib/agent/specs";
@@ -62,7 +62,6 @@ beforeEach(async () => {
 });
 
 const projectFiles = () => fs.search({ typeIds: [PROJECT_TYPE_ID] }).nodes;
-const resultOf = (outcome: AgentResult) => (outcome.ok ? outcome.result : undefined) as Record<string, unknown>;
 const opened = (id: string) => `/tools/schematics/view/?file=${encodeURIComponent(id)}`;
 
 runAgentContracts({

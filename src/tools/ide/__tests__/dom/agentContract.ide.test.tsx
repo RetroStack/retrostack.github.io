@@ -5,7 +5,8 @@
  */
 import "./setup";
 import { act, waitFor } from "@testing-library/react";
-import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
+import type { AgentResult } from "@/core/agent/lib/registry";
+import { resultOf, runAgentContracts } from "@/core/agent/testing/runAgentContracts";
 import { loadInProcessWorker } from "@/tools/ide/__tests__/helpers/in-process-emulator";
 import { IDE_SPECS } from "@/tools/ide/lib/agent/ide/specs";
 import { listSavedSources, loadNamedSource, loadRom, saveNamedSource, saveSource } from "@/tools/ide/lib/persistence";
@@ -74,8 +75,8 @@ const PROGRAM = ["    ORG 0000H", "START:", "    MVI A,42H", "    STA 0100H", " 
 /** A program that never stops. */
 const LOOP = ["    ORG 0000H", "LOOP:", "    JMP LOOP", ""].join("\n");
 
-type Outcome = { ok: boolean; result?: unknown; error?: { code: string; message: string } };
-const result = (outcome: Outcome) => outcome.result as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Outcome = AgentResult;
+const result = (outcome: Outcome) => resultOf<Record<string, any>>(outcome); // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const editor = () => useEditorStore.getState();
 const emulator = () => useEmulatorStore.getState();

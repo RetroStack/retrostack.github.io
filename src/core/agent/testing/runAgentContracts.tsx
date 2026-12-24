@@ -67,7 +67,27 @@ export interface AgentContract<Specs extends readonly AgentToolSpec[]> {
 
 type AnyCase = AgentContractCase<unknown>;
 
-async function mount<Specs extends readonly AgentToolSpec[]>(contract: AgentContract<Specs>, confirm: boolean) {
+export interface MountAgentSurfaceOptions {
+  /** The route the page is mounted at, as the app's routes name it. */
+  surface: string;
+  /** How the user answers every confirmation. Defaults to confirming. */
+  confirm?: boolean;
+  /** Inside `ToastProvider`, as the app mounts every page. Defaults to true. */
+  toastProvider?: boolean;
+  /** Wait until the surface reports ready. Defaults to true; false is for testing what happens before. */
+  waitReady?: boolean;
+  /** How long readiness and each call may take. Defaults to 10 s. */
+  timeoutMs?: number;
+}
+
+/**
+ * Mount a page with an agent registry of its own, as the contract cases do.
+ *
+ * For the tests a contract's cases cannot express: a page in a state no case
+ * arranges, or one that is not ready yet.
+ */
+export async function mountAgentSurface(element: ReactElement, options: MountAgentSurfaceOptions) {
+  const { surface, confirm = true, toastProvider = true, waitReady = true, timeoutMs = 10_000 } = options;
   const asked: AgentConfirmRequest[] = [];
   const registry = new AgentRegistry({
     confirm: async (request) => {
@@ -75,12 +95,9 @@ async function mount<Specs extends readonly AgentToolSpec[]>(contract: AgentCont
       return confirm;
     },
   });
-  const view = render(
-    <ToastProvider>
-      <AgentContext.Provider value={{ registry, pathname: contract.surface }}>{contract.render()}</AgentContext.Provider>
-    </ToastProvider>,
-  );
-  await waitFor(() => expect(registry.isReady(contract.surface)).toBe(true), { timeout: contract.callTimeoutMs ?? 10_000 });
+  const page = <AgentContext.Provider value={{ registry, pathname: surface }}>{element}</AgentContext.Provider>;
+  const view = render(toastProvider ? <ToastProvider>{page}</ToastProvider> : page);
+  if (waitReady) await waitFor(() => expect(registry.isReady(surface)).toBe(true), { timeout: timeoutMs });
   const ctx: AgentContractContext = {
     registry,
     asked,
@@ -91,11 +108,28 @@ async function mount<Specs extends readonly AgentToolSpec[]>(contract: AgentCont
       });
       let result: AgentResult | undefined;
       void pending.then((value) => (result = value));
-      await waitFor(() => expect(result).toBeDefined(), { timeout: contract.callTimeoutMs ?? 10_000 });
+      await waitFor(() => expect(result).toBeDefined(), { timeout: timeoutMs });
       return result as AgentResult;
     },
   };
   return { ctx, view };
+}
+
+/** A call's result, which must have succeeded: a failed call fails the test with its code and message. */
+export function resultOf<T = Record<string, unknown>>(outcome: AgentResult): T {
+  if (!outcome.ok) throw new Error(`${outcome.error.code}: ${outcome.error.message}`);
+  return outcome.result as T;
+}
+
+/** Call a tool and take its result, which must have succeeded. */
+export async function callOk<T = Record<string, unknown>>(ctx: Pick<AgentContractContext, "call">, name: string, input?: unknown): Promise<T> {
+  const outcome = await ctx.call(name, input);
+  if (!outcome.ok) throw new Error(`${name}: ${outcome.error.code}: ${outcome.error.message}`);
+  return outcome.result as T;
+}
+
+function mount<Specs extends readonly AgentToolSpec[]>(contract: AgentContract<Specs>, confirm: boolean) {
+  return mountAgentSurface(contract.render(), { surface: contract.surface, confirm, timeoutMs: contract.callTimeoutMs });
 }
 
 export function runAgentContracts<const Specs extends readonly AgentToolSpec[]>(contract: AgentContract<Specs>): void {

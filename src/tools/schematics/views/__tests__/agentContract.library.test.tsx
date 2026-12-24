@@ -2,10 +2,9 @@
  * The KiCad project library's agent tools, run against the real page over a
  * real in-memory file system, seeded from the real hosted index.
  */
-import { act, render, screen, waitFor } from "@testing-library/react";
-import { AgentContext } from "@/core/agent/hooks/agentContext";
-import { AgentRegistry, type AgentResult } from "@/core/agent/lib/registry";
-import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
+import { screen, waitFor } from "@testing-library/react";
+import { type AgentResult } from "@/core/agent/lib/registry";
+import { mountAgentSurface, runAgentContracts } from "@/core/agent/testing/runAgentContracts";
 import { createMemoryFileSystem, setFileSystem } from "@/core/vfs/lib/instance";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { LIBRARY_SPECS } from "@/tools/schematics/lib/agent/specs";
@@ -214,20 +213,8 @@ runAgentContracts({
 
 /** The library page with its agent tools, as it mounts; the cases above run once it has settled. */
 async function mountLibrary() {
-  const registry = new AgentRegistry({ confirm: async () => false });
-  render(
-    <AgentContext.Provider value={{ registry, pathname: "/tools/schematics" }}>
-      <Page />
-    </AgentContext.Provider>,
-  );
-  await waitFor(() => expect(registry.isReady("/tools/schematics")).toBe(true));
-  return async (name: string, input: unknown) => {
-    let pending!: Promise<AgentResult>;
-    act(() => {
-      pending = registry.call(name, input, { caller: "assistant" });
-    });
-    return act(() => pending);
-  };
+  const { ctx } = await mountAgentSurface(<Page />, { surface: "/tools/schematics", confirm: false, toastProvider: false });
+  return ctx.call;
 }
 
 describe("the library's agent tools, when the page cannot read everything", () => {

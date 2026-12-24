@@ -41,7 +41,7 @@ jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 
 import { screen } from "@testing-library/react";
 import type { AgentResult } from "@/core/agent/lib/registry";
-import { runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
+import { resultOf, runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
 import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
 import { ROM_EXPORT_SPECS } from "@/tools/character-editor/lib/agent/romexport/specs";
 import { createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
@@ -83,14 +83,13 @@ beforeEach(() => {
 
 afterEach(uninstallCanvas2D);
 
-const result = <T,>(outcome: AgentResult) => (outcome.ok ? outcome.result : undefined) as T;
 /** Chooses ROMs for a case's arrangement, as an agent would first. */
 const choosing =
   (...add: string[]) =>
   async ({ call }: AgentContractContext) => {
     expect(await call("romexport_set_roms", { add })).toMatchObject({ ok: true });
   };
-const chosenNames = (outcome: AgentResult) => result<{ chosen: { name: string }[] }>(outcome).chosen.map((rom) => rom.name);
+const chosenNames = (outcome: AgentResult) => resultOf<{ chosen: { name: string }[] }>(outcome).chosen.map((rom) => rom.name);
 
 runAgentContracts({
   surface: "/tools/rom-export",
@@ -123,7 +122,7 @@ runAgentContracts({
         arrange: choosing("a"),
         assert: (outcome) => {
           expect(chosenNames(outcome)).toEqual(["Alpha"]);
-          expect(result<{ available: { name: string }[] }>(outcome).available.map((set) => set.name)).toEqual(["Gamma"]);
+          expect(resultOf<{ available: { name: string }[] }>(outcome).available.map((set) => set.name)).toEqual(["Gamma"]);
         },
       },
     ],
@@ -295,7 +294,7 @@ runAgentContracts({
         },
         assert: (outcome) => {
           expect(outcome).toMatchObject({ ok: true, result: { name: "alpha.h", downloaded: false } });
-          expect(result<{ text: string }>(outcome).text).toContain("#ifndef");
+          expect(resultOf<{ text: string }>(outcome).text).toContain("#ifndef");
         },
       },
       {

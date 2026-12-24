@@ -3,7 +3,8 @@
  */
 import "./setup";
 import { screen } from "@testing-library/react";
-import { runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
+import type { AgentResult } from "@/core/agent/lib/registry";
+import { resultOf, runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
 import { DISASM_SPECS } from "@/tools/ide/lib/agent/disasm/specs";
 import { Page } from "@/tools/ide/views/disassembler/Page";
 
@@ -30,7 +31,7 @@ const shown = () => document.querySelector("[class*='font-mono'][class*='leading
 const dropdown = (name: string) => screen.getByRole("button", { name });
 const addressField = () => screen.getByPlaceholderText("0000") as HTMLInputElement;
 
-const result = (outcome: { ok: boolean; result?: unknown }) => outcome.result as Record<string, unknown> & { listing: { text: string } };
+const result = (outcome: AgentResult) => resultOf<Record<string, unknown> & { listing: { text: string } }>(outcome);
 
 runAgentContracts({
   surface: "/tools/disassembler",

@@ -49,10 +49,8 @@ jest.mock("@/core/lib/download", () => ({
   triggerDownload: (blob: Blob, filename: string) => downloads.push({ blob, filename }),
 }));
 
-import { act, render, screen, waitFor } from "@testing-library/react";
-import { AgentContext } from "@/core/agent/hooks/agentContext";
-import { AgentRegistry, type AgentResult } from "@/core/agent/lib/registry";
-import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
+import { screen, waitFor } from "@testing-library/react";
+import { mountAgentSurface, runAgentContracts } from "@/core/agent/testing/runAgentContracts";
 import { ToolProvider } from "@/core/hooks/useToolContext";
 import { ADD_SPECS, IMPORT_SPECS, SHARED_SPECS } from "@/tools/binary-editor/lib/agent/specs";
 import { createSerializedDocument, ramp } from "@/tools/binary-editor/lib/__tests__/testUtils";
@@ -75,7 +73,6 @@ beforeEach(() => {
   window.location.hash = `#${encodeBinaryData(SHARE.name, SHARE.data, SHARE.description)}`;
 });
 
-const result = <T,>(outcome: AgentResult) => (outcome.ok ? outcome.result : undefined) as T;
 const newest = () => stored[stored.length - 1]!;
 const bytesOf = (doc: SerializedBinaryDocument) => [...Buffer.from(doc.binaryData, "base64")];
 
@@ -268,18 +265,11 @@ runAgentContracts({
 describe("the Shared page's agent tools, when the link carries nothing", () => {
   it("say why, as the page does", async () => {
     window.location.hash = "";
-    const registry = new AgentRegistry({ confirm: async () => false });
-    render(
-      <AgentContext.Provider value={{ registry, pathname: "/tools/binary-rom-editor/shared" }}>
-        <SharedPage />
-      </AgentContext.Provider>,
-    );
-    await waitFor(() => expect(registry.isReady("/tools/binary-rom-editor/shared")).toBe(true));
-    let pending!: Promise<AgentResult>;
-    act(() => {
-      pending = registry.call("binrom_save_shared", {}, { caller: "assistant" });
-    });
-    expect(await act(() => pending)).toMatchObject({ ok: false, error: { code: "not-found", message: expect.stringContaining("No shared data found") } });
-    expect(result<undefined>(await registry.call("binrom_get_shared", {}, { caller: "assistant" }))).toBeUndefined();
+    const { ctx } = await mountAgentSurface(<SharedPage />, { surface: "/tools/binary-rom-editor/shared", confirm: false, toastProvider: false });
+    const nothingShared = { ok: false, error: { code: "not-found", message: expect.stringContaining("No shared data found") } };
+
+    expect(await ctx.call("binrom_save_shared")).toMatchObject(nothingShared);
+    // This read "the result is undefined", which a failed call's was: the reason went unread.
+    expect(await ctx.call("binrom_get_shared")).toMatchObject(nothingShared);
   });
 });

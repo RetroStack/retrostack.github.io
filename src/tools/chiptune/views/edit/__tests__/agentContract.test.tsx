@@ -3,11 +3,8 @@
  * library: what a call returns, what the song became, and what the editor
  * shows afterwards.
  */
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { AgentContext } from "@/core/agent/hooks/agentContext";
-import { AgentRegistry } from "@/core/agent/lib/registry";
-import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
-import { ToastProvider } from "@/core/components/toast/ToastProvider";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { mountAgentSurface, resultOf, runAgentContracts } from "@/core/agent/testing/runAgentContracts";
 import { triggerDownload } from "@/core/lib/download";
 import { EDITOR_SPECS } from "@/tools/chiptune/lib/agent/editor/specs";
 import { decodeShareUrl } from "@/tools/chiptune/lib/export/songFile";
@@ -135,7 +132,6 @@ function duet(overrides: Partial<Song["metadata"]> = {}): Song {
 
 const stored = () => storageRef.current.songs;
 const navigatedTo = async (href: string) => waitFor(() => expect(push).toHaveBeenCalledWith(href));
-const resultOf = <T,>(result: { ok: boolean; result?: unknown }) => (result.ok ? result.result : {}) as T;
 
 type Described = { notes: { id: string; pitch: string; startRow: number; lengthRows: number; instrumentId: string }[] };
 
@@ -768,22 +764,11 @@ runAgentContracts({
 
 describe("agent tools on a built-in song", () => {
   it("refuse every change, as its disabled controls do", async () => {
-    const registry = new AgentRegistry({ confirm: async () => true });
     storageRef.current = createStorageDouble([toStored(duet({ isBuiltIn: true }))]);
     searchParams.current = new URLSearchParams("id=duet");
-    render(
-      <ToastProvider>
-        <AgentContext.Provider value={{ registry, pathname: "/tools/chiptune-studio/edit" }}>
-          <Page />
-        </AgentContext.Provider>
-      </ToastProvider>,
-    );
-    await waitFor(() => expect(registry.isReady("/tools/chiptune-studio/edit")).toBe(true));
+    const { ctx } = await mountAgentSurface(<Page />, { surface: "/tools/chiptune-studio/edit" });
 
-    let result: unknown;
-    await act(async () => {
-      result = await registry.call("chiptune_write_notes", { patternId: "p1", voices: [{ text: "C-4" }] }, { caller: "assistant" });
-    });
+    const result = await ctx.call("chiptune_write_notes", { patternId: "p1", voices: [{ text: "C-4" }] });
 
     expect(result).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringMatching(/built-in song/) } });
     expect(stored().get("duet")?.patterns.p1.notes).toHaveLength(2);

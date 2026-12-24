@@ -36,8 +36,7 @@ const library = {
 jest.mock("@/tools/binary-editor/hooks/useBinaryLibrary", () => ({ useBinaryLibrary: () => library }));
 
 import { screen, waitFor, within } from "@testing-library/react";
-import type { AgentResult } from "@/core/agent/lib/registry";
-import { runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
+import { resultOf, runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
 import { ToolProvider } from "@/core/hooks/useToolContext";
 import { getCharacterEditorNavData } from "@/core/lib/rom/handoff";
 import { deleteAllSnapshotsForDocument, getSnapshotsForDocument } from "@/tools/binary-editor/lib/storage/snapshots";
@@ -83,8 +82,7 @@ beforeEach(async () => {
   await indexedDBDocumentStorage.deleteDocument("doc-1");
 });
 
-const result = <T,>(outcome: AgentResult) => (outcome.ok ? outcome.result : undefined) as T;
-const bytesAt = async ({ call }: AgentContractContext, offset: number, length: number) => result<{ hex: string }>(await call("binrom_read_bytes", { offset, length })).hex;
+const bytesAt = async ({ call }: AgentContractContext, offset: number, length: number) => resultOf<{ hex: string }>(await call("binrom_read_bytes", { offset, length })).hex;
 const selecting =
   (start: number, end: number) =>
   async ({ call }: AgentContractContext) => {
@@ -153,7 +151,7 @@ runAgentContracts({
         assert: async (outcome, ctx) => {
           expect(outcome).toEqual({ ok: true, result: { offset: 2, length: 2 } });
           expect(await bytesAt(ctx, 0, 5)).toBe("00 01 AA BB 04");
-          expect(result<{ unsavedChanges: boolean; undo: number }>(await ctx.call("binrom_get_document"))).toMatchObject({ unsavedChanges: true, undo: 1 });
+          expect(resultOf<{ unsavedChanges: boolean; undo: number }>(await ctx.call("binrom_get_document"))).toMatchObject({ unsavedChanges: true, undo: 1 });
           expect(await within(screen.getByTestId("editor-status-bar")).findByText("Modified")).toBeInTheDocument();
         },
       },
@@ -172,13 +170,13 @@ runAgentContracts({
       {
         name: "goes to the end",
         input: { to: "end" },
-        assert: (outcome) => expect(result<{ cursor: number }>(outcome).cursor).toBe(63),
+        assert: (outcome) => expect(resultOf<{ cursor: number }>(outcome).cursor).toBe(63),
       },
       {
         name: "goes to the next bookmark",
         input: { to: "next-bookmark" },
         arrange: bookmarking(0x10, 0x20),
-        assert: (outcome) => expect(result<{ cursor: number }>(outcome).cursor).toBe(0x10),
+        assert: (outcome) => expect(resultOf<{ cursor: number }>(outcome).cursor).toBe(0x10),
       },
     ],
     binrom_select_bytes: [
@@ -317,7 +315,7 @@ runAgentContracts({
         arrange: bookmarking(0x10),
         assert: async (outcome, { call }) => {
           expect(outcome).toMatchObject({ ok: true, result: { offset: 0x10, name: "Vectors" } });
-          expect(result<{ bookmarks: unknown[] }>(await call("binrom_list_bookmarks")).bookmarks).toHaveLength(1);
+          expect(resultOf<{ bookmarks: unknown[] }>(await call("binrom_list_bookmarks")).bookmarks).toHaveLength(1);
         },
       },
     ],
@@ -328,7 +326,7 @@ runAgentContracts({
         arrange: bookmarking(0x10, 0x20),
         assert: async (outcome, { call }) => {
           expect(outcome).toEqual({ ok: true, result: { removed: 1 } });
-          expect(result<{ bookmarks: { offset: number }[] }>(await call("binrom_list_bookmarks")).bookmarks.map((b) => b.offset)).toEqual([0x20]);
+          expect(resultOf<{ bookmarks: { offset: number }[] }>(await call("binrom_list_bookmarks")).bookmarks.map((b) => b.offset)).toEqual([0x20]);
         },
       },
       {
@@ -339,7 +337,7 @@ runAgentContracts({
         arrange: bookmarking(0x10, 0x20, 0x30),
         assert: async (outcome, { call }) => {
           expect(outcome).toEqual({ ok: true, result: { removed: 2 } });
-          expect(result<{ bookmarks: { offset: number }[] }>(await call("binrom_list_bookmarks")).bookmarks.map((b) => b.offset)).toEqual([0x30]);
+          expect(resultOf<{ bookmarks: { offset: number }[] }>(await call("binrom_list_bookmarks")).bookmarks.map((b) => b.offset)).toEqual([0x30]);
         },
       },
       {
@@ -398,7 +396,7 @@ runAgentContracts({
           await call("binrom_select_bytes", { all: true });
           expect(await call("binrom_paste_bytes", { text: Buffer.from(fontBytes()).toString("hex") })).toMatchObject({ ok: true, result: { size: 2048 } });
         },
-        assert: (outcome) => expect(result<{ regions: { width: number; height: number }[] }>(outcome).regions[0]).toMatchObject({ width: 8, height: 8 }),
+        assert: (outcome) => expect(resultOf<{ regions: { width: number; height: number }[] }>(outcome).regions[0]).toMatchObject({ width: 8, height: 8 }),
       },
     ],
     binrom_open_character_rom: [
@@ -450,7 +448,7 @@ runAgentContracts({
         },
         assert: async (outcome, { call }) => {
           expect(outcome).toMatchObject({ ok: true, result: { bookmarkSort: "name" } });
-          expect(result<{ bookmarks: { name: string }[] }>(await call("binrom_list_bookmarks")).bookmarks.map((b) => b.name)).toEqual(["Alpha", "Zeta"]);
+          expect(resultOf<{ bookmarks: { name: string }[] }>(await call("binrom_list_bookmarks")).bookmarks.map((b) => b.name)).toEqual(["Alpha", "Zeta"]);
         },
       },
     ],
@@ -584,7 +582,7 @@ runAgentContracts({
           expect(outcome).toEqual({ ok: true, result: { size: 64, unsavedChanges: false } });
           expect(ctx.asked).toEqual([]);
           expect(await bytesAt(ctx, 0, 1)).toBe("FF");
-          expect(result<{ canUndo: boolean }>(await ctx.call("binrom_get_history")).canUndo).toBe(true);
+          expect(resultOf<{ canUndo: boolean }>(await ctx.call("binrom_get_history")).canUndo).toBe(true);
           expect(toasts).not.toContain("Changes discarded");
         },
       },
@@ -649,7 +647,7 @@ runAgentContracts({
         arrange: writing,
         assert: async (outcome, ctx) => {
           expect(outcome).toMatchObject({ ok: true });
-          expect(result<{ canUndo: boolean }>(await ctx.call("binrom_get_history")).canUndo).toBe(false);
+          expect(resultOf<{ canUndo: boolean }>(await ctx.call("binrom_get_history")).canUndo).toBe(false);
           expect(await bytesAt(ctx, 0, 1)).toBe("FF");
           expect(toasts).toContain("History cleared");
         },
@@ -826,7 +824,7 @@ runAgentContracts({
         confirm: false,
         assert: async (outcome, ctx) => {
           expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input", message: expect.stringMatching(/^Intel HEX parse error at line 1: /) } });
-          expect(result<{ size: number }>(await ctx.call("binrom_get_document", {})).size).toBe(64);
+          expect(resultOf<{ size: number }>(await ctx.call("binrom_get_document", {})).size).toBe(64);
         },
       },
       {

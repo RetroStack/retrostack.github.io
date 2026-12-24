@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
-import { runAgentContracts, type AgentContractCases } from "@/core/agent/testing/runAgentContracts";
+import { callOk, mountAgentSurface, resultOf, runAgentContracts, type AgentContractCases } from "@/core/agent/testing/runAgentContracts";
 
 /**
  * The runner, proved on a small page: a list an agent can read, add to and
@@ -101,5 +101,60 @@ describe("AgentContractCases", () => {
     // @ts-expect-error demo_clear_items has no cases
     const missing: AgentContractCases<typeof SPECS> = { demo_list_items: [], demo_add_item: [] };
     expect(missing).toBeDefined();
+  });
+});
+
+/*
+ * Every contract suite had its own way to take a result out of an outcome.
+ * Nineteen of them gave `undefined` or `{}` for a call that had failed, so a
+ * failing tool showed up as "cannot read properties of undefined" some lines
+ * later, with the code and the message that said why thrown away.
+ */
+describe("resultOf and callOk", () => {
+  it("give the result of a call that succeeded", async () => {
+    const { ctx } = await mountAgentSurface(<DemoPage />, { surface: "/demo" });
+
+    expect(resultOf<{ count: number }>(await ctx.call("demo_add_item", { text: "one" }))).toEqual({ count: 1 });
+    expect(await callOk<{ count: number }>(ctx, "demo_add_item", { text: "two" })).toEqual({ count: 2 });
+    expect(await callOk<string[]>(ctx, "demo_list_items")).toEqual(["one", "two"]);
+  });
+
+  it("fail with the tool's own code and message when the call did not succeed", async () => {
+    const { ctx } = await mountAgentSurface(<DemoPage />, { surface: "/demo" });
+    const refused = await ctx.call("demo_add_item", { text: "" });
+    expect(refused).toMatchObject({ ok: false, error: { code: "invalid-input" } });
+    const message = refused.ok ? "" : refused.error.message;
+
+    expect(() => resultOf(refused)).toThrow(`invalid-input: ${message}`);
+    await expect(callOk(ctx, "demo_add_item", { text: "" })).rejects.toThrow(`demo_add_item: invalid-input: ${message}`);
+    await expect(callOk(ctx, "demo_no_such_tool")).rejects.toThrow('demo_no_such_tool: unknown-tool: No tool named "demo_no_such_tool" on this page.');
+  });
+});
+
+describe("mountAgentSurface", () => {
+  it("waits for the surface, answers its confirmations, and keeps what was asked", async () => {
+    const { ctx } = await mountAgentSurface(<DemoPage />, { surface: "/demo", confirm: false });
+    expect(ctx.registry.isReady("/demo")).toBe(true);
+    await callOk(ctx, "demo_add_item", { text: "one" });
+
+    expect(await ctx.call("demo_clear_items")).toMatchObject({ ok: false, error: { code: "declined" } });
+    expect(ctx.asked.map((request) => request.confirmation.title)).toEqual(["Clear the list?"]);
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  });
+
+  it("confirms unless told otherwise", async () => {
+    const { ctx } = await mountAgentSurface(<DemoPage />, { surface: "/demo" });
+    await callOk(ctx, "demo_add_item", { text: "one" });
+
+    await callOk(ctx, "demo_clear_items");
+
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+  });
+
+  it("can hand the page over before it is ready, for a test of what happens meanwhile", async () => {
+    const { ctx } = await mountAgentSurface(<p>not a surface</p>, { surface: "/elsewhere", waitReady: false, toastProvider: false });
+
+    expect(ctx.registry.list()).toEqual([]);
+    expect(screen.getByText("not a surface")).toBeInTheDocument();
   });
 });
