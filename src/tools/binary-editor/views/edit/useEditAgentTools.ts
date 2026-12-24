@@ -31,9 +31,8 @@ import { detectCharacterRomRegions, PANEL_DETECTION_OPTIONS } from "@/tools/bina
 import type { BinaryDocumentMetadata, ByteSelection, DataInspectorValues } from "@/tools/binary-editor/lib/types";
 import { bytesFromClipboardText, hexForClipboard } from "@/tools/binary-editor/lib/utils/clipboard";
 import { navigateToCharacterEditor } from "@/tools/binary-editor/lib/utils/crossNavigation";
-import { formatFileSize } from "@/core/lib/utils/formatting";
 import { bytesToAscii } from "@/tools/binary-editor/lib/utils/formatting";
-import { SESSION_TRANSFER_LIMIT } from "@/tools/binary-editor/lib/storage/keys";
+import { handoffTooLargeMessage } from "@/tools/binary-editor/lib/storage/keys";
 import { orNull, resolveByIdOrName, watchForNewEntry } from "@/core/agent/lib/lookup";
 import { describeHistory, moveHistory } from "@/core/agent/lib/history";
 import { describeEntityDetails } from "@/core/agent/lib/library";
@@ -346,7 +345,7 @@ export function useEditAgentTools(state: EditAgentState): void {
         let href = "";
         const fileName = open.document!.metadata.fileName || open.document!.name;
         if (!navigateToCharacterEditor(open.data, found, fileName, (url) => (href = url))) {
-          throw new AgentToolError("conflict", `This region is too large to open this way. Try a region under ${formatFileSize(SESSION_TRANSFER_LIMIT)}.`);
+          throw new AgentToolError("conflict", handoffTooLargeMessage("region"));
         }
         return navigateAfterCall(push, href);
       },

@@ -16,7 +16,7 @@ import { bytesToBase64 } from "@/tools/binary-editor/lib/utils/conversion";
 import { readFileArgument, type AgentFile, type FileArgument } from "@/core/agent/lib/files";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
-import { formatFileSize } from "@/core/lib/utils/formatting";
+import { fileTooLargeMessage } from "@/core/lib/utils/formatting";
 
 export const BINARY_EDITOR_PATH = "/tools/binary-rom-editor";
 
@@ -100,7 +100,7 @@ export function mergeDetails(metadata: BinaryDocumentMetadata, details: Partial<
 /** A file an agent gives, as bytes: refused when it is larger than the editor opens. */
 export async function readRomArgument(file: FileArgument): Promise<AgentFile> {
   const read = await readFileArgument(file);
-  if (read.bytes.length > MAX_FILE_SIZE) throw new AgentToolError("invalid-input", `File too large. Maximum size is ${formatFileSize(MAX_FILE_SIZE)}.`);
+  if (read.bytes.length > MAX_FILE_SIZE) throw new AgentToolError("invalid-input", fileTooLargeMessage(MAX_FILE_SIZE));
   return read;
 }
 

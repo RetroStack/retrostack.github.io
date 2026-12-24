@@ -30,7 +30,7 @@ describe("the binary ROM importer's file", () => {
 
     const onFileSelect = choose(large);
 
-    expect(await screen.findByText("File too large. Maximum size is 1MB.")).toBeInTheDocument();
+    expect(await screen.findByText("File too large. Maximum size is 1 MB.")).toBeInTheDocument();
     expect(onFileSelect).not.toHaveBeenCalled();
   });
 });

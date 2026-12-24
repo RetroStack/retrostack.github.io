@@ -9,6 +9,7 @@ import {
   formatDateWithTime,
   formatTimestamp,
   formatCount,
+  fileTooLargeMessage,
 } from "../formatting";
 
 describe("formatFileSize", () => {
@@ -216,5 +217,18 @@ describe("formatCount", () => {
   it("says a fraction and a negative number in the plural", () => {
     expect(formatCount(0.5, "bar")).toBe("0.5 bars");
     expect(formatCount(-1, "step")).toBe("-1 steps");
+  });
+});
+
+/*
+ * "File too large. Maximum size is 16 MB." was written out wherever a file
+ * was refused, the size typed beside a constant that held it: "16MB" in four
+ * parsers, "5MB", "10MB" and "1MB" in the character importers.
+ */
+describe("fileTooLargeMessage", () => {
+  it("names the limit it is given, in the units a file size is shown in", () => {
+    expect(fileTooLargeMessage(16 * 1024 * 1024)).toBe("File too large. Maximum size is 16 MB.");
+    expect(fileTooLargeMessage(1024 * 1024)).toBe("File too large. Maximum size is 1 MB.");
+    expect(fileTooLargeMessage(1536 * 1024)).toBe("File too large. Maximum size is 1.5 MB.");
   });
 });

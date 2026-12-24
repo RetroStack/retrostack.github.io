@@ -196,6 +196,12 @@ runAgentContracts({
         assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { id: "stored-1", name: "Mine", navigatingTo: "/tools/character-rom-editor" } }),
       },
       {
+        // The page's drop zone refuses a dump over 1 MB. The tool read one of any size.
+        name: "refuses a ROM dump over 1 MB, in the page's words",
+        input: { file: { name: "huge.rom", base64: base64(new Uint8Array(1024 * 1024 + 1)) }, preview: true },
+        assert: (outcome) => expect(outcome).toEqual({ ok: false, error: { code: "invalid-input", message: "File too large. Maximum size is 1 MB." } }),
+      },
+      {
         name: "asks for something to import when nothing was sent here",
         input: { preview: true },
         assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input", message: expect.stringContaining("Binary ROM Editor") } }),

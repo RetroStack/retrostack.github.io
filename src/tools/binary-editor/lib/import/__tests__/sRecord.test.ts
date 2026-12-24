@@ -48,3 +48,12 @@ describe("what parseSRecord says of a file it cannot read", () => {
     expect(Array.from(parseSRecord([DATA, "", END, ""].join("\r\n")).data)).toEqual([0xaa]);
   });
 });
+
+describe("an S-Record file that spans more than the editor opens", () => {
+  it("is refused with the limit the editor has and the span the file has", () => {
+    // One byte at 0 and, in an S3 record, one 32 MB further on.
+    const far = "S30602000000AA4D";
+
+    expect(() => parseSRecord([DATA, far, END].join("\n"))).toThrow("S-Record parse error: Data too large: 33,554,433 bytes is over the 16 MB limit");
+  });
+});

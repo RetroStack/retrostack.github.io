@@ -14,6 +14,8 @@
  * @module lib/binary-editor/import/assembly
  */
 
+import { MAX_FILE_SIZE, dataTooLargeMessage } from "@/tools/binary-editor/lib/storage/keys";
+
 /**
  * Assembly parse result
  */
@@ -380,10 +382,8 @@ export function parseAssembly(content: string): AssemblyParseResult {
     throw new AssemblyParseError("No data directives found in content");
   }
 
-  if (bytes.length > 16 * 1024 * 1024) {
-    throw new AssemblyParseError(
-      `Data too large: ${bytes.length} bytes exceeds 16MB limit`
-    );
+  if (bytes.length > MAX_FILE_SIZE) {
+    throw new AssemblyParseError(dataTooLargeMessage(bytes.length));
   }
 
   return {

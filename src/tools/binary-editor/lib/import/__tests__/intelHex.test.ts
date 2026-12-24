@@ -68,3 +68,12 @@ describe("what parseIntelHex says of a file it cannot read", () => {
     expect(Array.from(parseIntelHex([":01000000AA55", "", ":00000001FF", ""].join("\r\n")).data)).toEqual([0xaa]);
   });
 });
+
+describe("an Intel HEX file that spans more than the editor opens", () => {
+  it("is refused with the limit the editor has and the span the file has", () => {
+    // One byte at 0 and one 32 MB further on.
+    const hex = [":01000000AA55", ":020000040200F8", ":01000000AA55", ":00000001FF"].join("\n");
+
+    expect(() => parseIntelHex(hex)).toThrow("Intel HEX parse error: Data too large: 33,554,433 bytes is over the 16 MB limit");
+  });
+});

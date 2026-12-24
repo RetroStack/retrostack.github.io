@@ -21,6 +21,7 @@ import {
   EXAMPLE_FILES,
   fetchExample,
   fileBaseName,
+  binaryFileProblem,
   fontConfig,
   fontFileProblem,
   imageConfig,
@@ -160,6 +161,9 @@ export async function importBinary(input: BinaryImportInput, deps: ImportDeps & 
   let skip = input.skipBytes ?? 0;
   if (input.file) {
     const file = await fileFrom(input.file);
+    // As the page's drop zone refuses it.
+    const problem = binaryFileProblem(file);
+    if (problem) throw new AgentToolError("invalid-input", problem);
     bytes = await file.arrayBuffer();
     suggestedName = fileBaseName(file.name);
     skip = input.skipBytes ?? suggestedSkipBytes(file.name);

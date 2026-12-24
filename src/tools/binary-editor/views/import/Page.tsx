@@ -28,7 +28,7 @@ import { saveFailureMessage, BINARY_EDITOR_PATH } from "@/tools/binary-editor/li
 import { importedDocument, importedName } from "@/tools/binary-editor/lib/library/newDocuments";
 import { indexedDBDocumentStorage } from "@/tools/binary-editor/lib/storage/documents";
 import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
-import { formatFileSize } from "@/core/lib/utils/formatting";
+import { fileTooLargeMessage, formatFileSize } from "@/core/lib/utils/formatting";
 import { LightbulbIcon } from "@/core/components/icons/ActionIcons";
 import { FileWithLinesIcon, UploadIcon } from "@/core/components/icons/FileIcons";
 import { TerminalIcon, MicrochipIcon, CodeIcon } from "@/core/components/icons/TechIcons";
@@ -119,7 +119,7 @@ export function Page() {
       // had none, so a 20MB file imported here and opened, while the identical
       // file was refused at the other two entry points.
       if (file.size > MAX_FILE_SIZE) {
-        setError({ message: `File too large. Maximum size is ${formatFileSize(MAX_FILE_SIZE)}.` });
+        setError({ message: fileTooLargeMessage(MAX_FILE_SIZE) });
         return;
       }
 

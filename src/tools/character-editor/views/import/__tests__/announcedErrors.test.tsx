@@ -103,7 +103,7 @@ describe("a file a wizard cannot use", () => {
 
     upload(new File([new Uint8Array(1024 * 1024 + 1)], "too-big.bin", { type: "application/octet-stream" }));
 
-    await waitFor(() => expect(alerts()).toEqual(["File too large. Maximum size is 1MB."]));
+    await waitFor(() => expect(alerts()).toEqual(["File too large. Maximum size is 1 MB."]));
   });
 
   it("is announced by the image wizard", async () => {

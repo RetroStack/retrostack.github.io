@@ -14,10 +14,13 @@ import { isValidPsfFile, parsePsfFont, type PsfFont, type PsfImportOptions } fro
 import type { CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { inflateCapped, InflateLimitError } from "@/core/lib/inflateCapped";
 import { DEFAULT_BYTE_LAYOUT } from "@/core/lib/rom/types";
+import { fileTooLargeMessage } from "@/core/lib/utils/formatting";
 
 export const MAX_FONT_FILE_SIZE = 5 * 1024 * 1024;
-const FONT_FILE_TOO_LARGE = "File too large. Maximum size is 5MB.";
+const FONT_FILE_TOO_LARGE = fileTooLargeMessage(MAX_FONT_FILE_SIZE);
 export const MAX_IMAGE_FILE_SIZE = 10 * 1024 * 1024;
+/** The largest ROM dump the binary importer reads. A character ROM is kilobytes. */
+export const MAX_BINARY_FILE_SIZE = 1024 * 1024;
 
 /** A file's name without its extension, which an importer offers as the set's name. */
 export const fileBaseName = (name: string, extension: RegExp = /\.[^/.]+$/) => name.replace(extension, "");
@@ -115,8 +118,16 @@ export function fontFileProblem(file: File): string | null {
 /** Why the image importer refuses a file, or null. */
 export function imageFileProblem(file: File): string | null {
   if (!isValidImageFile(file)) return `Invalid file type. Please select an image file (${getSupportedImageExtensions()})`;
-  if (file.size > MAX_IMAGE_FILE_SIZE) return "File too large. Maximum size is 10MB.";
+  if (file.size > MAX_IMAGE_FILE_SIZE) return fileTooLargeMessage(MAX_IMAGE_FILE_SIZE);
   return null;
+}
+
+/**
+ * Why the binary importer refuses a file, or null. Its size only: a ROM dump
+ * has no extension of its own, so a file of any name is taken.
+ */
+export function binaryFileProblem(file: File): string | null {
+  return file.size > MAX_BINARY_FILE_SIZE ? fileTooLargeMessage(MAX_BINARY_FILE_SIZE) : null;
 }
 
 /**

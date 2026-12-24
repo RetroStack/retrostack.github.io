@@ -22,7 +22,7 @@ import {
   type DiffResult,
   type DiffRegion,
 } from "@/tools/binary-editor/lib/diff/compare";
-import { formatFileSize } from "@/core/lib/utils/formatting";
+import { fileTooLargeMessage, formatFileSize } from "@/core/lib/utils/formatting";
 import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
 import { useToast } from "@/core/components/toast/useToast";
 import { CloseIcon } from "@/core/components/icons/ActionIcons";
@@ -103,7 +103,7 @@ export function Page() {
   const loadFile = useCallback(
     async (file: File): Promise<FileInfo | null> => {
       if (file.size > MAX_FILE_SIZE) {
-        toast.error(`File too large. Maximum size is ${formatFileSize(MAX_FILE_SIZE)}.`);
+        toast.error(fileTooLargeMessage(MAX_FILE_SIZE));
         return null;
       }
       const buffer = await file.arrayBuffer();

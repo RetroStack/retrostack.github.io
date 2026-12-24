@@ -26,8 +26,8 @@ import { useOwnerMode } from "@/core/hooks/useOwnerMode";
 import { useToolOnboarding } from "@/core/hooks/useToolContext";
 import { OnboardingTour } from "@/core/components/OnboardingTour";
 import { BINARY_EDITOR_ONBOARDING_STEPS } from "@/tools/binary-editor/lib/onboarding/steps";
-import { MAX_FILE_SIZE, SESSION_TRANSFER_LIMIT } from "@/tools/binary-editor/lib/storage/keys";
-import { formatFileSize } from "@/core/lib/utils/formatting";
+import { MAX_FILE_SIZE, handoffTooLargeMessage } from "@/tools/binary-editor/lib/storage/keys";
+import { fileTooLargeMessage, formatFileSize } from "@/core/lib/utils/formatting";
 import { bytesForEditor, undecodedFileMessage } from "@/tools/binary-editor/lib/import/openFile";
 import { readFileAsBytes } from "@/tools/binary-editor/lib/utils/conversion";
 import {
@@ -133,7 +133,7 @@ export function Page() {
     async (file: File) => {
       // Validate file size
       if (file.size > MAX_FILE_SIZE) {
-        toast.error(`File too large. Maximum size is ${formatFileSize(MAX_FILE_SIZE)}.`);
+        toast.error(fileTooLargeMessage(MAX_FILE_SIZE));
         return;
       }
 
@@ -155,7 +155,7 @@ export function Page() {
         // user to "try again" - advice that could never work.
         if (isQuotaError(error)) {
           toast.error(
-            `This ROM is too large to open this way. Try a file under ${formatFileSize(SESSION_TRANSFER_LIMIT)}.`,
+            handoffTooLargeMessage("file"),
           );
         } else {
           toast.error(undecodedFileMessage(error) ?? "Failed to read file. Please try again.");

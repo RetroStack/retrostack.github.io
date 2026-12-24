@@ -5,6 +5,7 @@ import { formatFileSize } from "@/core/lib/utils/formatting";
 import { FileIcon, FileWithLinesIcon } from "@/core/components/icons/FileIcons";
 import { ErrorIcon } from "@/core/components/icons/StatusIcons";
 import { FileDropZone } from "@/core/components/FileDropZone";
+import { binaryFileProblem, MAX_BINARY_FILE_SIZE } from "@/tools/character-editor/lib/import/importFiles";
 
 export interface ImportDropZoneProps {
   /** Callback when a file is selected */
@@ -41,9 +42,9 @@ export function ImportDropZone({
       // A file of any name: a ROM dump has no extension of its own. It is called after its
       // socket (901225-01.u5), after the tool that made it (.64c), or nothing at all.
 
-      // Validate file size (max 1MB for character ROMs)
-      if (file.size > 1024 * 1024) {
-        setLocalError("File too large. Maximum size is 1MB.");
+      const problem = binaryFileProblem(file);
+      if (problem) {
+        setLocalError(problem);
         return;
       }
 
@@ -117,7 +118,7 @@ export function ImportDropZone({
             </div>
 
             {/* Accepted formats */}
-            <div className="text-[10px] text-gray-400">Any ROM dump, whatever its extension, up to 1 MB</div>
+            <div className="text-[10px] text-gray-400">Any ROM dump, whatever its extension, up to {formatFileSize(MAX_BINARY_FILE_SIZE)}</div>
           </div>
         )}
       </FileDropZone>

@@ -16,6 +16,7 @@
  * @module lib/binary-editor/import/intelHex
  */
 
+import { MAX_FILE_SIZE, dataTooLargeMessage } from "@/tools/binary-editor/lib/storage/keys";
 import { byteToHex } from "@/tools/binary-editor/lib/utils/conversion";
 
 /**
@@ -216,8 +217,8 @@ export function parseIntelHex(content: string): IntelHexParseResult {
 
   // Second pass: fill in data
   const size = maxAddress - minAddress + 1;
-  if (size > 16 * 1024 * 1024) {
-    throw new IntelHexParseError(`Data too large: ${size} bytes exceeds 16MB limit`);
+  if (size > MAX_FILE_SIZE) {
+    throw new IntelHexParseError(dataTooLargeMessage(size));
   }
 
   const data = new Uint8Array(size);

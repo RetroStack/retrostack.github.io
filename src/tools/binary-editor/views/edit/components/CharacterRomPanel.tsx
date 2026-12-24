@@ -19,8 +19,7 @@ import {
 } from "@/tools/binary-editor/lib/analysis/characterRom";
 import { navigateToCharacterEditor } from "@/tools/binary-editor/lib/utils/crossNavigation";
 import { formatOffsetHex } from "@/tools/binary-editor/lib/utils/conversion";
-import { formatFileSize } from "@/core/lib/utils/formatting";
-import { SESSION_TRANSFER_LIMIT } from "@/tools/binary-editor/lib/storage/keys";
+import { handoffTooLargeMessage } from "@/tools/binary-editor/lib/storage/keys";
 import { useToast } from "@/core/components/toast/useToast";
 import { ExternalLinkIcon } from "@/core/components/icons/NavigationIcons";
 import { SpinnerIcon } from "@/core/components/icons/StatusIcons";
@@ -99,7 +98,7 @@ export function CharacterRomPanel({ data, fileName, onSelectRegion, highlightedR
     (region: CharacterRomRegion) => {
       if (!navigateToCharacterEditor(data, region, fileName)) {
         toast.error(
-          `This region is too large to open this way. Try a region under ${formatFileSize(SESSION_TRANSFER_LIMIT)}.`,
+          handoffTooLargeMessage("region"),
         );
       }
     },

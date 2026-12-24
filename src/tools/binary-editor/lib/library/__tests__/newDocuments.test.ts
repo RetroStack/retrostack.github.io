@@ -23,7 +23,7 @@ describe("the New page's size field", () => {
     expect(fileSizeProblem(" ")).toBe("Enter a size.");
     expect(fileSizeProblem("0")).toBe("Size must be at least 1 byte.");
     expect(fileSizeProblem("-3")).toBe("Size must be at least 1 byte.");
-    expect(fileSizeProblem(String(MAX_NEW_FILE_SIZE + 1))).toMatch(/at most 5,242,880 bytes/);
+    expect(fileSizeProblem(String(MAX_NEW_FILE_SIZE + 1))).toBe("Size must be at most 5,242,880 bytes (5 MB).");
   });
 
   // parseInt read "12abc" as 12, and "1e3" - which a number field lets through - as 1.

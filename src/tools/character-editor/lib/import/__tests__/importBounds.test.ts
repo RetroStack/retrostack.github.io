@@ -191,8 +191,8 @@ describe("a font file's size", () => {
   };
 
   it("is checked before a PSF or BDF file is read into memory", async () => {
-    await expect(readPsfFile(big("huge.psf"))).rejects.toThrow("File too large. Maximum size is 5MB.");
-    await expect(readBdfFile(big("huge.bdf"))).rejects.toThrow("File too large. Maximum size is 5MB.");
+    await expect(readPsfFile(big("huge.psf"))).rejects.toThrow("File too large. Maximum size is 5 MB.");
+    await expect(readBdfFile(big("huge.bdf"))).rejects.toThrow("File too large. Maximum size is 5 MB.");
   });
 });
 

@@ -17,6 +17,7 @@ import type { SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
 import { useAddAgentTools } from "@/tools/binary-editor/views/add/useAddAgentTools";
 import { TextInput, textInputClasses } from "@/core/components/TextInput";
 import { errorMessage } from "@/core/lib/errors";
+import { formatFileSize } from "@/core/lib/utils/formatting";
 import { useMetadataFormState } from "@/core/hooks/useMetadataFormState";
 import { BINARY_EDITOR_PATH, editHref } from "@/tools/binary-editor/lib/library/documentActions";
 
@@ -410,7 +411,7 @@ export function Page() {
                   id="fileSize-help"
                   className={`text-xs mb-3 ${fileSizeError ? "text-red-400" : "text-gray-400"}`}
                 >
-                  {fileSizeError ?? "Enter any size up to 5 MB, or use the presets below"}
+                  {fileSizeError ?? `Enter any size up to ${formatFileSize(MAX_NEW_FILE_SIZE)}, or use the presets below`}
                 </p>
 
                 {/* Quick presets */}

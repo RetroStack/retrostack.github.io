@@ -18,6 +18,8 @@ import type { ImportFormat } from "@/tools/binary-editor/lib/import/formats";
 import type { DateRangeFilter, FileSizeRange } from "@/tools/binary-editor/lib/library/filters";
 import { SORT_FIELDS } from "@/tools/binary-editor/lib/library/filters";
 import { FILL_PATTERNS, MAX_NEW_FILE_SIZE } from "@/tools/binary-editor/lib/library/newDocuments";
+import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
+import { formatFileSize } from "@/core/lib/utils/formatting";
 import type { DocumentOrigin } from "@/tools/binary-editor/lib/types";
 
 const ORIGINS = ["uploaded", "created", "character-editor", "shared"] as const satisfies readonly DocumentOrigin[];
@@ -153,7 +155,7 @@ export const binromOpenFile = defineAgentTool({
   title: "Open a file in the editor",
   description:
     "Open a ROM file in the editor without saving it to the library first, as Open File does. Returns where it is going. An Intel HEX or S-record file opens as the bytes it describes (`decodedFrom`).",
-  inputSchema: s.object({ file: fileArgument("The ROM file, up to 16 MB") }, { required: ["file"] }),
+  inputSchema: s.object({ file: fileArgument(`The ROM file, up to ${formatFileSize(MAX_FILE_SIZE)}`) }, { required: ["file"] }),
   effect: "navigate",
   untrustedOutput: true,
 });
@@ -179,7 +181,7 @@ export const binromCreateDocument = defineAgentTool({
       name: s.string({ minLength: 1, maxLength: 200 }),
       ...DETAILS,
       tags: namesArgument("Tags"),
-      size: s.integer({ minimum: 1, maximum: MAX_NEW_FILE_SIZE, description: "Bytes, up to 5 MB (default 4096)" }),
+      size: s.integer({ minimum: 1, maximum: MAX_NEW_FILE_SIZE, description: `Bytes, up to ${formatFileSize(MAX_NEW_FILE_SIZE)} (default 4096)` }),
       fill: s.enumOf(FILL_PATTERNS, { description: "zero (0x00), ff, aa, 55 or random (default zero)" }),
       copyFrom: s.string({ minLength: 1, maxLength: 200, description: "A document's id or exact name, from binrom_list_copy_sources, to copy instead" }),
     },
@@ -208,7 +210,7 @@ export const binromImportFile = defineAgentTool({
     "Parse a ROM file and save it to the library, as Import to Library does. Takes raw, Intel HEX, S-record, C array or assembly; returns its id and warnings.",
   inputSchema: s.object(
     {
-      file: fileArgument("The file to import, up to 16 MB"),
+      file: fileArgument(`The file to import, up to ${formatFileSize(MAX_FILE_SIZE)}`),
       format: s.enumOf(AGENT_IMPORT_FORMATS, { description: "The file's format (default auto: by extension and content)" }),
       name: s.string({ maxLength: 200, description: "The document's name (default: the file's name)" }),
     },
@@ -250,8 +252,8 @@ export const binromCompareFiles = defineAgentTool({
   title: "Compare two files",
   description: "Load, swap or clear the two files the Compare page compares, as its drop zones and buttons do. Returns the summary.",
   inputSchema: s.object({
-    original: fileArgument("The original file, up to 16 MB"),
-    modified: fileArgument("The modified file, up to 16 MB"),
+    original: fileArgument(`The original file, up to ${formatFileSize(MAX_FILE_SIZE)}`),
+    modified: fileArgument(`The modified file, up to ${formatFileSize(MAX_FILE_SIZE)}`),
     swap: s.boolean({ description: "Swap the two files, after loading any given" }),
     clear: s.boolean({ description: "Remove both files; nothing else may be given" }),
   }),

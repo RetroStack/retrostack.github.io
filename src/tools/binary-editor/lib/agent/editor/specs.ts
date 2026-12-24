@@ -16,6 +16,8 @@ import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import { BOOKMARK_COLORS, type BookmarkSortBy } from "@/tools/binary-editor/lib/types";
 import { downloadArgument, fileArgument } from "@/core/agent/lib/files";
+import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
+import { formatFileSize } from "@/core/lib/utils/formatting";
 import {
   binromDeleteDocuments,
   binromDuplicateDocument,
@@ -366,7 +368,7 @@ export const binromLoadFile = defineAgentTool({
   title: "Open a file here",
   description:
     "Open a ROM file in place of the document. As Open File does; unsaved changes are lost. An Intel HEX or S-record file opens as the bytes it describes.",
-  inputSchema: s.object({ file: fileArgument("The ROM file, up to 16 MB") }, { required: ["file"] }),
+  inputSchema: s.object({ file: fileArgument(`The ROM file, up to ${formatFileSize(MAX_FILE_SIZE)}`) }, { required: ["file"] }),
   effect: "destructive",
   untrustedOutput: true,
   confirm: () => OPEN_FILE_OVER_CHANGES,

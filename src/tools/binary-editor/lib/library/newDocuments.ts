@@ -13,6 +13,7 @@ import { applyMetadataEdit, type MetadataEdit } from "@/tools/binary-editor/lib/
 import type { SharedBinaryData } from "@/tools/binary-editor/lib/storage/sharing";
 import type { BinaryDocument, BinaryDocumentMetadata, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
 import { newId } from "@/core/lib/id";
+import { formatFileSize } from "@/core/lib/utils/formatting";
 import { bytesToAscii } from "@/tools/binary-editor/lib/utils/formatting";
 
 /** The largest file the New page will make. Five megabytes of zeroes is plenty. */
@@ -31,7 +32,7 @@ export function fileSizeProblem(raw: string): string | null {
   if (!/^-?[0-9]+$/.test(text)) return "Size must be a whole number of bytes.";
   const value = parseInt(text, 10);
   if (value < 1) return "Size must be at least 1 byte.";
-  if (value > MAX_NEW_FILE_SIZE) return `Size must be at most ${MAX_NEW_FILE_SIZE.toLocaleString()} bytes (5 MB).`;
+  if (value > MAX_NEW_FILE_SIZE) return `Size must be at most ${MAX_NEW_FILE_SIZE.toLocaleString("en-US")} bytes (${formatFileSize(MAX_NEW_FILE_SIZE)}).`;
   return null;
 }
 

@@ -3,7 +3,9 @@ import {
   fontConfig,
   fontFileProblem,
   imageConfig,
+  binaryFileProblem,
   imageFileProblem,
+  MAX_BINARY_FILE_SIZE,
   MAX_FONT_FILE_SIZE,
   MAX_IMAGE_FILE_SIZE,
   readBdfFile,
@@ -111,7 +113,7 @@ describe("readPsfFile, of a gzipped font", () => {
     const bomb = gzipSync(new Uint8Array(12 * 1024 * 1024));
     expect(bomb.length).toBeLessThan(MAX_FONT_FILE_SIZE / 100);
 
-    await expect(readPsfFile(new File([bomb], "huge.psf.gz"))).rejects.toThrow("File too large. Maximum size is 5MB.");
+    await expect(readPsfFile(new File([bomb], "huge.psf.gz"))).rejects.toThrow("File too large. Maximum size is 5 MB.");
   });
 
   it("says that a packed font is damaged, where it cannot be unpacked", async () => {
@@ -151,14 +153,21 @@ describe("the bytes at a ROM file's start that are not the ROM", () => {
 describe("file checks", () => {
   it("accepts a font file up to 5 MB, and says why it refuses one", () => {
     expect(fontFileProblem(sized("a.ttf", MAX_FONT_FILE_SIZE))).toBeNull();
-    expect(fontFileProblem(sized("a.ttf", MAX_FONT_FILE_SIZE + 1))).toBe("File too large. Maximum size is 5MB.");
+    expect(fontFileProblem(sized("a.ttf", MAX_FONT_FILE_SIZE + 1))).toBe("File too large. Maximum size is 5 MB.");
     expect(fontFileProblem(sized("a.txt", 10))).toMatch(/^Invalid file type/);
   });
 
   it("accepts an image up to 10 MB, and says why it refuses one", () => {
     expect(imageFileProblem(sized("a.png", MAX_IMAGE_FILE_SIZE, "image/png"))).toBeNull();
-    expect(imageFileProblem(sized("a.png", MAX_IMAGE_FILE_SIZE + 1, "image/png"))).toBe("File too large. Maximum size is 10MB.");
+    expect(imageFileProblem(sized("a.png", MAX_IMAGE_FILE_SIZE + 1, "image/png"))).toBe("File too large. Maximum size is 10 MB.");
     expect(imageFileProblem(sized("a.txt", 10, "text/plain"))).toMatch(/^Invalid file type/);
+  });
+
+  it("accepts a ROM dump of any name up to 1 MB, and says why it refuses a larger one", () => {
+    expect(MAX_BINARY_FILE_SIZE).toBe(1024 * 1024);
+    expect(binaryFileProblem(sized("901225-01.u5", MAX_BINARY_FILE_SIZE))).toBeNull();
+    expect(binaryFileProblem(sized("notes.txt", 16))).toBeNull();
+    expect(binaryFileProblem(sized("font.rom", MAX_BINARY_FILE_SIZE + 1))).toBe("File too large. Maximum size is 1 MB.");
   });
 });
 

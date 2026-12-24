@@ -7,6 +7,7 @@
  */
 
 import { DEFAULT_MAX_SNAPSHOTS } from "@/core/lib/storage/snapshotUtils";
+import { formatFileSize } from "@/core/lib/utils/formatting";
 import {
   BINARY_EDITOR_STORES,
   createCommonStorageKeys,
@@ -157,3 +158,13 @@ export const MAX_FILE_SIZE = 16 * 1024 * 1024;
  * goes through IndexedDB and is not subject to this limit.
  */
 export const SESSION_TRANSFER_LIMIT = 3 * 1024 * 1024;
+
+/** What to say of a file, or a region of one, too large to hand to another page. */
+export function handoffTooLargeMessage(what: "file" | "region"): string {
+  return `This ${what === "file" ? "ROM" : "region"} is too large to open this way. Try a ${what} under ${formatFileSize(SESSION_TRANSFER_LIMIT)}.`;
+}
+
+/** What an importer says of a file whose data would come to more than the editor opens. */
+export function dataTooLargeMessage(bytes: number): string {
+  return `Data too large: ${bytes.toLocaleString("en-US")} bytes is over the ${formatFileSize(MAX_FILE_SIZE)} limit`;
+}

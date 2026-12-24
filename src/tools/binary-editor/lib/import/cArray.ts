@@ -16,6 +16,7 @@
  * @module lib/binary-editor/import/cArray
  */
 
+import { MAX_FILE_SIZE, dataTooLargeMessage } from "@/tools/binary-editor/lib/storage/keys";
 import type { EndianMode } from "@/tools/binary-editor/lib/types";
 
 /**
@@ -332,10 +333,8 @@ export function parseCArray(content: string): CArrayParseResult {
     bytes.length = declaredSize;
   }
 
-  if (bytes.length > 16 * 1024 * 1024) {
-    throw new CArrayParseError(
-      `Data too large: ${bytes.length} bytes exceeds 16MB limit`
-    );
+  if (bytes.length > MAX_FILE_SIZE) {
+    throw new CArrayParseError(dataTooLargeMessage(bytes.length));
   }
 
   return {

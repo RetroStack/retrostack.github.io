@@ -65,6 +65,11 @@ export function formatFileSize(bytes: number, options: number | FileSizeOptions 
   return `${parseFloat(value.toFixed(decimals))} ${sizes[i]}`;
 }
 
+/** What to say of a file over a size limit, which is given in bytes. */
+export function fileTooLargeMessage(maxBytes: number): string {
+  return `File too large. Maximum size is ${formatFileSize(maxBytes)}.`;
+}
+
 /**
  * Format byte count with exact value
  * @param bytes Number of bytes

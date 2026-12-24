@@ -3375,3 +3375,13 @@ Landed early, as the part needed before Phase 2:
   by "Expected format: C/C++ Header", and the preview showed a format's
   id ("intel-hex") for its name. The cards, the hint and the preview
   read one table.
+- Fixed: the agent's `charrom_import_binary` read a ROM dump of any
+  size, where the page's drop zone refuses one over 1 MB. It refuses
+  it in the same words.
+- A size limit's message is built from the limit. "File too large.
+  Maximum size is …" is `fileTooLargeMessage` in core; the binary
+  editor's hand-off and parser limits have their sentences beside the
+  constants. The four parsers compared against a literal 16 MB and
+  said "16MB"; the character importers said "5MB", "10MB" and "1MB",
+  and now say "5 MB", "10 MB" and "1 MB" as sizes are written
+  everywhere else.

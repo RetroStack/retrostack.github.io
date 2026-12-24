@@ -13,6 +13,8 @@ import {
   BINARY_EDITOR_STORAGE_KEY_ONBOARDING,
   BINARY_EDITOR_STORAGE_KEY_TIPS_OVERLAY,
   ALL_BINARY_EDITOR_STORAGE_KEYS,
+  dataTooLargeMessage,
+  handoffTooLargeMessage,
 } from "../keys";
 
 describe("binary editor storage keys", () => {
@@ -32,5 +34,21 @@ describe("binary editor storage keys", () => {
     for (const key of ALL_BINARY_EDITOR_STORAGE_KEYS) {
       expect(key).toMatch(/^retrostack-binary-editor-/);
     }
+  });
+});
+
+/*
+ * The limits are constants here, and the sentences that quote them were typed
+ * out where they were shown: "16MB" in four parsers, the hand-off's 3 MB in
+ * three places.
+ */
+describe("what is said of the binary editor's size limits", () => {
+  it("names the hand-off's limit for a whole file and for a region of one", () => {
+    expect(handoffTooLargeMessage("file")).toBe("This ROM is too large to open this way. Try a file under 3 MB.");
+    expect(handoffTooLargeMessage("region")).toBe("This region is too large to open this way. Try a region under 3 MB.");
+  });
+
+  it("names the editor's limit and what a parsed file would come to", () => {
+    expect(dataTooLargeMessage(33_554_433)).toBe("Data too large: 33,554,433 bytes is over the 16 MB limit");
   });
 });
