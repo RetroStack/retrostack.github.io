@@ -13,7 +13,8 @@
 "use client";
 
 import { type ReactNode, useCallback } from "react";
-import { SearchIcon, CloseIcon, FilterIcon } from "@/core/components/icons/UIIcons";
+import { CloseIcon } from "@/core/components/icons/ActionIcons";
+import { SearchIcon, FilterIcon } from "@/core/components/icons/ViewIcons";
 import { PaginationControls } from "@/core/library/components/PaginationControls";
 import { SortControls } from "@/core/library/components/SortControls";
 import { SelectionModeControls } from "@/core/library/components/SelectionModeControls";

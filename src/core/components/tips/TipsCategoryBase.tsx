@@ -12,7 +12,7 @@
 import type { ReactNode } from "react";
 import type { TipCategoryBase, TipBase } from "@/core/lib/tips/types";
 import { TipItemBase } from "./TipItemBase";
-import { ChevronDownIcon } from "@/core/components/icons/UIIcons";
+import { ChevronDownIcon } from "@/core/components/icons/NavigationIcons";
 
 export interface TipsCategoryBaseProps<TIcon extends string = string> {
   /** Category data */

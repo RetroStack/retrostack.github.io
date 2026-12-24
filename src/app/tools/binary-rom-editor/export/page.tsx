@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { Page as ExportView } from "@/tools/binary-editor/views/export/Page";
-import { SpinnerIcon } from "@/core/components/icons/UIIcons";
+import { SpinnerIcon } from "@/core/components/icons/StatusIcons";
 import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 import { BinaryEditorToolWrapper } from "@/tools/binary-editor/components/BinaryEditorToolWrapper";
 

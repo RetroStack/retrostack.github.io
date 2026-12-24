@@ -3189,3 +3189,6 @@ Landed early, as the part needed before Phase 2:
   its agent specs no longer import a hook file for data. The logic
   simulator's `apply-device-config-change.ts`, a plain function, is in
   `lib/`.
+- The `UIIcons` barrel, which re-exported 55 icons from six category
+  modules, is on its way out: importers name the module each icon
+  comes from.

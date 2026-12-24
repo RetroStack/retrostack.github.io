@@ -8,7 +8,7 @@
  */
 "use client";
 
-import { GridViewIcon, ListViewIcon } from "@/core/components/icons/UIIcons";
+import { GridViewIcon, ListViewIcon } from "@/core/components/icons/ViewIcons";
 import type { ViewMode } from "@/core/lib/filters/types";
 
 export interface ViewModeToggleProps {

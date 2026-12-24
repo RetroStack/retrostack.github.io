@@ -9,7 +9,7 @@
 "use client";
 
 import { Tooltip } from "@/core/components/Tooltip";
-import { ZoomInIcon, ZoomOutIcon, ZoomToFitIcon } from "@/core/components/icons/UIIcons";
+import { ZoomInIcon, ZoomOutIcon, ZoomToFitIcon } from "@/core/components/icons/ViewIcons";
 
 export interface ZoomControlsProps {
   /** Current zoom level */

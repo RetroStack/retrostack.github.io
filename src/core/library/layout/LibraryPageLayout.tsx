@@ -16,7 +16,8 @@ import { ReactNode } from "react";
 import { PageLayout } from "@/layout/PageLayout";
 import { Button } from "@/core/components/Button";
 import { Tooltip } from "@/core/components/Tooltip";
-import { HelpIcon, PlusIcon } from "@/core/components/icons/UIIcons";
+import { PlusIcon } from "@/core/components/icons/ActionIcons";
+import { HelpIcon } from "@/core/components/icons/StatusIcons";
 import { UploadIcon, UploadFileIcon } from "@/core/components/icons/FileIcons";
 
 export interface LibraryHeaderAction {

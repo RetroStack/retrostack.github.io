@@ -12,7 +12,7 @@ import { memo, useMemo, type ReactNode } from "react";
 import { Modal, ModalHeader } from "@/core/components/Modal";
 import { Button } from "@/core/components/Button";
 import type { KeyboardShortcutBase } from "@/core/hooks/useKeyboardShortcuts";
-import { InfoIcon } from "@/core/components/icons/UIIcons";
+import { InfoIcon } from "@/core/components/icons/StatusIcons";
 
 /**
  * Base shortcut interface with display properties

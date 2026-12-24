@@ -9,8 +9,12 @@
 "use client";
 
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
-import { FirstPageIcon, LastPageIcon } from "@/core/components/icons/UIIcons";
-import { ChevronLeftIcon, ChevronRightIcon } from "@/core/components/icons/NavigationIcons";
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  FirstPageIcon,
+  LastPageIcon,
+} from "@/core/components/icons/NavigationIcons";
 
 export interface PaginationControlsProps {
   /** Current page (1-indexed) */
