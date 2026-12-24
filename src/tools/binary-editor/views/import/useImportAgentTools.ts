@@ -8,16 +8,14 @@
 
 import { useLayoutEffect, useRef } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
-import { readFileArgument } from "@/core/agent/lib/files";
-import { AgentToolError } from "@/core/agent/lib/registry";
 import { binromGoToBinding } from "@/tools/binary-editor/lib/agent/navigation";
 import { IMPORT_SPECS } from "@/tools/binary-editor/lib/agent/specs";
 import { refusedFile } from "@/tools/binary-editor/lib/agent/openFile";
 import { importFile, type ImportResult } from "@/tools/binary-editor/lib/import/formats";
 import { importedDocument } from "@/tools/binary-editor/lib/library/newDocuments";
-import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
 import type { BinaryDocument } from "@/tools/binary-editor/lib/types";
 import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
+import { readRomArgument } from "@/tools/binary-editor/lib/library/documentActions";
 
 export interface ImportAgentState {
   save(doc: BinaryDocument): Promise<void>;
@@ -35,8 +33,7 @@ export function useImportAgentTools(state: ImportAgentState): void {
 
   useAgentTools(IMPORT_SPECS, {
     binrom_import_file: async ({ file, format = "auto", name = "" }, ctx) => {
-      const { bytes, name: fileName } = await readFileArgument(file);
-      if (bytes.length > MAX_FILE_SIZE) throw new AgentToolError("invalid-input", `File too large. Maximum size is ${formatFileSize(MAX_FILE_SIZE)}.`);
+      const { bytes, name: fileName } = await readRomArgument(file);
       let result: ImportResult;
       try {
         result = await importFile(new File([new Uint8Array(bytes)], fileName), format);

@@ -38,6 +38,7 @@ import { ErrorIcon } from "@/core/components/icons/StatusIcons";
 import { useSharedAgentTools } from "@/tools/binary-editor/views/shared/useSharedAgentTools";
 import { errorMessage } from "@/core/lib/errors";
 import { useShareFragment } from "@/core/hooks/useShareFragment";
+import { BINARY_EDITOR_PATH, editHref } from "@/tools/binary-editor/lib/library/documentActions";
 
 /**
  * Hex dump component for displaying binary data
@@ -106,7 +107,7 @@ export function Page() {
       await indexedDBDocumentStorage.saveDocument(doc);
       showToast("Saved to library", "success");
       // Open the saved document directly - the library route ignores ?id=.
-      router.push(`/tools/binary-rom-editor/edit?id=${doc.id}`);
+      router.push(editHref(doc.id));
     } catch (e) {
       showToast(errorMessage(e, "Failed to save"), "error");
     } finally {
@@ -136,7 +137,7 @@ export function Page() {
           {/* Page header */}
           <div className="mb-8">
             <Link
-              href="/tools/binary-rom-editor"
+              href={BINARY_EDITOR_PATH}
               className="text-xs text-gray-400 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
             >
               <ChevronLeftIcon className="w-3 h-3" />
@@ -154,7 +155,7 @@ export function Page() {
                 <ErrorIcon className="w-16 h-16 text-red-400 mx-auto mb-4" />
                 <h2 className="text-lg font-medium text-white mb-2">Unable to Load Shared Data</h2>
                 <p className="text-gray-400 mb-6">{error}</p>
-                <Link href="/tools/binary-rom-editor">
+                <Link href={BINARY_EDITOR_PATH}>
                   <Button variant="cyan">Go to Binary Editor</Button>
                 </Link>
               </div>

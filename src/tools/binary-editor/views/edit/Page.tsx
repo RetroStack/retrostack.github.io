@@ -55,6 +55,7 @@ import { AUTO_SAVE_INTERVAL } from "@/tools/binary-editor/lib/storage/keys";
 import { useEditAgentTools } from "@/tools/binary-editor/views/edit/useEditAgentTools";
 import { SpinnerIcon } from "@/core/components/icons/UIIcons";
 import { formatCount } from "@/core/lib/utils/formatting";
+import { BINARY_EDITOR_PATH, editHref } from "@/tools/binary-editor/lib/library/documentActions";
 
 /**
  * Small-screen behaviour.
@@ -132,7 +133,7 @@ export function Page() {
       const params = new URLSearchParams(searchParams);
       params.delete("charSetId");
       params.set("id", doc.id);
-      router.replace(`/tools/binary-rom-editor/edit?${params}`);
+      router.replace(`${BINARY_EDITOR_PATH}/edit?${params}`);
     },
   });
 
@@ -457,14 +458,14 @@ export function Page() {
   const handleSaveAsConfirm = useCallback(
     async (newName: string, description?: string) => {
       const newId = await saveDocumentAs(newName, description);
-      if (newId) router.push(`/tools/binary-rom-editor/edit?id=${newId}`);
+      if (newId) router.push(editHref(newId));
     },
     [saveDocumentAs, router],
   );
 
   // Handle new document
   const handleNewDocument = useCallback(() => {
-    router.push("/tools/binary-rom-editor");
+    router.push(BINARY_EDITOR_PATH);
   }, [router]);
 
   /** Duplicate without leaving: the copy's id, or null when there is nothing to copy. Throws when the save fails. */
@@ -482,7 +483,7 @@ export function Page() {
   const handleDuplicate = useCallback(async () => {
     try {
       const newId = await duplicateOpenDocument();
-      if (newId) router.push(`/tools/binary-rom-editor/edit?id=${newId}`);
+      if (newId) router.push(editHref(newId));
     } catch (error) {
       console.error("Failed to duplicate:", error);
       showToast("Failed to duplicate document", "error");
@@ -511,7 +512,7 @@ export function Page() {
   // Handle delete
   const handleDelete = useCallback(async () => {
     try {
-      if (await deleteOpenDocument()) router.push("/tools/binary-rom-editor");
+      if (await deleteOpenDocument()) router.push(BINARY_EDITOR_PATH);
     } catch (error) {
       console.error("Failed to delete:", error);
       showToast("Failed to delete document", "error");
@@ -533,7 +534,7 @@ export function Page() {
 
   // Handle import binary
   const handleImport = useCallback(() => {
-    router.push("/tools/binary-rom-editor/import");
+    router.push(`${BINARY_EDITOR_PATH}/import`);
   }, [router]);
 
   // Handle export
@@ -793,7 +794,7 @@ export function Page() {
         documentName={editor.document?.name || "Untitled"}
         isDirty={editor.isDirty}
         isReadOnly={editor.document?.metadata.isBuiltIn}
-        backPath="/tools/binary-rom-editor"
+        backPath={BINARY_EDITOR_PATH}
         showUnsavedWarning
         unsavedWarningTitle={leaveWarning.title}
         unsavedWarningMessage={leaveWarning.message}

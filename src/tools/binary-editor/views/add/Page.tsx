@@ -18,6 +18,7 @@ import { useAddAgentTools } from "@/tools/binary-editor/views/add/useAddAgentToo
 import { TextInput, textInputClasses } from "@/core/components/TextInput";
 import { errorMessage } from "@/core/lib/errors";
 import { useMetadataFormState } from "@/core/hooks/useMetadataFormState";
+import { BINARY_EDITOR_PATH, editHref } from "@/tools/binary-editor/lib/library/documentActions";
 
 type SourceMode = "empty" | "copy";
 type WizardStep = 1 | 2 | 3;
@@ -175,7 +176,7 @@ export function Page() {
 
       const newDoc = createdDocument({ name, description, manufacturer, system, chip, locale, source, tags }, data);
       await library.save(newDoc);
-      router.push(`/tools/binary-rom-editor/edit?id=${newDoc.id}`);
+      router.push(editHref(newDoc.id));
     } catch (e) {
       setSaveError(errorMessage(e, "Failed to save document"));
     } finally {
@@ -202,7 +203,7 @@ export function Page() {
     <PageLayout
       title="Create Binary Document"
       titleColor="amber"
-      backUrl="/tools/binary-rom-editor"
+      backUrl={BINARY_EDITOR_PATH}
       backText="Back to Library"
     >
       {/* Step indicator */}

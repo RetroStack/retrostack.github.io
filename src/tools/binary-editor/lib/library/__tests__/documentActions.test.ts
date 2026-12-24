@@ -9,6 +9,9 @@ import {
   handOffFile,
   isQuotaError,
   saveFailureMessage,
+  editHref,
+  mergeDetails,
+  readRomArgument,
 } from "@/tools/binary-editor/lib/library/documentActions";
 import type { BinaryDocument, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
 
@@ -20,6 +23,10 @@ const lookup = {
 };
 
 describe("where a document opens", () => {
+  it("is written once: the editor's page, with the document's id", () => {
+    expect(editHref("doc-1")).toBe("/tools/binary-rom-editor/edit?id=doc-1");
+  });
+
   it("opens a binary document in the editor by its id, and a character ROM by its character set", () => {
     expect(editorHref(lookup, binary)).toBe("/tools/binary-rom-editor/edit?id=boot");
     expect(editorHref(lookup, characterRom)).toBe("/tools/binary-rom-editor/edit?charSetId=cs-1");
@@ -82,6 +89,34 @@ describe("applyMetadataEdit", () => {
   it("pins and unpins when asked, and otherwise keeps the pin", () => {
     expect(applyMetadataEdit(binary.metadata, { name: "Boot", isPinned: false }).isPinned).toBe(false);
     expect(applyMetadataEdit(characterRom.metadata, { name: "Font" }).isPinned).toBe(false);
+  });
+});
+
+describe("mergeDetails", () => {
+  const metadata = createSerializedDocument("kernal", { description: "The KERNAL", system: "C64", tags: ["rom"], isPinned: true }).metadata;
+
+  it("lays the details given over the ones there, and keeps the rest", () => {
+    const merged = mergeDetails(metadata, { name: " Kernal v3 ", chip: "901227-03" });
+
+    expect(merged).toMatchObject({ name: "Kernal v3", description: "The KERNAL", system: "C64", chip: "901227-03", tags: ["rom"], isPinned: true });
+  });
+
+  it("takes an empty text for a detail that is cleared, as Edit Metadata does", () => {
+    expect(mergeDetails(metadata, { description: "" }).description).toBeUndefined();
+  });
+
+  it("pins or unpins only when told to", () => {
+    expect(mergeDetails(metadata, {}).isPinned).toBe(true);
+    expect(mergeDetails(metadata, {}, false).isPinned).toBe(false);
+  });
+});
+
+describe("readRomArgument", () => {
+  it("gives an agent's file as bytes, with its name", async () => {
+    const read = await readRomArgument({ base64: btoa("ROM!"), name: "tiny.bin" });
+
+    expect([...read.bytes]).toEqual([82, 79, 77, 33]);
+    expect(read.name).toBe("tiny.bin");
   });
 });
 

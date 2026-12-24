@@ -14,7 +14,7 @@ import { binromGoToBinding } from "@/tools/binary-editor/lib/agent/navigation";
 import { EXPORT_SPECS } from "@/tools/binary-editor/lib/agent/specs";
 import { exportDocument, exportPreview, exportProblem, sRecordFormatOf, withFormatExtension, type ExportSettings } from "@/tools/binary-editor/lib/export/exportSettings";
 import type { AssemblyOptions, CArrayOptions, ExportFormat, IntelHexOptions, SRecordOptions } from "@/tools/binary-editor/lib/export/formats";
-import { BINARY_EDITOR_PATH } from "@/tools/binary-editor/lib/library/documentActions";
+import { editHref } from "@/tools/binary-editor/lib/library/documentActions";
 import type { BinaryDocument } from "@/tools/binary-editor/lib/types";
 
 export interface ExportAgentState {
@@ -127,7 +127,7 @@ export function useExportAgentTools(state: ExportAgentState): void {
       binrom_open_editor: () => {
         const { id, push } = latest.current;
         if (!id) throw new AgentToolError("not-found", "No document ID provided");
-        return navigateAfterCall(push, `${BINARY_EDITOR_PATH}/edit?id=${id}`);
+        return navigateAfterCall(push, editHref(id));
       },
       binrom_go_to: (input) => binromGoToBinding(latest.current.push)(input),
     },

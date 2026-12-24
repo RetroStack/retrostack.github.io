@@ -7,6 +7,7 @@ import { useToolEditorReturn } from "@/core/hooks/useToolContext";
 import { PageLayout } from "@/layout/PageLayout";
 import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
 import { IMPORT_HUB_SPECS } from "@/tools/character-editor/lib/agent/specs";
+import { CHARACTER_EDITOR_PATH } from "@/tools/character-editor/lib/library/setActions";
 
 interface ImportOption {
   title: string;
@@ -30,7 +31,7 @@ const IMPORT_OPTIONS: ImportOption[] = [
         />
       </svg>
     ),
-    href: "/tools/character-rom-editor/import/binary",
+    href: `${CHARACTER_EDITOR_PATH}/import/binary`,
     color: "cyan",
   },
   {
@@ -46,7 +47,7 @@ const IMPORT_OPTIONS: ImportOption[] = [
         />
       </svg>
     ),
-    href: "/tools/character-rom-editor/import/image",
+    href: `${CHARACTER_EDITOR_PATH}/import/image`,
     color: "pink",
   },
   {
@@ -57,7 +58,7 @@ const IMPORT_OPTIONS: ImportOption[] = [
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 6h16M12 6v14" />
       </svg>
     ),
-    href: "/tools/character-rom-editor/import/font",
+    href: `${CHARACTER_EDITOR_PATH}/import/font`,
     color: "amber",
   },
   {
@@ -68,7 +69,7 @@ const IMPORT_OPTIONS: ImportOption[] = [
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 5h16M4 9h12M4 13h8M4 17h4" />
       </svg>
     ),
-    href: "/tools/character-rom-editor/import/bdf",
+    href: `${CHARACTER_EDITOR_PATH}/import/bdf`,
     color: "amber",
   },
   {
@@ -84,7 +85,7 @@ const IMPORT_OPTIONS: ImportOption[] = [
         />
       </svg>
     ),
-    href: "/tools/character-rom-editor/import/psf",
+    href: `${CHARACTER_EDITOR_PATH}/import/psf`,
     color: "cyan",
   },
   {
@@ -100,7 +101,7 @@ const IMPORT_OPTIONS: ImportOption[] = [
         />
       </svg>
     ),
-    href: "/tools/character-rom-editor/import/text",
+    href: `${CHARACTER_EDITOR_PATH}/import/text`,
     color: "violet",
   },
 ];

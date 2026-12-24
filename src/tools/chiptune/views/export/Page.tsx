@@ -18,7 +18,7 @@ import { formatDuration } from "@/tools/chiptune/lib/library/listItem";
 import { QUALITY_LABELS, EXPORT_QUALITY } from "@/tools/chiptune/lib/playback/quality";
 import { fromSerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
 import { chiptuneStorage } from "@/tools/chiptune/lib/storage/storage";
-import { CHIPTUNE_BASE_PATH } from "@/tools/chiptune/lib/toolConfig";
+import { CHIPTUNE_BASE_PATH, editHref } from "@/tools/chiptune/lib/toolConfig";
 import type { Song } from "@/tools/chiptune/lib/types";
 import { useExportAgentTools } from "@/tools/chiptune/views/export/useExportAgentTools";
 import { formatFileSize } from "@/core/lib/utils/formatting";
@@ -178,7 +178,7 @@ export function Page() {
           ? "Render these songs to audio, or write out their notes for another program"
           : "Render this song to audio, or write out the notes for another program"
       }
-      backUrl={songIds.length === 1 ? `${CHIPTUNE_BASE_PATH}/edit/?id=${songIds[0]}` : `${CHIPTUNE_BASE_PATH}/`}
+      backUrl={songIds.length === 1 ? editHref(songIds[0]) : `${CHIPTUNE_BASE_PATH}/`}
       backText={songIds.length > 1 ? "Back to songs" : "Back to the studio"}
     >
       {displayedError ? (

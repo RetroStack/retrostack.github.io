@@ -10,7 +10,7 @@ import { PageLayout } from "@/layout/PageLayout";
 import { decodeShareUrl, decodeSongFile, SONG_FILE_EXTENSION } from "@/tools/chiptune/lib/export/songFile";
 import { saveImportedSong } from "@/tools/chiptune/lib/library/songActions";
 import type { ValidationIssue } from "@/tools/chiptune/lib/model/validate";
-import { CHIPTUNE_EDIT_PATH } from "@/tools/chiptune/lib/toolConfig";
+import { CHIPTUNE_BASE_PATH, editHref } from "@/tools/chiptune/lib/toolConfig";
 import type { Song } from "@/tools/chiptune/lib/types";
 import { useImportAgentTools } from "@/tools/chiptune/views/import/useImportAgentTools";
 import { TextInput } from "@/core/components/TextInput";
@@ -45,7 +45,7 @@ export function Page() {
     async (song: Song) => {
       const id = await saveImportedSong(song);
       toast.success("Song imported");
-      router.push(`${CHIPTUNE_EDIT_PATH}/?id=${id}`);
+      router.push(editHref(id));
     },
     [router, toast],
   );
@@ -105,7 +105,7 @@ export function Page() {
       title="Import Song"
       titleColor="amber"
       description={`Open a .${SONG_FILE_EXTENSION} file, or paste a share link`}
-      backUrl="/tools/chiptune-studio"
+      backUrl={CHIPTUNE_BASE_PATH}
       backText="Back to Songs"
     >
       <div className="flex flex-col gap-4 max-w-xl">

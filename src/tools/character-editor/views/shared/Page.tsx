@@ -17,7 +17,7 @@ import { CharacterPreviewGrid } from "@/tools/character-editor/components/charac
 import { decodeCharacterSet } from "@/tools/character-editor/lib/storage/sharing";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { buildSharedSet, type SharedSet } from "@/tools/character-editor/lib/library/newSets";
-import { editHref, saveUnderFreeName } from "@/tools/character-editor/lib/library/setActions";
+import { editHref, saveUnderFreeName, CHARACTER_EDITOR_PATH } from "@/tools/character-editor/lib/library/setActions";
 import { useSharedAgentTools } from "@/tools/character-editor/views/shared/useSharedAgentTools";
 import { TextInput } from "@/core/components/TextInput";
 import { errorMessage } from "@/core/lib/errors";
@@ -84,7 +84,7 @@ export function Page() {
       title="Shared Character Set"
       titleColor="amber"
       description="Preview this character set and save it to your library"
-      backUrl="/tools/character-rom-editor"
+      backUrl={CHARACTER_EDITOR_PATH}
       backText="Back to Library"
     >
       {content}
@@ -105,7 +105,7 @@ export function Page() {
     return layout(
       <div className="card-retro p-6 text-center max-w-xl">
         <p className="text-sm text-red-400 mb-4">{error || "Invalid share link"}</p>
-        <Button href="/tools/character-rom-editor" variant="cyan">
+        <Button href={CHARACTER_EDITOR_PATH} variant="cyan">
           Go to Library
         </Button>
       </div>,
@@ -175,7 +175,7 @@ export function Page() {
               <Button onClick={handleImport} disabled={importing} variant="cyan" className="flex-1">
                 {importing ? "Saving..." : "Save to Library"}
               </Button>
-              <Link href="/tools/character-rom-editor">
+              <Link href={CHARACTER_EDITOR_PATH}>
                 <Button variant="ghost">Cancel</Button>
               </Link>
             </div>

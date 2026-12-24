@@ -41,7 +41,7 @@ import {
   type IsPinnedFilterValue,
   type OriginFilterValue,
 } from "@/tools/character-editor/lib/library/filters";
-import { duplicateSet, editHref, exportHref } from "@/tools/character-editor/lib/library/setActions";
+import { duplicateSet, editHref, exportHref, CHARACTER_EDITOR_PATH } from "@/tools/character-editor/lib/library/setActions";
 import { useLibraryAgentTools } from "@/tools/character-editor/views/useLibraryAgentTools";
 import {
   CHARACTER_EDITOR_STORAGE_KEY_SORT_FIELD,
@@ -214,11 +214,11 @@ export function Page() {
   );
 
   const handleImport = useCallback(() => {
-    router.push("/tools/character-rom-editor/import");
+    router.push(`${CHARACTER_EDITOR_PATH}/import`);
   }, [router]);
 
   const handleCreate = useCallback(() => {
-    router.push("/tools/character-rom-editor/add");
+    router.push(`${CHARACTER_EDITOR_PATH}/add`);
   }, [router]);
 
   const handleExportSelected = useCallback(() => {
@@ -344,9 +344,9 @@ export function Page() {
       description="Design, edit, and export character sets for vintage computer systems"
       onTourStart={onboarding.start}
       showTourButton={onboarding.hasCompleted || onboarding.hasDismissed}
-      addButton={{ href: "/tools/character-rom-editor/add" }}
-      importButton={{ href: "/tools/character-rom-editor/import" }}
-      exportButton={{ href: "/tools/character-rom-editor/export-all" }}
+      addButton={{ href: `${CHARACTER_EDITOR_PATH}/add` }}
+      importButton={{ href: `${CHARACTER_EDITOR_PATH}/import` }}
+      exportButton={{ href: `${CHARACTER_EDITOR_PATH}/export-all` }}
       isOwnerMode={isOwnerMode}
       tourTooltip="Restart onboarding tour"
       addTooltip="Create a new character set from scratch"

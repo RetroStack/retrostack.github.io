@@ -13,15 +13,22 @@ import { setPendingFile } from "@/core/lib/rom/handoff";
 import type { UseBinaryLibraryResult } from "@/tools/binary-editor/hooks/useBinaryLibrary";
 import type { BinaryDocumentMetadata, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
 import { bytesToBase64 } from "@/tools/binary-editor/lib/utils/conversion";
+import { readFileArgument, type AgentFile, type FileArgument } from "@/core/agent/lib/files";
+import { AgentToolError } from "@/core/agent/lib/registry";
+import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
+import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
 
 export const BINARY_EDITOR_PATH = "/tools/binary-rom-editor";
+
+/** Where a document opens in the editor. */
+export const editHref = (id: string) => `${BINARY_EDITOR_PATH}/edit?id=${id}`;
 
 type LibraryLookup = Pick<UseBinaryLibraryResult, "isCharacterRom" | "getCharacterSetId">;
 
 /** Where Edit opens a document: a character ROM by its character set, anything else by its id. */
 export function editorHref(library: LibraryLookup, doc: SerializedBinaryDocument): string {
   const charSetId = library.isCharacterRom(doc) ? library.getCharacterSetId(doc) : null;
-  return charSetId ? `${BINARY_EDITOR_PATH}/edit?charSetId=${charSetId}` : `${BINARY_EDITOR_PATH}/edit?id=${doc.metadata.id}`;
+  return charSetId ? `${BINARY_EDITOR_PATH}/edit?charSetId=${charSetId}` : editHref(doc.metadata.id);
 }
 
 /** Where Open in Character Editor opens a character ROM; null for any other document. */
@@ -73,6 +80,28 @@ export function applyMetadataEdit(metadata: BinaryDocumentMetadata, edit: Metada
     isPinned: edit.isPinned ?? metadata.isPinned ?? false,
     updatedAt: Date.now(),
   };
+}
+
+/** A document's details with a partial edit laid over them, as Edit Metadata would save the result. */
+export function mergeDetails(metadata: BinaryDocumentMetadata, details: Partial<Omit<MetadataEdit, "isPinned">>, pinned?: boolean): BinaryDocumentMetadata {
+  return applyMetadataEdit(metadata, {
+    name: details.name ?? metadata.name,
+    description: details.description ?? metadata.description,
+    manufacturer: details.manufacturer ?? metadata.manufacturer,
+    system: details.system ?? metadata.system,
+    chip: details.chip ?? metadata.chip,
+    locale: details.locale ?? metadata.locale,
+    source: details.source ?? metadata.source,
+    tags: details.tags ?? metadata.tags,
+    isPinned: pinned ?? metadata.isPinned,
+  });
+}
+
+/** A file an agent gives, as bytes: refused when it is larger than the editor opens. */
+export async function readRomArgument(file: FileArgument): Promise<AgentFile> {
+  const read = await readFileArgument(file);
+  if (read.bytes.length > MAX_FILE_SIZE) throw new AgentToolError("invalid-input", `File too large. Maximum size is ${formatFileSize(MAX_FILE_SIZE)}.`);
+  return read;
 }
 
 /**

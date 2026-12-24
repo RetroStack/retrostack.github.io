@@ -7,13 +7,11 @@
 
 import { useLayoutEffect, useRef } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
-import { readFileArgument } from "@/core/agent/lib/files";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { binromGoToBinding } from "@/tools/binary-editor/lib/agent/navigation";
 import { COMPARE_SPECS } from "@/tools/binary-editor/lib/agent/specs";
 import { getDiffSummary, getRegionAtOffset, steppedRegionIndex, type DiffRegion, type DiffResult } from "@/tools/binary-editor/lib/diff/compare";
-import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
-import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
+import { readRomArgument } from "@/tools/binary-editor/lib/library/documentActions";
 
 export interface CompareFile {
   name: string;
@@ -48,9 +46,8 @@ export function useCompareAgentTools(state: CompareAgentState): void {
     latest.current = state;
   });
 
-  const loadFile = async (file: Parameters<typeof readFileArgument>[0]): Promise<CompareFile> => {
-    const { bytes, name } = await readFileArgument(file);
-    if (bytes.length > MAX_FILE_SIZE) throw new AgentToolError("invalid-input", `File too large. Maximum size is ${formatFileSize(MAX_FILE_SIZE)}.`);
+  const loadFile = async (file: Parameters<typeof readRomArgument>[0]): Promise<CompareFile> => {
+    const { bytes, name } = await readRomArgument(file);
     return { name, size: bytes.length, data: bytes };
   };
 

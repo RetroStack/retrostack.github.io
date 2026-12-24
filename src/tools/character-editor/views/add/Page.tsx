@@ -22,6 +22,7 @@ import { useAddAgentTools } from "@/tools/character-editor/views/add/useAddAgent
 import { getAnchorPositions, getAnchorPositionLabel } from "@/tools/character-editor/lib/presets";
 import { errorMessage } from "@/core/lib/errors";
 import { useMetadataFormState } from "@/core/hooks/useMetadataFormState";
+import { editHref } from "@/tools/character-editor/lib/library/setActions";
 
 type SourceMode = "copy" | "new";
 type WizardStep = 1 | 2 | 3 | 4;
@@ -166,7 +167,7 @@ export function Page() {
           ? buildNewSet(details, { mode: "copy", config, from: selectedSource, anchor })
           : buildNewSet(details, { mode: "new", config, characterCount });
       const id = await save(characterSet);
-      router.push(`/tools/character-rom-editor/edit?id=${id}`);
+      router.push(editHref(id));
     } catch (e) {
       setSaveError(errorMessage(e, "Failed to save character set"));
     } finally {

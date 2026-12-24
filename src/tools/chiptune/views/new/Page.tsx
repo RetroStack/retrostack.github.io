@@ -9,7 +9,7 @@ import { useToast } from "@/core/components/toast/useToast";
 import { PageLayout } from "@/layout/PageLayout";
 import { SONG_TEMPLATES, type SongTemplate } from "@/tools/chiptune/lib/content/templates";
 import { createSongFromTemplate } from "@/tools/chiptune/lib/library/songActions";
-import { CHIPTUNE_EDIT_PATH } from "@/tools/chiptune/lib/toolConfig";
+import { CHIPTUNE_BASE_PATH, editHref } from "@/tools/chiptune/lib/toolConfig";
 import { DEFAULT_NEW_SONG_BPM, useNewSongAgentTools } from "@/tools/chiptune/views/new/useNewSongAgentTools";
 import { TextInput } from "@/core/components/TextInput";
 
@@ -35,7 +35,7 @@ export function Page() {
       setIsCreating(true);
       try {
         const id = await createSongFromTemplate(template, name, bpm);
-        router.push(`${CHIPTUNE_EDIT_PATH}/?id=${id}`);
+        router.push(editHref(id));
       } catch (caught) {
         console.error("Failed to create song:", caught);
         toast.error("Could not create the song");
@@ -50,7 +50,7 @@ export function Page() {
       title="New Song"
       titleColor="amber"
       description="Pick a starting point — you can add or remove tracks at any time"
-      backUrl="/tools/chiptune-studio"
+      backUrl={CHIPTUNE_BASE_PATH}
       backText="Back to Songs"
     >
       <div className="flex flex-col gap-6 max-w-3xl">

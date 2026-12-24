@@ -52,6 +52,7 @@ import { ErrorIcon, CheckmarkStrokeIcon } from "@/core/components/icons/StatusIc
 import { useExportAgentTools } from "@/tools/binary-editor/views/export/useExportAgentTools";
 import { TextInput } from "@/core/components/TextInput";
 import { copyText } from "@/core/lib/clipboard";
+import { BINARY_EDITOR_PATH, editHref } from "@/tools/binary-editor/lib/library/documentActions";
 
 // Format icons and colors for visual consistency with ImportHubView
 interface FormatDisplay {
@@ -314,7 +315,7 @@ export function Page() {
       title="Export Binary Data"
       titleColor="amber"
       description={description}
-      backUrl={id ? `/tools/binary-rom-editor/edit?id=${id}` : "/tools/binary-rom-editor"}
+      backUrl={id ? editHref(id) : BINARY_EDITOR_PATH}
       backText={id ? "Back to Editor" : "Back to Library"}
     >
       {content}
@@ -337,7 +338,7 @@ export function Page() {
       <div className="flex flex-col items-center gap-4 py-16 text-center">
         <ErrorIcon className="w-16 h-16 text-red-400" />
         <h2 className="text-lg font-medium text-red-400">{error}</h2>
-        <Link href="/tools/binary-rom-editor" className="text-sm text-retro-cyan hover:text-retro-pink transition-colors">
+        <Link href={BINARY_EDITOR_PATH} className="text-sm text-retro-cyan hover:text-retro-pink transition-colors">
           Return to Library
         </Link>
       </div>,

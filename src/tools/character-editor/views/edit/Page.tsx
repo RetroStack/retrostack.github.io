@@ -442,7 +442,7 @@ export function Page() {
         // on to the id the set has now, since autosave and snapshots are
         // keyed on what the address says; this effect then runs again, and
         // the page stays on its spinner until it does.
-        router.replace(`/tools/character-rom-editor/edit?id=${loaded.metadata.id}`);
+        router.replace(editHref(loaded.metadata.id));
         return;
       } else {
         setCharacterSet(loaded);
@@ -970,7 +970,7 @@ export function Page() {
     snapshotCount: snapshots.snapshots.length,
     hasNotes: notes.hasNotes,
     handlers: {
-      new: () => leaveFor(`/tools/character-rom-editor/add?from=editor&editId=${id}`, "new"),
+      new: () => leaveFor(`${CHARACTER_EDITOR_PATH}/add?from=editor&editId=${id}`, "new"),
       save: handleSave,
       saveAs: openSaveAsDialog,
       duplicate: openDuplicateDialog,
@@ -1079,7 +1079,7 @@ export function Page() {
           label: "Import Set",
           tooltip: "Import a character set from file",
           icon: <ImportSetIcon className="w-4 h-4" />,
-          onClick: () => leaveFor(`/tools/character-rom-editor/import?from=editor&editId=${id}`, "import"),
+          onClick: () => leaveFor(`${CHARACTER_EDITOR_PATH}/import?from=editor&editId=${id}`, "import"),
           priority: 1,
         },
         {
@@ -1168,7 +1168,7 @@ export function Page() {
           </svg>
           <h2 className="text-lg font-medium text-red-400">{error}</h2>
           <Link
-            href="/tools/character-rom-editor"
+            href={CHARACTER_EDITOR_PATH}
             className="text-sm text-retro-cyan hover:text-retro-pink transition-colors"
           >
             Back to Library
@@ -1237,7 +1237,7 @@ export function Page() {
       isReadOnly={characterSet?.metadata.isBuiltIn}
       readOnlyLabel="Built-in"
       readOnlyTooltip="Built-in character sets are read-only. Use 'Save As' to create an editable copy."
-      backPath="/tools/character-rom-editor"
+      backPath={CHARACTER_EDITOR_PATH}
       showUnsavedWarning={true}
       unsavedWarningTitle={LEAVE_WARNING.title}
       unsavedWarningMessage={LEAVE_WARNING.message}

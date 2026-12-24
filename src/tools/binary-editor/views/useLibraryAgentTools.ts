@@ -11,7 +11,6 @@
 
 import { useLayoutEffect, useRef } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
-import { readFileArgument } from "@/core/agent/lib/files";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { deleteQuestion } from "@/core/agent/lib/confirmText";
@@ -21,7 +20,6 @@ import { binromGoToBinding } from "@/tools/binary-editor/lib/agent/navigation";
 import { decodedForEditor } from "@/tools/binary-editor/lib/agent/openFile";
 import { LIBRARY_SPECS } from "@/tools/binary-editor/lib/agent/specs";
 import {
-  applyMetadataEdit,
   BINARY_EDITOR_PATH,
   characterEditorHref,
   duplicateDocument,
@@ -29,6 +27,9 @@ import {
   exportHref,
   handOffFile,
   isQuotaError,
+  editHref,
+  mergeDetails,
+  readRomArgument,
 } from "@/tools/binary-editor/lib/library/documentActions";
 import {
   createEmptyFilterState,
@@ -39,9 +40,7 @@ import {
   type SortDirection,
   type SortField,
 } from "@/tools/binary-editor/lib/library/filters";
-import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
 import type { DocumentOrigin, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
-import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
 import { orNull, resolveByIdOrName } from "@/core/agent/lib/lookup";
 import { filtersTouched, listPage, pinnedFiltersFrom, setLibraryView } from "@/core/agent/lib/library";
 
@@ -221,17 +220,7 @@ export function useLibraryAgentTools(state: BinaryLibraryAgentState): void {
         // Rename changes the name alone, as the card's Rename does; anything more is Edit Metadata.
         const updated = renameOnly
           ? { ...metadata, name: details.name!.trim(), updatedAt: Date.now() }
-          : applyMetadataEdit(metadata, {
-              name: details.name ?? metadata.name,
-              description: details.description ?? metadata.description,
-              manufacturer: details.manufacturer ?? metadata.manufacturer,
-              system: details.system ?? metadata.system,
-              chip: details.chip ?? metadata.chip,
-              locale: details.locale ?? metadata.locale,
-              source: details.source ?? metadata.source,
-              tags: details.tags ?? metadata.tags,
-              isPinned: pinned ?? metadata.isPinned,
-            });
+          : mergeDetails(metadata, details, pinned);
         await library.updateMetadata(metadata.id, updated);
         toast.success(renameOnly ? "Document renamed" : "Document updated");
         return describe({ ...doc, metadata: updated });
@@ -242,7 +231,7 @@ export function useLibraryAgentTools(state: BinaryLibraryAgentState): void {
         const newId = await duplicateDocument(library, doc.metadata.id, name);
         if (!newId) throw new AgentToolError("not-found", `"${doc.metadata.name}" could not be read.`);
         toast.success("Document duplicated");
-        return open === false ? { id: newId } : navigateAfterCall(push, `${BINARY_EDITOR_PATH}/edit?id=${newId}`, { id: newId });
+        return open === false ? { id: newId } : navigateAfterCall(push, editHref(newId), { id: newId });
       },
       binrom_delete_documents: {
         run: async ({ ids }) => {
@@ -264,8 +253,7 @@ export function useLibraryAgentTools(state: BinaryLibraryAgentState): void {
         confirmation: ({ ids }) => deleteQuestion(ids.map((ref) => findOrNull(ref)?.metadata.name ?? ref), "documents", "removed from this browser, and undo cannot bring them back."),
       },
       binrom_open_file: async ({ file }) => {
-        const { bytes: given, name } = await readFileArgument(file);
-        if (given.length > MAX_FILE_SIZE) throw new AgentToolError("invalid-input", `File too large. Maximum size is ${formatFileSize(MAX_FILE_SIZE)}.`);
+        const { bytes: given, name } = await readRomArgument(file);
         const { bytes, decodedFrom } = decodedForEditor(given, name);
         try {
           handOffFile(bytes, name);

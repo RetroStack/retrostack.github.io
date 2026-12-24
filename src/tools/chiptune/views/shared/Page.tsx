@@ -13,7 +13,7 @@ import { formatChips, formatDuration } from "@/tools/chiptune/lib/library/listIt
 import { resolveSongEndRow } from "@/tools/chiptune/lib/model/arrangement";
 import { rowsToSeconds } from "@/tools/chiptune/lib/model/position";
 import { chipsKeyFor, toSerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
-import { CHIPTUNE_BASE_PATH, CHIPTUNE_EDIT_PATH } from "@/tools/chiptune/lib/toolConfig";
+import { CHIPTUNE_BASE_PATH, editHref } from "@/tools/chiptune/lib/toolConfig";
 import type { Song } from "@/tools/chiptune/lib/types";
 import { useSharedSongAgentTools } from "@/tools/chiptune/views/shared/useSharedSongAgentTools";
 import { useShareFragment } from "@/core/hooks/useShareFragment";
@@ -51,7 +51,7 @@ export function Page() {
     try {
       const id = await saveImportedSong(song);
       toast.success("Song added to your library");
-      router.push(`${CHIPTUNE_EDIT_PATH}/?id=${id}`);
+      router.push(editHref(id));
     } catch (caught) {
       console.error("Failed to save shared song:", caught);
       toast.error("Could not save that song");

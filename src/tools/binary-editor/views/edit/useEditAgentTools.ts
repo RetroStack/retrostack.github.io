@@ -10,7 +10,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { useAgentLeaveGuard } from "@/core/agent/hooks/useAgentLeaveGuard";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
-import { fileOutput, readFileArgument } from "@/core/agent/lib/files";
+import { fileOutput } from "@/core/agent/lib/files";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { deleteQuestion, quotedNames } from "@/core/agent/lib/confirmText";
 import { AgentToolError } from "@/core/agent/lib/registry";
@@ -24,14 +24,14 @@ import { binromRemoveBookmarks, EDIT_SPECS, MAX_READ_BYTES } from "@/tools/binar
 import { binromGoToBinding } from "@/tools/binary-editor/lib/agent/navigation";
 import { decodedForEditor } from "@/tools/binary-editor/lib/agent/openFile";
 import { calculateAllChecksums } from "@/tools/binary-editor/lib/analysis/checksum";
-import { applyMetadataEdit, BINARY_EDITOR_PATH } from "@/tools/binary-editor/lib/library/documentActions";
+import { BINARY_EDITOR_PATH, editHref, mergeDetails, readRomArgument } from "@/tools/binary-editor/lib/library/documentActions";
 import { shareLink } from "@/tools/binary-editor/lib/storage/sharing";
 import { detectCharacterRomRegions, PANEL_DETECTION_OPTIONS } from "@/tools/binary-editor/lib/analysis/characterRom";
 import type { BinaryDocumentMetadata, ByteSelection, DataInspectorValues } from "@/tools/binary-editor/lib/types";
 import { bytesFromClipboardText, hexForClipboard } from "@/tools/binary-editor/lib/utils/clipboard";
 import { navigateToCharacterEditor } from "@/tools/binary-editor/lib/utils/crossNavigation";
 import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
-import { MAX_FILE_SIZE, SESSION_TRANSFER_LIMIT } from "@/tools/binary-editor/lib/storage/keys";
+import { SESSION_TRANSFER_LIMIT } from "@/tools/binary-editor/lib/storage/keys";
 import { orNull, resolveByIdOrName, watchForNewEntry } from "@/core/agent/lib/lookup";
 
 export interface EditAgentState {
@@ -375,24 +375,14 @@ export function useEditAgentTools(state: EditAgentState): void {
         editor();
         const id = await latest.current.actions.saveAs(name, description);
         if (!id) return failed("save the document");
-        return navigateAfterCall(latest.current.push, `${BINARY_EDITOR_PATH}/edit?id=${id}`, { id, name });
+        return navigateAfterCall(latest.current.push, editHref(id), { id, name });
       },
       binrom_update_document: async ({ id, pinned, ...details }) => {
         const document = openDocument(id);
         if (document.metadata.isBuiltIn) throw new AgentToolError("conflict", `"${document.name}" is built in; save a copy (binrom_save_document_as) to change it.`);
         if (details.name !== undefined && !details.name.trim()) throw new AgentToolError("invalid-input", "A document needs a name.");
         const { metadata } = document;
-        const updated = applyMetadataEdit(metadata, {
-          name: details.name ?? metadata.name,
-          description: details.description ?? metadata.description,
-          manufacturer: details.manufacturer ?? metadata.manufacturer,
-          system: details.system ?? metadata.system,
-          chip: details.chip ?? metadata.chip,
-          locale: details.locale ?? metadata.locale,
-          source: details.source ?? metadata.source,
-          tags: details.tags ?? metadata.tags,
-          isPinned: pinned ?? metadata.isPinned,
-        });
+        const updated = mergeDetails(metadata, details, pinned);
         await latest.current.actions.saveMetadata(updated);
         const { name, description, manufacturer, system, chip, locale, source, tags, isPinned } = updated;
         return { id: metadata.id, name, description, manufacturer, system, chip, locale, source, tags, pinned: isPinned === true };
@@ -401,7 +391,7 @@ export function useEditAgentTools(state: EditAgentState): void {
         openDocument(id);
         const newId = await latest.current.actions.duplicate(name);
         if (!newId) return failed("duplicate the document");
-        return open === false ? { id: newId } : navigateAfterCall(latest.current.push, `${BINARY_EDITOR_PATH}/edit?id=${newId}`, { id: newId });
+        return open === false ? { id: newId } : navigateAfterCall(latest.current.push, editHref(newId), { id: newId });
       },
       binrom_delete_documents: {
         run: async ({ ids }) => {
@@ -534,8 +524,7 @@ export function useEditAgentTools(state: EditAgentState): void {
       binrom_load_file: {
         run: async ({ file }, ctx) => {
           editor();
-          const { bytes, name } = await readFileArgument(file);
-          if (bytes.length > MAX_FILE_SIZE) throw new AgentToolError("invalid-input", `File too large. Maximum size is ${formatFileSize(MAX_FILE_SIZE)}.`);
+          const { bytes, name } = await readRomArgument(file);
           // The question was asked, or skipped, before the file was read; changes made since must not be lost unasked.
           if (latest.current.editor.isDirty && !askedForChanges.current) throw new AgentToolError("conflict", "The document changed while the file was read; call again to be asked about the changes.");
           // What Open File would refuse to decode, said before the document is replaced.

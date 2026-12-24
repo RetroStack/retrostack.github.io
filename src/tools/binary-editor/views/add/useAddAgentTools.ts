@@ -12,7 +12,7 @@ import { AgentToolError } from "@/core/agent/lib/registry";
 import type { UseBinaryLibraryResult } from "@/tools/binary-editor/hooks/useBinaryLibrary";
 import { binromGoToBinding } from "@/tools/binary-editor/lib/agent/navigation";
 import { ADD_SPECS } from "@/tools/binary-editor/lib/agent/specs";
-import { BINARY_EDITOR_PATH } from "@/tools/binary-editor/lib/library/documentActions";
+import { editHref } from "@/tools/binary-editor/lib/library/documentActions";
 import { copySources, createdDocument, filledBytes } from "@/tools/binary-editor/lib/library/newDocuments";
 import { resolveByIdOrName } from "@/core/agent/lib/lookup";
 
@@ -71,7 +71,7 @@ export function useAddAgentTools(state: AddAgentState): void {
         }
         const doc = createdDocument({ name, ...details }, data);
         await library.save(doc);
-        return navigateAfterCall(push, `${BINARY_EDITOR_PATH}/edit?id=${doc.id}`, { id: doc.id, name: doc.name, size: data.length });
+        return navigateAfterCall(push, editHref(doc.id), { id: doc.id, name: doc.name, size: data.length });
       },
       binrom_go_to: (input) => binromGoToBinding(latest.current.push)(input),
     },

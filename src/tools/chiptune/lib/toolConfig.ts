@@ -25,6 +25,9 @@ import {
 export const CHIPTUNE_BASE_PATH = "/tools/chiptune-studio";
 export const CHIPTUNE_EDIT_PATH = `${CHIPTUNE_BASE_PATH}/edit`;
 
+/** Where a song opens in the editor. */
+export const editHref = (id: string) => `${CHIPTUNE_EDIT_PATH}/?id=${id}`;
+
 export const chiptuneToolConfig: ToolConfig = {
   id: "chiptune",
   displayName: "Chiptune Studio",

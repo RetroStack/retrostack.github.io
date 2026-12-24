@@ -23,7 +23,7 @@ import {
   type ImportErrorInfo,
   type ImportResult,
 } from "@/tools/binary-editor/lib/import/formats";
-import { saveFailureMessage } from "@/tools/binary-editor/lib/library/documentActions";
+import { saveFailureMessage, BINARY_EDITOR_PATH } from "@/tools/binary-editor/lib/library/documentActions";
 import { importedDocument, importedName } from "@/tools/binary-editor/lib/library/newDocuments";
 import { indexedDBDocumentStorage } from "@/tools/binary-editor/lib/storage/storage";
 import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
@@ -249,7 +249,7 @@ export function Page() {
                   <Button variant="ghost" onClick={handleReset}>
                     Import Another
                   </Button>
-                  <Button variant="cyan" onClick={() => router.push("/tools/binary-rom-editor")}>
+                  <Button variant="cyan" onClick={() => router.push(BINARY_EDITOR_PATH)}>
                     Go to Library
                   </Button>
                 </div>

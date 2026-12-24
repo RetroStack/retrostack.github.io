@@ -30,7 +30,7 @@ import {
   CHIPTUNE_STORAGE_KEY_SORT_DIRECTION,
   CHIPTUNE_STORAGE_KEY_SORT_FIELD,
 } from "@/tools/chiptune/lib/storage/keys";
-import { CHIPTUNE_BASE_PATH, CHIPTUNE_EDIT_PATH } from "@/tools/chiptune/lib/toolConfig";
+import { CHIPTUNE_BASE_PATH, editHref } from "@/tools/chiptune/lib/toolConfig";
 import type { SongMetadata } from "@/tools/chiptune/lib/types";
 import { useLibraryAgentTools } from "@/tools/chiptune/views/useLibraryAgentTools";
 
@@ -89,7 +89,7 @@ export function Page() {
       const song = await getById(id);
       return song ? saveAs(song, `${song.metadata.name} (Copy)`) : null;
     },
-    onDuplicated: (newId) => router.push(`${CHIPTUNE_EDIT_PATH}/?id=${newId}`),
+    onDuplicated: (newId) => router.push(editHref(newId)),
     isSelectable: (song) => !song.isBuiltIn,
   });
 
@@ -101,7 +101,7 @@ export function Page() {
 
   const handleEdit = useCallback(
     (id: string) => {
-      router.push(`${CHIPTUNE_EDIT_PATH}/?id=${id}`);
+      router.push(editHref(id));
     },
     [router],
   );

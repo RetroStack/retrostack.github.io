@@ -2747,3 +2747,10 @@ Landed early, as the part needed before Phase 2:
 - Recovering unsaved changes: the prompt says "Last edited" with the
   time in both editors. The Character ROM Editor said "Last saved",
   of work that was not.
+- Where a document opens is written once per tool. The binary,
+  character and chiptune views wrote their own routes out as
+  literals beside the helpers and constants that already said them;
+  they use `editHref` and the tool's path constant, and a test holds
+  them to it. The binary editor's agent tools share one size check
+  for a file they are given and one way of laying new details over
+  a document's.

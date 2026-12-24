@@ -32,6 +32,7 @@ import { useToast } from "@/core/components/toast/useToast";
 import { downloadText } from "@/core/lib/downloadFile";
 import { exportAllFile } from "@/tools/character-editor/lib/exports/exportAll";
 import { useExportAllAgentTools } from "@/tools/character-editor/views/export-all/useExportAllAgentTools";
+import { CHARACTER_EDITOR_PATH } from "@/tools/character-editor/lib/library/setActions";
 
 /**
  * Export format for JSON file
@@ -238,7 +239,7 @@ export function Page() {
           {/* Header */}
           <div className="flex-shrink-0">
             <Link
-              href="/tools/character-rom-editor"
+              href={CHARACTER_EDITOR_PATH}
               className="text-xs text-gray-400 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
             >
               <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">

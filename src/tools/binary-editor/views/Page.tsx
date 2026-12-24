@@ -30,7 +30,16 @@ import { MAX_FILE_SIZE, SESSION_TRANSFER_LIMIT } from "@/tools/binary-editor/lib
 import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
 import { bytesForEditor, undecodedFileMessage } from "@/tools/binary-editor/lib/import/openFile";
 import { readFileAsBytes } from "@/tools/binary-editor/lib/utils/conversion";
-import { characterEditorHref, duplicateDocument, editorHref, exportHref, handOffFile, isQuotaError } from "@/tools/binary-editor/lib/library/documentActions";
+import {
+  characterEditorHref,
+  duplicateDocument,
+  editorHref,
+  exportHref,
+  handOffFile,
+  isQuotaError,
+  BINARY_EDITOR_PATH,
+  editHref,
+} from "@/tools/binary-editor/lib/library/documentActions";
 import { MetadataEditModal } from "@/tools/binary-editor/components/modals/MetadataEditModal";
 import { ChipIcon } from "@/core/components/icons/UIIcons";
 import { UploadFileIcon } from "@/core/components/icons/FileIcons";
@@ -94,7 +103,7 @@ export function Page() {
     itemLabel: "document",
     // Works for both binary docs and character ROMs
     duplicateItem: (id) => duplicateDocument(library, id),
-    onDuplicated: (newId) => router.push(`/tools/binary-rom-editor/edit?id=${newId}`),
+    onDuplicated: (newId) => router.push(editHref(newId)),
     // Character sets listed as ROMs cannot be selected, so "all" does not count them.
     isSelectable: (doc) => !isCharacterRomDocument(doc),
     messages: { metadataSaved: "Document updated", metadataFailed: "Failed to update document" },
@@ -138,7 +147,7 @@ export function Page() {
         handOffFile(bytes, file.name);
 
         // Navigate to editor
-        router.push("/tools/binary-rom-editor/edit");
+        router.push(`${BINARY_EDITOR_PATH}/edit`);
       } catch (error) {
         console.error("Failed to read file:", error);
 
@@ -184,12 +193,12 @@ export function Page() {
 
   // Handle create new document
   const handleCreate = useCallback(() => {
-    router.push("/tools/binary-rom-editor/add");
+    router.push(`${BINARY_EDITOR_PATH}/add`);
   }, [router]);
 
   // Handle import
   const handleImport = useCallback(() => {
-    router.push("/tools/binary-rom-editor/import");
+    router.push(`${BINARY_EDITOR_PATH}/import`);
   }, [router]);
 
   // Handle export document
@@ -204,7 +213,7 @@ export function Page() {
   const handleOpen = useCallback(
     (id: string) => {
       const doc = library.documents.find((d) => d.metadata.id === id);
-      router.push(doc ? editorHref(library, doc) : `/tools/binary-rom-editor/edit?id=${id}`);
+      router.push(doc ? editorHref(library, doc) : editHref(id));
     },
     [router, library],
   );
@@ -287,7 +296,7 @@ export function Page() {
       showTourButton={true}
       addButton={{ onClick: handleCreate }}
       importButton={{ onClick: handleImport }}
-      exportButton={{ href: "/tools/binary-rom-editor/export-all" }}
+      exportButton={{ href: `${BINARY_EDITOR_PATH}/export-all` }}
       isOwnerMode={isOwnerMode}
       tourTooltip="Take a tour of the Binary ROM Editor"
       addTooltip="Create a new empty document"

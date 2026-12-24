@@ -12,7 +12,7 @@ import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { binromGoToBinding } from "@/tools/binary-editor/lib/agent/navigation";
 import { SHARED_SPECS } from "@/tools/binary-editor/lib/agent/specs";
-import { BINARY_EDITOR_PATH } from "@/tools/binary-editor/lib/library/documentActions";
+import { editHref } from "@/tools/binary-editor/lib/library/documentActions";
 import { hexDumpLines, sharedChecksum, sharedDocument } from "@/tools/binary-editor/lib/library/newDocuments";
 import type { SharedBinaryData } from "@/tools/binary-editor/lib/storage/sharing";
 import type { BinaryDocument } from "@/tools/binary-editor/lib/types";
@@ -56,7 +56,7 @@ export function useSharedAgentTools(state: SharedAgentState): void {
         const doc = sharedDocument(shared());
         await latest.current.save(doc);
         latest.current.toast("Saved to library");
-        return navigateAfterCall(latest.current.push, `${BINARY_EDITOR_PATH}/edit?id=${doc.id}`, { id: doc.id, name: doc.name });
+        return navigateAfterCall(latest.current.push, editHref(doc.id), { id: doc.id, name: doc.name });
       },
       binrom_export_shared: async ({ download }) => {
         const { name, data } = shared();
