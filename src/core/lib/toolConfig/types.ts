@@ -27,8 +27,6 @@ export interface ToolDatabaseHandlers {
 export interface ToolStorageConfig {
   /** localStorage key for tips overlay preferences */
   tipsOverlay: string;
-  /** localStorage key for auto-save data */
-  autosave: string;
   /** localStorage key for onboarding tour state */
   onboarding: string;
 }

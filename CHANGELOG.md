@@ -2987,3 +2987,8 @@ Landed early, as the part needed before Phase 2:
   filters in a state of its own and rebuilt the filter object on every
   render; the binary library kept the object and a hand-written setter
   per field. Both keep it in `useLibraryFilterState`.
+- Storage keys: the three localStorage stores wrote their keys out by
+  hand; they build them with `createStorageKey`, to the same strings.
+  The editor-to-editor hand-off key sits with the other shared keys in
+  `core/lib/storage/keys.ts`, unchanged. `ToolConfig.storage.autosave`,
+  which nothing read, is gone.

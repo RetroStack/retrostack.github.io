@@ -11,7 +11,6 @@ import type { ToolConfig } from "@/core/lib/toolConfig/types";
 import {
   BINARY_EDITOR_STORAGE_KEY_TIPS_OVERLAY,
   BINARY_EDITOR_STORAGE_KEY_ONBOARDING,
-  BINARY_EDITOR_STORAGE_KEY_AUTOSAVE,
 } from "@/tools/binary-editor/lib/storage/keys";
 import {
   onDatabaseCorruption,
@@ -35,7 +34,6 @@ export const binaryEditorConfig: ToolConfig = {
   },
   storage: {
     tipsOverlay: BINARY_EDITOR_STORAGE_KEY_TIPS_OVERLAY,
-    autosave: BINARY_EDITOR_STORAGE_KEY_AUTOSAVE,
     onboarding: BINARY_EDITOR_STORAGE_KEY_ONBOARDING,
   },
   databaseHandlers: {

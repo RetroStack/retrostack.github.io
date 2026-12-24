@@ -42,3 +42,13 @@ export const ROM_HANDOFF_SESSION_KEY_PENDING_FILE = "binary-editor-pending-file"
 
 /** File name accompanying ROM_HANDOFF_SESSION_KEY_PENDING_FILE */
 export const ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME = "binary-editor-pending-filename";
+
+/**
+ * A character-ROM region handed from the binary editor to the character
+ * editor (see core/lib/rom/handoff).
+ *
+ * Unprefixed and unchanged from when it lived in the binary editor's keys
+ * module: renaming it would strand a hand-off written by a tab that loaded
+ * before a deploy.
+ */
+export const CHARACTER_EDITOR_HANDOFF_KEY = "binary-editor-to-char-editor";

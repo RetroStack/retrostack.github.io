@@ -490,7 +490,7 @@ describe("ToolPageWrapper", () => {
       displayName: "Test Tool",
       resetEffects: ["Delete all the widgets"],
       navigation: { basePath: "/tools/test", editPath: "/tools/test/edit" },
-      storage: { tipsOverlay: "t", autosave: "a", onboarding: "o" },
+      storage: { tipsOverlay: "t", onboarding: "o" },
       databaseHandlers: {
         onDatabaseCorruption: () => () => {},
         getDatabaseCorruptionState: () => ({

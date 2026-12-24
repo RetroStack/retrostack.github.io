@@ -15,6 +15,7 @@
 import type { SnapshotBase, ISnapshotStorageBase } from "./snapshotInterfaces";
 import type { IKeyValueStorage } from "./interfaces";
 import { createLocalStorageWrapper } from "./interfaces";
+import { createStorageKey } from "./keyGenerator";
 import { readStoredJson } from "@/core/lib/storage/storedJson";
 import { DEFAULT_MAX_SNAPSHOTS } from "./snapshotUtils";
 
@@ -86,11 +87,11 @@ export class LocalStorageSnapshotStorage<TSnapshot extends SnapshotBase>
   // ===========================================================================
 
   private getIndexKey(): string {
-    return `retrostack-${this.config.toolName}-ls-snapshot-index`;
+    return createStorageKey(this.config.toolName, "ls-snapshot-index");
   }
 
   private getSnapshotKey(id: string): string {
-    return `retrostack-${this.config.toolName}-ls-snapshot-${id}`;
+    return createStorageKey(this.config.toolName, `ls-snapshot-${id}`);
   }
 
   // ===========================================================================

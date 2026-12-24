@@ -14,6 +14,7 @@ import { decodeStoredBytes } from "./storedBytes";
 import type { IBinaryDocumentStorage } from "./interfaces";
 import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
 import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
+import { createStorageKey } from "@/core/lib/storage/keyGenerator";
 import { readStoredJson } from "@/core/lib/storage/storedJson";
 import { newId } from "@/core/lib/id";
 
@@ -57,11 +58,11 @@ export class LocalStorageBinaryDocumentStorage implements IBinaryDocumentStorage
   // ===========================================================================
 
   private getIndexKey(): string {
-    return `retrostack-${TOOL_NAME}-ls-index`;
+    return createStorageKey(TOOL_NAME, "ls-index");
   }
 
   private getEntityKey(id: string): string {
-    return `retrostack-${TOOL_NAME}-ls-entity-${id}`;
+    return createStorageKey(TOOL_NAME, `ls-entity-${id}`);
   }
 
   // ===========================================================================

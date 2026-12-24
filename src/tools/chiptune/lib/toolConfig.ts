@@ -11,7 +11,6 @@
 
 import type { ToolConfig } from "@/core/lib/toolConfig/types";
 import {
-  CHIPTUNE_STORAGE_KEY_AUTOSAVE,
   CHIPTUNE_STORAGE_KEY_ONBOARDING,
   CHIPTUNE_STORAGE_KEY_TIPS_OVERLAY,
 } from "@/tools/chiptune/lib/storage/keys";
@@ -42,7 +41,6 @@ export const chiptuneToolConfig: ToolConfig = {
   },
   storage: {
     tipsOverlay: CHIPTUNE_STORAGE_KEY_TIPS_OVERLAY,
-    autosave: CHIPTUNE_STORAGE_KEY_AUTOSAVE,
     onboarding: CHIPTUNE_STORAGE_KEY_ONBOARDING,
   },
   databaseHandlers: {

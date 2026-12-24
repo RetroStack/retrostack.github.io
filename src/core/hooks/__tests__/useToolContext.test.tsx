@@ -24,7 +24,6 @@ const testConfig: ToolConfig = {
   navigation: { basePath: "/tools/test", editPath: "/tools/test/edit" },
   storage: {
     tipsOverlay: "retrostack-test-tips",
-    autosave: "retrostack-test-autosave",
     onboarding: "retrostack-test-onboarding",
   },
   databaseHandlers: {

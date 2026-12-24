@@ -15,6 +15,7 @@
 import type { IEntityStorageExtended } from "./entityStorageInterface";
 import type { IKeyValueStorage } from "./interfaces";
 import { createLocalStorageWrapper } from "./interfaces";
+import { createStorageKey } from "./keyGenerator";
 import { readStoredJson } from "@/core/lib/storage/storedJson";
 import { newId } from "@/core/lib/id";
 
@@ -107,11 +108,11 @@ export class LocalStorageEntityStorage<TEntity>
   // ===========================================================================
 
   private getIndexKey(): string {
-    return `retrostack-${this.config.toolName}-ls-index`;
+    return createStorageKey(this.config.toolName, "ls-index");
   }
 
   private getEntityKey(id: string): string {
-    return `retrostack-${this.config.toolName}-ls-entity-${id}`;
+    return createStorageKey(this.config.toolName, `ls-entity-${id}`);
   }
 
   // ===========================================================================

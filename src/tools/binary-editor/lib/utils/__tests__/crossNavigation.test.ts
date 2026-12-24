@@ -6,10 +6,10 @@
 
 import { navigateToCharacterEditor } from "../crossNavigation";
 import {
-  CHARACTER_EDITOR_HANDOFF_KEY,
   getCharacterEditorNavData,
   getNavDataBytes,
 } from "@/core/lib/rom/handoff";
+import { CHARACTER_EDITOR_HANDOFF_KEY } from "@/core/lib/storage/keys";
 import type { CharacterRomRegion } from "../../analysis/characterRom";
 import { SESSION_TRANSFER_LIMIT } from "@/tools/binary-editor/lib/storage/keys";
 

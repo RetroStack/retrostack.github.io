@@ -28,6 +28,7 @@ import {
   ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
   ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
 } from "@/core/lib/storage/keys";
+import { CHARACTER_EDITOR_HANDOFF_KEY } from "@/core/lib/storage/keys";
 
 /**
  * A ROM staged for the binary editor's edit page
@@ -66,15 +67,6 @@ export function takePendingFile(): PendingFile | null {
     return null;
   }
 }
-
-/**
- * sessionStorage key the handoff travels under.
- *
- * Unprefixed and unchanged from when this lived in the binary editor's keys
- * module: renaming it would strand any handoff written by a tab that loaded
- * before a deploy.
- */
-export const CHARACTER_EDITOR_HANDOFF_KEY = "binary-editor-to-char-editor";
 
 /**
  * A character-ROM region in transit between the two editors
