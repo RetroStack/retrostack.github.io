@@ -27,11 +27,8 @@ async function getDatabase(): Promise<IDBDatabase | null> {
   if (!db) {
     return null;
   }
-  // Verify the snapshots store exists
-  if (!db.objectStoreNames.contains(SNAPSHOTS_STORE)) {
-    console.warn("Snapshots store not found in database. Please refresh the page to trigger database migration.");
-    return null;
-  }
+  // A database without the store has been reported by getSharedDatabase.
+  if (!db.objectStoreNames.contains(SNAPSHOTS_STORE)) return null;
   return db;
 }
 

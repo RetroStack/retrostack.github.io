@@ -207,3 +207,33 @@ describe("resetDatabase", () => {
     expect(names).not.toContain(SHARED_DB_CONFIG.name);
   });
 });
+
+/*
+ * A database at the current version without the snapshots store was reported
+ * twice on every snapshot call: an error from the database getter, and a
+ * warning from the snapshot module that advised a refresh "to trigger database
+ * migration". No migration runs for a database already at the current version.
+ */
+describe("a database without the snapshots store", () => {
+  it("is reported once for the session, and without advice that cannot work", async () => {
+    const stranded = await openRaw(SHARED_DB_CONFIG.version, (upgrading) => {
+      upgrading.createObjectStore(CHARACTER_EDITOR_STORES.main, { keyPath: "metadata.id" });
+    });
+    stranded.close();
+    const { getSharedDatabase } = await freshStorage();
+    const { indexedDBSnapshotStorage } = await import("@/tools/character-editor/lib/storage/snapshots");
+    const error = jest.mocked(console.error);
+    const warn = jest.mocked(console.warn);
+    error.mockClear();
+    warn.mockClear();
+
+    await getSharedDatabase();
+    await getSharedDatabase();
+    expect(await indexedDBSnapshotStorage.getForEntity("set-a")).toEqual([]);
+    expect(await indexedDBSnapshotStorage.getForEntity("set-b")).toEqual([]);
+
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(`[character-editor] the database has no "${CHARACTER_EDITOR_STORES.snapshots}" store, so snapshots cannot be read or saved`);
+    expect(warn).not.toHaveBeenCalled();
+  });
+});

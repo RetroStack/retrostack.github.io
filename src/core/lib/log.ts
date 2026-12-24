@@ -22,6 +22,10 @@
  * `error` and `warn` always print. Pass what was caught as a further argument
  * rather than folding it into the message, so the console keeps its stack.
  *
+ * `errorOnce` and `warnOnce` are for what holds for the whole session, a store
+ * the database lacks or a browser with no database, where every call would
+ * report the same thing: the first line for a key prints and the rest do not.
+ *
  * Worker bundles import this, so it reads `globalThis.location` and never
  * `window` or `document`. In a worker that location is the worker script's
  * address, not the page's, so `?debug` on the page does not switch on a
@@ -37,6 +41,10 @@ export interface Logger {
   warn(message: string, ...details: unknown[]): void;
   /** Tracing. Printed only while `isDebugEnabled(scope)`. */
   debug(message: string, ...details: unknown[]): void;
+  /** As `error`, the first time this logger meets `key` and not again. */
+  errorOnce(key: string, message: string, ...details: unknown[]): void;
+  /** As `warn`, the first time this logger meets `key` and not again. */
+  warnOnce(key: string, message: string, ...details: unknown[]): void;
 }
 
 /**
@@ -54,11 +62,25 @@ export function isDebugEnabled(scope: string): boolean {
 /** A logger whose lines open with `[scope]`. */
 export function createLogger(scope: string): Logger {
   const prefix = `[${scope}]`;
+  const said = new Set<string>();
+  /** Whether this is the first line of its level for the key. */
+  const first = (level: "error" | "warn", key: string) => {
+    const entry = `${level}:${key}`;
+    if (said.has(entry)) return false;
+    said.add(entry);
+    return true;
+  };
   return {
     error: (message, ...details) => console.error(`${prefix} ${message}`, ...details),
     warn: (message, ...details) => console.warn(`${prefix} ${message}`, ...details),
     debug: (message, ...details) => {
       if (isDebugEnabled(scope)) console.debug(`${prefix} ${message}`, ...details);
+    },
+    errorOnce: (key, message, ...details) => {
+      if (first("error", key)) console.error(`${prefix} ${message}`, ...details);
+    },
+    warnOnce: (key, message, ...details) => {
+      if (first("warn", key)) console.warn(`${prefix} ${message}`, ...details);
     },
   };
 }

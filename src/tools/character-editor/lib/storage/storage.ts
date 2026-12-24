@@ -30,6 +30,9 @@ import {
 } from "@/core/lib/storage/corruption";
 import { errorMessage } from "@/core/lib/errors";
 import { newId } from "@/core/lib/id";
+import { createLogger } from "@/core/lib/log";
+
+const log = createLogger("character-editor");
 
 /*
  * Corruption state and notifications come from the shared database opener's
@@ -593,10 +596,8 @@ export async function getSharedDatabase(): Promise<IDBDatabase | null> {
   // Creating a missing store is the upgrade handler's job, and it now does it
   // for every store on every version bump. Nothing here needs to delete data.
   if (db && !db.objectStoreNames.contains(CHARACTER_EDITOR_SNAPSHOTS_STORE)) {
-    console.error(
-      `Database is missing the ${CHARACTER_EDITOR_SNAPSHOTS_STORE} store. ` +
-        "Snapshot operations will fail until the schema is upgraded."
-    );
+    // Said once, and here only: every snapshot call comes through.
+    log.errorOnce("snapshots-store-missing", `the database has no "${CHARACTER_EDITOR_SNAPSHOTS_STORE}" store, so snapshots cannot be read or saved`);
   }
 
   return db;

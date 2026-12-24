@@ -20,6 +20,9 @@ import { openSharedDatabase } from "./database";
 import { promisifyRequest, promisifyTransaction } from "./idb";
 import type { ISnapshotStorageBase, SnapshotBase } from "./snapshotInterfaces";
 import { DEFAULT_MAX_SNAPSHOTS, getCapacityErrorMessage, sortSnapshotsByDate } from "./snapshotUtils";
+import { createLogger } from "@/core/lib/log";
+
+const log = createLogger("storage");
 
 interface SnapshotStorageConfig<T extends SnapshotBase> {
   /** The id of the entity a snapshot belongs to. */
@@ -77,7 +80,7 @@ export function createIndexedDBSnapshotStorage<T extends SnapshotBase>(config: I
     // A database left behind by an older schema has the store without its
     // index, and `store.index()` throws for it.
     const hasIndex = store.indexNames.contains(indexName);
-    if (!hasIndex) console.warn(`Snapshots index '${indexName}' not found, using fallback query`);
+    if (!hasIndex) log.warnOnce(`index-missing:${storeName}:${indexName}`, `the ${storeName} store has no '${indexName}' index; listing by reading every snapshot`);
     const found = (await promisifyRequest(hasIndex ? store.index(indexName).getAll(entityId) : store.getAll())) as T[];
     return sortSnapshotsByDate(hasIndex ? found : found.filter((snapshot) => getEntityId(snapshot) === entityId));
   }

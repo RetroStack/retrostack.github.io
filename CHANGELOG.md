@@ -3350,3 +3350,14 @@ Landed early, as the part needed before Phase 2:
   `asError` in `core/lib/errors.ts` is the helper.
 - The errors shown for a font that could not be read and a share link
   that could not be decoded keep what was caught as their `cause`.
+- A database without a tool's store, or a browser without a database,
+  is reported once in a session. The binary editor wrote three console
+  lines on every call, its snapshots an error for every document card
+  even in a private window, and the character editor an error and a
+  warning for every snapshot read. The shared logger gains `errorOnce`
+  and `warnOnce` for this.
+- Fixed: when the shared database lacked the binary editor's store, the
+  error shown told the user to clear the browser's IndexedDB, which is
+  where every tool's documents are. It says to reload and to report it.
+  The character editor's advice to refresh "to trigger database
+  migration", which no refresh would do, is gone.

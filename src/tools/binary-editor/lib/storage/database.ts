@@ -25,6 +25,9 @@ import {
 import { sharedDatabaseCorruption } from "@/core/lib/storage/corruption";
 import type { CorruptionCallback, CorruptionState } from "@/core/lib/storage/corruption";
 import { LEGACY_DB_NAME } from "@/tools/binary-editor/lib/storage/keys";
+import { createLogger } from "@/core/lib/log";
+
+const log = createLogger("binary-editor");
 
 // =============================================================================
 // Database Corruption State (uses shared manager)
@@ -187,18 +190,20 @@ export async function openDatabase(): Promise<IDBDatabase> {
   // Verify the binary editor store exists
   if (!db.objectStoreNames.contains(BINARY_EDITOR_STORE_NAME)) {
     const availableStores = Array.from(db.objectStoreNames);
-    console.error(`Binary editor store "${BINARY_EDITOR_STORE_NAME}" not found in database.`);
-    console.error(`Database version: ${db.version}, Available stores:`, availableStores);
-    console.error(`Expected stores: ${BINARY_EDITOR_STORE_NAME}`);
+    // Every call meets the same database, and each caller reports its own failure.
+    log.errorOnce("store-missing", `the database (v${db.version}) has no "${BINARY_EDITOR_STORE_NAME}" store; it has:`, availableStores);
 
     // Release the connection through its owner. Closing the handle directly
     // left the opener's cache holding a dead connection, so every later
     // transaction in either tool threw InvalidStateError.
     closeSharedDatabase();
 
+    // Not advice to clear the browser's IndexedDB: that is the one database
+    // every tool's documents are in. Nor to use the recovery dialog, which
+    // does not open for this and would not put the store back.
     throw new Error(
       `Binary editor store not found (DB v${db.version}, stores: ${availableStores.join(", ")}). ` +
-        "Please clear your browser's IndexedDB and refresh the page.",
+        "Reload the page; if this keeps happening, report it.",
     );
   }
 

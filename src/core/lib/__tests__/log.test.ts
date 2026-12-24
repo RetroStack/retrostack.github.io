@@ -116,3 +116,63 @@ describe("isDebugEnabled", () => {
     expect(isDebugEnabled("audio")).toBe(false);
   });
 });
+
+/*
+ * Some conditions hold for the whole session: a database with no store for
+ * snapshots, a browser with no database at all. Every call that met one
+ * reported it again, and the line that mattered scrolled away under copies.
+ */
+describe("a line that is written once", () => {
+  let error: jest.SpyInstance;
+  let warn: jest.SpyInstance;
+
+  beforeEach(() => {
+    error = jest.spyOn(console, "error").mockImplementation(() => {});
+    warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it("prints an error the first time its key is met, and not again", () => {
+    const log = createLogger("storage");
+    const cause = new Error("no such store");
+
+    log.errorOnce("store-missing", "the snapshots store is missing", cause);
+    log.errorOnce("store-missing", "the snapshots store is missing", cause);
+    log.errorOnce("store-missing", "the snapshots store is missing", cause);
+
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith("[storage] the snapshots store is missing", cause);
+  });
+
+  it("prints a warning the first time its key is met, and not again", () => {
+    const log = createLogger("storage");
+
+    log.warnOnce("no-database", "this browser has no database");
+    log.warnOnce("no-database", "this browser has no database");
+
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith("[storage] this browser has no database");
+  });
+
+  it("counts each key by itself, and a warning's key apart from an error's", () => {
+    const log = createLogger("storage");
+
+    log.errorOnce("a", "first");
+    log.errorOnce("b", "second");
+    log.warnOnce("a", "a warning under an error's key");
+
+    expect(error.mock.calls.map(([line]) => line)).toEqual(["[storage] first", "[storage] second"]);
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("goes on printing ordinary lines however often they come", () => {
+    const log = createLogger("storage");
+
+    log.errorOnce("a", "once");
+    log.error("every time");
+    log.error("every time");
+
+    expect(error).toHaveBeenCalledTimes(3);
+  });
+});

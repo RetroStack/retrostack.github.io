@@ -102,6 +102,52 @@ describe("shared connection", () => {
   });
 });
 
+/*
+ * A database at the current version without the binary editor's store was
+ * reported in three console lines on every call, and the error it threw told
+ * the user to clear the browser's IndexedDB: the one database every tool's
+ * documents are in.
+ */
+describe("a database without the binary editor's store", () => {
+  async function stranded() {
+    const db = await openRaw(SHARED_DB_CONFIG.version, (upgrading) => {
+      upgrading.createObjectStore(CHARACTER_EDITOR_STORES.main, { keyPath: "metadata.id" });
+    });
+    db.close();
+    return freshStorage();
+  }
+
+  it("says what is missing in one console line for the session, with the version and the stores there are", async () => {
+    const { saveDocument, openDatabase } = await stranded();
+    const logged = jest.mocked(console.error);
+    logged.mockClear();
+
+    await expect(saveDocument(sampleDocument())).rejects.toThrow();
+    await expect(openDatabase()).rejects.toThrow();
+    await expect(openDatabase()).rejects.toThrow();
+
+    expect(logged).toHaveBeenCalledTimes(1);
+    expect(logged).toHaveBeenCalledWith(
+      `[binary-editor] the database (v${SHARED_DB_CONFIG.version}) has no "${BINARY_EDITOR_STORES.main}" store; it has:`,
+      [CHARACTER_EDITOR_STORES.main],
+    );
+  });
+
+  it("does not tell the user to clear the browser's database, which holds every tool's work", async () => {
+    const { openDatabase } = await stranded();
+
+    const refusal = await openDatabase().then(
+      () => "(opened)",
+      (error: Error) => error.message,
+    );
+
+    expect(refusal).not.toMatch(/clear/i);
+    expect(refusal).toBe(
+      `Binary editor store not found (DB v${SHARED_DB_CONFIG.version}, stores: ${CHARACTER_EDITOR_STORES.main}). Reload the page; if this keeps happening, report it.`,
+    );
+  });
+});
+
 describe("legacy database migration", () => {
   it("does not create the legacy database while probing for it", async () => {
     await freshStorage();

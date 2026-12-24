@@ -96,7 +96,11 @@ describe("a snapshot store left without its index by an older schema", () => {
     await storage.save(make("theirs", "Other", 3));
 
     expect((await storage.getForEntity("mine")).map((snapshot) => snapshot.name)).toEqual(["New", "Old"]);
-    expect(warned).toHaveBeenCalledWith("Snapshots index 'by-note' not found, using fallback query");
+    expect((await storage.getForEntity("theirs")).map((snapshot) => snapshot.name)).toEqual(["Other"]);
+
+    // Said once: every card in a library asks, and each used to say it again.
+    expect(warned).toHaveBeenCalledTimes(1);
+    expect(warned).toHaveBeenCalledWith("[storage] the snapshots store has no 'by-note' index; listing by reading every snapshot");
     warned.mockRestore();
   });
 });

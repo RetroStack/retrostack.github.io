@@ -13,6 +13,9 @@ import type { SnapshotBase, ISnapshotStorageBase } from "@/core/lib/storage/snap
 import { createIndexedDBSnapshotStorage } from "@/core/lib/storage/snapshotStorage";
 import { openSharedDatabase } from "@/core/lib/storage/database";
 import { crc32 } from "@/core/lib/checksum";
+import { createLogger } from "@/core/lib/log";
+
+const log = createLogger("binary-editor");
 
 /**
  * Snapshot metadata and data for binary documents
@@ -96,9 +99,15 @@ export function restoreBinarySnapshot(snapshot: BinarySnapshot): Uint8Array {
  * Get the shared IndexedDB database
  */
 async function getDatabase(): Promise<IDBDatabase | null> {
-  const { db, success } = await openSharedDatabase();
+  const { db, success, reason, error } = await openSharedDatabase();
   if (!success || !db) {
-    console.error("Failed to open shared database for snapshots");
+    // Said once: every card in the library asks. A browser with no database,
+    // a private window in some, is not a failure.
+    if (reason === "unavailable") {
+      log.warnOnce("no-database", "snapshots are not available: this browser has no database to keep them in");
+    } else {
+      log.errorOnce("open-failed", `snapshots are not available: the shared database did not open (${reason ?? "failed"}):`, error);
+    }
     return null;
   }
   return db;
