@@ -3182,4 +3182,5 @@ Landed early, as the part needed before Phase 2:
   `components/`, and CLAUDE.md's principle 5 says which hooks belong
   to a view and which to the tool. Chiptune Studio's share modal is in
   its editor's `modals/` and its audio debug overlay in the editor's
-  `components/`.
+  `components/`; the character editor's `ImportDropZone` is with the
+  binary importer, the one page that uses it.

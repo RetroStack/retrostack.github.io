@@ -3,7 +3,7 @@
 import { useState, useCallback, useMemo, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/core/components/Button";
-import { ImportDropZone } from "@/tools/character-editor/components/import/ImportDropZone";
+import { ImportDropZone } from "@/tools/character-editor/views/import/binary/components/ImportDropZone";
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
 import { DimensionPresetSelector } from "@/tools/character-editor/components/selectors/DimensionPresetSelector";
 import { MetadataStep } from "@/tools/character-editor/components/import/MetadataStep";
