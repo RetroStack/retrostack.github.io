@@ -30,7 +30,7 @@ export function classifyDeviceResults(
   };
 }
 
-export const KNOWN_FAILING_MODULE_PATH = "src/tools/logic/__tests__/known-failing-devices.ts";
+export const KNOWN_FAILING_MODULE_PATH = "src/tools/logic/lib/testing/known-failing-devices.ts";
 
 /** The allowlist module, deterministic for a given set of failing devices. */
 export function renderKnownFailingModule(failing: Iterable<string>): string {

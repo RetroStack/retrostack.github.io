@@ -14,7 +14,7 @@ import {
   renderKnownFailingModule,
   KNOWN_FAILING_MODULE_PATH,
 } from "@/tools/logic/lib/testing/device-test-report";
-import { KNOWN_FAILING_DEVICES } from "@/tools/logic/__tests__/known-failing-devices";
+import { KNOWN_FAILING_DEVICES } from "@/tools/logic/lib/testing/known-failing-devices";
 
 const emit = process.argv.includes("--emit-allowlist");
 const results = runAllDeviceTests();

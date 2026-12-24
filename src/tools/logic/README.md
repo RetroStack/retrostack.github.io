@@ -12,11 +12,12 @@ Served at `/tools/logic` (the editor, opened on a blank sheet) and
 - `lib/devices/` — the device library (gates, flip-flops, memory, displays, the 74xx
   series, …); see [`lib/devices/README.md`](lib/devices/README.md) for the device
   authoring guide
-- `lib/testing/` — the device self-test runner and allowlist report
+- `lib/testing/` — the device self-test runner, the allowlist report and the allowlist
+  itself, `known-failing-devices.ts`
 - `components/` — canvas, toolbars, panels, property panel, decorations, interaction layer
 - `hooks/` — editor state hooks (`useSchematicState` and the hooks extracted from it)
 - `views/` — the two pages above
-- `__tests__/` — the Jest suite, including `known-failing-devices.ts`
+- `__tests__/` beside each of those — the Jest suites, next to what they test
 
 ## Conventions carried over from WebGAL
 

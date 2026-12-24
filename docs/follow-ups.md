@@ -429,7 +429,7 @@ carrying provenance. What is deliberately still open:
   `generated-catalog.test.ts` is what makes it deliberate.
 - **The simulator deep links cover only devices the logic tool implements.**
   `simulatorDeviceId` is cross-checked against the device registry from the
-  tool's side (`src/tools/logic/__tests__/catalog-deep-links.test.ts`), so a
+  tool's side (`src/tools/logic/lib/devices/74xx/__tests__/catalog-deep-links.test.ts`), so a
   device rename fails tests rather than 404ing — but new simulator devices do
   not appear in the catalog until an entry references them.
 

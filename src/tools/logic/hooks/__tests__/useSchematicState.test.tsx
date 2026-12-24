@@ -150,7 +150,7 @@ describe("useSchematicState.loadSchematic", () => {
 
   it("opens a version-1 file and says it was migrated", async () => {
     const { result } = renderHook(() => useSchematicState(andGate()));
-    const v1 = fs.readFileSync(path.join(__dirname, "..", "fixtures", "half-adder.json"), "utf-8");
+    const v1 = fs.readFileSync(path.join(__dirname, "..", "..", "lib", "__tests__", "fixtures", "half-adder.json"), "utf-8");
 
     let outcome: LoadResult | undefined;
     await act(async () => {

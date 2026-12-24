@@ -3211,7 +3211,10 @@ Landed early, as the part needed before Phase 2:
 - The imported tools' tests move beside what they test, as every other
   tool's are. The GAL assembler's 25 suites, with their fixtures and
   helpers, leave the tool's root `__tests__/` for a `__tests__/` next
-  to each subject.
+  to each subject, and the logic simulator's 105 do the same with
+  their snapshots and fixture. The device allowlist,
+  `known-failing-devices.ts`, which a script and CI read, is no longer
+  kept in a test folder: it is in `logic/lib/testing/`.
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.

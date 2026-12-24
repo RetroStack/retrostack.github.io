@@ -15,7 +15,7 @@ import {
 import { DEVICE_INDEX } from "@/tools/logic/lib/devices";
 import {
   KNOWN_FAILING_DEVICES,
-} from "@/tools/logic/__tests__/known-failing-devices";
+} from "@/tools/logic/lib/testing/known-failing-devices";
 
 /** Cap per device so one badly broken part cannot flood the output. */
 const MAX_REPORTED_LINES = 10;
