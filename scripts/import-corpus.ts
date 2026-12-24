@@ -7,7 +7,7 @@
  *
  * The corpus is a local checkout outside this repository (see
  * scripts/corpus/open-db.ts). This is a local tool whose output is committed,
- * the same arrangement generate-component-catalog.ts has with research/.
+ * the same arrangement catalog/generateCatalog.ts has with research/.
  *
  * @module scripts/import-corpus
  */
@@ -26,7 +26,7 @@ import {
   writeOverlay,
 } from "./corpus/emit";
 import { corpusHits, indexByPartNumber } from "./corpus/match";
-import { readAllEntries } from "./catalog-emit";
+import { readAllEntries } from "./catalog/catalogEmit";
 import { spellingKey } from "@/resources/catalog/lib/partKey";
 import { pinoutsAgree } from "@/resources/catalog/lib/signalNames";
 import type { ComponentEntry } from "@/resources/catalog/lib/types";

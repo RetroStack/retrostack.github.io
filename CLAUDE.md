@@ -151,7 +151,7 @@ Three things to know before touching any of it:
 
 1. **The corpus is never a build dependency.** It is a 6.9 GB checkout; only the
    importer reads it, and only its output is committed — the same arrangement
-   `research/` has with `generate-component-catalog.ts`. A re-run against an
+   `research/` has with `scripts/catalog/generateCatalog.ts`. A re-run against an
    unchanged corpus is byte-identical, so the diff after it grows is the change.
 2. **The corpus does not overrule the catalogue.** Provenance tier does not
    separate right from wrong in it. It replaces a value only where two

@@ -3250,6 +3250,12 @@ Landed early, as the part needed before Phase 2:
   commit out, so re-pinning that board would have turned its check
   into a skip. The hosted-data folder is one constant, and the golden
   netlist's types are declared once.
+- The catalogue's scripts are together in `scripts/catalog/` under
+  camelCase names, as the schematics importer's are in its folder:
+  `generateCatalog.ts`, `confirmComponent.ts`, `catalogEmit.ts`,
+  `checkDatasheetLinks.ts` and `prunedDatasheetUrls.json`. The npm
+  script names are unchanged. The six generated data files name the
+  new paths in their headers and are otherwise byte for byte the same.
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.

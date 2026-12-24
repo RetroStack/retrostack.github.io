@@ -1,8 +1,8 @@
 /** @jest-environment node */
 import fs from "node:fs";
 import path from "node:path";
-import { collectDatasheetTargets, parseLimit, uniqueByUrl } from "../check-datasheet-links";
-import { listExistingCategories } from "../catalog-emit";
+import { collectDatasheetTargets, parseLimit, uniqueByUrl } from "../checkDatasheetLinks";
+import { listExistingCategories } from "../catalogEmit";
 
 /**
  * `npm run check:datasheets` probes the catalogue's datasheet links. It read

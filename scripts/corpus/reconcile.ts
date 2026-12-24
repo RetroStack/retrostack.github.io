@@ -15,7 +15,7 @@
  */
 import { spellingKey } from "@/resources/catalog/lib/partKey";
 import { canonicalSignal, pinoutsAgree, signalsAgree } from "@/resources/catalog/lib/signalNames";
-import { unconfirmed } from "../catalog-emit";
+import { unconfirmed } from "../catalog/catalogEmit";
 import { citeDatabook } from "./databooks";
 import { corpusHits, indexByPartNumber } from "./match";
 import { signalContextFor } from "./select";

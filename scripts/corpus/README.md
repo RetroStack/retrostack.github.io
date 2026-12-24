@@ -12,7 +12,7 @@ npm run generate:catalog       # merge the overlay into the catalogue
 ```
 
 The corpus lives outside this repository and is never a build dependency — the
-same arrangement `research/` has with `generate-component-catalog.ts`. Set
+same arrangement `research/` has with `scripts/catalog/generateCatalog.ts`. Set
 `RETROSTACK_EXPORT_DIR` if it is not at `/Users/Shared/projects/Export`.
 
 ## What gets written

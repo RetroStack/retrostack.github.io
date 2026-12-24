@@ -4,7 +4,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { DATA_DIR, listExistingCategories, readAllEntries, readDataFile, slugsFileSource, unconfirmed } from "../catalog-emit";
+import { DATA_DIR, listExistingCategories, readAllEntries, readDataFile, slugsFileSource, unconfirmed } from "../catalogEmit";
 
 describe("readAllEntries", () => {
   it("is every category's entries, category by category", () => {

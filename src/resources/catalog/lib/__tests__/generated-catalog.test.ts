@@ -1,7 +1,7 @@
 /**
  * The generated catalog against the schema rules and its neighbours.
  *
- * generate-component-catalog.ts validates before writing, but this suite is
+ * generateCatalog.ts validates before writing, but this suite is
  * the standing gate: it re-validates whatever is checked in, and pins the
  * joins - counts per category, family classification, the pinout-absence
  * rule for the 32 empty pinouts, no failed datasheet URLs, and that every

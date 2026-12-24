@@ -1,10 +1,10 @@
 /**
  * Shared emitter for the component catalog's generated data files.
  *
- * Both generate-component-catalog.ts and confirm-component.ts write data
+ * Both generateCatalog.ts and confirmComponent.ts write data
  * files through this one formatter, so a confirmation run produces the same
  * bytes the generator would - only the provenance stamps differ. The array
- * literal is pure JSON, which is what lets confirm-component.ts read a data
+ * literal is pure JSON, which is what lets confirmComponent.ts read a data
  * file back with JSON.parse.
  */
 import fs from "node:fs";
@@ -35,9 +35,9 @@ export function emitDataFile(category: string, entries: unknown[]): void {
   const content = `/**
  * GENERATED FILE - do not edit by hand.
  *
- * Seeded by scripts/generate-component-catalog.ts from
+ * Seeded by scripts/catalog/generateCatalog.ts from
  * research/WebGAL/lists/unified_ic_catalog.json; provenance confirmations
- * are stamped by scripts/confirm-component.ts. Regenerating overwrites
+ * are stamped by scripts/catalog/confirmComponent.ts. Regenerating overwrites
  * everything except sections whose provenance an operator confirmed.
  */
 import type { ComponentEntry } from "@/resources/catalog/lib/types";
@@ -51,7 +51,7 @@ export const ${exportName}: ComponentEntry[] = ${body};
 /**
  * Rebuild the list index from whatever is on disk, across every category.
  *
- * Called by both writers: the generator after it emits, and confirm-component
+ * Called by both writers: the generator after it emits, and confirmComponent
  * after it stamps - a confirmation flips CatalogIndexEntry.confirmed, so an
  * index that is not refreshed leaves a stale "Unverified" badge on the card.
  */

@@ -286,13 +286,13 @@ made along the way:
   the dedicated `tms2716` entry wins index lookup because id/slug keys are
   written after part-number keys), and TC5565/TC55257 grouped as DRAMs (they
   are 8K×8 / 32K×8 SRAM-class parts). The durable fix is a confirmation pass
-  (`scripts/confirm-component.ts`), which freezes corrected sections against
+  (`scripts/catalog/confirmComponent.ts`), which freezes corrected sections against
   regeneration.
 - **Catalog — datasheet-link vetting keeps 403s.**
-  `scripts/check-datasheet-links.mjs` flagged 472 URLs; 406 were HTTP 403
+  `scripts/catalog/checkDatasheetLinks.ts` flagged 472 URLs; 406 were HTTP 403
   from aggregators that block non-browser clients and resolve fine
   interactively — kept. Only the 66 hard 404/400 responses were pruned,
-  and that set is recorded in `scripts/pruned-datasheet-urls.json`, which
+  and that set is recorded in `scripts/catalog/prunedDatasheetUrls.json`, which
   the generator drops alongside the download-report failures so the prune
   survives regeneration.
 

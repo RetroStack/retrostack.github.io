@@ -15,7 +15,7 @@ import {
   listExistingCategories,
   readDataFile,
   refreshIndexFile,
-} from "./catalog-emit";
+} from "./catalogEmit";
 import { PROVENANCE_SECTIONS, type ComponentEntry, type ProvenanceSection } from "@/resources/catalog/lib/types";
 
 function today(): string {

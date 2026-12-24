@@ -1,9 +1,9 @@
 /**
  * GENERATED FILE - do not edit by hand.
  *
- * Seeded by scripts/generate-component-catalog.ts from
+ * Seeded by scripts/catalog/generateCatalog.ts from
  * research/WebGAL/lists/unified_ic_catalog.json; provenance confirmations
- * are stamped by scripts/confirm-component.ts. Regenerating overwrites
+ * are stamped by scripts/catalog/confirmComponent.ts. Regenerating overwrites
  * everything except sections whose provenance an operator confirmed.
  */
 import type { ComponentEntry } from "@/resources/catalog/lib/types";

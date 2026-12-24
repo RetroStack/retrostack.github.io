@@ -7,8 +7,8 @@
  *
  * Usage: npm run check:datasheets [-- --limit 50]
  */
-import { readAllEntries } from "./catalog-emit";
-import { option } from "./schematics/lib/cliArgs";
+import { readAllEntries } from "./catalogEmit";
+import { option } from "../schematics/lib/cliArgs";
 
 const TIMEOUT_MS = 15000;
 const CONCURRENCY = 8;
