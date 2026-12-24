@@ -37,6 +37,23 @@ const SVG_NAMESPACE_HEADER =
   '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n';
 
 /**
+ * Why an export cannot be made, as the dialog shows it after "Export failed:"
+ * and as an agent's call is answered. Each says what the reader can do.
+ */
+const NO_CANVAS = "The schematic is not on the page. Close this dialog and try again.";
+const EMPTY_SHEET = "The sheet is empty, so there is nothing to export.";
+const NOT_DRAWN = "Your browser could not draw the image; try SVG instead.";
+
+/** The schematic as pixels, for PNG and PDF. SVG needs none, which is why it is the way out. */
+async function rasterise(svg: SVGSVGElement, width: number, height: number, scale: number): Promise<HTMLCanvasElement> {
+  try {
+    return await rasteriseSvg(svg, width, height, scale);
+  } catch (cause) {
+    throw new Error(NOT_DRAWN, { cause });
+  }
+}
+
+/**
  * Hook for exporting schematic to various formats
  */
 export function useSchematicExport({ getSvg, getContentBounds }: UseSchematicExportOptions): UseSchematicExportReturn {
@@ -46,9 +63,9 @@ export function useSchematicExport({ getSvg, getContentBounds }: UseSchematicExp
   const prepare = useCallback(
     (padding: number) => {
       const source = getSvg();
-      if (!source) throw new Error("Could not find schematic SVG");
+      if (!source) throw new Error(NO_CANVAS);
       const bounds = getContentBounds();
-      if (!bounds) throw new Error("There is nothing to export");
+      if (!bounds) throw new Error(EMPTY_SHEET);
       const viewBox = exportViewBox(bounds, padding);
       return { svg: prepareSvgForExport(source, viewBox), width: viewBox.width, height: viewBox.height };
     },
@@ -61,8 +78,8 @@ export function useSchematicExport({ getSvg, getContentBounds }: UseSchematicExp
       switch (options.format) {
         case "png": {
           const { svg, width, height } = prepare(options.padding ?? 20);
-          const canvas = await rasteriseSvg(svg, width, height, options.scale ?? 2);
-          return { blob: await canvasToBlob(canvas, "image/png", "Could not create PNG blob"), name: "schematic.png" };
+          const canvas = await rasterise(svg, width, height, options.scale ?? 2);
+          return { blob: await canvasToBlob(canvas, "image/png", NOT_DRAWN), name: "schematic.png" };
         }
         case "svg": {
           const { svg } = prepare(options.padding ?? 20);
@@ -75,7 +92,7 @@ export function useSchematicExport({ getSvg, getContentBounds }: UseSchematicExp
           const { svg, width, height } = prepare(options.padding ?? 20);
 
           const { jsPDF } = await import("jspdf");
-          const canvas = await rasteriseSvg(svg, width, height, 2);
+          const canvas = await rasterise(svg, width, height, 2);
 
           const widthMm = width / pixelsPerMm;
           const heightMm = height / pixelsPerMm;

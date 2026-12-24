@@ -3448,6 +3448,11 @@ Landed early, as the part needed before Phase 2:
   minutes long, past the 20-minute limit". The lengths are given to
   the second, the song's rounded up: "20:10 long, past the 20:00
   limit".
+- The logic simulator's export says why it failed in terms its reader
+  can act on: "The sheet is empty, so there is nothing to export.",
+  "Your browser could not draw the image; try SVG instead." It said
+  "Could not create PNG blob" and "Could not find schematic SVG".
+  `logic_export_image` answers an agent with the same sentences.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

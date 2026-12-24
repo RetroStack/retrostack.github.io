@@ -220,6 +220,6 @@ test.describe("Logic editor export", () => {
     await settle(page);
 
     // Next's route announcer is also role="alert", so this names the message.
-    await expect(page.getByText(/Export failed: There is nothing to export/i)).toBeVisible();
+    await expect(page.getByText("Export failed: The sheet is empty, so there is nothing to export.")).toBeVisible();
   });
 });

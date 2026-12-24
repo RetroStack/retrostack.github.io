@@ -561,15 +561,19 @@ describe("ExportModal", () => {
     expect(container.textContent).toMatch(/SVG/i);
   });
 
-  it("says there is nothing to export when the canvas is empty", () => {
-    const { container } = mount(
-      <ExportModal isOpen onClose={jest.fn()} getSvg={() => null} />,
-      empty(),
-    );
+  // The one branch a user reaches by exporting a blank sheet, and the one
+  // that most obviously must not download a zero-byte file. This case
+  // asserted only that the dialog had some text in it, which it has unopened.
+  it("says the sheet is empty when it is, and exports nothing", async () => {
+    const onClose = jest.fn();
+    mount(<ExportModal isOpen onClose={onClose} initialFormat="svg" getSvg={() => svg()} />, empty());
 
-    // The one branch a user reaches by exporting a blank sheet, and the one
-    // that most obviously must not download a zero-byte file.
-    expect(container.textContent).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Export" }));
+    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Export failed: The sheet is empty, so there is nothing to export.");
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("closes from its close button and from Cancel", () => {

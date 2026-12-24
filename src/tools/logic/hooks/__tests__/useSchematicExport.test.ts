@@ -224,8 +224,9 @@ describe("exporting PNG", () => {
     toBlob.mockImplementationOnce((callback: (blob: Blob | null) => void) => callback(null));
     const { result } = mount();
 
+    // In the reader's terms, with what to do: it said "Could not create PNG blob".
     await expect(act(async () => result.current.exportPNG({ format: "png" }))).rejects.toThrow(
-      /PNG blob/,
+      "Your browser could not draw the image; try SVG instead.",
     );
     expect(downloaded).toBeNull();
   });
@@ -309,8 +310,9 @@ describe("what it refuses", () => {
   it("says so when there is no canvas on screen", async () => {
     const { result } = mount(null);
 
+    // It said "Could not find schematic SVG", which is the code's name for the canvas.
     await expect(act(async () => result.current.exportSVG({ format: "svg" }))).rejects.toThrow(
-      /schematic SVG/,
+      "The schematic is not on the page. Close this dialog and try again.",
     );
   });
 
@@ -318,7 +320,7 @@ describe("what it refuses", () => {
     const { result } = mount(canvasSvg(), null);
 
     await expect(act(async () => result.current.exportSVG({ format: "svg" }))).rejects.toThrow(
-      /nothing to export/,
+      "The sheet is empty, so there is nothing to export.",
     );
   });
 
