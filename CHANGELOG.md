@@ -3118,3 +3118,7 @@ Landed early, as the part needed before Phase 2:
   by the parser and by the page's overlays, which had a copy each. A
   new suite runs the wizard's configure step in Jest, given pixels in
   place of a file to decode.
+- What each click of the image importer's four pickers settles is a
+  pure function, `advancePicker` in `lib/import/imagePicker.ts`, with
+  the instruction for the next click beside it; the page reaches it
+  through `useImagePicker`.

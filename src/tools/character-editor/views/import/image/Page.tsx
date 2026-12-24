@@ -22,26 +22,14 @@ import {
 import { CharacterSetConfig, Character } from "@/tools/character-editor/lib/types";
 import { useImportWizardState } from "@/tools/character-editor/hooks/useImportWizardState";
 import { useImportAgentTools } from "./useImportAgentTools";
+import { useImagePicker } from "./useImagePicker";
+import { pickerInstruction } from "@/tools/character-editor/lib/import/imagePicker";
 import { imageConfig, imageFileProblem, readImageFile } from "@/tools/character-editor/lib/import/importFiles";
 import { errorMessage } from "@/core/lib/errors";
 import { ImportWizardLayout } from "@/tools/character-editor/components/import/ImportWizardLayout";
 import { ErrorIcon } from "@/core/components/icons/StatusIcons";
 
 const STEP_LABELS = ["Configure", "Metadata", "Save"];
-
-// Picker wizard types for clicking on the source image
-type PickerMode = "offset" | "pixelSize" | "gap" | "gridLineOffset" | null;
-
-interface PickerPoint {
-  x: number;
-  y: number;
-}
-
-interface PickerState {
-  mode: PickerMode;
-  step: number; // 0 = not started, 1 = first point, 2 = second point, etc.
-  points: PickerPoint[];
-}
 
 /**
  * Image import view - Extract characters from PNG/image files
@@ -96,22 +84,22 @@ export function Page() {
   /** True when the settings below came from the file rather than the pickers. */
   const [detectedFromFile, setDetectedFromFile] = useState(false);
 
-  // Picker wizard state for clicking on source image
-  const [picker, setPicker] = useState<PickerState>({ mode: null, step: 0, points: [] });
-
   // Grid line offset for alignment visualization (independent of character extraction offset)
   const [gridLineOffsetX, setGridLineOffsetX] = useState(0);
   const [gridLineOffsetY, setGridLineOffsetY] = useState(0);
 
-  // Start a picker wizard
-  const startPicker = useCallback((mode: PickerMode) => {
-    setPicker({ mode, step: 1, points: [] });
+  // Picking a setting off the source image: what a click settles goes to the options, or to the alignment lines.
+  const applyPicked = useCallback((picked: Partial<ImageImportOptions>) => {
+    setOptions((prev) => ({ ...prev, ...picked }));
   }, []);
-
-  // Cancel picker wizard
-  const cancelPicker = useCallback(() => {
-    setPicker({ mode: null, step: 0, points: [] });
+  const moveGridLines = useCallback((point: { x: number; y: number }) => {
+    setGridLineOffsetX(point.x);
+    setGridLineOffsetY(point.y);
   }, []);
+  const { picker, startPicker, cancelPicker, handleImageClick } = useImagePicker({
+    onOptions: applyPicked,
+    onGridLineOffset: moveGridLines,
+  });
 
   // Parse result
   const parseResult = useMemo(() => {
@@ -225,80 +213,6 @@ export function Page() {
   const updateOption = useCallback(<K extends keyof ImageImportOptions>(key: K, value: ImageImportOptions[K]) => {
     setOptions((prev) => ({ ...prev, [key]: value }));
   }, []);
-
-  // Handle click on source image for picker
-  const handleImageClick = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>) => {
-      if (!picker.mode || !imageData) return;
-
-      const rect = e.currentTarget.getBoundingClientRect();
-      const scrollLeft = e.currentTarget.scrollLeft;
-      const scrollTop = e.currentTarget.scrollTop;
-      const x = Math.round(e.clientX - rect.left + scrollLeft);
-      const y = Math.round(e.clientY - rect.top + scrollTop);
-
-      const newPoints = [...picker.points, { x, y }];
-
-      if (picker.mode === "offset") {
-        // Single click sets offset
-        setOptions((prev) => ({ ...prev, offsetX: x, offsetY: y }));
-        setPicker({ mode: null, step: 0, points: [] });
-      } else if (picker.mode === "pixelSize") {
-        if (picker.step === 1) {
-          // First click - top-left of pixel
-          setPicker({ mode: "pixelSize", step: 2, points: newPoints });
-        } else if (picker.step === 2) {
-          // Second click - bottom-right of pixel
-          const p1 = picker.points[0];
-          const width = Math.max(1, Math.abs(x - p1.x));
-          const height = Math.max(1, Math.abs(y - p1.y));
-          setOptions((prev) => ({ ...prev, pixelWidth: width, pixelHeight: height }));
-          setPicker({ mode: null, step: 0, points: [] });
-        }
-      } else if (picker.mode === "gap") {
-        if (picker.step < 4) {
-          // Collecting 4 points
-          setPicker({ mode: "gap", step: picker.step + 1, points: newPoints });
-        }
-        if (picker.step === 4) {
-          // Fourth click - calculate gaps
-          const p1 = picker.points[0]; // First point of horizontal pair
-          const p2 = picker.points[1]; // Second point of horizontal pair
-          const p3 = picker.points[2]; // First point of vertical pair
-          const p4 = { x, y }; // Second point of vertical pair (current click)
-          const gapX = Math.abs(p2.x - p1.x);
-          const gapY = Math.abs(p4.y - p3.y);
-          setOptions((prev) => ({ ...prev, gapX, gapY }));
-          setPicker({ mode: null, step: 0, points: [] });
-        }
-      } else if (picker.mode === "gridLineOffset") {
-        // Single click sets grid line offset
-        setGridLineOffsetX(x);
-        setGridLineOffsetY(y);
-        setPicker({ mode: null, step: 0, points: [] });
-      }
-    },
-    [picker, imageData],
-  );
-
-  // Get picker instruction text
-  const getPickerInstruction = useCallback(() => {
-    if (!picker.mode) return null;
-    if (picker.mode === "offset") {
-      return "Click on the top-left corner of the first character";
-    } else if (picker.mode === "pixelSize") {
-      if (picker.step === 1) return "Click on the top-left corner of a pixel";
-      if (picker.step === 2) return "Click on the bottom-right corner of the same pixel";
-    } else if (picker.mode === "gap") {
-      if (picker.step === 1) return "Click on a point at the right edge of a character";
-      if (picker.step === 2) return "Click on the corresponding point at the left edge of the next character";
-      if (picker.step === 3) return "Click on a point at the bottom edge of a character";
-      if (picker.step === 4) return "Click on the corresponding point at the top edge of the character below";
-    } else if (picker.mode === "gridLineOffset") {
-      return "Click where the first grid line intersection should appear";
-    }
-    return null;
-  }, [picker]);
 
   // Save is offered only once there are characters to save; the hook checks
   // the name and the characters again, and says which of the two is missing.
@@ -523,7 +437,7 @@ export function Page() {
                           Cancel
                         </button>
                       </div>
-                      <p className="text-[10px] text-gray-300">{getPickerInstruction()}</p>
+                      <p className="text-[10px] text-gray-300">{pickerInstruction(picker)}</p>
                     </div>
                   ) : (
                     <div>
@@ -633,7 +547,7 @@ export function Page() {
                           Cancel
                         </button>
                       </div>
-                      <p className="text-[10px] text-gray-300">{getPickerInstruction()}</p>
+                      <p className="text-[10px] text-gray-300">{pickerInstruction(picker)}</p>
                     </div>
                   ) : (
                     <div>
@@ -714,7 +628,7 @@ export function Page() {
                           Cancel
                         </button>
                       </div>
-                      <p className="text-[10px] text-gray-300">{getPickerInstruction()}</p>
+                      <p className="text-[10px] text-gray-300">{pickerInstruction(picker)}</p>
                       {picker.points.length > 0 && (
                         <div className="mt-2 text-[10px] text-gray-400">
                           First point: ({picker.points[0].x}, {picker.points[0].y})
@@ -810,7 +724,7 @@ export function Page() {
                           Cancel
                         </button>
                       </div>
-                      <p className="text-[10px] text-gray-300">{getPickerInstruction()}</p>
+                      <p className="text-[10px] text-gray-300">{pickerInstruction(picker)}</p>
                       {picker.points.length > 0 && (
                         <div className="mt-2 text-[10px] text-gray-400">
                           Points: {picker.points.map((p) => `(${p.x}, ${p.y})`).join(" → ")}
