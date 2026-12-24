@@ -1,4 +1,4 @@
-import type { Rgba } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Rgba } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 
 // Ports of KiCad's COLOR4D helpers on 0–255 channels; alpha is left unchanged unless stated.
 

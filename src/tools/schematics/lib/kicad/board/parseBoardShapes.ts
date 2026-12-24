@@ -1,5 +1,5 @@
-import type { BoardShape, BoardText } from "@/tools/schematics/lib/kicad/board/BoardTypes";
-import type { StrokeType, Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { BoardShape, BoardText } from "@/tools/schematics/lib/kicad/board/boardTypes";
+import type { StrokeType, Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { parseEffects, parsePts, parseStroke, parseUuid, parseXY } from "@/tools/schematics/lib/kicad/common/parseCommon";
 import { SNode } from "@/tools/schematics/lib/kicad/sexpr/parseSexpr";
 

@@ -1,4 +1,4 @@
-import type { Rgba } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Rgba } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { brightened, darkened } from "@/tools/schematics/lib/render/core/color";
 import type { DisplayBatch } from "@/tools/schematics/lib/render/core/displayList";
 import type { HighlightState, RenderPolicy } from "@/tools/schematics/lib/render/core/frame";

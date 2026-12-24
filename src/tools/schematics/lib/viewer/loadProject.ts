@@ -1,9 +1,9 @@
 import { ANNOTATIONS_FORMAT_VERSION, checkAnnotationsFile, type AnnotationsFile } from "@/tools/schematics/lib/annotations/annotationTypes";
-import type { Board } from "@/tools/schematics/lib/kicad/board/BoardTypes";
+import type { Board } from "@/tools/schematics/lib/kicad/board/boardTypes";
 import { checkBundleFile, crossRefFromFile, netlistFromFile, sheetFromFile, type ProjectFile } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
 import type { SchNetlist } from "@/tools/schematics/lib/kicad/connectivity/netlist";
 import type { CrossRef } from "@/tools/schematics/lib/kicad/crossref/crossref";
-import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/SchematicTypes";
+import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
 import { errorMessage } from "@/core/lib/errors";
 
 export interface LoadedProject {

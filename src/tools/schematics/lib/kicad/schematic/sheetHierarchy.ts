@@ -1,4 +1,4 @@
-import type { PlacedSymbol, SchematicFile } from "@/tools/schematics/lib/kicad/schematic/SchematicTypes";
+import type { PlacedSymbol, SchematicFile } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
 
 /** KiCad 6 files keep symbol instance data in the root; later versions in each symbol. */
 const LEGACY_INSTANCES_BEFORE = 20221002;

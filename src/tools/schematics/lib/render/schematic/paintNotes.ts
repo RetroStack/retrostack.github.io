@@ -1,8 +1,8 @@
 import { bezierPoints, circlePoints } from "@/tools/schematics/lib/kicad/common/geometry";
 import { arcCenter, tessellateArc } from "@/tools/schematics/lib/kicad/common/parseCommon";
 import { unescapeKicadString } from "@/tools/schematics/lib/kicad/common/kicadText";
-import type { Stroke, Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
-import type { SchematicFile, SchShape, SchTable, SchTextBox } from "@/tools/schematics/lib/kicad/schematic/SchematicTypes";
+import type { Stroke, Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
+import type { SchematicFile, SchShape, SchTable, SchTextBox } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
 import type { Shape } from "@/tools/schematics/lib/render/core/displayList";
 import { lineStyleOf, strokePath, strokeText, type SchPaintContext } from "@/tools/schematics/lib/render/schematic/schPaintContext";
 import { colorRole, dimmedRole } from "@/tools/schematics/lib/render/schematic/schematicStyle";

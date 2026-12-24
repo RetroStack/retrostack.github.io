@@ -1,8 +1,8 @@
-import type { Track, Via, Zone } from "@/tools/schematics/lib/kicad/board/BoardTypes";
+import type { Track, Via, Zone } from "@/tools/schematics/lib/kicad/board/boardTypes";
 import { isCopperLayer } from "@/tools/schematics/lib/kicad/board/boardLayers";
 import { segmentDistance } from "@/tools/schematics/lib/kicad/common/geometry";
 import { printableCharCount, unescapeKicadString } from "@/tools/schematics/lib/kicad/common/kicadText";
-import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { tessellateArc } from "@/tools/schematics/lib/kicad/common/parseCommon";
 import { addBoardHit, batchNet, bitmapText, boardItemKey, flashesOn, viaSpan, type BoardPaintContext, type CopperLink } from "@/tools/schematics/lib/render/board/boardPaintContext";
 import { HOLE_WALL_THICKNESS, netnameLayer, netnameRole, PX_PER_MM, viaLayer, zoneLayer, zoneRole } from "@/tools/schematics/lib/render/board/boardStyle";

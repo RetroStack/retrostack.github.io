@@ -1,4 +1,4 @@
-import type { StrokeType, Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { StrokeType, Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 
 export type LineStyle = Exclude<StrokeType, "default">;
 

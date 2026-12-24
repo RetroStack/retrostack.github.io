@@ -1,4 +1,4 @@
-import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { dashPath } from "@/tools/schematics/lib/render/core/dashes";
 import type { DisplayBatch, DisplayList } from "@/tools/schematics/lib/render/core/displayList";
 

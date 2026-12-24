@@ -1,8 +1,8 @@
 import { isCopperLayer } from "@/tools/schematics/lib/kicad/board/boardLayers";
-import type { BoardShape, BoardText, Dimension } from "@/tools/schematics/lib/kicad/board/BoardTypes";
+import type { BoardShape, BoardText, Dimension } from "@/tools/schematics/lib/kicad/board/boardTypes";
 import { bezierPoints, circlePoints, rotatePoint } from "@/tools/schematics/lib/kicad/common/geometry";
 import { expandTextVariables, type VariableResolver } from "@/tools/schematics/lib/kicad/common/kicadText";
-import type { StrokeType, Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { StrokeType, Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { tessellateArc } from "@/tools/schematics/lib/kicad/common/parseCommon";
 import { batchNet, strokeBoardPath, strokeBoardText, textStyle, type BoardPaintContext } from "@/tools/schematics/lib/render/board/boardPaintContext";
 import type { LineStyle } from "@/tools/schematics/lib/render/core/dashes";

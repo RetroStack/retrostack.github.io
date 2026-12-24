@@ -11,7 +11,7 @@ import type {
   SchematicFile,
   SheetPin,
   SheetSymbol,
-} from "@/tools/schematics/lib/kicad/schematic/SchematicTypes";
+} from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
 import { parseSexpr, SNode } from "@/tools/schematics/lib/kicad/sexpr/parseSexpr";
 
 const LABEL_KINDS: Record<string, LabelKind> = {

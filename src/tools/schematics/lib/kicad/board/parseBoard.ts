@@ -1,5 +1,5 @@
 import { copperLayers, expandLayers, isCopperLayer, parseLayerTable } from "@/tools/schematics/lib/kicad/board/boardLayers";
-import type { Board, BoardNet, Dimension, Track, Via, Zone } from "@/tools/schematics/lib/kicad/board/BoardTypes";
+import type { Board, BoardNet, Dimension, Track, Via, Zone } from "@/tools/schematics/lib/kicad/board/boardTypes";
 import { parseBoardShape, parseBoardText, type NetResolver } from "@/tools/schematics/lib/kicad/board/parseBoardShapes";
 import { parseFootprint, parseUnusedLayers, type FootprintContext } from "@/tools/schematics/lib/kicad/board/parseFootprint";
 import { parsePaper, parsePts, parseTitleBlock, parseUuid, parseXY } from "@/tools/schematics/lib/kicad/common/parseCommon";

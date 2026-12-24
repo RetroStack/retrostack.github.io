@@ -1,6 +1,6 @@
 /** @jest-environment node */
 import { pointsBounds } from "@/tools/schematics/lib/kicad/common/geometry";
-import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { parseSchematic } from "@/tools/schematics/lib/kicad/schematic/parseSchematic";
 import type { DisplayBatch } from "@/tools/schematics/lib/render/core/displayList";
 import { HitIndex } from "@/tools/schematics/lib/render/core/hitIndex";

@@ -1,9 +1,9 @@
 import { inflateBounds, mergeBounds, pointsBounds, rotatePoint, type Bounds } from "@/tools/schematics/lib/kicad/common/geometry";
 import { unescapeKicadString } from "@/tools/schematics/lib/kicad/common/kicadText";
 import { tessellateArc } from "@/tools/schematics/lib/kicad/common/parseCommon";
-import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { pinKey } from "@/tools/schematics/lib/kicad/schematic/itemKeys";
-import type { LibSymbol, PlacedSymbol, SchField } from "@/tools/schematics/lib/kicad/schematic/SchematicTypes";
+import type { LibSymbol, PlacedSymbol, SchField } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
 import { unitSuffix, type SubpartNaming } from "@/tools/schematics/lib/kicad/schematic/symbolNaming";
 import { applyMatrix, invertMatrix, placePins, symbolMatrix, toSheet, type PlacedPin, type SymbolMatrix } from "@/tools/schematics/lib/kicad/schematic/symbolTransform";
 import type { BatchStyle } from "@/tools/schematics/lib/render/core/displayList";

@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import type { BoardLayer } from "@/tools/schematics/lib/kicad/board/BoardTypes";
+import type { BoardLayer } from "@/tools/schematics/lib/kicad/board/boardTypes";
 import { uiLayerOrder } from "@/tools/schematics/lib/kicad/board/boardLayers";
 
 const layer = (id: number, name: string): BoardLayer => ({ id, name, type: "user" });

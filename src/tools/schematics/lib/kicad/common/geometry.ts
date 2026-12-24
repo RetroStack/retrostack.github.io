@@ -1,4 +1,4 @@
-import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 
 export interface Bounds {
   minX: number;

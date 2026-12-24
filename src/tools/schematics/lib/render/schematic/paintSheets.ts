@@ -1,8 +1,8 @@
 import { inflateBounds, mergeBounds, pointsBounds, rotatePoint, type Bounds } from "@/tools/schematics/lib/kicad/common/geometry";
 import { unescapeKicadString } from "@/tools/schematics/lib/kicad/common/kicadText";
-import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { schItemKey } from "@/tools/schematics/lib/kicad/schematic/itemKeys";
-import type { LabelShape, SheetSymbol } from "@/tools/schematics/lib/kicad/schematic/SchematicTypes";
+import type { LabelShape, SheetSymbol } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
 import { hierLabelShape } from "@/tools/schematics/lib/render/schematic/paintLabels";
 import { addHit, strokeText, type SchPaintContext } from "@/tools/schematics/lib/render/schematic/schPaintContext";
 import { colorRole, SCH_IU } from "@/tools/schematics/lib/render/schematic/schematicStyle";

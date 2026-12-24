@@ -1,4 +1,4 @@
-import type { Fill, FillType, HJustify, Paper, Rgba, Stroke, StrokeType, TextEffects, TitleBlock, Vec2, VJustify } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Fill, FillType, HJustify, Paper, Rgba, Stroke, StrokeType, TextEffects, TitleBlock, Vec2, VJustify } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { paperSizeMm } from "@/tools/schematics/lib/kicad/common/paperSizes";
 import { SNode } from "@/tools/schematics/lib/kicad/sexpr/parseSexpr";
 

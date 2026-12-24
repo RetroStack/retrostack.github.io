@@ -1,5 +1,5 @@
 import { mergeBounds, pointsBounds, rotatePoint, type Bounds } from "@/tools/schematics/lib/kicad/common/geometry";
-import type { HJustify, Vec2, VJustify } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { HJustify, Vec2, VJustify } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { parseMarkup, type MarkupNode } from "@/tools/schematics/lib/kicad/common/textMarkup";
 import { strokeGlyph } from "@/tools/schematics/lib/render/text/strokeGlyphs";
 

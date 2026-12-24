@@ -1,4 +1,4 @@
-import type { Board } from "@/tools/schematics/lib/kicad/board/BoardTypes";
+import type { Board } from "@/tools/schematics/lib/kicad/board/boardTypes";
 import type { SheetInstance } from "@/tools/schematics/lib/kicad/schematic/sheetHierarchy";
 import type { DeviceIndex } from "@/tools/schematics/lib/viewer/devices";
 import { markParams, readMarks } from "@/tools/schematics/lib/viewer/partMarks";

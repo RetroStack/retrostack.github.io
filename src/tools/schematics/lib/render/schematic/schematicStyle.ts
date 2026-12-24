@@ -1,4 +1,4 @@
-import type { Rgba } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Rgba } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import type { KicadProject } from "@/tools/schematics/lib/kicad/project/parseKicadPro";
 import { desaturate, mix, withAlpha } from "@/tools/schematics/lib/render/core/color";
 import type { DashRatios } from "@/tools/schematics/lib/render/core/dashes";

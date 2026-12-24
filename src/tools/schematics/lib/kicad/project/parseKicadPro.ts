@@ -1,4 +1,4 @@
-import type { Rgba } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Rgba } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 
 /** Mils to millimetres on KiCad's 100 nm schematic grid (6 mil is exactly 0.1524). */
 const mils = (value: number) => Math.round(value * 254) / 10000;

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { FollowToggles } from "@/tools/schematics/components/viewer/FollowToggles";
 import { LayerPanel } from "@/tools/schematics/components/viewer/LayerPanel";
 import { PaneFrame } from "@/tools/schematics/components/viewer/PaneFrame";
-import type { BoardLayer } from "@/tools/schematics/lib/kicad/board/BoardTypes";
+import type { BoardLayer } from "@/tools/schematics/lib/kicad/board/boardTypes";
 import { loadMiniProject, renderInView, storeFor } from "@/tools/schematics/components/viewer/__tests__/viewerFixture";
 
 describe("PaneFrame", () => {

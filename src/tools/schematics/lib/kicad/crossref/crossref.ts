@@ -1,4 +1,4 @@
-import type { Board, Footprint } from "@/tools/schematics/lib/kicad/board/BoardTypes";
+import type { Board, Footprint } from "@/tools/schematics/lib/kicad/board/boardTypes";
 import type { SchNetlist } from "@/tools/schematics/lib/kicad/connectivity/netlist";
 
 export type CrossRefIssue =

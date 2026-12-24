@@ -1,5 +1,5 @@
 import { pointsBounds, ringsBounds, type Bounds } from "@/tools/schematics/lib/kicad/common/geometry";
-import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 
 /** World-space geometry in millimetres. Arcs are tessellated by the painters. */
 export type Shape =

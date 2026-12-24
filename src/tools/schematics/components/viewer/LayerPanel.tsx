@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
-import type { BoardLayer } from "@/tools/schematics/lib/kicad/board/BoardTypes";
+import type { BoardLayer } from "@/tools/schematics/lib/kicad/board/boardTypes";
 import { uiLayerOrder } from "@/tools/schematics/lib/kicad/board/boardLayers";
 import { toCss } from "@/tools/schematics/lib/render/core/color";
 import { boardLayerColor } from "@/tools/schematics/lib/render/theme/defaultTheme";

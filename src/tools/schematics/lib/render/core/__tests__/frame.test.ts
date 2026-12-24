@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import type { Rgba } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Rgba } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import type { Camera } from "@/tools/schematics/lib/render/core/camera";
 import { DisplayListBuilder, type DisplayBatch } from "@/tools/schematics/lib/render/core/displayList";
 import { planFrame, type HighlightState, type RenderPolicy } from "@/tools/schematics/lib/render/core/frame";

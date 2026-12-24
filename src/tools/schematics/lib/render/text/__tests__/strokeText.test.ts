@@ -1,6 +1,6 @@
 /** @jest-environment node */
 import type { Bounds } from "@/tools/schematics/lib/kicad/common/geometry";
-import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { strokeGlyph } from "@/tools/schematics/lib/render/text/strokeGlyphs";
 import {
   clampTextPenSize,

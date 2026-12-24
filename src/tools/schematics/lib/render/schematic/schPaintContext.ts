@@ -1,5 +1,5 @@
 import type { Bounds } from "@/tools/schematics/lib/kicad/common/geometry";
-import type { StrokeType, Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { StrokeType, Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { dashPath, dashPattern, type LineStyle } from "@/tools/schematics/lib/render/core/dashes";
 import { DisplayListBuilder, type BatchStyle } from "@/tools/schematics/lib/render/core/displayList";
 import type { HitItem, HitShape } from "@/tools/schematics/lib/render/core/hitIndex";

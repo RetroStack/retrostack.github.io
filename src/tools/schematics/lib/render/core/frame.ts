@@ -1,5 +1,5 @@
 import { boundsIntersect, type Bounds } from "@/tools/schematics/lib/kicad/common/geometry";
-import type { Rgba } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Rgba } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { viewBounds, type Camera } from "@/tools/schematics/lib/render/core/camera";
 import type { DisplayBatch, DisplayList } from "@/tools/schematics/lib/render/core/displayList";
 

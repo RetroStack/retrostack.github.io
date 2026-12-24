@@ -25,7 +25,7 @@ import { buildNetlist } from "@/tools/schematics/lib/kicad/connectivity/netlist"
 import { buildCrossRef } from "@/tools/schematics/lib/kicad/crossref/crossref";
 import { parseKicadPro } from "@/tools/schematics/lib/kicad/project/parseKicadPro";
 import { parseSchematic } from "@/tools/schematics/lib/kicad/schematic/parseSchematic";
-import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/SchematicTypes";
+import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
 import { buildSheetHierarchy, legacyInstanceMap, resolveSymbolInstance, type SheetInstance } from "@/tools/schematics/lib/kicad/schematic/sheetHierarchy";
 import { parseWks } from "@/tools/schematics/lib/kicad/wks/parseWks";
 import { dirOf, resolvePath } from "@/tools/schematics/lib/kicad/common/paths";

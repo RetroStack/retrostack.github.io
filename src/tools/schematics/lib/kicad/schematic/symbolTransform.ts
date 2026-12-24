@@ -1,5 +1,5 @@
-import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
-import type { LibPin, LibSymbol, PinOrientation, PlacedSymbol } from "@/tools/schematics/lib/kicad/schematic/SchematicTypes";
+import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
+import type { LibPin, LibSymbol, PinOrientation, PlacedSymbol } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
 
 /**
  * KiCad's symbol TRANSFORM `[x1, y1, x2, y2]`, applied to library coordinates

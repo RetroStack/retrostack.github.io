@@ -1,5 +1,5 @@
 import { expandLayers } from "@/tools/schematics/lib/kicad/board/boardLayers";
-import type { BoardShape, ChamferCorner, Footprint, Pad, PadShape, PadType, UnusedLayerRemoval, Zone } from "@/tools/schematics/lib/kicad/board/BoardTypes";
+import type { BoardShape, ChamferCorner, Footprint, Pad, PadShape, PadType, UnusedLayerRemoval, Zone } from "@/tools/schematics/lib/kicad/board/boardTypes";
 import { parseBoardShape, parseBoardText, type NetResolver } from "@/tools/schematics/lib/kicad/board/parseBoardShapes";
 import { parseUuid, parseXY } from "@/tools/schematics/lib/kicad/common/parseCommon";
 import { SNode } from "@/tools/schematics/lib/kicad/sexpr/parseSexpr";

@@ -1,7 +1,7 @@
 /** @jest-environment node */
 import { parseBoard } from "@/tools/schematics/lib/kicad/board/parseBoard";
 import { pointsBounds } from "@/tools/schematics/lib/kicad/common/geometry";
-import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { copperLayers } from "@/tools/schematics/lib/kicad/board/boardLayers";
 import { boardPolicy } from "@/tools/schematics/lib/render/board/boardStyle";
 import { paintBoard } from "@/tools/schematics/lib/render/board/paintBoard";

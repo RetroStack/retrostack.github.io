@@ -1,4 +1,4 @@
-import type { Fill, Paper, Stroke, TextEffects, TitleBlock, Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Fill, Paper, Stroke, TextEffects, TitleBlock, Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 
 export type PinElectricalType =
   | "input"

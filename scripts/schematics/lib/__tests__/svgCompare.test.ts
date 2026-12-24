@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { DisplayListBuilder } from "@/tools/schematics/lib/render/core/displayList";
 import { compareColors, displayListPrimitives, estimateOffset, parseSvgPrimitives, pathRings } from "../svgCompare";
 

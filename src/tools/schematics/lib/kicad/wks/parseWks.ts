@@ -1,4 +1,4 @@
-import type { HJustify, Vec2, VJustify } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { HJustify, Vec2, VJustify } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { parseSexpr, type SNode } from "@/tools/schematics/lib/kicad/sexpr/parseSexpr";
 
 export type WksCorner = "ltcorner" | "lbcorner" | "rbcorner" | "rtcorner";

@@ -1,9 +1,9 @@
 import type { AnchorOrphan } from "@/tools/schematics/lib/annotations/resolveAnchors";
-import type { Board } from "@/tools/schematics/lib/kicad/board/BoardTypes";
+import type { Board } from "@/tools/schematics/lib/kicad/board/boardTypes";
 import type { SchNet, SchNetlist } from "@/tools/schematics/lib/kicad/connectivity/netlist";
 import type { CrossRef, CrossRefIssue } from "@/tools/schematics/lib/kicad/crossref/crossref";
 import type { KicadProject } from "@/tools/schematics/lib/kicad/project/parseKicadPro";
-import type { LibSymbol, SchematicFile } from "@/tools/schematics/lib/kicad/schematic/SchematicTypes";
+import type { LibSymbol, SchematicFile } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
 import type { HierarchyIssue, SheetInstance } from "@/tools/schematics/lib/kicad/schematic/sheetHierarchy";
 import type { DrawingSheet } from "@/tools/schematics/lib/kicad/wks/parseWks";
 

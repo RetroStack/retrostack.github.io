@@ -1,6 +1,6 @@
 import { parseXY } from "@/tools/schematics/lib/kicad/common/parseCommon";
 import { isPrivate, parseSchShape, parseSchText, parseSchTextBox } from "@/tools/schematics/lib/kicad/schematic/parseSchShapes";
-import type { LibPin, LibSymbol, PinAlternate, PinElectricalType, PinOrientation, PinShape } from "@/tools/schematics/lib/kicad/schematic/SchematicTypes";
+import type { LibPin, LibSymbol, PinAlternate, PinElectricalType, PinOrientation, PinShape } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
 import { SNode } from "@/tools/schematics/lib/kicad/sexpr/parseSexpr";
 
 const DEFAULT_PIN_NAME_OFFSET = 0.508;

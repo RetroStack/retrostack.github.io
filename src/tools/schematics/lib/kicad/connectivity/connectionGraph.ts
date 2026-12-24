@@ -2,7 +2,7 @@ import { isBusLabel } from "@/tools/schematics/lib/kicad/connectivity/busSyntax"
 import { Connection } from "@/tools/schematics/lib/kicad/connectivity/connection";
 import { connectItems, sheetItems, type ConnItem } from "@/tools/schematics/lib/kicad/connectivity/schItems";
 import { defaultNetName, driverPriority, isGlobalPower, Priority, shownText, Subgraph, type NamingOptions, type SubgraphContext } from "@/tools/schematics/lib/kicad/connectivity/subgraph";
-import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/SchematicTypes";
+import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
 import type { SheetInstance } from "@/tools/schematics/lib/kicad/schematic/sheetHierarchy";
 
 export interface GraphOptions extends NamingOptions {

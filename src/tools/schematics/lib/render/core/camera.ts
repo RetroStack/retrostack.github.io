@@ -1,5 +1,5 @@
 import type { Bounds } from "@/tools/schematics/lib/kicad/common/geometry";
-import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 
 /** View of the world (millimetres, y down) in a viewport measured in CSS pixels. */
 export interface Camera {

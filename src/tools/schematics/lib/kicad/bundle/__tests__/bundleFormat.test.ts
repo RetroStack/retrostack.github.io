@@ -17,7 +17,7 @@ import {
 import { buildConnectionGraph } from "@/tools/schematics/lib/kicad/connectivity/connectionGraph";
 import { buildNetlist } from "@/tools/schematics/lib/kicad/connectivity/netlist";
 import { parseSchematic } from "@/tools/schematics/lib/kicad/schematic/parseSchematic";
-import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/SchematicTypes";
+import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
 import { buildSheetHierarchy } from "@/tools/schematics/lib/kicad/schematic/sheetHierarchy";
 
 const DIR = path.join(process.cwd(), "test-fixtures/schematics/kicad/mini");

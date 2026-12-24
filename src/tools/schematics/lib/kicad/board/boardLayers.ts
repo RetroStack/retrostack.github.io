@@ -1,4 +1,4 @@
-import type { BoardLayer } from "@/tools/schematics/lib/kicad/board/BoardTypes";
+import type { BoardLayer } from "@/tools/schematics/lib/kicad/board/boardTypes";
 import { SNode } from "@/tools/schematics/lib/kicad/sexpr/parseSexpr";
 
 export function parseLayerTable(node: SNode | undefined): BoardLayer[] {

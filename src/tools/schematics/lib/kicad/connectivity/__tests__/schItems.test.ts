@@ -4,7 +4,7 @@ import path from "node:path";
 import { junction, label, line, parseSheet, ROOT, sheetSymbol, stroke, symbol } from "@/tools/schematics/lib/kicad/connectivity/__tests__/schFixture";
 import { connectItems, sheetItems } from "@/tools/schematics/lib/kicad/connectivity/schItems";
 import { parseSchematic } from "@/tools/schematics/lib/kicad/schematic/parseSchematic";
-import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/SchematicTypes";
+import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
 import { buildSheetHierarchy, type SheetInstance } from "@/tools/schematics/lib/kicad/schematic/sheetHierarchy";
 
 const isBusLabel = (text: string) => text.includes("[");

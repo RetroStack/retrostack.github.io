@@ -1,6 +1,6 @@
 /** @jest-environment node */
 import { parseLibSymbol } from "@/tools/schematics/lib/kicad/schematic/parseLibSymbols";
-import type { PlacedSymbol } from "@/tools/schematics/lib/kicad/schematic/SchematicTypes";
+import type { PlacedSymbol } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
 import { applyMatrix, invertMatrix, pinsForUnit, placePins, symbolMatrix, transformOrientation } from "@/tools/schematics/lib/kicad/schematic/symbolTransform";
 import { parseSexpr } from "@/tools/schematics/lib/kicad/sexpr/parseSexpr";
 

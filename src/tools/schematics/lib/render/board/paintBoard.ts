@@ -1,5 +1,5 @@
 import { copperLayers } from "@/tools/schematics/lib/kicad/board/boardLayers";
-import type { Board } from "@/tools/schematics/lib/kicad/board/BoardTypes";
+import type { Board } from "@/tools/schematics/lib/kicad/board/boardTypes";
 import { mergeBounds, type Bounds } from "@/tools/schematics/lib/kicad/common/geometry";
 import type { VariableResolver } from "@/tools/schematics/lib/kicad/common/kicadText";
 import { createBoardPaintContext, type BoardHit } from "@/tools/schematics/lib/render/board/boardPaintContext";

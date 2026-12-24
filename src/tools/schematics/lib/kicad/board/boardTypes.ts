@@ -1,4 +1,4 @@
-import type { Paper, StrokeType, TextEffects, TitleBlock, Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Paper, StrokeType, TextEffects, TitleBlock, Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 
 export interface BoardLayer {
   /** Layer number as written in this file (renumbered between KiCad 8 and 9). */

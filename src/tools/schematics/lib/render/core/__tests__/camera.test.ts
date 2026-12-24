@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import {
   deviceTransform,
   fitBounds,

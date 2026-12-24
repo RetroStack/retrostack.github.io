@@ -1,5 +1,5 @@
 import type { Bounds } from "@/tools/schematics/lib/kicad/common/geometry";
-import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { fitBounds, panBy, screenToWorld, zoomAt, type Camera } from "@/tools/schematics/lib/render/core/camera";
 import { CanvasRenderer, type Overlay } from "@/tools/schematics/lib/render/core/canvasRenderer";
 import type { DisplayList } from "@/tools/schematics/lib/render/core/displayList";

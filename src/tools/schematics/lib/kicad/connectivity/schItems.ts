@@ -1,6 +1,6 @@
-import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { pinKey, schItemKey } from "@/tools/schematics/lib/kicad/schematic/itemKeys";
-import type { LibPin, LibSymbol, PinElectricalType, PlacedSymbol, SchematicFile, SchLabel, SheetPin, SheetSymbol } from "@/tools/schematics/lib/kicad/schematic/SchematicTypes";
+import type { LibPin, LibSymbol, PinElectricalType, PlacedSymbol, SchematicFile, SchLabel, SheetPin, SheetSymbol } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
 import { resolveSymbolInstance, type SheetInstance } from "@/tools/schematics/lib/kicad/schematic/sheetHierarchy";
 import { placePins } from "@/tools/schematics/lib/kicad/schematic/symbolTransform";
 

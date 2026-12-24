@@ -1,5 +1,5 @@
 import type { Bounds } from "@/tools/schematics/lib/kicad/common/geometry";
-import type { Rgba, Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Rgba, Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { deviceTransform, pictureTransform, type Camera } from "@/tools/schematics/lib/render/core/camera";
 import { toCss } from "@/tools/schematics/lib/render/core/color";
 import { tracePath, type DisplayBatch, type DisplayList } from "@/tools/schematics/lib/render/core/displayList";

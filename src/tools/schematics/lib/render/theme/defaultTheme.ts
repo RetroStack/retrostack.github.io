@@ -1,4 +1,4 @@
-import type { Rgba } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Rgba } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 
 // KiCad 9 "KiCad Default" colour theme (common/settings/builtin_color_themes.h),
 // keyed like KiCad's colour-theme JSON.

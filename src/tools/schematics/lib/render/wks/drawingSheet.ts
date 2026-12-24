@@ -1,6 +1,6 @@
 import { pointsBounds, rotatePoint } from "@/tools/schematics/lib/kicad/common/geometry";
 import { expandTextVariables, type VariableResolver } from "@/tools/schematics/lib/kicad/common/kicadText";
-import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import type { DrawingSheet, WksCoord, WksItem } from "@/tools/schematics/lib/kicad/wks/parseWks";
 import type { BatchStyle, DisplayListBuilder } from "@/tools/schematics/lib/render/core/displayList";
 import { effectiveTextPenWidth, layoutStrokeText, textBox, type StrokeTextAttributes } from "@/tools/schematics/lib/render/text/strokeText";

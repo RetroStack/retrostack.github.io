@@ -1,6 +1,6 @@
 /** @jest-environment node */
 import type { Bounds } from "@/tools/schematics/lib/kicad/common/geometry";
-import type { TitleBlock } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { TitleBlock } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { DEFAULT_DRAWING_SHEET } from "@/tools/schematics/lib/kicad/wks/defaultDrawingSheet";
 import { parseWks } from "@/tools/schematics/lib/kicad/wks/parseWks";
 import { DisplayListBuilder } from "@/tools/schematics/lib/render/core/displayList";

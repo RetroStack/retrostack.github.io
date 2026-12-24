@@ -1,4 +1,4 @@
-import type { Board } from "@/tools/schematics/lib/kicad/board/BoardTypes";
+import type { Board } from "@/tools/schematics/lib/kicad/board/boardTypes";
 
 /** A board with nothing on it, for painter tests that add a few items. */
 export function emptyBoard(overrides: Partial<Board> = {}): Board {

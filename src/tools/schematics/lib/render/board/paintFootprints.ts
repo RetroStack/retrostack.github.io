@@ -1,8 +1,8 @@
 import { isCopperLayer } from "@/tools/schematics/lib/kicad/board/boardLayers";
-import type { Board, Footprint, Pad } from "@/tools/schematics/lib/kicad/board/BoardTypes";
+import type { Board, Footprint, Pad } from "@/tools/schematics/lib/kicad/board/boardTypes";
 import { boundsIntersect, inflateBounds, mergeBounds, pointsBounds, rotatePoint, type Bounds } from "@/tools/schematics/lib/kicad/common/geometry";
 import { printableCharCount, unescapeKicadString, type VariableResolver } from "@/tools/schematics/lib/kicad/common/kicadText";
-import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { tessellateArc } from "@/tools/schematics/lib/kicad/common/parseCommon";
 import { addBoardHit, batchNet, bitmapText, flashesOn, type BoardHit, type BoardPaintContext, type CopperLink } from "@/tools/schematics/lib/render/board/boardPaintContext";
 import { HOLE_WALL_THICKNESS, netnameLayer, netnameRole, padLayer, PX_PER_MM } from "@/tools/schematics/lib/render/board/boardStyle";

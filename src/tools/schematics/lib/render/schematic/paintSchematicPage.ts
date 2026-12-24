@@ -1,5 +1,5 @@
 import { expandTextVariables } from "@/tools/schematics/lib/kicad/common/kicadText";
-import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/SchematicTypes";
+import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
 import { resolveSymbolInstance } from "@/tools/schematics/lib/kicad/schematic/sheetHierarchy";
 import type { SubpartNaming } from "@/tools/schematics/lib/kicad/schematic/symbolNaming";
 import type { DrawingSheet } from "@/tools/schematics/lib/kicad/wks/parseWks";

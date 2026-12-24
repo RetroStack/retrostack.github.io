@@ -1,5 +1,5 @@
 import type { Bounds } from "@/tools/schematics/lib/kicad/common/geometry";
-import type { Rgba } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Rgba } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { strNumCompare } from "@/tools/schematics/lib/kicad/common/kicadText";
 import type { Overlay } from "@/tools/schematics/lib/render/core/canvasRenderer";
 

@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { dashPath, dashPattern } from "@/tools/schematics/lib/render/core/dashes";
 
 const round = (pieces: Vec2[][]) => pieces.map((p) => p.map(([x, y]) => [Number(x.toFixed(9)), Number(y.toFixed(9))]));

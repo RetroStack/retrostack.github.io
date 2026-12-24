@@ -1,6 +1,6 @@
-import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { parseEffects, parseFill, parsePts, parseStroke, parseXY } from "@/tools/schematics/lib/kicad/common/parseCommon";
-import type { SchShape, SchTable, SchTableCell, SchText, SchTextBox } from "@/tools/schematics/lib/kicad/schematic/SchematicTypes";
+import type { SchShape, SchTable, SchTableCell, SchText, SchTextBox } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
 import { SNode } from "@/tools/schematics/lib/kicad/sexpr/parseSexpr";
 
 /** Library symbols are stored Y-up; sheets are Y-down. */

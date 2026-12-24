@@ -1,9 +1,9 @@
-import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { Connection } from "@/tools/schematics/lib/kicad/connectivity/connection";
 import { sheetItems, type ConnItem, type SymbolPin } from "@/tools/schematics/lib/kicad/connectivity/schItems";
 import type { SubgraphContext } from "@/tools/schematics/lib/kicad/connectivity/subgraph";
 import { parseSchematic } from "@/tools/schematics/lib/kicad/schematic/parseSchematic";
-import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/SchematicTypes";
+import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
 import type { SheetInstance } from "@/tools/schematics/lib/kicad/schematic/sheetHierarchy";
 
 export const font = `(effects (font (size 1.27 1.27)))`;

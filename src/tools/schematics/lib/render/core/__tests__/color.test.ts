@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import type { Rgba } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Rgba } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { brightened, darkened, desaturate, mix, toCss, withAlpha } from "@/tools/schematics/lib/render/core/color";
 
 // KiCad Default theme F.Cu colour.

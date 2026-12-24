@@ -1,4 +1,4 @@
-import type { Board } from "@/tools/schematics/lib/kicad/board/BoardTypes";
+import type { Board } from "@/tools/schematics/lib/kicad/board/boardTypes";
 import type { SchNetlist } from "@/tools/schematics/lib/kicad/connectivity/netlist";
 import type { CrossRef } from "@/tools/schematics/lib/kicad/crossref/crossref";
 import { annotationAnchors, formatAnchor, type Anchor, type AnnotationsFile } from "@/tools/schematics/lib/annotations/annotationTypes";

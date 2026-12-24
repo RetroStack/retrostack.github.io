@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import type { Board, Zone } from "@/tools/schematics/lib/kicad/board/BoardTypes";
+import type { Board, Zone } from "@/tools/schematics/lib/kicad/board/boardTypes";
 import { createBoardPaintContext } from "@/tools/schematics/lib/render/board/boardPaintContext";
 import { displayNetName, paintTracks, paintVias, zoneHatchLines } from "@/tools/schematics/lib/render/board/paintCopper";
 import { emptyBoard } from "@/tools/schematics/lib/render/board/__tests__/emptyBoard";

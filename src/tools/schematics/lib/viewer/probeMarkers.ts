@@ -1,5 +1,5 @@
 import { annotationAnchors, type AnnotationsFile } from "@/tools/schematics/lib/annotations/annotationTypes";
-import type { Rgba, Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Rgba, Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import type { Overlay } from "@/tools/schematics/lib/render/core/canvasRenderer";
 import { channelColor } from "@/tools/schematics/lib/scope/channelColors";
 

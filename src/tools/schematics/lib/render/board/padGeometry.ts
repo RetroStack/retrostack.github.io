@@ -1,6 +1,6 @@
-import type { BoardShape, ChamferCorner, Pad } from "@/tools/schematics/lib/kicad/board/BoardTypes";
+import type { BoardShape, ChamferCorner, Pad } from "@/tools/schematics/lib/kicad/board/boardTypes";
 import { bezierPoints, circlePoints, rotatePoint, segmentDistance, segmentsDistance } from "@/tools/schematics/lib/kicad/common/geometry";
-import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { tessellateArc } from "@/tools/schematics/lib/kicad/common/parseCommon";
 import type { Shape } from "@/tools/schematics/lib/render/core/displayList";
 

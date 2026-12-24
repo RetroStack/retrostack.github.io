@@ -1,6 +1,6 @@
-import type { Board, UnusedLayerRemoval, Via } from "@/tools/schematics/lib/kicad/board/BoardTypes";
+import type { Board, UnusedLayerRemoval, Via } from "@/tools/schematics/lib/kicad/board/boardTypes";
 import { rotatePoint } from "@/tools/schematics/lib/kicad/common/geometry";
-import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { tessellateArc } from "@/tools/schematics/lib/kicad/common/parseCommon";
 import type { BoardSide } from "@/tools/schematics/lib/render/board/boardStyle";
 import { dashPath, dashPattern, type LineStyle } from "@/tools/schematics/lib/render/core/dashes";

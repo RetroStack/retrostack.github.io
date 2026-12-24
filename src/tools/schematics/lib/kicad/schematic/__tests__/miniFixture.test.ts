@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { parseSchematic } from "@/tools/schematics/lib/kicad/schematic/parseSchematic";
-import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/SchematicTypes";
+import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
 import { buildSheetHierarchy, resolveSymbolInstance } from "@/tools/schematics/lib/kicad/schematic/sheetHierarchy";
 
 const DIR = path.join(process.cwd(), "test-fixtures/schematics/kicad/mini");

@@ -3225,6 +3225,9 @@ Landed early, as the part needed before Phase 2:
   that was not a registry.
 - The GAL assembler's component folders are lower-case like every
   other tool's: `editor/`, `output/`, `sidebar/`, `visualizer/`.
+- The KiCad file model's three type modules are camelCase like every
+  other utility file: `kicadTypes.ts`, `boardTypes.ts`,
+  `schematicTypes.ts`.
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.

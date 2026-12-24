@@ -1,6 +1,6 @@
 import Flatbush from "flatbush";
 import { inflateBounds, pointsBounds, type Bounds } from "@/tools/schematics/lib/kicad/common/geometry";
-import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 
 /** KiCad's selection tools accept clicks this many screen pixels away from an item. */
 export const HIT_TOLERANCE_PX = 5;

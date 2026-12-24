@@ -23,7 +23,7 @@ public/data/schematics/<id>/annotations/         notes, captures and images (nev
 - **Reproducibility.** The same sources always give the same bytes: LF line endings, a final newline, no timestamps. Provenance is the source (git repository and commit, or a directory name) plus a SHA-256 of every input file.
 - **Version check.** Every file starts with `"formatVersion": 1` and a `"kind"`. The viewer refuses any other version and asks for a re-import.
 
-The TypeScript types in `bundleFormat.ts` (next to this file) define each file exactly. The parsed models they carry are `SchematicFile` (`src/tools/schematics/lib/kicad/schematic/SchematicTypes.ts`) and `Board` (`src/tools/schematics/lib/kicad/board/BoardTypes.ts`).
+The TypeScript types in `bundleFormat.ts` (next to this file) define each file exactly. The parsed models they carry are `SchematicFile` (`src/tools/schematics/lib/kicad/schematic/schematicTypes.ts`) and `Board` (`src/tools/schematics/lib/kicad/board/boardTypes.ts`).
 
 ## index.json
 

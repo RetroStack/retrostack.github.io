@@ -1,7 +1,7 @@
 import { segmentDistance } from "@/tools/schematics/lib/kicad/common/geometry";
-import type { Stroke, Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Stroke, Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { schItemKey } from "@/tools/schematics/lib/kicad/schematic/itemKeys";
-import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/SchematicTypes";
+import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
 import { addHit, lineStyleOf, strokePath, type SchPaintContext } from "@/tools/schematics/lib/render/schematic/schPaintContext";
 import { colorRole, SCH_IU } from "@/tools/schematics/lib/render/schematic/schematicStyle";
 

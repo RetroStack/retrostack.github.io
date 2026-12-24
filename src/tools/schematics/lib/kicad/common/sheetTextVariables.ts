@@ -1,4 +1,4 @@
-import type { TitleBlock } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { TitleBlock } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import type { VariableResolver } from "@/tools/schematics/lib/kicad/common/kicadText";
 
 /** What a text on one sheet instance can refer to, whether it is drawn or netlisted. */

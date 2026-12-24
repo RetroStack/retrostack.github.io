@@ -1,7 +1,7 @@
 /** @jest-environment node */
-import type { Pad } from "@/tools/schematics/lib/kicad/board/BoardTypes";
+import type { Pad } from "@/tools/schematics/lib/kicad/board/boardTypes";
 import { pointsBounds } from "@/tools/schematics/lib/kicad/common/geometry";
-import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { chamferedRectOutline, geometryTouches, insetConvex, padGeometry, padHole, type PadGeometry } from "@/tools/schematics/lib/render/board/padGeometry";
 
 const pad = (overrides: Partial<Pad>): Pad => ({ number: "1", type: "smd", shape: "rect", at: [0, 0], angle: 0, size: [2, 1], layers: ["F.Cu"], net: 1, ...overrides });

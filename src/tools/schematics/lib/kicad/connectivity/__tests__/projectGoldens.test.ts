@@ -4,7 +4,7 @@ import path from "node:path";
 import { buildConnectionGraph } from "@/tools/schematics/lib/kicad/connectivity/connectionGraph";
 import { buildNetlist } from "@/tools/schematics/lib/kicad/connectivity/netlist";
 import { parseSchematic } from "@/tools/schematics/lib/kicad/schematic/parseSchematic";
-import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/SchematicTypes";
+import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
 import { buildSheetHierarchy } from "@/tools/schematics/lib/kicad/schematic/sheetHierarchy";
 import { announceSkippedSuite } from "@/core/lib/testing/skippedSuite";
 import { goldenDifferences, readGolden } from "./goldenNetlist";

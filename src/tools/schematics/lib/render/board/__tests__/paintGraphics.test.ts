@@ -1,6 +1,6 @@
 /** @jest-environment node */
-import type { BoardText, Dimension } from "@/tools/schematics/lib/kicad/board/BoardTypes";
-import type { Vec2 } from "@/tools/schematics/lib/kicad/common/KicadTypes";
+import type { BoardText, Dimension } from "@/tools/schematics/lib/kicad/board/boardTypes";
+import type { Vec2 } from "@/tools/schematics/lib/kicad/common/kicadTypes";
 import { createBoardPaintContext } from "@/tools/schematics/lib/render/board/boardPaintContext";
 import { dimensionLines, paintBoardShape, paintBoardText, textDrawAngle } from "@/tools/schematics/lib/render/board/paintGraphics";
 import { emptyBoard } from "@/tools/schematics/lib/render/board/__tests__/emptyBoard";
