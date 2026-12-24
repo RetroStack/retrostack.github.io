@@ -9,7 +9,7 @@
  */
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { PageLayout } from "@/layout/PageLayout";
 import { Button } from "@/core/components/Button";
@@ -34,6 +34,7 @@ import { TerminalIcon, MicrochipIcon, CodeIcon, ListViewIcon, CircleCheckIcon } 
 import { CheckmarkStrokeIcon } from "@/core/components/icons/StatusIcons";
 import { useImportAgentTools } from "@/tools/binary-editor/views/import/useImportAgentTools";
 import { TextInput } from "@/core/components/TextInput";
+import { FileDropZone } from "@/core/components/FileDropZone";
 
 interface FormatOption {
   id: ImportFormat;
@@ -128,7 +129,6 @@ const colorClasses = {
  */
 export function Page() {
   const router = useRouter();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const { showToast } = useToast();
   const { backUrl, backLabel } = useToolEditorReturn();
 
@@ -153,16 +153,14 @@ export function Page() {
 
   // Handle file selection
   const handleFileSelect = useCallback(
-    async (event: React.ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
-      if (!file) return;
+    async (files: FileList) => {
+      const file = files[0]!;
 
       // The same cap the landing page and the compare view enforce. This route
       // had none, so a 20MB file imported here and opened, while the identical
       // file was refused at the other two entry points.
       if (file.size > MAX_FILE_SIZE) {
         setError({ message: `File too large. Maximum size is ${formatFileSize(MAX_FILE_SIZE)}.` });
-        event.target.value = "";
         return;
       }
 
@@ -209,10 +207,13 @@ export function Page() {
     setError(null);
     setEditableName("");
     setImportSuccess(false);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
   }, []);
+
+  const uploadPrompt = isImporting ? "Processing..." : "Click to upload a file";
+  const formatHint =
+    selectedFormat === "auto"
+      ? "Format will be detected automatically"
+      : `Expected format: ${IMPORT_FORMATS.find((f) => f.id === selectedFormat)?.name}`;
 
   // Get accept attribute for file input based on format
   const getAcceptAttribute = useCallback(() => {
@@ -383,32 +384,22 @@ export function Page() {
 
           {/* File upload section */}
           <div className="max-w-xl mx-auto">
-            <div
-              className={`
-                    border-2 border-dashed border-retro-grid/50 rounded-lg p-8 text-center
-                    hover:border-retro-cyan/50 transition-colors
-                    ${isImporting ? "opacity-50 pointer-events-none" : ""}
-                  `}
+            <FileDropZone
+              onFiles={handleFileSelect}
+              accept={getAcceptAttribute()}
+              disabled={isImporting}
+              // The zone is a button, and a button is read by its name: all it shows is in it.
+              ariaLabel={`${uploadPrompt}. ${formatHint}`}
+              className={`border-2 border-dashed border-retro-grid/50 rounded-lg p-8 text-center hover:border-retro-cyan/50 transition-colors ${
+                isImporting ? "opacity-50 pointer-events-none" : ""
+              }`}
             >
-              <input
-                ref={fileInputRef}
-                type="file"
-                onChange={handleFileSelect}
-                accept={getAcceptAttribute()}
-                className="hidden"
-                id="file-input"
-                disabled={isImporting}
-              />
-              <label htmlFor="file-input" className="cursor-pointer flex flex-col items-center">
+              <div className="cursor-pointer flex flex-col items-center">
                 <UploadIcon className="w-12 h-12 text-gray-400 mb-4" />
-                <span className="text-gray-300 mb-1">{isImporting ? "Processing..." : "Click to upload a file"}</span>
-                <span className="text-xs text-gray-400">
-                  {selectedFormat === "auto"
-                    ? "Format will be detected automatically"
-                    : `Expected format: ${IMPORT_FORMATS.find((f) => f.id === selectedFormat)?.name}`}
-                </span>
-              </label>
-            </div>
+                <span className="text-gray-300 mb-1">{uploadPrompt}</span>
+                <span className="text-xs text-gray-400">{formatHint}</span>
+              </div>
+            </FileDropZone>
 
             {/* Error display */}
             {error && (

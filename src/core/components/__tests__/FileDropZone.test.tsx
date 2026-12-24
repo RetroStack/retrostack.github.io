@@ -71,6 +71,42 @@ describe("FileDropZone", () => {
     expect(zone.getAttribute("style") ?? "").not.toContain("background");
   });
 
+  it("takes nothing while it is disabled: no click, no key, no drop, no highlight", () => {
+    const onFiles = jest.fn();
+    const { container } = render(
+      <FileDropZone onFiles={onFiles} ariaLabel="Drop zone" disabled className={(dragging) => (dragging ? "lit" : "dark")}>
+        <span>content</span>
+      </FileDropZone>,
+    );
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    const opened = jest.spyOn(input, "click");
+    const zone = screen.getByRole("button", { name: "Drop zone" });
+
+    expect(zone).toHaveAttribute("aria-disabled", "true");
+    expect(input).toBeDisabled();
+
+    fireEvent.click(zone);
+    fireEvent.keyDown(zone, { key: "Enter" });
+    fireEvent.keyDown(zone, { key: " " });
+    expect(opened).not.toHaveBeenCalled();
+
+    // The browser is still kept from opening a file dropped here.
+    expect(fireEvent.dragOver(zone)).toBe(false);
+    expect(zone).toHaveClass("dark");
+    expect(fireEvent.drop(zone, { dataTransfer: { files: makeFileList(FILE) } })).toBe(false);
+    expect(onFiles).not.toHaveBeenCalled();
+  });
+
+  it("is not marked disabled otherwise", () => {
+    render(
+      <FileDropZone onFiles={jest.fn()} ariaLabel="Drop zone">
+        <span>content</span>
+      </FileDropZone>,
+    );
+
+    expect(screen.getByRole("button", { name: "Drop zone" })).not.toHaveAttribute("aria-disabled");
+  });
+
   it("opens the file browser on click and on keyboard activation", () => {
     const { container } = render(
       <FileDropZone onFiles={jest.fn()} ariaLabel="Drop zone">

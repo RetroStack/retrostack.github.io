@@ -22,6 +22,8 @@ export interface FileDropZoneProps {
   multiple?: boolean;
   /** Accessible label for the drop container */
   ariaLabel?: string;
+  /** Takes no file for now (one is being read): no click, key or drop does anything */
+  disabled?: boolean;
   /** Container classes - a plain string or a function of the drag state */
   className?: string | ((isDragging: boolean) => string);
   /** Container inline style, where a class will not do - fixed or a function of the drag state */
@@ -38,16 +40,19 @@ export function FileDropZone({
   accept,
   multiple = false,
   ariaLabel = "Drop a file or click to browse",
+  disabled = false,
   className,
   style,
   children,
 }: FileDropZoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const { isDragging, dropHandlers } = useFileDrop({ onFiles });
+  const refuseWhileDisabled = useCallback(() => !disabled, [disabled]);
+  const { isDragging: draggedOver, dropHandlers } = useFileDrop({ onFiles, onDropEvent: refuseWhileDisabled });
+  const isDragging = draggedOver && !disabled;
 
   const openFileBrowser = useCallback(() => {
-    inputRef.current?.click();
-  }, []);
+    if (!disabled) inputRef.current?.click();
+  }, [disabled]);
 
   const handleInputChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -78,6 +83,7 @@ export function FileDropZone({
         accept={accept}
         multiple={multiple}
         onChange={handleInputChange}
+        disabled={disabled}
         className="hidden"
         aria-hidden="true"
         tabIndex={-1}
@@ -86,6 +92,7 @@ export function FileDropZone({
         role="button"
         tabIndex={0}
         aria-label={ariaLabel}
+        aria-disabled={disabled || undefined}
         onClick={openFileBrowser}
         onKeyDown={handleKeyDown}
         className={typeof className === "function" ? className(isDragging) : className}

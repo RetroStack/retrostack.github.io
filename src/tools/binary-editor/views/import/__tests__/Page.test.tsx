@@ -63,8 +63,11 @@ function open() {
 }
 
 function fileInput(): HTMLInputElement {
-  return document.getElementById("file-input") as HTMLInputElement;
+  return document.querySelector('input[type="file"]') as HTMLInputElement;
 }
+
+/** The dashed box that takes the file. */
+const uploadZone = () => screen.getByRole("button", { name: /Click to upload a file/ });
 
 /** Hand a file to the input the way the browser would. */
 function choose(file: File) {
@@ -101,6 +104,74 @@ describe("choosing a format", () => {
     const user = open();
     await user.click(screen.getByText("Intel HEX"));
     expect(fileInput().getAttribute("accept")).toContain(".hex");
+  });
+});
+
+describe("the upload zone", () => {
+  /*
+   * It was a label over a hidden picker: a click opened it, and nothing else
+   * could. The hidden picker takes no focus and the label is not a control,
+   * so there was no way in from the keyboard.
+   */
+  it("is a button in the tab order that opens the picker on Enter and on Space", () => {
+    open();
+    const opened = jest.spyOn(fileInput(), "click").mockImplementation(() => {});
+
+    expect(uploadZone()).toHaveAttribute("tabindex", "0");
+    fireEvent.keyDown(uploadZone(), { key: "Enter" });
+    fireEvent.keyDown(uploadZone(), { key: " " });
+
+    expect(opened).toHaveBeenCalledTimes(2);
+  });
+
+  it("says in its name which format it expects", async () => {
+    const user = open();
+    expect(uploadZone()).toHaveAccessibleName(expect.stringContaining("Format will be detected automatically"));
+
+    await user.click(screen.getByText("Intel HEX"));
+
+    expect(uploadZone()).toHaveAccessibleName(expect.stringContaining("Expected format: Intel HEX"));
+  });
+
+  it("takes a file dropped on it", async () => {
+    open();
+
+    fireEvent.drop(uploadZone(), { dataTransfer: { files: [new File([Buffer.from(ramp(64))], "kernal.bin")] } });
+
+    expect(await screen.findByText("Import Preview")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("kernal")).toBeInTheDocument();
+  });
+
+  it("empties its picker after a file that did not parse, so the same file can be chosen again", async () => {
+    // Wrong format chosen, an error, the right format chosen, the same file again: a picker
+    // that still holds the file fires nothing, and the page looked dead.
+    const user = open();
+    await user.click(screen.getByText("Intel HEX"));
+    const emptied = jest.fn();
+    Object.defineProperty(fileInput(), "value", { configurable: true, get: () => "C:\\fakepath\\notes.txt", set: emptied });
+
+    choose(new File(["this is not hex"], "notes.txt"));
+
+    await waitFor(() => expect(emptied).toHaveBeenCalledWith(""));
+  });
+
+  it("takes no other file while one is being read", async () => {
+    open();
+    const opened = jest.spyOn(fileInput(), "click").mockImplementation(() => {});
+    const slow = new File([Buffer.from([0])], "slow.bin");
+    Object.defineProperty(slow, "arrayBuffer", { value: () => new Promise<ArrayBuffer>(() => {}) });
+
+    choose(slow);
+
+    const reading = await screen.findByRole("button", { name: /Processing/ });
+    expect(reading).toHaveAttribute("aria-disabled", "true");
+    fireEvent.keyDown(reading, { key: "Enter" });
+    fireEvent.click(reading);
+    expect(opened).not.toHaveBeenCalled();
+
+    fireEvent.drop(reading, { dataTransfer: { files: [new File([Buffer.from(ramp(8))], "other.bin")] } });
+    expect(screen.queryByText("Import Preview")).toBeNull();
+    expect(fileInput()).toBeDisabled();
   });
 });
 

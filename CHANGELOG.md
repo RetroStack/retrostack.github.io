@@ -2807,3 +2807,8 @@ Landed early, as the part needed before Phase 2:
   disassembler, the chiptune import page and the KiCad import page
   each kept their own drag state. They share `useFileDrop`; what
   each does with a drop is unchanged.
+- Binary ROM Editor, Import: the upload box can be reached and opened
+  from the keyboard, and takes a file dropped on it; it was a label
+  over a hidden picker that only a click opened. After a file that
+  did not parse, the same file can be chosen again. While a file is
+  being read the box takes no other. `FileDropZone` has `disabled`.
