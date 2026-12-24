@@ -12,6 +12,8 @@ import { StepOverIcon } from "./icons/StepOverIcon";
 import { StepOutIcon } from "./icons/StepOutIcon";
 import { TrackPCIcon } from "./icons/TrackPCIcon";
 import { basicStepCommand } from "@/tools/ide/lib/basic-step";
+import { useIsMac } from "@/core/hooks/useKeyboardShortcuts";
+import { shortcutLabel } from "@/tools/ide/lib/shortcuts";
 
 export default function DebugControlButtons() {
   const { onRun, onPause, onStep, onStepOver, onStepOut, send } = useActionsStore();
@@ -21,6 +23,7 @@ export default function DebugControlButtons() {
   const activeDebugPanel = useDebuggerStore((s) => s.activeDebugPanel);
   const editorMode = useEditorStore((s) => s.editorMode);
   const basicDialect = useEditorStore((s) => s.basicDialect);
+  const onMac = useIsMac();
 
   const isRunning = runState === "running";
   const isBasicDebugActive = activeDebugPanel === "basic-debug" && editorMode === "basic";
@@ -44,7 +47,7 @@ export default function DebugControlButtons() {
         className={`w-5 h-5 flex items-center justify-center rounded hover:bg-retro-purple/30 ${
           isRunning ? "text-status-warn" : "text-status-ok"
         }`}
-        title={isRunning ? "Pause (F5)" : "Run (F5)"}
+        title={`${isRunning ? "Pause" : "Run"} (${shortcutLabel("runPause", onMac)})`}
       >
         {isRunning ? <PauseIcon /> : <PlayIcon />}
       </button>
@@ -52,7 +55,7 @@ export default function DebugControlButtons() {
         onClick={handleStep}
         disabled={isRunning}
         className="w-5 h-5 flex items-center justify-center rounded text-text-secondary hover:bg-retro-purple/30 disabled:opacity-30 disabled:hover:bg-transparent"
-        title={isBasicDebugActive ? "Step BASIC Line (F11)" : "Step Into (F11)"}
+        title={`${isBasicDebugActive ? "Step BASIC Line" : "Step Into"} (${shortcutLabel("stepInto", onMac)})`}
       >
         <StepIntoIcon />
       </button>
@@ -60,7 +63,7 @@ export default function DebugControlButtons() {
         onClick={onStepOver ?? undefined}
         disabled={isRunning}
         className="w-5 h-5 flex items-center justify-center rounded text-text-secondary hover:bg-retro-purple/30 disabled:opacity-30 disabled:hover:bg-transparent"
-        title="Step Over (F10)"
+        title={`Step Over (${shortcutLabel("stepOver", onMac)})`}
       >
         <StepOverIcon />
       </button>
@@ -68,7 +71,7 @@ export default function DebugControlButtons() {
         onClick={onStepOut ?? undefined}
         disabled={isRunning}
         className="w-5 h-5 flex items-center justify-center rounded text-text-secondary hover:bg-retro-purple/30 disabled:opacity-30 disabled:hover:bg-transparent"
-        title="Step Out (Shift+F11)"
+        title={`Step Out (${shortcutLabel("stepOut", onMac)})`}
       >
         <StepOutIcon />
       </button>

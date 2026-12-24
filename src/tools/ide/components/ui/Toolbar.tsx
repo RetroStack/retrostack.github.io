@@ -38,6 +38,8 @@ import { copyToClipboard } from "@/tools/ide/lib/clipboard";
 import TextPromptModal from "./TextPromptModal";
 import { loadMachineConfig } from "@/tools/ide/lib/machine-manifest";
 import { errorMessage } from "@/core/lib/errors";
+import { useIsMac } from "@/core/hooks/useKeyboardShortcuts";
+import { shortcutLabel } from "@/tools/ide/lib/shortcuts";
 registerAllCpus();
 
 export default function Toolbar() {
@@ -46,6 +48,9 @@ export default function Toolbar() {
     switchMachine, replaceSource, replaceBasicSource,
   } = useEditorStore();
   const editorMode = useEditorStore((s) => s.editorMode);
+  const onMac = useIsMac();
+  /** What Ctrl+B does to the buffer that is showing. */
+  const buildVerb = editorMode === "basic" ? "Compile" : "Assemble";
   const hasBasic = useEditorStore((s) => s.basicDialect) !== null;
   const { runState } = useEmulatorStore();
   const {
@@ -165,16 +170,16 @@ export default function Toolbar() {
       <button
         onClick={onBuildAndRun ?? undefined}
         className="px-2 py-0.5 bg-status-ok/20 text-status-ok hover:bg-status-ok/30 rounded text-sm border border-status-ok/30"
-        title="Build & Run (Ctrl+Shift+B)"
+        title={`Build & Run (${shortcutLabel("buildAndRun", onMac)})`}
       >
         &#9654; Build &amp; Run
       </button>
       <button
         onClick={onAssemble ?? undefined}
         className="px-2 py-0.5 bg-transparent text-text-muted hover:text-text-primary rounded text-sm"
-        title="Assemble only (Ctrl+B)"
+        title={`${buildVerb} only (${shortcutLabel("assemble", onMac)})`}
       >
-        Assemble
+        {buildVerb}
       </button>
 
       <ToolbarSeparator orientation="horizontal" className="h-5 mx-1" />

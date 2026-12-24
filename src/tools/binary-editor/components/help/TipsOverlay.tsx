@@ -8,8 +8,9 @@
  */
 "use client";
 
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { TipsOverlayBase } from "@/core/components/tips/TipsOverlayBase";
+import { formatShortcutHint } from "@/core/hooks/useKeyboardShortcuts";
 import { TIPS_CATEGORIES } from "@/tools/binary-editor/lib/tips/content";
 import type { TipCategoryIcon } from "@/tools/binary-editor/lib/tips/types";
 import { GridSelectIcon, KeyboardIcon } from "@/core/components/icons/OnboardingIcons";
@@ -67,5 +68,14 @@ function renderCategoryIcon(icon: TipCategoryIcon): ReactNode {
  * Tips and tricks overlay for the binary editor
  */
 export function TipsOverlay(props: TipsOverlayProps) {
-  return <TipsOverlayBase {...props} categories={TIPS_CATEGORIES} renderCategoryIcon={renderCategoryIcon} />;
+  // The tips are written with Ctrl and Alt. A Mac reads them with its own keys, as the toolbar's hints are.
+  const categories = useMemo(
+    () =>
+      TIPS_CATEGORIES.map((category) => ({
+        ...category,
+        tips: category.tips.map((tip) => ({ ...tip, description: formatShortcutHint(tip.description), shortcut: tip.shortcut && formatShortcutHint(tip.shortcut) })),
+      })),
+    [],
+  );
+  return <TipsOverlayBase {...props} categories={categories} renderCategoryIcon={renderCategoryIcon} />;
 }

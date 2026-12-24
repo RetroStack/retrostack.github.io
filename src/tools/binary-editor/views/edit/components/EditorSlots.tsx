@@ -69,6 +69,12 @@ export function HeaderDisplayModeSelector({
   );
 }
 
+/** " (Ctrl+Z)" after a label, or nothing where the page binds no key. */
+function keysOf(shortcutHint: ((id: string) => string) | undefined, id: string): string {
+  const keys = shortcutHint?.(id);
+  return keys ? ` (${keys})` : "";
+}
+
 export interface StatusLeftProps {
   cursorOffset: number;
   selection: ByteSelection | null;
@@ -76,6 +82,8 @@ export interface StatusLeftProps {
   fileSize: number;
   undoCount: number;
   redoCount: number;
+  /** The keys the page binds to a shortcut id, as this keyboard has them; empty for none. */
+  shortcutHint?: (id: string) => string;
 }
 
 /**
@@ -91,6 +99,7 @@ export function StatusLeft({
   fileSize,
   undoCount,
   redoCount,
+  shortcutHint,
 }: StatusLeftProps) {
   const selectionSize = selection ? Math.abs(selection.end - selection.start) + 1 : 0;
 
@@ -117,11 +126,11 @@ export function StatusLeft({
 
       {(undoCount > 0 || redoCount > 0) && (
         <div className="hidden md:flex items-center gap-2 text-gray-400">
-          <span title={`${undoCount} undo${undoCount !== 1 ? "s" : ""} available (Ctrl+Z)`}>
+          <span title={`${undoCount} undo${undoCount !== 1 ? "s" : ""} available${keysOf(shortcutHint, "undo")}`}>
             <UndoIcon className="w-3 h-3 inline mr-0.5" />
             {undoCount}
           </span>
-          <span title={`${redoCount} redo${redoCount !== 1 ? "s" : ""} available (Ctrl+Y)`}>
+          <span title={`${redoCount} redo${redoCount !== 1 ? "s" : ""} available${keysOf(shortcutHint, "redo")}`}>
             <RedoIcon className="w-3 h-3 inline mr-0.5" />
             {redoCount}
           </span>
@@ -135,10 +144,12 @@ export interface StatusRightProps {
   fileSize: number;
   isDirty: boolean;
   onShowShortcuts?: () => void;
+  /** The keys the page binds to a shortcut id, as this keyboard has them; empty for none. */
+  shortcutHint?: (id: string) => string;
 }
 
 /** Edit mode, modified state, file size and the shortcuts hint. */
-export function StatusRight({ fileSize, isDirty, onShowShortcuts }: StatusRightProps) {
+export function StatusRight({ fileSize, isDirty, onShowShortcuts, shortcutHint }: StatusRightProps) {
   return (
     <div className="flex items-center gap-4 text-xs text-gray-400">
       {/*
@@ -153,7 +164,7 @@ export function StatusRight({ fileSize, isDirty, onShowShortcuts }: StatusRightP
       */}
       <span
         className="px-1.5 py-0.5 rounded text-xs bg-retro-grid/20 text-gray-400"
-        title="Typing and Paste replace bytes in place. Paste & Insert (Ctrl+Shift+V) adds them instead."
+        title={`Typing and Paste replace bytes in place. Paste & Insert${keysOf(shortcutHint, "pasteInsert")} adds them instead.`}
       >
         OVR
       </span>

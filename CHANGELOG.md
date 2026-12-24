@@ -3420,6 +3420,22 @@ Landed early, as the part needed before Phase 2:
   more matches than are listed, was drawn whenever there were exactly
   10,000, more or not. The search now looks for one match past its
   limit and reports whether it found it.
+- Shortcut hints name the keys of the keyboard in front of them. On a
+  Mac the binary editor's toolbar said "Cmd+S" while its bookmarks
+  panel, status bar and tips said "Ctrl"; they take their keys from
+  the same bindings now. The Assembly IDE typed "Ctrl+B" into six
+  components; its toolbar, status bar, problems panel, debug buttons
+  and shortcuts sheet read one table through `shortcutLabel`, and say
+  "Cmd" on a Mac, where the page has always taken Command. The
+  terminal's Ctrl+I stays Ctrl: it is the Control key that sends it.
+  `useIsMac` gives the answer to pages rendered at build time without
+  a hydration mismatch.
+- Fixed: the IDE's assemble button and toolbar said "Assemble" while
+  the editor held BASIC, which the same key compiles. They say
+  "Compile" there, as the status bar did.
+- Fixed: the binary editor's overwrite chip promised Ctrl+Shift+V for
+  Paste & Insert, a key the page does not bind. It names a key when
+  one is bound.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

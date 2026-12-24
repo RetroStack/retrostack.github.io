@@ -33,8 +33,9 @@ describe("the tips and the tour", () => {
   });
 
   it("say where Home and End go: the row, and with Ctrl the file", () => {
+    // Written with Ctrl: the overlay shows a Mac its own key, so the tip no longer says it in an aside.
     expect(tip("home-end").description).toBe(
-      "Press Home or End to jump to the first or last byte of the row. With Ctrl (Cmd on a Mac) they jump to the first or last byte of the file.",
+      "Press Home or End to jump to the first or last byte of the row. With Ctrl they jump to the first or last byte of the file.",
     );
     expect(step("navigation").description).toContain("Ctrl+Home");
   });

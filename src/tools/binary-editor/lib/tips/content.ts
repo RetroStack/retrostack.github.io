@@ -83,7 +83,7 @@ export const TIPS_CATEGORIES: TipCategory[] = [
         id: "home-end",
         title: "Jump to the Ends",
         description:
-          "Press Home or End to jump to the first or last byte of the row. With Ctrl (Cmd on a Mac) they jump to the first or last byte of the file.",
+          "Press Home or End to jump to the first or last byte of the row. With Ctrl they jump to the first or last byte of the file.",
         shortcut: "Home/End, Ctrl+Home/End",
       },
       {
@@ -128,7 +128,7 @@ export const TIPS_CATEGORIES: TipCategory[] = [
         id: "select-all",
         title: "Select All",
         description:
-          "Press Ctrl+A (or Cmd+A on Mac) to select the entire file. Useful when you want to copy or analyze all data.",
+          "Press Ctrl+A to select the entire file. Useful when you want to copy or analyze all data.",
         shortcut: "Ctrl+A",
       },
       {

@@ -1,7 +1,8 @@
 "use client";
 
 import { KeyboardShortcutsModalBase } from "@/core/components/dialogs/KeyboardShortcutsModalBase";
-import { IDE_SHORTCUTS } from "@/tools/ide/lib/shortcuts";
+import { useIsMac } from "@/core/hooks/useKeyboardShortcuts";
+import { IDE_SHORTCUTS, shortcutLabel } from "@/tools/ide/lib/shortcuts";
 
 interface KeyboardShortcutsModalProps {
   onClose: () => void;
@@ -18,13 +19,14 @@ const CATEGORIES = IDE_SHORTCUTS.map((group) => group.category);
  * "?" closes the sheet as it opens it: the page's own key handler toggles it.
  */
 export default function KeyboardShortcutsModal({ onClose }: KeyboardShortcutsModalProps) {
+  const onMac = useIsMac();
   return (
     <KeyboardShortcutsModalBase
       isOpen
       onClose={onClose}
       shortcuts={ROWS}
       getLabel={(row) => row.action}
-      formatKey={(row) => row.keys}
+      formatKey={(row) => shortcutLabel(row.id, onMac)}
       getGroup={(row) => row.group}
       getGroupLabel={(category) => category}
       groupOrder={CATEGORIES}

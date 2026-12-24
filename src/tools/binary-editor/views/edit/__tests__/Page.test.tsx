@@ -1024,3 +1024,24 @@ describe("a write that fails says why", () => {
     quiet.mockRestore();
   }, PAGE_RENDER_TIMEOUT_MS);
 });
+
+/*
+ * The toolbar's hints come from the keys the tool binds. The bookmarks panel
+ * and the status bar had "Ctrl" typed into them, so on a Mac the page named
+ * two different keys for its shortcuts.
+ */
+describe("shortcut hints outside the toolbar", () => {
+  afterEach(() => Reflect.deleteProperty(window.navigator, "platform"));
+
+  it("name the keys this keyboard has, as the toolbar does", async () => {
+    Object.defineProperty(window.navigator, "platform", { value: "MacIntel", configurable: true });
+    seedPendingFile(ramp(64), "fixture.bin");
+    render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+
+    expect(await screen.findByText("Press Cmd+B to add one")).toBeInTheDocument();
+    // The overwrite chip promised Ctrl+Shift+V for Paste & Insert, a key this page has never bound.
+    // It names the key once the page binds one, and none until then.
+    expect(screen.getByText("OVR")).toHaveAttribute("title", "Typing and Paste replace bytes in place. Paste & Insert adds them instead.");
+  }, PAGE_RENDER_TIMEOUT_MS);
+});

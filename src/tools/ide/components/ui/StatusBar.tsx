@@ -4,6 +4,8 @@ import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { EditorStatusBar } from "@/core/editor/sections/EditorStatusBar";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
+import { useIsMac } from "@/core/hooks/useKeyboardShortcuts";
+import { shortcutLabel } from "@/tools/ide/lib/shortcuts";
 
 /**
  * The IDE's status bar.
@@ -21,6 +23,7 @@ export default function StatusBar({ machineConfig }: { machineConfig: MachineCon
   const runState = useEmulatorStore((s) => s.runState);
   const effectiveClockHz = useEmulatorStore((s) => s.effectiveClockHz);
   const editorMode = useEditorStore((s) => s.editorMode);
+  const onMac = useIsMac();
 
   const runStateClass =
     runState === "running"
@@ -58,9 +61,9 @@ export default function StatusBar({ machineConfig }: { machineConfig: MachineCon
       }
       rightSlot={
         <div className="flex items-center gap-4 text-[10px] text-text-muted">
-          <span>Ctrl+B: {editorMode === "basic" ? "Compile" : "Assemble"}</span>
-          <span>F5: Run/Pause</span>
-          <span>F11: Step</span>
+          <span>{`${shortcutLabel("assemble", onMac)}: ${editorMode === "basic" ? "Compile" : "Assemble"}`}</span>
+          <span>{`${shortcutLabel("runPause", onMac)}: Run/Pause`}</span>
+          <span>{`${shortcutLabel("stepInto", onMac)}: Step`}</span>
         </div>
       }
     />

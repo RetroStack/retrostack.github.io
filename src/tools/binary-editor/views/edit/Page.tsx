@@ -842,6 +842,7 @@ export function Page() {
                   onAddBookmark={bookmarks.addBookmark}
                   onUpdateBookmark={bookmarks.updateBookmark}
                   onRemoveBookmark={bookmarks.removeBookmark}
+                  shortcutHint={shortcutHint}
                   // The panel has asked; a question that is confirmed says what was done.
                   onClearBookmarks={() => {
                     const cleared = bookmarks.sortedBookmarks.length;
@@ -915,6 +916,7 @@ export function Page() {
               fileSize={editor.data.length}
               undoCount={editor.undoCount}
               redoCount={editor.redoCount}
+              shortcutHint={shortcutHint}
             />
           ),
           rightSlot: (
@@ -924,6 +926,7 @@ export function Page() {
                 fileSize={editor.data.length}
                 isDirty={editor.isDirty}
                 onShowShortcuts={() => modals.open("keyboardShortcuts")}
+                shortcutHint={shortcutHint}
               />
             </span>
           ),

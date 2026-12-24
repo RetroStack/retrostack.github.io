@@ -51,6 +51,8 @@ export interface BookmarksPanelProps {
   onNavigate: (offset: number) => void;
   /** Whether at max bookmarks */
   isMaxReached?: boolean;
+  /** The keys the page binds to a shortcut id, as this keyboard has them; empty for none. */
+  shortcutHint?: (id: string) => string;
 }
 
 /**
@@ -316,7 +318,14 @@ export function BookmarksPanel({
   onClearBookmarks,
   onNavigate,
   isMaxReached = false,
+  shortcutHint,
 }: BookmarksPanelProps) {
+  const addKeys = shortcutHint?.("toggleBookmark");
+  /** " (Ctrl+B)" after a label, or nothing where the page binds no key. */
+  const keysOf = (id: string) => {
+    const keys = shortcutHint?.(id);
+    return keys ? ` (${keys})` : "";
+  };
   const [showDialog, setShowDialog] = useState(false);
   const [editingBookmark, setEditingBookmark] = useState<Bookmark | null>(null);
   const [showConfirmClear, setShowConfirmClear] = useState(false);
@@ -418,7 +427,7 @@ export function BookmarksPanel({
           <div className="text-center py-8 text-gray-400 text-sm">
             <BookmarkIcon className="w-8 h-8 mx-auto mb-2 opacity-50" />
             <p>No bookmarks</p>
-            <p className="text-xs mt-1">Press Ctrl+B to add one</p>
+            {addKeys && <p className="text-xs mt-1">{`Press ${addKeys} to add one`}</p>}
           </div>
         ) : (
           <div className="space-y-1">
@@ -447,7 +456,7 @@ export function BookmarksPanel({
               if (prev) onNavigate(prev.offset);
             }}
             className="px-2 py-1 text-xs text-gray-400 hover:text-white transition-colors"
-            title="Previous bookmark (Ctrl+Shift+B)"
+            title={`Previous bookmark${keysOf("prevBookmark")}`}
           >
             Previous
           </button>
@@ -457,7 +466,7 @@ export function BookmarksPanel({
               if (next) onNavigate(next.offset);
             }}
             className="px-2 py-1 text-xs text-gray-400 hover:text-white transition-colors"
-            title="Next bookmark (Ctrl+Alt+B)"
+            title={`Next bookmark${keysOf("nextBookmark")}`}
           >
             Next
           </button>

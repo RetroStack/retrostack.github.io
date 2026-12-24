@@ -5,8 +5,11 @@ import { useTabList } from "@/core/hooks/useTabList";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { hexWord } from "@/tools/ide/lib/hex";
 import { downloadText } from "@/core/lib/downloadFile";
+import { useIsMac } from "@/core/hooks/useKeyboardShortcuts";
+import { shortcutLabel } from "@/tools/ide/lib/shortcuts";
 
 export default function ProblemsPanel() {
+  const onMac = useIsMac();
   const editorMode = useEditorStore((s) => s.editorMode);
   const { errors, assemblyResult } = useEditorStore();
   const basicErrors = useEditorStore((s) => s.basicErrors);
@@ -107,12 +110,12 @@ export default function ProblemsPanel() {
           )}
           {activeErrors.length === 0 && !isBasic && !assemblyResult && (
             <div className="text-xs text-text-muted italic py-0.5">
-              Press Ctrl+B to assemble
+              {`Press ${shortcutLabel("assemble", onMac)} to assemble`}
             </div>
           )}
           {activeErrors.length === 0 && isBasic && !basicCompileResult && (
             <div className="text-xs text-text-muted italic py-0.5">
-              Press Ctrl+B to compile BASIC
+              {`Press ${shortcutLabel("assemble", onMac)} to compile BASIC`}
             </div>
           )}
         </div>

@@ -5,7 +5,7 @@
  * @module tools/ide/lib/shortcuts
  */
 
-import { isInputField } from "@/core/hooks/useKeyboardShortcuts";
+import { formatShortcutHint, isInputField } from "@/core/hooks/useKeyboardShortcuts";
 
 /**
  * Whether a "?" pressed on this target can be the help key. It cannot where
@@ -69,3 +69,24 @@ export const IDE_SHORTCUTS = [
 ] as const;
 
 export type IdeShortcutId = (typeof IDE_SHORTCUTS)[number]["items"][number]["id"];
+
+const KEYS = new Map<IdeShortcutId, string>(IDE_SHORTCUTS.flatMap((group) => group.items.map((item) => [item.id, item.keys] as const)));
+
+/**
+ * Shortcuts whose Ctrl is the Control key on every keyboard. The terminal
+ * sends Ctrl and a letter to the machine as a control code, which Command
+ * does not do.
+ */
+const CONTROL_KEY_ONLY: ReadonlySet<IdeShortcutId> = new Set(["terminalTab"]);
+
+/**
+ * A shortcut's keys as this keyboard has them. The page's key handler takes
+ * Command where it takes Ctrl, so on a Mac the hint says Cmd.
+ *
+ * `onMac` comes from `useIsMac()`: the toolbar and the status bar are in the
+ * built page, which cannot ask.
+ */
+export function shortcutLabel(id: IdeShortcutId, onMac: boolean): string {
+  const keys = KEYS.get(id) ?? "";
+  return CONTROL_KEY_ONLY.has(id) ? keys : formatShortcutHint(keys, onMac);
+}

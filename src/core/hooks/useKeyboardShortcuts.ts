@@ -11,6 +11,8 @@
  * @module hooks/useKeyboardShortcuts
  */
 
+import { useSyncExternalStore } from "react";
+
 /**
  * Base interface for keyboard shortcuts supporting both key and code patterns
  */
@@ -50,6 +52,22 @@ export function isMacPlatform(): boolean {
   return /mac|iphone|ipad|ipod/i.test(platform);
 }
 
+/** Nothing to listen for: a browser does not change platform while a page is open. */
+const subscribeToNothing = () => () => {};
+const notOnTheServer = () => false;
+
+/**
+ * Whether this is a Mac, for text in a page that is rendered at build time.
+ *
+ * The built page cannot know, so it and the first render in the browser both
+ * say no, and the two agree; the answer for this machine arrives straight
+ * after. Asking `isMacPlatform()` while rendering instead leaves the built
+ * page's "Ctrl" in an attribute for good, and is a hydration error in text.
+ */
+export function useIsMac(): boolean {
+  return useSyncExternalStore(subscribeToNothing, isMacPlatform, notOnTheServer);
+}
+
 /**
  * Format a "Ctrl+Alt+X"-style hint string for the current platform.
  *
@@ -57,9 +75,12 @@ export function isMacPlatform(): boolean {
  * vocabulary; on a Mac the same actions are bound through the Command key, so
  * the words are swapped rather than shown wrong ("Ctrl+S" on a keyboard that
  * has no such binding).
+ *
+ * `onMac` is for a caller that already knows, which a component in a page
+ * rendered at build time must: see `useIsMac`.
  */
-export function formatShortcutHint(hint: string): string {
-  if (!isMacPlatform()) return hint;
+export function formatShortcutHint(hint: string, onMac: boolean = isMacPlatform()): string {
+  if (!onMac) return hint;
   return hint.replace(/\bCtrl\b/g, "Cmd").replace(/\bAlt\b/g, "Option");
 }
 
