@@ -12,6 +12,7 @@ import { canvasToBlob, rasteriseSvg } from "@/core/lib/canvas";
 import { useToast } from "@/core/components/toast/useToast";
 import { DownloadIcon, ShareIcon } from "@/core/components/icons/ActionIcons";
 import { ErrorIcon } from "@/core/components/icons/StatusIcons";
+import { safeFileStem, toSafeFileName } from "@/core/lib/downloadName";
 
 /** Maximum URL length for reliable QR code scanning */
 const MAX_QR_URL_LENGTH = 4000;
@@ -55,7 +56,7 @@ export function ShareModal({ isOpen, onClose, name, description, characters, con
     if (!qrRef.current || !shareUrl) return;
     try {
       const canvas = await rasteriseSvg(qrRef.current, QR_SIZE, QR_SIZE, 2, "#0a0a1a");
-      triggerDownload(await canvasToBlob(canvas), `${name.replace(/[^a-z0-9]/gi, "-").toLowerCase()}-qr.png`);
+      triggerDownload(await canvasToBlob(canvas), toSafeFileName(`${safeFileStem(name) || "character-set"}-qr`, "png", "character-set-qr"));
     } catch {
       toast.error("Could not create the QR code image.");
     }

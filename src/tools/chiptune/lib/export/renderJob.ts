@@ -13,6 +13,7 @@ import { EXPORT_QUALITY } from "@/tools/chiptune/lib/playback/quality";
 import type { EngineWorker } from "@/tools/chiptune/lib/playback/types";
 import type { WorkerEvent } from "@/tools/chiptune/worker/protocol";
 import type { Song, TrackId } from "@/tools/chiptune/lib/types";
+import { SAFE_FILE_NAME_LENGTH, safeFileStem, toSafeFileName } from "@/core/lib/downloadName";
 
 /** A second of audio per chunk: enough to be efficient, small enough to report. */
 const CHUNK_SECONDS = 1;
@@ -157,24 +158,12 @@ export function renderSongInWorker(worker: EngineWorker, options: RenderJobOptio
   });
 }
 
-/** The longest a file's name gets, before its extension. */
-const FILE_NAME_LENGTH = 64;
-/** The most of it the song's name takes where a track's name follows. */
+/** The most of a file's name the song's name takes where a track's name follows. */
 const SONG_PART_LENGTH = 40;
 
-/** A name with only what is safe in a file name left in it. */
-function sanitise(name: string): string {
-  return name
-    .trim()
-    .replace(/[^\w\s.-]/g, "")
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^[-.]+|[-.]+$/g, "");
-}
-
-/** Sanitise a song or track name for use in a filename. */
+/** A song or track name as a download's file name. */
 export function toFileName(name: string, extension: string): string {
-  return `${sanitise(name).slice(0, FILE_NAME_LENGTH) || "song"}.${extension}`;
+  return toSafeFileName(name, extension, "song");
 }
 
 /**
@@ -188,12 +177,12 @@ export function toFileName(name: string, extension: string): string {
  * tracks of one name, are numbered from the second on.
  */
 export function toPartFileNames(songName: string, partNames: readonly string[], extension: string, suffix = ""): string[] {
-  const cut = (name: string, length: number) => sanitise(name).slice(0, Math.max(0, length)).replace(/[-.]+$/, "");
+  const cut = (name: string, length: number) => safeFileStem(name).slice(0, Math.max(0, length)).replace(/[-.]+$/, "");
   const song = cut(songName, SONG_PART_LENGTH);
   const taken = new Set<string>();
 
   return partNames.map((partName) => {
-    const part = cut(partName, FILE_NAME_LENGTH - song.length - 1 - suffix.length);
+    const part = cut(partName, SAFE_FILE_NAME_LENGTH - song.length - 1 - suffix.length);
     const base = ([song, part].filter(Boolean).join("-") || "song") + suffix;
     let name = base;
     // File systems that ignore case would still take "Lead" and "lead" for one file.

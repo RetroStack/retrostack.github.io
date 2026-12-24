@@ -2992,3 +2992,11 @@ Landed early, as the part needed before Phase 2:
   The editor-to-editor hand-off key sits with the other shared keys in
   `core/lib/storage/keys.ts`, unchanged. `ToolConfig.storage.autosave`,
   which nothing read, is gone.
+- Download names: Chiptune Studio's rule for turning a name into a
+  file name is the site's (`toSafeFileName` in
+  `core/lib/downloadName.ts`). An IDE project's archive and a
+  character set's QR image use it: a project with no name was saved as
+  ".zip" and "8x8 (TRS-80)" as "8x8--trs-80--qr.png"; they are
+  "project.zip" and "8x8-TRS-80-qr.png". **Their names change**: dashes
+  for the archive's underscores, and the set's own capitals in the QR
+  image's.

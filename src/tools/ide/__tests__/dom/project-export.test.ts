@@ -13,7 +13,7 @@ import {
   importProjectFromZip,
   MANIFEST_VERSION,
 } from "@/tools/ide/lib/project-export";
-import { exportActiveProject, importProjectArchive } from "@/tools/ide/lib/project-transfer";
+import { exportActiveProject, importProjectArchive, projectArchiveName } from "@/tools/ide/lib/project-transfer";
 import { useProjectStore, type Project } from "@/tools/ide/store/project-store";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 
@@ -153,5 +153,24 @@ describe("the user-facing actions", () => {
     const bad = new File([new Uint8Array([1, 2, 3])], "bad.zip");
     expect(await importProjectArchive(bad)).toBe(false);
     expect(useToastStore.getState().toasts.at(-1)).toMatchObject({ type: "error", message: expect.stringMatching(/Import failed/) });
+  });
+});
+
+/*
+ * The archive was named by putting an underscore for every run of anything
+ * else: a project with no name was saved as ".zip", a hidden file with no
+ * name, and one named in another script as "_.zip".
+ */
+describe("the name a project's archive is saved under", () => {
+  it("is the project's name as a file name takes it", () => {
+    expect(projectArchiveName({ name: "Blink" })).toBe("Blink.zip");
+    expect(projectArchiveName({ name: "ROM v2.1" })).toBe("ROM-v2.1.zip");
+    expect(projectArchiveName({ name: "boot/loader: final?" })).toBe("bootloader-final.zip");
+  });
+
+  it("is project.zip where nothing of the name is left", () => {
+    expect(projectArchiveName({ name: "" })).toBe("project.zip");
+    expect(projectArchiveName({ name: "   " })).toBe("project.zip");
+    expect(projectArchiveName({ name: "日本語" })).toBe("project.zip");
   });
 });

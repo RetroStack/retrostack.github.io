@@ -8,10 +8,11 @@ import { activeProjectWithEdits } from "@/tools/ide/lib/project-files";
 import { triggerDownload } from "@/core/lib/download";
 import { useProjectStore } from "@/tools/ide/store/project-store";
 import { useToastStore } from "@/tools/ide/store/toast-store";
+import { toSafeFileName } from "@/core/lib/downloadName";
 
 /** The file name a project's ZIP is saved under. */
 export function projectArchiveName(project: { name: string }): string {
-  return `${project.name.replace(/[^\w.-]+/g, "_")}.zip`;
+  return toSafeFileName(project.name, "zip", "project");
 }
 
 /** Download the active project as a ZIP; false (with a hint) when none is selected. */

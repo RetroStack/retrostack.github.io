@@ -27,9 +27,9 @@ function noiseCharacters(count: number, width: number, height: number): Characte
   }));
 }
 
-function renderModal(characters: Character[], config: CharacterSetConfig) {
+function renderModal(characters: Character[], config: CharacterSetConfig, name = "Set") {
   return render(
-    <ShareModal isOpen onClose={jest.fn()} name="Set" description="" characters={characters} config={config} />,
+    <ShareModal isOpen onClose={jest.fn()} name={name} description="" characters={characters} config={config} />,
   );
 }
 
@@ -168,8 +168,28 @@ describe("ShareModal: downloading the QR code", () => {
     await waitFor(() => expect(mockDownload).toHaveBeenCalledTimes(1));
     const [blob, filename] = mockDownload.mock.calls[0] as [Blob, string];
     expect(blob.type).toBe("image/png");
-    expect(filename).toBe("set-qr.png");
+    // The set's name as it is written, not lower-cased.
+    expect(filename).toBe("Set-qr.png");
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:qr");
     expect(mockToastError).not.toHaveBeenCalled();
+  });
+
+  /*
+   * Every character that was not a letter or a digit became a dash of its
+   * own: "8x8 (TRS-80)" was saved as "8x8--trs-80--qr.png", and a name in
+   * another script as "---qr.png".
+   */
+  it.each([
+    ["8x8 (TRS-80)", "8x8-TRS-80-qr.png"],
+    ["日本", "character-set-qr.png"],
+    ["  Font!  ", "Font-qr.png"],
+  ])("names the PNG for a set called %j as %s", async (name, expected) => {
+    images("load");
+    renderModal(createMockCharacters(4, 8, 8), config, name);
+
+    fireEvent.click(screen.getByRole("button", { name: "Download QR" }));
+
+    await waitFor(() => expect(mockDownload).toHaveBeenCalledTimes(1));
+    expect(mockDownload.mock.calls[0][1]).toBe(expected);
   });
 });
