@@ -14,7 +14,7 @@ import { RecoverChangesDialog } from "@/core/components/dialogs/RecoverChangesDi
 import { MusicNoteIcon } from "@/core/components/icons/MusicIcons";
 import { PlusIcon } from "@/core/components/icons/UIIcons";
 import { ZoomControls } from "@/core/components/ZoomControls";
-import { AudioDebugHud } from "@/tools/chiptune/components/AudioDebugHud";
+import { AudioDebugHud } from "@/tools/chiptune/views/edit/components/AudioDebugHud";
 import { useChiptuneShortcuts } from "@/tools/chiptune/hooks/useChiptuneShortcuts";
 import { usePlayback } from "@/tools/chiptune/hooks/usePlayback";
 import { useSongEditor } from "@/tools/chiptune/hooks/useSongEditor";
@@ -56,7 +56,7 @@ import { HelpPanel } from "@/tools/chiptune/views/edit/components/HelpPanel";
 import { IssuesButton, IssuesPanel } from "@/tools/chiptune/views/edit/components/IssuesPanel";
 import { Mixer } from "@/tools/chiptune/views/edit/components/Mixer";
 import { Scope } from "@/tools/chiptune/views/edit/components/Scope";
-import { ShareModal } from "@/tools/chiptune/views/edit/components/ShareModal";
+import { ShareModal } from "@/tools/chiptune/views/edit/modals/ShareModal";
 import { encodeSongFile, SONG_FILE_EXTENSION, SONG_FILE_MIME } from "@/tools/chiptune/lib/export/songFile";
 import { toFileName } from "@/tools/chiptune/lib/export/renderJob";
 import { downloadText } from "@/core/lib/downloadFile";

@@ -7,9 +7,9 @@
  * I, the IV and the V" is the one piece of theory worth handing someone.
  */
 import { fireEvent, render, screen } from "@testing-library/react";
-import { AudioDebugHud } from "@/tools/chiptune/components/AudioDebugHud";
+import { AudioDebugHud } from "@/tools/chiptune/views/edit/components/AudioDebugHud";
 import { ChordLane, ChordRailHeader } from "../ChordLane";
-import { ShareModal } from "../ShareModal";
+import { ShareModal } from "@/tools/chiptune/views/edit/modals/ShareModal";
 import { DEFAULT_LANE_HEIGHT, type ArrangementScale } from "@/tools/chiptune/lib/arrangementGeometry";
 import { makeSong } from "@/tools/chiptune/lib/model/__tests__/fixtures";
 import { audibleSong } from "@/tools/chiptune/lib/model/__tests__/songFixtures";

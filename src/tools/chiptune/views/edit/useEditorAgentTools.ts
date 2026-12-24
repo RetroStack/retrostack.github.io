@@ -66,7 +66,7 @@ import { midiToName, NOTE_NAMES } from "@/tools/chiptune/lib/theory/pitch";
 import { peakLevel, rmsLevel } from "@/core/lib/audio/mix";
 import type { Clip, Song, Track, TrackId } from "@/tools/chiptune/lib/types";
 import type { RollTool } from "@/tools/chiptune/views/edit/components/PianoRollSurface";
-import { SHARE_PATH } from "@/tools/chiptune/views/edit/components/ShareModal";
+import { SHARE_PATH } from "@/tools/chiptune/views/edit/modals/ShareModal";
 import { errorMessage } from "@/core/lib/errors";
 import { newId } from "@/core/lib/id";
 import { useLatest } from "@/core/hooks/useLatest";

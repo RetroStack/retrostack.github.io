@@ -33,7 +33,7 @@ import type { MixerProps } from "@/tools/chiptune/views/edit/components/Mixer";
 import type { PatternToolbarProps } from "@/tools/chiptune/views/edit/components/PatternToolbar";
 import type { PianoRollProps } from "@/tools/chiptune/views/edit/components/PianoRoll";
 import type { PresetPickerProps } from "@/tools/chiptune/views/edit/components/PresetPicker";
-import type { ShareModalProps } from "@/tools/chiptune/views/edit/components/ShareModal";
+import type { ShareModalProps } from "@/tools/chiptune/views/edit/modals/ShareModal";
 import type { SidInstrumentPanelProps } from "@/tools/chiptune/views/edit/components/SidInstrumentPanel";
 import type { TrackRailProps } from "@/tools/chiptune/views/edit/components/TrackRail";
 import type { TransportControlsProps } from "@/tools/chiptune/views/edit/components/TransportControls";
