@@ -20,7 +20,7 @@ import { useScreensaverSettings } from "@/core/screensaver/hooks/useScreensaverS
 import { installAudioUnlock } from "@/core/screensaver/lib/audioUnlock";
 
 const ScreensaverOverlay = dynamic(
-  () => import("@/core/screensaver/views/ScreensaverOverlay").then((m) => m.ScreensaverOverlay),
+  () => import("@/core/screensaver/components/ScreensaverOverlay").then((m) => m.ScreensaverOverlay),
   { ssr: false },
 );
 

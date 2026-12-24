@@ -26,7 +26,7 @@ jest.mock("@/core/hooks/useMediaQuery", () => ({
 // The overlay is loaded lazily in production, which keeps the canvas, the
 // synth and the Win95 chrome out of the initial bundle. Here it stands in for
 // itself so a run is observable without pulling any of that in.
-jest.mock("@/core/screensaver/views/ScreensaverOverlay", () => ({
+jest.mock("@/core/screensaver/components/ScreensaverOverlay", () => ({
   ScreensaverOverlay: ({ reducedMotion, seed }: { reducedMotion: boolean; seed: number }) => (
     <div data-testid="overlay" data-reduced={String(reducedMotion)} data-seed={String(seed)} />
   ),

@@ -8,7 +8,7 @@
  */
 "use client";
 
-import { KeyboardShortcutsModalBase } from "@/core/components/modals/KeyboardShortcutsModalBase";
+import { KeyboardShortcutsModalBase } from "@/core/components/dialogs/KeyboardShortcutsModalBase";
 import { type KeyboardShortcut, getCategoryLabel } from "@/tools/binary-editor/hooks/useKeyboardShortcuts";
 
 export interface KeyboardShortcutsHelpProps {

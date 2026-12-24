@@ -8,8 +8,9 @@ demand from the owner-mode Dev links in the footer.
 
 ```text
 Screensaver.tsx            Mount point in the root layout. Renders null until a run starts.
-views/ScreensaverOverlay   Portal, input containment, inert app root, focus trap.
-components/                DefragWindow, DefragMap, DefragProgress, LegendDialog, Win95Button.
+components/                ScreensaverOverlay (portal, input containment, inert app root,
+                           focus trap), DefragWindow, DefragMap, DefragProgress,
+                           LegendDialog, Win95Button.
 hooks/                     useIdleTimer, useScreensaver, useScreensaverSettings,
                            useScreensaverInhibit, useDefragEngine.
 lib/                       Pure: rng, simulation, renderer, driveAudio, audioUnlock,

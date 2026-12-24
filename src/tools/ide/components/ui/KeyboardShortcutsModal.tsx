@@ -1,6 +1,6 @@
 "use client";
 
-import { KeyboardShortcutsModalBase } from "@/core/components/modals/KeyboardShortcutsModalBase";
+import { KeyboardShortcutsModalBase } from "@/core/components/dialogs/KeyboardShortcutsModalBase";
 import { IDE_SHORTCUTS } from "@/tools/ide/lib/shortcuts";
 
 interface KeyboardShortcutsModalProps {

@@ -8,7 +8,7 @@
  */
 "use client";
 
-import { KeyboardShortcutsModalBase } from "@/core/components/modals/KeyboardShortcutsModalBase";
+import { KeyboardShortcutsModalBase } from "@/core/components/dialogs/KeyboardShortcutsModalBase";
 import { KeyboardShortcut, formatShortcut } from "@/tools/character-editor/hooks/useKeyboardShortcuts";
 
 export interface KeyboardShortcutsHelpProps {

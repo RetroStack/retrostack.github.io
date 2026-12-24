@@ -4,7 +4,7 @@
  * Shared base component for displaying keyboard shortcuts help across editors.
  * Provides consistent structure while allowing tool-specific customization.
  *
- * @module components/ui/modals/KeyboardShortcutsModalBase
+ * @module core/components/dialogs/KeyboardShortcutsModalBase
  */
 "use client";
 

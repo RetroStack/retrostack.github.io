@@ -8,7 +8,7 @@
  * button that is always reachable because moving the mouse toward it cannot
  * dismiss the thing first.
  *
- * @module core/screensaver/views/ScreensaverOverlay
+ * @module core/screensaver/components/ScreensaverOverlay
  */
 "use client";
 
