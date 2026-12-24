@@ -17,8 +17,8 @@ export interface RecoverChangesDialogProps {
   isOpen: boolean;
   /** What was found, in the editor's own words. */
   message: string;
-  /** When the copy was written. */
-  details?: React.ReactNode;
+  /** When the copy was written: the time of the last edit it holds. */
+  lastEdited?: number | null;
   onRecover: () => void;
   /** Deletes the copy. Called by the Discard button only. */
   onDiscard: () => void;
@@ -26,13 +26,13 @@ export interface RecoverChangesDialogProps {
 
 const stayOpen = () => {};
 
-export function RecoverChangesDialog({ isOpen, message, details, onRecover, onDiscard }: RecoverChangesDialogProps) {
+export function RecoverChangesDialog({ isOpen, message, lastEdited, onRecover, onDiscard }: RecoverChangesDialogProps) {
   return (
     <ConfirmDialog
       isOpen={isOpen}
       title="Recover Unsaved Changes?"
       message={`${message} Discard deletes them for good.`}
-      details={details}
+      details={lastEdited != null ? `Last edited: ${new Date(lastEdited).toLocaleString()}` : undefined}
       confirmLabel="Recover"
       cancelLabel="Discard"
       variant="info"

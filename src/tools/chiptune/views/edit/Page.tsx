@@ -1037,11 +1037,7 @@ export function Page() {
       <RecoverChangesDialog
         isOpen={editor.autoSave.hasRecoveryData}
         message="We found unsaved changes to this song from a previous session. Would you like to recover them?"
-        details={
-          editor.autoSave.recoveryData ? (
-            <>Last edited: {new Date(editor.autoSave.recoveryData.timestamp).toLocaleString()}</>
-          ) : undefined
-        }
+        lastEdited={editor.autoSave.recoveryData?.timestamp}
         onRecover={handleRecover}
         onDiscard={editor.autoSave.discard}
       />

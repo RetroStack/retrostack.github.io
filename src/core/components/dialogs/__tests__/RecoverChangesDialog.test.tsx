@@ -9,6 +9,8 @@ import { RecoverChangesDialog } from "../RecoverChangesDialog";
  * choice somebody made, and Escape or a stray click on the backdrop is not one.
  */
 describe("RecoverChangesDialog", () => {
+  const EDITED = new Date(2026, 10, 21, 14, 30).getTime();
+
   function open() {
     const onRecover = jest.fn();
     const onDiscard = jest.fn();
@@ -16,7 +18,7 @@ describe("RecoverChangesDialog", () => {
       <RecoverChangesDialog
         isOpen
         message="We found unsaved changes from a previous session. Would you like to recover them?"
-        details="Last saved: yesterday"
+        lastEdited={EDITED}
         onRecover={onRecover}
         onDiscard={onDiscard}
       />,
@@ -51,6 +53,20 @@ describe("RecoverChangesDialog", () => {
     await userEvent.click(screen.getByRole("button", { name: "Discard" }));
 
     expect(onDiscard).toHaveBeenCalledTimes(1);
+  });
+
+  it("says when the copy was last edited, in those words for every editor", () => {
+    // It is the time of the last edit that was kept. One editor called it "Last saved", of work that was not.
+    open();
+
+    expect(screen.getByText(`Last edited: ${new Date(EDITED).toLocaleString()}`)).toBeInTheDocument();
+    expect(screen.queryByText(/Last saved/)).toBeNull();
+  });
+
+  it("says nothing of a time it was not given", () => {
+    render(<RecoverChangesDialog isOpen message="We found unsaved changes." onRecover={jest.fn()} onDiscard={jest.fn()} />);
+
+    expect(screen.queryByText(/Last edited/)).toBeNull();
   });
 
   it("recovers through the Recover button", async () => {

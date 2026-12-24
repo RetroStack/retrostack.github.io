@@ -1566,7 +1566,7 @@ export function Page() {
       <RecoverChangesDialog
         isOpen={autoSave.hasRecoveryData}
         message="We found unsaved changes from a previous session. Would you like to recover them?"
-        details={autoSave.recoveryData && <>Last saved: {new Date(autoSave.recoveryData.timestamp).toLocaleString()}</>}
+        lastEdited={autoSave.recoveryData?.timestamp}
         onRecover={handleRecover}
         onDiscard={autoSave.discard}
       />

@@ -2744,3 +2744,6 @@ Landed early, as the part needed before Phase 2:
   link once, when they loaded; like the chiptune page they now
   follow it, so a second link pasted over the first shows the
   second.
+- Recovering unsaved changes: the prompt says "Last edited" with the
+  time in both editors. The Character ROM Editor said "Last saved",
+  of work that was not.
