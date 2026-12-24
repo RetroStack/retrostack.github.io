@@ -3108,5 +3108,6 @@ Landed early, as the part needed before Phase 2:
   primitives under `Preset*` names; the two selectors that used the
   aliases import the primitives by their own names.
 - The character edit page's dialogs are drawn by
-  `views/edit/EditModals.tsx`; the page, which was 1,935 lines, keeps
-  the state and hands it over.
+  `views/edit/EditModals.tsx`, and its keyboard (moving between
+  characters, and the shortcut table) is `views/edit/useEditShortcuts.ts`;
+  the page, which was 1,935 lines, keeps the state and hands it over.
