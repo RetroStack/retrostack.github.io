@@ -5,7 +5,6 @@
  * @module tools/character-editor/views/export-all/useExportAllAgentTools
  */
 
-import { useLayoutEffect, useRef } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { textOutput } from "@/core/agent/lib/files";
 import { AgentToolError } from "@/core/agent/lib/registry";
@@ -15,6 +14,7 @@ import { EXPORT_ALL_SPECS } from "@/tools/character-editor/lib/agent/specs";
 import { exportAllFile } from "@/tools/character-editor/lib/exports/exportAll";
 import type { LibraryFilterState, SortDirection, SortField } from "@/tools/character-editor/lib/library/filters";
 import type { SerializedCharacterSet } from "@/tools/character-editor/lib/types";
+import { useLatest } from "@/core/hooks/useLatest";
 
 export interface ExportAllAgentState {
   characterSets: SerializedCharacterSet[];
@@ -31,10 +31,7 @@ export interface ExportAllAgentState {
 }
 
 export function useExportAllAgentTools(state: ExportAllAgentState): void {
-  const latest = useRef(state);
-  useLayoutEffect(() => {
-    latest.current = state;
-  });
+  const latest = useLatest(state);
 
   const sets = () => {
     const { characterSets, error } = latest.current;

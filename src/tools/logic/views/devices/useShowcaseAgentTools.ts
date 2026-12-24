@@ -6,12 +6,12 @@
  */
 
 import { useRouter } from "next/navigation";
-import { useLayoutEffect, useRef } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { SHOWCASE_SPECS } from "@/tools/logic/lib/agent/devices/specs";
 import type { ShowcaseSchematic } from "@/tools/logic/lib/devices";
+import { useLatest } from "@/core/hooks/useLatest";
 
 export interface ShowcaseChoice {
   deviceType: string;
@@ -30,10 +30,7 @@ export interface ShowcaseAgentToolsOptions {
 
 export function useShowcaseAgentTools(options: ShowcaseAgentToolsOptions): void {
   const router = useRouter();
-  const latest = useRef(options);
-  useLayoutEffect(() => {
-    latest.current = options;
-  });
+  const latest = useLatest(options);
 
   const describe = (choice: ShowcaseChoice) => ({
     device: choice.deviceType,

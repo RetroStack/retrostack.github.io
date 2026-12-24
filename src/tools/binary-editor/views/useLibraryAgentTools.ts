@@ -9,7 +9,6 @@
  * @module tools/binary-editor/views/useLibraryAgentTools
  */
 
-import { useLayoutEffect, useRef } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
@@ -43,6 +42,7 @@ import {
 import type { DocumentOrigin, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
 import { orNull, resolveByIdOrName } from "@/core/agent/lib/lookup";
 import { filtersTouched, listPage, pinnedFiltersFrom, setLibraryView, describeEntityDetails } from "@/core/agent/lib/library";
+import { useLatest } from "@/core/hooks/useLatest";
 
 export interface BinaryLibraryAgentState {
   library: UseBinaryLibraryResult;
@@ -88,10 +88,7 @@ function applyQuery(current: LibraryFilterState, query: QueryInput): LibraryFilt
 }
 
 export function useLibraryAgentTools(state: BinaryLibraryAgentState): void {
-  const latest = useRef(state);
-  useLayoutEffect(() => {
-    latest.current = state;
-  });
+  const latest = useLatest(state);
 
   const describe = (doc: SerializedBinaryDocument) => {
     const { metadata } = doc;

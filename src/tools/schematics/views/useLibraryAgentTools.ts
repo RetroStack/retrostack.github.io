@@ -9,7 +9,6 @@
  * @module tools/schematics/views/useLibraryAgentTools
  */
 
-import { useLayoutEffect, useRef } from "react";
 import { lockedItemReason } from "@/core/library/lib/lockedItems";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
@@ -30,6 +29,7 @@ import {
 import type { ProjectListItem } from "@/tools/schematics/lib/library/projectItems";
 import { orNull, resolveByIdOrName } from "@/core/agent/lib/lookup";
 import { filtersTouched, listPage, pinnedFiltersFrom, setLibraryView } from "@/core/agent/lib/library";
+import { useLatest } from "@/core/hooks/useLatest";
 
 export interface KicadLibraryAgentState {
   items: ProjectListItem[];
@@ -92,10 +92,7 @@ function describeProject(item: ProjectListItem) {
 }
 
 export function useLibraryAgentTools(state: KicadLibraryAgentState): void {
-  const latest = useRef(state);
-  useLayoutEffect(() => {
-    latest.current = state;
-  });
+  const latest = useLatest(state);
 
   /** The library's projects, or why the page could not read them. */
   const projects = () => {

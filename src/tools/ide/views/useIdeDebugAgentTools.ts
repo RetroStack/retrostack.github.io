@@ -6,7 +6,6 @@
  * @module tools/ide/views/useIdeDebugAgentTools
  */
 
-import { useLayoutEffect, useRef } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { IDE_DEBUG_SPECS } from "@/tools/ide/lib/agent/ide/specs";
@@ -17,6 +16,7 @@ import { getRefreshMemory, useDebuggerStore } from "@/tools/ide/store/debugger-s
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { actUntil, expectAnswer, hex, loadedMachine, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
+import { useLatest } from "@/core/hooks/useLatest";
 
 const runState = () => useEmulatorStore.getState().runState;
 
@@ -42,10 +42,7 @@ const symbols = () => useEditorStore.getState().assemblyResult?.symbols;
 
 export function useIdeDebugAgentTools(state: IdeAgentState): void {
   const hydrated = useEditorStore((s) => s.hydrated);
-  const latest = useRef(state);
-  useLayoutEffect(() => {
-    latest.current = state;
-  });
+  const latest = useLatest(state);
 
   const readMemory = async (address: number, length: number, space?: string) => {
     const answer = expectAnswer(await latest.current.worker.request({ type: "readMemory", address, length, space }), "memoryData");

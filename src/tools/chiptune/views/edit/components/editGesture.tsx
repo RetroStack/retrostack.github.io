@@ -15,8 +15,9 @@
  */
 "use client";
 
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef } from "react";
 import { Slider, type SliderProps } from "@/core/components/Slider";
+import { useLatest } from "@/core/hooks/useLatest";
 
 export interface EditGesture {
   start: () => void;
@@ -32,10 +33,7 @@ export const EditGestureProvider = EditGestureContext.Provider;
 export function useEditGesture(): EditGesture {
   const provided = useContext(EditGestureContext);
   // The page's functions change as its history does; a gesture ends with the ones current then.
-  const latest = useRef(provided);
-  useLayoutEffect(() => {
-    latest.current = provided;
-  });
+  const latest = useLatest(provided);
 
   const open = useRef(false);
 
@@ -55,7 +53,8 @@ export function useEditGesture(): EditGesture {
       latest.current?.start();
     }
     return { start, end };
-  }, []);
+    // The ref is the same one for the life of the component; listed because the lint cannot know that of a hook's.
+  }, [latest]);
 
   // A control that goes away mid-gesture closes it.
   useEffect(() => gesture.end, [gesture]);

@@ -10,7 +10,7 @@
  * @module tools/schematics/hooks/useViewerAgentTools
  */
 
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useRef, type RefObject } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { pageText } from "@/core/agent/lib/files";
 import { AgentToolError } from "@/core/agent/lib/registry";
@@ -40,6 +40,7 @@ import { projectTitle, selectionReportText, sheetLabel, sourceLine } from "@/too
 import { hasPart, writeLink, type LinkContext } from "@/tools/schematics/lib/viewer/urlState";
 import type { FocusTarget, PaneId, PanelId, ViewerStore } from "@/tools/schematics/lib/viewer/viewerStore";
 import { errorMessage } from "@/core/lib/errors";
+import { useLatest } from "@/core/hooks/useLatest";
 
 /** A project open in the viewer: what it loaded, the view's store, and what links are written from. */
 export interface OpenedProject {
@@ -66,10 +67,7 @@ const PANELS: PanelId[] = ["inspector", "sheets", "layers"];
 const PIN_ROWS = 50;
 
 export function useViewerAgentTools(state: ViewerAgentState): void {
-  const latest = useRef(state);
-  useLayoutEffect(() => {
-    latest.current = state;
-  });
+  const latest = useLatest(state);
   // Built on first use and kept for the project: the search box's index and the notes' anchors.
   const derived = useRef<{ loaded: LoadedProject; index: ReturnType<typeof buildSearchIndex>; resolve: ReturnType<typeof createAnchorResolver> } | null>(null);
 

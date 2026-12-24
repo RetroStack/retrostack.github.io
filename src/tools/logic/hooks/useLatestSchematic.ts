@@ -6,7 +6,6 @@
  * @module tools/logic/hooks/useLatestSchematic
  */
 
-import { useLayoutEffect, useRef } from "react";
 import { useDeviceDrag } from "@/tools/logic/hooks/useDeviceDrag";
 import { useWireDrawing } from "@/tools/logic/hooks/useWireDrawing";
 import {
@@ -19,6 +18,7 @@ import {
   useSchematicRuntime,
   useSchematicSelection,
 } from "@/tools/logic/lib/SchematicContext";
+import { useLatest } from "@/core/hooks/useLatest";
 
 export function useLatestSchematic() {
   const mode = useSchematicMode();
@@ -42,10 +42,7 @@ export function useLatestSchematic() {
   });
 
   const current = { mode, runtime, document, selection, interaction, actions, debug, file, wireDrawing, deviceDrag };
-  const latest = useRef(current);
-  useLayoutEffect(() => {
-    latest.current = current;
-  });
+  const latest = useLatest(current);
   return latest;
 }
 

@@ -8,7 +8,6 @@
  * @module tools/chiptune/views/export/useExportAgentTools
  */
 
-import { useLayoutEffect, useRef } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { fileOutput } from "@/core/agent/lib/files";
 import { AgentToolError } from "@/core/agent/lib/registry";
@@ -25,6 +24,7 @@ import { resolveSongEndRow } from "@/tools/chiptune/lib/model/arrangement";
 import { rowsToSeconds } from "@/tools/chiptune/lib/model/position";
 import type { Song } from "@/tools/chiptune/lib/types";
 import { errorMessage } from "@/core/lib/errors";
+import { useLatest } from "@/core/hooks/useLatest";
 
 export interface ExportAgentState {
   /** The page's songs: one from the studio, or every one selected in the library. */
@@ -42,10 +42,7 @@ function exportSeconds(song: Song): number {
 }
 
 export function useExportAgentTools(state: ExportAgentState): void {
-  const latest = useRef(state);
-  useLayoutEffect(() => {
-    latest.current = state;
-  });
+  const latest = useLatest(state);
 
   const songs = () => {
     const current = latest.current.songs;

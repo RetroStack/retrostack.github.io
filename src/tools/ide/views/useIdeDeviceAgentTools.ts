@@ -6,7 +6,7 @@
  * @module tools/ide/views/useIdeDeviceAgentTools
  */
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useAgentLeaveGuard } from "@/core/agent/hooks/useAgentLeaveGuard";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { pageText, readFileArgument } from "@/core/agent/lib/files";
@@ -34,6 +34,7 @@ import { useToastStore } from "@/tools/ide/store/toast-store";
 import { expectAnswer, hex, loadedMachine, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
 import { errorMessage } from "@/core/lib/errors";
 import { createBlankDisk, ejectCassette, ejectDisk, loadCassette, loadDisk } from "@/tools/ide/lib/media-actions";
+import { useLatest } from "@/core/hooks/useLatest";
 
 /** What an agent is asked before leaving with edits the autosave has not written yet. */
 const LEAVE_WARNING = {
@@ -66,10 +67,7 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
   const hydrated = useEditorStore((s) => s.hydrated);
   const unsaved = useEditorStore((s) => s.dirty || s.basicDirty);
   const loadedId = useEmulatorStore((s) => s.loadedMachineId);
-  const latest = useRef(state);
-  useLayoutEffect(() => {
-    latest.current = state;
-  });
+  const latest = useLatest(state);
 
   // Navigating away unmounts the page inside the autosave's debounce.
   useAgentLeaveGuard(unsaved, LEAVE_WARNING);
@@ -87,7 +85,8 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
     return () => {
       live = false;
     };
-  }, [loadedId]);
+    // The ref is the same one for the life of the component; listed because the lint cannot know that of a hook's.
+  }, [loadedId, latest]);
 
   useAgentTools(
     IDE_DEVICE_SPECS,

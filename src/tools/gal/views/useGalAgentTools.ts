@@ -8,7 +8,7 @@
  * @module tools/gal/views/useGalAgentTools
  */
 
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useRef, type RefObject } from "react";
 import { useAgentTools, type AgentBindingContext } from "@/core/agent/hooks/useAgentTools";
 import { pageText, readFileArgument, textOutput } from "@/core/agent/lib/files";
 import { AgentToolError } from "@/core/agent/lib/registry";
@@ -19,6 +19,7 @@ import type { CompilationResult, CompileResult } from "@/tools/gal/lib/compiler/
 import { EXAMPLES, getExampleByName } from "@/tools/gal/lib/examples";
 import { jedecFileName } from "@/tools/gal/lib/files";
 import type { GalOutputTab } from "@/tools/gal/lib/outputTabs";
+import { useLatest } from "@/core/hooks/useLatest";
 
 export interface GalAgentState {
   source: string;
@@ -33,10 +34,7 @@ export interface GalAgentState {
 }
 
 export function useGalAgentTools(state: GalAgentState): void {
-  const latest = useRef(state);
-  useLayoutEffect(() => {
-    latest.current = state;
-  });
+  const latest = useLatest(state);
 
   /** The compile of the current source, compiling now if the debounce has not yet. */
   const current = (ctx: AgentBindingContext): CompilationResult => {

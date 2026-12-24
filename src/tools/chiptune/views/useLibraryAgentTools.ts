@@ -8,7 +8,6 @@
  * @module tools/chiptune/views/useLibraryAgentTools
  */
 
-import { useLayoutEffect, useRef } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
@@ -29,6 +28,7 @@ import {
 import type { SongListItem } from "@/tools/chiptune/lib/library/listItem";
 import { orNull, resolveByIdOrName } from "@/core/agent/lib/lookup";
 import { filtersTouched, listPage, pinnedFiltersFrom, setLibraryView } from "@/core/agent/lib/library";
+import { useLatest } from "@/core/hooks/useLatest";
 
 export interface LibraryAgentState {
   songs: SongListItem[];
@@ -80,10 +80,7 @@ function applyQuery(current: SongFilterState, query: QueryInput): SongFilterStat
 }
 
 export function useLibraryAgentTools(state: LibraryAgentState): void {
-  const latest = useRef(state);
-  useLayoutEffect(() => {
-    latest.current = state;
-  });
+  const latest = useLatest(state);
 
   /** A song by its id, or by its exact name when exactly one song has it. */
   const find = (ref: string) =>

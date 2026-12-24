@@ -8,7 +8,6 @@
  * @module tools/ide/views/disassembler/useDisassemblerAgentTools
  */
 
-import { useLayoutEffect, useRef } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { pageText, readFileArgument, textOutput } from "@/core/agent/lib/files";
 import { AgentToolError } from "@/core/agent/lib/registry";
@@ -18,6 +17,7 @@ import { ADDRESS_SPACE, asmFileName, exportAsm, formatListing, parseAddress } fr
 import { hexWord } from "@/tools/ide/lib/hex";
 import type { SyntaxProfile, SyntaxVariant } from "@/tools/ide/lib/types/assembler";
 import type { CpuDefinition, DisassembledInstruction } from "@/tools/ide/lib/types/cpu-definition";
+import { useLatest } from "@/core/hooks/useLatest";
 
 export interface DisassemblerAgentState {
   binary: Uint8Array | null;
@@ -36,10 +36,7 @@ export interface DisassemblerAgentState {
 }
 
 export function useDisassemblerAgentTools(state: DisassemblerAgentState): void {
-  const latest = useRef(state);
-  useLayoutEffect(() => {
-    latest.current = state;
-  });
+  const latest = useLatest(state);
 
   /** What the option strip and the status bar show. */
   const summary = () => {

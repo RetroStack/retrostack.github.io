@@ -17,7 +17,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { useStore } from "zustand";
 import { AssistantPanel } from "@/core/agent/assistant/components/AssistantPanel";
 import { AssistantContext } from "@/core/agent/assistant/hooks/assistantContext";
@@ -33,6 +33,7 @@ import { findModelContext, mirrorToWebMcp } from "@/core/agent/lib/webmcp";
 import { useToast } from "@/core/components/toast/useToast";
 import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
 import { useScreensaverInhibit } from "@/core/screensaver/hooks/useScreensaverInhibit";
+import { useLatest } from "@/core/hooks/useLatest";
 
 /** How long site_navigate waits for the new page's tools; a timeout returns `ready: false`. */
 const SURFACE_TIMEOUT_MS = 5_000;
@@ -45,13 +46,20 @@ interface PendingConfirmation {
   resolve: (confirmed: boolean) => void;
 }
 
+/**
+ * Wait for `route` to be the page that is open and, where it serves tools,
+ * for them to be registered. False when the tools are not there in time; a
+ * route that never opens rejects with the wait's timeout.
+ */
+async function arrive(path: RefObject<string>, registry: AgentRegistry, route: string, signal: AbortSignal): Promise<boolean> {
+  await waitFor(() => normalisePath(path.current) === normalisePath(route), signal, { timeoutMs: ROUTE_TIMEOUT_MS, what: `${route} to open` });
+  return servesTools(route) ? registry.whenReady(route, { timeoutMs: SURFACE_TIMEOUT_MS, signal }) : true;
+}
+
 /** The site tools, registered like any page's so they go through the same queue. */
 function SiteAgentTools({ registry, pathname }: AgentContextValue) {
   const router = useRouter();
-  const path = useRef(pathname);
-  useLayoutEffect(() => {
-    path.current = pathname;
-  });
+  const path = useLatest(pathname);
 
   useAgentTools(SITE_TOOLS, {
     site_list_tools: () => ({ currentRoute: normalisePath(path.current), pages: sitePages() }),
@@ -60,14 +68,9 @@ function SiteAgentTools({ registry, pathname }: AgentContextValue) {
     site_navigate: async (input, ctx) => {
       const route = navigationTarget(input);
       if (!route) throw new AgentToolError("invalid-input", "Give the page's name or its route, one of the two.");
-      if (normalisePath(path.current) !== normalisePath(route)) {
-        router.push(route);
-        await ctx.waitFor(() => normalisePath(path.current) === normalisePath(route), {
-          timeoutMs: ROUTE_TIMEOUT_MS,
-          what: `${route} to open`,
-        });
-      }
-      const ready = servesTools(route) ? await registry.whenReady(route, { timeoutMs: SURFACE_TIMEOUT_MS, signal: ctx.signal }) : true;
+      // Already there: nothing to open, and only the tools to wait for.
+      if (normalisePath(path.current) !== normalisePath(route)) router.push(route);
+      const ready = await arrive(path, registry, route, ctx.signal);
       return { route, ready, tools: registry.list().map((spec) => spec.name) };
     },
   });
@@ -84,10 +87,7 @@ export function AgentHost({ children, llmClient }: AgentHostProps) {
   const pathname = usePathname() ?? "/";
   const { success } = useToast();
   const [pending, setPending] = useState<PendingConfirmation[]>([]);
-  const path = useRef(pathname);
-  useLayoutEffect(() => {
-    path.current = pathname;
-  });
+  const path = useLatest(pathname);
   const [registry] = useState(() => {
     let nextId = 0;
     return new AgentRegistry({
@@ -125,12 +125,12 @@ export function AgentHost({ children, llmClient }: AgentHostProps) {
         // After a call that leaves the page: the next page open, and its tools registered.
         whenReady: async (route, signal) => {
           try {
-            await waitFor(() => normalisePath(path.current) === normalisePath(route), signal, { timeoutMs: ROUTE_TIMEOUT_MS });
+            return await arrive(path, registry, route, signal);
           } catch (error) {
+            // The page never opened: not ready, which the assistant can say; anything else is an error.
             if (error instanceof AgentToolError && error.code === "timeout") return false;
             throw error;
           }
-          return servesTools(route) ? registry.whenReady(route, { timeoutMs: SURFACE_TIMEOUT_MS, signal }) : true;
         },
       },
     }),

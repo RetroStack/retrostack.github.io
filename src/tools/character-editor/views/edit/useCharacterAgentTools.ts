@@ -10,7 +10,6 @@
  * @module tools/character-editor/views/edit/useCharacterAgentTools
  */
 
-import { useLayoutEffect, useRef } from "react";
 import { useAgentLeaveGuard } from "@/core/agent/hooks/useAgentLeaveGuard";
 import { useAgentTools, type AgentBindingContext } from "@/core/agent/hooks/useAgentTools";
 import { AgentToolError } from "@/core/agent/lib/registry";
@@ -28,12 +27,10 @@ import { calculateSimilarities } from "@/tools/character-editor/lib/similarity";
 import { getCharacterCount } from "@/tools/character-editor/lib/types";
 import { checkIndices, openSet, selection, type EditAgentState } from "@/tools/character-editor/views/edit/agentState";
 import { describeEntityDetails } from "@/core/agent/lib/library";
+import { useLatest } from "@/core/hooks/useLatest";
 
 export function useCharacterAgentTools(state: EditAgentState): void {
-  const latest = useRef(state);
-  useLayoutEffect(() => {
-    latest.current = state;
-  });
+  const latest = useLatest(state);
 
   const editor = () => {
     openSet(latest.current);

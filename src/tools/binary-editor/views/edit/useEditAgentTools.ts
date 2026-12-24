@@ -7,7 +7,7 @@
  * @module tools/binary-editor/views/edit/useEditAgentTools
  */
 
-import { useLayoutEffect, useRef } from "react";
+import { useRef } from "react";
 import { useAgentLeaveGuard } from "@/core/agent/hooks/useAgentLeaveGuard";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { fileOutput } from "@/core/agent/lib/files";
@@ -35,6 +35,7 @@ import { SESSION_TRANSFER_LIMIT } from "@/tools/binary-editor/lib/storage/keys";
 import { orNull, resolveByIdOrName, watchForNewEntry } from "@/core/agent/lib/lookup";
 import { describeHistory, moveHistory } from "@/core/agent/lib/history";
 import { describeEntityDetails } from "@/core/agent/lib/library";
+import { useLatest } from "@/core/hooks/useLatest";
 
 export interface EditAgentState {
   editor: UseBinaryEditorResult;
@@ -76,10 +77,7 @@ const describeSelection = (selection: ByteSelection | null) => {
 };
 
 export function useEditAgentTools(state: EditAgentState): void {
-  const latest = useRef(state);
-  useLayoutEffect(() => {
-    latest.current = state;
-  });
+  const latest = useLatest(state);
 
   const editor = () => {
     const { editor } = latest.current;

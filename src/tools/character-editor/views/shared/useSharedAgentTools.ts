@@ -5,7 +5,6 @@
  * @module tools/character-editor/views/shared/useSharedAgentTools
  */
 
-import { useLayoutEffect, useRef } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
@@ -14,6 +13,7 @@ import { SHARED_SPECS } from "@/tools/character-editor/lib/agent/specs";
 import { glyphPage } from "@/tools/character-editor/lib/glyphText";
 import type { SharedSet } from "@/tools/character-editor/lib/library/newSets";
 import { editHref } from "@/tools/character-editor/lib/library/setActions";
+import { useLatest } from "@/core/hooks/useLatest";
 
 export interface SharedAgentState {
   loading: boolean;
@@ -27,10 +27,7 @@ export interface SharedAgentState {
 }
 
 export function useSharedAgentTools(state: SharedAgentState): void {
-  const latest = useRef(state);
-  useLayoutEffect(() => {
-    latest.current = state;
-  });
+  const latest = useLatest(state);
 
   const shared = () => {
     const { shared: set, error } = latest.current;

@@ -10,7 +10,6 @@
  * @module tools/character-editor/views/edit/useDocumentAgentTools
  */
 
-import { useLayoutEffect, useRef } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { deleteQuestion } from "@/core/agent/lib/confirmText";
 import { describeRestore } from "@/tools/character-editor/lib/snapshotRestore";
@@ -22,12 +21,10 @@ import { shareLink } from "@/tools/character-editor/lib/storage/sharing";
 import { openSet, type EditAgentState } from "@/tools/character-editor/views/edit/agentState";
 import { orNull, resolveByIdOrName, watchForNewEntry } from "@/core/agent/lib/lookup";
 import { describeHistory, moveHistory } from "@/core/agent/lib/history";
+import { useLatest } from "@/core/hooks/useLatest";
 
 export function useDocumentAgentTools(state: EditAgentState): void {
-  const latest = useRef(state);
-  useLayoutEffect(() => {
-    latest.current = state;
-  });
+  const latest = useLatest(state);
 
   /** A write the store did not take. The browser can do it, so this is not "unavailable". */
   const failed = (what: string): never => {

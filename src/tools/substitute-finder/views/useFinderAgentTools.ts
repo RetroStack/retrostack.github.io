@@ -8,13 +8,13 @@
  * @module tools/substitute-finder/views/useFinderAgentTools
  */
 
-import { useLayoutEffect, useRef } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import type { Fit } from "@/resources/catalog/lib/substitution/search";
 import { FINDER_SPECS } from "@/tools/substitute-finder/lib/agent/specs";
 import { describeFit, groupFits, OUTCOME_LABEL } from "@/tools/substitute-finder/lib/fits";
 import { findPackages, FOOTPRINTS_LOAD_ERROR, SEARCH_LIMIT, searchRows, type FootprintRow } from "@/tools/substitute-finder/lib/load";
+import { useLatest } from "@/core/hooks/useLatest";
 
 export interface FinderAgentState {
   rows: FootprintRow[] | null;
@@ -33,10 +33,7 @@ export interface FinderAgentState {
 const describeRow = (row: FootprintRow) => ({ part: row.part, pins: row.pins, description: row.description ?? null });
 
 export function useFinderAgentTools(state: FinderAgentState): void {
-  const latest = useRef(state);
-  useLayoutEffect(() => {
-    latest.current = state;
-  });
+  const latest = useLatest(state);
 
   const loaded = (): FootprintRow[] => {
     const { rows, loadError } = latest.current;

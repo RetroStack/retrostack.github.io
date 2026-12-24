@@ -5,7 +5,6 @@
  * @module tools/binary-editor/views/shared/useSharedAgentTools
  */
 
-import { useLayoutEffect, useRef } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { fileOutput } from "@/core/agent/lib/files";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
@@ -16,6 +15,7 @@ import { editHref } from "@/tools/binary-editor/lib/library/documentActions";
 import { hexDumpLines, sharedChecksum, sharedDocument } from "@/tools/binary-editor/lib/library/newDocuments";
 import type { SharedBinaryData } from "@/tools/binary-editor/lib/storage/sharing";
 import type { BinaryDocument } from "@/tools/binary-editor/lib/types";
+import { useLatest } from "@/core/hooks/useLatest";
 
 export interface SharedAgentState {
   sharedData: SharedBinaryData | null;
@@ -26,10 +26,7 @@ export interface SharedAgentState {
 }
 
 export function useSharedAgentTools(state: SharedAgentState): void {
-  const latest = useRef(state);
-  useLayoutEffect(() => {
-    latest.current = state;
-  });
+  const latest = useLatest(state);
 
   const shared = () => {
     const { sharedData, error } = latest.current;

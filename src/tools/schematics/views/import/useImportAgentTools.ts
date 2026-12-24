@@ -10,7 +10,7 @@
  * @module tools/schematics/views/import/useImportAgentTools
  */
 
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { type RefObject } from "react";
 import { useAgentTools, type AgentBindingContext } from "@/core/agent/hooks/useAgentTools";
 import { assertFileInputTexts, readFileArgument } from "@/core/agent/lib/files";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
@@ -23,6 +23,7 @@ import { reportLines } from "@/tools/schematics/lib/import/reportSummary";
 import { importedProjectHref } from "@/tools/schematics/lib/library/projectItems";
 import { PROJECTS_FOLDER } from "@/tools/schematics/lib/storage/projectFiles";
 import { storageUnavailableMessage, type ImportState } from "@/tools/schematics/views/import/useProjectImport";
+import { useLatest } from "@/core/hooks/useLatest";
 
 export interface KicadImportAgentState {
   state: ImportState;
@@ -47,10 +48,7 @@ function folderFile(relativePath: string, text: string): File {
 const settled = (state: ImportState) => state.step !== "reading" && state.step !== "importing";
 
 export function useImportAgentTools(state: KicadImportAgentState): void {
-  const latest = useRef(state);
-  useLayoutEffect(() => {
-    latest.current = state;
-  });
+  const latest = useLatest(state);
 
   /** Runs one step of the import as the page does, and waits until the page has settled on its outcome. */
   const run = async (work: () => Promise<void>, ctx: AgentBindingContext) => {

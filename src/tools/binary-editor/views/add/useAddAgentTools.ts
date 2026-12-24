@@ -5,7 +5,6 @@
  * @module tools/binary-editor/views/add/useAddAgentTools
  */
 
-import { useLayoutEffect, useRef } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
@@ -15,6 +14,7 @@ import { ADD_SPECS } from "@/tools/binary-editor/lib/agent/specs";
 import { editHref } from "@/tools/binary-editor/lib/library/documentActions";
 import { copySources, createdDocument, filledBytes } from "@/tools/binary-editor/lib/library/newDocuments";
 import { resolveByIdOrName } from "@/core/agent/lib/lookup";
+import { useLatest } from "@/core/hooks/useLatest";
 
 export interface AddAgentState {
   library: UseBinaryLibraryResult;
@@ -22,10 +22,7 @@ export interface AddAgentState {
 }
 
 export function useAddAgentTools(state: AddAgentState): void {
-  const latest = useRef(state);
-  useLayoutEffect(() => {
-    latest.current = state;
-  });
+  const latest = useLatest(state);
 
   const sources = (search = "") => {
     const { library } = latest.current;

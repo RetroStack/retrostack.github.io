@@ -8,7 +8,6 @@
  * @module tools/files/views/useFilesAgentTools
  */
 
-import { useLayoutEffect, useRef } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { fileOutput, textOutput } from "@/core/agent/lib/files";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
@@ -20,6 +19,7 @@ import { basenameOf, parentOf } from "@/core/vfs/lib/path";
 import type { VfsNode } from "@/core/vfs/lib/types";
 import type { FilesActions } from "@/tools/files/lib/actions";
 import { FILES_SPECS, MAX_LISTED } from "@/tools/files/lib/agent/specs";
+import { useLatest } from "@/core/hooks/useLatest";
 
 export interface FilesAgentState {
   fs: FileSystem | null;
@@ -52,10 +52,7 @@ function describeNode(node: VfsNode) {
 const byName = { sort: { field: "name", direction: "asc" } } as const;
 
 export function useFilesAgentTools(state: FilesAgentState): void {
-  const latest = useRef(state);
-  useLayoutEffect(() => {
-    latest.current = state;
-  });
+  const latest = useLatest(state);
 
   const open = () => {
     const { fs, actions, error } = latest.current;

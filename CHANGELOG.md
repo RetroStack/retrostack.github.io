@@ -3010,3 +3010,7 @@ Landed early, as the part needed before Phase 2:
 - Agent coverage: `ActionsOf<T>`, the type that makes an unmapped hook
   action a type error, was declared in five coverage files and written
   out in three more. It is exported from `core/agent/lib/coverage.ts`.
+- Thirty-five hooks kept "the page as it is now" for their callbacks
+  in a ref they each wrote from a layout effect, four lines apiece;
+  `useLatest` is those four lines. The agent host's two copies of "wait
+  for the route to open, then for its tools" are one `arrive`.

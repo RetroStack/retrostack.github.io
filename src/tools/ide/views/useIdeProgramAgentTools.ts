@@ -5,7 +5,6 @@
  * @module tools/ide/views/useIdeProgramAgentTools
  */
 
-import { useLayoutEffect, useRef } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { pageText } from "@/core/agent/lib/files";
 import { AgentToolError, type JsonValue } from "@/core/agent/lib/registry";
@@ -27,6 +26,7 @@ import { useMachineOptionsStore } from "@/tools/ide/store/machine-options-store"
 import { useProjectStore } from "@/tools/ide/store/project-store";
 import { openTutorialStep, programText } from "@/tools/ide/lib/programs";
 import { actUntil, expectAnswer, hex, loadedMachine, machineLoaded, modeFor, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
+import { useLatest } from "@/core/hooks/useLatest";
 
 const MAX_ERRORS = 20;
 
@@ -90,10 +90,7 @@ const machineName = (state: IdeAgentState) => state.machineConfig?.name ?? useEd
 
 export function useIdeProgramAgentTools(state: IdeAgentState): void {
   const hydrated = useEditorStore((s) => s.hydrated);
-  const latest = useRef(state);
-  useLayoutEffect(() => {
-    latest.current = state;
-  });
+  const latest = useLatest(state);
   const disposable = (mode: EditorMode) => latest.current.programs.disposable(mode, latest.current.machineConfig);
 
   useAgentTools(

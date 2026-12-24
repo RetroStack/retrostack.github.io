@@ -9,7 +9,6 @@
  * @module tools/character-editor/views/useLibraryAgentTools
  */
 
-import { useLayoutEffect, useRef } from "react";
 import { lockedItemReason } from "@/core/library/lib/lockedItems";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
@@ -26,6 +25,7 @@ import { duplicateSet, editHref, exportHref, mergeDetails } from "@/tools/charac
 import type { SerializedCharacterSet } from "@/tools/character-editor/lib/types";
 import { orNull } from "@/core/agent/lib/lookup";
 import { filtersTouched, setLibraryView } from "@/core/agent/lib/library";
+import { useLatest } from "@/core/hooks/useLatest";
 
 export interface CharacterLibraryAgentState {
   library: UseCharacterLibraryResult;
@@ -41,10 +41,7 @@ export interface CharacterLibraryAgentState {
 }
 
 export function useLibraryAgentTools(state: CharacterLibraryAgentState): void {
-  const latest = useRef(state);
-  useLayoutEffect(() => {
-    latest.current = state;
-  });
+  const latest = useLatest(state);
 
   const sets = () => {
     const { library } = latest.current;

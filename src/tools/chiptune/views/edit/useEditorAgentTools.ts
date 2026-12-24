@@ -13,7 +13,6 @@
  * @module tools/chiptune/views/edit/useEditorAgentTools
  */
 
-import { useLayoutEffect, useRef } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { ensureUserActivation } from "@/core/agent/lib/activation";
 import { textOutput } from "@/core/agent/lib/files";
@@ -70,6 +69,7 @@ import type { RollTool } from "@/tools/chiptune/views/edit/components/PianoRollS
 import { SHARE_PATH } from "@/tools/chiptune/views/edit/components/ShareModal";
 import { errorMessage } from "@/core/lib/errors";
 import { newId } from "@/core/lib/id";
+import { useLatest } from "@/core/hooks/useLatest";
 
 export interface EditorAgentState {
   editor: Pick<
@@ -183,10 +183,7 @@ const startingAt = (song: Song, trackId: string, row: number) =>
   song.tracks.find((track) => track.id === trackId)?.clips.find((clip) => clip.startRow === row)?.id ?? null;
 
 export function useEditorAgentTools(state: EditorAgentState): void {
-  const latest = useRef(state);
-  useLayoutEffect(() => {
-    latest.current = state;
-  });
+  const latest = useLatest(state);
 
   const song = (): Song => {
     if (latest.current.editor.song) return latest.current.editor.song;

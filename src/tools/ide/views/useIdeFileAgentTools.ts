@@ -5,7 +5,6 @@
  * @module tools/ide/views/useIdeFileAgentTools
  */
 
-import { useLayoutEffect, useRef } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { fileOutput, readFileArgument, textOutput } from "@/core/agent/lib/files";
 import { AgentToolError } from "@/core/agent/lib/registry";
@@ -25,13 +24,11 @@ import { useEditorStore, type EditorMode } from "@/tools/ide/store/editor-store"
 import { useProjectStore } from "@/tools/ide/store/project-store";
 import { machineLoaded, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
 import { programImage } from "@/tools/ide/lib/core/assembler/segments";
+import { useLatest } from "@/core/hooks/useLatest";
 
 export function useIdeFileAgentTools(state: IdeAgentState): void {
   const hydrated = useEditorStore((s) => s.hydrated);
-  const latest = useRef(state);
-  useLayoutEffect(() => {
-    latest.current = state;
-  });
+  const latest = useLatest(state);
 
   const disposable = (mode: EditorMode = "assembly") => latest.current.programs.disposable(mode, latest.current.machineConfig);
 

@@ -5,13 +5,13 @@
  * @module tools/binary-editor/views/compare/useCompareAgentTools
  */
 
-import { useLayoutEffect, useRef } from "react";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { binromGoToBinding } from "@/tools/binary-editor/lib/agent/navigation";
 import { COMPARE_SPECS } from "@/tools/binary-editor/lib/agent/specs";
 import { getDiffSummary, getRegionAtOffset, steppedRegionIndex, type DiffRegion, type DiffResult } from "@/tools/binary-editor/lib/diff/compare";
 import { readRomArgument } from "@/tools/binary-editor/lib/library/documentActions";
+import { useLatest } from "@/core/hooks/useLatest";
 
 export interface CompareFile {
   name: string;
@@ -41,10 +41,7 @@ const REGION_BYTES = 32;
 const hex = (bytes: Uint8Array) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0").toUpperCase()).join(" ");
 
 export function useCompareAgentTools(state: CompareAgentState): void {
-  const latest = useRef(state);
-  useLayoutEffect(() => {
-    latest.current = state;
-  });
+  const latest = useLatest(state);
 
   const loadFile = async (file: Parameters<typeof readRomArgument>[0]): Promise<CompareFile> => {
     const { bytes, name } = await readRomArgument(file);
