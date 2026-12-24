@@ -9,6 +9,8 @@
 import { memo } from "react";
 import type { LineDecoration, DecorationId, ResizeHandle } from "@/tools/logic/lib/types";
 import { getStrokeDasharray } from "@/tools/logic/components/decorations/FillPatternDefs";
+import { decorationTransform } from "@/tools/logic/components/decorations/decorationTransform";
+import { DecorationResizeHandles, type DecorationHandle } from "@/tools/logic/components/decorations/DecorationResizeHandles";
 
 export interface LineDecorationComponentProps {
   decoration: LineDecoration;
@@ -17,8 +19,6 @@ export interface LineDecorationComponentProps {
   onClick?: (decorationId: DecorationId, e: React.MouseEvent) => void;
   onResizeStart?: (decorationId: DecorationId, handle: ResizeHandle, e: React.MouseEvent) => void;
 }
-
-const HANDLE_SIZE = 8;
 
 function LineDecorationComponentImpl({
   decoration,
@@ -33,28 +33,7 @@ function LineDecorationComponentImpl({
   const centerX = (start.x + end.x) / 2;
   const centerY = (start.y + end.y) / 2;
 
-  // Build transform string with flip and rotation
-  const buildTransform = () => {
-    const transforms: string[] = [];
-
-    // Apply flip transforms (scale around center)
-    if (flipH || flipV) {
-      const scaleX = flipH ? -1 : 1;
-      const scaleY = flipV ? -1 : 1;
-      transforms.push(`translate(${centerX}, ${centerY})`);
-      transforms.push(`scale(${scaleX}, ${scaleY})`);
-      transforms.push(`translate(${-centerX}, ${-centerY})`);
-    }
-
-    // Apply rotation
-    if (rotation) {
-      transforms.push(`rotate(${rotation} ${centerX} ${centerY})`);
-    }
-
-    return transforms.length > 0 ? transforms.join(" ") : undefined;
-  };
-
-  const groupTransform = buildTransform();
+  const groupTransform = decorationTransform({ x: centerX, y: centerY }, rotation, flipH, flipV);
 
   // Use strokeStyle if set, otherwise fall back to strokeDasharray
   const dasharray = style.strokeStyle
@@ -71,10 +50,11 @@ function LineDecorationComponentImpl({
     onClick?.(id, e);
   };
 
-  const handleResizeMouseDown = (handle: ResizeHandle) => (e: React.MouseEvent) => {
-    e.stopPropagation();
-    onResizeStart?.(id, handle, e);
-  };
+  // A line is resized by either end
+  const handles: DecorationHandle[] = [
+    { handle: "start", x: start.x, y: start.y, cursor: "move" },
+    { handle: "end", x: end.x, y: end.y, cursor: "move" },
+  ];
 
   return (
     <g
@@ -124,38 +104,12 @@ function LineDecorationComponentImpl({
         />
       )}
 
-      {/* Resize handles: none on a locked line */}
-      {isSelected && !decoration.locked && (
-        <g data-export-exclude>
-          {/* Start handle */}
-          <rect
-            x={start.x - HANDLE_SIZE / 2}
-            y={start.y - HANDLE_SIZE / 2}
-            width={HANDLE_SIZE}
-            height={HANDLE_SIZE}
-            fill="var(--retro-cyan)"
-            stroke="var(--text-primary)"
-            strokeWidth={1}
-            rx={2}
-            onMouseDown={handleResizeMouseDown("start")}
-            style={{ cursor: "move" }}
-          />
-
-          {/* End handle */}
-          <rect
-            x={end.x - HANDLE_SIZE / 2}
-            y={end.y - HANDLE_SIZE / 2}
-            width={HANDLE_SIZE}
-            height={HANDLE_SIZE}
-            fill="var(--retro-cyan)"
-            stroke="var(--text-primary)"
-            strokeWidth={1}
-            rx={2}
-            onMouseDown={handleResizeMouseDown("end")}
-            style={{ cursor: "move" }}
-          />
-        </g>
-      )}
+      <DecorationResizeHandles
+        handles={handles}
+        isSelected={isSelected}
+        locked={decoration.locked}
+        onResizeStart={(handle, e) => onResizeStart?.(id, handle, e)}
+      />
     </g>
   );
 }

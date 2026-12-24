@@ -2945,3 +2945,7 @@ Landed early, as the part needed before Phase 2:
   "Show advanced" a div that Tab could not reach. Each is a switch
   that says whether it is on (or mixed), named for its pin and option;
   "Show advanced" takes the focus and answers Space and Enter.
+- Logic Simulator: the six decoration shapes each built their own
+  flip-and-turn transform, and four of them their own resize handles.
+  `decorationTransform` and `DecorationResizeHandles` are the one copy
+  of each. Nothing is drawn differently.

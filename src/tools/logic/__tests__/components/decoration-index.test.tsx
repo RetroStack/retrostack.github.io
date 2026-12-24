@@ -8,6 +8,7 @@
 import { fireEvent, render } from "@testing-library/react";
 import { DECORATION_DEFINITIONS, getDecorationDefinition } from "@/tools/logic/components/decorations/decoration-index";
 import { DECORATION_GEOMETRY } from "@/tools/logic/lib/decoration-geometry";
+import { decorationTransform } from "@/tools/logic/components/decorations/decorationTransform";
 import { DecorationDrawPreview } from "@/tools/logic/components/decorations/DecorationDrawPreview";
 import type { Decoration, DecorationType } from "@/tools/logic/lib/types";
 
@@ -46,6 +47,27 @@ const samples: Decoration[] = [
 ];
 
 const types = Object.keys(DECORATION_GEOMETRY) as DecorationType[];
+
+describe("decorationTransform", () => {
+  it("is nothing for a shape that is neither flipped nor turned", () => {
+    expect(decorationTransform({ x: 30, y: 25 })).toBeUndefined();
+    expect(decorationTransform({ x: 30, y: 25 }, 0, false, false)).toBeUndefined();
+  });
+
+  it("turns about the centre", () => {
+    expect(decorationTransform({ x: 30, y: 25 }, 90)).toBe("rotate(90 30 25)");
+  });
+
+  it("flips by mirroring about the centre, on either axis or both", () => {
+    expect(decorationTransform({ x: 30, y: 25 }, undefined, true)).toBe("translate(30, 25) scale(-1, 1) translate(-30, -25)");
+    expect(decorationTransform({ x: 30, y: 25 }, undefined, false, true)).toBe("translate(30, 25) scale(1, -1) translate(-30, -25)");
+    expect(decorationTransform({ x: 30, y: 25 }, undefined, true, true)).toBe("translate(30, 25) scale(-1, -1) translate(-30, -25)");
+  });
+
+  it("flips first and turns second, which is the order the resize undoes them in", () => {
+    expect(decorationTransform({ x: 30.5, y: 0 }, 45, true, false)).toBe("translate(30.5, 0) scale(-1, 1) translate(-30.5, 0) rotate(45 30.5 0)");
+  });
+});
 
 describe("decoration index", () => {
   it("has an entry for every geometry entry, sharing the geometry object", () => {
@@ -99,6 +121,75 @@ describe("decoration index", () => {
       onResizeStart.mockClear();
       unmount();
     }
+  });
+
+  /*
+   * The six shapes each built their own flip-and-turn transform, and four of
+   * them their own handle markup; both are shared now. What every shape has
+   * to keep is below.
+   */
+  it.each(samples.map((d) => [d.type, d] as const))("flips a %s about its centre and then turns it about the same point", (_type, decoration) => {
+    const { Component } = getDecorationDefinition(decoration);
+    const groupOf = (shape: Decoration) => {
+      const { container, unmount } = render(
+        <svg>
+          <Component decoration={shape} isSelected={false} />
+        </svg>
+      );
+      const transform = container.querySelector("svg > g")!.getAttribute("transform");
+      unmount();
+      return transform;
+    };
+
+    // A shape that is neither flipped nor turned carries no transform at all.
+    expect(groupOf(decoration)).toBeNull();
+
+    const both = /^translate\((\S+), (\S+)\) scale\((-?1), (-?1)\) translate\((\S+), (\S+)\) rotate\(30 (\S+) (\S+)\)$/.exec(
+      groupOf({ ...decoration, rotation: 30, flipH: true })!
+    )!;
+    expect(both).not.toBeNull();
+    const [, cx, cy, sx, sy, backX, backY, turnX, turnY] = both;
+    expect([sx, sy]).toEqual(["-1", "1"]);
+    // Moved back by as much as it was moved out. (Summed: a centre at 0 is written "0" both ways.)
+    expect([Number(backX) + Number(cx), Number(backY) + Number(cy)]).toEqual([0, 0]);
+    expect([turnX, turnY]).toEqual([cx, cy]);
+
+    // Each on its own: a flip top to bottom, and a turn.
+    expect(groupOf({ ...decoration, flipV: true })).toBe(`translate(${cx}, ${cy}) scale(1, -1) translate(${backX}, ${backY})`);
+    expect(groupOf({ ...decoration, rotation: 90 })).toBe(`rotate(90 ${cx} ${cy})`);
+  });
+
+  it.each([
+    ["rectangle", samples[1], ["nw", "n", "ne", "e", "se", "s", "sw", "w"], { size: "8", rx: "2" }],
+    ["image", samples[6], ["nw", "ne", "sw", "se", "n", "s", "w", "e"], { size: "6", rx: null }],
+    ["line", samples[0], ["start", "end"], { size: "8", rx: "2" }],
+    ["ellipse", samples[3], ["radiusX", "radiusY"], { size: "8", rx: "2" }],
+    ["circle", samples[2], ["radius"], { size: "8", rx: "2" }],
+  ] as const)("gives a selected %s its handles, each reporting its own name and none of them moving the shape", (_type, decoration, names, look) => {
+    const { Component } = getDecorationDefinition(decoration);
+    const onResizeStart = jest.fn();
+    const onMouseDown = jest.fn();
+    const { container } = render(
+      <svg>
+        <Component decoration={decoration} isSelected={true} onResizeStart={onResizeStart} onMouseDown={onMouseDown} />
+      </svg>
+    );
+    const handles = [...container.querySelectorAll("rect")].filter((node) => node.style.cursor !== "");
+
+    expect(handles).toHaveLength(names.length);
+    for (const handle of handles) {
+      expect([handle.getAttribute("width"), handle.getAttribute("height")]).toEqual([look.size, look.size]);
+      expect(handle.getAttribute("rx")).toBe(look.rx);
+      expect(handle.getAttribute("fill")).toBe("var(--retro-cyan)");
+      fireEvent.mouseDown(handle);
+    }
+
+    expect(onResizeStart.mock.calls.map((call) => [call[0], call[1]])).toEqual(names.map((name) => [decoration.id, name]));
+    // The press is the handle's: the shape under it is not picked up to be moved.
+    expect(onMouseDown).not.toHaveBeenCalled();
+    // And every handle goes when the sheet is exported.
+    container.querySelectorAll("[data-export-exclude]").forEach((node) => node.remove());
+    expect([...container.querySelectorAll("rect")].filter((node) => node.style.cursor !== "")).toHaveLength(0);
   });
 
   // Text has no handles, and the curve's show only in an edit mode this file's context does not give.

@@ -9,6 +9,8 @@
 import { memo } from "react";
 import type { RectangleDecoration, DecorationId, ResizeHandle } from "@/tools/logic/lib/types";
 import { getStrokeDasharray, getFillValue } from "@/tools/logic/components/decorations/FillPatternDefs";
+import { decorationTransform } from "@/tools/logic/components/decorations/decorationTransform";
+import { DecorationResizeHandles } from "@/tools/logic/components/decorations/DecorationResizeHandles";
 
 export interface RectangleDecorationComponentProps {
   decoration: RectangleDecoration;
@@ -17,8 +19,6 @@ export interface RectangleDecorationComponentProps {
   onClick?: (decorationId: DecorationId, e: React.MouseEvent) => void;
   onResizeStart?: (decorationId: DecorationId, handle: ResizeHandle, e: React.MouseEvent) => void;
 }
-
-const HANDLE_SIZE = 8;
 
 function RectangleDecorationComponentImpl({
   decoration,
@@ -33,28 +33,7 @@ function RectangleDecorationComponentImpl({
   const centerX = position.x + width / 2;
   const centerY = position.y + height / 2;
 
-  // Build transform string with flip and rotation
-  const buildTransform = () => {
-    const transforms: string[] = [];
-
-    // Apply flip transforms (scale around center)
-    if (flipH || flipV) {
-      const scaleX = flipH ? -1 : 1;
-      const scaleY = flipV ? -1 : 1;
-      transforms.push(`translate(${centerX}, ${centerY})`);
-      transforms.push(`scale(${scaleX}, ${scaleY})`);
-      transforms.push(`translate(${-centerX}, ${-centerY})`);
-    }
-
-    // Apply rotation
-    if (rotation) {
-      transforms.push(`rotate(${rotation} ${centerX} ${centerY})`);
-    }
-
-    return transforms.length > 0 ? transforms.join(" ") : undefined;
-  };
-
-  const groupTransform = buildTransform();
+  const groupTransform = decorationTransform({ x: centerX, y: centerY }, rotation, flipH, flipV);
 
   // Use strokeStyle if set, otherwise fall back to strokeDasharray
   const dasharray = style.strokeStyle
@@ -72,11 +51,6 @@ function RectangleDecorationComponentImpl({
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     onClick?.(id, e);
-  };
-
-  const handleResizeMouseDown = (handle: ResizeHandle) => (e: React.MouseEvent) => {
-    e.stopPropagation();
-    onResizeStart?.(id, handle, e);
   };
 
   // Calculate handle positions
@@ -142,25 +116,12 @@ function RectangleDecorationComponentImpl({
         />
       )}
 
-      {/* Resize handles: none on a locked shape */}
-      {isSelected &&
-        !decoration.locked &&
-        handles.map(({ handle, x, y, cursor }) => (
-          <rect
-            key={handle}
-            data-export-exclude
-            x={x - HANDLE_SIZE / 2}
-            y={y - HANDLE_SIZE / 2}
-            width={HANDLE_SIZE}
-            height={HANDLE_SIZE}
-            fill="var(--retro-cyan)"
-            stroke="var(--text-primary)"
-            strokeWidth={1}
-            rx={2}
-            onMouseDown={handleResizeMouseDown(handle)}
-            style={{ cursor }}
-          />
-        ))}
+      <DecorationResizeHandles
+        handles={handles}
+        isSelected={isSelected}
+        locked={decoration.locked}
+        onResizeStart={(handle, e) => onResizeStart?.(id, handle, e)}
+      />
     </g>
   );
 }

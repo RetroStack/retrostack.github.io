@@ -13,6 +13,8 @@
 import { memo } from "react";
 import type { DecorationId, EllipseDecoration, ResizeHandle } from "@/tools/logic/lib/types";
 import { getStrokeDasharray, getFillValue } from "@/tools/logic/components/decorations/FillPatternDefs";
+import { decorationTransform } from "@/tools/logic/components/decorations/decorationTransform";
+import { DecorationResizeHandles } from "@/tools/logic/components/decorations/DecorationResizeHandles";
 
 export interface EllipseDecorationComponentProps {
   decoration: EllipseDecoration;
@@ -42,8 +44,6 @@ export interface RadialDecorationProps
   onClick?: (decorationId: DecorationId, e: React.MouseEvent) => void;
   onResizeStart?: (decorationId: DecorationId, handle: ResizeHandle, e: React.MouseEvent) => void;
 }
-
-const HANDLE_SIZE = 8;
 
 /**
  * Convert polar coordinates to cartesian for an ellipse
@@ -117,28 +117,7 @@ export function RadialDecoration({
   onClick,
   onResizeStart,
 }: RadialDecorationProps) {
-  // Build transform string with flip and rotation
-  const buildTransform = () => {
-    const transforms: string[] = [];
-
-    // Apply flip transforms (scale around center)
-    if (flipH || flipV) {
-      const scaleX = flipH ? -1 : 1;
-      const scaleY = flipV ? -1 : 1;
-      transforms.push(`translate(${center.x}, ${center.y})`);
-      transforms.push(`scale(${scaleX}, ${scaleY})`);
-      transforms.push(`translate(${-center.x}, ${-center.y})`);
-    }
-
-    // Apply rotation
-    if (rotation) {
-      transforms.push(`rotate(${rotation} ${center.x} ${center.y})`);
-    }
-
-    return transforms.length > 0 ? transforms.join(" ") : undefined;
-  };
-
-  const groupTransform = buildTransform();
+  const groupTransform = decorationTransform(center, rotation, flipH, flipV);
 
   // Use strokeStyle if set, otherwise fall back to strokeDasharray
   const dasharray = style.strokeStyle
@@ -159,11 +138,6 @@ export function RadialDecoration({
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     onClick?.(id, e);
-  };
-
-  const handleResizeMouseDown = (handle: ResizeHandle) => (e: React.MouseEvent) => {
-    e.stopPropagation();
-    onResizeStart?.(id, handle, e);
   };
 
   // For arcs, generate the path
@@ -244,25 +218,12 @@ export function RadialDecoration({
         />
       )}
 
-      {/* Resize handles: none on a locked shape */}
-      {isSelected &&
-        !locked &&
-        handles.map(({ handle, x, y, cursor }) => (
-          <rect
-            key={handle}
-            data-export-exclude
-            x={x - HANDLE_SIZE / 2}
-            y={y - HANDLE_SIZE / 2}
-            width={HANDLE_SIZE}
-            height={HANDLE_SIZE}
-            fill="var(--retro-cyan)"
-            stroke="var(--text-primary)"
-            strokeWidth={1}
-            rx={2}
-            onMouseDown={handleResizeMouseDown(handle)}
-            style={{ cursor }}
-          />
-        ))}
+      <DecorationResizeHandles
+        handles={handles}
+        isSelected={isSelected}
+        locked={locked}
+        onResizeStart={(handle, e) => onResizeStart?.(id, handle, e)}
+      />
     </g>
   );
 }

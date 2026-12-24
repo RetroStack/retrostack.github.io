@@ -10,6 +10,7 @@ import { memo, useState, useRef, useEffect } from "react";
 import type { TextDecoration, DecorationId, ResizeHandle } from "@/tools/logic/lib/types";
 import { getStrokeDasharray } from "@/tools/logic/components/decorations/FillPatternDefs";
 import { isImeComposing } from "@/core/lib/utils/composition";
+import { decorationTransform } from "@/tools/logic/components/decorations/decorationTransform";
 
 export interface TextDecorationComponentProps {
   decoration: TextDecoration;
@@ -119,28 +120,7 @@ function TextDecorationComponentImpl({
   const centerX = position.x + getAnchorOffset() + textBounds.width / 2;
   const centerY = position.y - fontSize / 2;
 
-  const buildTransform = () => {
-    const transforms: string[] = [];
-
-    // Apply flip transforms (scale around center)
-    if (flipH || flipV) {
-      const scaleX = flipH ? -1 : 1;
-      const scaleY = flipV ? -1 : 1;
-      // Translate to origin, scale, translate back
-      transforms.push(`translate(${centerX}, ${centerY})`);
-      transforms.push(`scale(${scaleX}, ${scaleY})`);
-      transforms.push(`translate(${-centerX}, ${-centerY})`);
-    }
-
-    // Apply rotation
-    if (rotation) {
-      transforms.push(`rotate(${rotation} ${centerX} ${centerY})`);
-    }
-
-    return transforms.length > 0 ? transforms.join(" ") : undefined;
-  };
-
-  const groupTransform = buildTransform();
+  const groupTransform = decorationTransform({ x: centerX, y: centerY }, rotation, flipH, flipV);
 
   return (
     <g

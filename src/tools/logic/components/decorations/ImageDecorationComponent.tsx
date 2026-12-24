@@ -9,6 +9,8 @@
 
 import { memo, useCallback } from "react";
 import type { ImageDecoration, DecorationId, ResizeHandle } from "@/tools/logic/lib/types";
+import { decorationTransform } from "@/tools/logic/components/decorations/decorationTransform";
+import { DecorationResizeHandles, type DecorationHandle } from "@/tools/logic/components/decorations/DecorationResizeHandles";
 
 export interface ImageDecorationComponentProps {
   decoration: ImageDecoration;
@@ -31,28 +33,7 @@ function ImageDecorationComponentImpl({
   const centerX = position.x + width / 2;
   const centerY = position.y + height / 2;
 
-  // Build transform string with flip and rotation
-  const buildTransform = () => {
-    const transforms: string[] = [];
-
-    // Apply flip transforms (scale around center)
-    if (flipH || flipV) {
-      const scaleX = flipH ? -1 : 1;
-      const scaleY = flipV ? -1 : 1;
-      transforms.push(`translate(${centerX}, ${centerY})`);
-      transforms.push(`scale(${scaleX}, ${scaleY})`);
-      transforms.push(`translate(${-centerX}, ${-centerY})`);
-    }
-
-    // Apply rotation
-    if (rotation) {
-      transforms.push(`rotate(${rotation} ${centerX} ${centerY})`);
-    }
-
-    return transforms.length > 0 ? transforms.join(" ") : undefined;
-  };
-
-  const groupTransform = buildTransform();
+  const groupTransform = decorationTransform({ x: centerX, y: centerY }, rotation, flipH, flipV);
 
   const handleMouseDown = useCallback(
     (e: React.MouseEvent) => {
@@ -71,16 +52,17 @@ function ImageDecorationComponentImpl({
     [id, onClick]
   );
 
-  const handleResizeHandleMouseDown = useCallback(
-    (handle: ResizeHandle, e: React.MouseEvent) => {
-      if (decoration.locked) return;
-      e.stopPropagation();
-      onResizeStart?.(id, handle, e);
-    },
-    [id, decoration.locked, onResizeStart]
-  );
-
-  const handleSize = 6;
+  // The corners first, then the edges. (Smaller and sharper than the other shapes' handles, as they have been.)
+  const handles: DecorationHandle[] = [
+    { handle: "nw", x: position.x, y: position.y, cursor: "nw-resize" },
+    { handle: "ne", x: position.x + width, y: position.y, cursor: "ne-resize" },
+    { handle: "sw", x: position.x, y: position.y + height, cursor: "sw-resize" },
+    { handle: "se", x: position.x + width, y: position.y + height, cursor: "se-resize" },
+    { handle: "n", x: position.x + width / 2, y: position.y, cursor: "n-resize" },
+    { handle: "s", x: position.x + width / 2, y: position.y + height, cursor: "s-resize" },
+    { handle: "w", x: position.x, y: position.y + height / 2, cursor: "w-resize" },
+    { handle: "e", x: position.x + width, y: position.y + height / 2, cursor: "e-resize" },
+  ];
 
   return (
     <g
@@ -170,102 +152,14 @@ function ImageDecorationComponentImpl({
         />
       )}
 
-      {/* Resize handles (visible when selected) */}
-      {isSelected && !decoration.locked && (
-        <g data-export-exclude>
-          {/* Corner handles */}
-          <rect
-            x={position.x - handleSize / 2}
-            y={position.y - handleSize / 2}
-            width={handleSize}
-            height={handleSize}
-            fill="var(--retro-cyan)"
-            stroke="var(--text-primary)"
-            strokeWidth={1}
-            style={{ cursor: "nw-resize" }}
-            onMouseDown={(e) => handleResizeHandleMouseDown("nw", e)}
-          />
-          <rect
-            x={position.x + width - handleSize / 2}
-            y={position.y - handleSize / 2}
-            width={handleSize}
-            height={handleSize}
-            fill="var(--retro-cyan)"
-            stroke="var(--text-primary)"
-            strokeWidth={1}
-            style={{ cursor: "ne-resize" }}
-            onMouseDown={(e) => handleResizeHandleMouseDown("ne", e)}
-          />
-          <rect
-            x={position.x - handleSize / 2}
-            y={position.y + height - handleSize / 2}
-            width={handleSize}
-            height={handleSize}
-            fill="var(--retro-cyan)"
-            stroke="var(--text-primary)"
-            strokeWidth={1}
-            style={{ cursor: "sw-resize" }}
-            onMouseDown={(e) => handleResizeHandleMouseDown("sw", e)}
-          />
-          <rect
-            x={position.x + width - handleSize / 2}
-            y={position.y + height - handleSize / 2}
-            width={handleSize}
-            height={handleSize}
-            fill="var(--retro-cyan)"
-            stroke="var(--text-primary)"
-            strokeWidth={1}
-            style={{ cursor: "se-resize" }}
-            onMouseDown={(e) => handleResizeHandleMouseDown("se", e)}
-          />
-
-          {/* Edge handles */}
-          <rect
-            x={position.x + width / 2 - handleSize / 2}
-            y={position.y - handleSize / 2}
-            width={handleSize}
-            height={handleSize}
-            fill="var(--retro-cyan)"
-            stroke="var(--text-primary)"
-            strokeWidth={1}
-            style={{ cursor: "n-resize" }}
-            onMouseDown={(e) => handleResizeHandleMouseDown("n", e)}
-          />
-          <rect
-            x={position.x + width / 2 - handleSize / 2}
-            y={position.y + height - handleSize / 2}
-            width={handleSize}
-            height={handleSize}
-            fill="var(--retro-cyan)"
-            stroke="var(--text-primary)"
-            strokeWidth={1}
-            style={{ cursor: "s-resize" }}
-            onMouseDown={(e) => handleResizeHandleMouseDown("s", e)}
-          />
-          <rect
-            x={position.x - handleSize / 2}
-            y={position.y + height / 2 - handleSize / 2}
-            width={handleSize}
-            height={handleSize}
-            fill="var(--retro-cyan)"
-            stroke="var(--text-primary)"
-            strokeWidth={1}
-            style={{ cursor: "w-resize" }}
-            onMouseDown={(e) => handleResizeHandleMouseDown("w", e)}
-          />
-          <rect
-            x={position.x + width - handleSize / 2}
-            y={position.y + height / 2 - handleSize / 2}
-            width={handleSize}
-            height={handleSize}
-            fill="var(--retro-cyan)"
-            stroke="var(--text-primary)"
-            strokeWidth={1}
-            style={{ cursor: "e-resize" }}
-            onMouseDown={(e) => handleResizeHandleMouseDown("e", e)}
-          />
-        </g>
-      )}
+      <DecorationResizeHandles
+        handles={handles}
+        isSelected={isSelected}
+        locked={decoration.locked}
+        onResizeStart={(handle, e) => onResizeStart?.(id, handle, e)}
+        size={6}
+        square
+      />
     </g>
   );
 }

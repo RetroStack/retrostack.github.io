@@ -12,6 +12,7 @@ import type { BezierDecoration, DecorationId, ResizeHandle, Point, BezierControl
 import { getStrokeDasharray } from "@/tools/logic/components/decorations/FillPatternDefs";
 import { useSchematicMode, useSchematicDocument } from "@/tools/logic/lib/SchematicContext";
 import { sheetToShapePoint } from "@/tools/logic/lib/decoration-geometry";
+import { decorationTransform } from "@/tools/logic/components/decorations/decorationTransform";
 
 export interface BezierDecorationComponentProps {
   decoration: BezierDecoration;
@@ -97,28 +98,7 @@ function BezierDecorationComponentImpl({
   const centerX = center.x;
   const centerY = center.y;
 
-  // Build transform string with flip and rotation
-  const buildTransform = () => {
-    const transforms: string[] = [];
-
-    // Apply flip transforms (scale around center)
-    if (flipH || flipV) {
-      const scaleX = flipH ? -1 : 1;
-      const scaleY = flipV ? -1 : 1;
-      transforms.push(`translate(${centerX}, ${centerY})`);
-      transforms.push(`scale(${scaleX}, ${scaleY})`);
-      transforms.push(`translate(${-centerX}, ${-centerY})`);
-    }
-
-    // Apply rotation
-    if (rotation) {
-      transforms.push(`rotate(${rotation} ${centerX} ${centerY})`);
-    }
-
-    return transforms.length > 0 ? transforms.join(" ") : undefined;
-  };
-
-  const groupTransform = buildTransform();
+  const groupTransform = decorationTransform(center, rotation, flipH, flipV);
 
   // Use strokeStyle if set, otherwise fall back to strokeDasharray
   const dasharray = style.strokeStyle
