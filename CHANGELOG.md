@@ -3196,7 +3196,9 @@ Landed early, as the part needed before Phase 2:
 - The Tools, Systems and Resources hubs took their cards from the nav
   by three copies of the same filter, and the home page asked whether
   a section was on by three more. `enabledNavChildren` and
-  `isNavSectionEnabled` in `core/lib/navGroups.ts` say it once.
+  `isNavSectionEnabled` in `core/lib/navGroups.ts` say it once. The
+  drawings five section routes carried inline are the four icons of
+  `core/components/icons/SectionIcons.tsx`.
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.

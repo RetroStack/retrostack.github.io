@@ -122,6 +122,7 @@ import {
 import * as EditorIcons from "@/core/components/icons/EditorIcons";
 import * as MusicIcons from "@/core/components/icons/MusicIcons";
 import * as NavigationIcons from "@/core/components/icons/NavigationIcons";
+import * as SectionIcons from "@/core/components/icons/SectionIcons";
 import * as TechIcons from "@/core/components/icons/TechIcons";
 import * as ViewIcons from "@/core/components/icons/ViewIcons";
 import { SearchIcon } from "@/core/components/icons/ViewIcons";
@@ -274,6 +275,12 @@ const iconCategories = [
     description: "Icons for navigation controls like chevrons, pagination, and external links",
     importPath: "NavigationIcons",
     icons: iconsOf(NavigationIcons),
+  },
+  {
+    name: "Section Icons",
+    description: "The large pictures at the head of the site's section pages",
+    importPath: "SectionIcons",
+    icons: iconsOf(SectionIcons),
   },
   {
     name: "Tech Icons",

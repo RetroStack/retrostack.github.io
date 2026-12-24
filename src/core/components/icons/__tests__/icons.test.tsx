@@ -20,6 +20,7 @@ import * as FileIcons from "../FileIcons";
 import * as MusicIcons from "../MusicIcons";
 import * as NavigationIcons from "../NavigationIcons";
 import * as OnboardingIcons from "../OnboardingIcons";
+import * as SectionIcons from "../SectionIcons";
 import * as StatusIcons from "../StatusIcons";
 import * as TechIcons from "../TechIcons";
 import * as TransformIcons from "../TransformIcons";
@@ -35,6 +36,7 @@ const MODULES: Record<string, Record<string, unknown>> = {
   MusicIcons,
   NavigationIcons,
   OnboardingIcons,
+  SectionIcons,
   StatusIcons,
   TechIcons,
   TransformIcons,
