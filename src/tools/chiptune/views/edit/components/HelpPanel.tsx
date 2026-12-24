@@ -7,6 +7,7 @@ import { TabbedPanel } from "@/core/components/TabbedPanel";
 import { GLOSSARY, searchGlossary, type GlossaryEntry } from "@/tools/chiptune/lib/help/glossary";
 import { forPlatform, SHORTCUT_GROUPS } from "@/tools/chiptune/lib/help/shortcuts";
 import { TextInput } from "@/core/components/TextInput";
+import { isMacPlatform } from "@/core/hooks/useKeyboardShortcuts";
 
 export interface HelpPanelProps {
   isOpen: boolean;
@@ -25,8 +26,7 @@ export interface HelpPanelProps {
  * chip music.
  */
 export function HelpPanel({ isOpen, onClose, isMac }: HelpPanelProps) {
-  const onMac =
-    isMac ?? (typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent));
+  const onMac = isMac ?? isMacPlatform();
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} size="xl" maxHeight="80vh">

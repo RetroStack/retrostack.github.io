@@ -3022,3 +3022,7 @@ Landed early, as the part needed before Phase 2:
   after each. They go through the library's bulk delete, which reads it
   once; and when one delete fails partway, the list now shows what is
   left instead of what was there before.
+- Chiptune Studio: the help's list of keys is made from the table
+  that binds them, so a key cannot be bound and left out of the help
+  again, as Esc was. Shortcut hints across the site show the Command
+  key on an iPhone or iPad keyboard as they do on a Mac.

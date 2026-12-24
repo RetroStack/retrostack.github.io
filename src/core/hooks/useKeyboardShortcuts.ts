@@ -46,7 +46,8 @@ type NavigatorWithClientHints = Navigator & { userAgentData?: { platform: string
 export function isMacPlatform(): boolean {
   if (typeof navigator === "undefined") return false;
   const platform = (navigator as NavigatorWithClientHints).userAgentData?.platform ?? navigator.platform;
-  return /mac/i.test(platform);
+  // An iPhone or iPad with a keyboard has the same Command key. (An iPad may also say it is a Mac.)
+  return /mac|iphone|ipad|ipod/i.test(platform);
 }
 
 /**

@@ -1,5 +1,5 @@
 import { allTerms, findTerm, GLOSSARY, searchGlossary } from "../glossary";
-import { allShortcuts, forPlatform, MOD, SHORTCUT_GROUPS } from "../shortcuts";
+import { allShortcuts, CHIPTUNE_BINDINGS, forPlatform, MOD, SHORTCUT_GROUPS, writtenKeys } from "../shortcuts";
 
 describe("glossary", () => {
   it("defines every term exactly once", () => {
@@ -125,5 +125,58 @@ describe("shortcuts", () => {
     expect(rollKeys).toContain("Shift+← →");
     expect(rollKeys).toContain("Enter");
     expect(rollKeys).toContain("Delete");
+  });
+});
+
+/*
+ * The help listed the keys by hand beside the table that binds them, and the
+ * two drifted: Esc stopped the song for months before the help said so. The
+ * rows for bound keys are made from the bindings now. These are the rows as
+ * they read before, to the letter.
+ */
+describe("the rows for the keys the editor binds", () => {
+  const row = (keys: string) => allShortcuts().find((entry) => entry.keys === keys);
+
+  it("read as they always have", () => {
+    expect(row("Space")).toEqual({ keys: "Space", action: "Play or pause", note: "On a button or switch, Space works that instead" });
+    expect(row("Esc")).toMatchObject({ action: "Stop" });
+    expect(row(`${MOD}+S`)).toMatchObject({ action: "Save" });
+    expect(row(`${MOD}+Z`)).toMatchObject({ action: "Undo" });
+    expect(row(`${MOD}+Shift+Z / ${MOD}+Y`)).toMatchObject({ action: "Redo" });
+    expect(row("?")).toMatchObject({ action: "Open this help" });
+    expect(row("D")).toMatchObject({ action: "Draw notes" });
+    expect(row("S")).toMatchObject({ action: "Select notes" });
+    expect(row("E")).toMatchObject({ action: "Erase notes" });
+  });
+
+  it("stand in the groups and the order they did", () => {
+    const keysIn = (id: string) => SHORTCUT_GROUPS.find((group) => group.id === id)!.shortcuts.map((entry) => entry.keys);
+
+    expect(keysIn("transport")).toEqual(["Space", "Esc", "Click the ruler"]);
+    expect(keysIn("document")).toEqual([`${MOD}+S`, `${MOD}+Z`, `${MOD}+Shift+Z / ${MOD}+Y`, "?"]);
+    expect(keysIn("roll-tools")).toEqual(["D", "S", "E"]);
+  });
+});
+
+describe("the keys the editor binds, and the help", () => {
+  it("has a row in the help for every key that is bound", () => {
+    const listed = allShortcuts().flatMap((entry) => entry.keys.split(" / "));
+
+    for (const binding of CHIPTUNE_BINDINGS) expect(listed).toContain(writtenKeys(binding));
+    // The one that was missing for months.
+    expect(CHIPTUNE_BINDINGS.some((binding) => binding.key === "Escape" && binding.id === "stop")).toBe(true);
+  });
+
+  it("writes a binding as the help does", () => {
+    expect(writtenKeys({ id: "playPause", key: " ", description: "" })).toBe("Space");
+    expect(writtenKeys({ id: "stop", key: "Escape", description: "" })).toBe("Esc");
+    expect(writtenKeys({ id: "redo", key: "z", ctrl: true, shift: true, description: "" })).toBe(`${MOD}+Shift+Z`);
+    expect(writtenKeys({ id: "select", key: "s", description: "" })).toBe("S");
+  });
+
+  it("binds no key twice", () => {
+    const written = CHIPTUNE_BINDINGS.map((binding) => writtenKeys(binding));
+
+    expect(new Set(written).size).toBe(written.length);
   });
 });

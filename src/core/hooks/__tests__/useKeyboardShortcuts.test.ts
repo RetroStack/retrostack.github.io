@@ -129,6 +129,17 @@ describe("useKeyboardShortcuts utilities", () => {
       expect(isMacPlatform()).toBe(false);
     });
 
+    // An iPhone or an iPad with a keyboard has a Command key, and no Ctrl that the shortcuts use.
+    it.each(["iPhone", "iPad", "iPod"])("counts an %s, whose keyboard has the same Command key", (platform) => {
+      Object.defineProperty(global, "navigator", {
+        value: { platform },
+        writable: true,
+        configurable: true,
+      });
+
+      expect(isMacPlatform()).toBe(true);
+    });
+
     it("reads User-Agent Client Hints, which report the platform as 'macOS'", () => {
       Object.defineProperty(global, "navigator", {
         value: { userAgentData: { platform: "macOS" }, platform: "" },

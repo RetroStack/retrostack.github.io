@@ -3,6 +3,7 @@
 import { useCallback, useMemo } from "react";
 
 import { useKeyboardShortcutsBase, type ShortcutWithAction } from "@/core/hooks/useKeyboardShortcutsBase";
+import { CHIPTUNE_BINDINGS, type ChiptuneBindingId } from "@/tools/chiptune/lib/help/shortcuts";
 
 export interface ChiptuneShortcutHandlers {
   playPause: () => void;
@@ -60,24 +61,21 @@ function focusHasItsOwnUseFor(key: string | undefined): boolean {
 export function useChiptuneShortcuts({ handlers, enabled = true, readOnly = false }: UseChiptuneShortcutsOptions): void {
   const { playPause, stop, save, undo, redo, help, setTool } = handlers;
 
-  const shortcuts = useMemo<ShortcutWithAction[]>(
-    () => [
-      { key: " ", description: "Play or pause", action: playPause },
-      { key: "Escape", description: "Stop", action: stop },
-      { key: "?", description: "Help", action: help },
-      { key: "s", ctrl: true, description: "Save", action: save },
-      { key: "z", ctrl: true, description: "Undo", action: undo },
-      { key: "z", ctrl: true, shift: true, description: "Redo", action: redo },
-      // The key the toolbar's Redo tooltip names, as in the other editors.
-      { key: "y", ctrl: true, description: "Redo", action: redo },
-      { key: "d", description: "Draw notes", action: () => setTool("draw") },
-      // Bare "s" selects; `Mod+S` above saves. The base hook matches modifiers
-      // exactly, so the two do not collide.
-      { key: "s", description: "Select notes", action: () => setTool("select") },
-      { key: "e", description: "Erase notes", action: () => setTool("erase") },
-    ],
-    [playPause, stop, save, undo, redo, help, setTool],
-  );
+  const shortcuts = useMemo<ShortcutWithAction[]>(() => {
+    const actions: Record<ChiptuneBindingId, () => void> = {
+      playPause,
+      stop,
+      help,
+      save,
+      undo,
+      redo,
+      draw: () => setTool("draw"),
+      select: () => setTool("select"),
+      erase: () => setTool("erase"),
+    };
+    // The keys are the table's, which the help reads too.
+    return CHIPTUNE_BINDINGS.map((binding) => ({ ...binding, action: actions[binding.id] }));
+  }, [playPause, stop, save, undo, redo, help, setTool]);
 
   /**
    * Which shortcuts are live.

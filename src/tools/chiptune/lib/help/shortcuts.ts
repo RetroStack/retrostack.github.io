@@ -32,13 +32,57 @@ export function forPlatform(keys: string, isMac: boolean): string {
   return keys.replaceAll(MOD, isMac ? "⌘" : "Ctrl");
 }
 
+/** What a bound key does. The editor's keyboard hook gives each its handler. */
+export type ChiptuneBindingId = "playPause" | "stop" | "help" | "save" | "undo" | "redo" | "draw" | "select" | "erase";
+
+export interface ChiptuneBinding {
+  id: ChiptuneBindingId;
+  key: string;
+  /** With Ctrl, or Command on an Apple keyboard */
+  ctrl?: boolean;
+  shift?: boolean;
+  description: string;
+}
+
+/**
+ * The keys the editor binds: the one list, read by the keyboard hook that
+ * binds them and by the help that names them. They were two lists, and Esc
+ * stopped the song for months before the help said so.
+ */
+export const CHIPTUNE_BINDINGS: readonly ChiptuneBinding[] = [
+  { id: "playPause", key: " ", description: "Play or pause" },
+  { id: "stop", key: "Escape", description: "Stop" },
+  { id: "help", key: "?", description: "Help" },
+  { id: "save", key: "s", ctrl: true, description: "Save" },
+  { id: "undo", key: "z", ctrl: true, description: "Undo" },
+  { id: "redo", key: "z", ctrl: true, shift: true, description: "Redo" },
+  // The key the toolbar's Redo tooltip names, as in the other editors.
+  { id: "redo", key: "y", ctrl: true, description: "Redo" },
+  { id: "draw", key: "d", description: "Draw notes" },
+  // Bare "s" selects; `Mod+S` above saves. Modifiers are matched exactly, so the two do not collide.
+  { id: "select", key: "s", description: "Select notes" },
+  { id: "erase", key: "e", description: "Erase notes" },
+];
+
+/** A binding as the help writes it: "Space", "Esc", "Mod+Shift+Z". */
+export function writtenKeys(binding: ChiptuneBinding): string {
+  const key = binding.key === " " ? "Space" : binding.key === "Escape" ? "Esc" : binding.key.toUpperCase();
+  return [binding.ctrl && MOD, binding.shift && "Shift", key].filter(Boolean).join("+");
+}
+
+/** The help's row for what is bound to `id`: every key that does it, and what it does. */
+function bound(id: ChiptuneBindingId, action?: string, note?: string): Shortcut {
+  const bindings = CHIPTUNE_BINDINGS.filter((binding) => binding.id === id);
+  return { keys: bindings.map(writtenKeys).join(" / "), action: action ?? bindings[0].description, ...(note && { note }) };
+}
+
 export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
     id: "transport",
     title: "Playing",
     shortcuts: [
-      { keys: "Space", action: "Play or pause", note: "On a button or switch, Space works that instead" },
-      { keys: "Esc", action: "Stop" },
+      bound("playPause", undefined, "On a button or switch, Space works that instead"),
+      bound("stop"),
       { keys: "Click the ruler", action: "Jump to a point in the song" },
     ],
   },
@@ -46,19 +90,19 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     id: "document",
     title: "The song",
     shortcuts: [
-      { keys: `${MOD}+S`, action: "Save" },
-      { keys: `${MOD}+Z`, action: "Undo" },
-      { keys: `${MOD}+Shift+Z / ${MOD}+Y`, action: "Redo" },
-      { keys: "?", action: "Open this help" },
+      bound("save"),
+      bound("undo"),
+      bound("redo"),
+      bound("help", "Open this help"),
     ],
   },
   {
     id: "roll-tools",
     title: "Piano roll tools",
     shortcuts: [
-      { keys: "D", action: "Draw notes" },
-      { keys: "S", action: "Select notes" },
-      { keys: "E", action: "Erase notes" },
+      bound("draw"),
+      bound("select"),
+      bound("erase"),
     ],
   },
   {
