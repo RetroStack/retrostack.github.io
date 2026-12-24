@@ -2949,3 +2949,6 @@ Landed early, as the part needed before Phase 2:
   flip-and-turn transform, and four of them their own resize handles.
   `decorationTransform` and `DecorationResizeHandles` are the one copy
   of each. Nothing is drawn differently.
+- A new IDE project and a character set saved as a copy read the clock
+  twice, so one nobody had touched could say it was updated after it
+  was created. Each is stamped from one reading.

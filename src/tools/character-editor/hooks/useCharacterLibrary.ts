@@ -184,14 +184,16 @@ export function useCharacterLibrary(
   const saveAs = useCallback(
     async (characterSet: CharacterSet, newName: string): Promise<string> => {
       try {
+        // One reading of the clock: a copy nobody has touched was not updated after it was made.
+        const now = Date.now();
         const newSet: CharacterSet = {
           ...characterSet,
           metadata: {
             ...characterSet.metadata,
             id: generateId(),
             name: newName,
-            createdAt: Date.now(),
-            updatedAt: Date.now(),
+            createdAt: now,
+            updatedAt: now,
             isBuiltIn: false,
             source: "yourself",
             origin: "copied",

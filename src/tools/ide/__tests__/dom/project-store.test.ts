@@ -118,3 +118,26 @@ describe("project storage", () => {
     expect(localStorage.getItem(KEPT)).toBe(raw);
   });
 });
+
+/*
+ * A new project read the clock twice, once for "created" and once for
+ * "updated", so a project nobody had touched could say it was changed a
+ * millisecond after it was made.
+ */
+describe("a new project", () => {
+  it("is stamped once: created and updated at the same moment, though the clock moves on", async () => {
+    const useProjectStore = await freshStore();
+    let tick = 1_700_000_000_000;
+    const clock = jest.spyOn(Date, "now").mockImplementation(() => (tick += 7));
+    try {
+      useProjectStore.getState().createProject("Demo", "trs80-model1");
+    } finally {
+      clock.mockRestore();
+    }
+
+    const [project] = useProjectStore.getState().projects;
+    expect(project.name).toBe("Demo");
+    expect(project.updatedAt).toBe(project.createdAt);
+    expect(project.createdAt).toBeGreaterThan(1_700_000_000_000);
+  });
+});

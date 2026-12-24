@@ -106,14 +106,16 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 
   createProject: (name, machineId) => {
     const id = newProjectId();
+    // One reading of the clock: a project nobody has touched was not updated after it was made.
+    const now = Date.now();
     const project: Project = {
       id,
       name,
       machineId,
       files: [{ name: "main.asm", content: `; ${name}\n; Machine: ${machineId}\n\n        .ORG    0x4000\n\nSTART:\n\n` }],
       mainFile: "main.asm",
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
+      createdAt: now,
+      updatedAt: now,
     };
     set((s) => {
       const projects = [...s.projects, project];

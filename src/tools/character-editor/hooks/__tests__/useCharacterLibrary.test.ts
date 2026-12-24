@@ -217,3 +217,36 @@ describe("useCharacterLibrary deleting a set", () => {
   });
 });
 
+/*
+ * Save As read the clock twice for the copy, once for "created" and once for
+ * "updated", so a copy nobody had touched could say it was changed after it
+ * was made.
+ */
+describe("useCharacterLibrary saving a copy", () => {
+  it("stamps the copy once: created and updated at the same moment, though the clock moves on", async () => {
+    const storage = createMockCharacterSetStorage();
+    await storage.save(createMockSerializedCharacterSet({ metadata: { id: "set-a", name: "Alpha" } }));
+    const { result } = renderHook(() => useCharacterLibrary({ storage }));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const original = (await result.current.getById(result.current.characterSets[0].metadata.id))!;
+    const saved = jest.spyOn(storage, "save");
+
+    let tick = 1_700_000_000_000;
+    const clock = jest.spyOn(Date, "now").mockImplementation(() => (tick += 7));
+    try {
+      await act(async () => {
+        await result.current.saveAs(original, "Alpha, the copy");
+      });
+    } finally {
+      clock.mockRestore();
+    }
+
+    const { metadata } = saved.mock.calls[0][0];
+    expect(metadata.name).toBe("Alpha, the copy");
+    expect(metadata.updatedAt).toBe(metadata.createdAt);
+    expect(metadata.createdAt).toBeGreaterThan(1_700_000_000_000);
+    // And it is a copy: its own id, pointing back at the set it came from.
+    expect(metadata.id).not.toBe(original.metadata.id);
+    expect(metadata.copiedFromId).toBe(original.metadata.id);
+  });
+});
