@@ -2,8 +2,9 @@
  * Emulator Web Worker.
  * Runs the machine emulation loop off the main thread.
  */
-import { EXECUTION_LOG_CAP } from "./protocol";
-import type { Requested, WorkerCommand, WorkerEvent, ExecutionLogEntry } from "./protocol";
+import { ExecutionLog } from "./execution-log";
+import type { Requested, WorkerCommand, WorkerEvent } from "./protocol";
+import { SavedStates } from "./saved-states";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
 import type { BusComponent, CpuComponent, CassetteCapable, DiskCapable, MemoryHolder } from "@/tools/ide/lib/types/emulator";
 import { isDebugWritable, isCassetteCapable, isDiskCapable } from "@/tools/ide/lib/types/emulator";
@@ -58,11 +59,7 @@ let hasBreakpoints = false;
 let watchpointAddresses = new Map<number, "read" | "write" | "readwrite">();
 let hasWatchpoints = false;
 let watchpointTriggered: { address: number; type: "read" | "write" } | null = null;
-const MAX_SAVED_STATES = 20;
-// Keyed by `${machineId}::${slotName}` — a state captured on one machine is a 64KB dump of
-// that machine's address space, and restoring it into a different one writes garbage.
-/** `memory` is each memory-holding component's bytes, under the component's id. */
-const savedStates = new Map<string, { cpuState: Record<string, unknown>; memory: Map<string, Uint8Array>; totalCycles: number; timestamp: number }>();
+const savedStates = new SavedStates();
 let currentMachineId: string | null = null;
 let frameInterval: ReturnType<typeof setTimeout> | null = null;
 let throttled = true; // When true, run at real hardware speed
@@ -72,42 +69,9 @@ let lastDebugInfoTime = 0;
 let lastLogFlushTime = 0;
 let kickNextTick: (() => void) | null = null;
 let executionLogEnabled = false;
-let executionLogBuf: (ExecutionLogEntry | null)[] = []; // lazily allocated
-let logHead = 0; // next write position
-let logCount = 0; // entries in buffer
+const executionLog = new ExecutionLog();
 const MEM_WRITE_BUF_CAP = 10000;
 const memWriteBuf: { address: number; from: number; value: number }[] = [];
-
-function logPush(entry: ExecutionLogEntry) {
-  if (executionLogBuf.length === 0) {
-    executionLogBuf = new Array(EXECUTION_LOG_CAP).fill(null);
-  }
-  executionLogBuf[logHead] = entry;
-  logHead = (logHead + 1) % EXECUTION_LOG_CAP;
-  if (logCount < EXECUTION_LOG_CAP) logCount++;
-}
-
-function logDrain(): ExecutionLogEntry[] {
-  if (logCount === 0) return [];
-  const start = (logHead - logCount + EXECUTION_LOG_CAP) % EXECUTION_LOG_CAP;
-  const result: ExecutionLogEntry[] = new Array(logCount);
-  for (let i = 0; i < logCount; i++) {
-    result[i] = executionLogBuf[(start + i) % EXECUTION_LOG_CAP]!;
-  }
-  logCount = 0;
-  return result;
-}
-
-function logClear() {
-  logCount = 0;
-  logHead = 0;
-}
-
-/** Savestate slots are namespaced per machine so a slot saved on the TRS-80 is not
- *  restorable into the C64. Machines without an id share the "?" namespace. */
-function stateKey(slotName: string): string {
-  return `${currentMachineId ?? "?"}::${slotName}`;
-}
 
 /** Drop every hook the worker installed on a bus, so a machine being discarded cannot keep
  *  firing callbacks that close over worker state. */
@@ -146,7 +110,7 @@ function resetWorkerStateForMachine(): void {
   hasWatchpoints = false;
   watchpointTriggered = null;
 
-  logClear();
+  executionLog.clear();
   memWriteBuf.length = 0;
   lastDebugInfoTime = 0;
   lastLogFlushTime = 0;
@@ -455,7 +419,7 @@ function handleStep(_cmd: Cmd<"step">) {
       );
       const instr = instrLines[0];
       const changes = registerChanges(beforeState, afterState);
-      logPush({
+      executionLog.push({
         address: stepPC,
         cycle: stepCycle,
         bytes: instr?.bytes ?? [],
@@ -551,7 +515,7 @@ function breaksAt(cpu: CpuComponent, arriving = true): boolean {
       let message = `BP@${cpu.pc.toString(16).toUpperCase().padStart(4, "0")}`;
       // With the processor's type, as the Watch panel passes it: without it a 6502's SP was printed as a word.
       if (breakpoint.logExpression) message += `: ${breakpoint.logExpression}=${evaluateWatch(breakpoint.logExpression, cpu.getState(), peek, cpu.type)}`;
-      logPush({ address: cpu.pc, cycle: machine!.getTotalCycles(), bytes: [], mnemonic: "LOG", operands: message, changes: [], memWrites: [] });
+      executionLog.push({ address: cpu.pc, cycle: machine!.getTotalCycles(), bytes: [], mnemonic: "LOG", operands: message, changes: [], memWrites: [] });
     }
   }
   if (hit && arriving) breakpointHitCounts.set(cpu.pc, (breakpointHitCounts.get(cpu.pc) ?? 0) + 1);
@@ -880,7 +844,7 @@ function handleSetExecutionLog(cmd: Cmd<"setExecutionLog">) {
   executionLogEnabled = cmd.enabled;
   if (!cmd.enabled) {
     memWriteBuf.length = 0;
-    logClear();
+    executionLog.clear();
   }
   rebuildBusHooks();
 }
@@ -1101,16 +1065,7 @@ function handleSaveState(cmd: Cmd<"saveState">) {
       totalCycles: machine.getTotalCycles(),
       timestamp: Date.now(),
     };
-    savedStates.set(stateKey(cmd.slotName), state);
-    // Evict oldest states when exceeding limit
-    if (savedStates.size > MAX_SAVED_STATES) {
-      let oldestKey: string | null = null;
-      let oldestTs = Infinity;
-      for (const [k, v] of savedStates) {
-        if (v.timestamp < oldestTs) { oldestTs = v.timestamp; oldestKey = k; }
-      }
-      if (oldestKey) savedStates.delete(oldestKey);
-    }
+    savedStates.save(currentMachineId, cmd.slotName, state);
     post({ type: "stateSaved", slotName: cmd.slotName, requestId: cmd.requestId });
   } catch (e) {
     post({ type: "stateError", message: `Save failed: ${e}`, requestId: cmd.requestId });
@@ -1119,7 +1074,7 @@ function handleSaveState(cmd: Cmd<"saveState">) {
 
 function handleLoadState(cmd: Cmd<"loadState">) {
   if (!machine) { post({ type: "stateError", message: "No machine loaded", requestId: cmd.requestId }); return; }
-  const state = savedStates.get(stateKey(cmd.slotName));
+  const state = savedStates.get(currentMachineId, cmd.slotName);
   if (!state) { post({ type: "stateError", message: `State "${cmd.slotName}" not found`, requestId: cmd.requestId }); return; }
   try {
     const cpu = machine.getCpu();
@@ -1145,11 +1100,7 @@ function handleLoadState(cmd: Cmd<"loadState">) {
 }
 
 function handleListStates(cmd: Cmd<"listStates">) {
-  const prefix = `${currentMachineId ?? "?"}::`;
-  const slots = [...savedStates.keys()]
-    .filter((k) => k.startsWith(prefix))
-    .map((k) => k.slice(prefix.length));
-  post({ type: "stateList", slots, requestId: cmd.requestId });
+  post({ type: "stateList", slots: savedStates.slotsOf(currentMachineId), requestId: cmd.requestId });
 }
 
 function handleWriteRegister(cmd: Cmd<"writeRegister">) {
@@ -1472,7 +1423,7 @@ function startEmulationLoop() {
             const instr = instrLines[0];
             // Diff registers
             const changes = registerChanges(beforeState, afterState);
-            logPush({
+            executionLog.push({
               address: stepPC,
               cycle: stepCycle,
               bytes: instr?.bytes ?? [],
@@ -1509,7 +1460,7 @@ function startEmulationLoop() {
       }
     }
 
-    if (executionLogEnabled && logCount > 0) {
+    if (executionLogEnabled && executionLog.size > 0) {
       // Five times a second while the disassembly is being sent as well, and
       // every frame when it is not. It used to ask how long since the
       // disassembly was sent, just after sending it: with Track PC on, which
@@ -1617,7 +1568,7 @@ function sendFrame() {
 
 /** Flush execution log entries to main thread */
 function flushExecutionLog() {
-  const entries = logDrain();
+  const entries = executionLog.drain();
   if (entries.length === 0) return;
   post({ type: "executionLog", entries });
 }

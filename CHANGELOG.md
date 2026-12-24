@@ -3295,7 +3295,10 @@ Landed early, as the part needed before Phase 2:
 - Three of the largest modules are split along seams they already had.
   The logic runtime's wiring checks are `lib/runtime-validation.ts`, a
   function over a view of the graph that `LogicRuntime.validate()`
-  hands it.
+  hands it. The emulator worker's execution-log ring and its
+  save-state slots are `worker/execution-log.ts` and
+  `worker/saved-states.ts`, each with unit tests it could not have
+  while it was a handful of variables in the worker.
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.
