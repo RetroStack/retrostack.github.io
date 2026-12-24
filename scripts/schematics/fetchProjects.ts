@@ -7,7 +7,7 @@
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { readProjects, sourceDir, type ProjectSource } from "./lib/projects";
+import { readProjects, sourceDir, type ProjectSource } from "@/tools/schematics/lib/pinnedProjects";
 
 async function fetchProject(project: ProjectSource) {
   const destination = sourceDir(project);

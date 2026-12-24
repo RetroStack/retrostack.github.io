@@ -1,6 +1,16 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
+/**
+ * The KiCad projects the site hosts and where their files are kept. Node only:
+ * the importer scripts, the suites that check the committed bundles and the
+ * route files that read the index at build time use it, never client code.
+ * Every path is relative to the repository root, where all of those run.
+ */
+
+/** Where the hosted projects' bundles and annotations are committed, and what the site serves them from. */
+export const HOSTED_DATA_DIR = path.join("public", "data", "schematics");
+
 /** A KiCad project the site hosts: a folder of a GitHub repository at a pinned commit. */
 export interface ProjectSource {
   id: string;

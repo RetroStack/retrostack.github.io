@@ -3,11 +3,10 @@ import path from "node:path";
 import { ANNOTATIONS_FORMAT_VERSION, checkAnnotationsFile, formatAnchor, isAnnotationId, type Anchor, type Annotation, type AnnotationsFile } from "@/tools/schematics/lib/annotations/annotationTypes";
 import { createAnchorResolver } from "@/tools/schematics/lib/annotations/resolveAnchors";
 import { checkBundleFile, crossRefFromFile, netlistFromFile } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
-
-export const PROJECTS_DIR = path.join("public", "data", "schematics");
+import { HOSTED_DATA_DIR } from "@/tools/schematics/lib/pinnedProjects";
 
 /** Where a project's annotations live; imports never write here. */
-export const annotationsDir = (project: string) => path.join(PROJECTS_DIR, project, "annotations");
+export const annotationsDir = (project: string) => path.join(HOSTED_DATA_DIR, project, "annotations");
 
 function readAnnotations(project: string): AnnotationsFile {
   const file = path.join(annotationsDir(project), "index.json");
@@ -98,7 +97,7 @@ export function saveNote(project: string, note: NoteInput, replace: boolean): An
 
 /** Throws, naming each one, when anchors do not fit the project's last import. */
 export function checkAnchors(project: string, anchors: Anchor[]): void {
-  const generated = path.join(PROJECTS_DIR, project, "generated");
+  const generated = path.join(HOSTED_DATA_DIR, project, "generated");
   if (!existsSync(path.join(generated, "netlist.json"))) throw new Error(`Project "${project}" has not been imported yet (no ${generated})`);
   const read = (name: string): unknown => JSON.parse(readFileSync(path.join(generated, name), "utf8"));
   const has = (name: string) => existsSync(path.join(generated, name));

@@ -1,12 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-
-export interface GoldenNode {
-  ref: string;
-  pin: string;
-  pinFunction?: string;
-  pinType: string;
-}
+import type { GoldenNet, GoldenNode } from "@/tools/schematics/lib/kicad/connectivity/goldenTypes";
 
 /** Names KiCad itself does not pin down (see test-fixtures/schematics/kicad/goldens/README.md). */
 const UNSTABLE_NAMES = [
@@ -19,12 +13,12 @@ const sameName = (a: string, b: string) => a === b || UNSTABLE_NAMES.some((re) =
 const nodesKey = (nodes: GoldenNode[]) => JSON.stringify(nodes.map(({ ref, pin, pinFunction, pinType }) => ({ ref, pin, ...(pinFunction ? { pinFunction } : {}), pinType })));
 
 /** The nets KiCad 9.0.7 exports for a pinned project. */
-export function readGolden(id: string): { name: string; nodes: GoldenNode[] }[] {
+export function readGolden(id: string): GoldenNet[] {
   return JSON.parse(readFileSync(path.join(process.cwd(), "test-fixtures/schematics/kicad/goldens", `${id}.json`), "utf8")).nets;
 }
 
 /** How our nets differ from KiCad's: missing pins, other names, another count; empty when they agree. */
-export function goldenDifferences(nets: { name: string; nodes: GoldenNode[] }[], golden: { name: string; nodes: GoldenNode[] }[]): string[] {
+export function goldenDifferences(nets: GoldenNet[], golden: GoldenNet[]): string[] {
   const ours = new Map(nets.filter((net) => net.nodes.length > 0).map((net) => [nodesKey(net.nodes), net.name]));
   const differences = golden.flatMap((net) => {
     const name = ours.get(nodesKey(net.nodes));

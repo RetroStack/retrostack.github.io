@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { buildBundle } from "@/tools/schematics/lib/kicad/bundle/buildBundle";
 import { prepareBundleInput } from "@/tools/schematics/lib/kicad/bundle/prepareBundleInput";
+import { HOSTED_DATA_DIR, readProjects, sourceDir } from "@/tools/schematics/lib/pinnedProjects";
 import { runImport } from "@/tools/schematics/worker/runImport";
 
 const MINI = path.join(process.cwd(), "test-fixtures/schematics/kicad/mini");
@@ -71,7 +72,9 @@ describe("runImport", () => {
  * differs only in the id and the source, which the browser takes from the file name and the
  * zip or folder where the CLI takes them from the manifest.
  */
-const XRX = { id: "trs80-model-i-xrx-iii", dir: path.join(process.cwd(), ".cache/schematics/projects/trs80-model-i-xrx-iii/045b0b1082a302045ec2e49d1b22f7d794e4e243/KiCAD") };
+const XRX_ID = "trs80-model-i-xrx-iii";
+/** From the manifest, so the suite follows the board when its pin moves rather than looking for the old commit. */
+const XRX = { id: XRX_ID, dir: path.join(process.cwd(), sourceDir(readProjects().find((project) => project.id === XRX_ID)!)) };
 const cached = existsSync(XRX.dir);
 
 describe("importing a hosted board in the browser", () => {
@@ -84,7 +87,7 @@ describe("importing a hosted board in the browser", () => {
     "matches the committed bundle",
     async () => {
       const result = await runImport({ texts: textsOf(XRX.dir, "KiCAD"), project: "KiCAD/XRX_Mod.kicad_pro", sourceName: "TRS-80-Model-I-XRX-III-main.zip" });
-      const committed = path.join(process.cwd(), "public/data/schematics", XRX.id, "generated");
+      const committed = path.join(process.cwd(), HOSTED_DATA_DIR, XRX.id, "generated");
       const committedFiles: string[] = [];
       const walk = (at: string, rel: string) => {
         for (const entry of readdirSync(at, { withFileTypes: true })) {

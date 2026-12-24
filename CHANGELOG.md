@@ -3244,6 +3244,12 @@ Landed early, as the part needed before Phase 2:
 - The scripts import `src` through the `@/` alias, as `src` and the
   schematics importer already did, and lint refuses a parent-relative
   path into `src` from `scripts/` or `e2e/`.
+- The pinned KiCad projects are read in one place,
+  `schematics/lib/pinnedProjects.ts`: the manifest had been parsed
+  three times with three inline types, and one suite spelled a board's
+  commit out, so re-pinning that board would have turned its check
+  into a skip. The hosted-data folder is one constant, and the golden
+  netlist's types are declared once.
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.

@@ -13,13 +13,12 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { stableJson } from "@/tools/schematics/lib/stableJson";
-import { checkBundleFile, SCHEMATIC_PRECISION, type BundleSource } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
+import { SCHEMATIC_PRECISION, type BundleSource } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
 import { buildBundle, upsertProjectIndex } from "@/tools/schematics/lib/kicad/bundle/buildBundle";
 import { checkHostedProjectId, findProjectName, prepareBundleInput, projectIdFromName } from "@/tools/schematics/lib/kicad/bundle/prepareBundleInput";
+import { HOSTED_DATA_DIR, readProjects, sourceDir, type ProjectSource } from "@/tools/schematics/lib/pinnedProjects";
+import { readProjectIndex } from "@/tools/schematics/lib/readProjectIndex";
 import { option } from "./lib/cliArgs";
-import { readProjects, sourceDir, type ProjectSource } from "./lib/projects";
-
-const PROJECTS_DIR = path.join("public", "data", "schematics");
 
 function source(folder: string, args: string[]): BundleSource {
   const repository = option(args, "--repository");
@@ -59,7 +58,7 @@ async function importFolder(folder: string, args: string[]) {
   const name = findProjectName(names, folder);
   const id = checkHostedProjectId(option(args, "--id") ?? projectIdFromName(name));
 
-  const annotationsPath = path.join(PROJECTS_DIR, id, "annotations", "index.json");
+  const annotationsPath = path.join(HOSTED_DATA_DIR, id, "annotations", "index.json");
   const read = (file: string) => {
     const full = path.join(folder, file);
     // A file, not a folder: a sheet with an empty file name named the project folder itself.
@@ -77,15 +76,14 @@ async function importFolder(folder: string, args: string[]) {
     ),
   );
 
-  const out = path.join(PROJECTS_DIR, id, "generated");
+  const out = path.join(HOSTED_DATA_DIR, id, "generated");
   rmSync(out, { recursive: true, force: true });
   for (const [file, text] of bundle.files) {
     mkdirSync(path.dirname(path.join(out, file)), { recursive: true });
     writeFileSync(path.join(out, file), text);
   }
-  const indexPath = path.join(PROJECTS_DIR, "index.json");
-  const index = existsSync(indexPath) ? checkBundleFile(JSON.parse(readFileSync(indexPath, "utf8")), "index") : undefined;
-  writeFileSync(indexPath, stableJson(upsertProjectIndex(index, bundle.entry), SCHEMATIC_PRECISION));
+  const indexPath = path.join(HOSTED_DATA_DIR, "index.json");
+  writeFileSync(indexPath, stableJson(upsertProjectIndex(readProjectIndex(indexPath), bundle.entry), SCHEMATIC_PRECISION));
 
   const { stats } = bundle.entry;
   console.log(`Imported ${name} as "${id}" into ${out}`);

@@ -1,22 +1,5 @@
+import type { GoldenNetlist, GoldenNode } from "@/tools/schematics/lib/kicad/connectivity/goldenTypes";
 import { parseSexpr } from "@/tools/schematics/lib/kicad/sexpr/parseSexpr";
-
-export interface GoldenNode {
-  ref: string;
-  pin: string;
-  pinFunction?: string;
-  pinType: string;
-}
-
-export interface GoldenNet {
-  name: string;
-  nodes: GoldenNode[];
-}
-
-/** KiCad's own netlist of a project, reduced to what connectivity must reproduce. */
-export interface GoldenNetlist {
-  tool: string;
-  nets: GoldenNet[];
-}
 
 /** Reads the nets of a KiCad s-expression netlist (`kicad-cli sch export netlist --format kicadsexpr`). */
 export function parseKicadNetlist(text: string): GoldenNetlist {
