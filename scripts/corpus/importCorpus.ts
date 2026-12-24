@@ -31,6 +31,7 @@ import { spellingKey } from "@/resources/catalog/lib/partKey";
 import { pinoutsAgree } from "@/resources/catalog/lib/signalNames";
 import type { ComponentEntry } from "@/resources/catalog/lib/types";
 import { byCodeUnit, type Overlay, type PartFacts } from "./types";
+import { formatCount } from "@/core/lib/utils/formatting";
 
 export interface MatchReport {
   matched: number;
@@ -221,7 +222,7 @@ function check(): void {
   console.log(`overlay:  ${overlay.parts.length} parts, from ${overlay.corpus.devices} corpus devices`);
   console.log(`evidence: ${parts} parts across ${shards} shards, ${databooks} databooks`);
   if (problems.length > 0) {
-    console.error(`\n${problems.length} problems:`);
+    console.error(`\n${formatCount(problems.length, "problem")}:`);
     for (const p of problems.slice(0, 20)) console.error(`  - ${p}`);
     process.exit(1);
   }

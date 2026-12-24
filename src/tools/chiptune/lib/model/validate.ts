@@ -37,6 +37,7 @@ import {
 import { CHORD_INTERVALS } from "@/tools/chiptune/lib/theory/chords";
 import { SCALE_INTERVALS } from "@/tools/chiptune/lib/theory/scales";
 import { isRecord } from "@/core/lib/guards";
+import { formatCount } from "@/core/lib/utils/formatting";
 
 export interface ValidationIssue {
   /** Dotted path to the offending field, for the import dialog. */
@@ -295,8 +296,6 @@ function readNoteExtras(note: Record<string, unknown>): Pick<Note, "voiceLock" |
   };
 }
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
-
 /**
  * Give every item of a list an id of its own, and report it if any had to
  * change.
@@ -334,7 +333,7 @@ function giveOwnIds(items: ReadonlyArray<{ id: string }>, path: string, what: st
   if (renamed > 0) {
     issues.push({
       path,
-      message: `${plural(renamed, what)} repeated an id used before, and ${renamed === 1 ? "was given a new one" : "were given new ones"}.`,
+      message: `${formatCount(renamed, what)} repeated an id used before, and ${renamed === 1 ? "was given a new one" : "were given new ones"}.`,
       repaired: true,
     });
   }
@@ -402,7 +401,7 @@ export function validateSong(input: unknown): ValidationResult {
   const rawChords = Array.isArray(input.chords) ? input.chords : [];
   song.chords = rawChords.map(readChord).filter((chord): chord is ChordEvent => chord !== null);
   if (song.chords.length !== rawChords.length) {
-    issues.push({ path: "chords", message: `Dropped ${plural(rawChords.length - song.chords.length, "malformed chord")}.`, repaired: true });
+    issues.push({ path: "chords", message: `Dropped ${formatCount(rawChords.length - song.chords.length, "malformed chord")}.`, repaired: true });
   } else if (!sameJson(song.chords, rawChords)) {
     issues.push({ path: "chords", message: "Brought chords back into range.", repaired: true });
   }
@@ -505,7 +504,7 @@ export function validateSong(input: unknown): ValidationResult {
     if (missing.length > 0) {
       issues.push({
         path: `tracks[${index}].clips`,
-        message: `Dropped ${missing.length} clip(s) whose pattern is missing.`,
+        message: `Dropped ${formatCount(missing.length, "clip")} whose pattern is missing.`,
         repaired: true,
       });
     }

@@ -21,6 +21,7 @@ import { useRuntimeStatus } from "@/tools/logic/hooks/useRuntimeStatus";
 import { mergeValidationResults } from "@/tools/logic/lib/diagnostics";
 import { formatDeviceIdentifier } from "@/tools/logic/lib/utils";
 import { ON_FILL_COLOR } from "@/tools/logic/lib/constants";
+import { formatCount } from "@/core/lib/utils/formatting";
 
 export interface WarningsPanelProps {
   /** Whether the panel starts collapsed (default: true) */
@@ -86,9 +87,9 @@ function WarningsPanelComponent({ initialCollapsed = true }: WarningsPanelProps)
   const hasIssues = totalCount > 0;
   const statusColor = errorCount > 0 ? "var(--status-error)" : warningCount > 0 ? "var(--status-warn)" : "var(--status-ok)";
   const statusText = errorCount > 0
-    ? `${errorCount} error${errorCount !== 1 ? "s" : ""}${warningCount > 0 ? `, ${warningCount} warning${warningCount !== 1 ? "s" : ""}` : ""}`
+    ? `${formatCount(errorCount, "error")}${warningCount > 0 ? `, ${formatCount(warningCount, "warning")}` : ""}`
     : warningCount > 0
-      ? `${warningCount} warning${warningCount !== 1 ? "s" : ""}`
+      ? formatCount(warningCount, "warning")
       : "No issues";
 
   // Memoized because groupedItems below depends on them; fresh arrays each
@@ -301,7 +302,7 @@ function WarningsPanelComponent({ initialCollapsed = true }: WarningsPanelProps)
                         )}
                       </span>
                       <span style={{ color: "var(--text-muted)" }}>
-                        ({isDeviceGroup(group) ? group.errors.length : 0} errors, {isDeviceGroup(group) ? group.warnings.length : 0} warnings)
+                        ({formatCount(isDeviceGroup(group) ? group.errors.length : 0, "error")}, {formatCount(isDeviceGroup(group) ? group.warnings.length : 0, "warning")})
                       </span>
                     </>
                   ) : (

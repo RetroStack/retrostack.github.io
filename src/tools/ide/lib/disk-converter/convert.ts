@@ -11,6 +11,7 @@ import { DMKDiskImage } from "@/tools/ide/lib/core/emulator/components/trs80/dis
 import type { DiskImage, StoredSector } from "@/tools/ide/lib/core/emulator/disk/types";
 import type { DiskInfo } from "./types";
 import { dataCrc, idCrc } from "@/tools/ide/lib/core/emulator/disk/crc";
+import { formatCount } from "@/core/lib/utils/formatting";
 
 let registered = false;
 function ensureRegistered() {
@@ -141,7 +142,7 @@ export interface ConversionReport {
   losses: string[];
 }
 
-const count = (sectors: readonly unknown[]) => (sectors.length === 1 ? "1 sector" : `${sectors.length} sectors`);
+const count = (sectors: readonly unknown[]) => formatCount(sectors.length, "sector");
 
 /**
  * What converting `source` to `targetFormat` would lose, and whether it can

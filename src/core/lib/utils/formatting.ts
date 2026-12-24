@@ -17,7 +17,15 @@
  * with an s ("entry", "entries").
  */
 export function formatCount(count: number, singular: string, plural: string = `${singular}s`): string {
-  return `${count} ${count === 1 ? singular : plural}`;
+  return `${count} ${pluralOf(count, singular, plural)}`;
+}
+
+/**
+ * The word for what a number counts, without the number: "match" for exactly
+ * one, "matches" for any other. For where the number is drawn apart from it.
+ */
+export function pluralOf(count: number, singular: string, plural: string = `${singular}s`): string {
+  return count === 1 ? singular : plural;
 }
 
 // =============================================================================

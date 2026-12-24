@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { Modal, ModalHeader, ModalContent, ModalActions } from "@/core/components/Modal";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import type { SearchQuery, SearchQueryType, SearchResults } from "@/tools/binary-editor/lib/types";
+import { pluralOf } from "@/core/lib/utils/formatting";
 
 /**
  * Props for SearchModal
@@ -237,7 +238,7 @@ export function SearchModal({
                   ) : (
                     <>
                       Found <span className="text-retro-cyan">{results.matches.length.toLocaleString()}</span>
-                      {results.matches.length === 10000 && "+"} matches
+                      {results.truncated && "+"} {pluralOf(results.matches.length, "match", "matches")}
                     </>
                   )}
                 </span>

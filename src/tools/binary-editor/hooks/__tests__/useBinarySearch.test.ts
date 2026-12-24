@@ -150,6 +150,25 @@ describe("running a search", () => {
     await run(result, "00");
 
     expect(result.current.matchCount).toBe(3);
+    // And says that it stopped short: there were 61 more.
+    expect(result.current.results?.truncated).toBe(true);
+  });
+
+  // The page drew its "+" for exactly 10,000 matches, more or not.
+  it("does not call the results cut short when there are exactly as many matches as the limit", async () => {
+    const { result } = mount(new Uint8Array([0, 1, 0, 1, 0, 1]), { maxResults: 3 });
+    await run(result, "00");
+
+    expect(result.current.matchCount).toBe(3);
+    expect(result.current.results?.truncated).toBe(false);
+  });
+
+  it("does not call them cut short when there are fewer", async () => {
+    const { result } = mount();
+    await run(result, "41 42");
+
+    expect(result.current.matchCount).toBe(2);
+    expect(result.current.results?.truncated).toBe(false);
   });
 
   it("announces completion with the results", async () => {

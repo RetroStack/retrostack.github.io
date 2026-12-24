@@ -10,6 +10,7 @@ import {
   formatTimestamp,
   formatCount,
   fileTooLargeMessage,
+  pluralOf,
 } from "../formatting";
 
 describe("formatFileSize", () => {
@@ -230,5 +231,19 @@ describe("fileTooLargeMessage", () => {
     expect(fileTooLargeMessage(16 * 1024 * 1024)).toBe("File too large. Maximum size is 16 MB.");
     expect(fileTooLargeMessage(1024 * 1024)).toBe("File too large. Maximum size is 1 MB.");
     expect(fileTooLargeMessage(1536 * 1024)).toBe("File too large. Maximum size is 1.5 MB.");
+  });
+});
+
+describe("pluralOf", () => {
+  it("is the word alone, singular for exactly one", () => {
+    expect(pluralOf(1, "match", "matches")).toBe("match");
+    expect(pluralOf(0, "match", "matches")).toBe("matches");
+    expect(pluralOf(2, "byte")).toBe("bytes");
+  });
+
+  it("is the word formatCount puts after the number", () => {
+    for (const count of [0, 1, 2, 10_000]) {
+      expect(formatCount(count, "entry", "entries")).toBe(`${count} ${pluralOf(count, "entry", "entries")}`);
+    }
   });
 });

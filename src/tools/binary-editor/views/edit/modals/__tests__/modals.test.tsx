@@ -295,6 +295,7 @@ describe("SearchModal", () => {
         ],
         currentIndex: 0,
         searchTime: 1.25,
+        truncated: false,
       },
       isValidPattern: true,
     });

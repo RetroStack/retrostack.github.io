@@ -5,6 +5,7 @@ import type { Device } from "@/tools/schematics/lib/viewer/devices";
 import type { LoadedProject } from "@/tools/schematics/lib/viewer/loadProject";
 import { differingRows, netDisplayName, padNote, type NetReport, type ReportRow } from "@/tools/schematics/lib/viewer/netReport";
 import type { NetItem, SelectedItem } from "@/tools/schematics/lib/viewer/selection";
+import { formatCount } from "@/core/lib/utils/formatting";
 
 /** A board difference on a selected net, as the inspector words it. */
 export type NetIssue =
@@ -130,22 +131,20 @@ export function netIssueText(issue: NetIssue): string {
   return `The board splits schematic net ${name(issue.net)} over ${issue.parts.length} board nets: ${parts.join(", ")}. Pins marked “differs” are not on the first.`;
 }
 
-const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
-
 /** One selected item as the printout shows it: its summary, then its pins as tab-separated rows. */
 function sectionText(loaded: LoadedProject, devices: ReadonlyMap<string, Device>, item: SelectedItem, report: NetReport): string[] {
   const name = unescapeKicadString;
   const lines: string[] = [];
   if (item.kind === "net") {
     const summary = netSummary(loaded, item, report);
-    lines.push(`${summary.kind} ${name(summary.title)} · ${count(summary.pins, "pin")} · ${count(summary.sheets.length, "sheet")}`);
+    lines.push(`${summary.kind} ${name(summary.title)} · ${formatCount(summary.pins, "pin")} · ${formatCount(summary.sheets.length, "sheet")}`);
     if (summary.otherNames.some((other) => other !== summary.title)) lines.push(`${summary.otherSide}: ${summary.otherNames.map(name).join(", ")}`);
     if (report.bus !== undefined) lines.push(`Members: ${summary.members.map(name).join(", ")}`);
     if (summary.sheets.length > 0) lines.push(`Sheets: ${summary.sheets.map(sheetLabel).join(", ")}`);
     lines.push(...summary.issues.map(netIssueText));
   } else {
     const summary = deviceSummary(loaded, item.ref, devices.get(item.ref), report);
-    lines.push([`Device ${summary.ref}`, summary.value, count(summary.pins, "pin")].filter(Boolean).join(" · "));
+    lines.push([`Device ${summary.ref}`, summary.value, formatCount(summary.pins, "pin")].filter(Boolean).join(" · "));
     if (summary.footprint) lines.push(`Footprint: ${summary.footprint}${summary.side ? ` · ${summary.side}` : ""}`);
     if (summary.sheets.length > 0) lines.push(`Sheets: ${summary.sheets.map(sheetLabel).join(", ")}`);
     if (summary.warning) lines.push(summary.warning);

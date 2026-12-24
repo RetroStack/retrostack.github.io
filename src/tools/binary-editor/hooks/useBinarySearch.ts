@@ -204,11 +204,14 @@ export function useBinarySearch(options: UseBinarySearchOptions): UseBinarySearc
       const startTime = performance.now();
       let matches: SearchMatch[] = [];
       let searchTime = 0;
+      // One more than is kept: finding it is how the search knows there were
+      // more, which a count equal to the limit does not say.
+      const limit = maxResults + 1;
 
       try {
         switch (query.type) {
           case "hex": {
-            const result = searchHex(searched, query.pattern, { maxResults });
+            const result = searchHex(searched, query.pattern, { maxResults: limit });
             matches = result.matches;
             searchTime = result.searchTime;
             break;
@@ -217,14 +220,14 @@ export function useBinarySearch(options: UseBinarySearchOptions): UseBinarySearc
             const result = searchText(searched, query.pattern, {
               caseSensitive: query.caseSensitive,
               wholeWord: query.wholeWord,
-              maxResults,
+              maxResults: limit,
             });
             matches = result.matches;
             searchTime = result.searchTime;
             break;
           }
           case "wildcard": {
-            const result = searchWildcard(searched, query.pattern, { maxResults });
+            const result = searchWildcard(searched, query.pattern, { maxResults: limit });
             matches = result.matches;
             searchTime = result.searchTime;
             break;
@@ -238,11 +241,15 @@ export function useBinarySearch(options: UseBinarySearchOptions): UseBinarySearc
         searchTime = performance.now() - startTime;
       }
 
+      const truncated = matches.length > maxResults;
+      if (truncated) matches = matches.slice(0, maxResults);
+
       const newResults: SearchResults = {
         query,
         matches,
         currentIndex: matches.length > 0 ? 0 : -1,
         searchTime,
+        truncated,
       };
 
       setFound({ results: newResults, data: searched });

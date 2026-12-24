@@ -21,9 +21,9 @@ import { clampMidi } from "@/tools/chiptune/lib/theory/pitch";
 import type { ChipKind, Note, Pattern, Song } from "@/tools/chiptune/lib/types";
 import { errorMessage } from "@/core/lib/errors";
 import { newId } from "@/core/lib/id";
+import { formatCount } from "@/core/lib/utils/formatting";
 
 const aChip = (chip: ChipKind) => (chip === "ay" ? "an AY" : "a SID");
-const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
 export function patternOf(song: Song, patternId: string): Pattern {
   const pattern = song.patterns[patternId];
@@ -109,7 +109,7 @@ export function writeNotes(
   });
 
   const notes = options.replace ? written : [...pattern.notes, ...written];
-  const label = `${options.replace ? "Wrote" : "Added"} ${plural(written.length, "note")}`;
+  const label = `${options.replace ? "Wrote" : "Added"} ${formatCount(written.length, "note")}`;
   return { ...updatePattern(working, patternId, { notes }, label), added: written.map((note) => note.id) };
 }
 
@@ -173,7 +173,7 @@ export function editNotes(
 
   if (labels.length === 0) throw new AgentToolError("invalid-input", "Nothing to change: give add, update or remove.");
   const count = removed.size + updates.length + adds.length;
-  return { song: working, label: labels.length === 1 ? labels[0] : `Edited ${plural(count, "note")}`, added };
+  return { song: working, label: labels.length === 1 ? labels[0] : `Edited ${formatCount(count, "note")}`, added };
 }
 
 export const DRUM_LANE_IDS = DRUM_LANES.map((lane) => lane.id) as [string, ...string[]];

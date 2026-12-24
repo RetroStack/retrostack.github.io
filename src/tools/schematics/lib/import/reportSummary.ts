@@ -1,11 +1,11 @@
 import type { ImportReportFile } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
-import { countOf } from "@/tools/schematics/lib/library/projectItems";
+import { formatCount } from "@/core/lib/utils/formatting";
 
 /** Up to eight names, then how many more. */
 const list = (names: string[]) => (names.length > 8 ? `${names.slice(0, 8).join(", ")} and ${names.length - 8} more` : names.join(", "));
 
 /** "1 part has", "3 parts have". */
-const subject = (count: number, noun: string, singular: string, plural: string) => `${countOf(count, noun)} ${count === 1 ? singular : plural}`;
+const subject = (count: number, noun: string, singular: string, plural: string) => `${formatCount(count, noun)} ${count === 1 ? singular : plural}`;
 
 /**
  * What an import found worth telling the user, a line each: warnings, sheets that could not be

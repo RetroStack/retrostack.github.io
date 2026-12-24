@@ -33,6 +33,7 @@ import {
   type CorpusPart,
 } from "@/resources/datasheets/lib/load";
 import { catalogHrefForKey } from "@/resources/catalog/lib/routes";
+import { formatCount } from "@/core/lib/utils/formatting";
 
 const ALL = "all" as const;
 
@@ -59,7 +60,6 @@ const TIER_CLASS: Record<CorpusIndexRow["tier"], string> = {
 };
 
 /** "1 part", "2 parts": the page said "1 parts" of a databook that documents one. */
-const countOf = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
 /** Whether any pin is named differently on one sheet than on another. */
 const sheetsDiffer = (footprints: CorpusPart["footprints"], pinCount: number) =>
@@ -416,8 +416,8 @@ export function Page() {
           {index && (
             <>
               <p className="text-xs text-gray-400 mb-4">
-                {total === index.parts.length ? countOf(index.parts.length, "part") : `${total} of ${countOf(index.parts.length, "part")}`} ·{" "}
-                {countOf(index.databooks.length, "databook")}
+                {total === index.parts.length ? formatCount(index.parts.length, "part") : `${total} of ${formatCount(index.parts.length, "part")}`} ·{" "}
+                {formatCount(index.databooks.length, "databook")}
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 mb-10">
@@ -460,7 +460,7 @@ export function Page() {
                   {index.databooks.map((book) => (
                     <li key={book.id} className="flex items-baseline justify-between gap-2 border-t border-retro-grid/30 py-1">
                       <span className="text-gray-300 truncate">{citeDatabook(book, book.id)}</span>
-                      <span className="text-xs text-gray-400 flex-shrink-0">{countOf(book.devices, "part")}</span>
+                      <span className="text-xs text-gray-400 flex-shrink-0">{formatCount(book.devices, "part")}</span>
                     </li>
                   ))}
                 </ul>

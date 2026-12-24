@@ -3410,6 +3410,16 @@ Landed early, as the part needed before Phase 2:
 - Fixed: in Save As, when the check for an existing name failed, the
   warning about the last name checked stayed under the new one. It is
   taken back, and the failed check is logged.
+- Fixed: counts that read wrong at one. The binary editor said "Found
+  1 matches", "1 bytes" and "remove all 1 bookmarks"; the logic
+  simulator's warnings panel "(1 errors, 1 warnings)"; a repaired song
+  "Dropped 1 clip(s)". They go through `formatCount`, as do six local
+  copies of it in chiptune, the KiCad viewer, the datasheet browser,
+  the disk converter and the corpus importer.
+- Fixed: the "+" after a search's match count, which says there are
+  more matches than are listed, was drawn whenever there were exactly
+  10,000, more or not. The search now looks for one match past its
+  limit and reports whether it found it.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

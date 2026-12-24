@@ -5,6 +5,7 @@ import type { LibraryItemBase } from "@/core/library/lib/types";
 import { entryHasBoard, projectDisplayTitle, type BundleSource, type ProjectIndexEntry, type ProjectIndexFile } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
 import { sourceLink } from "@/tools/schematics/lib/sourceLink";
 import { entryFromFacets, PROJECT_EXTENSION, PROJECT_TYPE_ID, PROJECTS_FOLDER } from "@/tools/schematics/lib/storage/projectFiles";
+import { formatCount } from "@/core/lib/utils/formatting";
 
 /** The KiCad Viewer's library page. A link to a page below it ends in a slash, as the static export serves it. */
 export const SCHEMATICS_PATH = "/tools/schematics";
@@ -125,12 +126,9 @@ export function projectItems(nodes: readonly VfsNode[], index: ProjectIndexFile 
   return items;
 }
 
-/** "1 part", "230 parts". */
-export const countOf = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
-
 /** The size of a project as the card shows it; footprints only for a project with a board. */
 export function projectStatsLine(item: Pick<ProjectListItem, "stats" | "hasBoard">): string | undefined {
   if (!item.stats) return undefined;
   const { sheets = 0, parts = 0, nets = 0, footprints = 0 } = item.stats;
-  return [countOf(sheets, "sheet"), countOf(parts, "part"), countOf(nets, "net"), ...(item.hasBoard ? [countOf(footprints, "footprint")] : [])].join(" · ");
+  return [formatCount(sheets, "sheet"), formatCount(parts, "part"), formatCount(nets, "net"), ...(item.hasBoard ? [formatCount(footprints, "footprint")] : [])].join(" · ");
 }

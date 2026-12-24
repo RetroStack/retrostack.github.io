@@ -13,6 +13,7 @@ import type { SearchResults, SearchMatch } from "@/tools/binary-editor/lib/types
 import { formatOffsetHex } from "@/tools/binary-editor/lib/utils/conversion";
 import { CloseIcon } from "@/core/components/icons/ActionIcons";
 import { ChevronDownIcon, ChevronUpIcon } from "@/core/components/icons/NavigationIcons";
+import { formatCount, pluralOf } from "@/core/lib/utils/formatting";
 
 /**
  * Props for SearchResultsPanel
@@ -112,7 +113,7 @@ export function SearchResultsPanel({
               <span className="text-retro-cyan">{currentIndex + 1}</span>
               <span className="text-gray-400"> / </span>
               <span>{matches.length.toLocaleString()}</span>
-              {matches.length === 10000 && <span className="text-gray-400">+</span>}
+              {results.truncated && <span className="text-gray-400">+</span>}
             </>
           )}
         </span>
@@ -187,7 +188,7 @@ export function SearchResultsPanel({
           ) : (
             <>
               <span className="text-retro-cyan">{matches.length.toLocaleString()}</span>
-              {matches.length === 10000 && "+"} matches
+              {results.truncated && "+"} {pluralOf(matches.length, "match", "matches")}
             </>
           )}
         </div>
@@ -238,7 +239,7 @@ export function SearchResultsPanel({
               >
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-sm">{formatMatchOffset(match)}</span>
-                  <span className="text-xs text-gray-400">{match.length} bytes</span>
+                  <span className="text-xs text-gray-400">{formatCount(match.length, "byte")}</span>
                 </div>
               </li>
             ))}

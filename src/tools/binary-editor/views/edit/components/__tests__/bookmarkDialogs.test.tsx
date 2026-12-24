@@ -148,7 +148,7 @@ describe("the Clear All Bookmarks question", () => {
     const { dialog } = await open("Clear all bookmarks", "alertdialog");
 
     expect(dialog).toHaveAccessibleName("Clear All Bookmarks?");
-    expect(dialog).toHaveAccessibleDescription("This will remove all 2 bookmarks. This action cannot be undone.");
+    expect(dialog).toHaveAccessibleDescription("This will remove 2 bookmarks. This action cannot be undone.");
     expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus();
   });
 

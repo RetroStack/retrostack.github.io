@@ -285,6 +285,8 @@ export interface SearchResults {
   currentIndex: number;
   /** Time taken to search (ms) */
   searchTime: number;
+  /** Whether the search stopped at its limit with more matches to find. */
+  truncated: boolean;
 }
 
 // =============================================================================

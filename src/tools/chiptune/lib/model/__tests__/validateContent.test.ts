@@ -172,7 +172,7 @@ describe("ids that are also the names of things every object has", () => {
     const { song, issues } = validateSong(input);
 
     expect(song!.tracks[0]!.clips).toEqual([]);
-    expect(issues.find((issue) => issue.path === "tracks[0].clips")?.message).toBe("Dropped 2 clip(s) whose pattern is missing.");
+    expect(issues.find((issue) => issue.path === "tracks[0].clips")?.message).toBe("Dropped 2 clips whose pattern is missing.");
   });
 
   it("are not taken as ids when a file uses __proto__ for one", () => {

@@ -21,6 +21,7 @@ import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { CloseIcon, PlusIcon, EditIcon } from "@/core/components/icons/ActionIcons";
 import { BookmarkIcon } from "@/core/components/icons/StatusIcons";
 import { TrashIcon } from "@/core/components/icons/FileIcons";
+import { formatCount } from "@/core/lib/utils/formatting";
 
 /**
  * Props for BookmarksPanel
@@ -487,7 +488,7 @@ export function BookmarksPanel({
               Clear All Bookmarks?
             </h3>
             <p id={clearTextId} className="text-xs text-gray-400">
-              This will remove all {bookmarks.length} bookmarks. This action cannot be undone.
+              This will remove {formatCount(bookmarks.length, "bookmark")}. This action cannot be undone.
             </p>
             <div className="flex gap-2">
               <button
