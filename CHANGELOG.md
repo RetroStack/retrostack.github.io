@@ -3107,3 +3107,6 @@ Landed early, as the part needed before Phase 2:
 - `AdaptivePresetSelector` no longer re-exports three dropdown
   primitives under `Preset*` names; the two selectors that used the
   aliases import the primitives by their own names.
+- The character edit page's dialogs are drawn by
+  `views/edit/EditModals.tsx`; the page, which was 1,935 lines, keeps
+  the state and hands it over.

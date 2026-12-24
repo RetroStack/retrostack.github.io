@@ -33,11 +33,8 @@ import { KeyboardShortcutsDisplay } from "@/tools/character-editor/views/edit/co
 import { TransformToolbar } from "@/tools/character-editor/views/edit/components/TransformToolbar";
 import { CharacterDisplay } from "@/tools/character-editor/components/character/CharacterDisplay";
 import {
-  CharacterContextMenu,
   useContextMenu,
 } from "@/tools/character-editor/components/character/CharacterContextMenu";
-import { KeyboardShortcutsHelp } from "@/tools/character-editor/components/help/KeyboardShortcutsHelp";
-import { TipsOverlay } from "@/tools/character-editor/components/help/TipsOverlay";
 import {
   SearchIcon,
   GridViewIcon,
@@ -52,30 +49,12 @@ import {
   ImportSetIcon,
   PasteHexIcon,
 } from "@/core/components/icons/FileIcons";
-import { MetadataEditModal } from "@/tools/character-editor/components/modals/MetadataEditModal";
-import { Modal } from "@/core/components/Modal";
 import { leaveQuestion, type LeaveReason } from "@/tools/character-editor/lib/leaveQuestion";
 import {
   planSnapshotRestore,
   type RestoredSnapshot,
   type SnapshotRestorePlan,
 } from "@/tools/character-editor/lib/snapshotRestore";
-import { ResizeModal } from "./modals/ResizeModal";
-import { ImportCharactersModal } from "./modals/ImportCharactersModal";
-import { CopyCharacterModal } from "./modals/CopyCharacterModal";
-import { ReorderModal } from "./modals/ReorderModal";
-import { ScaleModal } from "./modals/ScaleModal";
-import { GoToCharacterModal } from "./modals/GoToCharacterModal";
-import { AsciiMapModal } from "./modals/AsciiMapModal";
-import { TextPreviewModal } from "./modals/TextPreviewModal";
-import { SnapshotsModal } from "./modals/SnapshotsModal";
-import { ShareModal } from "./modals/ShareModal";
-import { OverlaySearchModal } from "./modals/OverlaySearchModal";
-import { SimilarCharactersModal } from "./modals/SimilarCharactersModal";
-import { NotesModal } from "./modals/NotesModal";
-import { HexPasteModal } from "./modals/HexPasteModal";
-import { ConfirmDialog } from "@/core/components/ConfirmDialog";
-import { RecoverChangesDialog } from "@/core/components/dialogs/RecoverChangesDialog";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { useAutoSave } from "@/tools/character-editor/hooks/useAutoSave";
 import { AutoSaveFailedBadge } from "@/core/editor/components/AutoSaveFailedBadge";
@@ -100,11 +79,10 @@ import { useIsSmallScreen } from "@/core/hooks/useMediaQuery";
 import { useCharacterAgentTools } from "@/tools/character-editor/views/edit/useCharacterAgentTools";
 import { useDocumentAgentTools } from "@/tools/character-editor/views/edit/useDocumentAgentTools";
 import type { EditAgentState } from "@/tools/character-editor/views/edit/agentState";
-import { isImeComposing } from "@/core/lib/utils/composition";
-import { TextInput } from "@/core/components/TextInput";
 import { errorMessage } from "@/core/lib/errors";
 import { PencilIcon } from "@/core/components/icons/DrawingIcons";
 import { ErrorIcon } from "@/core/components/icons/StatusIcons";
+import { EditModals } from "@/tools/character-editor/views/edit/EditModals";
 
 /** What leaving with unsaved changes asks, from the back button or an agent. */
 const LEAVE_WARNING = {
@@ -1550,385 +1528,52 @@ export function Page() {
             </div>
     </EditorPageLayout>
 
-      {/* Recovery dialog */}
-      <RecoverChangesDialog
-        isOpen={autoSave.hasRecoveryData}
-        message="We found unsaved changes from a previous session. Would you like to recover them?"
-        lastEdited={autoSave.recoveryData?.timestamp}
-        onRecover={handleRecover}
-        onDiscard={autoSave.discard}
-      />
-
-      {/* Keyboard shortcuts help */}
-      <KeyboardShortcutsHelp
-        isOpen={modals.isOpen("shortcuts-help")}
-        onClose={() => modals.close("shortcuts-help")}
+      <EditModals
+        autoSave={autoSave}
+        modals={modals}
         shortcuts={shortcuts}
-      />
-
-      {/* Tips overlay */}
-      <TipsOverlay
-        isOpen={tipsOverlay.isOpen}
-        onClose={tipsOverlay.close}
-        autoShowEnabled={tipsOverlay.autoShowEnabled}
-        onAutoShowChange={tipsOverlay.setAutoShowEnabled}
-        expandedCategories={tipsOverlay.expandedCategories}
-        onToggleCategory={tipsOverlay.toggleCategory}
-        onFirstClose={tipsOverlay.markAsSeen}
-      />
-
-      {/* Metadata edit modal */}
-      {characterSet && modals.isOpen("metadata") && (
-        <MetadataEditModal
-          isOpen
-          onClose={() => modals.close("metadata")}
-          metadata={characterSet.metadata}
-          onSave={handleMetadataUpdate}
-          pinOnly={characterSet.metadata.isBuiltIn}
-        />
-      )}
-
-      {/* Resize modal */}
-      {modals.isOpen("resize") && (
-        <ResizeModal
-          isOpen
-          onClose={() => modals.close("resize")}
-          currentWidth={editor.config.width}
-          currentHeight={editor.config.height}
-          onResize={handleResize}
-        />
-      )}
-
-      {/* Import characters modal */}
-      {modals.isOpen("import") && (
-        <ImportCharactersModal
-          isOpen
-          onClose={() => modals.close("import")}
-          currentConfig={editor.config}
-          onImport={(chars) => {
-            editor.addCharacters(chars);
-          }}
-        />
-      )}
-
-      {/* Copy character modal */}
-      {modals.isOpen("copy") && (
-        <CopyCharacterModal
-          isOpen
-          onClose={() => modals.close("copy")}
-          characters={editor.characters}
-          currentIndex={editor.selectedIndex}
-          onCopy={copyIntoSelection}
-        />
-      )}
-
-      {/* Reorder characters modal */}
-      {modals.isOpen("reorder") && (
-        <ReorderModal
-          isOpen
-          onClose={() => modals.close("reorder")}
-          characters={editor.characters}
-          onReorder={(chars) => {
-            editor.setCharacters(chars);
-          }}
-        />
-      )}
-
-      {/* Scale modal */}
-      {modals.isOpen("scale") && (
-        <ScaleModal
-          isOpen
-          onClose={() => modals.close("scale")}
-          onScale={(scale, anchor, algorithm) => {
-            editor.scaleSelected(scale, anchor, algorithm);
-            modals.close("scale");
-          }}
-          characters={editor.characters}
-          selectedIndices={editor.selectedIndices}
-          config={editor.config}
-          foregroundColor={colors.foreground}
-          backgroundColor={colors.background}
-        />
-      )}
-
-      {/* Go to character modal */}
-      {modals.isOpen("goto") && (
-        <GoToCharacterModal
-          isOpen
-          onClose={() => modals.close("goto")}
-          totalCharacters={totalCharacters}
-          currentIndex={editor.selectedIndex}
-          onGoTo={(index) => editor.setSelectedIndex(index)}
-        />
-      )}
-
-      {/* ASCII map modal */}
-      {modals.isOpen("ascii-map") && (
-        <AsciiMapModal
-          isOpen
-          onClose={() => modals.close("ascii-map")}
-          characters={editor.characters}
-          selectedIndex={editor.selectedIndex}
-          onSelect={(index) => editor.setSelectedIndex(index)}
-          foregroundColor={colors.foreground}
-          backgroundColor={colors.background}
-        />
-      )}
-
-      {/* Text preview modal */}
-      {modals.isOpen("text-preview") && (
-        <TextPreviewModal
-          isOpen
-          onClose={() => modals.close("text-preview")}
-          characters={editor.characters}
-          config={editor.config}
-          colors={colors}
-        />
-      )}
-
-      {/* Snapshots modal */}
-      {modals.isOpen("snapshots") && (
-        <SnapshotsModal
-          isOpen
-          onClose={() => modals.close("snapshots")}
-          snapshots={snapshots.snapshots}
-          loading={snapshots.loading}
-          error={snapshots.error}
-          isAtCapacity={snapshots.isAtCapacity}
-          maxSnapshots={snapshots.maxSnapshots}
-          currentCharacters={editor.characters}
-          currentConfig={editor.config}
-          foregroundColor={colors.foreground}
-          backgroundColor={colors.background}
-          onSave={handleSnapshotSave}
-          onRestore={snapshots.restore}
-          onDelete={handleSnapshotDelete}
-          onRename={handleSnapshotRename}
-          onRestoreApply={handleSnapshotRestore}
-        />
-      )}
-
-      {/* Notes modal */}
-      {modals.isOpen("notes") && (
-        <NotesModal
-          isOpen
-          onClose={() => modals.close("notes")}
-          notes={notes.notes}
-          loading={notes.loading}
-          error={notes.error}
-          characterSetName={characterSet?.metadata.name ?? ""}
-          onAdd={notes.addNote}
-          onUpdate={notes.updateNote}
-          onDelete={notes.deleteNote}
-        />
-      )}
-
-      {/* Share modal */}
-      {characterSet && modals.isOpen("share") && (
-        <ShareModal
-          isOpen
-          onClose={() => modals.close("share")}
-          name={characterSet.metadata.name}
-          description={characterSet.metadata.description}
-          characters={editor.characters}
-          config={editor.config}
-        />
-      )}
-
-      {/* Overlay search modal */}
-      {modals.isOpen("overlay-search") && (
-        <OverlaySearchModal
-          isOpen
-          onClose={() => modals.close("overlay-search")}
-          excludeId={id || undefined}
-          onSelectSet={setOverlayCharacterSet}
-        />
-      )}
-
-      {/* Similar characters modal */}
-      {characterSet && modals.isOpen("similar-characters") && (
-        <SimilarCharactersModal
-          isOpen
-          onClose={() => modals.close("similar-characters")}
-          currentCharacters={editor.characters}
-          currentConfig={editor.config}
-          excludeId={id || undefined}
-          foregroundColor={colors.foreground}
-          backgroundColor={colors.background}
-          onSelectForOverlay={setOverlayCharacterSet}
-        />
-      )}
-
-      {/* Hex paste modal */}
-      {modals.isOpen("hex-paste") && (
-        <HexPasteModal
-          isOpen
-          onClose={() => modals.close("hex-paste")}
-          currentConfig={editor.config}
-          onImport={addPastedCharacters}
-        />
-      )}
-
-      {/* Character context menu */}
-      {contextMenu && (
-        <CharacterContextMenu x={contextMenu.x} y={contextMenu.y} items={contextMenuItems} onClose={hideContextMenu} />
-      )}
-
-      {/* Save As dialog */}
-      <Modal isOpen={modals.isOpen("save-as")} onClose={() => modals.close("save-as")} size="md" className="p-6" ariaLabel="Save As">
-        <h2 className="text-lg font-medium text-white mb-4">Save As</h2>
-        <div className="mb-4">
-          <label className="block text-sm text-gray-300 mb-1">New name</label>
-          <TextInput
-            type="text"
-            aria-label="New name"
-            value={saveAsName}
-            onChange={(e) => {
-              setSaveAsName(e.target.value);
-              setSaveAsError(null);
-            }}
-            placeholder="Character set name"
-            autoFocus
-            onKeyDown={(e) => {
-              if (isImeComposing(e)) return;
-              if (e.key === "Enter" && saveAsName.trim()) {
-                handleSaveAs();
-              }
-            }}
-          />
-          {saveAsError && (
-            <p role="alert" className="mt-2 text-sm text-red-400">
-              {saveAsError}
-            </p>
-          )}
-        </div>
-        <div className="flex gap-3">
-          <button
-            onClick={() => modals.close("save-as")}
-            className="flex-1 px-4 py-2 text-sm border border-retro-grid/50 rounded text-gray-400 hover:border-retro-grid hover:text-white transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleSaveAs}
-            disabled={!saveAsName.trim() || savingAs}
-            className="flex-1 px-4 py-2 text-sm bg-retro-cyan/20 border border-retro-cyan rounded text-retro-cyan hover:bg-retro-cyan/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {savingAs ? "Saving..." : "Save"}
-          </button>
-        </div>
-      </Modal>
-
-      {/* Duplicate dialog */}
-      <Modal isOpen={modals.isOpen("duplicate")} onClose={() => modals.close("duplicate")} size="md" className="p-6" ariaLabel="Duplicate Character Set">
-        <h2 className="text-lg font-medium text-white mb-4">Duplicate Character Set</h2>
-        <div className="mb-4">
-          <label className="block text-sm text-gray-300 mb-1">Name for duplicate</label>
-          <TextInput
-            type="text"
-            aria-label="Name for duplicate"
-            value={duplicateName}
-            onChange={(e) => {
-              setDuplicateName(e.target.value);
-              setDuplicateError(null);
-            }}
-            placeholder="Character set name"
-            autoFocus
-            onKeyDown={(e) => {
-              if (isImeComposing(e)) return;
-              if (e.key === "Enter" && duplicateName.trim()) {
-                handleDuplicate();
-              }
-            }}
-          />
-          {duplicateError && (
-            <p role="alert" className="mt-2 text-sm text-red-400">
-              {duplicateError}
-            </p>
-          )}
-        </div>
-        <div className="flex gap-3">
-          <button
-            onClick={() => modals.close("duplicate")}
-            className="flex-1 px-4 py-2 text-sm border border-retro-grid/50 rounded text-gray-400 hover:border-retro-grid hover:text-white transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleDuplicate}
-            disabled={!duplicateName.trim() || duplicating}
-            className="flex-1 px-4 py-2 text-sm bg-retro-cyan/20 border border-retro-cyan rounded text-retro-cyan hover:bg-retro-cyan/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {duplicating ? "Duplicating..." : "Duplicate"}
-          </button>
-        </div>
-      </Modal>
-
-      {/* Delete confirmation dialog */}
-      <ConfirmDialog
-        isOpen={modals.isOpen("delete-confirm")}
-        title="Delete Character Set?"
-        message={`Are you sure you want to delete "${characterSet?.metadata.name}"? This action cannot be undone.`}
-        confirmLabel="Delete"
-        variant="danger"
-        isLoading={deleting}
-        busyLabel="Deleting..."
-        onConfirm={handleDelete}
-        onCancel={() => modals.close("delete-confirm")}
-      />
-
-      {/* Asked before New Set, Import Set or Export Set leaves unsaved changes */}
-      {leaveAsk && (
-        <ConfirmDialog
-          isOpen
-          title={leaveAsk.title}
-          message={leaveAsk.message}
-          variant={leaveAsk.saveLabel ? "info" : "warning"}
-          confirmLabel={leaveAsk.saveLabel ?? leaveAsk.continueLabel}
-          onConfirm={leaveAsk.saveLabel ? saveAndLeave : leaveWithoutSaving}
-          secondaryLabel={leaveAsk.saveLabel ? leaveAsk.continueLabel : undefined}
-          onSecondary={leaveWithoutSaving}
-          onCancel={closeLeaveQuestion}
-        />
-      )}
-
-      {/* Reset confirmation dialog */}
-      <ConfirmDialog
-        isOpen={modals.isOpen("reset-confirm")}
-        title="Reset to Last Saved?"
-        message={`This will discard all unsaved changes and restore "${characterSet?.metadata.name}" to its last saved state. This action cannot be undone.`}
-        confirmLabel="Reset"
-        variant="warning"
-        onConfirm={confirmReset}
-        onCancel={() => modals.close("reset-confirm")}
-      />
-
-      {/* Clear history confirmation dialog */}
-      <ConfirmDialog
-        isOpen={modals.isOpen("clear-history-confirm")}
-        title="Clear History?"
-        message="This will clear all undo/redo history. You will not be able to undo any previous changes after this action."
-        confirmLabel="Clear History"
-        cancelLabel="Cancel"
-        variant="warning"
-        onConfirm={confirmClearHistory}
-        onCancel={() => modals.close("clear-history-confirm")}
-      />
-
-      {/* Delete character confirmation dialog */}
-      <ConfirmDialog
-        isOpen={modals.isOpen("delete-character-confirm")}
-        title={editor.selectedIndices.size > 1 ? "Delete Characters?" : "Delete Character?"}
-        message={
-          editor.selectedIndices.size > 1
-            ? `Are you sure you want to delete ${editor.selectedIndices.size} selected characters? Undo brings them back.`
-            : "Are you sure you want to delete this character? Undo brings it back."
-        }
-        confirmLabel="Delete"
-        cancelLabel="Cancel"
-        variant="danger"
-        onConfirm={confirmDeleteCharacters}
-        onCancel={() => modals.close("delete-character-confirm")}
+        tipsOverlay={tipsOverlay}
+        characterSet={characterSet}
+        editor={editor}
+        colors={colors}
+        snapshots={snapshots}
+        notes={notes}
+        id={id}
+        totalCharacters={totalCharacters}
+        contextMenu={contextMenu}
+        contextMenuItems={contextMenuItems}
+        hideContextMenu={hideContextMenu}
+        leaveAsk={leaveAsk}
+        saveAsName={saveAsName}
+        setSaveAsName={setSaveAsName}
+        saveAsError={saveAsError}
+        setSaveAsError={setSaveAsError}
+        savingAs={savingAs}
+        duplicateName={duplicateName}
+        setDuplicateName={setDuplicateName}
+        duplicateError={duplicateError}
+        setDuplicateError={setDuplicateError}
+        duplicating={duplicating}
+        deleting={deleting}
+        handleRecover={handleRecover}
+        handleMetadataUpdate={handleMetadataUpdate}
+        handleResize={handleResize}
+        copyIntoSelection={copyIntoSelection}
+        handleSnapshotSave={handleSnapshotSave}
+        handleSnapshotDelete={handleSnapshotDelete}
+        handleSnapshotRename={handleSnapshotRename}
+        handleSnapshotRestore={handleSnapshotRestore}
+        setOverlayCharacterSet={setOverlayCharacterSet}
+        addPastedCharacters={addPastedCharacters}
+        handleSaveAs={handleSaveAs}
+        handleDuplicate={handleDuplicate}
+        handleDelete={handleDelete}
+        saveAndLeave={saveAndLeave}
+        leaveWithoutSaving={leaveWithoutSaving}
+        closeLeaveQuestion={closeLeaveQuestion}
+        confirmReset={confirmReset}
+        confirmClearHistory={confirmClearHistory}
+        confirmDeleteCharacters={confirmDeleteCharacters}
       />
     </>
   );
