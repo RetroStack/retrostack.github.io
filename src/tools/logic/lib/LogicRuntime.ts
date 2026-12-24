@@ -44,7 +44,7 @@ import {
 } from "@/tools/logic/lib/types";
 import { getDeviceDefinition } from "@/tools/logic/lib/devices/index";
 import type { DeviceDefinition, DeviceLayout } from "@/tools/logic/lib/devices/device-definition";
-import { nextIdFrom } from "@/tools/logic/lib/id-generators";
+import { formatId, nextIdFrom } from "@/tools/logic/lib/id-generators";
 import { validateGraph } from "@/tools/logic/lib/runtime-validation";
 import {
   applySignalInversion,
@@ -356,7 +356,7 @@ export class LogicRuntime {
    * Generate a new unique device ID
    */
   private generateDeviceId(): DeviceId {
-    return `D${this.nextDeviceId++}` as DeviceId;
+    return formatId("D", this.nextDeviceId++);
   }
 
   /**

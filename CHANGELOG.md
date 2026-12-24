@@ -3302,6 +3302,11 @@ Landed early, as the part needed before Phase 2:
   The logic simulator's decoration properties panel keeps each
   decoration type's section in a file of its own under
   `property-panel/decoration/`.
+- The logic simulator spells an id in one place, `formatId` in
+  `lib/id-generators.ts`, where seven sites had written the prefix
+  and the number out; and the two helpers that split a wire at a
+  junction and merge two back are in `lib/junction-utils.ts` with the
+  rest of the junction logic.
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.

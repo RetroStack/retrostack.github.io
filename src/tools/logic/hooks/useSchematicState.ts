@@ -63,7 +63,7 @@ import {
 import { getDeviceDefinition } from "@/tools/logic/lib/devices/index";
 import { translateDecoration } from "@/tools/logic/lib/decoration-geometry";
 import { connectionFailureNotice } from "@/tools/logic/lib/notices";
-import { nextIdFrom } from "@/tools/logic/lib/id-generators";
+import { formatId, nextIdFrom } from "@/tools/logic/lib/id-generators";
 import { DEFAULT_DEVICE_OFFSET } from "@/tools/logic/lib/constants";
 
 export interface UseSchematicStateOptions {
@@ -1126,7 +1126,7 @@ export function useSchematicState(
     const { deviceIds, decorationIds = [] } = selection;
     if (deviceIds.length + decorationIds.length < 2) return null;
 
-    const groupId: GroupId = `G${nextGroupId}`;
+    const groupId: GroupId = formatId("G", nextGroupId);
     const newGroup: SelectionGroup = {
       id: groupId,
       deviceIds: [...deviceIds],

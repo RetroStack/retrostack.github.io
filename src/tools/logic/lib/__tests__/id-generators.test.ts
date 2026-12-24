@@ -1,4 +1,4 @@
-import { MAX_ID_NUMBER, isIdNumber, nextIdFrom, parseIdNumber } from "@/tools/logic/lib/id-generators";
+import { MAX_ID_NUMBER, formatId, isIdNumber, nextIdFrom, parseIdNumber } from "@/tools/logic/lib/id-generators";
 
 describe("parseIdNumber", () => {
   it("reads the numeric suffix", () => {
@@ -60,5 +60,20 @@ describe("numbers an id cannot count on from", () => {
     expect(isIdNumber(1.5)).toBe(false);
     expect(isIdNumber("7")).toBe(false);
     expect(nextIdFrom([`W${MAX_ID_NUMBER}`], "W")).toBe(MAX_ID_NUMBER + 1);
+  });
+});
+
+describe("formatId", () => {
+  it("spells an id as its prefix and its number, which is what parseIdNumber reads back", () => {
+    for (const [prefix, id] of [["W", "W0"], ["J", "J3"], ["R", "R12"], ["G", "G1"], ["D", "D7"], ["S", "S40"]] as const) {
+      const number = Number(id.slice(1));
+
+      expect(formatId(prefix, number)).toBe(id);
+      expect(parseIdNumber(formatId(prefix, number), prefix)).toBe(number);
+    }
+  });
+
+  it("hands out the id after the highest in use", () => {
+    expect(formatId("W", nextIdFrom(["W0", "W5", "J9"], "W"))).toBe("W6");
   });
 });

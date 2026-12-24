@@ -6,8 +6,8 @@
  * holding pairs that only existed through those junctions (#20).
  */
 
-import { netOfJunction, planWireRemoval, relistReplacedWires } from "@/tools/logic/lib/junction-utils";
-import type { CompositePin, Junction, JunctionId, WireId, WireSegment } from "@/tools/logic/lib/types";
+import { mergeWiresAtJunction, netOfJunction, planWireRemoval, relistReplacedWires, splitWireAtPointForJunction } from "@/tools/logic/lib/junction-utils";
+import type { CompositePin, DeviceId, Junction, JunctionId, Point, WireId, WireSegment } from "@/tools/logic/lib/types";
 
 const pin = (deviceId: string, pinName: string): CompositePin => ({ deviceId: deviceId as CompositePin["deviceId"], pinName });
 
@@ -230,5 +230,99 @@ describe("relistReplacedWires", () => {
     const { junctions } = fanOut();
 
     expect(relistReplacedWires(junctions, ["W50" as WireId], [wire("W51", { fromJunction: J1, toPin: B })])).toBe(junctions);
+  });
+});
+
+const at = (x: number, y: number): Point => ({ x, y });
+
+/** A wire by the path it takes. */
+function path(points: Point[], rest: Partial<WireSegment> = {}): WireSegment {
+  return { id: "W0" as WireId, points, ...rest };
+}
+
+describe("splitting a wire at a junction", () => {
+  const junction = "J0" as JunctionId;
+  const straight = path([at(0, 0), at(200, 0)], { fromPin: { deviceId: "D0" as DeviceId, pinName: "OUT" } });
+
+  it("cuts it in two, each half carrying the junction", () => {
+    const result = splitWireAtPointForJunction(straight, at(100, 0), junction, "W1" as WireId, "W2" as WireId);
+
+    expect(result).toMatchObject({ type: "split" });
+    const [first, second] = (result as { wires: [WireSegment, WireSegment] }).wires;
+    expect(first.points[first.points.length - 1]).toEqual(at(100, 0));
+    expect(first.toJunction).toBe(junction);
+    expect(second.points[0]).toEqual(at(100, 0));
+    expect(second.fromJunction).toBe(junction);
+    // The halves inherit the original's pin attachments at their outer ends.
+    expect(first.fromPin).toEqual(straight.fromPin);
+  });
+
+  it("cuts a wire that is 2 off the grid on its own line", () => {
+    const offGrid = path([at(0, 92), at(200, 92)]);
+
+    const result = splitWireAtPointForJunction(offGrid, at(100, 92), junction, "W1" as WireId, "W2" as WireId);
+
+    const [first, second] = (result as { wires: [WireSegment, WireSegment] }).wires;
+    expect(first.points).toEqual([at(0, 92), at(100, 92)]);
+    expect(second.points).toEqual([at(100, 92), at(200, 92)]);
+  });
+
+  it("reports a vertex rather than splitting at a point that is already one", () => {
+    const bent = path([at(0, 0), at(100, 0), at(100, 100)]);
+
+    expect(splitWireAtPointForJunction(bent, at(0, 0), junction, "W1" as WireId, "W2" as WireId)).toMatchObject({
+      type: "vertex",
+      isWireStart: true,
+    });
+    expect(splitWireAtPointForJunction(bent, at(100, 100), junction, "W1" as WireId, "W2" as WireId)).toMatchObject({
+      type: "vertex",
+      isWireEnd: true,
+    });
+    expect(splitWireAtPointForJunction(bent, at(100, 0), junction, "W1" as WireId, "W2" as WireId)).toMatchObject({
+      type: "vertex",
+      isWireStart: false,
+      isWireEnd: false,
+    });
+  });
+
+  it("reports nothing for a point that is not on the wire", () => {
+    expect(
+      splitWireAtPointForJunction(straight, at(100, 400), junction, "W1" as WireId, "W2" as WireId),
+    ).toBeNull();
+  });
+});
+
+describe("junction membership", () => {
+  const junction = "J0" as JunctionId;
+
+  it("merges the two wires that met there back into one", () => {
+    const first = path([at(0, 0), at(100, 0)], {
+      id: "W1" as WireId,
+      fromPin: { deviceId: "D0" as DeviceId, pinName: "OUT" },
+      toJunction: junction,
+    });
+    const second = path([at(100, 0), at(200, 0)], {
+      id: "W2" as WireId,
+      fromJunction: junction,
+      toPin: { deviceId: "D1" as DeviceId, pinName: "IN" },
+    });
+
+    const merged = mergeWiresAtJunction(first, second, junction, "W9" as WireId)!;
+
+    expect(merged.id).toBe("W9");
+    expect(merged.points[0]).toEqual(at(0, 0));
+    expect(merged.points[merged.points.length - 1]).toEqual(at(200, 0));
+    // The junction is gone, so neither end may still refer to it.
+    expect(merged.fromJunction).toBeUndefined();
+    expect(merged.toJunction).toBeUndefined();
+    expect(merged.fromPin).toEqual(first.fromPin);
+    expect(merged.toPin).toEqual(second.toPin);
+  });
+
+  it("refuses to merge wires that do not both meet the junction", () => {
+    const first = path([at(0, 0), at(100, 0)], { id: "W1" as WireId, toJunction: junction });
+    const unrelated = path([at(100, 0), at(200, 0)], { id: "W2" as WireId });
+
+    expect(mergeWiresAtJunction(first, unrelated, junction, "W9" as WireId)).toBeNull();
   });
 });

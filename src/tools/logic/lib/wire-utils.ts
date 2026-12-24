@@ -11,6 +11,7 @@ import type {
   PinConfiguration,
   DeviceTransform,
 } from "@/tools/logic/lib/types";
+import { formatId } from "@/tools/logic/lib/id-generators";
 import { transformPinPosition } from "@/tools/logic/lib/transform-utils";
 
 /** Default grid size for snapping */
@@ -188,7 +189,7 @@ export function generateWirePath(points: Point[]): string {
  * Generate a new wire ID
  */
 export function generateWireId(nextId: number): WireId {
-  return `W${nextId}` as WireId;
+  return formatId("W", nextId);
 }
 
 /**
@@ -417,7 +418,7 @@ export function getDeviceBoundsWithPins(
  * Generate a new junction ID
  */
 export function generateJunctionId(nextId: number): JunctionId {
-  return `J${nextId}` as JunctionId;
+  return formatId("J", nextId);
 }
 
 /**
@@ -464,7 +465,7 @@ export function findNearestPointOnLineSegment(
  * not be placed.
  */
 /** How far from a segment a point may be and still be on it, for a point that is to be on the wire. */
-const ON_SEGMENT = 0.01;
+export const ON_SEGMENT = 0.01;
 
 function snapOntoSegment(point: Point, start: Point, end: Point): Point {
   const snapped = snapPointToGrid(point);
@@ -515,171 +516,6 @@ export function findNearestPointOnWire(
     segmentIndex: bestSegmentIndex,
     distance: bestDistance,
   };
-}
-
-/**
- * Result of splitting a wire at a point
- * - "split": Wire was split into two new segments
- * - "vertex": Split point was at an existing vertex (wire start or end, or bend point)
- * - null: Split point was not on the wire
- */
-export type SplitWireResult =
-  | { type: "split"; wires: [WireSegment, WireSegment] }
-  | { type: "vertex"; vertexIndex: number; isWireStart: boolean; isWireEnd: boolean }
-  | null;
-
-/**
- * Split a wire at a given point for junction creation
- * Returns the split result with details about how the wire should be handled
- */
-export function splitWireAtPointForJunction(
-  wire: WireSegment,
-  splitPoint: Point,
-  junctionId: JunctionId,
-  newId1: WireId,
-  newId2: WireId
-): SplitWireResult {
-  const gridPoint = snapPointToGrid(splitPoint);
-
-  // Find which segment contains the split point
-  for (let i = 0; i < wire.points.length - 1; i++) {
-    const start = wire.points[i];
-    const end = wire.points[i + 1];
-
-    // The grid point nearest the split point where that is on this segment;
-    // or the split point as it is, on a wire that is off the grid (see
-    // snapOntoSegment, which is where such a point comes from).
-    const snappedPoint = pointNearLineSegment(gridPoint, start, end, ON_SEGMENT) ? gridPoint : splitPoint;
-    if (!pointNearLineSegment(snappedPoint, start, end, 2)) {
-      continue;
-    }
-
-    // Check if split point is at an existing point (no need to split)
-    const isAtStart = distance(snappedPoint, start) < 2;
-    const isAtEnd = distance(snappedPoint, end) < 2;
-
-    if (isAtStart) {
-      // Split point is at the start of this segment
-      const isWireStart = i === 0;
-      const isWireEnd = false;
-      return { type: "vertex", vertexIndex: i, isWireStart, isWireEnd };
-    }
-
-    if (isAtEnd) {
-      // Split point is at the end of this segment
-      const isWireStart = false;
-      const isWireEnd = i + 1 === wire.points.length - 1;
-      return { type: "vertex", vertexIndex: i + 1, isWireStart, isWireEnd };
-    }
-
-    // Build first half: from original start to split point
-    const firstHalfPoints: Point[] = [...wire.points.slice(0, i + 1), snappedPoint];
-    const firstHalf: WireSegment = {
-      id: newId1,
-      points: firstHalfPoints,
-      fromPin: wire.fromPin,
-      fromJunction: wire.fromJunction,
-      toJunction: junctionId,
-    };
-
-    // Build second half: from split point to original end
-    const secondHalfPoints: Point[] = [snappedPoint, ...wire.points.slice(i + 1)];
-    const secondHalf: WireSegment = {
-      id: newId2,
-      points: secondHalfPoints,
-      fromJunction: junctionId,
-      toPin: wire.toPin,
-      toJunction: wire.toJunction,
-    };
-
-    return { type: "split", wires: [firstHalf, secondHalf] };
-  }
-
-  return null;
-}
-
-/**
- * Merge two wires at a junction point
- * Used when deleting a junction with exactly 2 wires to create a single continuous wire
- *
- * @param wire1 - First wire connected to the junction
- * @param wire2 - Second wire connected to the junction
- * @param junctionId - The junction being removed
- * @param newWireId - ID for the merged wire
- * @returns Merged wire segment, or null if wires cannot be merged
- */
-export function mergeWiresAtJunction(
-  wire1: WireSegment,
-  wire2: WireSegment,
-  junctionId: JunctionId,
-  newWireId: WireId
-): WireSegment | null {
-  // Determine which end of each wire is at the junction
-  const wire1AtFrom = wire1.fromJunction === junctionId;
-  const wire1AtTo = wire1.toJunction === junctionId;
-  const wire2AtFrom = wire2.fromJunction === junctionId;
-  const wire2AtTo = wire2.toJunction === junctionId;
-
-  // Get the points for the merged wire
-  // We need to combine the points, removing the duplicate junction point
-  let mergedPoints: Point[];
-  let fromPin: typeof wire1.fromPin;
-  let toPin: typeof wire1.toPin;
-  let fromJunction: JunctionId | undefined;
-  let toJunction: JunctionId | undefined;
-
-  if (wire1AtTo && wire2AtFrom) {
-    // wire1 ends at junction, wire2 starts at junction
-    // wire1 points (minus last) + wire2 points
-    mergedPoints = [...wire1.points.slice(0, -1), ...wire2.points];
-    fromPin = wire1.fromPin;
-    fromJunction = wire1.fromJunction;
-    toPin = wire2.toPin;
-    toJunction = wire2.toJunction;
-  } else if (wire1AtFrom && wire2AtTo) {
-    // wire1 starts at junction, wire2 ends at junction
-    // wire2 points (minus last) + wire1 points
-    mergedPoints = [...wire2.points.slice(0, -1), ...wire1.points];
-    fromPin = wire2.fromPin;
-    fromJunction = wire2.fromJunction;
-    toPin = wire1.toPin;
-    toJunction = wire1.toJunction;
-  } else if (wire1AtTo && wire2AtTo) {
-    // Both wires end at junction
-    // wire1 points (minus last) + wire2 points reversed
-    const wire2Reversed = [...wire2.points].reverse();
-    mergedPoints = [...wire1.points.slice(0, -1), ...wire2Reversed];
-    fromPin = wire1.fromPin;
-    fromJunction = wire1.fromJunction;
-    toPin = wire2.fromPin;
-    toJunction = wire2.fromJunction;
-  } else if (wire1AtFrom && wire2AtFrom) {
-    // Both wires start at junction
-    // wire1 points reversed (minus last) + wire2 points
-    const wire1Reversed = [...wire1.points].reverse();
-    mergedPoints = [...wire1Reversed.slice(0, -1), ...wire2.points];
-    fromPin = wire1.toPin;
-    fromJunction = wire1.toJunction;
-    toPin = wire2.toPin;
-    toJunction = wire2.toJunction;
-  } else {
-    // Invalid configuration - wires not properly connected to junction
-    return null;
-  }
-
-  // Simplify the merged path
-  mergedPoints = simplifyWirePath(mergedPoints);
-
-  const mergedWire: WireSegment = {
-    id: newWireId,
-    points: mergedPoints,
-    fromPin,
-    toPin,
-    fromJunction,
-    toJunction,
-  };
-
-  return mergedWire;
 }
 
 // ============================================================================

@@ -22,6 +22,7 @@ import type {
   TickLogData,
 } from "@/tools/logic/lib/types";
 import { SNIFFER_COLORS } from "@/tools/logic/lib/types";
+import { formatId } from "@/tools/logic/lib/id-generators";
 import { readPinValue } from "@/tools/logic/lib/utils";
 import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
 
@@ -115,7 +116,7 @@ export function useDebugProbes(
   // Sniffer management
   const addSniffer = useCallback(
     (target: CompositePin, name?: string): SnifferId => {
-      const id: SnifferId = `S${nextSnifferId}`;
+      const id: SnifferId = formatId("S", nextSnifferId);
       const colorIndex = nextSnifferId % SNIFFER_COLORS.length;
       const color: SnifferColor = SNIFFER_COLORS[colorIndex];
       const defaultName = name ?? `${target.deviceId}-${target.pinName}`;

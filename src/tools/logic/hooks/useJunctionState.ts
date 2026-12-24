@@ -16,8 +16,8 @@
 import { useState, useCallback, useMemo, useRef, useEffect, type Dispatch, type SetStateAction } from "react";
 import type { CompositePin, EditorNotice, Junction, JunctionId, Point, WireId, WireSegment } from "@/tools/logic/lib/types";
 import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
-import { netOfJunction, partedPairs, relistReplacedWires, type PendingJunctionOp } from "@/tools/logic/lib/junction-utils";
-import { findNearestPointOnWire, generateJunctionId, mergeWiresAtJunction, snapPointToGrid, splitWireAtPointForJunction, PIN_HIT_RADIUS } from "@/tools/logic/lib/wire-utils";
+import { mergeWiresAtJunction, netOfJunction, partedPairs, relistReplacedWires, splitWireAtPointForJunction, type PendingJunctionOp } from "@/tools/logic/lib/junction-utils";
+import { findNearestPointOnWire, generateJunctionId, snapPointToGrid, PIN_HIT_RADIUS } from "@/tools/logic/lib/wire-utils";
 import { connectionFailureNotice } from "@/tools/logic/lib/notices";
 
 export interface UseJunctionStateReturn {

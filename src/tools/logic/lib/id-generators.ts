@@ -24,6 +24,11 @@ export function isIdNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= MAX_ID_NUMBER;
 }
 
+/** The id of a kind's `number`th entity: its prefix and the number, as `W3`. */
+export function formatId<Prefix extends string>(prefix: Prefix, number: number): `${Prefix}${number}` {
+  return `${prefix}${number}`;
+}
+
 /** Extract the numeric suffix of an id, or null if it does not match. */
 export function parseIdNumber(id: string, prefix: string): number | null {
   if (!id.startsWith(prefix)) return null;

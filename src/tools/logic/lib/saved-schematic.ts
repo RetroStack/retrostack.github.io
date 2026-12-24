@@ -71,7 +71,7 @@ import {
 } from "@/tools/logic/lib/schematic-parser";
 import { isStoredPicture } from "@/tools/logic/lib/decoration-geometry";
 import { getDeviceDefinition, getLayoutForConfigRecord } from "@/tools/logic/lib/devices/index";
-import { MAX_ID_NUMBER, isIdNumber, nextIdFrom } from "@/tools/logic/lib/id-generators";
+import { MAX_ID_NUMBER, formatId, isIdNumber, nextIdFrom } from "@/tools/logic/lib/id-generators";
 import { errorMessage } from "@/core/lib/errors";
 import { isRecord } from "@/core/lib/guards";
 
@@ -267,7 +267,7 @@ function renameSeededWires(wires: unknown[], junctions: unknown[]): { wires: unk
   const renamedWires = wires.map((wire) => {
     const id = idOf(wire);
     if (!seeded.test(id) || renamed.has(id)) return wire;
-    renamed.set(id, `W${next++}`);
+    renamed.set(id, formatId("W", next++));
     return { ...(wire as Record<string, unknown>), id: renamed.get(id) };
   });
   const renamedJunctions = junctions.map((junction) =>

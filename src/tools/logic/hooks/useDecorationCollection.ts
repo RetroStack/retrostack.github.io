@@ -11,6 +11,7 @@
 
 import { useState, useCallback, useMemo, useRef } from "react";
 import type { Decoration, DecorationId, DecorationStyle, SchematicData } from "@/tools/logic/lib/types";
+import { formatId } from "@/tools/logic/lib/id-generators";
 import { deserializeDecorations } from "@/tools/logic/lib/schematic-parser";
 
 export interface UseDecorationCollectionReturn {
@@ -55,7 +56,7 @@ export function useDecorationCollection(initial: Pick<SchematicData, "decoration
 
   // Generate decoration ID
   const generateDecorationId = useCallback((num: number): DecorationId => {
-    return `R${num}` as DecorationId;
+    return formatId("R", num);
   }, []);
 
   // Add decoration
