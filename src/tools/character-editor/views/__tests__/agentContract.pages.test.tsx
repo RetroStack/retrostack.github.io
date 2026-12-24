@@ -39,7 +39,7 @@ import { Page as ImportPage } from "@/tools/character-editor/views/import/Page";
 import { Page as SharedPage } from "@/tools/character-editor/views/shared/Page";
 import { downloads, navigation } from "@/core/lib/__tests__/moduleMocks";
 import { deserializeCharacterSet } from "@/core/lib/rom/codec";
-import { libraryStorage, resetLibraryStorage } from "@/tools/character-editor/lib/__tests__/libraryStorage";
+import { libraryStorage, listInStoredOrder, resetLibraryStorage } from "@/tools/character-editor/lib/__tests__/libraryStorage";
 const { push } = navigation;
 
 jest.setTimeout(30_000);
@@ -54,7 +54,7 @@ beforeEach(() => {
   const library = resetLibraryStorage();
   library.sets.push(set("trs80", "TRS-80", "Model I"), set("pet", "PET", "Commodore graphics", 16, 2), set("stock", "Stock", "Built in"));
   // The store lists the newest first: the library's order is the order above, not the clock's.
-  library.sets.forEach((stored, index) => (stored.metadata.updatedAt = 3000 - index * 1000));
+  listInStoredOrder();
   // The library may store a set under an id of its own; pages must open that one.
   const save = library.save.bind(library);
   let count = 0;

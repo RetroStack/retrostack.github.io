@@ -30,7 +30,7 @@ import { Page as AddPage } from "../add/Page";
 import { Page as ExportAllPage } from "../export-all/Page";
 import { downloads, navigation, toasts } from "@/core/lib/__tests__/moduleMocks";
 import { deserializeCharacterSet } from "@/core/lib/rom/codec";
-import { libraryOpened, libraryStorage, resetLibraryStorage } from "@/tools/character-editor/lib/__tests__/libraryStorage";
+import { libraryOpened, libraryStorage, listInStoredOrder, resetLibraryStorage } from "@/tools/character-editor/lib/__tests__/libraryStorage";
 const { push } = navigation;
 
 /** Render a page and let the library open behind it. */
@@ -57,11 +57,12 @@ beforeAll(() => {
 
 beforeEach(() => {
   installCanvas2D();
-  // The store lists the newest first, so the order of the two is given, not left to the clock.
   resetLibraryStorage().sets.push(
-    createMockSerializedCharacterSet({ metadata: { id: "alpha", name: "Alpha", updatedAt: 2000 } }),
-    createMockSerializedCharacterSet({ metadata: { id: "beta", name: "Beta", updatedAt: 1000 } }),
+    createMockSerializedCharacterSet({ metadata: { id: "alpha", name: "Alpha" } }),
+    createMockSerializedCharacterSet({ metadata: { id: "beta", name: "Beta" } }),
   );
+  // The store lists the newest first: the order of the two is given, not left to the clock.
+  listInStoredOrder();
   downloads.length = 0;
   toasts.length = 0;
   push.mockReset();

@@ -38,13 +38,31 @@ export function resetLibraryStorage(): InMemoryCharacterSetStorage {
   return libraryStorage.current;
 }
 
-/** Put a set in the library as the app stores it, in place of one with its id. */
+/** A time long past: a set the page saves, stamped by the clock, is newer than every seeded one. */
+const SEEDED_AT = 1_000_000;
+
+/**
+ * List the library's sets in the order they were stored.
+ *
+ * The store lists the newest first, and a seeded set is stamped by the clock:
+ * three stored in one millisecond list one way, and a millisecond apart the
+ * other. This stamps them so that the first stored is the newest. `storeSet`
+ * does it for what it stores; a suite that pushes stored records itself asks.
+ */
+export function listInStoredOrder(): void {
+  libraryStorage.current.sets.forEach((set, index) => {
+    set.metadata.updatedAt = SEEDED_AT - index;
+  });
+}
+
+/** Put a set in the library as the app stores it, in place of one with its id. Sets list in the order stored. */
 export function storeSet(set: CharacterSet): CharacterSet {
   const stored = serializeCharacterSet(set);
   const sets = libraryStorage.current.sets;
   const at = sets.findIndex((entry) => entry.metadata.id === set.metadata.id);
   if (at >= 0) sets[at] = stored;
   else sets.push(stored);
+  listInStoredOrder();
   return set;
 }
 

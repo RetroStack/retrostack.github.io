@@ -25,7 +25,7 @@ import { characterEditorConfig } from "@/tools/character-editor/lib/toolConfig";
 import { createMockSerializedCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
 import { Page } from "../Page";
 import { navigation, toasts } from "@/core/lib/__tests__/moduleMocks";
-import { libraryStorage, resetLibraryStorage } from "@/tools/character-editor/lib/__tests__/libraryStorage";
+import { libraryStorage, listInStoredOrder, resetLibraryStorage } from "@/tools/character-editor/lib/__tests__/libraryStorage";
 const { push } = navigation;
 
 /** The names in the library, as stored. */
@@ -67,6 +67,7 @@ beforeAll(() => {
 beforeEach(() => {
   installCanvas2D();
   resetLibraryStorage().sets.push(makeSet("Alpha"), makeSet("Beta"), makeSet("Bundled", { isBuiltIn: true }));
+  listInStoredOrder();
   toasts.length = 0;
   push.mockReset();
 });
