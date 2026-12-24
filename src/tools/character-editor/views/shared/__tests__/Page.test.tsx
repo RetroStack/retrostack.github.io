@@ -19,17 +19,8 @@ jest.mock("@/core/components/toast/useToast", () => ({
   }),
 }));
 
-const library = { saved: [] as CharacterSet[], refuse: null as string | null };
-jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
-  useCharacterLibrary: () => ({
-    save: async (set: CharacterSet) => {
-      if (library.refuse) throw new Error(library.refuse);
-      library.saved.push(set);
-      return "stored-1";
-    },
-    nameExists: async () => false,
-  }),
-}));
+// The library's storage, not the library: the real hook saves what the page hands it.
+jest.mock("@/tools/character-editor/lib/storage/storage", () => jest.requireActual("@/tools/character-editor/lib/__tests__/libraryStorage").storageModule());
 
 jest.mock("@/layout/views/Header", () => ({ Header: () => <header data-testid="site-header" /> }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
@@ -39,15 +30,18 @@ import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasF
 import { createMockCharacter } from "@/tools/character-editor/lib/__tests__/testUtils";
 import { encodeCharacterSet } from "@/tools/character-editor/lib/storage/sharing";
 import { characterEditorConfig } from "@/tools/character-editor/lib/toolConfig";
-import { createDefaultConfig, type CharacterSet } from "@/tools/character-editor/lib/types";
+import { createDefaultConfig } from "@/tools/character-editor/lib/types";
 import { Page } from "../Page";
 import { navigation } from "@/core/lib/__tests__/moduleMocks";
+import { libraryStorage, resetLibraryStorage } from "@/tools/character-editor/lib/__tests__/libraryStorage";
 const { push } = navigation;
 
 beforeEach(() => {
   installCanvas2D();
-  library.saved = [];
-  library.refuse = null;
+  // The library may store a set under an id of its own; the page must open that one.
+  const store = resetLibraryStorage();
+  const save = store.save.bind(store);
+  jest.spyOn(store, "save").mockImplementation((set) => save({ ...set, metadata: { ...set.metadata, id: "stored-1" } }));
   toasts.length = 0;
   push.mockReset();
   window.location.hash = `#${encodeCharacterSet("Shared font", "From a friend", [createMockCharacter(8, 8, "filled")], createDefaultConfig())}`;
@@ -66,7 +60,7 @@ async function open() {
 
 describe("saving a shared character set", () => {
   it("keeps the preview when the save fails, says why, and can be tried again", async () => {
-    library.refuse = "The storage is full.";
+    jest.mocked(libraryStorage.current.save).mockRejectedValueOnce(new Error("The storage is full."));
     const user = await open();
 
     await user.click(screen.getByRole("button", { name: "Save to Library" }));
@@ -77,12 +71,12 @@ describe("saving a shared character set", () => {
     expect(screen.getByDisplayValue("Shared font")).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
 
-    // The same click works once the storage does, and the complaint goes.
-    library.refuse = null;
+    // Nothing was stored. The same click works once the storage does.
+    expect(libraryStorage.current.sets).toHaveLength(0);
     await user.click(screen.getByRole("button", { name: "Save to Library" }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/tools/character-rom-editor/edit?id=stored-1"));
-    expect(library.saved).toHaveLength(1);
+    expect(libraryStorage.current.sets).toHaveLength(1);
   });
 
   it("says that it saved, and opens the set", async () => {
@@ -92,7 +86,7 @@ describe("saving a shared character set", () => {
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/tools/character-rom-editor/edit?id=stored-1"));
     expect(toasts).toEqual([{ kind: "success", message: "Saved to library" }]);
-    expect(library.saved[0]!.metadata.name).toBe("Shared font");
+    expect(libraryStorage.current.sets[0]!.metadata.name).toBe("Shared font");
   });
 });
 
@@ -150,8 +144,8 @@ describe("another link pasted over the first", () => {
     await screen.findByDisplayValue("Another font");
     await user.click(screen.getByRole("button", { name: "Save to Library" }));
 
-    await waitFor(() => expect(library.saved).toHaveLength(1));
-    expect(library.saved[0]!.metadata.name).toBe("Another font");
+    await waitFor(() => expect(libraryStorage.current.sets).toHaveLength(1));
+    expect(libraryStorage.current.sets[0]!.metadata.name).toBe("Another font");
   });
 
   it("says a second link is broken, where the first set was", async () => {

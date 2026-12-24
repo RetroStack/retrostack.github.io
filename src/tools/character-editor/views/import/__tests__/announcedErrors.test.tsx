@@ -10,10 +10,9 @@
  */
 jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/character-rom-editor/import"));
 
-const save = jest.fn();
-jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
-  useCharacterLibrary: () => ({ save, nameExists: async () => false, characterSets: [], loading: false, error: null }),
-}));
+// The library's storage, not the library: the store refuses the save, and the
+// real hook passes its reason on to the wizard.
+jest.mock("@/tools/character-editor/lib/storage/storage", () => jest.requireActual("@/tools/character-editor/lib/__tests__/libraryStorage").storageModule());
 
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
@@ -34,6 +33,7 @@ import { Page as BinaryImport } from "../binary/Page";
 import { Page as ImageImport } from "../image/Page";
 import { Page as TextImport } from "../text/Page";
 import { navigation } from "@/core/lib/__tests__/moduleMocks";
+import { resetLibraryStorage } from "@/tools/character-editor/lib/__tests__/libraryStorage";
 const { push } = navigation;
 
 jest.setTimeout(30_000);
@@ -75,7 +75,7 @@ beforeAll(() => {
 beforeEach(() => {
   installCanvas2D();
   push.mockReset();
-  save.mockReset().mockRejectedValue(new Error("The library is full"));
+  jest.spyOn(resetLibraryStorage(), "save").mockRejectedValue(new Error("The library is full"));
 });
 
 afterEach(uninstallCanvas2D);

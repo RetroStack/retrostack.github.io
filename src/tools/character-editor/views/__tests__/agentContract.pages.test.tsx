@@ -16,22 +16,8 @@ const toast = {
 };
 jest.mock("@/core/components/toast/useToast", () => ({ useToast: () => toast }));
 
-const store = { sets: [] as SerializedCharacterSet[], saved: [] as CharacterSet[] };
-jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
-  useCharacterLibrary: () => ({
-    characterSets: store.sets,
-    loading: false,
-    error: null,
-    refresh: jest.fn(),
-    // The library may store a set under an id of its own; pages must open that one.
-    save: async (set: CharacterSet) => {
-      store.saved.push(set);
-      return `stored-${store.saved.length}`;
-    },
-    nameExists: async (name: string) => store.sets.some((set) => set.metadata.name === name),
-    availableSizes: [],
-  }),
-}));
+// The library's storage, not the library: the real hook lists, names and saves.
+jest.mock("@/tools/character-editor/lib/storage/storage", () => jest.requireActual("@/tools/character-editor/lib/__tests__/libraryStorage").storageModule());
 
 jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
 
@@ -46,12 +32,14 @@ import { ADD_SPECS, EXPORT_ALL_SPECS, IMPORT_HUB_SPECS, SHARED_SPECS } from "@/t
 import { createMockCharacter, createMockSerializedCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
 import { encodeCharacterSet } from "@/tools/character-editor/lib/storage/sharing";
 import { characterEditorConfig } from "@/tools/character-editor/lib/toolConfig";
-import { createDefaultConfig, type CharacterSet, type SerializedCharacterSet } from "@/tools/character-editor/lib/types";
+import { createDefaultConfig, type SerializedCharacterSet } from "@/tools/character-editor/lib/types";
 import { Page as AddPage } from "@/tools/character-editor/views/add/Page";
 import { Page as ExportAllPage } from "@/tools/character-editor/views/export-all/Page";
 import { Page as ImportPage } from "@/tools/character-editor/views/import/Page";
 import { Page as SharedPage } from "@/tools/character-editor/views/shared/Page";
 import { downloads, navigation } from "@/core/lib/__tests__/moduleMocks";
+import { deserializeCharacterSet } from "@/tools/character-editor/lib/import/binary";
+import { libraryStorage, resetLibraryStorage } from "@/tools/character-editor/lib/__tests__/libraryStorage";
 const { push } = navigation;
 
 jest.setTimeout(30_000);
@@ -63,8 +51,14 @@ const SHARED_CHARACTERS = [createMockCharacter(8, 8, "diagonal"), createMockChar
 
 beforeEach(() => {
   installCanvas2D();
-  store.sets = [set("trs80", "TRS-80", "Model I"), set("pet", "PET", "Commodore graphics", 16, 2), set("stock", "Stock", "Built in")];
-  store.saved = [];
+  const library = resetLibraryStorage();
+  library.sets.push(set("trs80", "TRS-80", "Model I"), set("pet", "PET", "Commodore graphics", 16, 2), set("stock", "Stock", "Built in"));
+  // The store lists the newest first: the library's order is the order above, not the clock's.
+  library.sets.forEach((stored, index) => (stored.metadata.updatedAt = 3000 - index * 1000));
+  // The library may store a set under an id of its own; pages must open that one.
+  const save = library.save.bind(library);
+  let count = 0;
+  jest.spyOn(library, "save").mockImplementation((stored) => save({ ...stored, metadata: { ...stored.metadata, id: `stored-${++count}` } }));
   toasts.length = 0;
   downloads.length = 0;
   push.mockReset();
@@ -73,14 +67,16 @@ beforeEach(() => {
 
 afterEach(uninstallCanvas2D);
 
-const lastSaved = () => store.saved[store.saved.length - 1]!;
+/** What the pages saved, beside the three sets the library started with. */
+const saved = () => libraryStorage.current.sets.filter((stored) => stored.metadata.id.startsWith("stored-"));
+const lastSaved = () => deserializeCharacterSet(saved()[saved().length - 1]!);
 const withTool = (page: React.ReactNode) => <ToolProvider config={characterEditorConfig}>{page}</ToolProvider>;
 
 runAgentContracts({
   surface: "/tools/character-rom-editor/add",
   specs: ADD_SPECS,
   render: () => withTool(<AddPage />),
-  snapshot: () => store.saved.length,
+  snapshot: () => saved().length,
   callTimeoutMs: 20_000,
   cases: {
     charrom_create_set: [
@@ -120,7 +116,7 @@ runAgentContracts({
         input: { name: "Copy", copyFrom: "pet", characters: 10 },
         assert: (outcome) => {
           expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } });
-          expect(store.saved).toHaveLength(0);
+          expect(saved()).toHaveLength(0);
         },
       },
       {
@@ -165,7 +161,7 @@ runAgentContracts({
   surface: "/tools/character-rom-editor/import",
   specs: IMPORT_HUB_SPECS,
   render: () => withTool(<ImportPage />),
-  snapshot: () => store.saved.length,
+  snapshot: () => saved().length,
   cases: {
     charrom_go_to: [
       {
@@ -185,7 +181,7 @@ runAgentContracts({
   surface: "/tools/character-rom-editor/shared",
   specs: SHARED_SPECS,
   render: () => withTool(<SharedPage />),
-  snapshot: () => store.saved.length,
+  snapshot: () => saved().length,
   callTimeoutMs: 20_000,
   cases: {
     charrom_get_shared: [
@@ -269,7 +265,7 @@ runAgentContracts({
           expect(resultOf<{ sets: number; downloaded: boolean; name: string }>(outcome)).toMatchObject({ sets: 2, downloaded: false, name: expect.stringMatching(/^character-sets-export-\d{4}-\d\d-\d\d\.json$/) });
           // In the library's order, as the page writes them.
           expect(file.characterSets.map((entry) => entry.metadata.id)).toEqual(["trs80", "pet"]);
-          expect(file.characterSets[1]!.binaryData).toBe(store.sets[1]!.binaryData);
+          expect(file.characterSets[1]!.binaryData).toBe(libraryStorage.current.sets[1]!.binaryData);
           expect(downloads).toHaveLength(0);
           expect(toasts).toEqual([]);
         },

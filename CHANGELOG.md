@@ -3080,5 +3080,6 @@ Landed early, as the part needed before Phase 2:
 - Character editor page suites start to run the real library hook
   over an in-memory store (`lib/__tests__/libraryStorage.ts`) where
   they mocked the hook with an object of their own: the library page,
-  Add, Export All and the three ROM export suites. They assert on what
-  was stored and what the page shows.
+  Add, Export All, the three ROM export suites, the Shared page, the
+  pages' agent contract and the wizards' failed-save suite. They assert
+  on what was stored and what the page shows.
