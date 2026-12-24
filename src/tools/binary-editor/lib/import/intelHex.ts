@@ -16,6 +16,8 @@
  * @module lib/binary-editor/import/intelHex
  */
 
+import { byteToHex } from "@/tools/binary-editor/lib/utils/conversion";
+
 /**
  * Intel HEX parse result
  */
@@ -36,12 +38,17 @@ export interface IntelHexParseResult {
  * Intel HEX parse error
  */
 export class IntelHexParseError extends Error {
+  /**
+   * @param line - The 1-based line the record is on, counted as an editor
+   *   counts, blank lines included. Left out for what is wrong with the file
+   *   as a whole.
+   */
   constructor(
     message: string,
-    public line: number,
+    public line?: number,
     public content?: string
   ) {
-    super(`Intel HEX parse error at line ${line}: ${message}`);
+    super(line !== undefined ? `Intel HEX parse error at line ${line}: ${message}` : `Intel HEX parse error: ${message}`);
     this.name = "IntelHexParseError";
   }
 }
@@ -107,7 +114,7 @@ function parseRecord(
 
   if (checksum !== calculatedChecksum) {
     throw new IntelHexParseError(
-      `Checksum mismatch: expected ${calculatedChecksum.toString(16)}, got ${checksum.toString(16)}`,
+      `Checksum mismatch: expected ${byteToHex(calculatedChecksum)}, got ${byteToHex(checksum)}`,
       lineNumber,
       line
     );
@@ -146,11 +153,15 @@ function extendedAddressOf(
 }
 
 export function parseIntelHex(content: string): IntelHexParseResult {
-  const lines = content.split(/\r?\n/).filter((line) => line.trim().length > 0);
+  // Every line is kept, so a record's index is its line in the file. Blank
+  // ones are passed over where the records are read: dropped here, they made
+  // every line number after them too small.
+  const lines = content.split(/\r?\n/);
+  const isBlank = (line: string) => line.trim().length === 0;
   const warnings: string[] = [];
 
-  if (lines.length === 0) {
-    throw new IntelHexParseError("Empty file", 0);
+  if (lines.every(isBlank)) {
+    throw new IntelHexParseError("Empty file");
   }
 
   // First pass: determine address range
@@ -161,6 +172,7 @@ export function parseIntelHex(content: string): IntelHexParseResult {
   let recordCount = 0;
 
   for (let i = 0; i < lines.length; i++) {
+    if (isBlank(lines[i])) continue;
     const record = parseRecord(lines[i], i + 1);
     recordCount++;
 
@@ -199,16 +211,13 @@ export function parseIntelHex(content: string): IntelHexParseResult {
   }
 
   if (minAddress === Infinity) {
-    throw new IntelHexParseError("No data records found", 0);
+    throw new IntelHexParseError("No data records found");
   }
 
   // Second pass: fill in data
   const size = maxAddress - minAddress + 1;
   if (size > 16 * 1024 * 1024) {
-    throw new IntelHexParseError(
-      `Data too large: ${size} bytes exceeds 16MB limit`,
-      0
-    );
+    throw new IntelHexParseError(`Data too large: ${size} bytes exceeds 16MB limit`);
   }
 
   const data = new Uint8Array(size);
@@ -217,6 +226,7 @@ export function parseIntelHex(content: string): IntelHexParseResult {
   extendedAddress = 0;
 
   for (let i = 0; i < lines.length; i++) {
+    if (isBlank(lines[i])) continue;
     const record = parseRecord(lines[i], i + 1);
 
     switch (record.recordType) {

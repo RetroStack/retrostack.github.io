@@ -18,6 +18,7 @@ import { useToolEditorReturn } from "@/core/hooks/useToolContext";
 import {
   type ImportFormat,
   IMPORT_FORMATS,
+  getFormatInfo,
   importFile,
   describeImportError,
   type ImportErrorInfo,
@@ -37,58 +38,15 @@ import { useImportAgentTools } from "@/tools/binary-editor/views/import/useImpor
 import { TextInput } from "@/core/components/TextInput";
 import { FileDropZone } from "@/core/components/FileDropZone";
 
-interface FormatOption {
-  id: ImportFormat;
-  title: string;
-  description: string;
-  icon: React.ReactNode;
-  color: "cyan" | "pink" | "amber" | "violet";
-}
-
-const FORMAT_OPTIONS: FormatOption[] = [
-  {
-    id: "auto",
-    title: "Auto-Detect",
-    description: "Automatically detect the file format based on content and extension.",
-    icon: <LightbulbIcon className="w-8 h-8" />,
-    color: "cyan",
-  },
-  {
-    id: "binary",
-    title: "Binary File",
-    description: "Raw binary data (.bin, .rom, .raw)",
-    icon: <FileWithLinesIcon className="w-8 h-8" />,
-    color: "cyan",
-  },
-  {
-    id: "intel-hex",
-    title: "Intel HEX",
-    description: "Intel HEX format for EPROMs and microcontrollers (.hex, .ihex)",
-    icon: <TerminalIcon className="w-8 h-8" />,
-    color: "pink",
-  },
-  {
-    id: "s-record",
-    title: "Motorola S-Record",
-    description: "Motorola S-record format for embedded systems (.srec, .s19)",
-    icon: <MicrochipIcon className="w-8 h-8" />,
-    color: "amber",
-  },
-  {
-    id: "c-array",
-    title: "C/C++ Array",
-    description: "C/C++ source code with byte array declaration (.c, .h)",
-    icon: <CodeIcon className="w-8 h-8" />,
-    color: "violet",
-  },
-  {
-    id: "assembly",
-    title: "Assembly Data",
-    description: "Assembly source with data directives (.asm, .s)",
-    icon: <ListViewIcon className="w-8 h-8" />,
-    color: "amber",
-  },
-];
+/** How each format's card looks. Its name and description are the format's own, from `IMPORT_FORMATS`. */
+const FORMAT_LOOK: Record<ImportFormat, { icon: React.ReactNode; color: "cyan" | "pink" | "amber" | "violet" }> = {
+  auto: { icon: <LightbulbIcon className="w-8 h-8" />, color: "cyan" },
+  binary: { icon: <FileWithLinesIcon className="w-8 h-8" />, color: "cyan" },
+  "intel-hex": { icon: <TerminalIcon className="w-8 h-8" />, color: "pink" },
+  "s-record": { icon: <MicrochipIcon className="w-8 h-8" />, color: "amber" },
+  "c-array": { icon: <CodeIcon className="w-8 h-8" />, color: "violet" },
+  assembly: { icon: <ListViewIcon className="w-8 h-8" />, color: "amber" },
+};
 
 const colorClasses = {
   cyan: {
@@ -214,15 +172,14 @@ export function Page() {
   const formatHint =
     selectedFormat === "auto"
       ? "Format will be detected automatically"
-      : `Expected format: ${IMPORT_FORMATS.find((f) => f.id === selectedFormat)?.name}`;
+      : `Expected format: ${getFormatInfo(selectedFormat)?.name}`;
 
   // Get accept attribute for file input based on format
   const getAcceptAttribute = useCallback(() => {
     if (selectedFormat === "auto") {
       return undefined;
     }
-    const format = IMPORT_FORMATS.find((f) => f.id === selectedFormat);
-    return format?.extensions.join(",");
+    return getFormatInfo(selectedFormat)?.extensions.join(",");
   }, [selectedFormat]);
 
   return (
@@ -275,7 +232,7 @@ export function Page() {
                 <div className="space-y-3 text-sm">
                   <div className="flex justify-between">
                     <span className="text-gray-400">Format:</span>
-                    <span className="text-white">{importResult.format}</span>
+                    <span className="text-white">{getFormatInfo(importResult.format)?.name ?? importResult.format}</span>
                   </div>
                   {importResult.fileName && (
                     <div className="flex justify-between">
@@ -347,8 +304,9 @@ export function Page() {
         <>
           {/* Format options grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl mx-auto mb-8">
-            {FORMAT_OPTIONS.map((option) => {
-              const colors = colorClasses[option.color];
+            {IMPORT_FORMATS.map((option) => {
+              const look = FORMAT_LOOK[option.id];
+              const colors = colorClasses[look.color];
               const isSelected = selectedFormat === option.id;
               return (
                 <button
@@ -366,11 +324,11 @@ export function Page() {
                           ${colors.iconBg}
                         `}
                     >
-                      <span className={colors.icon}>{option.icon}</span>
+                      <span className={colors.icon}>{look.icon}</span>
                     </div>
                     <div className="flex-1 min-w-0">
                       <h2 className="text-sm font-medium text-gray-200 group-hover:text-white transition-colors">
-                        {option.title}
+                        {option.name}
                       </h2>
                       <p className="text-xs text-gray-400 group-hover:text-gray-400 transition-colors mt-0.5">
                         {option.description}

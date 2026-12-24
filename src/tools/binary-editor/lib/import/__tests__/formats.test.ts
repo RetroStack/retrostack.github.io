@@ -6,7 +6,7 @@
  * no error; the typed parse error - and the line number it carries - never
  * reached the caller.
  */
-import { importFile, describeImportError } from "@/tools/binary-editor/lib/import/formats";
+import { importFile, describeImportError, getFormatInfo, IMPORT_FORMATS } from "@/tools/binary-editor/lib/import/formats";
 import { IntelHexParseError } from "@/tools/binary-editor/lib/import/intelHex";
 import { SRecordParseError } from "@/tools/binary-editor/lib/import/sRecord";
 
@@ -73,6 +73,13 @@ describe("describeImportError", () => {
     expect(info.content).toBe(":zz");
   });
 
+  it("gives no line for an error about the file as a whole", () => {
+    const info = describeImportError(new SRecordParseError("Empty file"));
+
+    expect(info.message).toBe("S-Record parse error: Empty file");
+    expect(info.line).toBeUndefined();
+  });
+
   it("passes plain errors through as message only", () => {
     const info = describeImportError(new Error("boom"));
     expect(info).toEqual({ message: "boom" });
@@ -80,5 +87,24 @@ describe("describeImportError", () => {
 
   it("gives non-errors a generic message", () => {
     expect(describeImportError("nope")).toEqual({ message: "Failed to parse file" });
+  });
+});
+
+/*
+ * The import page drew its cards from a list of its own, and named the format
+ * it expected from this one. The two disagreed: under the card "C/C++ Array"
+ * the page said "Expected format: C/C++ Header".
+ */
+describe("the names of the import formats", () => {
+  it("are the ones the import page's cards carry", () => {
+    expect(IMPORT_FORMATS.map((format) => [format.id, format.name])).toEqual([
+      ["auto", "Auto-Detect"],
+      ["binary", "Binary File"],
+      ["intel-hex", "Intel HEX"],
+      ["s-record", "Motorola S-Record"],
+      ["c-array", "C/C++ Array"],
+      ["assembly", "Assembly Data"],
+    ]);
+    expect(getFormatInfo("c-array")?.name).toBe("C/C++ Array");
   });
 });

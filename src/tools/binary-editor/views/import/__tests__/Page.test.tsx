@@ -130,6 +130,16 @@ describe("the upload zone", () => {
     expect(uploadZone()).toHaveAccessibleName(expect.stringContaining("Expected format: Intel HEX"));
   });
 
+  it("names the format as the card that was chosen does", async () => {
+    const user = open();
+
+    // It said "C/C++ Header" under this card, "Binary" and "Assembly" under the two beside it.
+    for (const card of ["C/C++ Array", "Binary File", "Assembly Data"]) {
+      await user.click(screen.getByText(card));
+      expect(uploadZone()).toHaveAccessibleName(expect.stringContaining(`Expected format: ${card}`));
+    }
+  });
+
   it("takes a file dropped on it", async () => {
     open();
 
@@ -194,7 +204,9 @@ describe("reading a file", () => {
     choose(new File([INTEL_HEX], "rom.hex"));
 
     await screen.findByText("Import Preview");
-    expect(screen.getByText(/intel-hex/i)).toBeInTheDocument();
+    // By its name, as the cards have it. The preview showed the format's id, "intel-hex".
+    expect(screen.getByText("Format:").parentElement).toHaveTextContent("Format:Intel HEX");
+    expect(screen.queryByText("intel-hex")).not.toBeInTheDocument();
   });
 
   it("explains a file it cannot parse in the chosen format", async () => {

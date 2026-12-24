@@ -30,12 +30,16 @@ export interface AssemblyParseResult {
  * Assembly parse error
  */
 export class AssemblyParseError extends Error {
+  /** What is wrong, without the "Assembly parse error:" every message opens with. */
+  readonly detail: string;
+
   constructor(
     message: string,
     public line?: number
   ) {
     super(line !== undefined ? `Assembly parse error at line ${line}: ${message}` : `Assembly parse error: ${message}`);
     this.name = "AssemblyParseError";
+    this.detail = message;
   }
 }
 
@@ -339,7 +343,7 @@ export function parseAssembly(content: string): AssemblyParseResult {
         bytes.push(...parse());
       } catch (e) {
         if (e instanceof AssemblyParseError) {
-          warnings.push(`Line ${i + 1}: ${e.message}`);
+          warnings.push(`Line ${i + 1}: ${e.detail}`);
         } else {
           throw e;
         }

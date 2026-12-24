@@ -36,9 +36,13 @@ export interface CArrayParseResult {
  * C Array parse error
  */
 export class CArrayParseError extends Error {
+  /** What is wrong, without the "C Array parse error:" every message opens with. */
+  readonly detail: string;
+
   constructor(message: string) {
     super(`C Array parse error: ${message}`);
     this.name = "CArrayParseError";
+    this.detail = message;
   }
 }
 
@@ -315,7 +319,7 @@ export function parseCArray(content: string): CArrayParseResult {
       }
     } catch (e) {
       if (e instanceof CArrayParseError) {
-        throw new CArrayParseError(`At index ${i}: ${e.message}`);
+        throw new CArrayParseError(`At index ${i}: ${e.detail}`);
       }
       throw e;
     }

@@ -70,48 +70,50 @@ export interface ImportResult {
 }
 
 /**
- * Available import formats
+ * Available import formats. The import page draws a card for each from the
+ * name and the description here, so what it calls a format on the card is
+ * what it calls it everywhere else.
  */
 export const IMPORT_FORMATS: ImportFormatInfo[] = [
   {
     id: "auto",
-    name: "Auto-detect",
-    description: "Automatically detect the file format",
+    name: "Auto-Detect",
+    description: "Automatically detect the file format based on content and extension.",
     extensions: ["*"],
     mimeTypes: ["*"],
   },
   {
     id: "binary",
-    name: "Binary",
-    description: "Raw binary data",
+    name: "Binary File",
+    description: "Raw binary data (.bin, .rom, .raw)",
     extensions: [".bin", ".rom", ".raw", ".dat"],
     mimeTypes: ["application/octet-stream"],
   },
   {
     id: "intel-hex",
     name: "Intel HEX",
-    description: "Intel HEX format for EPROMs and microcontrollers",
+    description: "Intel HEX format for EPROMs and microcontrollers (.hex, .ihex)",
     extensions: [".hex", ".ihex", ".h86", ".h80"],
     mimeTypes: ["text/x-hex"],
   },
   {
     id: "s-record",
     name: "Motorola S-Record",
-    description: "Motorola S-record format for embedded systems",
+    description: "Motorola S-record format for embedded systems (.srec, .s19)",
     extensions: [".srec", ".s19", ".s28", ".s37", ".mot", ".sx"],
     mimeTypes: ["text/x-srec"],
   },
   {
     id: "c-array",
-    name: "C/C++ Header",
-    description: "C/C++ source code with byte array declaration",
+    name: "C/C++ Array",
+    description: "C/C++ source code with byte array declaration (.c, .h)",
     extensions: [".c", ".h", ".cpp", ".hpp"],
     mimeTypes: ["text/x-c", "text/x-c++"],
   },
   {
     id: "assembly",
-    name: "Assembly",
-    description: "Assembly source with data directives",
+    name: "Assembly Data",
+    description: "Assembly source with data directives (.asm, .s)",
     extensions: [".asm", ".s", ".a65", ".z80"],
     mimeTypes: ["text/x-asm"],
   },

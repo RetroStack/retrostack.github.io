@@ -51,7 +51,8 @@ describe("an assembly string, as it has always been read", () => {
   });
 
   it("costs its whole line, with a warning, when nothing closes it", () => {
-    const refused = (literal: string) => ({ data: [1, 3], warnings: [`Line 2: Assembly parse error: Invalid string literal: ${literal}`] });
+    // The line number says where; "Assembly parse error:" inside a warning said nothing more.
+    const refused = (literal: string) => ({ data: [1, 3], warnings: [`Line 2: Invalid string literal: ${literal}`] });
 
     expect(between('"never closed')).toEqual(refused('"never closed'));
     expect(between('"\\\\\\\\')).toEqual(refused('"\\\\\\\\'));

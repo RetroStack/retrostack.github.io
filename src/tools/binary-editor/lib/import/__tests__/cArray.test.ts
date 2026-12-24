@@ -1,4 +1,4 @@
-import { parseCArray } from "../cArray";
+import { CArrayParseError, parseCArray } from "../cArray";
 
 describe("parseCArray", () => {
   it("unpacks uint16_t elements low byte first by default", () => {
@@ -100,7 +100,9 @@ describe("parseCArray: signs and suffixes", () => {
   });
 
   it("still refuses what is not a number", () => {
-    expect(() => parseCArray("const uint8_t rom[] = { 0x12, twelve };")).toThrow("At index 1: C Array parse error: Cannot parse value: twelve");
+    // Said once: the element's own refusal used to keep its prefix inside this one's.
+    expect(() => parseCArray("const uint8_t rom[] = { 0x12, twelve };")).toThrow(new CArrayParseError("At index 1: Cannot parse value: twelve"));
+    expect(new CArrayParseError("At index 1: Cannot parse value: twelve").message).toBe("C Array parse error: At index 1: Cannot parse value: twelve");
     expect(() => parseCArray("const uint8_t rom[] = { 0x12, u };")).toThrow(/Cannot parse value: u/);
     expect(() => parseCArray("const uint8_t rom[] = { 0x12, - };")).toThrow(/Cannot parse value: -/);
   });

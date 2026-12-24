@@ -3361,3 +3361,17 @@ Landed early, as the part needed before Phase 2:
   where every tool's documents are. It says to reload and to report it.
   The character editor's advice to refresh "to trigger database
   migration", which no refresh would do, is gone.
+- Fixed: the binary editor's Intel HEX and S-Record importers named the
+  wrong line for a bad record in a file with blank lines, each blank
+  line above it making the number one too small. They count lines as an
+  editor does.
+- Fixed: an import error about the file as a whole ("Empty file", "No
+  data records found") said "at line 0"; it names no line. A checksum
+  is written as the two digits the file has ("expected 05, got 0A",
+  not "5" and "a"). A C array's bad value said "C Array parse error:"
+  twice, and an assembly warning carried "Assembly parse error:" after
+  its line number.
+- Fixed: on the binary import page the card "C/C++ Array" was followed
+  by "Expected format: C/C++ Header", and the preview showed a format's
+  id ("intel-hex") for its name. The cards, the hint and the preview
+  read one table.

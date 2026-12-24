@@ -19,6 +19,8 @@
  * @module lib/binary-editor/import/sRecord
  */
 
+import { byteToHex } from "@/tools/binary-editor/lib/utils/conversion";
+
 /**
  * S-Record parse result
  */
@@ -43,12 +45,17 @@ export interface SRecordParseResult {
  * S-Record parse error
  */
 export class SRecordParseError extends Error {
+  /**
+   * @param line - The 1-based line the record is on, counted as an editor
+   *   counts, blank lines included. Left out for what is wrong with the file
+   *   as a whole.
+   */
   constructor(
     message: string,
-    public line: number,
+    public line?: number,
     public content?: string
   ) {
-    super(`S-Record parse error at line ${line}: ${message}`);
+    super(line !== undefined ? `S-Record parse error at line ${line}: ${message}` : `S-Record parse error: ${message}`);
     this.name = "SRecordParseError";
   }
 }
@@ -142,7 +149,7 @@ function parseRecord(
 
   if (checksum !== calculatedChecksum) {
     throw new SRecordParseError(
-      `Checksum mismatch: expected ${calculatedChecksum.toString(16)}, got ${checksum.toString(16)}`,
+      `Checksum mismatch: expected ${byteToHex(calculatedChecksum)}, got ${byteToHex(checksum)}`,
       lineNumber,
       line
     );
@@ -159,11 +166,15 @@ function parseRecord(
  * @throws SRecordParseError if format is invalid
  */
 export function parseSRecord(content: string): SRecordParseResult {
-  const lines = content.split(/\r?\n/).filter((line) => line.trim().length > 0);
+  // Every line is kept, so a record's index is its line in the file. Blank
+  // ones are passed over where the records are read: dropped here, they made
+  // every line number after them too small.
+  const lines = content.split(/\r?\n/);
+  const isBlank = (line: string) => line.trim().length === 0;
   const warnings: string[] = [];
 
-  if (lines.length === 0) {
-    throw new SRecordParseError("Empty file", 0);
+  if (lines.every(isBlank)) {
+    throw new SRecordParseError("Empty file");
   }
 
   // First pass: determine address range and collect metadata
@@ -175,6 +186,7 @@ export function parseSRecord(content: string): SRecordParseResult {
   let entryPoint: number | undefined;
 
   for (let i = 0; i < lines.length; i++) {
+    if (isBlank(lines[i])) continue;
     const record = parseRecord(lines[i], i + 1);
 
     switch (record.recordType) {
@@ -217,22 +229,20 @@ export function parseSRecord(content: string): SRecordParseResult {
   }
 
   if (minAddress === Infinity) {
-    throw new SRecordParseError("No data records found", 0);
+    throw new SRecordParseError("No data records found");
   }
 
   // Second pass: fill in data
   const size = maxAddress - minAddress + 1;
   if (size > 16 * 1024 * 1024) {
-    throw new SRecordParseError(
-      `Data too large: ${size} bytes exceeds 16MB limit`,
-      0
-    );
+    throw new SRecordParseError(`Data too large: ${size} bytes exceeds 16MB limit`);
   }
 
   const data = new Uint8Array(size);
   data.fill(0xff); // Default to 0xFF
 
   for (let i = 0; i < lines.length; i++) {
+    if (isBlank(lines[i])) continue;
     const record = parseRecord(lines[i], i + 1);
 
     if (record.recordType === "1" || record.recordType === "2" || record.recordType === "3") {
