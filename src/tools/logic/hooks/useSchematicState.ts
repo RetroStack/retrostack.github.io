@@ -65,6 +65,9 @@ import { translateDecoration } from "@/tools/logic/lib/decoration-geometry";
 import { connectionFailureNotice } from "@/tools/logic/lib/notices";
 import { formatId, nextIdFrom } from "@/tools/logic/lib/id-generators";
 import { DEFAULT_DEVICE_OFFSET } from "@/tools/logic/lib/constants";
+import { createLogger } from "@/core/lib/log";
+
+const log = createLogger("logic");
 
 export interface UseSchematicStateOptions {
   initialMode?: ComponentMode;
@@ -668,7 +671,10 @@ export function useSchematicState(
       const deviceType = placementState.deviceType;
       const definition = getDeviceDefinition(deviceType);
       if (!definition) {
-        console.warn(`Unknown device type: ${deviceType}`);
+        // Nothing to place, so the placement is over: left on, its preview followed
+        // the pointer and no click could put it down or end it.
+        log.warn(`"${deviceType}" is not a device type, so nothing was placed`);
+        setPlacementState({ isPlacing: false, deviceType: null, previewPosition: null });
         return null;
       }
 

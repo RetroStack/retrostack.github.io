@@ -108,6 +108,30 @@ describe("HeadlessLogicRuntime", () => {
     });
   });
 
+  /*
+   * A label that names no input was warned about and skipped, so a test with
+   * a misspelt label ran on with that input left as it was, and could pass.
+   */
+  describe("setInputs with a label the sheet does not have", () => {
+    const halfAdder = () => HeadlessLogicRuntime.fromJSON(fs.readFileSync(path.join(__dirname, "fixtures", "half-adder.json"), "utf-8"));
+
+    it("throws, naming the label and the labels there are", () => {
+      expect(() => halfAdder().setInputs({ A: true, b: true })).toThrow('There is no sheet input labelled "b". This sheet has: A, B.');
+    });
+
+    it("sets none of the inputs it was given", () => {
+      const runtime = halfAdder();
+      runtime.setInputs({ A: false, B: false });
+      runtime.runTicks(10);
+
+      expect(() => runtime.setInputs({ A: true, Bee: true })).toThrow();
+      runtime.runTicks(10);
+
+      // A is still low: SUM would be high had it been set before the refusal.
+      expect(runtime.getOutputs().SUM).toBe(false);
+    });
+  });
+
   describe("runUntilStable", () => {
     it("should run until queue is empty", () => {
       const fixturePath = path.join(__dirname, "fixtures", "half-adder.json");

@@ -141,15 +141,19 @@ export class HeadlessLogicRuntime {
   /**
    * Set input values using sheet input labels
    * @param inputs Record mapping label names to signal values
+   * @throws when a label names no sheet input; no input is set then
    */
   setInputs(inputs: Record<string, SignalValue>): void {
-    for (const [label, value] of Object.entries(inputs)) {
-      const deviceId = this.inputLabels.get(label);
-      if (deviceId) {
-        this.runtime.setSheetInputValue(deviceId, value);
-      } else {
-        console.warn(`HeadlessLogicRuntime: Unknown input label "${label}"`);
+    // Every label is checked before any input is set. One that names no input
+    // was warned about and skipped: a test with a misspelt label ran on with
+    // that input as it was, and could pass.
+    for (const label of Object.keys(inputs)) {
+      if (!this.inputLabels.has(label)) {
+        throw new Error(`There is no sheet input labelled "${label}". This sheet has: ${[...this.inputLabels.keys()].join(", ") || "none"}.`);
       }
+    }
+    for (const [label, value] of Object.entries(inputs)) {
+      this.runtime.setSheetInputValue(this.inputLabels.get(label)!, value);
     }
   }
 

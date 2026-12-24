@@ -246,3 +246,43 @@ describe("useSchematicState notices", () => {
     expect(result.current.file.notice).toBeNull();
   });
 });
+
+/*
+ * A device type the registry does not have (a catalogue entry gone stale, a
+ * showcase link to a device since renamed) was warned about and nothing was
+ * placed, which is right; but the placement stayed on, with a preview that
+ * no click could put down or end.
+ */
+describe("useSchematicState: placing a device type that does not exist", () => {
+  it("places nothing and ends the placement", () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const { result } = renderHook(() => useSchematicState(andGate()));
+    const before = deviceTypes(result.current.runtime.runtime.runtime);
+
+    act(() => result.current.interaction.startDevicePlacement("NO_SUCH_DEVICE"));
+    expect(result.current.interaction.placementState.isPlacing).toBe(true);
+
+    let placed: DeviceId | null = "D9" as DeviceId;
+    act(() => {
+      placed = result.current.interaction.completeDevicePlacement({ x: 100, y: 100 });
+    });
+
+    expect(placed).toBeNull();
+    expect(deviceTypes(result.current.runtime.runtime.runtime)).toEqual(before);
+    expect(result.current.interaction.placementState).toEqual({ isPlacing: false, deviceType: null, previewPosition: null });
+    expect(warn).toHaveBeenCalledWith('[logic] "NO_SUCH_DEVICE" is not a device type, so nothing was placed');
+    warn.mockRestore();
+  });
+
+  it("still places a device that exists", () => {
+    const { result } = renderHook(() => useSchematicState(andGate()));
+
+    act(() => result.current.interaction.startDevicePlacement("OR"));
+    act(() => {
+      result.current.interaction.completeDevicePlacement({ x: 100, y: 100 });
+    });
+
+    expect(deviceTypes(result.current.runtime.runtime.runtime)).toEqual(["AND", "OR"]);
+    expect(result.current.interaction.placementState.isPlacing).toBe(false);
+  });
+});

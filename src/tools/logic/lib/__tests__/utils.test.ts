@@ -105,8 +105,10 @@ describe("inversion", () => {
   it("refuses a bus pin, since inversion there is per line", () => {
     const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
 
+    // Invalid, which is how its callers draw it. It also warned, from inside every
+    // render of the device, with the pin's name and no device to look for.
     expect(getRawInput(inputs({ A: { 0: true } }), new Map(), "A")).toBeUndefined();
-    expect(warn).toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
 
     warn.mockRestore();
   });

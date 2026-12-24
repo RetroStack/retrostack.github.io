@@ -90,12 +90,10 @@ export const getRawInput = (
   pinName: string,
 ): LogicValue => {
   const storedValue = input.get(pinName);
-  // For single-bit pins, the value is LogicValue
-  // If it's a bus value, this function shouldn't be used
-  if (isBusValue(storedValue)) {
-    console.warn(`getRawInput called on bus pin "${pinName}"`);
-    return undefined;
-  }
+  // For single-bit pins, the value is LogicValue. A bus has no one raw value:
+  // Invalid, which is how the devices that call this draw it. Nothing is
+  // logged: this runs in every render of a device, and knows no device to name.
+  if (isBusValue(storedValue)) return undefined;
   const pinOpts = pinConfig.get(pinName) ?? {};
   // Inversion is its own inverse, so applying it again recovers the raw value
   return applyInversion(storedValue, pinOpts.inverted ?? false);

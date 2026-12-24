@@ -3488,6 +3488,16 @@ Landed early, as the part needed before Phase 2:
   read `lib/devices/categories.ts`, which has the showcase's names, so
   its search and `devices_list_showcases` find what they found. Each
   view keeps its own order.
+- Fixed: placing a device type the registry does not have placed
+  nothing, as it should, and left the placement on: a preview that no
+  click could put down or end. The placement ends.
+- Fixed: `HeadlessLogicRuntime.setInputs` warned about a label that
+  names no sheet input and went on, so a test with a misspelt label
+  could pass. It throws, naming the label and the sheet's labels, and
+  sets nothing.
+- `getRawInput` no longer warns when asked about a bus pin: it ran in
+  every render of a device and named no device. It answers Invalid,
+  as before.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the
