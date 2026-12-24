@@ -2797,3 +2797,9 @@ Landed early, as the part needed before Phase 2:
   blank disk, were written out in the cassette deck, in the floppy
   drives and again in the agent's tools. All three act through
   `lib/media-actions.ts`.
+- Tape and disk converters: the drop zone can be reached and opened
+  from the keyboard (Tab, then Enter or Space); it was a div that
+  answered only a click or a drop. Choosing the same disk image twice
+  in a row now loads it both times. Both zones are the core
+  `FileDropZone`, which takes an inline `style`; `useFileDrop` takes
+  `onDropEvent` for a target that must look at a drop first.

@@ -10,7 +10,7 @@
  */
 "use client";
 
-import { useCallback, useRef, type ReactNode } from "react";
+import { useCallback, useRef, type CSSProperties, type ReactNode } from "react";
 import { useFileDrop } from "@/core/hooks/useFileDrop";
 
 export interface FileDropZoneProps {
@@ -24,6 +24,8 @@ export interface FileDropZoneProps {
   ariaLabel?: string;
   /** Container classes - a plain string or a function of the drag state */
   className?: string | ((isDragging: boolean) => string);
+  /** Container inline style, where a class will not do - fixed or a function of the drag state */
+  style?: CSSProperties | ((isDragging: boolean) => CSSProperties | undefined);
   /** Content - plain nodes or a function of the drag state */
   children: ReactNode | ((isDragging: boolean) => ReactNode);
 }
@@ -37,6 +39,7 @@ export function FileDropZone({
   multiple = false,
   ariaLabel = "Drop a file or click to browse",
   className,
+  style,
   children,
 }: FileDropZoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -86,6 +89,7 @@ export function FileDropZone({
         onClick={openFileBrowser}
         onKeyDown={handleKeyDown}
         className={typeof className === "function" ? className(isDragging) : className}
+        style={typeof style === "function" ? style(isDragging) : style}
         {...dropHandlers}
       >
         {typeof children === "function" ? children(isDragging) : children}

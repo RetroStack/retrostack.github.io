@@ -51,6 +51,26 @@ describe("FileDropZone", () => {
     expect(onFiles).not.toHaveBeenCalled();
   });
 
+  it("takes an inline style, fixed or as a function of the drag state", () => {
+    const { rerender } = render(
+      <FileDropZone onFiles={jest.fn()} ariaLabel="Drop zone" style={{ background: "red" }}>
+        <span>content</span>
+      </FileDropZone>,
+    );
+    const zone = screen.getByRole("button", { name: "Drop zone" });
+    expect(zone).toHaveStyle({ background: "red" });
+
+    rerender(
+      <FileDropZone onFiles={jest.fn()} ariaLabel="Drop zone" style={(dragging) => (dragging ? undefined : { background: "blue" })}>
+        <span>content</span>
+      </FileDropZone>,
+    );
+    expect(zone).toHaveStyle({ background: "blue" });
+
+    fireEvent.dragOver(zone);
+    expect(zone.getAttribute("style") ?? "").not.toContain("background");
+  });
+
   it("opens the file browser on click and on keyboard activation", () => {
     const { container } = render(
       <FileDropZone onFiles={jest.fn()} ariaLabel="Drop zone">

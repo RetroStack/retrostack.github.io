@@ -64,6 +64,42 @@ describe("useFileDrop", () => {
     expect(result.current.isDragging).toBe(false);
   });
 
+  it("lets the target look at a drop first, and takes its no for an answer", () => {
+    // A page that cannot read a dropped folder, or is busy, says so itself and wants no files.
+    const onFiles = jest.fn();
+    const seen: unknown[] = [];
+    const { result } = renderHook(() =>
+      useFileDrop({
+        onFiles,
+        onDropEvent: (event) => {
+          seen.push(event);
+          return false;
+        },
+      }),
+    );
+    const drop = dragEvent([new File(["x"], "a.bin")]);
+
+    act(() => result.current.dropHandlers.onDragOver(dragEvent()));
+    act(() => result.current.dropHandlers.onDrop(drop));
+
+    expect(seen).toEqual([drop]);
+    expect(onFiles).not.toHaveBeenCalled();
+    // Refused or not, the browser must not open the file, and the highlight goes.
+    expect(drop.preventDefault).toHaveBeenCalled();
+    expect(result.current.isDragging).toBe(false);
+  });
+
+  it("hands the files over when the target has looked and not said no", () => {
+    const onFiles = jest.fn();
+    const { result } = renderHook(() => useFileDrop({ onFiles, onDropEvent: () => true }));
+    const quiet = renderHook(() => useFileDrop({ onFiles, onDropEvent: () => {} }));
+
+    act(() => result.current.dropHandlers.onDrop(dragEvent([new File(["x"], "a.bin")])));
+    act(() => quiet.result.current.dropHandlers.onDrop(dragEvent([new File(["x"], "b.bin")])));
+
+    expect(onFiles).toHaveBeenCalledTimes(2);
+  });
+
   it("keeps the handler object stable so it can be spread onto a memoised target", () => {
     const onFiles = jest.fn();
     const { result, rerender } = renderHook(() => useFileDrop({ onFiles }));

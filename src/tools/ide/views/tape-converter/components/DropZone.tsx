@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback } from "react";
+import { FileDropZone } from "@/core/components/FileDropZone";
 import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
 import { ACCEPTED_EXTENSIONS } from "@/tools/ide/lib/tape-converter/constants";
 
@@ -8,37 +9,28 @@ export default function DropZone() {
   const loadFile = useTapeConverterStore((s) => s.loadFile);
   const reset = useTapeConverterStore((s) => s.reset);
   const inputFileName = useTapeConverterStore((s) => s.inputFileName);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [dragOver, setDragOver] = useState(false);
 
-  const handleFile = useCallback((file: File) => {
+  const handleFiles = useCallback((files: FileList) => {
     reset();
-    loadFile(file);
+    loadFile(files[0]!);
   }, [loadFile, reset]);
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setDragOver(false);
-    const file = e.dataTransfer.files[0];
-    if (file) handleFile(file);
-  }, [handleFile]);
-
-  const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) handleFile(file);
-    e.target.value = "";
-  }, [handleFile]);
+  const prompt = inputFileName
+    ? "Drop another file to replace, or click to browse"
+    : "Drop a tape file here, or click to browse";
+  const supported = `Supported: ${ACCEPTED_EXTENSIONS.split(",").join(" ")}`;
 
   return (
-    <div
-      className={`rounded-lg border-2 border-dashed p-8 text-center cursor-pointer transition-colors ${
-        dragOver ? "border-blue-400 bg-blue-400/5" : "border-retro-grid/50 hover:border-retro-grid"
-      }`}
-      style={{ background: dragOver ? undefined : "var(--surface-secondary)" }}
-      onClick={() => fileInputRef.current?.click()}
-      onDrop={handleDrop}
-      onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
-      onDragLeave={() => setDragOver(false)}
+    <FileDropZone
+      onFiles={handleFiles}
+      accept={ACCEPTED_EXTENSIONS}
+      ariaLabel={`${prompt}. ${supported}`}
+      className={(dragOver) =>
+        `rounded-lg border-2 border-dashed p-8 text-center cursor-pointer transition-colors ${
+          dragOver ? "border-blue-400 bg-blue-400/5" : "border-retro-grid/50 hover:border-retro-grid"
+        }`
+      }
+      style={(dragOver) => ({ background: dragOver ? undefined : "var(--surface-secondary)" })}
     >
       {/* Cassette icon */}
       <svg width="48" height="48" viewBox="0 0 48 48" className="mx-auto mb-3 opacity-40">
@@ -48,22 +40,8 @@ export default function DropZone() {
         <path d="M12 24 Q24 32 36 24" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.5" />
       </svg>
 
-      <p className="text-sm text-text-muted mb-1">
-        {inputFileName
-          ? "Drop another file to replace, or click to browse"
-          : "Drop a tape file here, or click to browse"}
-      </p>
-      <p className="text-xs text-text-muted">
-        Supported: {ACCEPTED_EXTENSIONS.split(",").join(" ")}
-      </p>
-
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept={ACCEPTED_EXTENSIONS}
-        className="hidden"
-        onChange={handleChange}
-      />
-    </div>
+      <p className="text-sm text-text-muted mb-1">{prompt}</p>
+      <p className="text-xs text-text-muted">{supported}</p>
+    </FileDropZone>
   );
 }

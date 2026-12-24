@@ -17,6 +17,12 @@ import { useCallback, useMemo, useState } from "react";
 export interface UseFileDropOptions {
   /** Called with the dropped files (never empty) */
   onFiles: (files: FileList) => void;
+  /**
+   * Called with every drop before its files are handed over, for a target
+   * that reads more than the files (a dropped folder) or may be busy.
+   * Returning false keeps the files from `onFiles`.
+   */
+  onDropEvent?: (event: React.DragEvent) => boolean | void;
 }
 
 export interface FileDropHandlers {
@@ -35,18 +41,19 @@ export interface UseFileDropResult {
 /**
  * Drag-and-drop file handling for a drop target element.
  */
-export function useFileDrop({ onFiles }: UseFileDropOptions): UseFileDropResult {
+export function useFileDrop({ onFiles, onDropEvent }: UseFileDropOptions): UseFileDropResult {
   const [isDragging, setIsDragging] = useState(false);
 
   const onDrop = useCallback(
     (e: React.DragEvent) => {
       e.preventDefault();
       setIsDragging(false);
+      if (onDropEvent?.(e) === false) return;
       if (e.dataTransfer.files.length > 0) {
         onFiles(e.dataTransfer.files);
       }
     },
-    [onFiles],
+    [onFiles, onDropEvent],
   );
 
   const onDragOver = useCallback((e: React.DragEvent) => {
