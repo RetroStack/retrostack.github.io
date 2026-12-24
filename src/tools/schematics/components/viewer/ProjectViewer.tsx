@@ -18,6 +18,7 @@ import { useUrlSync } from "@/tools/schematics/hooks/useUrlSync";
 import { ViewerStoreContext } from "@/tools/schematics/hooks/useViewer";
 import { useViewerAgentTools, type OpenedProject } from "@/tools/schematics/hooks/useViewerAgentTools";
 import { buildDeviceIndex } from "@/tools/schematics/lib/viewer/devices";
+import { SCHEMATICS_PATH } from "@/tools/schematics/lib/library/projectItems";
 import type { LoadedProject, ProjectReader } from "@/tools/schematics/lib/viewer/loadProject";
 import { projectTitle } from "@/tools/schematics/lib/viewer/summaries";
 import { readLink, type LinkContext } from "@/tools/schematics/lib/viewer/urlState";
@@ -73,7 +74,7 @@ export function ProjectViewer({ reader, name, identity, problem }: ProjectViewer
                 <>
                   <p>{problem}</p>
                   <p className="mt-3">
-                    <Link href="/tools/schematics" className="text-retro-cyan hover:underline">
+                    <Link href={SCHEMATICS_PATH} className="text-retro-cyan hover:underline">
                       Back to the projects
                     </Link>
                   </p>

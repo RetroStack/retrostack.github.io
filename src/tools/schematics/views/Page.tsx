@@ -15,11 +15,10 @@ import { ProjectFilters } from "@/tools/schematics/components/library/ProjectFil
 import { ProjectGrid } from "@/tools/schematics/components/library/ProjectGrid";
 import { useProjectLibrary } from "@/tools/schematics/hooks/useProjectLibrary";
 import { createEmptyProjectFilters, filterAndSortProjects, hasActiveProjectFilters, type ProjectFilterState, type ProjectSortField, PROJECT_SORT_OPTIONS } from "@/tools/schematics/lib/library/filters";
-import type { ProjectListItem } from "@/tools/schematics/lib/library/projectItems";
+import { SCHEMATICS_IMPORT_PATH, type ProjectListItem } from "@/tools/schematics/lib/library/projectItems";
 import { SCHEMATICS_STORAGE_KEY_PAGE_SIZE, SCHEMATICS_STORAGE_KEY_SORT_DIRECTION, SCHEMATICS_STORAGE_KEY_SORT_FIELD } from "@/tools/schematics/lib/storage/keys";
 import { useLibraryAgentTools } from "@/tools/schematics/views/useLibraryAgentTools";
 
-const IMPORT_PATH = "/tools/schematics/import/";
 
 /** Alphabetical: the library is a shelf of designs, not a list of work in progress. */
 const DEFAULT_SORT_FIELD: ProjectSortField = "name";
@@ -108,7 +107,7 @@ export function Page() {
     <LibraryPageLayout
       title="KiCad Viewer"
       description="Schematics and boards side by side, read-only. Click any pin, wire, pad or track to follow its net across both."
-      importButton={{ href: IMPORT_PATH }}
+      importButton={{ href: SCHEMATICS_IMPORT_PATH }}
       importTooltip="Import a KiCad project from a zip or a folder"
       renderFilters={() => (
         <ProjectFilters
@@ -157,7 +156,7 @@ export function Page() {
               onRename={itemActions.handleRename}
               onDelete={itemActions.handleDelete}
               onTogglePinned={itemActions.handleTogglePinned}
-              onImport={() => router.push(IMPORT_PATH)}
+              onImport={() => router.push(SCHEMATICS_IMPORT_PATH)}
             />
           )}
         </>

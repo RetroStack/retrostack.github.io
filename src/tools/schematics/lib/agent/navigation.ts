@@ -5,8 +5,9 @@
  */
 
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
+import { SCHEMATICS_IMPORT_PATH, SCHEMATICS_PATH } from "@/tools/schematics/lib/library/projectItems";
 
-const PAGES = { library: "/tools/schematics/", import: "/tools/schematics/import/" } as const;
+const PAGES = { library: `${SCHEMATICS_PATH}/`, import: SCHEMATICS_IMPORT_PATH } as const;
 
 /** The binding every KiCad page gives `kicad_go_to`: it returns where it is going, then goes. */
 export function kicadGoToBinding(push: (href: string) => void) {

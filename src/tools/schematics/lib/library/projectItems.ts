@@ -1,8 +1,20 @@
+import { openHrefFor } from "@/core/vfs/lib/fileTypes";
 import { stripExtension } from "@/core/vfs/lib/path";
 import type { VfsNode } from "@/core/vfs/lib/types";
 import type { LibraryItemBase } from "@/core/library/lib/types";
-import type { BundleSource, ProjectIndexEntry, ProjectIndexFile } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
-import { entryFromFacets, PROJECT_EXTENSION, PROJECTS_FOLDER } from "@/tools/schematics/lib/storage/projectFiles";
+import { entryHasBoard, projectDisplayTitle, type BundleSource, type ProjectIndexEntry, type ProjectIndexFile } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
+import { sourceLink } from "@/tools/schematics/lib/sourceLink";
+import { entryFromFacets, PROJECT_EXTENSION, PROJECT_TYPE_ID, PROJECTS_FOLDER } from "@/tools/schematics/lib/storage/projectFiles";
+
+/** The KiCad Viewer's library page. A link to a page below it ends in a slash, as the static export serves it. */
+export const SCHEMATICS_PATH = "/tools/schematics";
+
+export const SCHEMATICS_IMPORT_PATH = `${SCHEMATICS_PATH}/import/`;
+
+/** Where a hosted project opens: at its own address. */
+export function hostedProjectHref(projectId: string): string {
+  return `${SCHEMATICS_PATH}/${projectId}/`;
+}
 
 /** One project in the library: a .kicad.json file, described by what it holds. */
 export interface ProjectListItem extends LibraryItemBase {
@@ -24,7 +36,40 @@ export interface ProjectListItem extends LibraryItemBase {
 
 /** Where an imported project opens: by its file, as Files opens it. */
 export function importedProjectHref(fileId: string): string {
-  return `/tools/schematics/view/?file=${encodeURIComponent(fileId)}`;
+  // The project file type has a route that opens it, so Files always has an address; the library stands in for the type's sake.
+  return openHrefFor({ id: fileId, typeId: PROJECT_TYPE_ID }) ?? `${SCHEMATICS_PATH}/`;
+}
+
+/** A hosted project by its id. */
+export function findHostedProject(index: ProjectIndexFile, projectId: string): ProjectIndexEntry | undefined {
+  return index.projects.find((project) => project.id === projectId);
+}
+
+/** What a page outside the viewer shows of a hosted project. */
+export interface HostedProjectSummary {
+  id: string;
+  title: string;
+  revision?: string;
+  /** Its size, as the library's card gives it. */
+  statsLine: string;
+  /** Where it was imported from. */
+  source: { label: string; href?: string };
+}
+
+/** The hosted projects by id, each as a page outside the viewer lists it. */
+export function hostedProjectSummaries(index: ProjectIndexFile): Map<string, HostedProjectSummary> {
+  return new Map(
+    index.projects.map((project) => [
+      project.id,
+      {
+        id: project.id,
+        title: projectDisplayTitle(project),
+        ...(project.revision && { revision: project.revision }),
+        statsLine: projectStatsLine({ stats: project.stats, hasBoard: entryHasBoard(project) }) ?? "",
+        source: sourceLink(project.source),
+      },
+    ]),
+  );
 }
 
 /** A card for one project file, described by `entry` when it is known. */
@@ -47,8 +92,8 @@ function itemFor(node: VfsNode, entry: ProjectIndexEntry | undefined): ProjectLi
     ...(entry?.title && { title: entry.title }),
     ...(entry?.revision && { revision: entry.revision }),
     ...(entry && { source: entry.source, stats: entry.stats }),
-    hasBoard: (entry?.stats.footprints ?? 0) > 0,
-    href: builtIn ? `/tools/schematics/${projectId}/` : importedProjectHref(node.id),
+    hasBoard: entryHasBoard(entry),
+    href: builtIn ? hostedProjectHref(projectId) : importedProjectHref(node.id),
   };
 }
 

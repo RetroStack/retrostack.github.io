@@ -98,6 +98,16 @@ export interface ProjectIndexEntry {
   stats: Record<string, number>;
 }
 
+/** What a project is called: its title block's title, or the KiCad project's name where it has none. */
+export function projectDisplayTitle(entry: Pick<ProjectIndexEntry, "title" | "name">): string {
+  return entry.title || entry.name;
+}
+
+/** Whether a project came with a board: its import counted footprints. */
+export function entryHasBoard(entry: Pick<ProjectIndexEntry, "stats"> | undefined): boolean {
+  return (entry?.stats.footprints ?? 0) > 0;
+}
+
 /** `public/data/schematics/index.json`: the imported projects, by id. */
 export interface ProjectIndexFile extends Header<"index"> {
   projects: ProjectIndexEntry[];

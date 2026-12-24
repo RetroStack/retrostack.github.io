@@ -1,3 +1,4 @@
+import { hostedProjectHref } from "@/tools/schematics/lib/library/projectItems";
 import { MARK_STATES, markParams, parseRefList, type MarkState } from "@/tools/schematics/lib/viewer/partMarks";
 
 /**
@@ -48,7 +49,7 @@ export function boardHref(board: HarnessBoard, marks: ReadonlyMap<string, MarkSt
   const params = new URLSearchParams();
   for (const value of markParams(marks)) params.append("mark", value);
   params.set("panes", "board");
-  return `/tools/schematics/${board.projectId}/?${params.toString()}`;
+  return `${hostedProjectHref(board.projectId)}?${params.toString()}`;
 }
 
 /** Where a harness link leads: the user guide, a board with its parts marked, or why it cannot be read. */

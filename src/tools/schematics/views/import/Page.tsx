@@ -8,7 +8,7 @@ import { UploadIcon } from "@/core/components/icons/FileIcons";
 import { useToast } from "@/core/components/toast/useToast";
 import { PageLayout } from "@/layout/PageLayout";
 import { reportLines } from "@/tools/schematics/lib/import/reportSummary";
-import { importedProjectHref as openHref } from "@/tools/schematics/lib/library/projectItems";
+import { hostedProjectHref, importedProjectHref as openHref, SCHEMATICS_PATH } from "@/tools/schematics/lib/library/projectItems";
 import { PROJECTS_FOLDER } from "@/tools/schematics/lib/storage/projectFiles";
 import { useImportAgentTools } from "@/tools/schematics/views/import/useImportAgentTools";
 import { storageUnavailableMessage, useProjectImport, type UseProjectImportOptions } from "@/tools/schematics/views/import/useProjectImport";
@@ -59,7 +59,7 @@ export function Page(options: Omit<UseProjectImportOptions, "onImported"> = {}) 
   };
 
   return (
-    <PageLayout title="Import KiCad Project" titleColor="amber" description="Bring in a KiCad project from a .zip, a folder, or a .kicad.json saved from the viewer" backUrl="/tools/schematics" backText="Back to Projects">
+    <PageLayout title="Import KiCad Project" titleColor="amber" description="Bring in a KiCad project from a .zip, a folder, or a .kicad.json saved from the viewer" backUrl={SCHEMATICS_PATH} backText="Back to Projects">
       <div className="flex max-w-xl flex-col gap-4">
         <section
           aria-label="Choose a project"
@@ -157,7 +157,7 @@ export function Page(options: Omit<UseProjectImportOptions, "onImported"> = {}) 
         {state.step === "linked" && (
           <p role="status" className="rounded border border-retro-cyan/40 bg-retro-cyan/10 px-4 py-3 text-sm text-text-secondary">
             This file links to a project the site hosts, which the library already lists.{" "}
-            <Link href={`/tools/schematics/${state.projectId}/`} className="text-retro-cyan hover:underline">
+            <Link href={hostedProjectHref(state.projectId)} className="text-retro-cyan hover:underline">
               Open it
             </Link>
           </p>

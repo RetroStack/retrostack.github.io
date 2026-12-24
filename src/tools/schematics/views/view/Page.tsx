@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useFileSystem } from "@/core/vfs/hooks/useFileSystem";
 import { stripExtension } from "@/core/vfs/lib/path";
 import { ProjectViewer } from "@/tools/schematics/components/viewer/ProjectViewer";
+import { hostedProjectHref } from "@/tools/schematics/lib/library/projectItems";
 import { readerForDocument } from "@/tools/schematics/lib/storage/projectDocument";
 import { PROJECT_EXTENSION, readProjectFile } from "@/tools/schematics/lib/storage/projectFiles";
 import type { ProjectReader } from "@/tools/schematics/lib/viewer/loadProject";
@@ -17,7 +18,7 @@ function hostedAddress(projectId: string, search: string): string {
   const params = new URLSearchParams(search);
   params.delete("file");
   const query = params.toString();
-  return `/tools/schematics/${projectId}/${query ? `?${query}` : ""}`;
+  return `${hostedProjectHref(projectId)}${query ? `?${query}` : ""}`;
 }
 
 /**

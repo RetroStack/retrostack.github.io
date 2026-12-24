@@ -3267,6 +3267,13 @@ Landed early, as the part needed before Phase 2:
   and tools it features moved from the app-wide constants to
   `src/home/lib/featured.ts`, and the TRS-80 card takes its address
   from the systems list.
+- The KiCad Viewer's addresses are built in one place
+  (`SCHEMATICS_PATH`, `SCHEMATICS_IMPORT_PATH`, `hostedProjectHref`,
+  and `importedProjectHref` over Files' own rule), where thirteen
+  sites had spelled them out. The viewer's project route and the
+  TRS-80 page's route no longer hold the lookup, the title fallback
+  and the size line: `findHostedProject`, `hostedProjectSummaries`,
+  `projectDisplayTitle` and `entryHasBoard` do.
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.

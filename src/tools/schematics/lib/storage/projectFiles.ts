@@ -3,7 +3,7 @@ import { isVfsError } from "@/core/vfs/lib/errors";
 import { defaultFolderFor } from "@/core/vfs/lib/fileTypes";
 import { freeFileName, joinPath, toValidName } from "@/core/vfs/lib/path";
 import type { VfsFacets, VfsNode } from "@/core/vfs/lib/types";
-import type { ProjectIndexEntry, ProjectIndexFile } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
+import { projectDisplayTitle, type ProjectIndexEntry, type ProjectIndexFile } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
 import type { ProjectBundle } from "@/tools/schematics/lib/kicad/bundle/buildBundle";
 import { checkProjectDocument, embeddedProjectDocument, hostedProjectDocument, type ProjectDocument } from "@/tools/schematics/lib/storage/projectDocument";
 
@@ -18,7 +18,7 @@ const HOSTED_PROJECT_VERSION = 1;
 
 /** Characters a file name cannot hold: the separators and control characters. */
 export function projectFileName(entry: Pick<ProjectIndexEntry, "title" | "name">): string {
-  return `${toValidName(entry.title || entry.name, "KiCad project")}.${PROJECT_EXTENSION}`;
+  return `${toValidName(projectDisplayTitle(entry), "KiCad project")}.${PROJECT_EXTENSION}`;
 }
 
 const LISTED_STATS = ["sheets", "parts", "nets", "footprints"] as const;

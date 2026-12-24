@@ -6,8 +6,11 @@ import {
   checkBundleFile,
   crossRefFromFile,
   crossRefToFile,
+  entryHasBoard,
   netlistFromFile,
   netlistToFile,
+  projectDisplayTitle,
+  type ProjectIndexEntry,
   SCHEMATIC_PRECISION,
   shareLibSymbols,
   sheetFromFile,
@@ -74,5 +77,29 @@ describe("bundle round trips", () => {
   it("restores the cross-reference", () => {
     const crossRef = { pads: new Map([["R1:1", 3], ["R1:2", -1]]), schToPcb: [[3], [0, 4]], pcbToSch: [[], [], [], [0], [1]], issues: [{ kind: "split" as const, sch: 1, pcb: [0, 4] }] };
     expect(crossRefFromFile(checkBundleFile(throughText(crossRefToFile(crossRef)), "crossref"))).toEqual(crossRef);
+  });
+});
+
+describe("what an index entry says of its project", () => {
+  const titled: ProjectIndexEntry = {
+    id: "trs80-model-i-g-e1",
+    name: "TRS-80_Model_I_G_E1",
+    title: "TRS-80 Model I Rev G",
+    source: { kind: "directory", name: "KiCAD" },
+    stats: { sheets: 21, parts: 230, nets: 373, footprints: 230 },
+  };
+  const untitled: ProjectIndexEntry = { id: "mini", name: "mini", source: { kind: "directory", name: "mini" }, stats: { sheets: 1, parts: 2, nets: 3 } };
+
+  it("is called by its title block's title, and by the KiCad project's name where there is none or it is empty", () => {
+    expect(projectDisplayTitle(titled)).toBe("TRS-80 Model I Rev G");
+    expect(projectDisplayTitle(untitled)).toBe("mini");
+    expect(projectDisplayTitle({ ...titled, title: "" })).toBe("TRS-80_Model_I_G_E1");
+  });
+
+  it("has a board when the import counted footprints", () => {
+    expect(entryHasBoard(titled)).toBe(true);
+    expect(entryHasBoard(untitled)).toBe(false);
+    expect(entryHasBoard({ ...titled, stats: { ...titled.stats, footprints: 0 } })).toBe(false);
+    expect(entryHasBoard(undefined)).toBe(false);
   });
 });

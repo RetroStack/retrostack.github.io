@@ -1,7 +1,17 @@
 import type { VfsNode } from "@/core/vfs/lib/types";
 import type { ProjectIndexEntry, ProjectIndexFile } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
-import { projectItems, projectStatsLine } from "@/tools/schematics/lib/library/projectItems";
-import { importFacets } from "@/tools/schematics/lib/storage/projectFiles";
+import { openHrefFor } from "@/core/vfs/lib/fileTypes";
+import {
+  findHostedProject,
+  hostedProjectHref,
+  hostedProjectSummaries,
+  importedProjectHref,
+  projectItems,
+  projectStatsLine,
+  SCHEMATICS_IMPORT_PATH,
+  SCHEMATICS_PATH,
+} from "@/tools/schematics/lib/library/projectItems";
+import { importFacets, PROJECT_TYPE_ID } from "@/tools/schematics/lib/storage/projectFiles";
 
 const REV_G: ProjectIndexEntry = {
   id: "trs80-model-i-g-e1",
@@ -76,5 +86,59 @@ describe("projectStatsLine", () => {
 
   it("says nothing while the counts are unknown", () => {
     expect(projectStatsLine({ stats: undefined, hasBoard: false })).toBeUndefined();
+  });
+});
+
+describe("where the viewer's pages are", () => {
+  it("spells the library and the import page as the site serves them", () => {
+    expect(SCHEMATICS_PATH).toBe("/tools/schematics");
+    expect(SCHEMATICS_IMPORT_PATH).toBe("/tools/schematics/import/");
+  });
+
+  it("opens a hosted project at its own address, with the trailing slash the static export serves", () => {
+    expect(hostedProjectHref("trs80-model-i-g-e1")).toBe("/tools/schematics/trs80-model-i-g-e1/");
+  });
+
+  it("opens an imported project by its file, as Files does", () => {
+    expect(importedProjectHref("node-7")).toBe("/tools/schematics/view/?file=node-7");
+    expect(importedProjectHref("a b/c")).toBe("/tools/schematics/view/?file=a%20b%2Fc");
+    expect(importedProjectHref("node-7")).toBe(openHrefFor({ id: "node-7", typeId: PROJECT_TYPE_ID }));
+  });
+});
+
+describe("the hosted projects, for a page that lists them", () => {
+  const titled: ProjectIndexEntry = {
+    id: "trs80-model-i-g-e1",
+    name: "TRS-80_Model_I_G_E1",
+    title: "TRS-80 Model I Rev G",
+    revision: "G",
+    source: { kind: "git", repository: "RetroStack/TRS-80-Model-I-G-E1", commit: "4f668f433abf0a06fecc2df054064d2e61a5aa2a", path: "KiCAD" },
+    stats: { sheets: 21, parts: 230, nets: 373, footprints: 230 },
+  };
+  const untitled: ProjectIndexEntry = { id: "mini", name: "mini", source: { kind: "directory", name: "mini" }, stats: { sheets: 1, parts: 2, nets: 3 } };
+  const hosted: ProjectIndexFile = { formatVersion: 1, kind: "index", projects: [untitled, titled] };
+
+  it("finds a hosted project by its id, and nothing for an id the index does not list", () => {
+    expect(findHostedProject(hosted, "mini")).toBe(untitled);
+    expect(findHostedProject(hosted, "trs80-model-i-g-e1")).toBe(titled);
+    expect(findHostedProject(hosted, "MINI")).toBeUndefined();
+  });
+
+  it("summarises each hosted project for a page outside the viewer: title, revision, size and source", () => {
+    const summaries = hostedProjectSummaries(hosted);
+
+    expect([...summaries.keys()]).toEqual(["mini", "trs80-model-i-g-e1"]);
+    expect(summaries.get("trs80-model-i-g-e1")).toEqual({
+      id: "trs80-model-i-g-e1",
+      title: "TRS-80 Model I Rev G",
+      revision: "G",
+      statsLine: "21 sheets · 230 parts · 373 nets · 230 footprints",
+      source: {
+        label: "RetroStack/TRS-80-Model-I-G-E1 @ 4f668f4",
+        href: "https://github.com/RetroStack/TRS-80-Model-I-G-E1/tree/4f668f433abf0a06fecc2df054064d2e61a5aa2a/KiCAD",
+      },
+    });
+    // No revision key at all for a project without one, and no footprints in the line of one without a board.
+    expect(summaries.get("mini")).toEqual({ id: "mini", title: "mini", statsLine: "1 sheet · 2 parts · 3 nets", source: { label: "mini" } });
   });
 });
