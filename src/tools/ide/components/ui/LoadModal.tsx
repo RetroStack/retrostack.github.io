@@ -40,7 +40,16 @@ export default function LoadModal({ onLoad, onClose }: LoadModalProps) {
           {sources.map((name) => (
             <div
               key={name}
+              role="button"
+              tabIndex={0}
+              aria-label={`Load "${name}"`}
               onClick={() => onLoad(name)}
+              onKeyDown={(e) => {
+                // The row's own key only: its delete button has Enter and Space for itself.
+                if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+                e.preventDefault();
+                onLoad(name);
+              }}
               className="flex items-center justify-between px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded-md cursor-pointer text-sm hover:bg-retro-grid/30"
             >
               <span>{name}</span>

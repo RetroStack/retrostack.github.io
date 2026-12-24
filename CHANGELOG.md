@@ -2827,3 +2827,8 @@ Landed early, as the part needed before Phase 2:
   pressed on a width it wrote at the width being left. The dialog is
   announced as one, opens with its first field ready to type in, and
   keeps Tab inside it.
+- Assembly IDE dialogs (Load, Examples, Settings, the name prompt):
+  Tab stays inside the dialog, and the focus goes back to what opened
+  it. A saved source and an example can be reached with Tab and
+  chosen with Enter or Space; both lists answered only a click. An
+  example's first lines show while the keyboard is on it.

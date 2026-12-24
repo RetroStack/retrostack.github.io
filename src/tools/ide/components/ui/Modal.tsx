@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
+import { useFocusTrap } from "@/core/hooks/useFocusTrap";
 
 interface ModalProps {
   onClose: () => void;
@@ -18,16 +19,26 @@ export default function Modal({ onClose, children, title, maxWidth = 400 }: Moda
     return () => document.removeEventListener("keydown", handler);
   }, [onClose]);
 
+  // Tab stays inside, and the focus goes back to what opened the dialog. Where the focus
+  // starts is left to the dialog's content: the one-line prompt puts it in its field.
+  const panelRef = useFocusTrap<HTMLDivElement>({ isActive: true, autoFocus: false });
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (panel && !panel.contains(document.activeElement)) panel.focus();
+  }, [panelRef]);
+
   return (
     <div
       className="fixed inset-0 bg-black/70 flex items-center justify-center z-[1000]"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="bg-retro-navy/50 border border-retro-grid/50 rounded-lg p-6 text-text-primary max-h-[80vh] overflow-y-auto"
+        tabIndex={-1}
+        className="bg-retro-navy/50 border border-retro-grid/50 rounded-lg p-6 text-text-primary max-h-[80vh] overflow-y-auto outline-none"
         style={{ maxWidth, width: "90%" }}
       >
         {title && (

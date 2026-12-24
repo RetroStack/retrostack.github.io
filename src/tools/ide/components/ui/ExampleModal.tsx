@@ -23,7 +23,17 @@ export default function ExampleModal({ examples, machineName, onSelect, onClose 
           {examples.map((ex, i) => (
             <div
               key={i}
+              role="button"
+              tabIndex={0}
               onClick={() => onSelect(Array.isArray(ex.source) ? ex.source.join("\n") : ex.source)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" && e.key !== " ") return;
+                e.preventDefault();
+                onSelect(Array.isArray(ex.source) ? ex.source.join("\n") : ex.source);
+              }}
+              // The preview follows the keyboard as it follows the mouse.
+              onFocus={() => setPreviewIdx(i)}
+              onBlur={() => setPreviewIdx(null)}
               className={`px-3.5 py-2.5 border border-retro-grid/50 rounded-md cursor-pointer ${
                 previewIdx === i ? "bg-retro-grid/30" : "bg-retro-dark hover:bg-retro-grid/30"
               }`}
