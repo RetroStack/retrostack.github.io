@@ -19,7 +19,7 @@ import { useCopyFeedback } from "@/core/hooks/useCopyFeedback";
 import type { ByteSelection, DisplaySettings, DataInspectorValues } from "@/tools/binary-editor/lib/types";
 import { formatOffset } from "@/tools/binary-editor/lib/utils/formatting";
 import { useDataInspector, getDataTypesForEndian } from "@/tools/binary-editor/hooks/useDataInspector";
-import { ChevronDownIcon } from "@/core/components/icons/UIIcons";
+import { ChevronDownIcon } from "@/core/components/icons/NavigationIcons";
 import { CopyIcon } from "@/core/components/icons/ActionIcons";
 import { CheckmarkStrokeIcon, WarningIcon } from "@/core/components/icons/StatusIcons";
 

@@ -11,7 +11,12 @@
 import { useCallback, useMemo } from "react";
 import { steppedRegionIndex, type DiffResult, type DiffRegion } from "@/tools/binary-editor/lib/diff/compare";
 import { formatOffsetHex } from "@/tools/binary-editor/lib/utils/conversion";
-import { FirstPageIcon, LastPageIcon, ChevronLeftIcon, ChevronRightIcon } from "@/core/components/icons/UIIcons";
+import {
+  FirstPageIcon,
+  LastPageIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+} from "@/core/components/icons/NavigationIcons";
 
 /**
  * Props for DiffNavigator

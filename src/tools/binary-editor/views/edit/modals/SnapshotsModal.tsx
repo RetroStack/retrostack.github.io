@@ -18,9 +18,8 @@ import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/core/components
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
 import { Button } from "@/core/components/Button";
 import type { BinarySnapshot } from "@/tools/binary-editor/lib/storage/snapshots";
-import { CameraIcon, SpinnerIcon, CloseIcon, EditIcon } from "@/core/components/icons/UIIcons";
-import { CheckmarkStrokeIcon } from "@/core/components/icons/StatusIcons";
-import { DeleteIcon } from "@/core/components/icons/ActionIcons";
+import { CheckmarkStrokeIcon, SpinnerIcon } from "@/core/components/icons/StatusIcons";
+import { DeleteIcon, CameraIcon, CloseIcon, EditIcon } from "@/core/components/icons/ActionIcons";
 import { formatFileSize, formatRelativeTime } from "@/core/lib/utils/formatting";
 import { isImeComposing } from "@/core/lib/utils/composition";
 

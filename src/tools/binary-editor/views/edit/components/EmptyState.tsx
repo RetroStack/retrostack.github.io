@@ -11,7 +11,7 @@
 "use client";
 
 import { Button } from "@/core/components/Button";
-import { ChipIcon } from "@/core/components/icons/UIIcons";
+import { ChipIcon } from "@/core/components/icons/TechIcons";
 
 // =============================================================================
 // Sub-components

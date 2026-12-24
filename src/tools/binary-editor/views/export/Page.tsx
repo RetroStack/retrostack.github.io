@@ -40,15 +40,10 @@ import {
 import { formatFileSize } from "@/core/lib/utils/formatting";
 import { parseOffset } from "@/tools/binary-editor/lib/utils/conversion";
 import { FileWithLinesIcon } from "@/core/components/icons/FileIcons";
-import {
-  TerminalIcon,
-  MicrochipIcon,
-  CodeIcon,
-  ListViewIcon,
-  SpinnerIcon,
-} from "@/core/components/icons/UIIcons";
+import { TerminalIcon, MicrochipIcon, CodeIcon } from "@/core/components/icons/TechIcons";
+import { ListViewIcon } from "@/core/components/icons/ViewIcons";
 import { CopyIcon } from "@/core/components/icons/ActionIcons";
-import { ErrorIcon, CheckmarkStrokeIcon } from "@/core/components/icons/StatusIcons";
+import { ErrorIcon, CheckmarkStrokeIcon, SpinnerIcon } from "@/core/components/icons/StatusIcons";
 import { useExportAgentTools } from "@/tools/binary-editor/views/export/useExportAgentTools";
 import { TextInput } from "@/core/components/TextInput";
 import { copyText } from "@/core/lib/clipboard";

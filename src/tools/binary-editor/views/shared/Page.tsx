@@ -31,11 +31,11 @@ import { indexedDBDocumentStorage } from "@/tools/binary-editor/lib/storage/docu
 import { downloadExport } from "@/tools/binary-editor/lib/export/formats";
 import { hexDumpLines, sharedChecksum, sharedDocument } from "@/tools/binary-editor/lib/library/newDocuments";
 import { useToast } from "@/core/components/toast/useToast";
-import { ChevronLeftIcon, SpinnerIcon } from "@/core/components/icons/UIIcons";
+import { ChevronLeftIcon } from "@/core/components/icons/NavigationIcons";
 import { DownloadIcon } from "@/core/components/icons/ActionIcons";
 import { TrayDownloadIcon } from "@/core/components/icons/FileIcons";
 import { FileIcon } from "@/core/components/icons/FileIcons";
-import { ErrorIcon } from "@/core/components/icons/StatusIcons";
+import { ErrorIcon, SpinnerIcon } from "@/core/components/icons/StatusIcons";
 import { useSharedAgentTools } from "@/tools/binary-editor/views/shared/useSharedAgentTools";
 import { errorMessage } from "@/core/lib/errors";
 import { useShareFragment } from "@/core/hooks/useShareFragment";

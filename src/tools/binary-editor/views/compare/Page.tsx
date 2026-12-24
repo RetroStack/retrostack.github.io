@@ -25,7 +25,7 @@ import {
 import { formatFileSize } from "@/core/lib/utils/formatting";
 import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
 import { useToast } from "@/core/components/toast/useToast";
-import { CloseIcon } from "@/core/components/icons/UIIcons";
+import { CloseIcon } from "@/core/components/icons/ActionIcons";
 import { UploadIcon, SwapIcon } from "@/core/components/icons/FileIcons";
 import { FileDropZone } from "@/core/components/FileDropZone";
 import { useCompareAgentTools } from "@/tools/binary-editor/views/compare/useCompareAgentTools";

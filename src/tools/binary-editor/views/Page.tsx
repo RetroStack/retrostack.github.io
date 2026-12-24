@@ -41,9 +41,9 @@ import {
   editHref,
 } from "@/tools/binary-editor/lib/library/documentActions";
 import { MetadataEditModal } from "@/tools/binary-editor/components/modals/MetadataEditModal";
-import { ChipIcon } from "@/core/components/icons/UIIcons";
+import { PlusIcon } from "@/core/components/icons/ActionIcons";
+import { ChipIcon } from "@/core/components/icons/TechIcons";
 import { UploadFileIcon } from "@/core/components/icons/FileIcons";
-import { PlusIcon } from "@/core/components/icons/UIIcons";
 import { LibraryPageLayout } from "@/core/library/layout/LibraryPageLayout";
 import { useLibraryPageState } from "@/core/library/hooks/useLibraryPageState";
 import { useLibraryItemActions } from "@/core/library/hooks/useLibraryItemActions";

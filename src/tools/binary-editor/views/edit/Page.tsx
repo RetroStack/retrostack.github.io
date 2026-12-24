@@ -53,7 +53,7 @@ import { useKeyboardShortcuts } from "@/tools/binary-editor/hooks/useKeyboardSho
 import type { BinaryEditorModal } from "@/tools/binary-editor/lib/modals";
 import { AUTO_SAVE_INTERVAL } from "@/tools/binary-editor/lib/storage/keys";
 import { useEditAgentTools } from "@/tools/binary-editor/views/edit/useEditAgentTools";
-import { SpinnerIcon } from "@/core/components/icons/UIIcons";
+import { SpinnerIcon } from "@/core/components/icons/StatusIcons";
 import { formatCount } from "@/core/lib/utils/formatting";
 import { BINARY_EDITOR_PATH, editHref } from "@/tools/binary-editor/lib/library/documentActions";
 

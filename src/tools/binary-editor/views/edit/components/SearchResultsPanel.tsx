@@ -11,7 +11,8 @@
 import { useCallback, useRef, useEffect } from "react";
 import type { SearchResults, SearchMatch } from "@/tools/binary-editor/lib/types";
 import { formatOffsetHex } from "@/tools/binary-editor/lib/utils/conversion";
-import { ChevronDownIcon, ChevronUpIcon, CloseIcon } from "@/core/components/icons/UIIcons";
+import { CloseIcon } from "@/core/components/icons/ActionIcons";
+import { ChevronDownIcon, ChevronUpIcon } from "@/core/components/icons/NavigationIcons";
 
 /**
  * Props for SearchResultsPanel

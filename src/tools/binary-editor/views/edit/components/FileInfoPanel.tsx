@@ -12,7 +12,7 @@ import { useCallback } from "react";
 import { useCopyFeedback } from "@/core/hooks/useCopyFeedback";
 import type { BinaryDocument } from "@/tools/binary-editor/lib/types";
 import { useChecksum } from "@/tools/binary-editor/hooks/useChecksum";
-import { ChevronDownIcon } from "@/core/components/icons/UIIcons";
+import { ChevronDownIcon } from "@/core/components/icons/NavigationIcons";
 import { CopyIcon } from "@/core/components/icons/ActionIcons";
 import { CheckmarkStrokeIcon, WarningIcon } from "@/core/components/icons/StatusIcons";
 import { formatTimestamp, formatFileSize } from "@/core/lib/utils/formatting";

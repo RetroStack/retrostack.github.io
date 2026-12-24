@@ -22,7 +22,9 @@ import { formatOffsetHex } from "@/tools/binary-editor/lib/utils/conversion";
 import { formatFileSize } from "@/core/lib/utils/formatting";
 import { SESSION_TRANSFER_LIMIT } from "@/tools/binary-editor/lib/storage/keys";
 import { useToast } from "@/core/components/toast/useToast";
-import { SearchIcon, SpinnerIcon, ExternalLinkIcon } from "@/core/components/icons/UIIcons";
+import { ExternalLinkIcon } from "@/core/components/icons/NavigationIcons";
+import { SpinnerIcon } from "@/core/components/icons/StatusIcons";
+import { SearchIcon } from "@/core/components/icons/ViewIcons";
 
 /**
  * Props for CharacterRomPanel
