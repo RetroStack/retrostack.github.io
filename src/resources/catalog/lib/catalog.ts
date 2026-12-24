@@ -8,12 +8,12 @@
  * @module resources/catalog/lib/catalog
  */
 
-import { LOGIC_COMPONENTS } from "./data/logic";
-import { ROM_COMPONENTS } from "./data/rom";
-import { SRAM_COMPONENTS } from "./data/sram";
-import { DRAM_COMPONENTS } from "./data/dram";
-import { CPU_COMPONENTS } from "./data/cpu";
-import { SUPPORT_COMPONENTS } from "./data/support";
+import { LOGIC_COMPONENTS } from "@/resources/catalog/lib/data/logic";
+import { ROM_COMPONENTS } from "@/resources/catalog/lib/data/rom";
+import { SRAM_COMPONENTS } from "@/resources/catalog/lib/data/sram";
+import { DRAM_COMPONENTS } from "@/resources/catalog/lib/data/dram";
+import { CPU_COMPONENTS } from "@/resources/catalog/lib/data/cpu";
+import { SUPPORT_COMPONENTS } from "@/resources/catalog/lib/data/support";
 import { buildReplacementIndex } from "./replacements";
 import type { ComponentEntry } from "./types";
 

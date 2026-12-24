@@ -175,6 +175,33 @@ const retrostack = {
         };
       },
     },
+    "no-nested-relative-imports": {
+      meta: {
+        type: "suggestion",
+        docs: { description: "Disallow ./folder/name import specifiers; ./name is for the same directory only" },
+        schema: [],
+      },
+      create(context) {
+        const report = (node, value) => {
+          if (typeof value === "string" && /^\.\/[^/]+\//.test(value)) {
+            context.report({
+              node,
+              message: "Import via the @/ alias - ./name is for the same directory, not for a folder below it.",
+            });
+          }
+        };
+        return {
+          ImportDeclaration: (n) => report(n.source, n.source.value),
+          ExportNamedDeclaration: (n) => n.source && report(n.source, n.source.value),
+          ExportAllDeclaration: (n) => report(n.source, n.source.value),
+          ImportExpression: (n) => n.source.type === "Literal" && report(n.source, n.source.value),
+          TSImportType: (n) => {
+            const lit = n.argument?.literal ?? n.argument;
+            if (lit?.type === "Literal") report(lit, lit.value);
+          },
+        };
+      },
+    },
     "no-model-context": {
       meta: {
         type: "problem",
@@ -388,6 +415,15 @@ const layering = [
     ignores: ["src/**/__tests__/**"],
     plugins: { retrostack },
     rules: { "retrostack/no-parent-imports": "error" },
+  },
+  {
+    // `./name` is allowed within one directory; `./folder/name` reaches below
+    // it and is the same habit `../` is, in the other direction. The imported
+    // IDE keeps its own structure and is left out, as are co-located tests.
+    files: ["src/**/*.ts", "src/**/*.tsx"],
+    ignores: ["src/**/__tests__/**", "src/tools/ide/**"],
+    plugins: { retrostack },
+    rules: { "retrostack/no-nested-relative-imports": "warn" },
   },
   {
     // WebMCP is reached through one adapter, so no page can register a tool

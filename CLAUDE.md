@@ -274,6 +274,7 @@ The rules:
 ### Imports
 
 - Cross-directory imports use the `@/` path alias; same-directory imports may use `./name`
+- A folder below is another directory: `./folder/name` takes the alias too (lint warns via `retrostack/no-nested-relative-imports`; the imported IDE and co-located `__tests__/` files are exempt)
 - Never `../` - parent-relative paths break when folders move (lint warns via `retrostack/no-parent-imports`; co-located `__tests__/` files are exempt for their `../subject` import)
 - Import directly from source files - no barrel files (`index.ts`)
 

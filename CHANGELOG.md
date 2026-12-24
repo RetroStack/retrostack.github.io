@@ -3133,3 +3133,7 @@ Landed early, as the part needed before Phase 2:
 - The character editor's `lib/exports/` is `lib/export/`, the singular
   that sits beside `lib/import/` in the binary editor and Chiptune
   Studio. The 19 modules and their tests moved; nothing else changed.
+- The 18 imports outside the IDE that reached into a folder below
+  (`./steps/…`, `./views/…`, `./data/…`) use the `@/` alias, and a new
+  lint rule, `retrostack/no-nested-relative-imports`, warns on the
+  pattern.

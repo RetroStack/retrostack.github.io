@@ -22,8 +22,8 @@
 "use client";
 
 import { useState, useCallback, useEffect, useRef } from "react";
-import { Header } from "./views/Header";
-import { Footer } from "./views/Footer";
+import { Header } from "@/layout/views/Header";
+import { Footer } from "@/layout/views/Footer";
 import { ResponsiveToolbar, ToolbarItem } from "@/core/components/ResponsiveToolbar";
 import { BottomSheet } from "@/core/components/BottomSheet";
 import { useIsSmallScreen } from "@/core/hooks/useMediaQuery";

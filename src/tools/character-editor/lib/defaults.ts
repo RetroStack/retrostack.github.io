@@ -9,8 +9,8 @@
 
 import { SerializedCharacterSet } from "./types";
 import { binaryToBase64 } from "@/core/lib/rom/codec";
-import charsetData from "./data/builtinCharsets.json";
-import { getEnabledExternalSources, ExternalCharsetSource } from "./data/externalSources";
+import charsetData from "@/tools/character-editor/lib/data/builtinCharsets.json";
+import { getEnabledExternalSources, ExternalCharsetSource } from "@/tools/character-editor/lib/data/externalSources";
 
 /**
  * Source character set data format with full metadata

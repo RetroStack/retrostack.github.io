@@ -17,8 +17,8 @@
 "use client";
 
 import Link from "next/link";
-import { Header } from "./views/Header";
-import { Footer } from "./views/Footer";
+import { Header } from "@/layout/views/Header";
+import { Footer } from "@/layout/views/Footer";
 import { Container } from "@/core/components/Container";
 import { NeonText } from "@/core/components/NeonText";
 import { ChevronLeftIcon } from "@/core/components/icons/NavigationIcons";
