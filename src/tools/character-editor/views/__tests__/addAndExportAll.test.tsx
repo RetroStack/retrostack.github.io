@@ -29,7 +29,7 @@ import { createMockSerializedCharacterSet } from "@/tools/character-editor/lib/_
 import { Page as AddPage } from "../add/Page";
 import { Page as ExportAllPage } from "../export-all/Page";
 import { downloads, navigation, toasts } from "@/core/lib/__tests__/moduleMocks";
-import { deserializeCharacterSet } from "@/tools/character-editor/lib/import/binary";
+import { deserializeCharacterSet } from "@/core/lib/rom/codec";
 import { libraryOpened, libraryStorage, resetLibraryStorage } from "@/tools/character-editor/lib/__tests__/libraryStorage";
 const { push } = navigation;
 

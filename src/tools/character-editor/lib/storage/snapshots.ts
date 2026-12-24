@@ -6,7 +6,7 @@
  */
 
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
-import { serializeCharacterRom, binaryToBase64, base64ToBinary, parseCharacterRom } from "@/tools/character-editor/lib/import/binary";
+import { serializeCharacterRom, binaryToBase64, base64ToBinary, parseCharacterRom } from "@/core/lib/rom/codec";
 import { getSharedDatabase } from "./storage";
 import { CHARACTER_EDITOR_SNAPSHOTS_STORE } from "./keys";
 import type { Snapshot, ISnapshotStorage } from "./interfaces";

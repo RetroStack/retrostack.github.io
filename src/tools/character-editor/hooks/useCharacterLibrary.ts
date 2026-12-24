@@ -28,7 +28,7 @@ import { indexedDBSnapshotStorage } from "@/tools/character-editor/lib/storage/s
 import {
   deserializeCharacterSet,
   serializeCharacterSet,
-} from "@/tools/character-editor/lib/import/binary";
+} from "@/core/lib/rom/codec";
 import { errorMessage } from "@/core/lib/errors";
 import { newId } from "@/core/lib/id";
 

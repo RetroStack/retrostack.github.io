@@ -27,7 +27,7 @@ import { LibraryCardCompactBase } from "@/core/library/components/LibraryCardCom
 import { LibraryCardEmptyBase } from "@/core/library/components/LibraryCardEmptyBase";
 import type { LibraryCardMenuItem, LibraryItemBase } from "@/core/library/lib/types";
 import { SerializedCharacterSet } from "@/tools/character-editor/lib/types";
-import { deserializeCharacterSet } from "@/tools/character-editor/lib/import/binary";
+import { deserializeCharacterSet } from "@/core/lib/rom/codec";
 import { formatSize } from "@/tools/character-editor/lib/utils";
 import { NotesIcon } from "@/core/components/icons/StatusIcons";
 import { UploadIcon } from "@/core/components/icons/FileIcons";

@@ -10,7 +10,7 @@ import { Character } from "@/tools/character-editor/lib/types";
 import { exportSetToCHeader } from "@/tools/character-editor/lib/exports/__tests__/singleSetExport";
 import { getDefaultCHeaderOptions } from "@/tools/character-editor/lib/exports/types";
 import { createMockCharacters, createMockConfig } from "@/tools/character-editor/lib/__tests__/testUtils";
-import { characterToBytes } from "@/tools/character-editor/lib/import/binary";
+import { characterToBytes } from "@/core/lib/rom/codec";
 
 /** Create a mock character with proper boolean[][] pixels */
 function createMockCharacter(width = 8, height = 8): Character {

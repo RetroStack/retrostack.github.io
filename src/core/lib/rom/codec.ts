@@ -9,9 +9,6 @@
  * document to or from a character set (`characterRomAdapter`). Keeping it in
  * one tool forced the other to import across the tool boundary.
  *
- * `tools/character-editor/lib/import/binary.ts` re-exports this module, so the
- * 14 call sites that import from that path keep working.
- *
  * @module core/lib/rom/codec
  */
 

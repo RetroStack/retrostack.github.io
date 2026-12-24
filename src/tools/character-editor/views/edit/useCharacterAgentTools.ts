@@ -20,7 +20,7 @@ import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigatio
 import { EDIT_CHARACTER_SPECS } from "@/tools/character-editor/lib/agent/specs";
 import { findPresetIdByColors, getPresetById, saveCustomColors, saveSelectedPreset } from "@/tools/character-editor/lib/data/colorPresets";
 import { characterRows, parseCharacterRows, textRows } from "@/tools/character-editor/lib/glyphText";
-import { deserializeCharacterSet } from "@/tools/character-editor/lib/import/binary";
+import { deserializeCharacterSet } from "@/core/lib/rom/codec";
 import { parseTextToCharacters } from "@/tools/character-editor/lib/import/textImport";
 import { charactersFromSet } from "@/tools/character-editor/lib/library/newSets";
 import { calculateSimilarities } from "@/tools/character-editor/lib/similarity";

@@ -5,7 +5,7 @@ import { LibraryCardCompact } from "@/tools/character-editor/components/library/
 import { CharacterDisplay } from "@/tools/character-editor/components/character/CharacterDisplay";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { SerializedCharacterSet, CharacterSetConfig, Character, AnchorPoint } from "@/tools/character-editor/lib/types";
-import { deserializeCharacterSet } from "@/tools/character-editor/lib/import/binary";
+import { deserializeCharacterSet } from "@/core/lib/rom/codec";
 import { charactersFromSet, copySources } from "@/tools/character-editor/lib/library/newSets";
 import { formatSize } from "@/tools/character-editor/lib/utils";
 import { useLongPress } from "@/core/hooks/useLongPress";

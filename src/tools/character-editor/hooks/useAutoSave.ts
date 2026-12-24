@@ -21,7 +21,7 @@
 
 import { useCallback, useMemo } from "react";
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
-import { serializeCharacterRom, binaryToBase64 } from "@/tools/character-editor/lib/import/binary";
+import { serializeCharacterRom, binaryToBase64 } from "@/core/lib/rom/codec";
 import { CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE } from "@/tools/character-editor/lib/storage/keys";
 import { type IKeyValueStorage } from "@/core/lib/storage/interfaces";
 import { useAutoSaveBase, type AutoSaveDataBase, type UseAutoSaveBaseResult } from "@/core/hooks/useAutoSaveBase";

@@ -12,7 +12,7 @@ import { AgentToolError } from "@/core/agent/lib/registry";
 import type { AnchorPoint } from "@/core/lib/grid/types";
 import { createDefaultConfig } from "@/core/lib/rom/types";
 import { glyphPage } from "@/tools/character-editor/lib/glyphText";
-import { parseCharacterRom } from "@/tools/character-editor/lib/import/binary";
+import { parseCharacterRom } from "@/core/lib/rom/codec";
 import { bdfToCharacters, getBdfCodeRange, getDefaultBdfImportOptions, type BdfImportOptions } from "@/tools/character-editor/lib/import/bdfImport";
 import type { FontParseController } from "@/tools/character-editor/lib/import/fontImport";
 import { getDefaultFontImportOptions } from "@/tools/character-editor/lib/import/fontImportUtils";

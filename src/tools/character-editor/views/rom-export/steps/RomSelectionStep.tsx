@@ -32,7 +32,7 @@ import {
   Character,
   CharacterSetConfig,
 } from "@/tools/character-editor/lib/types";
-import { deserializeCharacterSet } from "@/tools/character-editor/lib/import/binary";
+import { deserializeCharacterSet } from "@/core/lib/rom/codec";
 import { CloseIcon, PlusIcon } from "@/core/components/icons/ActionIcons";
 import { LayersIcon } from "@/core/components/icons/OnboardingIcons";
 import { CheckmarkIcon } from "@/core/components/icons/StatusIcons";

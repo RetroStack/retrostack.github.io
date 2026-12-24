@@ -7,7 +7,7 @@
  */
 
 import type { CharacterSetConfig } from "@/tools/character-editor/lib/types";
-import { serializeCharacterRom } from "@/tools/character-editor/lib/import/binary";
+import { serializeCharacterRom } from "@/core/lib/rom/codec";
 import type { RomEntry, MultiBinaryOptions } from "./multi";
 import { calculateSlotAssignments, calculateSlotCount } from "./multi";
 import type {

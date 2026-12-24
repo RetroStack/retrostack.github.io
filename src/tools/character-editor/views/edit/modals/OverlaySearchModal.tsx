@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useMemo } from "react";
 import { CharacterSet, SerializedCharacterSet } from "@/tools/character-editor/lib/types";
-import { deserializeCharacterSet } from "@/tools/character-editor/lib/import/binary";
+import { deserializeCharacterSet } from "@/core/lib/rom/codec";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { Modal, ModalHeader, ModalContent } from "@/core/components/Modal";
 import { ChevronRightIcon } from "@/core/components/icons/NavigationIcons";

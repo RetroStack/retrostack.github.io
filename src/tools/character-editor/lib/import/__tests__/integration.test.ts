@@ -21,7 +21,7 @@ import {
   binaryToBase64,
   base64ToBinary,
   characterToBytes,
-} from "@/tools/character-editor/lib/import/binary";
+} from "@/core/lib/rom/codec";
 import {
   parseTextToBytes,
   parseTextToCharacters,

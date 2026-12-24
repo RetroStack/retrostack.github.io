@@ -3092,3 +3092,9 @@ Landed early, as the part needed before Phase 2:
   takes a backend, a journal and a clock. Its journal was the
   browser's localStorage, which is why eighteen suites built their
   file system by hand; they use the helper.
+
+### Phase 13 - File moves, renames and layering
+
+- The character editor's `lib/import/binary.ts` only re-exported the
+  ROM codec from `core/lib/rom/codec`; its 27 importers name the codec
+  and the file is gone.

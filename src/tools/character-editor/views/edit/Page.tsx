@@ -93,7 +93,7 @@ import { CharacterSet, AnchorPoint, Character } from "@/tools/character-editor/l
 import { CHARACTER_EDITOR_PATH, copiedSet, copyName, editHref } from "@/tools/character-editor/lib/library/setActions";
 import { getBrushPixels } from "@/tools/character-editor/lib/drawing";
 import { getActiveColors, CustomColors } from "@/tools/character-editor/lib/data/colorPresets";
-import { base64ToBinary, parseCharacterRom } from "@/tools/character-editor/lib/import/binary";
+import { base64ToBinary, parseCharacterRom } from "@/core/lib/rom/codec";
 import { useToast } from "@/core/components/toast/useToast";
 import { DrawingToolbar } from "@/tools/character-editor/views/edit/components/DrawingToolbar";
 import { useIsSmallScreen } from "@/core/hooks/useMediaQuery";

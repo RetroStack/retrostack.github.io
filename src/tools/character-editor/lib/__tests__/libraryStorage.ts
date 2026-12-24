@@ -15,7 +15,7 @@
  * state the store cannot be put in: still loading, or failed.
  */
 import { act } from "@testing-library/react";
-import { serializeCharacterSet } from "@/tools/character-editor/lib/import/binary";
+import { serializeCharacterSet } from "@/core/lib/rom/codec";
 import type { CharacterSet } from "@/tools/character-editor/lib/types";
 import { createMockCharacterSetStorage, type InMemoryCharacterSetStorage } from "./memoryStorage";
 

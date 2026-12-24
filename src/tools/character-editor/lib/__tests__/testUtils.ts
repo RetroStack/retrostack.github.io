@@ -12,7 +12,7 @@ import type {
   CharacterSetMetadata,
   SerializedCharacterSet,
 } from "../types";
-import { serializeCharacterRom, binaryToBase64 } from "../import/binary";
+import { serializeCharacterRom, binaryToBase64 } from "@/core/lib/rom/codec";
 import type { Snapshot } from "../storage/interfaces";
 import type { RomEntry } from "../exports/multi";
 import { getRomColor } from "../exports/wizardTypes";

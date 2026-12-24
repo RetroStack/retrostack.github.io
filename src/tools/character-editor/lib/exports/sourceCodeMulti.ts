@@ -9,7 +9,7 @@
 
 import type { CharacterSet, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { bytesPerCharacter } from "@/tools/character-editor/lib/types";
-import { characterToBytes } from "@/tools/character-editor/lib/import/binary";
+import { characterToBytes } from "@/core/lib/rom/codec";
 import { commentSafe, toAsmLabel, toCIdentifier, type CHeaderOptions, type AssemblyOptions } from "./types";
 import type { SourceCodeFormatOptions } from "./wizardTypes";
 import { zipOfSetFiles, type SetFile } from "@/tools/character-editor/lib/exports/zipEntries";

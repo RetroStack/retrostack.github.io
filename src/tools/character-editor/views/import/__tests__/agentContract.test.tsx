@@ -71,7 +71,7 @@ import { Page as ImagePage } from "@/tools/character-editor/views/import/image/P
 import { Page as PsfPage } from "@/tools/character-editor/views/import/psf/Page";
 import { gzipSync } from "fflate";
 import { Page as TextPage } from "@/tools/character-editor/views/import/text/Page";
-import { deserializeCharacterSet } from "@/tools/character-editor/lib/import/binary";
+import { deserializeCharacterSet } from "@/core/lib/rom/codec";
 import { libraryStorage, resetLibraryStorage } from "@/tools/character-editor/lib/__tests__/libraryStorage";
 
 jest.setTimeout(30_000);

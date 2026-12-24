@@ -17,7 +17,7 @@ import {
   ByteOrder,
   createDefaultConfig,
 } from "@/tools/character-editor/lib/types";
-import { parseCharacterRom } from "@/tools/character-editor/lib/import/binary";
+import { parseCharacterRom } from "@/core/lib/rom/codec";
 import { EXAMPLE_FILES, fetchExample, fileBaseName, type ExampleFile, skipLeadingBytes, suggestedSkipBytes } from "@/tools/character-editor/lib/import/importFiles";
 import { useImportWizardState } from "@/tools/character-editor/hooks/useImportWizardState";
 import type { HandedOffBytes } from "@/tools/character-editor/lib/agent/imports";

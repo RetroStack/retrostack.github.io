@@ -8,7 +8,7 @@
  */
 
 import { SerializedCharacterSet } from "./types";
-import { binaryToBase64 } from "./import/binary";
+import { binaryToBase64 } from "@/core/lib/rom/codec";
 import charsetData from "./data/builtinCharsets.json";
 import { getEnabledExternalSources, ExternalCharsetSource } from "./data/externalSources";
 

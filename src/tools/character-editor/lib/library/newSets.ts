@@ -8,7 +8,7 @@
  */
 
 import type { AnchorPoint } from "@/core/lib/grid/types";
-import { deserializeCharacterSet } from "@/tools/character-editor/lib/import/binary";
+import { deserializeCharacterSet } from "@/core/lib/rom/codec";
 import { resizeCharacter } from "@/tools/character-editor/lib/transforms";
 import {
   type Character,

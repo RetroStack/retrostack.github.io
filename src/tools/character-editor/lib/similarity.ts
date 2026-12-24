@@ -15,7 +15,7 @@ import {
   SerializedCharacterSet,
 } from "./types";
 import { getBoundingBox } from "./transforms";
-import { deserializeCharacterSet } from "./import/binary";
+import { deserializeCharacterSet } from "@/core/lib/rom/codec";
 
 /**
  * Result of comparing two character sets

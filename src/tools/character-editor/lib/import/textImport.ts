@@ -11,7 +11,7 @@ import {
   ByteOrder,
   createDefaultConfig,
 } from "@/tools/character-editor/lib/types";
-import { parseCharacterRom } from "./binary";
+import { parseCharacterRom } from "@/core/lib/rom/codec";
 
 /**
  * Text import options

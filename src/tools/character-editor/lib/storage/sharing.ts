@@ -6,7 +6,7 @@
  */
 
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
-import { serializeCharacterRom, parseCharacterRom } from "@/tools/character-editor/lib/import/binary";
+import { serializeCharacterRom, parseCharacterRom } from "@/core/lib/rom/codec";
 import { bytesPerCharacter } from "@/core/lib/rom/types";
 import { decodeFramedShare, encodeFramedShare, shareUrlFor } from "@/core/lib/storage/sharingUtils";
 import { errorMessage } from "@/core/lib/errors";

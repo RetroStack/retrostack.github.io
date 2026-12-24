@@ -9,7 +9,7 @@ import { LibraryFilters } from "@/tools/character-editor/components/library/Libr
 import { LibraryGridEmptyResultsBase, LibraryGridErrorBase } from "@/core/library/components/LibraryGridBase";
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
 import { SerializedCharacterSet } from "@/tools/character-editor/lib/types";
-import { deserializeCharacterSet } from "@/tools/character-editor/lib/import/binary";
+import { deserializeCharacterSet } from "@/core/lib/rom/codec";
 import { formatSize } from "@/tools/character-editor/lib/utils";
 import {
   type SortField,

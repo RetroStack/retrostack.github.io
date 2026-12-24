@@ -19,7 +19,7 @@ import {
   deserializeCharacterSet,
   convertCharacter,
   createDownloadBlob,
-} from "@/tools/character-editor/lib/import/binary";
+} from "@/core/lib/rom/codec";
 import {
   createMockCharacter,
   createMockCharacters,

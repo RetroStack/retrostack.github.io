@@ -38,7 +38,7 @@ import { Page as ExportAllPage } from "@/tools/character-editor/views/export-all
 import { Page as ImportPage } from "@/tools/character-editor/views/import/Page";
 import { Page as SharedPage } from "@/tools/character-editor/views/shared/Page";
 import { downloads, navigation } from "@/core/lib/__tests__/moduleMocks";
-import { deserializeCharacterSet } from "@/tools/character-editor/lib/import/binary";
+import { deserializeCharacterSet } from "@/core/lib/rom/codec";
 import { libraryStorage, resetLibraryStorage } from "@/tools/character-editor/lib/__tests__/libraryStorage";
 const { push } = navigation;
 
