@@ -67,7 +67,9 @@ src/
 │   └── menu/               # Navigation components
 │
 ├── home/                   # Homepage-specific code
-│   └── components/         # Hero, SystemsPreview, ToolsPreview, etc.
+│   ├── components/         # Hero, SystemsPreview, ToolsPreview, etc.
+│   ├── lib/                # featured.ts: the systems and tools the previews show
+│   └── views/Page.tsx      # The page's composition, routed from src/app/page.tsx
 │
 ├── dev/                    # Developer showcases (component & icon galleries)
 │   └── <name>/Page.tsx     # Routed from src/app/dev/<name>/page.tsx

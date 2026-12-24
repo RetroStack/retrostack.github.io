@@ -17,7 +17,7 @@
 import Link from "next/link";
 import { Container } from "@/core/components/Container";
 import { NeonText } from "@/core/components/NeonText";
-import { FEATURED_SYSTEMS } from "@/core/lib/constants";
+import { FEATURED_SYSTEMS } from "@/home/lib/featured";
 
 export function SystemsPreview() {
   // Filter to only show enabled systems

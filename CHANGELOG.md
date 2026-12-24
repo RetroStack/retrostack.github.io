@@ -3262,6 +3262,11 @@ Landed early, as the part needed before Phase 2:
   `romChips.ts` are camelCase. A new suite holds the generated ROM-chip
   list to its emitter: what is committed must be what the emitter
   writes for the chips the file holds.
+- The home page has a view module like every other section,
+  `src/home/views/Page.tsx`, and its route is two lines. The systems
+  and tools it features moved from the app-wide constants to
+  `src/home/lib/featured.ts`, and the TRS-80 card takes its address
+  from the systems list.
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.

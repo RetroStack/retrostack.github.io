@@ -9,8 +9,8 @@
  */
 import { render, screen } from "@testing-library/react";
 
-jest.mock("@/core/lib/constants", () => ({
-  ...jest.requireActual("@/core/lib/constants"),
+jest.mock("@/home/lib/featured", () => ({
+  ...jest.requireActual("@/home/lib/featured"),
   FEATURED_SYSTEMS: [
     {
       name: "TRS-80",

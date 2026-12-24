@@ -16,7 +16,7 @@
 import Link from "next/link";
 import { Container } from "@/core/components/Container";
 import { NeonText } from "@/core/components/NeonText";
-import { FEATURED_TOOLS } from "@/core/lib/constants";
+import { FEATURED_TOOLS } from "@/home/lib/featured";
 import { ReactNode } from "react";
 import { MonitorIcon } from "@/core/components/icons/OnboardingIcons";
 import { CompareIcon } from "@/core/components/icons/ViewIcons";

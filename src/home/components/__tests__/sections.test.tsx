@@ -12,7 +12,8 @@ import { CallToAction } from "../CallToAction";
 import { GridBackground } from "../GridBackground";
 import { SystemsPreview } from "../SystemsPreview";
 import { ToolsPreview, hasToolIcon } from "../ToolsPreview";
-import { FEATURED_SYSTEMS, FEATURED_TOOLS, SOCIAL_LINKS } from "@/core/lib/constants";
+import { SOCIAL_LINKS } from "@/core/lib/constants";
+import { FEATURED_SYSTEMS, FEATURED_TOOLS } from "@/home/lib/featured";
 
 jest.mock("next/link", () => {
   const Link = ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
@@ -112,8 +113,8 @@ describe("SystemsPreview", () => {
   it("renders nothing at all while no system is enabled", async () => {
     // An empty heading over an empty grid would advertise a section with nothing in it.
     await jest.isolateModulesAsync(async () => {
-      jest.doMock("@/core/lib/constants", () => {
-        const actual = jest.requireActual<typeof import("@/core/lib/constants")>("@/core/lib/constants");
+      jest.doMock("@/home/lib/featured", () => {
+        const actual = jest.requireActual<typeof import("@/home/lib/featured")>("@/home/lib/featured");
         return { ...actual, FEATURED_SYSTEMS: actual.FEATURED_SYSTEMS.map((system) => ({ ...system, enabled: false })) };
       });
       const { SystemsPreview: WithNoneEnabled } = await import("../SystemsPreview");
