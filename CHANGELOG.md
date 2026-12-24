@@ -3107,7 +3107,9 @@ Landed early, as the part needed before Phase 2:
 - `AdaptivePresetSelector` no longer re-exports three dropdown
   primitives under `Preset*` names; the two selectors that used the
   aliases import the primitives by their own names.
-- The character edit page's dialogs are drawn by
-  `views/edit/EditModals.tsx`, and its keyboard (moving between
-  characters, and the shortcut table) is `views/edit/useEditShortcuts.ts`;
-  the page, which was 1,935 lines, keeps the state and hands it over.
+- The character edit page, which was one 1,935-line component, is four
+  files in `views/edit/`: `EditModals.tsx` draws its dialogs,
+  `useEditShortcuts.ts` is its keyboard (moving between characters, and
+  the shortcut table), and `useSetDocument.ts` is the open set's life
+  (reading, saving, leaving, Reset, recovery, snapshots). The page keeps
+  the state and hands it over.
