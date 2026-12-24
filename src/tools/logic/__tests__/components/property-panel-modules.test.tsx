@@ -68,9 +68,8 @@ const under = (data: SchematicData, panel: React.ReactElement) => render(<Schema
 const section = (title: string) => screen.getByText(title).closest("button")!.parentElement!;
 /** A pin's card: the block that holds its name and its options. */
 const pinCard = (pinName: string) => screen.getByText(pinName).parentElement!.parentElement!;
-/** An option's row inside a pin's card, and its switch. */
-const optionRow = (pinName: string, option: string) => within(pinCard(pinName)).getByText(option).closest("div")!;
-const switchOf = (pinName: string, option: string) => within(optionRow(pinName, option).parentElement!).getAllByRole("button").find((button) => optionRow(pinName, option).contains(button))!;
+/** An option's switch: each is named for its pin and its option. */
+const switchOf = (pinName: string, option: string) => screen.getByRole("switch", { name: `${pinName} ${option}` });
 /** A switch that is on is drawn in the "ok" colour. */
 const isOn = (toggle: HTMLElement) => toggle.style.backgroundColor === "var(--status-ok)";
 const optionOf = (id: DeviceId, pinName: string, option: "inverted" | "openCollector" | "terminated") =>
@@ -89,10 +88,10 @@ describe("one device", () => {
     const { data, gate } = sheet();
     under(data, <OneDevice id={gate} />);
 
-    expect(within(pinCard("IN0")).getAllByRole("button")).toHaveLength(2);
+    expect(within(pinCard("IN0")).getAllByRole("switch")).toHaveLength(2);
     expect(pinCard("IN0")).toHaveTextContent("Inverted");
     expect(pinCard("IN0")).toHaveTextContent("Terminated");
-    expect(within(pinCard("Y")).getAllByRole("button")).toHaveLength(3);
+    expect(within(pinCard("Y")).getAllByRole("switch")).toHaveLength(3);
     expect(pinCard("Y")).toHaveTextContent("Open-Collector");
   });
 
@@ -102,7 +101,7 @@ describe("one device", () => {
 
     expect(screen.getByText("Bidirectional")).toBeInTheDocument();
     expect(pinCard("IO")).toHaveTextContent("bidir");
-    expect(within(pinCard("IO")).getAllByRole("button")).toHaveLength(3);
+    expect(within(pinCard("IO")).getAllByRole("switch")).toHaveLength(3);
   });
 
   it("shows an option as set once its switch is clicked, and the device has it", () => {

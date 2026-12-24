@@ -389,12 +389,18 @@ function PropertiesContent() {
 function ToggleSwitch({
   checked,
   onChange,
+  label,
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
+  /** What it switches, for a screen reader */
+  label: string;
 }) {
   return (
     <button
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
       onClick={() => onChange(!checked)}
       style={{
         width: 44,
@@ -457,7 +463,7 @@ function PinConfigRow({
         <span style={styles.pinName}>{pinConfig.pinName}</span>
         <span style={styles.pinLabel}>{label}</span>
       </div>
-      <ToggleSwitch checked={pinConfig.options[option] ?? false} onChange={handleToggle} />
+      <ToggleSwitch label={`${pinConfig.pinName} ${label}`} checked={pinConfig.options[option] ?? false} onChange={handleToggle} />
     </div>
   );
 }
@@ -719,6 +725,7 @@ function BatchPinConfigRow({
         </span>
       </div>
       <TriStateToggle
+        label={`${pinInfo.pinName} ${label}`}
         checked={isMixed ? null : (pinInfo.value as boolean)}
         onChange={handleToggle}
       />
@@ -732,14 +739,20 @@ function BatchPinConfigRow({
 function TriStateToggle({
   checked,
   onChange,
+  label,
 }: {
   checked: boolean | null; // null = mixed/indeterminate
   onChange: (checked: boolean) => void;
+  /** What it switches, for a screen reader */
+  label: string;
 }) {
   const isMixed = checked === null;
 
   return (
     <button
+      role="switch"
+      aria-checked={isMixed ? "mixed" : checked}
+      aria-label={label}
       onClick={() => onChange(isMixed ? true : !checked)}
       style={{
         width: 44,

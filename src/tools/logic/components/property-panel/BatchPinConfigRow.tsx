@@ -121,6 +121,7 @@ function BatchPinConfigRowComponent({
                 {isMixed && <span style={styles.mixedIndicator}>(mixed)</span>}
               </span>
               <TriStateToggle
+                label={`${pinInfo.pinName} ${OPTION_LABELS[option]}`}
                 checked={isMixed ? null : (value as boolean)}
                 onChange={handleToggle(option)}
               />

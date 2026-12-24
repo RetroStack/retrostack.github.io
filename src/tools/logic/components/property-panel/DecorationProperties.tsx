@@ -1306,6 +1306,7 @@ function ImagePropertiesSection({
         <div style={panelStyles.row}>
           <span style={panelStyles.label}>Keep Aspect</span>
           <ToggleSwitch
+            label="Keep Aspect"
             checked={decoration.preserveAspectRatio !== false}
             onChange={(checked) => onPropertyChange("preserveAspectRatio", checked)}
           />

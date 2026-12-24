@@ -11,13 +11,18 @@ export interface TriStateToggleProps {
   /** Current state: true = on, false = off, null = mixed/indeterminate */
   checked: boolean | null;
   onChange: (checked: boolean) => void;
+  /** What it switches, for a screen reader: the text beside it is not tied to it */
+  label?: string;
 }
 
-function TriStateToggleComponent({ checked, onChange }: TriStateToggleProps) {
+function TriStateToggleComponent({ checked, onChange, label }: TriStateToggleProps) {
   const isMixed = checked === null;
 
   return (
     <button
+      role="switch"
+      aria-checked={isMixed ? "mixed" : checked}
+      aria-label={label}
       onClick={() => onChange(isMixed ? true : !checked)}
       style={{
         width: 44,

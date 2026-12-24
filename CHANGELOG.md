@@ -2940,3 +2940,8 @@ Landed early, as the part needed before Phase 2:
   in a dialog of the app's; an empty answer still clears the
   condition, and Cancel still changes nothing. A test now fails on
   any call to the browser's `prompt`, `confirm` or `alert`.
+- Logic Simulator: the on/off switches of the property panel were
+  plain buttons drawn to look like switches, and the catalogue's
+  "Show advanced" a div that Tab could not reach. Each is a switch
+  that says whether it is on (or mixed), named for its pin and option;
+  "Show advanced" takes the focus and answers Space and Enter.

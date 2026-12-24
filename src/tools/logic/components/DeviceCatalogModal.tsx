@@ -256,7 +256,17 @@ function DeviceCatalogModalComponent({
               >
                 <span>{isMobile ? "Advanced" : "Show advanced"}</span>
                 <div
+                  role="switch"
+                  aria-checked={showAdvanced}
+                  aria-label="Show advanced"
+                  tabIndex={0}
                   onClick={() => setShowAdvanced(!showAdvanced)}
+                  onKeyDown={(event) => {
+                    // As a switch answers the keyboard; Space would otherwise scroll the list.
+                    if (event.key !== " " && event.key !== "Enter") return;
+                    event.preventDefault();
+                    setShowAdvanced(!showAdvanced);
+                  }}
                   style={{
                     width: 36,
                     height: 20,

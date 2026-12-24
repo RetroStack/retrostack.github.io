@@ -1,0 +1,148 @@
+/**
+ * The simulator's on/off switches, as a screen reader and a keyboard meet them.
+ *
+ * Every one was a plain button, or a div, drawn to look like a switch: nothing
+ * said it was one, whether it was on, or which pin and option it belonged to.
+ * A row of sixteen read as "button, button, button". The catalogue's "Show
+ * advanced" was a div that took a click and could not be reached by Tab at
+ * all.
+ */
+import { useEffect } from "react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
+import { SchematicProvider, useSchematicSelection } from "@/tools/logic/lib/SchematicContext";
+import { DeviceCatalogModal } from "@/tools/logic/components/DeviceCatalogModal";
+import { TabbedSidePanel } from "@/tools/logic/components/TabbedSidePanel";
+import { TriStateToggle } from "@/tools/logic/components/property-panel/TriStateToggle";
+import { ToggleSwitch } from "@/tools/logic/components/property-panel/ToggleSwitch";
+import type { SchematicData, SelectionTarget } from "@/tools/logic/lib/types";
+
+beforeAll(() => {
+  Object.defineProperty(SVGElement.prototype, "getBBox", { configurable: true, value: () => ({ x: 0, y: 0, width: 40, height: 12 }) });
+  class ResizeObserverStub {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  }
+  globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver;
+});
+
+/** Two AND gates, the second with its first input inverted. */
+function sheet() {
+  const runtime = new LogicRuntime();
+  const plain = runtime.addDevice("AND");
+  const inverted = runtime.addDevice("AND");
+  runtime.setPinConfigOption(inverted, "IN0", "inverted", true);
+  const positions = new Map([plain, inverted].map((id, i) => [id, { x: 40 + i * 120, y: 60 }]));
+  const data: SchematicData = { version: 1, runtime: runtime.serialize(), positions };
+  return { data, plain, inverted };
+}
+
+/** Selects what it is given, once, as a click on the sheet would. */
+function Selected({ what }: { what: SelectionTarget }) {
+  const { setSelection } = useSchematicSelection();
+  useEffect(() => setSelection(what), [setSelection, what]);
+  return null;
+}
+
+function sidePanelWith(data: SchematicData, what: SelectionTarget) {
+  return render(
+    <SchematicProvider schematicData={data}>
+      <Selected what={what} />
+      <TabbedSidePanel />
+    </SchematicProvider>,
+  );
+}
+
+describe("a pin option in the side panel", () => {
+  it("is a switch, named for its pin and its option, that says whether it is on", async () => {
+    const { data, inverted } = sheet();
+    sidePanelWith(data, { type: "device", deviceId: inverted });
+
+    const on = await screen.findByRole("switch", { name: "IN0 Inverted" });
+    expect(on).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("switch", { name: "IN1 Inverted" })).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("switch", { name: "Y Open-Collector" })).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("says so when it has been switched", async () => {
+    const { data, plain } = sheet();
+    sidePanelWith(data, { type: "device", deviceId: plain });
+    const toggle = await screen.findByRole("switch", { name: "IN1 Inverted" });
+
+    fireEvent.click(toggle);
+
+    expect(screen.getByRole("switch", { name: "IN1 Inverted" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("says mixed when the selected devices disagree, and on once it has set them all", async () => {
+    const { data, plain, inverted } = sheet();
+    sidePanelWith(data, { type: "multi", deviceIds: [plain, inverted], wireIds: [] });
+
+    const mixed = await screen.findByRole("switch", { name: "IN0 Inverted" });
+    expect(mixed).toHaveAttribute("aria-checked", "mixed");
+    expect(screen.getByRole("switch", { name: "IN1 Inverted" })).toHaveAttribute("aria-checked", "false");
+
+    fireEvent.click(mixed);
+
+    expect(screen.getByRole("switch", { name: "IN0 Inverted" })).toHaveAttribute("aria-checked", "true");
+  });
+});
+
+describe("the property panel's own switches", () => {
+  it("are switches that say on or off, under the name they are given", () => {
+    const onChange = jest.fn();
+    render(
+      <>
+        <ToggleSwitch checked onChange={onChange} label="Show grid" />
+        <ToggleSwitch checked={false} onChange={onChange} label="Snap" />
+      </>,
+    );
+
+    expect(screen.getByRole("switch", { name: "Show grid" })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByRole("switch", { name: "Snap" }));
+    expect(onChange).toHaveBeenCalledWith(true);
+  });
+
+  it("say mixed in the three-state one, and set everything on from there", () => {
+    const onChange = jest.fn();
+    render(<TriStateToggle checked={null} onChange={onChange} label="IN0 Inverted" />);
+    const toggle = screen.getByRole("switch", { name: "IN0 Inverted" });
+
+    expect(toggle).toHaveAttribute("aria-checked", "mixed");
+    fireEvent.click(toggle);
+    expect(onChange).toHaveBeenCalledWith(true);
+  });
+});
+
+describe("the catalogue's Show advanced", () => {
+  const open = () => render(<SchematicProvider schematicData={sheet().data}><DeviceCatalogModal isOpen onClose={jest.fn()} onSelectDevice={jest.fn()} /></SchematicProvider>);
+  const advanced = () => screen.getByRole("switch", { name: "Show advanced" });
+
+  it("is a switch that Tab reaches and that says it is off", () => {
+    open();
+
+    expect(advanced()).toHaveAttribute("aria-checked", "false");
+    expect(advanced()).toHaveAttribute("tabindex", "0");
+  });
+
+  it("is switched by Space and by Enter, and by a click as before", () => {
+    open();
+
+    fireEvent.keyDown(advanced(), { key: " " });
+    expect(advanced()).toHaveAttribute("aria-checked", "true");
+    fireEvent.keyDown(advanced(), { key: "Enter" });
+    expect(advanced()).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(advanced());
+    expect(advanced()).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("keeps Space from scrolling the list behind it, and leaves other keys alone", () => {
+    open();
+
+    expect(fireEvent.keyDown(advanced(), { key: " " })).toBe(false);
+    expect(fireEvent.keyDown(advanced(), { key: "a" })).toBe(true);
+    // One press of Space switched it once.
+    expect(advanced()).toHaveAttribute("aria-checked", "true");
+  });
+});

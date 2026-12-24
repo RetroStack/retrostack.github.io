@@ -98,6 +98,7 @@ function PinConfigRowComponent({
           <div key={option} style={styles.optionRow}>
             <span style={styles.optionLabel}>{OPTION_LABELS[option]}</span>
             <ToggleSwitch
+              label={`${pinConfig.pinName} ${OPTION_LABELS[option]}`}
               checked={pinConfig.options[option] ?? false}
               onChange={handleToggle(option)}
             />

@@ -71,7 +71,7 @@ describe.each(["wide first", "narrow first"] as const)("pin options for two ANDs
   it("sets an option on both gates", () => {
     const { wide, narrow, inverted, row } = mount(order);
 
-    act(() => fireEvent.click(within(row("IN1")!).getByRole("button")));
+    act(() => fireEvent.click(within(row("IN1")!).getByRole("switch")));
 
     expect(inverted(wide, "IN1")).toBe(true);
     expect(inverted(narrow, "IN1")).toBe(true);

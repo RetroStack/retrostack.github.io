@@ -276,7 +276,7 @@ function ConfigRowComponent({
     return (
       <div style={styles.row}>
         <span style={styles.label}>{displayLabel}</span>
-        <ToggleSwitch checked={value as boolean} onChange={handleBooleanChange} />
+        <ToggleSwitch label={displayLabel} checked={value as boolean} onChange={handleBooleanChange} />
       </div>
     );
   }

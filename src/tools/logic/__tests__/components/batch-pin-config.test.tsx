@@ -53,9 +53,9 @@ function withDevices(type: string, count: number): { runtime: LogicRuntime; ids:
   return { runtime, ids };
 }
 
-/** Every toggle in the panel, in document order. */
+/** Every pin option's switch in the panel, in document order. */
 function toggles(): HTMLElement[] {
-  return screen.getAllByRole("button");
+  return screen.getAllByRole("switch");
 }
 
 /** Whether `deviceId`'s `pinName` has `option` set. */
@@ -98,11 +98,14 @@ describe("with several devices of the same type", () => {
     const { runtime, ids } = withDevices("AND", 3);
     render(<MultiDeviceProperties deviceIds={ids} mode="edit" runtime={hookFor(runtime)} />);
 
-    fireEvent.click(toggles()[0]);
+    const first = toggles()[0];
+    // The first switch is the first input's first option. (This used to press the first
+    // button on the panel, which is a section's heading: the devices agreed afterwards
+    // because nothing had been set.)
+    expect(first).toHaveAccessibleName("IN0 Inverted");
+    fireEvent.click(first);
 
-    // Whatever the first toggle was, all three devices must now agree.
-    const values = ids.map((id) => JSON.stringify(runtime.getDevicePinConfigs(id)));
-    expect(new Set(values).size).toBe(1);
+    expect(ids.map((id) => optionOf(runtime, id, "IN0", "inverted"))).toEqual([true, true, true]);
   });
 });
 
