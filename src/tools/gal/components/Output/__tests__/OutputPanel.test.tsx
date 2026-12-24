@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { OutputPanel } from "@/tools/gal/components/Output/OutputPanel";
-import { compile } from "@/tools/gal/lib/compiler/index";
+import { compile } from "@/tools/gal/lib/compiler/compile";
 import { EXAMPLES } from "@/tools/gal/lib/examples";
 import type { CompileFailure, CompileResult } from "@/tools/gal/lib/compiler/types";
 

@@ -1,4 +1,4 @@
-import { compile } from "@/tools/gal/lib/compiler/index";
+import { compile } from "@/tools/gal/lib/compiler/compile";
 import { tokenize } from "@/tools/gal/lib/compiler/lexer";
 import { parse } from "@/tools/gal/lib/compiler/parser";
 

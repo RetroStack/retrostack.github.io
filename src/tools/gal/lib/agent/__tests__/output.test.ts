@@ -1,7 +1,7 @@
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { compileSummary, describeOutput } from "@/tools/gal/lib/agent/output";
 import { getChipConfig } from "@/tools/gal/lib/compiler/constants";
-import { compile } from "@/tools/gal/lib/compiler/index";
+import { compile } from "@/tools/gal/lib/compiler/compile";
 import { EXAMPLES } from "@/tools/gal/lib/examples";
 
 /** Simple Gates: W = A*B*C, /X = D*E, Y = F+G, Z = H*I + J*K on a GAL16V8. */

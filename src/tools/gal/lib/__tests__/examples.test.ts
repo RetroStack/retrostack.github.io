@@ -3,7 +3,7 @@ import {
   getExampleByName,
   getExamplesByGalType,
 } from "@/tools/gal/lib/examples";
-import { compile } from "@/tools/gal/lib/compiler/index";
+import { compile } from "@/tools/gal/lib/compiler/compile";
 import { GAL_STORAGE_KEY_SOURCE } from "@/tools/gal/lib/storage/keys";
 
 /**

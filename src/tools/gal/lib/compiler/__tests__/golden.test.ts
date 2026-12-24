@@ -23,7 +23,7 @@
  */
 import { readFileSync, writeFileSync } from "fs";
 import path from "path";
-import { compile } from "@/tools/gal/lib/compiler/index";
+import { compile } from "@/tools/gal/lib/compiler/compile";
 import type { CompileResult, GalType, OperatingMode } from "@/tools/gal/lib/compiler/types";
 import { EXAMPLES } from "@/tools/gal/lib/examples";
 import { compiled, rowIsCleared, rowLiterals } from "@/tools/gal/lib/compiler/__tests__/helpers/readBack";

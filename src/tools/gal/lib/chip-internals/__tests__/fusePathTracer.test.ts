@@ -21,7 +21,7 @@ import {
 } from "@/tools/gal/lib/chip-internals/fusePathTracer";
 import { createInitialOLMCConfigs, getChipConfig, getOLMCRowMapping } from "@/tools/gal/lib/compiler/constants";
 import { getInputColumns } from "@/tools/gal/lib/chip-internals/layoutCalculator";
-import { compile } from "@/tools/gal/lib/compiler/index";
+import { compile } from "@/tools/gal/lib/compiler/compile";
 import { readFileSync } from "fs";
 import path from "path";
 import type { JedecData, OLMCConfig } from "@/tools/gal/lib/compiler/types";

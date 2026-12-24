@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { ChipVisualizer } from "@/tools/gal/components/Visualizer/ChipVisualizer";
-import { compile } from "@/tools/gal/lib/compiler/index";
+import { compile } from "@/tools/gal/lib/compiler/compile";
 import { EXAMPLES } from "@/tools/gal/lib/examples";
 import { getChipConfig } from "@/tools/gal/lib/compiler/constants";
 import type { CompileResult, GalType } from "@/tools/gal/lib/compiler/types";

@@ -11,7 +11,7 @@ import {
   getInputColumns,
   getOLMCDisplayInfos,
 } from "@/tools/gal/lib/chip-internals/layoutCalculator";
-import { compile } from "@/tools/gal/lib/compiler/index";
+import { compile } from "@/tools/gal/lib/compiler/compile";
 import { EXAMPLES } from "@/tools/gal/lib/examples";
 import type { CompileResult } from "@/tools/gal/lib/compiler/types";
 import type { DetailLevel } from "@/tools/gal/lib/chip-internals/chipInternalsTypes";

@@ -36,7 +36,7 @@
  *
  * USAGE
  * -----
- * import { compile } from '@/tools/gal/lib/compiler/index';
+ * import { compile } from '@/tools/gal/lib/compiler/compile';
  *
  * const result = compile(sourceCode);
  * if (result.success) {

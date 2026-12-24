@@ -31,7 +31,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { compile as compileSource } from '@/tools/gal/lib/compiler/index';
+import { compile as compileSource } from '@/tools/gal/lib/compiler/compile';
 import type { CompilationResult } from '@/tools/gal/lib/compiler/types';
 
 /**

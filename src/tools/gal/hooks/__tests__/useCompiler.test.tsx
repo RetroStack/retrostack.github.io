@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import * as compiler from "@/tools/gal/lib/compiler/index";
+import * as compiler from "@/tools/gal/lib/compiler/compile";
 import type { CompilationResult } from "@/tools/gal/lib/compiler/types";
 import { useCompiler } from "@/tools/gal/hooks/useCompiler";
 import { EXAMPLES } from "@/tools/gal/lib/examples";

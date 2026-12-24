@@ -3220,6 +3220,9 @@ Landed early, as the part needed before Phase 2:
   Its 173 other suites sit beside the emulator, CPU, converter,
   store, component and page modules they test. No imported tool has a
   root `__tests__/` folder any more.
+- The GAL compiler's entry point is `lib/compiler/compile.ts`, named
+  for the one function it exports. It was the tree's last `index.ts`
+  that was not a registry.
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.

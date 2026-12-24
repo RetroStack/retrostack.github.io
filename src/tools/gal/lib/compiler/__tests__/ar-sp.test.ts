@@ -1,4 +1,4 @@
-import { compile } from "@/tools/gal/lib/compiler/index";
+import { compile } from "@/tools/gal/lib/compiler/compile";
 import { compiled, rowLiterals } from "@/tools/gal/lib/compiler/__tests__/helpers/readBack";
 
 /**

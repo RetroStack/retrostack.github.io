@@ -51,9 +51,9 @@ module.exports = {
       },
     ],
   },
-  // `index.ts` files are counted: the ones this tree has are registries and the
-  // GAL compiler's entry point, which is where `compile()` is. scripts/ is
-  // counted for the same reason its suites run.
+  // `index.ts` files are counted: the ones this tree has are registries, the
+  // one place a CPU, machine, format or device is listed. scripts/ is counted
+  // for the same reason its suites run.
   collectCoverageFrom: [
     "src/**/*.ts",
     "src/**/*.tsx",

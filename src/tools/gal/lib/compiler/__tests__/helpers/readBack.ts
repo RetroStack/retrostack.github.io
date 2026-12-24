@@ -1,5 +1,5 @@
 import { getChipConfig, getPinToFuseMapping } from "@/tools/gal/lib/compiler/constants";
-import { compile } from "@/tools/gal/lib/compiler/index";
+import { compile } from "@/tools/gal/lib/compiler/compile";
 import type { CompileResult } from "@/tools/gal/lib/compiler/types";
 
 /**

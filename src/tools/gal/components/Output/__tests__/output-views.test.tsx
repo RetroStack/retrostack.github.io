@@ -3,7 +3,7 @@ import { JedecViewer } from "@/tools/gal/components/Output/JedecViewer";
 import { PinTable } from "@/tools/gal/components/Output/PinTable";
 import { FuseMatrixViewer } from "@/tools/gal/components/Output/FuseMatrixViewer";
 import { Examples } from "@/tools/gal/components/Sidebar/Examples";
-import { compile } from "@/tools/gal/lib/compiler/index";
+import { compile } from "@/tools/gal/lib/compiler/compile";
 import { EXAMPLES } from "@/tools/gal/lib/examples";
 import { getChipConfig } from "@/tools/gal/lib/compiler/constants";
 import type { CompileResult, PinInfo } from "@/tools/gal/lib/compiler/types";
