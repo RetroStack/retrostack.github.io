@@ -5,7 +5,7 @@
  * the assembly program under the name typed for the BASIC one, and Share
  * copied a link to the assembly program.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import Toolbar from "@/tools/ide/components/ui/Toolbar";
 import { copyToClipboard } from "@/tools/ide/lib/clipboard";

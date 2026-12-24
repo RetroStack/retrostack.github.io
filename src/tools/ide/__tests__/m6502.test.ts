@@ -3,7 +3,7 @@ import { M6502Registers, FLAG_C, FLAG_I, FLAG_B, FLAG_U } from "@/tools/ide/lib/
 import { M6502ALU } from "@/tools/ide/lib/cpu/m6502/alu";
 import { OPCODE_TABLE, AddressingMode } from "@/tools/ide/lib/cpu/m6502/decoder";
 import { BY_OPCODE } from "@/tools/ide/lib/cpu/m6502/spec";
-import { createFlatTestBus, type FlatTestBus } from "@/tools/ide/__tests__/helpers/flat-bus";
+import { createFlatTestBus, type FlatTestBus } from "@/tools/ide/testing/flat-bus";
 
 // --- Test Bus ---
 

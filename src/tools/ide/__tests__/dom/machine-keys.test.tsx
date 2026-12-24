@@ -2,7 +2,7 @@
  * Which keys are the running machine's, and which belong to the page they
  * were pressed on.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import TerminalPanel from "@/tools/ide/components/emulator/TerminalPanel";
 import { IDE_SHORTCUTS, isMachineKey } from "@/tools/ide/lib/shortcuts";

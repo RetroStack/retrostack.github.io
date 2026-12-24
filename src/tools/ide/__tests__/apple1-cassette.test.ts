@@ -15,8 +15,8 @@
 import { Apple1ACI } from "@/tools/ide/lib/core/emulator/components/apple1/apple1-aci";
 import { apple1Decode, apple1Encode } from "@/tools/ide/lib/core/emulator/components/apple1/apple1-encoding";
 import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
-import { Apple1TestHarness } from "./helpers/apple1-harness";
-import { romsPresent } from "./helpers/roms";
+import { Apple1TestHarness } from "@/tools/ide/testing/apple1-harness";
+import { romsPresent } from "@/tools/ide/testing/roms";
 
 const CLOCK = 1_022_727;
 const HEADER_PHASES = 64 * 256;
@@ -123,7 +123,7 @@ function recorded(aci: Apple1ACI): Transition[] {
 }
 
 // public/roms/ is gitignored, so a fresh clone has none of these. Skip rather than fail —
-// and __tests__/rom-availability.test.ts says out loud when that happened.
+// and testing/__tests__/rom-availability.test.ts says out loud when that happened.
 const HAS_ROMS = romsPresent("apple1-wozmon.rom", "apple1-aci-rom.rom");
 
 (!HAS_ROMS ? describe.skip : describe)("the Apple I's own cassette ROM", () => {

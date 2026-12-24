@@ -7,7 +7,7 @@
  * and nothing else, so a saved source or an example could not be chosen from
  * the keyboard at all.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { useState } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import ExampleModal from "@/tools/ide/components/ui/ExampleModal";

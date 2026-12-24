@@ -11,7 +11,7 @@
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { connectInProcessEmulator, loadInProcessWorker } from "@/tools/ide/__tests__/helpers/in-process-emulator";
+import { connectInProcessEmulator, loadInProcessWorker } from "@/tools/ide/testing/in-process-emulator";
 import { assemble } from "@/tools/ide/lib/assembler-service";
 import { FRONT_PANEL_STATUS_LAMPS, type FrontPanelAction } from "@/tools/ide/lib/core/emulator/components/generic/front-panel";
 import type { EmulatorSession } from "@/tools/ide/lib/emulator-session";

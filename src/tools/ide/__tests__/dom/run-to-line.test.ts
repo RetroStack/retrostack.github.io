@@ -1,7 +1,7 @@
 /**
  * Run to Cursor, and the address a line breakpoint gets when it is set.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { builtAddressOfLine, lineAddresses } from "@/tools/ide/lib/breakpoint-lines";
 import { runToLine } from "@/tools/ide/lib/run-to-line";
 import type { AssemblerResult } from "@/tools/ide/lib/types/assembler";

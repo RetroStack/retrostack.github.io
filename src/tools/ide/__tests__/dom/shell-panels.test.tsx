@@ -8,7 +8,7 @@
  * and for `MediaRecorder`, neither of which jsdom has, so it gets its own
  * scaffolding and its own section.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";

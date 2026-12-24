@@ -11,7 +11,7 @@
  * here they are exercised the way a user reaches them — by loading a binary
  * and switching the syntax dropdown.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Page } from "@/tools/ide/views/disassembler/Page";
 import { downloads } from "@/core/lib/__tests__/moduleMocks";

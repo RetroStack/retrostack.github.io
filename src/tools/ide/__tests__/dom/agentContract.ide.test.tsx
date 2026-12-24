@@ -3,11 +3,11 @@
  * emulator worker, in this thread, on an Altair 8800: the one machine that
  * needs no ROM the repository does not ship. The Apple I cases supply theirs.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { act, waitFor } from "@testing-library/react";
 import type { AgentResult } from "@/core/agent/lib/registry";
 import { resultOf, runAgentContracts } from "@/core/agent/testing/runAgentContracts";
-import { loadInProcessWorker } from "@/tools/ide/__tests__/helpers/in-process-emulator";
+import { loadInProcessWorker } from "@/tools/ide/testing/in-process-emulator";
 import { IDE_SPECS } from "@/tools/ide/lib/agent/ide/specs";
 import { listSavedSources, loadNamedSource, loadRom, saveNamedSource, saveSource } from "@/tools/ide/lib/persistence";
 import { exportProjectAsZip } from "@/tools/ide/lib/project-export";
@@ -27,7 +27,7 @@ import { Page } from "@/tools/ide/views/Page";
 import { downloads } from "@/core/lib/__tests__/moduleMocks";
 
 jest.mock("@/tools/ide/lib/use-emulator-worker", () => ({
-  useEmulatorWorker: jest.requireActual("@/tools/ide/__tests__/helpers/in-process-emulator").useInProcessEmulatorWorker,
+  useEmulatorWorker: jest.requireActual("@/tools/ide/testing/in-process-emulator").useInProcessEmulatorWorker,
 }));
 jest.mock("@/tools/ide/components/layout/DockableLayout", () => ({ __esModule: true, default: () => null }));
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));

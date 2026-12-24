@@ -3,7 +3,7 @@
  * onload and no onerror (two logged to the console), so a read that failed — a file removed
  * between pick and read, a detached drive — left the UI waiting for nothing.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { readFileBytes, reportFileReadError } from "@/tools/ide/lib/read-file";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 

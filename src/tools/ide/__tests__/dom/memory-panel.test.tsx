@@ -11,7 +11,7 @@
  * is how the panel asks for a fresh read. Both are module-level registrations
  * rather than props, so the tests install their own.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { setReadMemory,
   useDebuggerStore,

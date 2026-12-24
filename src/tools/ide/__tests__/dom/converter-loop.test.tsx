@@ -6,7 +6,7 @@
  * depending on it re-run on every render. doConvert() writes its result back to the store,
  * which re-renders the component — so opening the tab pinned a core at a 300ms period.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { render, act } from "@testing-library/react";
 import { Page as ConverterUI } from "@/tools/ide/views/assembly-converter/Page";
 import { useConverterStore } from "@/tools/ide/store/converter-store";

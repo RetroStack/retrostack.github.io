@@ -7,7 +7,7 @@
  * machine switch, the panel showed a printer as enabled while the emulator had no printer
  * at all.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import {
   getEnabledPeripherals, saveEnabledPeripherals, addPeripheral, removePeripheral,
   replayPeripherals,

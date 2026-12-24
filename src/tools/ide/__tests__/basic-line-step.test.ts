@@ -9,8 +9,8 @@
 import { basicStepCommand } from "@/tools/ide/lib/basic-step";
 import { getDialect } from "@/tools/ide/lib/core/basic/dialects";
 import { runToNextBasicLine } from "@/tools/ide/lib/core/debugger/basic-line-step";
-import { Trs80TestHarness } from "./helpers/trs80-harness";
-import { romsPresent } from "./helpers/roms";
+import { Trs80TestHarness } from "@/tools/ide/testing/trs80-harness";
+import { romsPresent } from "@/tools/ide/testing/roms";
 
 const HAS_ROMS = romsPresent("trs80-level2-basic.rom");
 

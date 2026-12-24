@@ -5,7 +5,7 @@
  * over a program of the same name, Save State over a slot, Save Layout As
  * over a layout, and Delete and Reset Layout went ahead at once.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import FloppyDrivePanel from "@/tools/ide/components/emulator/FloppyDrivePanel";
 import Toolbar from "@/tools/ide/components/ui/Toolbar";

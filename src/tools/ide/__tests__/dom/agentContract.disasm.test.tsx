@@ -1,7 +1,7 @@
 /**
  * The Disassembler's agent tools, run against the real page.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { screen } from "@testing-library/react";
 import type { AgentResult } from "@/core/agent/lib/registry";
 import { resultOf, runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";

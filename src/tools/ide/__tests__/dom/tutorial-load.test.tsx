@@ -7,7 +7,7 @@
  * assembly later, the tutorial was there under the tab title of the file
  * that had been open before it.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { fireEvent, render, screen } from "@testing-library/react";
 import TutorialPanel from "@/tools/ide/components/ui/TutorialPanel";
 import { openTutorialStep } from "@/tools/ide/lib/programs";

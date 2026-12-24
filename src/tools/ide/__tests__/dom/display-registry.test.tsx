@@ -4,7 +4,7 @@
  * the TRS-80 and C64 screens were reachable through per-machine pins only, so a new machine
  * declaring `display.type: "video-ram"` rendered nothing.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { registerAllUiPlugins } from "@/tools/ide/components/emulator/register-ui-plugins";

@@ -7,7 +7,7 @@
  * project: reopening the file, or exporting the project, gave the text as it
  * was first written. `updateFileContent` existed and nothing called it.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { render, act } from "@testing-library/react";
 import { useAutoSave } from "@/tools/ide/lib/auto-save";
 import { saveSource } from "@/tools/ide/lib/persistence";

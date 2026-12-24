@@ -7,7 +7,7 @@
  * to draw, and getting that wrong is invisible until a user is on a phone or on
  * a machine whose display type nothing handles.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { Model } from "flexlayout-react";
 import { useLayoutStore } from "@/tools/ide/store/layout-store";
@@ -22,8 +22,8 @@ import ProjectTree from "@/tools/ide/components/ui/ProjectTree";
 import { listSavedSources, saveNamedSource } from "@/tools/ide/lib/persistence";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import EmulatorDisplay from "@/tools/ide/components/emulator/EmulatorDisplay";
-import { installScreenCanvas, uninstallScreenCanvas } from "./helpers/screen-canvas";
-import * as Icons from "./helpers/icon-modules";
+import { installScreenCanvas, uninstallScreenCanvas } from "@/tools/ide/testing/screen-canvas";
+import * as Icons from "@/tools/ide/testing/icon-modules";
 
 registerAllUiPlugins();
 

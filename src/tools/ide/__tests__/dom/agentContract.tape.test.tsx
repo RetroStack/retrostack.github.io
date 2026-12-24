@@ -1,7 +1,7 @@
 /**
  * The Tape Converter's agent tools, run against the real page and store.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { screen, within } from "@testing-library/react";
 import { resultOf, runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
 import { TAPE_SPECS } from "@/tools/ide/lib/agent/tape/specs";

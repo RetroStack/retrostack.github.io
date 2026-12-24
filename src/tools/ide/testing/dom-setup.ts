@@ -1,12 +1,13 @@
 /**
- * Setup for the DOM suites under __tests__/dom/. Each of them imports this module first.
+ * Setup for the IDE suites that render components or pages. Each of them imports this
+ * module first.
  *
  * The repository's jest.setup.ts already installs fake-indexeddb (which the ROM
  * persistence layer needs) and the jest-dom matchers, so this only adds what is specific
  * to the IDE: the router and a store reset between tests.
  */
 import { cleanup } from "@testing-library/react";
-import { resetAllStores } from "./helpers/reset-stores";
+import { resetAllStores } from "@/tools/ide/testing/reset-stores";
 
 // The IDE page navigates through the app router, which no suite here mounts.
 jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/ide"));

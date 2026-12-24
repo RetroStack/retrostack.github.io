@@ -65,6 +65,8 @@ module.exports = {
     // enforced, lets a thin module hide behind a well-exercised fixture.
     "!src/**/__tests__/**",
     "!scripts/**/__tests__/**",
+    // The IDE's harnesses and fakes, which its suites share from one folder.
+    "!src/tools/ide/testing/**",
   ],
   coverageDirectory: "coverage",
   coverageReporters: ["text", "lcov", "html"],

@@ -1,7 +1,7 @@
 /**
  * The Assembly Converter's agent tools, run against the real page and store.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { screen } from "@testing-library/react";
 import { runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
 import { ASMCONV_SPECS } from "@/tools/ide/lib/agent/asmconv/specs";

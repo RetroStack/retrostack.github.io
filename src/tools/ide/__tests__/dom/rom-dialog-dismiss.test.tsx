@@ -13,7 +13,7 @@
  * a modal leaking focus to the whole page — so the fix adds the trap as well, and
  * these tests pin both halves.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import RomUploadDialog from "@/tools/ide/components/ui/RomUploadDialog";

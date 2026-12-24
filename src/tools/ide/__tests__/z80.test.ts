@@ -1,7 +1,7 @@
 import { Z80Registers, FLAG_C, FLAG_N, FLAG_PV, FLAG_H, FLAG_Z, FLAG_S, FLAG_F3, FLAG_F5 } from "@/tools/ide/lib/cpu/z80/registers";
 import { Z80ALU } from "@/tools/ide/lib/cpu/z80/alu";
 import { Z80 } from "@/tools/ide/lib/cpu/z80/emulator";
-import { createFlatTestBus, type FlatTestBus } from "@/tools/ide/__tests__/helpers/flat-bus";
+import { createFlatTestBus, type FlatTestBus } from "@/tools/ide/testing/flat-bus";
 
 // --- Test bus helper ---
 

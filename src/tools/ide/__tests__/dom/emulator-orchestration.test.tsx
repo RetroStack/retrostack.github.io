@@ -2,9 +2,9 @@
  * Orchestration on the emulator page: what it boots, in what order, and what it tears
  * down. Every case here is a sequencing bug — nothing threw, and the UI looked fine.
  */
-import "./setup";
-import { workerMockModule, workerCalls, resetWorkerCalls } from "./helpers/worker-mock";
-import { stubGlobal, unstubAllGlobals } from "./helpers/stub-global";
+import "@/tools/ide/testing/dom-setup";
+import { workerMockModule, workerCalls, resetWorkerCalls } from "@/tools/ide/testing/worker-mock";
+import { stubGlobal, unstubAllGlobals } from "@/tools/ide/testing/stub-global";
 import { render, act, fireEvent, waitFor, screen, within } from "@testing-library/react";
 import { IDE_SHORTCUTS } from "@/tools/ide/lib/shortcuts";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";

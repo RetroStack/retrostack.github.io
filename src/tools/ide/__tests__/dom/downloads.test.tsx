@@ -2,7 +2,7 @@
  * The tape converter's download path: the bytes are regenerated on demand and handed to
  * the shared download helper (core/lib/download) under the conversion's filename.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 
 describe("tape converter downloadResult", () => {
   it("regenerates the bytes and hands them to triggerDownload under the conversion's filename", async () => {

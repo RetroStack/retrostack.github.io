@@ -2,7 +2,7 @@
  * Referential-stability guards on the stores the worker drives per frame, plus the
  * display-store's handling of persisted versions.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { useDiskStore } from "@/tools/ide/store/disk-store";
 import { useCassetteStore } from "@/tools/ide/store/cassette-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";

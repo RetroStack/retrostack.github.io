@@ -18,7 +18,7 @@ import { DMKDiskImage } from "@/tools/ide/lib/core/emulator/components/trs80/dis
 import { blankDisk } from "@/tools/ide/lib/blank-disk";
 import { crc16 } from "@/tools/ide/lib/core/emulator/disk/crc";
 import { convertDisk } from "@/tools/ide/lib/disk-converter/convert";
-import { dmkImage as dmk, pattern } from "./helpers/disk-fixtures";
+import { dmkImage as dmk, pattern } from "@/tools/ide/testing/disk-fixtures";
 
 
 describe("a blank JV3 disk", () => {

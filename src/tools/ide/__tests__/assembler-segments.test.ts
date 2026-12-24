@@ -4,7 +4,7 @@
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { connectInProcessEmulator, loadInProcessWorker } from "@/tools/ide/__tests__/helpers/in-process-emulator";
+import { connectInProcessEmulator, loadInProcessWorker } from "@/tools/ide/testing/in-process-emulator";
 import { assemble } from "@/tools/ide/lib/assembler-service";
 import { programImage, relocateSegments } from "@/tools/ide/lib/core/assembler/segments";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";

@@ -12,7 +12,7 @@
  *
  * (The memory panel's fields are in memory-panel.test.tsx.)
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";

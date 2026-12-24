@@ -13,7 +13,7 @@ import {
   roundTripAll,
   type OpcodeLayout,
   type RoundTripFailure,
-} from "./helpers/roundtrip";
+} from "@/tools/ide/testing/roundtrip";
 import type { CpuType } from "@/tools/ide/lib/core/debugger/disassembler";
 import type { SyntaxVariant } from "@/tools/ide/lib/types/assembler";
 

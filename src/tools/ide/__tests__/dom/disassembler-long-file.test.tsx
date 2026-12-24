@@ -6,7 +6,7 @@
  * listing then holds is the library's to get right, and is tested there; the
  * page draws every row it is given, so here it is given one.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Page } from "@/tools/ide/views/disassembler/Page";
 import type { DisassembledInstruction } from "@/tools/ide/lib/types/cpu-definition";

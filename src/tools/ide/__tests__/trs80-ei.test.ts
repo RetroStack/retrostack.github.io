@@ -5,13 +5,13 @@ import { WD1793 } from "@/tools/ide/lib/core/emulator/components/trs80/wd1793";
 import { Trs80UART } from "@/tools/ide/lib/core/emulator/components/trs80/trs80-uart";
 import { JV1DiskImage } from "@/tools/ide/lib/core/emulator/components/trs80/disk/jv1";
 import { registerAllPlugins } from "@/tools/ide/lib/core/register-plugins";
-import { Trs80TestHarness } from "./helpers/trs80-harness";
+import { Trs80TestHarness } from "@/tools/ide/testing/trs80-harness";
 import eiConfig from "@/tools/ide/lib/machines/trs80-model1-ei.json";
 import baseConfig from "@/tools/ide/lib/machines/trs80-model1.json";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
-import { romsPresent } from "./helpers/roms";
+import { romsPresent } from "@/tools/ide/testing/roms";
 // public/roms/ is gitignored, so a fresh clone has none of these. Skip rather than fail —
-// and __tests__/rom-availability.test.ts says out loud when that happened.
+// and testing/__tests__/rom-availability.test.ts says out loud when that happened.
 const HAS_ROMS = romsPresent("trs80-level2-basic.rom");
 
 

@@ -5,7 +5,7 @@
  * looked an unknown id up in a map that nothing ever wrote to, so enabling the printer
  * could only ever produce "Unknown panel: printer-output".
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { registerAllUiPlugins } from "@/tools/ide/components/emulator/register-ui-plugins";
 import { panelLabel, resolvePanel } from "@/tools/ide/components/emulator/panel-registry";
 import PrinterOutputPanel from "@/tools/ide/components/emulator/PrinterOutputPanel";

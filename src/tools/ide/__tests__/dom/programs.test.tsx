@@ -6,7 +6,7 @@
  * mode Save stored the assembly program under the name the user gave their
  * BASIC one, Share linked to it and Ctrl+Shift+S downloaded it as `.asm`.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import {
   downloadBuiltBinary,
   downloadProgram,

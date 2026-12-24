@@ -19,7 +19,7 @@ import { Machine } from "@/tools/ide/lib/core/emulator/machine";
 import { registerAllPlugins } from "@/tools/ide/lib/core/register-plugins";
 import { isDisplayCapable } from "@/tools/ide/lib/types/emulator";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
-import { readRom } from "@/tools/ide/__tests__/helpers/roms";
+import { readRom } from "@/tools/ide/testing/roms";
 
 registerAllPlugins();
 

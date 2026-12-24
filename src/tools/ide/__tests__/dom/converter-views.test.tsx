@@ -10,7 +10,7 @@
  * Both views drive a zustand store, so files are handed to the store rather
  * than pushed through a `FileReader` the test would then have to await.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
 import { useDiskConverterStore } from "@/tools/ide/store/disk-converter-store";
@@ -24,7 +24,7 @@ import { convertDisk, detectAndParse as detectDisk } from "@/tools/ide/lib/disk-
 import { Page as TapePage } from "@/tools/ide/views/tape-converter/Page";
 import { Page as DiskPage } from "@/tools/ide/views/disk-converter/Page";
 import { openDiskImage } from "@/tools/ide/lib/disk-converter/session";
-import { jv3Image, sectorsOf } from "@/tools/ide/__tests__/helpers/disk-fixtures";
+import { jv3Image, sectorsOf } from "@/tools/ide/testing/disk-fixtures";
 import { downloads } from "@/core/lib/__tests__/moduleMocks";
 
 jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());

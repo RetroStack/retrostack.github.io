@@ -15,7 +15,7 @@ import { conversionReport, convertDisk, detectAndParse } from "@/tools/ide/lib/d
 import { openDiskImage } from "@/tools/ide/lib/disk-converter/session";
 import { useDiskConverterStore } from "@/tools/ide/store/disk-converter-store";
 import { dataCrc, idCrc } from "@/tools/ide/lib/core/emulator/disk/crc";
-import { dmkImage, jv3Image, pattern, sectorsOf } from "./helpers/disk-fixtures";
+import { dmkImage, jv3Image, pattern, sectorsOf } from "@/tools/ide/testing/disk-fixtures";
 
 /** Two tracks of ten 256-byte single-density sectors: what every format here holds. */
 const PLAIN = sectorsOf(2, 10);

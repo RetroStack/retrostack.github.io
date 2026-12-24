@@ -10,8 +10,8 @@
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { connectInProcessEmulator, loadInProcessWorker } from "@/tools/ide/__tests__/helpers/in-process-emulator";
-import { readRom, romsPresent } from "@/tools/ide/__tests__/helpers/roms";
+import { connectInProcessEmulator, loadInProcessWorker } from "@/tools/ide/testing/in-process-emulator";
+import { readRom, romsPresent } from "@/tools/ide/testing/roms";
 import type { EmulatorSession } from "@/tools/ide/lib/emulator-session";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 

@@ -5,7 +5,7 @@
  * them: on the converters a copy that landed and a copy the browser refused
  * looked the same, which is like nothing.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useConverterStore } from "@/tools/ide/store/converter-store";
 import { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";

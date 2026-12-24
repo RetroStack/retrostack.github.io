@@ -10,7 +10,7 @@
  * seven-segment and front-panel adapters are SVG and DOM, so those assert on
  * the rendered elements instead.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -27,7 +27,7 @@ import {
   pixelAt,
   screens,
   uninstallScreenCanvas,
-} from "./helpers/screen-canvas";
+} from "@/tools/ide/testing/screen-canvas";
 import { FRONT_PANEL_LOOKS } from "@/tools/ide/components/emulator/FrontPanel";
 import { TRAINER_CONFIGS } from "@/tools/ide/components/emulator/trainer-configs";
 import { KEYPADS } from "@/tools/ide/lib/keypads";

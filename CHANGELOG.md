@@ -3215,6 +3215,8 @@ Landed early, as the part needed before Phase 2:
   their snapshots and fixture. The device allowlist,
   `known-failing-devices.ts`, which a script and CI read, is no longer
   kept in a test folder: it is in `logic/lib/testing/`.
+  The IDE's suites share thirteen harnesses and fakes and a setup
+  module; those are in `ide/testing/` and out of the coverage count.
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.

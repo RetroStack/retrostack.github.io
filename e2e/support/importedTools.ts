@@ -54,7 +54,7 @@ export function hasTrs80Roms(): boolean {
  *
  * A suite where everything skipped looks identical to one where everything
  * passed unless something says otherwise — the same reasoning as
- * `src/tools/ide/__tests__/rom-availability.test.ts`, which is the convention
+ * `src/tools/ide/testing/__tests__/rom-availability.test.ts`, which is the convention
  * this mirrors rather than inventing a second one.
  */
 export function announceRomSkip(what: string, needed: readonly string[], workerInfo: WorkerInfo): void {

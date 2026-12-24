@@ -5,7 +5,7 @@
  * on a mouse press outside it and on nothing else. Escape left it open, and so
  * did a touch outside it, which sends no mouse press before the finger lifts.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { fireEvent, render, screen } from "@testing-library/react";
 import MachineDropdown from "@/tools/ide/components/ui/MachineDropdown";
 import ToolbarToolsMenu from "@/tools/ide/components/ui/ToolbarToolsMenu";

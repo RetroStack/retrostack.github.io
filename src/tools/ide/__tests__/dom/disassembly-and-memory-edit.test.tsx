@@ -10,7 +10,7 @@
  * is rendered directly. It converts one value between six formats and four
  * widths; the tests pin the conversions and the bytes it finally writes.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";

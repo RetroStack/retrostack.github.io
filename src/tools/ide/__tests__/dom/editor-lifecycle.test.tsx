@@ -4,7 +4,7 @@
  * Both were silent: nothing threw, nothing was logged, and the user only discovered the
  * loss on a later reload. Each test below fails against the pre-fix behaviour.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { useEffect } from "react";
 import { render, act } from "@testing-library/react";
 import { useEditorStore, WELCOME_BASIC_SOURCE } from "@/tools/ide/store/editor-store";

@@ -3,7 +3,7 @@
  * was indistinguishable from a successful save and the user's only copy of their program
  * vanished on the next reload. These pin the reporting path.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { saveSource, saveSettings, loadSettings, loadNamedSource } from "@/tools/ide/lib/persistence";
 import { reportStorageFailure, resetStorageReports } from "@/tools/ide/lib/storage-report";

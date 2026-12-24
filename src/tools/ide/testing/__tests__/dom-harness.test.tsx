@@ -3,7 +3,7 @@
  * behaviour — if one of these fails, the reproducer tests in later commits cannot be
  * trusted either.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { render, screen } from "@testing-library/react";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useToastStore } from "@/tools/ide/store/toast-store";

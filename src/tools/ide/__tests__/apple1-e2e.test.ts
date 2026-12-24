@@ -3,10 +3,10 @@
  * Boots the Woz Monitor and exercises keyboard input, display output,
  * and monitor commands.
  */
-import { Apple1TestHarness } from "./helpers/apple1-harness";
-import { romsPresent } from "./helpers/roms";
+import { Apple1TestHarness } from "@/tools/ide/testing/apple1-harness";
+import { romsPresent } from "@/tools/ide/testing/roms";
 // public/roms/ is gitignored, so a fresh clone has none of these. Skip rather than fail —
-// and __tests__/rom-availability.test.ts says out loud when that happened.
+// and testing/__tests__/rom-availability.test.ts says out loud when that happened.
 const HAS_ROMS = romsPresent("apple1-wozmon.rom", "apple1-aci-rom.rom");
 
 

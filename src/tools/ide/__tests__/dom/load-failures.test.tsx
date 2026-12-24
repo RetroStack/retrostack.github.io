@@ -3,7 +3,7 @@
  * word: the list of machines, a machine's example, and the browser's store of
  * ROMs behind the ROM dialog.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";

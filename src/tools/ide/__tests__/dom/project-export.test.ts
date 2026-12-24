@@ -5,9 +5,9 @@
  * archive imported as "valid manifest, zero files" — and nothing in the UI called either
  * direction, so the README's "export/import projects" was fiction.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { strToU8, zipSync } from "fflate";
-import { stubGlobal, unstubAllGlobals } from "./helpers/stub-global";
+import { stubGlobal, unstubAllGlobals } from "@/tools/ide/testing/stub-global";
 import {
   exportProjectAsZip,
   importProjectFromZip,

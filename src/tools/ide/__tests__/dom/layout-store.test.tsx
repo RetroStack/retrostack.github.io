@@ -1,7 +1,7 @@
 /**
  * Layout persistence, and the props DockableLayout hands its panels.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { render, screen, act } from "@testing-library/react";
 import { memo, useState } from "react";
 import { Model, Actions } from "flexlayout-react";

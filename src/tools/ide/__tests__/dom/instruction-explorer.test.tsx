@@ -7,7 +7,7 @@
  * did too. Both CPUs have always carried docs on their CpuDefinition — nothing was ever
  * missing except the lookup.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { render, screen } from "@testing-library/react";
 import InstructionExplorer from "@/tools/ide/components/ui/InstructionExplorer";
 import { useEditorStore } from "@/tools/ide/store/editor-store";

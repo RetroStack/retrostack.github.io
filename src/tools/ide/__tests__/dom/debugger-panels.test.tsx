@@ -9,7 +9,7 @@
  * `MemoryPanel` and `DisassemblyPanel` are dense enough to have their own
  * files; this one covers the ten smaller panels.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";

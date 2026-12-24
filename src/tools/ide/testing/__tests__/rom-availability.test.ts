@@ -5,7 +5,7 @@
  * skip themselves in that case, and a run where they all skipped looks identical to a run
  * where they all passed unless something says otherwise. This is the something.
  */
-import { romInventory } from "./helpers/roms";
+import { romInventory } from "@/tools/ide/testing/roms";
 
 describe("ROM availability", () => {
   it("reports which ROMs are on disk", () => {

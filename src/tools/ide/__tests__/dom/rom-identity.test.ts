@@ -6,8 +6,8 @@
  * default was labelled "Custom" in the UI, and a deploy could never replace a ROM already
  * cached on a client, because the cached copy always won.
  */
-import "./setup";
-import { stubGlobal, unstubAllGlobals } from "./helpers/stub-global";
+import "@/tools/ide/testing/dom-setup";
+import { stubGlobal, unstubAllGlobals } from "@/tools/ide/testing/stub-global";
 import {
   loadMachineRoms,
   hasUserRom,

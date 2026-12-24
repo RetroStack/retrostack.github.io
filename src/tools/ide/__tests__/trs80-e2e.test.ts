@@ -3,10 +3,10 @@
  * Boots the full system with Level II BASIC ROM and exercises
  * keyboard input, screen output, and BASIC program execution.
  */
-import { Trs80TestHarness } from "./helpers/trs80-harness";
-import { romsPresent } from "./helpers/roms";
+import { Trs80TestHarness } from "@/tools/ide/testing/trs80-harness";
+import { romsPresent } from "@/tools/ide/testing/roms";
 // public/roms/ is gitignored, so a fresh clone has none of these. Skip rather than fail —
-// and __tests__/rom-availability.test.ts says out loud when that happened.
+// and testing/__tests__/rom-availability.test.ts says out loud when that happened.
 const HAS_ROMS = romsPresent("trs80-level2-basic.rom");
 
 

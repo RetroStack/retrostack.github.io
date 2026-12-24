@@ -1,5 +1,5 @@
 import { M6800CPU } from "@/tools/ide/lib/cpu/m6800/emulator";
-import { createFlatTestBus, type FlatTestBus } from "@/tools/ide/__tests__/helpers/flat-bus";
+import { createFlatTestBus, type FlatTestBus } from "@/tools/ide/testing/flat-bus";
 
 /** Helper: write a program starting at addr */
 function writeProgram(memory: Uint8Array, addr: number, bytes: number[]) {

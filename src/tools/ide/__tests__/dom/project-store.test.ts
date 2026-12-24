@@ -3,7 +3,7 @@
  * used to throw before any component could render. Each case re-imports the module.
  */
 
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 
 const KEY = "retro-asm-ide:projects";
 

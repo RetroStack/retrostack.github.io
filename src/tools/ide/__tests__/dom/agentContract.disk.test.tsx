@@ -1,14 +1,14 @@
 /**
  * The Disk Converter's agent tools, run against the real page and store.
  */
-import "./setup";
+import "@/tools/ide/testing/dom-setup";
 import { screen } from "@testing-library/react";
 import { runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
 import { DISK_SPECS } from "@/tools/ide/lib/agent/disk/specs";
 import { detectAndParse } from "@/tools/ide/lib/disk-converter/convert";
 import { useDiskConverterStore } from "@/tools/ide/store/disk-converter-store";
 import { Page } from "@/tools/ide/views/disk-converter/Page";
-import { jv3Image, sectorsOf } from "@/tools/ide/__tests__/helpers/disk-fixtures";
+import { jv3Image, sectorsOf } from "@/tools/ide/testing/disk-fixtures";
 import { downloads } from "@/core/lib/__tests__/moduleMocks";
 
 jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
