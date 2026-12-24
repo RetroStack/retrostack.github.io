@@ -128,4 +128,10 @@ describe("the Shared page's preview", () => {
     expect(hexDumpLines(data, 4, 1)).toEqual({ lines: [{ offset: 0, hex: "41 42 00 7F", ascii: "AB.." }], moreBytes: 1 });
     expect(hexDumpLines(data, 4, 2).lines[1]).toEqual({ offset: 4, hex: "20         ", ascii: " " });
   });
+
+  it("shows a byte as its character from space to tilde, and as a dot on either side", () => {
+    const edges = new Uint8Array([0x1f, 0x20, 0x21, 0x7e, 0x7f, 0x80, 0xff, 0x00]);
+
+    expect(hexDumpLines(edges, 8, 1).lines[0].ascii).toBe(". !~....");
+  });
 });

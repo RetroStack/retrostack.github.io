@@ -30,7 +30,7 @@ import { detectCharacterRomRegions, PANEL_DETECTION_OPTIONS } from "@/tools/bina
 import type { BinaryDocumentMetadata, ByteSelection, DataInspectorValues } from "@/tools/binary-editor/lib/types";
 import { bytesFromClipboardText, hexForClipboard } from "@/tools/binary-editor/lib/utils/clipboard";
 import { navigateToCharacterEditor } from "@/tools/binary-editor/lib/utils/crossNavigation";
-import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
+import { formatFileSize, bytesToAscii } from "@/tools/binary-editor/lib/utils/formatting";
 import { SESSION_TRANSFER_LIMIT } from "@/tools/binary-editor/lib/storage/keys";
 import { orNull, resolveByIdOrName, watchForNewEntry } from "@/core/agent/lib/lookup";
 import { describeHistory, moveHistory } from "@/core/agent/lib/history";
@@ -68,7 +68,6 @@ export interface EditAgentState {
 }
 
 const hex = (offset: number) => `0x${offset.toString(16).toUpperCase()}`;
-const printable = (bytes: Uint8Array) => Array.from(bytes, (byte) => (byte >= 0x20 && byte <= 0x7e ? String.fromCharCode(byte) : ".")).join("");
 const describeSelection = (selection: ByteSelection | null) => {
   if (!selection) return null;
   const start = Math.min(selection.start, selection.end);
@@ -163,7 +162,7 @@ export function useEditAgentTools(state: EditAgentState): void {
       binrom_read_bytes: ({ offset, length = 256 }) => {
         inBounds(offset);
         const bytes = latest.current.editor.data.subarray(offset, Math.min(offset + length, offset + MAX_READ_BYTES));
-        return { offset, length: bytes.length, hex: hexForClipboard(bytes), text: printable(bytes) };
+        return { offset, length: bytes.length, hex: hexForClipboard(bytes), text: bytesToAscii(bytes) };
       },
       binrom_write_bytes: ({ offset, hex: text }, ctx) => {
         const bytes = bytesFromClipboardText(text);

@@ -13,6 +13,7 @@ import { applyMetadataEdit, type MetadataEdit } from "@/tools/binary-editor/lib/
 import type { SharedBinaryData } from "@/tools/binary-editor/lib/storage/sharing";
 import type { BinaryDocument, BinaryDocumentMetadata, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
 import { newId } from "@/core/lib/id";
+import { bytesToAscii } from "@/tools/binary-editor/lib/utils/formatting";
 
 /** The largest file the New page will make. Five megabytes of zeroes is plenty. */
 export const MAX_NEW_FILE_SIZE = 5_242_880;
@@ -123,11 +124,11 @@ export function hexDumpLines(data: Uint8Array, bytesPerLine = 16, maxLines = 32)
   const shown = Math.min(data.length, maxLines * bytesPerLine);
   const lines: HexDumpLine[] = [];
   for (let offset = 0; offset < shown; offset += bytesPerLine) {
-    const bytes = Array.from(data.slice(offset, Math.min(offset + bytesPerLine, shown)));
+    const bytes = data.slice(offset, Math.min(offset + bytesPerLine, shown));
     lines.push({
       offset,
-      hex: bytes.map((byte) => byte.toString(16).padStart(2, "0").toUpperCase()).join(" ").padEnd(bytesPerLine * 3 - 1, " "),
-      ascii: bytes.map((byte) => (byte >= 0x20 && byte <= 0x7e ? String.fromCharCode(byte) : ".")).join(""),
+      hex: Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0").toUpperCase()).join(" ").padEnd(bytesPerLine * 3 - 1, " "),
+      ascii: bytesToAscii(bytes),
     });
   }
   return { lines, moreBytes: data.length - shown };

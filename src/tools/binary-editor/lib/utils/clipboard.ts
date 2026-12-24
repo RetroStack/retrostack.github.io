@@ -9,6 +9,7 @@
 
 import { copyText, readText, type CopyResult } from "@/core/lib/clipboard";
 import { bytesToHexString, hexStringToBytes } from "./conversion";
+import { bytesToAscii } from "./formatting";
 
 /** The text Copy puts on the clipboard: uppercase hex, space-separated. */
 export const hexForClipboard = (bytes: Uint8Array, separator = " ") => bytesToHexString(bytes, separator, true);
@@ -44,17 +45,7 @@ export function copyAsHex(
  * @returns Whether the text reached the clipboard, and why not
  */
 export function copyAsAscii(bytes: Uint8Array): Promise<CopyResult> {
-  let text = "";
-  for (let i = 0; i < bytes.length; i++) {
-    const byte = bytes[i];
-    // Printable ASCII range: 32-126
-    if (byte >= 32 && byte <= 126) {
-      text += String.fromCharCode(byte);
-    } else {
-      text += ".";
-    }
-  }
-  return copyText(text);
+  return copyText(bytesToAscii(bytes));
 }
 
 /**

@@ -28,6 +28,8 @@ import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
 import { FileWithLinesIcon, UploadIcon, FolderOpenIcon } from "@/core/components/icons/FileIcons";
 import { PlusIcon, CharacterRomGridIcon, CharacterRomLinkIcon, LinkIcon } from "@/core/components/icons/UIIcons";
 import { buildLibraryCardMenu } from "@/core/library/lib/cardMenu";
+import { base64ToBytes } from "@/core/lib/encoding/base64";
+import { hexDumpLines } from "@/tools/binary-editor/lib/library/newDocuments";
 
 /**
  * Adapter type that extends LibraryItemBase with binary document specific fields
@@ -85,34 +87,12 @@ interface HexPreviewLine {
  */
 function getHexPreview(binaryData: string, bytesPerLine: number = 8): HexPreviewLine[] {
   try {
-    // Decode Base64 to binary
-    const decoded = atob(binaryData);
-    const lines: HexPreviewLine[] = [];
-    const totalBytes = Math.min(decoded.length, bytesPerLine * 3); // Show 3 lines max
-
-    for (let i = 0; i < totalBytes; i += bytesPerLine) {
-      const lineBytes = decoded.slice(i, Math.min(i + bytesPerLine, totalBytes));
-
-      // Address column (4-digit hex)
-      const address = i.toString(16).padStart(4, "0").toUpperCase();
-
-      // Hex column
-      const hex = Array.from(lineBytes)
-        .map((char) => char.charCodeAt(0).toString(16).padStart(2, "0").toUpperCase())
-        .join(" ");
-
-      // ASCII column - show printable chars, dot for non-printable
-      const ascii = Array.from(lineBytes)
-        .map((char) => {
-          const code = char.charCodeAt(0);
-          return code >= 32 && code <= 126 ? char : ".";
-        })
-        .join("");
-
-      lines.push({ address, hex, ascii });
-    }
-
-    return lines;
+    // Three lines at most, each as the Shared page's dump has it; the card's address is four digits and its hex unpadded.
+    return hexDumpLines(base64ToBytes(binaryData), bytesPerLine, 3).lines.map(({ offset, hex, ascii }) => ({
+      address: offset.toString(16).padStart(4, "0").toUpperCase(),
+      hex: hex.trimEnd(),
+      ascii,
+    }));
   } catch {
     return [{ address: "0000", hex: "-- Invalid data --", ascii: "" }];
   }

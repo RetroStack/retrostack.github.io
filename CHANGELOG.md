@@ -2965,3 +2965,7 @@ Landed early, as the part needed before Phase 2:
   they are in `core/agent/lib/libraryArguments.ts`, and the details a
   result carries come from `describeEntityDetails`. Every published
   schema is byte for byte what it was.
+- Binary ROM Editor: the test for a printable byte was written out
+  again in Copy as ASCII, the editor's agent tools, the hex dump lines
+  and the library card. They use `bytesToAscii`, and the card's
+  preview is built from `hexDumpLines`. The text shown is unchanged.
