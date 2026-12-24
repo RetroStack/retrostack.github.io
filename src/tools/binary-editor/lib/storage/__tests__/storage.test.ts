@@ -28,12 +28,13 @@ afterEach(() => {
 async function freshStorage() {
   jest.resetModules();
   const storage = await import("@/tools/binary-editor/lib/storage/storage");
+  const opening = await import("@/tools/binary-editor/lib/storage/database");
   const database = await import("@/core/lib/storage/database");
   // The legacy migration runs at module load. It is waited for, not given a
   // fixed 50 ms: on a loaded machine that was not enough, and a read that got
   // to the database first found it without its stores.
-  await storage.legacyMigration;
-  return { ...storage, database };
+  await opening.legacyMigration;
+  return { ...storage, ...opening, database };
 }
 
 async function databaseNames(): Promise<string[]> {

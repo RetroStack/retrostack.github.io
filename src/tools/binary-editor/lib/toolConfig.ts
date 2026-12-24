@@ -16,7 +16,7 @@ import {
   onDatabaseCorruption,
   getDatabaseCorruptionState,
   resetDatabase,
-} from "@/tools/binary-editor/lib/storage/storage";
+} from "@/tools/binary-editor/lib/storage/database";
 
 /**
  * Binary Editor tool configuration

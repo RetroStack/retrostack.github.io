@@ -3169,4 +3169,7 @@ Landed early, as the part needed before Phase 2:
   `lib/export/download.ts`, as `downloadDocument` and
   `downloadSelection`: the storage module's `exportDocument` shared its
   name with the format exporter's. The display settings and the recent
-  files are `lib/storage/settings.ts`.
+  files are `lib/storage/settings.ts`; opening the shared database,
+  the localStorage fallback, the corruption state and the legacy
+  migration are `lib/storage/database.ts`, and the legacy database's
+  name is with the other keys.

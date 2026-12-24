@@ -122,6 +122,12 @@ export const ALL_BINARY_EDITOR_STORAGE_KEYS = [
 // helpers, and the character editor cannot import from this tool.
 
 /**
+ * The database the binary editor had to itself before it shared one. Its
+ * documents are moved across once, and then it is deleted.
+ */
+export const LEGACY_DB_NAME = "retrostack-binary-editor";
+
+/**
  * Maximum number of recent files to store
  */
 export const MAX_RECENT_FILES = 10;
