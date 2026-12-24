@@ -3151,3 +3151,7 @@ Landed early, as the part needed before Phase 2:
   hub and the six importers have `lib/agent/import/` the same way
   (`importSpecs.ts` is `import/specs.ts`). CLAUDE.md's rules 6 and 7
   describe the shape.
+- The ROM export wizard's layout modes are described once.
+  `LAYOUT_MODE_INFO` carries the one line, the explanation and the use
+  case the mode selector shows, in place of a `description` nothing
+  read and a second catalogue inside the component.

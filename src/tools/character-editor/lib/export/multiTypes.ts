@@ -30,7 +30,12 @@ export type LayoutModeCategory = "arrangement" | "transform";
 export interface LayoutModeInfo {
   mode: LayoutMode;
   name: string;
-  description: string;
+  /** One line, shown beside the name. */
+  short: string;
+  /** What the mode does with the ROMs. */
+  long: string;
+  /** When to choose it. */
+  useCase: string;
   category: LayoutModeCategory;
   minRoms: number;
   maxRoms: number | null; // null = unlimited
@@ -43,7 +48,9 @@ export const LAYOUT_MODE_INFO: Record<LayoutMode, LayoutModeInfo> = {
   pack: {
     mode: "pack",
     name: "Pack",
-    description: "Sequential concatenation, no padding",
+    short: "Sequential concatenation",
+    long: "ROMs are placed one after another with no padding or gaps. The total size equals the sum of all ROM sizes.",
+    useCase: "Use when you need a simple combined ROM without specific addressing requirements.",
     category: "arrangement",
     minRoms: 1,
     maxRoms: null,
@@ -51,7 +58,9 @@ export const LAYOUT_MODE_INFO: Record<LayoutMode, LayoutModeInfo> = {
   slot: {
     mode: "slot",
     name: "Slot",
-    description: "Fixed-size slots with address decoding",
+    short: "Fixed-size slots with addressing",
+    long: "Each ROM occupies a fixed-size slot. Smaller ROMs are padded with filler bytes. Supports address-based ROM selection via LSB/MSB bit ordering.",
+    useCase: "Use for hardware that selects ROMs via address lines (e.g., multi-game cartridges).",
     category: "arrangement",
     minRoms: 1,
     maxRoms: null,
@@ -59,7 +68,9 @@ export const LAYOUT_MODE_INFO: Record<LayoutMode, LayoutModeInfo> = {
   "page-aligned": {
     mode: "page-aligned",
     name: "Page-Aligned",
-    description: "Align ROMs to page boundaries",
+    short: "Align to page boundaries",
+    long: "Each ROM is padded to align to the next page boundary. Unlike Slot mode, ROMs can span multiple pages.",
+    useCase: "Use when hardware requires page-aligned data but ROMs may be larger than a single page.",
     category: "arrangement",
     minRoms: 1,
     maxRoms: null,
@@ -67,7 +78,9 @@ export const LAYOUT_MODE_INFO: Record<LayoutMode, LayoutModeInfo> = {
   banked: {
     mode: "banked",
     name: "Banked",
-    description: "Bank-switched with optional header",
+    short: "Bank-switched ROMs",
+    long: "Creates a banked ROM image with optional header containing bank information. Each ROM occupies one bank of fixed size.",
+    useCase: "Use for bank-switched systems that need metadata about the bank structure.",
     category: "arrangement",
     minRoms: 1,
     maxRoms: null,
@@ -75,7 +88,9 @@ export const LAYOUT_MODE_INFO: Record<LayoutMode, LayoutModeInfo> = {
   interleaved: {
     mode: "interleaved",
     name: "Interleaved",
-    description: "Alternate bytes/words between ROMs",
+    short: "Alternate bytes between ROMs",
+    long: "Bytes (or words/dwords) from each ROM are interleaved in sequence. Useful for systems with parallel ROM chips.",
+    useCase: "Use when replacing a single wide ROM with multiple narrow ROMs (e.g., 16-bit data split across two 8-bit ROMs).",
     category: "transform",
     minRoms: 2,
     maxRoms: null,
@@ -83,7 +98,9 @@ export const LAYOUT_MODE_INFO: Record<LayoutMode, LayoutModeInfo> = {
   mirrored: {
     mode: "mirrored",
     name: "Mirrored",
-    description: "Repeat ROM to fill target size",
+    short: "Repeat ROM to fill size",
+    long: "A single ROM is repeated multiple times to fill a target size. The target size is typically a power of 2.",
+    useCase: "Use to fill unused address space with copies of a smaller ROM for address decoding compatibility.",
     category: "transform",
     minRoms: 1,
     maxRoms: 1,
@@ -91,7 +108,9 @@ export const LAYOUT_MODE_INFO: Record<LayoutMode, LayoutModeInfo> = {
   split: {
     mode: "split",
     name: "Split",
-    description: "Separate high/low bytes",
+    short: "Separate high/low bytes",
+    long: "Splits word-sized data into separate sections. For 16-bit: creates high-byte and low-byte sections. For 32-bit: creates four byte sections.",
+    useCase: "Use when programming separate ROM chips for high and low bytes of a word-addressed system.",
     category: "transform",
     minRoms: 1,
     maxRoms: 1,

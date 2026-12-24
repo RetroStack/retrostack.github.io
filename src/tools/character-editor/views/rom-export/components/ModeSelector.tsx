@@ -554,48 +554,6 @@ const LargeDiagrams: Record<LayoutMode, React.ReactNode> = {
 };
 
 /**
- * Detailed descriptions for tooltips
- */
-const ModeDescriptions: Record<LayoutMode, { short: string; long: string; useCase: string }> = {
-  pack: {
-    short: "Sequential concatenation",
-    long: "ROMs are placed one after another with no padding or gaps. The total size equals the sum of all ROM sizes.",
-    useCase: "Use when you need a simple combined ROM without specific addressing requirements.",
-  },
-  slot: {
-    short: "Fixed-size slots with addressing",
-    long: "Each ROM occupies a fixed-size slot. Smaller ROMs are padded with filler bytes. Supports address-based ROM selection via LSB/MSB bit ordering.",
-    useCase: "Use for hardware that selects ROMs via address lines (e.g., multi-game cartridges).",
-  },
-  "page-aligned": {
-    short: "Align to page boundaries",
-    long: "Each ROM is padded to align to the next page boundary. Unlike Slot mode, ROMs can span multiple pages.",
-    useCase: "Use when hardware requires page-aligned data but ROMs may be larger than a single page.",
-  },
-  banked: {
-    short: "Bank-switched ROMs",
-    long: "Creates a banked ROM image with optional header containing bank information. Each ROM occupies one bank of fixed size.",
-    useCase: "Use for bank-switched systems that need metadata about the bank structure.",
-  },
-  interleaved: {
-    short: "Alternate bytes between ROMs",
-    long: "Bytes (or words/dwords) from each ROM are interleaved in sequence. Useful for systems with parallel ROM chips.",
-    useCase:
-      "Use when replacing a single wide ROM with multiple narrow ROMs (e.g., 16-bit data split across two 8-bit ROMs).",
-  },
-  mirrored: {
-    short: "Repeat ROM to fill size",
-    long: "A single ROM is repeated multiple times to fill a target size. The target size is typically a power of 2.",
-    useCase: "Use to fill unused address space with copies of a smaller ROM for address decoding compatibility.",
-  },
-  split: {
-    short: "Separate high/low bytes",
-    long: "Splits word-sized data into separate sections. For 16-bit: creates high-byte and low-byte sections. For 32-bit: creates four byte sections.",
-    useCase: "Use when programming separate ROM chips for high and low bytes of a word-addressed system.",
-  },
-};
-
-/**
  * Mode selector dropdown with graphical representations and tooltips
  */
 export function ModeSelector({ mode, onModeChange, roms }: ModeSelectorProps) {
@@ -628,7 +586,6 @@ export function ModeSelector({ mode, onModeChange, roms }: ModeSelectorProps) {
   );
 
   const selectedInfo = LAYOUT_MODE_INFO[mode];
-  const selectedDesc = ModeDescriptions[mode];
 
   return (
     <div>
@@ -661,7 +618,7 @@ export function ModeSelector({ mode, onModeChange, roms }: ModeSelectorProps) {
                 <span className="text-[9px] px-1 py-0.5 bg-retro-pink/20 text-retro-pink rounded">Transform</span>
               )}
             </div>
-            <div className="text-[10px] text-gray-400 truncate">{selectedDesc.short}</div>
+            <div className="text-[10px] text-gray-400 truncate">{selectedInfo.short}</div>
           </div>
 
           {/* Dropdown arrow */}
@@ -707,7 +664,7 @@ export function ModeSelector({ mode, onModeChange, roms }: ModeSelectorProps) {
       </div>
 
       {/* Selected mode description */}
-      <p className="text-[10px] text-gray-400 mt-1.5">{selectedDesc.short}</p>
+      <p className="text-[10px] text-gray-400 mt-1.5">{selectedInfo.short}</p>
     </div>
   );
 }
@@ -725,7 +682,6 @@ interface ModeOptionProps {
 
 function ModeOption({ mode, isSelected, isAvailable, unavailableReason, onSelect }: ModeOptionProps) {
   const info = LAYOUT_MODE_INFO[mode];
-  const desc = ModeDescriptions[mode];
 
   const content = (
     <button
@@ -763,7 +719,7 @@ function ModeOption({ mode, isSelected, isAvailable, unavailableReason, onSelect
             {info.name}
           </span>
         </div>
-        <div className="text-[10px] text-gray-400">{isAvailable ? desc.short : unavailableReason}</div>
+        <div className="text-[10px] text-gray-400">{isAvailable ? info.short : unavailableReason}</div>
       </div>
     </button>
   );
@@ -777,10 +733,10 @@ function ModeOption({ mode, isSelected, isAvailable, unavailableReason, onSelect
             <div className="font-medium text-white text-sm">{info.name}</div>
             {/* Large diagram */}
             <div className="bg-black/40 rounded-lg p-2 border border-retro-grid/30">{LargeDiagrams[mode]}</div>
-            <div className="text-gray-300 text-[11px] leading-relaxed">{desc.long}</div>
+            <div className="text-gray-300 text-[11px] leading-relaxed">{info.long}</div>
             <div className="pt-2 border-t border-gray-700">
               <span className="text-retro-cyan text-[10px]">Use case:</span>{" "}
-              <span className="text-gray-400 text-[10px]">{desc.useCase}</span>
+              <span className="text-gray-400 text-[10px]">{info.useCase}</span>
             </div>
           </div>
         }
