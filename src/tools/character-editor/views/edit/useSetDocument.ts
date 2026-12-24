@@ -23,7 +23,8 @@ import { KEEPS_ONE_CHARACTER } from "@/tools/character-editor/hooks/useCharacter
 import { fitCharacters } from "@/tools/character-editor/lib/transforms";
 import { useSnapshots } from "@/tools/character-editor/hooks/useSnapshots";
 import { useCharacterEditor } from "@/tools/character-editor/hooks/useCharacterEditor";
-import { useEditorModals } from "@/tools/character-editor/hooks/useEditorModals";
+import type { UseModalManagerResult } from "@/core/hooks/useModalManager";
+import type { CharacterEditorModal } from "@/tools/character-editor/lib/modals";
 import { CharacterSet, AnchorPoint, Character } from "@/tools/character-editor/lib/types";
 import { CHARACTER_EDITOR_PATH, copiedSet, copyName, editHref } from "@/tools/character-editor/lib/library/setActions";
 import { base64ToBinary, parseCharacterRom } from "@/core/lib/rom/codec";
@@ -37,7 +38,7 @@ export interface UseSetDocumentOptions {
   toast: ReturnType<typeof useToast>;
   editor: ReturnType<typeof useCharacterEditor>;
   openedIdRef: RefObject<string | null>;
-  modals: ReturnType<typeof useEditorModals>;
+  modals: UseModalManagerResult<CharacterEditorModal>;
   autoSave: ReturnType<typeof useAutoSave>;
   snapshots: ReturnType<typeof useSnapshots>;
   setLoading: Dispatch<SetStateAction<boolean>>;

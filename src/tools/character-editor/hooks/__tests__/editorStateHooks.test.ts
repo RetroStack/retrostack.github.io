@@ -2,7 +2,6 @@ import { act, renderHook } from "@testing-library/react";
 import { useCharacterSelection } from "@/tools/character-editor/hooks/useCharacterSelection";
 import { useCharacterCRUD } from "@/tools/character-editor/hooks/useCharacterCRUD";
 import { useCharacterTransforms } from "@/tools/character-editor/hooks/useCharacterTransforms";
-import { useEditorModals } from "@/tools/character-editor/hooks/useEditorModals";
 import type { Character, CharacterSetConfig } from "@/core/lib/rom/types";
 import {
   createMockCharacter,
@@ -469,26 +468,5 @@ describe("useCharacterTransforms", () => {
     act(() => result.current.invertSelected());
     act(() => result.current.flipSelectedHorizontal());
     expect(model.labels).toEqual([undefined, undefined]);
-  });
-});
-
-describe("useEditorModals", () => {
-  it("starts with nothing open", () => {
-    const { result } = renderHook(() => useEditorModals());
-    expect(result.current.isOpen("resize")).toBe(false);
-  });
-
-  it("opens and closes a modal by name", () => {
-    const { result } = renderHook(() => useEditorModals());
-    act(() => result.current.open("resize"));
-    expect(result.current.isOpen("resize")).toBe(true);
-    act(() => result.current.close("resize"));
-    expect(result.current.isOpen("resize")).toBe(false);
-  });
-
-  it("keeps the fourteen dialogs independent", () => {
-    const { result } = renderHook(() => useEditorModals());
-    act(() => result.current.open("resize"));
-    expect(result.current.isOpen("snapshots")).toBe(false);
   });
 });

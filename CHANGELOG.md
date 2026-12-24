@@ -3137,3 +3137,6 @@ Landed early, as the part needed before Phase 2:
   (`./steps/…`, `./views/…`, `./data/…`) use the `@/` alias, and a new
   lint rule, `retrostack/no-nested-relative-imports`, warns on the
   pattern.
+- The character editor's `useEditorModals` was one line around core's
+  `useModalManager`; the edit view calls the manager, as the binary
+  editor does, and the wrapper is gone.

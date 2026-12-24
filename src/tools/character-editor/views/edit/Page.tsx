@@ -60,7 +60,8 @@ import { useNotes } from "@/tools/character-editor/hooks/useNotes";
 import { useToolTipsOverlay } from "@/core/hooks/useToolContext";
 import { useCharacterEditor } from "@/tools/character-editor/hooks/useCharacterEditor";
 import { useDrawingTools } from "@/tools/character-editor/hooks/useDrawingTools";
-import { useEditorModals } from "@/tools/character-editor/hooks/useEditorModals";
+import { useModalManager } from "@/core/hooks/useModalManager";
+import type { CharacterEditorModal } from "@/tools/character-editor/lib/modals";
 import { CharacterSet } from "@/tools/character-editor/lib/types";
 import { CHARACTER_EDITOR_PATH } from "@/tools/character-editor/lib/library/setActions";
 import { getBrushPixels } from "@/tools/character-editor/lib/drawing";
@@ -244,7 +245,7 @@ export function Page() {
   }, [drawingTools]);
 
   // Modal state management - replaces 20+ individual useState calls
-  const modals = useEditorModals();
+  const modals = useModalManager<CharacterEditorModal>();
 
   // Loading/action states for operations that need them
   const [deleting, setDeleting] = useState(false);

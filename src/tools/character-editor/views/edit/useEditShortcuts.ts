@@ -12,14 +12,15 @@ import { useCallback, useMemo } from "react";
 import { useKeyboardShortcuts, createEditorShortcuts } from "@/tools/character-editor/hooks/useKeyboardShortcuts";
 import type { useCharacterEditor } from "@/tools/character-editor/hooks/useCharacterEditor";
 import type { useDrawingTools } from "@/tools/character-editor/hooks/useDrawingTools";
-import type { useEditorModals } from "@/tools/character-editor/hooks/useEditorModals";
+import type { UseModalManagerResult } from "@/core/hooks/useModalManager";
+import type { CharacterEditorModal } from "@/tools/character-editor/lib/modals";
 
 type ShortcutActions = Parameters<typeof createEditorShortcuts>[0];
 
 export interface UseEditShortcutsOptions {
   editor: ReturnType<typeof useCharacterEditor>;
   drawingTools: ReturnType<typeof useDrawingTools>;
-  modals: ReturnType<typeof useEditorModals>;
+  modals: UseModalManagerResult<CharacterEditorModal>;
   handleSave: ShortcutActions["save"];
   askToDeleteCharacters: ShortcutActions["deleteSelected"];
   handleExport: NonNullable<ShortcutActions["exportSet"]>;

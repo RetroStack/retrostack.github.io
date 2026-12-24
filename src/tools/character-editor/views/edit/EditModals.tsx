@@ -37,7 +37,8 @@ import type { useSnapshots } from "@/tools/character-editor/hooks/useSnapshots";
 import type { useNotes } from "@/tools/character-editor/hooks/useNotes";
 import type { useToolTipsOverlay } from "@/core/hooks/useToolContext";
 import type { useCharacterEditor } from "@/tools/character-editor/hooks/useCharacterEditor";
-import type { useEditorModals } from "@/tools/character-editor/hooks/useEditorModals";
+import type { UseModalManagerResult } from "@/core/hooks/useModalManager";
+import type { CharacterEditorModal } from "@/tools/character-editor/lib/modals";
 import type { CharacterSet } from "@/tools/character-editor/lib/types";
 import type { CustomColors } from "@/tools/character-editor/lib/data/colorPresets";
 import { isImeComposing } from "@/core/lib/utils/composition";
@@ -46,7 +47,7 @@ import { TextInput } from "@/core/components/TextInput";
 /** What the edit page holds that its dialogs show and call. */
 export interface EditModalsProps {
   autoSave: ReturnType<typeof useAutoSave>;
-  modals: ReturnType<typeof useEditorModals>;
+  modals: UseModalManagerResult<CharacterEditorModal>;
   shortcuts: ComponentProps<typeof KeyboardShortcutsHelp>["shortcuts"];
   tipsOverlay: ReturnType<typeof useToolTipsOverlay>;
   characterSet: CharacterSet | null;
