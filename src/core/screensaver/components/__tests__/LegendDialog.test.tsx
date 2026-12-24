@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { LegendDialog } from "../LegendDialog";
-import { CLUSTER_STYLES, LEGEND_ENTRIES } from "../../lib/palette";
+import { CLUSTER_STYLES, LEGEND_ENTRIES } from "@/core/screensaver/lib/palette";
 
 describe("LegendDialog", () => {
   it("lists every block meaning", () => {

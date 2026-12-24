@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DefragWindow } from "../DefragWindow";
-import type { DefragPhase } from "../../lib/types";
+import type { DefragPhase } from "@/core/screensaver/lib/types";
 
 function renderWindow(overrides: Partial<Parameters<typeof DefragWindow>[0]> = {}) {
   const props = {

@@ -9,8 +9,8 @@ import {
   getCharacterEditorNavData,
   getNavDataBytes,
 } from "@/core/lib/rom/handoff";
-import { CHARACTER_EDITOR_HANDOFF_KEY } from "@/core/lib/storage/keys";
-import type { CharacterRomRegion } from "../../analysis/characterRom";
+import { ROM_HANDOFF_SESSION_KEY_CHARACTER_REGION } from "@/core/lib/storage/keys";
+import type { CharacterRomRegion } from "@/tools/binary-editor/lib/analysis/characterRom";
 import { SESSION_TRANSFER_LIMIT } from "@/tools/binary-editor/lib/storage/keys";
 
 describe("navigateToCharacterEditor", () => {
@@ -39,13 +39,13 @@ describe("navigateToCharacterEditor", () => {
     expect(navigateToCharacterEditor(source, region(16, 32), "rom.bin", navigate)).toBe(true);
 
     expect(navigate).toHaveBeenCalledWith("/tools/character-rom-editor/import/binary/?source=binary-editor");
-    const stored = JSON.parse(sessionStorage.getItem(CHARACTER_EDITOR_HANDOFF_KEY) ?? "null");
+    const stored = JSON.parse(sessionStorage.getItem(ROM_HANDOFF_SESSION_KEY_CHARACTER_REGION) ?? "null");
     expect(stored).toMatchObject({ fileName: "rom.bin (region 0x10)", width: 8, height: 8, sourceOffset: 16, sourceEndOffset: 32 });
 
     const navData = getCharacterEditorNavData();
     expect(navData).not.toBeNull();
     expect(Array.from(getNavDataBytes(navData!) ?? [])).toEqual(Array.from(source.subarray(16, 32)));
-    expect(sessionStorage.getItem(CHARACTER_EDITOR_HANDOFF_KEY)).toBeNull();
+    expect(sessionStorage.getItem(ROM_HANDOFF_SESSION_KEY_CHARACTER_REGION)).toBeNull();
   });
 
   it("refuses a region over the session transfer limit without writing or navigating", () => {
@@ -53,7 +53,7 @@ describe("navigateToCharacterEditor", () => {
 
     expect(navigateToCharacterEditor(source, region(0, SESSION_TRANSFER_LIMIT + 8), "big.bin", navigate)).toBe(false);
 
-    expect(sessionStorage.getItem(CHARACTER_EDITOR_HANDOFF_KEY)).toBeNull();
+    expect(sessionStorage.getItem(ROM_HANDOFF_SESSION_KEY_CHARACTER_REGION)).toBeNull();
     expect(navigate).not.toHaveBeenCalled();
   });
 

@@ -12,7 +12,7 @@ import {
   formatSelectionRange,
   getRegionTypeLabel,
   getRegionTypeColor,
-} from "../utils/formatting";
+} from "../formatting";
 
 describe("ASCII Formatting", () => {
   describe("isPrintableAscii", () => {

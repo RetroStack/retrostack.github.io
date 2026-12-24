@@ -15,7 +15,7 @@ import {
   setCharacterEditorNavData,
   getCharacterEditorNavData,
 } from "@/core/lib/rom/handoff";
-import { CHARACTER_EDITOR_HANDOFF_KEY } from "@/core/lib/storage/keys";
+import { ROM_HANDOFF_SESSION_KEY_CHARACTER_REGION } from "@/core/lib/storage/keys";
 import {
   ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
   ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
@@ -145,9 +145,9 @@ describe("character editor region hand-off", () => {
 
   it("writes the region under the shared key and consumes it on read", () => {
     expect(setCharacterEditorNavData(navData)).toBe(true);
-    expect(JSON.parse(sessionStorage.getItem(CHARACTER_EDITOR_HANDOFF_KEY) ?? "null")).toEqual(navData);
+    expect(JSON.parse(sessionStorage.getItem(ROM_HANDOFF_SESSION_KEY_CHARACTER_REGION) ?? "null")).toEqual(navData);
     // The key itself: a tab that loaded before a deploy still writes under it.
-    expect(CHARACTER_EDITOR_HANDOFF_KEY).toBe("binary-editor-to-char-editor");
+    expect(ROM_HANDOFF_SESSION_KEY_CHARACTER_REGION).toBe("binary-editor-to-char-editor");
 
     expect(getCharacterEditorNavData()).toEqual(navData);
     expect(getCharacterEditorNavData()).toBeNull();

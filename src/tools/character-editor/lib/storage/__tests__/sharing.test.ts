@@ -21,8 +21,8 @@ import {
   createMockCharacters,
   createMockConfig,
   noiseCharacters,
-} from "../../__tests__/testUtils";
-import type { CharacterSetConfig } from "../../types";
+} from "@/tools/character-editor/lib/__tests__/testUtils";
+import type { CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { compressData, base64urlEncode } from "@/core/lib/storage/sharingUtils";
 import { deserializeCharacterSet } from "@/core/lib/rom/codec";
 import { getBuiltInCharacterSetById, getBuiltInIds } from "@/tools/character-editor/lib/defaults";

@@ -28,7 +28,7 @@ import {
   ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
   ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
 } from "@/core/lib/storage/keys";
-import { CHARACTER_EDITOR_HANDOFF_KEY } from "@/core/lib/storage/keys";
+import { ROM_HANDOFF_SESSION_KEY_CHARACTER_REGION } from "@/core/lib/storage/keys";
 
 /**
  * A ROM staged for the binary editor's edit page
@@ -106,7 +106,7 @@ export interface HighlightParams {
  */
 export function setCharacterEditorNavData(navData: CharacterEditorNavData): boolean {
   try {
-    sessionStorage.setItem(CHARACTER_EDITOR_HANDOFF_KEY, JSON.stringify(navData));
+    sessionStorage.setItem(ROM_HANDOFF_SESSION_KEY_CHARACTER_REGION, JSON.stringify(navData));
     return true;
   } catch {
     return false;
@@ -120,11 +120,11 @@ export function setCharacterEditorNavData(navData: CharacterEditorNavData): bool
  */
 export function getCharacterEditorNavData(): CharacterEditorNavData | null {
   try {
-    const stored = sessionStorage.getItem(CHARACTER_EDITOR_HANDOFF_KEY);
+    const stored = sessionStorage.getItem(ROM_HANDOFF_SESSION_KEY_CHARACTER_REGION);
     if (!stored) return null;
 
     const data = JSON.parse(stored) as CharacterEditorNavData;
-    sessionStorage.removeItem(CHARACTER_EDITOR_HANDOFF_KEY);
+    sessionStorage.removeItem(ROM_HANDOFF_SESSION_KEY_CHARACTER_REGION);
     return data;
   } catch {
     return null;

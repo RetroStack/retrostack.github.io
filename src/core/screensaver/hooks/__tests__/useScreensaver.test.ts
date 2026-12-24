@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { resetScreensaverStoreForTests, setScreensaverInhibited, startScreensaver } from "../../lib/store";
+import { resetScreensaverStoreForTests, setScreensaverInhibited, startScreensaver } from "@/core/screensaver/lib/store";
 import { useScreensaver } from "../useScreensaver";
 import { useScreensaverInhibit } from "../useScreensaverInhibit";
 

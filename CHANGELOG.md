@@ -3307,6 +3307,13 @@ Landed early, as the part needed before Phase 2:
   and the number out; and the two helpers that split a wire at a
   junction and merge two back are in `lib/junction-utils.ts` with the
   rest of the junction logic.
+- The key for a character-ROM region handed between the two ROM
+  editors is `ROM_HANDOFF_SESSION_KEY_CHARACTER_REGION`, named like the
+  other two hand-off keys; its value is unchanged. Suites that sat
+  away from their subjects moved or merged: the Monaco copy script's
+  to `scripts/__tests__/`, the two `structuredClone` polyfill suites
+  into one, and the binary editor's conversion and formatting suites
+  beside `lib/utils/`.
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.

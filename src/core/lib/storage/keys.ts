@@ -51,4 +51,4 @@ export const ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME = "binary-editor-pending-f
  * module: renaming it would strand a hand-off written by a tab that loaded
  * before a deploy.
  */
-export const CHARACTER_EDITOR_HANDOFF_KEY = "binary-editor-to-char-editor";
+export const ROM_HANDOFF_SESSION_KEY_CHARACTER_REGION = "binary-editor-to-char-editor";

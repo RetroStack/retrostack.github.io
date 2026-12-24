@@ -47,7 +47,7 @@ describe("monaco is self-hosted", () => {
 
   it("wires the copy step into dev and build", () => {
     // The staging itself (copy, version stamp, clean re-copy) is covered by
-    // src/core/lib/__tests__/copyMonaco.test.ts against a scratch directory.
+    // scripts/__tests__/copyMonaco.test.ts against a scratch directory.
     const pkg = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
     expect(pkg.scripts.predev).toContain("copy-monaco");
     expect(pkg.scripts.prebuild).toContain("copy-monaco");
