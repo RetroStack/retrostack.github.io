@@ -96,7 +96,7 @@ function BatchPinConfigRowComponent({
     (option: PinConfigOptionType) => (checked: boolean) => {
       // Apply to all selected devices
       for (const deviceId of deviceIds) {
-        runtime.runtime.setPinConfigOption(deviceId, pinInfo.pinName, option, checked);
+        runtime.setPinConfigOption(deviceId, pinInfo.pinName, option, checked);
       }
     },
     [runtime, deviceIds, pinInfo.pinName]

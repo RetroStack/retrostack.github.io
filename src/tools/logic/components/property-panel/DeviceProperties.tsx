@@ -16,6 +16,8 @@ import { applyDeviceConfigChange } from "@/tools/logic/hooks/apply-device-config
 import { useSchematicDocument, useSchematicFile } from "@/tools/logic/lib/SchematicContext";
 import { detachedWiresNotice } from "@/tools/logic/lib/notices";
 import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
+import { formatDeviceId } from "@/tools/logic/lib/utils";
+import { useRuntimeStatus } from "@/tools/logic/hooks/useRuntimeStatus";
 
 export interface DevicePropertiesProps {
   deviceId: DeviceId;
@@ -80,6 +82,9 @@ function DevicePropertiesComponent({
   // wires so a pin-count change can take them with it.
   const { wires, updateWirePoints, updateWire } = useSchematicDocument();
   const { showNotice } = useSchematicFile();
+  // The options and the configuration are read straight from the runtime, and the hook's
+  // object is the same one for the life of the runtime: a change is heard here, or not at all.
+  useRuntimeStatus(runtime.status, (status) => status.configVersion);
   const device = runtime.runtime.getDevice(deviceId);
   const position = positions.get(deviceId);
   const pinConfigs = runtime.runtime.getDevicePinConfigs(deviceId);
@@ -132,6 +137,7 @@ function DevicePropertiesComponent({
     <>
       {/* Section 1: Device Information */}
       <PropertySection title="Device Information">
+        <PropertyRow label="ID" value={formatDeviceId(deviceId, currentRef || undefined)} />
         <PropertyRow label="Type" value={device.type} />
         <PropertyRow label="Category" value={formatCategory(device.definition.category)} />
         {position && (

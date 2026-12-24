@@ -13,13 +13,37 @@
  */
 import { fireEvent, render, screen } from "@testing-library/react";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
+import { createRuntimeStatusStore } from "@/tools/logic/lib/runtime-status-store";
 import { MultiDeviceProperties } from "@/tools/logic/components/property-panel/MultiDeviceProperties";
 import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
 import type { DeviceId } from "@/tools/logic/lib/types";
 
-/** The slice of the runtime hook this panel actually reads. */
+/**
+ * The slice of the runtime hook this panel reads, doing what the hook does:
+ * an option is set on the runtime, the device is run again under it, and the
+ * change is said on the status store, which is what redraws the panel.
+ */
 function hookFor(runtime: LogicRuntime): UseLogicRuntimeReturn {
-  return { runtime } as unknown as UseLogicRuntimeReturn;
+  const status = createRuntimeStatusStore({
+    tickCount: 0,
+    queueSize: 0,
+    isRunning: false,
+    isStepMode: false,
+    tickInterval: 0,
+    actualHz: 0,
+    configVersion: 0,
+    diagnosticsVersion: 0,
+  });
+  return {
+    runtime,
+    status,
+    getConfig: (deviceId: DeviceId, key: string) => runtime.getDevice(deviceId)?.context.config.get(key),
+    setPinConfigOption: (deviceId: DeviceId, pinName: string, option: "inverted" | "openCollector" | "terminated", value: boolean) => {
+      runtime.setPinConfigOption(deviceId, pinName, option, value);
+      runtime.refreshDevice(deviceId);
+      status.set({ configVersion: status.getSnapshot().configVersion + 1 });
+    },
+  } as unknown as UseLogicRuntimeReturn;
 }
 
 /** A runtime holding `count` devices of one type. */

@@ -2917,3 +2917,9 @@ Landed early, as the part needed before Phase 2:
 - `Button`: with an `href` it is drawn as a link, and the link took
   only the href and the classes. An `aria-label`, a click handler, a
   title and a ref were dropped. The link takes them now.
+- Logic Simulator: the property panel's own modules, which can show
+  every pin option and a bidirectional pin, are made ready to stand
+  in for the side panel's older copy: they name the selected device,
+  count and list what is selected with it, set an option through the
+  hook, and redraw when it changes. The side panel still draws its
+  copy; the swap changes how the panel looks and waits for a browser.

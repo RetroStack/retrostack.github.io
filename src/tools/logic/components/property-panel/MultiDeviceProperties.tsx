@@ -6,14 +6,20 @@
 
 import { memo } from "react";
 import { pinsOnEveryDevice } from "@/tools/logic/lib/common-pins";
-import type { DeviceId, PinConfigInfo, PinConfigOptionType, RegisteredDevice } from "@/tools/logic/lib/types";
+import type { DeviceId, PinConfigInfo, PinConfigOptionType, RegisteredDevice, WireId, WireSegment } from "@/tools/logic/lib/types";
+import { formatDeviceIdentifier } from "@/tools/logic/lib/utils";
 import { PropertySection } from "@/tools/logic/components/property-panel/PropertySection";
 import { PropertyRow } from "@/tools/logic/components/property-panel/PropertyRow";
 import { BatchPinConfigRow, type BatchPinConfigInfo, type BatchOptionValue } from "@/tools/logic/components/property-panel/BatchPinConfigRow";
 import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
+import { useRuntimeStatus } from "@/tools/logic/hooks/useRuntimeStatus";
 
 export interface MultiDevicePropertiesProps {
   deviceIds: DeviceId[];
+  /** The wires selected with the devices, if any */
+  wireIds?: WireId[];
+  /** The sheet's wires, to say where each selected one runs */
+  wires?: ReadonlyMap<WireId, WireSegment>;
   mode: string;
   runtime: UseLogicRuntimeReturn;
 }
@@ -38,6 +44,32 @@ const styles = {
     color: "var(--text-muted)",
     fontSize: 13,
     textAlign: "center" as const,
+  },
+  list: {
+    display: "flex",
+    flexDirection: "column" as const,
+    gap: 4,
+    maxHeight: 200,
+    overflowY: "auto" as const,
+  },
+  listItem: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: "6px 10px",
+    backgroundColor: "var(--retro-dark)",
+    borderRadius: 4,
+    borderLeft: "2px solid var(--retro-cyan)",
+  },
+  listItemName: {
+    fontSize: 12,
+    color: "var(--text-primary)",
+    fontFamily: "monospace",
+    fontWeight: 500,
+  },
+  listItemDetail: {
+    fontSize: 10,
+    color: "var(--text-muted)",
   },
 };
 
@@ -110,9 +142,15 @@ function getCommonPinConfigs(
 
 function MultiDevicePropertiesComponent({
   deviceIds,
+  wireIds = [],
+  wires,
   mode,
   runtime,
 }: MultiDevicePropertiesProps) {
+  // The options and the configuration are read straight from the runtime, and the hook's
+  // object is the same one for the life of the runtime: a change is heard here, or not at all.
+  useRuntimeStatus(runtime.status, (status) => status.configVersion);
+
   // Get all devices
   const devices = deviceIds
     .map((id) => ({ id, device: runtime.runtime.getDevice(id) }))
@@ -141,6 +179,7 @@ function MultiDevicePropertiesComponent({
       {/* Section 1: Selection Summary */}
       <PropertySection title="Selection Summary">
         <PropertyRow label="Selected" value={`${deviceIds.length} devices`} />
+        {wireIds.length > 0 && <PropertyRow label="Wires" value={String(wireIds.length)} />}
         <PropertyRow
           label="Type"
           value={isSameType && deviceType !== null ? deviceType : `Mixed (${types.length} types)`}
@@ -213,6 +252,38 @@ function MultiDevicePropertiesComponent({
         <PropertySection title="Pin Configuration">
           <div style={styles.noConfig}>
             Select devices of the same type to batch edit pin configurations
+          </div>
+        </PropertySection>
+      )}
+
+      {/* What is selected: the devices, then the wires */}
+      <PropertySection title="Selected Devices">
+        <div style={styles.list}>
+          {devices.map(({ id, device }) => (
+            <div key={id} style={styles.listItem}>
+              <span style={styles.listItemName}>{formatDeviceIdentifier(id, runtime.getConfig<string>(id, "ref"), device.type)}</span>
+            </div>
+          ))}
+        </div>
+      </PropertySection>
+
+      {wireIds.length > 0 && (
+        <PropertySection title="Selected Wires">
+          <div style={styles.list}>
+            {wireIds.map((wireId) => {
+              const wire = wires?.get(wireId);
+              if (!wire) return null;
+              return (
+                <div key={wireId} style={styles.listItem}>
+                  <span style={styles.listItemName}>{wireId}</span>
+                  <span style={styles.listItemDetail}>
+                    {wire.fromPin && wire.toPin
+                      ? `${wire.fromPin.deviceId}.${wire.fromPin.pinName} → ${wire.toPin.deviceId}.${wire.toPin.pinName}`
+                      : "Incomplete"}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </PropertySection>
       )}

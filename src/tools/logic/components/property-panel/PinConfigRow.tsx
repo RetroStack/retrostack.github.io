@@ -74,7 +74,8 @@ function PinConfigRowComponent({
 }: PinConfigRowProps) {
   const handleToggle = useCallback(
     (option: PinConfigOptionType) => (checked: boolean) => {
-      runtime.runtime.setPinConfigOption(deviceId, pinConfig.pinName, option, checked);
+      // Through the hook, not the runtime under it: the device is run again and the panel redrawn.
+      runtime.setPinConfigOption(deviceId, pinConfig.pinName, option, checked);
     },
     [runtime, deviceId, pinConfig.pinName]
   );
