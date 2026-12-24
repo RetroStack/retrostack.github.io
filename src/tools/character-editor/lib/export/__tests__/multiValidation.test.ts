@@ -9,7 +9,7 @@ import {
   validateRomCount,
   validateSlotOptions,
   validateSplitOptions,
-} from "@/tools/character-editor/lib/exports/multiValidation";
+} from "@/tools/character-editor/lib/export/multiValidation";
 import {
   getDefaultBankedOptions,
   getDefaultInterleavedOptions,
@@ -18,9 +18,9 @@ import {
   getDefaultPageAlignedOptions,
   getDefaultSlotOptions,
   getDefaultSplitOptions,
-} from "@/tools/character-editor/lib/exports/multiTypes";
-import type { RomEntry } from "@/tools/character-editor/lib/exports/multi";
-import type { LayoutMode } from "@/tools/character-editor/lib/exports/multiTypes";
+} from "@/tools/character-editor/lib/export/multiTypes";
+import type { RomEntry } from "@/tools/character-editor/lib/export/multi";
+import type { LayoutMode } from "@/tools/character-editor/lib/export/multiTypes";
 import { createMockCharacters, createMockConfig } from "@/tools/character-editor/lib/__tests__/testUtils";
 
 /**

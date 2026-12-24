@@ -3,7 +3,7 @@
  *
  * Generates multi-page PDF with one reference sheet per character set.
  *
- * @module lib/character-editor/exports/referenceSheetMulti
+ * @module lib/character-editor/export/referenceSheetMulti
  */
 
 import type { CharacterSet } from "@/tools/character-editor/lib/types";
@@ -11,7 +11,7 @@ import type { ReferenceSheetOptions } from "./types";
 import type { ReferenceSheetFormatOptions } from "./wizardTypes";
 import { addCanvasPage, exportToReferenceSheet, exportToReferenceSheetPdf, generateReferenceSheetCanvas } from "./referenceSheet";
 import { jsPDF } from "jspdf";
-import { zipOfSetFiles, type SetFile } from "@/tools/character-editor/lib/exports/zipEntries";
+import { zipOfSetFiles, type SetFile } from "@/tools/character-editor/lib/export/zipEntries";
 
 /**
  * Export multiple character sets to a multi-page PDF

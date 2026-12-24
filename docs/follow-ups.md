@@ -171,7 +171,7 @@ see item 1.
 
 Two mutually incompatible export shapes exist and **neither has a reader**:
 
-- `character-editor/lib/exports/jsonExport.ts:102` — `version: string` (`"1.0"`)
+- `character-editor/lib/export/jsonExport.ts:102` — `version: string` (`"1.0"`)
 - `character-editor/views/export-all/Page.tsx:37` — `version: number` (`1`),
   plus `exportedAt`
 

@@ -1,7 +1,7 @@
 /**
  * A name as part of a file's name.
  *
- * @module tools/character-editor/lib/exports/names
+ * @module tools/character-editor/lib/export/names
  */
 
 /**

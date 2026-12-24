@@ -3,7 +3,7 @@
  *
  * Mode-specific validation functions for layout options.
  *
- * @module lib/character-editor/exports/multiValidation
+ * @module lib/character-editor/export/multiValidation
  */
 
 import type { RomEntry } from "./multi";

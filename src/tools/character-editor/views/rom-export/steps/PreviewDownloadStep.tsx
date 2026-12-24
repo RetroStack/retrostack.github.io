@@ -1,8 +1,8 @@
 "use client";
 
 import { UseExportWizardReturn } from "@/tools/character-editor/hooks/useExportWizard";
-import { exportFilename } from "@/tools/character-editor/lib/exports/buildRomExport";
-import { getRomColor } from "@/tools/character-editor/lib/exports/wizardTypes";
+import { exportFilename } from "@/tools/character-editor/lib/export/buildRomExport";
+import { getRomColor } from "@/tools/character-editor/lib/export/wizardTypes";
 import { TextInput } from "@/core/components/TextInput";
 import { CopyIcon } from "@/core/components/icons/ActionIcons";
 

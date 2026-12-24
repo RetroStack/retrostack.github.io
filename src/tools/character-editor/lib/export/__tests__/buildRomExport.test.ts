@@ -1,8 +1,8 @@
 /** @jest-environment node */
-import { buildRomExport, defaultLayoutOptionsFor, exportFilename, romExportProblem, sourceCodeText, toRomEntries, byteLayoutMismatch, byteLayoutOf } from "@/tools/character-editor/lib/exports/buildRomExport";
-import { getDefaultLayoutOptions } from "@/tools/character-editor/lib/exports/multiTypes";
-import { getDefaultAssemblyOptions, getDefaultCHeaderOptions, getDefaultPngOptions, getDefaultReferenceSheetOptions } from "@/tools/character-editor/lib/exports/types";
-import type { BinaryFormatOptions, FormatOptions, SourceCodeFormatOptions, WizardRomEntry } from "@/tools/character-editor/lib/exports/wizardTypes";
+import { buildRomExport, defaultLayoutOptionsFor, exportFilename, romExportProblem, sourceCodeText, toRomEntries, byteLayoutMismatch, byteLayoutOf } from "@/tools/character-editor/lib/export/buildRomExport";
+import { getDefaultLayoutOptions } from "@/tools/character-editor/lib/export/multiTypes";
+import { getDefaultAssemblyOptions, getDefaultCHeaderOptions, getDefaultPngOptions, getDefaultReferenceSheetOptions } from "@/tools/character-editor/lib/export/types";
+import type { BinaryFormatOptions, FormatOptions, SourceCodeFormatOptions, WizardRomEntry } from "@/tools/character-editor/lib/export/wizardTypes";
 import type { CharacterSet } from "@/tools/character-editor/lib/types";
 import { createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
 

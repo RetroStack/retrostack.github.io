@@ -22,7 +22,7 @@ import {
  * so against arbitrary stub bytes it silently writes nothing and every
  * round-trip assertion downstream would pass vacuously. That interaction is
  * asserted on the tool side, in
- * `src/tools/character-editor/lib/exports/__tests__/png.test.ts`; core cannot
+ * `src/tools/character-editor/lib/export/__tests__/png.test.ts`; core cannot
  * import from a tool, so what is checked here is the container itself.
  */
 

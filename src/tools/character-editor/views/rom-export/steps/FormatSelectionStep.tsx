@@ -5,7 +5,7 @@ import {
   WizardExportFormat,
   WIZARD_FORMAT_INFO,
   ExportFormatMeta,
-} from "@/tools/character-editor/lib/exports/wizardTypes";
+} from "@/tools/character-editor/lib/export/wizardTypes";
 import { FileWithLinesIcon } from "@/core/components/icons/FileIcons";
 import { CheckmarkIcon } from "@/core/components/icons/StatusIcons";
 import { CodeIcon, MicrochipIcon } from "@/core/components/icons/TechIcons";

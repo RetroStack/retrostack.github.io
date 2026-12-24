@@ -20,23 +20,23 @@ jest.mock("jspdf", () => ({
 }));
 
 import { strFromU8, unzipSync } from "fflate";
-import { readGridMetadata } from "@/tools/character-editor/lib/exports/pngMetadata";
+import { readGridMetadata } from "@/tools/character-editor/lib/export/pngMetadata";
 import { readImportOptionsFromPng } from "@/tools/character-editor/lib/import/imageImport";
-import { exportToCombinedPng, exportToPngZip } from "@/tools/character-editor/lib/exports/pngMulti";
+import { exportToCombinedPng, exportToPngZip } from "@/tools/character-editor/lib/export/pngMulti";
 import {
   exportToMultiPagePdf,
   exportToReferenceSheetZip,
-} from "@/tools/character-editor/lib/exports/referenceSheetMulti";
+} from "@/tools/character-editor/lib/export/referenceSheetMulti";
 import {
   createJsonBlob,
   exportMultipleToJson,
   exportToJson,
-} from "@/tools/character-editor/lib/exports/jsonExport";
+} from "@/tools/character-editor/lib/export/jsonExport";
 import {
   exportToCombinedAssembly,
   exportToCombinedCHeader,
   exportToSourceCodeZip,
-} from "@/tools/character-editor/lib/exports/sourceCodeMulti";
+} from "@/tools/character-editor/lib/export/sourceCodeMulti";
 import {
   getDefaultJsonOptions,
   getBackNavigation,
@@ -51,19 +51,19 @@ import {
   ROM_COLORS,
   WIZARD_FORMAT_INFO,
   WIZARD_STEP_LABELS,
-} from "@/tools/character-editor/lib/exports/wizardTypes";
+} from "@/tools/character-editor/lib/export/wizardTypes";
 import type {
   PngFormatOptions,
   ReferenceSheetFormatOptions,
   SourceCodeFormatOptions,
   WizardExportFormat,
-} from "@/tools/character-editor/lib/exports/wizardTypes";
+} from "@/tools/character-editor/lib/export/wizardTypes";
 import {
   getDefaultPngOptions,
   getDefaultReferenceSheetOptions,
   getDefaultCHeaderOptions,
   getDefaultAssemblyOptions,
-} from "@/tools/character-editor/lib/exports/types";
+} from "@/tools/character-editor/lib/export/types";
 import { fillRects, installCanvas2D, lastCanvas, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
 import type { CharacterSet } from "@/core/lib/rom/types";
 import { createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";

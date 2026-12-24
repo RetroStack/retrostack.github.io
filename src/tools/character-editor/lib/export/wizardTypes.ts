@@ -4,7 +4,7 @@
  * Types for the unified export wizard that supports multiple export formats
  * for single and multi-ROM exports.
  *
- * @module lib/character-editor/exports/wizardTypes
+ * @module lib/character-editor/export/wizardTypes
  */
 
 import type {

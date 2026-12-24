@@ -6,10 +6,10 @@
  * written against one set at a time, which these wrap.
  */
 import type { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
-import type { CHeaderOptions, AssemblyOptions } from "@/tools/character-editor/lib/exports/types";
-import { getDefaultCHeaderOptions, getDefaultAssemblyOptions } from "@/tools/character-editor/lib/exports/types";
-import type { SourceCodeFormatOptions } from "@/tools/character-editor/lib/exports/wizardTypes";
-import { exportToCombinedCHeader, exportToCombinedAssembly } from "@/tools/character-editor/lib/exports/sourceCodeMulti";
+import type { CHeaderOptions, AssemblyOptions } from "@/tools/character-editor/lib/export/types";
+import { getDefaultCHeaderOptions, getDefaultAssemblyOptions } from "@/tools/character-editor/lib/export/types";
+import type { SourceCodeFormatOptions } from "@/tools/character-editor/lib/export/wizardTypes";
+import { exportToCombinedCHeader, exportToCombinedAssembly } from "@/tools/character-editor/lib/export/sourceCodeMulti";
 import { createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
 
 function sourceCodeOptions(

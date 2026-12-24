@@ -25,7 +25,7 @@ import { Modal, ModalHeader, ModalContent, ModalActions } from "@/core/component
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { UseExportWizardReturn } from "@/tools/character-editor/hooks/useExportWizard";
-import { getRomColor, WizardRomEntry } from "@/tools/character-editor/lib/exports/wizardTypes";
+import { getRomColor, WizardRomEntry } from "@/tools/character-editor/lib/export/wizardTypes";
 import {
   bytesPerCharacter,
   SerializedCharacterSet,

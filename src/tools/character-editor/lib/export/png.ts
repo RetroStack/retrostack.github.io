@@ -3,11 +3,11 @@
  *
  * Generates PNG images from character set data.
  *
- * @module lib/character-editor/exports/png
+ * @module lib/character-editor/export/png
  */
 
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
-import { embedGridMetadata } from "@/tools/character-editor/lib/exports/pngMetadata";
+import { embedGridMetadata } from "@/tools/character-editor/lib/export/pngMetadata";
 import type { PngOptions } from "./types";
 import { canvasToBlob } from "@/core/lib/canvas";
 

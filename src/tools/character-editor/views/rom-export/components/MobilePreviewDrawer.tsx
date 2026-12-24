@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { UseExportWizardReturn } from "@/tools/character-editor/hooks/useExportWizard";
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
-import { isPngFormat } from "@/tools/character-editor/lib/exports/wizardTypes";
+import { isPngFormat } from "@/tools/character-editor/lib/export/wizardTypes";
 
 interface MobilePreviewDrawerProps {
   wizard: UseExportWizardReturn;

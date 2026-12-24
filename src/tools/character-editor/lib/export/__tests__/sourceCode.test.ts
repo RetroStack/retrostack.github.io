@@ -11,7 +11,7 @@ import {
   getDefaultAssemblyOptions,
   type CHeaderOptions,
   type AssemblyOptions,
-} from "@/tools/character-editor/lib/exports/types";
+} from "@/tools/character-editor/lib/export/types";
 import { exportSetToCHeader, exportSetToAssembly } from "./singleSetExport";
 import {
   createMockCharacter,

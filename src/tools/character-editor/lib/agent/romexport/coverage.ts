@@ -11,8 +11,8 @@
 import type { AgentCoverageMap, SurfaceToolName, ActionsOf } from "@/core/agent/lib/coverage";
 import type { UseExportWizardReturn } from "@/tools/character-editor/hooks/useExportWizard";
 import type { AGENT_SURFACES } from "@/tools/character-editor/lib/agent/romexport/specs";
-import type { LayoutMode } from "@/tools/character-editor/lib/exports/multiTypes";
-import type { WizardExportFormat } from "@/tools/character-editor/lib/exports/wizardTypes";
+import type { LayoutMode } from "@/tools/character-editor/lib/export/multiTypes";
+import type { WizardExportFormat } from "@/tools/character-editor/lib/export/wizardTypes";
 
 type ToolName = SurfaceToolName<typeof AGENT_SURFACES>;
 

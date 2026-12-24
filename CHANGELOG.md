@@ -3130,3 +3130,6 @@ Landed early, as the part needed before Phase 2:
   under its overlays, `ImageLayoutSettings` the settings for how the
   sheet is laid out, and `ImageCellSettings` those for where its cells
   are and how their pixels are read. The page is 511 lines, from 1,460.
+- The character editor's `lib/exports/` is `lib/export/`, the singular
+  that sits beside `lib/import/` in the binary editor and Chiptune
+  Studio. The 19 modules and their tests moved; nothing else changed.

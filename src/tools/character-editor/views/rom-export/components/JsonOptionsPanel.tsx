@@ -2,7 +2,7 @@
 
 import { UseExportWizardReturn } from "@/tools/character-editor/hooks/useExportWizard";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
-import { isJsonFormat } from "@/tools/character-editor/lib/exports/wizardTypes";
+import { isJsonFormat } from "@/tools/character-editor/lib/export/wizardTypes";
 
 interface JsonOptionsPanelProps {
   wizard: UseExportWizardReturn;

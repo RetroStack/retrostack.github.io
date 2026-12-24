@@ -10,7 +10,7 @@ import { parseBdfFont } from "@/tools/character-editor/lib/import/bdfImport";
 import { readBdfFile, readPsfFile, MAX_FONT_FILE_SIZE } from "@/tools/character-editor/lib/import/importFiles";
 import { getDefaultImageImportOptions, gridFitsImage, loadImageData } from "@/tools/character-editor/lib/import/imageImport";
 import { parsePsfFont } from "@/tools/character-editor/lib/import/psfImport";
-import { readGridMetadata } from "@/tools/character-editor/lib/exports/pngMetadata";
+import { readGridMetadata } from "@/tools/character-editor/lib/export/pngMetadata";
 
 /** A PSF2 file: the 32-byte header with the given fields, then `body`. */
 function psf2(fields: { headerSize?: number; glyphs: number; bytesPerGlyph: number; height: number; width: number }, body: Uint8Array = new Uint8Array(0)) {

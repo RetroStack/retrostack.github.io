@@ -3,7 +3,7 @@
  *
  * Exports character set data to JSON format.
  *
- * @module lib/character-editor/exports/jsonExport
+ * @module lib/character-editor/export/jsonExport
  */
 
 import type { CharacterSet } from "@/tools/character-editor/lib/types";

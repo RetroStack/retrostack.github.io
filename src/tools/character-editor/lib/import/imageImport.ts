@@ -5,7 +5,7 @@
  */
 
 import { Character } from "@/tools/character-editor/lib/types";
-import { readGridMetadata, type PngGridMetadata } from "@/tools/character-editor/lib/exports/pngMetadata";
+import { readGridMetadata, type PngGridMetadata } from "@/tools/character-editor/lib/export/pngMetadata";
 import { loadImage } from "@/core/lib/canvas";
 
 /**

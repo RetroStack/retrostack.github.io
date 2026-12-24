@@ -3,7 +3,7 @@
  *
  * Common types, interfaces, and constants for export functionality.
  *
- * @module lib/character-editor/exports/types
+ * @module lib/character-editor/export/types
  */
 
 /**

@@ -17,10 +17,10 @@ import { getCharacterCount } from "@/core/lib/rom/types";
 import type { UseExportWizardReturn } from "@/tools/character-editor/hooks/useExportWizard";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { AGENT_LAYOUT_MODES, ROM_EXPORT_SPECS } from "@/tools/character-editor/lib/agent/romexport/specs";
-import { buildRomExport, defaultLayoutOptionsFor, romExportProblem, toRomEntries } from "@/tools/character-editor/lib/exports/buildRomExport";
-import { getDefaultLayoutOptions, type LayoutOptions } from "@/tools/character-editor/lib/exports/multiTypes";
-import { isModeAvailable } from "@/tools/character-editor/lib/exports/multiValidation";
-import type { WizardStep } from "@/tools/character-editor/lib/exports/wizardTypes";
+import { buildRomExport, defaultLayoutOptionsFor, romExportProblem, toRomEntries } from "@/tools/character-editor/lib/export/buildRomExport";
+import { getDefaultLayoutOptions, type LayoutOptions } from "@/tools/character-editor/lib/export/multiTypes";
+import { isModeAvailable } from "@/tools/character-editor/lib/export/multiValidation";
+import type { WizardStep } from "@/tools/character-editor/lib/export/wizardTypes";
 import { bytesPerCharacter } from "@/tools/character-editor/lib/types";
 import { findSet } from "@/tools/character-editor/lib/agent/library";
 

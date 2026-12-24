@@ -3,10 +3,10 @@
 import { useCallback, useMemo } from "react";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
-import type { RomEntry } from "@/tools/character-editor/lib/exports/multi";
-import type { MirroredLayoutOptions } from "@/tools/character-editor/lib/exports/multiTypes";
-import { formatByteSize, nextPowerOf2, FILLER_BYTE_PRESETS } from "@/tools/character-editor/lib/exports/multi";
-import { validateMirroredOptions } from "@/tools/character-editor/lib/exports/multiValidation";
+import type { RomEntry } from "@/tools/character-editor/lib/export/multi";
+import type { MirroredLayoutOptions } from "@/tools/character-editor/lib/export/multiTypes";
+import { formatByteSize, nextPowerOf2, FILLER_BYTE_PRESETS } from "@/tools/character-editor/lib/export/multi";
+import { validateMirroredOptions } from "@/tools/character-editor/lib/export/multiValidation";
 import { HelpHint } from "@/tools/character-editor/views/rom-export/components/HelpHint";
 
 interface MirroredOptionsProps {

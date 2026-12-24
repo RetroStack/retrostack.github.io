@@ -27,8 +27,8 @@ import {
   parseTextToCharacters,
   getDefaultTextImportOptions,
 } from "@/tools/character-editor/lib/import/textImport";
-import { getDefaultCHeaderOptions, getDefaultAssemblyOptions } from "@/tools/character-editor/lib/exports/types";
-import { exportSetToCHeader, exportSetToAssembly } from "@/tools/character-editor/lib/exports/__tests__/singleSetExport";
+import { getDefaultCHeaderOptions, getDefaultAssemblyOptions } from "@/tools/character-editor/lib/export/types";
+import { exportSetToCHeader, exportSetToAssembly } from "@/tools/character-editor/lib/export/__tests__/singleSetExport";
 import {
   invertCharacter,
   flipHorizontal,

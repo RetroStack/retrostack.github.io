@@ -4,13 +4,13 @@
  * Generates PNG images for multiple character sets.
  * Supports combined grid or separate files in a ZIP archive.
  *
- * @module lib/character-editor/exports/pngMulti
+ * @module lib/character-editor/export/pngMulti
  */
 
 import type { CharacterSet } from "@/tools/character-editor/lib/types";
 import type { PngFormatOptions } from "./wizardTypes";
 import { exportToPng } from "./png";
-import { zipOfSetFiles, type SetFile } from "@/tools/character-editor/lib/exports/zipEntries";
+import { zipOfSetFiles, type SetFile } from "@/tools/character-editor/lib/export/zipEntries";
 
 /**
  * Export multiple character sets to a combined grid image

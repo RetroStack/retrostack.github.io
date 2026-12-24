@@ -1,4 +1,4 @@
-import { exportAllFile } from "@/tools/character-editor/lib/exports/exportAll";
+import { exportAllFile } from "@/tools/character-editor/lib/export/exportAll";
 import { createMockSerializedCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
 
 describe("exportAllFile", () => {

@@ -2,7 +2,7 @@
  * The file Export All writes: the chosen character sets, as stored, in one
  * JSON document dated with when it was made.
  *
- * @module tools/character-editor/lib/exports/exportAll
+ * @module tools/character-editor/lib/export/exportAll
  */
 
 import type { SerializedCharacterSet } from "@/tools/character-editor/lib/types";

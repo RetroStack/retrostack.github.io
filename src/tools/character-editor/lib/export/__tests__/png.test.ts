@@ -1,7 +1,7 @@
-import { exportToPng } from "@/tools/character-editor/lib/exports/png";
-import { getDefaultPngOptions } from "@/tools/character-editor/lib/exports/types";
-import type { PngOptions } from "@/tools/character-editor/lib/exports/types";
-import { readGridMetadata } from "@/tools/character-editor/lib/exports/pngMetadata";
+import { exportToPng } from "@/tools/character-editor/lib/export/png";
+import { getDefaultPngOptions } from "@/tools/character-editor/lib/export/types";
+import type { PngOptions } from "@/tools/character-editor/lib/export/types";
+import { readGridMetadata } from "@/tools/character-editor/lib/export/pngMetadata";
 import {
   parseImageToCharacters,
   readImportOptionsFromPng,

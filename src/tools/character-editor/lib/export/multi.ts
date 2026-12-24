@@ -5,7 +5,7 @@
  * layout modes share: slot counts and assignments, sizes and their labels.
  * The images themselves are built in `multiModes.ts`.
  *
- * @module lib/character-editor/exports/multi
+ * @module lib/character-editor/export/multi
  */
 
 import { Character, CharacterSetConfig, PaddingDirection, BitDirection, ByteOrder } from "@/tools/character-editor/lib/types";

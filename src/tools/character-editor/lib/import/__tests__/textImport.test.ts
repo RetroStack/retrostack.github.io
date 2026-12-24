@@ -7,8 +7,8 @@ import {
   TextParseResult,
 } from "@/tools/character-editor/lib/import/textImport";
 import { Character } from "@/tools/character-editor/lib/types";
-import { exportSetToCHeader } from "@/tools/character-editor/lib/exports/__tests__/singleSetExport";
-import { getDefaultCHeaderOptions } from "@/tools/character-editor/lib/exports/types";
+import { exportSetToCHeader } from "@/tools/character-editor/lib/export/__tests__/singleSetExport";
+import { getDefaultCHeaderOptions } from "@/tools/character-editor/lib/export/types";
 import { createMockCharacters, createMockConfig } from "@/tools/character-editor/lib/__tests__/testUtils";
 import { characterToBytes } from "@/core/lib/rom/codec";
 

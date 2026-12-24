@@ -3,7 +3,7 @@
  *
  * Mode-specific binary generation functions for each layout mode.
  *
- * @module lib/character-editor/exports/multiModes
+ * @module lib/character-editor/export/multiModes
  */
 
 import type { CharacterSetConfig } from "@/tools/character-editor/lib/types";

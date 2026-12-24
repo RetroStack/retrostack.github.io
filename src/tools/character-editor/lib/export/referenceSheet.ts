@@ -3,7 +3,7 @@
  *
  * Generates printable reference sheets (PNG and PDF) from character set data.
  *
- * @module lib/character-editor/exports/referenceSheet
+ * @module lib/character-editor/export/referenceSheet
  */
 
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";

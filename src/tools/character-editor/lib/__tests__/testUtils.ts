@@ -14,8 +14,8 @@ import type {
 } from "../types";
 import { serializeCharacterRom, binaryToBase64 } from "@/core/lib/rom/codec";
 import type { Snapshot } from "../storage/interfaces";
-import type { RomEntry } from "../exports/multi";
-import { getRomColor } from "../exports/wizardTypes";
+import type { RomEntry } from "../export/multi";
+import { getRomColor } from "../export/wizardTypes";
 import { newId } from "@/core/lib/id";
 
 // Re-export in-memory storage implementations

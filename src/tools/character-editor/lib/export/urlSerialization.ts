@@ -15,7 +15,7 @@
  * future layout is rejected instead of misread. Links minted before the
  * version existed are treated as version 1.
  *
- * @module lib/character-editor/exports/urlSerialization
+ * @module lib/character-editor/export/urlSerialization
  */
 
 import { base64urlEncode, base64urlDecode, compressData, decompressData } from "@/core/lib/storage/sharingUtils";

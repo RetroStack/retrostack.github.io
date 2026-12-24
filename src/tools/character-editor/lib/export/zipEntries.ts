@@ -6,7 +6,7 @@
  * to one name by it, or have one name outright, and an entry written twice is
  * kept once: a zip of three sets came out with two files and no word of it.
  *
- * @module tools/character-editor/lib/exports/zipEntries
+ * @module tools/character-editor/lib/export/zipEntries
  */
 
 import { strToU8, zipSync } from "fflate";

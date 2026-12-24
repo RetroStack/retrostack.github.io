@@ -4,7 +4,7 @@
  * Generates source code files for multiple character sets.
  * Supports combined file or separate files in a ZIP archive.
  *
- * @module lib/character-editor/exports/sourceCodeMulti
+ * @module lib/character-editor/export/sourceCodeMulti
  */
 
 import type { CharacterSet, CharacterSetConfig } from "@/tools/character-editor/lib/types";
@@ -12,7 +12,7 @@ import { bytesPerCharacter } from "@/tools/character-editor/lib/types";
 import { characterToBytes } from "@/core/lib/rom/codec";
 import { commentSafe, toAsmLabel, toCIdentifier, type CHeaderOptions, type AssemblyOptions } from "./types";
 import type { SourceCodeFormatOptions } from "./wizardTypes";
-import { zipOfSetFiles, type SetFile } from "@/tools/character-editor/lib/exports/zipEntries";
+import { zipOfSetFiles, type SetFile } from "@/tools/character-editor/lib/export/zipEntries";
 
 /**
  * Sanitize a name for use as a C identifier

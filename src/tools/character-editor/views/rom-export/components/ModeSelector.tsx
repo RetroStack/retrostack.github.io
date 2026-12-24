@@ -3,10 +3,10 @@
 import { useMemo, useCallback } from "react";
 import { useDropdown } from "@/core/hooks/useDropdown";
 import { Tooltip } from "@/core/components/Tooltip";
-import type { RomEntry } from "@/tools/character-editor/lib/exports/multi";
-import type { LayoutMode } from "@/tools/character-editor/lib/exports/multiTypes";
-import { LAYOUT_MODE_INFO } from "@/tools/character-editor/lib/exports/multiTypes";
-import { isModeAvailable } from "@/tools/character-editor/lib/exports/multiValidation";
+import type { RomEntry } from "@/tools/character-editor/lib/export/multi";
+import type { LayoutMode } from "@/tools/character-editor/lib/export/multiTypes";
+import { LAYOUT_MODE_INFO } from "@/tools/character-editor/lib/export/multiTypes";
+import { isModeAvailable } from "@/tools/character-editor/lib/export/multiValidation";
 import { ChevronDownIcon } from "@/core/components/icons/NavigationIcons";
 import { CheckmarkIcon } from "@/core/components/icons/StatusIcons";
 

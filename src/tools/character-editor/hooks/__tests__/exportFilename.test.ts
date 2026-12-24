@@ -6,7 +6,7 @@
  * `trs-80-trs-80-trs-80.bin`, which is longer than "multi" and says less.
  */
 import { generateFilename } from "../useExportWizard";
-import type { WizardRomEntry } from "@/tools/character-editor/lib/exports/wizardTypes";
+import type { WizardRomEntry } from "@/tools/character-editor/lib/export/wizardTypes";
 
 const roms = (...names: string[]) =>
   names.map((name, index) => ({ id: `rom-${index}`, name })) as WizardRomEntry[];

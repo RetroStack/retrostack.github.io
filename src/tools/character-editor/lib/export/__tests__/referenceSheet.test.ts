@@ -22,9 +22,9 @@ jest.mock("jspdf", () => ({
 import {
   exportToReferenceSheet,
   exportToReferenceSheetPdf,
-} from "@/tools/character-editor/lib/exports/referenceSheet";
-import { getDefaultReferenceSheetOptions } from "@/tools/character-editor/lib/exports/types";
-import type { ReferenceSheetOptions } from "@/tools/character-editor/lib/exports/types";
+} from "@/tools/character-editor/lib/export/referenceSheet";
+import { getDefaultReferenceSheetOptions } from "@/tools/character-editor/lib/export/types";
+import type { ReferenceSheetOptions } from "@/tools/character-editor/lib/export/types";
 import {
   fillRects,
   installCanvas2D,

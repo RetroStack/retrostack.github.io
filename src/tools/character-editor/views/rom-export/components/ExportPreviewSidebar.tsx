@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { UseExportWizardReturn } from "@/tools/character-editor/hooks/useExportWizard";
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
-import { getRomColor, isPngFormat } from "@/tools/character-editor/lib/exports/wizardTypes";
+import { getRomColor, isPngFormat } from "@/tools/character-editor/lib/export/wizardTypes";
 import { FileWithLinesIcon } from "@/core/components/icons/FileIcons";
 import { CodeIcon, MicrochipIcon } from "@/core/components/icons/TechIcons";
 

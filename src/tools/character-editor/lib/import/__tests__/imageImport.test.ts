@@ -1,4 +1,4 @@
-import { embedGridMetadata } from "@/tools/character-editor/lib/exports/pngMetadata";
+import { embedGridMetadata } from "@/tools/character-editor/lib/export/pngMetadata";
 import {
   readImportOptionsFromPng,
   getDefaultImageImportOptions,

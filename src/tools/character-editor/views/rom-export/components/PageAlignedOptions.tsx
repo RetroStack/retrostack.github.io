@@ -2,11 +2,11 @@
 
 import { useState, useCallback, useMemo } from "react";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
-import type { RomEntry } from "@/tools/character-editor/lib/exports/multi";
-import type { PageAlignedLayoutOptions } from "@/tools/character-editor/lib/exports/multiTypes";
-import { FILLER_BYTE_PRESETS } from "@/tools/character-editor/lib/exports/multi";
-import { PAGE_SIZE_PRESETS } from "@/tools/character-editor/lib/exports/multiTypes";
-import { validatePageAlignedOptions } from "@/tools/character-editor/lib/exports/multiValidation";
+import type { RomEntry } from "@/tools/character-editor/lib/export/multi";
+import type { PageAlignedLayoutOptions } from "@/tools/character-editor/lib/export/multiTypes";
+import { FILLER_BYTE_PRESETS } from "@/tools/character-editor/lib/export/multi";
+import { PAGE_SIZE_PRESETS } from "@/tools/character-editor/lib/export/multiTypes";
+import { validatePageAlignedOptions } from "@/tools/character-editor/lib/export/multiValidation";
 
 interface PageAlignedOptionsProps {
   options: PageAlignedLayoutOptions;

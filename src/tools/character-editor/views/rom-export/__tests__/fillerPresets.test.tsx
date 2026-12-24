@@ -10,8 +10,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { FILLER_BYTE_PRESETS, type RomEntry } from "@/tools/character-editor/lib/exports/multi";
-import { getDefaultLayoutOptions } from "@/tools/character-editor/lib/exports/multiTypes";
+import { FILLER_BYTE_PRESETS, type RomEntry } from "@/tools/character-editor/lib/export/multi";
+import { getDefaultLayoutOptions } from "@/tools/character-editor/lib/export/multiTypes";
 import { PackOptions } from "../components/PackOptions";
 
 const rom: RomEntry = {

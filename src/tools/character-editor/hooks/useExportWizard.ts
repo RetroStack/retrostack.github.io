@@ -32,26 +32,26 @@ import {
   WizardBackNavigation,
   getDefaultJsonOptions,
   getBackNavigation,
-} from "@/tools/character-editor/lib/exports/wizardTypes";
+} from "@/tools/character-editor/lib/export/wizardTypes";
 import {
   buildWizardUrl,
   parseWizardFullUrl,
   type WizardUrlFullState,
-} from "@/tools/character-editor/lib/exports/urlSerialization";
-import { getDefaultLayoutOptions } from "@/tools/character-editor/lib/exports/multiTypes";
+} from "@/tools/character-editor/lib/export/urlSerialization";
+import { getDefaultLayoutOptions } from "@/tools/character-editor/lib/export/multiTypes";
 import {
   getDefaultCHeaderOptions,
   getDefaultAssemblyOptions,
   getDefaultPngOptions,
   getDefaultReferenceSheetOptions,
-} from "@/tools/character-editor/lib/exports/types";
+} from "@/tools/character-editor/lib/export/types";
 import { bytesPerCharacter, CharacterSet } from "@/tools/character-editor/lib/types";
 import { triggerDownload } from "@/core/lib/download";
-import { buildRomExport, byteLayoutMismatch, byteLayoutOf, exportFilename, romExportProblem, sourceCodeText, toRomEntries, type ByteLayout } from "@/tools/character-editor/lib/exports/buildRomExport";
-import { calculateTotalSizeByMode } from "@/tools/character-editor/lib/exports/multiModes";
-import { isModeAvailable } from "@/tools/character-editor/lib/exports/multiValidation";
+import { buildRomExport, byteLayoutMismatch, byteLayoutOf, exportFilename, romExportProblem, sourceCodeText, toRomEntries, type ByteLayout } from "@/tools/character-editor/lib/export/buildRomExport";
+import { calculateTotalSizeByMode } from "@/tools/character-editor/lib/export/multiModes";
+import { isModeAvailable } from "@/tools/character-editor/lib/export/multiValidation";
 import { errorMessage } from "@/core/lib/errors";
-import { fileSlug } from "@/tools/character-editor/lib/exports/names";
+import { fileSlug } from "@/tools/character-editor/lib/export/names";
 
 /**
  * Options for useExportWizard hook

@@ -11,7 +11,7 @@ import { AgentToolError } from "@/core/agent/lib/registry";
 import { findSet, listSets } from "@/tools/character-editor/lib/agent/library";
 import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
 import { EXPORT_ALL_SPECS } from "@/tools/character-editor/lib/agent/specs";
-import { exportAllFile } from "@/tools/character-editor/lib/exports/exportAll";
+import { exportAllFile } from "@/tools/character-editor/lib/export/exportAll";
 import type { LibraryFilterState, SortDirection, SortField } from "@/tools/character-editor/lib/library/filters";
 import type { SerializedCharacterSet } from "@/tools/character-editor/lib/types";
 import { useLatest } from "@/core/hooks/useLatest";

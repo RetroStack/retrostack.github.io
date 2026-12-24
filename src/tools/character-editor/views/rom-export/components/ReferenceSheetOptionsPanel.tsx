@@ -5,7 +5,7 @@ import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { ColorPresetSelector } from "@/tools/character-editor/components/selectors/ColorPresetSelector";
 import { CRTEffectsPanel } from "@/tools/character-editor/components/editor/CRTEffectsPanel";
-import { isReferenceSheetFormat } from "@/tools/character-editor/lib/exports/wizardTypes";
+import { isReferenceSheetFormat } from "@/tools/character-editor/lib/export/wizardTypes";
 import { CustomColors } from "@/tools/character-editor/lib/data/colorPresets";
 import { TextInput } from "@/core/components/TextInput";
 

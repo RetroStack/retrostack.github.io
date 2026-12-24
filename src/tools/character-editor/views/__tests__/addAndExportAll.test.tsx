@@ -194,7 +194,7 @@ describe("exporting the whole library", () => {
     await user.click(exportButton());
     await waitFor(() => expect(downloads).toHaveLength(1));
 
-    // `lib/exports/jsonExport.ts` writes `version: "1.0"`; this writes
+    // `lib/export/jsonExport.ts` writes `version: "1.0"`; this writes
     // `version: 1`, with different keys around it, and neither has an importer.
     // Pinned on both sides so the divergence is visible rather than assumed.
     expect(JSON.parse(await downloads[0].blob.text()).version).toBe(1);

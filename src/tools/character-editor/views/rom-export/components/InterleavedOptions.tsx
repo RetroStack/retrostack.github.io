@@ -3,11 +3,11 @@
 import { useState, useCallback, useMemo } from "react";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
-import type { RomEntry } from "@/tools/character-editor/lib/exports/multi";
-import type { InterleavedLayoutOptions, InterleaveUnit } from "@/tools/character-editor/lib/exports/multiTypes";
-import { FILLER_BYTE_PRESETS } from "@/tools/character-editor/lib/exports/multi";
-import { INTERLEAVE_UNIT_PRESETS } from "@/tools/character-editor/lib/exports/multiTypes";
-import { validateInterleavedOptions } from "@/tools/character-editor/lib/exports/multiValidation";
+import type { RomEntry } from "@/tools/character-editor/lib/export/multi";
+import type { InterleavedLayoutOptions, InterleaveUnit } from "@/tools/character-editor/lib/export/multiTypes";
+import { FILLER_BYTE_PRESETS } from "@/tools/character-editor/lib/export/multi";
+import { INTERLEAVE_UNIT_PRESETS } from "@/tools/character-editor/lib/export/multiTypes";
+import { validateInterleavedOptions } from "@/tools/character-editor/lib/export/multiValidation";
 import { HelpHint } from "@/tools/character-editor/views/rom-export/components/HelpHint";
 
 interface InterleavedOptionsProps {

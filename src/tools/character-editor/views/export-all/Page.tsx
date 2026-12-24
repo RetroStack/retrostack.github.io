@@ -30,7 +30,7 @@ import {
 } from "@/tools/character-editor/lib/library/filters";
 import { useToast } from "@/core/components/toast/useToast";
 import { downloadText } from "@/core/lib/downloadFile";
-import { exportAllFile } from "@/tools/character-editor/lib/exports/exportAll";
+import { exportAllFile } from "@/tools/character-editor/lib/export/exportAll";
 import { useExportAllAgentTools } from "@/tools/character-editor/views/export-all/useExportAllAgentTools";
 import { CHARACTER_EDITOR_PATH } from "@/tools/character-editor/lib/library/setActions";
 import { ChevronLeftIcon } from "@/core/components/icons/NavigationIcons";

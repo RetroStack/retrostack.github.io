@@ -4,7 +4,7 @@
  * Discriminated union types for layout modes and their options.
  * Each mode has specific configuration options tailored to its use case.
  *
- * @module lib/character-editor/exports/multiTypes
+ * @module lib/character-editor/export/multiTypes
  */
 
 /**

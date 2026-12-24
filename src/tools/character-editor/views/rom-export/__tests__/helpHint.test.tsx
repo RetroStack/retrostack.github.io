@@ -16,8 +16,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { RomEntry } from "@/tools/character-editor/lib/exports/multi";
-import { getDefaultLayoutOptions } from "@/tools/character-editor/lib/exports/multiTypes";
+import type { RomEntry } from "@/tools/character-editor/lib/export/multi";
+import { getDefaultLayoutOptions } from "@/tools/character-editor/lib/export/multiTypes";
 import { HelpHint } from "../components/HelpHint";
 import { PackOptions } from "../components/PackOptions";
 

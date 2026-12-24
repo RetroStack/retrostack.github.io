@@ -6,10 +6,10 @@
  * were: an array name with a line break in it, or a set called
  * "x *\/ system(...)", planted live code in a file that looks generated.
  */
-import { exportToCombinedAssembly, exportToCombinedCHeader } from "@/tools/character-editor/lib/exports/sourceCodeMulti";
-import { commentSafe, toAsmLabel, toCIdentifier } from "@/tools/character-editor/lib/exports/types";
-import { deserializeFormatOptions, serializeFormatOptions } from "@/tools/character-editor/lib/exports/urlSerialization";
-import type { SourceCodeFormatOptions } from "@/tools/character-editor/lib/exports/wizardTypes";
+import { exportToCombinedAssembly, exportToCombinedCHeader } from "@/tools/character-editor/lib/export/sourceCodeMulti";
+import { commentSafe, toAsmLabel, toCIdentifier } from "@/tools/character-editor/lib/export/types";
+import { deserializeFormatOptions, serializeFormatOptions } from "@/tools/character-editor/lib/export/urlSerialization";
+import type { SourceCodeFormatOptions } from "@/tools/character-editor/lib/export/wizardTypes";
 import { createMockCharacters, createMockConfig } from "@/tools/character-editor/lib/__tests__/testUtils";
 import type { CharacterSet } from "@/tools/character-editor/lib/types";
 

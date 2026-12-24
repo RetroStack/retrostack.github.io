@@ -3,11 +3,11 @@
 import { useCallback, useMemo } from "react";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
-import type { RomEntry } from "@/tools/character-editor/lib/exports/multi";
-import type { SplitLayoutOptions, SplitWordSize, SplitByteOrder, OddSizeHandling } from "@/tools/character-editor/lib/exports/multiTypes";
-import { formatByteSize, FILLER_BYTE_PRESETS } from "@/tools/character-editor/lib/exports/multi";
-import { SPLIT_WORD_SIZE_PRESETS } from "@/tools/character-editor/lib/exports/multiTypes";
-import { validateSplitOptions } from "@/tools/character-editor/lib/exports/multiValidation";
+import type { RomEntry } from "@/tools/character-editor/lib/export/multi";
+import type { SplitLayoutOptions, SplitWordSize, SplitByteOrder, OddSizeHandling } from "@/tools/character-editor/lib/export/multiTypes";
+import { formatByteSize, FILLER_BYTE_PRESETS } from "@/tools/character-editor/lib/export/multi";
+import { SPLIT_WORD_SIZE_PRESETS } from "@/tools/character-editor/lib/export/multiTypes";
+import { validateSplitOptions } from "@/tools/character-editor/lib/export/multiValidation";
 import { HelpHint } from "@/tools/character-editor/views/rom-export/components/HelpHint";
 
 interface SplitOptionsProps {

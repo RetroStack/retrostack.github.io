@@ -3,7 +3,7 @@
  *
  * Mode-specific preview block calculation for visual layout preview.
  *
- * @module lib/character-editor/exports/multiPreview
+ * @module lib/character-editor/export/multiPreview
  */
 
 import type { RomEntry, RomBlock } from "./multi";

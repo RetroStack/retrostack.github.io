@@ -9,7 +9,7 @@ import {
   isSourceCodeFormat,
   SourceCodeLanguage,
   MultiRomOutputMode,
-} from "@/tools/character-editor/lib/exports/wizardTypes";
+} from "@/tools/character-editor/lib/export/wizardTypes";
 import { PaddingDirection, BitDirection, ByteOrder } from "@/tools/character-editor/lib/types";
 
 interface SourceCodeOptionsPanelProps {

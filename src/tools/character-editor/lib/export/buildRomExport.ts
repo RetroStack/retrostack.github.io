@@ -5,26 +5,26 @@
  * The wizard and its agent tools both build through here, so what an agent
  * receives is the file the user would download.
  *
- * @module tools/character-editor/lib/exports/buildRomExport
+ * @module tools/character-editor/lib/export/buildRomExport
  */
 
 import type { CharacterSet, CharacterSetConfig } from "@/tools/character-editor/lib/types";
-import { exportToJson, exportMultipleToJson, createJsonBlob } from "@/tools/character-editor/lib/exports/jsonExport";
-import { generateSlotSizeOptions, type MultiBinaryOptions, type RomEntry } from "@/tools/character-editor/lib/exports/multi";
-import { generateBinaryByMode } from "@/tools/character-editor/lib/exports/multiModes";
-import { getDefaultLayoutOptions, type LayoutMode, type LayoutOptions } from "@/tools/character-editor/lib/exports/multiTypes";
-import { validateLayoutOptions, validateRomCount } from "@/tools/character-editor/lib/exports/multiValidation";
-import { exportToPng } from "@/tools/character-editor/lib/exports/png";
-import { exportToCombinedPng, exportToPngZip } from "@/tools/character-editor/lib/exports/pngMulti";
-import { exportToReferenceSheet, exportToReferenceSheetPdf } from "@/tools/character-editor/lib/exports/referenceSheet";
-import { exportToMultiPagePdf, exportToReferenceSheetZip } from "@/tools/character-editor/lib/exports/referenceSheetMulti";
+import { exportToJson, exportMultipleToJson, createJsonBlob } from "@/tools/character-editor/lib/export/jsonExport";
+import { generateSlotSizeOptions, type MultiBinaryOptions, type RomEntry } from "@/tools/character-editor/lib/export/multi";
+import { generateBinaryByMode } from "@/tools/character-editor/lib/export/multiModes";
+import { getDefaultLayoutOptions, type LayoutMode, type LayoutOptions } from "@/tools/character-editor/lib/export/multiTypes";
+import { validateLayoutOptions, validateRomCount } from "@/tools/character-editor/lib/export/multiValidation";
+import { exportToPng } from "@/tools/character-editor/lib/export/png";
+import { exportToCombinedPng, exportToPngZip } from "@/tools/character-editor/lib/export/pngMulti";
+import { exportToReferenceSheet, exportToReferenceSheetPdf } from "@/tools/character-editor/lib/export/referenceSheet";
+import { exportToMultiPagePdf, exportToReferenceSheetZip } from "@/tools/character-editor/lib/export/referenceSheetMulti";
 import {
   createSourceCodeBlob,
   exportToCombinedAssembly,
   exportToCombinedCHeader,
   exportToSourceCodeZip,
-} from "@/tools/character-editor/lib/exports/sourceCodeMulti";
-import type { FormatOptions, SourceCodeFormatOptions, WizardRomEntry } from "@/tools/character-editor/lib/exports/wizardTypes";
+} from "@/tools/character-editor/lib/export/sourceCodeMulti";
+import type { FormatOptions, SourceCodeFormatOptions, WizardRomEntry } from "@/tools/character-editor/lib/export/wizardTypes";
 
 /** The wizard's ROMs as the multi-ROM layouts take them, each with its own colour. */
 /** The three settings that say how a row of pixels is laid into bytes. */

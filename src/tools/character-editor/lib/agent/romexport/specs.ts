@@ -12,8 +12,8 @@ import type { AgentSurfaces } from "@/core/agent/lib/coverage";
 import { downloadArgument, pageArguments } from "@/core/agent/lib/files";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
-import type { WizardExportFormat } from "@/tools/character-editor/lib/exports/wizardTypes";
-import { ASSEMBLY_DIRECTIVES } from "@/tools/character-editor/lib/exports/types";
+import type { WizardExportFormat } from "@/tools/character-editor/lib/export/wizardTypes";
+import { ASSEMBLY_DIRECTIVES } from "@/tools/character-editor/lib/export/types";
 
 /** A name that is written into source the user compiles: letters, digits and underscores, not starting with a digit. */
 const IDENTIFIER = "[A-Za-z_][A-Za-z0-9_]*";
