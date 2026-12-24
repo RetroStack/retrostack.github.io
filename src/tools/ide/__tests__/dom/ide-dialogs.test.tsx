@@ -13,7 +13,9 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import ExampleModal from "@/tools/ide/components/ui/ExampleModal";
 import LoadModal from "@/tools/ide/components/ui/LoadModal";
 import Modal from "@/tools/ide/components/ui/Modal";
+import { BreakpointConditionPrompt } from "@/tools/ide/components/debugger/BreakpointConditionPrompt";
 import TextPromptModal from "@/tools/ide/components/ui/TextPromptModal";
+import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { saveNamedSource } from "@/tools/ide/lib/persistence";
 
 // jsdom lays nothing out, and the focus trap passes over what has no layout.
@@ -98,6 +100,106 @@ describe("the one-line prompt", () => {
     // Typing goes straight over the suggestion: the focus is not taken to the dialog's first button.
     expect(field).toHaveFocus();
     expect([field.selectionStart, field.selectionEnd]).toEqual([0, 5]);
+  });
+});
+
+describe("the one-line prompt, asked something an empty answer answers", () => {
+  it("refuses an empty answer unless it is told one is an answer", () => {
+    const onConfirm = jest.fn();
+    render(<TextPromptModal title="Save Source" label="Name" onConfirm={onConfirm} onClose={jest.fn()} />);
+
+    expect(screen.getByRole("button", { name: "OK" })).toBeDisabled();
+    fireEvent.keyDown(screen.getByLabelText("Name"), { key: "Enter" });
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it("takes an empty answer where one is allowed, by the button and by Enter", () => {
+    const onConfirm = jest.fn();
+    const onClose = jest.fn();
+    render(<TextPromptModal title="Breakpoint" label="Condition" initialValue="A = 1" allowEmpty onConfirm={onConfirm} onClose={onClose} />);
+    const field = screen.getByLabelText("Condition");
+
+    fireEvent.change(field, { target: { value: "   " } });
+    expect(screen.getByRole("button", { name: "OK" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+    fireEvent.keyDown(field, { key: "Enter" });
+
+    expect(onConfirm.mock.calls).toEqual([[""], [""]]);
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+});
+
+/*
+ * "Add/Edit Conditional Breakpoint" in the editor's menu asked its question in
+ * the browser's own prompt box: unstyled, in the browser's language, and
+ * blocking the page with the machine running behind it. It was the last one
+ * on the site.
+ */
+describe("the breakpoint condition question", () => {
+  const breakpoints = () => useDebuggerStore.getState().breakpoints.map(({ line, condition, enabled }) => ({ line, condition, enabled }));
+  const ask = (line: number) => {
+    const onClose = jest.fn();
+    render(<BreakpointConditionPrompt line={line} onClose={onClose} />);
+    return { onClose, field: screen.getByRole("textbox") as HTMLInputElement };
+  };
+  beforeEach(() => useDebuggerStore.setState({ breakpoints: [] }));
+
+  it("is asked in a dialog of the site's, which says what a condition looks like", () => {
+    ask(7);
+
+    expect(screen.getByRole("dialog", { name: "Breakpoint Condition" })).toBeInTheDocument();
+    expect(screen.getByText(/A = 0xFF, HL >= 0x4000, B != 0/)).toBeInTheDocument();
+  });
+
+  it("puts a breakpoint with the condition on a line that had none", () => {
+    const { field, onClose } = ask(7);
+    expect(field.value).toBe("");
+
+    fireEvent.change(field, { target: { value: "A = 0xFF" } });
+    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+
+    expect(breakpoints()).toEqual([{ line: 7, condition: "A = 0xFF", enabled: true }]);
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("shows the condition a breakpoint has, and changes it", () => {
+    useDebuggerStore.getState().addBreakpointAtLine(7, "B != 0");
+    const { field } = ask(7);
+    expect(field.value).toBe("B != 0");
+
+    fireEvent.change(field, { target: { value: "HL >= 0x4000" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+
+    expect(breakpoints()).toEqual([{ line: 7, condition: "HL >= 0x4000", enabled: true }]);
+  });
+
+  it("clears the condition on an empty answer, and keeps the breakpoint", () => {
+    useDebuggerStore.getState().addBreakpointAtLine(7, "B != 0");
+    const { field } = ask(7);
+
+    fireEvent.change(field, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+
+    expect(breakpoints()).toEqual([{ line: 7, condition: "", enabled: true }]);
+  });
+
+  it("puts a plain breakpoint on a line that had none when the answer is empty", () => {
+    ask(9);
+
+    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+
+    expect(breakpoints()).toEqual([{ line: 9, condition: undefined, enabled: true }]);
+  });
+
+  it("changes nothing when it is cancelled", () => {
+    useDebuggerStore.getState().addBreakpointAtLine(7, "B != 0");
+    const { field, onClose } = ask(7);
+
+    fireEvent.change(field, { target: { value: "something else" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(breakpoints()).toEqual([{ line: 7, condition: "B != 0", enabled: true }]);
+    expect(onClose).toHaveBeenCalled();
   });
 });
 

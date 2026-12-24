@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useCallback, useEffect } from "react";
+import { useRef, useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import type { OnMount, Monaco } from "@monaco-editor/react";
 import type * as monaco from "monaco-editor";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
+import { BreakpointConditionPrompt } from "@/tools/ide/components/debugger/BreakpointConditionPrompt";
 import { runToLine } from "@/tools/ide/lib/run-to-line";
 import { getAllCpus, getCpu } from "@/tools/ide/lib/cpu/registry";
 import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
@@ -146,6 +147,8 @@ export default function MonacoEditor() {
   const monacoRef = useRef<Monaco | null>(null);
   const cleanupRef = useRef<(() => void) | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  /** The line "Add/Edit Conditional Breakpoint" was chosen on, while its question is open. */
+  const [conditionLine, setConditionLine] = useState<number | null>(null);
   // Monaco's theme, kept in step with the site's in either mount order.
   const { theme: monacoTheme, applyOnMount: applyTheme } = useRetroMonacoTheme();
   const { source, cpu, errors, setSource } = useEditorStore();
@@ -232,21 +235,8 @@ export default function MonacoEditor() {
           if (!position) return;
           const lineNumber = position.lineNumber;
 
-          const debugStore = useDebuggerStore.getState();
-          const existing = debugStore.breakpoints.find((bp) => bp.line === lineNumber);
-          const currentCondition = existing?.condition ?? "";
-
-          const condition = prompt(
-            "Breakpoint condition (e.g. A = 0xFF, HL >= 0x4000, B != 0):",
-            currentCondition
-          );
-          if (condition === null) return; // cancelled
-
-          if (existing) {
-            debugStore.setConditionAtLine(lineNumber, condition);
-          } else {
-            debugStore.addBreakpointAtLine(lineNumber, condition || undefined);
-          }
+          // Asked in a dialog of the app's; cancelling it changes nothing.
+          setConditionLine(lineNumber);
         },
       });
 
@@ -539,6 +529,7 @@ export default function MonacoEditor() {
           glyphMargin: true,
         }}
       />
+      {conditionLine !== null && <BreakpointConditionPrompt line={conditionLine} onClose={() => setConditionLine(null)} />}
     </div>
   );
 }

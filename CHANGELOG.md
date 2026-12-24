@@ -2935,3 +2935,8 @@ Landed early, as the part needed before Phase 2:
   toolbar's Save prompt, with Caps Lock on as well, and is listed on
   the shortcuts sheet; agents reach the same save through
   `ide_manage_source`.
+- Assembly IDE: "Add/Edit Conditional Breakpoint" asked its question
+  in the browser's own prompt box, the last one on the site. It asks
+  in a dialog of the app's; an empty answer still clears the
+  condition, and Cancel still changes nothing. A test now fails on
+  any call to the browser's `prompt`, `confirm` or `alert`.

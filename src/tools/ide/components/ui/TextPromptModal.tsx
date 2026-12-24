@@ -21,6 +21,8 @@ export interface TextPromptModalProps {
   initialValue?: string;
   placeholder?: string;
   confirmLabel?: string;
+  /** Whether nothing is an answer too: a condition cleared, where a name could not be empty. */
+  allowEmpty?: boolean;
   onConfirm: (value: string) => void;
   onClose: () => void;
 }
@@ -31,6 +33,7 @@ export default function TextPromptModal({
   initialValue = "",
   placeholder,
   confirmLabel = "OK",
+  allowEmpty = false,
   onConfirm,
   onClose,
 }: TextPromptModalProps) {
@@ -46,8 +49,10 @@ export default function TextPromptModal({
 
   const trimmed = value.trim();
 
+  const answered = allowEmpty || trimmed !== "";
+
   const submit = () => {
-    if (!trimmed) return;
+    if (!answered) return;
     onConfirm(trimmed);
     onClose();
   };
@@ -82,7 +87,7 @@ export default function TextPromptModal({
         </button>
         <button
           onClick={submit}
-          disabled={!trimmed}
+          disabled={!answered}
           className="px-3 py-1 text-sm bg-retro-cyan/30 hover:bg-retro-cyan/20 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded"
         >
           {confirmLabel}
