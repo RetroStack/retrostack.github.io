@@ -3147,4 +3147,7 @@ Landed early, as the part needed before Phase 2:
 - The character editor's edit page has its agent specs and coverage in
   `lib/agent/editor/`, as the binary editor's has: `editSpecs.ts` is
   `editor/specs.ts` with the edit route's own `AGENT_SURFACES`, and
-  the editor's seven coverage maps are `editor/coverage.ts`.
+  the editor's seven coverage maps are `editor/coverage.ts`. The import
+  hub and the six importers have `lib/agent/import/` the same way
+  (`importSpecs.ts` is `import/specs.ts`). CLAUDE.md's rules 6 and 7
+  describe the shape.

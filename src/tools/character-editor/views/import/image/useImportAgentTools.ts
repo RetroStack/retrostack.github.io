@@ -8,7 +8,7 @@
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { importImage, latestDeps, type ImportDeps } from "@/tools/character-editor/lib/agent/imports";
 import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
-import { IMPORT_IMAGE_SPECS } from "@/tools/character-editor/lib/agent/specs";
+import { IMPORT_IMAGE_SPECS } from "@/tools/character-editor/lib/agent/import/specs";
 import { useLatest } from "@/core/hooks/useLatest";
 
 export function useImportAgentTools(state: ImportDeps): void {

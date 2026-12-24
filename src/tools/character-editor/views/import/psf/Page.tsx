@@ -9,7 +9,7 @@ import {
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
 import { importPsf } from "@/tools/character-editor/lib/agent/imports";
-import { IMPORT_PSF_SPECS } from "@/tools/character-editor/lib/agent/specs";
+import { IMPORT_PSF_SPECS } from "@/tools/character-editor/lib/agent/import/specs";
 import { PSF_FILE_REFUSED, readPsfFile } from "@/tools/character-editor/lib/import/importFiles";
 import {
   PsfFont,

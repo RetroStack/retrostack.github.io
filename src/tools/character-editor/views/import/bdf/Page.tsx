@@ -10,7 +10,7 @@ import {
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
 import { importBdf } from "@/tools/character-editor/lib/agent/imports";
-import { IMPORT_BDF_SPECS } from "@/tools/character-editor/lib/agent/specs";
+import { IMPORT_BDF_SPECS } from "@/tools/character-editor/lib/agent/import/specs";
 import { readBdfFile } from "@/tools/character-editor/lib/import/importFiles";
 import {
   BdfFont,

@@ -16,14 +16,6 @@ import { defineAgentTool } from "@/core/agent/lib/types";
 import type { AnchorPoint } from "@/core/lib/grid/types";
 import type { OriginFilterValue } from "@/tools/character-editor/lib/library/filters";
 import { SORT_FIELDS } from "@/tools/character-editor/lib/library/filters";
-import {
-  charromImportBdf,
-  charromImportBinary,
-  charromImportFont,
-  charromImportImage,
-  charromImportPsf,
-  charromImportText,
-} from "@/tools/character-editor/lib/agent/importSpecs";
 import { MAX_NEW_CHARACTERS, MAX_NEW_DIMENSION } from "@/tools/character-editor/lib/library/newSets";
 
 const ORIGINS = ["built-in", "created", "binary", "text", "font", "image", "shared", "copied"] as const satisfies readonly OriginFilterValue[];
@@ -224,27 +216,12 @@ export const LIBRARY_SPECS = [
 ] as const;
 
 export const ADD_SPECS = [charromCreateSet, charromListCopySources, charromGoTo] as const;
-export const IMPORT_HUB_SPECS = [charromGoTo] as const;
 export const SHARED_SPECS = [charromGetShared, charromSaveShared, charromGoTo] as const;
 export const EXPORT_ALL_SPECS = [charromListSets, charromExportSets, charromGoTo] as const;
-
-export const IMPORT_BINARY_SPECS = [charromImportBinary, charromGoTo] as const;
-export const IMPORT_TEXT_SPECS = [charromImportText, charromGoTo] as const;
-export const IMPORT_BDF_SPECS = [charromImportBdf, charromGoTo] as const;
-export const IMPORT_PSF_SPECS = [charromImportPsf, charromGoTo] as const;
-export const IMPORT_FONT_SPECS = [charromImportFont, charromGoTo] as const;
-export const IMPORT_IMAGE_SPECS = [charromImportImage, charromGoTo] as const;
 
 export const AGENT_SURFACES = {
   "/tools/character-rom-editor": LIBRARY_SPECS,
   "/tools/character-rom-editor/add": ADD_SPECS,
-  "/tools/character-rom-editor/import": IMPORT_HUB_SPECS,
-  "/tools/character-rom-editor/import/binary": IMPORT_BINARY_SPECS,
-  "/tools/character-rom-editor/import/text": IMPORT_TEXT_SPECS,
-  "/tools/character-rom-editor/import/bdf": IMPORT_BDF_SPECS,
-  "/tools/character-rom-editor/import/psf": IMPORT_PSF_SPECS,
-  "/tools/character-rom-editor/import/font": IMPORT_FONT_SPECS,
-  "/tools/character-rom-editor/import/image": IMPORT_IMAGE_SPECS,
   "/tools/character-rom-editor/shared": SHARED_SPECS,
   "/tools/character-rom-editor/export-all": EXPORT_ALL_SPECS,
 } satisfies AgentSurfaces;

@@ -6,7 +6,7 @@ import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { useToolEditorReturn } from "@/core/hooks/useToolContext";
 import { PageLayout } from "@/layout/PageLayout";
 import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
-import { IMPORT_HUB_SPECS } from "@/tools/character-editor/lib/agent/specs";
+import { IMPORT_HUB_SPECS } from "@/tools/character-editor/lib/agent/import/specs";
 import { CHARACTER_EDITOR_PATH } from "@/tools/character-editor/lib/library/setActions";
 import { FileWithLinesIcon } from "@/core/components/icons/FileIcons";
 import { ChevronRightIcon } from "@/core/components/icons/NavigationIcons";

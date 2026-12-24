@@ -3,7 +3,7 @@
  * taking what its page's steps ask for. A call previews what it would import,
  * or saves it as Save & Edit and Save to Library do.
  *
- * @module tools/character-editor/lib/agent/importSpecs
+ * @module tools/character-editor/lib/agent/import/specs
  */
 
 import { fileArgument } from "@/core/agent/lib/files";
@@ -15,6 +15,8 @@ import type { BitDirection, ByteOrder, PaddingDirection } from "@/core/lib/rom/t
 import type { ReadingOrder } from "@/tools/character-editor/lib/import/imageImport";
 import { EXAMPLE_FILES } from "@/tools/character-editor/lib/import/importFiles";
 import type { PsfImportOptions } from "@/tools/character-editor/lib/import/psfImport";
+import type { AgentSurfaces } from "@/core/agent/lib/coverage";
+import { charromGoTo } from "@/tools/character-editor/lib/agent/specs";
 
 const PADDINGS = ["left", "right"] as const satisfies readonly PaddingDirection[];
 const BIT_DIRECTIONS = ["msb", "lsb"] as const satisfies readonly BitDirection[];
@@ -183,3 +185,23 @@ export const charromImportImage = defineAgentTool({
   effect: "edit",
   untrustedOutput: true,
 });
+
+/** The hub only leads to the importers. */
+export const IMPORT_HUB_SPECS = [charromGoTo] as const;
+
+export const IMPORT_BINARY_SPECS = [charromImportBinary, charromGoTo] as const;
+export const IMPORT_TEXT_SPECS = [charromImportText, charromGoTo] as const;
+export const IMPORT_BDF_SPECS = [charromImportBdf, charromGoTo] as const;
+export const IMPORT_PSF_SPECS = [charromImportPsf, charromGoTo] as const;
+export const IMPORT_FONT_SPECS = [charromImportFont, charromGoTo] as const;
+export const IMPORT_IMAGE_SPECS = [charromImportImage, charromGoTo] as const;
+
+export const AGENT_SURFACES = {
+  "/tools/character-rom-editor/import": IMPORT_HUB_SPECS,
+  "/tools/character-rom-editor/import/binary": IMPORT_BINARY_SPECS,
+  "/tools/character-rom-editor/import/text": IMPORT_TEXT_SPECS,
+  "/tools/character-rom-editor/import/bdf": IMPORT_BDF_SPECS,
+  "/tools/character-rom-editor/import/psf": IMPORT_PSF_SPECS,
+  "/tools/character-rom-editor/import/font": IMPORT_FONT_SPECS,
+  "/tools/character-rom-editor/import/image": IMPORT_IMAGE_SPECS,
+} satisfies AgentSurfaces;

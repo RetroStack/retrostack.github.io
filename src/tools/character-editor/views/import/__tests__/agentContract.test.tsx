@@ -62,7 +62,7 @@ import {
   IMPORT_IMAGE_SPECS,
   IMPORT_PSF_SPECS,
   IMPORT_TEXT_SPECS,
-} from "@/tools/character-editor/lib/agent/specs";
+} from "@/tools/character-editor/lib/agent/import/specs";
 import { characterEditorConfig } from "@/tools/character-editor/lib/toolConfig";
 import { Page as BdfPage } from "@/tools/character-editor/views/import/bdf/Page";
 import { Page as BinaryPage } from "@/tools/character-editor/views/import/binary/Page";

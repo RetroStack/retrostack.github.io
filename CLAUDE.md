@@ -252,7 +252,7 @@ The rules:
    - Files go out through `textOutput` or `fileOutput`: paged text, inline up to 64 KB, and a download only when the call passes `download: true`.
    - Copy returns the text; print returns the report text.
    - Audio that cannot start without a click returns `needs-user-gesture`.
-6. **Specs** live in `src/tools/<tool>/lib/agent/specs.ts` as data, with `AGENT_SURFACES` mapping each route to its specs:
+6. **Specs** live in `src/tools/<tool>/lib/agent/specs.ts` as data, with `AGENT_SURFACES` mapping each route to its specs. A page with many tools of its own (an editor, a set of importers) has its folder, `lib/agent/<surface>/specs.ts`, with the `AGENT_SURFACES` for its routes; it may list specs from the root module, never the other way round:
    - **Names** are `<agentPrefix>_<verb>_<noun>`: snake_case, at most 40 characters, with the prefix from `NavChild.agentPrefix`.
    - **Descriptions** open with a first sentence of at most 100 characters that says what the tool is for on its own; it is all the assistant sees when choosing. A page's first sentences, with the site's, must fit the assistant's route budget.
    - **Shape:** one tool per verb on a noun, with operations as enums, and one `set_view` per surface.
@@ -260,7 +260,7 @@ The rules:
    - **`untrustedOutput`** marks results that carry text the site did not write: a name, a source or a listing that came from the user, a file or a link.
    - **Errors** use the registry's codes for what they mean (`src/core/agent/lib/registry.ts`): `conflict` when the page is not in a state for the call (nothing open, nothing to recover), `not-found` only for something the input names, `failed` when a write did not land, and `unavailable` only when this browser cannot do it.
    - **Never tools:** tips, tours and shortcut sheets, and opening a modal. The modal's confirm action is the tool.
-7. **Coverage.** `lib/agent/coverage.ts` maps every entry of the tool's catalogues (modal unions, shortcut tables, reducer and command catalogues) to the tool that serves it, or to a reason it is not an agent feature. A new entry fails typecheck until it is mapped.
+7. **Coverage.** The `coverage.ts` beside each `specs.ts` maps every entry of the tool's catalogues (modal unions, shortcut tables, reducer and command catalogues) to the tool that serves it, or to a reason it is not an agent feature. A new entry fails typecheck until it is mapped.
 8. **Tests.**
    - `__tests__/agentContract.test.tsx` calls `runAgentContracts` for each surface, with cases that assert business results.
    - The runner adds the declined-confirmation case for every destructive tool.
