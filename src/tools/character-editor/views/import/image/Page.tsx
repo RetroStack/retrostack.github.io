@@ -16,6 +16,7 @@ import {
   parseImageToCharacters,
   rotateImageData,
   getSupportedImageExtensions,
+  gridIndexFor,
   ReadingOrder,
 } from "@/tools/character-editor/lib/import/imageImport";
 import { CharacterSetConfig, Character } from "@/tools/character-editor/lib/types";
@@ -117,27 +118,6 @@ export function Page() {
     if (!imageData) return null;
     return parseImageToCharacters(imageData, options);
   }, [imageData, options]);
-
-  // Helper function to map grid position (row, col) to character index based on reading order
-  const getCharIndexForGridPosition = useCallback(
-    (row: number, col: number, rows: number, columns: number): number => {
-      const readingOrder = options.readingOrder;
-      const isRowMajor = readingOrder.startsWith("ltr") || readingOrder.startsWith("rtl");
-      const isLeftToRight = readingOrder.includes("ltr");
-      const isTopToBottom = readingOrder.includes("ttb");
-
-      // Map to the index in reading order
-      const effectiveRow = isTopToBottom ? row : rows - 1 - row;
-      const effectiveCol = isLeftToRight ? col : columns - 1 - col;
-
-      if (isRowMajor) {
-        return effectiveRow * columns + effectiveCol;
-      } else {
-        return effectiveCol * rows + effectiveRow;
-      }
-    },
-    [options.readingOrder],
-  );
 
   // Rotated preview image for display
   const rotatedPreview = useMemo(() => {
@@ -1120,7 +1100,8 @@ export function Page() {
                             {/* Render recognized pixels for each character */}
                             {Array.from({ length: parseResult.rows }).map((_, row) =>
                               Array.from({ length: parseResult.columns }).map((_, col) => {
-                                const charIndex = getCharIndexForGridPosition(
+                                const charIndex = gridIndexFor(
+                                  options.readingOrder,
                                   row,
                                   col,
                                   parseResult.rows,
@@ -1171,7 +1152,8 @@ export function Page() {
                             {/* Render character cells */}
                             {Array.from({ length: parseResult.rows }).map((_, row) =>
                               Array.from({ length: parseResult.columns }).map((_, col) => {
-                                const charIndex = getCharIndexForGridPosition(
+                                const charIndex = gridIndexFor(
+                                  options.readingOrder,
                                   row,
                                   col,
                                   parseResult.rows,

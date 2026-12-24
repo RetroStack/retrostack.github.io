@@ -21,6 +21,31 @@ export type ReadingOrder =
   | "btt-ltr" // Bottom to top, left to right
   | "btt-rtl"; // Bottom to top, right to left
 
+/** Which way a reading order runs: along the rows or down the columns, and from which corner. */
+function readingDirections(readingOrder: ReadingOrder) {
+  return {
+    rowMajor: readingOrder.startsWith("ltr") || readingOrder.startsWith("rtl"),
+    leftToRight: readingOrder.includes("ltr"),
+    topToBottom: readingOrder.includes("ttb"),
+  };
+}
+
+/** The place in the reading of the cell at `row`, `col` of a grid of `rows` by `columns`. */
+export function gridIndexFor(readingOrder: ReadingOrder, row: number, col: number, rows: number, columns: number): number {
+  const { rowMajor, leftToRight, topToBottom } = readingDirections(readingOrder);
+  const readRow = topToBottom ? row : rows - 1 - row;
+  const readCol = leftToRight ? col : columns - 1 - col;
+  return rowMajor ? readRow * columns + readCol : readCol * rows + readRow;
+}
+
+/** The cell that is read at `index`: what `gridIndexFor` undoes. */
+export function gridCellAt(readingOrder: ReadingOrder, index: number, rows: number, columns: number): { row: number; col: number } {
+  const { rowMajor, leftToRight, topToBottom } = readingDirections(readingOrder);
+  const readRow = rowMajor ? Math.floor(index / columns) : index % rows;
+  const readCol = rowMajor ? index % columns : Math.floor(index / rows);
+  return { row: topToBottom ? readRow : rows - 1 - readRow, col: leftToRight ? readCol : columns - 1 - readCol };
+}
+
 /**
  * Options for importing from an image
  */
@@ -451,69 +476,24 @@ export function parseImageToCharacters(imageData: ImageData, options: ImageImpor
 
   const characters: Character[] = [];
 
-  // Determine iteration order based on reading order
-  const isRowMajor = readingOrder.startsWith("ltr") || readingOrder.startsWith("rtl");
-  const isLeftToRight = readingOrder.includes("ltr");
-  const isTopToBottom = readingOrder.includes("ttb");
+  // Read the cells in reading order, as far as the character limit.
+  for (let index = 0; index < rows * columns; index++) {
+    if (characters.length >= maxCharacters) break;
+    const { row, col } = gridCellAt(readingOrder, index, rows, columns);
 
-  // Generate row and column indices based on reading order
-  const rowIndices = isTopToBottom
-    ? Array.from({ length: rows }, (_, i) => i)
-    : Array.from({ length: rows }, (_, i) => rows - 1 - i);
-
-  const colIndices = isLeftToRight
-    ? Array.from({ length: columns }, (_, i) => i)
-    : Array.from({ length: columns }, (_, i) => columns - 1 - i);
-
-  // Extract characters based on reading order
-  if (isRowMajor) {
-    // Row-major: iterate rows first, then columns
-    for (const row of rowIndices) {
-      if (characters.length >= maxCharacters) break;
-      for (const col of colIndices) {
-        if (characters.length >= maxCharacters) break;
-        const startX = offsetX + col * cellWidth;
-        const startY = offsetY + row * cellHeight;
-
-        const char = extractCharacter(
-          processedImageData,
-          startX,
-          startY,
-          charWidth,
-          charHeight,
-          threshold,
-          invert,
-          pixelWidth,
-          pixelHeight,
-        );
-
-        characters.push(char);
-      }
-    }
-  } else {
-    // Column-major: iterate columns first, then rows
-    for (const col of colIndices) {
-      if (characters.length >= maxCharacters) break;
-      for (const row of rowIndices) {
-        if (characters.length >= maxCharacters) break;
-        const startX = offsetX + col * cellWidth;
-        const startY = offsetY + row * cellHeight;
-
-        const char = extractCharacter(
-          processedImageData,
-          startX,
-          startY,
-          charWidth,
-          charHeight,
-          threshold,
-          invert,
-          pixelWidth,
-          pixelHeight,
-        );
-
-        characters.push(char);
-      }
-    }
+    characters.push(
+      extractCharacter(
+        processedImageData,
+        offsetX + col * cellWidth,
+        offsetY + row * cellHeight,
+        charWidth,
+        charHeight,
+        threshold,
+        invert,
+        pixelWidth,
+        pixelHeight,
+      ),
+    );
   }
 
   return {

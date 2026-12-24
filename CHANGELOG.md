@@ -3113,3 +3113,8 @@ Landed early, as the part needed before Phase 2:
   the shortcut table), and `useSetDocument.ts` is the open set's life
   (reading, saving, leaving, Reset, recovery, snapshots, Save As,
   Duplicate, Delete). The page keeps the state and hands it over.
+- The image importer states its eight reading orders once:
+  `gridIndexFor` and `gridCellAt` in `lib/import/imageImport.ts`, used
+  by the parser and by the page's overlays, which had a copy each. A
+  new suite runs the wizard's configure step in Jest, given pixels in
+  place of a file to decode.

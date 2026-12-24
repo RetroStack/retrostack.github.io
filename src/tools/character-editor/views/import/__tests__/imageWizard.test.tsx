@@ -9,7 +9,8 @@
  *
  * The decode-and-parse half is covered where it can actually run: the parser in
  * `lib/import/__tests__/imageImport.test.ts`, and the whole wizard in real
- * Chromium in `e2e/import-export.spec.ts`.
+ * Chromium in `e2e/import-export.spec.ts`. The configure step, handed pixels
+ * in place of a file to decode, is in `imageConfigure.test.tsx`.
  */
 jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/character-rom-editor/import/image"));
 jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
