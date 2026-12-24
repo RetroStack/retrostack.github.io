@@ -3033,3 +3033,7 @@ Landed early, as the part needed before Phase 2:
   by nothing. Each is checked for being what it should be, and passed
   over for the default when it is not. Each library's sort fields are
   one list, which the filter bar, the agent tools and the check share.
+- Breakpoints: `useMediaQuery.ts` listed five hooks in its header that
+  did not exist. It lists the ones it has, and a test holds it to that.
+  The Logic Simulator's device catalogue read the window's width
+  itself; it asks the site's hooks, with a new `useIsBelowSm`.

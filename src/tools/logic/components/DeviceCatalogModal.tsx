@@ -7,33 +7,14 @@
  * Organized by category with device previews.
  */
 
-import { memo, useState, useCallback, useId, useMemo, useSyncExternalStore } from "react";
+import { memo, useState, useCallback, useId, useMemo } from "react";
 import { useFocusTrap } from "@/core/hooks/useFocusTrap";
 import type { DeviceCategory } from "@/tools/logic/lib/types";
 import { DEVICE_INDEX, getInitialLayout, type DeviceDefinition } from "@/tools/logic/lib/devices";
 import { SchematicPreview } from "@/tools/logic/components/SchematicPreview";
 import { createSingleDeviceSchematic } from "@/tools/logic/lib/schematic-parser";
 import { getDeviceBoundsWithPins } from "@/tools/logic/lib/wire-utils";
-
-/** Viewport breakpoints */
-type ViewportSize = "mobile" | "tablet" | "desktop";
-
-function subscribeToResize(onChange: () => void): () => void {
-  window.addEventListener("resize", onChange);
-  return () => window.removeEventListener("resize", onChange);
-}
-
-function readViewportSize(): ViewportSize {
-  const width = window.innerWidth;
-  if (width < 640) return "mobile";
-  if (width < 1024) return "tablet";
-  return "desktop";
-}
-
-/** Viewport size class; "desktop" on the server and during hydration. */
-function useViewportSize(): ViewportSize {
-  return useSyncExternalStore(subscribeToResize, readViewportSize, () => "desktop");
-}
+import { useIsBelowSm, useIsSmallScreen } from "@/core/hooks/useMediaQuery";
 
 export interface DeviceCatalogModalProps {
   isOpen: boolean;
@@ -110,7 +91,9 @@ function DeviceCatalogModalComponent({
   const [selectedCategory, setSelectedCategory] = useState<DeviceCategory>("buffers");
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const viewportSize = useViewportSize();
+  // A phone, a tablet, or neither: the site's breakpoints, and "neither" on the server and during hydration.
+  const isMobile = useIsBelowSm();
+  const isBelowLarge = useIsSmallScreen();
 
   const devicesByCategory = useMemo(() => getDevicesByCategory(), []);
   const sortedCategories = useMemo(() => getSortedCategories(), []);
@@ -188,8 +171,7 @@ function DeviceCatalogModalComponent({
   if (!isOpen) return null;
 
   // Responsive styles based on viewport size
-  const isMobile = viewportSize === "mobile";
-  const isTablet = viewportSize === "tablet";
+  const isTablet = isBelowLarge && !isMobile;
 
   const modalStyles: React.CSSProperties = {
     backgroundColor: "var(--surface-secondary)",

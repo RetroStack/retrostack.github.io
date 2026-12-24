@@ -1,13 +1,13 @@
 /**
  * Media Query Hook
  *
- * Tracks whether a CSS media query matches, with SSR safety.
- * Includes predefined hooks for common breakpoints matching Tailwind CSS:
- * - useIsMobile: max-width 639px
- * - useIsTablet: 640px to 1023px
- * - useIsDesktop: min-width 1024px
- * - useIsWideDesktop: min-width 1280px
- * - usePrefersTouch: pointer: coarse (touch devices)
+ * Tracks whether a CSS media query matches, with SSR safety: every hook
+ * answers false on the server and until the page has hydrated.
+ *
+ * The hooks there are, at Tailwind's breakpoints:
+ * - useIsBelowSm: max-width 639px (a phone held upright)
+ * - useIsSmallScreen: max-width 1023px (below `lg`, the site's mobile/desktop line)
+ * - useIsTouchScreen: pointer: coarse
  * - usePrefersReducedMotion: prefers-reduced-motion: reduce
  *
  * @module hooks/useMediaQuery
@@ -63,6 +63,11 @@ function useMediaQuery(query: string): boolean {
  */
 export function useIsSmallScreen(): boolean {
   return useMediaQuery("(max-width: 1023px)");
+}
+
+/** Narrower than Tailwind's `sm`: a phone held upright. */
+export function useIsBelowSm(): boolean {
+  return useMediaQuery("(max-width: 639px)");
 }
 
 export function useIsTouchScreen(): boolean {

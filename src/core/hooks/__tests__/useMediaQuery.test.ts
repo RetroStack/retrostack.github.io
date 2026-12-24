@@ -1,8 +1,7 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { renderHook, act } from "@testing-library/react";
-import {
-  useIsSmallScreen,
-  useIsTouchScreen,
-} from "../useMediaQuery";
+import { useIsSmallScreen, useIsTouchScreen, useIsBelowSm } from "../useMediaQuery";
 
 // Type for mock media query list with helper method
 interface MockMediaQueryList extends MediaQueryList {
@@ -428,5 +427,36 @@ describe("subscription stability", () => {
 
     unmount();
     expect(mockInstance.removeEventListener).toHaveBeenCalledTimes(1);
+  });
+});
+
+/*
+ * The module's header listed five hooks that did not exist and left out the
+ * ones that did; a reader looking for a breakpoint hook was sent to names
+ * that are not there.
+ */
+describe("the module's own list of its hooks", () => {
+  it("names exactly the hooks it exports", () => {
+    const source = readFileSync(path.join(process.cwd(), "src/core/hooks/useMediaQuery.ts"), "utf8");
+    const header = source.slice(0, source.indexOf('"use client"'));
+
+    const listed = [...header.matchAll(/^ \* - (use\w+):/gm)].map((match) => match[1]).sort();
+    const exported = [...source.matchAll(/^export function (use\w+)/gm)].map((match) => match[1]).sort();
+
+    expect(exported.length).toBeGreaterThan(0);
+    expect(listed).toEqual(exported);
+  });
+
+  it("has a hook for a phone held upright, below Tailwind's sm", () => {
+    const asked: string[] = [];
+    window.matchMedia = ((query: string) => {
+      asked.push(query);
+      return { matches: query === "(max-width: 639px)", media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false };
+    }) as typeof window.matchMedia;
+
+    const { result } = renderHook(() => useIsBelowSm());
+
+    expect(result.current).toBe(true);
+    expect(asked).toContain("(max-width: 639px)");
   });
 });

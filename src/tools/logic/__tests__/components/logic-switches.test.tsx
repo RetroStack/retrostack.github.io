@@ -146,3 +146,48 @@ describe("the catalogue's Show advanced", () => {
     expect(advanced()).toHaveAttribute("aria-checked", "true");
   });
 });
+
+/*
+ * The catalogue lays itself out for a phone, a tablet or a desktop. It read
+ * the window's width itself, at 640 and 1024, beside the site's own
+ * breakpoint hooks.
+ */
+describe("the catalogue's three layouts", () => {
+  const realWidth = window.innerWidth;
+  const realMatchMedia = window.matchMedia;
+
+  /** A window of this width, for whichever way the width is asked about. */
+  function atWidth(width: number) {
+    Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: width });
+    window.matchMedia = ((query: string) => {
+      const max = /\(max-width:\s*(\d+)px\)/.exec(query);
+      const min = /\(min-width:\s*(\d+)px\)/.exec(query);
+      const matches = (!max || width <= Number(max[1])) && (!min || width >= Number(min[1])) && (max !== null || min !== null);
+      return { matches, media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false };
+    }) as typeof window.matchMedia;
+  }
+  afterEach(() => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: realWidth });
+    window.matchMedia = realMatchMedia;
+  });
+
+  const layout = () => {
+    const dialog = screen.getByRole("dialog");
+    return { width: dialog.style.width, maxWidth: dialog.style.maxWidth, height: dialog.style.height, advanced: screen.getByRole("switch", { name: "Show advanced" }).parentElement!.textContent };
+  };
+  const open = () => render(<SchematicProvider schematicData={sheet().data}><DeviceCatalogModal isOpen onClose={jest.fn()} onSelectDevice={jest.fn()} /></SchematicProvider>);
+
+  it.each([
+    [320, { width: "100%", maxWidth: "none", height: "100%", advanced: "Advanced" }],
+    [639, { width: "100%", maxWidth: "none", height: "100%", advanced: "Advanced" }],
+    [640, { width: "95%", maxWidth: "600px", height: "80vh", advanced: "Show advanced" }],
+    [1023, { width: "95%", maxWidth: "600px", height: "80vh", advanced: "Show advanced" }],
+    [1024, { width: "90%", maxWidth: "700px", height: "80vh", advanced: "Show advanced" }],
+    [1600, { width: "90%", maxWidth: "700px", height: "80vh", advanced: "Show advanced" }],
+  ])("is laid out for a window %i wide", (width, expected) => {
+    atWidth(width);
+    open();
+
+    expect(layout()).toEqual(expected);
+  });
+});
