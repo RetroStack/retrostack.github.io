@@ -3321,6 +3321,10 @@ Landed early, as the part needed before Phase 2:
   `stableJson.ts`, which only the bundle writer uses, sits in
   `lib/kicad/bundle/` with it, so the worker guard covers it without a
   glob of its own.
+- The character editor's browser spec is two, one per page:
+  `e2e/character-editor-library.spec.ts` and
+  `e2e/character-editor-edit.spec.ts`, as the KiCad viewer's are. The
+  tests are the same 506 across the device projects.
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.
