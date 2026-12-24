@@ -401,6 +401,18 @@ describe("useBinaryLibrary filters", () => {
     expect(result.current.filters).toMatchObject({ manufacturerFilters: [], systemFilters: ["B-1"] });
   });
 
+  it("turns back to the first page when the sort changes", async () => {
+    const result = await library();
+    act(() => result.current.setCurrentPage(2));
+
+    act(() => result.current.setSortField("fileSize"));
+    expect(result.current.currentPage).toBe(1);
+
+    act(() => result.current.setCurrentPage(2));
+    act(() => result.current.setSortDirection("desc"));
+    expect(result.current.currentPage).toBe(1);
+  });
+
   it("turns back to the first page when a filter changes", async () => {
     const result = await library();
     act(() => result.current.setCurrentPage(2));

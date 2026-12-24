@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useEffect } from "react";
+import { useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { LibraryGridEmptyResultsBase, LibraryGridErrorBase } from "@/core/library/components/LibraryGridBase";
 import { LibraryGrid } from "@/tools/character-editor/components/library/LibraryGrid";
@@ -86,7 +86,10 @@ export function Page() {
   // Page state (view mode, selection, modals)
   const pageState = useLibraryPageState({ initialViewMode: "grid" });
 
-  // Sort and pagination state with localStorage persistence
+  // Filter state: the one object the filter functions take
+  const { filters: filterState, setField, setFields, setManufacturers, clear: handleClearFilters } = useLibraryFilterState(createEmptyFilterState);
+
+  // Sort and pagination state with localStorage persistence. New filters start the list at its first page.
   const sortPagination = useLibrarySortPagination<SortField>({
     defaultSortField: DEFAULT_SORT_FIELD,
     storageKeys: {
@@ -94,10 +97,8 @@ export function Page() {
       sortDirection: CHARACTER_EDITOR_STORAGE_KEY_SORT_DIRECTION,
       pageSize: CHARACTER_EDITOR_STORAGE_KEY_PAGE_SIZE,
     },
+    resetOn: filterState,
   });
-
-  // Filter state: the one object the filter functions take
-  const { filters: filterState, setField, setFields, setManufacturers, clear: handleClearFilters } = useLibraryFilterState(createEmptyFilterState);
   const {
     searchQuery,
     widthFilters,
@@ -161,12 +162,6 @@ export function Page() {
     onDuplicated: (newId) => router.push(editHref(newId)),
     isSelectable: (set) => !set.metadata.isBuiltIn,
   });
-
-  // Reset to page 1 when filters change
-  useEffect(() => {
-    sortPagination.resetToFirstPage();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filterState]);
 
   // Navigation handlers (tool-specific)
   const handleEdit = useCallback(

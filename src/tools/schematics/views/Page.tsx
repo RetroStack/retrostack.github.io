@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/core/components/toast/useToast";
 import { paginateItems } from "@/core/lib/pagination/paginationUtils";
@@ -30,12 +30,14 @@ export function Page() {
   const toast = useToast();
   const { items, loading, error, hostedProblem, togglePinned, rename, remove } = useProjectLibrary();
   const pageState = useLibraryPageState({ initialViewMode: "grid" });
+  const [filters, setFilters] = useState<ProjectFilterState>(createEmptyProjectFilters);
   const sortPagination = useLibrarySortPagination<ProjectSortField>({
     defaultSortField: DEFAULT_SORT_FIELD,
     defaultSortDirection: "asc",
     storageKeys: { sortField: SCHEMATICS_STORAGE_KEY_SORT_FIELD, sortDirection: SCHEMATICS_STORAGE_KEY_SORT_DIRECTION, pageSize: SCHEMATICS_STORAGE_KEY_PAGE_SIZE },
+    // A narrowed list can leave the current page empty; it starts at the first one.
+    resetOn: filters,
   });
-  const [filters, setFilters] = useState<ProjectFilterState>(createEmptyProjectFilters);
 
   const filtered = useMemo(
     () => filterAndSortProjects(items, filters, sortPagination.sortField, sortPagination.sortDirection),
@@ -57,12 +59,6 @@ export function Page() {
     togglePinned,
     itemLabel: "project",
   });
-
-  // A narrowed list can leave the current page empty; go back to the first one.
-  useEffect(() => {
-    sortPagination.resetToFirstPage();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters]);
 
   const open = useCallback(
     (id: string) => {

@@ -3000,3 +3000,10 @@ Landed early, as the part needed before Phase 2:
   "project.zip" and "8x8-TRS-80-qr.png". **Their names change**: dashes
   for the archive's underscores, and the set's own capitals in the QR
   image's.
+- Libraries: sorting a list went back to its first page only in the
+  Binary ROM Editor; in the character, chiptune and KiCad libraries it
+  left you on page three of a list in another order. **Sorting goes
+  back to the first page in all four.** A new filter did so from an
+  effect in each page, which drew the narrowed list once at the old
+  page first; `useLibrarySortPagination` does both itself, in the
+  render that sees the change.

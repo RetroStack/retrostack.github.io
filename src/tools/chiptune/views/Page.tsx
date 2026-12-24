@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { useToast } from "@/core/components/toast/useToast";
@@ -48,6 +48,8 @@ export function Page() {
 
   const pageState = useLibraryPageState({ initialViewMode: "grid" });
 
+  const [filters, setFilters] = useState<SongFilterState>(createEmptySongFilters);
+
   const sortPagination = useLibrarySortPagination<SongSortField>({
     defaultSortField: DEFAULT_SORT_FIELD,
     defaultSortDirection: "desc",
@@ -56,9 +58,9 @@ export function Page() {
       sortDirection: CHIPTUNE_STORAGE_KEY_SORT_DIRECTION,
       pageSize: CHIPTUNE_STORAGE_KEY_PAGE_SIZE,
     },
+    // A narrowed list can leave the current page empty; it starts at the first one.
+    resetOn: filters,
   });
-
-  const [filters, setFilters] = useState<SongFilterState>(createEmptySongFilters);
 
   const availableChips = useMemo(() => getAvailableChipOptions(songs), [songs]);
   const availableTags = useMemo(() => getAvailableTags(songs), [songs]);
@@ -92,12 +94,6 @@ export function Page() {
     onDuplicated: (newId) => router.push(editHref(newId)),
     isSelectable: (song) => !song.isBuiltIn,
   });
-
-  // A narrowed list can leave the current page empty; go back to the first one.
-  useEffect(() => {
-    sortPagination.resetToFirstPage();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters]);
 
   const handleEdit = useCallback(
     (id: string) => {

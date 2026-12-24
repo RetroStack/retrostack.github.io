@@ -45,6 +45,13 @@ export interface UseLibrarySortPaginationOptions<TSortField extends string> {
 
   /** Optional storage implementation for testing */
   storage?: Storage;
+
+  /**
+   * What narrows the list: the page's filter state. When it is another value
+   * than at the last render, the list is a different one and starts at its
+   * first page. Sorting does the same without being asked.
+   */
+  resetOn?: unknown;
 }
 
 export interface UseLibrarySortPaginationResult<TSortField extends string> {
@@ -80,6 +87,7 @@ export interface UseLibrarySortPaginationResult<TSortField extends string> {
  *     sortDirection: "myapp-sort-direction",
  *     pageSize: "myapp-page-size",
  *   },
+ *   resetOn: filterState,
  * });
  *
  * // Use in filters component
@@ -94,11 +102,11 @@ export interface UseLibrarySortPaginationResult<TSortField extends string> {
  *   onPageChange={sortPagination.setCurrentPage}
  * />
  *
- * // Reset to first page when filters change
- * useEffect(() => {
- *   sortPagination.resetToFirstPage();
- * }, [filterState]);
  * ```
+ *
+ * A list in a new order, with another page size, or narrowed by other filters
+ * is a different list, and starts at its first page: the setters see to the
+ * first two, and `resetOn` (the page's filter state) to the third.
  */
 export function useLibrarySortPagination<TSortField extends string>(
   options: UseLibrarySortPaginationOptions<TSortField>,
@@ -109,6 +117,7 @@ export function useLibrarySortPagination<TSortField extends string>(
     defaultPageSize = DEFAULT_PAGE_SIZE,
     storageKeys,
     storage,
+    resetOn,
   } = options;
 
   // Get storage implementation (allows injection for testing)
@@ -143,10 +152,19 @@ export function useLibrarySortPagination<TSortField extends string>(
     return stored ? parsePageSize(stored) : defaultPageSize;
   });
 
+  // New filters: back to the first page, in the render that first sees them. (From an
+  // effect, the narrowed list was drawn once at the old page and then again.)
+  const [seenResetOn, setSeenResetOn] = useState(resetOn);
+  if (!Object.is(seenResetOn, resetOn)) {
+    setSeenResetOn(resetOn);
+    setCurrentPage(1);
+  }
+
   // Sort field setter with persistence
   const setSortField = useCallback(
     (field: TSortField) => {
       setSortFieldState(field);
+      setCurrentPage(1); // A list in a new order starts at its first page
       const store = getStorage();
       if (store) {
         try {
@@ -163,6 +181,7 @@ export function useLibrarySortPagination<TSortField extends string>(
   const setSortDirection = useCallback(
     (direction: SortDirection) => {
       setSortDirectionState(direction);
+      setCurrentPage(1);
       const store = getStorage();
       if (store) {
         try {
@@ -177,6 +196,7 @@ export function useLibrarySortPagination<TSortField extends string>(
 
   // Toggle sort direction
   const toggleSortDirection = useCallback(() => {
+    setCurrentPage(1);
     setSortDirectionState((prev) => {
       const newDirection = prev === "asc" ? "desc" : "asc";
       const store = getStorage();

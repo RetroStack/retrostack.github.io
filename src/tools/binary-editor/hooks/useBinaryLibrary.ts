@@ -430,7 +430,6 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     pageSize,
     setCurrentPage,
     setPageSize,
-    resetToFirstPage,
   } = useLibrarySortPagination<SortField>({
     defaultSortField: options?.initialSortField ?? "fileName",
     defaultSortDirection: options?.initialSortDirection ?? "asc",
@@ -440,6 +439,8 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
       sortDirection: BINARY_EDITOR_STORAGE_KEY_SORT_DIRECTION,
       pageSize: BINARY_EDITOR_STORAGE_KEY_PAGE_SIZE,
     },
+    // New filters start the list at its first page, as a new sort and a new page size do
+    resetOn: filters,
     storage: options?.sortStorage,
   });
 
@@ -470,11 +471,6 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     () => paginateItems(filteredDocuments, currentPage, pageSize),
     [filteredDocuments, currentPage, pageSize],
   );
-
-  // Reset page when filters or sort change (a page-size change resets it itself)
-  useEffect(() => {
-    resetToFirstPage();
-  }, [filters, sortField, sortDirection, resetToFirstPage]);
 
   // Load binary documents
   const loadBinaryDocuments = useCallback(async () => {

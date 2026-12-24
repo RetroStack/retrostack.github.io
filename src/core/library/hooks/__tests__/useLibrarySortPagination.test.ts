@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { renderHook, act } from "@testing-library/react";
 import { useLibrarySortPagination } from "../useLibrarySortPagination";
 
@@ -371,6 +372,84 @@ describe("useLibrarySortPagination", () => {
       expect(result.current.setCurrentPage).toBe(initialFunctions.setCurrentPage);
       expect(result.current.setPageSize).toBe(initialFunctions.setPageSize);
       expect(result.current.resetToFirstPage).toBe(initialFunctions.resetToFirstPage);
+    });
+  });
+
+  /*
+   * A list in a new order, or narrowed by a filter, is a different list: page
+   * three of the old one is nowhere in particular in it, and may not exist.
+   * Only the binary library went back to the first page on a new sort, and
+   * every library went back on a new filter from an effect of its own.
+   */
+  describe("going back to the first page", () => {
+    const onPageThree = (resetOn?: unknown) => {
+      const hook = renderHook(({ filters }) => useLibrarySortPagination<TestSortField>({ defaultSortField: "name", storageKeys, storage: createMockStorage(), resetOn: filters }), {
+        initialProps: { filters: resetOn },
+      });
+      act(() => hook.result.current.setCurrentPage(3));
+      expect(hook.result.current.currentPage).toBe(3);
+      return hook;
+    };
+
+    it("goes back when the list is sorted by another field", () => {
+      const { result } = onPageThree();
+
+      act(() => result.current.setSortField("date"));
+
+      expect(result.current.currentPage).toBe(1);
+    });
+
+    it("goes back when the direction is set, and when it is toggled", () => {
+      const { result } = onPageThree();
+
+      act(() => result.current.setSortDirection("desc"));
+      expect(result.current.currentPage).toBe(1);
+
+      act(() => result.current.setCurrentPage(3));
+      act(() => result.current.toggleSortDirection());
+      expect(result.current.currentPage).toBe(1);
+    });
+
+    it("goes back when the filters it is given change, and stays when they are the same ones", () => {
+      const filters = { search: "" };
+      const { result, rerender } = onPageThree(filters);
+
+      rerender({ filters });
+      expect(result.current.currentPage).toBe(3);
+
+      rerender({ filters: { search: "apple" } });
+      expect(result.current.currentPage).toBe(1);
+    });
+
+    it("never shows the narrowed list on the old page first", () => {
+      // What reaches the screen, render by render.
+      const shown: number[] = [];
+      const { result, rerender } = renderHook(
+        ({ filters }) => {
+          const hook = useLibrarySortPagination<TestSortField>({ defaultSortField: "name", storageKeys, storage: createMockStorage(), resetOn: filters });
+          useEffect(() => {
+            shown.push(hook.currentPage);
+          });
+          return hook;
+        },
+        { initialProps: { filters: "a" } },
+      );
+      act(() => result.current.setCurrentPage(3));
+      shown.length = 0;
+
+      rerender({ filters: "b" });
+
+      // Reset from an effect, the list was drawn once at page three of the new filter and then again.
+      expect(shown).toEqual([1]);
+    });
+
+    it("lets a page set after a sort stand, as a caller that sets both does", () => {
+      const { result } = onPageThree();
+
+      act(() => result.current.setSortField("size"));
+      act(() => result.current.setCurrentPage(2));
+
+      expect(result.current.currentPage).toBe(2);
     });
   });
 });
