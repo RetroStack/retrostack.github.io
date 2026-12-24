@@ -7,12 +7,12 @@
  * which is worth having only if the deadness is a fact rather than a comment,
  * because the day someone wires it up is the day those tests start mattering.
  *
- * The type divergence below is the reason nobody could adopt it as it stands,
- * and is recorded here rather than fixed: `ISnapshotStorageBase` — what every
- * tool's storage layer actually produces — stores `createdAt` as an epoch
- * number, while this folder's `SnapshotBase` declares `string | Date`. Neither
- * is wrong on its own; they simply cannot meet. Whoever adopts the shared modal
- * has to pick one, and this test is where they will find out that they must.
+ * A type divergence was the reason nobody could adopt it as it stood:
+ * `ISnapshotStorageBase` — what every tool's storage layer actually produces —
+ * stores `createdAt` as an epoch number, while this folder's own `SnapshotBase`
+ * declared `string | Date`. The folder now takes the stores' type and declares
+ * none of its own, which the second test holds it to. The modal is still
+ * unused: porting a tool's dialog onto it changes what that dialog looks like.
  */
 import { globSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -37,14 +37,14 @@ describe("the shared snapshots modal", () => {
     expect(importers).toEqual([]);
   });
 
-  it("declares a createdAt its tools' storage layer cannot supply", () => {
-    const modalType = readFileSync(path.join(root, OWN_FOLDER, "types.ts"), "utf8");
-    const storageType = readFileSync(
-      path.join(root, "src", "core", "lib", "storage", "snapshotInterfaces.ts"),
-      "utf8",
-    );
-
-    expect(modalType).toMatch(/createdAt:\s*string\s*\|\s*Date/);
+  it("takes the snapshot type the tools' stores keep, and declares none of its own", () => {
+    const storageType = readFileSync(path.join(root, "src", "core", "lib", "storage", "snapshotInterfaces.ts"), "utf8");
     expect(storageType).toMatch(/createdAt:\s*number/);
+
+    for (const file of ["types.ts", "SnapshotsModal.tsx", "SnapshotListItem.tsx"]) {
+      const source = readFileSync(path.join(root, OWN_FOLDER, file), "utf8");
+      expect({ file, usesTheStoresType: /import type \{ SnapshotBase \} from "@\/core\/lib\/storage\/snapshotInterfaces"/.test(source) }).toEqual({ file, usesTheStoresType: true });
+      expect({ file, declaresItsOwn: /interface SnapshotBase\b|createdAt:/.test(source) }).toEqual({ file, declaresItsOwn: false });
+    }
   });
 });

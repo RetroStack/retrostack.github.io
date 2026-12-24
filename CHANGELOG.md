@@ -2723,3 +2723,8 @@ Landed early, as the part needed before Phase 2:
   there for a mouse and nothing else. They are one `HelpHint` now,
   and `Tooltip` takes `showOnTap` for a trigger that does nothing
   else.
+- The shared snapshots modal takes the snapshot type the tools'
+  stores keep. It declared one of its own, with the creation time
+  as a string or a date where every store has a number, which is
+  why no tool could use it. Nothing uses it yet: porting a tool's
+  dialog onto it changes how that dialog looks, and waits.

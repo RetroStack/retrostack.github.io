@@ -7,20 +7,8 @@
  */
 
 import type { ReactNode } from "react";
-
-/**
- * Base snapshot interface that all tool-specific snapshots should extend
- */
-export interface SnapshotBase {
-  /** Unique identifier */
-  id: string;
-  /** Display name */
-  name: string;
-  /** Creation timestamp (ISO string or Date) */
-  createdAt: string | Date;
-  /** Optional description */
-  description?: string;
-}
+// The snapshot the stores keep, so that a tool's own snapshots are ones the modal takes.
+import type { SnapshotBase } from "@/core/lib/storage/snapshotInterfaces";
 
 /**
  * Props for the new snapshot form

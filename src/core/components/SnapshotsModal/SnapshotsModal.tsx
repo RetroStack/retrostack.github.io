@@ -11,7 +11,8 @@
 
 import { useState, useCallback, useEffect, type ReactNode } from "react";
 import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/core/components/Modal";
-import type { SnapshotBase, SnapshotsModalBaseProps } from "./types";
+import type { SnapshotBase } from "@/core/lib/storage/snapshotInterfaces";
+import type { SnapshotsModalBaseProps } from "./types";
 import { NewSnapshotForm } from "./NewSnapshotForm";
 import { SnapshotListItem } from "./SnapshotListItem";
 

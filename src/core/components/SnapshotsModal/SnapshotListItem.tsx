@@ -9,7 +9,7 @@
 "use client";
 
 import { useState, useCallback, type ReactNode } from "react";
-import type { SnapshotBase } from "./types";
+import type { SnapshotBase } from "@/core/lib/storage/snapshotInterfaces";
 import { isImeComposing } from "@/core/lib/utils/composition";
 
 // Inline SVG icons to avoid dependencies

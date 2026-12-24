@@ -16,7 +16,7 @@ import { MultiSelectDropdown } from "../MultiSelectDropdown";
 import { NewSnapshotForm } from "../SnapshotsModal/NewSnapshotForm";
 import { SnapshotListItem } from "../SnapshotsModal/SnapshotListItem";
 import { SnapshotsModal } from "../SnapshotsModal/SnapshotsModal";
-import type { SnapshotBase } from "../SnapshotsModal/types";
+import type { SnapshotBase } from "@/core/lib/storage/snapshotInterfaces";
 
 beforeAll(() => {
   if (!("ResizeObserver" in globalThis)) {
@@ -461,7 +461,7 @@ describe("NewSnapshotForm", () => {
 });
 
 describe("SnapshotListItem", () => {
-  const snapshot: SnapshotBase = { id: "s1", name: "Before the fix", createdAt: "2026-01-01T00:00:00Z" };
+  const snapshot: SnapshotBase = { id: "s1", name: "Before the fix", createdAt: Date.UTC(2026, 0, 1) };
 
   it("shows the name and selects on a click", () => {
     const onClick = jest.fn();
@@ -552,8 +552,8 @@ describe("SnapshotListItem", () => {
 
 describe("SnapshotsModal", () => {
   const snapshots: SnapshotBase[] = [
-    { id: "s1", name: "Before the fix", createdAt: "2026-01-01T00:00:00Z" },
-    { id: "s2", name: "After the fix", createdAt: "2026-01-02T00:00:00Z" },
+    { id: "s1", name: "Before the fix", createdAt: Date.UTC(2026, 0, 1) },
+    { id: "s2", name: "After the fix", createdAt: Date.UTC(2026, 0, 2) },
   ];
 
   function mount(overrides: Partial<React.ComponentProps<typeof SnapshotsModal<SnapshotBase>>> = {}) {
