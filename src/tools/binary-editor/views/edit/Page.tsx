@@ -51,10 +51,10 @@ import { GoToOffsetModal } from "@/tools/binary-editor/views/edit/modals/GoToOff
 import { useToolTipsOverlay } from "@/core/hooks/useToolContext";
 import { useKeyboardShortcuts } from "@/tools/binary-editor/hooks/useKeyboardShortcuts";
 import type { BinaryEditorModal } from "@/tools/binary-editor/lib/modals";
-import { AUTO_SAVE_INTERVAL } from "@/tools/binary-editor/lib/storage/keys";
+import { AUTO_SAVE_INTERVAL, MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
 import { useEditAgentTools } from "@/tools/binary-editor/views/edit/useEditAgentTools";
 import { SpinnerIcon } from "@/core/components/icons/StatusIcons";
-import { formatCount } from "@/core/lib/utils/formatting";
+import { fileTooLargeMessage, formatCount } from "@/core/lib/utils/formatting";
 import { BINARY_EDITOR_PATH, editHref } from "@/tools/binary-editor/lib/library/documentActions";
 
 /**
@@ -411,12 +411,19 @@ export function Page() {
       const file = (e.target as HTMLInputElement).files?.[0];
       if (!file) return;
 
+      // Refused here, before the question about unsaved changes: a file that
+      // will not be opened puts nothing at risk.
+      if (file.size > MAX_FILE_SIZE) {
+        showToast(fileTooLargeMessage(MAX_FILE_SIZE), "error");
+        return;
+      }
+
       if (isDirty) setPendingFile(file);
       else await openOrReport(file);
     };
 
     input.click();
-  }, [isDirty, openOrReport]);
+  }, [isDirty, openOrReport, showToast]);
 
   // Handle save; whether it saved
   const handleSave = useCallback(async () => {

@@ -367,6 +367,37 @@ describe("Open File over changes that are not saved", () => {
     expect(hexCell(63)).not.toBeNull();
   }, PAGE_RENDER_TIMEOUT_MS);
 
+  /*
+   * Every other way in refuses a file over the editor's limit and says so: the
+   * library's picker, the import and compare pages, the agent's tool. This
+   * picker read one of any size.
+   */
+  const oversized = () => Object.defineProperty(new File([new Uint8Array(4)], "huge.bin"), "size", { value: 17 * 1024 * 1024 });
+
+  it("refuses a file over the size limit with the limit, and keeps the document", async () => {
+    seedPendingFile(ramp(64), "fixture.bin");
+    render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+
+    await pickFile(oversized());
+
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("File too large. Maximum size is 16 MB.", "error"));
+    expect(hexCell(0)?.textContent).toBe("00");
+    expect(hexCell(63)).not.toBeNull();
+    expect(mockShowToast).not.toHaveBeenCalledWith('Opened "huge.bin"', "success");
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("does not ask about unsaved changes for a file it will not open", async () => {
+    await openWithAnEdit();
+
+    await pickFile(oversized());
+
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("File too large. Maximum size is 16 MB.", "error"));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(hexCell(0)?.textContent).toBe("FF");
+    expect(dirtyBadge()).not.toBeNull();
+  }, PAGE_RENDER_TIMEOUT_MS);
+
   it("opens straight away when nothing would be lost", async () => {
     seedPendingFile(ramp(64), "fixture.bin");
     render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);

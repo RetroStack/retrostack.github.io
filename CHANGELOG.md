@@ -3378,6 +3378,9 @@ Landed early, as the part needed before Phase 2:
 - Fixed: the agent's `charrom_import_binary` read a ROM dump of any
   size, where the page's drop zone refuses one over 1 MB. It refuses
   it in the same words.
+- Fixed: the binary editor's Open File read a file of any size. Every
+  other way in refuses one over 16 MB and says so; the picker does too
+  now, before it asks about unsaved changes.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the
