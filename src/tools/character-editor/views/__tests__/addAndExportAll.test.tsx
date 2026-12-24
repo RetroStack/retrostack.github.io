@@ -34,6 +34,7 @@ jest.mock("@/core/components/toast/useToast", () => ({
 
 const save = jest.fn();
 let libraryError: string | null = null;
+const refresh = jest.fn();
 jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
   useCharacterLibrary: () => ({
     save,
@@ -42,7 +43,7 @@ jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
     error: libraryError,
     availableSizes: [{ width: 8, height: 8 }],
     getById: async (id: string) => sets.find((s) => s.metadata.id === id) ?? null,
-    refresh: jest.fn(),
+    refresh,
   }),
 }));
 
@@ -95,6 +96,7 @@ beforeEach(() => {
   push.mockReset();
   save.mockReset().mockResolvedValue(undefined);
   libraryError = null;
+  refresh.mockReset();
 });
 
 afterEach(uninstallCanvas2D);
@@ -169,15 +171,25 @@ describe("exporting the whole library", () => {
     expect(screen.getAllByText("Beta").length).toBeGreaterThan(0);
   });
 
-  it("reports a library that failed to open", () => {
+  it("says the library failed to load, gives the reason, and tries again when asked", async () => {
     libraryError = "the database is unavailable";
     renderPage(<ExportAllPage />);
-    expect(screen.getAllByText(/the database is unavailable/i).length).toBeGreaterThan(0);
+
+    expect(screen.getByRole("heading", { name: "Failed to load library" })).toBeInTheDocument();
+    expect(screen.getByText("the database is unavailable")).toBeInTheDocument();
+    expect(screen.queryByText("Alpha")).not.toBeInTheDocument();
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 
   it("says so when there is nothing to export", () => {
     sets = [];
     renderPage(<ExportAllPage />);
+
+    expect(screen.getByRole("heading", { name: "No results found" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Clear all filters" })).toBeInTheDocument();
     expect(screen.queryByText("Alpha")).not.toBeInTheDocument();
   });
 

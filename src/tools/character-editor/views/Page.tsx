@@ -2,11 +2,8 @@
 
 import { useState, useCallback, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import {
-  LibraryGrid,
-  LibraryGridEmptyResults,
-  LibraryGridError,
-} from "@/tools/character-editor/components/library/LibraryGrid";
+import { LibraryGridEmptyResultsBase, LibraryGridErrorBase } from "@/core/library/components/LibraryGridBase";
+import { LibraryGrid } from "@/tools/character-editor/components/library/LibraryGrid";
 import { MetadataEditModal } from "@/tools/character-editor/components/modals/MetadataEditModal";
 import {
   LibraryFilters,
@@ -410,9 +407,9 @@ export function Page() {
         <>
           <StorageFallbackNotice backend={storageBackend} itemsLabel="character sets" />
           {error ? (
-            <LibraryGridError error={error} onRetry={refresh} />
+            <LibraryGridErrorBase error={error} onRetry={refresh} />
           ) : hasActiveFilters && filteredSets.length === 0 ? (
-            <LibraryGridEmptyResults onClearFilters={handleClearFilters} />
+            <LibraryGridEmptyResultsBase onClearFilters={handleClearFilters} />
           ) : (
             <LibraryGrid
               characterSets={paginatedResult.items}

@@ -143,10 +143,19 @@ describe("listing the library", () => {
     expect(screen.getByText("Add a character set")).toBeInTheDocument();
   });
 
-  it("reports a library that failed to open", async () => {
+  it("says the library failed to load, gives the reason, and tries again when asked", async () => {
     libraryError = "the database is unavailable";
-    await open();
-    expect(screen.getAllByText(/the database is unavailable/i).length).toBeGreaterThan(0);
+    const user = await open();
+
+    expect(screen.getByRole("heading", { name: "Failed to load library" })).toBeInTheDocument();
+    expect(screen.getByText("the database is unavailable")).toBeInTheDocument();
+    // No set is listed beside the failure.
+    expect(screen.queryByText("Alpha")).not.toBeInTheDocument();
+    expect(refresh).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -167,6 +176,23 @@ describe("searching and filtering", () => {
     await user.type(screen.getByPlaceholderText(/search/i), "zzzz");
 
     await waitFor(() => expect(screen.queryByText("Alpha")).not.toBeInTheDocument());
+  });
+
+  it("says nothing was found, and clearing the filters from there brings the list back", async () => {
+    const user = await open();
+
+    await user.type(screen.getByPlaceholderText(/search/i), "zzzz");
+
+    expect(await screen.findByRole("heading", { name: "No results found" })).toBeInTheDocument();
+    expect(screen.getByText("Try adjusting your search or filters")).toBeInTheDocument();
+    // An empty library offers to add a set; a search that finds nothing does not.
+    expect(screen.queryByText("Add a character set")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Clear all filters" }));
+
+    await waitFor(() => expect(screen.getAllByText("Alpha").length).toBeGreaterThan(0));
+    expect(screen.getByPlaceholderText(/search/i)).toHaveValue("");
+    expect(screen.queryByRole("heading", { name: "No results found" })).not.toBeInTheDocument();
   });
 
   it("clears the search and brings the list back", async () => {

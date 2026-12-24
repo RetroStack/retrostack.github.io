@@ -2763,3 +2763,6 @@ Landed early, as the part needed before Phase 2:
   `BaseMetadataFilterDropdowns`. Each library keeps its rule for
   which are left out while empty, and the binary library its File
   Size between Locale and Tags; both bars render as before.
+- Character library: its "Failed to load library" and "No results
+  found" states were copies of the shared ones, and the library and
+  Export All pages now show the shared ones. Same markup, same text.

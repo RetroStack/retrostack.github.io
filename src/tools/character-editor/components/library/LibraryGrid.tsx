@@ -4,11 +4,8 @@
  * Grid layout for displaying character sets in the library.
  * Shows LibraryCard components in a responsive fluid grid.
  *
- * Components:
- * - LibraryGrid: Main grid layout (supports grid and list views)
- * - LibraryGridEmptyResults: Empty state for filtered results
- * - LibraryGridError: Error state with retry
- * - LibraryCardSkeleton: Loading placeholder
+ * The states for a failed load and for a search that finds nothing are the
+ * shared ones, in core/library/components/LibraryGridBase.
  *
  * @module components/character-editor/library/LibraryGrid
  */
@@ -16,7 +13,6 @@
 
 import { LibraryCard, LibraryCardCompact, LibraryCardEmpty } from "./LibraryCard";
 import { SerializedCharacterSet } from "@/tools/character-editor/lib/types";
-import { SadFaceIcon, ErrorIcon } from "@/core/components/icons/StatusIcons";
 import { LibraryGridSkeleton, LibraryListSkeleton } from "@/core/library/components/LibraryGridBase";
 
 /**
@@ -157,56 +153,6 @@ export function LibraryGrid({
           />
         );
       })}
-    </div>
-  );
-}
-
-/**
- * Empty state for filtered results
- */
-export function LibraryGridEmptyResults({ onClearFilters }: { onClearFilters?: () => void }) {
-  return (
-    <div className="flex flex-col items-center justify-center py-12 text-center">
-      <div className="w-16 h-16 rounded-full bg-retro-navy/50 flex items-center justify-center mb-4">
-        <SadFaceIcon className="w-8 h-8 text-gray-400" />
-      </div>
-
-      <h3 className="text-lg font-medium text-gray-300 mb-2">No results found</h3>
-      <p className="text-sm text-gray-400 mb-4">Try adjusting your search or filters</p>
-
-      {onClearFilters && (
-        <button
-          onClick={onClearFilters}
-          className="px-4 py-2 text-sm bg-retro-cyan/20 text-retro-cyan rounded hover:bg-retro-cyan/30 transition-colors"
-        >
-          Clear all filters
-        </button>
-      )}
-    </div>
-  );
-}
-
-/**
- * Error state for library loading
- */
-export function LibraryGridError({ error, onRetry }: { error: string; onRetry?: () => void }) {
-  return (
-    <div className="flex flex-col items-center justify-center py-12 text-center">
-      <div className="w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center mb-4">
-        <ErrorIcon className="w-8 h-8 text-red-400" />
-      </div>
-
-      <h3 className="text-lg font-medium text-red-400 mb-2">Failed to load library</h3>
-      <p className="text-sm text-gray-400 mb-4">{error}</p>
-
-      {onRetry && (
-        <button
-          onClick={onRetry}
-          className="px-4 py-2 text-sm bg-retro-cyan/20 text-retro-cyan rounded hover:bg-retro-cyan/30 transition-colors"
-        >
-          Try again
-        </button>
-      )}
     </div>
   );
 }

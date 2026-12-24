@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ToolLayout, ToolContent } from "@/layout/ToolLayout";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { LibraryFilters } from "@/tools/character-editor/components/library/LibraryFilters";
-import { LibraryGridEmptyResults, LibraryGridError } from "@/tools/character-editor/components/library/LibraryGrid";
+import { LibraryGridEmptyResultsBase, LibraryGridErrorBase } from "@/core/library/components/LibraryGridBase";
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
 import { SerializedCharacterSet } from "@/tools/character-editor/lib/types";
 import { deserializeCharacterSet } from "@/tools/character-editor/lib/import/binary";
@@ -226,7 +226,7 @@ export function Page() {
     return (
       <ToolLayout title="Export Character Sets">
         <ToolContent>
-          <LibraryGridError error={error} onRetry={refresh} />
+          <LibraryGridErrorBase error={error} onRetry={refresh} />
         </ToolContent>
       </ToolLayout>
     );
@@ -347,7 +347,7 @@ export function Page() {
                 ))}
               </div>
             ) : filteredSets.length === 0 ? (
-              <LibraryGridEmptyResults onClearFilters={() => setFilters(createEmptyFilterState())} />
+              <LibraryGridEmptyResultsBase onClearFilters={() => setFilters(createEmptyFilterState())} />
             ) : (
               <div className="flex flex-col gap-2 pb-4">
                 {filteredSets.map((set) => (
