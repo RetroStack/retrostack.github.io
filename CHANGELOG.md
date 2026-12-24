@@ -3299,6 +3299,9 @@ Landed early, as the part needed before Phase 2:
   save-state slots are `worker/execution-log.ts` and
   `worker/saved-states.ts`, each with unit tests it could not have
   while it was a handful of variables in the worker.
+  The logic simulator's decoration properties panel keeps each
+  decoration type's section in a file of its own under
+  `property-panel/decoration/`.
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.
