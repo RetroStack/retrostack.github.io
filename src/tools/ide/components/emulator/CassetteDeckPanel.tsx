@@ -4,6 +4,7 @@ import React, { useCallback, useRef } from "react";
 import { useCassetteStore } from "@/tools/ide/store/cassette-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { downloadBytes } from "@/core/lib/downloadFile";
+import { ejectCassette, loadCassette } from "@/tools/ide/lib/media-actions";
 import { readFileBytes, reportFileReadError } from "@/tools/ide/lib/read-file";
 import { formatFileSize } from "@/core/lib/utils/formatting";
 
@@ -44,10 +45,7 @@ export default function CassetteDeckPanel() {
   const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    readFileBytes(file).then((data) => {
-      useCassetteStore.getState().setFileName(file.name);
-      useActionsStore.getState().onCassetteLoad?.(data, file.name);
-    }, reportFileReadError);
+    readFileBytes(file).then((data) => loadCassette(file.name, data), reportFileReadError);
     // Reset input so the same file can be loaded again
     e.target.value = "";
   }, []);
@@ -56,10 +54,7 @@ export default function CassetteDeckPanel() {
     e.preventDefault();
     const file = e.dataTransfer.files[0];
     if (!file) return;
-    readFileBytes(file).then((data) => {
-      useCassetteStore.getState().setFileName(file.name);
-      useActionsStore.getState().onCassetteLoad?.(data, file.name);
-    }, reportFileReadError);
+    readFileBytes(file).then((data) => loadCassette(file.name, data), reportFileReadError);
   }, []);
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -81,8 +76,7 @@ export default function CassetteDeckPanel() {
   }, []);
 
   const handleEject = useCallback(() => {
-    useActionsStore.getState().onCassetteEject?.();
-    useCassetteStore.getState().setFileName(null);
+    ejectCassette();
   }, []);
 
   // Download recorded data when available

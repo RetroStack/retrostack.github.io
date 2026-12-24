@@ -2793,3 +2793,7 @@ Landed early, as the part needed before Phase 2:
   has, and save through the page's latest functions after the file
   is read. Chiptune Studio's editor bindings read `latest.current`
   where they read the render they were made in.
+- Assembly IDE: loading and ejecting a tape or a disk, and making a
+  blank disk, were written out in the cassette deck, in the floppy
+  drives and again in the agent's tools. All three act through
+  `lib/media-actions.ts`.

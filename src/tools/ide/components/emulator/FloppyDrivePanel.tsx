@@ -3,15 +3,9 @@
 import React, { useCallback, useRef, useState } from "react";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { useDiskStore } from "@/tools/ide/store/disk-store";
-import { useActionsStore } from "@/tools/ide/store/actions-store";
+import { createBlankDisk, ejectDisk, loadDisk } from "@/tools/ide/lib/media-actions";
 import { readFileBytes, reportFileReadError } from "@/tools/ide/lib/read-file";
-import {
-  BLANK_DISK_TRACKS,
-  blankDisk,
-  diskFormatFromName,
-  emptyDrive,
-  type BlankDiskFormat,
-} from "@/tools/ide/lib/blank-disk";
+import { BLANK_DISK_TRACKS, emptyDrive, type BlankDiskFormat } from "@/tools/ide/lib/blank-disk";
 
 const DISK_FORMAT_OPTIONS = [
   { value: "jv1", label: "JV1" },
@@ -34,10 +28,7 @@ function DriveSlot({ driveIndex }: { driveIndex: number }) {
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      readFileBytes(file).then((data) => {
-        useDiskStore.getState().setFileName(driveIndex, file.name);
-        useActionsStore.getState().onDiskLoad?.(driveIndex, data, diskFormatFromName(file.name));
-      }, reportFileReadError);
+      readFileBytes(file).then((data) => loadDisk(driveIndex, file.name, data), reportFileReadError);
       e.target.value = "";
     },
     [driveIndex]
@@ -48,10 +39,7 @@ function DriveSlot({ driveIndex }: { driveIndex: number }) {
       e.preventDefault();
       const file = e.dataTransfer.files[0];
       if (!file) return;
-      readFileBytes(file).then((data) => {
-        useDiskStore.getState().setFileName(driveIndex, file.name);
-        useActionsStore.getState().onDiskLoad?.(driveIndex, data, diskFormatFromName(file.name));
-      }, reportFileReadError);
+      readFileBytes(file).then((data) => loadDisk(driveIndex, file.name, data), reportFileReadError);
     },
     [driveIndex]
   );
@@ -61,8 +49,7 @@ function DriveSlot({ driveIndex }: { driveIndex: number }) {
   }, []);
 
   const handleEject = useCallback(() => {
-    useActionsStore.getState().onDiskEject?.(driveIndex);
-    useDiskStore.getState().setFileName(driveIndex, null);
+    ejectDisk(driveIndex);
   }, [driveIndex]);
 
   const btnClass =
@@ -121,13 +108,13 @@ function DriveSlot({ driveIndex }: { driveIndex: number }) {
   );
 }
 
-function NewDiskDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (data: Uint8Array, name: string, format: string) => void }) {
+function NewDiskDialog({ onClose }: { onClose: () => void }) {
   const [format, setFormat] = useState("jv1");
   const [tracks, setTracks] = useState(35);
 
   const handleCreate = () => {
-    const { data, name } = blankDisk(format as BlankDiskFormat, tracks);
-    onCreated(data, name, format);
+    // Into the first empty drive, or nowhere: one may have been filled while the dialog was open.
+    createBlankDisk(format as BlankDiskFormat, tracks);
     onClose();
   };
 
@@ -196,16 +183,7 @@ export default function FloppyDrivePanel() {
         Drop .jv1/.jv3/.dmk/.dsk files onto a drive
       </div>
       {showNewDisk && (
-        <NewDiskDialog
-          onClose={() => setShowNewDisk(false)}
-          onCreated={(data, name, format) => {
-            // Into the first empty drive. One may have been filled while the dialog was open.
-            const driveIdx = emptyDrive(useDiskStore.getState().drives);
-            if (driveIdx === null) return;
-            useDiskStore.getState().setFileName(driveIdx, name);
-            useActionsStore.getState().onDiskLoad?.(driveIdx, data, format);
-          }}
-        />
+        <NewDiskDialog onClose={() => setShowNewDisk(false)} />
       )}
     </div>
   );

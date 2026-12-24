@@ -13,7 +13,6 @@ import { pageText, readFileArgument } from "@/core/agent/lib/files";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { IDE_DEVICE_SPECS } from "@/tools/ide/lib/agent/ide/specs";
-import { blankDisk, diskFormatFromName, emptyDrive } from "@/tools/ide/lib/blank-disk";
 import { FRONT_PANEL_BUTTONS, isFrontPanelButton, pressFrontPanelButton, setFrontPanelSwitches } from "@/tools/ide/lib/front-panel";
 import { keypadCode, keypadLabels } from "@/tools/ide/lib/keypads";
 import { peripheralRegistry } from "@/tools/ide/lib/core/peripheral-registry";
@@ -34,6 +33,7 @@ import { useTerminalStore } from "@/tools/ide/store/terminal-store";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import { expectAnswer, hex, loadedMachine, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
 import { errorMessage } from "@/core/lib/errors";
+import { createBlankDisk, ejectCassette, ejectDisk, loadCassette, loadDisk } from "@/tools/ide/lib/media-actions";
 
 /** What an agent is asked before leaving with edits the autosave has not written yet. */
 const LEAVE_WARNING = {
@@ -181,44 +181,29 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
 
       ide_use_cassette: async ({ op, file }) => {
         loadedMachine(latest.current);
-        const actions = useActionsStore.getState();
-        const cassette = useCassetteStore.getState();
         if (op === "load") {
           if (!file) throw new AgentToolError("invalid-input", "load needs file.");
           const { name, bytes } = await readFileArgument(file);
-          cassette.setFileName(name);
-          actions.onCassetteLoad?.(bytes, name);
-        } else if (op === "record") actions.onCassetteRecord?.();
-        else if (op === "stop") actions.onCassetteStop?.();
-        else {
-          actions.onCassetteEject?.();
-          cassette.setFileName(null);
-        }
+          loadCassette(name, bytes);
+        } else if (op === "record") useActionsStore.getState().onCassetteRecord?.();
+        else if (op === "stop") useActionsStore.getState().onCassetteStop?.();
+        else ejectCassette();
         return cassetteNow();
       },
 
       ide_use_disk: async ({ op, drive, file, format, tracks }) => {
         loadedMachine(latest.current);
-        const actions = useActionsStore.getState();
-        const disks = useDiskStore.getState();
         if (op === "new") {
-          const blank = blankDisk(format ?? "jv1", Number(tracks ?? "35"));
-          const target = emptyDrive(disks.drives);
-          if (target === null) throw new AgentToolError("conflict", "Every drive holds a disk; eject one first.");
-          disks.setFileName(target, blank.name);
-          actions.onDiskLoad?.(target, blank.data, format ?? "jv1");
-          return { drive: target, disk: blank.name, drives: drivesNow() };
+          const made = createBlankDisk(format ?? "jv1", Number(tracks ?? "35"));
+          if (made === null) throw new AgentToolError("conflict", "Every drive holds a disk; eject one first.");
+          return { drive: made.drive, disk: made.name, drives: drivesNow() };
         }
         if (drive === undefined) throw new AgentToolError("invalid-input", `${op} needs drive.`);
         if (op === "load") {
           if (!file) throw new AgentToolError("invalid-input", "load needs file.");
           const { name, bytes } = await readFileArgument(file);
-          disks.setFileName(drive, name);
-          actions.onDiskLoad?.(drive, bytes, diskFormatFromName(name));
-        } else {
-          actions.onDiskEject?.(drive);
-          disks.setFileName(drive, null);
-        }
+          loadDisk(drive, name, bytes);
+        } else ejectDisk(drive);
         return { drives: drivesNow() };
       },
 
