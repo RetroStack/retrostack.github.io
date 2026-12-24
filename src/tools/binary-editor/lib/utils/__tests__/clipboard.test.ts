@@ -19,6 +19,32 @@ import {
 // when the browser refuses.
 
 describe("parseHexFromClipboard", () => {
+  /*
+   * A paste is hex or it is text, and the editor has to guess. It read
+   * "0xA, 0xB" as the one byte AB, running the digits together.
+   */
+  describe("groups of one digit", () => {
+    it("takes each for its own byte where it says it is hex", () => {
+      expect(parseHexFromClipboard("0xA, 0xB")).toEqual(new Uint8Array([0x0a, 0x0b]));
+      expect(parseHexFromClipboard("0x1 0x2 0x30")).toEqual(new Uint8Array([0x01, 0x02, 0x30]));
+    });
+
+    it("does not take bare single digits for hex: they are pasted as the text they are", () => {
+      // "1 2 3 4" used to paste as the two bytes 12 34.
+      expect(parseHexFromClipboard("1 2 3 4")).toBeNull();
+      expect(parseHexFromClipboard("be a cafe")).toBeNull();
+    });
+  });
+
+  it("refuses text with anything in it that is not hex, as it always has", () => {
+    expect(parseHexFromClipboard("zz00ff")).toBeNull();
+    expect(parseHexFromClipboard("00 FF.")).toBeNull();
+  });
+
+  it("separates on semicolons and colons as well", () => {
+    expect(parseHexFromClipboard("00:FF;A5")).toEqual(new Uint8Array([0x00, 0xff, 0xa5]));
+  });
+
   describe("space-separated hex", () => {
     it("should parse space-separated uppercase hex", () => {
       const result = parseHexFromClipboard("00 FF A5 B3");

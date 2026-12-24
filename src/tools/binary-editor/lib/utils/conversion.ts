@@ -70,6 +70,43 @@ export function hexStringToBytes(hex: string): Uint8Array | null {
   return bytes;
 }
 
+/**
+ * Hex text as bytes, as a search pattern and a paste both read it: groups of
+ * hex digits separated by spaces, commas, semicolons, colons or dashes, each
+ * of which may be written `0x…`.
+ *
+ * A group of two or more digits is whole bytes ("DEADBEEF", "0x00FF"), so it
+ * needs an even number of them. A group of one digit is one byte: "0xA, 0xB"
+ * is 0A 0B. Unless `strict`, that is: a pasted "1 2 3" is as likely to be
+ * text, so there a single digit counts only where it says it is hex.
+ *
+ * Anything else in the text makes it not hex. Nothing is skipped over: a
+ * search for "zz00ff" used to find every 00 FF.
+ *
+ * @returns The bytes, or null where the text is not hex
+ */
+export function parseHexBytes(text: string, { strict = false }: { strict?: boolean } = {}): Uint8Array | null {
+  const groups = text.split(/[\s,;:-]+/).filter((group) => group !== "");
+  if (groups.length === 0) return null;
+
+  const bytes: number[] = [];
+  for (const group of groups) {
+    const prefixed = /^0x/i.test(group);
+    const digits = prefixed ? group.slice(2) : group;
+    if (!/^[0-9a-f]+$/i.test(digits)) return null;
+    if (digits.length === 1) {
+      if (strict && !prefixed) return null;
+      bytes.push(parseInt(digits, 16));
+    } else if (digits.length % 2 === 0) {
+      for (let i = 0; i < digits.length; i += 2) bytes.push(parseInt(digits.slice(i, i + 2), 16));
+    } else {
+      // Half a byte over: a slip, not a pattern
+      return null;
+    }
+  }
+  return Uint8Array.from(bytes);
+}
+
 // =============================================================================
 // Binary String Conversions
 // =============================================================================

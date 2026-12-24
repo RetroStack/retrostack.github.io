@@ -8,6 +8,7 @@
  */
 
 import type { SearchMatch } from "@/tools/binary-editor/lib/types";
+import { parseHexBytes } from "@/tools/binary-editor/lib/utils/conversion";
 
 /**
  * Parse a hex string pattern into bytes
@@ -18,6 +19,9 @@ import type { SearchMatch } from "@/tools/binary-editor/lib/types";
  * - "00-FF-A5-B3" (dash separated)
  * - "0x00, 0xFF" (C-style)
  *
+ * A pattern with anything in it that is not hex is invalid: the hex-looking
+ * part of a typing slip is not searched for.
+ *
  * @param pattern - Hex string pattern
  * @returns Parsed bytes or null if invalid
  */
@@ -25,68 +29,7 @@ export function parseHexPattern(pattern: string): Uint8Array | null {
   if (!pattern || typeof pattern !== "string") {
     return null;
   }
-
-  // Normalize the pattern
-  let normalized = pattern.trim().toUpperCase();
-
-  // Remove 0x prefixes
-  normalized = normalized.replace(/0X/g, "");
-
-  // Replace common separators with spaces
-  normalized = normalized.replace(/[,\-:\s]+/g, " ");
-
-  // Remove all remaining non-hex characters except spaces
-  normalized = normalized.replace(/[^0-9A-F ]/g, "");
-
-  // Split by spaces and filter empty strings
-  const parts = normalized.split(" ").filter((p) => p.length > 0);
-
-  if (parts.length === 0) {
-    return null;
-  }
-
-  // If we have parts that are all 2 chars, parse them directly
-  if (parts.every((p) => p.length === 2)) {
-    const bytes = new Uint8Array(parts.length);
-    for (let i = 0; i < parts.length; i++) {
-      const value = parseInt(parts[i], 16);
-      if (isNaN(value)) {
-        return null;
-      }
-      bytes[i] = value;
-    }
-    return bytes;
-  }
-
-  // If we have a single part with even length, split it into pairs
-  if (parts.length === 1 && parts[0].length % 2 === 0) {
-    const hex = parts[0];
-    const bytes = new Uint8Array(hex.length / 2);
-    for (let i = 0; i < bytes.length; i++) {
-      const value = parseInt(hex.substring(i * 2, i * 2 + 2), 16);
-      if (isNaN(value)) {
-        return null;
-      }
-      bytes[i] = value;
-    }
-    return bytes;
-  }
-
-  // Try to join all parts and parse as continuous hex
-  const joined = parts.join("");
-  if (joined.length % 2 === 0) {
-    const bytes = new Uint8Array(joined.length / 2);
-    for (let i = 0; i < bytes.length; i++) {
-      const value = parseInt(joined.substring(i * 2, i * 2 + 2), 16);
-      if (isNaN(value)) {
-        return null;
-      }
-      bytes[i] = value;
-    }
-    return bytes;
-  }
-
-  return null;
+  return parseHexBytes(pattern);
 }
 
 /**

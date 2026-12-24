@@ -9,7 +9,7 @@
  * sizes where the naive approach breaks.
  */
 
-import { bytesToBase64, base64ToBytes } from "@/tools/binary-editor/lib/utils/conversion";
+import { bytesToBase64, base64ToBytes, parseHexBytes } from "@/tools/binary-editor/lib/utils/conversion";
 
 function makeRom(size: number): Uint8Array {
   const bytes = new Uint8Array(size);
@@ -57,5 +57,35 @@ describe("bytesToBase64", () => {
     expect(() => btoa(String.fromCharCode.apply(null, Array.from(rom) as number[]))).toThrow(RangeError);
     // The current one handles the same input.
     expect(() => bytesToBase64(rom)).not.toThrow();
+  });
+});
+
+
+describe("parseHexBytes", () => {
+  it("reads groups of hex digits, however they are separated and whether or not they say 0x", () => {
+    const expected = new Uint8Array([0x00, 0xff, 0xa5, 0xb3]);
+    for (const text of ["00 FF A5 B3", "00ffa5b3", "00-FF-A5-B3", "0x00, 0xFF, 0xA5, 0xB3", "00:ff;a5\tB3", "  0X00FF  a5b3 "]) {
+      expect(parseHexBytes(text)).toEqual(expected);
+    }
+  });
+
+  it("is not hex with anything else in it: nothing is skipped over", () => {
+    for (const text of ["zz00ff", "00 GG", "FF.", "$FF", "FFh", "0x", "0x0x12", "", "   ", ",;"]) {
+      expect(parseHexBytes(text)).toBeNull();
+    }
+  });
+
+  it("takes one digit for one byte, and an odd run of more for a slip", () => {
+    expect(parseHexBytes("A")).toEqual(new Uint8Array([0x0a]));
+    expect(parseHexBytes("0xA, 0xB")).toEqual(new Uint8Array([0x0a, 0x0b]));
+    expect(parseHexBytes("123")).toBeNull();
+    expect(parseHexBytes("0x123")).toBeNull();
+  });
+
+  it("asks a single digit to say it is hex when strict, since the text may be words", () => {
+    expect(parseHexBytes("0xA, 0xB", { strict: true })).toEqual(new Uint8Array([0x0a, 0x0b]));
+    expect(parseHexBytes("A B", { strict: true })).toBeNull();
+    // Whole bytes are hex either way.
+    expect(parseHexBytes("DE AD", { strict: true })).toEqual(new Uint8Array([0xde, 0xad]));
   });
 });

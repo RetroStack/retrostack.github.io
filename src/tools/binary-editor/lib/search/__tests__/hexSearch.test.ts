@@ -80,10 +80,28 @@ describe("parseHexPattern", () => {
   });
 
   describe("invalid input", () => {
-    it("should parse valid hex from mixed content", () => {
-      // The function filters non-hex chars, so "00 GG HH" becomes "00"
-      const result = parseHexPattern("00 GG HH");
-      expect(result).toEqual(new Uint8Array([0x00]));
+    /*
+     * Whatever was not a hex digit used to be thrown away and the rest
+     * searched for: "00 GG HH" found every 00, "zz00ff" every 00 FF, and a
+     * typing slip found something other than what was meant, without a word.
+     * A pattern with anything in it that is not hex is not a pattern.
+     */
+    it.each(["00 GG HH", "zz00ff", "FF GG", "invalid", "00 FF!", "0x", "12 0xZZ"])("does not search for the hex-looking part of %j", (pattern) => {
+      expect(parseHexPattern(pattern)).toBeNull();
+    });
+
+    it("takes each group for its own byte: 0xA, 0xB is two bytes, not AB", () => {
+      // The 0x was struck out wherever it stood and the digits run together.
+      expect(parseHexPattern("0xA, 0xB")).toEqual(new Uint8Array([0x0a, 0x0b]));
+      expect(parseHexPattern("A B")).toEqual(new Uint8Array([0x0a, 0x0b]));
+      expect(parseHexPattern("0 0 F F")).toEqual(new Uint8Array([0x00, 0x00, 0x0f, 0x0f]));
+    });
+
+    it("reads a longer group as whole bytes, and refuses one with half a byte over", () => {
+      expect(parseHexPattern("DEAD BEEF")).toEqual(new Uint8Array([0xde, 0xad, 0xbe, 0xef]));
+      expect(parseHexPattern("0x00FF;a5:B3")).toEqual(new Uint8Array([0x00, 0xff, 0xa5, 0xb3]));
+      expect(parseHexPattern("123")).toBeNull();
+      expect(parseHexPattern("12 345")).toBeNull();
     });
 
     it("should return null for pure non-hex characters", () => {

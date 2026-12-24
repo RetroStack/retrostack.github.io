@@ -2972,3 +2972,10 @@ Landed early, as the part needed before Phase 2:
 - Binary ROM Editor storage: the three listings each read every
   record and made a document's details out of it in their own lines;
   one routine reads and the three take what they need from it.
+- Binary ROM Editor: a hex search threw away whatever was not a hex
+  digit and searched for the rest, so "zz00ff" found every 00 FF and a
+  typing slip found something else without a word; and "0xA, 0xB" was
+  read as the one byte AB, in the search and in a paste. One parser
+  reads both: each group is its own byte or bytes, and text with
+  anything else in it is not hex. The search says the pattern is
+  invalid; the paste pastes it as the text it is.

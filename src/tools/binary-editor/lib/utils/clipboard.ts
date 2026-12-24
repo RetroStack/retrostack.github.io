@@ -8,7 +8,7 @@
  */
 
 import { copyText, readText, type CopyResult } from "@/core/lib/clipboard";
-import { bytesToHexString, hexStringToBytes } from "./conversion";
+import { bytesToHexString, parseHexBytes } from "./conversion";
 import { bytesToAscii } from "./formatting";
 
 /** The text Copy puts on the clipboard: uppercase hex, space-separated. */
@@ -61,35 +61,8 @@ export function copyAsAscii(bytes: Uint8Array): Promise<CopyResult> {
  * @returns Parsed bytes or null if invalid
  */
 export function parseHexFromClipboard(text: string): Uint8Array | null {
-  // Remove common prefixes and separators
-  const cleaned = text
-    .replace(/0x/gi, "") // Remove 0x prefixes
-    .replace(/,/g, " ") // Replace commas with spaces
-    .replace(/-/g, " ") // Replace dashes with spaces
-    .replace(/\s+/g, " ") // Normalize whitespace
-    .trim();
-
-  // Check if it looks like hex
-  if (!/^[0-9A-Fa-f\s]+$/.test(cleaned)) {
-    return null;
-  }
-
-  // Try to parse
-  try {
-    // If no spaces, split into pairs
-    if (!cleaned.includes(" ")) {
-      if (cleaned.length % 2 !== 0) {
-        return null; // Invalid: odd number of characters
-      }
-      const pairs = cleaned.match(/.{2}/g);
-      if (!pairs) return null;
-      return hexStringToBytes(pairs.join(" "));
-    }
-
-    return hexStringToBytes(cleaned);
-  } catch {
-    return null;
-  }
+  // Strict: what is pasted may be words, so a lone digit is hex only where it says so
+  return parseHexBytes(text, { strict: true });
 }
 
 /**
