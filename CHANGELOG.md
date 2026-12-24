@@ -3156,4 +3156,5 @@ Landed early, as the part needed before Phase 2:
   case the mode selector shows, in place of a `description` nothing
   read and a second catalogue inside the component.
 - The mode selector's diagrams, two thirds of its 796 lines, are in
-  `views/rom-export/components/modeDiagrams.tsx`.
+  `views/rom-export/components/modeDiagrams.tsx`; the component is
+  216 lines.
