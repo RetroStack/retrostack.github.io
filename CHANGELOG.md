@@ -2684,3 +2684,9 @@ Landed early, as the part needed before Phase 2:
 - Character import: a refused file, a font that cannot be read and a
   save that fails are announced to screen readers in all six
   wizards. They were red text and nothing more.
+- Character import: the BDF, PSF, binary, font and image wizards take
+  their header, back link, title, step indicator and footer from
+  `ImportWizardLayout`, as the text wizard did, in place of five
+  pasted copies. The pages render the same markup as before, except
+  that on the BDF and PSF pages the line under the title and what
+  follows sit 4px lower. `CLAUDE.md` lists the layout.

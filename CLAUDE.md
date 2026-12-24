@@ -305,6 +305,7 @@ import { AddressingMode } from "./spec";
 | Standard Pages | `PageLayout`   | Library, hub, form pages           |
 | Full-Page Tool | `ToolLayout`   | Editors with sidebars and toolbars |
 | Multi-step     | `WizardLayout` | Import/export wizards              |
+| Import wizard  | `ImportWizardLayout` | The character editor's six import wizards (`src/tools/character-editor/components/import/`) |
 
 ### Mobile
 
