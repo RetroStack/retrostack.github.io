@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/core/components/Button";
@@ -16,19 +16,15 @@ import { chipsKeyFor, toSerializedSong } from "@/tools/chiptune/lib/storage/inte
 import { CHIPTUNE_BASE_PATH, CHIPTUNE_EDIT_PATH } from "@/tools/chiptune/lib/toolConfig";
 import type { Song } from "@/tools/chiptune/lib/types";
 import { useSharedSongAgentTools } from "@/tools/chiptune/views/shared/useSharedSongAgentTools";
-import { errorMessage } from "@/core/lib/errors";
+import { useShareFragment } from "@/core/hooks/useShareFragment";
 
-/**
- * The fragment is the song, and it can change with the page left standing: a
- * second share link pasted over the first differs only in its fragment, which
- * the browser changes in place. That is the one change to follow.
- */
-const subscribeToFragment = (onChange: () => void) => {
-  window.addEventListener("hashchange", onChange);
-  return () => window.removeEventListener("hashchange", onChange);
+/** The fragment is the song. Read as a link, so that every failure is said as the importer says it. */
+const decodeSharedSong = (fragment: string): Song => decodeShareUrl(`#${fragment}`).song;
+
+const SHARE_MESSAGES = {
+  missingMessage: "That link has no song in it.",
+  fallbackError: "That link could not be opened.",
 };
-
-const readHref = () => window.location.href;
 
 /**
  * A song someone sent you.
@@ -43,18 +39,9 @@ export function Page() {
 
   const [isSaving, setIsSaving] = useState(false);
 
-  // The fragment does not exist during prerender, so the server snapshot is
-  // empty and the page shows its skeleton until hydration reads the real URL.
-  const href = useSyncExternalStore(subscribeToFragment, readHref, () => "");
-
-  const { song, error } = useMemo<{ song: Song | null; error: string | null }>(() => {
-    if (!href) return { song: null, error: null };
-    try {
-      return { song: decodeShareUrl(href).song, error: null };
-    } catch (caught) {
-      return { song: null, error: errorMessage(caught, "That link could not be opened.") };
-    }
-  }, [href]);
+  // The fragment does not exist during prerender: until the real URL is read
+  // there is neither a song nor an error, and the page shows its skeleton.
+  const { data: song, error } = useShareFragment(decodeSharedSong, SHARE_MESSAGES);
 
   useSharedSongAgentTools({ song, error, push: router.push, toast });
 

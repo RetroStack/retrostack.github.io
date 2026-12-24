@@ -7,20 +7,26 @@
  *
  * @module tools/character-editor/views/shared/Page
  */
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/core/components/Button";
 import { useToast } from "@/core/components/toast/useToast";
 import { PageLayout } from "@/layout/PageLayout";
 import { CharacterPreviewGrid } from "@/tools/character-editor/components/character/CharacterPreviewGrid";
-import { decodeCharacterSet, getHashFromUrl } from "@/tools/character-editor/lib/storage/sharing";
+import { decodeCharacterSet } from "@/tools/character-editor/lib/storage/sharing";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { buildSharedSet, type SharedSet } from "@/tools/character-editor/lib/library/newSets";
 import { editHref, saveUnderFreeName } from "@/tools/character-editor/lib/library/setActions";
 import { useSharedAgentTools } from "@/tools/character-editor/views/shared/useSharedAgentTools";
 import { TextInput } from "@/core/components/TextInput";
 import { errorMessage } from "@/core/lib/errors";
+import { useShareFragment } from "@/core/hooks/useShareFragment";
+
+const SHARE_MESSAGES = {
+  missingMessage: "No shared character set found in the URL",
+  fallbackError: "Failed to decode shared character set",
+};
 
 /**
  * A character set someone shared by link: a preview, and Save to Library.
@@ -30,13 +36,17 @@ export function Page() {
   const toast = useToast();
   const { save, nameExists } = useCharacterLibrary();
 
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [decodedSet, setDecodedSet] = useState<SharedSet | null>(null);
+  // The set is in the link's fragment. `error` is for a link that cannot be read.
+  const share = useShareFragment<SharedSet>(decodeCharacterSet, SHARE_MESSAGES);
+  const loading = share.status === "loading";
+  const error = share.error;
+  const decodedSet = share.data;
   const [importing, setImporting] = useState(false);
   // A save that failed. Not `error`, which is for a link that cannot be read: the set is on the page.
   const [importError, setImportError] = useState<string | null>(null);
-  const [importName, setImportName] = useState("");
+  // The name to save under: the link's own, until another is typed for this set.
+  const [typedName, setTypedName] = useState<{ of: SharedSet; name: string } | null>(null);
+  const importName = decodedSet ? (typedName?.of === decodedSet ? typedName.name : decodedSet.name) : "";
 
   /** Saves the link's set under `name` and says so. The button and the agent's tool both save through here. */
   const saveShared = useCallback(
@@ -49,28 +59,6 @@ export function Page() {
   );
 
   useSharedAgentTools({ loading, error, shared: decodedSet, importName, saveShared, push: router.push });
-
-  // Decode the shared character set from URL hash
-  useEffect(() => {
-    const hash = getHashFromUrl();
-
-    if (!hash) {
-      setError("No shared character set found in the URL");
-      setLoading(false);
-      return;
-    }
-
-    try {
-      const decoded = decodeCharacterSet(hash);
-      setDecodedSet(decoded);
-      setImportName(decoded.name);
-      setError(null);
-    } catch (e) {
-      setError(errorMessage(e, "Failed to decode shared character set"));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
 
   // Handle import
   const handleImport = useCallback(async () => {
@@ -179,7 +167,7 @@ export function Page() {
               <TextInput
                 type="text"
                 value={importName}
-                onChange={(e) => setImportName(e.target.value)}
+                onChange={(e) => decodedSet && setTypedName({ of: decodedSet, name: e.target.value })}
                 placeholder="Character set name"
               />
             </div>

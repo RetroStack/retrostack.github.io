@@ -6,7 +6,7 @@
  * the preview went, "Unable to Load" came, and the only way on was back to
  * the library - with the set, which had loaded perfectly well, gone.
  */
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const push = jest.fn();
@@ -114,6 +114,54 @@ describe("the shared page", () => {
 
     expect(await screen.findByText("No shared character set found in the URL")).toBeInTheDocument();
     expect(screen.getByTestId("site-header")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save to Library" })).not.toBeInTheDocument();
+  });
+});
+
+/*
+ * The set is in the link's fragment, and a second link pasted over the first
+ * changes only that: the page is left standing. It read the fragment once,
+ * when it mounted, and went on showing the first set.
+ */
+describe("another link pasted over the first", () => {
+  const paste = (name: string) =>
+    act(() => {
+      window.location.hash = `#${encodeCharacterSet(name, "", [createMockCharacter(8, 8, "empty")], createDefaultConfig())}`;
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+
+  it("shows the second set, under its own name", async () => {
+    await open();
+
+    paste("Another font");
+
+    expect(await screen.findByDisplayValue("Another font")).toBeInTheDocument();
+    expect(screen.queryByDisplayValue("Shared font")).toBeNull();
+  });
+
+  it("drops a name typed for the first set, and saves the second under its own", async () => {
+    const user = await open();
+    await user.clear(screen.getByDisplayValue("Shared font"));
+    await user.type(screen.getByPlaceholderText("Character set name"), "My copy");
+    expect(screen.getByDisplayValue("My copy")).toBeInTheDocument();
+
+    paste("Another font");
+    await screen.findByDisplayValue("Another font");
+    await user.click(screen.getByRole("button", { name: "Save to Library" }));
+
+    await waitFor(() => expect(library.saved).toHaveLength(1));
+    expect(library.saved[0]!.metadata.name).toBe("Another font");
+  });
+
+  it("says a second link is broken, where the first set was", async () => {
+    await open();
+
+    act(() => {
+      window.location.hash = "#2:not-a-set";
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+
+    expect(await screen.findByText(/Failed to decode shared character set/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save to Library" })).not.toBeInTheDocument();
   });
 });

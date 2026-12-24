@@ -14,7 +14,7 @@
  */
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Header } from "@/layout/views/Header";
@@ -24,7 +24,6 @@ import { NeonText } from "@/core/components/NeonText";
 import { Button } from "@/core/components/Button";
 import {
   decodeBinaryData,
-  getHashFromUrl,
   formatFileSize,
   type SharedBinaryData,
 } from "@/tools/binary-editor/lib/storage/sharing";
@@ -38,6 +37,7 @@ import { FileIcon } from "@/core/components/icons/FileIcons";
 import { ErrorIcon } from "@/core/components/icons/StatusIcons";
 import { useSharedAgentTools } from "@/tools/binary-editor/views/shared/useSharedAgentTools";
 import { errorMessage } from "@/core/lib/errors";
+import { useShareFragment } from "@/core/hooks/useShareFragment";
 
 /**
  * Hex dump component for displaying binary data
@@ -69,6 +69,11 @@ function HexDump({
   );
 }
 
+const SHARE_MESSAGES = {
+  missingMessage: "No shared data found in URL. Please use a valid share link.",
+  fallbackError: "Failed to decode shared data",
+};
+
 /**
  * Shared binary viewer page
  */
@@ -76,8 +81,8 @@ export function Page() {
   const router = useRouter();
   const { showToast } = useToast();
 
-  const [sharedData, setSharedData] = useState<SharedBinaryData | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // The binary is in the link's fragment. Neither data nor error yet: the page shows it is loading.
+  const { data: sharedData, error } = useShareFragment<SharedBinaryData>(decodeBinaryData, SHARE_MESSAGES);
   const [isSaving, setIsSaving] = useState(false);
 
   useSharedAgentTools({
@@ -87,22 +92,6 @@ export function Page() {
     push: router.push,
     toast: (message) => showToast(message, "success"),
   });
-
-  // Decode shared data from URL hash
-  useEffect(() => {
-    const hash = getHashFromUrl();
-    if (!hash) {
-      setError("No shared data found in URL. Please use a valid share link.");
-      return;
-    }
-
-    try {
-      const decoded = decodeBinaryData(hash);
-      setSharedData(decoded);
-    } catch (e) {
-      setError(errorMessage(e, "Failed to decode shared data"));
-    }
-  }, []);
 
   // Calculate checksum for display
   const checksum = useMemo(() => (sharedData ? sharedChecksum(sharedData.data) : null), [sharedData]);

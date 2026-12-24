@@ -2739,3 +2739,8 @@ Landed early, as the part needed before Phase 2:
   it and its own two labels; the items, their order and their
   wording are as before, and each card's menu is now pinned by a
   test.
+- Shared links: the three pages a share link opens read it through
+  one `useShareFragment`. The character and binary pages read the
+  link once, when they loaded; like the chiptune page they now
+  follow it, so a second link pasted over the first shows the
+  second.
