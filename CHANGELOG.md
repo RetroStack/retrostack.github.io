@@ -3144,3 +3144,7 @@ Landed early, as the part needed before Phase 2:
   the character editor's `EditorFooter.tsx` is
   `KeyboardShortcutsDisplay.tsx` and the binary editor's
   `InlinePanels.tsx` is `EmptyState.tsx`.
+- The character editor's edit page has its agent specs and coverage in
+  `lib/agent/editor/`, as the binary editor's has: `editSpecs.ts` is
+  `editor/specs.ts` with the edit route's own `AGENT_SURFACES`, and
+  the editor's seven coverage maps are `editor/coverage.ts`.

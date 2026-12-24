@@ -15,7 +15,7 @@ import { deleteQuestion } from "@/core/agent/lib/confirmText";
 import { describeRestore } from "@/tools/character-editor/lib/snapshotRestore";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError, type AgentCallContext } from "@/core/agent/lib/registry";
-import { EDIT_DOCUMENT_SPECS } from "@/tools/character-editor/lib/agent/specs";
+import { EDIT_DOCUMENT_SPECS } from "@/tools/character-editor/lib/agent/editor/specs";
 import { CHARACTER_EDITOR_PATH, editHref, exportHref, mergeDetails, copyName } from "@/tools/character-editor/lib/library/setActions";
 import { shareLink } from "@/tools/character-editor/lib/storage/sharing";
 import { openSet, type EditAgentState } from "@/tools/character-editor/views/edit/agentState";

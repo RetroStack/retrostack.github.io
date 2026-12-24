@@ -7,7 +7,7 @@
  * history, deleting a snapshot or note, and discarding recovered changes. A
  * snapshot restore, of every character or of some, is one step of the history.
  *
- * @module tools/character-editor/lib/agent/editSpecs
+ * @module tools/character-editor/lib/agent/editor/specs
  */
 
 import { s } from "@/core/agent/lib/schema";
@@ -16,6 +16,8 @@ import type { AnchorPoint, ScaleAlgorithm } from "@/core/lib/grid/types";
 import type { BitDirection, ByteOrder, PaddingDirection } from "@/core/lib/rom/types";
 import { COLOR_PRESETS } from "@/tools/character-editor/lib/data/colorPresets";
 import { MAX_NEW_DIMENSION } from "@/tools/character-editor/lib/library/newSets";
+import type { AgentSurfaces } from "@/core/agent/lib/coverage";
+import { charromDeleteSets, charromDuplicateSet, charromGoTo, charromListSets, charromOpenSet, charromUpdateSet } from "@/tools/character-editor/lib/agent/specs";
 
 export const MAX_READ_CHARACTERS = 256;
 export const MIN_ZOOM = 8;
@@ -385,3 +387,49 @@ export const charromRecoverChanges = defineAgentTool({
       ? { title: "Discard the recovered changes?", message: "The changes kept from an earlier visit are deleted, and undo cannot bring them back.", confirmLabel: "Discard" }
       : { title: "Recover over your changes?", message: "The changes made since the set opened are replaced, and undo cannot bring them back.", confirmLabel: "Recover" },
 });
+
+/** The editor's tools for characters and the view. The library's list finds sets to copy from or overlay. */
+export const EDIT_CHARACTER_SPECS = [
+  charromGetSet,
+  charromReadCharacters,
+  charromSelectCharacters,
+  charromSetCharacters,
+  charromTransformCharacters,
+  charromEditCharacters,
+  charromAddFromSet,
+  charromPasteBytes,
+  charromResizeSet,
+  charromSetView,
+  charromPreviewText,
+  charromFindSimilar,
+  charromListSets,
+  charromGoTo,
+] as const;
+
+/** The editor's tools for the open set as a document. The library's set tools act on it alone. */
+export const EDIT_DOCUMENT_SPECS = [
+  charromSaveSet,
+  charromSaveSetAs,
+  charromUpdateSet,
+  charromDuplicateSet,
+  charromDeleteSets,
+  charromOpenSet,
+  charromResetSet,
+  charromGetHistory,
+  charromMoveHistory,
+  charromClearHistory,
+  charromListSnapshots,
+  charromCreateSnapshot,
+  charromRestoreSnapshot,
+  charromRenameSnapshot,
+  charromDeleteSnapshot,
+  charromListNotes,
+  charromSetNote,
+  charromDeleteNote,
+  charromShareSet,
+  charromRecoverChanges,
+] as const;
+
+export const EDIT_SPECS = [...EDIT_CHARACTER_SPECS, ...EDIT_DOCUMENT_SPECS] as const;
+
+export const AGENT_SURFACES = { "/tools/character-rom-editor/edit": EDIT_SPECS } satisfies AgentSurfaces;

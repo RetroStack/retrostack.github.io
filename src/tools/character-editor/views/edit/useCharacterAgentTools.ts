@@ -17,7 +17,7 @@ import { KEEPS_ONE_CHARACTER } from "@/tools/character-editor/hooks/useCharacter
 import { createEmptyFilterState } from "@/tools/character-editor/lib/library/filters";
 import { findSet, listSets } from "@/tools/character-editor/lib/agent/library";
 import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
-import { EDIT_CHARACTER_SPECS } from "@/tools/character-editor/lib/agent/specs";
+import { EDIT_CHARACTER_SPECS } from "@/tools/character-editor/lib/agent/editor/specs";
 import { findPresetIdByColors, getPresetById, saveCustomColors, saveSelectedPreset } from "@/tools/character-editor/lib/data/colorPresets";
 import { characterRows, parseCharacterRows, textRows } from "@/tools/character-editor/lib/glyphText";
 import { deserializeCharacterSet } from "@/core/lib/rom/codec";

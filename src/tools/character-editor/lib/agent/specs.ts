@@ -24,7 +24,6 @@ import {
   charromImportPsf,
   charromImportText,
 } from "@/tools/character-editor/lib/agent/importSpecs";
-import * as edit from "@/tools/character-editor/lib/agent/editSpecs";
 import { MAX_NEW_CHARACTERS, MAX_NEW_DIMENSION } from "@/tools/character-editor/lib/library/newSets";
 
 const ORIGINS = ["built-in", "created", "binary", "text", "font", "image", "shared", "copied"] as const satisfies readonly OriginFilterValue[];
@@ -236,54 +235,9 @@ export const IMPORT_PSF_SPECS = [charromImportPsf, charromGoTo] as const;
 export const IMPORT_FONT_SPECS = [charromImportFont, charromGoTo] as const;
 export const IMPORT_IMAGE_SPECS = [charromImportImage, charromGoTo] as const;
 
-/** The editor's tools for characters and the view. The library's list finds sets to copy from or overlay. */
-export const EDIT_CHARACTER_SPECS = [
-  edit.charromGetSet,
-  edit.charromReadCharacters,
-  edit.charromSelectCharacters,
-  edit.charromSetCharacters,
-  edit.charromTransformCharacters,
-  edit.charromEditCharacters,
-  edit.charromAddFromSet,
-  edit.charromPasteBytes,
-  edit.charromResizeSet,
-  edit.charromSetView,
-  edit.charromPreviewText,
-  edit.charromFindSimilar,
-  charromListSets,
-  charromGoTo,
-] as const;
-
-/** The editor's tools for the open set as a document. The library's set tools act on it alone. */
-export const EDIT_DOCUMENT_SPECS = [
-  edit.charromSaveSet,
-  edit.charromSaveSetAs,
-  charromUpdateSet,
-  charromDuplicateSet,
-  charromDeleteSets,
-  charromOpenSet,
-  edit.charromResetSet,
-  edit.charromGetHistory,
-  edit.charromMoveHistory,
-  edit.charromClearHistory,
-  edit.charromListSnapshots,
-  edit.charromCreateSnapshot,
-  edit.charromRestoreSnapshot,
-  edit.charromRenameSnapshot,
-  edit.charromDeleteSnapshot,
-  edit.charromListNotes,
-  edit.charromSetNote,
-  edit.charromDeleteNote,
-  edit.charromShareSet,
-  edit.charromRecoverChanges,
-] as const;
-
-export const EDIT_SPECS = [...EDIT_CHARACTER_SPECS, ...EDIT_DOCUMENT_SPECS] as const;
-
 export const AGENT_SURFACES = {
   "/tools/character-rom-editor": LIBRARY_SPECS,
   "/tools/character-rom-editor/add": ADD_SPECS,
-  "/tools/character-rom-editor/edit": EDIT_SPECS,
   "/tools/character-rom-editor/import": IMPORT_HUB_SPECS,
   "/tools/character-rom-editor/import/binary": IMPORT_BINARY_SPECS,
   "/tools/character-rom-editor/import/text": IMPORT_TEXT_SPECS,

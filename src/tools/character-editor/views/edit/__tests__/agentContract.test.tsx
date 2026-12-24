@@ -64,7 +64,7 @@ import type { AgentContractContext } from "@/core/agent/testing/runAgentContract
 import { resultOf, runAgentContracts } from "@/core/agent/testing/runAgentContracts";
 import { ToolProvider } from "@/core/hooks/useToolContext";
 import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
-import { EDIT_SPECS } from "@/tools/character-editor/lib/agent/specs";
+import { EDIT_SPECS } from "@/tools/character-editor/lib/agent/editor/specs";
 import { createMockCharacter, createMockSerializedCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
 import { CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE } from "@/tools/character-editor/lib/storage/keys";
 import { characterStorage } from "@/tools/character-editor/lib/storage/storage";

@@ -63,7 +63,7 @@ const TOOLS: ToolAgentModules[] = globSync("src/tools/*/lib/agent/**/specs.ts", 
 /**
  * Every spec a tool declares, with the module that declares it: whatever any
  * module under its `lib/agent/` exports, not only the ones named `specs.ts`.
- * The character editor's are in `editSpecs.ts` and `importSpecs.ts`, and a
+ * The character editor's importers are in an `importSpecs.ts`, and a
  * page-to-page tool sits in a `navigation.ts`.
  */
 const DECLARED = globSync("src/tools/*/lib/agent/**/*.ts", { cwd: root })
