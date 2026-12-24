@@ -14,6 +14,8 @@ import { createDocumentFromFile, type BinaryDocument } from "@/tools/binary-edit
 
 jest.mock("@/tools/binary-editor/lib/storage/storage", () => ({
   indexedDBDocumentStorage: { saveDocument: jest.fn() },
+}));
+jest.mock("@/tools/binary-editor/lib/storage/settings", () => ({
   settingsStorage: {
     getDisplaySettings: jest.fn(() => Promise.resolve(null)),
     setDisplaySettings: jest.fn(),

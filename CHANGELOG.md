@@ -3168,4 +3168,5 @@ Landed early, as the part needed before Phase 2:
   being taken apart. The two raw downloads leave first, for
   `lib/export/download.ts`, as `downloadDocument` and
   `downloadSelection`: the storage module's `exportDocument` shared its
-  name with the format exporter's.
+  name with the format exporter's. The display settings and the recent
+  files are `lib/storage/settings.ts`.

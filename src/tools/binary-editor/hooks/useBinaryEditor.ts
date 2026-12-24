@@ -21,10 +21,8 @@ import { createDocumentFromFile } from "@/tools/binary-editor/lib/types";
 import { bytesForEditor } from "@/tools/binary-editor/lib/import/openFile";
 import { copyAsHex, copyAsAscii, pasteBytes } from "@/tools/binary-editor/lib/utils/clipboard";
 import { AUTO_SAVE_INTERVAL } from "@/tools/binary-editor/lib/storage/keys";
-import {
-  indexedDBDocumentStorage,
-  settingsStorage as defaultSettingsStorage,
-} from "@/tools/binary-editor/lib/storage/storage";
+import { indexedDBDocumentStorage } from "@/tools/binary-editor/lib/storage/storage";
+import { settingsStorage as defaultSettingsStorage } from "@/tools/binary-editor/lib/storage/settings";
 import { downloadDocument, downloadSelection } from "@/tools/binary-editor/lib/export/download";
 import { newId } from "@/core/lib/id";
 

@@ -16,6 +16,8 @@ jest.mock("@/tools/binary-editor/lib/storage/storage", () => ({
   indexedDBDocumentStorage: {
     saveDocument: (...args: unknown[]) => mockSaveDocument(...args),
   },
+}));
+jest.mock("@/tools/binary-editor/lib/storage/settings", () => ({
   settingsStorage: {
     getDisplaySettings: jest.fn(() => Promise.resolve(null)),
     setDisplaySettings: jest.fn(),
