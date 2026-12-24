@@ -5,7 +5,60 @@ import { Led } from "./Led";
 import { FRONT_PANEL_STATUS_LAMPS } from "@/tools/ide/lib/core/emulator/components/generic/front-panel";
 import { FRONT_PANEL_BUTTONS, type FrontPanelButton } from "@/tools/ide/lib/front-panel";
 
-interface ImsaiPanelProps {
+/**
+ * How one machine's front panel looks. The two machines have the same lamps,
+ * switches and buttons, wired the same way; what differs is paint and the
+ * shape of a switch. The colours are the hardware's and stay literal.
+ */
+export interface FrontPanelLook {
+  /** The name on the panel */
+  title: string;
+  /** The panel's face */
+  background: string;
+  /** The control buttons' face */
+  buttonBackground: string;
+  switch: {
+    width: number;
+    borderRadius: number;
+    border: string;
+    /** The switch's body: on the IMSAI's paddles its colour says which way it stands. */
+    background: (up: boolean) => string;
+    /** The part that moves */
+    lever: { width: number; height: number; background: string; top: (up: boolean) => number };
+  };
+}
+
+export const FRONT_PANEL_LOOKS = {
+  /** Altair 8800: toggle switches on a blue-grey face. */
+  altair8800: {
+    title: "ALTAIR 8800",
+    background: "linear-gradient(to bottom, #6688aa, #556688)",
+    buttonBackground: "#333",
+    switch: {
+      width: 14,
+      borderRadius: 3,
+      border: "1px solid #555",
+      background: () => "var(--text-muted)",
+      lever: { width: 12, height: 14, background: "var(--text-secondary)", top: (up) => (up ? 0 : 16) },
+    },
+  },
+  /** IMSAI 8080: red and blue paddles on a dark face. */
+  imsai8080: {
+    title: "IMSAI 8080",
+    background: "linear-gradient(to bottom, #2a2a3a, #1a1a2a)",
+    buttonBackground: "#444",
+    switch: {
+      width: 18,
+      borderRadius: 4,
+      border: "1px solid #333",
+      background: (up) => (up ? "#cc2222" : "#2244cc"),
+      lever: { width: 16, height: 6, background: "#ddd", top: (up) => (up ? 2 : 24) },
+    },
+  },
+} satisfies Record<string, FrontPanelLook>;
+
+interface FrontPanelProps {
+  look: FrontPanelLook;
   addressLeds: number;
   dataLeds: number;
   statusLeds: number;
@@ -16,11 +69,13 @@ interface ImsaiPanelProps {
   onButton?: (button: FrontPanelButton) => void;
 }
 
-function PaddleSwitch({
+function PanelSwitch({
+  look,
   index,
   up,
   onToggle,
 }: {
+  look: FrontPanelLook["switch"];
   index: number;
   up: boolean;
   onToggle: (index: number) => void;
@@ -32,25 +87,25 @@ function PaddleSwitch({
       aria-label={`Switch ${index}`}
       onClick={() => onToggle(index)}
       style={{
-        width: 18,
+        width: look.width,
         height: 32,
-        background: up ? "#cc2222" : "#2244cc",
-        borderRadius: 4,
+        background: look.background(up),
+        borderRadius: look.borderRadius,
         cursor: "pointer",
-        margin: "0 2px",
-        border: "1px solid #333",
         position: "relative",
+        margin: "0 2px",
+        border: look.border,
       }}
     >
       <div
         style={{
-          width: 16,
-          height: 6,
-          background: "#ddd",
+          width: look.lever.width,
+          height: look.lever.height,
+          background: look.lever.background,
           borderRadius: 2,
           position: "absolute",
           left: 0,
-          top: up ? 2 : 24,
+          top: look.lever.top(up),
           transition: "top 0.1s",
         }}
       />
@@ -58,7 +113,8 @@ function PaddleSwitch({
   );
 }
 
-export default function ImsaiPanel({
+export default function FrontPanel({
+  look,
   addressLeds,
   dataLeds,
   statusLeds,
@@ -66,14 +122,14 @@ export default function ImsaiPanel({
   switches,
   onSwitches,
   onButton,
-}: ImsaiPanelProps) {
+}: FrontPanelProps) {
   // The switches are the machine's: where they stand comes back with every frame.
   const handleToggle = (index: number) => onSwitches?.(switches ^ (1 << index));
 
   return (
     <div
       style={{
-        background: "linear-gradient(to bottom, #2a2a3a, #1a1a2a)",
+        background: look.background,
         padding: 24,
         borderRadius: 8,
         fontFamily: "monospace",
@@ -82,7 +138,7 @@ export default function ImsaiPanel({
       }}
     >
       <div style={{ textAlign: "center", marginBottom: 8, fontSize: 12 }}>
-        IMSAI 8080
+        {look.title}
       </div>
 
       {/* Status LEDs */}
@@ -99,7 +155,7 @@ export default function ImsaiPanel({
         </div>
       </div>
 
-      {/* Address LEDs */}
+      {/* Address LEDs (A15-A0) */}
       <div style={{ marginBottom: 4, textAlign: "center" }}>
         <div style={{ fontSize: 9, marginBottom: 2 }}>ADDRESS</div>
         <div style={{ display: "flex", justifyContent: "center" }}>
@@ -109,7 +165,7 @@ export default function ImsaiPanel({
         </div>
       </div>
 
-      {/* Data LEDs */}
+      {/* Data LEDs (D7-D0) */}
       <div style={{ marginBottom: 12, textAlign: "center" }}>
         <div style={{ fontSize: 9, marginBottom: 2 }}>DATA</div>
         <div style={{ display: "flex", justifyContent: "center" }}>
@@ -119,11 +175,11 @@ export default function ImsaiPanel({
         </div>
       </div>
 
-      {/* Paddle switches */}
+      {/* Address and data switches */}
       <div style={{ marginBottom: 12, textAlign: "center" }}>
         <div style={{ display: "flex", justifyContent: "center" }}>
           {Array.from({ length: 16 }, (_, i) => (
-            <PaddleSwitch key={i} index={15 - i} up={!!(switches & (1 << (15 - i)))} onToggle={handleToggle} />
+            <PanelSwitch key={i} look={look.switch} index={15 - i} up={!!(switches & (1 << (15 - i)))} onToggle={handleToggle} />
           ))}
         </div>
       </div>
@@ -145,7 +201,7 @@ export default function ImsaiPanel({
               padding: "4px 8px",
               fontSize: 9,
               fontFamily: "monospace",
-              background: "#444",
+              background: look.buttonBackground,
               color: "var(--text-primary)",
               border: "1px solid #666",
               borderRadius: 3,

@@ -2852,3 +2852,9 @@ Landed early, as the part needed before Phase 2:
   step with the site's. Both use `MONACO_VS_PATH` and one
   `useRetroMonacoTheme`. The test that holds Monaco to being served
   from this origin covers the GAL editor too.
+- Assembly IDE: the Altair and IMSAI front panels were two components
+  that differed in paint and the shape of a switch, and the four
+  trainers four wrappers that differed in keypad and colours. They are
+  one `FrontPanel` with two looks and one table of trainers, each
+  registered from its table. The hardware colours stay literal, as
+  data; every panel and trainer draws as it did.

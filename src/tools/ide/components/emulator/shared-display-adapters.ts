@@ -12,12 +12,9 @@ import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { pressFrontPanelButton, setFrontPanelSwitches } from "@/tools/ide/lib/front-panel";
 
 // Lazy imports for code splitting
-import AltairPanel from "./AltairPanel";
-import ImsaiPanel from "./ImsaiPanel";
-import Mpf1Display from "./Mpf1Display";
-import Sdk85Display from "./Sdk85Display";
-import Kim1Display from "./Kim1Display";
-import Et3400Display from "./Et3400Display";
+import FrontPanel, { FRONT_PANEL_LOOKS, type FrontPanelLook } from "./FrontPanel";
+import TrainerDisplay from "./TrainerDisplay";
+import { TRAINER_CONFIGS, type TrainerConfig } from "./trainer-configs";
 import Sbc85Terminal from "./Sbc85Terminal";
 import SwtpcTerminal from "./SwtpcTerminal";
 
@@ -38,13 +35,13 @@ const frontPanel = (p: DisplayComponentProps) => ({
   onButton: pressFrontPanelButton,
 });
 
-function AltairAdapter(p: DisplayComponentProps) {
-  return React.createElement(AltairPanel, frontPanel(p));
-}
+/** The adapter for a machine with a front panel, painted as that machine's. */
+const frontPanelAdapter = (look: FrontPanelLook) =>
+  function FrontPanelAdapter(p: DisplayComponentProps) {
+    return React.createElement(FrontPanel, { look, ...frontPanel(p) });
+  };
 
-function ImsaiAdapter(p: DisplayComponentProps) {
-  return React.createElement(ImsaiPanel, frontPanel(p));
-}
+const FRONT_PANEL_ADAPTERS = Object.fromEntries(Object.entries(FRONT_PANEL_LOOKS).map(([id, look]) => [id, frontPanelAdapter(look)]));
 
 // --- Seven-segment adapters ---
 
@@ -54,25 +51,14 @@ const keypad = {
   onKeyUp: (code: number, label: string) => useActionsStore.getState().send?.({ type: "keyUp", key: label, code }),
 };
 
-function Mpf1Adapter(p: DisplayComponentProps) {
-  const digits = (p.cpuState.displayDigits as number[]) ?? null;
-  return React.createElement(Mpf1Display, { digits, ...keypad });
-}
+/** The adapter for a trainer: its digits from the frame, on that trainer's display and keypad. */
+const trainerAdapter = (config: TrainerConfig) =>
+  function TrainerAdapter(p: DisplayComponentProps) {
+    const digits = (p.cpuState.displayDigits as number[]) ?? null;
+    return React.createElement(TrainerDisplay, { digits, ...config, ...keypad });
+  };
 
-function Sdk85Adapter(p: DisplayComponentProps) {
-  const digits = (p.cpuState.displayDigits as number[]) ?? null;
-  return React.createElement(Sdk85Display, { digits, ...keypad });
-}
-
-function Kim1Adapter(p: DisplayComponentProps) {
-  const digits = (p.cpuState.displayDigits as number[]) ?? null;
-  return React.createElement(Kim1Display, { digits, ...keypad });
-}
-
-function Et3400Adapter(p: DisplayComponentProps) {
-  const digits = (p.cpuState.displayDigits as number[]) ?? null;
-  return React.createElement(Et3400Display, { digits, ...keypad });
-}
+const TRAINER_ADAPTERS = Object.fromEntries(Object.entries(TRAINER_CONFIGS).map(([id, config]) => [id, trainerAdapter(config)]));
 
 // --- Terminal adapters ---
 
@@ -105,17 +91,13 @@ export function registerSharedDisplayAdapters(): void {
   registered = true;
 
   // Type-based defaults (reuse adapters — no separate function needed)
-  displayRegistry.registerType("seven-segment", Mpf1Adapter);
-  displayRegistry.registerType("front-panel", AltairAdapter);
+  displayRegistry.registerType("seven-segment", TRAINER_ADAPTERS.mpf1!);
+  displayRegistry.registerType("front-panel", FRONT_PANEL_ADAPTERS.altair8800!);
   displayRegistry.registerType("terminal", TerminalAdapter);
 
-  // Machine-specific overrides for shared hardware
-  displayRegistry.registerMachine("altair8800", AltairAdapter);
-  displayRegistry.registerMachine("imsai8080", ImsaiAdapter);
-  displayRegistry.registerMachine("mpf1", Mpf1Adapter);
-  displayRegistry.registerMachine("sdk85", Sdk85Adapter);
-  displayRegistry.registerMachine("kim1", Kim1Adapter);
-  displayRegistry.registerMachine("et3400", Et3400Adapter);
+  // Machine-specific overrides for shared hardware: every front panel and trainer in the two tables, by its machine id
+  for (const [id, adapter] of Object.entries(FRONT_PANEL_ADAPTERS)) displayRegistry.registerMachine(id, adapter);
+  for (const [id, adapter] of Object.entries(TRAINER_ADAPTERS)) displayRegistry.registerMachine(id, adapter);
   displayRegistry.registerMachine("sbc85", TerminalAdapter);
   displayRegistry.registerMachine("swtpc6800", SwtpcAdapter);
 }

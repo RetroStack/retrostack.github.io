@@ -28,6 +28,9 @@ import {
   screens,
   uninstallScreenCanvas,
 } from "./helpers/screen-canvas";
+import { FRONT_PANEL_LOOKS } from "@/tools/ide/components/emulator/FrontPanel";
+import { TRAINER_CONFIGS } from "@/tools/ide/components/emulator/trainer-configs";
+import { KEYPADS } from "@/tools/ide/lib/keypads";
 
 registerAllUiPlugins();
 
@@ -225,6 +228,23 @@ describe("the C64 screen", () => {
   });
 });
 
+describe("the tables of front panels and trainers", () => {
+  it("name only machines that ship, each registered under its own id", () => {
+    const shipped = machines.map((m) => m.id);
+    for (const id of [...Object.keys(FRONT_PANEL_LOOKS), ...Object.keys(TRAINER_CONFIGS)]) {
+      expect(shipped).toContain(id);
+      expect(displayRegistry.resolve(id, undefined)).toBeDefined();
+    }
+  });
+
+  it("hold every shipped machine that has a front panel or a seven-segment display", () => {
+    const of = (type: string) => machines.filter((m) => m.display?.type === type).map((m) => m.id).sort();
+
+    expect(Object.keys(FRONT_PANEL_LOOKS).sort()).toEqual(of("front-panel"));
+    expect(Object.keys(TRAINER_CONFIGS).sort()).toEqual(of("seven-segment"));
+  });
+});
+
 describe("the seven-segment trainers", () => {
   const trainers = ["mpf1", "sdk85", "kim1", "et3400"] as const;
 
@@ -274,6 +294,21 @@ describe("the seven-segment trainers", () => {
 
       fireEvent.pointerUp(key, { pointerId: 1, button: 0 });
       expect(sent.at(-1)).toEqual({ type: "keyUp", key: label, code });
+    });
+
+    // Each trainer is a row of a table now, not a component of its own: every key of every
+    // trainer still sends the code its machine's keypad gives that key, and no other.
+    it.each(trainers)("on the %s every key sends its own code, in the order the keypad lays them out", (id) => {
+      const { container } = renderMachine(machines.find((m) => m.id === id)!, { cpuState: { displayDigits: [] } });
+      const wired = KEYPADS[id].labels.flatMap((row, r) => row.map((label, c) => ({ label, code: KEYPADS[id].codes[r]![c]! }))).filter((key) => key.label !== " ");
+      const buttons = [...container.querySelectorAll("button")];
+
+      expect(buttons.map((button) => button.textContent)).toEqual(wired.map((key) => key.label));
+      for (const button of buttons) {
+        fireEvent.pointerDown(button, { pointerId: 1, button: 0 });
+        fireEvent.pointerUp(button, { pointerId: 1, button: 0 });
+      }
+      expect(sent).toEqual(wired.flatMap(({ label, code }) => [{ type: "keyDown", key: label, code }, { type: "keyUp", key: label, code }]));
     });
 
     /*
@@ -396,6 +431,31 @@ describe("the front panels", () => {
     const altair = displayRegistry.resolve("altair8800", "front-panel");
     const imsai = displayRegistry.resolve("imsai8080", "front-panel");
     expect(imsai).not.toBe(altair);
+  });
+
+  // The two panels are one component with two looks. What each machine's panel says and how
+  // it is painted is the hardware's, and is held here so that a table edit cannot swap them.
+  it.each([
+    ["altair8800", "ALTAIR 8800", "linear-gradient(to bottom, #6688aa, #556688)"],
+    ["imsai8080", "IMSAI 8080", "linear-gradient(to bottom, #2a2a3a, #1a1a2a)"],
+  ])("paints the %s as itself", (id, title, face) => {
+    const { container } = renderMachine(machines.find((m) => m.id === id)!);
+
+    expect(screen.getByText(title)).toBeInTheDocument();
+    expect((container.firstElementChild as HTMLElement).style.background).toBe(face);
+  });
+
+  it("gives the IMSAI's paddles the colour of the way they stand, and leaves the Altair's toggles one colour", () => {
+    const body = (id: string, index: number) => {
+      const { unmount } = renderMachine(machines.find((m) => m.id === id)!, { cpuState: { panelSwitches: 0x8000 } });
+      const colour = screen.getByRole("switch", { name: `Switch ${index}` }).style.background;
+      unmount();
+      return colour;
+    };
+
+    // Switch 15 is up, switch 0 is down.
+    expect([body("imsai8080", 15), body("imsai8080", 0)]).toEqual(["rgb(204, 34, 34)", "rgb(34, 68, 204)"]);
+    expect(body("altair8800", 15)).toBe(body("altair8800", 0));
   });
 
   it("defaults an unpinned front-panel machine to the Altair", () => {
