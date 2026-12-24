@@ -375,6 +375,41 @@ describe("useBinaryEditor persistence on exit", () => {
     expect(Array.from(saved.data)).toEqual([0xff, 2, 3, 4]);
   });
 
+  // The save on leaving is the one the leave dialog promises. When it failed,
+  // the console heard of it and the user, on the next page by then, did not.
+  it("tells its page when the save on leaving fails, with the document and the reason", async () => {
+    mockSaveDocument.mockRejectedValue(new Error("The storage is full."));
+    const quiet = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    const onExitSaveError = jest.fn();
+    const { result, unmount } = renderHook(() => useBinaryEditor({ autoSaveInterval: 60_000, onExitSaveError }));
+    act(() => result.current.loadDocument(sampleDocument()));
+    act(() => result.current.overwrite(0, new Uint8Array([0xff])));
+    const name = result.current.document!.name;
+
+    unmount();
+    await act(async () => {});
+
+    expect(onExitSaveError).toHaveBeenCalledTimes(1);
+    expect(onExitSaveError).toHaveBeenCalledWith(expect.objectContaining({ name }), "The storage is full.");
+    // Still in the console, for whoever is looking there.
+    expect(quiet).toHaveBeenCalledWith("Auto-save on exit failed:", expect.any(Error));
+    quiet.mockRestore();
+  });
+
+  it("tells its page nothing when the save on leaving lands", async () => {
+    mockSaveDocument.mockResolvedValue(undefined);
+    const onExitSaveError = jest.fn();
+    const { result, unmount } = renderHook(() => useBinaryEditor({ autoSaveInterval: 60_000, onExitSaveError }));
+    act(() => result.current.loadDocument(sampleDocument()));
+    act(() => result.current.overwrite(0, new Uint8Array([0xff])));
+
+    unmount();
+    await act(async () => {});
+
+    expect(mockSaveDocument).toHaveBeenCalledTimes(1);
+    expect(onExitSaveError).not.toHaveBeenCalled();
+  });
+
   it("writes nothing on unmount when there are no unsaved edits", () => {
     const { result, unmount } = renderHook(() => useBinaryEditor({ autoSaveInterval: 60_000 }));
     act(() => {

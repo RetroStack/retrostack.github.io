@@ -3381,6 +3381,13 @@ Landed early, as the part needed before Phase 2:
 - Fixed: the binary editor's Open File read a file of any size. Every
   other way in refuses one over 16 MB and says so; the picker does too
   now, before it asks about unsaved changes.
+- Fixed: when the save the binary editor makes on leaving failed, only
+  the console was told, though the leave dialog had said the changes
+  are kept. A toast on the page that follows names the document and
+  the reason.
+- Fixed: File Info showed four rows of "-" when the checksums could
+  not be calculated, as it does before it has calculated them. It says
+  that they could not be, and why.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

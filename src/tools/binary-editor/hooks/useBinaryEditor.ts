@@ -25,6 +25,7 @@ import { indexedDBDocumentStorage } from "@/tools/binary-editor/lib/storage/docu
 import { settingsStorage as defaultSettingsStorage } from "@/tools/binary-editor/lib/storage/settings";
 import { downloadDocument, downloadSelection } from "@/tools/binary-editor/lib/export/download";
 import { newId } from "@/core/lib/id";
+import { errorMessage } from "@/core/lib/errors";
 
 /** The slice of document storage the editor writes through. */
 export type EditorDocumentStorage = Pick<typeof indexedDBDocumentStorage, "saveDocument">;
@@ -48,6 +49,12 @@ export interface UseBinaryEditorOptions {
   onPersist?: (doc: BinaryDocument) => void;
   /** Called with the reason when Copy, Cut or Paste could not use the clipboard */
   onClipboardError?: (message: string) => void;
+  /**
+   * Called when the save made on leaving the editor failed, with the document
+   * and the reason. The editor is gone by then: whoever shows this has to
+   * outlive the page.
+   */
+  onExitSaveError?: (doc: BinaryDocument, reason: string) => void;
   /** Where documents are saved (defaults to the shared IndexedDB); inject a stub in tests */
   documentStorage?: EditorDocumentStorage;
   /** Where display settings and recent files live (defaults to localStorage) */
@@ -218,6 +225,7 @@ export function useBinaryEditor({
   onSave,
   onPersist,
   onClipboardError,
+  onExitSaveError,
   documentStorage = indexedDBDocumentStorage,
   settingsStorage = defaultSettingsStorage,
 }: UseBinaryEditorOptions = {}): UseBinaryEditorResult {
@@ -339,14 +347,14 @@ export function useBinaryEditor({
   const savedRef = useRef<BinaryDocument | null>(null);
 
   // What the editor holds now, for code that finishes later than it started.
-  const latestRef = useRef({ document, data, isDirty, documentStorage });
+  const latestRef = useRef({ document, data, isDirty, documentStorage, onExitSaveError });
   // Read when a write lands, so `persisted` keeps one identity whatever the caller passes.
   const onPersistRef = useRef(onPersist);
   useEffect(() => {
     onPersistRef.current = onPersist;
   });
   useEffect(() => {
-    latestRef.current = { document, data, isDirty, documentStorage };
+    latestRef.current = { document, data, isDirty, documentStorage, onExitSaveError };
   });
 
   /**
@@ -418,8 +426,11 @@ export function useBinaryEditor({
     const flush = () => {
       const latest = latestRef.current;
       if (latest.document && latest.isDirty) {
-        latest.documentStorage.saveDocument({ ...latest.document, data: latest.data }).catch((error) => {
+        const leaving = latest.document;
+        latest.documentStorage.saveDocument({ ...leaving, data: latest.data }).catch((error) => {
           console.error("Auto-save on exit failed:", error);
+          // The leave dialog said these changes are kept. They were not.
+          latest.onExitSaveError?.(leaving, errorMessage(error, "The document could not be written."));
         });
       }
     };

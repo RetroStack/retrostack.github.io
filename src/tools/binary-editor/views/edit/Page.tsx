@@ -124,6 +124,8 @@ export function Page() {
       showToast(`Saved ${doc.name}`, "success");
     },
     onClipboardError: (message) => showToast(message, "error"),
+    // Shown on whichever page comes next: the toasts outlive this one.
+    onExitSaveError: (doc, reason) => showToast(`Your last changes to "${doc.name}" were not saved: ${reason}`, "error"),
     // The URL names the stored document the editor holds. A handed-over file, a new
     // document or a file opened here has no URL of its own until it is stored; without
     // one, a reload after saving found an empty editor, or the document opened before.

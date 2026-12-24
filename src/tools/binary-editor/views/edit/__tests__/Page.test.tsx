@@ -952,3 +952,29 @@ describe("save as", () => {
     expect(mockShowToast).not.toHaveBeenCalledWith("No document to save", "error");
   }, PAGE_RENDER_TIMEOUT_MS);
 });
+
+/*
+ * Leaving the editor writes what the auto-save had not yet written, and the
+ * leave dialog says the changes are kept. When that write failed, only the
+ * console was told.
+ */
+describe("leaving the editor when the save on leaving fails", () => {
+  it("says which document's changes were not saved, and why", async () => {
+    const quiet = jest.spyOn(console, "error").mockImplementation(() => {});
+    seedPendingFile(ramp(64), "fixture.bin");
+    const { unmount } = render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+    fireEvent.click(hexCell(0) as HTMLElement);
+    await screen.findByText("Selected:");
+    await act(async () => {
+      fireEvent.keyDown(window, { code: "KeyV", ctrlKey: true });
+    });
+    await waitFor(() => expect(hexCell(0)?.textContent).toBe("FF"));
+    mockDocumentStorage.saveDocument.mockRejectedValue(new Error("The storage is full."));
+
+    unmount();
+
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(expect.stringMatching(/^Your last changes to "fixture(\.bin)?" were not saved: The storage is full\.$/), "error"));
+    quiet.mockRestore();
+  }, PAGE_RENDER_TIMEOUT_MS);
+});

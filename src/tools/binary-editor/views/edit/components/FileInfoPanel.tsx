@@ -162,6 +162,11 @@ export function FileInfoPanel({
                 <div className="text-xs text-gray-400 uppercase tracking-wider mb-2">Checksums</div>
                 {checksum.isCalculating ? (
                   <div className="text-xs text-gray-400 animate-pulse">Calculating...</div>
+                ) : checksum.error ? (
+                  // Not four rows of "-", which is what a document not yet hashed shows.
+                  <p role="alert" className="text-xs text-status-error">
+                    Checksums could not be calculated: {checksum.error}
+                  </p>
                 ) : (
                   <div className="space-y-1">
                     <InfoRow label="CRC32" value={checksum.crc32} mono copyable />
