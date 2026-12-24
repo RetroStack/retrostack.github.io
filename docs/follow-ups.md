@@ -324,7 +324,10 @@ deliberately deferred. Re-verified after the sweep:
   FlexLayout/SVG surfaces.
 - **Storage.** The IDE keeps IndexedDB `retro-asm-ide` and `retro-asm-ide:*`
   localStorage keys instead of `createStorageKey("ide", …)` and
-  `SHARED_DB_CONFIG`. No `ToolConfig`/`ToolPageWrapper`. (The read-once
+  `SHARED_DB_CONFIG`. The names are spelled in one place now,
+  `src/tools/ide/lib/storage/keys.ts`, with their values unchanged; moving
+  them onto the convention still needs a migration that reads the old names
+  once. No `ToolConfig`/`ToolPageWrapper`. (The read-once
   migration shim for an unprefixed `display-settings` key is gone; the
   display store now carries a plain zustand version guard.)
 - **Lint warnings.** `npm run lint` reports 0 errors and 142 warnings (down

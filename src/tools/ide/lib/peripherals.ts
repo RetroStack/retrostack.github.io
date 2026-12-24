@@ -11,13 +11,12 @@
 
 import { peripheralRegistry } from "@/tools/ide/lib/core/peripheral-registry";
 import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
-import { storageFailure } from "@/core/lib/storage/storageErrors";
 import { isRecord } from "@/core/lib/guards";
-import { readJson } from "@/tools/ide/lib/persistence";
+import { readJson, writeJson } from "@/tools/ide/lib/persistence";
+import { IDE_STORAGE_KEY_PERIPHERALS } from "@/tools/ide/lib/storage/keys";
 import type { WorkerCommand } from "@/tools/ide/lib/core/emulator/worker/protocol";
 import { useLayoutStore } from "@/tools/ide/store/layout-store";
 
-const PERIPHERAL_STORAGE_KEY = "retro-asm-ide:peripherals";
 
 type Send = (cmd: WorkerCommand) => void;
 
@@ -33,7 +32,7 @@ function isPeripheralMap(v: unknown): v is PeripheralMap {
 
 /** A corrupt record reads as empty and is replaced wholesale by the next save. */
 function readPeripheralMap(): PeripheralMap {
-  return readJson(PERIPHERAL_STORAGE_KEY, isPeripheralMap) ?? {};
+  return readJson(IDE_STORAGE_KEY_PERIPHERALS, isPeripheralMap) ?? {};
 }
 
 export function getEnabledPeripherals(machineId: string): Set<string> {
@@ -43,11 +42,8 @@ export function getEnabledPeripherals(machineId: string): Set<string> {
 export function saveEnabledPeripherals(machineId: string, enabled: Set<string>): void {
   const map = readPeripheralMap();
   map[machineId] = [...enabled];
-  try {
-    localStorage.setItem(PERIPHERAL_STORAGE_KEY, JSON.stringify(map));
-  } catch (e) {
-    reportStorageFailure(storageFailure(e), "your peripheral selection");
-  }
+  const saved = writeJson(IDE_STORAGE_KEY_PERIPHERALS, map);
+  if (!saved.ok) reportStorageFailure(saved, "your peripheral selection");
 }
 
 /**

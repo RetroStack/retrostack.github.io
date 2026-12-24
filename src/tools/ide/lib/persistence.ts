@@ -13,12 +13,27 @@ import { downloadBytes, downloadText } from "@/core/lib/downloadFile";
 import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
 import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
 import { readStoredList, type StoredList } from "@/core/lib/storage/storedJson";
-
-const STORAGE_PREFIX = "retro-asm-ide:";
+import {
+  IDE_DB_NAME,
+  IDE_STORAGE_KEY_SETTINGS,
+  IDE_STORAGE_PREFIX_SAVED,
+  ideBasicSourceKey,
+  ideSourceKey,
+} from "@/tools/ide/lib/storage/keys";
 
 function write(key: string, value: string): StorageResult {
   try {
     localStorage.setItem(key, value);
+    return STORAGE_OK;
+  } catch (e) {
+    return storageFailure(e);
+  }
+}
+
+/** Store a value as JSON. A value that cannot be written, or cannot be serialised, is a failure, not a throw. */
+export function writeJson(key: string, value: unknown): StorageResult {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
     return STORAGE_OK;
   } catch (e) {
     return storageFailure(e);
@@ -65,22 +80,22 @@ export function readJsonList<T>(
 
 /** Save source code to localStorage */
 export function saveSource(machineId: string, source: string): StorageResult {
-  return write(`${STORAGE_PREFIX}source:${machineId}`, source);
+  return write(ideSourceKey(machineId), source);
 }
 
 /** Load source code from localStorage */
 export function loadSource(machineId: string): string | null {
-  return read(`${STORAGE_PREFIX}source:${machineId}`);
+  return read(ideSourceKey(machineId));
 }
 
 /** Save BASIC source code to localStorage */
 export function saveBasicSource(machineId: string, source: string): StorageResult {
-  return write(`${STORAGE_PREFIX}basic-source:${machineId}`, source);
+  return write(ideBasicSourceKey(machineId), source);
 }
 
 /** Load BASIC source code from localStorage */
 export function loadBasicSource(machineId: string): string | null {
-  return read(`${STORAGE_PREFIX}basic-source:${machineId}`);
+  return read(ideBasicSourceKey(machineId));
 }
 
 export interface StoredSettings {
@@ -101,12 +116,12 @@ function isStoredSettings(v: unknown): v is StoredSettings {
 
 /** Save last used settings */
 export function saveSettings(settings: StoredSettings): StorageResult {
-  return write(`${STORAGE_PREFIX}settings`, JSON.stringify(settings));
+  return write(IDE_STORAGE_KEY_SETTINGS, JSON.stringify(settings));
 }
 
 /** Load last used settings */
 export function loadSettings(): StoredSettings | null {
-  return readJson(`${STORAGE_PREFIX}settings`, isStoredSettings);
+  return readJson(IDE_STORAGE_KEY_SETTINGS, isStoredSettings);
 }
 
 /** Export assembled binary as a downloadable file */
@@ -121,7 +136,7 @@ export function downloadSource(source: string, filename: string): void {
 
 // --- Named source CRUD ---
 
-const SAVED_PREFIX = `${STORAGE_PREFIX}saved:`;
+const SAVED_PREFIX = IDE_STORAGE_PREFIX_SAVED;
 
 export interface NamedSource {
   source: string;
@@ -181,7 +196,7 @@ export function deleteSavedSource(name: string): StorageResult {
 
 // --- IndexedDB for ROM storage ---
 
-const DB_NAME = "retro-asm-ide";
+const DB_NAME = IDE_DB_NAME;
 const DB_VERSION = 1;
 const ROM_STORE = "roms";
 

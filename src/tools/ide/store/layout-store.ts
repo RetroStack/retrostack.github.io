@@ -2,9 +2,9 @@ import { create } from "zustand";
 import { Model, Actions, DockLocation, TabSetNode } from "flexlayout-react";
 import type { IJsonModel } from "flexlayout-react";
 import { reportDiscarded, reportStorageFailure } from "@/tools/ide/lib/storage-report";
-import { storageFailure } from "@/core/lib/storage/storageErrors";
 import { isRecord } from "@/core/lib/guards";
-import { readJson, readJsonList } from "@/tools/ide/lib/persistence";
+import { readJson, readJsonList, writeJson } from "@/tools/ide/lib/persistence";
+import { IDE_LAYOUT_KEY_PATTERN, IDE_STORAGE_KEY_LAYOUT_CONFIGS, ideLayoutStashKey } from "@/tools/ide/lib/storage/keys";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import { panelLabel } from "@/tools/ide/components/emulator/panel-registry";
 import {
@@ -16,7 +16,7 @@ import {
   PANEL_LABELS,
 } from "@/tools/ide/lib/default-layout";
 
-const CONFIGS_STORAGE_KEY = "retro-asm-ide:layout-configs";
+const CONFIGS_STORAGE_KEY = IDE_STORAGE_KEY_LAYOUT_CONFIGS;
 
 /**
  * Where each hidden panel group came from.
@@ -24,7 +24,7 @@ const CONFIGS_STORAGE_KEY = "retro-asm-ide:layout-configs";
  * Versioned with the layout itself: it names panels and tabsets, so a record
  * written by another build describes a layout this one does not have.
  */
-const STASH_STORAGE_KEY = `retro-asm-ide:layout-stash:v${LAYOUT_VERSION}`;
+const STASH_STORAGE_KEY = ideLayoutStashKey(LAYOUT_VERSION);
 
 /** One panel, remembered well enough to put it back roughly where it was. */
 interface StashedPanel {
@@ -100,11 +100,8 @@ function loadStash(): PanelStash {
 }
 
 function persistStash(stash: PanelStash) {
-  try {
-    localStorage.setItem(STASH_STORAGE_KEY, JSON.stringify(stash));
-  } catch (e) {
-    reportStorageFailure(storageFailure(e), "your panel layout");
-  }
+  const saved = writeJson(STASH_STORAGE_KEY, stash);
+  if (!saved.ok) reportStorageFailure(saved, "your panel layout");
 }
 
 interface SavedConfig {
@@ -148,20 +145,14 @@ function loadConfigsFromStorage(): ConfigsStorage {
 }
 
 function persistConfigs(data: ConfigsStorage) {
-  try {
-    localStorage.setItem(CONFIGS_STORAGE_KEY, JSON.stringify(data));
-  } catch (e) {
-    reportStorageFailure(storageFailure(e), "your saved layouts");
-  }
+  const saved = writeJson(CONFIGS_STORAGE_KEY, data);
+  if (!saved.ok) reportStorageFailure(saved, "your saved layouts");
 }
 
 /** The key carries LAYOUT_VERSION, so a layout is only ever read by the version that wrote it. */
 function writeLayout(model: Model) {
-  try {
-    localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(model.toJson()));
-  } catch (e) {
-    reportStorageFailure(storageFailure(e), "your panel layout");
-  }
+  const saved = writeJson(LAYOUT_STORAGE_KEY, model.toJson());
+  if (!saved.ok) reportStorageFailure(saved, "your panel layout");
 }
 
 /**
@@ -182,7 +173,7 @@ function createModel(): Model {
 function removeOtherLayoutVersions(): void {
   try {
     const stale = Object.keys(localStorage).filter(
-      (k) => k !== LAYOUT_STORAGE_KEY && /^retro-asm-ide:layout(-version|:v\d+)?$/.test(k),
+      (k) => k !== LAYOUT_STORAGE_KEY && IDE_LAYOUT_KEY_PATTERN.test(k),
     );
     for (const k of stale) localStorage.removeItem(k);
   } catch {

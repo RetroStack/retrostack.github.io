@@ -3228,6 +3228,10 @@ Landed early, as the part needed before Phase 2:
 - The KiCad file model's three type modules are camelCase like every
   other utility file: `kicadTypes.ts`, `boardTypes.ts`,
   `schematicTypes.ts`.
+- The IDE's storage names are spelled in one module,
+  `ide/lib/storage/keys.ts`, with every value as it was: nine keys had
+  been written out as literals across six files. Its five guarded
+  `localStorage` writes go through one `writeJson`.
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.

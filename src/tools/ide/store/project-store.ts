@@ -1,12 +1,12 @@
 import { create } from "zustand";
 
 import { reportDiscarded, reportStorageFailure } from "@/tools/ide/lib/storage-report";
-import { STORAGE_OK, storageFailure, type StorageResult } from "@/core/lib/storage/storageErrors";
+import type { StorageResult } from "@/core/lib/storage/storageErrors";
 import { isRecord } from "@/core/lib/guards";
-import { readJsonList } from "@/tools/ide/lib/persistence";
+import { readJsonList, writeJson } from "@/tools/ide/lib/persistence";
+import { IDE_STORAGE_KEY_PROJECTS } from "@/tools/ide/lib/storage/keys";
 import { newId } from "@/core/lib/id";
 
-const PROJECT_STORAGE_KEY = "retro-asm-ide:projects";
 
 export interface ProjectFile {
   name: string;
@@ -79,18 +79,13 @@ export function isProject(v: unknown): v is Project {
  * all of them "no projects", and the next save wrote that over the lot.
  */
 function loadProjects(): Project[] {
-  const stored = readJsonList(PROJECT_STORAGE_KEY, isProject);
+  const stored = readJsonList(IDE_STORAGE_KEY_PROJECTS, isProject);
   reportDiscarded(stored, "saved project", "saved projects");
   return stored.items;
 }
 
 function writeProjects(projects: Project[]): StorageResult {
-  try {
-    localStorage.setItem(PROJECT_STORAGE_KEY, JSON.stringify(projects));
-    return STORAGE_OK;
-  } catch (e) {
-    return storageFailure(e);
-  }
+  return writeJson(IDE_STORAGE_KEY_PROJECTS, projects);
 }
 
 function saveProjects(projects: Project[]) {

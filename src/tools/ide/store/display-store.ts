@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
+import { IDE_STORAGE_KEY_DISPLAY_SETTINGS } from "@/tools/ide/lib/storage/keys";
 
 export type PhosphorType = "green" | "amber" | "white";
 
@@ -32,7 +33,7 @@ interface DisplayState {
 
 /** Every other key in the app carries this prefix; this one did not, so it collided with
  *  any other app served from the same origin. */
-const DISPLAY_STORAGE_KEY = "retro-asm-ide:display-settings";
+const DISPLAY_STORAGE_KEY = IDE_STORAGE_KEY_DISPLAY_SETTINGS;
 export const useDisplayStore = create<DisplayState>()(
   persist(
     (set) => ({

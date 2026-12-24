@@ -1,8 +1,9 @@
 import { IJsonModel } from "flexlayout-react";
+import { ideLayoutKey } from "@/tools/ide/lib/storage/keys";
 
 export const LAYOUT_VERSION = 4;
 /** Carries the version, so builds on different layout versions read and write different keys. */
-export const LAYOUT_STORAGE_KEY = `retro-asm-ide:layout:v${LAYOUT_VERSION}`;
+export const LAYOUT_STORAGE_KEY = ideLayoutKey(LAYOUT_VERSION);
 
 export const PANELS = {
   EDITOR:           { id: "editor",           label: "Assembly",       debug: false },
