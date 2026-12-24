@@ -3292,6 +3292,10 @@ Landed early, as the part needed before Phase 2:
   split across two spellings of the registry's path: both are gone.
   The devices' own `ValidationResult` is `JsonConfigVerification`, so
   the runtime's no longer needs an alias.
+- Three of the largest modules are split along seams they already had.
+  The logic runtime's wiring checks are `lib/runtime-validation.ts`, a
+  function over a view of the graph that `LogicRuntime.validate()`
+  hands it.
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.

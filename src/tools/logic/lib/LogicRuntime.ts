@@ -45,6 +45,7 @@ import {
 import { getDeviceDefinition } from "@/tools/logic/lib/devices/index";
 import type { DeviceDefinition, DeviceLayout } from "@/tools/logic/lib/devices/device-definition";
 import { nextIdFrom } from "@/tools/logic/lib/id-generators";
+import { validateGraph } from "@/tools/logic/lib/runtime-validation";
 import {
   applySignalInversion,
   applySignalOpenCollector,
@@ -1928,252 +1929,19 @@ export class LogicRuntime {
    * Checks for connection errors and warnings
    */
   validate(): ValidationResult {
-    const errors: ValidationError[] = [];
-    const warnings: ValidationWarning[] = [];
-
-    // Track which pins have connections (as targets)
-    const connectedInputs = new Set<PinRef>();
-
-    // Check all connections for errors
-    for (const [fromPinRef, targets] of this.connections) {
-      const [fromDeviceId, fromPinName] = this.parsePinRef(fromPinRef);
-      const fromDevice = this.devices.get(fromDeviceId);
-      if (!fromDevice) continue;
-
-      const fromPinConfig = this.getDevicePinConfiguration(fromDevice);
-      const fromPinDef = fromPinConfig[fromPinName];
-      if (!fromPinDef) continue;
-
-      for (const to of targets) {
-        const toDevice = this.devices.get(to.deviceId);
-        if (!toDevice) continue;
-
-        const toPinConfig = this.getDevicePinConfiguration(toDevice);
-        const toPinDef = toPinConfig[to.pinName];
-        if (!toPinDef) continue;
-
-        const toPinRef = `${to.deviceId}-${to.pinName}` as PinRef;
-
-        // Track connected pins
-        if (toPinDef.direction === "input" || toPinDef.direction === "bidirectional") {
-          connectedInputs.add(toPinRef);
-        }
-
-        // Check: input -> output (wrong direction)
-        if (fromPinDef.direction === "input" && toPinDef.direction === "output") {
-          errors.push({
-            type: "error",
-            code: "WRONG_DIRECTION",
-            message: `Connection from input pin to output pin (should be output -> input)`,
-            deviceId: fromDeviceId,
-            pinName: fromPinName,
-            details: { from: { deviceId: fromDeviceId, pinName: fromPinName }, to },
-          });
-        }
-
-        // Check: output -> output (collision)
-        if (fromPinDef.direction === "output" && toPinDef.direction === "output") {
-          errors.push({
-            type: "error",
-            code: "OUTPUT_COLLISION",
-            message: `Output-to-output connection creates potential signal collision`,
-            deviceId: to.deviceId,
-            pinName: to.pinName,
-            details: { from: { deviceId: fromDeviceId, pinName: fromPinName }, to },
-          });
-        }
-
-        // Check: bus width mismatch
-        const fromWidth = getPinWidth(fromPinDef.width);
-        const toWidth = getPinWidth(toPinDef.width);
-        if (fromWidth !== toWidth) {
-          errors.push({
-            type: "error",
-            code: "BUS_WIDTH_MISMATCH",
-            message: `Bus width mismatch: source has width ${fromWidth}, target has width ${toWidth}`,
-            deviceId: to.deviceId,
-            pinName: to.pinName,
-            details: { from: { deviceId: fromDeviceId, pinName: fromPinName }, to },
-          });
-        } else if (Array.isArray(fromPinDef.width) && Array.isArray(toPinDef.width)) {
-          // A bus carries its lines by name, and two pins that do not name
-          // the same lines are matched by position (busLinesAs). That is a
-          // guess at what was meant, so it is said. The order of the names
-          // does not matter where they are the same names.
-          const carried = fromPinDef.width;
-          const read = toPinDef.width;
-          if (carried.some((name) => !read.includes(name)) || read.some((name) => !carried.includes(name))) {
-            warnings.push({
-              type: "warning",
-              code: "BUS_SIGNAL_MISMATCH",
-              message: `Bus signal names differ: the source carries ${carried.join(", ")} and the target reads ${read.join(", ")}. The lines are matched by position, the first to the first`,
-              deviceId: to.deviceId,
-              pinName: to.pinName,
-            });
-          }
-        }
-      }
-    }
-
-    // Check fanout limits for output pins. Iterating devices rather than
-    // connections keeps the traversal off every part that declares no limit.
-    for (const [deviceId, device] of this.devices) {
-      const limit = device.definition.fanout;
-      if (!limit || limit <= 0) continue; // 0 or absent means unlimited
-
-      for (const [pinName, pinDef] of Object.entries(this.getDevicePinConfiguration(device))) {
-        if (pinDef.direction !== "output" && pinDef.direction !== "bidirectional") continue;
-
-        const loads = this.countPinLoads({ deviceId, pinName });
-        if (loads > limit) {
-          warnings.push({
-            type: "warning",
-            code: "FANOUT_EXCEEDED",
-            message: `Output "${pinName}" drives ${loads} loads, exceeding the limit of ${limit}`,
-            deviceId,
-            pinName,
-          });
-        }
-      }
-    }
-
-    // Check for unconnected pins (warnings)
-    for (const [deviceId, device] of this.devices) {
-      const pinConfiguration = this.getDevicePinConfiguration(device);
-      for (const [pinName, pinDef] of Object.entries(pinConfiguration)) {
-        const pinRef = `${deviceId}-${pinName}` as PinRef;
-
-        // Skip terminated pins - they are intentionally unconnected
-        const pinOpts = device.context.pinConfig.get(pinName) ?? {};
-        if (pinOpts.terminated) continue;
-
-        if (pinDef.direction === "input") {
-          if (!connectedInputs.has(pinRef) && !this.reverseConnections.has(pinRef)) {
-            warnings.push({
-              type: "warning",
-              code: "UNCONNECTED_INPUT",
-              message: `Input pin "${pinName}" is not connected`,
-              deviceId,
-              pinName,
-            });
-          }
-        } else if (pinDef.direction === "output") {
-          // Check if output has any connections going out
-          const hasOutgoing = this.connections.has(pinRef);
-          if (!hasOutgoing) {
-            warnings.push({
-              type: "warning",
-              code: "UNCONNECTED_OUTPUT",
-              message: `Output pin "${pinName}" is not connected`,
-              deviceId,
-              pinName,
-            });
-          }
-        }
-        // Note: bidirectional pins are not checked for unconnected warnings
-      }
-    }
-
-    // Check: several push-pull outputs driving one pin. Open-collector outputs
-    // wired together are the wired-AND idiom and are not reported.
-    // The labels of one name are one pin for this: their drivers are counted
-    // together, and reported once, at the first of them.
-    const countedNets = new Set<string>();
-    for (const targetPinRef of this.reverseConnections.keys()) {
-      const [deviceId, pinName] = this.parsePinRef(targetPinRef);
-      const netPins = this.netPinsOf({ deviceId, pinName });
-      const first = netPins[0];
-      const netRef = this.makePinRef(first.deviceId, first.pinName);
-      if (countedNets.has(netRef)) continue;
-      countedNets.add(netRef);
-
-      const strong = netPins
-        .flatMap((netPin) => this.reverseConnections.get(this.makePinRef(netPin.deviceId, netPin.pinName)) ?? [])
-        .filter((source) => {
-          const role = this.devices.get(source.deviceId)?.definition.role;
-          return role?.kind !== "weak-driver" && role?.kind !== "net-label";
-        });
-      if (strong.length < 2) continue;
-      // Open collector by the user's option on the pin, or by construction:
-      // a 74LS05's outputs are, and the wired-AND the part exists for was
-      // reported as a clash.
-      const allOpenCollector = strong.every((source) => {
-        const device = this.devices.get(source.deviceId);
-        if (!device) return false;
-        if (device.context.pinConfig.get(source.pinName)?.openCollector === true) return true;
-        const pinDef = this.getDevicePinConfiguration(device)[source.pinName];
-        return pinDef !== undefined && pinDef.direction !== "input" && pinDef.openCollector === true;
-      });
-      if (allOpenCollector) continue;
-      const firstDevice = this.devices.get(first.deviceId);
-      const netName = netPins.length > 1 && firstDevice ? this.netLabelName(firstDevice) : undefined;
-      warnings.push({
-        type: "warning",
-        code: "MULTIPLE_DRIVERS",
-        message: netName
-          ? `Reference point "${netName}" is driven by ${strong.length} outputs; it reads Invalid whenever they disagree`
-          : `Pin "${first.pinName}" is driven by ${strong.length} outputs; it reads Invalid whenever they disagree`,
-        deviceId: first.deviceId,
-        pinName: first.pinName,
-      });
-    }
-
-    // Check reference point groups for validation issues
-    for (const [refName, group] of this.referencePointGroups) {
-      const groupArray = Array.from(group);
-
-      // Check for orphan reference points (single reference point with no matching pair)
-      if (groupArray.length === 1) {
-        const deviceId = groupArray[0];
-        const member = this.devices.get(deviceId);
-        warnings.push({
-          type: "warning",
-          code: "ORPHAN_REFERENCE_POINT",
-          message: `Reference point "${refName}" has no matching pair`,
-          deviceId,
-          pinName: member ? this.netLabelPin(member) : undefined,
-        });
-      }
-
-      // Check for bus width mismatches within the same reference point group
-      if (groupArray.length > 1) {
-        const busWidths = new Map<DeviceId, number>();
-        for (const deviceId of groupArray) {
-          const device = this.devices.get(deviceId);
-          if (device) {
-            const busWidth = (device.context.config.get("busWidth") as number) ?? 1;
-            busWidths.set(deviceId, busWidth);
-          }
-        }
-
-        // Check if all widths are the same
-        const widthValues = Array.from(busWidths.values());
-        const firstWidth = widthValues[0];
-        const hasMismatch = widthValues.some((w) => w !== firstWidth);
-
-        if (hasMismatch) {
-          // Report error for each device with mismatched width
-          for (const [deviceId, width] of busWidths) {
-            if (width !== firstWidth) {
-              const member = this.devices.get(deviceId);
-              errors.push({
-                type: "error",
-                code: "REFERENCE_POINT_WIDTH_MISMATCH",
-                message: `Reference point "${refName}" has mismatched bus widths (found ${width}, expected ${firstWidth})`,
-                deviceId,
-                pinName: member ? this.netLabelPin(member) : undefined,
-              });
-            }
-          }
-        }
-      }
-    }
-
-    return {
-      valid: errors.length === 0,
-      errors,
-      warnings,
-    };
+    return validateGraph({
+      devices: this.devices,
+      connections: this.connections,
+      reverseConnections: this.reverseConnections,
+      referencePointGroups: this.referencePointGroups,
+      pinConfigurationOf: (device) => this.getDevicePinConfiguration(device),
+      countPinLoads: (source) => this.countPinLoads(source),
+      netPinsOf: (target) => this.netPinsOf(target),
+      netLabelPin: (device) => this.netLabelPin(device),
+      netLabelName: (device) => this.netLabelName(device),
+      makePinRef: (deviceId, pinName) => this.makePinRef(deviceId, pinName),
+      parsePinRef: (pinRef) => this.parsePinRef(pinRef),
+    });
   }
 
   // === Serialization ===
