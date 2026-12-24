@@ -2873,3 +2873,7 @@ Landed early, as the part needed before Phase 2:
   persistence, the logic simulator's schematic parser, the chiptune
   validator and the KiCad project document, under three names. They
   use one `isRecord` from `src/core/lib/guards.ts`.
+- Logic Simulator: a device test that says what the device's state
+  should be passed when the state held a key the expectation did not
+  name. The test runner compared the two with a deep equality of its
+  own; it uses the core one, which sees the extra key.

@@ -88,3 +88,57 @@ describe("a device that faults under test", () => {
     expect(runDeviceTests("BUFFER").passed).toBe(true);
   });
 });
+
+/*
+ * A sequence step may say what the device's state should be. The runner
+ * compared the two with a deep equality of its own, which counted keys and
+ * then looked each expected key up in the actual value: a key the state had
+ * and the expectation did not went unseen whenever the expectation named
+ * another one as undefined. It uses the core comparison now.
+ */
+describe("a step's expected state", () => {
+  /** One step on a device whose state `probe` holds `actual`, expecting `expected` there. */
+  const check = (actual: unknown, expected: unknown) =>
+    withDefinition(
+      "SHEET_OUTPUT",
+      {
+        compute: () => [{ ticks: 0, output: {}, state: { probe: actual } }],
+        testCases: { sequences: [{ description: "probe", steps: [{ tick: 0, inputs: { IN: true }, expectedState: { probe: expected } }] }] },
+      },
+      () => runDeviceTests("SHEET_OUTPUT"),
+    );
+  const mismatch = (result: ReturnType<typeof check>) => result.sequenceResults[0]!.steps[0]!.error;
+
+  it.each([
+    ["a boolean", true, true],
+    ["null", null, null],
+    ["a number", 42, 42],
+    ["a nested object", { count: 3, bits: [true, false] }, { count: 3, bits: [true, false] }],
+  ])("passes when the state holds %s equal to what was expected", (_name, actual, expected) => {
+    expect(check(actual, expected).passed).toBe(true);
+  });
+
+  it("fails on a different value, and says which key, what was expected and what was there", () => {
+    const result = check(false, true);
+
+    expect(result.passed).toBe(false);
+    expect(mismatch(result)).toBe('State mismatch for "probe": expected true, got false');
+  });
+
+  it("fails on a difference deep inside", () => {
+    expect(check({ count: 3, bits: [true, false] }, { count: 3, bits: [true, true] }).passed).toBe(false);
+    expect(check({ bits: [true] }, { bits: [true, false] }).passed).toBe(false);
+  });
+
+  it("fails when the state has a key the expectation does not name", () => {
+    // Two keys each, and every expected key equal or undefined on both sides: this passed.
+    const result = check({ count: 1, stale: 2 }, { count: 1, fresh: undefined });
+
+    expect(result.passed).toBe(false);
+    expect(mismatch(result)).toContain('State mismatch for "probe"');
+  });
+
+  it("still passes the sheet output's own cases, which are the ones that check state", () => {
+    expect(runDeviceTests("SHEET_OUTPUT")).toMatchObject({ passed: true, failedTests: 0 });
+  });
+});

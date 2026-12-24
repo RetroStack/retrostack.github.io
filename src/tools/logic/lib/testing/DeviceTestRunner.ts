@@ -14,6 +14,7 @@ import type {
   DeviceTestCase,
   DeviceTestSequenceStep,
 } from "@/tools/logic/lib/types";
+import { deepEqual } from "@/core/lib/deepEqual";
 import { errorMessage } from "@/core/lib/errors";
 
 /**
@@ -447,29 +448,6 @@ function signalValuesEqual(a: SignalValue, b: SignalValue): boolean {
     if (keysA.length !== keysB.length) return false;
     for (const key of keysA) {
       if (a[key] !== b[key]) return false;
-    }
-    return true;
-  }
-
-  return false;
-}
-
-/**
- * Deep equality check for state values
- */
-function deepEqual(a: unknown, b: unknown): boolean {
-  if (a === b) return true;
-  if (a === null || b === null) return a === b;
-  if (typeof a !== typeof b) return false;
-
-  if (typeof a === "object" && typeof b === "object") {
-    const objA = a as Record<string, unknown>;
-    const objB = b as Record<string, unknown>;
-    const keysA = Object.keys(objA);
-    const keysB = Object.keys(objB);
-    if (keysA.length !== keysB.length) return false;
-    for (const key of keysA) {
-      if (!deepEqual(objA[key], objB[key])) return false;
     }
     return true;
   }
