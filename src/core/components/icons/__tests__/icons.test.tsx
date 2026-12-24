@@ -23,7 +23,6 @@ import * as OnboardingIcons from "../OnboardingIcons";
 import * as StatusIcons from "../StatusIcons";
 import * as TechIcons from "../TechIcons";
 import * as TransformIcons from "../TransformIcons";
-import * as UIIcons from "../UIIcons";
 import * as ViewIcons from "../ViewIcons";
 import { DEFAULT_ICON_CLASS, ICON_SIZE_CLASSES, getIconClass } from "../types";
 import type { IconProps } from "../types";
@@ -39,7 +38,6 @@ const MODULES: Record<string, Record<string, unknown>> = {
   StatusIcons,
   TechIcons,
   TransformIcons,
-  UIIcons,
   ViewIcons,
 };
 
@@ -122,8 +120,6 @@ describe("the icon names", () => {
   it("each belong to one module", () => {
     const owners = new Map<string, string[]>();
     for (const [moduleName, module] of Object.entries(MODULES)) {
-      // The barrel hands on what the other modules own.
-      if (moduleName === "UIIcons") continue;
       for (const [name] of iconsIn(module)) owners.set(name, [...(owners.get(name) ?? []), moduleName]);
     }
 

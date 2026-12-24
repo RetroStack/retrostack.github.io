@@ -10,61 +10,6 @@
 import { useState } from "react";
 import { NeonText } from "@/core/components/NeonText";
 
-// UI Icons
-import {
-  SearchIcon,
-  CloseIcon,
-  FilterIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  GridViewIcon,
-  ListViewIcon,
-  FirstPageIcon,
-  LastPageIcon,
-  ZoomInIcon,
-  ZoomOutIcon,
-  ZoomToFitIcon,
-  CheckboxIcon,
-  PlusIcon,
-  NoCharacterIcon,
-  CharacterRomGridIcon,
-  CharacterRomLinkIcon,
-  LinkIcon,
-  ClockIcon,
-  SpinnerIcon,
-  ArchiveIcon,
-  StarIcon,
-  ChipIcon,
-  UndoIcon,
-  RedoIcon,
-  ScissorsIcon,
-  ClipboardIcon,
-  GoToIcon,
-  BookmarkIcon,
-  CompareIcon,
-  GearIcon,
-  CameraIcon,
-  EditIcon,
-  ShieldCheckIcon,
-  HelpIcon,
-  InfoIcon,
-  ShareIcon,
-  ExternalLinkIcon,
-  ResetIcon,
-  MetadataIcon,
-  ResizeIcon,
-  ReorderIcon,
-  NotesIcon as UINotesIcon,
-  OverlayIcon,
-  SimilarIcon,
-  TextPreviewIcon,
-  SnapshotsIcon,
-  TrashDetailedIcon,
-  DuplicateDocIcon,
-} from "@/core/components/icons/UIIcons";
-
 // Status Icons
 import {
   CheckmarkIcon,
@@ -78,6 +23,14 @@ import {
   SettingsIcon,
   WarningIcon,
   CircleFilledIcon,
+  StarIcon,
+  BookmarkIcon,
+  SpinnerIcon,
+  ArchiveIcon,
+  ClockIcon,
+  ShieldCheckIcon,
+  HelpIcon,
+  InfoIcon,
 } from "@/core/components/icons/StatusIcons";
 
 // File Icons
@@ -126,6 +79,18 @@ import {
   InvertIcon,
   LightbulbIcon,
   DownloadIcon,
+  CloseIcon,
+  PlusIcon,
+  UndoIcon,
+  RedoIcon,
+  ScissorsIcon,
+  ClipboardIcon,
+  ResetIcon,
+  EditIcon,
+  ShareIcon,
+  CameraIcon,
+  TrashDetailedIcon,
+  DuplicateDocIcon,
 } from "@/core/components/icons/ActionIcons";
 
 
@@ -159,6 +124,7 @@ import * as MusicIcons from "@/core/components/icons/MusicIcons";
 import * as NavigationIcons from "@/core/components/icons/NavigationIcons";
 import * as TechIcons from "@/core/components/icons/TechIcons";
 import * as ViewIcons from "@/core/components/icons/ViewIcons";
+import { SearchIcon } from "@/core/components/icons/ViewIcons";
 
 function iconsOf(icons: Record<string, React.ComponentType<{ className?: string }>>) {
   return Object.entries(icons).map(([name, component]) => ({ name, component }));
@@ -166,64 +132,6 @@ function iconsOf(icons: Record<string, React.ComponentType<{ className?: string 
 
 // Define icon categories with their icons
 const iconCategories = [
-  {
-    name: "UI Icons",
-    description: "General user interface icons for navigation, search, and controls",
-    importPath: "UIIcons",
-    icons: [
-      { name: "SearchIcon", component: SearchIcon },
-      { name: "CloseIcon", component: CloseIcon },
-      { name: "FilterIcon", component: FilterIcon },
-      { name: "ChevronDownIcon", component: ChevronDownIcon },
-      { name: "ChevronUpIcon", component: ChevronUpIcon },
-      { name: "ChevronLeftIcon", component: ChevronLeftIcon },
-      { name: "ChevronRightIcon", component: ChevronRightIcon },
-      { name: "GridViewIcon", component: GridViewIcon },
-      { name: "ListViewIcon", component: ListViewIcon },
-      { name: "FirstPageIcon", component: FirstPageIcon },
-      { name: "LastPageIcon", component: LastPageIcon },
-      { name: "ZoomInIcon", component: ZoomInIcon },
-      { name: "ZoomOutIcon", component: ZoomOutIcon },
-      { name: "ZoomToFitIcon", component: ZoomToFitIcon },
-      { name: "CheckboxIcon", component: CheckboxIcon },
-      { name: "PlusIcon", component: PlusIcon },
-      { name: "NoCharacterIcon", component: NoCharacterIcon },
-      { name: "CharacterRomGridIcon", component: CharacterRomGridIcon },
-      { name: "CharacterRomLinkIcon", component: CharacterRomLinkIcon },
-      { name: "LinkIcon", component: LinkIcon },
-      { name: "ClockIcon", component: ClockIcon },
-      { name: "SpinnerIcon", component: SpinnerIcon },
-      { name: "ArchiveIcon", component: ArchiveIcon },
-      { name: "StarIcon", component: StarIcon },
-      { name: "ChipIcon", component: ChipIcon },
-      { name: "UndoIcon", component: UndoIcon },
-      { name: "RedoIcon", component: RedoIcon },
-      { name: "ScissorsIcon", component: ScissorsIcon },
-      { name: "ClipboardIcon", component: ClipboardIcon },
-      { name: "GoToIcon", component: GoToIcon },
-      { name: "BookmarkIcon", component: BookmarkIcon },
-      { name: "CompareIcon", component: CompareIcon },
-      { name: "GearIcon", component: GearIcon },
-      { name: "CameraIcon", component: CameraIcon },
-      { name: "EditIcon", component: EditIcon },
-      { name: "ShieldCheckIcon", component: ShieldCheckIcon },
-      { name: "HelpIcon", component: HelpIcon },
-      { name: "InfoIcon", component: InfoIcon },
-      { name: "ShareIcon", component: ShareIcon },
-      { name: "ExternalLinkIcon", component: ExternalLinkIcon },
-      { name: "ResetIcon", component: ResetIcon },
-      { name: "MetadataIcon", component: MetadataIcon },
-      { name: "ResizeIcon", component: ResizeIcon },
-      { name: "ReorderIcon", component: ReorderIcon },
-      { name: "NotesIcon (UI)", component: UINotesIcon },
-      { name: "OverlayIcon", component: OverlayIcon },
-      { name: "SimilarIcon", component: SimilarIcon },
-      { name: "TextPreviewIcon", component: TextPreviewIcon },
-      { name: "SnapshotsIcon", component: SnapshotsIcon },
-      { name: "TrashDetailedIcon", component: TrashDetailedIcon },
-      { name: "DuplicateDocIcon", component: DuplicateDocIcon },
-    ],
-  },
   {
     name: "Status Icons",
     description: "Icons for indicating states, feedback, and metadata",
@@ -240,6 +148,14 @@ const iconCategories = [
       { name: "SettingsIcon", component: SettingsIcon },
       { name: "WarningIcon", component: WarningIcon },
       { name: "CircleFilledIcon", component: CircleFilledIcon },
+      { name: "StarIcon", component: StarIcon },
+      { name: "BookmarkIcon", component: BookmarkIcon },
+      { name: "SpinnerIcon", component: SpinnerIcon },
+      { name: "ArchiveIcon", component: ArchiveIcon },
+      { name: "ClockIcon", component: ClockIcon },
+      { name: "ShieldCheckIcon", component: ShieldCheckIcon },
+      { name: "HelpIcon", component: HelpIcon },
+      { name: "InfoIcon", component: InfoIcon },
     ],
   },
   {
@@ -281,6 +197,18 @@ const iconCategories = [
       { name: "InvertIcon", component: InvertIcon },
       { name: "LightbulbIcon", component: LightbulbIcon },
       { name: "DownloadIcon", component: DownloadIcon },
+      { name: "CloseIcon", component: CloseIcon },
+      { name: "PlusIcon", component: PlusIcon },
+      { name: "UndoIcon", component: UndoIcon },
+      { name: "RedoIcon", component: RedoIcon },
+      { name: "ScissorsIcon", component: ScissorsIcon },
+      { name: "ClipboardIcon", component: ClipboardIcon },
+      { name: "ResetIcon", component: ResetIcon },
+      { name: "EditIcon", component: EditIcon },
+      { name: "ShareIcon", component: ShareIcon },
+      { name: "CameraIcon", component: CameraIcon },
+      { name: "TrashDetailedIcon", component: TrashDetailedIcon },
+      { name: "DuplicateDocIcon", component: DuplicateDocIcon },
     ],
   },
   {
@@ -535,7 +463,8 @@ export function Page() {
             <div>
               <p className="text-gray-400 mb-2">Import icons from their respective category files:</p>
               <pre className="bg-retro-dark p-3 rounded text-retro-cyan overflow-x-auto">
-                {`import { SearchIcon, CloseIcon } from "@/core/components/icons/UIIcons";
+                {`import { SearchIcon } from "@/core/components/icons/ViewIcons";
+import { CloseIcon } from "@/core/components/icons/ActionIcons";
 import { CheckmarkIcon, ErrorIcon } from "@/core/components/icons/StatusIcons";
 import { UploadIcon, TrashIcon } from "@/core/components/icons/FileIcons";
 import { PencilIcon, BrushIcon } from "@/core/components/icons/DrawingIcons";

@@ -3190,5 +3190,6 @@ Landed early, as the part needed before Phase 2:
   simulator's `apply-device-config-change.ts`, a plain function, is in
   `lib/`.
 - The `UIIcons` barrel, which re-exported 55 icons from six category
-  modules, is on its way out: importers name the module each icon
-  comes from.
+  modules, is gone: its 39 importers name the module each icon comes
+  from, and the icon showcase lists those icons under their own
+  modules.
