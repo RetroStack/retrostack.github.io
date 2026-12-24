@@ -12,7 +12,7 @@ import {
   StatusLeft,
   StatusRight,
 } from "@/tools/binary-editor/views/edit/components/EditorSlots";
-import { EmptyState } from "@/tools/binary-editor/views/edit/components/InlinePanels";
+import { EmptyState } from "@/tools/binary-editor/views/edit/components/EmptyState";
 import { FileInfoPanel } from "@/tools/binary-editor/views/edit/components/FileInfoPanel";
 import { DataInspectorPanel } from "@/tools/binary-editor/views/edit/components/DataInspectorPanel";
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";

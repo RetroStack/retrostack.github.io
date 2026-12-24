@@ -3140,3 +3140,7 @@ Landed early, as the part needed before Phase 2:
 - The character editor's `useEditorModals` was one line around core's
   `useModalManager`; the edit view calls the manager, as the binary
   editor does, and the wrapper is gone.
+- Two component files are named after what they export:
+  the character editor's `EditorFooter.tsx` is
+  `KeyboardShortcutsDisplay.tsx` and the binary editor's
+  `InlinePanels.tsx` is `EmptyState.tsx`.

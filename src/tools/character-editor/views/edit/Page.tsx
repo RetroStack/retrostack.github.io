@@ -29,7 +29,7 @@ import { EditorCanvas } from "@/tools/character-editor/views/edit/components/Edi
 import { EditorSidebar } from "@/tools/character-editor/views/edit/components/EditorSidebar";
 import { CharacterInfoSlot } from "@/tools/character-editor/views/edit/components/CharacterInfoSlot";
 import { EditorViewportControls } from "@/tools/character-editor/views/edit/components/EditorViewportControls";
-import { KeyboardShortcutsDisplay } from "@/tools/character-editor/views/edit/components/EditorFooter";
+import { KeyboardShortcutsDisplay } from "@/tools/character-editor/views/edit/components/KeyboardShortcutsDisplay";
 import { TransformToolbar } from "@/tools/character-editor/views/edit/components/TransformToolbar";
 import { CharacterDisplay } from "@/tools/character-editor/components/character/CharacterDisplay";
 import {

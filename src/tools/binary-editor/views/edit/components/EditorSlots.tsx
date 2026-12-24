@@ -6,8 +6,8 @@
  * binary editor supplies: the file-size readout and display-mode selector for
  * the header, and the two status-bar clusters.
  *
- * They come from `components/editor/EditorHeader.tsx` and `EditorFooter.tsx`,
- * which the shared chrome replaces. What is deliberately *not* carried over is
+ * They were the content of the tool's own header and footer components, which
+ * the shared chrome replaced. What is deliberately *not* carried over is
  * the surrounding structure - the header bar, the footer bar, the back button,
  * the unsaved-changes dialog - because that is exactly the duplication the
  * shared components exist to remove.

@@ -6,7 +6,7 @@
  * real panels beside this file, which are wired to `useChecksum` and
  * `useDataInspector`.
  *
- * @module tools/binary-editor/views/edit/components/InlinePanels
+ * @module tools/binary-editor/views/edit/components/EmptyState
  */
 "use client";
 

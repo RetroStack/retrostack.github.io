@@ -95,7 +95,6 @@ export interface EditorCanvasProps {
 
 /**
  * Main editing canvas for character pixels
- * Simplified version - header/footer moved to EditorHeader/EditorFooter
  */
 export function EditorCanvas({
   character,
