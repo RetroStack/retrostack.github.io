@@ -122,16 +122,21 @@ const workerGuard = ({ tool, files, mainThreadGroups, message }) => {
 };
 
 const IDE_WORKER_MSG =
-  "src/tools/ide/lib/core, lib/cpu and lib/types ship in the worker bundle — keep them React-free.";
+  "src/tools/ide/lib/core, lib/cpu and lib/types, with lib/hex.ts and lib/parse-num.ts which they import, " +
+  "ship in the worker bundle — keep them React-free.";
 
 const CHIPTUNE_AUDIO_MSG =
-  "src/tools/chiptune/lib/audio, lib/model and worker/ ship in the render worker — keep them React- and DOM-free. " +
+  "src/tools/chiptune/lib/audio, lib/model, lib/theory, lib/types.ts and worker/ ship in the render worker — keep them React- and DOM-free. " +
   "They must also stay deterministic: the same song has to render identically in playback and in export.";
 
 
 const SCHEMATICS_WORKER_MSG =
   "src/tools/schematics/lib/kicad, lib/annotations, lib/scope and worker/ run in the import worker and in the " +
-  "Node importer (scripts/schematics) — keep them React- and DOM-free.";
+  "Node importer (scripts/schematics), which also runs lib/render apart from its canvas renderer — keep them React- and DOM-free.";
+
+const CORE_WORKER_MSG =
+  "src/core/lib/audio and the core modules the tools' workers import (checksum, encoding/base64, errors, inflateCapped, " +
+  "types/metadata) ship in worker bundles — keep them React- and DOM-free.";
 
 const ASSISTANT_WORKER_MSG =
   "src/core/agent/assistant/worker/ and the modules it loads (lib/models, lib/pinnedModels, lib/protocol) run in the " +
@@ -362,7 +367,13 @@ const layering = [
   }),
   workerGuard({
     tool: "ide",
-    files: ["src/tools/ide/lib/core/**/*.ts", "src/tools/ide/lib/cpu/**/*.ts", "src/tools/ide/lib/types/**/*.ts"],
+    files: [
+      "src/tools/ide/lib/core/**/*.ts",
+      "src/tools/ide/lib/cpu/**/*.ts",
+      "src/tools/ide/lib/types/**/*.ts",
+      "src/tools/ide/lib/hex.ts",
+      "src/tools/ide/lib/parse-num.ts",
+    ],
     mainThreadGroups: ["@/tools/ide/components/*", "@/tools/ide/store/*", "@/app/*"],
     message: IDE_WORKER_MSG,
   }),
@@ -372,6 +383,7 @@ const layering = [
       "src/tools/chiptune/lib/audio/**/*.ts",
       "src/tools/chiptune/lib/model/**/*.ts",
       "src/tools/chiptune/lib/theory/**/*.ts",
+      "src/tools/chiptune/lib/types.ts",
       "src/tools/chiptune/worker/**/*.ts",
     ],
     mainThreadGroups: [
@@ -389,6 +401,7 @@ const layering = [
         "src/tools/schematics/lib/kicad/**/*.ts",
         "src/tools/schematics/lib/annotations/**/*.ts",
         "src/tools/schematics/lib/scope/**/*.ts",
+        "src/tools/schematics/lib/render/**/*.ts",
         "src/tools/schematics/lib/stableJson.ts",
         "src/tools/schematics/worker/**/*.ts",
       ],
@@ -400,8 +413,28 @@ const layering = [
       ],
       message: SCHEMATICS_WORKER_MSG,
     }),
-    // Suites may reach for the viewer to check what an import produces.
-    ignores: ["src/tools/schematics/**/__tests__/**"],
+    // Suites may reach for the viewer to check what an import produces. The
+    // canvas renderer is the one part of lib/render that draws to a canvas in
+    // the page; the rest builds display lists, which Node runs too.
+    ignores: ["src/tools/schematics/**/__tests__/**", "src/tools/schematics/lib/render/core/canvasRenderer.ts"],
+  },
+  {
+    // What the tools' workers reach in core. A guard on the worker's own
+    // folders stops at the tool's edge; a React or DOM import here would pass
+    // it and break the worker that loads this.
+    ...workerGuard({
+      files: [
+        "src/core/lib/audio/**/*.ts",
+        "src/core/lib/checksum.ts",
+        "src/core/lib/encoding/base64.ts",
+        "src/core/lib/errors.ts",
+        "src/core/lib/inflateCapped.ts",
+        "src/core/lib/types/metadata.ts",
+      ],
+      mainThreadGroups: ["@/core/components/**", "@/core/hooks/**", "@/core/editor/**", "@/core/library/**", "@/layout/**", "@/app/**"],
+      message: CORE_WORKER_MSG,
+    }),
+    ignores: ["src/core/**/__tests__/**"],
   },
   workerGuard({
     files: [

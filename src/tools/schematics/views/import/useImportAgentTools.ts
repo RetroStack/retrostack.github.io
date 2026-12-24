@@ -18,7 +18,7 @@ import { AgentToolError } from "@/core/agent/lib/registry";
 import { basenameOf } from "@/core/vfs/lib/path";
 import { kicadGoToBinding } from "@/tools/schematics/lib/agent/navigation";
 import { IMPORT_SPECS } from "@/tools/schematics/lib/agent/specs";
-import type { ProjectCandidate } from "@/tools/schematics/lib/import/readProjectFiles";
+import type { ProjectCandidate } from "@/tools/schematics/lib/kicad/bundle/projectCandidates";
 import { reportLines } from "@/tools/schematics/lib/import/reportSummary";
 import { importedProjectHref } from "@/tools/schematics/lib/library/projectItems";
 import { PROJECTS_FOLDER } from "@/tools/schematics/lib/storage/projectFiles";

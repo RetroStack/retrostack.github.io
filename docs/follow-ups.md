@@ -365,7 +365,9 @@ deliberately deferred. Re-verified after the sweep:
 - **Structure.** The five Z80 tools share one folder (`src/tools/ide`) because
   their module graph is one strongly connected component; splitting them into
   per-tool folders needs the emulation core promoted to `src/core/` first.
-  The ESLint worker guard is one hop deep (`lib/core` may import `lib/*`).
+  The ESLint worker guard names what the worker loads outside `lib/core`,
+  `lib/cpu` and `lib/types` (`lib/hex.ts`, `lib/parse-num.ts`, and four core
+  modules); a new import out of those folders has to be added to it by hand.
 - **Playwright** still runs only against `next dev` (item 5); the static export
   was verified by hand for the worker, Monaco and the schematic editor.
 - Dependabot (Z80 had it) was adopted in December 2026:

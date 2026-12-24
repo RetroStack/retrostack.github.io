@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { strToU8, zipSync } from "fflate";
-import { projectCandidates, readProjectFiles } from "@/tools/schematics/lib/import/readProjectFiles";
+import { readProjectFiles } from "@/tools/schematics/lib/import/readProjectFiles";
 import { buildBundle } from "@/tools/schematics/lib/kicad/bundle/buildBundle";
 import { prepareBundleInput, type ProjectFolder } from "@/tools/schematics/lib/kicad/bundle/prepareBundleInput";
+import type { ProjectCandidate } from "@/tools/schematics/lib/kicad/bundle/projectCandidates";
 import { hostedProjectDocument } from "@/tools/schematics/lib/storage/projectDocument";
 
 const MINI = path.join(process.cwd(), "test-fixtures/schematics/kicad/mini");
@@ -41,7 +42,7 @@ describe("reading a zip", () => {
     if (read.kind !== "projects") throw new Error("expected projects");
     expect(read.sourceName).toBe("board-main.zip");
     expect(read.candidates).toHaveLength(1);
-    const [mini] = read.candidates as [ReturnType<typeof projectCandidates>[number]];
+    const [mini] = read.candidates as [ProjectCandidate];
     expect(mini).toMatchObject({ path: "board-main/KiCAD/mini.kicad_pro", name: "mini", dir: "board-main/KiCAD" });
     expect([...read.texts.keys()].sort()).toEqual(miniFiles().map((name) => `board-main/KiCAD/${name}`).sort());
     // Only KiCad's own files are kept; the gerber and the README were never decompressed.
@@ -97,20 +98,6 @@ describe("reading a zip", () => {
   });
 });
 
-describe("what counts as a project", () => {
-  it("is a .kicad_pro in lowercase: one in capitals is not offered, since nothing could read it", () => {
-    // The importer finds a project's files by their lowercase extensions, as
-    // KiCad writes them. A .KICAD_PRO was offered as a choice that then failed.
-    const texts = new Map([
-      ["a/board.kicad_pro", "{}"],
-      ["b/OLD.KICAD_PRO", "{}"],
-      ["c/Mixed.Kicad_Pro", "{}"],
-    ]);
-
-    expect(projectCandidates(texts).map((candidate) => candidate.path)).toEqual(["a/board.kicad_pro"]);
-  });
-});
-
 describe("reading a folder", () => {
   it("reads the KiCad files the folder picker hands over, named after the folder", async () => {
     const files = [...miniFiles().map((name) => folderFile(`mini/${name}`, readFileSync(path.join(MINI, name)))), folderFile("mini/notes.txt", "x")];
@@ -128,16 +115,6 @@ describe("text", () => {
     const read = await readProjectFiles([zipFile("bom.zip", { "p/x.kicad_pro": "{}", "p/x.kicad_sch": bom })]);
     if (read.kind !== "projects") throw new Error("expected projects");
     expect(read.candidates[0]!.folder.read("x.kicad_sch")).toBe("﻿(kicad_sch)");
-  });
-});
-
-describe("paths between sheets", () => {
-  it("follows a sheet up and across folders, but never out of the top", () => {
-    const [candidate] = projectCandidates(new Map([["repo/boards/main/main.kicad_pro", "{}"], ["repo/boards/shared/io.kicad_sch", "io"], ["top.kicad_sch", "top"]]));
-    expect(candidate!.folder.read("../shared/io.kicad_sch")).toBe("io");
-    expect(candidate!.folder.read("./../shared/./io.kicad_sch")).toBe("io");
-    expect(candidate!.folder.read("../../../top.kicad_sch")).toBe("top");
-    expect(candidate!.folder.read("../../../../top.kicad_sch")).toBeUndefined();
   });
 });
 

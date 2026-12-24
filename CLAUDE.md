@@ -180,7 +180,8 @@ through `src/resources/catalog/lib/partKey.ts`, a mirror of the corpus's own
 
 1. **One file model, three runtimes.** `lib/kicad/**`, `lib/annotations/**`,
    `lib/scope/**`, `lib/stableJson.ts` and `worker/**` must stay React-, window-
-   and document-free (ESLint `error`). The Node importer, the import worker and
+   and document-free (ESLint `error`), and so must `lib/render/**` apart from
+   its canvas renderer. The Node importer, the import worker and
    the viewer all run them. `prepareBundleInput` plus `buildBundle` is the one
    path both importers take.
 2. **Bundles are generated, committed and byte-stable.**
@@ -219,7 +220,7 @@ These arrived as copies of standalone apps and keep their internal structure. No
 - **Machine ROMs are user-supplied**: `public/roms/` is gitignored; the IDE prompts for missing ROMs and its ROM-gated tests skip loudly when files are absent.
 - **Site layouts and tokens, like every other tool**: the imported views render `ToolLayout` or `PageLayout` and take their colours from the design tokens, so the site header, navigation and theme toggle work inside them. `force-dark` is gone. The logic simulator styles itself through inline `style` props rather than Tailwind, so there its colours are `var(--token)` references rather than utility classes.
 - **Colours that are not chrome stay literal**: the emulator screens and seven-segment display reproduce hardware palettes, the printer panel draws paper, `SIGNAL_COLORS` and `lib/devices/**` are schematic semantics, and `<input type="color">` fallbacks are document data. None of those move onto tokens.
-- **Worker bundle guard**: `src/tools/ide/lib/{core,cpu,types}` must not import React, components, stores or `@/app`, nor touch `window`/`document`/`localStorage` (ESLint `error`).
+- **Worker bundle guard**: `src/tools/ide/lib/{core,cpu,types}`, and `lib/hex.ts` and `lib/parse-num.ts` which they import, must not import React, components, stores or `@/app`, nor touch `window`/`document`/`localStorage` (ESLint `error`).
 - **Device allowlist**: `npm run test:devices:report` fails on drift between `src/tools/logic/lib/testing/known-failing-devices.ts` and the devices that actually fail; `npm run test:devices:allowlist` regenerates it.
 - Each tool has a README: `src/tools/ide/README.md`, `src/tools/logic/README.md` (and `lib/devices/README.md` for device authoring). `src/tools/chiptune/README.md` covers Chiptune Studio, which is not an imported tool.
 

@@ -1,4 +1,4 @@
-import { projectCandidates } from "@/tools/schematics/lib/import/readProjectFiles";
+import { projectCandidates } from "@/tools/schematics/lib/kicad/bundle/projectCandidates";
 import { buildBundle } from "@/tools/schematics/lib/kicad/bundle/buildBundle";
 import { prepareBundleInput } from "@/tools/schematics/lib/kicad/bundle/prepareBundleInput";
 import type { ImportJob, ImportResult } from "@/tools/schematics/worker/protocol";

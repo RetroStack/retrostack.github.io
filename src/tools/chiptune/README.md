@@ -92,9 +92,10 @@ export page names each one it must leave out and why.
 
 - **`triggerDownload` is the only download site.** `download-sites.test.ts` greps all of
   `src/` and fails the build if anything else sets `.download`.
-- **The worker's dependency tree is React-free.** `lib/audio`, `lib/model` and `worker/`
-  must not import components, stores or `@/app`, nor touch `window`/`document` (ESLint
-  `error`).
+- **The worker's dependency tree is React-free.** `lib/audio`, `lib/model`, `lib/theory`,
+  `lib/types.ts` and `worker/` must not import components, stores or `@/app`, nor touch
+  `window`/`document` (ESLint `error`). The same holds for what they load from core:
+  `core/lib/audio` and `core/lib/errors.ts`.
 - **Reducers carry a human label.** The history slider shows them, so "Moved clip to bar 9"
   reads as a history you can navigate.
 - **The playhead and the level meters are written into the DOM from `rAF`**, never React

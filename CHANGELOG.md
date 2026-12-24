@@ -3274,6 +3274,13 @@ Landed early, as the part needed before Phase 2:
   TRS-80 page's route no longer hold the lookup, the title fallback
   and the size line: `findHostedProject`, `hostedProjectSummaries`,
   `projectDisplayTitle` and `entryHasBoard` do.
+- The lint guards that keep React and the DOM out of worker bundles
+  cover what the workers actually load: the IDE's `lib/hex.ts` and
+  `lib/parse-num.ts`, Chiptune's `lib/types.ts`, the KiCad Viewer's
+  `lib/render` (bar its canvas renderer), and, by a new guard, the
+  core modules those workers import. The KiCad import worker no longer
+  pulls the page's file reader and its zip library in for one helper,
+  which is `lib/kicad/bundle/projectCandidates.ts` now.
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.
