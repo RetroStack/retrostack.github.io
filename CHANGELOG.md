@@ -3217,6 +3217,8 @@ Landed early, as the part needed before Phase 2:
   kept in a test folder: it is in `logic/lib/testing/`.
   The IDE's suites share thirteen harnesses and fakes and a setup
   module; those are in `ide/testing/` and out of the coverage count.
+  Its 127 root suites sit beside the emulator, CPU, converter and
+  store modules they test.
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.

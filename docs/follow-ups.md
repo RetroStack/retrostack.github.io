@@ -353,7 +353,7 @@ deliberately deferred. Re-verified after the sweep:
   HTTP cache by `public/sw.js`; the site's offline story does not cover the
   editors. The bundle (16 MB) also ships in `out/` on every deploy.
 - **ROM-dependent tests.** `research/Z80/rom_a_L2_v13.bin` backs
-  `src/tools/ide/__tests__/trs80-basic-tokens.test.ts` (a tokenizer regression
+  `src/tools/ide/lib/core/basic/__tests__/trs80-basic-tokens.test.ts` (a tokenizer regression
   guard Z80 committed on purpose) but `research/` is gitignored here, so the
   suite skips — loudly — on every fresh clone and in CI. Un-ignoring that one
   8 KB file is a copyright call.
