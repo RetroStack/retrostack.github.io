@@ -251,9 +251,10 @@ runAgentContracts({
         assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { matches: 1, offsets: [0x23] } }),
       },
       {
-        name: "refuses a pattern that is not hex",
+        name: "refuses a pattern that is not hex, and says what is wrong with it",
         input: { pattern: "XYZ" },
-        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
+        assert: (outcome) =>
+          expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input", message: '"XYZ" is not a valid hex pattern. Hex takes only the digits 0-9 and A-F.' } }),
       },
     ],
     binrom_set_search_view: [

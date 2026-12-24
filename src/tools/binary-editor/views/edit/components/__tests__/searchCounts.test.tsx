@@ -21,7 +21,7 @@ const many = (count: number, length = 2): SearchMatch[] => Array.from({ length: 
 const panel = (found: SearchResults) =>
   render(<SearchResultsPanel results={found} currentIndex={0} onNext={() => {}} onPrevious={() => {}} onGoToMatch={() => {}} onClose={() => {}} variant="sidebar" />);
 const modal = (found: SearchResults) =>
-  render(<SearchModal isOpen onClose={() => {}} query={found.query} onQueryChange={() => {}} onSearch={() => {}} results={found} isSearching={false} isValidPattern />);
+  render(<SearchModal isOpen onClose={() => {}} query={found.query} onQueryChange={() => {}} onSearch={() => {}} results={found} isSearching={false} isValidPattern patternProblem={null} />);
 
 describe("the search results panel's counts", () => {
   it("says 1 match, of 1 byte, and not 1 matches of 1 bytes", () => {
@@ -58,5 +58,27 @@ describe("the search dialog's count", () => {
     modal(results(many(4), true));
 
     expect(screen.getByText(/^Found/)).toHaveTextContent("Found 4+ matches");
+  });
+});
+
+describe("the search dialog, over a pattern it cannot search for", () => {
+  it("says what is wrong with it, where it said Invalid pattern format", () => {
+    const found = results([]);
+    render(
+      <SearchModal
+        isOpen
+        onClose={() => {}}
+        query={{ ...found.query, pattern: "FF0" }}
+        onQueryChange={() => {}}
+        onSearch={() => {}}
+        results={null}
+        isSearching={false}
+        isValidPattern={false}
+        patternProblem="Hex needs pairs of digits, such as FF 00 AB."
+      />,
+    );
+
+    expect(screen.getByText("Hex needs pairs of digits, such as FF 00 AB.")).toBeInTheDocument();
+    expect(screen.queryByText("Invalid pattern format")).toBeNull();
   });
 });

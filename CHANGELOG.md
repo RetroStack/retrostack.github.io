@@ -3436,6 +3436,18 @@ Landed early, as the part needed before Phase 2:
 - Fixed: the binary editor's overwrite chip promised Ctrl+Shift+V for
   Paste & Insert, a key the page does not bind. It names a key when
   one is bound.
+- The binary editor's Search dialog says what is wrong with a pattern
+  ("Hex needs pairs of digits, such as FF 00 AB.") where it said
+  "Invalid pattern format" of every one, and `binrom_search_bytes`
+  gives an agent the same reason.
+- Fixed: Go To Offset over an empty document showed its last offset as
+  "0x000000-1". The row is left out, and an offset typed there is
+  answered with "The document is empty." Typing and Go worded an
+  offset past the end differently; both say where the document ends.
+- Fixed: a song just over the register log's limit was refused as "20
+  minutes long, past the 20-minute limit". The lengths are given to
+  the second, the song's rounded up: "20:10 long, past the 20:00
+  limit".
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

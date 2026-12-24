@@ -34,6 +34,7 @@ import {
   formatOffsetDecimal,
   parseOffset,
   parseHexBytes,
+  offsetProblem,
 } from "@/tools/binary-editor/lib/utils/conversion";
 
 function makeRom(size: number): Uint8Array {
@@ -451,5 +452,31 @@ describe("Offset Formatting", () => {
       expect(parseOffset("FFh", "hex")).toBe(255);
       expect(parseOffset("1000H", "hex")).toBe(4096);
     });
+  });
+});
+
+/*
+ * Why a typed offset cannot be gone to. The Go To dialog worked it out twice,
+ * in two wordings, and for an empty document printed its last offset as
+ * "0x000000-1".
+ */
+describe("offsetProblem", () => {
+  it("has nothing to say about an offset inside the document", () => {
+    expect(offsetProblem(0, 4096, "hex")).toBeNull();
+    expect(offsetProblem(4095, 4096, "decimal")).toBeNull();
+  });
+
+  it("says text that is not an offset is not one", () => {
+    expect(offsetProblem(null, 4096, "hex")).toBe("Invalid offset format");
+  });
+
+  it("says where the document ends, in the base being typed", () => {
+    expect(offsetProblem(4096, 4096, "hex")).toBe("Offset exceeds file size (max: 0x00000FFF)");
+    expect(offsetProblem(5000, 4096, "decimal")).toBe("Offset exceeds file size (max: 4095)");
+  });
+
+  it("says an empty document is empty, whatever was typed", () => {
+    expect(offsetProblem(0, 0, "hex")).toBe("The document is empty.");
+    expect(offsetProblem(null, 0, "decimal")).toBe("The document is empty.");
   });
 });

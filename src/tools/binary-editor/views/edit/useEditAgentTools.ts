@@ -226,7 +226,10 @@ export function useEditAgentTools(state: EditAgentState): void {
       binrom_search_bytes: async ({ pattern, type = "hex", caseSensitive = false, wholeWord = false }, ctx) => {
         withBytes();
         ctx.commit(() => latest.current.search.setQuery({ pattern, type, caseSensitive, wholeWord }));
-        if (!latest.current.search.isValidPattern) throw new AgentToolError("invalid-input", `"${pattern}" is not a valid ${type} pattern.`);
+        if (!latest.current.search.isValidPattern) {
+          // The reason the Search dialog shows under its field.
+          throw new AgentToolError("invalid-input", `"${pattern}" is not a valid ${type} pattern. ${latest.current.search.patternProblem ?? ""}`.trimEnd());
+        }
         ctx.commit(() => latest.current.search.search());
         await ctx.waitFor(() => {
           const { results, isSearching } = latest.current.search;

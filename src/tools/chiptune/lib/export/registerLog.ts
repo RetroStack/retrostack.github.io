@@ -13,7 +13,8 @@
  * @module tools/chiptune/lib/export/registerLog
  */
 
-import { SongRenderer } from "@/tools/chiptune/lib/audio/renderer";
+import { RENDER_FRAME_RATE, SongRenderer } from "@/tools/chiptune/lib/audio/renderer";
+import { formatDuration } from "@/tools/chiptune/lib/library/listItem";
 import type { ChipKind, Song, TrackId } from "@/tools/chiptune/lib/types";
 import { isAyConfig } from "@/tools/chiptune/lib/types";
 
@@ -51,10 +52,12 @@ export const MAX_LOG_TICKS = 60_000;
 
 export class SongTooLongToLog extends Error {
   constructor(ticks: number) {
+    // To the second, and rounded up: a song over the limit by anything reads longer than the limit.
+    // Rounded to minutes, one ten seconds over read "20 minutes long, past the 20-minute limit".
     super(
-      `This song is ${Math.round(ticks / 50 / 60)} minutes long, past the ${Math.round(
-        MAX_LOG_TICKS / 50 / 60,
-      )}-minute limit for a register log. Export it as WAV instead.`,
+      `This song is ${formatDuration(Math.ceil(ticks / RENDER_FRAME_RATE))} long, past the ${formatDuration(
+        MAX_LOG_TICKS / RENDER_FRAME_RATE,
+      )} limit for a register log. Export it as WAV instead.`,
     );
     this.name = "SongTooLongToLog";
   }

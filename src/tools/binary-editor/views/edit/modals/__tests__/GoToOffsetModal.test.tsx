@@ -88,6 +88,42 @@ describe("GoToOffsetModal", () => {
     });
   });
 
+  // Typing an offset past the end said where the end is. Go said only "Offset exceeds file size",
+  // which is reached by changing the base under text already typed: that clears the message.
+  it("says where the document ends when Go finds the offset past it, as typing does", () => {
+    const onGoTo = jest.fn();
+    render(<GoToOffsetModal isOpen onClose={jest.fn()} onGoTo={onGoTo} dataLength={4096} />);
+    const input = screen.getByRole("textbox");
+    fireEvent.change(input, { target: { value: "5000" } });
+    expect(screen.getByText("Offset exceeds file size (max: 0x00000FFF)")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Decimal" }));
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(screen.getByText("Offset exceeds file size (max: 4095)")).toBeInTheDocument();
+    expect(onGoTo).not.toHaveBeenCalled();
+  });
+
+  describe("over an empty document", () => {
+    it("shows no last offset, where it printed 0x000000-1", () => {
+      render(<GoToOffsetModal isOpen onClose={jest.fn()} onGoTo={jest.fn()} dataLength={0} />);
+
+      expect(screen.queryByText("Max offset:")).toBeNull();
+      expect(document.body).not.toHaveTextContent("-1");
+    });
+
+    it("says the document is empty of any offset typed, and goes nowhere", () => {
+      const onGoTo = jest.fn();
+      render(<GoToOffsetModal isOpen onClose={jest.fn()} onGoTo={onGoTo} dataLength={0} />);
+      const input = screen.getByRole("textbox");
+      fireEvent.change(input, { target: { value: "0" } });
+
+      expect(screen.getByText("The document is empty.")).toBeInTheDocument();
+      fireEvent.keyDown(input, { key: "Enter" });
+      expect(onGoTo).not.toHaveBeenCalled();
+    });
+  });
+
   it("starts each mount with an empty input", () => {
     const { unmount } = renderModal();
     const input = screen.getByRole("textbox") as HTMLInputElement;

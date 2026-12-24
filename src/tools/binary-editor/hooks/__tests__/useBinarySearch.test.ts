@@ -445,3 +445,24 @@ describe("a search that throws", () => {
     error.mockRestore();
   });
 });
+
+describe("why a pattern cannot be searched for", () => {
+  it("is said beside whether it can, and the two agree", () => {
+    const { result } = mount();
+
+    act(() => result.current.setPattern("FF0"));
+    expect(result.current.isValidPattern).toBe(false);
+    expect(result.current.patternProblem).toBe("Hex needs pairs of digits, such as FF 00 AB.");
+
+    act(() => result.current.setPattern("FF 00"));
+    expect(result.current.isValidPattern).toBe(true);
+    expect(result.current.patternProblem).toBeNull();
+  });
+
+  it("is nothing for an empty pattern, which still cannot be searched for", () => {
+    const { result } = mount();
+
+    expect(result.current.isValidPattern).toBe(false);
+    expect(result.current.patternProblem).toBeNull();
+  });
+});

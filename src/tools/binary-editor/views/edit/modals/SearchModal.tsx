@@ -34,6 +34,8 @@ export interface SearchModalProps {
   isSearching: boolean;
   /** Whether the current pattern is valid */
   isValidPattern: boolean;
+  /** What is wrong with the pattern, in a sentence; null when nothing is, or nothing is typed. */
+  patternProblem: string | null;
 }
 
 /**
@@ -59,6 +61,7 @@ export function SearchModal({
   results,
   isSearching,
   isValidPattern,
+  patternProblem,
 }: SearchModalProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -199,13 +202,13 @@ export function SearchModal({
                 w-full px-3 py-2 bg-retro-dark border rounded text-sm text-white font-mono
                 placeholder-gray-400 focus:outline-none transition-colors
                 ${
-                  query.pattern && !isValidPattern
+                  patternProblem
                     ? "border-red-500/50 focus:border-red-500"
                     : "border-retro-grid/50 focus:border-retro-cyan"
                 }
               `}
             />
-            {query.pattern && !isValidPattern && <p className="text-xs text-red-400 mt-1">Invalid pattern format</p>}
+            {patternProblem && <p className="text-xs text-red-400 mt-1">{patternProblem}</p>}
           </div>
 
           {/* Text-specific options */}

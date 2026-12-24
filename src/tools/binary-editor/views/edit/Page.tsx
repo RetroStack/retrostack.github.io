@@ -968,6 +968,7 @@ export function Page() {
           results={search.results}
           isSearching={search.isSearching}
           isValidPattern={search.isValidPattern}
+          patternProblem={search.patternProblem}
         />
       )}
 

@@ -11,9 +11,10 @@
 import { useState, useCallback, useMemo, useRef, useEffect } from "react";
 import type { SearchQuery, SearchResults, SearchMatch, SearchQueryType } from "@/tools/binary-editor/lib/types";
 import { DEFAULT_SEARCH_QUERY } from "@/tools/binary-editor/lib/types";
-import { searchHex, parseHexPattern } from "@/tools/binary-editor/lib/search/hexSearch";
+import { searchHex } from "@/tools/binary-editor/lib/search/hexSearch";
+import { patternProblem } from "@/tools/binary-editor/lib/search/patternProblem";
 import { searchText } from "@/tools/binary-editor/lib/search/textSearch";
-import { searchWildcard, parseWildcardPattern } from "@/tools/binary-editor/lib/search/wildcard";
+import { searchWildcard } from "@/tools/binary-editor/lib/search/wildcard";
 import { createLogger } from "@/core/lib/log";
 
 const log = createLogger("binary-editor");
@@ -50,6 +51,8 @@ export interface UseBinarySearchResult {
   matchCount: number;
   /** Whether the pattern is valid */
   isValidPattern: boolean;
+  /** What is wrong with the pattern, in a sentence; null when nothing is, or nothing is typed. */
+  patternProblem: string | null;
 
   /** Update the search query */
   setQuery: (query: Partial<SearchQuery>) => void;
@@ -134,22 +137,9 @@ export function useBinarySearch(options: UseBinarySearchOptions): UseBinarySearc
   /**
    * Check if the current pattern is valid
    */
-  const isValidPattern = useMemo(() => {
-    if (!query.pattern || query.pattern.trim().length === 0) {
-      return false;
-    }
-
-    switch (query.type) {
-      case "hex":
-        return parseHexPattern(query.pattern) !== null;
-      case "text":
-        return query.pattern.length > 0;
-      case "wildcard":
-        return parseWildcardPattern(query.pattern) !== null;
-      default:
-        return false;
-    }
-  }, [query.pattern, query.type]);
+  const problem = useMemo(() => patternProblem(query.type, query.pattern), [query.pattern, query.type]);
+  // Nothing typed is not a problem to report, and not a pattern to search for either.
+  const isValidPattern = query.pattern !== "" && problem === null;
 
   /**
    * Update query
@@ -443,6 +433,7 @@ export function useBinarySearch(options: UseBinarySearchOptions): UseBinarySearc
     currentMatch,
     matchCount,
     isValidPattern,
+    patternProblem: problem,
 
     setQuery,
     setPattern,

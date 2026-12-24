@@ -11,7 +11,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Modal, ModalHeader, ModalContent, ModalActions } from "@/core/components/Modal";
 import { formatFileSize } from "@/core/lib/utils/formatting";
-import { formatOffsetHex, formatOffsetDecimal, parseOffset } from "@/tools/binary-editor/lib/utils/conversion";
+import { formatOffsetHex, formatOffsetDecimal, offsetProblem, parseOffset } from "@/tools/binary-editor/lib/utils/conversion";
 
 /**
  * Props for GoToOffsetModal
@@ -92,20 +92,7 @@ function GoToOffsetForm({
       setInputValue(value);
 
       // Validate as user types
-      if (value.trim()) {
-        const parsed = parseOffset(value, inputBase);
-        if (parsed === null) {
-          setError("Invalid offset format");
-        } else if (parsed >= dataLength) {
-          setError(
-            `Offset exceeds file size (max: ${inputBase === "hex" ? formatOffsetHex(dataLength - 1) : formatOffsetDecimal(dataLength - 1)})`,
-          );
-        } else {
-          setError(null);
-        }
-      } else {
-        setError(null);
-      }
+      setError(value.trim() ? offsetProblem(parseOffset(value, inputBase), dataLength, inputBase) : null);
     },
     [inputBase, dataLength],
   );
@@ -120,13 +107,9 @@ function GoToOffsetForm({
   const handleSubmit = useCallback(
     () => {
       const parsed = parseOffset(inputValue, inputBase);
-      if (parsed === null) {
-        setError("Invalid offset format");
-        return;
-      }
-
-      if (parsed >= dataLength) {
-        setError(`Offset exceeds file size`);
+      const problem = offsetProblem(parsed, dataLength, inputBase);
+      if (parsed === null || problem) {
+        setError(problem);
         return;
       }
 
@@ -221,12 +204,15 @@ function GoToOffsetForm({
                 {formatFileSize(dataLength)} ({dataLength.toLocaleString()} bytes)
               </span>
             </div>
-            <div className="flex justify-between text-gray-400 mt-1">
-              <span>Max offset:</span>
-              <span className="font-mono">
-                {inputBase === "hex" ? formatOffsetHex(dataLength - 1) : formatOffsetDecimal(dataLength - 1)}
-              </span>
-            </div>
+            {/* An empty document has no last offset: this row read "0x000000-1". */}
+            {dataLength > 0 && (
+              <div className="flex justify-between text-gray-400 mt-1">
+                <span>Max offset:</span>
+                <span className="font-mono">
+                  {inputBase === "hex" ? formatOffsetHex(dataLength - 1) : formatOffsetDecimal(dataLength - 1)}
+                </span>
+              </div>
+            )}
           </div>
         </ModalContent>
 

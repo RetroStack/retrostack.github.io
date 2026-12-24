@@ -113,6 +113,12 @@ describe("logSongRegisters", () => {
     expect(() => logSongRegisters(song)).toThrow(/Export it as WAV/);
   });
 
+  // 60,500 ticks rounded to "20 minutes long, past the 20-minute limit".
+  it("says how long the song is and what the limit is, so that the two differ", () => {
+    expect(new SongTooLongToLog(60_500).message).toBe("This song is 20:10 long, past the 20:00 limit for a register log. Export it as WAV instead.");
+    expect(new SongTooLongToLog(60_001).message).toContain("This song is 20:01 long");
+  });
+
   it("allows a song right up to the limit", () => {
     const renderer = new SongRenderer(neon, { sampleRate: 44100 });
     expect(renderer.totalTicks).toBeLessThan(MAX_LOG_TICKS);

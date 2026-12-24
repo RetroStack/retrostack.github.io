@@ -254,6 +254,7 @@ describe("SearchModal", () => {
         results={null}
         isSearching={false}
         isValidPattern={false}
+        patternProblem={null}
         {...overrides}
       />,
     );

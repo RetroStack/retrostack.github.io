@@ -402,3 +402,15 @@ export function parseOffset(input: string, base: "hex" | "decimal" = "decimal"):
   if (!(hex ? /^[0-9a-f]+$/i : /^[0-9]+$/).test(digits)) return null;
   return parseInt(digits, hex ? 16 : 10);
 }
+
+/**
+ * Why a typed offset cannot be gone to, or null when it can: `parsed` is
+ * what `parseOffset` made of the text. The last offset is given in the base
+ * being typed. An empty document has no last offset, and says so.
+ */
+export function offsetProblem(parsed: number | null, dataLength: number, base: "hex" | "decimal"): string | null {
+  if (dataLength === 0) return "The document is empty.";
+  if (parsed === null) return "Invalid offset format";
+  if (parsed >= dataLength) return `Offset exceeds file size (max: ${base === "hex" ? formatOffsetHex(dataLength - 1) : dataLength - 1})`;
+  return null;
+}
