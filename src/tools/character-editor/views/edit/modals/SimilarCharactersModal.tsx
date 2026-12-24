@@ -8,6 +8,8 @@ import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacter
 import { calculateSimilarities, CharacterSetSimilarity } from "@/tools/character-editor/lib/similarity";
 import { CharacterDiffDisplay } from "@/tools/character-editor/components/character/CharacterDiffDisplay";
 import { findDifferingPixels } from "@/tools/character-editor/lib/utils";
+import { ChevronRightIcon } from "@/core/components/icons/NavigationIcons";
+import { SadFaceIcon } from "@/core/components/icons/StatusIcons";
 
 /** Semi-transparent red for diff highlighting */
 const DIFF_COLOR = "rgba(255, 51, 51, 0.6)";
@@ -127,19 +129,7 @@ export function SimilarCharactersModal({
               </div>
             ) : similarities.length === 0 ? (
               <div className="text-center py-8 text-gray-400">
-                <svg
-                  className="w-12 h-12 mx-auto mb-2 opacity-50"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={1.5}
-                    d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
+                <SadFaceIcon className="w-12 h-12 mx-auto mb-2 opacity-50" />
                 <p className="text-sm">No other character sets found</p>
                 <p className="text-xs mt-1">Create or import more character sets to compare</p>
               </div>
@@ -269,14 +259,7 @@ function SimilarityListItem({
       </div>
 
       {/* Chevron */}
-      <svg
-        className={`w-5 h-5 flex-shrink-0 transition-colors ${isSelected ? "text-retro-cyan" : "text-gray-600"}`}
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-      </svg>
+      <ChevronRightIcon className={`w-5 h-5 flex-shrink-0 transition-colors ${isSelected ? "text-retro-cyan" : "text-gray-600"}`} />
     </button>
   );
 }

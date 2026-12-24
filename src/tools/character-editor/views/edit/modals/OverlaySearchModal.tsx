@@ -5,6 +5,8 @@ import { CharacterSet, SerializedCharacterSet } from "@/tools/character-editor/l
 import { deserializeCharacterSet } from "@/tools/character-editor/lib/import/binary";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { Modal, ModalHeader, ModalContent } from "@/core/components/Modal";
+import { ChevronRightIcon } from "@/core/components/icons/NavigationIcons";
+import { SearchIcon } from "@/core/components/icons/ViewIcons";
 
 export interface OverlaySearchModalProps {
   /** Whether the modal is open */
@@ -81,19 +83,7 @@ export function OverlaySearchModal({ isOpen, onClose, onSelectSet, excludeId }: 
             className="w-full px-3 py-2 pl-10 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
             autoFocus
           />
-          <svg
-            className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-            />
-          </svg>
+          <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
         </div>
       </div>
 
@@ -180,9 +170,7 @@ function CharacterSetListItem({
       </div>
 
       {/* Select indicator */}
-      <svg className="w-5 h-5 text-retro-amber/50 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-      </svg>
+      <ChevronRightIcon className="w-5 h-5 text-retro-amber/50 flex-shrink-0" />
     </button>
   );
 }

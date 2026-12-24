@@ -14,6 +14,9 @@ import { SelectionModeBar } from "@/core/components/SelectionModeBar";
 import { useDragSelect } from "@/core/hooks/useDragSelect";
 import { isImeComposing } from "@/core/lib/utils/composition";
 import { defaultSnapshotName } from "@/core/lib/storage/snapshotUtils";
+import { DeleteIcon } from "@/core/components/icons/ActionIcons";
+import { MetadataIcon } from "@/core/components/icons/EditorIcons";
+import { ArchiveIcon, ErrorIcon } from "@/core/components/icons/StatusIcons";
 
 type Step = "list" | "select-chars";
 
@@ -335,19 +338,7 @@ export function SnapshotsModal({
               {/* Snapshots list */}
               {error ? (
                 <div className="p-4 bg-red-500/10 border border-red-500/30 rounded text-center">
-                  <svg
-                    className="w-8 h-8 mx-auto mb-2 text-red-400"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={1.5}
-                      d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                    />
-                  </svg>
+                  <ErrorIcon className="w-8 h-8 mx-auto mb-2 text-red-400" />
                   <p className="text-sm text-red-400 mb-1">Failed to load snapshots</p>
                   <p className="text-xs text-gray-400">{error}</p>
                 </div>
@@ -357,19 +348,7 @@ export function SnapshotsModal({
                 </div>
               ) : snapshots.length === 0 ? (
                 <div className="text-center py-8 text-gray-400">
-                  <svg
-                    className="w-12 h-12 mx-auto mb-2 opacity-50"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={1.5}
-                      d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"
-                    />
-                  </svg>
+                  <ArchiveIcon className="w-12 h-12 mx-auto mb-2 opacity-50" />
                   <p className="text-sm">No snapshots yet</p>
                   <p className="text-xs mt-1">Create one to save your progress</p>
                 </div>
@@ -429,14 +408,7 @@ export function SnapshotsModal({
                             className="p-1 text-gray-400 hover:text-white transition-colors"
                             title="Rename"
                           >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                              />
-                            </svg>
+                            <MetadataIcon className="w-4 h-4" />
                           </button>
                           {confirmDeleteId === snapshot.id ? (
                             <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
@@ -462,14 +434,7 @@ export function SnapshotsModal({
                               className="p-1 text-gray-400 hover:text-red-400 transition-colors"
                               title="Delete"
                             >
-                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                                />
-                              </svg>
+                              <DeleteIcon className="w-4 h-4" />
                             </button>
                           )}
                         </div>

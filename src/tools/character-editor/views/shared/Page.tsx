@@ -22,6 +22,7 @@ import { useSharedAgentTools } from "@/tools/character-editor/views/shared/useSh
 import { TextInput } from "@/core/components/TextInput";
 import { errorMessage } from "@/core/lib/errors";
 import { useShareFragment } from "@/core/hooks/useShareFragment";
+import { ShareIcon } from "@/core/components/icons/ActionIcons";
 
 const SHARE_MESSAGES = {
   missingMessage: "No shared character set found in the URL",
@@ -121,14 +122,7 @@ export function Page() {
           <div className="p-4 border-b border-retro-grid/30">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded bg-retro-cyan/10 flex items-center justify-center">
-                <svg className="w-6 h-6 text-retro-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"
-                  />
-                </svg>
+                <ShareIcon className="w-6 h-6 text-retro-cyan" />
               </div>
               <div className="flex-1 min-w-0">
                 <h2 className="text-lg text-white font-medium truncate">{decodedSet.name}</h2>

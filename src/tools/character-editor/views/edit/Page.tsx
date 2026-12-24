@@ -103,6 +103,8 @@ import type { EditAgentState } from "@/tools/character-editor/views/edit/agentSt
 import { isImeComposing } from "@/core/lib/utils/composition";
 import { TextInput } from "@/core/components/TextInput";
 import { errorMessage } from "@/core/lib/errors";
+import { PencilIcon } from "@/core/components/icons/DrawingIcons";
+import { ErrorIcon } from "@/core/components/icons/StatusIcons";
 
 /** What leaving with unsaved changes asks, from the back button or an agent. */
 const LEAVE_WARNING = {
@@ -1158,14 +1160,7 @@ export function Page() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-retro-dark">
         <div className="flex flex-col items-center gap-4 text-center">
-          <svg className="w-16 h-16 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={1.5}
-              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-            />
-          </svg>
+          <ErrorIcon className="w-16 h-16 text-red-400" />
           <h2 className="text-lg font-medium text-red-400">{error}</h2>
           <Link
             href={CHARACTER_EDITOR_PATH}
@@ -1192,14 +1187,7 @@ export function Page() {
           title: "Draw",
           activeColor: "amber",
           icon: (
-            <svg className="w-full h-full" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
-              />
-            </svg>
+            <PencilIcon className="w-full h-full" />
           ),
           content: (
             <DrawingToolbar

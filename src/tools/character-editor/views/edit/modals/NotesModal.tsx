@@ -5,6 +5,9 @@ import { Button } from "@/core/components/Button";
 import { Modal, ModalHeader, ModalContent } from "@/core/components/Modal";
 import { CharacterSetNote } from "@/tools/character-editor/lib/types";
 import { formatRelativeTime } from "@/core/lib/utils/formatting";
+import { DeleteIcon } from "@/core/components/icons/ActionIcons";
+import { MetadataIcon } from "@/core/components/icons/EditorIcons";
+import { ErrorIcon } from "@/core/components/icons/StatusIcons";
 
 export interface NotesModalProps {
   isOpen: boolean;
@@ -130,14 +133,7 @@ export function NotesModal({
         {/* Notes list */}
         {error ? (
           <div className="p-4 bg-red-500/10 border border-red-500/30 rounded text-center">
-            <svg className="w-8 h-8 mx-auto mb-2 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.5}
-                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-              />
-            </svg>
+            <ErrorIcon className="w-8 h-8 mx-auto mb-2 text-red-400" />
             <p className="text-sm text-red-400 mb-1">Failed to load notes</p>
             <p className="text-xs text-gray-400">{error}</p>
           </div>
@@ -207,14 +203,7 @@ export function NotesModal({
                           className="p-1 text-gray-400 hover:text-white transition-colors"
                           title="Edit"
                         >
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                            />
-                          </svg>
+                          <MetadataIcon className="w-4 h-4" />
                         </button>
                         {confirmDeleteId === note.id ? (
                           <div className="flex items-center gap-1">
@@ -237,14 +226,7 @@ export function NotesModal({
                             className="p-1 text-gray-400 hover:text-red-400 transition-colors"
                             title="Delete"
                           >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                              />
-                            </svg>
+                            <DeleteIcon className="w-4 h-4" />
                           </button>
                         )}
                       </div>

@@ -2908,3 +2908,5 @@ Landed early, as the part needed before Phase 2:
   layout, the hub pages and the home page) 34 of them use the icon,
   with the class they had; seven more icons take a `strokeWidth` for
   the places that drew them at another weight.
+- Character ROM Editor: the edit, add, shared and export-all views
+  use the core icons for 29 more inline copies.

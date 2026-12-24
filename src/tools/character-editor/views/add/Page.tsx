@@ -23,6 +23,8 @@ import { getAnchorPositions, getAnchorPositionLabel } from "@/tools/character-ed
 import { errorMessage } from "@/core/lib/errors";
 import { useMetadataFormState } from "@/core/hooks/useMetadataFormState";
 import { editHref } from "@/tools/character-editor/lib/library/setActions";
+import { CopyIcon, PlusIcon } from "@/core/components/icons/ActionIcons";
+import { SearchIcon } from "@/core/components/icons/ViewIcons";
 
 type SourceMode = "copy" | "new";
 type WizardStep = 1 | 2 | 3 | 4;
@@ -252,9 +254,7 @@ export function Page() {
                     `}
               >
                 <div className="w-10 h-10 rounded-full bg-retro-purple/30 flex items-center justify-center mb-3">
-                  <svg className="w-5 h-5 text-retro-pink" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                  </svg>
+                  <PlusIcon className="w-5 h-5 text-retro-pink" />
                 </div>
                 <h3 className="text-sm font-medium text-gray-200 mb-1">Create New</h3>
                 <p className="text-xs text-gray-400">Start with empty characters</p>
@@ -273,14 +273,7 @@ export function Page() {
                     `}
               >
                 <div className="w-10 h-10 rounded-full bg-retro-cyan/20 flex items-center justify-center mb-3">
-                  <svg className="w-5 h-5 text-retro-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
-                    />
-                  </svg>
+                  <CopyIcon className="w-5 h-5 text-retro-cyan" />
                 </div>
                 <h3 className="text-sm font-medium text-gray-200 mb-1">Copy from Existing</h3>
                 <p className="text-xs text-gray-400">Use another set as starting point</p>
@@ -316,19 +309,7 @@ export function Page() {
                 placeholder="Search character sets..."
                 className="w-full px-3 py-2 pl-10 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
               />
-              <svg
-                className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                />
-              </svg>
+              <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             </div>
 
             {/* Character set list */}

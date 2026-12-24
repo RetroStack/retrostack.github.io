@@ -33,6 +33,8 @@ import { downloadText } from "@/core/lib/downloadFile";
 import { exportAllFile } from "@/tools/character-editor/lib/exports/exportAll";
 import { useExportAllAgentTools } from "@/tools/character-editor/views/export-all/useExportAllAgentTools";
 import { CHARACTER_EDITOR_PATH } from "@/tools/character-editor/lib/library/setActions";
+import { ChevronLeftIcon } from "@/core/components/icons/NavigationIcons";
+import { CheckmarkIcon, PinIcon } from "@/core/components/icons/StatusIcons";
 
 /**
  * Export format for JSON file
@@ -242,9 +244,7 @@ export function Page() {
               href={CHARACTER_EDITOR_PATH}
               className="text-xs text-gray-400 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
             >
-              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
+              <ChevronLeftIcon className="w-3 h-3" />
               Back to Library
             </Link>
             <h1 className="text-2xl font-bold text-retro-cyan">Export Character Sets</h1>
@@ -411,9 +411,7 @@ function SelectableCharacterSetRow({
         `}
       >
         {selected && (
-          <svg className="w-3 h-3 text-retro-dark" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
-          </svg>
+          <CheckmarkIcon className="w-3 h-3 text-retro-dark" />
         )}
       </div>
 
@@ -430,9 +428,7 @@ function SelectableCharacterSetRow({
             <span className="px-1.5 py-0.5 text-[10px] bg-retro-navy text-gray-400 rounded">Built-in</span>
           )}
           {metadata.isPinned && (
-            <svg className="w-3.5 h-3.5 text-retro-yellow flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z" />
-            </svg>
+            <PinIcon className="w-3.5 h-3.5 text-retro-yellow flex-shrink-0" />
           )}
         </div>
         <div className="text-[10px] text-gray-400 mt-0.5">
@@ -444,9 +440,7 @@ function SelectableCharacterSetRow({
 
       {/* Selection indicator */}
       {selected && (
-        <svg className="w-5 h-5 text-retro-cyan flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
-          <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
-        </svg>
+        <CheckmarkIcon className="w-5 h-5 text-retro-cyan flex-shrink-0" />
       )}
     </button>
   );
