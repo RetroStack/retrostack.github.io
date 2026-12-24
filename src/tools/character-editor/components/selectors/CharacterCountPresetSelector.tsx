@@ -22,12 +22,8 @@ import {
   getSystemCharacterCountPresetsByManufacturer,
   getRomChipCharacterCountPresetsByManufacturer,
 } from "@/core/lib/reference/systems";
-import {
-  AdaptivePresetSelector,
-  PresetDropdownSectionHeader,
-  PresetDropdownGroup,
-  PresetDropdownButton,
-} from "@/core/components/AdaptivePresetSelector";
+import { AdaptivePresetSelector } from "@/core/components/AdaptivePresetSelector";
+import { DropdownChipButton, DropdownGroup, DropdownSectionHeader } from "@/core/components/DropdownPrimitives";
 
 export interface CharacterCountPresetSelectorProps {
   /** Current character count */
@@ -87,14 +83,14 @@ export function CharacterCountPresetSelector({
     (closeDropdown: () => void) => (
       <>
         {/* Systems section */}
-        {Object.keys(systemPresetsByManufacturer).length > 0 && <PresetDropdownSectionHeader title="Systems" />}
+        {Object.keys(systemPresetsByManufacturer).length > 0 && <DropdownSectionHeader title="Systems" />}
 
         {Object.entries(systemPresetsByManufacturer)
           .filter(([, systemPresets]) => systemPresets.length > 0)
           .map(([manufacturer, systemPresets]) => (
-            <PresetDropdownGroup key={manufacturer} label={manufacturer}>
+            <DropdownGroup key={manufacturer} label={manufacturer}>
               {systemPresets.map((systemPreset) => (
-                <PresetDropdownButton
+                <DropdownChipButton
                   key={`${systemPreset.system}-${systemPreset.count}`}
                   label={systemPreset.system}
                   isSelected={isCurrentCount(systemPreset.count)}
@@ -106,20 +102,20 @@ export function CharacterCountPresetSelector({
                   disabled={disabled}
                 />
               ))}
-            </PresetDropdownGroup>
+            </DropdownGroup>
           ))}
 
         {/* ROM ICs section */}
         {Object.keys(romChipPresetsByManufacturer).length > 0 && (
-          <PresetDropdownSectionHeader title="Character ROM ICs" showDivider />
+          <DropdownSectionHeader title="Character ROM ICs" showDivider />
         )}
 
         {Object.entries(romChipPresetsByManufacturer)
           .filter(([, chipPresets]) => chipPresets.length > 0)
           .map(([manufacturer, chipPresets]) => (
-            <PresetDropdownGroup key={`rom-${manufacturer}`} label={manufacturer}>
+            <DropdownGroup key={`rom-${manufacturer}`} label={manufacturer}>
               {chipPresets.map((chipPreset) => (
-                <PresetDropdownButton
+                <DropdownChipButton
                   key={`${chipPreset.id}-${chipPreset.count}`}
                   label={chipPreset.partNumber}
                   isSelected={isCurrentCount(chipPreset.count)}
@@ -135,7 +131,7 @@ export function CharacterCountPresetSelector({
                   disabled={disabled}
                 />
               ))}
-            </PresetDropdownGroup>
+            </DropdownGroup>
           ))}
       </>
     ),

@@ -3104,3 +3104,6 @@ Landed early, as the part needed before Phase 2:
 - `core/lib/storage/database.ts` no longer re-exports the store names
   and the corruption state "for convenience"; the three modules that
   took them from there name `keyGenerator` and `corruption`.
+- `AdaptivePresetSelector` no longer re-exports three dropdown
+  primitives under `Preset*` names; the two selectors that used the
+  aliases import the primitives by their own names.

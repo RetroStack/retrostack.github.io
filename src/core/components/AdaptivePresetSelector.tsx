@@ -10,8 +10,6 @@
  * - Custom dropdown sections via render prop
  * - Generic type support for any preset shape
  *
- * Also re-exports DropdownPrimitives with Preset* naming for backward compatibility.
- *
  * @module components/ui/AdaptivePresetSelector
  */
 "use client";
@@ -209,14 +207,3 @@ export function AdaptivePresetSelector<T extends BasePreset>({
     </div>
   );
 }
-
-// ============================================================================
-// Re-export Shared Dropdown Section Components for backward compatibility
-// ============================================================================
-
-// Re-export with Preset* naming for existing consumers
-export {
-  DropdownSectionHeader as PresetDropdownSectionHeader,
-  DropdownGroup as PresetDropdownGroup,
-  DropdownChipButton as PresetDropdownButton,
-} from "@/core/components/DropdownPrimitives";
