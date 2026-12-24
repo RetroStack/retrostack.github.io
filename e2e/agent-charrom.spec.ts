@@ -75,7 +75,7 @@ test("reads a shared set's glyphs and saves it to the library", async ({ page })
 });
 
 test("imports a ROM dump, a font and an image sheet through the importers' tools", async ({ page }) => {
-  const fixture = (name: string) => readFileSync(join(__dirname, "..", "test-fixtures", name)).toString("base64");
+  const fixture = (name: string) => readFileSync(join(process.cwd(), "test-fixtures", "character-editor", name)).toString("base64");
 
   await gotoSettled(page, "/tools/character-rom-editor/import/binary/");
   await waitForAgentTools(page, ["charrom_go_to", "charrom_import_binary"]);

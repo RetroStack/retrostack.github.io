@@ -50,6 +50,27 @@ samples of an SDS1104X-E CSV export, copied verbatim from the SigFyCSV README.
 > CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR
 > THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+## OpenDyslexic test fonts
+
+`test-fixtures/character-editor/` holds two OpenDyslexic faces as input for the
+Character ROM Editor's font importer tests: `OpenDyslexic-Regular.otf`, `.woff`
+and `.woff2`, and `OpenDyslexic3-Regular.ttf` and `.woff2`. The site does not
+serve them.
+
+- Author: Abbie Gonzalez (https://abbiecod.es); the OpenDyslexic 3 file names
+  its designer as Abelardo Gonzalez
+- Licence: SIL Open Font License 1.1, which each font states in its own name
+  table. `test-fixtures/character-editor/OFL.txt` is the copyright notice and
+  licence text as `OpenDyslexic-Regular.otf` carries them.
+- `OpenDyslexic3-Regular.woff2` was packed from the `.ttf` beside it with
+  Google's WOFF2 encoder for these tests. It is the same font in another
+  container, under the same licence.
+
+> Copyright (c) 2019-07-29, Abbie Gonzalez (https://abbiecod.es|support@abbiecod.es),
+> with Reserved Font Name OpenDyslexic.
+> Copyright (c) 12/2012 - 2019
+> This Font Software is licensed under the SIL Open Font License, Version 1.1.
+
 ## Hosted designs
 
 The bundles in `public/data/schematics/<id>/generated/` and the golden netlists

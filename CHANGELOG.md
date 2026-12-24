@@ -3325,6 +3325,10 @@ Landed early, as the part needed before Phase 2:
   `e2e/character-editor-library.spec.ts` and
   `e2e/character-editor-edit.spec.ts`, as the KiCad viewer's are. The
   tests are the same 506 across the device projects.
+- The character editor's test fixtures sit in
+  `test-fixtures/character-editor/`, as the KiCad viewer's sit in
+  theirs. `THIRD_PARTY_NOTICES.md` credits the OpenDyslexic fonts among
+  them, and the SIL Open Font License text is beside the fonts.
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.

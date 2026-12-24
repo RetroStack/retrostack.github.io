@@ -8,7 +8,7 @@ import { isWoff2, MAX_UNPACKED_FONT_BYTES, Woff2Error, woff2ToSfnt, type BrotliD
 // Two cases compare every glyph of a font, some thousands of outlines: seconds on a busy machine.
 jest.setTimeout(60_000);
 
-const fixture = (name: string) => new Uint8Array(readFileSync(path.join(process.cwd(), "test-fixtures", name)));
+const fixture = (name: string) => new Uint8Array(readFileSync(path.join(process.cwd(), "test-fixtures", "character-editor", name)));
 const parse = (bytes: Uint8Array) => opentype.parse(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
 /** Node's own Brotli, held to the size the file promises as the page's decoder is. */
 const brotli: BrotliDecoder = (compressed, size) => {

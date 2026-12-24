@@ -216,7 +216,7 @@ describe("parsing a font", () => {
  */
 describe("a WOFF2 font", () => {
   const woff2 = () => {
-    const bytes = readFileSync(path.join(process.cwd(), "test-fixtures", "OpenDyslexic3-Regular.woff2"));
+    const bytes = readFileSync(path.join(process.cwd(), "test-fixtures", "character-editor", "OpenDyslexic3-Regular.woff2"));
     return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
   };
 

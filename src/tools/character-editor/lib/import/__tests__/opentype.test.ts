@@ -12,7 +12,7 @@ import { join } from "node:path";
 import * as opentype from "opentype.js";
 import { getFontFamilyName } from "@/tools/character-editor/lib/import/fontImportUtils";
 
-const FIXTURE = join(process.cwd(), "test-fixtures", "OpenDyslexic3-Regular.ttf");
+const FIXTURE = join(process.cwd(), "test-fixtures", "character-editor", "OpenDyslexic3-Regular.ttf");
 
 function loadFixture(): ArrayBuffer {
   const buffer = readFileSync(FIXTURE);

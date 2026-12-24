@@ -12,7 +12,7 @@ import { join } from "node:path";
  * checks the decoder chunk the worker fetches for that format.
  */
 
-const FIXTURE = join(__dirname, "..", "test-fixtures", "OpenDyslexic3-Regular.ttf");
+const FIXTURE = join(process.cwd(), "test-fixtures", "character-editor", "OpenDyslexic3-Regular.ttf");
 
 test.describe("Character Editor - Font Import", () => {
   test.beforeEach(async ({ page }) => {

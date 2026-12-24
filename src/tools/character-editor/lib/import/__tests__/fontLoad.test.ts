@@ -18,7 +18,7 @@ import { loadFontFile } from "@/tools/character-editor/lib/import/fontImport";
 // A whole font is unpacked and parsed, twice in one case: seconds on a busy machine.
 jest.setTimeout(60_000);
 
-const fixture = (name: string) => readFileSync(path.join(process.cwd(), "test-fixtures", name));
+const fixture = (name: string) => readFileSync(path.join(process.cwd(), "test-fixtures", "character-editor", name));
 const file = (name: string, bytes: Uint8Array | string = fixture(name)) => new File([bytes as BlobPart], name);
 const refusal = (loading: Promise<unknown>) =>
   loading.then(
