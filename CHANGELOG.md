@@ -3510,6 +3510,15 @@ Landed early, as the part needed before Phase 2:
 - Fixed: an agent was told "A ellipse needs width." and was refused a
   missing device in two different sentences; `noDevice(id)` words it
   once.
+- The logic simulator's panels share their words. A selection of
+  several kinds reads "Mixed (2 types)" and "Mixed (2 categories)" in
+  both Properties panels, where one said "Mixed (2)" and both counted
+  categories as "types". The device picker's switch is "Advanced" at
+  every width, and its hints name it: a search that finds no basic
+  device says so and points to the switch, where it said "No devices
+  match your search" of a search that had not looked at the advanced
+  ones. Open's tooltip gives its key. The pin option names and the
+  tri-state switch have one copy each.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

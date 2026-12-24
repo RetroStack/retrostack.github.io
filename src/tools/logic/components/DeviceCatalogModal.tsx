@@ -238,11 +238,11 @@ function DeviceCatalogModalComponent({
                   color: "var(--text-secondary)",
                 }}
               >
-                <span>{isMobile ? "Advanced" : "Show advanced"}</span>
+                <span>Advanced</span>
                 <div
                   role="switch"
                   aria-checked={showAdvanced}
-                  aria-label="Show advanced"
+                  aria-label="Advanced"
                   tabIndex={0}
                   onClick={() => setShowAdvanced(!showAdvanced)}
                   onKeyDown={(event) => {
@@ -410,11 +410,14 @@ function DeviceCatalogModalComponent({
 
             {filteredDevicesInCategory.length === 0 && (
               <div style={{ color: "var(--text-muted)", textAlign: "center", padding: isMobile ? 24 : 32, fontSize: isMobile ? 13 : 14 }}>
+                {/* Until Advanced is on, the list and the search are over the basic devices only: each hint says which it was. */}
                 {searchQuery
-                  ? "No devices match your search"
+                  ? showAdvanced
+                    ? "No devices match your search."
+                    : "No basic devices match; turn on Advanced to search all devices."
                   : showAdvanced
-                    ? "No devices in this category"
-                    : "No basic devices in this category. Enable 'Show advanced' to see more."}
+                    ? "No devices in this category."
+                    : "No basic devices in this category; turn on Advanced to see more."}
               </div>
             )}
           </div>

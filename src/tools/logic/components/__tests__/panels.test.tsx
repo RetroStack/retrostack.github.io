@@ -596,7 +596,7 @@ describe("DeviceCatalogModal", () => {
 
     // 246 devices behind ten categories: the advanced ones are opt-in, or the
     // list is unusable for someone placing an AND gate.
-    expect(container.textContent).toContain("Show advanced");
+    expect(screen.getByRole("switch", { name: "Advanced" })).toHaveAttribute("aria-checked", "false");
   });
 
   it("switches category", () => {

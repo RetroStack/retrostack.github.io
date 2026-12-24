@@ -7,13 +7,14 @@
 import { memo } from "react";
 import { pinsOnEveryDevice } from "@/tools/logic/lib/common-pins";
 import type { DeviceId, PinConfigInfo, PinConfigOptionType, RegisteredDevice, WireId, WireSegment } from "@/tools/logic/lib/types";
-import { formatDeviceIdentifier } from "@/tools/logic/lib/utils";
+import { formatDeviceIdentifier, oneOrMixed } from "@/tools/logic/lib/utils";
 import { PropertySection } from "@/tools/logic/components/property-panel/PropertySection";
 import { PropertyRow } from "@/tools/logic/components/property-panel/PropertyRow";
 import { BatchPinConfigRow, type BatchPinConfigInfo, type BatchOptionValue } from "@/tools/logic/components/property-panel/BatchPinConfigRow";
 import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
 import { useRuntimeStatus } from "@/tools/logic/hooks/useRuntimeStatus";
 import { DEVICE_CATEGORY_LABELS } from "@/tools/logic/lib/devices/categories";
+import { formatCount } from "@/core/lib/utils/formatting";
 
 export interface MultiDevicePropertiesProps {
   deviceIds: DeviceId[];
@@ -154,13 +155,10 @@ function MultiDevicePropertiesComponent({
   // Check if all devices are the same type
   const types = [...new Set(devices.map((d) => d.device.type))];
   const isSameType = types.length === 1;
-  const deviceType = isSameType ? types[0] : null;
 
   // Get categories
   const categories = [...new Set(devices.map((d) => d.device.definition.category))];
-  const categoryDisplay = categories.length === 1
-    ? DEVICE_CATEGORY_LABELS[categories[0]]
-    : `Mixed (${categories.length} types)`;
+  const categoryDisplay = oneOrMixed(categories.map((category) => DEVICE_CATEGORY_LABELS[category]), "category", "categories");
 
   // Get common pin configs (only if all same type)
   const commonPinConfigs = isSameType ? getCommonPinConfigs(devices, runtime) : null;
@@ -169,11 +167,11 @@ function MultiDevicePropertiesComponent({
     <>
       {/* Section 1: Selection Summary */}
       <PropertySection title="Selection Summary">
-        <PropertyRow label="Selected" value={`${deviceIds.length} devices`} />
+        <PropertyRow label="Selected" value={formatCount(deviceIds.length, "device")} />
         {wireIds.length > 0 && <PropertyRow label="Wires" value={String(wireIds.length)} />}
         <PropertyRow
           label="Type"
-          value={isSameType && deviceType !== null ? deviceType : `Mixed (${types.length} types)`}
+          value={oneOrMixed(types, "type")}
         />
         <PropertyRow label="Category" value={categoryDisplay} />
       </PropertySection>

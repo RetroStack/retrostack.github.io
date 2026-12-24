@@ -16,6 +16,7 @@ import {
   getPinSignalNames,
 } from "@/tools/logic/lib/types";
 import { SIGNAL_COLORS } from "@/tools/logic/lib/constants";
+import { formatCount } from "@/core/lib/utils/formatting";
 
 /**
  * Get the display color for a logic value
@@ -162,6 +163,14 @@ export const formatDeviceIdentifier = (deviceId: string, ref?: string, deviceTyp
   }
   return idPart;
 };
+
+/**
+ * What a selection has in common, for a row of its summary: the one value
+ * where all agree, else how many there are, counted by their own name.
+ * "AND"; "Mixed (3 types)"; "Mixed (2 categories)".
+ */
+export const oneOrMixed = (values: readonly string[], noun: string, plural?: string): string =>
+  values.length === 1 ? values[0] : `Mixed (${formatCount(values.length, noun, plural)})`;
 
 /** A pin as a message names it: the device, a dot, the pin. "D1.Q", or "D1 (U3).Q" where the device has a reference. */
 export const formatPin = (deviceId: string, pinName: string, ref?: string): string => `${formatDeviceId(deviceId, ref)}.${pinName}`;

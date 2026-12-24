@@ -109,9 +109,9 @@ describe("the property panel's own switches", () => {
   });
 });
 
-describe("the catalogue's Show advanced", () => {
+describe("the catalogue's Advanced switch", () => {
   const open = () => render(<SchematicProvider schematicData={sheet().data}><DeviceCatalogModal isOpen onClose={jest.fn()} onSelectDevice={jest.fn()} /></SchematicProvider>);
-  const advanced = () => screen.getByRole("switch", { name: "Show advanced" });
+  const advanced = () => screen.getByRole("switch", { name: "Advanced" });
 
   it("is a switch that Tab reaches and that says it is off", () => {
     open();
@@ -167,17 +167,17 @@ describe("the catalogue's three layouts", () => {
 
   const layout = () => {
     const dialog = screen.getByRole("dialog");
-    return { width: dialog.style.width, maxWidth: dialog.style.maxWidth, height: dialog.style.height, advanced: screen.getByRole("switch", { name: "Show advanced" }).parentElement!.textContent };
+    return { width: dialog.style.width, maxWidth: dialog.style.maxWidth, height: dialog.style.height, advanced: screen.getByRole("switch", { name: "Advanced" }).parentElement!.textContent };
   };
   const open = () => render(<SchematicProvider schematicData={sheet().data}><DeviceCatalogModal isOpen onClose={jest.fn()} onSelectDevice={jest.fn()} /></SchematicProvider>);
 
   it.each([
     [320, { width: "100%", maxWidth: "none", height: "100%", advanced: "Advanced" }],
     [639, { width: "100%", maxWidth: "none", height: "100%", advanced: "Advanced" }],
-    [640, { width: "95%", maxWidth: "600px", height: "80vh", advanced: "Show advanced" }],
-    [1023, { width: "95%", maxWidth: "600px", height: "80vh", advanced: "Show advanced" }],
-    [1024, { width: "90%", maxWidth: "700px", height: "80vh", advanced: "Show advanced" }],
-    [1600, { width: "90%", maxWidth: "700px", height: "80vh", advanced: "Show advanced" }],
+    [640, { width: "95%", maxWidth: "600px", height: "80vh", advanced: "Advanced" }],
+    [1023, { width: "95%", maxWidth: "600px", height: "80vh", advanced: "Advanced" }],
+    [1024, { width: "90%", maxWidth: "700px", height: "80vh", advanced: "Advanced" }],
+    [1600, { width: "90%", maxWidth: "700px", height: "80vh", advanced: "Advanced" }],
   ])("is laid out for a window %i wide", (width, expected) => {
     atWidth(width);
     open();

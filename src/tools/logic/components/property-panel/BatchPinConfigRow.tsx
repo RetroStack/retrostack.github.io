@@ -9,6 +9,7 @@ import { memo, useCallback } from "react";
 import type { DeviceId, PinDirection, PinConfigOptionType } from "@/tools/logic/lib/types";
 import { TriStateToggle } from "@/tools/logic/components/property-panel/TriStateToggle";
 import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
+import { PIN_OPTION_LABELS } from "@/tools/logic/components/property-panel/pinOptionLabels";
 
 /**
  * Option value with mixed state support
@@ -80,13 +81,6 @@ const styles = {
   },
 };
 
-/** Human-readable labels for pin config options */
-const OPTION_LABELS: Record<PinConfigOptionType, string> = {
-  inverted: "Inverted",
-  openCollector: "Open-Collector",
-  terminated: "Terminated",
-};
-
 function BatchPinConfigRowComponent({
   pinInfo,
   deviceIds,
@@ -117,11 +111,11 @@ function BatchPinConfigRowComponent({
           return (
             <div key={option} style={styles.optionRow}>
               <span style={styles.optionLabel}>
-                {OPTION_LABELS[option]}
+                {PIN_OPTION_LABELS[option]}
                 {isMixed && <span style={styles.mixedIndicator}>(mixed)</span>}
               </span>
               <TriStateToggle
-                label={`${pinInfo.pinName} ${OPTION_LABELS[option]}`}
+                label={`${pinInfo.pinName} ${PIN_OPTION_LABELS[option]}`}
                 checked={isMixed ? null : (value as boolean)}
                 onChange={handleToggle(option)}
               />

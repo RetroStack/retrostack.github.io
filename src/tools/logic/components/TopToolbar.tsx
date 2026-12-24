@@ -63,7 +63,7 @@ function TopToolbarComponent({
         <IconButton tooltip="New Schematic" onClick={onNewSchematic} tooltipPosition="bottom">
           <NewFileIcon />
         </IconButton>
-        <IconButton tooltip="Open Schematic" onClick={onLoadSchematic} tooltipPosition="bottom">
+        <IconButton tooltip={`Open Schematic (${formatShortcutHint("Ctrl+O")})`} onClick={onLoadSchematic} tooltipPosition="bottom" ariaLabel="Open Schematic">
           <LoadFileIcon />
         </IconButton>
         <ExpandableToolButton

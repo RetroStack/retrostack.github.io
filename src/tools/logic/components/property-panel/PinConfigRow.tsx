@@ -9,6 +9,7 @@ import { memo, useCallback } from "react";
 import type { DeviceId, PinConfigInfo, PinConfigOptionType } from "@/tools/logic/lib/types";
 import { ToggleSwitch } from "@/tools/logic/components/property-panel/ToggleSwitch";
 import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
+import { PIN_OPTION_LABELS } from "@/tools/logic/components/property-panel/pinOptionLabels";
 
 export interface PinConfigRowProps {
   pinConfig: PinConfigInfo;
@@ -59,13 +60,6 @@ const styles = {
   },
 };
 
-/** Human-readable labels for pin config options */
-const OPTION_LABELS: Record<PinConfigOptionType, string> = {
-  inverted: "Inverted",
-  openCollector: "Open-Collector",
-  terminated: "Terminated",
-};
-
 function PinConfigRowComponent({
   pinConfig,
   deviceId,
@@ -96,9 +90,9 @@ function PinConfigRowComponent({
       <div style={styles.optionsContainer}>
         {pinConfig.availableOptions.map((option) => (
           <div key={option} style={styles.optionRow}>
-            <span style={styles.optionLabel}>{OPTION_LABELS[option]}</span>
+            <span style={styles.optionLabel}>{PIN_OPTION_LABELS[option]}</span>
             <ToggleSwitch
-              label={`${pinConfig.pinName} ${OPTION_LABELS[option]}`}
+              label={`${pinConfig.pinName} ${PIN_OPTION_LABELS[option]}`}
               checked={pinConfig.options[option] ?? false}
               onChange={handleToggle(option)}
             />

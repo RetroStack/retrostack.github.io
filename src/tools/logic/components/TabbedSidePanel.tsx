@@ -19,7 +19,7 @@ import { ItemListPanel } from "@/tools/logic/components/ItemListPanel";
 import { RuntimeControlPanel } from "@/tools/logic/components/RuntimeControlPanel";
 import { TickLogPanel } from "@/tools/logic/components/TickLogPanel";
 import { DecorationProperties } from "@/tools/logic/components/property-panel/DecorationProperties";
-import { formatDeviceId, formatDeviceIdentifier } from "@/tools/logic/lib/utils";
+import { formatDeviceId, formatDeviceIdentifier, oneOrMixed } from "@/tools/logic/lib/utils";
 import { ConfigRow } from "@/tools/logic/components/property-panel/ConfigRow";
 import { StringArrayConfigRow } from "@/tools/logic/components/property-panel/StringArrayConfigRow";
 import { applyDeviceConfigChange } from "@/tools/logic/lib/apply-device-config-change";
@@ -27,6 +27,8 @@ import type { ConfigMetadata } from "@/tools/logic/lib/devices/device-definition
 import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
 import { isValidRef, normalizeRef, REF_RULE } from "@/tools/logic/lib/config-values";
 import { DEVICE_CATEGORY_LABELS } from "@/tools/logic/lib/devices/categories";
+import { PIN_OPTION_LABELS } from "@/tools/logic/components/property-panel/pinOptionLabels";
+import { TriStateToggle } from "@/tools/logic/components/property-panel/TriStateToggle";
 
 /** Tab definition */
 interface Tab {
@@ -458,7 +460,7 @@ function PinConfigRow({
     [runtime, deviceId, pinConfig.pinName, option]
   );
 
-  const label = pinConfig.direction === "input" ? "Inverted" : "Open-Collector";
+  const label = PIN_OPTION_LABELS[option];
 
   return (
     <div style={styles.pinRow} onClick={onClick}>
@@ -495,13 +497,10 @@ function MultiSelectionContent({
   // Check if all devices are the same type
   const types = [...new Set(devices.map((d) => d.device.type))];
   const isSameType = types.length === 1;
-  const deviceType = isSameType ? types[0] : null;
 
   // Get categories
   const categories = [...new Set(devices.map((d) => d.device.definition.category))];
-  const categoryDisplay = categories.length === 1
-    ? DEVICE_CATEGORY_LABELS[categories[0]]
-    : `Mixed (${categories.length} types)`;
+  const categoryDisplay = oneOrMixed(categories.map((category) => DEVICE_CATEGORY_LABELS[category]), "category", "categories");
 
   // Get common pin configs (only if all same type)
   const commonPinConfigs = isSameType ? getCommonPinConfigs(devices, runtime) : null;
@@ -524,7 +523,7 @@ function MultiSelectionContent({
         <div style={styles.row}>
           <span style={styles.label}>Type</span>
           <span style={styles.value}>
-            {isSameType ? deviceType : `Mixed (${types.length})`}
+            {oneOrMixed(types, "type")}
           </span>
         </div>
         <div style={styles.row}>
@@ -715,7 +714,7 @@ function BatchPinConfigRow({
     [runtime, deviceIds, pinInfo.pinName, pinInfo.option]
   );
 
-  const label = pinInfo.direction === "input" ? "Inverted" : "Open-Collector";
+  const label = PIN_OPTION_LABELS[pinInfo.option];
   const isMixed = pinInfo.value === "mixed";
 
   return (
@@ -733,64 +732,6 @@ function BatchPinConfigRow({
         onChange={handleToggle}
       />
     </div>
-  );
-}
-
-/**
- * Tri-state toggle switch (on/off/mixed)
- */
-function TriStateToggle({
-  checked,
-  onChange,
-  label,
-}: {
-  checked: boolean | null; // null = mixed/indeterminate
-  onChange: (checked: boolean) => void;
-  /** What it switches, for a screen reader */
-  label: string;
-}) {
-  const isMixed = checked === null;
-
-  return (
-    <button
-      role="switch"
-      aria-checked={isMixed ? "mixed" : checked}
-      aria-label={label}
-      onClick={() => onChange(isMixed ? true : !checked)}
-      style={{
-        width: 44,
-        height: 24,
-        borderRadius: 12,
-        backgroundColor: isMixed ? "var(--retro-violet)" : checked ? "var(--status-ok)" : "var(--border-default)",
-        border: "none",
-        cursor: "pointer",
-        position: "relative",
-        transition: "background-color 0.2s ease",
-        flexShrink: 0,
-      }}
-      title={isMixed ? "Mixed values - click to set all" : undefined}
-    >
-      <span
-        style={{
-          position: "absolute",
-          top: 2,
-          left: isMixed ? 12 : checked ? 22 : 2,
-          width: 20,
-          height: 20,
-          borderRadius: "50%",
-          backgroundColor: "var(--text-primary)",
-          boxShadow: "0 1px 3px rgba(0, 0, 0, 0.3)",
-          transition: "left 0.2s ease",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        {isMixed && (
-          <span style={{ fontSize: 12, color: "var(--retro-violet)", fontWeight: 600 }}>?</span>
-        )}
-      </span>
-    </button>
   );
 }
 
