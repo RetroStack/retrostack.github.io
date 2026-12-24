@@ -63,8 +63,11 @@ import {
 import { recoverCharacterRomShadows } from "@/tools/binary-editor/lib/integration/characterRomShadows";
 import type { EditorDocumentStorage } from "@/tools/binary-editor/hooks/useBinaryEditor";
 import { newId } from "@/core/lib/id";
-import { errorMessage } from "@/core/lib/errors";
+import { asError, errorMessage } from "@/core/lib/errors";
+import { createLogger } from "@/core/lib/log";
 import { useLibraryFilterState } from "@/core/library/hooks/useLibraryFilterState";
+
+const log = createLogger("binary-editor");
 
 /**
  * Storage interface for dependency injection
@@ -437,7 +440,7 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
       setBinaryDocuments(docs);
       setStorageBackend((await storage.backend?.()) ?? "indexeddb");
     } catch (e) {
-      throw new Error(errorMessage(e, "Failed to load binary documents"));
+      throw asError(e, "Failed to load binary documents");
     }
   }, [storage]);
 
@@ -474,6 +477,7 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
         setCharacterRomsLoaded(true);
       }
     } catch (e) {
+      log.error("the library could not be loaded:", e);
       setError(errorMessage(e, "Failed to load library"));
     } finally {
       setLoading(false);
@@ -511,7 +515,7 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
         await storage.saveDocument(doc);
         await refresh();
       } catch (e) {
-        throw new Error(errorMessage(e, "Failed to save document"));
+        throw asError(e, "Failed to save document");
       }
     },
     [storage, refresh],
@@ -548,7 +552,7 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
         await refresh();
         return copyId;
       } catch (e) {
-        throw new Error(errorMessage(e, "Failed to save document"));
+        throw asError(e, "Failed to save document");
       }
     },
     [storage, refresh],
@@ -561,7 +565,7 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
         await storage.renameDocument(id, newName);
         await refresh();
       } catch (e) {
-        throw new Error(errorMessage(e, "Failed to rename document"));
+        throw asError(e, "Failed to rename document");
       }
     },
     [storage, refresh],
@@ -574,7 +578,7 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
         await storage.updateDocumentMetadata(id, metadata);
         await refresh();
       } catch (e) {
-        throw new Error(errorMessage(e, "Failed to update metadata"));
+        throw asError(e, "Failed to update metadata");
       }
     },
     [storage, refresh],
@@ -601,7 +605,7 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
         await deleteWithSnapshots(id);
         await refresh();
       } catch (e) {
-        throw new Error(errorMessage(e, "Failed to delete document"));
+        throw asError(e, "Failed to delete document");
       }
     },
     [deleteWithSnapshots, refresh],
@@ -616,7 +620,7 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
         }
         await refresh();
       } catch (e) {
-        throw new Error(errorMessage(e, "Failed to delete documents"));
+        throw asError(e, "Failed to delete documents");
       }
     },
     [deleteWithSnapshots, refresh],
@@ -629,7 +633,7 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
         await storage.toggleDocumentPinned(id);
         await refresh();
       } catch (e) {
-        throw new Error(errorMessage(e, "Failed to toggle pinned state"));
+        throw asError(e, "Failed to toggle pinned state");
       }
     },
     [storage, refresh],

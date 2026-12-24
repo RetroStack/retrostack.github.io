@@ -36,6 +36,13 @@ function storageThatFailsOnce(reason: "blocked" | "failed", message: string): IC
 }
 
 describe("useCharacterLibrary storage initialisation", () => {
+  // A library that cannot be loaded is logged; these cases are about what the page shows.
+  let consoleError: jest.SpyInstance;
+  beforeEach(() => {
+    consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => consoleError.mockRestore());
+
   it("reports a blocked database as an error the user can see, not as an empty library", async () => {
     const storage = storageThatFailsOnce(
       "blocked",
@@ -248,5 +255,73 @@ describe("useCharacterLibrary saving a copy", () => {
     // And it is a copy: its own id, pointing back at the set it came from.
     expect(metadata.id).not.toBe(original.metadata.id);
     expect(metadata.copiedFromId).toBe(original.metadata.id);
+  });
+});
+
+/*
+ * Each write caught what the store threw and threw a new Error with the same
+ * message, which dropped the stack and the file store's error code. A load
+ * that failed set the page's error and wrote nothing to the console.
+ */
+describe("useCharacterLibrary when the store refuses", () => {
+  class CodedError extends Error {
+    readonly code = "LOCKED";
+  }
+  const refusal = new CodedError("The set is locked.");
+  const refuse = async () => {
+    throw refusal;
+  };
+
+  async function libraryWithOneSet() {
+    const storage = createMockCharacterSetStorage();
+    const id = await storage.save(createMockSerializedCharacterSet({ metadata: { id: "set-a", name: "Alpha" } }));
+    // Made once: the hook's effects key on what it is handed.
+    const snapshotStorage = createMockSnapshotStorage();
+    const { result } = renderHook(() => useCharacterLibrary({ storage, snapshotStorage }));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const set = (await result.current.getById(id))!;
+    return { result, storage, id, set };
+  }
+
+  type Library = Awaited<ReturnType<typeof libraryWithOneSet>>;
+  const WRITES: Array<[string, "save" | "delete" | "togglePinned", (library: Library) => Promise<unknown>]> = [
+    ["save", "save", ({ result, set }) => result.current.save(set)],
+    ["saveAs", "save", ({ result, set }) => result.current.saveAs(set, "Alpha (Copy)")],
+    ["rename", "save", ({ result, id }) => result.current.rename(id, "Renamed")],
+    ["updateMetadata", "save", ({ result, id }) => result.current.updateMetadata(id, { description: "Patched" })],
+    ["deleteSet", "delete", ({ result, id }) => result.current.deleteSet(id)],
+    ["togglePinned", "togglePinned", ({ result, id }) => result.current.togglePinned(id)],
+  ];
+
+  it.each(WRITES)("%s throws what the store threw, not a copy of its message", async (_name, method, write) => {
+    const library = await libraryWithOneSet();
+    library.storage[method] = jest.fn(refuse);
+
+    await act(async () => {
+      await expect(write(library)).rejects.toBe(refusal);
+    });
+  });
+
+  it("puts the action's own words on a thrown value that is no Error", async () => {
+    const library = await libraryWithOneSet();
+    library.storage.togglePinned = jest.fn(() => Promise.reject("quota"));
+
+    await act(async () => {
+      await expect(library.result.current.togglePinned(library.id)).rejects.toThrow("Failed to toggle pinned state");
+    });
+  });
+
+  it("logs a library that could not be loaded, once and with what was thrown, and shows its message as before", async () => {
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+    const storage = createMockCharacterSetStorage();
+    storage.getAll = jest.fn(refuse);
+
+    const { result } = renderHook(() => useCharacterLibrary({ storage }));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.error).toBe("The set is locked.");
+    expect(consoleError).toHaveBeenCalledTimes(1);
+    expect(consoleError).toHaveBeenCalledWith("[character-editor] the library could not be loaded:", refusal);
+    consoleError.mockRestore();
   });
 });

@@ -90,5 +90,5 @@ export function isUnreadableFont(error: Error): boolean {
 export function fontReadError(error: unknown): Error {
   if (error instanceof Woff2Error) return error;
   if (error instanceof Error && error.message === FONT_SUPPORT_FAILED) return error;
-  return new Error(FONT_UNREADABLE);
+  return new Error(FONT_UNREADABLE, { cause: error });
 }

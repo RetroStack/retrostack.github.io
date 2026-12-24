@@ -11,6 +11,9 @@ import { toSongListItem, type SongListItem } from "@/tools/chiptune/lib/library/
 import { seedBuiltinSongs } from "@/tools/chiptune/lib/content/seed";
 import { createLocalStorageWrapper, type IKeyValueStorage } from "@/core/lib/storage/interfaces";
 import { errorMessage } from "@/core/lib/errors";
+import { createLogger } from "@/core/lib/log";
+
+const log = createLogger("chiptune");
 
 export interface UseChiptuneLibraryOptions {
   /** Injected for tests; defaults to the shared IndexedDB store. */
@@ -67,6 +70,7 @@ export function useChiptuneLibrary(options: UseChiptuneLibraryOptions = {}): Use
       const all = await storage.getAll();
       setSongs(all.map(toSongListItem));
     } catch (caught) {
+      log.error("the library could not be loaded:", caught);
       // A blocked open is worth naming separately: it clears on its own once the
       // other tab closes, so "try again" is real advice rather than a shrug.
       const message =

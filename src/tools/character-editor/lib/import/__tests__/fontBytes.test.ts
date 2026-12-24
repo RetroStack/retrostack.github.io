@@ -9,7 +9,7 @@
  */
 import { brotliCompressSync, constants } from "node:zlib";
 import { BrotliDecompress } from "brotli/dec/decode.js";
-import { brotliWithin, parsableFontBytes } from "@/tools/character-editor/lib/import/fontBytes";
+import { brotliWithin, fontReadError, parsableFontBytes } from "@/tools/character-editor/lib/import/fontBytes";
 
 jest.setTimeout(60_000);
 
@@ -88,5 +88,16 @@ describe("a WOFF2 file whose stream holds more than its directory lists", () => 
 
     // One table of 54 bytes: a header of 12, a directory entry of 16, the table padded to 56.
     expect(sfnt.length).toBe(12 + 16 + 56);
+  });
+});
+
+describe("the error shown for a font that could not be read", () => {
+  it("keeps the parser's own reason as its cause, out of the sentence and in the console's reach", () => {
+    const parsers = new Error("Unsupported OpenType signature wOF2");
+
+    const shown = fontReadError(parsers);
+
+    expect(shown.message).toBe("This font file could not be read.");
+    expect(shown.cause).toBe(parsers);
   });
 });

@@ -18,3 +18,13 @@ export function errorMessage(error: unknown, fallback?: string): string {
   if (error instanceof Error) return error.message;
   return fallback ?? String(error);
 }
+
+/**
+ * What was caught, as an Error to throw on: the Error itself, so its class,
+ * its stack and anything it carries (a file store's code, a cause) reach
+ * whoever catches it next. Anything else becomes an Error with the fallback's
+ * words and the thrown value as its cause.
+ */
+export function asError(error: unknown, fallback: string): Error {
+  return error instanceof Error ? error : new Error(fallback, { cause: error });
+}

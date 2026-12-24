@@ -57,4 +57,17 @@ describe("a character set's share link", () => {
     // The size is checked before the name is read: a link wrong in both ways is refused for its size.
     expect(refusal(crafted([0, 8, 0, 65]))).toBe("Failed to decode shared character set: Error: Character dimensions must be between 1x1 and 255x255 pixels (got 0x8)");
   });
+
+  it("keeps what it caught as the refusal's cause, with its stack", () => {
+    let thrown: unknown;
+    try {
+      decodeCharacterSet("nope");
+    } catch (error) {
+      thrown = error;
+    }
+
+    const cause = (thrown as Error).cause;
+    expect(cause).toBeInstanceOf(Error);
+    expect((cause as Error).message).toBe("Invalid share format: missing version prefix");
+  });
 });

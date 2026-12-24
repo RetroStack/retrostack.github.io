@@ -18,7 +18,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { useBinaryLibrary } from "@/tools/binary-editor/hooks/useBinaryLibrary";
 import type { IBinaryLibraryStorage } from "@/tools/binary-editor/hooks/useBinaryLibrary";
 import { createEmptyFilterState } from "@/tools/binary-editor/lib/library/filters";
-import type { SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
+import type { BinaryDocument, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
 import type { SerializedCharacterSet } from "@/core/lib/rom/types";
 import {
   createBinarySnapshot,
@@ -421,5 +421,74 @@ describe("useBinaryLibrary filters", () => {
     act(() => result.current.setManufacturerFilters(["Acme"]));
 
     expect(result.current.currentPage).toBe(1);
+  });
+});
+
+/*
+ * Each write caught what the store threw and threw a new Error with the same
+ * message: the stack, the class and the file store's error code went no
+ * further. A load that failed set the page's error and wrote nothing to the
+ * console, where a save that failed did.
+ */
+describe("useBinaryLibrary when the store refuses", () => {
+  /** An error that carries more than its message, as the file store's carry a code. */
+  class CodedError extends Error {
+    readonly code = "LOCKED";
+  }
+  const refusal = new CodedError("The document is locked.");
+  const refuse = async () => {
+    throw refusal;
+  };
+  const doc: BinaryDocument = {
+    id: "doc-a",
+    name: "ROM",
+    data: new Uint8Array([1, 2, 3]),
+    metadata: { id: "doc-a", name: "ROM", description: "", fileName: "rom.bin", fileSize: 3, origin: "created", createdAt: 1, updatedAt: 1 },
+    regions: [],
+    bookmarks: [],
+  };
+
+  type Library = ReturnType<typeof useBinaryLibrary>;
+  const WRITES: Array<[string, keyof IBinaryLibraryStorage, (library: Library) => Promise<unknown>]> = [
+    ["save", "saveDocument", (library) => library.save(doc)],
+    ["saveAs", "saveDocument", (library) => library.saveAs(doc, "ROM (Copy)")],
+    ["rename", "renameDocument", (library) => library.rename("doc-a", "Renamed")],
+    ["updateMetadata", "updateDocumentMetadata", (library) => library.updateMetadata("doc-a", { description: "Patched" })],
+    ["deleteDocument", "deleteDocument", (library) => library.deleteDocument("doc-a")],
+    ["deleteMultiple", "deleteDocument", (library) => library.deleteMultiple(["doc-a"])],
+    ["togglePinned", "toggleDocumentPinned", (library) => library.togglePinned("doc-a")],
+  ];
+
+  it.each(WRITES)("%s throws what the store threw, not a copy of its message", async (_name, method, write) => {
+    const storage: IBinaryLibraryStorage = { ...storageStub, [method]: refuse };
+    const { result } = renderHook(() => useBinaryLibrary({ storage, characterStorage: null }));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await expect(write(result.current)).rejects.toBe(refusal);
+    });
+  });
+
+  it("puts the action's own words on a thrown value that is no Error", async () => {
+    const storage: IBinaryLibraryStorage = { ...storageStub, renameDocument: () => Promise.reject("quota") };
+    const { result } = renderHook(() => useBinaryLibrary({ storage, characterStorage: null }));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await expect(result.current.rename("doc-a", "Renamed")).rejects.toThrow("Failed to rename document");
+    });
+  });
+
+  it("logs a library that could not be loaded, once and with what was thrown, and shows its message as before", async () => {
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+    const storage: IBinaryLibraryStorage = { ...storageStub, getAllSerializedDocuments: refuse };
+
+    const { result } = renderHook(() => useBinaryLibrary({ storage, characterStorage: null }));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.error).toBe("The document is locked.");
+    expect(consoleError).toHaveBeenCalledTimes(1);
+    expect(consoleError).toHaveBeenCalledWith("[binary-editor] the library could not be loaded:", refusal);
+    consoleError.mockRestore();
   });
 });

@@ -1,7 +1,8 @@
 /**
  * errorMessage: the text of whatever a catch block was handed.
+ * asError: the same thing as an Error to throw on.
  */
-import { errorMessage } from "../errors";
+import { asError, errorMessage } from "../errors";
 
 describe("errorMessage", () => {
   it("is an Error's message, whatever kind of Error", () => {
@@ -31,5 +32,25 @@ describe("errorMessage", () => {
     // What the inline expression did: neither is replaced by something else.
     expect(errorMessage("boom", "")).toBe("");
     expect(errorMessage(new Error(""), "Could not read that file.")).toBe("");
+  });
+});
+
+describe("asError", () => {
+  class CodedError extends Error {
+    readonly code = "EXISTS";
+  }
+
+  it("hands back an Error as it is, so its class, its stack and what it carries survive a rethrow", () => {
+    const caught = new CodedError("A file of that name exists.");
+
+    expect(asError(caught, "Failed to save")).toBe(caught);
+  });
+
+  it("makes an Error with the fallback's words of anything else, and keeps what was thrown as its cause", () => {
+    const made = asError("quota", "Failed to save");
+
+    expect(made).toBeInstanceOf(Error);
+    expect(made.message).toBe("Failed to save");
+    expect(made.cause).toBe("quota");
   });
 });

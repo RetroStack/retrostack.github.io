@@ -51,9 +51,9 @@ export async function loadFontFile(file: File): Promise<OpenTypeFont> {
   let opentype: typeof import("opentype.js");
   try {
     opentype = await import("opentype.js");
-  } catch {
+  } catch (error) {
     // The parser is a lazily loaded chunk; a visitor can only retry the load.
-    throw new Error(FONT_SUPPORT_FAILED);
+    throw new Error(FONT_SUPPORT_FAILED, { cause: error });
   }
 
   return new Promise((resolve, reject) => {
@@ -65,7 +65,7 @@ export async function loadFontFile(file: File): Promise<OpenTypeFont> {
         .catch((error: unknown) => reject(fontReadError(error)));
     };
 
-    reader.onerror = () => reject(new Error("Failed to read font file"));
+    reader.onerror = () => reject(new Error("Failed to read font file", { cause: reader.error }));
     reader.readAsArrayBuffer(file);
   });
 }

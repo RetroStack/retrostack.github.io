@@ -131,6 +131,8 @@ runAgentContracts({
         name: "reads the library again after it failed, as Retry does",
         input: {},
         arrange: async ({ call }) => {
+          // The library hook logs the read that fails here.
+          quiet = jest.spyOn(console, "error").mockImplementation(() => {});
           const read = storageRef.current.getAll;
           storageRef.current.getAll = async () => {
             storageRef.current.getAll = read;
@@ -515,7 +517,7 @@ const slowDuet = {
 const solo = makeSong({ metadata: { id: "solo", name: "Solo", createdAt: 0, updatedAt: 0 }, tracks: [ayTrack()] });
 const downloads = () => jest.mocked(triggerDownload).mock.calls.map(([, name]) => name);
 
-/** The export hook logs a failed render; the case that causes one keeps it out of the output. */
+/** The hooks log a failed render and a failed read; a case that causes one keeps it out of the output. */
 let quiet: jest.SpyInstance | undefined;
 afterEach(() => {
   quiet?.mockRestore();

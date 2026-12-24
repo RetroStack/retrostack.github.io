@@ -23,6 +23,9 @@ import type { Song } from "@/tools/chiptune/lib/types";
 import { useExportAgentTools } from "@/tools/chiptune/views/export/useExportAgentTools";
 import { formatFileSize } from "@/core/lib/utils/formatting";
 import { errorMessage } from "@/core/lib/errors";
+import { createLogger } from "@/core/lib/log";
+
+const log = createLogger("chiptune");
 
 const BIT_DEPTH_OPTIONS: { value: WavBitDepth; label: string }[] = [
   { value: 16, label: "16-bit (standard)" },
@@ -121,7 +124,9 @@ export function Page() {
         }
         setSongs(found);
       } catch (caught) {
-        if (!cancelled) setLoadError(errorMessage(caught, "Could not open that song."));
+        if (cancelled) return;
+        log.error(`${songIds.length === 1 ? "song" : "songs"} ${songIds.map((id) => `"${id}"`).join(", ")} could not be opened for export:`, caught);
+        setLoadError(errorMessage(caught, "Could not open that song."));
       }
     })();
 

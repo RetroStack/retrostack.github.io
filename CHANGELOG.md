@@ -3336,3 +3336,17 @@ Landed early, as the part needed before Phase 2:
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.
+
+### Phase 14 - Messages, logging and error surfacing
+
+- A library, a song or an export that cannot be loaded says so in the
+  console as well as on the page, with what was thrown: the binary and
+  character libraries, the chiptune library, the song editor and the
+  chiptune export page. They showed a sentence and logged nothing.
+  These are the first lines written through the shared logger.
+- A save, rename, delete or pin that fails in the binary or character
+  library throws the error the store threw. It threw a new error with
+  the same words, which lost the stack and the file store's error code.
+  `asError` in `core/lib/errors.ts` is the helper.
+- The errors shown for a font that could not be read and a share link
+  that could not be decoded keep what was caught as their `cause`.

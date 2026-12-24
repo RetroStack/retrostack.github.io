@@ -179,6 +179,8 @@ describe("before the library is known", () => {
   const bothPasses = () => waitFor(() => expect(getAllSerializedDocuments.mock.calls.length).toBeGreaterThanOrEqual(2), { timeout: 10_000 });
 
   it("says that the library could not be read, and why, with a way to try again", async () => {
+    // The hook logs a library it could not load; this case is about what the page shows.
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
     getAllSerializedDocuments.mockRejectedValue(new Error("The database is blocked."));
     await open();
     await bothPasses();
@@ -187,9 +189,12 @@ describe("before the library is known", () => {
     expect(screen.getByText("The database is blocked.")).toBeInTheDocument();
     expect(getStarted()).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    consoleError.mockRestore();
   });
 
   it("reads the library again on Try again, and shows what is there", async () => {
+    // The hook logs a library it could not load; this case is about what the page shows.
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
     stored = [createSerializedDocument("Kernal")];
     // Both passes fail; the third reading is the one Try again asks for.
     getAllSerializedDocuments.mockRejectedValueOnce(new Error("The database is blocked.")).mockRejectedValueOnce(new Error("The database is blocked."));
@@ -201,6 +206,7 @@ describe("before the library is known", () => {
     await findCards(1);
     expect(screen.getByText("Kernal")).toBeInTheDocument();
     expect(screen.queryByText("Failed to load library")).not.toBeInTheDocument();
+    consoleError.mockRestore();
   });
 
   it("invites the user to get started only once the library has been read and is empty", async () => {

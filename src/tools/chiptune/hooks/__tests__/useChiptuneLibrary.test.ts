@@ -246,9 +246,11 @@ describe("useChiptuneLibrary", () => {
   });
 
   it("explains a blocked database instead of showing a raw error", async () => {
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+    const blocked = new StorageInitError("blocked", "blocked by another connection");
     const storage = memoryStorage();
     storage.initialize = async () => {
-      throw new StorageInitError("blocked", "blocked by another connection");
+      throw blocked;
     };
 
     const { result } = await renderLibrary(storage);
@@ -257,20 +259,30 @@ describe("useChiptuneLibrary", () => {
       "Another tab is using an older version of the database. Close it and try again.",
     );
     expect(result.current.songs).toEqual([]);
+    // The page's sentence leaves the store's own words out; the console keeps them.
+    expect(consoleError).toHaveBeenCalledTimes(1);
+    expect(consoleError).toHaveBeenCalledWith("[chiptune] the library could not be loaded:", blocked);
+    consoleError.mockRestore();
   });
 
   it("surfaces any other failure's own message", async () => {
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+    const quota = new Error("quota exceeded");
     const storage = memoryStorage();
     storage.getAll = async () => {
-      throw new Error("quota exceeded");
+      throw quota;
     };
 
     const { result } = await renderLibrary(storage);
 
     expect(result.current.error).toBe("quota exceeded");
+    expect(consoleError).toHaveBeenCalledTimes(1);
+    expect(consoleError).toHaveBeenCalledWith("[chiptune] the library could not be loaded:", quota);
+    consoleError.mockRestore();
   });
 
   it("clears a previous error once a refresh succeeds", async () => {
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
     const storage = memoryStorage([makeSerialized("Blip Test")]);
     let fail = true;
     const realGetAll = storage.getAll.bind(storage);
@@ -289,6 +301,7 @@ describe("useChiptuneLibrary", () => {
 
     expect(result.current.error).toBeNull();
     expect(result.current.songs).toHaveLength(1);
+    consoleError.mockRestore();
   });
 });
 

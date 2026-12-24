@@ -156,7 +156,7 @@ export function decodeCharacterSet(encoded: string): {
       config,
     };
   } catch (error) {
-    throw new Error(`Failed to decode shared character set: ${error}`);
+    throw new Error(`Failed to decode shared character set: ${error}`, { cause: error });
   }
 }
 

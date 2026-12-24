@@ -15,6 +15,9 @@ import { chiptuneStorage } from "@/tools/chiptune/lib/storage/storage";
 import type { Song } from "@/tools/chiptune/lib/types";
 import type { UseAutoSaveBaseResult } from "@/core/hooks/useAutoSaveBase";
 import { errorMessage } from "@/core/lib/errors";
+import { createLogger } from "@/core/lib/log";
+
+const log = createLogger("chiptune");
 
 /**
  * How many undo steps to keep.
@@ -130,7 +133,9 @@ export function useSongEditor(options: UseSongEditorOptions): UseSongEditorResul
         resetState(loaded);
         setIsReadOnly(loaded.metadata.isBuiltIn === true);
       } catch (caught) {
-        if (!cancelled) setError(errorMessage(caught, "Could not open that song."));
+        if (cancelled) return;
+        log.error(`song "${songId}" could not be opened:`, caught);
+        setError(errorMessage(caught, "Could not open that song."));
       } finally {
         if (!cancelled) setLoading(false);
       }

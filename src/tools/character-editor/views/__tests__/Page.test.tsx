@@ -95,6 +95,8 @@ describe("listing the library", () => {
   });
 
   it("says the library failed to load, gives the reason, and tries again when asked", async () => {
+    // The hook logs a library it could not load; this case is about what the page shows.
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
     const storage = libraryStorage.current;
     const read = jest.spyOn(storage, "getAll").mockRejectedValueOnce(new Error("the database is unavailable"));
     const user = await open();
@@ -110,6 +112,7 @@ describe("listing the library", () => {
     // Asked again, the store answers, and the sets are listed where the failure was.
     await waitFor(() => expect(screen.getAllByText("Alpha").length).toBeGreaterThan(0));
     expect(screen.queryByRole("heading", { name: "Failed to load library" })).not.toBeInTheDocument();
+    consoleError.mockRestore();
   });
 });
 

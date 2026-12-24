@@ -107,6 +107,22 @@ describe("loading", () => {
     expect(result.current.error).toBeNull();
   });
 
+  it("logs a song the store could not read, once, with its id and what was thrown, and shows the message", async () => {
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+    const refusal = new Error("The file store is closed.");
+    const storage = memoryStorage();
+    storage.getById = () => Promise.reject(refusal);
+    const kvStorage = memoryKv();
+
+    const { result } = renderHook(() => useSongEditor({ songId: "song-7", storage, kvStorage }));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.error).toBe("The file store is closed.");
+    expect(consoleError).toHaveBeenCalledTimes(1);
+    expect(consoleError).toHaveBeenCalledWith('[chiptune] song "song-7" could not be opened:', refusal);
+    consoleError.mockRestore();
+  });
+
   it("says so when the song has been deleted from another tab", async () => {
     const storage = memoryStorage();
     const kvStorage = memoryKv();
