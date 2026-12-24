@@ -3174,3 +3174,10 @@ Landed early, as the part needed before Phase 2:
   migration are `lib/storage/database.ts`, and the legacy database's
   name is with the other keys. What was left was the document store,
   and the file is now `lib/storage/documents.ts`.
+- Modals that one view opens live in that view. The binary editor's
+  Go to Offset, Save As, Search, Share and Snapshots modals moved from
+  the tool's `components/modals/` to `views/edit/modals/` with their
+  tests; the metadata modal, which the library opens too, stays. Lint
+  keeps `views/<view>/modals/` private to the view as it does
+  `components/`, and CLAUDE.md's principle 5 says which hooks belong
+  to a view and which to the tool.

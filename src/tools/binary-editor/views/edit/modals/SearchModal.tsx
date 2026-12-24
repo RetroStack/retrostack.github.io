@@ -4,7 +4,7 @@
  * Modal dialog for searching binary data with hex patterns,
  * ASCII text, or wildcard patterns.
  *
- * @module app/tools/binary-rom-editor/modals/SearchModal
+ * @module tools/binary-editor/views/edit/modals/SearchModal
  */
 "use client";
 

@@ -232,7 +232,7 @@ These arrived as copies of standalone apps and keep their internal structure. No
 
 4. **Views mirror routes**: The `views/` folder structure mirrors `app/` routes. Main views should be named `Page.tsx`.
 
-5. **Page-specific code in views**: Modals, hooks, or components used only by one view live in that view's folder.
+5. **Page-specific code in views**: Modals and components used only by one view live in that view's folder (`views/<view>/modals/`, `views/<view>/components/`), as do hooks that only wire that view together (its agent tools, its shortcuts). Hooks that hold the tool's domain logic stay in `hooks/`, whichever view calls them.
 
 ## Agent interface (WebMCP, with WebLLM)
 

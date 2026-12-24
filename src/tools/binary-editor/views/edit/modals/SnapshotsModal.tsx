@@ -9,7 +9,7 @@
  * - Rename and delete snapshots, one or all of them
  * - Capacity indicator
  *
- * @module components/binary-editor/modals/SnapshotsModal
+ * @module tools/binary-editor/views/edit/modals/SnapshotsModal
  */
 "use client";
 

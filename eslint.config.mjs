@@ -447,8 +447,9 @@ const layering = [
     rules: { "retrostack/no-html-sinks": "error", "react/no-danger": "error" },
   },
   {
-    // A tool's views/<view>/components/ is private to that view. Route files and
-    // any other tool must go through the tool's own components/ or through core.
+    // A tool's views/<view>/components/ and views/<view>/modals/ are private to
+    // that view. Route files and any other tool must go through the tool's own
+    // components/ or through core.
     files: ["src/app/**/*.ts", "src/app/**/*.tsx"],
     rules: {
       "no-restricted-imports": [
@@ -456,8 +457,8 @@ const layering = [
         {
           patterns: [
             {
-              group: ["@/tools/*/views/*/components/**"],
-              message: "views/<view>/components/ is private to that view. Import the tool's own components/ instead.",
+              group: ["@/tools/*/views/*/components/**", "@/tools/*/views/*/modals/**"],
+              message: "views/<view>/components/ and views/<view>/modals/ are private to that view. Import the tool's own components/ instead.",
             },
           ],
         },

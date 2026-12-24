@@ -7,7 +7,7 @@
  * - Duplicate name warning
  * - Optional description
  *
- * @module components/binary-editor/modals/SaveAsModal
+ * @module tools/binary-editor/views/edit/modals/SaveAsModal
  */
 "use client";
 

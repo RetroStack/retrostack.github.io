@@ -4,7 +4,7 @@
  * Modal dialog for jumping to a specific offset in the binary data.
  * Supports hex and decimal input formats.
  *
- * @module app/tools/binary-rom-editor/modals/GoToOffsetModal
+ * @module tools/binary-editor/views/edit/modals/GoToOffsetModal
  */
 "use client";
 

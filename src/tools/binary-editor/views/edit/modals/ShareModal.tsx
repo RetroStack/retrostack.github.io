@@ -8,7 +8,7 @@
  * - Copy to clipboard
  * - QR code (for small data)
  *
- * @module components/binary-editor/modals/ShareModal
+ * @module tools/binary-editor/views/edit/modals/ShareModal
  */
 "use client";
 
