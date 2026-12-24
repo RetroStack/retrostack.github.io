@@ -3480,6 +3480,14 @@ Landed early, as the part needed before Phase 2:
   (invalid), or a bus's value", and the analyzer's legend says
   "Invalid" where it said "Conflict", as the warning for it does. An
   agent that looked for "?" must look for "X".
+- Changed: a logic device category has one name. The picker said
+  "Sources", "Generators", "Flip-Flops" and "Passive" where the
+  showcase said "Power Sources", "Signal Generators", "Flip-Flops &
+  Latches" and "Passive Components", and the Properties panel made a
+  third name from the category's key ("Flip Flops", "Mux"). All three
+  read `lib/devices/categories.ts`, which has the showcase's names, so
+  its search and `devices_list_showcases` find what they found. Each
+  view keeps its own order.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

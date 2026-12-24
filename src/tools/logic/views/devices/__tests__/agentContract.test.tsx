@@ -48,6 +48,16 @@ runAgentContracts({
           expect(result).toEqual({ ok: true, result: { open: "AND", total: 1, devices: [{ device: "74LS00", label: expect.stringContaining("74LS00") }] } }),
       },
       {
+        // The names are shared with the picker and the Properties panel now; the search still matches them.
+        name: "finds a category's demos by the category's name",
+        input: { search: "Flip-Flops & Latches" },
+        assert: (result) => {
+          const listed = resultOf<{ total: number; devices: Array<{ label: string }> }>(result);
+          expect(listed.total).toBeGreaterThan(0);
+          for (const device of listed.devices) expect(device.label).toContain("Flip-Flops & Latches");
+        },
+      },
+      {
         name: "pages through every demo",
         input: { offset: 240, limit: 50 },
         assert: (result) => {

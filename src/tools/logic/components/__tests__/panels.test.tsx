@@ -576,6 +576,19 @@ describe("DeviceCatalogModal", () => {
     expect(container.textContent).toContain("Passes input signal unchanged");
   });
 
+  // The picker said "Sources" and "Flip-Flops" where the showcase said "Power Sources" and "Flip-Flops & Latches".
+  it("names its categories as the showcase and the Properties panel do", () => {
+    mount(<DeviceCatalogModal isOpen onClose={jest.fn()} onSelectDevice={jest.fn()} />);
+    // Every category, not only those with a basic device in them.
+    fireEvent.click(screen.getByRole("switch", { name: /advanced/i }));
+
+    for (const name of ["Logic Gates", "Power Sources", "Signal Generators", "Flip-Flops & Latches", "Passive Components", "Multiplexers"]) {
+      expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    }
+    expect(screen.queryByRole("button", { name: "Sources" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Flip-Flops" })).toBeNull();
+  });
+
   it("hides the advanced devices until asked", () => {
     const { container } = mount(
       <DeviceCatalogModal isOpen onClose={jest.fn()} onSelectDevice={jest.fn()} />,

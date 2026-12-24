@@ -183,3 +183,32 @@ describe("several devices", () => {
     expect(isOn(switchOf("IN1", "Inverted"))).toBe(true);
   });
 });
+
+/*
+ * The panel made a category's name from its key, so a flip-flop was in
+ * "Flip Flops" and a multiplexer in "Mux", under names no other view used.
+ */
+describe("a device's category, in the panel", () => {
+  function sheetOf(...types: string[]) {
+    const runtime = new LogicRuntime();
+    const ids = types.map((type) => runtime.addDevice(type));
+    const positions = new Map(ids.map((id, index) => [id, { x: 40 + index * 120, y: 60 }]));
+    return { data: { version: 1, runtime: runtime.serialize(), positions } as SchematicData, ids };
+  }
+
+  it("has the name the picker and the showcase give it", () => {
+    const { data, ids } = sheetOf("D_FLIP_FLOP");
+    const { container } = under(data, <OneDevice id={ids[0]} />);
+
+    expect(container.textContent).toContain("Flip-Flops & Latches");
+    expect(container.textContent).not.toContain("Flip Flops");
+  });
+
+  it("has it for several devices of one category too", () => {
+    const { data, ids } = sheetOf("MUX_2TO1", "MUX_2TO1");
+    const { container } = under(data, <Several ids={ids} />);
+
+    expect(container.textContent).toContain("Multiplexers");
+    expect(container.textContent).not.toMatch(/\bMux\b/);
+  });
+});

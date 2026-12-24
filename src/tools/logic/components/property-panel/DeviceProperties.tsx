@@ -19,6 +19,7 @@ import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime"
 import { formatDeviceId } from "@/tools/logic/lib/utils";
 import { useRuntimeStatus } from "@/tools/logic/hooks/useRuntimeStatus";
 import { isValidRef, normalizeRef, REF_RULE } from "@/tools/logic/lib/config-values";
+import { DEVICE_CATEGORY_LABELS } from "@/tools/logic/lib/devices/categories";
 
 export interface DevicePropertiesProps {
   deviceId: DeviceId;
@@ -44,16 +45,6 @@ const styles = {
     textAlign: "center" as const,
   },
 };
-
-/**
- * Format category name for display
- */
-function formatCategory(category: string): string {
-  return category
-    .split("-")
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ");
-}
 
 function DevicePropertiesComponent({
   deviceId,
@@ -124,7 +115,7 @@ function DevicePropertiesComponent({
       <PropertySection title="Device Information">
         <PropertyRow label="ID" value={formatDeviceId(deviceId, currentRef || undefined)} />
         <PropertyRow label="Type" value={device.type} />
-        <PropertyRow label="Category" value={formatCategory(device.definition.category)} />
+        <PropertyRow label="Category" value={DEVICE_CATEGORY_LABELS[device.definition.category]} />
         {position && (
           <PropertyRow label="Position" value={`(${position.x}, ${position.y})`} />
         )}

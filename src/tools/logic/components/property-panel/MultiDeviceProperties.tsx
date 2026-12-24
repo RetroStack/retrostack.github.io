@@ -13,6 +13,7 @@ import { PropertyRow } from "@/tools/logic/components/property-panel/PropertyRow
 import { BatchPinConfigRow, type BatchPinConfigInfo, type BatchOptionValue } from "@/tools/logic/components/property-panel/BatchPinConfigRow";
 import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
 import { useRuntimeStatus } from "@/tools/logic/hooks/useRuntimeStatus";
+import { DEVICE_CATEGORY_LABELS } from "@/tools/logic/lib/devices/categories";
 
 export interface MultiDevicePropertiesProps {
   deviceIds: DeviceId[];
@@ -72,16 +73,6 @@ const styles = {
     color: "var(--text-muted)",
   },
 };
-
-/**
- * Format category name for display
- */
-function formatCategory(category: string): string {
-  return category
-    .split("-")
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ");
-}
 
 /**
  * Get common pin configs across multiple devices of the same type
@@ -168,7 +159,7 @@ function MultiDevicePropertiesComponent({
   // Get categories
   const categories = [...new Set(devices.map((d) => d.device.definition.category))];
   const categoryDisplay = categories.length === 1
-    ? formatCategory(categories[0])
+    ? DEVICE_CATEGORY_LABELS[categories[0]]
     : `Mixed (${categories.length} types)`;
 
   // Get common pin configs (only if all same type)

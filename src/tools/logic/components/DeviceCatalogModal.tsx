@@ -16,6 +16,7 @@ import { SchematicPreview } from "@/tools/logic/components/SchematicPreview";
 import { createSingleDeviceSchematic } from "@/tools/logic/lib/schematic-parser";
 import { getDeviceBoundsWithPins } from "@/tools/logic/lib/wire-utils";
 import { useIsBelowSm, useIsSmallScreen } from "@/core/hooks/useMediaQuery";
+import { DEVICE_CATEGORY_LABELS } from "@/tools/logic/lib/devices/categories";
 
 export interface DeviceCatalogModalProps {
   isOpen: boolean;
@@ -23,40 +24,40 @@ export interface DeviceCatalogModalProps {
   onSelectDevice: (deviceType: string) => void;
 }
 
-/** Category display names and order */
-const CATEGORY_INFO: Record<DeviceCategory, { label: string; order: number }> = {
-  buffers: { label: "Buffers", order: 0 },
-  gates: { label: "Logic Gates", order: 1 },
-  "flip-flops": { label: "Flip-Flops", order: 2 },
-  sources: { label: "Sources", order: 3 },
-  generators: { label: "Generators", order: 4 },
-  indicators: { label: "Indicators", order: 5 },
-  mux: { label: "Multiplexers", order: 6 },
-  switches: { label: "Switches", order: 7 },
-  passive: { label: "Passive", order: 8 },
-  sheet: { label: "Sheet I/O", order: 9 },
-  bus: { label: "Bus", order: 10 },
-  counters: { label: "Counters", order: 11 },
-  registers: { label: "Registers", order: 12 },
-  arithmetic: { label: "Arithmetic", order: 13 },
-  encoders: { label: "Encoders/Decoders", order: 14 },
-  memory: { label: "Memory", order: 15 },
-  timing: { label: "Timing", order: 16 },
-  displays: { label: "Displays", order: 17 },
-  inputs: { label: "Inputs", order: 18 },
-  debug: { label: "Debug", order: 19 },
-  "74xx": { label: "74xx Series", order: 20 },
-  "74xx-gates": { label: "74xx Logic Gates", order: 21 },
-  "74xx-buffers": { label: "74xx Buffers", order: 22 },
-  "74xx-flip-flops": { label: "74xx Flip-Flops", order: 23 },
-  "74xx-latches": { label: "74xx Latches", order: 24 },
-  "74xx-counters": { label: "74xx Counters", order: 25 },
-  "74xx-registers": { label: "74xx Registers", order: 26 },
-  "74xx-mux": { label: "74xx Multiplexers", order: 27 },
-  "74xx-encoders": { label: "74xx Encoders/Decoders", order: 28 },
-  "74xx-arithmetic": { label: "74xx Arithmetic", order: 29 },
-  "74xx-memory": { label: "74xx Memory", order: 30 },
-  "74xx-special": { label: "74xx Special", order: 31 },
+/** Where each category comes in the picker's list. Its name is the one every view uses. */
+const CATEGORY_ORDER: Record<DeviceCategory, number> = {
+  buffers: 0,
+  gates: 1,
+  "flip-flops": 2,
+  sources: 3,
+  generators: 4,
+  indicators: 5,
+  mux: 6,
+  switches: 7,
+  passive: 8,
+  sheet: 9,
+  bus: 10,
+  counters: 11,
+  registers: 12,
+  arithmetic: 13,
+  encoders: 14,
+  memory: 15,
+  timing: 16,
+  displays: 17,
+  inputs: 18,
+  debug: 19,
+  "74xx": 20,
+  "74xx-gates": 21,
+  "74xx-buffers": 22,
+  "74xx-flip-flops": 23,
+  "74xx-latches": 24,
+  "74xx-counters": 25,
+  "74xx-registers": 26,
+  "74xx-mux": 27,
+  "74xx-encoders": 28,
+  "74xx-arithmetic": 29,
+  "74xx-memory": 30,
+  "74xx-special": 31,
 };
 
 /** Get devices grouped by category */
@@ -76,8 +77,8 @@ function getDevicesByCategory(): Map<DeviceCategory, Array<{ type: string; defin
 
 /** Get sorted categories */
 function getSortedCategories(): DeviceCategory[] {
-  return Object.entries(CATEGORY_INFO)
-    .sort((a, b) => a[1].order - b[1].order)
+  return Object.entries(CATEGORY_ORDER)
+    .sort((a, b) => a[1] - b[1])
     .map(([category]) => category as DeviceCategory);
 }
 
@@ -369,7 +370,7 @@ function DeviceCatalogModalComponent({
                   lineHeight: 1.3,
                 }}
               >
-                {CATEGORY_INFO[category].label}
+                {DEVICE_CATEGORY_LABELS[category]}
               </button>
             ))}
 

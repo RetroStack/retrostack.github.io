@@ -26,6 +26,7 @@ import { applyDeviceConfigChange } from "@/tools/logic/lib/apply-device-config-c
 import type { ConfigMetadata } from "@/tools/logic/lib/devices/device-definition";
 import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
 import { isValidRef, normalizeRef, REF_RULE } from "@/tools/logic/lib/config-values";
+import { DEVICE_CATEGORY_LABELS } from "@/tools/logic/lib/devices/categories";
 
 /** Tab definition */
 interface Tab {
@@ -213,7 +214,7 @@ function PropertiesContent() {
           </div>
           <div style={styles.row}>
             <span style={styles.label}>Category</span>
-            <span style={styles.value}>{formatCategory(device.definition.category)}</span>
+            <span style={styles.value}>{DEVICE_CATEGORY_LABELS[device.definition.category]}</span>
           </div>
           {position && (
             <div style={styles.row}>
@@ -499,7 +500,7 @@ function MultiSelectionContent({
   // Get categories
   const categories = [...new Set(devices.map((d) => d.device.definition.category))];
   const categoryDisplay = categories.length === 1
-    ? formatCategory(categories[0])
+    ? DEVICE_CATEGORY_LABELS[categories[0]]
     : `Mixed (${categories.length} types)`;
 
   // Get common pin configs (only if all same type)
@@ -791,16 +792,6 @@ function TriStateToggle({
       </span>
     </button>
   );
-}
-
-/**
- * Format category name for display
- */
-function formatCategory(category: string): string {
-  return category
-    .split("-")
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ");
 }
 
 /** Styles */
