@@ -29,6 +29,8 @@ export interface ImportWizardLayoutProps {
   backUrl: string;
   /** Text for the back link */
   backText?: string;
+  /** The back link's hover colour: pink where it leads to the Binary ROM Editor */
+  backAccent?: "cyan" | "pink";
   /** Optional subtitle */
   subtitle?: string;
   /** Child content */
@@ -63,6 +65,7 @@ export function ImportWizardLayout({
   stepLabels,
   backUrl,
   backText = "Back to Import",
+  backAccent = "cyan",
   subtitle,
   children,
   containerSize = "default",
@@ -80,7 +83,7 @@ export function ImportWizardLayout({
           <div className="mb-6">
             <Link
               href={backUrl}
-              className="text-xs text-gray-400 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
+              className={`text-xs text-gray-400 ${backAccent === "pink" ? "hover:text-retro-pink" : "hover:text-retro-cyan"} transition-colors mb-2 inline-flex items-center gap-1`}
             >
               <ChevronLeftIcon className="w-3 h-3" />
               {backText}
