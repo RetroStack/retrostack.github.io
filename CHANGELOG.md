@@ -2734,3 +2734,8 @@ Landed early, as the part needed before Phase 2:
   given are in `sharingUtils` once. Links made before open as they
   did and new ones are made with the same bytes, which golden tests
   for both tools now pin.
+- The three library cards build their overflow menus through one
+  `buildLibraryCardMenu`. Each says what its item may have done to
+  it and its own two labels; the items, their order and their
+  wording are as before, and each card's menu is now pinned by a
+  test.

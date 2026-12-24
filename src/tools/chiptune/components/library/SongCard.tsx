@@ -11,6 +11,7 @@ import { PlusIcon } from "@/core/components/icons/UIIcons";
 import { UploadIcon } from "@/core/components/icons/FileIcons";
 import { SongPreview } from "@/tools/chiptune/components/library/SongPreview";
 import { formatChips, formatDuration, type SongListItem } from "@/tools/chiptune/lib/library/listItem";
+import { buildLibraryCardMenu } from "@/core/library/lib/cardMenu";
 
 export interface SongCardProps {
   item: SongListItem;
@@ -47,33 +48,16 @@ export function SongCard({
   onEditMetadata,
   onTogglePinned,
 }: SongCardProps) {
-  const menuItems: LibraryCardMenuItem[] = useMemo(() => {
-    const items: LibraryCardMenuItem[] = [];
-
-    if (onTogglePinned) {
-      items.push({ id: "pin", label: item.isPinned ? "Unpin" : "Pin to top", onClick: onTogglePinned });
-    }
-    if (onEdit) {
-      items.push({ id: "edit", label: "Open", onClick: onEdit });
-    }
-    if (onRename && !item.isBuiltIn) {
-      items.push({ id: "rename", label: "Rename", onClick: onRename });
-    }
-    if (onEditMetadata && !item.isBuiltIn) {
-      items.push({ id: "edit-metadata", label: "Edit Metadata", onClick: onEditMetadata });
-    }
-    if (onExport) {
-      items.push({ id: "export", label: "Export", onClick: onExport });
-    }
-    if (onDuplicate) {
-      items.push({ id: "duplicate", label: "Duplicate", onClick: onDuplicate });
-    }
-    if (onDelete && !item.isBuiltIn) {
-      items.push({ id: "delete", label: "Delete", onClick: onDelete, variant: "danger" as const });
-    }
-
-    return items;
-  }, [
+  const menuItems: LibraryCardMenuItem[] = useMemo(
+    () =>
+      buildLibraryCardMenu({
+        isPinned: item.isPinned,
+        canEditDetails: !item.isBuiltIn,
+        canDelete: !item.isBuiltIn,
+        handlers: { onTogglePinned, onEdit, onRename, onEditMetadata, onExport, onDuplicate, onDelete },
+        labels: { edit: "Open" },
+      }),
+    [
     item.isPinned,
     item.isBuiltIn,
     onTogglePinned,
@@ -83,7 +67,8 @@ export function SongCard({
     onExport,
     onDuplicate,
     onDelete,
-  ]);
+  ],
+  );
 
   return (
     <LibraryCardBase

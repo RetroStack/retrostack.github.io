@@ -27,6 +27,7 @@ import { isCharacterRomDocument } from "@/tools/binary-editor/lib/integration/ch
 import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
 import { FileWithLinesIcon, UploadIcon, FolderOpenIcon } from "@/core/components/icons/FileIcons";
 import { PlusIcon, CharacterRomGridIcon, CharacterRomLinkIcon, LinkIcon } from "@/core/components/icons/UIIcons";
+import { buildLibraryCardMenu } from "@/core/library/lib/cardMenu";
 
 /**
  * Adapter type that extends LibraryItemBase with binary document specific fields
@@ -183,82 +184,23 @@ export function LibraryCard({
   const isCharacterRom = isCharacterRomDocument(document);
 
   // Build menu items
-  const menuItems: LibraryCardMenuItem[] = useMemo(() => {
-    const items: LibraryCardMenuItem[] = [];
-
-    if (onTogglePinned && !isCharacterRom) {
-      // Don't allow pinning character ROMs (they sync from Character Editor)
-      items.push({
-        id: "pin",
-        label: metadata.isPinned ? "Unpin" : "Pin to top",
-        onClick: onTogglePinned,
-      });
-    }
-
-    if (onEdit) {
-      items.push({
-        id: "edit",
-        label: isCharacterRom ? "Edit as Binary" : "Edit",
-        onClick: onEdit,
-      });
-    }
-
-    // Add "Open in Character Editor" for character ROMs
-    if (isCharacterRom && onOpenInCharacterEditor) {
-      items.push({
-        id: "open-character-editor",
-        label: "Open in Character Editor",
-        onClick: onOpenInCharacterEditor,
-      });
-    }
-
-    if (onRename && !isCharacterRom && !metadata.isBuiltIn) {
-      // Can't rename character ROMs or built-in documents
-      items.push({
-        id: "rename",
-        label: "Rename",
-        onClick: onRename,
-      });
-    }
-
-    if (onEditMetadata && !isCharacterRom && !metadata.isBuiltIn) {
-      // Can't edit metadata for character ROMs or built-in documents
-      items.push({
-        id: "edit-metadata",
-        label: "Edit Metadata",
-        onClick: onEditMetadata,
-      });
-    }
-
-    if (onExport) {
-      items.push({
-        id: "export",
-        label: "Export",
-        onClick: onExport,
-      });
-    }
-
-    if (onDuplicate) {
-      // Allow duplicating character ROMs - creates a new binary document
-      items.push({
-        id: "duplicate",
-        label: isCharacterRom ? "Duplicate as Binary" : "Duplicate",
-        onClick: onDuplicate,
-      });
-    }
-
-    if (onDelete && !isCharacterRom) {
-      // Can't delete character ROMs from here (delete in Character Editor)
-      items.push({
-        id: "delete",
-        label: "Delete",
-        onClick: onDelete,
-        variant: "danger" as const,
-      });
-    }
-
-    return items;
-  }, [
+  const menuItems: LibraryCardMenuItem[] = useMemo(
+    () =>
+      buildLibraryCardMenu({
+        isPinned: metadata.isPinned,
+        // A character ROM is its set's: it is pinned, named, described and deleted in the Character Editor.
+        canPin: !isCharacterRom,
+        canEditDetails: !isCharacterRom && !metadata.isBuiltIn,
+        canDelete: !isCharacterRom,
+        handlers: { onTogglePinned, onEdit, onRename, onEditMetadata, onExport, onDuplicate, onDelete },
+        // Opening or copying one from here makes a binary of it.
+        labels: isCharacterRom ? { edit: "Edit as Binary", duplicate: "Duplicate as Binary" } : undefined,
+        extraAfterEdit:
+          isCharacterRom && onOpenInCharacterEditor
+            ? [{ id: "open-character-editor", label: "Open in Character Editor", onClick: onOpenInCharacterEditor }]
+            : undefined,
+      }),
+    [
     onEdit,
     onRename,
     onEditMetadata,
@@ -270,7 +212,8 @@ export function LibraryCard({
     metadata.isPinned,
     metadata.isBuiltIn,
     isCharacterRom,
-  ]);
+  ],
+  );
 
   // Convert to library item format
   const item = useMemo(() => toLibraryItem(document), [document]);

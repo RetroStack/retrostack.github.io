@@ -32,6 +32,7 @@ import { formatSize } from "@/tools/character-editor/lib/utils";
 import { NotesIcon } from "@/core/components/icons/StatusIcons";
 import { UploadIcon } from "@/core/components/icons/FileIcons";
 import { PlusIcon } from "@/core/components/icons/UIIcons";
+import { buildLibraryCardMenu } from "@/core/library/lib/cardMenu";
 
 /**
  * Adapter type that extends LibraryItemBase with character set specific fields
@@ -120,73 +121,17 @@ export function LibraryCard({
   const [showNotesPreview, setShowNotesPreview] = useState(false);
 
   // Build menu items
-  const menuItems: LibraryCardMenuItem[] = useMemo(() => {
-    const items: LibraryCardMenuItem[] = [];
-
-    if (onTogglePinned) {
-      items.push({
-        id: "pin",
-        label: metadata.isPinned ? "Unpin" : "Pin to top",
-        onClick: onTogglePinned,
-      });
-    }
-
-    if (onEdit) {
-      items.push({
-        id: "edit",
-        label: "Edit",
-        onClick: onEdit,
-      });
-    }
-
-    // A set locked in Files keeps Rename and Delete, disabled, with where to unlock it
-    const locked = metadata.isLocked ? { disabled: true, title: LOCKED_ITEM_HINT } : {};
-
-    if (onRename && !metadata.isBuiltIn) {
-      items.push({
-        id: "rename",
-        label: "Rename",
-        onClick: onRename,
-        ...locked,
-      });
-    }
-
-    if (onEditMetadata && !metadata.isBuiltIn) {
-      items.push({
-        id: "edit-metadata",
-        label: "Edit Metadata",
-        onClick: onEditMetadata,
-      });
-    }
-
-    if (onExport) {
-      items.push({
-        id: "export",
-        label: "Export",
-        onClick: onExport,
-      });
-    }
-
-    if (onDuplicate) {
-      items.push({
-        id: "duplicate",
-        label: "Duplicate",
-        onClick: onDuplicate,
-      });
-    }
-
-    if (onDelete && !metadata.isBuiltIn) {
-      items.push({
-        id: "delete",
-        label: "Delete",
-        onClick: onDelete,
-        variant: "danger" as const,
-        ...locked,
-      });
-    }
-
-    return items;
-  }, [
+  const menuItems: LibraryCardMenuItem[] = useMemo(
+    () =>
+      buildLibraryCardMenu({
+        isPinned: metadata.isPinned,
+        canEditDetails: !metadata.isBuiltIn,
+        canDelete: !metadata.isBuiltIn,
+        handlers: { onTogglePinned, onEdit, onRename, onEditMetadata, onExport, onDuplicate, onDelete },
+        // A set locked in Files keeps Rename and Delete, disabled, with where to unlock it
+        renameAndDelete: metadata.isLocked ? { disabled: true, title: LOCKED_ITEM_HINT } : undefined,
+      }),
+    [
     onEdit,
     onRename,
     onEditMetadata,
@@ -197,7 +142,8 @@ export function LibraryCard({
     metadata.isBuiltIn,
     metadata.isLocked,
     metadata.isPinned,
-  ]);
+  ],
+  );
 
   // Convert to library item format
   const item = useMemo(() => toLibraryItem(characterSet), [characterSet]);
