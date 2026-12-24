@@ -1,16 +1,10 @@
 "use client";
 
 import { useState, useCallback, useRef, useMemo, useEffect } from "react";
-import Link from "next/link";
-import { Header } from "@/layout/views/Header";
-import { Footer } from "@/layout/views/Footer";
-import { Container } from "@/core/components/Container";
 import { Button } from "@/core/components/Button";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
-import { NeonText } from "@/core/components/NeonText";
 import { clampInt } from "@/tools/character-editor/lib/utils";
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
-import { ImportStepIndicator } from "@/core/components/wizard/ImportStepIndicator";
 import { FileDropZone } from "@/core/components/FileDropZone";
 import { MetadataStep } from "@/tools/character-editor/components/import/MetadataStep";
 import { DimensionPresetSelector } from "@/tools/character-editor/components/selectors/DimensionPresetSelector";
@@ -34,6 +28,7 @@ import { IMPORT_FONT_SPECS } from "@/tools/character-editor/lib/agent/specs";
 import { fontConfig, fontFileProblem } from "@/tools/character-editor/lib/import/importFiles";
 import { CHARACTER_RANGE_PRESETS } from "@/tools/character-editor/lib/presets";
 import { errorMessage } from "@/core/lib/errors";
+import { ImportWizardLayout } from "@/tools/character-editor/components/import/ImportWizardLayout";
 
 const STEP_LABELS = ["Configure", "Metadata", "Save"];
 const DEBOUNCE_DELAY = 200;
@@ -243,32 +238,13 @@ export function Page() {
   const handleSave = (openEditor: boolean = false) => saveSet(parseResult?.characters ?? [], config, openEditor);
 
   return (
-    <div className="min-h-screen flex flex-col safe-top">
-      <Header />
-
-      <main className="flex-1 bg-retro-dark pt-24 pb-12">
-        <Container size="default">
-          {/* Page header */}
-          <div className="mb-6">
-            <Link
-              href={importHubUrl}
-              className="text-xs text-gray-400 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
-            >
-              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
-              Back to Import
-            </Link>
-            <h1 className="text-2xl sm:text-3xl font-display">
-              <NeonText color="amber">Import from Font</NeonText>
-            </h1>
-          </div>
-
-          {/* Step indicator */}
-          <ImportStepIndicator currentStep={step} totalSteps={3} labels={STEP_LABELS} />
-
-          {/* Step content */}
-          <div className="max-w-4xl mx-auto">
+    <ImportWizardLayout
+      title="Import from Font"
+      currentStep={step}
+      stepLabels={STEP_LABELS}
+      backUrl={importHubUrl}
+      maxContentWidth="max-w-4xl"
+    >
             {/* Step 1: Configure */}
             {step === 1 && (
               <div className="space-y-6">
@@ -728,11 +704,6 @@ export function Page() {
                 </div>
               </div>
             )}
-          </div>
-        </Container>
-      </main>
-
-      <Footer />
-    </div>
+    </ImportWizardLayout>
   );
 }
