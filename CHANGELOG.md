@@ -2694,3 +2694,8 @@ Landed early, as the part needed before Phase 2:
   opens, on Next, stays in it, and goes back to what opened it when
   it ends. Its keys did nothing until it was clicked, and Tab and
   the page's shortcuts went on working behind it.
+- A dialog built around a field gives the focus back to what opened
+  it. A field with `autoFocus` takes the focus as it mounts, and the
+  shared focus trap then took the field for the element to go back
+  to, so Rename, Save As, Go To and a dozen more left the focus
+  nowhere when they closed.

@@ -6,7 +6,7 @@
  *
  * @module hooks/useFocusTrap
  */
-import { useEffect, useRef, useCallback, type RefObject } from "react";
+import { useEffect, useRef, useState, useCallback, type RefObject } from "react";
 
 const FOCUSABLE_SELECTORS = [
   "button:not([disabled])",
@@ -55,7 +55,20 @@ export function useFocusTrap<T extends HTMLElement = HTMLDivElement>({
   initialFocusRef,
 }: UseFocusTrapOptions): RefObject<T | null> {
   const containerRef = useRef<T>(null);
-  const previouslyFocusedRef = useRef<HTMLElement | null>(null);
+
+  /*
+   * What had the focus when the trap was switched on, which is where the
+   * focus goes back to. It is read while rendering and not in the effect
+   * below: a field with autoFocus takes the focus as it mounts, before any
+   * effect runs, and was then taken for the element to go back to. A dialog
+   * built around a field left the focus nowhere when it closed.
+   */
+  const [switchedOn, setSwitchedOn] = useState<{ active: boolean; from: HTMLElement | null }>({ active: false, from: null });
+  if (switchedOn.active !== isActive) {
+    const focused = isActive && typeof document !== "undefined" ? document.activeElement : null;
+    setSwitchedOn({ active: isActive, from: focused instanceof HTMLElement ? focused : null });
+  }
+  const previouslyFocused = switchedOn.from;
 
   // Get all focusable elements within the container
   const getFocusableElements = useCallback((): HTMLElement[] => {
@@ -107,14 +120,9 @@ export function useFocusTrap<T extends HTMLElement = HTMLDivElement>({
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [isActive, getFocusableElements]);
 
-  // Store previously focused element and auto-focus on activation
+  // Auto-focus on activation, and give the focus back on deactivation
   useEffect(() => {
     if (isActive) {
-      // Store currently focused element
-      if (restoreFocus) {
-        previouslyFocusedRef.current = document.activeElement as HTMLElement;
-      }
-
       // Auto-focus first focusable element
       if (autoFocus) {
         // Small delay to ensure the modal is rendered
@@ -137,12 +145,11 @@ export function useFocusTrap<T extends HTMLElement = HTMLDivElement>({
 
     return () => {
       // Restore focus when deactivated
-      if (isActive && restoreFocus && previouslyFocusedRef.current) {
-        previouslyFocusedRef.current.focus();
-        previouslyFocusedRef.current = null;
+      if (isActive && restoreFocus && previouslyFocused) {
+        previouslyFocused.focus();
       }
     };
-  }, [isActive, restoreFocus, autoFocus, initialFocusRef, getFocusableElements]);
+  }, [isActive, restoreFocus, autoFocus, initialFocusRef, getFocusableElements, previouslyFocused]);
 
   return containerRef;
 }
