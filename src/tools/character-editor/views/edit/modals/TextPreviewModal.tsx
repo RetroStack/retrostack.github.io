@@ -7,7 +7,7 @@ import { allCharacterLines, textLines } from "@/tools/character-editor/lib/glyph
 import { ColorPresetSelector } from "@/tools/character-editor/components/selectors/ColorPresetSelector";
 import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/core/components/Modal";
 import { CRTEffectsOverlay } from "@/tools/character-editor/views/edit/components/CRTEffectsOverlay";
-import { CRTEffectsPanel } from "@/tools/character-editor/views/edit/components/CRTEffectsPanel";
+import { CRTEffectsPanel } from "@/tools/character-editor/components/editor/CRTEffectsPanel";
 import { CRTSettings, getCRTSettings, saveCRTSettings } from "@/tools/character-editor/lib/data/crtSettings";
 
 export interface TextPreviewModalProps {

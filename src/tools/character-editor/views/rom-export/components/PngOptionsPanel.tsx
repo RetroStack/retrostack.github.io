@@ -4,7 +4,7 @@ import { UseExportWizardReturn } from "@/tools/character-editor/hooks/useExportW
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { ColorPresetSelector } from "@/tools/character-editor/components/selectors/ColorPresetSelector";
-import { BloomEffectPanel } from "@/tools/character-editor/components/editor/BloomEffectPanel";
+import { CRTEffectsPanel } from "@/tools/character-editor/components/editor/CRTEffectsPanel";
 import { isPngFormat, MultiRomOutputMode } from "@/tools/character-editor/lib/exports/wizardTypes";
 import { CustomColors } from "@/tools/character-editor/lib/data/colorPresets";
 
@@ -126,7 +126,8 @@ export function PngOptionsPanel({ wizard }: PngOptionsPanelProps) {
       <div className="card-retro p-4">
         <h3 className="text-sm font-medium text-gray-300 mb-4">Effects</h3>
 
-        <BloomEffectPanel
+        <CRTEffectsPanel
+          showAspectRatio={false}
           settings={{
             scanlines: pngOptions.scanlines,
             scanlinesIntensity: pngOptions.scanlinesIntensity,

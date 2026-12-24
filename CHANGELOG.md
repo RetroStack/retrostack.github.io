@@ -2754,3 +2754,7 @@ Landed early, as the part needed before Phase 2:
   them to it. The binary editor's agent tools share one size check
   for a file they are given and one way of laying new details over
   a document's.
+- Character editor: the CRT effects panel of the preview and the one
+  of the PNG and reference-sheet exports were two copies, the same
+  but for the preview's pixel aspect ratio. They are one
+  `CRTEffectsPanel`, which an export shows without the ratio.

@@ -3,9 +3,10 @@
  *
  * Collapsible settings panel for CRT simulation effects.
  * Features toggle switches for each effect with intensity sliders
- * and a dropdown for pixel aspect ratio selection.
+ * and a dropdown for pixel aspect ratio selection. An export, which
+ * is a still image with square pixels, leaves the dropdown out.
  *
- * @module tools/character-editor/views/edit/components/CRTEffectsPanel
+ * @module tools/character-editor/components/editor/CRTEffectsPanel
  */
 "use client";
 
@@ -20,11 +21,16 @@ import {
   PIXEL_ASPECT_RATIO_LABELS,
 } from "@/tools/character-editor/lib/data/crtSettings";
 
-export interface CRTEffectsPanelProps {
+/** The effects themselves. A preview has a pixel aspect ratio as well; an export does not. */
+export type CRTEffectSettings = Omit<CRTSettings, "pixelAspectRatio"> & { pixelAspectRatio?: PixelAspectRatio };
+
+export interface CRTEffectsPanelProps<T extends CRTEffectSettings> {
   /** Current CRT settings */
-  settings: CRTSettings;
+  settings: T;
   /** Callback when settings change */
-  onChange: (settings: CRTSettings) => void;
+  onChange: (settings: T) => void;
+  /** Whether to offer the pixel aspect ratio. It is offered unless told otherwise. */
+  showAspectRatio?: boolean;
   /** Whether panel is collapsed by default */
   defaultCollapsed?: boolean;
   /** Additional CSS classes */
@@ -41,7 +47,13 @@ const ASPECT_RATIO_OPTIONS: { value: PixelAspectRatio; label: string }[] = [
 /**
  * Collapsible panel for CRT simulation effect settings
  */
-export function CRTEffectsPanel({ settings, onChange, defaultCollapsed = true, className = "" }: CRTEffectsPanelProps) {
+export function CRTEffectsPanel<T extends CRTEffectSettings>({
+  settings,
+  onChange,
+  showAspectRatio = true,
+  defaultCollapsed = true,
+  className = "",
+}: CRTEffectsPanelProps<T>) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
 
   const toggleCollapsed = useCallback(() => {
@@ -49,7 +61,7 @@ export function CRTEffectsPanel({ settings, onChange, defaultCollapsed = true, c
   }, []);
 
   const updateSetting = useCallback(
-    <K extends keyof CRTSettings>(key: K, value: CRTSettings[K]) => {
+    <K extends keyof CRTEffectSettings>(key: K, value: CRTEffectSettings[K]) => {
       onChange({ ...settings, [key]: value });
     },
     [settings, onChange],
@@ -133,15 +145,17 @@ export function CRTEffectsPanel({ settings, onChange, defaultCollapsed = true, c
           </div>
 
           {/* Pixel Aspect Ratio */}
-          <div className="space-y-1">
-            <label className="text-xs text-gray-400">Pixel Aspect Ratio</label>
-            <SingleSelectDropdown
-              options={ASPECT_RATIO_OPTIONS}
-              value={settings.pixelAspectRatio}
-              onChange={(value) => updateSetting("pixelAspectRatio", value)}
-              ariaLabel="Select pixel aspect ratio"
-            />
-          </div>
+          {showAspectRatio && (
+            <div className="space-y-1">
+              <label className="text-xs text-gray-400">Pixel Aspect Ratio</label>
+              <SingleSelectDropdown
+                options={ASPECT_RATIO_OPTIONS}
+                value={settings.pixelAspectRatio ?? DEFAULT_CRT_SETTINGS.pixelAspectRatio}
+                onChange={(value) => updateSetting("pixelAspectRatio", value)}
+                ariaLabel="Select pixel aspect ratio"
+              />
+            </div>
+          )}
         </div>
       )}
     </div>
