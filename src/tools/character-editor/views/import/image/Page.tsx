@@ -20,10 +20,7 @@ import {
 } from "@/tools/character-editor/lib/import/imageImport";
 import { CharacterSetConfig, Character } from "@/tools/character-editor/lib/types";
 import { useImportWizardState } from "@/tools/character-editor/hooks/useImportWizardState";
-import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
-import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
-import { importImage } from "@/tools/character-editor/lib/agent/imports";
-import { IMPORT_IMAGE_SPECS } from "@/tools/character-editor/lib/agent/specs";
+import { useImportAgentTools } from "./useImportAgentTools";
 import { imageConfig, imageFileProblem, readImageFile } from "@/tools/character-editor/lib/import/importFiles";
 import { errorMessage } from "@/core/lib/errors";
 import { ImportWizardLayout } from "@/tools/character-editor/components/import/ImportWizardLayout";
@@ -74,10 +71,7 @@ export function Page() {
   // The preview is drawn only once there is something to show, so its element comes after the page mounts.
   const { ref: previewContainerRef, size: previewSize } = useMeasuredElement<HTMLDivElement>();
 
-  useAgentTools(IMPORT_IMAGE_SPECS, {
-    charrom_import_image: (input) => importImage(input, { save, nameExists, push: router.push }),
-    charrom_go_to: charromGoToBinding(router.push),
-  });
+  useImportAgentTools({ save, nameExists, push: router.push });
 
   // Step 1: File state
   // Note: file state is tracked for potential future use (e.g., displaying filename)

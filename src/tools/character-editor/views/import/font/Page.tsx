@@ -21,10 +21,7 @@ import {
 } from "@/tools/character-editor/lib/import/fontImport";
 import { CharacterSetConfig, Character } from "@/tools/character-editor/lib/types";
 import { useImportWizardState } from "@/tools/character-editor/hooks/useImportWizardState";
-import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
-import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
-import { importFont } from "@/tools/character-editor/lib/agent/imports";
-import { IMPORT_FONT_SPECS } from "@/tools/character-editor/lib/agent/specs";
+import { useImportAgentTools } from "./useImportAgentTools";
 import { fontConfig, fontFileProblem } from "@/tools/character-editor/lib/import/importFiles";
 import { CHARACTER_RANGE_PRESETS } from "@/tools/character-editor/lib/presets";
 import { errorMessage } from "@/core/lib/errors";
@@ -67,10 +64,7 @@ export function Page() {
   const parseControllerRef = useRef<FontParseController | null>(null);
   const debounceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useAgentTools(IMPORT_FONT_SPECS, {
-    charrom_import_font: (input) => importFont(input, { save, nameExists, push: router.push }),
-    charrom_go_to: charromGoToBinding(router.push),
-  });
+  useImportAgentTools({ save, nameExists, push: router.push });
 
   // Step 1: File state
   const [file, setFile] = useState<File | null>(null);

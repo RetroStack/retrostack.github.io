@@ -60,6 +60,17 @@ export interface ImportDeps {
   push(href: string): void;
 }
 
+/**
+ * The page's save, name check and navigation as they are when each is used,
+ * not when the call began: an import awaits its file before it saves, and
+ * the page may have rendered again by then.
+ */
+export const latestDeps = (latest: { readonly current: ImportDeps }): ImportDeps => ({
+  save: (set) => latest.current.save(set),
+  nameExists: (name) => latest.current.nameExists(name),
+  push: (href) => latest.current.push(href),
+});
+
 /** What an importer read, before it is previewed or saved. */
 interface ImportRead {
   origin: CharacterSetOrigin;

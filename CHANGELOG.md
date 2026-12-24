@@ -2787,3 +2787,9 @@ Landed early, as the part needed before Phase 2:
 - Agent tools: `charrom_import_psf` takes its anchor as `tl` to `br`,
   as every other character tool does. The long names it took alone,
   `top-left` to `bottom-right`, still work.
+- Agent bindings read the page as it is when they read it. The four
+  character importers that registered their tools inline have a
+  `useImportAgentTools` hook each, as the Binary ROM Editor's importer
+  has, and save through the page's latest functions after the file
+  is read. Chiptune Studio's editor bindings read `latest.current`
+  where they read the render they were made in.

@@ -10,10 +10,7 @@ import { PaddingDirectionSelector } from "@/tools/character-editor/components/se
 import { BitDirectionSelector } from "@/tools/character-editor/components/selectors/BitDirectionSelector";
 import { ByteOrderSelector } from "@/tools/character-editor/components/selectors/ByteOrderSelector";
 import { useImportWizardState } from "@/tools/character-editor/hooks/useImportWizardState";
-import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
-import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
-import { importText } from "@/tools/character-editor/lib/agent/imports";
-import { IMPORT_TEXT_SPECS } from "@/tools/character-editor/lib/agent/specs";
+import { useImportAgentTools } from "./useImportAgentTools";
 import { useMeasuredElement } from "@/core/hooks/useResizeObserver";
 import {
   TextImportOptions,
@@ -55,10 +52,7 @@ export function Page() {
     initialName: "Imported Character Set",
   });
 
-  useAgentTools(IMPORT_TEXT_SPECS, {
-    charrom_import_text: (input) => importText(input, { save, nameExists, push: router.push }),
-    charrom_go_to: charromGoToBinding(router.push),
-  });
+  useImportAgentTools({ save, nameExists, push: router.push });
 
   // The preview is drawn only once there is something to show, so its element comes after the page mounts.
   const { ref: previewContainerRef, size: previewSize } = useMeasuredElement<HTMLDivElement>();

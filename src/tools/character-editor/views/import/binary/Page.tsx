@@ -20,10 +20,8 @@ import {
 import { parseCharacterRom } from "@/tools/character-editor/lib/import/binary";
 import { EXAMPLE_FILES, fetchExample, fileBaseName, type ExampleFile, skipLeadingBytes, suggestedSkipBytes } from "@/tools/character-editor/lib/import/importFiles";
 import { useImportWizardState } from "@/tools/character-editor/hooks/useImportWizardState";
-import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
-import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
-import { importBinary, type HandedOffBytes } from "@/tools/character-editor/lib/agent/imports";
-import { IMPORT_BINARY_SPECS } from "@/tools/character-editor/lib/agent/specs";
+import type { HandedOffBytes } from "@/tools/character-editor/lib/agent/imports";
+import { useImportAgentTools } from "./useImportAgentTools";
 import { calculateCharacterCount, formatFileSize } from "@/tools/character-editor/lib/utils";
 import {
   getCharacterEditorNavData,
@@ -75,10 +73,7 @@ export function Page() {
   // What the Binary ROM Editor sent, kept for the agent's import call
   const [handedOff, setHandedOff] = useState<HandedOffBytes | null>(null);
 
-  useAgentTools(IMPORT_BINARY_SPECS, {
-    charrom_import_binary: (input) => importBinary(input, { save, nameExists, push: router.push, handedOff }),
-    charrom_go_to: charromGoToBinding(router.push),
-  });
+  useImportAgentTools({ save, nameExists, push: router.push, handedOff });
 
   // Step 1: File state
   const [file, setFile] = useState<File | null>(null);

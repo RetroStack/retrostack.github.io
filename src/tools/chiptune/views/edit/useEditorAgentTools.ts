@@ -6,6 +6,10 @@
  * control would give it, and marks the song unsaved. A built-in song is
  * refused before anything is changed, as its disabled controls refuse it.
  *
+ * A binding reads the page through `latest.current`, never through the
+ * render it was made in: what a render held is out of date as soon as a call
+ * waits for anything.
+ *
  * @module tools/chiptune/views/edit/useEditorAgentTools
  */
 
@@ -179,34 +183,33 @@ const startingAt = (song: Song, trackId: string, row: number) =>
   song.tracks.find((track) => track.id === trackId)?.clips.find((clip) => clip.startRow === row)?.id ?? null;
 
 export function useEditorAgentTools(state: EditorAgentState): void {
-  const { editor } = state;
   const latest = useRef(state);
   useLayoutEffect(() => {
     latest.current = state;
   });
 
   const song = (): Song => {
-    if (editor.song) return editor.song;
-    throw new AgentToolError("conflict", editor.error ?? "No song is open.");
+    if (latest.current.editor.song) return latest.current.editor.song;
+    throw new AgentToolError("conflict", latest.current.editor.error ?? "No song is open.");
   };
 
   /** Apply an edit built from the latest song, as the controls do, and return what it made. */
   const apply = <T extends SongEdit>(produce: (current: Song) => T): T => {
     song();
-    if (editor.isReadOnly) {
+    if (latest.current.editor.isReadOnly) {
       throw new AgentToolError(
         "conflict",
         "This is a built-in song, so it cannot be changed. Duplicate it in the library (chiptune_duplicate_song) and edit the copy.",
       );
     }
     let made: T | undefined;
-    editor.edit((current) => (made = produce(current)));
+    latest.current.editor.edit((current) => (made = produce(current)));
     if (!made) throw new AgentToolError("conflict", "No song is open.");
     return made;
   };
 
   const patternIdOf = (given: string | undefined): string => {
-    const id = given ?? state.clipLocation?.clip.patternId;
+    const id = given ?? latest.current.clipLocation?.clip.patternId;
     if (!id) throw new AgentToolError("invalid-input", "No clip is open in the editor; give patternId (see chiptune_get_song).");
     if (!song().patterns[id]) throw new AgentToolError("not-found", `No pattern "${id}" in this song (see chiptune_get_song).`);
     return id;
@@ -214,7 +217,7 @@ export function useEditorAgentTools(state: EditorAgentState): void {
 
   /** What new notes in a pattern play with: the open clip's choice, or what the roll would pick. */
   const instrumentFor = (patternId: string): string | null => {
-    if (patternId === state.clipLocation?.clip.patternId) return state.defaultInstrumentId;
+    if (patternId === latest.current.clipLocation?.clip.patternId) return latest.current.defaultInstrumentId;
     const current = song();
     const track = current.tracks.find((entry) => entry.clips.some((clip) => clip.patternId === patternId)) ?? null;
     return resolveDefaultInstrument({ song: current, pattern: current.patterns[patternId], track, choice: null });
@@ -245,7 +248,7 @@ export function useEditorAgentTools(state: EditorAgentState): void {
   };
 
   const instrumentIdOf = (given: string | undefined): string => {
-    const id = given ?? state.defaultInstrumentId;
+    const id = given ?? latest.current.defaultInstrumentId;
     if (!id) throw new AgentToolError("invalid-input", "No clip or track is open to take the instrument from; give instrumentId.");
     if (!song().instruments[id]) throw new AgentToolError("not-found", `No instrument "${id}" in this song (see chiptune_get_song).`);
     return id;
@@ -258,20 +261,20 @@ export function useEditorAgentTools(state: EditorAgentState): void {
         const current = song();
         return {
           ...describeSongStructure(current),
-          readOnly: editor.isReadOnly,
-          dirty: editor.isDirty,
+          readOnly: latest.current.editor.isReadOnly,
+          dirty: latest.current.editor.isDirty,
           // The history slider: one entry per change, and where the song stands.
           history: {
-            index: editor.historyIndex,
-            canUndo: editor.canUndo,
-            canRedo: editor.canRedo,
-            entries: editor.history.map((entry) => entry.label ?? null),
+            index: latest.current.editor.historyIndex,
+            canUndo: latest.current.editor.canUndo,
+            canRedo: latest.current.editor.canRedo,
+            entries: latest.current.editor.history.map((entry) => entry.label ?? null),
           },
           open: {
-            trackId: state.selectedTrackId,
-            clipId: state.clipLocation?.clip.id ?? null,
-            patternId: state.clipLocation?.clip.patternId ?? null,
-            instrumentId: state.defaultInstrumentId,
+            trackId: latest.current.selectedTrackId,
+            clipId: latest.current.clipLocation?.clip.id ?? null,
+            patternId: latest.current.clipLocation?.clip.patternId ?? null,
+            instrumentId: latest.current.defaultInstrumentId,
           },
           // The chord picker's "Fits this song", offered while the song has a key.
           ...(current.key
@@ -288,7 +291,7 @@ export function useEditorAgentTools(state: EditorAgentState): void {
       chiptune_edit_notes: ({ patternId, add, update, remove }) => {
         const id = patternIdOf(patternId);
         const made = apply((current) =>
-          editNotes(current, id, { add, update, remove }, { instrumentId: instrumentFor(id), lengthRows: state.defaultNoteLength }),
+          editNotes(current, id, { add, update, remove }, { instrumentId: instrumentFor(id), lengthRows: latest.current.defaultNoteLength }),
         );
         return { patternId: id, change: made.label, added: made.added, notes: made.song.patterns[id].notes.length };
       },
@@ -340,8 +343,8 @@ export function useEditorAgentTools(state: EditorAgentState): void {
               if (added.clipId) settings(next, track.id, added.clipId, step);
             }),
           );
-          state.selectTrack(track.id);
-          state.selectClip(added.clipId);
+          latest.current.selectTrack(track.id);
+          latest.current.selectClip(added.clipId);
           return { clipId: added.clipId, patternId: added.patternId, trackId: track.id, startRow };
         }
 
@@ -366,7 +369,7 @@ export function useEditorAgentTools(state: EditorAgentState): void {
           if (!chip) throw new AgentToolError("invalid-input", "Give chip, ay or sid, for the new track.");
           const made = apply((current) => addTrack(current, chip));
           const track = made.song.tracks[made.song.tracks.length - 1];
-          state.selectTrack(track.id);
+          latest.current.selectTrack(track.id);
           return { trackId: track.id, name: track.name, chip };
         }
         const track = trackOf(trackId);
@@ -446,48 +449,48 @@ export function useEditorAgentTools(state: EditorAgentState): void {
         const instrumentId = generateId();
         apply((current) => choosePreset(current, preset, id, instrumentId));
         // Remembered, as the Sound tab remembers it, so new notes in this pattern use the copy.
-        state.rememberInstrumentChoice({ patternId: id, instrumentId });
+        latest.current.rememberInstrumentChoice({ patternId: id, instrumentId });
         return { instrumentId, name: preset.name, patternId: id };
       },
       chiptune_history: ({ action, index }) => {
         song();
         let to: number;
         if (action === "undo") {
-          if (!editor.canUndo) throw new AgentToolError("conflict", "There is nothing to undo.");
-          to = editor.historyIndex - 1;
-          editor.undo();
+          if (!latest.current.editor.canUndo) throw new AgentToolError("conflict", "There is nothing to undo.");
+          to = latest.current.editor.historyIndex - 1;
+          latest.current.editor.undo();
         } else if (action === "redo") {
-          if (!editor.canRedo) throw new AgentToolError("conflict", "There is nothing to redo.");
-          to = editor.historyIndex + 1;
-          editor.redo();
+          if (!latest.current.editor.canRedo) throw new AgentToolError("conflict", "There is nothing to redo.");
+          to = latest.current.editor.historyIndex + 1;
+          latest.current.editor.redo();
         } else {
-          if (index === undefined || index >= editor.history.length) {
-            throw new AgentToolError("invalid-input", `Give index, from 0 to ${editor.history.length - 1}.`);
+          if (index === undefined || index >= latest.current.editor.history.length) {
+            throw new AgentToolError("invalid-input", `Give index, from 0 to ${latest.current.editor.history.length - 1}.`);
           }
           to = index;
-          editor.jumpToHistory(index);
+          latest.current.editor.jumpToHistory(index);
         }
-        return { index: to, label: editor.history[to]?.label ?? null, entries: editor.history.length };
+        return { index: to, label: latest.current.editor.history[to]?.label ?? null, entries: latest.current.editor.history.length };
       },
       chiptune_clear_history: {
         run: () => {
           song();
-          editor.clearHistory();
+          latest.current.editor.clearHistory();
           return { cleared: true };
         },
         // Nothing is lost when there is nothing to undo or redo.
-        needsConfirm: () => editor.history.length > 1,
+        needsConfirm: () => latest.current.editor.history.length > 1,
       },
       chiptune_save: async () => {
         const current = song();
-        if (editor.isReadOnly) throw new AgentToolError("conflict", "Built-in songs are read-only. Duplicate it to make changes.");
+        if (latest.current.editor.isReadOnly) throw new AgentToolError("conflict", "Built-in songs are read-only. Duplicate it to make changes.");
         try {
-          await editor.save();
+          await latest.current.editor.save();
         } catch (caught) {
-          state.toast.error("Failed to save song");
+          latest.current.toast.error("Failed to save song");
           throw new AgentToolError("failed", errorMessage(caught, "The song could not be saved."));
         }
-        state.toast.success("Song saved");
+        latest.current.toast.success("Song saved");
         return { saved: current.metadata.name };
       },
       chiptune_save_file: ({ offset, limit, download }) => {
@@ -499,7 +502,7 @@ export function useEditorAgentTools(state: EditorAgentState): void {
           offset,
           limit,
         });
-        if (download) state.toast.success("Song file saved");
+        if (download) latest.current.toast.success("Song file saved");
         return file;
       },
       chiptune_share_link: () => {
@@ -514,11 +517,11 @@ export function useEditorAgentTools(state: EditorAgentState): void {
       },
       chiptune_transport: async ({ action, loop, row }, ctx) => {
         const current = song();
-        const { playback } = state;
+        const { playback } = latest.current;
         if (action === "play") {
           // The transport is off until the song has a track to play.
           if (current.tracks.length === 0) throw new AgentToolError("conflict", "The song has no tracks to play; add one with chiptune_edit_track.");
-          ensureUserActivation("play the song", (message) => state.toast.info(message));
+          ensureUserActivation("play the song", (message) => latest.current.toast.info(message));
           await playback.play();
           await ctx.waitFor(() => latest.current.playback.isPlaying, { what: "the song to start" });
         } else if (action === "pause") {
@@ -538,22 +541,22 @@ export function useEditorAgentTools(state: EditorAgentState): void {
       },
       chiptune_audition: ({ pitches, instrumentId }) => {
         const current = song();
-        const id = instrumentId ?? state.defaultInstrumentId;
+        const id = instrumentId ?? latest.current.defaultInstrumentId;
         if (!id) throw new AgentToolError("invalid-input", "No clip or track is open to take the sound from; give instrumentId.");
         const instrument = current.instruments[id] ?? findPreset(id);
         if (!instrument) throw new AgentToolError("not-found", `No instrument or preset "${id}" (see chiptune_get_song and chiptune_list_presets).`);
         const values = (pitches ?? ["60"]).map(parsePitch);
         // Heard through the open clip's chip when it is the instrument's, as the roll's keys are.
-        const open = state.clipLocation?.track;
+        const open = latest.current.clipLocation?.track;
         const track = open?.chip === instrument.chip ? open : current.tracks.find((entry) => entry.chip === instrument.chip);
-        ensureUserActivation("play notes", (message) => state.toast.info(message));
+        ensureUserActivation("play notes", (message) => latest.current.toast.info(message));
         // Together: each audition stops the one before it.
-        state.playback.audition(values, instrument, track?.chipConfig);
+        latest.current.playback.audition(values, instrument, track?.chipConfig);
         return { played: values.map(midiToName), instrumentId: instrument.id };
       },
       chiptune_get_playback: () => {
         const current = song();
-        const { playback } = state;
+        const { playback } = latest.current;
         const position = Math.floor(playback.frameToRow(playback.getPositionFrame()));
         const peaks = playback.getTrackPeaks();
         return {
@@ -563,7 +566,7 @@ export function useEditorAgentTools(state: EditorAgentState): void {
           position: { row: position, at: formatBarBeat(position, current.tempo) },
           levels: current.tracks.map((track, index) => ({ trackId: track.id, level: peaks[index] ?? 0 })),
           scope: scopeReading(playback.analyser),
-          quality: QUALITY_LABELS[state.quality],
+          quality: QUALITY_LABELS[latest.current.quality],
           stats: playback.stats,
         };
       },
@@ -577,8 +580,8 @@ export function useEditorAgentTools(state: EditorAgentState): void {
         }
         const issues = findSongIssues(current);
         // The panel's "Why can't I hear this?" asks about the selected track and clip.
-        const silent = trackId ?? clipTrackId ?? state.selectedTrackId;
-        const clip = clipId ?? (trackId === undefined ? state.clipLocation?.clip.id : undefined);
+        const silent = trackId ?? clipTrackId ?? latest.current.selectedTrackId;
+        const clip = clipId ?? (trackId === undefined ? latest.current.clipLocation?.clip.id : undefined);
         return {
           counts: {
             errors: issues.filter((issue) => issue.severity === "error").length,
@@ -591,7 +594,7 @@ export function useEditorAgentTools(state: EditorAgentState): void {
       },
       chiptune_set_view: ({ trackId, clipId, patternId, noteIds, zoom, snap, tool, noteLength, keyHeight, topPitch, inKey, inspector }) => {
         const current = song();
-        const { view } = state;
+        const { view } = latest.current;
         if (trackId !== undefined) trackOf(trackId);
         // Opening a clip selects its track too, as clicking the clip does.
         const clipTrackId = clipId === undefined ? undefined : clipOf(clipId).track.id;
@@ -607,8 +610,8 @@ export function useEditorAgentTools(state: EditorAgentState): void {
         }
         const pitchWindow = topPitch === undefined ? view.topPitch : parsePitch(topPitch);
 
-        if (trackId !== undefined || clipId !== undefined || patternId !== undefined) state.goTo({ trackId: trackId ?? clipTrackId, clipId, patternId });
-        if (noteIds !== undefined) state.selectNotes(noteIds);
+        if (trackId !== undefined || clipId !== undefined || patternId !== undefined) latest.current.goTo({ trackId: trackId ?? clipTrackId, clipId, patternId });
+        if (noteIds !== undefined) latest.current.selectNotes(noteIds);
         const zoomIndex =
           zoom === undefined ? view.zoomIndex : zoom === "fit" ? view.zoomIndexToFit() : Math.max(0, Math.min(ZOOM_LEVELS.length - 1, view.zoomIndex + (zoom === "in" ? 1 : -1)));
         const keyHeightIndex =
@@ -627,7 +630,7 @@ export function useEditorAgentTools(state: EditorAgentState): void {
           zoom: ZOOM_LEVELS[zoomIndex],
           snap: snap ?? view.snapDivision,
           tool: tool ?? view.rollTool,
-          noteLength: noteLength ?? state.defaultNoteLength,
+          noteLength: noteLength ?? latest.current.defaultNoteLength,
           keyHeight: KEY_HEIGHTS[keyHeightIndex],
           topPitch: midiToName(top),
           inKey: inKey ?? view.snapToKey,
@@ -636,17 +639,17 @@ export function useEditorAgentTools(state: EditorAgentState): void {
       },
       chiptune_recover: {
         run: ({ action }) => {
-          if (!state.recovery.available) throw new AgentToolError("conflict", "No changes from a previous session are waiting to be recovered.");
-          if (action === "recover") state.recovery.recover();
-          else state.recovery.discard();
+          if (!latest.current.recovery.available) throw new AgentToolError("conflict", "No changes from a previous session are waiting to be recovered.");
+          if (action === "recover") latest.current.recovery.recover();
+          else latest.current.recovery.discard();
           return { action };
         },
-        needsConfirm: () => state.recovery.available,
+        needsConfirm: () => latest.current.recovery.available,
       },
     },
-    { enabled: editor.song !== null, ready: !editor.loading },
+    { enabled: state.editor.song !== null, ready: !state.editor.loading },
   );
 
   // Leaving works from the error screen too, so it is registered whatever loaded.
-  useAgentTools([chiptuneGoTo] as const, { chiptune_go_to: goToBinding(state.push) }, { ready: !editor.loading });
+  useAgentTools([chiptuneGoTo] as const, { chiptune_go_to: (input) => goToBinding(latest.current.push)(input) }, { ready: !state.editor.loading });
 }
