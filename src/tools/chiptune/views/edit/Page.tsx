@@ -12,7 +12,7 @@ import type { EditorResponsiveConfig } from "@/core/editor/lib/types";
 import { useToast } from "@/core/components/toast/useToast";
 import { RecoverChangesDialog } from "@/core/components/dialogs/RecoverChangesDialog";
 import { MusicNoteIcon } from "@/core/components/icons/MusicIcons";
-import { PlusIcon } from "@/core/components/icons/UIIcons";
+import { PlusIcon } from "@/core/components/icons/ActionIcons";
 import { ZoomControls } from "@/core/components/ZoomControls";
 import { AudioDebugHud } from "@/tools/chiptune/views/edit/components/AudioDebugHud";
 import { useChiptuneShortcuts } from "@/tools/chiptune/hooks/useChiptuneShortcuts";

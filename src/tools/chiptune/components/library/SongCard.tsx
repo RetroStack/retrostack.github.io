@@ -7,7 +7,7 @@ import { LibraryCardCompactBase } from "@/core/library/components/LibraryCardCom
 import { LibraryCardEmptyBase } from "@/core/library/components/LibraryCardEmptyBase";
 import type { LibraryCardMenuItem } from "@/core/library/lib/types";
 import { MusicNoteIcon } from "@/core/components/icons/MusicIcons";
-import { PlusIcon } from "@/core/components/icons/UIIcons";
+import { PlusIcon } from "@/core/components/icons/ActionIcons";
 import { UploadIcon } from "@/core/components/icons/FileIcons";
 import { SongPreview } from "@/tools/chiptune/components/library/SongPreview";
 import { formatChips, formatDuration, type SongListItem } from "@/tools/chiptune/lib/library/listItem";

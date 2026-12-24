@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useOutsideClick } from "@/core/hooks/useOutsideClick";
 
 import { TrashIcon } from "@/core/components/icons/FileIcons";
-import { PlusIcon } from "@/core/components/icons/UIIcons";
+import { PlusIcon } from "@/core/components/icons/ActionIcons";
 import { rowToX, type ArrangementScale } from "@/tools/chiptune/lib/arrangementGeometry";
 import { labelOf, nextChordSlot, sortedChords, stampPitches } from "@/tools/chiptune/lib/model/chordTrack";
 import { rowsPerBarOf } from "@/tools/chiptune/lib/model/position";
