@@ -3122,3 +3122,6 @@ Landed early, as the part needed before Phase 2:
   pure function, `advancePicker` in `lib/import/imagePicker.ts`, with
   the instruction for the next click beside it; the page reaches it
   through `useImagePicker`.
+- The scale the image importer previews its result at (`previewFit`)
+  and the sheet as it is shown once turned (`rotatedPreview`) are in
+  `lib/import/imagePreview.ts`, out of the page.

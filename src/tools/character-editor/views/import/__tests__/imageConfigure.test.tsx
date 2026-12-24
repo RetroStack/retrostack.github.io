@@ -161,6 +161,20 @@ describe("the grid read from the sheet", () => {
     expect(outlined()).toEqual(["0,0", "8,0"]);
   });
 
+  // The preview's box is measured at 800 by 600 here.
+  it("is previewed at the largest whole scale that fits its box, from one to four", async () => {
+    await openSheet();
+    expect(screen.getByText("3 x 2 grid - 4x")).toBeInTheDocument();
+
+    // 100 columns of 8 pixels are wider than the box at any scale above one.
+    type(COLUMNS_FORCED, "100");
+    expect(screen.getByText("100 x 2 grid")).toBeInTheDocument();
+
+    // 32 columns are 256 pixels: three times fits in the 784 there are, four times does not.
+    type(COLUMNS_FORCED, "32");
+    expect(screen.getByText("32 x 2 grid - 3x")).toBeInTheDocument();
+  });
+
   it("has nothing to take on when no cell fits", async () => {
     await openSheet();
 

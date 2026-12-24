@@ -14,7 +14,6 @@ import {
   ImageImportOptions,
   getDefaultImageImportOptions,
   parseImageToCharacters,
-  rotateImageData,
   getSupportedImageExtensions,
   gridIndexFor,
   ReadingOrder,
@@ -24,6 +23,7 @@ import { useImportWizardState } from "@/tools/character-editor/hooks/useImportWi
 import { useImportAgentTools } from "./useImportAgentTools";
 import { useImagePicker } from "./useImagePicker";
 import { pickerInstruction } from "@/tools/character-editor/lib/import/imagePicker";
+import { previewFit, rotatedPreview as rotatedPreviewOf } from "@/tools/character-editor/lib/import/imagePreview";
 import { imageConfig, imageFileProblem, readImageFile } from "@/tools/character-editor/lib/import/importFiles";
 import { errorMessage } from "@/core/lib/errors";
 import { ImportWizardLayout } from "@/tools/character-editor/components/import/ImportWizardLayout";
@@ -107,26 +107,11 @@ export function Page() {
     return parseImageToCharacters(imageData, options);
   }, [imageData, options]);
 
-  // Rotated preview image for display
-  const rotatedPreview = useMemo(() => {
-    if (!imageData || options.rotation === 0) {
-      return { imageData, url: previewUrl };
-    }
-
-    const rotated = rotateImageData(imageData, options.rotation);
-    // Create a data URL from the rotated ImageData
-    const canvas = document.createElement("canvas");
-    canvas.width = rotated.width;
-    canvas.height = rotated.height;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) {
-      return { imageData, url: previewUrl };
-    }
-    ctx.putImageData(rotated, 0, 0);
-    const url = canvas.toDataURL();
-
-    return { imageData: rotated, url };
-  }, [imageData, options.rotation, previewUrl]);
+  // The source image as it is shown: turned as the options say
+  const rotatedPreview = useMemo(
+    () => rotatedPreviewOf(imageData, options.rotation, previewUrl),
+    [imageData, options.rotation, previewUrl],
+  );
 
   // Characters from parse result
   const characters: Character[] = parseResult?.characters || [];
@@ -137,32 +122,11 @@ export function Page() {
     [options.charWidth, options.charHeight],
   );
 
-  // Calculate responsive preview dimensions
-  const previewDimensions = useMemo(() => {
-    const containerWidth = previewSize.width || 400;
-    const containerHeight = previewSize.height || 500;
-
-    if (!parseResult || parseResult.characters.length === 0) {
-      return { scale: 2, maxWidth: containerWidth - 16, maxHeight: containerHeight - 16 };
-    }
-
-    const gridWidth = parseResult.columns * options.charWidth;
-    const gridHeight = parseResult.rows * options.charHeight;
-
-    const availableWidth = containerWidth - 16;
-    const availableHeight = containerHeight - 16;
-
-    const scaleX = availableWidth / gridWidth;
-    const scaleY = availableHeight / gridHeight;
-
-    const optimalScale = Math.max(1, Math.min(4, Math.floor(Math.min(scaleX, scaleY))));
-
-    return {
-      scale: optimalScale,
-      maxWidth: availableWidth,
-      maxHeight: availableHeight,
-    };
-  }, [previewSize, parseResult, options.charWidth, options.charHeight]);
+  // The scale the parsed characters are previewed at, and the room they have
+  const previewDimensions = useMemo(
+    () => previewFit(previewSize, parseResult, options.charWidth, options.charHeight),
+    [previewSize, parseResult, options.charWidth, options.charHeight],
+  );
 
   // Step validation
   const canProceedStep1 = imageData && parseResult && parseResult.characters.length > 0;
