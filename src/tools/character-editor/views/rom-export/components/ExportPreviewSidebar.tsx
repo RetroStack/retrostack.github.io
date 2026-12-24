@@ -4,6 +4,8 @@ import { useMemo } from "react";
 import { UseExportWizardReturn } from "@/tools/character-editor/hooks/useExportWizard";
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
 import { getRomColor, isPngFormat } from "@/tools/character-editor/lib/exports/wizardTypes";
+import { FileWithLinesIcon } from "@/core/components/icons/FileIcons";
+import { CodeIcon, MicrochipIcon } from "@/core/components/icons/TechIcons";
 
 interface ExportPreviewSidebarProps {
   wizard: UseExportWizardReturn;
@@ -134,24 +136,10 @@ export function ExportPreviewSidebar({ wizard }: ExportPreviewSidebarProps) {
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-lg bg-retro-cyan/20 flex items-center justify-center">
             {formatInfo.icon === "chip" && (
-              <svg className="w-5 h-5 text-retro-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.5}
-                  d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"
-                />
-              </svg>
+              <MicrochipIcon className="w-5 h-5 text-retro-cyan" />
             )}
             {formatInfo.icon === "code" && (
-              <svg className="w-5 h-5 text-retro-amber" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.5}
-                  d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"
-                />
-              </svg>
+              <CodeIcon className="w-5 h-5 text-retro-amber" />
             )}
             {formatInfo.icon === "image" && (
               <svg className="w-5 h-5 text-retro-pink" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -164,14 +152,7 @@ export function ExportPreviewSidebar({ wizard }: ExportPreviewSidebarProps) {
               </svg>
             )}
             {formatInfo.icon === "document" && (
-              <svg className="w-5 h-5 text-retro-violet" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.5}
-                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                />
-              </svg>
+              <FileWithLinesIcon className="w-5 h-5 text-retro-violet" />
             )}
             {formatInfo.icon === "data" && (
               <svg className="w-5 h-5 text-retro-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">

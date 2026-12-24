@@ -9,6 +9,8 @@
 
 import { useState } from 'react';
 import { EXAMPLES, type Example } from '@/tools/gal/lib/examples';
+import { FileWithLinesIcon } from '@/core/components/icons/FileIcons';
+import { ChevronDownIcon } from '@/core/components/icons/NavigationIcons';
 
 interface ExamplesProps {
   onSelectExample: (code: string) => void;
@@ -28,33 +30,9 @@ export function Examples({ onSelectExample }: ExamplesProps) {
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center gap-2 px-3 py-1.5 text-sm bg-retro-grid/30 hover:bg-retro-grid/50 rounded text-text-primary transition-colors"
       >
-        <svg
-          className="w-4 h-4"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-          />
-        </svg>
+        <FileWithLinesIcon strokeWidth={2} className="w-4 h-4" />
         Examples
-        <svg
-          className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}`}
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M19 9l-7 7-7-7"
-          />
-        </svg>
+        <ChevronDownIcon className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
       {isOpen && (

@@ -33,6 +33,11 @@ import {
   CharacterSetConfig,
 } from "@/tools/character-editor/lib/types";
 import { deserializeCharacterSet } from "@/tools/character-editor/lib/import/binary";
+import { CloseIcon, PlusIcon } from "@/core/components/icons/ActionIcons";
+import { LayersIcon } from "@/core/components/icons/OnboardingIcons";
+import { CheckmarkIcon } from "@/core/components/icons/StatusIcons";
+import { MicrochipIcon } from "@/core/components/icons/TechIcons";
+import { SearchIcon } from "@/core/components/icons/ViewIcons";
 
 interface RomSelectionStepProps {
   wizard: UseExportWizardReturn;
@@ -105,14 +110,7 @@ function SortableRomItem({ rom, onRemove }: SortableRomItemProps) {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 6h16M4 10h16M4 14h16M4 18h16" />
           </svg>
         ) : (
-          <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={1.5}
-              d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"
-            />
-          </svg>
+          <MicrochipIcon className="w-4 h-4 text-gray-400" />
         )}
       </div>
 
@@ -130,9 +128,7 @@ function SortableRomItem({ rom, onRemove }: SortableRomItemProps) {
         className="p-1 text-gray-400 hover:text-red-400 transition-colors"
         title="Remove from export"
       >
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-        </svg>
+        <CloseIcon className="w-5 h-5" />
       </button>
     </div>
   );
@@ -221,9 +217,7 @@ function AddRomsListItem({
       `}
       >
         {isSelected && (
-          <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
-          </svg>
+          <CheckmarkIcon className="w-3 h-3" />
         )}
       </div>
 
@@ -340,19 +334,7 @@ function AddRomsModal({ isOpen, onClose, onAddRoms, excludeIds }: AddRomsModalPr
             placeholder="Search ROMs..."
             className="w-full px-3 py-2 pl-10 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white placeholder-gray-400 focus:outline-none focus:border-retro-cyan"
           />
-          <svg
-            className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-            />
-          </svg>
+          <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
         </div>
         {selectedIds.size > 0 && <p className="text-xs text-retro-cyan mt-2">{selectedIds.size} selected</p>}
       </div>
@@ -473,19 +455,10 @@ export function RomSelectionStep({ wizard }: RomSelectionStepProps) {
 
         {roms.length === 0 ? (
           <div className="text-center py-8">
-            <svg className="w-12 h-12 mx-auto mb-3 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.5}
-                d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
-              />
-            </svg>
+            <LayersIcon className="w-12 h-12 mx-auto mb-3 text-gray-600" />
             <p className="text-sm text-gray-400 mb-4">No ROMs selected</p>
             <Button variant="amber" onClick={() => setShowAddModal(true)}>
-              <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
+              <PlusIcon className="w-4 h-4 mr-1" />
               Add ROMs
             </Button>
           </div>
@@ -512,9 +485,7 @@ export function RomSelectionStep({ wizard }: RomSelectionStepProps) {
               onClick={() => setShowAddModal(true)}
               className="w-full mt-4 py-2 border border-dashed border-retro-grid/50 rounded text-sm text-gray-400 hover:text-retro-amber hover:border-retro-amber transition-colors flex items-center justify-center gap-1"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
+              <PlusIcon className="w-4 h-4" />
               Add More
             </button>
           </>

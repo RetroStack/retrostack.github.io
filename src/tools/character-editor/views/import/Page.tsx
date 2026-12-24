@@ -8,6 +8,10 @@ import { PageLayout } from "@/layout/PageLayout";
 import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
 import { IMPORT_HUB_SPECS } from "@/tools/character-editor/lib/agent/specs";
 import { CHARACTER_EDITOR_PATH } from "@/tools/character-editor/lib/library/setActions";
+import { FileWithLinesIcon } from "@/core/components/icons/FileIcons";
+import { ChevronRightIcon } from "@/core/components/icons/NavigationIcons";
+import { MonitorIcon } from "@/core/components/icons/OnboardingIcons";
+import { CodeIcon } from "@/core/components/icons/TechIcons";
 
 interface ImportOption {
   title: string;
@@ -22,14 +26,7 @@ const IMPORT_OPTIONS: ImportOption[] = [
     title: "Binary ROM File",
     description: "Import from a raw binary character ROM dump file.",
     icon: (
-      <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={1.5}
-          d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-        />
-      </svg>
+      <FileWithLinesIcon className="w-8 h-8" />
     ),
     href: `${CHARACTER_EDITOR_PATH}/import/binary`,
     color: "cyan",
@@ -76,14 +73,7 @@ const IMPORT_OPTIONS: ImportOption[] = [
     title: "PSF Font",
     description: "Import from Linux PC Screen Font files (PSF1/PSF2).",
     icon: (
-      <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={1.5}
-          d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-        />
-      </svg>
+      <MonitorIcon className="w-8 h-8" />
     ),
     href: `${CHARACTER_EDITOR_PATH}/import/psf`,
     color: "cyan",
@@ -92,14 +82,7 @@ const IMPORT_OPTIONS: ImportOption[] = [
     title: "Code / Text",
     description: "Paste byte arrays from C, JavaScript, or Assembly code.",
     icon: (
-      <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={1.5}
-          d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"
-        />
-      </svg>
+      <CodeIcon className="w-8 h-8" />
     ),
     href: `${CHARACTER_EDITOR_PATH}/import/text`,
     color: "violet",
@@ -178,14 +161,7 @@ export function Page() {
               <p className="text-sm text-gray-400 group-hover:text-gray-400 transition-colors">{option.description}</p>
               <div className="mt-4 flex items-center text-sm text-gray-600 group-hover:text-gray-400 transition-colors">
                 <span>Get started</span>
-                <svg
-                  className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
+                <ChevronRightIcon className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
               </div>
             </Link>
           );

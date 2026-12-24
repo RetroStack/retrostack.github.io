@@ -7,6 +7,8 @@ import type { RomEntry } from "@/tools/character-editor/lib/exports/multi";
 import type { LayoutMode } from "@/tools/character-editor/lib/exports/multiTypes";
 import { LAYOUT_MODE_INFO } from "@/tools/character-editor/lib/exports/multiTypes";
 import { isModeAvailable } from "@/tools/character-editor/lib/exports/multiValidation";
+import { ChevronDownIcon } from "@/core/components/icons/NavigationIcons";
+import { CheckmarkIcon } from "@/core/components/icons/StatusIcons";
 
 interface ModeSelectorProps {
   mode: LayoutMode;
@@ -663,14 +665,7 @@ export function ModeSelector({ mode, onModeChange, roms }: ModeSelectorProps) {
           </div>
 
           {/* Dropdown arrow */}
-          <svg
-            className={`w-4 h-4 flex-shrink-0 text-gray-400 transition-transform ${isOpen ? "rotate-180" : ""}`}
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-          </svg>
+          <ChevronDownIcon className={`w-4 h-4 flex-shrink-0 text-gray-400 transition-transform ${isOpen ? "rotate-180" : ""}`} />
         </button>
 
         {/* Dropdown panel */}
@@ -750,9 +745,7 @@ function ModeOption({ mode, isSelected, isAvailable, unavailableReason, onSelect
       {/* Checkmark column */}
       <span className="w-4 h-4 flex items-center justify-center flex-shrink-0">
         {isSelected && (
-          <svg className="w-4 h-4 text-retro-cyan" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
-          </svg>
+          <CheckmarkIcon className="w-4 h-4 text-retro-cyan" />
         )}
       </span>
 

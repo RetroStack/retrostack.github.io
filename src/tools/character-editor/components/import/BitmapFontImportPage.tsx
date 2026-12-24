@@ -20,6 +20,8 @@ import { useImportWizardState, type UseImportWizardStateResult } from "@/tools/c
 import { errorMessage } from "@/core/lib/errors";
 import { createDefaultConfig, type Character, type CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { ImportWizardLayout } from "@/tools/character-editor/components/import/ImportWizardLayout";
+import { UploadIcon } from "@/core/components/icons/FileIcons";
+import { CheckmarkStrokeIcon } from "@/core/components/icons/StatusIcons";
 
 const STEP_LABELS = ["Upload", "Configure", "Metadata"];
 
@@ -195,9 +197,7 @@ export function BitmapFontImportPage<TFont, TOptions, TResult extends BitmapFont
                   </div>
                 ) : file && font ? (
                   <div className="text-retro-pink">
-                    <svg className="w-8 h-8 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                    </svg>
+                    <CheckmarkStrokeIcon strokeWidth={2} className="w-8 h-8 mx-auto mb-2" />
                     <p className="font-medium">{file.name}</p>
                     <p className="text-sm text-gray-400 mt-1">{format.summary(font)}</p>
                     <span className="text-xs text-retro-cyan hover:text-retro-pink cursor-pointer mt-2 inline-block">
@@ -206,19 +206,7 @@ export function BitmapFontImportPage<TFont, TOptions, TResult extends BitmapFont
                   </div>
                 ) : (
                   <div>
-                    <svg
-                      className="w-12 h-12 mx-auto mb-3 text-gray-400"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={1.5}
-                        d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
-                      />
-                    </svg>
+                    <UploadIcon className="w-12 h-12 mx-auto mb-3 text-gray-400" />
                     <p className="text-gray-400">Drag and drop a {format.label} file here, or click to browse</p>
                     <p className="text-xs text-gray-400 mt-2">{format.supports}</p>
                   </div>

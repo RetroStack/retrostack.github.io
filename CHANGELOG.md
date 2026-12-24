@@ -2910,3 +2910,7 @@ Landed early, as the part needed before Phase 2:
   the places that drew them at another weight.
 - Character ROM Editor: the edit, add, shared and export-all views
   use the core icons for 29 more inline copies.
+- Character ROM Editor and GAL Assembler: the import wizards, ROM
+  export and the GAL sidebar and chip view use the core icons for the
+  last 36. A test now fails when a file outside the icons folder
+  carries a core icon's path; one copy stays, with its reason.

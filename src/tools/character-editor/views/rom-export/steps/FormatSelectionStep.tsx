@@ -6,6 +6,9 @@ import {
   WIZARD_FORMAT_INFO,
   ExportFormatMeta,
 } from "@/tools/character-editor/lib/exports/wizardTypes";
+import { FileWithLinesIcon } from "@/core/components/icons/FileIcons";
+import { CheckmarkIcon } from "@/core/components/icons/StatusIcons";
+import { CodeIcon, MicrochipIcon } from "@/core/components/icons/TechIcons";
 
 interface FormatSelectionStepProps {
   wizard: UseExportWizardReturn;
@@ -20,14 +23,7 @@ function FormatIcon({ format, className = "" }: { format: WizardExportFormat; cl
   switch (format) {
     case "binary":
       return (
-        <svg className={iconClass} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={1.5}
-            d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"
-          />
-        </svg>
+        <MicrochipIcon className={iconClass} />
       );
     case "json":
       return (
@@ -37,14 +33,7 @@ function FormatIcon({ format, className = "" }: { format: WizardExportFormat; cl
       );
     case "source-code":
       return (
-        <svg className={iconClass} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={1.5}
-            d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"
-          />
-        </svg>
+        <CodeIcon className={iconClass} />
       );
     case "png":
       return (
@@ -59,14 +48,7 @@ function FormatIcon({ format, className = "" }: { format: WizardExportFormat; cl
       );
     case "reference-sheet":
       return (
-        <svg className={iconClass} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={1.5}
-            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-          />
-        </svg>
+        <FileWithLinesIcon className={iconClass} />
       );
     default:
       return null;
@@ -152,9 +134,7 @@ function FormatCard({ format, isSelected, isMultiRom, isDisabled, disabledReason
               {format.name}
             </h3>
             {isSelected && !isDisabled && (
-              <svg className={`w-5 h-5 ${colors.icon}`} fill="currentColor" viewBox="0 0 24 24">
-                <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
-              </svg>
+              <CheckmarkIcon className={`w-5 h-5 ${colors.icon}`} />
             )}
           </div>
           <p className={`text-sm mt-1 ${isDisabled ? "text-gray-600" : "text-gray-400"}`}>

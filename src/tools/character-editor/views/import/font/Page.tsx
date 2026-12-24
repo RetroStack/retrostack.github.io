@@ -26,6 +26,7 @@ import { fontConfig, fontFileProblem } from "@/tools/character-editor/lib/import
 import { CHARACTER_RANGE_PRESETS } from "@/tools/character-editor/lib/presets";
 import { errorMessage } from "@/core/lib/errors";
 import { ImportWizardLayout } from "@/tools/character-editor/components/import/ImportWizardLayout";
+import { ErrorIcon } from "@/core/components/icons/StatusIcons";
 
 const STEP_LABELS = ["Configure", "Metadata", "Save"];
 const DEBOUNCE_DELAY = 200;
@@ -274,19 +275,7 @@ export function Page() {
 
               {error && (
                 <div role="alert" className="flex items-start gap-2 text-sm text-red-400">
-                  <svg
-                    className="w-4 h-4 mt-0.5 flex-shrink-0"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                    />
-                  </svg>
+                  <ErrorIcon strokeWidth={2} className="w-4 h-4 mt-0.5 flex-shrink-0" />
                   <span>{error}</span>
                 </div>
               )}
@@ -501,19 +490,7 @@ export function Page() {
 
                   {error ? (
                     <div role="alert" className="flex items-start gap-2 text-sm text-red-400 py-8">
-                      <svg
-                        className="w-4 h-4 mt-0.5 flex-shrink-0"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                        />
-                      </svg>
+                      <ErrorIcon strokeWidth={2} className="w-4 h-4 mt-0.5 flex-shrink-0" />
                       <span>{error}</span>
                     </div>
                   ) : loading ? (

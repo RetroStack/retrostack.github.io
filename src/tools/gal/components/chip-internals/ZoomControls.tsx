@@ -8,6 +8,7 @@
  */
 
 import { ResetIcon } from '@/core/components/icons/ActionIcons';
+import { ZoomInIcon, ZoomOutIcon } from '@/core/components/icons/ViewIcons';
 
 interface ZoomControlsProps {
   scale: number;
@@ -39,19 +40,7 @@ export function ZoomControls({
           title="Zoom out"
           aria-label="Zoom out"
         >
-          <svg
-            className="w-4 h-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M20 12H4"
-            />
-          </svg>
+          <ZoomOutIcon className="w-4 h-4" />
         </button>
 
         <button
@@ -60,19 +49,7 @@ export function ZoomControls({
           title="Zoom in"
           aria-label="Zoom in"
         >
-          <svg
-            className="w-4 h-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M12 4v16m8-8H4"
-            />
-          </svg>
+          <ZoomInIcon className="w-4 h-4" />
         </button>
 
         <button
