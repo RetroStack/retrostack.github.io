@@ -5,8 +5,7 @@
  *
  * Lightweight, view-only schematic renderer for previews and embeds.
  * Features:
- * - Static display only (no editing, no selection)
- * - Zoom/pan support (optional)
+ * - Static display only (no editing, no selection, no panning or zooming)
  * - Auto-fit to content on load
  * - Minimal overhead - no context providers, toolbars, or panels
  *
@@ -16,13 +15,17 @@
  * - Thumbnails
  */
 
-import { memo, useRef, useCallback, useMemo, useState, useEffect } from "react";
+import { memo, useRef, useMemo, useState, useEffect } from "react";
+import { fitBoundsToRect } from "@/core/lib/zoomPan/zoomPanMath";
 import type { Point, SchematicData, DeviceId } from "@/tools/logic/lib/types";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { generateWirePath, WIRE_STROKE_WIDTH, createOrthogonalPath, getPinAbsolutePosition } from "@/tools/logic/lib/wire-utils";
 import { getDeviceBounds } from "@/tools/logic/lib/transform-utils";
 import { getDeviceDefinition, type DeviceComponentProps } from "@/tools/logic/lib/devices";
 import { getSignalValueColor } from "@/tools/logic/lib/utils";
+
+/** A fitted preview is drawn at up to twice life size, and as small as its box asks. */
+const FIT_LIMITS = { minScale: 0, maxScale: 2 };
 
 export interface SchematicPreviewProps {
   /** Schematic data to display */
@@ -31,8 +34,6 @@ export interface SchematicPreviewProps {
   width?: number;
   /** Height of the preview container */
   height?: number;
-  /** Whether to enable zoom/pan interactions (default: true) */
-  enableZoomPan?: boolean;
   /** Whether to auto-fit content on load (default: true) */
   autoFit?: boolean;
   /** Padding around content when auto-fitting (default: 20) */
@@ -41,8 +42,6 @@ export interface SchematicPreviewProps {
   backgroundColor?: string;
   /** Grid size for dots (0 to disable grid, default: 10) */
   gridSize?: number;
-  /** @deprecated Use enableZoomPan instead */
-  interactive?: boolean;
 }
 
 /**
@@ -52,17 +51,12 @@ function SchematicPreviewComponent({
   schematicData,
   width = 400,
   height = 300,
-  enableZoomPan = true,
   autoFit = true,
   fitPadding = 20,
   backgroundColor = "var(--retro-dark)",
   gridSize = 10,
-  interactive, // deprecated, for backwards compatibility
 }: SchematicPreviewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-
-  // Support deprecated `interactive` prop
-  const zoomPanEnabled = interactive !== undefined ? interactive : enableZoomPan;
 
   // Create runtime from schematic data
   const runtime = useMemo(() => {
@@ -111,11 +105,9 @@ function SchematicPreviewComponent({
     return paths;
   }, [runtime, positions]);
 
-  // Zoom/pan state
+  // Where the fit puts the content
   const [scale, setScale] = useState(1);
   const [translate, setTranslate] = useState({ x: 0, y: 0 });
-  const [isPanning, setIsPanning] = useState(false);
-  const lastMousePos = useRef<Point | null>(null);
 
   // Calculate content bounds (including pin extensions, using same logic as selection highlight)
   const contentBounds = useMemo(() => {
@@ -148,29 +140,14 @@ function SchematicPreviewComponent({
     if (!container) return;
 
     const fitContent = () => {
-      const containerWidth = container.clientWidth;
-      const containerHeight = container.clientHeight;
+      const viewport = { width: container.clientWidth, height: container.clientHeight };
+      if (viewport.width <= 0 || viewport.height <= 0) return;
 
-      if (containerWidth <= 0 || containerHeight <= 0) return;
+      const fit = fitBoundsToRect(contentBounds, viewport, FIT_LIMITS, fitPadding);
+      if (!fit) return;
 
-      const contentWidth = contentBounds.maxX - contentBounds.minX;
-      const contentHeight = contentBounds.maxY - contentBounds.minY;
-
-      if (contentWidth <= 0 || contentHeight <= 0) return;
-
-      // Calculate scale to fit content with padding
-      const scaleX = (containerWidth - fitPadding * 2) / contentWidth;
-      const scaleY = (containerHeight - fitPadding * 2) / contentHeight;
-      const newScale = Math.min(scaleX, scaleY, 2); // Cap at 2x zoom
-
-      // Calculate translation to center content
-      const centerX = (contentBounds.minX + contentBounds.maxX) / 2;
-      const centerY = (contentBounds.minY + contentBounds.maxY) / 2;
-      const newTranslateX = containerWidth / 2 - centerX * newScale;
-      const newTranslateY = containerHeight / 2 - centerY * newScale;
-
-      setScale(newScale);
-      setTranslate({ x: newTranslateX, y: newTranslateY });
+      setScale(fit.scale);
+      setTranslate({ x: fit.translateX, y: fit.translateY });
     };
 
     // Use ResizeObserver to detect when container is properly sized
@@ -185,52 +162,6 @@ function SchematicPreviewComponent({
 
     return () => resizeObserver.disconnect();
   }, [autoFit, contentBounds, fitPadding]);
-
-  // Pan handlers
-  const handleMouseDown = useCallback((e: React.MouseEvent) => {
-    if (!zoomPanEnabled) return;
-    setIsPanning(true);
-    lastMousePos.current = { x: e.clientX, y: e.clientY };
-  }, [zoomPanEnabled]);
-
-  const handleMouseMove = useCallback((e: React.MouseEvent) => {
-    if (!zoomPanEnabled || !isPanning || !lastMousePos.current) return;
-
-    const dx = e.clientX - lastMousePos.current.x;
-    const dy = e.clientY - lastMousePos.current.y;
-
-    setTranslate(prev => ({ x: prev.x + dx, y: prev.y + dy }));
-    lastMousePos.current = { x: e.clientX, y: e.clientY };
-  }, [zoomPanEnabled, isPanning]);
-
-  const handleMouseUp = useCallback(() => {
-    setIsPanning(false);
-    lastMousePos.current = null;
-  }, []);
-
-  // Wheel zoom
-  const handleWheel = useCallback((e: React.WheelEvent) => {
-    if (!zoomPanEnabled) return;
-    e.preventDefault();
-
-    const container = containerRef.current;
-    if (!container) return;
-
-    const rect = container.getBoundingClientRect();
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
-
-    const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
-    const newScale = Math.min(Math.max(scale * zoomFactor, 0.25), 4);
-
-    // Zoom toward mouse position
-    const scaleChange = newScale / scale;
-    const newTranslateX = mouseX - (mouseX - translate.x) * scaleChange;
-    const newTranslateY = mouseY - (mouseY - translate.y) * scaleChange;
-
-    setScale(newScale);
-    setTranslate({ x: newTranslateX, y: newTranslateY });
-  }, [zoomPanEnabled, scale, translate]);
 
   // Render devices
   const renderedDevices = useMemo(() => {
@@ -293,14 +224,9 @@ function SchematicPreviewComponent({
         height: "100%",
         overflow: "hidden",
         backgroundColor,
-        cursor: zoomPanEnabled ? (isPanning ? "grabbing" : "grab") : "default",
+        cursor: "default",
         borderRadius: 4,
       }}
-      onMouseDown={handleMouseDown}
-      onMouseMove={handleMouseMove}
-      onMouseUp={handleMouseUp}
-      onMouseLeave={handleMouseUp}
-      onWheel={handleWheel}
     >
       <svg width="100%" height="100%" style={{ display: "block" }}>
         {gridPattern}

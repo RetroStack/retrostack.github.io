@@ -2886,3 +2886,10 @@ Landed early, as the part needed before Phase 2:
   an open blocker: the shared snapshots dialog takes the stores' type.
   Chiptune Studio's `getSharedDatabase`, which the shared snapshot
   store left without a caller, is removed.
+- Logic Simulator: the schematic preview in the device catalogue
+  carried code to drag and wheel it about behind a switch its one user
+  had off. That code and the switch are gone, and the fit is worked
+  out by the core `fitBoundsToRect`; it draws as it did.
+- GAL Assembler: the four zoom buttons of the chip view were named
+  only by their tooltips. Each has an `aria-label`, and the reset
+  button uses the core icon it had a copy of.

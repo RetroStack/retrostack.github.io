@@ -416,6 +416,16 @@ describe("ZoomControls", () => {
     }
   });
 
+  // Each was an icon named only by its tooltip, which a touch screen never shows
+  // and not every screen reader reads.
+  it("names each control for a screen reader as its tooltip does", () => {
+    render(<ZoomControls scale={1} {...handlers()} />);
+    for (const label of ["Zoom in", "Zoom out", "Reset zoom", "Fit to view"]) {
+      expect(screen.getByTitle(label)).toHaveAttribute("aria-label", label);
+    }
+    expect(screen.getAllByRole("button")).toHaveLength(4);
+  });
+
   it.each([
     ["Zoom in", "onZoomIn"],
     ["Zoom out", "onZoomOut"],

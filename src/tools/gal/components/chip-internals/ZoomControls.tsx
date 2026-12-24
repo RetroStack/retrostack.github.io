@@ -7,6 +7,8 @@
  * Provides zoom in/out, reset, and fit-to-view buttons.
  */
 
+import { ResetIcon } from '@/core/components/icons/ActionIcons';
+
 interface ZoomControlsProps {
   scale: number;
   onZoomIn: () => void;
@@ -35,6 +37,7 @@ export function ZoomControls({
           onClick={onZoomOut}
           className="px-2 py-1 text-text-secondary hover:bg-retro-grid/50 hover:text-white rounded-l-md transition-colors"
           title="Zoom out"
+          aria-label="Zoom out"
         >
           <svg
             className="w-4 h-4"
@@ -55,6 +58,7 @@ export function ZoomControls({
           onClick={onZoomIn}
           className="px-2 py-1 text-text-secondary hover:bg-retro-grid/50 hover:text-white transition-colors"
           title="Zoom in"
+          aria-label="Zoom in"
         >
           <svg
             className="w-4 h-4"
@@ -75,26 +79,16 @@ export function ZoomControls({
           onClick={onReset}
           className="px-2 py-1 text-text-secondary hover:bg-retro-grid/50 hover:text-white transition-colors border-l border-retro-grid/50"
           title="Reset zoom"
+          aria-label="Reset zoom"
         >
-          <svg
-            className="w-4 h-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-            />
-          </svg>
+          <ResetIcon className="w-4 h-4" />
         </button>
 
         <button
           onClick={onFitToView}
           className="px-2 py-1 text-text-secondary hover:bg-retro-grid/50 hover:text-white rounded-r-md transition-colors border-l border-retro-grid/50"
           title="Fit to view"
+          aria-label="Fit to view"
         >
           <svg
             className="w-4 h-4"

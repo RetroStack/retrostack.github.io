@@ -517,7 +517,6 @@ function DeviceCard({
           {schematicData ? (
             <SchematicPreview
               schematicData={schematicData}
-              enableZoomPan={false}
               autoFit={true}
               fitPadding={10}
               gridSize={0}

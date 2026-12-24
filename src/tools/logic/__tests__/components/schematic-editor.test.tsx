@@ -20,6 +20,7 @@ import { SchematicCanvas } from "@/tools/logic/components/SchematicCanvas";
 import { SchematicPreview } from "@/tools/logic/components/SchematicPreview";
 import { ActionToolbar } from "@/tools/logic/components/ActionToolbar";
 import { TabbedSidePanel } from "@/tools/logic/components/TabbedSidePanel";
+import { getDeviceBounds } from "@/tools/logic/lib/transform-utils";
 import type { DeviceId, SchematicData } from "@/tools/logic/lib/types";
 
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
@@ -301,11 +302,82 @@ describe("SchematicPreview", () => {
     expect(container.innerHTML.length).toBeGreaterThan(100);
   });
 
-  it("honours the deprecated `interactive` prop over `enableZoomPan`", () => {
-    const off = render(<SchematicPreview schematicData={circuit().data} interactive={false} />);
-    const on = render(<SchematicPreview schematicData={circuit().data} interactive />);
+  /** The preview's box: jsdom lays nothing out, so every element is given this size for the run. */
+  function inBox<T>(width: number, height: number, run: () => T): T {
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => width });
+    Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get: () => height });
+    try {
+      return run();
+    } finally {
+      delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
+      delete (HTMLElement.prototype as { clientHeight?: number }).clientHeight;
+    }
+  }
 
-    expect(off.container.innerHTML).not.toBe(on.container.innerHTML);
+  /** Where the circuit was put: the scale and offset of the group everything is drawn in. */
+  function placed(container: HTMLElement) {
+    const transform = container.querySelector("svg > g")!.getAttribute("transform")!;
+    const [, x, y, scale] = /^translate\(([-\d.e]+), ([-\d.e]+)\) scale\(([-\d.e]+)\)$/.exec(transform)!;
+    return { x: Number(x), y: Number(y), scale: Number(scale) };
+  }
+
+  /** The circuit's extent on the sheet, pins included, by the rule the selection outline uses. */
+  function extent(data: SchematicData) {
+    const runtime = LogicRuntime.fromSerialized(data.runtime);
+    const all = [...data.positions].map(([id, position]) => getDeviceBounds(position, runtime.getDeviceLayout(id)!, position.transform));
+    const minX = Math.min(...all.map((b) => b.minX));
+    const maxX = Math.max(...all.map((b) => b.maxX));
+    const minY = Math.min(...all.map((b) => b.minY));
+    const maxY = Math.max(...all.map((b) => b.maxY));
+    return { width: maxX - minX, height: maxY - minY, centreX: (minX + maxX) / 2, centreY: (minY + maxY) / 2 };
+  }
+
+  it("fits the circuit into its box, centred, leaving the padding it is given on the tighter side", () => {
+    const data = circuit().data;
+    const { width, height, centreX, centreY } = extent(data);
+
+    const at = inBox(400, 300, () => placed(render(<SchematicPreview schematicData={data} fitPadding={20} />).container));
+
+    const scale = Math.min((400 - 40) / width, (300 - 40) / height);
+    expect(scale).toBeLessThan(2);
+    expect(at.scale).toBeCloseTo(scale, 6);
+    // The circuit's centre lands on the box's.
+    expect(at.x + centreX * at.scale).toBeCloseTo(200, 6);
+    expect(at.y + centreY * at.scale).toBeCloseTo(150, 6);
+  });
+
+  it("never draws it at more than twice life size, however large the box", () => {
+    const data = circuit().data;
+    const { centreX, centreY } = extent(data);
+
+    const at = inBox(4000, 3000, () => placed(render(<SchematicPreview schematicData={data} />).container));
+
+    expect(at.scale).toBe(2);
+    expect(at.x + centreX * 2).toBeCloseTo(2000, 6);
+    expect(at.y + centreY * 2).toBeCloseTo(1500, 6);
+  });
+
+  it("stays as drawn when it is told not to fit", () => {
+    const at = inBox(400, 300, () => placed(render(<SchematicPreview schematicData={circuit().data} autoFit={false} />).container));
+
+    expect(at).toEqual({ x: 0, y: 0, scale: 1 });
+  });
+
+  // It could be dragged and wheeled about, with a switch for that which its one user had off.
+  it("is a picture: a drag or the wheel over it moves nothing, and the cursor offers no grab", () => {
+    const { container, before } = inBox(400, 300, () => {
+      const rendered = render(<SchematicPreview schematicData={circuit().data} />);
+      return { container: rendered.container, before: placed(rendered.container) };
+    });
+    const box = container.firstElementChild as HTMLElement;
+
+    fireEvent.mouseDown(box, { clientX: 100, clientY: 100 });
+    fireEvent.mouseMove(box, { clientX: 160, clientY: 140 });
+    fireEvent.mouseUp(box);
+    fireEvent.wheel(box, { deltaY: -120, clientX: 100, clientY: 100 });
+
+    expect(placed(container)).toEqual(before);
+    expect(box.style.cursor).toBe("default");
   });
 
   it("renders an empty schematic", () => {
