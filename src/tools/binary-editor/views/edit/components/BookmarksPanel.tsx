@@ -16,7 +16,7 @@ import { useState, useCallback, useId, memo, type ReactNode } from "react";
 import { useFocusTrap } from "@/core/hooks/useFocusTrap";
 import type { Bookmark, DisplaySettings } from "@/tools/binary-editor/lib/types";
 import { formatOffset } from "@/tools/binary-editor/lib/utils/formatting";
-import { BOOKMARK_COLORS, type BookmarkSortBy } from "@/tools/binary-editor/hooks/useBookmarks";
+import { BOOKMARK_COLORS, type BookmarkSortBy } from "@/tools/binary-editor/lib/types";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { CloseIcon, BookmarkIcon, PlusIcon, EditIcon } from "@/core/components/icons/UIIcons";
 import { TrashIcon } from "@/core/components/icons/FileIcons";

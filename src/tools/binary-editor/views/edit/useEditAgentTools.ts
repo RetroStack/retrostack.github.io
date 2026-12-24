@@ -19,7 +19,8 @@ import { formatInspectorValue, getDataTypesForEndian, inspectBytes } from "@/too
 import type { UseBinaryEditorResult } from "@/tools/binary-editor/hooks/useBinaryEditor";
 import type { UseBinarySearchResult } from "@/tools/binary-editor/hooks/useBinarySearch";
 import type { UseBinarySnapshotsResult } from "@/tools/binary-editor/hooks/useBinarySnapshots";
-import { BOOKMARK_COLORS, type UseBookmarksResult } from "@/tools/binary-editor/hooks/useBookmarks";
+import type { UseBookmarksResult } from "@/tools/binary-editor/hooks/useBookmarks";
+import { BOOKMARK_COLORS } from "@/tools/binary-editor/lib/types";
 import { binromRemoveBookmarks, EDIT_SPECS, MAX_READ_BYTES } from "@/tools/binary-editor/lib/agent/editor/specs";
 import { binromGoToBinding } from "@/tools/binary-editor/lib/agent/navigation";
 import { decodedForEditor } from "@/tools/binary-editor/lib/agent/openFile";

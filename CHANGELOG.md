@@ -3184,3 +3184,6 @@ Landed early, as the part needed before Phase 2:
   its editor's `modals/` and its audio debug overlay in the editor's
   `components/`; the character editor's `ImportDropZone` is with the
   binary importer, the one page that uses it.
+- `hooks/` folders hold hooks. The binary editor's bookmark colours and
+  sort type are in `lib/types.ts`, out of `hooks/useBookmarks.ts`, so
+  its agent specs no longer import a hook file for data.

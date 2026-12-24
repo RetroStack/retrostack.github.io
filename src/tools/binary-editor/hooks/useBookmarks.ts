@@ -11,25 +11,8 @@
 "use client";
 
 import { useState, useCallback, useMemo } from "react";
-import type { Bookmark } from "@/tools/binary-editor/lib/types";
-import { createBookmark } from "@/tools/binary-editor/lib/types";
-
-/**
- * Available bookmark colors
- */
-export const BOOKMARK_COLORS = [
-  { name: "Pink", value: "#ff2a6d" },
-  { name: "Cyan", value: "#00f5ff" },
-  { name: "Violet", value: "#9d4edd" },
-  { name: "Amber", value: "#ffb800" },
-  { name: "Green", value: "#00ff88" },
-  { name: "Blue", value: "#0088ff" },
-] as const;
-
-/**
- * Sort options for bookmarks
- */
-export type BookmarkSortBy = "offset" | "name" | "created";
+import type { Bookmark, BookmarkSortBy } from "@/tools/binary-editor/lib/types";
+import { BOOKMARK_COLORS, createBookmark } from "@/tools/binary-editor/lib/types";
 
 /**
  * Options for useBookmarks hook

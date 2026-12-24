@@ -14,7 +14,7 @@ import type { AgentSurfaces } from "@/core/agent/lib/coverage";
 import { OPEN_FILE_OVER_CHANGES, RESET_TO_LAST_SAVED } from "@/tools/binary-editor/lib/confirmQuestions";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
-import { BOOKMARK_COLORS, type BookmarkSortBy } from "@/tools/binary-editor/hooks/useBookmarks";
+import { BOOKMARK_COLORS, type BookmarkSortBy } from "@/tools/binary-editor/lib/types";
 import { downloadArgument, fileArgument } from "@/core/agent/lib/files";
 import {
   binromDeleteDocuments,

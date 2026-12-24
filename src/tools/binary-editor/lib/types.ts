@@ -210,6 +210,23 @@ export interface Bookmark {
   note?: string;
 }
 
+/**
+ * Available bookmark colors
+ */
+export const BOOKMARK_COLORS = [
+  { name: "Pink", value: "#ff2a6d" },
+  { name: "Cyan", value: "#00f5ff" },
+  { name: "Violet", value: "#9d4edd" },
+  { name: "Amber", value: "#ffb800" },
+  { name: "Green", value: "#00ff88" },
+  { name: "Blue", value: "#0088ff" },
+] as const;
+
+/**
+ * Sort options for bookmarks
+ */
+export type BookmarkSortBy = "offset" | "name" | "created";
+
 // =============================================================================
 // Search Types
 // =============================================================================
