@@ -30,7 +30,7 @@ import {
   RectangleDrawPreview,
   TextDrawPreview,
   type DecorationPreviewProps,
-} from "@/tools/logic/components/decorations/DecorationDrawPreviews";
+} from "@/tools/logic/components/decorations/DecorationTypePreviews";
 
 /** Props every decoration component accepts; `onTextChange` is only consumed by text. */
 export interface DecorationComponentProps<D extends Decoration> {

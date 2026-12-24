@@ -14,7 +14,7 @@ import {
   type OpcodeLayout,
   type RoundTripFailure,
 } from "@/tools/ide/testing/roundtrip";
-import type { CpuType } from "@/tools/ide/lib/core/debugger/disassembler";
+import type { CpuType } from "@/tools/ide/lib/types/machine-config";
 import type { SyntaxVariant } from "@/tools/ide/lib/types/assembler";
 
 function check(cpu: CpuType, variant: SyntaxVariant): RoundTripFailure[] {

@@ -17,7 +17,8 @@
  * 3. Assemble at the address it was disassembled from, so relative branches round-trip to
  *    the identical displacement byte.
  */
-import { disassemble, type CpuType } from "@/tools/ide/lib/core/debugger/disassembler";
+import { disassemble } from "@/tools/ide/lib/core/debugger/disassembler";
+import type { CpuType } from "@/tools/ide/lib/types/machine-config";
 import { assemble } from "@/tools/ide/lib/assembler-service";
 import type { SyntaxVariant } from "@/tools/ide/lib/types/assembler";
 

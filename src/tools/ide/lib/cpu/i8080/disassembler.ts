@@ -5,13 +5,7 @@
  * The 8085 mode additionally decodes RIM (0x20) and SIM (0x30).
  */
 
-export interface DisassembledInstruction {
-  address: number;
-  bytes: number[];
-  mnemonic: string;
-  operands: string;
-  size: number;
-}
+import type { DisassembledInstruction } from "@/tools/ide/lib/types/cpu-definition";
 
 const I8080_REGS = ["B", "C", "D", "E", "H", "L", "M", "A"];
 const I8080_RPS = ["B", "D", "H", "SP"];

@@ -8,14 +8,7 @@
  * Used by the debugger's disassembly panel for real-time code display.
  */
 
-export interface DisassembledInstruction {
-  address: number;
-  bytes: number[];
-  mnemonic: string;
-  operands: string;
-  size: number;
-  cycles?: number;
-}
+import type { DisassembledInstruction } from "@/tools/ide/lib/types/cpu-definition";
 
 // ---------------------------------------------------------------------------
 // Utility helpers

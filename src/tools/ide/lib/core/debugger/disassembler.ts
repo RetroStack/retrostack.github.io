@@ -1,16 +1,7 @@
 import { getCpu } from "@/tools/ide/lib/cpu/registry";
 import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
-
-export interface DisassembledInstruction {
-  address: number;
-  bytes: number[];
-  mnemonic: string;
-  operands: string;
-  size: number;
-  cycles?: number;
-}
-
-export type CpuType = "z80" | "i8080" | "i8085" | "m6502" | "m6510" | "m6800";
+import type { DisassembledInstruction } from "@/tools/ide/lib/types/cpu-definition";
+import type { CpuType } from "@/tools/ide/lib/types/machine-config";
 
 /**
  * Disassemble a block of memory starting at `startAddress`.

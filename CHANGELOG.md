@@ -3232,6 +3232,11 @@ Landed early, as the part needed before Phase 2:
   `ide/lib/storage/keys.ts`, with every value as it was: nine keys had
   been written out as literals across six files. Its five guarded
   `localStorage` writes go through one `writeJson`.
+- The IDE declares `DisassembledInstruction` and `CpuType` once; three
+  disassemblers had copies of the first and one a hand-written list of
+  the second. The logic simulator's `DecorationDrawPreviews.tsx`, one
+  letter from the file that dispatches to it, is
+  `DecorationTypePreviews.tsx`.
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.
