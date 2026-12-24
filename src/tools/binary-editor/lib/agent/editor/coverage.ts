@@ -10,7 +10,7 @@
  * @module tools/binary-editor/lib/agent/editor/coverage
  */
 
-import type { AgentCoverageMap, SurfaceToolName } from "@/core/agent/lib/coverage";
+import type { AgentCoverageMap, SurfaceToolName, ActionsOf } from "@/core/agent/lib/coverage";
 import type { DocumentActionId } from "@/core/editor/lib/types";
 import type { UseBinaryEditorResult } from "@/tools/binary-editor/hooks/useBinaryEditor";
 import type { UseBinarySearchResult } from "@/tools/binary-editor/hooks/useBinarySearch";
@@ -22,7 +22,6 @@ import type { BinaryEditorModal } from "@/tools/binary-editor/lib/modals";
 
 type ToolName = SurfaceToolName<typeof AGENT_SURFACES>;
 
-type ActionsOf<T> = { [K in keyof T]: T[K] extends (...args: never[]) => unknown ? K : never }[keyof T];
 
 const NO_CONTROL = "The editor hook has it, but no control on the page offers it (suggested addition).";
 

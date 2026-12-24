@@ -3007,3 +3007,6 @@ Landed early, as the part needed before Phase 2:
   effect in each page, which drew the narrowed list once at the old
   page first; `useLibrarySortPagination` does both itself, in the
   render that sees the change.
+- Agent coverage: `ActionsOf<T>`, the type that makes an unmapped hook
+  action a type error, was declared in five coverage files and written
+  out in three more. It is exported from `core/agent/lib/coverage.ts`.

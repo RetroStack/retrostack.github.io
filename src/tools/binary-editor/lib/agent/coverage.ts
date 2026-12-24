@@ -8,7 +8,7 @@
  * @module tools/binary-editor/lib/agent/coverage
  */
 
-import type { AgentCoverageMap, SurfaceToolName } from "@/core/agent/lib/coverage";
+import type { AgentCoverageMap, SurfaceToolName, ActionsOf } from "@/core/agent/lib/coverage";
 import type { UseBinaryLibraryResult } from "@/tools/binary-editor/hooks/useBinaryLibrary";
 import type { AGENT_SURFACES } from "@/tools/binary-editor/lib/agent/specs";
 import type { RegionStep } from "@/tools/binary-editor/lib/diff/compare";
@@ -18,7 +18,6 @@ import type { FillPattern } from "@/tools/binary-editor/lib/library/newDocuments
 
 type ToolName = SurfaceToolName<typeof AGENT_SURFACES>;
 
-type ActionsOf<T> = { [K in keyof T]: T[K] extends (...args: never[]) => unknown ? K : never }[keyof T];
 
 type LibraryFeature =
   | "open-file"

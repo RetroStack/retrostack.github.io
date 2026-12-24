@@ -8,14 +8,14 @@
  * @module tools/ide/lib/agent/disk/coverage
  */
 
-import type { AgentCoverageMap, SurfaceToolName } from "@/core/agent/lib/coverage";
+import type { AgentCoverageMap, SurfaceToolName, ActionsOf } from "@/core/agent/lib/coverage";
 import type { AGENT_SURFACES } from "@/tools/ide/lib/agent/disk/specs";
 import type { useDiskConverterStore } from "@/tools/ide/store/disk-converter-store";
 
 type ToolName = SurfaceToolName<typeof AGENT_SURFACES>;
 
 type DiskConverterState = ReturnType<typeof useDiskConverterStore.getState>;
-type DiskConverterAction = { [K in keyof DiskConverterState]: DiskConverterState[K] extends (...args: never[]) => unknown ? K : never }[keyof DiskConverterState];
+type DiskConverterAction = ActionsOf<DiskConverterState>;
 
 type DiskConverterFeature = "drop-zone" | "file-info" | "convert-buttons" | "format-reference" | "parse-error";
 

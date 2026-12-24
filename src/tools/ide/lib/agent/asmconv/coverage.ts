@@ -8,13 +8,13 @@
  * @module tools/ide/lib/agent/asmconv/coverage
  */
 
-import type { AgentCoverageMap, SurfaceToolName } from "@/core/agent/lib/coverage";
+import type { AgentCoverageMap, SurfaceToolName, ActionsOf } from "@/core/agent/lib/coverage";
 import type { AGENT_SURFACES } from "@/tools/ide/lib/agent/asmconv/specs";
 import type { ConverterState } from "@/tools/ide/store/converter-store";
 
 type ToolName = SurfaceToolName<typeof AGENT_SURFACES>;
 
-type ConverterAction = { [K in keyof ConverterState]: ConverterState[K] extends (...args: never[]) => unknown ? K : never }[keyof ConverterState];
+type ConverterAction = ActionsOf<ConverterState>;
 
 type ConverterFeature = "examples" | "copy-output" | "clear-source" | "detect-on-paste" | "status" | "syntax-lists";
 

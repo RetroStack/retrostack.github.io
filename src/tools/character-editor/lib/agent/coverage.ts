@@ -9,7 +9,7 @@
  * @module tools/character-editor/lib/agent/coverage
  */
 
-import type { AgentCoverageMap, SurfaceToolName } from "@/core/agent/lib/coverage";
+import type { AgentCoverageMap, SurfaceToolName, ActionsOf } from "@/core/agent/lib/coverage";
 import type { DocumentActionId } from "@/core/editor/lib/types";
 import type { UseCharacterEditorResult } from "@/tools/character-editor/hooks/useCharacterEditor";
 import type { UseCharacterLibraryResult } from "@/tools/character-editor/hooks/useCharacterLibrary";
@@ -21,7 +21,6 @@ import type { AGENT_SURFACES } from "@/tools/character-editor/lib/agent/specs";
 
 type ToolName = SurfaceToolName<typeof AGENT_SURFACES>;
 
-type ActionsOf<T> = { [K in keyof T]: T[K] extends (...args: never[]) => unknown ? K : never }[keyof T];
 
 const LIBRARY_ACTIONS: AgentCoverageMap<ActionsOf<UseCharacterLibraryResult>, ToolName> = {
   refresh: { tool: "charrom_list_sets", op: "every call reads the library afresh; the error state's Retry has nothing more to offer" },

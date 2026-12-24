@@ -8,7 +8,7 @@
  * @module tools/character-editor/lib/agent/romexport/coverage
  */
 
-import type { AgentCoverageMap, SurfaceToolName } from "@/core/agent/lib/coverage";
+import type { AgentCoverageMap, SurfaceToolName, ActionsOf } from "@/core/agent/lib/coverage";
 import type { UseExportWizardReturn } from "@/tools/character-editor/hooks/useExportWizard";
 import type { AGENT_SURFACES } from "@/tools/character-editor/lib/agent/romexport/specs";
 import type { LayoutMode } from "@/tools/character-editor/lib/exports/multiTypes";
@@ -16,7 +16,6 @@ import type { WizardExportFormat } from "@/tools/character-editor/lib/exports/wi
 
 type ToolName = SurfaceToolName<typeof AGENT_SURFACES>;
 
-type ActionsOf<T> = { [K in keyof T]: T[K] extends (...args: never[]) => unknown ? K : never }[keyof T];
 
 type WizardFeature = "add-roms-search" | "drag-reorder" | "filename" | "preview-sidebar" | "back-link" | "tips" | "step-subtitle";
 

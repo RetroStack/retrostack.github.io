@@ -9,7 +9,7 @@
  * @module tools/schematics/lib/agent/coverage
  */
 
-import type { AgentCoverageMap, SurfaceToolName } from "@/core/agent/lib/coverage";
+import type { AgentCoverageMap, SurfaceToolName, ActionsOf } from "@/core/agent/lib/coverage";
 import type { UseProjectLibraryResult } from "@/tools/schematics/hooks/useProjectLibrary";
 import type { AGENT_SURFACES } from "@/tools/schematics/lib/agent/specs";
 import type { ViewerState } from "@/tools/schematics/lib/viewer/viewerStore";
@@ -17,7 +17,6 @@ import type { ImportState, useProjectImport } from "@/tools/schematics/views/imp
 
 type ToolName = SurfaceToolName<typeof AGENT_SURFACES>;
 
-type ActionsOf<T> = { [K in keyof T]: T[K] extends (...args: never[]) => unknown ? K : never }[keyof T];
 
 type LibraryFeature =
   | "search"

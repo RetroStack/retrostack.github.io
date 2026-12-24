@@ -8,14 +8,14 @@
  * @module tools/ide/lib/agent/tape/coverage
  */
 
-import type { AgentCoverageMap, SurfaceToolName } from "@/core/agent/lib/coverage";
+import type { AgentCoverageMap, SurfaceToolName, ActionsOf } from "@/core/agent/lib/coverage";
 import type { AGENT_SURFACES } from "@/tools/ide/lib/agent/tape/specs";
 import type { useTapeConverterStore } from "@/tools/ide/store/tape-converter-store";
 
 type ToolName = SurfaceToolName<typeof AGENT_SURFACES>;
 
 type TapeConverterState = ReturnType<typeof useTapeConverterStore.getState>;
-type TapeConverterAction = { [K in keyof TapeConverterState]: TapeConverterState[K] extends (...args: never[]) => unknown ? K : never }[keyof TapeConverterState];
+type TapeConverterAction = ActionsOf<TapeConverterState>;
 
 type TapeConverterFeature = "drop-zone" | "input-info" | "waveform" | "hex-dump-pages" | "basic-listing" | "decode-status" | "format-reference";
 
