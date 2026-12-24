@@ -20,6 +20,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pinoutsAgree } from "../../src/resources/catalog/lib/signalNames";
+import type { CorpusIndexRow } from "../../src/resources/datasheets/lib/load";
+import type { FootprintRow } from "../../src/tools/substitute-finder/lib/load";
+import { unpublishable, type PublishedFile } from "./publishable";
 import { signalContextFor } from "./select";
 import { byCodeUnit, type Databook, type Footprint, type Overlay, type PartFacts } from "./types";
 
@@ -43,20 +46,6 @@ export function shardOf(key: string): string {
     hash = Math.imul(hash, 0x01000193) >>> 0;
   }
   return (hash % SHARD_COUNT).toString(36).padStart(2, "0");
-}
-
-/** One row of the index the Datasheets page searches. */
-export interface CorpusIndexRow {
-  key: string;
-  part: string;
-  category: string;
-  categoryClass: string;
-  description: string;
-  /** Distinct pin counts across this part's footprints */
-  pins: number[];
-  vendors: string[];
-  tier: PartFacts["tier"];
-  shard: string;
 }
 
 function indexRow(facts: PartFacts): CorpusIndexRow {
@@ -86,30 +75,6 @@ export function writeOverlay(overlay: Overlay): void {
 export function readOverlay(): Overlay | null {
   if (!fs.existsSync(OVERLAY_PATH)) return null;
   return JSON.parse(fs.readFileSync(OVERLAY_PATH, "utf8")) as Overlay;
-}
-
-/**
- * One row of the substitution table: a part, a package, and the pin names the
- * corpus's sheets agree on for it.
- *
- * Names are joined rather than an array - at ~3,000 rows the brackets and
- * quotes are most of the file, and the table is loaded whole because the
- * search compares every candidate against the socket.
- */
-export interface FootprintRow {
-  key: string;
-  part: string;
-  pins: number;
-  /** Canonical pin names, pin 1 first, "|"-joined */
-  names: string;
-  category: string;
-  categoryClass: string;
-  description?: string;
-  code?: string;
-  depth?: number;
-  width?: number;
-  tier: PartFacts["tier"];
-  vendors: string;
 }
 
 /**
@@ -211,4 +176,78 @@ export function writeEvidence(parts: PartFacts[], databooks: Databook[]): Eviden
     footprintRows: footprints.length,
     footprintBytes: Buffer.byteLength(footprintBody),
   };
+}
+
+export interface EvidenceCheck {
+  /** What disagrees, a line each. Empty when the files agree. */
+  problems: string[];
+  /** Parts in the evidence index */
+  parts: number;
+  /** Shard files the index points at */
+  shards: number;
+  databooks: number;
+}
+
+/**
+ * Whether what is committed agrees with itself, without the corpus.
+ *
+ * CI cannot see a gitignored 27 MB database, so the honest guarantee is not
+ * "the artifacts reproduce" but "the artifacts agree with each other": every
+ * overlay part is in the evidence index, every index row points at a shard
+ * that exists and contains it, the two name the same databooks, and nothing is
+ * published but citations and extracted facts (see `publishable.ts`).
+ *
+ * `import:corpus check` and the committed-evidence test both run this.
+ */
+export function checkEvidence(overlay: Overlay, evidenceDir: string = EVIDENCE_DIR): EvidenceCheck {
+  const problems: string[] = [];
+  const index = JSON.parse(fs.readFileSync(path.join(evidenceDir, "index.json"), "utf8")) as {
+    databooks: Array<{ id: string }>;
+    parts: Array<{ key: string; shard: string }>;
+  };
+
+  const indexed = new Map(index.parts.map((row) => [row.key, row.shard]));
+  for (const facts of overlay.parts) {
+    if (!indexed.has(facts.key)) problems.push(`overlay part ${facts.key} is not in the evidence index`);
+  }
+
+  const shardCache = new Map<string, Record<string, unknown>>();
+  for (const row of index.parts) {
+    if (row.shard !== shardOf(row.key)) {
+      problems.push(`${row.key} is indexed in shard ${row.shard} but hashes to ${shardOf(row.key)}`);
+      continue;
+    }
+    let shard = shardCache.get(row.shard);
+    if (!shard) {
+      const file = path.join(evidenceDir, "parts", `${row.shard}.json`);
+      if (!fs.existsSync(file)) {
+        problems.push(`shard ${row.shard} is indexed but missing`);
+        continue;
+      }
+      shard = JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, unknown>;
+      shardCache.set(row.shard, shard);
+    }
+    if (!(row.key in shard)) problems.push(`${row.key} is indexed in shard ${row.shard} but not in it`);
+  }
+
+  const overlayBooks = new Set(overlay.databooks.map((b) => b.id));
+  for (const book of index.databooks) {
+    if (!overlayBooks.has(book.id)) problems.push(`evidence names databook ${book.id}, the overlay does not`);
+  }
+
+  // Nothing but citations and extracted facts: every key in every committed
+  // file is one the importer is known to write, and no file is there that it
+  // does not write.
+  problems.push(...unpublishable("overlay", overlay));
+  for (const entry of fs.readdirSync(evidenceDir, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const file = path.join(entry.parentPath, entry.name);
+    const relative = path.relative(evidenceDir, file).split(path.sep).join("/");
+    const kind: PublishedFile | null =
+      relative === "index.json" ? "index" : relative === "footprints.json" ? "footprints" : /^parts\/[0-9a-z]+\.json$/.test(relative) ? "shard" : null;
+    if (!kind) problems.push(`${relative} is in the evidence folder, and the importer writes no such file`);
+    else problems.push(...unpublishable(kind, JSON.parse(fs.readFileSync(file, "utf8"))).map((problem) => `${relative}: ${problem}`));
+  }
+
+  return { problems, parts: index.parts.length, shards: shardCache.size, databooks: index.databooks.length };
 }

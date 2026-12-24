@@ -10,7 +10,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { toIndexEntry } from "../src/resources/catalog/lib/search";
-import type { CatalogIndexEntry, ComponentEntry } from "../src/resources/catalog/lib/types";
+import type { CatalogIndexEntry, ComponentEntry, SectionProvenance } from "../src/resources/catalog/lib/types";
 
 export const DATA_DIR = path.join(process.cwd(), "src", "resources", "catalog", "lib", "data");
 
@@ -56,11 +56,7 @@ export const ${exportName}: ComponentEntry[] = ${body};
  * index that is not refreshed leaves a stale "Unverified" badge on the card.
  */
 export function refreshIndexFile(): void {
-  const entries: CatalogIndexEntry[] = [];
-  for (const category of listExistingCategories()) {
-    for (const entry of readDataFile<ComponentEntry>(category)) entries.push(toIndexEntry(entry));
-  }
-  emitIndexFile(entries);
+  emitIndexFile(readAllEntries().map((entry): CatalogIndexEntry => toIndexEntry(entry)));
 }
 
 /**
@@ -97,6 +93,41 @@ export function readDataFile<T = unknown>(category: string): T[] {
     throw new Error(`${file} does not look like a generated catalog data file`);
   }
   return JSON.parse(text.slice(start + 2, end + 1));
+}
+
+/** Every entry of every category that has a data file, the hand-seeded ones included. */
+export function readAllEntries(): ComponentEntry[] {
+  return listExistingCategories().flatMap((category) => readDataFile<ComponentEntry>(category));
+}
+
+/**
+ * The slug index's source: every entry's URL slug, importable without pulling
+ * the catalog data in.
+ */
+export function slugsFileSource(slugs: string[]): string {
+  return `/**
+ * GENERATED FILE - do not edit by hand.
+ *
+ * The catalog's slug index: every entry's URL slug, importable without
+ * pulling the full catalog data in - the device showcase uses it to decide
+ * which devices get a "view in catalog" link. Regenerated with the data
+ * files by the catalog scripts.
+ */
+
+export const CATALOG_SLUGS: ReadonlySet<string> = new Set(${JSON.stringify(slugs, null, 2)});
+`;
+}
+
+/** Write the slug index over every category. Returns how many slugs it holds. */
+export function emitSlugsFile(): number {
+  const slugs = readAllEntries().map((entry) => entry.slug);
+  fs.writeFileSync(path.join(DATA_DIR, "slugs.ts"), slugsFileSource(slugs));
+  return slugs.length;
+}
+
+/** The stamp on a section nobody has confirmed: where it came from, and how far to believe it. */
+export function unconfirmed(source: string, confidence: "high" | "medium" | "low" = "medium"): SectionProvenance {
+  return { status: "unconfirmed", confidence, source };
 }
 
 export function listExistingCategories(): string[] {

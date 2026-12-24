@@ -13,9 +13,11 @@
  *
  * @module scripts/corpus/reconcile
  */
-import { partKey, spellingKey } from "../../src/resources/catalog/lib/partKey";
+import { spellingKey } from "../../src/resources/catalog/lib/partKey";
 import { canonicalSignal, pinoutsAgree, signalsAgree } from "../../src/resources/catalog/lib/signalNames";
+import { unconfirmed } from "../catalog-emit";
 import { citeDatabook } from "./databooks";
+import { corpusHits, indexByPartNumber } from "./match";
 import { signalContextFor } from "./select";
 import { byCodeUnit, type Databook, type Footprint, type Overlay, type PartFacts } from "./types";
 import type {
@@ -23,7 +25,6 @@ import type {
   DatabookCitation,
   ProvenanceSection,
   Replacement,
-  SectionProvenance,
 } from "../../src/resources/catalog/lib/types";
 
 export interface PinoutConflict {
@@ -55,24 +56,6 @@ function sourceOf(books: Databook[], ids: string[]): string {
   const named = [...new Set(ids)].slice(0, 3).map((id) => citeDatabook(byId.get(id), id));
   const more = new Set(ids).size - named.length;
   return `ic_database: ${named.join("; ")}${more > 0 ? ` and ${more} more` : ""}`;
-}
-
-function unconfirmed(confidence: "high" | "medium" | "low", source: string): SectionProvenance {
-  return { status: "unconfirmed", confidence, source };
-}
-
-/** Index the overlay by every part number any of its sheets prints. */
-function indexOverlay(overlay: Overlay): Map<string, PartFacts[]> {
-  const index = new Map<string, PartFacts[]>();
-  for (const facts of overlay.parts) {
-    for (const key of new Set([facts.key, ...facts.partNumbers.map((p) => partKey(p.part))])) {
-      if (!key) continue;
-      const list = index.get(key) ?? [];
-      list.push(facts);
-      index.set(key, list);
-    }
-  }
-  return index;
 }
 
 /** The largest group of footprints that agree with each other, at one size. */
@@ -161,7 +144,7 @@ export function mergeOverlay(
   entries: ComponentEntry[],
   overlay: Overlay,
 ): { stats: MergeStats; conflicts: PinoutConflict[] } {
-  const index = indexOverlay(overlay);
+  const index = indexByPartNumber(overlay.parts);
   const books = overlay.databooks;
   const conflicts: PinoutConflict[] = [];
   const stats: MergeStats = {
@@ -178,13 +161,10 @@ export function mergeOverlay(
   };
 
   for (const entry of entries) {
-    const keys = new Set([entry.id, ...entry.partNumbers.map((p) => p.part)].map(partKey));
-    const hits = new Set<PartFacts>();
-    for (const key of keys) for (const facts of index.get(key) ?? []) hits.add(facts);
-    if (hits.size === 0) continue;
+    const matched = corpusHits(entry, index);
+    if (matched.length === 0) continue;
     stats.matched++;
 
-    const matched = [...hits];
     entry.corpusKey = matched[0].key;
     const bookIds = matched.flatMap((f) => f.partNumbers.map((p) => p.databook)).filter(Boolean);
     // A section an operator confirmed is frozen, content and stamp: the
@@ -226,7 +206,7 @@ export function mergeOverlay(
     }
     if (citations.length > 0 && !frozen("citations")) {
       entry.citations = citations.sort((a, b) => (a.year ?? 0) - (b.year ?? 0) || byCodeUnit(a.id, b.id));
-      entry.provenance.citations = unconfirmed("high", sourceOf(books, bookIds));
+      entry.provenance.citations = unconfirmed(sourceOf(books, bookIds), "high");
       stats.citationsAdded += citations.length;
     }
 
@@ -253,7 +233,7 @@ export function mergeOverlay(
     }
     if (specsTouched) {
       entry.specs = specs;
-      entry.provenance.specs = unconfirmed("high", sourceOf(books, bookIds));
+      entry.provenance.specs = unconfirmed(sourceOf(books, bookIds), "high");
     }
 
     // --- organization and capacity: fill only ------------------------------
@@ -291,7 +271,7 @@ export function mergeOverlay(
       }
     }
     if (entry.replacements.length > 0 && !entry.provenance.replacements) {
-      entry.provenance.replacements = unconfirmed("medium", sourceOf(books, bookIds));
+      entry.provenance.replacements = unconfirmed(sourceOf(books, bookIds), "medium");
     }
 
     // --- pinout: the one place the corpus may overrule the catalogue -------
@@ -310,7 +290,7 @@ export function mergeOverlay(
       // A hole the corpus can fill, but only on evidence worth publishing.
       if (unanimous) {
         entry.pinout = [...reading.names];
-        entry.provenance.pinout = unconfirmed("high", sourceOf(books, clusterBooks));
+        entry.provenance.pinout = unconfirmed(sourceOf(books, clusterBooks), "high");
         stats.pinoutsSupplied++;
       }
       continue;
@@ -321,14 +301,14 @@ export function mergeOverlay(
       // The catalogue's own spelling stays; what changes is how much it is
       // worth, and whether it now names a book.
       const confidence = unanimous ? "high" : "medium";
-      entry.provenance.pinout = unconfirmed(confidence, sourceOf(books, clusterBooks));
+      entry.provenance.pinout = unconfirmed(sourceOf(books, clusterBooks), confidence);
       stats.pinoutsConfirmed++;
       continue;
     }
 
     if (unanimous) {
       entry.pinout = reconcilePins(entry.pinout, reading, context);
-      entry.provenance.pinout = unconfirmed("high", sourceOf(books, clusterBooks));
+      entry.provenance.pinout = unconfirmed(sourceOf(books, clusterBooks), "high");
       stats.pinoutsReplaced++;
       continue;
     }

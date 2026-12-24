@@ -3049,3 +3049,9 @@ Landed early, as the part needed before Phase 2:
   `componentHref` and `catalogHrefForKey` in
   `resources/catalog/lib/routes.ts` are the one place, and a test
   keeps it so.
+- The corpus and catalogue scripts share what each had a copy of: the
+  evidence row types are the readers' own, part matching is
+  `scripts/corpus/match.ts`, and the consistency check that
+  `import:corpus:check` runs is the one the committed-evidence test
+  runs, where the test's copy had fallen behind. The check is tested
+  with planted faults for the first time.

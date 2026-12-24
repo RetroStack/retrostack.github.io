@@ -22,8 +22,18 @@ export interface DatabookRow {
   devices: number;
 }
 
-export type ConsensusTier = "unanimous" | "single" | "contested" | "split";
+/** How a pinout's agreement stands across the sheets that document a part. The importer writes it; nothing else declares it. */
+export type ConsensusTier =
+  /** Two or more independent vendors, all agreeing pin for pin */
+  | "unanimous"
+  /** One sheet, every pin read off a page */
+  | "single"
+  /** More agree than disagree, but the corpus contradicts itself */
+  | "contested"
+  /** No majority - the corpus disagrees with itself and cannot be believed */
+  | "split";
 
+/** One row of the index the Datasheets page searches, as the importer writes it. */
 export interface CorpusIndexRow {
   key: string;
   part: string;

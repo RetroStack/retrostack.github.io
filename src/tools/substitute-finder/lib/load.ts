@@ -13,7 +13,14 @@ import type { SubstitutionCandidate, Socket } from "@/resources/catalog/lib/subs
 import { fetchJsonOnce, forgetFetchedJson } from "@/core/lib/fetchJson";
 import type { ConsensusTier } from "@/resources/datasheets/lib/load";
 
-/** One row as the importer writes it. */
+/**
+ * One row of the substitution table, as the importer writes it: a part, a
+ * package, and the pin names the corpus's sheets agree on for it.
+ *
+ * Names are joined rather than an array - at ~3,000 rows the brackets and
+ * quotes are most of the file, and the table is loaded whole because the
+ * search compares every candidate against the socket.
+ */
 export interface FootprintRow {
   key: string;
   part: string;

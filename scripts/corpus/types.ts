@@ -8,6 +8,7 @@
  *
  * @module scripts/corpus/types
  */
+import type { ConsensusTier } from "../../src/resources/datasheets/lib/load";
 
 /**
  * Orders two strings by their UTF-16 code units: the same on every machine.
@@ -19,17 +20,6 @@
  * files) held only on one machine.
  */
 export const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
-
-/** How a pinout's agreement stands across the sheets that document a part. */
-export type ConsensusTier =
-  /** Two or more independent vendors, all agreeing pin for pin */
-  | "unanimous"
-  /** One sheet, every pin read off a page */
-  | "single"
-  /** More agree than disagree, but the corpus contradicts itself */
-  | "contested"
-  /** No majority - the corpus disagrees with itself and cannot be believed */
-  | "split";
 
 export interface Databook {
   /** The corpus folder name, which is also the citation key */

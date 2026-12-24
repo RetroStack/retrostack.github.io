@@ -7,7 +7,7 @@
  *
  * Usage: npm run check:datasheets [-- --limit 50]
  */
-import { listExistingCategories, readDataFile } from "./catalog-emit";
+import { readAllEntries } from "./catalog-emit";
 import { option } from "./schematics/lib/cliArgs";
 
 const TIMEOUT_MS = 15000;
@@ -36,11 +36,9 @@ interface ProbeResult {
  */
 export function collectDatasheetTargets(): DatasheetTarget[] {
   const targets: DatasheetTarget[] = [];
-  for (const category of listExistingCategories()) {
-    for (const entry of readDataFile<{ slug: string; datasheets?: { url: string }[] }>(category)) {
-      for (const link of entry.datasheets ?? []) {
-        targets.push({ slug: entry.slug, url: link.url });
-      }
+  for (const entry of readAllEntries()) {
+    for (const link of entry.datasheets ?? []) {
+      targets.push({ slug: entry.slug, url: link.url });
     }
   }
   return targets;

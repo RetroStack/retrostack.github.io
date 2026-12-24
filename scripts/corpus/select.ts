@@ -10,11 +10,11 @@
 import type { DatabaseSync } from "node:sqlite";
 import { partKey } from "../../src/resources/catalog/lib/partKey";
 import { pinoutsAgree, type SignalContext } from "../../src/resources/catalog/lib/signalNames";
+import type { ConsensusTier } from "../../src/resources/datasheets/lib/load";
 
 import {
   byCodeUnit,
   type AttestedPartNumber,
-  type ConsensusTier,
   type Equivalent,
   type Footprint,
   type PartFacts,

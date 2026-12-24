@@ -6,8 +6,9 @@
  * `import:corpus check` gives, minus the corpus, which CI cannot see either.
  */
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
-import { EVIDENCE_DIR, OVERLAY_PATH, shardOf } from "../emit";
+import { checkEvidence, EVIDENCE_DIR, OVERLAY_PATH, shardOf } from "../emit";
 import { MAX_DESCRIPTION_LENGTH, unpublishable } from "../publishable";
 import type { Overlay, PartFacts } from "../types";
 
@@ -48,31 +49,16 @@ describe("the committed evidence layer", () => {
   };
   const overlay = JSON.parse(fs.readFileSync(OVERLAY_PATH, "utf8")) as Overlay;
 
-  it("indexes every part into the shard it hashes to", () => {
-    const misfiled = index.parts.filter((row) => row.shard !== shardOf(row.key));
-    expect(misfiled).toEqual([]);
-  });
+  // The check `import:corpus check` runs. It was written out a second time
+  // here, and the two had drifted: this copy never asked whether the evidence
+  // and the overlay name the same databooks, or whether a file is in the
+  // folder that the importer does not write.
+  it("agrees with itself: every part indexed and in the shard it hashes to, and nothing the importer does not write", () => {
+    const committed = checkEvidence(overlay);
 
-  it("puts every indexed part in the shard file that claims it", () => {
-    const byShard = new Map<string, string[]>();
-    for (const row of index.parts) {
-      const list = byShard.get(row.shard) ?? [];
-      list.push(row.key);
-      byShard.set(row.shard, list);
-    }
-    const missing: string[] = [];
-    for (const [shard, keys] of byShard) {
-      const file = path.join(EVIDENCE_DIR, "parts", `${shard}.json`);
-      const contents = JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, PartFacts>;
-      for (const key of keys) if (!(key in contents)) missing.push(`${shard}/${key}`);
-    }
-    expect(missing).toEqual([]);
-  });
-
-  it("carries every overlay part in the evidence too", () => {
-    const indexed = new Set(index.parts.map((row) => row.key));
-    const orphans = overlay.parts.filter((facts) => !indexed.has(facts.key));
-    expect(orphans.map((f) => f.key)).toEqual([]);
+    expect(committed.problems).toEqual([]);
+    expect(committed.parts).toBe(index.parts.length);
+    expect(committed.shards).toBeGreaterThan(10);
   });
 
   it("gives every databook a publisher, and tolerates the three with no year", () => {
@@ -100,18 +86,20 @@ describe("the committed evidence layer", () => {
   });
 });
 
+/** A part as the importer writes one. */
+const part = () => ({
+  key: "7400",
+  displayPart: "7400",
+  canonDescription: "Quad 2-input NAND gate",
+  tier: "silver",
+  equivalents: [{ part: "74LS00", vendor: "TI", basis: "pinout", claimKind: "equivalent", databook: "ti-ttl-1985", family: "74" }],
+  footprints: [{ part: "7400", vendor: "TI", databook: "ti-ttl-1985", pinCount: 14, names: ["1A", "1B"], rawNames: ["1A", "1B"], activeLow: [], fpHash: "abc", fpText: "1A|1B", minConfidence: 0.9, packageId: 1 }],
+  partNumbers: [{ part: "SN7400N", vendor: "TI", vendorRaw: "Texas Instruments", vendorSource: "book", databook: "ti-ttl-1985" }],
+});
+
 describe("what the importer may publish", () => {
   // The datasheets are copyrighted. Citations and extracted facts cross
   // over; a vendor's prose, and a claim's verbatim quote, never do.
-  const part = () => ({
-    key: "7400",
-    displayPart: "7400",
-    canonDescription: "Quad 2-input NAND gate",
-    tier: "silver",
-    equivalents: [{ part: "74LS00", vendor: "TI", basis: "pinout", claimKind: "equivalent", databook: "ti-ttl-1985", family: "74" }],
-    footprints: [{ part: "7400", vendor: "TI", databook: "ti-ttl-1985", pinCount: 14, names: ["1A", "1B"], rawNames: ["1A", "1B"], activeLow: [], fpHash: "abc", fpText: "1A|1B", minConfidence: 0.9, packageId: 1 }],
-    partNumbers: [{ part: "SN7400N", vendor: "TI", vendorRaw: "Texas Instruments", vendorSource: "book", databook: "ti-ttl-1985" }],
-  });
 
   it("is what the importer writes today", () => {
     expect(unpublishable("shard", { "7400": part() })).toEqual([]);
@@ -143,15 +131,68 @@ describe("what the importer may publish", () => {
     expect(unpublishable("index", { databooks: [], parts: [{ key: "7400", description: prose }] })).toHaveLength(1);
     expect(unpublishable("footprints", [{ key: "7400", description: "x".repeat(MAX_DESCRIPTION_LENGTH) }])).toEqual([]);
   });
+});
 
-  (hasArtifacts ? it : it.skip)("holds for every file that is committed", () => {
-    const read = (file: string) => JSON.parse(fs.readFileSync(file, "utf8")) as unknown;
-    const shards = fs.readdirSync(path.join(EVIDENCE_DIR, "parts")).filter((name) => name.endsWith(".json"));
-    expect(shards.length).toBeGreaterThan(10);
+/*
+ * `import:corpus check` is what CI has in place of the corpus. It called
+ * process.exit, so nothing could test that it sees what it is there to see.
+ */
+describe("checkEvidence", () => {
+  const SHARD = shardOf("7400");
+  const book = { id: "ti-ttl-1985", title: "TTL Data Book", publisher: "TI", year: 1985, devices: 1 };
+  const row = { key: "7400", part: "7400", shard: SHARD, tier: "single", description: "Quad 2-input NAND gate", pins: [14], vendors: ["TI"], category: "logic", categoryClass: "gate" };
+  const overlay = (parts: unknown[] = [part()], databooks: unknown[] = [book]) =>
+    ({ corpus: { devices: 1, claims: 2, packages: 3, pins: 4, maxDeviceId: 5 }, databooks, parts }) as unknown as Overlay;
 
-    expect(unpublishable("index", read(indexPath))).toEqual([]);
-    expect(unpublishable("footprints", read(path.join(EVIDENCE_DIR, "footprints.json")))).toEqual([]);
-    expect(unpublishable("overlay", read(OVERLAY_PATH))).toEqual([]);
-    for (const shard of shards) expect([shard, unpublishable("shard", read(path.join(EVIDENCE_DIR, "parts", shard)))]).toEqual([shard, []]);
+  let dir: string;
+  const write = (relative: string, value: unknown) => {
+    const file = path.join(dir, relative);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(value));
+  };
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "evidence-"));
+    write("index.json", { databooks: [book], parts: [row] });
+    write(`parts/${SHARD}.json`, { "7400": part() });
+    write("footprints.json", []);
+  });
+  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  it("finds nothing wrong with an overlay and evidence that agree, and counts what it read", () => {
+    expect(checkEvidence(overlay(), dir)).toEqual({ problems: [], parts: 1, shards: 1, databooks: 1 });
+  });
+
+  it("names an overlay part the evidence does not index", () => {
+    expect(checkEvidence(overlay([part(), { ...part(), key: "7402" }]), dir).problems).toEqual(["overlay part 7402 is not in the evidence index"]);
+  });
+
+  it("names a part indexed in a shard it does not hash to", () => {
+    write("index.json", { databooks: [book], parts: [{ ...row, shard: "zz" }] });
+
+    expect(checkEvidence(overlay(), dir).problems).toEqual([`7400 is indexed in shard zz but hashes to ${SHARD}`]);
+  });
+
+  it("names a shard that is indexed and not there, and a part its shard does not hold", () => {
+    fs.rmSync(path.join(dir, "parts", `${SHARD}.json`));
+    expect(checkEvidence(overlay(), dir).problems).toEqual([`shard ${SHARD} is indexed but missing`]);
+
+    write(`parts/${SHARD}.json`, {});
+    expect(checkEvidence(overlay(), dir).problems).toEqual([`7400 is indexed in shard ${SHARD} but not in it`]);
+  });
+
+  it("names a databook the evidence cites and the overlay does not know", () => {
+    expect(checkEvidence(overlay([part()], []), dir).problems).toEqual(["evidence names databook ti-ttl-1985, the overlay does not"]);
+  });
+
+  it("names a file in the folder that the importer does not write", () => {
+    fs.writeFileSync(path.join(dir, "parts", "notes.txt"), "scanned page 12");
+
+    expect(checkEvidence(overlay(), dir).problems).toEqual(["parts/notes.txt is in the evidence folder, and the importer writes no such file"]);
+  });
+
+  it("names, with its file, anything published that is not a citation or an extracted fact", () => {
+    write(`parts/${SHARD}.json`, { "7400": { ...part(), quote: "The SN7400 contains four independent gates." } });
+
+    expect(checkEvidence(overlay(), dir).problems).toEqual([`parts/${SHARD}.json: shard.7400.quote is not a key the importer publishes`]);
   });
 });

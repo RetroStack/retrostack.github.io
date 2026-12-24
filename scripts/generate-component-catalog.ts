@@ -24,7 +24,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { emitDataFile, listExistingCategories, readDataFile, refreshIndexFile } from "./catalog-emit";
+import { emitDataFile, emitSlugsFile, listExistingCategories, readDataFile, refreshIndexFile, unconfirmed } from "./catalog-emit";
 import { readOverlay } from "./corpus/emit";
 import { mergeOverlay } from "./corpus/reconcile";
 import { writeConflictReport } from "./corpus/conflict-report";
@@ -33,7 +33,6 @@ import { validateCatalog } from "../src/resources/catalog/lib/validate";
 import type {
   ComponentEntry,
   ComponentCategory,
-  SectionProvenance,
   ProvenanceSection,
   SpecItem,
 } from "../src/resources/catalog/lib/types";
@@ -81,10 +80,6 @@ const FAMILY_MARKERS = /family|generic|variants?|compatibles?|various|xxx|e\.g\.
 
 function classifyKind(id: string): "part" | "family" {
   return FAMILY_MARKERS.test(id) || id.includes("/") ? "family" : "part";
-}
-
-function unconfirmed(source: string): SectionProvenance {
-  return { status: "unconfirmed", confidence: "medium", source };
 }
 
 function loadFailedUrls(): Set<string> {
@@ -302,25 +297,8 @@ function main() {
   // Refresh the slug index and the list index over every category, including
   // the hand-seeded cpu/support files this generator does not produce.
   refreshIndexFile();
-  const allSlugs: string[] = [];
-  for (const category of listExistingCategories()) {
-    for (const entry of readDataFile<ComponentEntry>(category)) allSlugs.push(entry.slug);
-  }
-  fs.writeFileSync(
-    path.join(ROOT, "src", "resources", "catalog", "lib", "data", "slugs.ts"),
-    `/**
- * GENERATED FILE - do not edit by hand.
- *
- * The catalog's slug index: every entry's URL slug, importable without
- * pulling the full catalog data in - the device showcase uses it to decide
- * which devices get a "view in catalog" link. Regenerated with the data
- * files by the catalog scripts.
- */
-
-export const CATALOG_SLUGS: ReadonlySet<string> = new Set(${JSON.stringify(allSlugs, null, 2)});
-`,
-  );
-  console.log(`Total: ${all.length} generated entries, ${allSlugs.length} slugs indexed, validation clean.`);
+  const slugCount = emitSlugsFile();
+  console.log(`Total: ${all.length} generated entries, ${slugCount} slugs indexed, validation clean.`);
 }
 
 main();
