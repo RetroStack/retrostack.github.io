@@ -16,7 +16,7 @@ import type { SortDirection, IsPinnedFilterValue } from "@/core/lib/filters/type
 
 // Import shared filter state base
 import type { BaseLibraryFilterState } from "@/core/lib/filters/filterState";
-import { createEmptyBaseFilterState } from "@/core/lib/filters/filterState";
+import { createEmptyBaseFilterState, countActiveBaseDropdownFilters } from "@/core/lib/filters/filterState";
 
 // Import shared filter utilities
 import {
@@ -77,37 +77,16 @@ export function createEmptyFilterState(): LibraryFilterState {
  * Check if any filters are active
  */
 export function hasActiveFilters(filters: LibraryFilterState): boolean {
-  return (
-    filters.searchQuery.length > 0 ||
-    filters.fileSizeFilters.length > 0 ||
-    filters.originFilters.length > 0 ||
-    filters.tagFilters.length > 0 ||
-    filters.isPinnedFilters.length > 0 ||
-    filters.sourceFilters.length > 0 ||
-    filters.dateRangeFilters.length > 0 ||
-    filters.manufacturerFilters.length > 0 ||
-    filters.systemFilters.length > 0 ||
-    filters.chipFilters.length > 0 ||
-    filters.localeFilters.length > 0
-  );
+  return filters.searchQuery.length > 0 || countActiveDropdownFilters(filters) > 0;
 }
 
 /**
  * Count the number of active dropdown filter categories
  */
 export function countActiveDropdownFilters(filters: LibraryFilterState): number {
-  let count = 0;
-  if (filters.fileSizeFilters.length > 0) count++;
-  if (filters.originFilters.length > 0) count++;
-  if (filters.tagFilters.length > 0) count++;
-  if (filters.isPinnedFilters.length > 0) count++;
-  if (filters.sourceFilters.length > 0) count++;
-  if (filters.dateRangeFilters.length > 0) count++;
-  if (filters.manufacturerFilters.length > 0) count++;
-  if (filters.systemFilters.length > 0) count++;
-  if (filters.chipFilters.length > 0) count++;
-  if (filters.localeFilters.length > 0) count++;
-  return count;
+  // The filters every library has, and this one's own three
+  const own = [filters.fileSizeFilters, filters.originFilters, filters.dateRangeFilters];
+  return countActiveBaseDropdownFilters(filters) + own.filter((values) => values.length > 0).length;
 }
 
 /**

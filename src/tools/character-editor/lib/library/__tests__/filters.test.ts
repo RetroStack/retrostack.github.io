@@ -31,6 +31,7 @@ import {
   PAGE_SIZE_OPTIONS,
   DEFAULT_PAGE_SIZE,
   type LibraryFilterState,
+  countActiveDropdownFilters,
 } from "@/tools/character-editor/lib/library/filters";
 
 import {
@@ -1235,5 +1236,47 @@ describe("DEFAULT_PAGE_SIZE", () => {
 
   it("is 20", () => {
     expect(DEFAULT_PAGE_SIZE).toBe(20);
+  });
+});
+
+/*
+ * What lights Clear and the count beside "Filters", field by field: the
+ * seven filters every library has and the four of this one.
+ */
+describe("every filter of the character library", () => {
+  const DROPDOWNS: Partial<LibraryFilterState> = {
+    widthFilters: [8],
+    heightFilters: [8],
+    characterCountFilters: [256],
+    originFilters: ["built-in"],
+    manufacturerFilters: ["Tandy"],
+    systemFilters: ["TRS-80 Model I"],
+    chipFilters: ["MCM6670"],
+    localeFilters: ["US"],
+    tagFilters: ["rom"],
+    sourceFilters: ["a dump"],
+    isPinnedFilters: ["pinned"],
+  };
+  const withFilter = (filter: Partial<LibraryFilterState>): LibraryFilterState => ({ ...createEmptyFilterState(), ...filter });
+
+  it("has the eleven dropdowns and the search, and no other field", () => {
+    expect(Object.keys(createEmptyFilterState()).sort()).toEqual([...Object.keys(DROPDOWNS), "searchQuery"].sort());
+  });
+
+  it.each(Object.entries(DROPDOWNS))("is filtered by %s alone, and counts it as one", (field, value) => {
+    const filters = withFilter({ [field]: value });
+
+    expect(hasActiveFilters(filters)).toBe(true);
+    expect(countActiveDropdownFilters(filters)).toBe(1);
+  });
+
+  it("does not count the search among the dropdowns", () => {
+    expect(countActiveDropdownFilters(withFilter({ searchQuery: "apple" }))).toBe(0);
+    expect(hasActiveFilters(withFilter({ searchQuery: "apple" }))).toBe(true);
+  });
+
+  it("counts each dropdown once, however many values it has", () => {
+    expect(countActiveDropdownFilters(withFilter(DROPDOWNS))).toBe(11);
+    expect(countActiveDropdownFilters(withFilter({ widthFilters: [5, 7, 8], tagFilters: ["a", "b"] }))).toBe(2);
   });
 });

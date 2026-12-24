@@ -2979,3 +2979,7 @@ Landed early, as the part needed before Phase 2:
   reads both: each group is its own byte or bytes, and text with
   anything else in it is not hex. The search says the pattern is
   invalid; the paste pastes it as the text it is.
+- Library filters: "is anything filtered" and "how many filters are
+  on" listed every field by hand, twice in each of two tools, beside
+  core helpers nothing called. The tools add their own fields to the
+  core's seven, and the core counts from its one list of keys.

@@ -88,16 +88,7 @@ export const BASE_FILTER_ARRAY_KEYS: (keyof BaseLibraryFilterState)[] = [
  * @returns true if any filter has values
  */
 export function hasActiveBaseFilters(filters: BaseLibraryFilterState): boolean {
-  return (
-    filters.searchQuery.length > 0 ||
-    filters.manufacturerFilters.length > 0 ||
-    filters.systemFilters.length > 0 ||
-    filters.chipFilters.length > 0 ||
-    filters.localeFilters.length > 0 ||
-    filters.tagFilters.length > 0 ||
-    filters.sourceFilters.length > 0 ||
-    filters.isPinnedFilters.length > 0
-  );
+  return filters.searchQuery.length > 0 || hasActiveBaseDropdownFilters(filters);
 }
 
 /**
@@ -107,15 +98,7 @@ export function hasActiveBaseFilters(filters: BaseLibraryFilterState): boolean {
  * @returns true if any dropdown filter has values
  */
 export function hasActiveBaseDropdownFilters(filters: BaseLibraryFilterState): boolean {
-  return (
-    filters.manufacturerFilters.length > 0 ||
-    filters.systemFilters.length > 0 ||
-    filters.chipFilters.length > 0 ||
-    filters.localeFilters.length > 0 ||
-    filters.tagFilters.length > 0 ||
-    filters.sourceFilters.length > 0 ||
-    filters.isPinnedFilters.length > 0
-  );
+  return countActiveBaseDropdownFilters(filters) > 0;
 }
 
 /**
@@ -125,13 +108,5 @@ export function hasActiveBaseDropdownFilters(filters: BaseLibraryFilterState): b
  * @returns number of dropdown filter categories with values
  */
 export function countActiveBaseDropdownFilters(filters: BaseLibraryFilterState): number {
-  let count = 0;
-  if (filters.manufacturerFilters.length > 0) count++;
-  if (filters.systemFilters.length > 0) count++;
-  if (filters.chipFilters.length > 0) count++;
-  if (filters.localeFilters.length > 0) count++;
-  if (filters.tagFilters.length > 0) count++;
-  if (filters.sourceFilters.length > 0) count++;
-  if (filters.isPinnedFilters.length > 0) count++;
-  return count;
+  return BASE_FILTER_ARRAY_KEYS.filter((key) => filters[key].length > 0).length;
 }
