@@ -6,6 +6,7 @@ import {
   readFileArgument,
   TEXT_PAGE_CHARS,
   textOutput,
+  asFile,
 } from "@/core/agent/lib/files";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { sha256Hex } from "@/core/lib/checksum";
@@ -163,5 +164,36 @@ describe("textOutput", () => {
     const download = jest.fn();
     expect(textOutput("abc", { name: "a.txt" }, { download })).toMatchObject({ downloaded: false, text: "abc", nextOffset: null });
     expect(download).not.toHaveBeenCalled();
+  });
+});
+
+/*
+ * Six bindings read a file argument and then built the File their page's own
+ * loader takes, each with the same copy of the bytes.
+ */
+describe("asFile", () => {
+  it("is a File of that name holding those bytes", async () => {
+    const file = asFile({ name: "kernal.bin", bytes: new Uint8Array([1, 2, 3, 250]) });
+
+    expect(file).toBeInstanceOf(File);
+    expect(file.name).toBe("kernal.bin");
+    expect(new Uint8Array(await file.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3, 250]));
+    // No type unless one is given, as a file of an unknown kind has none.
+    expect(file.type).toBe("");
+  });
+
+  it("carries the type it is given", () => {
+    expect(asFile({ name: "project.zip", bytes: new Uint8Array(2) }, "application/zip").type).toBe("application/zip");
+    expect(asFile({ name: "notes", bytes: new Uint8Array(0) }, "").type).toBe("");
+  });
+
+  it("holds its own copy: the bytes it was made from can change, or be part of something larger", async () => {
+    const whole = new Uint8Array([9, 9, 1, 2, 3, 9]);
+    const part = whole.subarray(2, 5);
+
+    const file = asFile({ name: "part.bin", bytes: part });
+    whole.fill(0);
+
+    expect(new Uint8Array(await file.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
   });
 });

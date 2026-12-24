@@ -10,7 +10,7 @@
 import { useRef } from "react";
 import { useAgentLeaveGuard } from "@/core/agent/hooks/useAgentLeaveGuard";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
-import { fileOutput } from "@/core/agent/lib/files";
+import { fileOutput, asFile } from "@/core/agent/lib/files";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { deleteQuestion, quotedNames } from "@/core/agent/lib/confirmText";
 import { AgentToolError } from "@/core/agent/lib/registry";
@@ -503,7 +503,7 @@ export function useEditAgentTools(state: EditAgentState): void {
           if (latest.current.editor.isDirty && !askedForChanges.current) throw new AgentToolError("conflict", "The document changed while the file was read; call again to be asked about the changes.");
           // What Open File would refuse to decode, said before the document is replaced.
           decodedForEditor(bytes, name);
-          await ctx.commit(() => latest.current.actions.openFile(new File([new Uint8Array(bytes)], name)));
+          await ctx.commit(() => latest.current.actions.openFile(asFile({ name, bytes })));
           await ctx.waitFor(() => latest.current.editor.document?.metadata.fileName === name && !latest.current.editor.isLoading, { what: "the file" });
           return { name: latest.current.editor.document!.name, size: latest.current.editor.data.length };
         },

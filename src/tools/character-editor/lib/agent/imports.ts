@@ -6,7 +6,7 @@
  * @module tools/character-editor/lib/agent/imports
  */
 
-import { readFileArgument, type FileArgument } from "@/core/agent/lib/files";
+import { readFileArgument, type FileArgument, asFile } from "@/core/agent/lib/files";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import type { AnchorPoint } from "@/core/lib/grid/types";
@@ -86,9 +86,8 @@ const IMAGE_TYPES: Record<string, string> = { png: "image/png", jpg: "image/jpeg
 
 /** A file argument as the File a page's drop zone would have given, typed by its extension. */
 async function fileFrom(argument: FileArgument): Promise<File> {
-  const { name, bytes } = await readFileArgument(argument);
-  const type = IMAGE_TYPES[name.toLowerCase().split(".").pop() ?? ""] ?? "";
-  return new File([new Uint8Array(bytes)], name, { type });
+  const read = await readFileArgument(argument);
+  return asFile(read, IMAGE_TYPES[read.name.toLowerCase().split(".").pop() ?? ""] ?? "");
 }
 
 /** Run an importer's own reading, turning what it throws into a refusal of the input. */

@@ -3014,3 +3014,6 @@ Landed early, as the part needed before Phase 2:
   in a ref they each wrote from a layout effect, four lines apiece;
   `useLatest` is those four lines. The agent host's two copies of "wait
   for the route to open, then for its tools" are one `arrive`.
+- Agent tools that take a file: six bindings built the `File` their
+  page's loader takes by hand after reading the argument; `asFile` in
+  `core/agent/lib/files.ts` does it.

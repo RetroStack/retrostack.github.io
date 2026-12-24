@@ -47,6 +47,15 @@ export interface AgentFile {
   bytes: Uint8Array;
 }
 
+/**
+ * A file argument that has been read, as the `File` a drop zone or a file
+ * input would have handed the page: what a page's own loader takes.
+ */
+export function asFile({ name, bytes }: AgentFile, type?: string): File {
+  // Copied: a File must own its bytes, and these may be a view into something larger.
+  return new File([new Uint8Array(bytes)], name, type === undefined ? undefined : { type });
+}
+
 /** Arguments that page a long text result. */
 export const pageArguments = {
   offset: s.integer({ description: "Character to start from (default 0)", minimum: 0 }),

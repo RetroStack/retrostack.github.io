@@ -16,6 +16,7 @@ import type { BinaryDocument } from "@/tools/binary-editor/lib/types";
 import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
 import { readRomArgument } from "@/tools/binary-editor/lib/library/documentActions";
 import { useLatest } from "@/core/hooks/useLatest";
+import { asFile } from "@/core/agent/lib/files";
 
 export interface ImportAgentState {
   save(doc: BinaryDocument): Promise<void>;
@@ -33,7 +34,7 @@ export function useImportAgentTools(state: ImportAgentState): void {
       const { bytes, name: fileName } = await readRomArgument(file);
       let result: ImportResult;
       try {
-        result = await importFile(new File([new Uint8Array(bytes)], fileName), format);
+        result = await importFile(asFile({ name: fileName, bytes }), format);
       } catch (error) {
         throw refusedFile(error);
       }

@@ -6,7 +6,7 @@
  */
 
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
-import { fileOutput, readFileArgument, textOutput } from "@/core/agent/lib/files";
+import { fileOutput, readFileArgument, textOutput, asFile } from "@/core/agent/lib/files";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { IDE_FILE_SPECS } from "@/tools/ide/lib/agent/ide/specs";
 import { logCsv } from "@/tools/ide/lib/debugger-views";
@@ -168,7 +168,7 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
       ide_import_project: async ({ file }) => {
         const { name, bytes } = await readFileArgument(file);
         const before = new Set(useProjectStore.getState().projects.map((p) => p.id));
-        if (!(await importProjectArchive(new File([new Uint8Array(bytes)], name, { type: "application/zip" })))) {
+        if (!(await importProjectArchive(asFile({ name, bytes }, "application/zip")))) {
           throw new AgentToolError("invalid-input", `${name} is not a project archive.`);
         }
         const added = useProjectStore.getState().projects.find((p) => !before.has(p.id));

@@ -12,7 +12,7 @@
 
 import type { RefObject } from "react";
 import { useAgentTools, type AgentBindingContext } from "@/core/agent/hooks/useAgentTools";
-import { fileOutput, pageText, readFileArgument, textOutput } from "@/core/agent/lib/files";
+import { fileOutput, pageText, readFileArgument, textOutput, asFile } from "@/core/agent/lib/files";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import type { SchematicViewport } from "@/tools/logic/components/SchematicCanvas";
 import { applyDeviceConfigChange } from "@/tools/logic/hooks/apply-device-config-change";
@@ -374,7 +374,7 @@ export function useLogicEditAgentTools({ getSvg, viewportRef }: LogicEditAgentTo
     logic_open_file: {
       run: async ({ file }, ctx) => {
         const { name, bytes } = await readFileArgument(file);
-        const result = await state().file.loadSchematic(new File([new Uint8Array(bytes)], name, { type: "application/json" }));
+        const result = await state().file.loadSchematic(asFile({ name, bytes }, "application/json"));
         const failure = loadFailureNotice(result);
         if (failure) {
           ctx.commit(() => state().file.showNotice(failure));
