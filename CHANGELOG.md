@@ -3044,3 +3044,8 @@ Landed early, as the part needed before Phase 2:
   fetch-once cache over the same corpus files. `fetchJsonOnce` in
   `core/lib/fetchJson.ts` is the one cache; a failed fetch is still
   tried again by the next caller.
+- A component's catalogue page had its address written out at six
+  places, two of them the same helper under two names in two tools.
+  `componentHref` and `catalogHrefForKey` in
+  `resources/catalog/lib/routes.ts` are the one place, and a test
+  keeps it so.

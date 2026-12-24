@@ -21,7 +21,6 @@ import { PageLayout } from "@/layout/PageLayout";
 import { Button } from "@/core/components/Button";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { DipPackageView, dipPinTableFromNames } from "@/core/components/dip/DipPackageView";
-import { CATALOG_SLUGS } from "@/resources/catalog/lib/data/slugs";
 import {
   citeDatabook,
   DATABOOK_COUNT,
@@ -33,6 +32,7 @@ import {
   type CorpusIndexRow,
   type CorpusPart,
 } from "@/resources/datasheets/lib/load";
+import { catalogHrefForKey } from "@/resources/catalog/lib/routes";
 
 const ALL = "all" as const;
 
@@ -69,8 +69,7 @@ const sheetsDiffer = (footprints: CorpusPart["footprints"], pinCount: number) =>
 
 function PartDetail({ part, index }: { part: CorpusPart; index: CorpusIndex }) {
   const books = useMemo(() => new Map(index.databooks.map((b) => [b.id, b])), [index.databooks]);
-  const slug = part.key.toLowerCase();
-  const inCatalog = CATALOG_SLUGS.has(slug);
+  const catalogHref = catalogHrefForKey(part.key);
 
   const bySize = useMemo(() => {
     const groups = new Map<number, CorpusPart["footprints"]>();
@@ -129,9 +128,9 @@ function PartDetail({ part, index }: { part: CorpusPart; index: CorpusIndex }) {
         </div>
 
         <div className="flex flex-wrap gap-2 mt-3">
-          {inCatalog && (
+          {catalogHref && (
             <Link
-              href={`/resources/components/${slug}`}
+              href={catalogHref}
               className="text-sm text-retro-cyan hover:text-retro-pink transition-colors"
             >
               Open in the component catalogue →

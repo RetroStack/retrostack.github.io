@@ -20,13 +20,14 @@ import { CATALOG_INDEX } from "@/resources/catalog/lib/data/index-entries";
 import { CATEGORY_LABELS } from "@/resources/catalog/lib/categories";
 import { filterComponents, listTechnologies } from "@/resources/catalog/lib/search";
 import type { CatalogIndexEntry, ComponentCategory, ComponentKind } from "@/resources/catalog/lib/types";
+import { componentHref } from "@/resources/catalog/lib/routes";
 
 const ALL = "all" as const;
 
 function CatalogCard({ entry }: { entry: CatalogIndexEntry }) {
   return (
     <Link
-      href={`/resources/components/${entry.slug}`}
+      href={componentHref(entry.slug)}
       className="card-retro p-4 flex gap-4 hover:border-retro-cyan/60 transition-colors group"
     >
       <div className="w-16 flex-shrink-0">

@@ -7,9 +7,9 @@
  *
  * @module tools/substitute-finder/lib/fits
  */
-import { CATALOG_SLUGS } from "@/resources/catalog/lib/data/slugs";
 import type { Fit, FitOutcome } from "@/resources/catalog/lib/substitution/search";
 import type { FootprintRow } from "@/tools/substitute-finder/lib/load";
+import { catalogHrefForKey } from "@/resources/catalog/lib/routes";
 
 export const OUTCOME_LABEL: Record<FitOutcome, string> = {
   "drop-in": "Drop-in",
@@ -22,11 +22,6 @@ export const OUTCOME_ORDER: FitOutcome[] = ["drop-in", "tie-off", "adapter", "re
 
 /** How many substitutes the search returns at most. */
 export const FIT_LIMIT = 60;
-
-export function catalogHref(key: string): string | null {
-  const slug = key.toLowerCase();
-  return CATALOG_SLUGS.has(slug) ? `/resources/components/${slug}` : null;
-}
 
 /**
  * Which pins meet when the part goes in, said in both directions.
@@ -65,6 +60,6 @@ export function describeFit(fit: Fit, socket: FootprintRow) {
     documentedBy: fit.candidate.vendors ?? [],
     tieOffs: fit.tieOffs,
     reworks: fit.reworks,
-    catalog: catalogHref(fit.candidate.key),
+    catalog: catalogHrefForKey(fit.candidate.key),
   };
 }

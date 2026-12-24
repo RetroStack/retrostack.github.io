@@ -13,9 +13,9 @@ import type { ToolbarItem } from "@/core/components/ResponsiveToolbar";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ShowcaseSchematicViewer } from "@/tools/logic/components/ShowcaseSchematicViewer";
 import { getShowcaseSchematicsByCategory, type ShowcaseSchematic } from "@/tools/logic/lib/devices";
-import { CATALOG_SLUGS } from "@/resources/catalog/lib/data/slugs";
 import type { DeviceCategory } from "@/tools/logic/lib/types";
 import { useShowcaseAgentTools, type ShowcaseChoice } from "@/tools/logic/views/devices/useShowcaseAgentTools";
+import { catalogHrefForKey } from "@/resources/catalog/lib/routes";
 
 /** Display names for device categories */
 const CATEGORY_DISPLAY_NAMES: Record<DeviceCategory, string> = {
@@ -96,12 +96,6 @@ type DeviceOption = {
   showcase: ShowcaseSchematic;
 };
 
-/** A device's Component Catalog page, where it has one. */
-function catalogPage(deviceType: string): string | null {
-  const slug = deviceType.toLowerCase();
-  return CATALOG_SLUGS.has(slug) ? `/resources/components/${slug}` : null;
-}
-
 /** The device catalogue: every device with a runnable showcase schematic. */
 export function Page() {
   const showcasesByCategory = useMemo(() => getShowcaseSchematicsByCategory(), []);
@@ -179,7 +173,7 @@ export function Page() {
       deviceType: option.deviceType,
       label: labels.get(option.deviceType)!,
       showcase: option.showcase,
-      catalogPage: catalogPage(option.deviceType),
+      catalogPage: catalogHrefForKey(option.deviceType),
     }));
   }, [deviceOptions, deviceTypeOptions]);
   useShowcaseAgentTools({ choices: agentChoices, selected: selectedDeviceType, select: setSelectedDeviceType });
@@ -229,9 +223,9 @@ export function Page() {
               {selectedDevice.showcase.description}
             </span>
 
-            {catalogPage(selectedDevice.deviceType) && (
+            {catalogHrefForKey(selectedDevice.deviceType) && (
               <a
-                href={catalogPage(selectedDevice.deviceType)!}
+                href={catalogHrefForKey(selectedDevice.deviceType)!}
                 className="ml-auto whitespace-nowrap rounded-md border border-retro-cyan/30 px-2.5 py-1.5 text-[13px] text-retro-cyan no-underline hover:bg-retro-cyan/10 transition-colors"
               >
                 View in Component Catalog &rarr;

@@ -24,7 +24,7 @@ import { DipPackageView, dipPinTableFromNames } from "@/core/components/dip/DipP
 import { findSubstitutes, type Fit, type FitOutcome } from "@/resources/catalog/lib/substitution/search";
 import { PinMapLegend } from "@/tools/substitute-finder/components/PinMapLegend";
 import { annotationsFor } from "@/tools/substitute-finder/lib/annotations";
-import { catalogHref, FIT_LIMIT, groupFits, OUTCOME_LABEL, partPinOne, socketPinOne } from "@/tools/substitute-finder/lib/fits";
+import { FIT_LIMIT, groupFits, OUTCOME_LABEL, partPinOne, socketPinOne } from "@/tools/substitute-finder/lib/fits";
 import { useFinderAgentTools } from "@/tools/substitute-finder/views/useFinderAgentTools";
 import {
   findPackages,
@@ -36,6 +36,7 @@ import {
   toSocket,
   type FootprintRow,
 } from "@/tools/substitute-finder/lib/load";
+import { catalogHrefForKey } from "@/resources/catalog/lib/routes";
 
 const OUTCOME_CLASS: Record<FitOutcome, string> = {
   "drop-in": "bg-retro-cyan/15 text-retro-cyan",
@@ -45,7 +46,7 @@ const OUTCOME_CLASS: Record<FitOutcome, string> = {
 };
 
 function FitCard({ fit, socket }: { fit: Fit; socket: FootprintRow }) {
-  const href = catalogHref(fit.candidate.key);
+  const href = catalogHrefForKey(fit.candidate.key);
   const annotations = annotationsFor(fit);
   const [mapOpen, setMapOpen] = useState(false);
   return (

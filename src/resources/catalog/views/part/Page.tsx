@@ -16,6 +16,7 @@ import { ProvenanceBadge } from "@/resources/catalog/components/ProvenanceBadge"
 import { REPLACEMENT_INDEX } from "@/resources/catalog/lib/catalog";
 import { resolveReplacements } from "@/resources/catalog/lib/replacements";
 import type { ComponentEntry, ProvenanceSection, ReplacementKind } from "@/resources/catalog/lib/types";
+import { componentHref } from "@/resources/catalog/lib/routes";
 
 const REPLACEMENT_KIND_LABELS: Record<ReplacementKind, string> = {
   "drop-in": "Drop-in",
@@ -221,7 +222,7 @@ export function Page({ entry }: { entry: ComponentEntry }) {
                     </span>
                     {replacement.entry ? (
                       <Link
-                        href={`/resources/components/${replacement.entry.slug}`}
+                        href={componentHref(replacement.entry.slug)}
                         className="font-mono text-retro-cyan hover:text-retro-pink transition-colors"
                       >
                         {replacement.part}

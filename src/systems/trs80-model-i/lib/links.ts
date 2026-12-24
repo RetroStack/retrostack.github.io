@@ -8,6 +8,8 @@
  * so the page never cites something it does not also link.
  */
 
+import { componentHref } from "@/resources/catalog/lib/routes";
+
 export interface ExternalLink {
   label: string;
   url: string;
@@ -248,7 +250,7 @@ export interface KeyChip extends SiteLink {
   slug: string;
 }
 
-const chip = (slug: string, label: string, description: string): KeyChip => ({ slug, label, href: `/resources/components/${slug}`, description });
+const chip = (slug: string, label: string, description: string): KeyChip => ({ slug, label, href: componentHref(slug), description });
 
 export const KEY_CHIPS: readonly KeyChip[] = [
   chip("z80", "Z80", "The CPU"),
