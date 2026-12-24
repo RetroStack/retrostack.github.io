@@ -3526,6 +3526,18 @@ Landed early, as the part needed before Phase 2:
 - Fixed: the hourly check for a new version rejected uncaught whenever
   the browser was offline. It is caught, and written for
   `?debug=service-worker`.
+- A page that fails offers ways out. The header and navigation are
+  drawn by each page, so the fallback for a failed page was all there
+  was on screen, with "Try Again" and no way anywhere else. The new
+  shared `ErrorFallback` adds a reload, plain links to Home and Tools,
+  and the bug report form with the page, the browser and the build
+  filled in; it shows the error's own message. `ErrorBoundary`, the
+  route error page and the root error page all offer the same.
+- Fixed: a page left open across a deploy, asking for code the deploy
+  had removed, was told "Something went wrong" and offered a retry
+  that could only fail again. It says an update arrived and offers the
+  reload (`isStaleBuildError`, which knows the bundler's wording and
+  Chromium's, Firefox's and Safari's).
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

@@ -1,15 +1,17 @@
 /**
  * Route Error Boundary
  *
- * Catches render errors below the root layout and offers a retry, so a
- * failure in one page leaves the header, footer and navigation usable.
+ * Catches render errors below the root layout. The header, footer and
+ * navigation are drawn by each page and not by the layout, so they go with
+ * the page that failed: the fallback is all there is on screen, and it
+ * carries the reload, the way home and the bug report itself.
  *
  * @module app/error
  */
 "use client";
 
 import { useEffect } from "react";
-import { Button } from "@/core/components/Button";
+import { ErrorFallback } from "@/core/components/ErrorFallback";
 
 export default function RouteError({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   useEffect(() => {
@@ -18,20 +20,13 @@ export default function RouteError({ error, retry }: { error: Error & { digest?:
 
   return (
     <main className="min-h-[60vh] flex items-center justify-center px-4">
-      <div className="max-w-lg w-full p-6 bg-retro-navy border border-retro-pink/40 rounded-lg text-center">
-        <h1 className="text-lg font-medium text-retro-pink mb-2">Something went wrong</h1>
-        <p className="text-sm text-gray-400 mb-4">
-          This page hit an error it could not recover from. Your saved data is not affected.
-        </p>
-        {error.message && (
-          <pre className="text-left text-xs text-gray-400 bg-retro-dark/60 rounded p-3 mb-4 overflow-x-auto whitespace-pre-wrap">
-            {error.message}
-          </pre>
-        )}
-        <Button variant="cyan" onClick={() => retry()}>
-          Try again
-        </Button>
-      </div>
+      <ErrorFallback
+        error={error}
+        onRetry={retry}
+        headingLevel={1}
+        message="This page hit an error it could not recover from."
+        hint="Your saved data is not affected."
+      />
     </main>
   );
 }

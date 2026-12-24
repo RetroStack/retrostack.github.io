@@ -37,7 +37,7 @@ describe("ErrorBoundary", () => {
     );
 
     // Should show default error message
-    expect(screen.getByText("Something went wrong")).toBeInTheDocument();
+    expect(screen.getByText("Something Went Wrong")).toBeInTheDocument();
     expect(screen.getByText(/An unexpected error occurred/)).toBeInTheDocument();
   });
 
@@ -144,6 +144,33 @@ describe("ErrorBoundary", () => {
 
     expect(screen.getByRole("button", { name: /Try Again/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Reload Page/i })).toBeInTheDocument();
+  });
+
+  // The header is drawn by the page that failed, so the fallback is all the navigation there is.
+  it("offers Home, Tools and a bug report in its default fallback", () => {
+    render(
+      <ErrorBoundary>
+        <ThrowError shouldThrow={true} />
+      </ErrorBoundary>
+    );
+
+    expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Tools" })).toHaveAttribute("href", "/tools/");
+    expect(screen.getByRole("link", { name: "Report a Bug" })).toHaveAttribute("href", expect.stringContaining("template=bug-report.yml"));
+  });
+
+  it("says an update arrived when the failure is a part of the site a deploy removed", () => {
+    function Gone(): never {
+      throw Object.assign(new Error("Loading chunk 7 failed."), { name: "ChunkLoadError" });
+    }
+    render(
+      <ErrorBoundary title="Library Error" message="The character library encountered an error.">
+        <Gone />
+      </ErrorBoundary>
+    );
+
+    expect(screen.getByRole("heading", { name: "RetroStack Was Updated" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try Again" })).toBeNull();
   });
 
   it("logs error to console", () => {

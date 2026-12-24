@@ -6,7 +6,7 @@
  *
  * Features:
  * - Catches errors during rendering, lifecycle methods, and constructors
- * - Displays a user-friendly error message with retry option
+ * - Displays the shared `ErrorFallback`: a retry, a reload, the way home and a bug report
  * - Logs errors for debugging
  * - Supports custom fallback UI via render prop
  *
@@ -15,8 +15,7 @@
 "use client";
 
 import { Component, ReactNode, ErrorInfo } from "react";
-import { Button } from "./Button";
-import { ErrorIcon } from "@/core/components/icons/StatusIcons";
+import { ErrorFallback } from "@/core/components/ErrorFallback";
 
 export interface ErrorBoundaryProps {
   /** Child components to render */
@@ -100,42 +99,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       }
 
       // Default fallback UI
-      return (
-        <div className="flex flex-col items-center justify-center min-h-[200px] p-8 text-center">
-          <div className="mb-6">
-            <ErrorIcon className="w-16 h-16 text-retro-pink mx-auto mb-4" />
-            <h2 className="text-xl font-semibold text-retro-pink mb-2">
-              {title ?? "Something went wrong"}
-            </h2>
-            <p className="text-gray-400 max-w-md">
-              {message ?? "An unexpected error occurred. Please try again."}
-            </p>
-          </div>
-          <div className="flex gap-3">
-            <Button variant="cyan" onClick={this.handleReset}>
-              Try Again
-            </Button>
-            <Button
-              variant="ghost"
-              onClick={() => window.location.reload()}
-            >
-              Reload Page
-            </Button>
-          </div>
-          {process.env.NODE_ENV === "development" && (
-            <details className="mt-6 text-left max-w-lg">
-              <summary className="text-gray-400 cursor-pointer hover:text-gray-400">
-                Error details
-              </summary>
-              <pre className="mt-2 p-4 bg-retro-navy rounded text-xs text-status-error overflow-auto">
-                {error.message}
-                {"\n\n"}
-                {error.stack}
-              </pre>
-            </details>
-          )}
-        </div>
-      );
+      return <ErrorFallback error={error} onRetry={this.handleReset} title={title} message={message} />;
     }
 
     return children;

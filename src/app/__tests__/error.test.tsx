@@ -30,3 +30,33 @@ describe("RouteError", () => {
     expect(console.error).toHaveBeenCalledWith("Page failed to render:", error);
   });
 });
+
+/*
+ * The header and its navigation are drawn by each page, so when a page fails
+ * this stands in for all of it. It had a retry and nothing else.
+ */
+describe("RouteError, as the only thing on the page", () => {
+  beforeEach(() => {
+    jest.spyOn(console, "error").mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("is the page's heading, and offers a reload, the way home and a bug report", () => {
+    render(<RouteError error={new Error("boom")} retry={jest.fn()} />);
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Something Went Wrong");
+    expect(screen.getByRole("button", { name: "Try Again" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reload Page" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Report a Bug" })).toBeInTheDocument();
+  });
+
+  it("says an update arrived when the page asked for code a deploy removed", () => {
+    render(<RouteError error={new TypeError("Failed to fetch dynamically imported module: /_next/static/chunks/a.js")} retry={jest.fn()} />);
+
+    expect(screen.getByRole("heading", { name: "RetroStack Was Updated" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try Again" })).toBeNull();
+  });
+});
