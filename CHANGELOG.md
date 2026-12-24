@@ -2914,3 +2914,6 @@ Landed early, as the part needed before Phase 2:
   export and the GAL sidebar and chip view use the core icons for the
   last 36. A test now fails when a file outside the icons folder
   carries a core icon's path; one copy stays, with its reason.
+- `Button`: with an `href` it is drawn as a link, and the link took
+  only the href and the classes. An `aria-label`, a click handler, a
+  title and a ref were dropped. The link takes them now.
