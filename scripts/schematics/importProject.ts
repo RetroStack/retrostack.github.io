@@ -12,7 +12,7 @@
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { stableJson } from "@/tools/schematics/lib/stableJson";
+import { stableJson } from "@/tools/schematics/lib/kicad/bundle/stableJson";
 import { SCHEMATIC_PRECISION, type BundleSource } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
 import { buildBundle, upsertProjectIndex } from "@/tools/schematics/lib/kicad/bundle/buildBundle";
 import { checkHostedProjectId, findProjectName, prepareBundleInput, projectIdFromName } from "@/tools/schematics/lib/kicad/bundle/prepareBundleInput";

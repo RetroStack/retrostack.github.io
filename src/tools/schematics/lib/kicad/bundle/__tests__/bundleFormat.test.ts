@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { stableJson } from "@/tools/schematics/lib/stableJson";
+import { stableJson } from "@/tools/schematics/lib/kicad/bundle/stableJson";
 import {
   checkBundleFile,
   crossRefFromFile,

@@ -3318,6 +3318,9 @@ Landed early, as the part needed before Phase 2:
   helper, `src/tools/schematics/testing/miniProject.ts`, which names
   the folder once and gives its files, its zip entries and its golden
   netlist; ten suites had rebuilt the path and those readers inline.
+  `stableJson.ts`, which only the bundle writer uses, sits in
+  `lib/kicad/bundle/` with it, so the worker guard covers it without a
+  glob of its own.
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.

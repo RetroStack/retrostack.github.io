@@ -1,7 +1,7 @@
 import { sha256Hex } from "@/core/lib/checksum";
 import { checkAnnotationsFile } from "@/tools/schematics/lib/annotations/annotationTypes";
 import { createAnchorResolver, findOrphans } from "@/tools/schematics/lib/annotations/resolveAnchors";
-import { stableJson } from "@/tools/schematics/lib/stableJson";
+import { stableJson } from "@/tools/schematics/lib/kicad/bundle/stableJson";
 import { parseBoard } from "@/tools/schematics/lib/kicad/board/parseBoard";
 import {
   BOARD_PRECISION,

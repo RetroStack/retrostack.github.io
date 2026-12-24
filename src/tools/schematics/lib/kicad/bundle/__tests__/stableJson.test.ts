@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { compactJson, roundNumber, stableJson } from "@/tools/schematics/lib/stableJson";
+import { compactJson, roundNumber, stableJson } from "@/tools/schematics/lib/kicad/bundle/stableJson";
 
 describe("roundNumber", () => {
   it("rounds to the given decimals without leaving -0", () => {

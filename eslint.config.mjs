@@ -402,7 +402,6 @@ const layering = [
         "src/tools/schematics/lib/annotations/**/*.ts",
         "src/tools/schematics/lib/scope/**/*.ts",
         "src/tools/schematics/lib/render/**/*.ts",
-        "src/tools/schematics/lib/stableJson.ts",
         "src/tools/schematics/worker/**/*.ts",
       ],
       mainThreadGroups: [

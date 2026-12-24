@@ -179,9 +179,9 @@ through `src/resources/catalog/lib/partKey.ts`, a mirror of the corpus's own
 `scripts/schematics/` is its importer. Four things to know before touching it:
 
 1. **One file model, three runtimes.** `lib/kicad/**`, `lib/annotations/**`,
-   `lib/scope/**`, `lib/stableJson.ts` and `worker/**` must stay React-, window-
-   and document-free (ESLint `error`), and so must `lib/render/**` apart from
-   its canvas renderer. The Node importer, the import worker and
+   `lib/scope/**` and `worker/**` must stay React-, window- and document-free
+   (ESLint `error`), and so must `lib/render/**` apart from its canvas
+   renderer. The Node importer, the import worker and
    the viewer all run them. `prepareBundleInput` plus `buildBundle` is the one
    path both importers take.
 2. **Bundles are generated, committed and byte-stable.**
