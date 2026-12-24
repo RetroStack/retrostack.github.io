@@ -252,7 +252,35 @@ function LogicSchematicContent({
   // Handle keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't handle shortcuts when user is typing in an input field
+      // The shortcuts are the sheet's. With the catalog or the export dialog
+      // open over it - or any modal dialog the key was pressed in - Backspace
+      // on a focused button deleted the selection behind it.
+      if (isCatalogOpen || isExportModalOpen || isInsideModal(e.target)) {
+        return;
+      }
+
+      // Save and Open are the page's wherever the cursor is. Lower-cased: with
+      // Caps Lock on the key arrives as a capital.
+      const chord = e.ctrlKey || e.metaKey ? e.key.toLowerCase() : null;
+
+      // Ctrl/Cmd+S saves the circuit; with Shift it saves a snapshot with state.
+      // It is taken in every mode and in a field as well, or the browser offers
+      // to save the web page; only an edited sheet is saved.
+      if (chord === "s") {
+        e.preventDefault();
+        if (mode === "edit") saveSchematic(e.shiftKey ? { includeState: true } : undefined);
+        return;
+      }
+
+      // Ctrl/Cmd+O to open
+      if (chord === "o" && mode === "edit") {
+        e.preventDefault();
+        requestLoadSchematic();
+        return;
+      }
+
+      // Every other key is the field's own while one is being typed in: its
+      // characters, and its copy, paste and undo.
       const activeElement = document.activeElement;
       const isTyping =
         activeElement instanceof HTMLInputElement ||
@@ -263,29 +291,10 @@ function LogicSchematicContent({
         return; // Let the input handle the key
       }
 
-      // The shortcuts are the sheet's. With the catalog or the export dialog
-      // open over it - or any modal dialog the key was pressed in - Backspace
-      // on a focused button deleted the selection behind it.
-      if (isCatalogOpen || isExportModalOpen || isInsideModal(e.target)) {
-        return;
-      }
-
       // Delete selected item
       if ((e.key === "Delete" || e.key === "Backspace") && mode === "edit" && selection) {
         e.preventDefault();
         deleteSelected();
-      }
-
-      // Ctrl/Cmd+S saves the circuit; with Shift it saves a snapshot with state
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s" && mode === "edit") {
-        e.preventDefault();
-        saveSchematic(e.shiftKey ? { includeState: true } : undefined);
-      }
-
-      // Ctrl/Cmd+O to open
-      if ((e.ctrlKey || e.metaKey) && e.key === "o" && mode === "edit") {
-        e.preventDefault();
-        requestLoadSchematic();
       }
 
       // Undo and redo. Ctrl/Cmd+Z, with Ctrl/Cmd+Shift+Z and Ctrl+Y both

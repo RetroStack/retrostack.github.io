@@ -2923,3 +2923,8 @@ Landed early, as the part needed before Phase 2:
   count and list what is selected with it, set an option through the
   hook, and redraw when it changes. The side panel still draws its
   copy; the swap changes how the panel looks and waits for a browser.
+- Logic Simulator: Ctrl+S in a property field, or with the
+  simulation running, fell through to the browser, which offered to
+  save the web page. It is the simulator's in every mode and in a
+  field. Ctrl+O did nothing with Caps Lock on, and nothing in a field;
+  it opens the file prompt in both.

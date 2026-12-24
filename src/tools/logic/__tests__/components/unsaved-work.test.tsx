@@ -147,6 +147,88 @@ describe("reloading or closing the tab", () => {
   });
 });
 
+/*
+ * Ctrl+S and Ctrl+O are the simulator's on its page. They were only while
+ * the sheet was being edited and nothing was being typed: in a property field,
+ * or with the simulation running, Ctrl+S fell through to the browser, which
+ * offered to save the web page. And Ctrl+O was compared with a small "o", so
+ * it did nothing with Caps Lock on.
+ */
+describe("the Save and Open chords", () => {
+  let pickFile: jest.SpyInstance;
+  beforeEach(() => {
+    pickFile = jest.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    pickFile.mockRestore();
+    document.querySelectorAll("[data-test-field]").forEach((field) => field.remove());
+  });
+
+  /** A field with the cursor in it, as a property's is while it is typed in. */
+  function typingInAField(): HTMLInputElement {
+    const field = document.createElement("input");
+    field.setAttribute("data-test-field", "");
+    document.body.appendChild(field);
+    field.focus();
+    return field;
+  }
+
+  /** Press a chord there; true when the page kept the browser from acting on it. */
+  const taken = (target: Element, key: string, more: KeyboardEventInit = {}) => !fireEvent.keyDown(target, { key, ctrlKey: true, ...more });
+
+  it("saves from inside a field, and keeps the browser's own Save from opening", async () => {
+    const { placeLed } = await openEditor();
+    await placeLed();
+
+    expect(taken(typingInAField(), "s")).toBe(true);
+
+    await waitFor(() => expect(triggerDownload).toHaveBeenCalledTimes(1));
+  });
+
+  it("keeps the browser's Save from opening while the simulation runs, and saves nothing then", async () => {
+    const { call, placeLed } = await openEditor();
+    await placeLed();
+    expect(await call("logic_set_mode", { mode: "run" })).toMatchObject({ ok: true });
+
+    expect(taken(document.body, "s")).toBe(true);
+
+    expect(triggerDownload).not.toHaveBeenCalled();
+  });
+
+  it("opens the file prompt with Caps Lock on, and from inside a field", async () => {
+    await openEditor();
+
+    expect(taken(document.body, "O")).toBe(true);
+    expect(pickFile).toHaveBeenCalledTimes(1);
+
+    expect(taken(typingInAField(), "o")).toBe(true);
+    expect(pickFile).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(["c", "x", "v", "z", "y", "a"])("leaves Ctrl+%s in a field to the field", async (key) => {
+    const { placeLed } = await openEditor();
+    await placeLed();
+    const before = devicesDrawn();
+
+    expect(taken(typingInAField(), key)).toBe(false);
+
+    // Nothing was cut, pasted or undone on the sheet behind it.
+    expect(devicesDrawn()).toBe(before);
+  });
+
+  it("leaves Delete and Backspace in a field to the field", async () => {
+    const { placeLed } = await openEditor();
+    await placeLed();
+    const before = devicesDrawn();
+
+    const field = typingInAField();
+    fireEvent.keyDown(field, { key: "Backspace" });
+    fireEvent.keyDown(field, { key: "Delete" });
+
+    expect(devicesDrawn()).toBe(before);
+  });
+});
+
 describe("New and Open", () => {
   let browserConfirm: jest.SpyInstance;
   let pickFile: jest.SpyInstance;
