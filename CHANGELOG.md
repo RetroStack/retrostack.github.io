@@ -3040,3 +3040,7 @@ Landed early, as the part needed before Phase 2:
 - `useVfsDocument` and `useOfferedAssistant` take the storage they
   read as an option, as the project's rule for hooks asks; the first's
   tests no longer write to the browser's own localStorage.
+- The datasheet browser and the Substitute Finder each kept their own
+  fetch-once cache over the same corpus files. `fetchJsonOnce` in
+  `core/lib/fetchJson.ts` is the one cache; a failed fetch is still
+  tried again by the next caller.

@@ -10,6 +10,8 @@
  * @module tools/substitute-finder/lib/load
  */
 import type { SubstitutionCandidate, Socket } from "@/resources/catalog/lib/substitution/search";
+import { fetchJsonOnce, forgetFetchedJson } from "@/core/lib/fetchJson";
+import type { ConsensusTier } from "@/resources/datasheets/lib/load";
 
 /** One row as the importer writes it. */
 export interface FootprintRow {
@@ -24,7 +26,7 @@ export interface FootprintRow {
   code?: string;
   depth?: number;
   width?: number;
-  tier: "unanimous" | "single" | "contested" | "split";
+  tier: ConsensusTier;
   vendors: string;
 }
 
@@ -62,8 +64,6 @@ export function toSocket(row: FootprintRow): Socket {
   };
 }
 
-let pending: Promise<FootprintRow[]> | null = null;
-
 /**
  * The table, fetched once per page load.
  *
@@ -71,23 +71,12 @@ let pending: Promise<FootprintRow[]> | null = null;
  * is a static file, and the usual reason to miss it is being offline.
  */
 export function loadFootprints(fetcher: typeof fetch = fetch): Promise<FootprintRow[]> {
-  if (!pending) {
-    pending = fetcher(FOOTPRINTS_URL)
-      .then((response) => {
-        if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
-        return response.json() as Promise<FootprintRow[]>;
-      })
-      .catch((error) => {
-        pending = null;
-        throw error;
-      });
-  }
-  return pending;
+  return fetchJsonOnce<FootprintRow[]>(FOOTPRINTS_URL, fetcher);
 }
 
 /** Test seam: forget what was loaded. */
 export function resetFootprints(): void {
-  pending = null;
+  forgetFetchedJson(FOOTPRINTS_URL);
 }
 
 /**

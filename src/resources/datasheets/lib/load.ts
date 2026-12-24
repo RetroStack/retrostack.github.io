@@ -11,6 +11,8 @@
  * @module resources/datasheets/lib/load
  */
 
+import { fetchJsonOnce, forgetFetchedJson } from "@/core/lib/fetchJson";
+
 export interface DatabookRow {
   id: string;
   title: string;
@@ -91,43 +93,23 @@ export interface CorpusPart {
 export const DATABOOK_COUNT = 74;
 
 export const INDEX_URL = "/data/corpus/index.json";
-export const shardUrl = (shard: string) => `/data/corpus/parts/${shard}.json`;
+const SHARD_URL_PREFIX = "/data/corpus/parts/";
+export const shardUrl = (shard: string) => `${SHARD_URL_PREFIX}${shard}.json`;
 
-let indexPending: Promise<CorpusIndex> | null = null;
-const shardPending = new Map<string, Promise<Record<string, CorpusPart>>>();
-
-async function getJson<T>(url: string, fetcher: typeof fetch): Promise<T> {
-  const response = await fetcher(url);
-  if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
-  return (await response.json()) as T;
-}
-
+/** The index, fetched once per page load; a failed fetch is tried again by the next caller. */
 export function loadIndex(fetcher: typeof fetch = fetch): Promise<CorpusIndex> {
-  if (!indexPending) {
-    indexPending = getJson<CorpusIndex>(INDEX_URL, fetcher).catch((error) => {
-      indexPending = null;
-      throw error;
-    });
-  }
-  return indexPending;
+  return fetchJsonOnce<CorpusIndex>(INDEX_URL, fetcher);
 }
 
+/** One shard of parts, fetched once per page load. */
 export function loadShard(shard: string, fetcher: typeof fetch = fetch): Promise<Record<string, CorpusPart>> {
-  let pending = shardPending.get(shard);
-  if (!pending) {
-    pending = getJson<Record<string, CorpusPart>>(shardUrl(shard), fetcher).catch((error) => {
-      shardPending.delete(shard);
-      throw error;
-    });
-    shardPending.set(shard, pending);
-  }
-  return pending;
+  return fetchJsonOnce<Record<string, CorpusPart>>(shardUrl(shard), fetcher);
 }
 
 /** Test seam: forget everything fetched. */
 export function resetCorpusCache(): void {
-  indexPending = null;
-  shardPending.clear();
+  // The index and the shards; the footprint table is the Substitute Finder's to forget.
+  forgetFetchedJson((url) => url === INDEX_URL || url.startsWith(SHARD_URL_PREFIX));
 }
 
 export interface CorpusFilter {
