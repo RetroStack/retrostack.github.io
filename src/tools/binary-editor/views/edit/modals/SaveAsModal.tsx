@@ -14,6 +14,9 @@
 import { useState, useCallback, useEffect } from "react";
 import { Modal, ModalHeader, ModalContent, ModalActions } from "@/core/components/Modal";
 import { saveFailureMessage } from "@/tools/binary-editor/lib/library/documentActions";
+import { createLogger } from "@/core/lib/log";
+
+const log = createLogger("binary-editor");
 
 export interface SaveAsModalProps {
   /** Whether the modal is open */
@@ -61,8 +64,11 @@ export function SaveAsModal({ isOpen, onClose, currentName = "", onCheckNameExis
       try {
         const exists = await onCheckNameExists(name.trim());
         setNameExists(exists);
-      } catch {
-        // Ignore errors
+      } catch (error) {
+        // Nothing is known about this name, so nothing is said about it: the
+        // warning left from the name checked before would be about that one.
+        log.warn("could not check whether a document is already named this; saving is still possible:", error);
+        setNameExists(false);
       } finally {
         setChecking(false);
       }

@@ -49,6 +49,9 @@ import { TextInput } from "@/core/components/TextInput";
 import { copyText } from "@/core/lib/clipboard";
 import { BINARY_EDITOR_PATH, editHref } from "@/tools/binary-editor/lib/library/documentActions";
 import { couldNot } from "@/tools/binary-editor/lib/messages";
+import { createLogger } from "@/core/lib/log";
+
+const log = createLogger("binary-editor");
 
 // Format icons and colors for visual consistency with ImportHubView
 interface FormatDisplay {
@@ -229,7 +232,7 @@ export function Page() {
         }
       } catch (e) {
         if (superseded) return;
-        console.error(`[binary-editor] document "${id}" could not be opened for export:`, e);
+        log.error(`document "${id}" could not be opened for export:`, e);
         setError(`Could not open this document: ${e instanceof Error && e.message ? e.message : "it could not be read."}`);
       } finally {
         if (!superseded) setLoading(false);
@@ -259,7 +262,7 @@ export function Page() {
       downloadExport(result);
       showToast(`Exported ${result.fileName}`, "success");
     } catch (e) {
-      console.error("Export failed:", e);
+      log.error("the export failed:", e);
       showToast(couldNot("export", e), "error");
     } finally {
       setExporting(false);
@@ -284,7 +287,7 @@ export function Page() {
         setTimeout(() => setCopied(false), 2000);
       }
     } catch (e) {
-      console.error("Copy failed:", e);
+      log.error("the export could not be copied to the clipboard:", e);
       showToast(couldNot("copy to the clipboard", e), "error");
     }
   }, [document, settings, showToast]);

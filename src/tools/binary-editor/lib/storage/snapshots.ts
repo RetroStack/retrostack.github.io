@@ -223,13 +223,13 @@ export async function createBinarySnapshotStorage(kvStorage?: IKeyValueStorage):
   if (isIndexedDBAvailable()) {
     const database = await getDatabase();
     if (database !== null && database.objectStoreNames.contains(BINARY_EDITOR_SNAPSHOTS_STORE)) {
-      console.log("[Binary Editor Snapshots] Using IndexedDB storage");
+      log.debug("snapshots are kept in IndexedDB");
       return { storage: indexedDBSnapshotStorage, backend: "indexeddb" };
     }
   }
 
   // Fall back to localStorage
-  console.log("[Binary Editor Snapshots] Using localStorage fallback");
+  log.debug("snapshots are kept in the localStorage fallback");
   const lsStorage = new LocalStorageBinaryEditorSnapshotStorage(kvStorage);
   return { storage: lsStorage, backend: "localstorage" };
 }

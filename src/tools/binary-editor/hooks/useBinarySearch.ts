@@ -14,6 +14,9 @@ import { DEFAULT_SEARCH_QUERY } from "@/tools/binary-editor/lib/types";
 import { searchHex, parseHexPattern } from "@/tools/binary-editor/lib/search/hexSearch";
 import { searchText } from "@/tools/binary-editor/lib/search/textSearch";
 import { searchWildcard, parseWildcardPattern } from "@/tools/binary-editor/lib/search/wildcard";
+import { createLogger } from "@/core/lib/log";
+
+const log = createLogger("binary-editor");
 
 /**
  * Options for the useBinarySearch hook
@@ -227,8 +230,10 @@ export function useBinarySearch(options: UseBinarySearchOptions): UseBinarySearc
             break;
           }
         }
-      } catch {
-        // Search failed, return empty results
+      } catch (error) {
+        // The search ends with no results. Said in the console, so a searcher
+        // that is broken does not read as a pattern that is not there.
+        log.error(`the ${query.type} search failed:`, error);
         matches = [];
         searchTime = performance.now() - startTime;
       }

@@ -3397,6 +3397,19 @@ Landed early, as the part needed before Phase 2:
   library, where the editor said "Metadata saved".
   `lib/messages.ts` holds the words the pages and the agent's tools
   share.
+- The binary editor's console lines go through the shared logger, all
+  under `[binary-editor]`, where some had that prefix, some
+  `[Binary Editor Snapshots]` and most none. A failure that was dealt
+  with is a warning (character ROMs left out of the library, a file
+  too large to hand over, a legacy migration put off); two lines
+  written on every visit about where snapshots are kept are debug
+  lines, off unless `?debug=binary-editor` asks.
+- Fixed: a search that threw was shown as a search with no matches and
+  nothing was logged; the console now says which kind of search failed
+  and why.
+- Fixed: in Save As, when the check for an existing name failed, the
+  warning about the last name checked stayed under the new one. It is
+  taken back, and the failed check is logged.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

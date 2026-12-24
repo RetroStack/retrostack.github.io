@@ -57,6 +57,9 @@ import { SpinnerIcon } from "@/core/components/icons/StatusIcons";
 import { fileTooLargeMessage, formatCount } from "@/core/lib/utils/formatting";
 import { BINARY_EDITOR_PATH, editHref } from "@/tools/binary-editor/lib/library/documentActions";
 import { BUILT_IN_NOT_DELETED, couldNot, DETAILS_SAVED } from "@/tools/binary-editor/lib/messages";
+import { createLogger } from "@/core/lib/log";
+
+const log = createLogger("binary-editor");
 
 /**
  * Small-screen behaviour.
@@ -324,7 +327,7 @@ export function Page() {
           }
         }
       } catch (error) {
-        console.error(`[binary-editor] document "${opening ?? "(handed over)"}" could not be opened:`, error);
+        log.error(`document "${opening ?? "(handed over)"}" could not be opened:`, error);
         showToast(
           `Could not open this document: ${error instanceof Error && error.message ? error.message : "it could not be read."}`,
           "error",
@@ -396,7 +399,7 @@ export function Page() {
         await openFile(file);
         return true;
       } catch (error) {
-        console.error("Failed to open file:", error);
+        log.error(`file "${file.name}" could not be opened:`, error);
         showToast(undecodedFileMessage(error) ?? couldNot("open the file", error), "error");
         return false;
       }
@@ -435,7 +438,7 @@ export function Page() {
       await editor.save();
       return true;
     } catch (error) {
-      console.error("Failed to save:", error);
+      log.error("the document could not be saved:", error);
       // A character ROM that cannot go into its set says why, and what to do instead.
       showToast(error instanceof CharacterRomSyncError ? error.message : couldNot("save the document", error), "error");
       return false;
@@ -495,7 +498,7 @@ export function Page() {
       const newId = await duplicateOpenDocument();
       if (newId) router.push(editHref(newId));
     } catch (error) {
-      console.error("Failed to duplicate:", error);
+      log.error("the document could not be duplicated:", error);
       showToast(couldNot("duplicate the document", error), "error");
     }
   }, [duplicateOpenDocument, router, showToast]);
@@ -524,7 +527,7 @@ export function Page() {
     try {
       if (await deleteOpenDocument()) router.push(BINARY_EDITOR_PATH);
     } catch (error) {
-      console.error("Failed to delete:", error);
+      log.error("the document could not be deleted:", error);
       showToast(couldNot("delete the document", error), "error");
     } finally {
       modals.close("deleteConfirm");

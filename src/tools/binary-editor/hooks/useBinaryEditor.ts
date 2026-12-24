@@ -26,6 +26,9 @@ import { settingsStorage as defaultSettingsStorage } from "@/tools/binary-editor
 import { downloadDocument, downloadSelection } from "@/tools/binary-editor/lib/export/download";
 import { newId } from "@/core/lib/id";
 import { errorMessage } from "@/core/lib/errors";
+import { createLogger } from "@/core/lib/log";
+
+const log = createLogger("binary-editor");
 
 /** The slice of document storage the editor writes through. */
 export type EditorDocumentStorage = Pick<typeof indexedDBDocumentStorage, "saveDocument">;
@@ -251,7 +254,7 @@ export function useBinaryEditor({
         }
       })
       .catch((error: unknown) => {
-        console.warn("[binary-editor] display settings could not be read; using the defaults", error);
+        log.warn("display settings could not be read; using the defaults", error);
       });
   }, [settingsStorage]);
 
@@ -399,7 +402,7 @@ export function useBinaryEditor({
           persisted(written);
         }
       } catch (error) {
-        console.error("Auto-save failed:", error);
+        log.error("auto-save failed:", error);
         setAutoSaveError(error instanceof Error && error.message ? error.message : "The document could not be written.");
       }
     }, autoSaveInterval);
@@ -428,7 +431,7 @@ export function useBinaryEditor({
       if (latest.document && latest.isDirty) {
         const leaving = latest.document;
         latest.documentStorage.saveDocument({ ...leaving, data: latest.data }).catch((error) => {
-          console.error("Auto-save on exit failed:", error);
+          log.error("the save on leaving the editor failed:", error);
           // The leave dialog said these changes are kept. They were not.
           latest.onExitSaveError?.(leaving, errorMessage(error, "The document could not be written."));
         });
@@ -477,7 +480,7 @@ export function useBinaryEditor({
         // a failed write (quota, blocked storage) must not become an unhandled
         // rejection either.
         void settingsStorage.addRecentFile(doc.id, doc.name).catch((error) => {
-          console.warn("Could not record the recent file:", error);
+          log.warn("the recent file could not be recorded:", error);
         });
       } finally {
         setIsLoading(false);
@@ -696,7 +699,7 @@ export function useBinaryEditor({
       displaySettingsRef.current = next;
       setDisplaySettingsState(next);
       settingsStorage.setDisplaySettings(next).catch((error: unknown) => {
-        console.warn("[binary-editor] display settings could not be saved", error);
+        log.warn("display settings could not be saved", error);
       });
     },
     [settingsStorage],

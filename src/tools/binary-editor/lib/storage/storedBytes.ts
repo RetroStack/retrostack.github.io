@@ -10,6 +10,9 @@
  */
 
 import { base64ToBytes } from "@/tools/binary-editor/lib/utils/conversion";
+import { createLogger } from "@/core/lib/log";
+
+const log = createLogger("binary-editor");
 
 export const DAMAGED_DOCUMENT = "This document's data is damaged and cannot be opened.";
 
@@ -18,6 +21,6 @@ export function decodeStoredBytes(id: string, stored: unknown): Uint8Array {
   if (bytes) return bytes;
 
   const held = typeof stored === "string" ? `${stored.length} characters` : `a ${typeof stored}`;
-  console.error(`[binary-editor] the stored data of document "${id}" cannot be decoded (${held})`);
+  log.error(`the stored data of document "${id}" cannot be decoded (${held})`);
   throw new Error(DAMAGED_DOCUMENT);
 }

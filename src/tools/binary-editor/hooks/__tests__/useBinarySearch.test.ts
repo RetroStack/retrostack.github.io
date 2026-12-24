@@ -399,3 +399,30 @@ describe("the stateless lookups", () => {
     expect(result.current.findPrevious(7)?.offset).toBe(0);
   });
 });
+
+/*
+ * A search that threw was reported as a search that found nothing: the catch
+ * emptied the results and said no more. A defect in a searcher read as "no
+ * matches".
+ */
+describe("a search that throws", () => {
+  it("still ends with no matches, and logs what kind of search failed and why", async () => {
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+    // A document whose bytes cannot be read: the searcher throws on the first.
+    const unreadable = new Proxy(new Uint8Array(4), {
+      get(target, key) {
+        if (typeof key === "string" && /^[0-9]+$/.test(key)) throw new Error("The bytes cannot be read.");
+        const value = Reflect.get(target, key);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const { result } = mount(unreadable);
+
+    await run(result, "DE AD");
+
+    expect(result.current.results?.matches).toEqual([]);
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith("[binary-editor] the hex search failed:", expect.objectContaining({ message: "The bytes cannot be read." }));
+    error.mockRestore();
+  });
+});

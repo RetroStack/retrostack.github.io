@@ -17,6 +17,9 @@ import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
 import { createStorageKey } from "@/core/lib/storage/keyGenerator";
 import { readStoredJson } from "@/core/lib/storage/storedJson";
 import { newId } from "@/core/lib/id";
+import { createLogger } from "@/core/lib/log";
+
+const log = createLogger("binary-editor");
 
 // =============================================================================
 // localStorage Key Prefix
@@ -120,7 +123,7 @@ export class LocalStorageBinaryDocumentStorage implements IBinaryDocumentStorage
     try {
       return JSON.parse(data) as SerializedBinaryDocument;
     } catch {
-      console.warn(`Failed to deserialize document ${id}`);
+      log.warn(`document "${id}" in the localStorage fallback cannot be read and is skipped`);
       return null;
     }
   }

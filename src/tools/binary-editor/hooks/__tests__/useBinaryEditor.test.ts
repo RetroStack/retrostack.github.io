@@ -324,7 +324,7 @@ describe("useBinaryEditor, an auto-save that fails", () => {
     expect(result.current.autoSaveError).toBe("The storage is full.");
     expect(result.current.isDirty).toBe(true);
     // Still in the console, for whoever is looking there.
-    expect(quiet).toHaveBeenCalledWith("Auto-save failed:", expect.any(Error));
+    expect(quiet).toHaveBeenCalledWith("[binary-editor] auto-save failed:", expect.any(Error));
     quiet.mockRestore();
   });
 
@@ -392,7 +392,7 @@ describe("useBinaryEditor persistence on exit", () => {
     expect(onExitSaveError).toHaveBeenCalledTimes(1);
     expect(onExitSaveError).toHaveBeenCalledWith(expect.objectContaining({ name }), "The storage is full.");
     // Still in the console, for whoever is looking there.
-    expect(quiet).toHaveBeenCalledWith("Auto-save on exit failed:", expect.any(Error));
+    expect(quiet).toHaveBeenCalledWith("[binary-editor] the save on leaving the editor failed:", expect.any(Error));
     quiet.mockRestore();
   });
 

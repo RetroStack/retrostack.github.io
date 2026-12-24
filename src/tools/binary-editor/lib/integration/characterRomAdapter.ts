@@ -24,6 +24,9 @@ import {
 } from "@/core/lib/rom/codec";
 import type { BinaryDocument, SerializedBinaryDocument, BinaryDocumentMetadata } from "@/tools/binary-editor/lib/types";
 import { newId } from "@/core/lib/id";
+import { createLogger } from "@/core/lib/log";
+
+const log = createLogger("binary-editor");
 
 /**
  * Interface for character storage (for dependency injection)
@@ -311,7 +314,7 @@ function loadDefaultAdapter(): Promise<CharacterRomAdapter | null> {
         }),
     )
     .catch((e: unknown) => {
-      console.error("Failed to initialize character storage:", e);
+      log.error("the character sets' storage could not be loaded, so character ROMs are not available:", e);
       defaultAdapterPromise = null;
       return null;
     });

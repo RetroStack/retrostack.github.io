@@ -52,6 +52,9 @@ import { StorageFallbackNotice } from "@/core/library/components/StorageFallback
 import type { BinaryDocumentMetadata } from "@/tools/binary-editor/lib/types";
 import { useLibraryAgentTools } from "@/tools/binary-editor/views/useLibraryAgentTools";
 import { couldNot, DETAILS_SAVED } from "@/tools/binary-editor/lib/messages";
+import { createLogger } from "@/core/lib/log";
+
+const log = createLogger("binary-editor");
 
 /**
  * Main library page for the Binary ROM Editor
@@ -150,7 +153,9 @@ export function Page() {
         // Navigate to editor
         router.push(`${BINARY_EDITOR_PATH}/edit`);
       } catch (error) {
-        console.error("Failed to read file:", error);
+        // A file too large to hand over is refused with advice below: dealt with, so a warning.
+        if (isQuotaError(error)) log.warn(`file "${file.name}" is too large to hand to the editor:`, error);
+        else log.error(`file "${file.name}" could not be read:`, error);
 
         // These were previously indistinguishable, and all of them told the
         // user to "try again" - advice that could never work.

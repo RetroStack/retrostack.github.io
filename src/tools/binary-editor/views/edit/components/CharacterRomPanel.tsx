@@ -25,6 +25,9 @@ import { ExternalLinkIcon } from "@/core/components/icons/NavigationIcons";
 import { SpinnerIcon } from "@/core/components/icons/StatusIcons";
 import { SearchIcon } from "@/core/components/icons/ViewIcons";
 import { couldNot } from "@/tools/binary-editor/lib/messages";
+import { createLogger } from "@/core/lib/log";
+
+const log = createLogger("binary-editor");
 
 /**
  * Props for CharacterRomPanel
@@ -87,7 +90,7 @@ export function CharacterRomPanel({ data, fileName, onSelectRegion, highlightedR
         }
       } catch (err) {
         setError(couldNot("analyze the data", err));
-        console.error("Character ROM detection error:", err);
+        log.error("character ROM detection failed:", err);
       } finally {
         setIsAnalyzing(false);
       }

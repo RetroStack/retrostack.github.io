@@ -452,8 +452,8 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
       const docs = await characterAdapter.getAllAsSerializedBinaryDocuments();
       setCharacterRomDocuments(docs);
     } catch (e) {
-      console.error("Failed to load character ROMs:", e);
-      // Don't fail, just skip character ROMs
+      // The library is listed without them: dealt with, so a warning.
+      log.warn("the character ROMs could not be listed; the library shows its own documents only:", e);
     }
   }, [characterAdapter]);
 
@@ -501,7 +501,7 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
         return await storage.loadDocument(id);
       } catch (e) {
         if (options?.rethrow) throw e;
-        console.error(`[binary-editor] document "${id}" could not be read:`, e);
+        log.error(`document "${id}" could not be read:`, e);
         return null;
       }
     },
@@ -592,7 +592,7 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
       await storage.deleteDocument(id);
       const snapshots = optionsRef.current?.snapshotStorage ?? indexedDBSnapshotStorage;
       await snapshots.deleteAllForEntity(id).catch((error: unknown) => {
-        console.warn(`[binary-editor] the snapshots of deleted document "${id}" could not be removed:`, error);
+        log.warn(`the snapshots of deleted document "${id}" could not be removed:`, error);
       });
     },
     [storage],
@@ -671,7 +671,7 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
       return await adapter.getAsBinaryDocument(characterSetId);
     } catch (e) {
       if (openOptions?.rethrow) throw e;
-      console.error(`[binary-editor] character ROM "${characterSetId}" could not be read:`, e);
+      log.error(`character ROM "${characterSetId}" could not be read:`, e);
       return null;
     }
   }, []);

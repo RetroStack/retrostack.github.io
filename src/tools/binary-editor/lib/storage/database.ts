@@ -124,15 +124,16 @@ async function migrateLegacyData(): Promise<void> {
     }
 
     // Open shared database and copy documents
-    const { db: sharedDb } = await openSharedDatabase();
+    const { db: sharedDb, reason, error } = await openSharedDatabase();
     if (!sharedDb) {
-      console.error("Failed to open shared database for migration");
+      // The legacy database is left as it is, for the next visit to move.
+      log.warn(`the shared database did not open (${reason ?? "failed"}), so the legacy documents were not moved this time:`, error);
       return;
     }
 
     // Check if the store exists in the shared database
     if (!sharedDb.objectStoreNames.contains(BINARY_EDITOR_STORE_NAME)) {
-      console.warn("Binary editor store not found in shared database, skipping migration for now");
+      log.warn("the shared database has no store for binary documents, so the legacy documents were not moved this time");
       // Don't delete legacy database - keep it for future migration attempts
       return;
     }
@@ -148,7 +149,7 @@ async function migrateLegacyData(): Promise<void> {
     // Delete legacy database after successful migration
     await deleteLegacyDatabase();
   } catch (error) {
-    console.error("Failed to migrate legacy data:", error);
+    log.error("the legacy documents could not be moved into the shared database:", error);
   }
 }
 
@@ -160,7 +161,7 @@ async function deleteLegacyDatabase(): Promise<void> {
     const request = indexedDB.deleteDatabase(LEGACY_DB_NAME);
     request.onsuccess = () => resolve();
     request.onerror = () => {
-      console.warn("Failed to delete legacy database");
+      log.warn("the emptied legacy database could not be deleted");
       resolve();
     };
   });
@@ -170,9 +171,9 @@ async function deleteLegacyDatabase(): Promise<void> {
  * The migration, run when this module loads (in a browser). Its promise is
  * here for whoever has to know it is over, which today is its test: that
  * waited a fixed 50 ms and, on a loaded machine, read the database first.
- * It settles either way; a failure is logged, not thrown.
+ * It never rejects: the migration catches and logs its own failures.
  */
-export const legacyMigration: Promise<void> = typeof window !== "undefined" ? migrateLegacyData().catch(console.error) : Promise.resolve();
+export const legacyMigration: Promise<void> = typeof window !== "undefined" ? migrateLegacyData() : Promise.resolve();
 
 // =============================================================================
 // IndexedDB Access (uses shared database)
@@ -241,7 +242,7 @@ export async function getFallbackStorage(): Promise<LocalStorageBinaryDocumentSt
     const storage = new LocalStorageBinaryDocumentStorage();
     await storage.initialize();
     fallbackStorage = storage;
-    console.warn("IndexedDB is unavailable; binary documents are kept in localStorage for this session.");
+    log.warn("IndexedDB is unavailable; binary documents are kept in localStorage for this session.");
   }
 
   fallbackResolved = true;
