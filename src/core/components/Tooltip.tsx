@@ -28,6 +28,13 @@ interface TooltipProps {
   position?: TooltipPosition;
   delay?: number;
   disabled?: boolean;
+  /**
+   * On a touch screen, where nothing hovers: show the tooltip for a tap on
+   * its trigger, and hide it for the next tap anywhere. For a trigger that
+   * does nothing else, as a help hint; a tooltip on a button that acts would
+   * cover what the button did.
+   */
+  showOnTap?: boolean;
 }
 
 export function Tooltip({
@@ -37,6 +44,7 @@ export function Tooltip({
   position = "top",
   delay = 300,
   disabled = false,
+  showOnTap = false,
 }: TooltipProps) {
   const isTouchScreen = useIsTouchScreen();
   const [isVisible, setIsVisible] = useState(false);
@@ -75,7 +83,7 @@ export function Tooltip({
 
   // Calculate position and adjust if tooltip would overflow viewport
   useEffect(() => {
-    if (isTouchScreen || !isVisible || !tooltipRef.current || !triggerRef.current) return;
+    if ((isTouchScreen && !showOnTap) || !isVisible || !tooltipRef.current || !triggerRef.current) return;
 
     const tooltip = tooltipRef.current;
     const trigger = triggerRef.current;
@@ -130,7 +138,7 @@ export function Tooltip({
     if (newPosition !== actualPosition) {
       setActualPosition(newPosition);
     }
-  }, [isTouchScreen, isVisible, position, actualPosition]);
+  }, [isTouchScreen, showOnTap, isVisible, position, actualPosition]);
 
   // Cleanup timeout on unmount
   useEffect(() => {
@@ -179,8 +187,12 @@ export function Tooltip({
       "right-full top-1/2 -translate-y-1/2 border-r-gray-800 border-t-transparent border-b-transparent border-l-transparent",
   };
 
-  // Don't render tooltip content on mobile (but keep wrapper for consistent hydration)
-  const tooltipContent = isVisible && mounted && !isTouchScreen && (
+  // A tap shows it and the next tap hides it. The tap that hides is also heard
+  // by the listener above, which hides on any click; it must not show it again.
+  const toggleOnTap = () => (isVisible ? hideTooltip() : setIsVisible(true));
+
+  // Don't render tooltip content on mobile, unless a tap asks for it (but keep wrapper for consistent hydration)
+  const tooltipContent = isVisible && mounted && (!isTouchScreen || showOnTap) && (
     <div
       ref={tooltipRef}
       role="tooltip"
@@ -191,7 +203,7 @@ export function Tooltip({
         border border-gray-700/50 backdrop-blur-sm
         pointer-events-none
         animate-in fade-in duration-150
-        ${typeof content === "string" ? "whitespace-nowrap" : ""}
+        ${isTouchScreen ? "max-w-[calc(100vw-1rem)]" : typeof content === "string" ? "whitespace-nowrap" : ""}
       `}
     >
       {typeof content === "string" ? <span>{content}</span> : content}
@@ -213,6 +225,7 @@ export function Tooltip({
       onMouseLeave={hideTooltip}
       onFocus={showTooltip}
       onBlur={hideTooltip}
+      onClick={showOnTap && isTouchScreen && !disabled ? toggleOnTap : undefined}
     >
       {children}
       {mounted && tooltipContent && createPortal(tooltipContent, document.body)}

@@ -3,10 +3,10 @@
 import { useCallback, useMemo } from "react";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
-import { Tooltip } from "@/core/components/Tooltip";
 import type { RomEntry } from "@/tools/character-editor/lib/exports/multi";
 import type { PackLayoutOptions } from "@/tools/character-editor/lib/exports/multiTypes";
 import { formatByteSize, nextPowerOf2, FILLER_BYTE_PRESETS } from "@/tools/character-editor/lib/exports/multi";
+import { HelpHint } from "@/tools/character-editor/views/rom-export/components/HelpHint";
 
 interface PackOptionsProps {
   options: PackLayoutOptions;
@@ -104,18 +104,7 @@ export function PackOptions({ options, onOptionsChange, roms }: PackOptionsProps
           <ToggleSwitch checked={options.padToPowerOf2 ?? false} onChange={handlePadToPowerOf2Change} />
           <span className="flex items-center gap-1">
             Pad to power of 2
-            <Tooltip content="Pad the output to the next power of 2 size (2KB, 4KB, 8KB, etc.)" position="top">
-              <span className="cursor-help text-gray-400 hover:text-gray-300">
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-              </span>
-            </Tooltip>
+            <HelpHint label="About Pad to power of 2" content="Pad the output to the next power of 2 size (2KB, 4KB, 8KB, etc.)" />
           </span>
         </label>
       </div>
@@ -124,18 +113,7 @@ export function PackOptions({ options, onOptionsChange, roms }: PackOptionsProps
       <div>
         <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
           Pad to Size
-          <Tooltip content="Pad the output to a specific size (must be larger than raw size)" position="top">
-            <span className="cursor-help text-gray-400 hover:text-gray-300">
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
-            </span>
-          </Tooltip>
+          <HelpHint label="About Pad to Size" content="Pad the output to a specific size (must be larger than raw size)" />
         </label>
         {!options.padToPowerOf2 ? (
           <SingleSelectDropdown
@@ -156,18 +134,7 @@ export function PackOptions({ options, onOptionsChange, roms }: PackOptionsProps
         <div>
           <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
             Filler Byte
-            <Tooltip content="The byte value used to fill padding regions" position="top">
-              <span className="cursor-help text-gray-400 hover:text-gray-300">
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-              </span>
-            </Tooltip>
+            <HelpHint label="About Filler Byte" content="The byte value used to fill padding regions" />
           </label>
           <SingleSelectDropdown
             options={[...FILLER_BYTE_PRESETS]}

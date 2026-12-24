@@ -3,12 +3,12 @@
 import { useCallback, useMemo } from "react";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
-import { Tooltip } from "@/core/components/Tooltip";
 import type { RomEntry } from "@/tools/character-editor/lib/exports/multi";
 import type { SplitLayoutOptions, SplitWordSize, SplitByteOrder, OddSizeHandling } from "@/tools/character-editor/lib/exports/multiTypes";
 import { formatByteSize, FILLER_BYTE_PRESETS } from "@/tools/character-editor/lib/exports/multi";
 import { SPLIT_WORD_SIZE_PRESETS } from "@/tools/character-editor/lib/exports/multiTypes";
 import { validateSplitOptions } from "@/tools/character-editor/lib/exports/multiValidation";
+import { HelpHint } from "@/tools/character-editor/views/rom-export/components/HelpHint";
 
 interface SplitOptionsProps {
   options: SplitLayoutOptions;
@@ -103,7 +103,8 @@ export function SplitOptions({ options, onOptionsChange, roms }: SplitOptionsPro
       <div>
         <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
           Word Size
-          <Tooltip
+          <HelpHint
+            label="About Word Size"
             content={
               <div className="space-y-1">
                 <div>
@@ -114,19 +115,7 @@ export function SplitOptions({ options, onOptionsChange, roms }: SplitOptionsPro
                 </div>
               </div>
             }
-            position="top"
-          >
-            <span className="cursor-help text-gray-400 hover:text-gray-300">
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
-            </span>
-          </Tooltip>
+          />
         </label>
         <SingleSelectDropdown
           options={SPLIT_WORD_SIZE_PRESETS.map((p) => ({ value: p.value, label: p.label }))}
@@ -146,7 +135,8 @@ export function SplitOptions({ options, onOptionsChange, roms }: SplitOptionsPro
       <div>
         <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
           Section Order
-          <Tooltip
+          <HelpHint
+            label="About Section Order"
             content={
               <div className="space-y-1">
                 <div>
@@ -157,19 +147,7 @@ export function SplitOptions({ options, onOptionsChange, roms }: SplitOptionsPro
                 </div>
               </div>
             }
-            position="top"
-          >
-            <span className="cursor-help text-gray-400 hover:text-gray-300">
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
-            </span>
-          </Tooltip>
+          />
         </label>
         <div className="flex gap-2">
           <button
@@ -200,18 +178,7 @@ export function SplitOptions({ options, onOptionsChange, roms }: SplitOptionsPro
         <div>
           <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
             Odd Size Handling
-            <Tooltip content="How to handle ROM sizes that don't divide evenly by word size" position="top">
-              <span className="cursor-help text-gray-400 hover:text-gray-300">
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-              </span>
-            </Tooltip>
+            <HelpHint label="About Odd Size Handling" content="How to handle ROM sizes that don't divide evenly by word size" />
           </label>
           <div className="flex gap-2">
             <button
@@ -243,18 +210,7 @@ export function SplitOptions({ options, onOptionsChange, roms }: SplitOptionsPro
         <div>
           <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
             Filler Byte
-            <Tooltip content="The byte value used to pad the last word when ROM size is not aligned" position="top">
-              <span className="cursor-help text-gray-400 hover:text-gray-300">
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-              </span>
-            </Tooltip>
+            <HelpHint label="About Filler Byte" content="The byte value used to pad the last word when ROM size is not aligned" />
           </label>
           <SingleSelectDropdown
             options={[...FILLER_BYTE_PRESETS]}
@@ -271,18 +227,7 @@ export function SplitOptions({ options, onOptionsChange, roms }: SplitOptionsPro
           <ToggleSwitch checked={options.outputSeparateFiles ?? false} onChange={handleOutputSeparateFilesChange} />
           <span className="flex items-center gap-1">
             Download as separate files (ZIP)
-            <Tooltip content="Download each byte section as a separate file in a ZIP archive" position="top">
-              <span className="cursor-help text-gray-400 hover:text-gray-300">
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-              </span>
-            </Tooltip>
+            <HelpHint label="About Download as separate files (ZIP)" content="Download each byte section as a separate file in a ZIP archive" />
           </span>
         </label>
       </div>

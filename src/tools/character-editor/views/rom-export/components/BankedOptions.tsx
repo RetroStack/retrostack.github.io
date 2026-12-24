@@ -2,12 +2,12 @@
 
 import { useState, useCallback, useMemo } from "react";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
-import { Tooltip } from "@/core/components/Tooltip";
 import type { RomEntry } from "@/tools/character-editor/lib/exports/multi";
 import type { BankedLayoutOptions } from "@/tools/character-editor/lib/exports/multiTypes";
 import { FILLER_BYTE_PRESETS } from "@/tools/character-editor/lib/exports/multi";
 import { BANK_SIZE_PRESETS, BANK_HEADER_FORMAT_PRESETS } from "@/tools/character-editor/lib/exports/multiTypes";
 import { validateBankedOptions } from "@/tools/character-editor/lib/exports/multiValidation";
+import { HelpHint } from "@/tools/character-editor/views/rom-export/components/HelpHint";
 
 interface BankedOptionsProps {
   options: BankedLayoutOptions;
@@ -103,7 +103,8 @@ export function BankedOptions({ options, onOptionsChange, roms }: BankedOptionsP
       <div>
         <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
           Header Format
-          <Tooltip
+          <HelpHint
+            label="About Header Format"
             content={
               <div className="space-y-1">
                 <div>
@@ -117,19 +118,7 @@ export function BankedOptions({ options, onOptionsChange, roms }: BankedOptionsP
                 </div>
               </div>
             }
-            position="top"
-          >
-            <span className="cursor-help text-gray-400 hover:text-gray-300">
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
-            </span>
-          </Tooltip>
+          />
         </label>
         <SingleSelectDropdown
           options={BANK_HEADER_FORMAT_PRESETS.map((p) => ({ value: p.value, label: p.label }))}
@@ -143,7 +132,8 @@ export function BankedOptions({ options, onOptionsChange, roms }: BankedOptionsP
       <div>
         <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
           Bank Ordering
-          <Tooltip
+          <HelpHint
+            label="About Bank Ordering"
             content={
               <div className="space-y-1">
                 <div>
@@ -154,19 +144,7 @@ export function BankedOptions({ options, onOptionsChange, roms }: BankedOptionsP
                 </div>
               </div>
             }
-            position="top"
-          >
-            <span className="cursor-help text-gray-400 hover:text-gray-300">
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
-            </span>
-          </Tooltip>
+          />
         </label>
         <div className="flex gap-2">
           <button

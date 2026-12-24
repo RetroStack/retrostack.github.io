@@ -56,7 +56,8 @@ describe("Pack's filler dropdown", () => {
     const roms = ["a", "b", "c"].map((id) => ({ ...rom, id, characterSetId: id }));
     render(<PackOptions options={{ ...options, padToPowerOf2: true }} onOptionsChange={jest.fn()} roms={roms} />);
 
-    await user.click(screen.getByRole("button", { name: /filler byte/i }));
+    // The dropdown, by its own name: the hint beside it is "About Filler Byte".
+    await user.click(screen.getByRole("button", { name: /^filler byte/i }));
     const rows = within(screen.getByRole("listbox")).getAllByRole("option");
 
     // In the dropdown's own order, which is by label.

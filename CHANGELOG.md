@@ -2717,3 +2717,9 @@ Landed early, as the part needed before Phase 2:
   `core/lib/canvas`, used by the QR download, the image importer,
   the PNG and reference-sheet exporters and the logic PNG and PDF
   exports.
+- ROM export: the "i" beside an option is a button. The keyboard
+  reaches it, a screen reader hears its text, and on a touch screen
+  a tap shows the text; the eighteen hints were spans in tooltips,
+  there for a mouse and nothing else. They are one `HelpHint` now,
+  and `Tooltip` takes `showOnTap` for a trigger that does nothing
+  else.

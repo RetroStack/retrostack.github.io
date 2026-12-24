@@ -3,11 +3,11 @@
 import { useCallback, useMemo } from "react";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
-import { Tooltip } from "@/core/components/Tooltip";
 import type { RomEntry } from "@/tools/character-editor/lib/exports/multi";
 import type { MirroredLayoutOptions } from "@/tools/character-editor/lib/exports/multiTypes";
 import { formatByteSize, nextPowerOf2, FILLER_BYTE_PRESETS } from "@/tools/character-editor/lib/exports/multi";
 import { validateMirroredOptions } from "@/tools/character-editor/lib/exports/multiValidation";
+import { HelpHint } from "@/tools/character-editor/views/rom-export/components/HelpHint";
 
 interface MirroredOptionsProps {
   options: MirroredLayoutOptions;
@@ -93,21 +93,7 @@ export function MirroredOptions({ options, onOptionsChange, roms }: MirroredOpti
       <div>
         <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
           Target Size
-          <Tooltip
-            content="The final size of the mirrored output. The ROM will be repeated to fill this size."
-            position="top"
-          >
-            <span className="cursor-help text-gray-400 hover:text-gray-300">
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
-            </span>
-          </Tooltip>
+          <HelpHint label="About Target Size" content="The final size of the mirrored output. The ROM will be repeated to fill this size." />
         </label>
         <SingleSelectDropdown
           options={targetSizeOptions}
@@ -128,21 +114,7 @@ export function MirroredOptions({ options, onOptionsChange, roms }: MirroredOpti
         <div>
           <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
             Filler Byte
-            <Tooltip
-              content="The byte value used to fill partial mirror regions when the target size is not an exact multiple of ROM size"
-              position="top"
-            >
-              <span className="cursor-help text-gray-400 hover:text-gray-300">
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-              </span>
-            </Tooltip>
+            <HelpHint label="About Filler Byte" content="The byte value used to fill partial mirror regions when the target size is not an exact multiple of ROM size" />
           </label>
           <SingleSelectDropdown
             options={[...FILLER_BYTE_PRESETS]}
@@ -159,21 +131,7 @@ export function MirroredOptions({ options, onOptionsChange, roms }: MirroredOpti
           <ToggleSwitch checked={options.truncateToTarget ?? false} onChange={handleTruncateChange} />
           <span className="flex items-center gap-1">
             Truncate if larger
-            <Tooltip
-              content="If the ROM is larger than target size, truncate it instead of showing an error"
-              position="top"
-            >
-              <span className="cursor-help text-gray-400 hover:text-gray-300">
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-              </span>
-            </Tooltip>
+            <HelpHint label="About Truncate if larger" content="If the ROM is larger than target size, truncate it instead of showing an error" />
           </span>
         </label>
       </div>

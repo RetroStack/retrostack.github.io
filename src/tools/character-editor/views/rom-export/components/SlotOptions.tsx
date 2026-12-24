@@ -3,11 +3,11 @@
 import { useState, useCallback, useMemo } from "react";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
-import { Tooltip } from "@/core/components/Tooltip";
 import type { RomEntry } from "@/tools/character-editor/lib/exports/multi";
 import type { SlotLayoutOptions } from "@/tools/character-editor/lib/exports/multiTypes";
 import { FILLER_BYTE_PRESETS, generateSlotSizeOptions } from "@/tools/character-editor/lib/exports/multi";
 import { validateSlotOptions } from "@/tools/character-editor/lib/exports/multiValidation";
+import { HelpHint } from "@/tools/character-editor/views/rom-export/components/HelpHint";
 
 interface SlotOptionsProps {
   options: SlotLayoutOptions;
@@ -141,7 +141,8 @@ export function SlotOptions({ options, onOptionsChange, roms }: SlotOptionsProps
       <div>
         <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
           Addressing Direction
-          <Tooltip
+          <HelpHint
+            label="About Addressing Direction"
             content={
               <div className="space-y-1">
                 <div>
@@ -152,19 +153,7 @@ export function SlotOptions({ options, onOptionsChange, roms }: SlotOptionsProps
                 </div>
               </div>
             }
-            position="top"
-          >
-            <span className="cursor-help text-gray-400 hover:text-gray-300">
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
-            </span>
-          </Tooltip>
+          />
         </label>
         <div className="flex gap-2">
           <button
@@ -195,18 +184,7 @@ export function SlotOptions({ options, onOptionsChange, roms }: SlotOptionsProps
         <ToggleSwitch checked={options.invertAddressBits} onChange={handleInvertChange} />
         <span className="flex items-center gap-1">
           Invert address bits
-          <Tooltip content="For negative logic (active-low, pull-down addressing)" position="top">
-            <span className="cursor-help text-gray-400 hover:text-gray-300">
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
-            </span>
-          </Tooltip>
+          <HelpHint label="About Invert address bits" content="For negative logic (active-low, pull-down addressing)" />
         </span>
       </label>
     </div>

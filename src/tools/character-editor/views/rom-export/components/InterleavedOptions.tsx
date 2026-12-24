@@ -3,12 +3,12 @@
 import { useState, useCallback, useMemo } from "react";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
-import { Tooltip } from "@/core/components/Tooltip";
 import type { RomEntry } from "@/tools/character-editor/lib/exports/multi";
 import type { InterleavedLayoutOptions, InterleaveUnit } from "@/tools/character-editor/lib/exports/multiTypes";
 import { FILLER_BYTE_PRESETS } from "@/tools/character-editor/lib/exports/multi";
 import { INTERLEAVE_UNIT_PRESETS } from "@/tools/character-editor/lib/exports/multiTypes";
 import { validateInterleavedOptions } from "@/tools/character-editor/lib/exports/multiValidation";
+import { HelpHint } from "@/tools/character-editor/views/rom-export/components/HelpHint";
 
 interface InterleavedOptionsProps {
   options: InterleavedLayoutOptions;
@@ -92,7 +92,8 @@ export function InterleavedOptions({ options, onOptionsChange, roms }: Interleav
       <div>
         <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
           Interleave Unit
-          <Tooltip
+          <HelpHint
+            label="About Interleave Unit"
             content={
               <div className="space-y-1">
                 <div>
@@ -106,19 +107,7 @@ export function InterleavedOptions({ options, onOptionsChange, roms }: Interleav
                 </div>
               </div>
             }
-            position="top"
-          >
-            <span className="cursor-help text-gray-400 hover:text-gray-300">
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
-            </span>
-          </Tooltip>
+          />
         </label>
         <SingleSelectDropdown
           options={INTERLEAVE_UNIT_PRESETS.map((p) => ({ value: p.value, label: p.label }))}
@@ -148,25 +137,14 @@ export function InterleavedOptions({ options, onOptionsChange, roms }: Interleav
           <ToggleSwitch checked={options.swapByteOrder ?? false} onChange={handleSwapByteOrderChange} />
           <span className="flex items-center gap-1">
             Swap byte order
-            <Tooltip
+            <HelpHint
+              label="About Swap byte order"
               content={
                 options.unit === "word"
                   ? "Swap bytes within each 16-bit word (big-endian to little-endian or vice versa)"
                   : "Swap bytes within each 32-bit dword (reverse byte order)"
               }
-              position="top"
-            >
-              <span className="cursor-help text-gray-400 hover:text-gray-300">
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-              </span>
-            </Tooltip>
+            />
           </span>
         </label>
       )}
@@ -177,18 +155,7 @@ export function InterleavedOptions({ options, onOptionsChange, roms }: Interleav
           <ToggleSwitch checked={options.padShorter} onChange={handlePadShorterChange} />
           <span className="flex items-center gap-1">
             Pad shorter ROMs
-            <Tooltip content="Fill shorter ROMs with filler byte to match the longest ROM" position="top">
-              <span className="cursor-help text-gray-400 hover:text-gray-300">
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-              </span>
-            </Tooltip>
+            <HelpHint label="About Pad shorter ROMs" content="Fill shorter ROMs with filler byte to match the longest ROM" />
           </span>
         </label>
       )}
