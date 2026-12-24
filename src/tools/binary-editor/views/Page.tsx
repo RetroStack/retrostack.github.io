@@ -51,6 +51,7 @@ import { LibraryStandardModals } from "@/core/library/components/LibraryStandard
 import { StorageFallbackNotice } from "@/core/library/components/StorageFallbackNotice";
 import type { BinaryDocumentMetadata } from "@/tools/binary-editor/lib/types";
 import { useLibraryAgentTools } from "@/tools/binary-editor/views/useLibraryAgentTools";
+import { couldNot, DETAILS_SAVED } from "@/tools/binary-editor/lib/messages";
 
 /**
  * Main library page for the Binary ROM Editor
@@ -106,7 +107,7 @@ export function Page() {
     onDuplicated: (newId) => router.push(editHref(newId)),
     // Character sets listed as ROMs cannot be selected, so "all" does not count them.
     isSelectable: (doc) => !isCharacterRomDocument(doc),
-    messages: { metadataSaved: "Document updated", metadataFailed: "Failed to update document" },
+    messages: { metadataSaved: DETAILS_SAVED, metadataFailed: couldNot("update the document") },
   });
 
   // File input ref for file selection
@@ -158,7 +159,7 @@ export function Page() {
             handoffTooLargeMessage("file"),
           );
         } else {
-          toast.error(undecodedFileMessage(error) ?? "Failed to read file. Please try again.");
+          toast.error(undecodedFileMessage(error) ?? couldNot("read the file", error));
         }
       } finally {
         setIsLoading(false);

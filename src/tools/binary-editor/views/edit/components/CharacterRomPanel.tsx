@@ -24,6 +24,7 @@ import { useToast } from "@/core/components/toast/useToast";
 import { ExternalLinkIcon } from "@/core/components/icons/NavigationIcons";
 import { SpinnerIcon } from "@/core/components/icons/StatusIcons";
 import { SearchIcon } from "@/core/components/icons/ViewIcons";
+import { couldNot } from "@/tools/binary-editor/lib/messages";
 
 /**
  * Props for CharacterRomPanel
@@ -85,7 +86,7 @@ export function CharacterRomPanel({ data, fileName, onSelectRegion, highlightedR
           setError("No character ROM regions detected");
         }
       } catch (err) {
-        setError("Failed to analyze data");
+        setError(couldNot("analyze the data", err));
         console.error("Character ROM detection error:", err);
       } finally {
         setIsAnalyzing(false);

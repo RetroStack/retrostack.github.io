@@ -20,6 +20,7 @@ import { errorMessage } from "@/core/lib/errors";
 import { formatFileSize } from "@/core/lib/utils/formatting";
 import { useMetadataFormState } from "@/core/hooks/useMetadataFormState";
 import { BINARY_EDITOR_PATH, editHref } from "@/tools/binary-editor/lib/library/documentActions";
+import { couldNot } from "@/tools/binary-editor/lib/messages";
 
 type SourceMode = "empty" | "copy";
 type WizardStep = 1 | 2 | 3;
@@ -179,7 +180,7 @@ export function Page() {
       await library.save(newDoc);
       router.push(editHref(newDoc.id));
     } catch (e) {
-      setSaveError(errorMessage(e, "Failed to save document"));
+      setSaveError(errorMessage(e, couldNot("save the document")));
     } finally {
       setSaving(false);
     }

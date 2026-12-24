@@ -978,3 +978,49 @@ describe("leaving the editor when the save on leaving fails", () => {
     quiet.mockRestore();
   }, PAGE_RENDER_TIMEOUT_MS);
 });
+
+/*
+ * A save, a delete or a duplicate that failed said "Failed to save document"
+ * and its like, whatever the store had answered. The reason was in the
+ * console only.
+ */
+describe("a write that fails says why", () => {
+  async function openWithAnEdit() {
+    seedPendingFile(ramp(64), "fixture.bin");
+    render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+    fireEvent.click(hexCell(0) as HTMLElement);
+    await screen.findByText("Selected:");
+    await act(async () => {
+      fireEvent.keyDown(window, { code: "KeyV", ctrlKey: true });
+    });
+    await waitFor(() => expect(hexCell(0)?.textContent).toBe("FF"));
+  }
+
+  it("on Save", async () => {
+    const quiet = jest.spyOn(console, "error").mockImplementation(() => {});
+    await openWithAnEdit();
+    mockDocumentStorage.saveDocument.mockRejectedValueOnce(new Error("The storage is full."));
+
+    await act(async () => {
+      fireEvent.keyDown(window, { code: "KeyS", ctrlKey: true });
+    });
+
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("Could not save the document: The storage is full.", "error"));
+    quiet.mockRestore();
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("on Delete", async () => {
+    const quiet = jest.spyOn(console, "error").mockImplementation(() => {});
+    await openWithAnEdit();
+    mockDeleteDocument.mockRejectedValueOnce(new Error("The document is locked."));
+
+    fireEvent.click(screen.getByRole("button", { name: /more actions/i }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: /^delete/i }));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: /^delete$/i }));
+
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("Could not delete the document: The document is locked.", "error"));
+    expect(mockPush).not.toHaveBeenCalled();
+    quiet.mockRestore();
+  }, PAGE_RENDER_TIMEOUT_MS);
+});

@@ -43,6 +43,7 @@ import type { DocumentOrigin, SerializedBinaryDocument } from "@/tools/binary-ed
 import { orNull, resolveByIdOrName } from "@/core/agent/lib/lookup";
 import { filtersTouched, listPage, pinnedFiltersFrom, setLibraryView, describeEntityDetails } from "@/core/agent/lib/library";
 import { useLatest } from "@/core/hooks/useLatest";
+import { DETAILS_SAVED } from "@/tools/binary-editor/lib/messages";
 
 export interface BinaryLibraryAgentState {
   library: UseBinaryLibraryResult;
@@ -213,7 +214,7 @@ export function useLibraryAgentTools(state: BinaryLibraryAgentState): void {
           ? { ...metadata, name: details.name!.trim(), updatedAt: Date.now() }
           : mergeDetails(metadata, details, pinned);
         await library.updateMetadata(metadata.id, updated);
-        toast.success(renameOnly ? "Document renamed" : "Document updated");
+        toast.success(renameOnly ? "Document renamed" : DETAILS_SAVED);
         return describe({ ...doc, metadata: updated });
       },
       binrom_duplicate_document: async ({ id, name, open }) => {

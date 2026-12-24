@@ -37,9 +37,8 @@ import { TrayDownloadIcon } from "@/core/components/icons/FileIcons";
 import { FileIcon } from "@/core/components/icons/FileIcons";
 import { ErrorIcon, SpinnerIcon } from "@/core/components/icons/StatusIcons";
 import { useSharedAgentTools } from "@/tools/binary-editor/views/shared/useSharedAgentTools";
-import { errorMessage } from "@/core/lib/errors";
 import { useShareFragment } from "@/core/hooks/useShareFragment";
-import { BINARY_EDITOR_PATH, editHref } from "@/tools/binary-editor/lib/library/documentActions";
+import { BINARY_EDITOR_PATH, editHref, saveFailureMessage } from "@/tools/binary-editor/lib/library/documentActions";
 
 /**
  * Hex dump component for displaying binary data
@@ -110,7 +109,7 @@ export function Page() {
       // Open the saved document directly - the library route ignores ?id=.
       router.push(editHref(doc.id));
     } catch (e) {
-      showToast(errorMessage(e, "Failed to save"), "error");
+      showToast(saveFailureMessage(e), "error");
     } finally {
       setIsSaving(false);
     }

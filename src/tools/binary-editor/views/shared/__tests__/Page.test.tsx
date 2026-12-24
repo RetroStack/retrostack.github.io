@@ -159,7 +159,8 @@ describe("with a decodable link", () => {
 
     await user.click(screen.getByRole("button", { name: /Save to Library/ }));
 
-    await waitFor(() => expect(toasts).toContainEqual({ kind: "error", message: "database is closed" }));
+    // What failed, and why. It showed the reason alone, as if that were a sentence.
+    await waitFor(() => expect(toasts).toContainEqual({ kind: "error", message: "Could not add it to the library: database is closed" }));
     expect(push).not.toHaveBeenCalled();
   });
 

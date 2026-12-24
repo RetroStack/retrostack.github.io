@@ -37,6 +37,7 @@ import { orNull, resolveByIdOrName, watchForNewEntry } from "@/core/agent/lib/lo
 import { describeHistory, moveHistory } from "@/core/agent/lib/history";
 import { describeEntityDetails } from "@/core/agent/lib/library";
 import { useLatest } from "@/core/hooks/useLatest";
+import { BUILT_IN_NOT_DELETED } from "@/tools/binary-editor/lib/messages";
 
 export interface EditAgentState {
   editor: UseBinaryEditorResult;
@@ -390,7 +391,7 @@ export function useEditAgentTools(state: EditAgentState): void {
       binrom_delete_documents: {
         run: async ({ ids }) => {
           const [document] = [...new Set(ids.map(openDocument))];
-          if (document!.metadata.isBuiltIn) throw new AgentToolError("conflict", "Cannot delete built-in documents");
+          if (document!.metadata.isBuiltIn) throw new AgentToolError("conflict", BUILT_IN_NOT_DELETED);
           if (!(await latest.current.actions.remove())) return failed("delete the document");
           return navigateAfterCall(latest.current.push, `${BINARY_EDITOR_PATH}/`, { deleted: [document!.id] });
         },

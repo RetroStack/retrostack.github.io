@@ -56,6 +56,7 @@ import { useEditAgentTools } from "@/tools/binary-editor/views/edit/useEditAgent
 import { SpinnerIcon } from "@/core/components/icons/StatusIcons";
 import { fileTooLargeMessage, formatCount } from "@/core/lib/utils/formatting";
 import { BINARY_EDITOR_PATH, editHref } from "@/tools/binary-editor/lib/library/documentActions";
+import { BUILT_IN_NOT_DELETED, couldNot, DETAILS_SAVED } from "@/tools/binary-editor/lib/messages";
 
 /**
  * Small-screen behaviour.
@@ -396,7 +397,7 @@ export function Page() {
         return true;
       } catch (error) {
         console.error("Failed to open file:", error);
-        showToast(undecodedFileMessage(error) ?? "Failed to open file", "error");
+        showToast(undecodedFileMessage(error) ?? couldNot("open the file", error), "error");
         return false;
       }
     },
@@ -436,7 +437,7 @@ export function Page() {
     } catch (error) {
       console.error("Failed to save:", error);
       // A character ROM that cannot go into its set says why, and what to do instead.
-      showToast(error instanceof CharacterRomSyncError ? error.message : "Failed to save document", "error");
+      showToast(error instanceof CharacterRomSyncError ? error.message : couldNot("save the document", error), "error");
       return false;
     } finally {
       setIsSaving(false);
@@ -495,7 +496,7 @@ export function Page() {
       if (newId) router.push(editHref(newId));
     } catch (error) {
       console.error("Failed to duplicate:", error);
-      showToast("Failed to duplicate document", "error");
+      showToast(couldNot("duplicate the document", error), "error");
     }
   }, [duplicateOpenDocument, router, showToast]);
 
@@ -504,7 +505,7 @@ export function Page() {
     if (!editor.document) return false;
     // Don't allow deleting built-in documents
     if (editor.document.metadata.isBuiltIn) {
-      showToast("Cannot delete built-in documents", "error");
+      showToast(BUILT_IN_NOT_DELETED, "error");
       return false;
     }
     // A character set seen as a ROM has no record of its own here. Deleting
@@ -524,7 +525,7 @@ export function Page() {
       if (await deleteOpenDocument()) router.push(BINARY_EDITOR_PATH);
     } catch (error) {
       console.error("Failed to delete:", error);
-      showToast("Failed to delete document", "error");
+      showToast(couldNot("delete the document", error), "error");
     } finally {
       modals.close("deleteConfirm");
     }
@@ -637,7 +638,7 @@ export function Page() {
       await editor.save({ name: metadata.name, metadata }, { quiet: true });
       editor.updateMetadata(metadata);
       modals.close("metadata");
-      showToast("Metadata saved", "success");
+      showToast(DETAILS_SAVED, "success");
     },
     [editor, showToast],
   );

@@ -470,7 +470,7 @@ describe("opening a file from disk", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("falls back to a generic message for a failure that is not the quota", async () => {
+  it("says why, for a failure that is not the quota", async () => {
     setPendingFile.mockImplementation(() => {
       throw new Error("nope");
     });
@@ -479,6 +479,7 @@ describe("opening a file from disk", () => {
 
     await userEvent.setup().upload(input, new File([Buffer.from(ramp(16))], "rom.bin"));
 
-    await waitFor(() => expect(toasts[0]?.message).toBe("Failed to read file. Please try again."));
+    // It said "Failed to read file. Please try again." whatever had happened.
+    await waitFor(() => expect(toasts[0]?.message).toBe("Could not read the file: nope"));
   });
 });

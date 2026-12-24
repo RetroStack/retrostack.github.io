@@ -485,7 +485,8 @@ runAgentContracts({
         arrange: writing,
         assert: async (outcome, { call }) => {
           expect(outcome).toMatchObject({ ok: true, result: { id: "doc-1", name: "Boot", manufacturer: "Acme", system: "C64", tags: ["kernal"], pinned: false } });
-          expect(toasts).toContain("Metadata saved");
+          // The words the library's Edit Metadata uses: this page said "Metadata saved" for the same thing.
+          expect(toasts).toContain("Document updated");
           // One thing was done, and one thing is said.
           expect(toasts).not.toContain("Saved Boot");
 

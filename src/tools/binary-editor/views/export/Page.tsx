@@ -48,6 +48,7 @@ import { useExportAgentTools } from "@/tools/binary-editor/views/export/useExpor
 import { TextInput } from "@/core/components/TextInput";
 import { copyText } from "@/core/lib/clipboard";
 import { BINARY_EDITOR_PATH, editHref } from "@/tools/binary-editor/lib/library/documentActions";
+import { couldNot } from "@/tools/binary-editor/lib/messages";
 
 // Format icons and colors for visual consistency with ImportHubView
 interface FormatDisplay {
@@ -259,7 +260,7 @@ export function Page() {
       showToast(`Exported ${result.fileName}`, "success");
     } catch (e) {
       console.error("Export failed:", e);
-      showToast("Export failed", "error");
+      showToast(couldNot("export", e), "error");
     } finally {
       setExporting(false);
     }
@@ -284,7 +285,7 @@ export function Page() {
       }
     } catch (e) {
       console.error("Copy failed:", e);
-      showToast("Failed to copy to clipboard", "error");
+      showToast(couldNot("copy to the clipboard", e), "error");
     }
   }, [document, settings, showToast]);
 

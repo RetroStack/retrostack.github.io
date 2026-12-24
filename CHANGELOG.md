@@ -3388,6 +3388,15 @@ Landed early, as the part needed before Phase 2:
 - Fixed: File Info showed four rows of "-" when the checksums could
   not be calculated, as it does before it has calculated them. It says
   that they could not be, and why.
+- The binary editor's failure toasts say what failed and why. A save,
+  delete, duplicate, export or read that failed said "Failed to save
+  document", "Export failed" and the like whatever the store had
+  answered; they read "Could not save the document: <reason>", with a
+  full or closed store named as what it is. Saving a document's
+  details says "Document updated" in the editor as it does in the
+  library, where the editor said "Metadata saved".
+  `lib/messages.ts` holds the words the pages and the agent's tools
+  share.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the
