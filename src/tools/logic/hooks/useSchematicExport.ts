@@ -14,6 +14,7 @@ import type { ExportOptions } from "@/tools/logic/lib/types";
 import { exportViewBox, type Bounds } from "@/tools/logic/lib/content-bounds";
 import { prepareSvgForExport } from "@/tools/logic/lib/svg-export";
 import { triggerDownload } from "@/core/lib/download";
+import { canvasToBlob, rasteriseSvg } from "@/core/lib/canvas";
 
 export interface UseSchematicExportOptions {
   /** The live canvas SVG, or null when there is none on screen. */
@@ -34,31 +35,6 @@ export interface UseSchematicExportReturn {
 const SVG_NAMESPACE_HEADER =
   '<?xml version="1.0" encoding="UTF-8"?>\n' +
   '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n';
-
-/** Rasterise an SVG document onto a canvas at `scale` device pixels per unit. */
-async function rasterise(svg: SVGSVGElement, width: number, height: number, scale: number): Promise<HTMLCanvasElement> {
-  const svgBlob = new Blob([new XMLSerializer().serializeToString(svg)], { type: "image/svg+xml;charset=utf-8" });
-  const url = URL.createObjectURL(svgBlob);
-  try {
-    const img = new Image();
-    await new Promise<void>((resolve, reject) => {
-      img.onload = () => resolve();
-      img.onerror = () => reject(new Error("Failed to load SVG image"));
-      img.src = url;
-    });
-
-    const canvas = document.createElement("canvas");
-    canvas.width = width * scale;
-    canvas.height = height * scale;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("Could not get canvas context");
-    ctx.scale(scale, scale);
-    ctx.drawImage(img, 0, 0);
-    return canvas;
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
 
 /**
  * Hook for exporting schematic to various formats
@@ -85,10 +61,8 @@ export function useSchematicExport({ getSvg, getContentBounds }: UseSchematicExp
       switch (options.format) {
         case "png": {
           const { svg, width, height } = prepare(options.padding ?? 20);
-          const canvas = await rasterise(svg, width, height, options.scale ?? 2);
-          const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-          if (!blob) throw new Error("Could not create PNG blob");
-          return { blob, name: "schematic.png" };
+          const canvas = await rasteriseSvg(svg, width, height, options.scale ?? 2);
+          return { blob: await canvasToBlob(canvas, "image/png", "Could not create PNG blob"), name: "schematic.png" };
         }
         case "svg": {
           const { svg } = prepare(options.padding ?? 20);
@@ -101,7 +75,7 @@ export function useSchematicExport({ getSvg, getContentBounds }: UseSchematicExp
           const { svg, width, height } = prepare(options.padding ?? 20);
 
           const { jsPDF } = await import("jspdf");
-          const canvas = await rasterise(svg, width, height, 2);
+          const canvas = await rasteriseSvg(svg, width, height, 2);
 
           const widthMm = width / pixelsPerMm;
           const heightMm = height / pixelsPerMm;

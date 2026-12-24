@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ShareModal } from "../ShareModal";
 import { createMockCharacters, createMockConfig } from "@/tools/character-editor/lib/__tests__/testUtils";
 import type { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
@@ -7,6 +7,13 @@ import { MAX_URL_LENGTH } from "@/core/lib/storage/sharingUtils";
 jest.mock("@/core/hooks/useFocusTrap", () => ({
   useFocusTrap: () => ({ current: null }),
 }));
+
+const mockToastError = jest.fn();
+jest.mock("@/core/components/toast/useToast", () => ({
+  useToast: () => ({ showToast: jest.fn(), success: jest.fn(), error: mockToastError, info: jest.fn(), warning: jest.fn() }),
+}));
+const mockDownload = jest.fn();
+jest.mock("@/core/lib/download", () => ({ triggerDownload: (...args: unknown[]) => mockDownload(...args) }));
 
 /** Deterministic noise: incompressible, so the URL length tracks the data size. */
 function noiseCharacters(count: number, width: number, height: number): Character[] {
@@ -84,5 +91,85 @@ describe("ShareModal: copying the link", () => {
     const button = await screen.findByRole("button", { name: "Copy Failed" });
     expect(button).toHaveAttribute("title", "The browser refused access to the clipboard.");
     expect(screen.queryByRole("button", { name: "Copied!" })).toBeNull();
+  });
+});
+
+/*
+ * Download QR draws the code's SVG through an image onto a canvas. It
+ * listened only for the image loading: when it did not, the object URL made
+ * for it was never let go, and the button did nothing and said nothing.
+ */
+describe("ShareModal: downloading the QR code", () => {
+  const RealImage = globalThis.Image;
+  const createObjectURL = jest.fn(() => "blob:qr");
+  const revokeObjectURL = jest.fn();
+
+  function images(outcome: "load" | "error") {
+    class FakeImage {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(_value: string) {
+        queueMicrotask(() => (outcome === "load" ? this.onload?.() : this.onerror?.()));
+      }
+    }
+    Object.defineProperty(globalThis, "Image", { configurable: true, writable: true, value: FakeImage });
+  }
+
+  beforeEach(() => {
+    mockToastError.mockClear();
+    mockDownload.mockClear();
+    createObjectURL.mockClear();
+    revokeObjectURL.mockClear();
+    Object.defineProperty(URL, "createObjectURL", { configurable: true, writable: true, value: createObjectURL });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, writable: true, value: revokeObjectURL });
+    HTMLCanvasElement.prototype.getContext = (() => ({ fillRect() {}, scale() {}, drawImage() {} })) as never;
+    HTMLCanvasElement.prototype.toBlob = function (done: BlobCallback) {
+      done(new Blob(["png"], { type: "image/png" }));
+    };
+  });
+  afterEach(() => {
+    Object.defineProperty(globalThis, "Image", { configurable: true, writable: true, value: RealImage });
+  });
+
+  const config = createMockConfig({ width: 8, height: 8 });
+
+  it("says so, and lets go of the URL it made, when the image does not load", async () => {
+    images("error");
+    renderModal(createMockCharacters(4, 8, 8), config);
+
+    fireEvent.click(screen.getByRole("button", { name: "Download QR" }));
+
+    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith("Could not create the QR code image."));
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:qr");
+    expect(mockDownload).not.toHaveBeenCalled();
+  });
+
+  it("says so when the browser gives no file for the canvas", async () => {
+    images("load");
+    HTMLCanvasElement.prototype.toBlob = function (done: BlobCallback) {
+      done(null);
+    };
+    renderModal(createMockCharacters(4, 8, 8), config);
+
+    fireEvent.click(screen.getByRole("button", { name: "Download QR" }));
+
+    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith("Could not create the QR code image."));
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:qr");
+    expect(mockDownload).not.toHaveBeenCalled();
+  });
+
+  it("downloads a PNG named after the set, and says nothing, when all goes well", async () => {
+    images("load");
+    renderModal(createMockCharacters(4, 8, 8), config);
+
+    fireEvent.click(screen.getByRole("button", { name: "Download QR" }));
+
+    await waitFor(() => expect(mockDownload).toHaveBeenCalledTimes(1));
+    const [blob, filename] = mockDownload.mock.calls[0] as [Blob, string];
+    expect(blob.type).toBe("image/png");
+    expect(filename).toBe("set-qr.png");
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:qr");
+    expect(mockToastError).not.toHaveBeenCalled();
   });
 });

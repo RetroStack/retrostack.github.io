@@ -6,6 +6,7 @@
 
 import { Character } from "@/tools/character-editor/lib/types";
 import { readGridMetadata, type PngGridMetadata } from "@/tools/character-editor/lib/exports/pngMetadata";
+import { loadImage } from "@/core/lib/canvas";
 
 /**
  * Reading order for character extraction
@@ -201,52 +202,33 @@ export const MAX_IMAGE_PIXELS = 16_777_216;
 export async function loadImageData(file: File): Promise<ImageData> {
   // Said by the sheet itself, in the chunk this tool's export writes.
   const withoutPaper = (await exportedGrid(file))?.transparent === true;
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
+  const url = URL.createObjectURL(file);
+  // The URL is let go of once the image has loaded or failed to.
+  const img = await loadImage(url).finally(() => URL.revokeObjectURL(url));
 
-    img.onload = () => {
-      URL.revokeObjectURL(url);
+  if (img.width * img.height > MAX_IMAGE_PIXELS) {
+    const count = (value: number) => value.toLocaleString("en-US");
+    throw new Error(`The image is ${count(img.width)}x${count(img.height)} pixels. The largest that can be imported is ${count(MAX_IMAGE_PIXELS)} pixels in all.`);
+  }
 
-      if (img.width * img.height > MAX_IMAGE_PIXELS) {
-        const count = (value: number) => value.toLocaleString("en-US");
-        reject(new Error(`The image is ${count(img.width)}x${count(img.height)} pixels. The largest that can be imported is ${count(MAX_IMAGE_PIXELS)} pixels in all.`));
-        return;
-      }
+  // Create canvas and draw image
+  const canvas = document.createElement("canvas");
+  canvas.width = img.width;
+  canvas.height = img.height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Failed to create canvas context");
 
-      // Create canvas and draw image
-      const canvas = document.createElement("canvas");
-      canvas.width = img.width;
-      canvas.height = img.height;
-      const ctx = canvas.getContext("2d");
+  if (withoutPaper) {
+    ctx.drawImage(img, 0, 0);
+    return inkFromAlpha(ctx.getImageData(0, 0, canvas.width, canvas.height));
+  }
 
-      if (!ctx) {
-        reject(new Error("Failed to create canvas context"));
-        return;
-      }
+  // Draw with white background (for transparent images)
+  ctx.fillStyle = "white";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0);
 
-      if (withoutPaper) {
-        ctx.drawImage(img, 0, 0);
-        resolve(inkFromAlpha(ctx.getImageData(0, 0, canvas.width, canvas.height)));
-        return;
-      }
-
-      // Draw with white background (for transparent images)
-      ctx.fillStyle = "white";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0);
-
-      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      resolve(imageData);
-    };
-
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error("Failed to load image"));
-    };
-
-    img.src = url;
-  });
+  return ctx.getImageData(0, 0, canvas.width, canvas.height);
 }
 
 /**

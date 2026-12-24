@@ -9,6 +9,7 @@
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { embedGridMetadata } from "@/tools/character-editor/lib/exports/pngMetadata";
 import type { PngOptions } from "./types";
+import { canvasToBlob } from "@/core/lib/canvas";
 
 /**
  * Generate PNG image as data URL
@@ -166,15 +167,7 @@ export async function sheetWithGridMetadata(
   cells: { charWidth: number; charHeight: number; gridThickness: number; characterCount: number },
 ): Promise<Blob> {
   const { columns, scale, foregroundColor, backgroundColor, transparent } = options;
-  const blob = await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob(
-      (result) => {
-        if (result) resolve(result);
-        else reject(new Error("Failed to create PNG blob"));
-      },
-      "image/png"
-    );
-  });
+  const blob = await canvasToBlob(canvas);
 
   const withMetadata = embedGridMetadata(new Uint8Array(await blob.arrayBuffer()), {
     charWidth: cells.charWidth,

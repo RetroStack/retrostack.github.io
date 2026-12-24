@@ -2710,3 +2710,10 @@ Landed early, as the part needed before Phase 2:
   or the add button when it is done. `useOutsideClick` takes an
   `ignore` selector for the button that toggles a popover from
   elsewhere on the page.
+- Character editor: Download QR says when it could not make the
+  image, and lets go of the object URL it made; a failed load left
+  the URL behind and the button did nothing. Loading an image,
+  drawing an SVG onto a canvas and taking a canvas as a file are in
+  `core/lib/canvas`, used by the QR download, the image importer,
+  the PNG and reference-sheet exporters and the logic PNG and PDF
+  exports.

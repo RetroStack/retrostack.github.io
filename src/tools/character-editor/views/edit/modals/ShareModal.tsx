@@ -8,9 +8,14 @@ import { triggerDownload } from "@/core/lib/download";
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { getUrlLengthStatus, shareLink } from "@/tools/character-editor/lib/storage/sharing";
 import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/core/components/Modal";
+import { canvasToBlob, rasteriseSvg } from "@/core/lib/canvas";
+import { useToast } from "@/core/components/toast/useToast";
 
 /** Maximum URL length for reliable QR code scanning */
 const MAX_QR_URL_LENGTH = 4000;
+
+/** The QR code's size on the page, in CSS pixels */
+const QR_SIZE = 240;
 
 export interface ShareModalProps {
   isOpen: boolean;
@@ -28,6 +33,7 @@ export function ShareModal({ isOpen, onClose, name, description, characters, con
   // "Copied!" is said of a copy that was made. The older way of copying was
   // tried and then shown as a success whatever it had answered.
   const copyFeedback = useCopyFeedback();
+  const toast = useToast();
   const qrRef = useRef<SVGSVGElement>(null);
 
   // The modal is mounted only while open, so the URL is derived once from the
@@ -42,42 +48,16 @@ export function ShareModal({ isOpen, onClose, name, description, characters, con
     if (shareUrl) void copyLink(shareUrl);
   }, [shareUrl, copyLink]);
 
-  // Handle download QR code as PNG
-  const handleDownloadQR = useCallback(() => {
+  // Handle download QR code as PNG: at twice its size, over a dark background for contrast
+  const handleDownloadQR = useCallback(async () => {
     if (!qrRef.current || !shareUrl) return;
-
-    const svg = qrRef.current;
-    const svgData = new XMLSerializer().serializeToString(svg);
-    const svgBlob = new Blob([svgData], { type: "image/svg+xml;charset=utf-8" });
-    const svgUrl = URL.createObjectURL(svgBlob);
-
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      const scale = 2; // 2x for higher resolution
-      canvas.width = 240 * scale;
-      canvas.height = 240 * scale;
-
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-
-      // Fill with dark background for contrast
-      ctx.fillStyle = "#0a0a1a";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // Draw QR code
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-      // Convert to PNG and download
-      canvas.toBlob((blob) => {
-        if (!blob) return;
-        triggerDownload(blob, `${name.replace(/[^a-z0-9]/gi, "-").toLowerCase()}-qr.png`);
-      }, "image/png");
-
-      URL.revokeObjectURL(svgUrl);
-    };
-    img.src = svgUrl;
-  }, [shareUrl, name]);
+    try {
+      const canvas = await rasteriseSvg(qrRef.current, QR_SIZE, QR_SIZE, 2, "#0a0a1a");
+      triggerDownload(await canvasToBlob(canvas), `${name.replace(/[^a-z0-9]/gi, "-").toLowerCase()}-qr.png`);
+    } catch {
+      toast.error("Could not create the QR code image.");
+    }
+  }, [shareUrl, name, toast]);
 
   const urlStatus = shareUrl ? getUrlLengthStatus(shareUrl) : "error";
   const canShowQR = shareUrl && shareUrl.length <= MAX_QR_URL_LENGTH;
@@ -194,7 +174,7 @@ export function ShareModal({ isOpen, onClose, name, description, characters, con
           <div className="mb-4 p-4 bg-retro-dark/30 rounded border border-retro-grid/20">
             <div className="flex flex-col items-center text-center">
               <div className="bg-white p-3 rounded-lg shadow-lg">
-                <QRCodeSVG ref={qrRef} value={shareUrl} size={240} bgColor="#ffffff" fgColor="#0a0a1a" level="M" />
+                <QRCodeSVG ref={qrRef} value={shareUrl} size={QR_SIZE} bgColor="#ffffff" fgColor="#0a0a1a" level="M" />
               </div>
               <p className="text-xs text-gray-400 mt-3 mb-2">Scan with your phone to open the character set</p>
               <Button

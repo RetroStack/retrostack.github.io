@@ -9,6 +9,7 @@
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { jsPDF } from "jspdf";
 import type { ReferenceSheetOptions } from "./types";
+import { canvasToBlob } from "@/core/lib/canvas";
 
 /**
  * Get printable ASCII character or control code name
@@ -497,19 +498,7 @@ export async function exportToReferenceSheet(
 ): Promise<Blob> {
   const canvas = generateReferenceSheetCanvas(characters, config, options);
 
-  // Convert to blob
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => {
-        if (blob) {
-          resolve(blob);
-        } else {
-          reject(new Error("Failed to create PNG blob"));
-        }
-      },
-      "image/png"
-    );
-  });
+  return canvasToBlob(canvas);
 }
 
 /**
