@@ -3,12 +3,7 @@
  * run against the real pages. Only storage is replaced, with a store that
  * keeps what it is given, so a call's effect can be read back.
  */
-const push = jest.fn();
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push, replace: jest.fn(), back: jest.fn() }),
-  useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/tools/binary-rom-editor",
-}));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/binary-rom-editor"));
 
 const toasts: string[] = [];
 jest.mock("@/core/components/toast/useToast", () => ({
@@ -44,10 +39,7 @@ jest.mock("@/tools/binary-editor/lib/storage/storage", () => ({
   },
 }));
 
-const downloads: { blob: Blob; filename: string }[] = [];
-jest.mock("@/core/lib/download", () => ({
-  triggerDownload: (blob: Blob, filename: string) => downloads.push({ blob, filename }),
-}));
+jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
 
 import { screen, waitFor } from "@testing-library/react";
 import { mountAgentSurface, runAgentContracts } from "@/core/agent/testing/runAgentContracts";
@@ -60,6 +52,8 @@ import type { BinaryDocument, SerializedBinaryDocument } from "@/tools/binary-ed
 import { Page as AddPage } from "@/tools/binary-editor/views/add/Page";
 import { Page as ImportPage } from "@/tools/binary-editor/views/import/Page";
 import { Page as SharedPage } from "@/tools/binary-editor/views/shared/Page";
+import { downloads, navigation } from "@/core/lib/__tests__/moduleMocks";
+const { push } = navigation;
 
 jest.setTimeout(30_000);
 
@@ -247,7 +241,7 @@ runAgentContracts({
         input: { download: true },
         assert: (outcome) => {
           expect(outcome).toMatchObject({ ok: true, result: { downloaded: true } });
-          expect(downloads.map((download) => download.filename)).toEqual(["Shared boot.bin"]);
+          expect(downloads.map((download) => download.name)).toEqual(["Shared boot.bin"]);
           expect(toasts).toEqual(["File downloaded"]);
         },
       },

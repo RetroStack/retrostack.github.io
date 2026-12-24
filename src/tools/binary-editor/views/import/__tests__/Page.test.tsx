@@ -11,12 +11,7 @@
  * a rejected file before the handler ever runs - which is exactly the case the
  * format-specific `accept` tests need to reach.
  */
-const push = jest.fn();
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push, replace: jest.fn(), back: jest.fn() }),
-  useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/tools/binary-rom-editor/import",
-}));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/binary-rom-editor/import"));
 
 const toasts: { kind: string; message: string }[] = [];
 jest.mock("@/core/components/toast/useToast", () => ({
@@ -44,6 +39,8 @@ import { binaryEditorConfig } from "@/tools/binary-editor/lib/toolConfig";
 import { ramp } from "@/tools/binary-editor/lib/__tests__/testUtils";
 import type { BinaryDocument } from "@/tools/binary-editor/lib/types";
 import { Page } from "../Page";
+import { navigation } from "@/core/lib/__tests__/moduleMocks";
+const { push } = navigation;
 
 jest.setTimeout(30_000);
 

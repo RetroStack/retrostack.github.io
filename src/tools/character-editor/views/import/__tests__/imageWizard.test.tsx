@@ -11,11 +11,7 @@
  * `lib/import/__tests__/imageImport.test.ts`, and the whole wizard in real
  * Chromium in `e2e/import-export.spec.ts`.
  */
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
-  useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/tools/character-rom-editor/import/image",
-}));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/character-rom-editor/import/image"));
 jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
   useCharacterLibrary: () => ({ save: jest.fn(), characterSets: [], loading: false, error: null }),
 }));

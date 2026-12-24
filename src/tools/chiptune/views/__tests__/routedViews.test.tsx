@@ -17,26 +17,12 @@ import type { Song } from "@/tools/chiptune/lib/types";
 import { makeSong } from "@/tools/chiptune/lib/model/__tests__/fixtures";
 import { audibleSong, twoChipSong } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
 import { createStorageDouble, toStored } from "./storageDouble";
+import { navigation, toasts } from "@/core/lib/__tests__/moduleMocks";
+const { push } = navigation;
 
-const toasts: { kind: string; message: string }[] = [];
-jest.mock("@/core/components/toast/useToast", () => ({
-  useToast: () => ({
-    success: (message: string) => toasts.push({ kind: "success", message }),
-    error: (message: string) => toasts.push({ kind: "error", message }),
-    warning: (message: string) => toasts.push({ kind: "warning", message }),
-    info: (message: string) => toasts.push({ kind: "info", message }),
-    showToast: (message: string, kind = "info") => toasts.push({ kind, message }),
-  }),
-}));
+jest.mock("@/core/components/toast/useToast", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").toastModule());
 
-const push = jest.fn();
-const searchParams = { current: new URLSearchParams() };
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push, replace: jest.fn(), prefetch: jest.fn() }),
-  useSearchParams: () => searchParams.current,
-  // The header's "Report a bug" link names the page it is on.
-  usePathname: () => "/tools/chiptune-studio/",
-}));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/chiptune-studio/"));
 
 const storageRef = { current: createStorageDouble() };
 jest.mock("@/tools/chiptune/lib/storage/storage", () => ({
@@ -57,14 +43,14 @@ jest.mock("@/tools/chiptune/worker/renderWorkerFactory", () => ({
 beforeEach(() => {
   push.mockClear();
   toasts.length = 0;
-  searchParams.current = new URLSearchParams();
+  navigation.searchParams = new URLSearchParams();
   storageRef.current = createStorageDouble();
 });
 
 describe("the export view", () => {
   async function open(song = audibleSong()) {
     storageRef.current = createStorageDouble([toStored(song)]);
-    searchParams.current = new URLSearchParams(`id=${song.metadata.id}`);
+    navigation.searchParams = new URLSearchParams(`id=${song.metadata.id}`);
     render(<ExportPage />);
     return screen.findByText(song.metadata.name);
   }
@@ -76,7 +62,7 @@ describe("the export view", () => {
   });
 
   it("says so when the song is no longer in the library", async () => {
-    searchParams.current = new URLSearchParams("id=gone");
+    navigation.searchParams = new URLSearchParams("id=gone");
     render(<ExportPage />);
 
     expect(await screen.findByText(/no longer in your library/)).toBeInTheDocument();
@@ -92,7 +78,7 @@ describe("the export view", () => {
 
     it("lists each of them, and says nothing about a missing one", async () => {
       storageRef.current = createStorageDouble([toStored(song("a", "Alpha")), toStored(song("b", "Beta"))]);
-      searchParams.current = new URLSearchParams("id=a,b");
+      navigation.searchParams = new URLSearchParams("id=a,b");
       render(<ExportPage />);
 
       expect(await screen.findByText("Alpha")).toBeInTheDocument();
@@ -103,7 +89,7 @@ describe("the export view", () => {
 
     it("exports the ones that are there, and says how many are not", async () => {
       storageRef.current = createStorageDouble([toStored(song("a", "Alpha")), toStored(song("b", "Beta"))]);
-      searchParams.current = new URLSearchParams("id=a,gone,b");
+      navigation.searchParams = new URLSearchParams("id=a,gone,b");
       render(<ExportPage />);
 
       expect(await screen.findByText("Alpha")).toBeInTheDocument();
@@ -112,7 +98,7 @@ describe("the export view", () => {
     });
 
     it("says so when none of them is there", async () => {
-      searchParams.current = new URLSearchParams("id=gone,lost");
+      navigation.searchParams = new URLSearchParams("id=gone,lost");
       render(<ExportPage />);
 
       expect(await screen.findByText("Those songs are no longer in your library.")).toBeInTheDocument();
@@ -120,7 +106,7 @@ describe("the export view", () => {
 
     it("goes back to the library, there being no one song to go back to", async () => {
       storageRef.current = createStorageDouble([toStored(song("a", "Alpha")), toStored(song("b", "Beta"))]);
-      searchParams.current = new URLSearchParams("id=a,b");
+      navigation.searchParams = new URLSearchParams("id=a,b");
       render(<ExportPage />);
       await screen.findByText("Alpha");
 

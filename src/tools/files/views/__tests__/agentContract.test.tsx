@@ -11,20 +11,14 @@ import { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { VfsJournal } from "@/core/vfs/lib/journal";
 import { MemoryBackend } from "@/core/vfs/lib/MemoryBackend";
 import { FILES_SPECS } from "@/tools/files/lib/agent/specs";
+import { downloads, navigation } from "@/core/lib/__tests__/moduleMocks";
+const { push } = navigation;
 
 jest.setTimeout(30_000);
 
-const push = jest.fn();
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push: (href: string) => push(href) }),
-  usePathname: () => "/tools/files",
-  useSearchParams: () => new URLSearchParams(),
-}));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/files"));
 
-const downloads: { blob: Blob; name: string }[] = [];
-jest.mock("@/core/lib/download", () => ({
-  triggerDownload: (blob: Blob, name: string) => downloads.push({ blob, name }),
-}));
+jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 

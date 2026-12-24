@@ -6,11 +6,7 @@
  * threw while drawing it. A hundred million forced columns were laid out one
  * by one. And a zero counted as no number, so an End Code of 0 became 255.
  */
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
-  useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/tools/character-rom-editor/import",
-}));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/character-rom-editor/import"));
 jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
   useCharacterLibrary: () => ({ save: jest.fn(), nameExists: async () => false, characterSets: [], loading: false, error: null }),
 }));

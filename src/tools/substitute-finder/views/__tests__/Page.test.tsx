@@ -7,16 +7,12 @@ import path from "node:path";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { FootprintRow } from "@/tools/substitute-finder/lib/load";
 import { Page } from "../Page";
+import { navigation } from "@/core/lib/__tests__/moduleMocks";
 
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 
-const searchParams = { current: new URLSearchParams() };
-jest.mock("next/navigation", () => ({
-  useSearchParams: () => searchParams.current,
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
-  usePathname: () => "/tools/substitute-finder",
-}));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/substitute-finder"));
 
 /** What the table's fetch gives: rows, or the failure it ends in. */
 const table: { current: FootprintRow[] | Error } = { current: [] };
@@ -34,7 +30,7 @@ const searchBox = () => screen.getByLabelText("Search for the part in the socket
 
 function open(query = "", rows: FootprintRow[] | Error = CORPUS) {
   table.current = rows;
-  searchParams.current = new URLSearchParams(query);
+  navigation.searchParams = new URLSearchParams(query);
   return render(<Page />);
 }
 

@@ -13,6 +13,8 @@ import { DEFAULT_DRAWING_SHEET } from "@/tools/schematics/lib/kicad/wks/defaultD
 import { PROJECTS_FOLDER, saveImportedProject } from "@/tools/schematics/lib/storage/projectFiles";
 import { readMini } from "@/tools/schematics/lib/viewer/__tests__/miniProject";
 import { Page } from "@/tools/schematics/views/Page";
+import { navigation } from "@/core/lib/__tests__/moduleMocks";
+const { push } = navigation;
 
 jest.setTimeout(30_000);
 
@@ -20,8 +22,7 @@ const toasts: string[] = [];
 jest.mock("@/core/components/toast/useToast", () => ({
   useToast: () => ({ success: (message: string) => toasts.push(message), error: (message: string) => toasts.push(`error: ${message}`) }),
 }));
-const push = jest.fn();
-jest.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: jest.fn(), prefetch: jest.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => "/tools/schematics/" }));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/schematics/"));
 jest.mock("@/core/hooks/useFocusTrap", () => ({ useFocusTrap: () => ({ current: null }) }));
 let hostedIndex: () => Promise<unknown>;
 jest.mock("@/tools/schematics/lib/storage/hostedIndex", () => ({ loadHostedIndex: () => hostedIndex() }));

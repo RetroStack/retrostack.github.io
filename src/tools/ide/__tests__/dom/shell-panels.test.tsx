@@ -23,11 +23,9 @@ import EmulatorControls from "@/tools/ide/components/ui/EmulatorControls";
 import KeyboardMapPanel from "@/tools/ide/components/emulator/KeyboardMapPanel";
 import { PanelBoundary } from "@/tools/ide/components/ui/PanelBoundary";
 import { useToastStore } from "@/tools/ide/store/toast-store";
+import { downloads } from "@/core/lib/__tests__/moduleMocks";
 
-const downloads: { blob: Blob; name: string }[] = [];
-jest.mock("@/core/lib/download", () => ({
-  triggerDownload: (blob: Blob, name: string) => downloads.push({ blob, name }),
-}));
+jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
 
 beforeEach(() => {
   downloads.length = 0;

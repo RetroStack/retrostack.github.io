@@ -9,11 +9,7 @@ import { cleanup } from "@testing-library/react";
 import { resetAllStores } from "./helpers/reset-stores";
 
 // The IDE page navigates through the app router, which no suite here mounts.
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), prefetch: jest.fn() }),
-  usePathname: () => "/tools/ide",
-  useSearchParams: () => new URLSearchParams(),
-}));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/ide"));
 
 beforeEach(() => {
   // Order matters: display-store uses zustand's persist middleware, so restoring it

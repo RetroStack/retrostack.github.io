@@ -19,13 +19,10 @@ import { VfsJournal } from "@/core/vfs/lib/journal";
 import { createMemoryStorage } from "@/core/lib/storage/interfaces";
 import { Page } from "../Page";
 import { mountAgentSurface } from "@/core/agent/testing/runAgentContracts";
+import { navigation } from "@/core/lib/__tests__/moduleMocks";
+const { push } = navigation;
 
-const push = jest.fn();
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push: (href: string) => push(href) }),
-  usePathname: () => "/tools/files",
-  useSearchParams: () => new URLSearchParams(),
-}));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/files"));
 
 const open = jest.fn();
 jest.mock("@/core/vfs/lib/instance", () => ({

@@ -3,7 +3,7 @@ import { ToastProvider } from "@/core/components/toast/ToastProvider";
 import type { ListedBoard } from "@/systems/trs80-model-i/lib/boards";
 import { Page } from "@/systems/trs80-model-i/views/Page";
 
-jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn() }), usePathname: () => "/systems/computers/trs80-model-i" }));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/systems/computers/trs80-model-i"));
 
 const BOARDS: ListedBoard[] = [
   {

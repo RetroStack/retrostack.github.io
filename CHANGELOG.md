@@ -3068,3 +3068,8 @@ Landed early, as the part needed before Phase 2:
   `ResizeObserver`, `scrollIntoView` and pointer capture, which jsdom
   lacks. Forty-seven suites declared their own, in three styles; a
   test keeps a new one from appearing.
+- `src/core/lib/__tests__/moduleMocks.ts` holds the module mocks that
+  suites wrote out by hand: `toastModule()`, `downloadModule()` and
+  `navigationModule(pathname)`, with the recorders a suite imports.
+  Forty-eight suites use them; the ones with a mock of their own shape
+  keep it.

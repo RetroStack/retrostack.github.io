@@ -28,26 +28,12 @@ import { makeClip, makeNote, makePattern, makeSong } from "@/tools/chiptune/lib/
 import { findPreset } from "@/tools/chiptune/lib/audio/instruments/presets";
 import { createStorageDouble, toStored } from "@/tools/chiptune/views/__tests__/storageDouble";
 import type { Instrument, Song } from "@/tools/chiptune/lib/types";
+import { navigation, toasts } from "@/core/lib/__tests__/moduleMocks";
+const { push } = navigation;
 
-const toasts: { kind: string; message: string }[] = [];
-jest.mock("@/core/components/toast/useToast", () => ({
-  useToast: () => ({
-    success: (message: string) => toasts.push({ kind: "success", message }),
-    error: (message: string) => toasts.push({ kind: "error", message }),
-    warning: (message: string) => toasts.push({ kind: "warning", message }),
-    info: (message: string) => toasts.push({ kind: "info", message }),
-    showToast: (message: string, kind = "info") => toasts.push({ kind, message }),
-  }),
-}));
+jest.mock("@/core/components/toast/useToast", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").toastModule());
 
-const push = jest.fn();
-const searchParams = { current: new URLSearchParams() };
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push, replace: jest.fn(), prefetch: jest.fn() }),
-  useSearchParams: () => searchParams.current,
-  // The header's "Report a bug" link names the page it is on.
-  usePathname: () => "/tools/chiptune-studio/edit/",
-}));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/chiptune-studio/edit/"));
 
 const storageRef = { current: createStorageDouble() };
 jest.mock("@/tools/chiptune/lib/storage/storage", () => ({
@@ -89,7 +75,7 @@ async function save(): Promise<void> {
 /** Open the editor on a song, waiting for the load to land. */
 async function open(song: Song = audibleSong()) {
   storageRef.current = createStorageDouble([toStored(song)]);
-  searchParams.current = new URLSearchParams(`id=${song.metadata.id}`);
+  navigation.searchParams = new URLSearchParams(`id=${song.metadata.id}`);
   const view = render(<Page />);
   await screen.findByText(song.metadata.name);
   return view;
@@ -115,7 +101,7 @@ describe("the studio", () => {
 
   it("says so when the song is not there", async () => {
     storageRef.current = createStorageDouble();
-    searchParams.current = new URLSearchParams("id=gone");
+    navigation.searchParams = new URLSearchParams("id=gone");
 
     render(<Page />);
 
@@ -306,7 +292,7 @@ describe("the studio", () => {
     registry.register({ spec: leave, execute: () => "left" });
     const song = audibleSong();
     storageRef.current = createStorageDouble([toStored(song)]);
-    searchParams.current = new URLSearchParams(`id=${song.metadata.id}`);
+    navigation.searchParams = new URLSearchParams(`id=${song.metadata.id}`);
     render(
       <AgentContext.Provider value={{ registry, pathname: "/tools/chiptune-studio/edit" }}>
         <Page />
@@ -370,7 +356,7 @@ describe("what follows the open clip when another track is selected", () => {
     });
     const registry = new AgentRegistry({ confirm: async () => true });
     storageRef.current = createStorageDouble([toStored(song)]);
-    searchParams.current = new URLSearchParams("id=duet");
+    navigation.searchParams = new URLSearchParams("id=duet");
     render(
       <AgentContext.Provider value={{ registry, pathname: "/tools/chiptune-studio/edit" }}>
         <Page />
@@ -431,7 +417,7 @@ describe("a built-in song", () => {
     song.metadata.isBuiltIn = true;
     const registry = new AgentRegistry({ confirm: async () => true });
     storageRef.current = createStorageDouble([toStored(song)]);
-    searchParams.current = new URLSearchParams(`id=${song.metadata.id}`);
+    navigation.searchParams = new URLSearchParams(`id=${song.metadata.id}`);
     render(
       <AgentContext.Provider value={{ registry, pathname: "/tools/chiptune-studio/edit" }}>
         <Page />

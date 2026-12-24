@@ -10,12 +10,7 @@
  * does not implement, and its path is covered end to end in
  * `e2e/import-export.spec.ts`.
  */
-const push = jest.fn();
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push, replace: jest.fn(), back: jest.fn() }),
-  useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/tools/character-rom-editor/import",
-}));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/character-rom-editor/import"));
 
 const save = jest.fn();
 jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
@@ -41,6 +36,8 @@ import { Page as BdfImport } from "../bdf/Page";
 import { Page as PsfImport } from "../psf/Page";
 import { Page as TextImport } from "../text/Page";
 import { Page as BinaryImport } from "../binary/Page";
+import { navigation } from "@/core/lib/__tests__/moduleMocks";
+const { push } = navigation;
 
 /** An 8x8 BDF with two glyphs. */
 const BDF = `STARTFONT 2.1

@@ -25,11 +25,9 @@ import { makeSong, resetTestIds } from "@/tools/chiptune/lib/model/__tests__/fix
 import { audibleSong, ayTrack, twoChipSong } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
 import type { EngineWorker } from "@/tools/chiptune/lib/playback/types";
 import type { Song } from "@/tools/chiptune/lib/types";
+import { downloads } from "@/core/lib/__tests__/moduleMocks";
 
-const downloads: { blob: Blob; filename: string }[] = [];
-jest.mock("@/core/lib/download", () => ({
-  triggerDownload: (blob: Blob, filename: string) => downloads.push({ blob, filename }),
-}));
+jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
 
 beforeEach(() => {
   downloads.length = 0;
@@ -97,7 +95,7 @@ describe("exporting WAV", () => {
     });
 
     expect(downloads).toHaveLength(1);
-    expect(downloads[0].filename).toMatch(/\.wav$/);
+    expect(downloads[0].name).toMatch(/\.wav$/);
     expect(downloads[0].blob.type).toBe("audio/wav");
   }, RENDER_TIMEOUT_MS);
 
@@ -148,7 +146,7 @@ describe("exporting WAV", () => {
     });
 
     for (const track of song.tracks) {
-      expect(downloads.some((file) => file.filename.includes(track.name))).toBe(true);
+      expect(downloads.some((file) => file.name.includes(track.name))).toBe(true);
     }
   }, RENDER_TIMEOUT_MS);
 
@@ -275,7 +273,7 @@ describe("exporting MIDI", () => {
     act(() => result.current.exportMidi(audibleSong()));
 
     expect(downloads).toHaveLength(1);
-    expect(downloads[0].filename).toMatch(/\.mid$/);
+    expect(downloads[0].name).toMatch(/\.mid$/);
   });
 
   it("reports a song it cannot write", () => {
@@ -295,7 +293,7 @@ describe("exporting VGM", () => {
 
     act(() => result.current.exportVgm(audibleSong()));
 
-    expect(downloads.some((file) => file.filename.endsWith(".vgm"))).toBe(true);
+    expect(downloads.some((file) => file.name.endsWith(".vgm"))).toBe(true);
   });
 
   it("writes register dumps alongside it for the SID tracks a VGM cannot hold", () => {
@@ -304,8 +302,8 @@ describe("exporting VGM", () => {
     act(() => result.current.exportVgm(twoChipSong()));
 
     // Silently missing from the export is how a bassline disappears.
-    expect(downloads.some((file) => file.filename.endsWith(".vgm"))).toBe(true);
-    expect(downloads.some((file) => file.filename.includes("sid"))).toBe(true);
+    expect(downloads.some((file) => file.name.endsWith(".vgm"))).toBe(true);
+    expect(downloads.some((file) => file.name.includes("sid"))).toBe(true);
   });
 
   it("writes no VGM at all for a SID-only song", () => {
@@ -317,7 +315,7 @@ describe("exporting VGM", () => {
 
     // A SID-only song used to produce 1,679 bytes of pure silence with an
     // AY clock of zero, while the page said no track could go into a VGM.
-    expect(downloads.every((file) => !file.filename.endsWith(".vgm"))).toBe(true);
+    expect(downloads.every((file) => !file.name.endsWith(".vgm"))).toBe(true);
     expect(downloads.length).toBeGreaterThan(0);
   });
 
@@ -347,7 +345,7 @@ describe("exporting several songs", () => {
       run = await result.current.exportSongs([named("First"), named("Second")], { format: "midi" });
     });
 
-    expect(downloads.map((file) => file.filename)).toEqual(["First.mid", "Second.mid"]);
+    expect(downloads.map((file) => file.name)).toEqual(["First.mid", "Second.mid"]);
     expect(run).toEqual({ cancelled: false, failures: [] });
     expect(result.current.isExporting).toBe(false);
     expect(result.current.run).toBeNull();
@@ -361,7 +359,7 @@ describe("exporting several songs", () => {
       await result.current.exportSongs([empty, named("Full")], { format: "vgm" });
     });
 
-    expect(downloads.map((file) => file.filename)).toEqual(["Full.vgm"]);
+    expect(downloads.map((file) => file.name)).toEqual(["Full.vgm"]);
     expect(result.current.failures).toEqual([{ name: "Empty", error: expect.stringMatching(/no tracks/i) }]);
     // The one error line is for a single song; here each failure carries its song's name.
     expect(result.current.error).toBeNull();

@@ -24,6 +24,7 @@ import { usePrinterStore } from "@/tools/ide/store/printer-store";
 import { openProjectFile } from "@/tools/ide/lib/project-files";
 import { useProjectStore } from "@/tools/ide/store/project-store";
 import { Page } from "@/tools/ide/views/Page";
+import { downloads } from "@/core/lib/__tests__/moduleMocks";
 
 jest.mock("@/tools/ide/lib/use-emulator-worker", () => ({
   useEmulatorWorker: jest.requireActual("@/tools/ide/__tests__/helpers/in-process-emulator").useInProcessEmulatorWorker,
@@ -32,10 +33,7 @@ jest.mock("@/tools/ide/components/layout/DockableLayout", () => ({ __esModule: t
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 
-const downloads: { blob: Blob; name: string }[] = [];
-jest.mock("@/core/lib/download", () => ({
-  triggerDownload: (blob: Blob, name: string) => downloads.push({ blob, name }),
-}));
+jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
 
 /** A project as Export Project writes it, and a share link, built once the page's globals exist. */
 let archive = "";

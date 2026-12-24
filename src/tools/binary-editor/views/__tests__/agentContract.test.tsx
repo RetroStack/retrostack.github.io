@@ -3,12 +3,7 @@
  * page. Only storage is replaced, as in the page's own test, with a store that
  * keeps what it is given, so a call's effect can be read back.
  */
-const push = jest.fn();
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push, replace: jest.fn(), back: jest.fn() }),
-  useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/tools/binary-rom-editor",
-}));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/binary-rom-editor"));
 
 const toasts: string[] = [];
 jest.mock("@/core/components/toast/useToast", () => ({
@@ -75,6 +70,8 @@ import { createSerializedDocument, ramp } from "@/tools/binary-editor/lib/__test
 import { binaryEditorConfig } from "@/tools/binary-editor/lib/toolConfig";
 import type { BinaryDocument, BinaryDocumentMetadata, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
 import { Page } from "@/tools/binary-editor/views/Page";
+import { navigation } from "@/core/lib/__tests__/moduleMocks";
+const { push } = navigation;
 
 jest.setTimeout(30_000);
 

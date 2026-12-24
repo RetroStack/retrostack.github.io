@@ -9,7 +9,7 @@ import Trs80ModelIPage from "@/app/systems/computers/trs80-model-i/page";
 import { ToastProvider } from "@/core/components/toast/ToastProvider";
 import { MODEL_I_BOARDS } from "@/systems/trs80-model-i/lib/boards";
 
-jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn() }), usePathname: () => "/systems/computers" }));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/systems/computers"));
 
 /** A page as the site shows it; its footer needs the toast provider. */
 const renderPage = (page: ReactElement) => render(<ToastProvider>{page}</ToastProvider>);

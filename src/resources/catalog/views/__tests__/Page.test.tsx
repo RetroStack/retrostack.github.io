@@ -1,10 +1,7 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { Page } from "../Page";
 
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
-  usePathname: () => "/resources/components",
-}));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/resources/components"));
 
 jest.mock("@/layout/PageLayout", () => ({
   PageLayout: ({ title, children }: { title: string; children: React.ReactNode }) => (

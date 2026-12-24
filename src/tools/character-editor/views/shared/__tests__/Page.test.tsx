@@ -9,8 +9,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-const push = jest.fn();
-jest.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: jest.fn() }), usePathname: () => "/tools/character-rom-editor/shared" }));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/character-rom-editor/shared"));
 
 const toasts: { kind: string; message: string }[] = [];
 jest.mock("@/core/components/toast/useToast", () => ({
@@ -42,6 +41,8 @@ import { encodeCharacterSet } from "@/tools/character-editor/lib/storage/sharing
 import { characterEditorConfig } from "@/tools/character-editor/lib/toolConfig";
 import { createDefaultConfig, type CharacterSet } from "@/tools/character-editor/lib/types";
 import { Page } from "../Page";
+import { navigation } from "@/core/lib/__tests__/moduleMocks";
+const { push } = navigation;
 
 beforeEach(() => {
   installCanvas2D();

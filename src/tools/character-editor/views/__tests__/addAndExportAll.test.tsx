@@ -7,30 +7,11 @@
  * `save`, and the archive handed to `triggerDownload` - rather than on the
  * steps having rendered.
  */
-const push = jest.fn();
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push, replace: jest.fn(), back: jest.fn() }),
-  useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/tools/character-rom-editor/add",
-}));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/character-rom-editor/add"));
 
-const downloads: { blob: Blob; filename: string }[] = [];
-jest.mock("@/core/lib/download", () => ({
-  triggerDownload: (blob: Blob, filename: string) => {
-    downloads.push({ blob, filename });
-  },
-}));
+jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
 
-const toasts: { kind: string; message: string }[] = [];
-jest.mock("@/core/components/toast/useToast", () => ({
-  useToast: () => ({
-    success: (message: string) => toasts.push({ kind: "success", message }),
-    error: (message: string) => toasts.push({ kind: "error", message }),
-    warning: (message: string) => toasts.push({ kind: "warning", message }),
-    info: (message: string) => toasts.push({ kind: "info", message }),
-    showToast: (message: string, kind = "info") => toasts.push({ kind, message }),
-  }),
-}));
+jest.mock("@/core/components/toast/useToast", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").toastModule());
 
 const save = jest.fn();
 let libraryError: string | null = null;
@@ -59,6 +40,8 @@ import { createMockSerializedCharacterSet } from "@/tools/character-editor/lib/_
 import type { SerializedCharacterSet } from "@/tools/character-editor/lib/types";
 import { Page as AddPage } from "../add/Page";
 import { Page as ExportAllPage } from "../export-all/Page";
+import { downloads, navigation, toasts } from "@/core/lib/__tests__/moduleMocks";
+const { push } = navigation;
 
 let sets: SerializedCharacterSet[] = [];
 
@@ -197,7 +180,7 @@ describe("exporting the whole library", () => {
     await user.click(exportButton());
 
     await waitFor(() => expect(downloads).toHaveLength(1));
-    expect(downloads[0].filename).toMatch(/^character-sets-export-\d{4}-\d{2}-\d{2}\.json$/);
+    expect(downloads[0].name).toMatch(/^character-sets-export-\d{4}-\d{2}-\d{2}\.json$/);
     const parsed = JSON.parse(await downloads[0].blob.text());
     expect(parsed.count).toBe(2);
     expect(parsed.characterSets.map((set: { metadata: { name: string } }) => set.metadata.name)).toEqual([

@@ -5,12 +5,7 @@
  * links with the tool's own `encodeBinaryData` rather than hand-rolling the
  * payload - a hand-built hash would only be testing the test's encoder.
  */
-const push = jest.fn();
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push, replace: jest.fn(), back: jest.fn() }),
-  useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/tools/binary-rom-editor/shared",
-}));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/binary-rom-editor/shared"));
 
 const toasts: { kind: string; message: string }[] = [];
 jest.mock("@/core/components/toast/useToast", () => ({
@@ -44,6 +39,8 @@ import { encodeBinaryData } from "@/tools/binary-editor/lib/storage/sharing";
 import { ramp } from "@/tools/binary-editor/lib/__tests__/testUtils";
 import type { BinaryDocument } from "@/tools/binary-editor/lib/types";
 import { Page } from "../Page";
+import { navigation } from "@/core/lib/__tests__/moduleMocks";
+const { push } = navigation;
 
 jest.setTimeout(30_000);
 

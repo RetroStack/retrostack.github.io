@@ -2,10 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { Page } from "../Page";
 import { getComponentBySlug } from "@/resources/catalog/lib/catalog";
 
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
-  usePathname: () => "/resources/components/74ls138",
-}));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/resources/components/74ls138"));
 
 jest.mock("@/layout/PageLayout", () => ({
   PageLayout: ({ title, children }: { title: string; children: React.ReactNode }) => (

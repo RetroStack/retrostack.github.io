@@ -3,12 +3,7 @@
  * stood in for, as in the page's own test; the files are what the wizard's
  * Download would save.
  */
-const downloads: { blob: Blob; filename: string }[] = [];
-jest.mock("@/core/lib/download", () => ({
-  triggerDownload: (blob: Blob, filename: string) => {
-    downloads.push({ blob, filename });
-  },
-}));
+jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
 
 const toasts: string[] = [];
 jest.mock("@/core/components/toast/useToast", () => ({
@@ -20,11 +15,7 @@ jest.mock("@/core/components/toast/useToast", () => ({
   }),
 }));
 
-jest.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/tools/rom-export",
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
-}));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/rom-export"));
 
 const getById = jest.fn();
 jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
@@ -47,6 +38,7 @@ import { ROM_EXPORT_SPECS } from "@/tools/character-editor/lib/agent/romexport/s
 import { createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
 import type { CharacterSet } from "@/tools/character-editor/lib/types";
 import { Page } from "@/tools/character-editor/views/rom-export/Page";
+import { downloads } from "@/core/lib/__tests__/moduleMocks";
 
 jest.setTimeout(30_000);
 
@@ -303,7 +295,7 @@ runAgentContracts({
         arrange: choosing("a"),
         assert: (outcome) => {
           expect(outcome).toMatchObject({ ok: true, result: { name: "alpha.bin", downloaded: true } });
-          expect(downloads.map((download) => download.filename)).toEqual(["alpha.bin"]);
+          expect(downloads.map((download) => download.name)).toEqual(["alpha.bin"]);
           expect(toasts).toContain("Exported 1 ROM");
         },
       },

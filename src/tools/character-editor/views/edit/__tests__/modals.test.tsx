@@ -19,16 +19,7 @@ jest.mock("next/navigation", () => ({
   usePathname: () => "/tools/character-rom-editor/edit",
 }));
 
-const toasts: { kind: string; message: string }[] = [];
-jest.mock("@/core/components/toast/useToast", () => ({
-  useToast: () => ({
-    success: (message: string) => toasts.push({ kind: "success", message }),
-    error: (message: string) => toasts.push({ kind: "error", message }),
-    warning: (message: string) => toasts.push({ kind: "warning", message }),
-    info: (message: string) => toasts.push({ kind: "info", message }),
-    showToast: (message: string, kind = "info") => toasts.push({ kind, message }),
-  }),
-}));
+jest.mock("@/core/components/toast/useToast", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").toastModule());
 
 const getById = jest.fn();
 const save = jest.fn();
@@ -56,6 +47,7 @@ import { characterEditorConfig } from "@/tools/character-editor/lib/toolConfig";
 import { createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
 import type { CharacterSet } from "@/tools/character-editor/lib/types";
 import { Page } from "../Page";
+import { toasts } from "@/core/lib/__tests__/moduleMocks";
 
 const sets = new Map<string, CharacterSet>();
 

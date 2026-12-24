@@ -4,12 +4,7 @@
  * for by a store that keeps what it is given, so a call's effect can be read
  * back.
  */
-const push = jest.fn();
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push, replace: jest.fn(), back: jest.fn() }),
-  useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/tools/character-rom-editor",
-}));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/character-rom-editor"));
 
 const toasts: string[] = [];
 const toast = {
@@ -38,10 +33,7 @@ jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
   }),
 }));
 
-const downloads: { blob: Blob; filename: string }[] = [];
-jest.mock("@/core/lib/download", () => ({
-  triggerDownload: (blob: Blob, filename: string) => downloads.push({ blob, filename }),
-}));
+jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
 
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
@@ -59,6 +51,8 @@ import { Page as AddPage } from "@/tools/character-editor/views/add/Page";
 import { Page as ExportAllPage } from "@/tools/character-editor/views/export-all/Page";
 import { Page as ImportPage } from "@/tools/character-editor/views/import/Page";
 import { Page as SharedPage } from "@/tools/character-editor/views/shared/Page";
+import { downloads, navigation } from "@/core/lib/__tests__/moduleMocks";
+const { push } = navigation;
 
 jest.setTimeout(30_000);
 

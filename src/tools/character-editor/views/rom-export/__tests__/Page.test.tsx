@@ -11,23 +11,9 @@
  * `hooks/__tests__/useExportWizard.test.tsx`; what this file asserts is what
  * the user sees and can click at each step.
  */
-const downloads: { blob: Blob; filename: string }[] = [];
-jest.mock("@/core/lib/download", () => ({
-  triggerDownload: (blob: Blob, filename: string) => {
-    downloads.push({ blob, filename });
-  },
-}));
+jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
 
-const toasts: { kind: string; message: string }[] = [];
-jest.mock("@/core/components/toast/useToast", () => ({
-  useToast: () => ({
-    success: (message: string) => toasts.push({ kind: "success", message }),
-    error: (message: string) => toasts.push({ kind: "error", message }),
-    warning: (message: string) => toasts.push({ kind: "warning", message }),
-    info: (message: string) => toasts.push({ kind: "info", message }),
-    showToast: (message: string, kind = "info") => toasts.push({ kind, message }),
-  }),
-}));
+jest.mock("@/core/components/toast/useToast", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").toastModule());
 
 let searchParams = new URLSearchParams();
 jest.mock("next/navigation", () => ({
@@ -56,6 +42,7 @@ import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasF
 import { createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
 import type { CharacterSet } from "@/tools/character-editor/lib/types";
 import { Page } from "../Page";
+import { downloads, toasts } from "@/core/lib/__tests__/moduleMocks";
 
 const sets = new Map<string, CharacterSet>();
 
@@ -225,7 +212,7 @@ describe("step 4 - downloading", () => {
     await user.click(screen.getByRole("button", { name: /download/i }));
 
     await waitFor(() => expect(downloads).toHaveLength(1));
-    expect(downloads[0].filename).toBe("alpha.bin");
+    expect(downloads[0].name).toBe("alpha.bin");
     expect(new Uint8Array(await downloads[0].blob.arrayBuffer())).toHaveLength(4 * 8);
   });
 });

@@ -6,6 +6,8 @@ import { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { MemoryBackend } from "@/core/vfs/lib/MemoryBackend";
 import { VfsJournal } from "@/core/vfs/lib/journal";
 import { createMemoryStorage } from "@/core/lib/storage/interfaces";
+import { navigation } from "@/core/lib/__tests__/moduleMocks";
+const { push } = navigation;
 
 /**
  * Each test renders the whole Files browser over a real virtual file system and
@@ -16,12 +18,7 @@ import { createMemoryStorage } from "@/core/lib/storage/interfaces";
  */
 jest.setTimeout(30_000);
 
-const push = jest.fn();
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push: (href: string) => push(href) }),
-  usePathname: () => "/tools/files",
-  useSearchParams: () => new URLSearchParams(),
-}));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/files"));
 
 const triggerDownload = jest.fn();
 jest.mock("@/core/lib/download", () => ({

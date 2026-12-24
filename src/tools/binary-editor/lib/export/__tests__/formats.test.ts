@@ -6,14 +6,10 @@
  * text-or-binary flag each format produces, and that the bytes reaching the
  * browser are the bytes the writer produced.
  */
-const downloads: { blob: Blob; fileName: string }[] = [];
-jest.mock("@/core/lib/download", () => ({
-  triggerDownload: (blob: Blob, fileName: string) => {
-    downloads.push({ blob, fileName });
-  },
-}));
+jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
 
 import { downloadExport, EXPORT_FORMATS, exportBinary, type ExportFormat } from "../formats";
+import { downloads } from "@/core/lib/__tests__/moduleMocks";
 
 function ramp(length: number, start = 0): Uint8Array {
   const data = new Uint8Array(length);
@@ -137,7 +133,7 @@ describe("handing the result to the browser", () => {
     downloadExport(result);
 
     expect(downloads).toHaveLength(1);
-    expect(downloads[0].fileName).toBe("rom.hex");
+    expect(downloads[0].name).toBe("rom.hex");
     expect(downloads[0].blob.type).toBe("application/octet-stream");
     expect(await downloads[0].blob.text()).toBe(result.data);
   });

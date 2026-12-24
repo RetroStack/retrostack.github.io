@@ -8,12 +8,7 @@
  * The font wizard's parse error needs its parser mocked, and is covered in
  * `font/__tests__/Page.test.tsx`.
  */
-const push = jest.fn();
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push, replace: jest.fn(), back: jest.fn() }),
-  useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/tools/character-rom-editor/import",
-}));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/character-rom-editor/import"));
 
 const save = jest.fn();
 jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
@@ -38,6 +33,8 @@ import { Page as PsfImport } from "../psf/Page";
 import { Page as BinaryImport } from "../binary/Page";
 import { Page as ImageImport } from "../image/Page";
 import { Page as TextImport } from "../text/Page";
+import { navigation } from "@/core/lib/__tests__/moduleMocks";
+const { push } = navigation;
 
 jest.setTimeout(30_000);
 

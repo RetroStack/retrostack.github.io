@@ -3,12 +3,7 @@
  * library page. The library hook is stood in for, as in the page's own test,
  * by a store that keeps what it is told, so a call's effect can be read back.
  */
-const push = jest.fn();
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push, replace: jest.fn(), back: jest.fn() }),
-  useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/tools/character-rom-editor",
-}));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/character-rom-editor"));
 
 const toasts: string[] = [];
 const toast = {
@@ -79,6 +74,8 @@ import { createMockSerializedCharacterSet } from "@/tools/character-editor/lib/_
 import { characterEditorConfig } from "@/tools/character-editor/lib/toolConfig";
 import type { SerializedCharacterSet } from "@/tools/character-editor/lib/types";
 import { Page } from "@/tools/character-editor/views/Page";
+import { navigation } from "@/core/lib/__tests__/moduleMocks";
+const { push } = navigation;
 
 jest.setTimeout(30_000);
 

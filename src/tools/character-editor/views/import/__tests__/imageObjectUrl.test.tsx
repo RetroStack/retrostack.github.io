@@ -4,11 +4,7 @@
  * It was made for every file chosen and never let go: each new choice left
  * the one before it, and the file it holds, alive for as long as the page.
  */
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
-  useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/tools/character-rom-editor/import/image",
-}));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/character-rom-editor/import/image"));
 jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
   useCharacterLibrary: () => ({ save: jest.fn(), nameExists: async () => false, characterSets: [], loading: false, error: null }),
 }));

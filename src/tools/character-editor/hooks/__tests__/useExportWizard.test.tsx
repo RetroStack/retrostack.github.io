@@ -33,23 +33,9 @@ jest.mock("jspdf", () => ({
   },
 }));
 
-const downloads: { blob: Blob; filename: string }[] = [];
-jest.mock("@/core/lib/download", () => ({
-  triggerDownload: (blob: Blob, filename: string) => {
-    downloads.push({ blob, filename });
-  },
-}));
+jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
 
-const toasts: { kind: string; message: string }[] = [];
-jest.mock("@/core/components/toast/useToast", () => ({
-  useToast: () => ({
-    success: (message: string) => toasts.push({ kind: "success", message }),
-    error: (message: string) => toasts.push({ kind: "error", message }),
-    warning: (message: string) => toasts.push({ kind: "warning", message }),
-    info: (message: string) => toasts.push({ kind: "info", message }),
-    showToast: (message: string, kind = "info") => toasts.push({ kind, message }),
-  }),
-}));
+jest.mock("@/core/components/toast/useToast", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").toastModule());
 
 let searchParams = new URLSearchParams();
 let libraryLoading = false;
@@ -70,6 +56,7 @@ import { serializeCharacterRom } from "@/core/lib/rom/codec";
 import { useExportWizard } from "../useExportWizard";
 import type { CharacterSet } from "@/tools/character-editor/lib/types";
 import type { UseExportWizardReturn } from "../useExportWizard";
+import { downloads, toasts } from "@/core/lib/__tests__/moduleMocks";
 
 const sets = new Map<string, CharacterSet>();
 
@@ -875,7 +862,7 @@ describe("exporting", () => {
     });
 
     expect(downloads).toHaveLength(1);
-    expect(downloads[0].filename).toBe("alpha.bin");
+    expect(downloads[0].name).toBe("alpha.bin");
     expect(await bytes(downloads[0].blob)).toHaveLength(4 * 8);
     expect(toasts).toContainEqual({ kind: "success", message: "Exported 1 ROM" });
   });
@@ -902,7 +889,7 @@ describe("exporting", () => {
       await result.current.executeExport();
     });
 
-    expect(downloads[0].filename).toBe("no-extension.bin");
+    expect(downloads[0].name).toBe("no-extension.bin");
   });
 
   it("leaves a filename that already carries the extension alone", async () => {
@@ -914,7 +901,7 @@ describe("exporting", () => {
       await result.current.executeExport();
     });
 
-    expect(downloads[0].filename).toBe("mine.bin");
+    expect(downloads[0].name).toBe("mine.bin");
   });
 
   it("writes one JSON document for one ROM", async () => {
@@ -927,7 +914,7 @@ describe("exporting", () => {
 
     const parsed = JSON.parse(await downloads[0].blob.text());
     expect(parsed.characterSet ?? parsed).toBeDefined();
-    expect(downloads[0].filename).toBe("alpha.json");
+    expect(downloads[0].name).toBe("alpha.json");
   });
 
   it("writes every ROM into one JSON document for a multi-ROM export", async () => {
@@ -951,7 +938,7 @@ describe("exporting", () => {
       await result.current.executeExport();
     });
 
-    expect(downloads[0].filename).toBe("alpha.h");
+    expect(downloads[0].name).toBe("alpha.h");
     expect(await downloads[0].blob.text()).toContain("const unsigned char");
   });
 
@@ -965,7 +952,7 @@ describe("exporting", () => {
     });
 
     // `.h` is replaced rather than appended - `alpha.h.asm` would be neither.
-    expect(downloads[0].filename).toBe("alpha.asm");
+    expect(downloads[0].name).toBe("alpha.asm");
   });
 
   it("zips one source file per ROM when asked to keep them separate", async () => {
@@ -978,7 +965,7 @@ describe("exporting", () => {
       await result.current.executeExport();
     });
 
-    expect(downloads[0].filename).toBe("alpha-beta.zip");
+    expect(downloads[0].name).toBe("alpha-beta.zip");
     const zip = unzipSync(new Uint8Array(await downloads[0].blob.arrayBuffer()));
     expect(Object.keys(zip)).toHaveLength(2);
   });
@@ -993,7 +980,7 @@ describe("exporting", () => {
     });
 
     // One ROM in an archive is packaging for its own sake.
-    expect(downloads[0].filename).toBe("alpha.h");
+    expect(downloads[0].name).toBe("alpha.h");
   });
 
   it("writes a PNG for one ROM", async () => {
@@ -1004,7 +991,7 @@ describe("exporting", () => {
       await result.current.executeExport();
     });
 
-    expect(downloads[0].filename).toBe("alpha.png");
+    expect(downloads[0].name).toBe("alpha.png");
     expect([...(await bytes(downloads[0].blob)).slice(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
   });
 
@@ -1018,7 +1005,7 @@ describe("exporting", () => {
     });
 
     expect(downloads).toHaveLength(1);
-    expect(downloads[0].filename).toBe("alpha-beta.png");
+    expect(downloads[0].name).toBe("alpha-beta.png");
   });
 
   it("zips one PNG per ROM when asked to keep them separate", async () => {
@@ -1031,7 +1018,7 @@ describe("exporting", () => {
       await result.current.executeExport();
     });
 
-    expect(downloads[0].filename).toBe("alpha-beta.zip");
+    expect(downloads[0].name).toBe("alpha-beta.zip");
     const zip = unzipSync(new Uint8Array(await downloads[0].blob.arrayBuffer()));
     expect(Object.keys(zip)).toHaveLength(2);
   });
@@ -1048,7 +1035,7 @@ describe("exporting", () => {
       await result.current.executeExport();
     });
 
-    expect(downloads[0].filename).toBe("alpha.png");
+    expect(downloads[0].name).toBe("alpha.png");
     expect(pdfPages).toEqual([]);
   });
 
@@ -1061,7 +1048,7 @@ describe("exporting", () => {
       await result.current.executeExport();
     });
 
-    expect(downloads[0].filename).toBe("alpha.pdf");
+    expect(downloads[0].name).toBe("alpha.pdf");
     expect(pdfPages).toEqual([1]);
   });
 
@@ -1075,7 +1062,7 @@ describe("exporting", () => {
       await result.current.executeExport();
     });
 
-    expect(downloads[0].filename).toBe("alpha-beta.pdf");
+    expect(downloads[0].name).toBe("alpha-beta.pdf");
     expect(pdfPages).toEqual([2]);
   });
 
@@ -1088,7 +1075,7 @@ describe("exporting", () => {
       await result.current.executeExport();
     });
 
-    expect(downloads[0].filename).toBe("alpha-beta.zip");
+    expect(downloads[0].name).toBe("alpha-beta.zip");
     const zip = unzipSync(new Uint8Array(await downloads[0].blob.arrayBuffer()));
     expect(Object.keys(zip)).toHaveLength(2);
   });

@@ -20,15 +20,10 @@ import { Page as ImportPage } from "@/tools/chiptune/views/import/Page";
 import { Page as NewPage } from "@/tools/chiptune/views/new/Page";
 import { Page as SharedPage } from "@/tools/chiptune/views/shared/Page";
 import { createStorageDouble, toStored } from "./storageDouble";
+import { navigation } from "@/core/lib/__tests__/moduleMocks";
+const { push } = navigation;
 
-const push = jest.fn();
-const searchParams = { current: new URLSearchParams() };
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push, replace: jest.fn(), prefetch: jest.fn() }),
-  useSearchParams: () => searchParams.current,
-  // The header's "Report a bug" link names the page it is on.
-  usePathname: () => "/tools/chiptune-studio/",
-}));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/chiptune-studio/"));
 
 const storageRef = { current: createStorageDouble() };
 jest.mock("@/tools/chiptune/lib/storage/storage", () => ({
@@ -100,7 +95,7 @@ beforeEach(() => {
   push.mockClear();
   jest.mocked(triggerDownload).mockClear();
   worker.fails = false;
-  searchParams.current = new URLSearchParams();
+  navigation.searchParams = new URLSearchParams();
   storageRef.current = createStorageDouble(library());
   window.localStorage.clear();
 });
@@ -535,7 +530,7 @@ runAgentContracts({
     const several = expect.getState().currentTestName?.includes("several songs") ?? false;
     const slow = expect.getState().currentTestName?.includes("slow release") ?? false;
     storageRef.current = createStorageDouble(several ? [toStored(duet), toStored(solo)] : [toStored(slow ? slowDuet : duet)]);
-    searchParams.current = new URLSearchParams(several ? "id=duet,solo" : "id=duet");
+    navigation.searchParams = new URLSearchParams(several ? "id=duet,solo" : "id=duet");
     return <ExportPage />;
   },
   snapshot: () => downloads(),

@@ -6,23 +6,9 @@
  * filters and search do to that list, and the destructive actions being
  * confirmed before they run.
  */
-const push = jest.fn();
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push, replace: jest.fn(), back: jest.fn() }),
-  useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/tools/character-rom-editor",
-}));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/character-rom-editor"));
 
-const toasts: { kind: string; message: string }[] = [];
-jest.mock("@/core/components/toast/useToast", () => ({
-  useToast: () => ({
-    success: (message: string) => toasts.push({ kind: "success", message }),
-    error: (message: string) => toasts.push({ kind: "error", message }),
-    warning: (message: string) => toasts.push({ kind: "warning", message }),
-    info: (message: string) => toasts.push({ kind: "info", message }),
-    showToast: (message: string, kind = "info") => toasts.push({ kind, message }),
-  }),
-}));
+jest.mock("@/core/components/toast/useToast", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").toastModule());
 
 const deleteSet = jest.fn();
 const rename = jest.fn();
@@ -60,6 +46,8 @@ import { characterEditorConfig } from "@/tools/character-editor/lib/toolConfig";
 import { createMockSerializedCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
 import type { SerializedCharacterSet } from "@/tools/character-editor/lib/types";
 import { Page } from "../Page";
+import { navigation, toasts } from "@/core/lib/__tests__/moduleMocks";
+const { push } = navigation;
 
 let sets: SerializedCharacterSet[] = [];
 

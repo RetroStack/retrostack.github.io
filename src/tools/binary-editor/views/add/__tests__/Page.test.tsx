@@ -6,12 +6,7 @@
  * fill pattern that produces the wrong byte, or a size field that quietly
  * ignores what was typed, is not visible anywhere else.
  */
-const push = jest.fn();
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push, replace: jest.fn(), back: jest.fn() }),
-  useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/tools/binary-rom-editor/add",
-}));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/binary-rom-editor/add"));
 
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
@@ -33,6 +28,8 @@ import userEvent from "@testing-library/user-event";
 import { createSerializedDocument, ramp } from "@/tools/binary-editor/lib/__tests__/testUtils";
 import type { BinaryDocument, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
 import { Page } from "../Page";
+import { navigation } from "@/core/lib/__tests__/moduleMocks";
+const { push } = navigation;
 
 jest.setTimeout(30_000);
 

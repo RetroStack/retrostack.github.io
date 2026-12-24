@@ -16,6 +16,8 @@ import { makeClip, makeNote, makePattern, makeSong, makeTrack } from "@/tools/ch
 import type { Instrument, Song } from "@/tools/chiptune/lib/types";
 import { Page } from "@/tools/chiptune/views/edit/Page";
 import { createStorageDouble, toStored } from "@/tools/chiptune/views/__tests__/storageDouble";
+import { navigation } from "@/core/lib/__tests__/moduleMocks";
+const { push } = navigation;
 
 /**
  * Playback runs for real over the playback suite's fakes: a render worker
@@ -37,14 +39,7 @@ jest.mock("@/tools/chiptune/worker/renderWorkerFactory", () => {
   };
 });
 
-const push = jest.fn();
-const searchParams = { current: new URLSearchParams() };
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push, replace: jest.fn(), prefetch: jest.fn() }),
-  useSearchParams: () => searchParams.current,
-  // The header's "Report a bug" link names the page it is on.
-  usePathname: () => "/tools/chiptune-studio/edit/",
-}));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/chiptune-studio/edit/"));
 
 const storageRef = { current: createStorageDouble() };
 jest.mock("@/tools/chiptune/lib/storage/storage", () => ({
@@ -149,7 +144,7 @@ runAgentContracts({
   specs: EDITOR_SPECS,
   render: () => {
     storageRef.current = createStorageDouble([toStored(duet())]);
-    searchParams.current = new URLSearchParams("id=duet");
+    navigation.searchParams = new URLSearchParams("id=duet");
     // The cheapest render tier, read once as the page mounts.
     window.localStorage.setItem(CHIPTUNE_STORAGE_KEY_QUALITY, "fast");
     // A previous session left this song unsaved at 99 BPM, for the recovery cases.
@@ -757,7 +752,7 @@ runAgentContracts({
 describe("agent tools on a built-in song", () => {
   it("refuse every change, as its disabled controls do", async () => {
     storageRef.current = createStorageDouble([toStored(duet({ isBuiltIn: true }))]);
-    searchParams.current = new URLSearchParams("id=duet");
+    navigation.searchParams = new URLSearchParams("id=duet");
     const { ctx } = await mountAgentSurface(<Page />, { surface: "/tools/chiptune-studio/edit" });
 
     const result = await ctx.call("chiptune_write_notes", { patternId: "p1", voices: [{ text: "C-4" }] });

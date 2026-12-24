@@ -14,25 +14,12 @@ import { BUILTIN_SONGS_VERSION, builtinSongs } from "@/tools/chiptune/lib/conten
 import { CHIPTUNE_STORAGE_KEY_BUILTIN_VERSION } from "@/tools/chiptune/lib/storage/keys";
 import { createStorageDouble, toStored } from "./storageDouble";
 import type { SerializedSong } from "@/tools/chiptune/lib/storage/interfaces";
+import { navigation, toasts } from "@/core/lib/__tests__/moduleMocks";
+const { push } = navigation;
 
-const toasts: { kind: string; message: string }[] = [];
-jest.mock("@/core/components/toast/useToast", () => ({
-  useToast: () => ({
-    success: (message: string) => toasts.push({ kind: "success", message }),
-    error: (message: string) => toasts.push({ kind: "error", message }),
-    warning: (message: string) => toasts.push({ kind: "warning", message }),
-    info: (message: string) => toasts.push({ kind: "info", message }),
-    showToast: (message: string, kind = "info") => toasts.push({ kind, message }),
-  }),
-}));
+jest.mock("@/core/components/toast/useToast", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").toastModule());
 
-const push = jest.fn();
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push, replace: jest.fn(), prefetch: jest.fn() }),
-  useSearchParams: () => new URLSearchParams(),
-  // The header's "Report a bug" link names the page it is on.
-  usePathname: () => "/tools/chiptune-studio/",
-}));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/chiptune-studio/"));
 
 // Seeding runs for real only where a test is about it. Everywhere else the
 // two fixtures are the whole library, which a real library never is: nothing

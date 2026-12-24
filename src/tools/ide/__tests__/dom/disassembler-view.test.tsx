@@ -14,11 +14,9 @@
 import "./setup";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Page } from "@/tools/ide/views/disassembler/Page";
+import { downloads } from "@/core/lib/__tests__/moduleMocks";
 
-const downloads: { blob: Blob; name: string }[] = [];
-jest.mock("@/core/lib/download", () => ({
-  triggerDownload: (blob: Blob, name: string) => downloads.push({ blob, name }),
-}));
+jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 

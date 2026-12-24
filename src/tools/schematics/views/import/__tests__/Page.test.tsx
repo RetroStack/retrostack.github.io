@@ -20,6 +20,8 @@ import { readMini } from "@/tools/schematics/lib/viewer/__tests__/miniProject";
 import { Page } from "@/tools/schematics/views/import/Page";
 import { runImport } from "@/tools/schematics/worker/runImport";
 import type { ImportJob, ImportResult } from "@/tools/schematics/worker/protocol";
+import { navigation } from "@/core/lib/__tests__/moduleMocks";
+const { push } = navigation;
 
 jest.mock("@/tools/schematics/worker/importWorkerFactory", () => ({
   createImportWorker: () => {
@@ -36,8 +38,7 @@ jest.mock("@/core/vfs/lib/instance", () => {
     getOpenFileSystem: () => (mockOpenFailure ? null : actual.getOpenFileSystem()),
   };
 });
-const push = jest.fn();
-jest.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: jest.fn(), prefetch: jest.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => "/tools/schematics/import/" }));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/schematics/import/"));
 
 const MINI = path.join(process.cwd(), "test-fixtures/schematics/kicad/mini");
 const miniEntries = (prefix: string) => Object.fromEntries(readdirSync(MINI).filter((name) => /\.kicad_(pro|sch)$/.test(name)).map((name) => [`${prefix}/${name}`, new Uint8Array(readFileSync(path.join(MINI, name)))]));

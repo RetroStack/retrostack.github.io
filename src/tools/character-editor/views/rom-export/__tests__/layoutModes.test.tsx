@@ -8,12 +8,7 @@
  * picking "interleaved" has to swap the panel *and* change the file, and a
  * panel test alone would miss half of that.
  */
-const downloads: { blob: Blob; filename: string }[] = [];
-jest.mock("@/core/lib/download", () => ({
-  triggerDownload: (blob: Blob, filename: string) => {
-    downloads.push({ blob, filename });
-  },
-}));
+jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
 jest.mock("@/core/components/toast/useToast", () => ({
   useToast: () => ({
     success: () => {},
@@ -53,6 +48,7 @@ import type { RomEntry } from "@/tools/character-editor/lib/exports/multi";
 import { MirroredOptions } from "../components/MirroredOptions";
 import { SplitOptions } from "../components/SplitOptions";
 import { Page } from "../Page";
+import { downloads } from "@/core/lib/__tests__/moduleMocks";
 
 const sets = new Map<string, CharacterSet>();
 

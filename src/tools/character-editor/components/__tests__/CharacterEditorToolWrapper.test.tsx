@@ -7,11 +7,7 @@
  * cannot pass it. The check is that the binding still provides the config -
  * a child asking for it must get the character editor's, not throw.
  */
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
-  useSearchParams: () => new URLSearchParams(),
-  usePathname: () => "/tools/character-rom-editor",
-}));
+jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/character-rom-editor"));
 
 import { render, screen } from "@testing-library/react";
 import { useToolConfig } from "@/core/hooks/useToolContext";
