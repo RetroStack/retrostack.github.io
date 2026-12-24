@@ -337,22 +337,22 @@ export function Page() {
       backUrl={importHubUrl}
       maxContentWidth="max-w-4xl"
     >
-            {/* Step 1: Configure */}
-            {step === 1 && (
-              <div className="space-y-6">
-                {!imageData ? (
-                  /* File upload */
-                  <div className="space-y-4">
-                    <div className="text-center mb-6">
-                      <h2 className="text-lg font-medium text-gray-200 mb-2">Upload Image</h2>
-                      <p className="text-sm text-gray-400">Select an image with a character grid</p>
-                    </div>
+      {/* Step 1: Configure */}
+      {step === 1 && (
+        <div className="space-y-6">
+          {!imageData ? (
+            /* File upload */
+            <div className="space-y-4">
+              <div className="text-center mb-6">
+                <h2 className="text-lg font-medium text-gray-200 mb-2">Upload Image</h2>
+                <p className="text-sm text-gray-400">Select an image with a character grid</p>
+              </div>
 
-                    <FileDropZone
-                      onFiles={(files) => handleFileSelect(files[0])}
-                      accept="image/*"
-                      ariaLabel="Drop an image or click to browse"
-                      className={(isDragging) => `
+              <FileDropZone
+                onFiles={(files) => handleFileSelect(files[0])}
+                accept="image/*"
+                ariaLabel="Drop an image or click to browse"
+                className={(isDragging) => `
                         flex flex-col items-center justify-center p-12
                         border-2 border-dashed rounded-lg cursor-pointer
                         transition-colors
@@ -363,377 +363,377 @@ export function Page() {
                             : "border-retro-grid/50 hover:border-retro-pink/50 bg-retro-navy/30"
                         }
                       `}
-                    >
-                      {loading ? (
-                        <div className="flex flex-col items-center gap-4">
-                          <div className="w-12 h-12 border-2 border-retro-pink border-t-transparent rounded-full animate-spin" />
-                          <span className="text-sm text-gray-400">Loading image...</span>
-                        </div>
-                      ) : (
-                        <>
-                          <div className="w-16 h-16 rounded-full bg-retro-pink/20 flex items-center justify-center mb-4">
-                            <svg
-                              className="w-8 h-8 text-retro-pink"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={1.5}
-                                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                              />
-                            </svg>
-                          </div>
-                          <p className="text-sm text-gray-300 mb-1">Drag and drop an image here</p>
-                          <p className="text-xs text-gray-400 mb-3">or click to browse</p>
-                          <p className="text-[10px] text-gray-600">Supports: {getSupportedImageExtensions()}</p>
-                        </>
-                      )}
-                    </FileDropZone>
-
-                    {error && (
-                      <div role="alert" className="flex items-center gap-2 text-sm text-red-400">
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                          />
-                        </svg>
-                        <span>{error}</span>
-                      </div>
-                    )}
-
-                    <div className="text-xs text-gray-400 space-y-1">
-                      <p>
-                        <strong>Tip:</strong> For best results, use a monochrome image with characters arranged in a
-                        grid.
-                      </p>
-                      <p>The importer will auto-detect common character sizes like 8x8, 8x16, etc.</p>
-                    </div>
+              >
+                {loading ? (
+                  <div className="flex flex-col items-center gap-4">
+                    <div className="w-12 h-12 border-2 border-retro-pink border-t-transparent rounded-full animate-spin" />
+                    <span className="text-sm text-gray-400">Loading image...</span>
                   </div>
                 ) : (
-                  /* Configuration and preview */
-                  <div className="flex flex-col lg:flex-row gap-6">
-                    {/* Left: Settings */}
-                    <div className="space-y-4 lg:w-80 lg:flex-shrink-0">
-                      {/*
-                        Say when the settings came from the file.
+                  <>
+                    <div className="w-16 h-16 rounded-full bg-retro-pink/20 flex items-center justify-center mb-4">
+                      <svg
+                        className="w-8 h-8 text-retro-pink"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={1.5}
+                          d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                        />
+                      </svg>
+                    </div>
+                    <p className="text-sm text-gray-300 mb-1">Drag and drop an image here</p>
+                    <p className="text-xs text-gray-400 mb-3">or click to browse</p>
+                    <p className="text-[10px] text-gray-600">Supports: {getSupportedImageExtensions()}</p>
+                  </>
+                )}
+              </FileDropZone>
 
-                        Otherwise a correctly-detected import is
-                        indistinguishable from a lucky one, and someone who
-                        changes a value has no way to know they have just undone
-                        the geometry the export recorded.
-                      */}
-                      {detectedFromFile && (
-                        <div className="card-retro p-3 border-retro-cyan/40 text-xs text-retro-cyan">
-                          Grid read from this PNG&apos;s own export settings. Adjust below only if
-                          the preview looks wrong.
-                        </div>
+              {error && (
+                <div role="alert" className="flex items-center gap-2 text-sm text-red-400">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                    />
+                  </svg>
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <div className="text-xs text-gray-400 space-y-1">
+                <p>
+                  <strong>Tip:</strong> For best results, use a monochrome image with characters arranged in a
+                  grid.
+                </p>
+                <p>The importer will auto-detect common character sizes like 8x8, 8x16, etc.</p>
+              </div>
+            </div>
+          ) : (
+            /* Configuration and preview */
+            <div className="flex flex-col lg:flex-row gap-6">
+              {/* Left: Settings */}
+              <div className="space-y-4 lg:w-80 lg:flex-shrink-0">
+                {/*
+                  Say when the settings came from the file.
+
+                  Otherwise a correctly-detected import is
+                  indistinguishable from a lucky one, and someone who
+                  changes a value has no way to know they have just undone
+                  the geometry the export recorded.
+                */}
+                {detectedFromFile && (
+                  <div className="card-retro p-3 border-retro-cyan/40 text-xs text-retro-cyan">
+                    Grid read from this PNG&apos;s own export settings. Adjust below only if
+                    the preview looks wrong.
+                  </div>
+                )}
+
+                {/* Settings */}
+                <div className="card-retro p-4 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-medium text-gray-300">Grid Settings</h3>
+                    <button
+                      onClick={() => {
+                        setFile(null);
+                        setImageData(null);
+                        setPreviewUrl(null);
+                      }}
+                      className="text-xs text-retro-cyan hover:text-retro-pink"
+                    >
+                      Change Image
+                    </button>
+                  </div>
+
+                  {/* Reading order */}
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="text-xs text-gray-400">Reading Order</label>
+                      {options.readingOrder !== "ltr-ttb" && (
+                        <button
+                          onClick={() => updateOption("readingOrder", "ltr-ttb")}
+                          className="text-[10px] text-retro-cyan hover:text-retro-pink"
+                        >
+                          Reset
+                        </button>
                       )}
+                    </div>
+                    <SingleSelectDropdown<ReadingOrder>
+                      value={options.readingOrder}
+                      onChange={(value) => updateOption("readingOrder", value)}
+                      ariaLabel="Order in which characters are read from the image"
+                      options={[
+                        { value: "ltr-ttb", label: "→ ↓ Left to right, top to bottom" },
+                        { value: "rtl-ttb", label: "← ↓ Right to left, top to bottom" },
+                        { value: "ltr-btt", label: "→ ↑ Left to right, bottom to top" },
+                        { value: "rtl-btt", label: "← ↑ Right to left, bottom to top" },
+                        { value: "ttb-ltr", label: "↓ → Top to bottom, left to right" },
+                        { value: "ttb-rtl", label: "↓ ← Top to bottom, right to left" },
+                        { value: "btt-ltr", label: "↑ → Bottom to top, left to right" },
+                        { value: "btt-rtl", label: "↑ ← Bottom to top, right to left" },
+                      ]}
+                    />
+                  </div>
 
-                      {/* Settings */}
-                      <div className="card-retro p-4 space-y-4">
-                        <div className="flex items-center justify-between">
-                          <h3 className="text-sm font-medium text-gray-300">Grid Settings</h3>
+                  <div className="border-t border-retro-grid/30" />
+
+                  {/* Standard dimension presets */}
+                  <div>
+                    <label className="block text-xs text-gray-400 mb-2">Character Size</label>
+                    <DimensionPresetSelector
+                      currentWidth={options.charWidth}
+                      currentHeight={options.charHeight}
+                      onSelect={(width, height) => {
+                        updateOption("charWidth", width);
+                        updateOption("charHeight", height);
+                      }}
+                    />
+                  </div>
+
+                  {/* Manual dimensions */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-xs text-gray-400">Char Width</label>
+                        {options.charWidth !== 8 && (
                           <button
-                            onClick={() => {
-                              setFile(null);
-                              setImageData(null);
-                              setPreviewUrl(null);
-                            }}
-                            className="text-xs text-retro-cyan hover:text-retro-pink"
+                            onClick={() => updateOption("charWidth", 8)}
+                            className="text-[10px] text-retro-cyan hover:text-retro-pink"
                           >
-                            Change Image
+                            Reset
                           </button>
-                        </div>
+                        )}
+                      </div>
+                      <input
+                        type="number"
+                        min={1}
+                        max={32}
+                        value={options.charWidth}
+                        onChange={(e) => updateOption("charWidth", clampInt(e.target.value, 1, 32, 8))}
+                        title="Width of each character in logical pixels (not source pixels)"
+                        className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
+                      />
+                    </div>
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-xs text-gray-400">Char Height</label>
+                        {options.charHeight !== 8 && (
+                          <button
+                            onClick={() => updateOption("charHeight", 8)}
+                            className="text-[10px] text-retro-cyan hover:text-retro-pink"
+                          >
+                            Reset
+                          </button>
+                        )}
+                      </div>
+                      <input
+                        type="number"
+                        min={1}
+                        max={32}
+                        value={options.charHeight}
+                        onChange={(e) => updateOption("charHeight", clampInt(e.target.value, 1, 32, 8))}
+                        title="Height of each character in logical pixels (not source pixels)"
+                        className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
+                      />
+                    </div>
+                  </div>
 
-                        {/* Reading order */}
+                  <div className="border-t border-retro-grid/30" />
+
+                  {/* Grid line offset for alignment */}
+                  {picker.mode === "gridLineOffset" ? (
+                    <div className="p-3 bg-retro-pink/20 border border-retro-pink/50 rounded">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-xs font-medium text-retro-pink">Setting Grid Line Offset</span>
+                        <button onClick={cancelPicker} className="text-[10px] text-gray-400 hover:text-white">
+                          Cancel
+                        </button>
+                      </div>
+                      <p className="text-[10px] text-gray-300">{getPickerInstruction()}</p>
+                    </div>
+                  ) : (
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <label className="text-xs text-gray-400">Grid Line Offset</label>
+                        <button
+                          onClick={() => startPicker("gridLineOffset")}
+                          className="flex items-center gap-1 px-2 py-0.5 text-[10px] bg-retro-pink/20 text-retro-pink hover:bg-retro-pink/30 rounded border border-retro-pink/50"
+                        >
+                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"
+                            />
+                          </svg>
+                          Pick from image
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
                         <div>
                           <div className="flex items-center justify-between mb-1">
-                            <label className="text-xs text-gray-400">Reading Order</label>
-                            {options.readingOrder !== "ltr-ttb" && (
+                            <label className="text-xs text-gray-400">X</label>
+                            {gridLineOffsetX !== 0 && (
                               <button
-                                onClick={() => updateOption("readingOrder", "ltr-ttb")}
+                                onClick={() => setGridLineOffsetX(0)}
                                 className="text-[10px] text-retro-cyan hover:text-retro-pink"
                               >
                                 Reset
                               </button>
                             )}
                           </div>
-                          <SingleSelectDropdown<ReadingOrder>
-                            value={options.readingOrder}
-                            onChange={(value) => updateOption("readingOrder", value)}
-                            ariaLabel="Order in which characters are read from the image"
-                            options={[
-                              { value: "ltr-ttb", label: "→ ↓ Left to right, top to bottom" },
-                              { value: "rtl-ttb", label: "← ↓ Right to left, top to bottom" },
-                              { value: "ltr-btt", label: "→ ↑ Left to right, bottom to top" },
-                              { value: "rtl-btt", label: "← ↑ Right to left, bottom to top" },
-                              { value: "ttb-ltr", label: "↓ → Top to bottom, left to right" },
-                              { value: "ttb-rtl", label: "↓ ← Top to bottom, right to left" },
-                              { value: "btt-ltr", label: "↑ → Bottom to top, left to right" },
-                              { value: "btt-rtl", label: "↑ ← Bottom to top, right to left" },
-                            ]}
+                          <input
+                            type="number"
+                            value={gridLineOffsetX}
+                            onChange={(e) => setGridLineOffsetX(parseInt(e.target.value) || 0)}
+                            title="Horizontal offset for alignment grid lines"
+                            className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
                           />
                         </div>
-
-                        <div className="border-t border-retro-grid/30" />
-
-                        {/* Standard dimension presets */}
-                        <div>
-                          <label className="block text-xs text-gray-400 mb-2">Character Size</label>
-                          <DimensionPresetSelector
-                            currentWidth={options.charWidth}
-                            currentHeight={options.charHeight}
-                            onSelect={(width, height) => {
-                              updateOption("charWidth", width);
-                              updateOption("charHeight", height);
-                            }}
-                          />
-                        </div>
-
-                        {/* Manual dimensions */}
-                        <div className="grid grid-cols-2 gap-3">
-                          <div>
-                            <div className="flex items-center justify-between mb-1">
-                              <label className="text-xs text-gray-400">Char Width</label>
-                              {options.charWidth !== 8 && (
-                                <button
-                                  onClick={() => updateOption("charWidth", 8)}
-                                  className="text-[10px] text-retro-cyan hover:text-retro-pink"
-                                >
-                                  Reset
-                                </button>
-                              )}
-                            </div>
-                            <input
-                              type="number"
-                              min={1}
-                              max={32}
-                              value={options.charWidth}
-                              onChange={(e) => updateOption("charWidth", clampInt(e.target.value, 1, 32, 8))}
-                              title="Width of each character in logical pixels (not source pixels)"
-                              className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
-                            />
-                          </div>
-                          <div>
-                            <div className="flex items-center justify-between mb-1">
-                              <label className="text-xs text-gray-400">Char Height</label>
-                              {options.charHeight !== 8 && (
-                                <button
-                                  onClick={() => updateOption("charHeight", 8)}
-                                  className="text-[10px] text-retro-cyan hover:text-retro-pink"
-                                >
-                                  Reset
-                                </button>
-                              )}
-                            </div>
-                            <input
-                              type="number"
-                              min={1}
-                              max={32}
-                              value={options.charHeight}
-                              onChange={(e) => updateOption("charHeight", clampInt(e.target.value, 1, 32, 8))}
-                              title="Height of each character in logical pixels (not source pixels)"
-                              className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
-                            />
-                          </div>
-                        </div>
-
-                        <div className="border-t border-retro-grid/30" />
-
-                        {/* Grid line offset for alignment */}
-                        {picker.mode === "gridLineOffset" ? (
-                          <div className="p-3 bg-retro-pink/20 border border-retro-pink/50 rounded">
-                            <div className="flex items-center justify-between mb-2">
-                              <span className="text-xs font-medium text-retro-pink">Setting Grid Line Offset</span>
-                              <button onClick={cancelPicker} className="text-[10px] text-gray-400 hover:text-white">
-                                Cancel
-                              </button>
-                            </div>
-                            <p className="text-[10px] text-gray-300">{getPickerInstruction()}</p>
-                          </div>
-                        ) : (
-                          <div>
-                            <div className="flex items-center justify-between mb-2">
-                              <label className="text-xs text-gray-400">Grid Line Offset</label>
-                              <button
-                                onClick={() => startPicker("gridLineOffset")}
-                                className="flex items-center gap-1 px-2 py-0.5 text-[10px] bg-retro-pink/20 text-retro-pink hover:bg-retro-pink/30 rounded border border-retro-pink/50"
-                              >
-                                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"
-                                  />
-                                </svg>
-                                Pick from image
-                              </button>
-                            </div>
-                            <div className="grid grid-cols-2 gap-3">
-                              <div>
-                                <div className="flex items-center justify-between mb-1">
-                                  <label className="text-xs text-gray-400">X</label>
-                                  {gridLineOffsetX !== 0 && (
-                                    <button
-                                      onClick={() => setGridLineOffsetX(0)}
-                                      className="text-[10px] text-retro-cyan hover:text-retro-pink"
-                                    >
-                                      Reset
-                                    </button>
-                                  )}
-                                </div>
-                                <input
-                                  type="number"
-                                  value={gridLineOffsetX}
-                                  onChange={(e) => setGridLineOffsetX(parseInt(e.target.value) || 0)}
-                                  title="Horizontal offset for alignment grid lines"
-                                  className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
-                                />
-                              </div>
-                              <div>
-                                <div className="flex items-center justify-between mb-1">
-                                  <label className="text-xs text-gray-400">Y</label>
-                                  {gridLineOffsetY !== 0 && (
-                                    <button
-                                      onClick={() => setGridLineOffsetY(0)}
-                                      className="text-[10px] text-retro-cyan hover:text-retro-pink"
-                                    >
-                                      Reset
-                                    </button>
-                                  )}
-                                </div>
-                                <input
-                                  type="number"
-                                  value={gridLineOffsetY}
-                                  onChange={(e) => setGridLineOffsetY(parseInt(e.target.value) || 0)}
-                                  title="Vertical offset for alignment grid lines"
-                                  className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
-                                />
-                              </div>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Rotation slider */}
                         <div>
                           <div className="flex items-center justify-between mb-1">
-                            <label className="text-xs text-gray-400">Rotation</label>
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs text-gray-400">{options.rotation.toFixed(2)}°</span>
-                              {options.rotation !== 0 && (
-                                <button
-                                  onClick={() => updateOption("rotation", 0)}
-                                  className="text-[10px] text-retro-cyan hover:text-retro-pink"
-                                >
-                                  Reset
-                                </button>
-                              )}
-                            </div>
+                            <label className="text-xs text-gray-400">Y</label>
+                            {gridLineOffsetY !== 0 && (
+                              <button
+                                onClick={() => setGridLineOffsetY(0)}
+                                className="text-[10px] text-retro-cyan hover:text-retro-pink"
+                              >
+                                Reset
+                              </button>
+                            )}
                           </div>
                           <input
-                            type="range"
-                            min={-2}
-                            max={2}
-                            step={0.05}
-                            value={options.rotation}
-                            onChange={(e) => updateOption("rotation", parseFloat(e.target.value))}
-                            title="Rotate the image around the top-left corner to align skewed scans"
-                            className="w-full accent-retro-pink"
+                            type="number"
+                            value={gridLineOffsetY}
+                            onChange={(e) => setGridLineOffsetY(parseInt(e.target.value) || 0)}
+                            title="Vertical offset for alignment grid lines"
+                            className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
                           />
-                          <div className="flex justify-between text-[10px] text-gray-600 mt-1">
-                            <span>-2°</span>
-                            <span>0°</span>
-                            <span>+2°</span>
-                          </div>
                         </div>
+                      </div>
+                    </div>
+                  )}
 
-                        <div className="border-t border-retro-grid/30" />
-
-                        {/* Offset */}
-                        {picker.mode === "offset" ? (
-                          <div className="p-3 bg-retro-pink/20 border border-retro-pink/50 rounded">
-                            <div className="flex items-center justify-between mb-2">
-                              <span className="text-xs font-medium text-retro-pink">Setting Offset</span>
-                              <button onClick={cancelPicker} className="text-[10px] text-gray-400 hover:text-white">
-                                Cancel
-                              </button>
-                            </div>
-                            <p className="text-[10px] text-gray-300">{getPickerInstruction()}</p>
-                          </div>
-                        ) : (
-                          <div>
-                            <div className="flex items-center justify-between mb-2">
-                              <label className="text-xs text-gray-400">Offset</label>
-                              <button
-                                onClick={() => startPicker("offset")}
-                                className="flex items-center gap-1 px-2 py-0.5 text-[10px] bg-retro-pink/20 text-retro-pink hover:bg-retro-pink/30 rounded border border-retro-pink/50"
-                              >
-                                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"
-                                  />
-                                </svg>
-                                Pick from image
-                              </button>
-                            </div>
-                            <div className="grid grid-cols-2 gap-3">
-                              <div>
-                                <div className="flex items-center justify-between mb-1">
-                                  <label className="text-xs text-gray-400">X</label>
-                                  {options.offsetX !== 0 && (
-                                    <button
-                                      onClick={() => updateOption("offsetX", 0)}
-                                      className="text-[10px] text-retro-cyan hover:text-retro-pink"
-                                    >
-                                      Reset
-                                    </button>
-                                  )}
-                                </div>
-                                <input
-                                  type="number"
-                                  min={0}
-                                  value={options.offsetX}
-                                  onChange={(e) => updateOption("offsetX", parseInt(e.target.value) || 0)}
-                                  title="Horizontal offset from the left edge to the first character (in source pixels)"
-                                  className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
-                                />
-                              </div>
-                              <div>
-                                <div className="flex items-center justify-between mb-1">
-                                  <label className="text-xs text-gray-400">Y</label>
-                                  {options.offsetY !== 0 && (
-                                    <button
-                                      onClick={() => updateOption("offsetY", 0)}
-                                      className="text-[10px] text-retro-cyan hover:text-retro-pink"
-                                    >
-                                      Reset
-                                    </button>
-                                  )}
-                                </div>
-                                <input
-                                  type="number"
-                                  min={0}
-                                  value={options.offsetY}
-                                  onChange={(e) => updateOption("offsetY", parseInt(e.target.value) || 0)}
-                                  title="Vertical offset from the top edge to the first character (in source pixels)"
-                                  className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
-                                />
-                              </div>
-                            </div>
-                          </div>
+                  {/* Rotation slider */}
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="text-xs text-gray-400">Rotation</label>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-gray-400">{options.rotation.toFixed(2)}°</span>
+                        {options.rotation !== 0 && (
+                          <button
+                            onClick={() => updateOption("rotation", 0)}
+                            className="text-[10px] text-retro-cyan hover:text-retro-pink"
+                          >
+                            Reset
+                          </button>
                         )}
+                      </div>
+                    </div>
+                    <input
+                      type="range"
+                      min={-2}
+                      max={2}
+                      step={0.05}
+                      value={options.rotation}
+                      onChange={(e) => updateOption("rotation", parseFloat(e.target.value))}
+                      title="Rotate the image around the top-left corner to align skewed scans"
+                      className="w-full accent-retro-pink"
+                    />
+                    <div className="flex justify-between text-[10px] text-gray-600 mt-1">
+                      <span>-2°</span>
+                      <span>0°</span>
+                      <span>+2°</span>
+                    </div>
+                  </div>
 
-                        <div className="border-t border-retro-grid/30" />
+                  <div className="border-t border-retro-grid/30" />
+
+                  {/* Offset */}
+                  {picker.mode === "offset" ? (
+                    <div className="p-3 bg-retro-pink/20 border border-retro-pink/50 rounded">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-xs font-medium text-retro-pink">Setting Offset</span>
+                        <button onClick={cancelPicker} className="text-[10px] text-gray-400 hover:text-white">
+                          Cancel
+                        </button>
+                      </div>
+                      <p className="text-[10px] text-gray-300">{getPickerInstruction()}</p>
+                    </div>
+                  ) : (
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <label className="text-xs text-gray-400">Offset</label>
+                        <button
+                          onClick={() => startPicker("offset")}
+                          className="flex items-center gap-1 px-2 py-0.5 text-[10px] bg-retro-pink/20 text-retro-pink hover:bg-retro-pink/30 rounded border border-retro-pink/50"
+                        >
+                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"
+                            />
+                          </svg>
+                          Pick from image
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <div className="flex items-center justify-between mb-1">
+                            <label className="text-xs text-gray-400">X</label>
+                            {options.offsetX !== 0 && (
+                              <button
+                                onClick={() => updateOption("offsetX", 0)}
+                                className="text-[10px] text-retro-cyan hover:text-retro-pink"
+                              >
+                                Reset
+                              </button>
+                            )}
+                          </div>
+                          <input
+                            type="number"
+                            min={0}
+                            value={options.offsetX}
+                            onChange={(e) => updateOption("offsetX", parseInt(e.target.value) || 0)}
+                            title="Horizontal offset from the left edge to the first character (in source pixels)"
+                            className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
+                          />
+                        </div>
+                        <div>
+                          <div className="flex items-center justify-between mb-1">
+                            <label className="text-xs text-gray-400">Y</label>
+                            {options.offsetY !== 0 && (
+                              <button
+                                onClick={() => updateOption("offsetY", 0)}
+                                className="text-[10px] text-retro-cyan hover:text-retro-pink"
+                              >
+                                Reset
+                              </button>
+                            )}
+                          </div>
+                          <input
+                            type="number"
+                            min={0}
+                            value={options.offsetY}
+                            onChange={(e) => updateOption("offsetY", parseInt(e.target.value) || 0)}
+                            title="Vertical offset from the top edge to the first character (in source pixels)"
+                            className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="border-t border-retro-grid/30" />
 
                         {/* Pixel size (for scaled images) */}
                         {picker.mode === "pixelSize" ? (
