@@ -2952,3 +2952,6 @@ Landed early, as the part needed before Phase 2:
 - A new IDE project and a character set saved as a copy read the clock
   twice, so one nobody had touched could say it was updated after it
   was created. Each is stamped from one reading.
+- Three functions that only called `newId` (`generateId` in the
+  character editor and in Chiptune Studio, `generateSnapshotId` in
+  core) are gone; their fourteen users call `newId`.

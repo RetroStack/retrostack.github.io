@@ -64,7 +64,6 @@ import type { IssueTarget } from "@/tools/chiptune/lib/model/diagnostics";
 import { TabbedPanel } from "@/core/components/TabbedPanel";
 import { updatePattern, upsertInstrument } from "@/tools/chiptune/lib/model/reducers";
 import { defaultInstrumentFor, findPreset } from "@/tools/chiptune/lib/audio/instruments/presets";
-import { generateId } from "@/tools/chiptune/lib/model/defaults";
 import type { Instrument } from "@/tools/chiptune/lib/types";
 import { PianoRoll } from "@/tools/chiptune/views/edit/components/PianoRoll";
 import { PatternToolbar } from "@/tools/chiptune/views/edit/components/PatternToolbar";
@@ -99,6 +98,7 @@ import { midiToName } from "@/tools/chiptune/lib/theory/pitch";
 import { PREVIEW_PITCH } from "@/tools/chiptune/lib/instrumentPreview";
 import type { ChipKind, ClipLoopMode, Song, TrackId } from "@/tools/chiptune/lib/types";
 import type { SongEdit } from "@/tools/chiptune/lib/model/reducers";
+import { newId } from "@/core/lib/id";
 
 /** What leaving with unsaved changes asks, from the back button or an agent. */
 const UNSAVED_WARNING = {
@@ -530,7 +530,7 @@ export function Page() {
   const handleSelectPreset = useCallback(
     (preset: Instrument) => {
       const patternId = selectedPattern?.id ?? null;
-      const id = generateId();
+      const id = newId();
       edit((current) => choosePreset(current, preset, patternId, id));
 
       // Remember it, or an empty pattern forgets the choice the instant it is

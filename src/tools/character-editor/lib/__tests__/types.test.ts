@@ -12,7 +12,6 @@ import {
   createEmptyCharacter,
   cloneCharacter,
   createDefaultConfig,
-  generateId,
   type CharacterSetConfig,
   type SerializedCharacterSet,
   type Character,
@@ -666,111 +665,6 @@ describe("createDefaultConfig", () => {
 });
 
 // ============================================================================
-// generateId
-// ============================================================================
-
-describe("generateId", () => {
-  describe("uniqueness", () => {
-    it("generates unique IDs across multiple calls", () => {
-      const ids = new Set<string>();
-      const iterations = 1000;
-
-      for (let i = 0; i < iterations; i++) {
-        ids.add(generateId());
-      }
-
-      expect(ids.size).toBe(iterations);
-    });
-
-    it("generates different IDs on consecutive calls", () => {
-      const id1 = generateId();
-      const id2 = generateId();
-      const id3 = generateId();
-
-      expect(id1).not.toBe(id2);
-      expect(id2).not.toBe(id3);
-      expect(id1).not.toBe(id3);
-    });
-  });
-
-  describe("format validation", () => {
-    it("returns a non-empty string", () => {
-      const id = generateId();
-
-      expect(typeof id).toBe("string");
-      expect(id.length).toBeGreaterThan(0);
-    });
-
-    it("returns a valid UUID format", () => {
-      const id = generateId();
-
-      // UUID v4 format: xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx
-      // where y is 8, 9, A, or B
-      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-      expect(id).toMatch(uuidRegex);
-    });
-
-    it("generates 36-character UUIDs", () => {
-      const id = generateId();
-      expect(id.length).toBe(36);
-    });
-  });
-
-  describe("consistency", () => {
-    it("always returns lowercase UUIDs", () => {
-      const iterations = 100;
-
-      for (let i = 0; i < iterations; i++) {
-        const id = generateId();
-        expect(id).toBe(id.toLowerCase());
-      }
-    });
-
-    it("contains only valid UUID characters", () => {
-      const iterations = 100;
-      const validChars = /^[0-9a-f-]+$/;
-
-      for (let i = 0; i < iterations; i++) {
-        const id = generateId();
-        expect(id).toMatch(validChars);
-      }
-    });
-  });
-
-  describe("safe for use as identifiers", () => {
-    it("can be used as object keys", () => {
-      const obj: Record<string, number> = {};
-      const id1 = generateId();
-      const id2 = generateId();
-
-      obj[id1] = 1;
-      obj[id2] = 2;
-
-      expect(obj[id1]).toBe(1);
-      expect(obj[id2]).toBe(2);
-    });
-
-    it("can be used in Set for deduplication", () => {
-      const set = new Set<string>();
-      const id = generateId();
-
-      set.add(id);
-      set.add(id);
-
-      expect(set.size).toBe(1);
-    });
-
-    it("is safe for use in URL paths", () => {
-      const id = generateId();
-      const encodedId = encodeURIComponent(id);
-
-      // UUIDs should not require encoding
-      expect(id).toBe(encodedId);
-    });
-  });
-});
-
-// ============================================================================
 // Integration Tests
 // ============================================================================
 
@@ -798,29 +692,6 @@ describe("type utilities integration", () => {
 
     expect(cloned.pixels).toHaveLength(12);
     expect(cloned.pixels[0]).toHaveLength(10);
-  });
-
-  it("generateId creates valid IDs for metadata", () => {
-    const id = generateId();
-    const now = Date.now();
-
-    // Simulate creating metadata with generated ID
-    const metadata = {
-      id,
-      name: "Test",
-      description: "",
-      source: "test",
-      manufacturer: "",
-      system: "",
-      chip: "",
-      locale: "",
-      createdAt: now,
-      updatedAt: now,
-      isBuiltIn: false,
-    };
-
-    expect(metadata.id).toBe(id);
-    expect(metadata.id.length).toBe(36);
   });
 
   it("full workflow: create config, characters, and serialize", () => {

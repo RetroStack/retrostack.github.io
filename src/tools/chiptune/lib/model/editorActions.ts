@@ -9,9 +9,10 @@
  */
 
 import { findPreset } from "@/tools/chiptune/lib/audio/instruments/presets";
-import { createNote, generateId } from "@/tools/chiptune/lib/model/defaults";
+import { createNote } from "@/tools/chiptune/lib/model/defaults";
 import { addClip, addNote, addPattern, updateTrack, upsertInstrument, type SongEdit } from "@/tools/chiptune/lib/model/reducers";
 import type { Instrument, PatternId, Song, TrackId } from "@/tools/chiptune/lib/types";
+import { newId } from "@/core/lib/id";
 
 /**
  * A new clip gets a new pattern rather than reusing the last one.
@@ -61,7 +62,7 @@ export function choosePreset(
   song: Song,
   preset: Instrument,
   patternId: PatternId | null,
-  id: string = generateId(),
+  id: string = newId(),
 ): SongEdit & { instrumentId: string } {
   const copy = { ...preset, id } as Instrument;
   const withInstrument = upsertInstrument(song, copy);

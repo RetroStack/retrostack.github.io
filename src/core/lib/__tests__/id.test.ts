@@ -43,6 +43,20 @@ describe("newId", () => {
     });
   });
 
+  // Held until now by the tests of three wrappers around it, one per tool.
+  it("does not repeat itself over a thousand ids, with the platform's function or without", () => {
+    expect(new Set(Array.from({ length: 1000 }, () => newId())).size).toBe(1000);
+    withoutRandomUUID(() => expect(new Set(Array.from({ length: 1000 }, () => newId())).size).toBe(1000));
+  });
+
+  it("is 36 characters, lower case, and goes into a URL as it is", () => {
+    for (const id of [newId(), withoutRandomUUID(() => newId())]) {
+      expect(id).toHaveLength(36);
+      expect(id).toBe(id.toLowerCase());
+      expect(encodeURIComponent(id)).toBe(id);
+    }
+  });
+
   it("sets the version and variant bits whatever the random bytes are", () => {
     withoutRandomUUID(() => {
       const fill = (value: number) =>

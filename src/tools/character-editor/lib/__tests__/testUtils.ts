@@ -12,9 +12,9 @@ import type {
   CharacterSetMetadata,
   SerializedCharacterSet,
 } from "../types";
-import { generateId } from "../types";
 import { serializeCharacterRom, binaryToBase64 } from "../import/binary";
 import type { Snapshot } from "../storage/interfaces";
+import { newId } from "@/core/lib/id";
 
 // Re-export in-memory storage implementations
 export {
@@ -108,7 +108,7 @@ export function createMockConfig(overrides?: Partial<CharacterSetConfig>): Chara
 export function createMockMetadata(overrides?: Partial<CharacterSetMetadata>): CharacterSetMetadata {
   const now = Date.now();
   return {
-    id: generateId(),
+    id: newId(),
     name: "Test Character Set",
     description: "A test character set for unit testing",
     source: "test",
@@ -206,8 +206,8 @@ export function createMockSnapshot(overrides?: Partial<Snapshot>): Snapshot {
   const binaryData = binaryToBase64(serializeCharacterRom(characters, config));
 
   return {
-    id: generateId(),
-    characterSetId: generateId(),
+    id: newId(),
+    characterSetId: newId(),
     name: "Test Snapshot",
     createdAt: Date.now(),
     binaryData,

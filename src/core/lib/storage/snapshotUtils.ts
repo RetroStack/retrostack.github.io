@@ -8,20 +8,12 @@
  */
 
 import type { SnapshotBase } from "./snapshotInterfaces";
-import { newId } from "@/core/lib/id";
 
 /**
  * Default maximum number of snapshots per entity.
  * Tools can override this with their own limits.
  */
 export const DEFAULT_MAX_SNAPSHOTS = 10;
-
-/**
- * Generate a unique snapshot ID
- */
-export function generateSnapshotId(): string {
-  return newId();
-}
 
 /**
  * Sort snapshots by creation date (newest first)

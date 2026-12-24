@@ -15,11 +15,12 @@ import { findPreset } from "@/tools/chiptune/lib/audio/instruments/presets";
 import { notes as notesFromText } from "@/tools/chiptune/lib/content/dsl";
 import { cellKey, DRUM_LANES, DRUM_NOTE_ROWS, drumGridCells, laneById, stepCount, stepToRow } from "@/tools/chiptune/lib/drumGrid";
 import { addDrumHit } from "@/tools/chiptune/lib/model/editorActions";
-import { createNote, generateId } from "@/tools/chiptune/lib/model/defaults";
+import { createNote } from "@/tools/chiptune/lib/model/defaults";
 import { addNote, removeNote, removeNotes, updateNote, updatePattern, upsertInstrument, type SongEdit } from "@/tools/chiptune/lib/model/reducers";
 import { clampMidi } from "@/tools/chiptune/lib/theory/pitch";
 import type { ChipKind, Note, Pattern, Song } from "@/tools/chiptune/lib/types";
 import { errorMessage } from "@/core/lib/errors";
+import { newId } from "@/core/lib/id";
 
 const aChip = (chip: ChipKind) => (chip === "ay" ? "an AY" : "a SID");
 const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
@@ -98,7 +99,7 @@ export function writeNotes(
       rowInPattern(pattern, startRow, `A note in voices[${index}]`);
       written.push({
         ...note,
-        id: generateId(),
+        id: newId(),
         startRow,
         pitch: clampMidi(note.pitch),
         // A note written to run to the loop point stops there, as the renderer stops it.

@@ -9,7 +9,8 @@
  */
 
 import type { UseCharacterLibraryResult } from "@/tools/character-editor/hooks/useCharacterLibrary";
-import { generateId, type Character, type CharacterSet, type CharacterSetConfig, type CharacterSetMetadata } from "@/tools/character-editor/lib/types";
+import { type Character, type CharacterSet, type CharacterSetConfig, type CharacterSetMetadata } from "@/tools/character-editor/lib/types";
+import { newId } from "@/core/lib/id";
 
 export const CHARACTER_EDITOR_PATH = "/tools/character-rom-editor";
 
@@ -66,7 +67,7 @@ export function copiedSet(from: CharacterSet, editor: { characters: Character[];
   return {
     metadata: {
       ...from.metadata,
-      id: generateId(),
+      id: newId(),
       name: name.trim(),
       createdAt: now,
       updatedAt: now,

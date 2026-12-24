@@ -11,13 +11,13 @@ import type { AnchorPoint } from "@/core/lib/grid/types";
 import { deserializeCharacterSet } from "@/tools/character-editor/lib/import/binary";
 import { resizeCharacter } from "@/tools/character-editor/lib/transforms";
 import {
-  generateId,
   type Character,
   type CharacterSet,
   type CharacterSetConfig,
   type CharacterSetOrigin,
   type SerializedCharacterSet,
 } from "@/tools/character-editor/lib/types";
+import { newId } from "@/core/lib/id";
 
 /** The details the New page's first step asks for. */
 export interface NewSetDetails {
@@ -79,7 +79,7 @@ export function buildNewSet(details: NewSetDetails, content: NewSetContent): Cha
   const now = Date.now();
   return {
     metadata: {
-      id: generateId(),
+      id: newId(),
       name: details.name.trim(),
       description: details.description.trim(),
       source: details.source.trim() || "yourself",
@@ -104,7 +104,7 @@ export function importedSet(details: NewSetDetails, origin: CharacterSetOrigin, 
   const now = Date.now();
   return {
     metadata: {
-      id: generateId(),
+      id: newId(),
       name: details.name.trim(),
       description: details.description.trim(),
       source: details.source.trim() || "yourself",
@@ -147,7 +147,7 @@ export function buildSharedSet(shared: SharedSet, name: string): CharacterSet {
   const now = Date.now();
   return {
     metadata: {
-      id: generateId(),
+      id: newId(),
       name: name.trim() || shared.name,
       description: shared.description,
       source: "Shared via URL",

@@ -35,7 +35,6 @@ import type {
   BitDirection,
   ByteOrder,
 } from "@/core/lib/rom/types";
-import { newId } from "@/core/lib/id";
 
 export type {
   PaddingDirection,
@@ -142,11 +141,4 @@ export interface ExportOptions {
   bitDirection: BitDirection;
   byteOrder?: ByteOrder;
   filename: string;
-}
-
-/**
- * Generate a unique ID
- */
-export function generateId(): string {
-  return newId();
 }

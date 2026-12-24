@@ -5,12 +5,13 @@
  * Snapshots allow users to save multiple versions of their work.
  */
 
-import { Character, CharacterSetConfig, generateId } from "@/tools/character-editor/lib/types";
+import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { serializeCharacterRom, binaryToBase64, base64ToBinary, parseCharacterRom } from "@/tools/character-editor/lib/import/binary";
 import { getSharedDatabase } from "./storage";
 import { CHARACTER_EDITOR_SNAPSHOTS_STORE } from "./keys";
 import type { Snapshot, ISnapshotStorage } from "./interfaces";
 import { createIndexedDBSnapshotStorage } from "@/core/lib/storage/snapshotStorage";
+import { newId } from "@/core/lib/id";
 
 // Re-export Snapshot type for backward compatibility
 export type { Snapshot };
@@ -46,7 +47,7 @@ export function createSnapshot(
   const binaryData = binaryToBase64(serializeCharacterRom(characters, config));
 
   return {
-    id: generateId(),
+    id: newId(),
     characterSetId,
     name,
     createdAt: Date.now(),

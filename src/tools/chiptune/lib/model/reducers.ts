@@ -35,7 +35,6 @@ import {
   createClip,
   createPattern,
   createTrack,
-  generateId,
   MAX_LENGTH_BARS,
   songRowsPerBar,
   MAX_BPM,
@@ -43,6 +42,7 @@ import {
 } from "@/tools/chiptune/lib/model/defaults";
 import { defaultInstrumentFor } from "@/tools/chiptune/lib/audio/instruments/presets";
 import { midiToName } from "@/tools/chiptune/lib/theory/pitch";
+import { newId } from "@/core/lib/id";
 
 /** A song plus a description of what changed. */
 export interface SongEdit {
@@ -342,7 +342,7 @@ export function setKey(song: Song, key: SongKey | null): SongEdit {
  * having to clear a bar before you could change your mind about it.
  */
 export function addChord(song: Song, chord: Omit<ChordEvent, "id">): SongEdit & { chordId: ChordId } {
-  const placed: ChordEvent = { ...chord, id: generateId() };
+  const placed: ChordEvent = { ...chord, id: newId() };
   const kept = song.chords.filter(
     (existing) =>
       existing.startRow + existing.lengthRows <= placed.startRow ||

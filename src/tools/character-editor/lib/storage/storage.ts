@@ -6,7 +6,7 @@
  */
 
 import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
-import { SerializedCharacterSet, generateId, CharacterSetNote } from "@/tools/character-editor/lib/types";
+import { SerializedCharacterSet, CharacterSetNote } from "@/tools/character-editor/lib/types";
 import {
   CHARACTER_EDITOR_STORE_NAME,
   CHARACTER_EDITOR_SNAPSHOTS_STORE,
@@ -30,6 +30,7 @@ import {
   type CorruptionCallback,
 } from "@/core/lib/storage/corruption";
 import { errorMessage } from "@/core/lib/errors";
+import { newId } from "@/core/lib/id";
 
 /*
  * Corruption state and notifications come from the shared database opener's
@@ -338,14 +339,14 @@ export class CharacterStorage implements ICharacterSetStorage {
    * Save as a new character set with a new name
    */
   async saveAs(characterSet: SerializedCharacterSet, newName: string): Promise<string> {
-    const newId = generateId();
+    const copyId = newId();
     const now = Date.now();
 
     const newSet: SerializedCharacterSet = {
       ...characterSet,
       metadata: {
         ...characterSet.metadata,
-        id: newId,
+        id: copyId,
         name: newName,
         createdAt: now,
         updatedAt: now,
@@ -355,7 +356,7 @@ export class CharacterStorage implements ICharacterSetStorage {
     };
 
     await this.save(newSet);
-    return newId;
+    return copyId;
   }
 
   /**
@@ -395,7 +396,7 @@ export class CharacterStorage implements ICharacterSetStorage {
 
     const now = Date.now();
     const note: CharacterSetNote = {
-      id: generateId(),
+      id: newId(),
       text,
       createdAt: now,
       updatedAt: now,

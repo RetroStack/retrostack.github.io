@@ -38,7 +38,6 @@ import { DEFAULT_VISIBLE_PITCHES, HIGHEST_PITCH, KEY_HEIGHTS, LOWEST_PITCH } fro
 import { QUALITY_LABELS } from "@/tools/chiptune/lib/playback/quality";
 import { nextChordSlot } from "@/tools/chiptune/lib/model/chordTrack";
 import { resolveDefaultInstrument, type InstrumentChoice } from "@/tools/chiptune/lib/model/defaultInstrument";
-import { generateId } from "@/tools/chiptune/lib/model/defaults";
 import { addClipWithNewPattern, choosePreset, setTrackFlag } from "@/tools/chiptune/lib/model/editorActions";
 import { rowsPerBarOf } from "@/tools/chiptune/lib/model/position";
 import {
@@ -70,6 +69,7 @@ import type { Clip, Song, Track, TrackId } from "@/tools/chiptune/lib/types";
 import type { RollTool } from "@/tools/chiptune/views/edit/components/PianoRollSurface";
 import { SHARE_PATH } from "@/tools/chiptune/views/edit/components/ShareModal";
 import { errorMessage } from "@/core/lib/errors";
+import { newId } from "@/core/lib/id";
 
 export interface EditorAgentState {
   editor: Pick<
@@ -446,7 +446,7 @@ export function useEditorAgentTools(state: EditorAgentState): void {
         if (chip && chip !== preset.chip) {
           throw new AgentToolError("conflict", `"${preset.name}" is for the ${preset.chip.toUpperCase()} chip; this pattern plays on ${chip.toUpperCase()}.`);
         }
-        const instrumentId = generateId();
+        const instrumentId = newId();
         apply((current) => choosePreset(current, preset, id, instrumentId));
         // Remembered, as the Sound tab remembers it, so new notes in this pattern use the copy.
         latest.current.rememberInstrumentChoice({ patternId: id, instrumentId });

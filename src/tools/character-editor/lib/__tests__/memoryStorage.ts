@@ -13,8 +13,8 @@ import type {
   Snapshot,
 } from "@/tools/character-editor/lib/storage/interfaces";
 import type { SerializedCharacterSet, CharacterSetNote } from "@/tools/character-editor/lib/types";
-import { generateId } from "@/tools/character-editor/lib/types";
 import { getBuiltInCharacterSetById, getBuiltInIds } from "@/tools/character-editor/lib/defaults";
+import { newId } from "@/core/lib/id";
 
 /**
  * In-memory key-value storage implementation
@@ -111,14 +111,14 @@ export class InMemoryCharacterSetStorage implements ICharacterSetStorage {
   }
 
   async saveAs(characterSet: SerializedCharacterSet, newName: string): Promise<string> {
-    const newId = generateId();
+    const copyId = newId();
     const now = Date.now();
 
     const newSet: SerializedCharacterSet = {
       ...characterSet,
       metadata: {
         ...characterSet.metadata,
-        id: newId,
+        id: copyId,
         name: newName,
         createdAt: now,
         updatedAt: now,
@@ -128,7 +128,7 @@ export class InMemoryCharacterSetStorage implements ICharacterSetStorage {
     };
 
     await this.save(newSet);
-    return newId;
+    return copyId;
   }
 
   async delete(id: string): Promise<void> {
@@ -162,7 +162,7 @@ export class InMemoryCharacterSetStorage implements ICharacterSetStorage {
 
     const now = Date.now();
     const note: CharacterSetNote = {
-      id: generateId(),
+      id: newId(),
       text,
       createdAt: now,
       updatedAt: now,

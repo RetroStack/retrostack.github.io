@@ -28,7 +28,7 @@ import {
   CHIPTUNE_STORAGE_KEY_FALLBACK,
   CHIPTUNE_STORE_NAME,
 } from "@/tools/chiptune/lib/storage/keys";
-import { generateId } from "@/tools/chiptune/lib/model/defaults";
+import { newId } from "@/core/lib/id";
 
 const isSongList = (value: unknown): value is SerializedSong[] => Array.isArray(value);
 
@@ -147,7 +147,7 @@ export class ChiptuneStorage implements IChiptuneStorage {
       ...song,
       metadata: {
         ...song.metadata,
-        id: generateId(),
+        id: newId(),
         name: newName,
         createdAt: now,
         updatedAt: now,

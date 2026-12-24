@@ -49,11 +49,6 @@ export const MAX_LENGTH_BARS = 10_000;
 /** Master bus defaults. Named so a song stored before the field existed can borrow them. */
 export const DEFAULT_MASTER = { volume: 0.9, limiter: true } as const;
 
-/** Ids are UUIDs so a song can be merged or shared without collisions. */
-export function generateId(): string {
-  return newId();
-}
-
 /** Colour for the nth track, cycling through the palette. */
 export function trackColor(index: number): string {
   return TRACK_COLORS[index % TRACK_COLORS.length];
@@ -82,7 +77,7 @@ export function defaultChipConfig(chip: ChipKind): ChipConfig {
 
 export function createNote(overrides: Partial<Note> = {}): Note {
   return {
-    id: generateId(),
+    id: newId(),
     startRow: 0,
     lengthRows: 1,
     pitch: 60,
@@ -94,7 +89,7 @@ export function createNote(overrides: Partial<Note> = {}): Note {
 
 export function createPattern(overrides: Partial<Pattern> = {}): Pattern {
   return {
-    id: generateId(),
+    id: newId(),
     name: "Pattern",
     lengthRows: DEFAULT_PATTERN_ROWS,
     editorMode: "piano",
@@ -106,7 +101,7 @@ export function createPattern(overrides: Partial<Pattern> = {}): Pattern {
 
 export function createClip(patternId: string, overrides: Partial<Clip> = {}): Clip {
   return {
-    id: generateId(),
+    id: newId(),
     patternId,
     startRow: 0,
     // Looping by default: a clip that fills the space until the next one is what
@@ -120,7 +115,7 @@ export function createClip(patternId: string, overrides: Partial<Clip> = {}): Cl
 
 export function createTrack(chip: ChipKind, index = 0, overrides: Partial<Track> = {}): Track {
   return {
-    id: generateId(),
+    id: newId(),
     name: chip === "ay" ? `AY ${index + 1}` : `SID ${index + 1}`,
     chip,
     chipConfig: defaultChipConfig(chip),
@@ -137,7 +132,7 @@ export function createTrack(chip: ChipKind, index = 0, overrides: Partial<Track>
 export function createMetadata(name: string, overrides: Partial<SongMetadata> = {}): SongMetadata {
   const now = Date.now();
   return {
-    id: generateId(),
+    id: newId(),
     name,
     createdAt: now,
     updatedAt: now,

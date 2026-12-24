@@ -4,56 +4,15 @@
 
 import {
   DEFAULT_MAX_SNAPSHOTS,
-  generateSnapshotId,
   sortSnapshotsByDate,
   getCapacityErrorMessage,
   defaultSnapshotName,
 } from "../snapshotUtils";
 import type { SnapshotBase } from "../snapshotInterfaces";
 
-// Mock crypto.randomUUID
-const mockUUID = jest.fn(() => "550e8400-e29b-41d4-a716-446655440000");
-Object.defineProperty(global, "crypto", {
-  value: { randomUUID: mockUUID },
-});
-
 describe("DEFAULT_MAX_SNAPSHOTS", () => {
   it("is 10", () => {
     expect(DEFAULT_MAX_SNAPSHOTS).toBe(10);
-  });
-});
-
-describe("generateSnapshotId", () => {
-  beforeEach(() => {
-    mockUUID.mockClear();
-  });
-
-  it("returns UUID format", () => {
-    const id = generateSnapshotId();
-    // UUID format: 8-4-4-4-12 hex characters
-    const uuidRegex =
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    expect(id).toMatch(uuidRegex);
-  });
-
-  it("returns unique IDs on subsequent calls", () => {
-    mockUUID
-      .mockReturnValueOnce("550e8400-e29b-41d4-a716-446655440000")
-      .mockReturnValueOnce("550e8400-e29b-41d4-a716-446655440001")
-      .mockReturnValueOnce("550e8400-e29b-41d4-a716-446655440002");
-
-    const id1 = generateSnapshotId();
-    const id2 = generateSnapshotId();
-    const id3 = generateSnapshotId();
-
-    expect(id1).not.toBe(id2);
-    expect(id2).not.toBe(id3);
-    expect(id1).not.toBe(id3);
-  });
-
-  it("calls crypto.randomUUID", () => {
-    generateSnapshotId();
-    expect(mockUUID).toHaveBeenCalledTimes(1);
   });
 });
 

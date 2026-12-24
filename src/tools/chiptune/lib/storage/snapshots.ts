@@ -11,15 +11,15 @@
 
 import type { ISnapshotStorageBase } from "@/core/lib/storage/snapshotInterfaces";
 import { createIndexedDBSnapshotStorage, createMemorySnapshotStorage as createSharedMemorySnapshotStorage } from "@/core/lib/storage/snapshotStorage";
-import { generateSnapshotId } from "@/core/lib/storage/snapshotUtils";
 import type { Song } from "@/tools/chiptune/lib/types";
 import type { ISongSnapshotStorage, SongSnapshot } from "@/tools/chiptune/lib/storage/interfaces";
 import { CHIPTUNE_SNAPSHOTS_STORE } from "@/tools/chiptune/lib/storage/keys";
+import { newId } from "@/core/lib/id";
 
 /** Build a snapshot record from a song. */
 export function createSongSnapshot(songId: string, name: string, song: Song): SongSnapshot {
   return {
-    id: generateSnapshotId(),
+    id: newId(),
     name,
     createdAt: Date.now(),
     songId,

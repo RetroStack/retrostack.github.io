@@ -21,7 +21,6 @@ import {
   SerializedCharacterSet,
   CharacterSet,
   CharacterSetMetadata,
-  generateId,
 } from "@/tools/character-editor/lib/types";
 import { characterStorage } from "@/tools/character-editor/lib/storage/storage";
 import type { ICharacterSetStorage, ISnapshotStorage } from "@/tools/character-editor/lib/storage/interfaces";
@@ -31,6 +30,7 @@ import {
   serializeCharacterSet,
 } from "@/tools/character-editor/lib/import/binary";
 import { errorMessage } from "@/core/lib/errors";
+import { newId } from "@/core/lib/id";
 
 /**
  * Options for useCharacterLibrary hook
@@ -190,7 +190,7 @@ export function useCharacterLibrary(
           ...characterSet,
           metadata: {
             ...characterSet.metadata,
-            id: generateId(),
+            id: newId(),
             name: newName,
             createdAt: now,
             updatedAt: now,
