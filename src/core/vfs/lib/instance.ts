@@ -14,10 +14,12 @@
  */
 
 import { VFS_STORES, resetToolStores } from "@/core/lib/storage/database";
+import { createMemoryStorage } from "@/core/lib/storage/interfaces";
+import type { VfsBackend } from "@/core/vfs/lib/backend";
 import { createBroadcastVfsChannel } from "@/core/vfs/lib/channel";
 import { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { IndexedDbBackend } from "@/core/vfs/lib/IndexedDbBackend";
-import { journalKeys } from "@/core/vfs/lib/journal";
+import { journalKeys, VfsJournal } from "@/core/vfs/lib/journal";
 import { VFS_STORAGE_KEY_SEEDED } from "@/core/vfs/lib/keys";
 import { MemoryBackend } from "@/core/vfs/lib/MemoryBackend";
 import { seedFolders } from "@/core/vfs/lib/seed";
@@ -102,9 +104,20 @@ export async function resetFileSystem(reload: () => void = () => window.location
   });
 }
 
-/** A filesystem backed by memory, opened and seeded. For tests. */
-export async function createMemoryFileSystem(): Promise<FileSystem> {
-  const fs = new FileSystem(new MemoryBackend());
+/**
+ * A filesystem backed by memory, opened. For tests.
+ *
+ * Its write journal is in memory as well, unless a test hands one in: a
+ * `FileSystem`'s own default is the browser's localStorage, where a test would
+ * leave its writes for the next one to find.
+ */
+export async function createMemoryFileSystem(
+  options: { backend?: VfsBackend; journal?: VfsJournal; now?: () => number } = {},
+): Promise<FileSystem> {
+  const fs = new FileSystem(options.backend ?? new MemoryBackend(), {
+    journal: options.journal ?? new VfsJournal(createMemoryStorage()),
+    ...(options.now && { now: options.now }),
+  });
   await fs.initialize();
   return fs;
 }

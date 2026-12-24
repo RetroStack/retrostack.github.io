@@ -2,15 +2,10 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { FolderTree } from "../FolderTree";
 import { FileSystem } from "@/core/vfs/lib/FileSystem";
-import { MemoryBackend } from "@/core/vfs/lib/MemoryBackend";
-import { VfsJournal } from "@/core/vfs/lib/journal";
-import { createMemoryStorage } from "@/core/lib/storage/interfaces";
+import { createMemoryFileSystem } from "@/core/vfs/lib/instance";
 
 async function makeFileSystem(paths: string[] = []): Promise<FileSystem> {
-  const fs = new FileSystem(new MemoryBackend(), {
-    journal: new VfsJournal(createMemoryStorage()),
-  });
-  await fs.initialize();
+  const fs = await createMemoryFileSystem();
   for (const path of paths) await fs.ensureFolder(path);
   return fs;
 }

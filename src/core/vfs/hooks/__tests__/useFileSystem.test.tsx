@@ -1,10 +1,8 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { FileSystem } from "@/core/vfs/lib/FileSystem";
-import { MemoryBackend } from "@/core/vfs/lib/MemoryBackend";
-import { VfsJournal } from "@/core/vfs/lib/journal";
-import { createMemoryStorage } from "@/core/lib/storage/interfaces";
 import { useFileSystem, useVfsListing, useVfsSearch } from "../useFileSystem";
 import type { VfsPayload } from "@/core/vfs/lib/types";
+import { createMemoryFileSystem } from "@/core/vfs/lib/instance";
 
 const bytes = (...values: number[]): VfsPayload => ({
   encoding: "bytes",
@@ -13,11 +11,7 @@ const bytes = (...values: number[]): VfsPayload => ({
 
 async function makeFileSystem(): Promise<FileSystem> {
   let clock = 1_000;
-  const fs = new FileSystem(new MemoryBackend(), {
-    journal: new VfsJournal(createMemoryStorage()),
-    now: () => (clock += 1),
-  });
-  await fs.initialize();
+  const fs = await createMemoryFileSystem({ now: () => (clock += 1) });
   return fs;
 }
 

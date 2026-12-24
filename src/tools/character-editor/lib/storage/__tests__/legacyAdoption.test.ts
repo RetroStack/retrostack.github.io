@@ -13,14 +13,13 @@ import { createMemoryStorage, type IKeyValueStorage } from "@/core/lib/storage/i
 import { SHARED_DB_CONFIG } from "@/core/lib/storage/keyGenerator";
 import { createDefaultConfig, type SerializedCharacterSet } from "@/core/lib/rom/types";
 import { FileSystem } from "@/core/vfs/lib/FileSystem";
-import { MemoryBackend } from "@/core/vfs/lib/MemoryBackend";
-import { VfsJournal } from "@/core/vfs/lib/journal";
 import {
   CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE,
   CHARACTER_EDITOR_STORAGE_KEY_FALLBACK,
   CHARACTER_EDITOR_STORAGE_KEY_VFS_ADOPTION,
 } from "../keys";
 import { bytesToBase64 } from "../vfsMapping";
+import { createMemoryFileSystem } from "@/core/vfs/lib/instance";
 
 /**
  * Seeding the hundred-odd bundled sets has its own tests and costs seconds a
@@ -106,8 +105,7 @@ async function openLibrary(kvStorage: IKeyValueStorage, fs?: FileSystem) {
   const { browserLegacySource } = await import("../legacyAdoption");
   const snapshots = await import("../snapshots");
   const filesystem =
-    fs ?? new FileSystem(new MemoryBackend(), { journal: new VfsJournal(createMemoryStorage()) });
-  if (!fs) await filesystem.initialize();
+    fs ?? (await createMemoryFileSystem());
   const storage = new VfsCharacterSetStorage(filesystem, { source: browserLegacySource(kvStorage), kvStorage });
   return { storage, fs: filesystem, snapshots };
 }

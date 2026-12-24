@@ -16,6 +16,7 @@ import * as journalModule from "../journal";
 import { VfsJournal, journalKeys, type VfsJournalEntry } from "../journal";
 import { VFS_JOURNAL_MAX_ENTRY_BYTES } from "../keys";
 import type { VfsChangeEvent, VfsPayload } from "../types";
+import { createMemoryFileSystem } from "@/core/vfs/lib/instance";
 
 const text = (value: string): VfsPayload => ({ encoding: "text", data: value });
 const bytes = (...values: number[]): VfsPayload => ({
@@ -757,11 +758,7 @@ describe("the filesystem's own housekeeping", () => {
 
   beforeEach(async () => {
     let clock = 1_000;
-    fs = new FileSystem(new MemoryBackend(), {
-      journal: new VfsJournal(createMemoryStorage()),
-      now: () => (clock += 1),
-    });
-    await fs.initialize();
+    fs = await createMemoryFileSystem({ now: () => (clock += 1) });
   });
 
   describe("ensureFolder", () => {

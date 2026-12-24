@@ -21,10 +21,7 @@ import { CharacterRomAdapter } from "@/tools/binary-editor/lib/integration/chara
 // eslint-disable-next-line no-restricted-imports
 import { VfsCharacterSetStorage } from "@/tools/character-editor/lib/storage/vfsCharacterSetStorage";
 import { createDefaultConfig, type SerializedCharacterSet } from "@/core/lib/rom/types";
-import { FileSystem } from "@/core/vfs/lib/FileSystem";
-import { MemoryBackend } from "@/core/vfs/lib/MemoryBackend";
-import { VfsJournal } from "@/core/vfs/lib/journal";
-import { createMemoryStorage } from "@/core/lib/storage/interfaces";
+import { createMemoryFileSystem } from "@/core/vfs/lib/instance";
 
 /** Eight characters of 8x8, so the size and the count are both checkable. */
 const ROM_BYTES = 64;
@@ -50,10 +47,7 @@ function characterSet(name: string): SerializedCharacterSet {
 }
 
 async function withSets(names: string[]) {
-  const fs = new FileSystem(new MemoryBackend(), {
-    journal: new VfsJournal(createMemoryStorage()),
-  });
-  await fs.initialize();
+  const fs = await createMemoryFileSystem();
 
   const seeder = new VfsCharacterSetStorage(fs);
   for (const name of names) await seeder.save(characterSet(name));

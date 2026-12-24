@@ -1,11 +1,10 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { useVfsDocument } from "../useVfsDocument";
 import { FileSystem } from "@/core/vfs/lib/FileSystem";
-import { MemoryBackend } from "@/core/vfs/lib/MemoryBackend";
-import { VfsJournal } from "@/core/vfs/lib/journal";
 import { createMemoryStorage } from "@/core/lib/storage/interfaces";
 import { vfsLastFolderKey } from "@/core/vfs/lib/keys";
 import type { VfsPayload } from "@/core/vfs/lib/types";
+import { createMemoryFileSystem } from "@/core/vfs/lib/instance";
 
 const TOOL = "chiptune";
 const TYPE = "song";
@@ -13,10 +12,7 @@ const TYPE = "song";
 const song = (bpm: number): VfsPayload => ({ encoding: "json", data: { bpm } });
 
 async function makeFileSystem(): Promise<FileSystem> {
-  const fs = new FileSystem(new MemoryBackend(), {
-    journal: new VfsJournal(createMemoryStorage()),
-  });
-  await fs.initialize();
+  const fs = await createMemoryFileSystem();
   await fs.ensureFolder("/Songs");
   await fs.writeFile("/Songs/intro.rsong.json", song(120), { typeId: TYPE });
   return fs;

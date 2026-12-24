@@ -9,18 +9,18 @@
  */
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { FileSystem } from "@/core/vfs/lib/FileSystem";
-import { MemoryBackend } from "@/core/vfs/lib/MemoryBackend";
-import { VfsJournal } from "@/core/vfs/lib/journal";
-import { createMemoryStorage } from "@/core/lib/storage/interfaces";
 import { useFileSystem, useVfsListing, useVfsSearch } from "../useFileSystem";
 import { useVfsBrowser } from "../useVfsBrowser";
 import { useVfsDocument } from "../useVfsDocument";
 import { useVfsSpace } from "../useVfsSpace";
 import type { VfsPayload } from "@/core/vfs/lib/types";
+import { createMemoryFileSystem } from "@/core/vfs/lib/instance";
 
 /** The filesystem never opens, so every hook stays in its not-ready branch. */
 const pending = new Promise<FileSystem>(() => {});
 jest.mock("@/core/vfs/lib/instance", () => ({
+  // Only the shared instance is replaced; the helper that builds one for a test is the real one.
+  createMemoryFileSystem: jest.requireActual("@/core/vfs/lib/instance").createMemoryFileSystem,
   getFileSystem: () => pending,
   getOpenFileSystem: () => null,
 }));
@@ -31,8 +31,7 @@ const bytes = (...values: number[]): VfsPayload => ({
 });
 
 async function makeFileSystem(): Promise<FileSystem> {
-  const fs = new FileSystem(new MemoryBackend(), { journal: new VfsJournal(createMemoryStorage()) });
-  await fs.initialize();
+  const fs = await createMemoryFileSystem();
   return fs;
 }
 

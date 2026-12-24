@@ -12,6 +12,8 @@ const getFileSystem = jest.fn();
 const getOpenFileSystem = jest.fn(() => null);
 
 jest.mock("@/core/vfs/lib/instance", () => ({
+  // Only the shared instance is replaced; the helper that builds one for a test is the real one.
+  createMemoryFileSystem: jest.requireActual("@/core/vfs/lib/instance").createMemoryFileSystem,
   getFileSystem: () => getFileSystem(),
   getOpenFileSystem: () => getOpenFileSystem(),
 }));
@@ -19,15 +21,10 @@ jest.mock("@/core/vfs/lib/instance", () => ({
 // Imported after the mock is registered, so the hook picks it up.
 import { useFileSystem } from "../useFileSystem";
 import { FileSystem } from "@/core/vfs/lib/FileSystem";
-import { MemoryBackend } from "@/core/vfs/lib/MemoryBackend";
-import { VfsJournal } from "@/core/vfs/lib/journal";
-import { createMemoryStorage } from "@/core/lib/storage/interfaces";
+import { createMemoryFileSystem } from "@/core/vfs/lib/instance";
 
 async function makeFileSystem(): Promise<FileSystem> {
-  const fs = new FileSystem(new MemoryBackend(), {
-    journal: new VfsJournal(createMemoryStorage()),
-  });
-  await fs.initialize();
+  const fs = await createMemoryFileSystem();
   return fs;
 }
 

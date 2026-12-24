@@ -3088,3 +3088,7 @@ Landed early, as the part needed before Phase 2:
   beside the code under test, holding an old version open as another
   tab would, seeding one as an older build left it, reading a store,
   and a browser that refuses storage.
+- `createMemoryFileSystem()` keeps its write journal in memory and
+  takes a backend, a journal and a clock. Its journal was the
+  browser's localStorage, which is why eighteen suites built their
+  file system by hand; they use the helper.

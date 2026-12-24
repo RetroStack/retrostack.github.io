@@ -3,10 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { Page } from "../Page";
 import { ToastProvider } from "@/core/components/toast/ToastProvider";
 import { FileSystem } from "@/core/vfs/lib/FileSystem";
-import { MemoryBackend } from "@/core/vfs/lib/MemoryBackend";
-import { VfsJournal } from "@/core/vfs/lib/journal";
-import { createMemoryStorage } from "@/core/lib/storage/interfaces";
 import { navigation } from "@/core/lib/__tests__/moduleMocks";
+import { createMemoryFileSystem } from "@/core/vfs/lib/instance";
 const { push } = navigation;
 
 /**
@@ -26,10 +24,7 @@ jest.mock("@/core/lib/download", () => ({
 }));
 
 async function makeFileSystem(): Promise<FileSystem> {
-  const fs = new FileSystem(new MemoryBackend(), {
-    journal: new VfsJournal(createMemoryStorage()),
-  });
-  await fs.initialize();
+  const fs = await createMemoryFileSystem();
   await fs.ensureFolder("/Songs");
   await fs.ensureFolder("/Character ROMs");
   await fs.writeFile(

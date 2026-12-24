@@ -3,17 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { DocumentFileBar } from "../DocumentFileBar";
 import { useVfsDocument, type UseVfsDocumentResult } from "@/core/vfs/hooks/useVfsDocument";
 import { FileSystem } from "@/core/vfs/lib/FileSystem";
-import { MemoryBackend } from "@/core/vfs/lib/MemoryBackend";
-import { VfsJournal } from "@/core/vfs/lib/journal";
-import { createMemoryStorage } from "@/core/lib/storage/interfaces";
+import { createMemoryFileSystem } from "@/core/vfs/lib/instance";
 
 const TYPE = "song";
 
 async function makeFileSystem(): Promise<FileSystem> {
-  const fs = new FileSystem(new MemoryBackend(), {
-    journal: new VfsJournal(createMemoryStorage()),
-  });
-  await fs.initialize();
+  const fs = await createMemoryFileSystem();
   await fs.ensureFolder("/Songs");
   await fs.writeFile(
     "/Songs/intro.rsong.json",

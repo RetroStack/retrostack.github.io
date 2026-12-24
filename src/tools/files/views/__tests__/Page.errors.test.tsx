@@ -13,19 +13,19 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { ToastProvider } from "@/core/components/toast/ToastProvider";
 import { FileSystem } from "@/core/vfs/lib/FileSystem";
-import { MemoryBackend } from "@/core/vfs/lib/MemoryBackend";
 import { VfsError } from "@/core/vfs/lib/errors";
-import { VfsJournal } from "@/core/vfs/lib/journal";
-import { createMemoryStorage } from "@/core/lib/storage/interfaces";
 import { Page } from "../Page";
 import { mountAgentSurface } from "@/core/agent/testing/runAgentContracts";
 import { navigation } from "@/core/lib/__tests__/moduleMocks";
+import { createMemoryFileSystem } from "@/core/vfs/lib/instance";
 const { push } = navigation;
 
 jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/files"));
 
 const open = jest.fn();
 jest.mock("@/core/vfs/lib/instance", () => ({
+  // Only the shared instance is replaced; the helper that builds one for a test is the real one.
+  createMemoryFileSystem: jest.requireActual("@/core/vfs/lib/instance").createMemoryFileSystem,
   getFileSystem: () => open(),
   getOpenFileSystem: () => null,
 }));
@@ -36,8 +36,7 @@ beforeEach(() => {
 });
 
 async function memoryFileSystem(): Promise<FileSystem> {
-  const fs = new FileSystem(new MemoryBackend(), { journal: new VfsJournal(createMemoryStorage()) });
-  await fs.initialize();
+  const fs = await createMemoryFileSystem();
   await fs.ensureFolder("/Songs");
   await fs.writeFile("/Songs/intro.rsong.json", { encoding: "json", data: { bpm: 120 } }, { typeId: "song" });
   await fs.writeFile(

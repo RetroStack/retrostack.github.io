@@ -1,21 +1,18 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { createMemoryStorage } from "@/core/lib/storage/interfaces";
 import { FileSystem } from "@/core/vfs/lib/FileSystem";
-import { MemoryBackend } from "@/core/vfs/lib/MemoryBackend";
-import { VfsJournal } from "@/core/vfs/lib/journal";
 import { useProjectLibrary } from "@/tools/schematics/hooks/useProjectLibrary";
 import { buildBundle } from "@/tools/schematics/lib/kicad/bundle/buildBundle";
 import { DEFAULT_DRAWING_SHEET } from "@/tools/schematics/lib/kicad/wks/defaultDrawingSheet";
 import { readProjectIndex } from "@/tools/schematics/lib/readProjectIndex";
 import { PROJECTS_FOLDER, saveImportedProject } from "@/tools/schematics/lib/storage/projectFiles";
 import { readMini } from "@/tools/schematics/lib/viewer/__tests__/miniProject";
+import { createMemoryFileSystem } from "@/core/vfs/lib/instance";
 
 const HOSTED = readProjectIndex();
 
 async function makeFileSystem(): Promise<FileSystem> {
   let clock = 1_000;
-  const fs = new FileSystem(new MemoryBackend(), { journal: new VfsJournal(createMemoryStorage()), now: () => (clock += 1) });
-  await fs.initialize();
+  const fs = await createMemoryFileSystem({ now: () => (clock += 1) });
   return fs;
 }
 

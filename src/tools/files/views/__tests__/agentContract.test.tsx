@@ -6,12 +6,10 @@ import { screen, within } from "@testing-library/react";
 import { Page } from "../Page";
 import type { AgentResult } from "@/core/agent/lib/registry";
 import { runAgentContracts } from "@/core/agent/testing/runAgentContracts";
-import { createMemoryStorage } from "@/core/lib/storage/interfaces";
 import { FileSystem } from "@/core/vfs/lib/FileSystem";
-import { VfsJournal } from "@/core/vfs/lib/journal";
-import { MemoryBackend } from "@/core/vfs/lib/MemoryBackend";
 import { FILES_SPECS } from "@/tools/files/lib/agent/specs";
 import { downloads, navigation } from "@/core/lib/__tests__/moduleMocks";
+import { createMemoryFileSystem } from "@/core/vfs/lib/instance";
 const { push } = navigation;
 
 jest.setTimeout(30_000);
@@ -27,8 +25,7 @@ let fs: FileSystem;
 beforeEach(async () => {
   push.mockClear();
   downloads.length = 0;
-  fs = new FileSystem(new MemoryBackend(), { journal: new VfsJournal(createMemoryStorage()) });
-  await fs.initialize();
+  fs = await createMemoryFileSystem();
   await fs.ensureFolder("/Songs");
   await fs.ensureFolder("/Character ROMs");
   await fs.writeFile("/Songs/intro.rsong.json", { encoding: "json", data: { bpm: 120 } }, { typeId: "song" });

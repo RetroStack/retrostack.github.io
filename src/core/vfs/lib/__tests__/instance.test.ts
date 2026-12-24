@@ -154,4 +154,34 @@ describe("createMemoryFileSystem", () => {
     expect(fs.stat("/")?.kind).toBe("folder");
     expect(fs.list("/").total).toBe(0);
   });
+
+  // Its journal was the browser's localStorage, so some twenty suites built
+  // their file system by hand to keep their writes out of it.
+  it("keeps its write journal in memory, so a test leaves nothing in localStorage", async () => {
+    localStorage.clear();
+    const { createMemoryFileSystem } = await import("@/core/vfs/lib/instance");
+    const fs = await createMemoryFileSystem();
+
+    await fs.ensureFolder("/Songs");
+    await fs.writeFile("/Songs/intro.txt", { encoding: "text", data: "four bars" });
+
+    expect(Object.keys(localStorage)).toEqual([]);
+    expect(fs.stat("/Songs/intro.txt")?.kind).toBe("file");
+  });
+
+  it("takes a clock, a journal and a backend where a test has its own", async () => {
+    const { createMemoryFileSystem } = await import("@/core/vfs/lib/instance");
+    const { MemoryBackend } = await import("@/core/vfs/lib/MemoryBackend");
+    const backend = new MemoryBackend();
+    let clock = 1_000;
+
+    const fs = await createMemoryFileSystem({ backend, now: () => (clock += 1) });
+    await fs.writeFile("/note.txt", { encoding: "text", data: "one" });
+
+    expect(fs.stat("/note.txt")?.updatedAt).toBeGreaterThan(1_000);
+    expect(fs.stat("/note.txt")?.updatedAt).toBeLessThanOrEqual(clock);
+    // A second file system over the same backend finds what the first wrote.
+    const again = await createMemoryFileSystem({ backend });
+    expect(again.stat("/note.txt")?.kind).toBe("file");
+  });
 });

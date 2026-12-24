@@ -13,6 +13,7 @@ import { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { MemoryBackend } from "@/core/vfs/lib/MemoryBackend";
 import { VfsJournal } from "@/core/vfs/lib/journal";
 import { createMemoryStorage } from "@/core/lib/storage/interfaces";
+import { createMemoryFileSystem } from "@/core/vfs/lib/instance";
 
 function set(overrides: Partial<SerializedCharacterSet["metadata"]> = {}): SerializedCharacterSet {
   return {
@@ -36,10 +37,7 @@ function set(overrides: Partial<SerializedCharacterSet["metadata"]> = {}): Seria
 }
 
 async function makeStorage(): Promise<{ storage: VfsCharacterSetStorage; fs: FileSystem }> {
-  const fs = new FileSystem(new MemoryBackend(), {
-    journal: new VfsJournal(createMemoryStorage()),
-  });
-  await fs.initialize();
+  const fs = await createMemoryFileSystem();
   const storage = new VfsCharacterSetStorage(fs);
   await storage.initialize();
   return { storage, fs };
@@ -54,10 +52,7 @@ describe("VfsCharacterSetStorage", () => {
   it("opens itself, because callers do not all call initialize", async () => {
     // The binary editor's character-ROM listing calls `getAll` and never calls
     // `initialize`. A storage that only threw showed the user an empty list.
-    const fs = new FileSystem(new MemoryBackend(), {
-      journal: new VfsJournal(createMemoryStorage()),
-    });
-    await fs.initialize();
+    const fs = await createMemoryFileSystem();
     const storage = new VfsCharacterSetStorage(fs);
 
     await expect(storage.getAll()).resolves.toEqual([]);
@@ -80,10 +75,7 @@ describe("VfsCharacterSetStorage", () => {
   });
 
   it("opens once, however many calls arrive at the same moment", async () => {
-    const fs = new FileSystem(new MemoryBackend(), {
-      journal: new VfsJournal(createMemoryStorage()),
-    });
-    await fs.initialize();
+    const fs = await createMemoryFileSystem();
     const ensure = jest.spyOn(fs, "ensureFolder");
     const storage = new VfsCharacterSetStorage(fs);
 

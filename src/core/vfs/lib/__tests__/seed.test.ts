@@ -1,11 +1,10 @@
 import { createMemoryStorage } from "@/core/lib/storage/interfaces";
 import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
 import { FileSystem } from "../FileSystem";
-import { MemoryBackend } from "../MemoryBackend";
-import { VfsJournal } from "../journal";
 import { SEEDED_FOLDERS } from "../fileTypes";
 import { VFS_STORAGE_KEY_SEEDED } from "../keys";
 import { resetSeed, seedFolders } from "../seed";
+import { createMemoryFileSystem } from "@/core/vfs/lib/instance";
 
 describe("seedFolders", () => {
   let fs: FileSystem;
@@ -13,11 +12,7 @@ describe("seedFolders", () => {
 
   beforeEach(async () => {
     let clock = 1_000;
-    fs = new FileSystem(new MemoryBackend(), {
-      journal: new VfsJournal(createMemoryStorage()),
-      now: () => (clock += 1),
-    });
-    await fs.initialize();
+    fs = await createMemoryFileSystem({ now: () => (clock += 1) });
     storage = createMemoryStorage();
   });
 
