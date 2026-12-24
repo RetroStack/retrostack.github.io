@@ -8,7 +8,7 @@
  * so 16 at 5 bits became 15 at 4, and four pins went from 0000 to 1111.
  */
 import { render } from "@testing-library/react";
-import { applyDeviceConfigChange, type ConfigWriter } from "@/tools/logic/hooks/apply-device-config-change";
+import { applyDeviceConfigChange, type ConfigWriter } from "@/tools/logic/lib/apply-device-config-change";
 import { DEVICE_INDEX, type DeviceComponentProps } from "@/tools/logic/lib/devices";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import type { DeviceId } from "@/tools/logic/lib/types";

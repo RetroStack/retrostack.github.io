@@ -8,7 +8,7 @@
  * its field takes any text. One such value and the sheet could be saved and
  * never opened again.
  */
-import { applyDeviceConfigChange, type ConfigWriter } from "@/tools/logic/hooks/apply-device-config-change";
+import { applyDeviceConfigChange, type ConfigWriter } from "@/tools/logic/lib/apply-device-config-change";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { DEVICE_INDEX } from "@/tools/logic/lib/devices/index";
 import type { ConfigFieldMetadata } from "@/tools/logic/lib/devices/index";

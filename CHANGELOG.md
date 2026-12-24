@@ -3186,4 +3186,6 @@ Landed early, as the part needed before Phase 2:
   binary importer, the one page that uses it.
 - `hooks/` folders hold hooks. The binary editor's bookmark colours and
   sort type are in `lib/types.ts`, out of `hooks/useBookmarks.ts`, so
-  its agent specs no longer import a hook file for data.
+  its agent specs no longer import a hook file for data. The logic
+  simulator's `apply-device-config-change.ts`, a plain function, is in
+  `lib/`.

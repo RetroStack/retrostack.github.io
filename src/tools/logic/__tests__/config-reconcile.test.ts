@@ -9,7 +9,7 @@
  * And a Reference Point stayed on the net of the name it was created with,
  * which for a copy is the default name and not the one it shows.
  */
-import { applyDeviceConfigChange, type ConfigWriter } from "@/tools/logic/hooks/apply-device-config-change";
+import { applyDeviceConfigChange, type ConfigWriter } from "@/tools/logic/lib/apply-device-config-change";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { validateSerializedRuntime } from "@/tools/logic/lib/schematic-parser";
 import type { CompositePin, DeviceId, WireId, WireSegment } from "@/tools/logic/lib/types";

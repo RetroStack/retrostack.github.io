@@ -4,10 +4,10 @@
  * Setting one config value can require others to follow - pin names that
  * track a bus width, a constant clamped to a new bit count. A definition
  * declares that through onConfigChange; this helper writes the value and then
- * applies whatever the definition asks for. It deliberately lives in the UI
- * layer rather than in LogicRuntime.setConfig: duplicating a device replays
- * every key of the source config verbatim, and that copy must not have the
- * cascade re-run on top of it.
+ * applies whatever the definition asks for. It is deliberately a step the
+ * editor takes rather than part of LogicRuntime.setConfig: duplicating a
+ * device replays every key of the source config verbatim, and that copy must
+ * not have the cascade re-run on top of it.
  */
 
 import type { DeviceId, DevicePosition, PinName, Point, WireId, WireSegment } from "@/tools/logic/lib/types";

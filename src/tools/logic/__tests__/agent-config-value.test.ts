@@ -8,7 +8,7 @@
  * read-only key could be written, and a number was never held to the range
  * its field allows.
  */
-import { applyDeviceConfigChange, type ConfigWriter } from "@/tools/logic/hooks/apply-device-config-change";
+import { applyDeviceConfigChange, type ConfigWriter } from "@/tools/logic/lib/apply-device-config-change";
 import { configValue } from "@/tools/logic/lib/agent/logic/describe";
 import { DEVICE_INDEX, getDeviceDefinition } from "@/tools/logic/lib/devices/index";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";

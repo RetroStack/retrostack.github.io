@@ -458,7 +458,7 @@ The callback:
 - Is called after each config change made through the property panels
 - Receives the changed key, new value, and the device's config as a `ReadonlyMap<string, any>` (already including the change)
 - Returns an object with additional config updates, or `undefined` if no updates needed
-- Updates are applied by the editor's `applyDeviceConfigChange` helper (`hooks/apply-device-config-change.ts`). `LogicRuntime.setConfig` itself only writes the one key, so duplicating a device copies its config verbatim without re-running the cascade
+- Updates are applied by the editor's `applyDeviceConfigChange` helper (`lib/apply-device-config-change.ts`). `LogicRuntime.setConfig` itself only writes the one key, so duplicating a device copies its config verbatim without re-running the cascade
 
 ## Special Behaviors
 

@@ -22,7 +22,7 @@ import { DecorationProperties } from "@/tools/logic/components/property-panel/De
 import { formatDeviceId, formatDeviceIdentifier } from "@/tools/logic/lib/utils";
 import { ConfigRow } from "@/tools/logic/components/property-panel/ConfigRow";
 import { StringArrayConfigRow } from "@/tools/logic/components/property-panel/StringArrayConfigRow";
-import { applyDeviceConfigChange } from "@/tools/logic/hooks/apply-device-config-change";
+import { applyDeviceConfigChange } from "@/tools/logic/lib/apply-device-config-change";
 import type { ConfigMetadata } from "@/tools/logic/lib/devices/index";
 import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
 

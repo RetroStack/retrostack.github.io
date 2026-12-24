@@ -7,7 +7,7 @@
  */
 
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
-import { applyDeviceConfigChange, type ConfigWriter } from "@/tools/logic/hooks/apply-device-config-change";
+import { applyDeviceConfigChange, type ConfigWriter } from "@/tools/logic/lib/apply-device-config-change";
 
 function pinNames(runtime: LogicRuntime, deviceId: ReturnType<LogicRuntime["addDevice"]>): string[] {
   return Object.keys(runtime.getDeviceLayout(deviceId)!.pins).sort();

@@ -15,7 +15,7 @@ import { useAgentTools, type AgentBindingContext } from "@/core/agent/hooks/useA
 import { fileOutput, pageText, readFileArgument, textOutput, asFile } from "@/core/agent/lib/files";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import type { SchematicViewport } from "@/tools/logic/components/SchematicCanvas";
-import { applyDeviceConfigChange } from "@/tools/logic/hooks/apply-device-config-change";
+import { applyDeviceConfigChange } from "@/tools/logic/lib/apply-device-config-change";
 import { useContentBounds } from "@/tools/logic/hooks/useContentBounds";
 import { useLatestSchematic, type LatestSchematic } from "@/tools/logic/hooks/useLatestSchematic";
 import { useSchematicExport } from "@/tools/logic/hooks/useSchematicExport";

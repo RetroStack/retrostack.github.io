@@ -12,7 +12,7 @@ import { PropertyRow } from "@/tools/logic/components/property-panel/PropertyRow
 import { PinConfigRow } from "@/tools/logic/components/property-panel/PinConfigRow";
 import { ConfigRow } from "@/tools/logic/components/property-panel/ConfigRow";
 import { StringArrayConfigRow } from "@/tools/logic/components/property-panel/StringArrayConfigRow";
-import { applyDeviceConfigChange } from "@/tools/logic/hooks/apply-device-config-change";
+import { applyDeviceConfigChange } from "@/tools/logic/lib/apply-device-config-change";
 import { useSchematicDocument, useSchematicFile } from "@/tools/logic/lib/SchematicContext";
 import { detachedWiresNotice } from "@/tools/logic/lib/notices";
 import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
