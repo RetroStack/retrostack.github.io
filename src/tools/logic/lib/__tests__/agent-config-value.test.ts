@@ -168,3 +168,24 @@ describe("what an agent can set", () => {
     expect(validateSerializedRuntime(2, JSON.parse(JSON.stringify(runtime.serialize())))).toMatchObject({ success: true });
   });
 });
+
+/*
+ * The panel's Ref field takes one to three letters then a number, and stores
+ * it in capitals. A call's ref was stored as it came, whatever it was.
+ */
+describe("a reference", () => {
+  it("is refused when it is not letters then a number, by the rule the panel shows", () => {
+    expect(refusal("AND", "ref", "1U")).toEqual({ code: "invalid-input", message: 'ref is 1-3 letters then a number, such as U1 or IC2, not "1U".' });
+    expect(refusal("AND", "ref", "GATE12")?.code).toBe("invalid-input");
+    expect(refusal("AND", "ref", "U")?.code).toBe("invalid-input");
+  });
+
+  it("is stored in capitals, as the panel stores it", () => {
+    expect(read("AND", "ref", "u7")).toBe("U7");
+    expect(read("AND", "ref", "IC2")).toBe("IC2");
+  });
+
+  it("is still cleared by an empty value", () => {
+    expect(read("AND", "ref", "")).toBe("");
+  });
+});

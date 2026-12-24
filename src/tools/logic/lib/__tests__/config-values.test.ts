@@ -2,7 +2,7 @@
  * What a config field's control lets through: the rules the Properties
  * panel's rows and the agent's tools share.
  */
-import { constrainNumber, isPinName, nameProblemAt } from "@/tools/logic/lib/config-values";
+import { constrainNumber, isPinName, nameProblemAt, REF_RULE, isValidRef, normalizeRef, numberRule } from "@/tools/logic/lib/config-values";
 
 describe("isPinName", () => {
   it("takes a letter or an underscore, then letters, digits and underscores", () => {
@@ -66,5 +66,38 @@ describe("nameProblemAt", () => {
     expect(nameProblemAt(["D0", "BUS"], 1, { reserved: ["BUS"] })).toBe("reserved");
     expect(nameProblemAt(["D0", "BUS"], 1, { reserved: [] })).toBeNull();
     expect(nameProblemAt(["D0", "BUS"], 1, undefined)).toBeNull();
+  });
+});
+
+/*
+ * The rules a property field holds a value to, in words. Two components each
+ * had their own copy of the reference pattern and neither had a sentence for
+ * it; a number field's range was in its metadata and nowhere a reader saw.
+ */
+describe("a reference designator", () => {
+  it("is one to three letters then a number, in either case", () => {
+    for (const ref of ["U1", "IC2", "LED12", "a0", "ic10"]) expect(isValidRef(ref)).toBe(true);
+    for (const ref of ["U", "1U", "GATE1", "U1A", "U 1", "", 7, undefined]) expect(isValidRef(ref)).toBe(false);
+  });
+
+  it("is stored in capitals, without the spaces around it", () => {
+    expect(normalizeRef(" ic2 ")).toBe("IC2");
+  });
+
+  it("has its rule in one sentence", () => {
+    expect(REF_RULE).toBe("A reference is 1-3 letters then a number, such as U1 or IC2.");
+  });
+});
+
+describe("numberRule", () => {
+  it("says the kind of number and the range the field holds it to", () => {
+    expect(numberRule({ min: 1, max: 8 }, true)).toBe("a whole number from 1 to 8");
+    expect(numberRule({ min: 0 }, false)).toBe("a number of 0 or more");
+    expect(numberRule({ max: 100 }, false)).toBe("a number of 100 or less");
+  });
+
+  it("says only the kind where there is no range", () => {
+    expect(numberRule(undefined, true)).toBe("a whole number");
+    expect(numberRule({}, false)).toBe("a number");
   });
 });

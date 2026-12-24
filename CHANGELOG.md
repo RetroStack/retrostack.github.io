@@ -3462,6 +3462,16 @@ Landed early, as the part needed before Phase 2:
   limit and does not offer to evaluate. The limit in the message comes
   from the constant that enforces it, and "1 inputs, 1 outputs" reads
   "1 input, 1 output".
+- Fixed: the logic simulator's property fields explain themselves. A
+  reference that is not one only turned its field red; the rule is
+  shown under it ("A reference is 1-3 letters then a number, such as
+  U1 or IC2."). A number brought into its range, rounded or put back
+  was changed without a word; the field says what it did and what it
+  takes. Each field's label is its label to a screen reader.
+- Fixed: `logic_set_config` stored any text as a device's reference.
+  It holds a reference to the panel's rule and stores it in capitals,
+  as the panel does. The rule and the pattern had a copy in each of
+  two components and are in `lib/config-values.ts`.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

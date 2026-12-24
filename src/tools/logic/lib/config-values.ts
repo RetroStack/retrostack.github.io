@@ -55,3 +55,31 @@ export function constrainNumber(value: number, field: Pick<ConfigFieldMetadata, 
   if (field?.max !== undefined) constrained = Math.min(constrained, field.max);
   return integer ? Math.round(constrained) : constrained;
 }
+
+/** A number field's kind and range in words: "a whole number from 1 to 8". */
+export function numberRule(field: Pick<ConfigFieldMetadata, "min" | "max"> | undefined, integer: boolean): string {
+  const kind = integer ? "a whole number" : "a number";
+  if (field?.min !== undefined && field.max !== undefined) return `${kind} from ${field.min} to ${field.max}`;
+  if (field?.min !== undefined) return `${kind} of ${field.min} or more`;
+  if (field?.max !== undefined) return `${kind} of ${field.max} or less`;
+  return kind;
+}
+
+/** A reference designator: one to three letters, then a number. A1, U1, IC0, LED12. */
+const REF_PATTERN = /^[A-Z]{1,3}\d+$/;
+
+/** What a reference is, to follow "ref is" or "A reference is". */
+export const REF_SHAPE = "1-3 letters then a number, such as U1 or IC2";
+
+/** The rule as the Properties panel shows it under its Ref field. */
+export const REF_RULE = `A reference is ${REF_SHAPE}.`;
+
+/** Whether `value` is a reference designator, in either case. */
+export function isValidRef(value: unknown): boolean {
+  return typeof value === "string" && REF_PATTERN.test(value.toUpperCase());
+}
+
+/** A reference as it is stored: in capitals. */
+export function normalizeRef(value: string): string {
+  return value.trim().toUpperCase();
+}

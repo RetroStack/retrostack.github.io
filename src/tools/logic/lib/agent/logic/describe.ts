@@ -8,7 +8,7 @@
 
 import { AgentToolError } from "@/core/agent/lib/registry";
 import type { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
-import { constrainNumber, isPinName, nameProblemAt } from "@/tools/logic/lib/config-values";
+import { constrainNumber, isPinName, isValidRef, nameProblemAt, normalizeRef, REF_SHAPE } from "@/tools/logic/lib/config-values";
 import { createDecorationFromDraw } from "@/tools/logic/lib/decoration-geometry";
 import { DEVICE_INDEX, getDeviceDefinition } from "@/tools/logic/lib/devices/index";
 import type { ConfigFieldMetadata, DeviceDefinition } from "@/tools/logic/lib/devices/device-definition";
@@ -124,6 +124,11 @@ export function configValue(definition: DeviceDefinition, current: unknown, key:
     return value;
   }
   if (type === "string-array") return nameList(key, current, text, field);
+  // The panel's Ref field: its rule, and its capitals. An empty value clears it, as there.
+  if ((key === "ref" || type === "ref") && text.trim() !== "") {
+    if (!isValidRef(text.trim())) throw refuse(REF_SHAPE);
+    return normalizeRef(text);
+  }
   return text;
 }
 

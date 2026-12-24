@@ -25,6 +25,7 @@ import { StringArrayConfigRow } from "@/tools/logic/components/property-panel/St
 import { applyDeviceConfigChange } from "@/tools/logic/lib/apply-device-config-change";
 import type { ConfigMetadata } from "@/tools/logic/lib/devices/device-definition";
 import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
+import { isValidRef, normalizeRef, REF_RULE } from "@/tools/logic/lib/config-values";
 
 /** Tab definition */
 interface Tab {
@@ -231,8 +232,9 @@ function PropertiesContent() {
               label="ref"
               value={deviceRef ?? ""}
               onChange={handleConfigChange("ref")}
-              validate={validateRef}
-              transform={transformRef}
+              validate={isValidRef}
+              transform={normalizeRef}
+              invalidMessage={REF_RULE}
               placeholder="e.g., U1"
             />
             {/* Other editable device-specific config entries */}
@@ -799,22 +801,6 @@ function formatCategory(category: string): string {
     .split("-")
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
-}
-
-/**
- * Validate reference designator format
- * Valid format: 1-3 uppercase letters followed by a non-negative number
- * Examples: A1, U1, R2, IC0, LED12
- */
-const REF_PATTERN = /^[A-Z]{1,3}\d+$/;
-
-function validateRef(value: unknown): boolean {
-  if (typeof value !== "string") return false;
-  return REF_PATTERN.test(value.toUpperCase());
-}
-
-function transformRef(value: string): string {
-  return value.toUpperCase();
 }
 
 /** Styles */

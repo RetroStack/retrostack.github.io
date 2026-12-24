@@ -13,10 +13,10 @@
  * Supports optional validation and value transformation.
  */
 
-import { memo, useState, useCallback } from "react";
+import { memo, useId, useState, useCallback } from "react";
 import { ToggleSwitch } from "@/tools/logic/components/property-panel/ToggleSwitch";
 import type { ConfigFieldMetadata, ConfigFieldType } from "@/tools/logic/lib/devices/device-definition";
-import { constrainNumber } from "@/tools/logic/lib/config-values";
+import { constrainNumber, numberRule } from "@/tools/logic/lib/config-values";
 import { isImeComposing } from "@/core/lib/utils/composition";
 
 export interface ConfigRowProps {
@@ -31,6 +31,8 @@ export interface ConfigRowProps {
   transform?: (value: string) => string;
   /** Optional placeholder text for text inputs */
   placeholder?: string;
+  /** What a text field says under itself while `validate` rejects what is typed: the rule it is held to. */
+  invalidMessage?: string;
 }
 
 const styles = {
@@ -113,6 +115,20 @@ const styles = {
     color: "var(--text-muted)",
     fontFamily: "monospace",
   },
+  /** Under a field: what it did with what was typed. */
+  note: {
+    fontSize: 11,
+    color: "var(--text-secondary)",
+    textAlign: "right" as const,
+    paddingBottom: 6,
+  },
+  /** Under a field: why it will not take what is typed. */
+  problem: {
+    fontSize: 11,
+    color: "var(--status-error)",
+    textAlign: "right" as const,
+    paddingBottom: 6,
+  },
 };
 
 /**
@@ -139,12 +155,17 @@ function ConfigRowComponent({
   validate,
   transform,
   placeholder,
+  invalidMessage,
 }: ConfigRowProps) {
   const effectiveType = getEffectiveType(value, metadata);
+  const fieldId = useId();
+  const noteId = useId();
 
   // For text/number inputs, maintain local state for controlled input
   const [localValue, setLocalValue] = useState(String(value ?? ""));
   const [isValid, setIsValid] = useState(true);
+  // What a number field did with what was typed, when that was not to take it as it came.
+  const [note, setNote] = useState<string | null>(null);
 
   // Re-sync the local text when the prop value (or its display type) changes externally
   // — previous-value pattern, during render, so the field never shows a stale value.
@@ -157,6 +178,7 @@ function ConfigRowComponent({
         : String(value ?? ""),
     );
     setIsValid(validate && value ? validate(value) : true);
+    setNote(null);
   }
 
   const handleTextChange = useCallback(
@@ -201,6 +223,7 @@ function ConfigRowComponent({
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const newValue = e.target.value;
       setLocalValue(newValue);
+      setNote(null);
       // Validate as user types
       if (validate) {
         const parsed = parseFloat(newValue);
@@ -212,6 +235,7 @@ function ConfigRowComponent({
 
   const handleNumberBlur = useCallback(() => {
     const parsed = parseFloat(localValue);
+    const rule = numberRule(metadata, effectiveType === "integer");
     if (!isNaN(parsed)) {
       // Apply min/max constraints from metadata; an integer field rounds to a whole number
       const constrained = constrainNumber(parsed, metadata, effectiveType === "integer");
@@ -221,15 +245,14 @@ function ConfigRowComponent({
         if (constrained !== value) onChange(constrained);
         setLocalValue(String(constrained));
         setIsValid(true);
+        // The field holds another number than was typed: it says so, and what it takes.
+        setNote(constrained !== parsed ? `Set to ${constrained}: this takes ${rule}.` : null);
       }
-    } else if (localValue.trim() === "") {
-      // Allow clearing the field - reset to original
-      setLocalValue(String(value ?? ""));
-      setIsValid(true);
     } else {
-      // Reset to original value if invalid
+      // Nothing typed, or nothing that is a number: back to the device's value, and said.
       setLocalValue(String(value ?? ""));
       setIsValid(true);
+      setNote(value === undefined || value === null ? null : `Left at ${String(value)}: this takes ${rule}.`);
     }
   }, [localValue, value, onChange, validate, metadata, effectiveType]);
 
@@ -285,9 +308,12 @@ function ConfigRowComponent({
     const percentValue = Math.round((value as number) * 100);
     return (
       <div style={styles.row}>
-        <span style={styles.label}>{displayLabel}</span>
+        <label htmlFor={fieldId} style={styles.label}>
+          {displayLabel}
+        </label>
         <div style={styles.sliderContainer}>
           <input
+            id={fieldId}
             type="range"
             min={0}
             max={100}
@@ -304,37 +330,62 @@ function ConfigRowComponent({
 
   if (effectiveType === "number" || effectiveType === "integer") {
     return (
-      <div style={styles.row}>
-        <span style={styles.label}>{displayLabel}</span>
-        <input
-          type="number"
-          value={localValue}
-          onChange={handleNumberChange}
-          onBlur={handleNumberBlur}
-          onKeyDown={handleKeyDown}
-          style={isValid ? styles.numberInput : styles.numberInputInvalid}
-          step={metadata?.step ?? (effectiveType === "integer" ? 1 : "any")}
-          min={metadata?.min}
-          max={metadata?.max}
-          placeholder={placeholder}
-        />
+      <div>
+        <div style={styles.row}>
+          <label htmlFor={fieldId} style={styles.label}>
+            {displayLabel}
+          </label>
+          <input
+            id={fieldId}
+            type="number"
+            value={localValue}
+            onChange={handleNumberChange}
+            onBlur={handleNumberBlur}
+            onKeyDown={handleKeyDown}
+            style={isValid ? styles.numberInput : styles.numberInputInvalid}
+            step={metadata?.step ?? (effectiveType === "integer" ? 1 : "any")}
+            min={metadata?.min}
+            max={metadata?.max}
+            placeholder={placeholder}
+            aria-invalid={!isValid || undefined}
+            aria-describedby={note ? noteId : undefined}
+          />
+        </div>
+        {note && (
+          <div id={noteId} role="status" style={styles.note}>
+            {note}
+          </div>
+        )}
       </div>
     );
   }
 
   // Default: string input (also handles 'ref' type)
+  const problem = !isValid && invalidMessage ? invalidMessage : null;
   return (
-    <div style={styles.row}>
-      <span style={styles.label}>{displayLabel}</span>
-      <input
-        type="text"
-        value={localValue}
-        onChange={handleTextChange}
-        onBlur={handleTextBlur}
-        onKeyDown={handleKeyDown}
-        style={isValid ? styles.textInput : styles.textInputInvalid}
-        placeholder={placeholder}
-      />
+    <div>
+      <div style={styles.row}>
+        <label htmlFor={fieldId} style={styles.label}>
+          {displayLabel}
+        </label>
+        <input
+          id={fieldId}
+          type="text"
+          value={localValue}
+          onChange={handleTextChange}
+          onBlur={handleTextBlur}
+          onKeyDown={handleKeyDown}
+          style={isValid ? styles.textInput : styles.textInputInvalid}
+          placeholder={placeholder}
+          aria-invalid={!isValid || undefined}
+          aria-describedby={problem ? noteId : undefined}
+        />
+      </div>
+      {problem && (
+        <div id={noteId} aria-live="polite" style={styles.problem}>
+          {problem}
+        </div>
+      )}
     </div>
   );
 }
