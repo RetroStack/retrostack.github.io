@@ -1,5 +1,5 @@
 import { Metadata } from "next";
-import { PlaceholderPage } from "@/core/components/PlaceholderPage";
+import { PlaceholderPage } from "@/layout/PlaceholderPage";
 import { COMPUTER_PAGES } from "@/systems/lib/systemPages";
 import { MonitorIcon } from "@/core/components/icons/OnboardingIcons";
 

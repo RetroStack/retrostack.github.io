@@ -3199,6 +3199,11 @@ Landed early, as the part needed before Phase 2:
   `isNavSectionEnabled` in `core/lib/navGroups.ts` say it once. The
   drawings five section routes carried inline are the four icons of
   `core/components/icons/SectionIcons.tsx`.
+- `PlaceholderPage`, `WizardLayout` and its `StepIndicator` are in
+  `src/layout/`: they render the site's header and footer and are
+  layouts by any description. Core and layout no longer import each
+  other at will: lint lets `core/` import `@/layout` only from
+  `core/editor/layout` and `core/library/layout`.
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.

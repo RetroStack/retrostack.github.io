@@ -6,7 +6,7 @@
 
 import { render as rtlRender, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
-import { PlaceholderPage } from "@/core/components/PlaceholderPage";
+import { PlaceholderPage } from "@/layout/PlaceholderPage";
 import { ToastProvider } from "@/core/components/toast/ToastProvider";
 import type { ToolGroup } from "@/core/lib/constants";
 

@@ -5,7 +5,7 @@
  * Provides consistent header, footer, step indicator, and navigation.
  * Supports optional sidebar for persistent preview content.
  *
- * @module components/ui/wizard/WizardLayout
+ * @module layout/WizardLayout
  */
 
 import { ReactNode } from "react";

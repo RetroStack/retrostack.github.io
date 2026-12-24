@@ -1,5 +1,5 @@
 import { Metadata } from "next";
-import { PlaceholderPage } from "@/core/components/PlaceholderPage";
+import { PlaceholderPage } from "@/layout/PlaceholderPage";
 import { enabledNavChildren } from "@/core/lib/navGroups";
 import { OpenBookIcon } from "@/core/components/icons/SectionIcons";
 

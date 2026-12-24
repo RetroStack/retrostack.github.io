@@ -58,9 +58,11 @@ src/
 │   ├── library/            # Shared library UI, hooks, layout and lib
 │   └── lib/                # Shared utilities (constants, storage/, filters/)
 │
-├── layout/                 # Layout components
+├── layout/                 # Layout components: the site's frame, built from core/ (core/ may not import it, bar its two page-composing folders)
 │   ├── PageLayout.tsx      # Standard page wrapper
 │   ├── ToolLayout.tsx      # Full-page tool wrapper
+│   ├── WizardLayout.tsx    # Multi-step wizard wrapper, with its StepIndicator.tsx
+│   ├── PlaceholderPage.tsx # Hub pages and "coming soon" pages
 │   ├── views/              # Header, Footer
 │   └── menu/               # Navigation components
 │

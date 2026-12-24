@@ -137,6 +137,8 @@ const ASSISTANT_WORKER_MSG =
   "src/core/agent/assistant/worker/ and the modules it loads (lib/models, lib/pinnedModels, lib/protocol) run in the " +
   "assistant's model worker — keep them React- and DOM-free.";
 
+const CORE_LAYOUT_MSG =
+  "src/layout/ is the site's frame and is built from core/, not the other way round. Only core/editor/layout and core/library/layout, which compose whole pages, import it.";
 const NON_TOOL_MSG =
   "Page code outside src/tools/ must not import from src/tools/. " +
   "Promote the shared piece into src/core/ instead.";
@@ -300,11 +302,28 @@ const layering = [
   {
     files: ["src/core/**/*.ts", "src/core/**/*.tsx"],
     rules: {
-      "no-restricted-imports": ["error", { patterns: [{ group: ["@/tools/*", "@/tools/**"], message: CORE_MSG }] }],
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            { group: ["@/tools/*", "@/tools/**"], message: CORE_MSG },
+            { group: ["@/layout/*", "@/layout/**"], message: CORE_LAYOUT_MSG },
+          ],
+        },
+      ],
       "no-restricted-syntax": [
         "error",
         { selector: "ImportExpression[source.value=/^@\\u002Ftools\\u002F/]", message: CORE_MSG },
       ],
+    },
+  },
+  {
+    // The two folders in core that compose whole pages put them inside the
+    // site's frame, so they import it. Flat config replaces
+    // no-restricted-imports per file, so the ban on tools is restated here.
+    files: ["src/core/editor/layout/**/*.{ts,tsx}", "src/core/library/layout/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [{ group: ["@/tools/*", "@/tools/**"], message: CORE_MSG }] }],
     },
   },
   {

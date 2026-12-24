@@ -1,5 +1,5 @@
 import { Metadata } from "next";
-import { PlaceholderPage } from "@/core/components/PlaceholderPage";
+import { PlaceholderPage } from "@/layout/PlaceholderPage";
 import { DocumentStackIcon } from "@/core/components/icons/SectionIcons";
 
 export const metadata: Metadata = {

@@ -1,5 +1,5 @@
 import { Metadata } from "next";
-import { PlaceholderPage } from "@/core/components/PlaceholderPage";
+import { PlaceholderPage } from "@/layout/PlaceholderPage";
 import { TOOL_GROUP_LABELS, TOOL_GROUP_ORDER } from "@/core/lib/constants";
 import { enabledNavChildren } from "@/core/lib/navGroups";
 import { GearIcon } from "@/core/components/icons/EditorIcons";

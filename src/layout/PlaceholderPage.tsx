@@ -14,7 +14,7 @@
  * Use this component to create placeholder pages for planned features
  * that maintain consistent styling with the rest of the site.
  *
- * @module components/sections/PlaceholderPage
+ * @module layout/PlaceholderPage
  *
  * @example
  * ```tsx

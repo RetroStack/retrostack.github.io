@@ -8,7 +8,7 @@
  * - Future steps grayed out
  * - Optional clickable steps for navigation
  *
- * @module components/ui/wizard/StepIndicator
+ * @module layout/StepIndicator
  */
 "use client";
 

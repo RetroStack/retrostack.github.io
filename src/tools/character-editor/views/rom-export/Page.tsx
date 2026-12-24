@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import Link from "next/link";
-import { WizardLayout } from "@/core/components/wizard/WizardLayout";
+import { WizardLayout } from "@/layout/WizardLayout";
 import { Header } from "@/layout/views/Header";
 import { Footer } from "@/layout/views/Footer";
 import { Button } from "@/core/components/Button";
