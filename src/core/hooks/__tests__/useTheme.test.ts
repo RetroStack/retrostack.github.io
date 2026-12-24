@@ -1,30 +1,11 @@
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { useTheme, type Theme } from "../useTheme";
+import { createSpyLocalStorage } from "@/core/lib/__tests__/spyLocalStorage";
 
 // Storage key used by the hook
 const THEME_STORAGE_KEY = "retrostack-theme";
 
-// Mock localStorage
-const mockLocalStorage = (() => {
-  let store: Record<string, string> = {};
-  return {
-    getItem: jest.fn((key: string) => store[key] || null),
-    setItem: jest.fn((key: string, value: string) => {
-      store[key] = value;
-    }),
-    removeItem: jest.fn((key: string) => {
-      delete store[key];
-    }),
-    clear: jest.fn(() => {
-      store = {};
-    }),
-    get length() {
-      return Object.keys(store).length;
-    },
-    key: jest.fn((index: number) => Object.keys(store)[index] || null),
-    _getStore: () => store,
-  };
-})();
+const mockLocalStorage = createSpyLocalStorage();
 
 // Mock document.documentElement.classList
 const mockClassList = {

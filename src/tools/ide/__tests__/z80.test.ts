@@ -1,55 +1,12 @@
 import { Z80Registers, FLAG_C, FLAG_N, FLAG_PV, FLAG_H, FLAG_Z, FLAG_S, FLAG_F3, FLAG_F5 } from "@/tools/ide/lib/cpu/z80/registers";
 import { Z80ALU } from "@/tools/ide/lib/cpu/z80/alu";
 import { Z80 } from "@/tools/ide/lib/cpu/z80/emulator";
+import { createFlatTestBus, type FlatTestBus } from "@/tools/ide/__tests__/helpers/flat-bus";
 
 // --- Test bus helper ---
 
-function createTestBus() {
-  const memory = new Uint8Array(65536);
-  const io = new Uint8Array(256);
-  let intPending = false;
-  let nmiPending = false;
-  return {
-    memory,
-    io,
-    readByte: (addr: number) => memory[addr & 0xffff],
-    writeByte: (addr: number, val: number) => {
-      memory[addr & 0xffff] = val & 0xff;
-    },
-    readWord: (addr: number) =>
-      memory[addr & 0xffff] | (memory[(addr + 1) & 0xffff] << 8),
-    writeWord: (addr: number, val: number) => {
-      memory[addr & 0xffff] = val & 0xff;
-      memory[(addr + 1) & 0xffff] = (val >> 8) & 0xff;
-    },
-    ioRead: (port: number) => io[port & 0xff],
-    ioWrite: (port: number, val: number) => {
-      io[port & 0xff] = val & 0xff;
-    },
-    checkInterrupts: () => {
-      const r = intPending;
-      intPending = false;
-      return r;
-    },
-    checkNmi: () => {
-      const r = nmiPending;
-      nmiPending = false;
-      return r;
-    },
-    setInterrupt: () => {
-      intPending = true;
-    },
-    setNmi: () => {
-      nmiPending = true;
-    },
-    getComponent: () => undefined,
-    getComponents: () => [],
-    tick: () => {},
-  };
-}
-
 function createCpu() {
-  const bus = createTestBus();
+  const bus = createFlatTestBus({ ports: true });
   const cpu = new Z80("test-z80", bus);
   cpu.reset();
   cpu.registers.a = 0;
@@ -58,7 +15,7 @@ function createCpu() {
 }
 
 /** Load opcodes at a given address */
-function loadCode(bus: ReturnType<typeof createTestBus>, addr: number, bytes: number[]) {
+function loadCode(bus: FlatTestBus, addr: number, bytes: number[]) {
   for (let i = 0; i < bytes.length; i++) {
     bus.memory[(addr + i) & 0xffff] = bytes[i];
   }
@@ -405,7 +362,7 @@ describe("Z80ALU shifts and rotates", () => {
 
 describe("Z80 CPU instructions", () => {
   let cpu: Z80;
-  let bus: ReturnType<typeof createTestBus>;
+  let bus: FlatTestBus;
   let reg: Z80Registers;
 
   beforeEach(() => {
@@ -1534,7 +1491,7 @@ describe("Z80 CPU instructions", () => {
 
 describe("Z80 DD/FD prefix semantics", () => {
   let cpu: Z80;
-  let bus: ReturnType<typeof createTestBus>;
+  let bus: FlatTestBus;
   let reg: Z80Registers;
 
   beforeEach(() => {

@@ -3,37 +3,12 @@ import { M6502Registers, FLAG_C, FLAG_I, FLAG_B, FLAG_U } from "@/tools/ide/lib/
 import { M6502ALU } from "@/tools/ide/lib/cpu/m6502/alu";
 import { OPCODE_TABLE, AddressingMode } from "@/tools/ide/lib/cpu/m6502/decoder";
 import { BY_OPCODE } from "@/tools/ide/lib/cpu/m6502/spec";
-import type { Bus } from "@/tools/ide/lib/types/emulator";
+import { createFlatTestBus, type FlatTestBus } from "@/tools/ide/__tests__/helpers/flat-bus";
 
 // --- Test Bus ---
 
-/** A bare Bus over 64K of RAM, with interrupt lines the tests can pull by hand. */
-type TestBus = Bus & { memory: Uint8Array; setInterrupt(): void; setNmi(): void };
-
-function createTestBus(): TestBus {
-  const memory = new Uint8Array(65536);
-  let intPending = false;
-  let nmiPending = false;
-  return {
-    memory,
-    readByte: (addr: number) => memory[addr & 0xFFFF],
-    writeByte: (addr: number, val: number) => { memory[addr & 0xFFFF] = val & 0xFF; },
-    readWord: (addr: number) => memory[addr & 0xFFFF] | (memory[(addr + 1) & 0xFFFF] << 8),
-    writeWord: (addr: number, val: number) => { memory[addr & 0xFFFF] = val & 0xFF; memory[(addr + 1) & 0xFFFF] = (val >> 8) & 0xFF; },
-    ioRead: () => 0xFF,
-    ioWrite: () => {},
-    checkInterrupts: () => { const r = intPending; intPending = false; return r; },
-    checkNmi: () => { const r = nmiPending; nmiPending = false; return r; },
-    setInterrupt: () => { intPending = true; },
-    setNmi: () => { nmiPending = true; },
-    getComponent: () => undefined,
-    getComponents: () => [],
-    tick: () => {},
-  };
-}
-
 // Helper to place code at an address and set PC
-function loadCode(bus: TestBus, cpu: M6502, addr: number, bytes: number[]) {
+function loadCode(bus: FlatTestBus, cpu: M6502, addr: number, bytes: number[]) {
   for (let i = 0; i < bytes.length; i++) {
     bus.memory[(addr + i) & 0xFFFF] = bytes[i];
   }
@@ -374,11 +349,11 @@ describe("M6502 Decoder", () => {
 });
 
 describe("M6502 CPU — Addressing Modes", () => {
-  let bus: TestBus;
+  let bus: FlatTestBus;
   let cpu: M6502;
 
   beforeEach(() => {
-    bus = createTestBus();
+    bus = createFlatTestBus();
     cpu = new M6502("cpu", bus);
     cpu.regs.reset();
     cpu.regs.p = FLAG_U; // clear I
@@ -486,11 +461,11 @@ describe("M6502 CPU — Addressing Modes", () => {
 });
 
 describe("M6502 CPU — Instructions", () => {
-  let bus: TestBus;
+  let bus: FlatTestBus;
   let cpu: M6502;
 
   beforeEach(() => {
-    bus = createTestBus();
+    bus = createFlatTestBus();
     cpu = new M6502("cpu", bus);
     cpu.regs.reset();
     cpu.regs.p = FLAG_U; // clear I
@@ -751,11 +726,11 @@ describe("M6502 CPU — Instructions", () => {
 });
 
 describe("M6502 CPU — Branches", () => {
-  let bus: TestBus;
+  let bus: FlatTestBus;
   let cpu: M6502;
 
   beforeEach(() => {
-    bus = createTestBus();
+    bus = createFlatTestBus();
     cpu = new M6502("cpu", bus);
     cpu.regs.reset();
     cpu.regs.p = FLAG_U;
@@ -829,11 +804,11 @@ describe("M6502 CPU — Branches", () => {
 });
 
 describe("M6502 CPU — JMP", () => {
-  let bus: TestBus;
+  let bus: FlatTestBus;
   let cpu: M6502;
 
   beforeEach(() => {
-    bus = createTestBus();
+    bus = createFlatTestBus();
     cpu = new M6502("cpu", bus);
     cpu.regs.reset();
     cpu.regs.p = FLAG_U;
@@ -868,11 +843,11 @@ describe("M6502 CPU — JMP", () => {
 });
 
 describe("M6502 CPU — JSR/RTS", () => {
-  let bus: TestBus;
+  let bus: FlatTestBus;
   let cpu: M6502;
 
   beforeEach(() => {
-    bus = createTestBus();
+    bus = createFlatTestBus();
     cpu = new M6502("cpu", bus);
     cpu.regs.reset();
     cpu.regs.p = FLAG_U;
@@ -914,11 +889,11 @@ describe("M6502 CPU — JSR/RTS", () => {
 });
 
 describe("M6502 CPU — Stack: PHA/PLA/PHP/PLP", () => {
-  let bus: TestBus;
+  let bus: FlatTestBus;
   let cpu: M6502;
 
   beforeEach(() => {
-    bus = createTestBus();
+    bus = createFlatTestBus();
     cpu = new M6502("cpu", bus);
     cpu.regs.reset();
     cpu.regs.p = FLAG_U;
@@ -965,11 +940,11 @@ describe("M6502 CPU — Stack: PHA/PLA/PHP/PLP", () => {
 });
 
 describe("M6502 CPU — Interrupts", () => {
-  let bus: TestBus;
+  let bus: FlatTestBus;
   let cpu: M6502;
 
   beforeEach(() => {
-    bus = createTestBus();
+    bus = createFlatTestBus();
     cpu = new M6502("cpu", bus);
     cpu.regs.reset();
     cpu.regs.sp = 0xFF;
@@ -1062,7 +1037,7 @@ describe("M6502 CPU — Interrupts", () => {
 
 describe("M6502 CPU — Reset", () => {
   it("reset reads PC from reset vector and sets initial state", () => {
-    const bus = createTestBus();
+    const bus = createFlatTestBus();
     bus.memory[0xFFFC] = 0x00;
     bus.memory[0xFFFD] = 0xC0; // reset vector = $C000
 
@@ -1076,11 +1051,11 @@ describe("M6502 CPU — Reset", () => {
 });
 
 describe("M6502 CPU — Page Crossing Cycles", () => {
-  let bus: TestBus;
+  let bus: FlatTestBus;
   let cpu: M6502;
 
   beforeEach(() => {
-    bus = createTestBus();
+    bus = createFlatTestBus();
     cpu = new M6502("cpu", bus);
     cpu.regs.reset();
     cpu.regs.p = FLAG_U;
@@ -1116,11 +1091,11 @@ describe("M6502 CPU — Page Crossing Cycles", () => {
 });
 
 describe("M6502 CPU — 6510 I/O Port", () => {
-  let bus: TestBus;
+  let bus: FlatTestBus;
   let cpu: M6502;
 
   beforeEach(() => {
-    bus = createTestBus();
+    bus = createFlatTestBus();
     cpu = new M6502("cpu6510", bus, "6510");
     cpu.regs.reset();
     cpu.regs.p = FLAG_U;
@@ -1161,7 +1136,7 @@ describe("M6502 CPU — 6510 I/O Port", () => {
   });
 
   it("standard 6502 does not intercept $00/$01", () => {
-    const stdBus = createTestBus();
+    const stdBus = createFlatTestBus();
     const stdCpu = new M6502("cpu6502", stdBus, "6502");
     stdCpu.regs.reset();
     stdCpu.regs.p = FLAG_U;
@@ -1174,11 +1149,11 @@ describe("M6502 CPU — 6510 I/O Port", () => {
 });
 
 describe("M6502 CPU — BCD Arithmetic through CPU", () => {
-  let bus: TestBus;
+  let bus: FlatTestBus;
   let cpu: M6502;
 
   beforeEach(() => {
-    bus = createTestBus();
+    bus = createFlatTestBus();
     cpu = new M6502("cpu", bus);
     cpu.regs.reset();
     cpu.regs.p = FLAG_U;
@@ -1205,7 +1180,7 @@ describe("M6502 CPU — BCD Arithmetic through CPU", () => {
 
 describe("M6502 CPU — getState", () => {
   it("returns register and flag state", () => {
-    const bus = createTestBus();
+    const bus = createFlatTestBus();
     const cpu = new M6502("cpu", bus);
     cpu.regs.a = 0x42;
     cpu.regs.x = 0x10;
@@ -1219,7 +1194,7 @@ describe("M6502 CPU — getState", () => {
   });
 
   it("6510 variant includes I/O port state", () => {
-    const bus = createTestBus();
+    const bus = createFlatTestBus();
     const cpu = new M6502("cpu", bus, "6510");
     const state = cpu.getState();
     expect(state.ioDirection).toBe(0);
@@ -1229,7 +1204,7 @@ describe("M6502 CPU — getState", () => {
 
 describe("M6502 CPU — NOP", () => {
   it("NOP takes 2 cycles and does nothing", () => {
-    const bus = createTestBus();
+    const bus = createFlatTestBus();
     const cpu = new M6502("cpu", bus);
     cpu.regs.reset();
     cpu.regs.p = FLAG_U;
@@ -1244,11 +1219,11 @@ describe("M6502 CPU — NOP", () => {
 });
 
 describe("M6502 CPU — LDX/LDY/STX/STY", () => {
-  let bus: TestBus;
+  let bus: FlatTestBus;
   let cpu: M6502;
 
   beforeEach(() => {
-    bus = createTestBus();
+    bus = createFlatTestBus();
     cpu = new M6502("cpu", bus);
     cpu.regs.reset();
     cpu.regs.p = FLAG_U;
@@ -1305,11 +1280,11 @@ describe("M6502 CPU — the unofficial opcodes", () => {
    * the operand bytes of a three-byte one ran as two instructions of their own.
    * (m6502-spec.test.ts holds the decoder's table to the opcode matrix.)
    */
-  let bus: TestBus;
+  let bus: FlatTestBus;
   let cpu: M6502;
 
   beforeEach(() => {
-    bus = createTestBus();
+    bus = createFlatTestBus();
     cpu = new M6502("cpu", bus);
     cpu.regs.reset();
     cpu.regs.p = FLAG_U;

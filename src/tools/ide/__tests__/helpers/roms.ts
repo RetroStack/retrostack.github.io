@@ -24,6 +24,12 @@ export function romsPresent(...files: string[]): boolean {
   return absent.length === 0;
 }
 
+/** A ROM's bytes from public/roms, or null where the file is not there. */
+export function readRom(file: string): Uint8Array | null {
+  const romPath = path.join(ROMS_DIR, file);
+  return fs.existsSync(romPath) ? new Uint8Array(fs.readFileSync(romPath)) : null;
+}
+
 /** Every ROM any shipped machine asks for, and whether it is on disk. */
 export function romInventory(): { file: string; present: boolean }[] {
   const machinesDir = path.join(process.cwd(), "src/tools/ide/lib/machines");

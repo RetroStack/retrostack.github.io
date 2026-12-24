@@ -1,44 +1,5 @@
 import { M6800CPU } from "@/tools/ide/lib/cpu/m6800/emulator";
-
-function createTestBus() {
-  const memory = new Uint8Array(65536);
-  let intPending = false;
-  let nmiPending = false;
-  return {
-    memory,
-    readByte: (addr: number) => memory[addr & 0xFFFF],
-    writeByte: (addr: number, val: number) => {
-      memory[addr & 0xFFFF] = val & 0xFF;
-    },
-    readWord: (addr: number) =>
-      memory[addr & 0xFFFF] | (memory[(addr + 1) & 0xFFFF] << 8),
-    writeWord: (addr: number, val: number) => {
-      memory[addr & 0xFFFF] = val & 0xFF;
-      memory[(addr + 1) & 0xFFFF] = (val >> 8) & 0xFF;
-    },
-    ioRead: () => 0xFF,
-    ioWrite: () => {},
-    checkInterrupts: () => {
-      const r = intPending;
-      intPending = false;
-      return r;
-    },
-    checkNmi: () => {
-      const r = nmiPending;
-      nmiPending = false;
-      return r;
-    },
-    setInterrupt: () => {
-      intPending = true;
-    },
-    setNmi: () => {
-      nmiPending = true;
-    },
-    getComponent: () => undefined,
-    getComponents: () => [],
-    tick: () => {},
-  };
-}
+import { createFlatTestBus, type FlatTestBus } from "@/tools/ide/__tests__/helpers/flat-bus";
 
 /** Helper: write a program starting at addr */
 function writeProgram(memory: Uint8Array, addr: number, bytes: number[]) {
@@ -54,11 +15,11 @@ function setResetVector(memory: Uint8Array, target: number) {
 }
 
 describe("M6800 CPU", () => {
-  let bus: ReturnType<typeof createTestBus>;
+  let bus: FlatTestBus;
   let cpu: M6800CPU;
 
   beforeEach(() => {
-    bus = createTestBus();
+    bus = createFlatTestBus();
     cpu = new M6800CPU("cpu", bus);
     // Set reset vector to 0x0200
     setResetVector(bus.memory, 0x0200);

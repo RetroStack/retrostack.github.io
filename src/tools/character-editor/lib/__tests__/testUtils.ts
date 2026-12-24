@@ -14,6 +14,8 @@ import type {
 } from "../types";
 import { serializeCharacterRom, binaryToBase64 } from "../import/binary";
 import type { Snapshot } from "../storage/interfaces";
+import type { RomEntry } from "../exports/multi";
+import { getRomColor } from "../exports/wizardTypes";
 import { newId } from "@/core/lib/id";
 
 // Re-export in-memory storage implementations
@@ -64,6 +66,47 @@ export function createMockCharacter(
   }
 
   return { pixels };
+}
+
+/**
+ * Deterministic noise: incompressible, so an encoded size tracks the size of
+ * the data and not how well it happens to pack.
+ */
+export function noiseCharacters(count: number, width: number, height: number): Character[] {
+  let state = 12345;
+  const nextBit = () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state >>> 31 === 1;
+  };
+  return Array.from({ length: count }, () => ({
+    pixels: Array.from({ length: height }, () => Array.from({ length: width }, nextBit)),
+  }));
+}
+
+/**
+ * A ROM for the multi-ROM export, of blank characters. `firstRowPattern`
+ * gives its first character a first row to tell it from the others by.
+ */
+export function createMockRomEntry(
+  id: string,
+  name: string,
+  characterCount: number,
+  width = 8,
+  height = 8,
+  colorIndex = 0,
+  firstRowPattern?: boolean[],
+): RomEntry {
+  const characters = createMockCharacters(characterCount, width, height);
+  if (firstRowPattern && characters.length > 0) characters[0].pixels[0] = firstRowPattern;
+  return {
+    id,
+    characterSetId: id,
+    name,
+    characters,
+    config: { width, height, padding: "right", bitDirection: "msb", byteOrder: "big" },
+    size: characterCount * Math.ceil(width / 8) * height,
+    color: getRomColor(colorIndex).value,
+  };
 }
 
 /**
@@ -244,40 +287,4 @@ export function characterArraysEqual(a: Character[], b: Character[]): boolean {
     if (!charactersEqual(a[i], b[i])) return false;
   }
   return true;
-}
-
-// ============================================================================
-// Async Test Helpers
-// ============================================================================
-
-/**
- * Wait for a condition to be true
- */
-export async function waitFor(condition: () => boolean, timeout: number = 5000, interval: number = 50): Promise<void> {
-  const start = Date.now();
-  while (!condition()) {
-    if (Date.now() - start > timeout) {
-      throw new Error("waitFor timed out");
-    }
-    await new Promise((resolve) => setTimeout(resolve, interval));
-  }
-}
-
-/**
- * Wait for a promise to resolve with retries
- */
-export async function waitForAsync<T>(fn: () => Promise<T>, timeout: number = 5000, interval: number = 50): Promise<T> {
-  const start = Date.now();
-  let lastError: Error | undefined;
-
-  while (Date.now() - start < timeout) {
-    try {
-      return await fn();
-    } catch (e) {
-      lastError = e instanceof Error ? e : new Error(String(e));
-      await new Promise((resolve) => setTimeout(resolve, interval));
-    }
-  }
-
-  throw lastError ?? new Error("waitForAsync timed out");
 }

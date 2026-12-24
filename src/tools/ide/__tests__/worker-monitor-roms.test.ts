@@ -11,7 +11,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { connectInProcessEmulator, loadInProcessWorker } from "@/tools/ide/__tests__/helpers/in-process-emulator";
-import { romsPresent } from "@/tools/ide/__tests__/helpers/roms";
+import { readRom, romsPresent } from "@/tools/ide/__tests__/helpers/roms";
 import type { EmulatorSession } from "@/tools/ide/lib/emulator-session";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 
@@ -157,7 +157,7 @@ describe.each([
   const present = romsPresent(file);
 
   (present ? it : it.skip)("starts at its own reset vector and is still running in ROM a few thousand instructions later", () => {
-    const image = new Uint8Array(readFileSync(path.join(process.cwd(), "public/roms", file)));
+    const image = readRom(file)!;
     const [first, second] = [image[image.length - (bigEndian ? 2 : 4)]!, image[image.length - (bigEndian ? 1 : 3)]!];
     const entry = bigEndian ? (first << 8) | second : (second << 8) | first;
     session.loadMachine(machine(id));

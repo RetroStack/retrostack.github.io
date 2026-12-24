@@ -19,11 +19,11 @@ import { Machine } from "@/tools/ide/lib/core/emulator/machine";
 import { registerAllPlugins } from "@/tools/ide/lib/core/register-plugins";
 import { isDisplayCapable } from "@/tools/ide/lib/types/emulator";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
+import { readRom } from "@/tools/ide/__tests__/helpers/roms";
 
 registerAllPlugins();
 
 const MACHINES_DIR = path.join(process.cwd(), "src/tools/ide/lib/machines");
-const ROMS_DIR = path.join(process.cwd(), "public/roms");
 const MACHINE_IDS = Object.keys(machineLoaders);
 
 function loadConfig(id: string): MachineConfig {
@@ -33,10 +33,7 @@ function loadConfig(id: string): MachineConfig {
 }
 
 /** Serve ROMs from public/roms when present; machines without them still boot. */
-function romResolver(file: string): Uint8Array | null {
-  const p = path.join(ROMS_DIR, file);
-  return existsSync(p) ? new Uint8Array(readFileSync(p)) : null;
-}
+const romResolver = readRom;
 
 describe("machine registry", () => {
   it("registers a plausible number of machines", () => {

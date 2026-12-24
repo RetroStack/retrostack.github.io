@@ -14,7 +14,6 @@ import {
   calculateTotalSizeByMode,
 } from "../multiModes";
 import type { RomEntry, MultiBinaryOptions } from "../multi";
-import { getRomColor } from "../wizardTypes";
 import type {
   LayoutOptions,
   SlotLayoutOptions,
@@ -24,55 +23,8 @@ import type {
   MirroredLayoutOptions,
   SplitLayoutOptions,
 } from "../multiTypes";
-import type { CharacterSetConfig, Character } from "../../types";
+import { createMockRomEntry } from "@/tools/character-editor/lib/__tests__/testUtils";
 import { calculateSlotBlocks, calculateBankedBlocks } from "../multiPreview";
-
-// Helper to create a simple character
-function createCharacter(width: number, height: number, filled = false): Character {
-  const pixels: boolean[][] = [];
-  for (let row = 0; row < height; row++) {
-    pixels.push(new Array(width).fill(filled));
-  }
-  return { pixels };
-}
-
-// Helper to create a ROM entry with identifiable first byte
-function createRomEntry(
-  id: string,
-  name: string,
-  characterCount: number,
-  width = 8,
-  height = 8,
-  colorIndex = 0,
-  firstRowPattern?: boolean[]
-): RomEntry {
-  const config: CharacterSetConfig = {
-    width,
-    height,
-    padding: "right",
-    bitDirection: "msb",
-    byteOrder: "big",
-  };
-  const characters = Array(characterCount)
-    .fill(null)
-    .map(() => createCharacter(width, height));
-
-  // If a pattern is provided, use it for the first character's first row
-  if (firstRowPattern && characters.length > 0) {
-    characters[0].pixels[0] = firstRowPattern;
-  }
-
-  const bytesPerChar = Math.ceil(width / 8) * height;
-  return {
-    id,
-    characterSetId: id,
-    name,
-    characters,
-    config,
-    size: characterCount * bytesPerChar,
-    color: getRomColor(colorIndex).value,
-  };
-}
 
 const defaultBinaryOptions: MultiBinaryOptions = {
   padding: "right",
@@ -88,8 +40,8 @@ describe("generatePackBinary", () => {
 
   it("should concatenate ROMs sequentially", () => {
     // Create ROMs with identifiable patterns
-    const rom0 = createRomEntry("0", "ROM0", 1, 8, 8, 0, [true, true, true, true, false, false, false, false]); // 0xF0
-    const rom1 = createRomEntry("1", "ROM1", 1, 8, 8, 1, [false, false, false, false, true, true, true, true]); // 0x0F
+    const rom0 = createMockRomEntry("0", "ROM0", 1, 8, 8, 0, [true, true, true, true, false, false, false, false]); // 0xF0
+    const rom1 = createMockRomEntry("1", "ROM1", 1, 8, 8, 1, [false, false, false, false, true, true, true, true]); // 0x0F
 
     const result = generatePackBinary([rom0, rom1], defaultBinaryOptions);
 
@@ -116,7 +68,7 @@ describe("generateSlotBinary", () => {
   });
 
   it("should fill slots with filler byte", () => {
-    const rom = createRomEntry("0", "ROM0", 1, 8, 8, 0); // 8 bytes
+    const rom = createMockRomEntry("0", "ROM0", 1, 8, 8, 0); // 8 bytes
     const options: SlotLayoutOptions = {
       mode: "slot",
       slotSize: 16,
@@ -136,10 +88,10 @@ describe("generateSlotBinary", () => {
   });
 
   it("should use MSB addressing correctly", () => {
-    const rom0 = createRomEntry("0", "ROM0", 1, 8, 8, 0, [true, true, true, true, false, false, false, false]); // 0xF0
-    const rom1 = createRomEntry("1", "ROM1", 1, 8, 8, 1, [false, false, false, false, true, true, true, true]); // 0x0F
-    const rom2 = createRomEntry("2", "ROM2", 1, 8, 8, 2, [true, false, true, false, true, false, true, false]); // 0xAA
-    const rom3 = createRomEntry("3", "ROM3", 1, 8, 8, 3, [false, true, false, true, false, true, false, true]); // 0x55
+    const rom0 = createMockRomEntry("0", "ROM0", 1, 8, 8, 0, [true, true, true, true, false, false, false, false]); // 0xF0
+    const rom1 = createMockRomEntry("1", "ROM1", 1, 8, 8, 1, [false, false, false, false, true, true, true, true]); // 0x0F
+    const rom2 = createMockRomEntry("2", "ROM2", 1, 8, 8, 2, [true, false, true, false, true, false, true, false]); // 0xAA
+    const rom3 = createMockRomEntry("3", "ROM3", 1, 8, 8, 3, [false, true, false, true, false, true, false, true]); // 0x55
 
     const options: SlotLayoutOptions = {
       mode: "slot",
@@ -172,7 +124,7 @@ describe("generatePageAlignedBinary", () => {
 
   it("should align ROMs to page boundaries", () => {
     // Create a ROM that's 10 bytes (not page-aligned to 8 bytes)
-    const rom = createRomEntry("0", "ROM0", 1, 8, 8, 0); // 8 bytes
+    const rom = createMockRomEntry("0", "ROM0", 1, 8, 8, 0); // 8 bytes
 
     const options: PageAlignedLayoutOptions = {
       mode: "page-aligned",
@@ -190,7 +142,7 @@ describe("generatePageAlignedBinary", () => {
   });
 
   it("should not add padding when ROM exactly fills a page", () => {
-    const rom = createRomEntry("0", "ROM0", 2, 8, 8, 0); // 16 bytes
+    const rom = createMockRomEntry("0", "ROM0", 2, 8, 8, 0); // 16 bytes
 
     const options: PageAlignedLayoutOptions = {
       mode: "page-aligned",
@@ -218,7 +170,7 @@ describe("generateBankedBinary", () => {
   });
 
   it("should generate binary without header", () => {
-    const rom = createRomEntry("0", "ROM0", 1, 8, 8, 0);
+    const rom = createMockRomEntry("0", "ROM0", 1, 8, 8, 0);
 
     const options: BankedLayoutOptions = {
       mode: "banked",
@@ -238,7 +190,7 @@ describe("generateBankedBinary", () => {
   });
 
   it("should include simple header when requested", () => {
-    const rom = createRomEntry("0", "ROM0", 1, 8, 8, 0);
+    const rom = createMockRomEntry("0", "ROM0", 1, 8, 8, 0);
 
     const options: BankedLayoutOptions = {
       mode: "banked",
@@ -261,7 +213,7 @@ describe("generateBankedBinary", () => {
   });
 
   it("should include detailed header when requested", () => {
-    const rom = createRomEntry("0", "ROM0", 1, 8, 8, 0);
+    const rom = createMockRomEntry("0", "ROM0", 1, 8, 8, 0);
 
     const options: BankedLayoutOptions = {
       mode: "banked",
@@ -302,8 +254,8 @@ describe("generateInterleavedBinary", () => {
   });
 
   it("should interleave bytes from two ROMs", () => {
-    const rom0 = createRomEntry("0", "ROM0", 1, 8, 8, 0, [true, true, true, true, false, false, false, false]); // 0xF0
-    const rom1 = createRomEntry("1", "ROM1", 1, 8, 8, 1, [false, false, false, false, true, true, true, true]); // 0x0F
+    const rom0 = createMockRomEntry("0", "ROM0", 1, 8, 8, 0, [true, true, true, true, false, false, false, false]); // 0xF0
+    const rom1 = createMockRomEntry("1", "ROM1", 1, 8, 8, 1, [false, false, false, false, true, true, true, true]); // 0x0F
 
     const options: InterleavedLayoutOptions = {
       mode: "interleaved",
@@ -323,8 +275,8 @@ describe("generateInterleavedBinary", () => {
 
   it("should interleave words (16-bit units)", () => {
     // Each ROM is 8 bytes, so 4 words
-    const rom0 = createRomEntry("0", "ROM0", 1, 8, 8, 0, [true, true, true, true, false, false, false, false]); // 0xF0
-    const rom1 = createRomEntry("1", "ROM1", 1, 8, 8, 1, [false, false, false, false, true, true, true, true]); // 0x0F
+    const rom0 = createMockRomEntry("0", "ROM0", 1, 8, 8, 0, [true, true, true, true, false, false, false, false]); // 0xF0
+    const rom1 = createMockRomEntry("1", "ROM1", 1, 8, 8, 1, [false, false, false, false, true, true, true, true]); // 0x0F
 
     const options: InterleavedLayoutOptions = {
       mode: "interleaved",
@@ -348,7 +300,7 @@ describe("generateInterleavedBinary", () => {
 describe("generateMirroredBinary", () => {
   it("fills the target with the filler for a ROM of no characters, and ends", () => {
     // Nothing to repeat: the loop that repeats the ROM never advanced, and the export never returned.
-    const empty = createRomEntry("0", "Empty", 0, 8, 8, 0);
+    const empty = createMockRomEntry("0", "Empty", 0, 8, 8, 0);
 
     const result = generateMirroredBinary([empty], defaultBinaryOptions, { mode: "mirrored", targetSize: 16, fillerByte: 0xea });
 
@@ -365,7 +317,7 @@ describe("generateMirroredBinary", () => {
   });
 
   it("should return ROM as-is when target equals ROM size", () => {
-    const rom = createRomEntry("0", "ROM0", 1, 8, 8, 0);
+    const rom = createMockRomEntry("0", "ROM0", 1, 8, 8, 0);
 
     const options: MirroredLayoutOptions = {
       mode: "mirrored",
@@ -378,7 +330,7 @@ describe("generateMirroredBinary", () => {
   });
 
   it("should mirror ROM to fill target size", () => {
-    const rom = createRomEntry("0", "ROM0", 1, 8, 8, 0, [true, true, true, true, false, false, false, false]); // 0xF0
+    const rom = createMockRomEntry("0", "ROM0", 1, 8, 8, 0, [true, true, true, true, false, false, false, false]); // 0xF0
 
     const options: MirroredLayoutOptions = {
       mode: "mirrored",
@@ -395,7 +347,7 @@ describe("generateMirroredBinary", () => {
   });
 
   it("should handle partial mirrors", () => {
-    const rom = createRomEntry("0", "ROM0", 1, 8, 8, 0, [true, true, true, true, false, false, false, false]); // 0xF0
+    const rom = createMockRomEntry("0", "ROM0", 1, 8, 8, 0, [true, true, true, true, false, false, false, false]); // 0xF0
 
     const options: MirroredLayoutOptions = {
       mode: "mirrored",
@@ -423,7 +375,7 @@ describe("generateSplitBinary", () => {
 
   it("should split 16-bit data high-first", () => {
     // Create ROM with alternating high/low bytes: 0xAA 0x55 0xAA 0x55 ...
-    const rom = createRomEntry("0", "ROM0", 1, 8, 8, 0);
+    const rom = createMockRomEntry("0", "ROM0", 1, 8, 8, 0);
     // Manually set ROM data pattern (this won't work directly, but let's test the logic)
 
     const options: SplitLayoutOptions = {
@@ -440,7 +392,7 @@ describe("generateSplitBinary", () => {
 
   it("should handle ROM smaller than word size", () => {
     // Create a 1-byte ROM
-    const rom = createRomEntry("0", "ROM0", 1, 8, 1, 0); // 1 byte
+    const rom = createMockRomEntry("0", "ROM0", 1, 8, 1, 0); // 1 byte
 
     const options: SplitLayoutOptions = {
       mode: "split",
@@ -457,13 +409,13 @@ describe("generateSplitBinary", () => {
 
 describe("generateBinaryByMode dispatch", () => {
   it("should dispatch to pack mode", () => {
-    const rom = createRomEntry("0", "ROM0", 1, 8, 8, 0);
+    const rom = createMockRomEntry("0", "ROM0", 1, 8, 8, 0);
     const result = generateBinaryByMode([rom], defaultBinaryOptions, { mode: "pack" });
     expect(result.length).toBe(8);
   });
 
   it("should dispatch to slot mode", () => {
-    const rom = createRomEntry("0", "ROM0", 1, 8, 8, 0);
+    const rom = createMockRomEntry("0", "ROM0", 1, 8, 8, 0);
     const options: SlotLayoutOptions = {
       mode: "slot",
       slotSize: 16,
@@ -476,7 +428,7 @@ describe("generateBinaryByMode dispatch", () => {
   });
 
   it("should dispatch to mirrored mode", () => {
-    const rom = createRomEntry("0", "ROM0", 1, 8, 8, 0);
+    const rom = createMockRomEntry("0", "ROM0", 1, 8, 8, 0);
     const options: MirroredLayoutOptions = {
       mode: "mirrored",
       targetSize: 32,
@@ -489,8 +441,8 @@ describe("generateBinaryByMode dispatch", () => {
 describe("calculateTotalSizeByMode", () => {
   it("should calculate pack mode size correctly", () => {
     const roms = [
-      createRomEntry("0", "ROM0", 2, 8, 8, 0), // 16 bytes
-      createRomEntry("1", "ROM1", 1, 8, 8, 1), // 8 bytes
+      createMockRomEntry("0", "ROM0", 2, 8, 8, 0), // 16 bytes
+      createMockRomEntry("1", "ROM1", 1, 8, 8, 1), // 8 bytes
     ];
     const size = calculateTotalSizeByMode(roms, { mode: "pack" });
     expect(size).toBe(24);
@@ -498,8 +450,8 @@ describe("calculateTotalSizeByMode", () => {
 
   it("should calculate slot mode size correctly", () => {
     const roms = [
-      createRomEntry("0", "ROM0", 1, 8, 8, 0),
-      createRomEntry("1", "ROM1", 1, 8, 8, 1),
+      createMockRomEntry("0", "ROM0", 1, 8, 8, 0),
+      createMockRomEntry("1", "ROM1", 1, 8, 8, 1),
     ];
     const options: SlotLayoutOptions = {
       mode: "slot",
@@ -514,7 +466,7 @@ describe("calculateTotalSizeByMode", () => {
 
   it("should calculate page-aligned mode size correctly", () => {
     const roms = [
-      createRomEntry("0", "ROM0", 1, 8, 8, 0), // 8 bytes
+      createMockRomEntry("0", "ROM0", 1, 8, 8, 0), // 8 bytes
     ];
     const options: PageAlignedLayoutOptions = {
       mode: "page-aligned",
@@ -526,7 +478,7 @@ describe("calculateTotalSizeByMode", () => {
   });
 
   it("should calculate banked mode size with header", () => {
-    const roms = [createRomEntry("0", "ROM0", 1, 8, 8, 0)];
+    const roms = [createMockRomEntry("0", "ROM0", 1, 8, 8, 0)];
     const options: BankedLayoutOptions = {
       mode: "banked",
       bankSize: 16,
@@ -539,7 +491,7 @@ describe("calculateTotalSizeByMode", () => {
   });
 
   it("should calculate mirrored mode size correctly", () => {
-    const roms = [createRomEntry("0", "ROM0", 1, 8, 8, 0)];
+    const roms = [createMockRomEntry("0", "ROM0", 1, 8, 8, 0)];
     const options: MirroredLayoutOptions = {
       mode: "mirrored",
       targetSize: 64,
@@ -549,7 +501,7 @@ describe("calculateTotalSizeByMode", () => {
   });
 
   it("should calculate split mode size correctly", () => {
-    const roms = [createRomEntry("0", "ROM0", 1, 8, 8, 0)]; // 8 bytes
+    const roms = [createMockRomEntry("0", "ROM0", 1, 8, 8, 0)]; // 8 bytes
     const options: SplitLayoutOptions = {
       mode: "split",
       wordSize: 16,
@@ -632,7 +584,7 @@ function bitsOf(byte: number): boolean[] {
 
 // One 8-byte ROM whose first byte is `byte`
 function byteRom(index: number, byte: number): RomEntry {
-  return createRomEntry(`${index}`, `ROM${index}`, 1, 8, 8, index, bitsOf(byte));
+  return createMockRomEntry(`${index}`, `ROM${index}`, 1, 8, 8, index, bitsOf(byte));
 }
 
 function readU32(bytes: Uint8Array, offset: number): number {

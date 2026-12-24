@@ -3073,3 +3073,7 @@ Landed early, as the part needed before Phase 2:
   `navigationModule(pathname)`, with the recorders a suite imports.
   Forty-eight suites use them; the ones with a mock of their own shape
   keep it.
+- Small test helpers that suites each rebuilt are shared: the
+  character editor's ROM entry and noise builders, a spying
+  `localStorage`, the IDE's ROM reader and a flat 64 KiB test bus for
+  the 6502, 6800 and Z80 suites.

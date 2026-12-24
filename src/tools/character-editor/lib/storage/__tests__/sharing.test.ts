@@ -20,6 +20,7 @@ import {
   createMockCharacter,
   createMockCharacters,
   createMockConfig,
+  noiseCharacters,
 } from "../../__tests__/testUtils";
 import type { CharacterSetConfig } from "../../types";
 import { compressData, base64urlEncode } from "@/core/lib/storage/sharingUtils";
@@ -454,18 +455,6 @@ describe("getUrlLengthStatus", () => {
 // ============================================================================
 // Shareability is measured on the real URL
 // ============================================================================
-
-/** Deterministic noise: incompressible, so the URL length tracks the data size. */
-function noiseCharacters(count: number, width: number, height: number) {
-  let state = 12345;
-  const nextBit = () => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state >>> 31 === 1;
-  };
-  return Array.from({ length: count }, () => ({
-    pixels: Array.from({ length: height }, () => Array.from({ length: width }, nextBit)),
-  }));
-}
 
 describe("shareability from the encoded URL", () => {
   const config = createMockConfig({ width: 16, height: 16 });

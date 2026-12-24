@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ShareModal } from "../ShareModal";
-import { createMockCharacters, createMockConfig } from "@/tools/character-editor/lib/__tests__/testUtils";
+import { createMockCharacters, createMockConfig, noiseCharacters } from "@/tools/character-editor/lib/__tests__/testUtils";
 import type { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { MAX_URL_LENGTH } from "@/core/lib/storage/sharingUtils";
 
@@ -14,18 +14,6 @@ jest.mock("@/core/components/toast/useToast", () => ({
 }));
 const mockDownload = jest.fn();
 jest.mock("@/core/lib/download", () => ({ triggerDownload: (...args: unknown[]) => mockDownload(...args) }));
-
-/** Deterministic noise: incompressible, so the URL length tracks the data size. */
-function noiseCharacters(count: number, width: number, height: number): Character[] {
-  let state = 12345;
-  const nextBit = () => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state >>> 31 === 1;
-  };
-  return Array.from({ length: count }, () => ({
-    pixels: Array.from({ length: height }, () => Array.from({ length: width }, nextBit)),
-  }));
-}
 
 function renderModal(characters: Character[], config: CharacterSetConfig, name = "Set") {
   return render(

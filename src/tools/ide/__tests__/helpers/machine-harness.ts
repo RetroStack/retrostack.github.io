@@ -4,11 +4,10 @@
  * keyboard typing, waitForText) that work across all machine types.
  * Subclasses implement machine-specific display decoding and input handling.
  */
-import * as fs from "fs";
-import * as path from "path";
 import { Machine } from "@/tools/ide/lib/core/emulator/machine";
 import { registerAllPlugins } from "@/tools/ide/lib/core/register-plugins";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
+import { readRom } from "./roms";
 
 // The production bootstrap, once at module load. This used to call registerAllComponents()
 // plus registerCpuComponents() — a second path with zero production callers that skipped
@@ -81,14 +80,7 @@ export abstract class MachineTestHarness {
   /** Create the machine, load ROMs, reset. Subclasses can override to add post-boot waits. */
   boot(): void {
     this.machine = new Machine(this.config);
-    this.machine.loadRoms((file) => {
-      try {
-        const romPath = path.join(process.cwd(), "public/roms", file);
-        return new Uint8Array(fs.readFileSync(romPath));
-      } catch {
-        return null;
-      }
-    });
+    this.machine.loadRoms(readRom);
     this.machine.reset();
     this.onBoot();
   }

@@ -1,39 +1,15 @@
 import { renderHook, act } from "@testing-library/react";
 import { useOwnerMode } from "../useOwnerMode";
 import { createMemoryStorage } from "@/core/lib/storage/interfaces";
+import { createSpyLocalStorage } from "@/core/lib/__tests__/spyLocalStorage";
 
 // Storage key used by the hook
 const STORAGE_KEY = "retrostack-owner-mode";
 
-// Create a fresh mock localStorage for each test
-function createMockLocalStorage() {
-  let store: Record<string, string> = {};
-  return {
-    getItem: jest.fn((key: string) => store[key] || null),
-    setItem: jest.fn((key: string, value: string) => {
-      store[key] = value;
-    }),
-    removeItem: jest.fn((key: string) => {
-      delete store[key];
-    }),
-    clear: jest.fn(() => {
-      store = {};
-    }),
-    get length() {
-      return Object.keys(store).length;
-    },
-    key: jest.fn((index: number) => Object.keys(store)[index] || null),
-    _getStore: () => store,
-    _setStore: (newStore: Record<string, string>) => {
-      store = newStore;
-    },
-  };
-}
-
 // Track storage event listeners
 type StorageEventHandler = (event: StorageEvent) => void;
 let storageEventListeners: StorageEventHandler[] = [];
-let mockLocalStorage: ReturnType<typeof createMockLocalStorage>;
+let mockLocalStorage: ReturnType<typeof createSpyLocalStorage>;
 
 // Save original implementations
 const originalAddEventListener = window.addEventListener;
@@ -47,7 +23,7 @@ describe("useOwnerMode", () => {
     storageEventListeners = [];
 
     // Create fresh localStorage mock
-    mockLocalStorage = createMockLocalStorage();
+    mockLocalStorage = createSpyLocalStorage();
 
     // Setup localStorage mock
     Object.defineProperty(window, "localStorage", {

@@ -1,21 +1,6 @@
 import { renderHook, act } from "@testing-library/react";
 import { useOnboarding, OnboardingStep } from "../useOnboarding";
-import { IKeyValueStorage } from "@/core/lib/storage/interfaces";
-
-// Mock storage for testing
-function createMockStorage(): IKeyValueStorage & { data: Map<string, string> } {
-  const data = new Map<string, string>();
-  return {
-    data,
-    getItem: (key: string) => data.get(key) ?? null,
-    setItem: (key: string, value: string) => {
-      data.set(key, value);
-    },
-    removeItem: (key: string) => {
-      data.delete(key);
-    },
-  };
-}
+import { createMemoryStorage } from "@/core/lib/storage/interfaces";
 
 // Sample onboarding steps for testing
 const TEST_STORAGE_KEY = "retrostack-character-editor-onboarding";
@@ -52,7 +37,7 @@ describe("useOnboarding", () => {
 
   describe("initialization", () => {
     it("should initialize with default values", () => {
-      const mockStorage = createMockStorage();
+      const mockStorage = createMemoryStorage();
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
@@ -71,7 +56,7 @@ describe("useOnboarding", () => {
     });
 
     it("should return current step data", () => {
-      const mockStorage = createMockStorage();
+      const mockStorage = createMemoryStorage();
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
@@ -84,7 +69,7 @@ describe("useOnboarding", () => {
     });
 
     it("should auto-start for first-time users when enabled", async () => {
-      const mockStorage = createMockStorage();
+      const mockStorage = createMemoryStorage();
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
@@ -106,7 +91,7 @@ describe("useOnboarding", () => {
     });
 
     it("should not auto-start when disabled", async () => {
-      const mockStorage = createMockStorage();
+      const mockStorage = createMemoryStorage();
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
@@ -124,7 +109,7 @@ describe("useOnboarding", () => {
     });
 
     it("should not auto-start if already completed", async () => {
-      const mockStorage = createMockStorage();
+      const mockStorage = createMemoryStorage();
       mockStorage.setItem(
         "retrostack-character-editor-onboarding",
         JSON.stringify({
@@ -152,7 +137,7 @@ describe("useOnboarding", () => {
     });
 
     it("should not auto-start if previously dismissed", async () => {
-      const mockStorage = createMockStorage();
+      const mockStorage = createMemoryStorage();
       mockStorage.setItem(
         "retrostack-character-editor-onboarding",
         JSON.stringify({
@@ -182,7 +167,7 @@ describe("useOnboarding", () => {
 
   describe("navigation", () => {
     it("should start the tour manually", () => {
-      const mockStorage = createMockStorage();
+      const mockStorage = createMemoryStorage();
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
@@ -200,7 +185,7 @@ describe("useOnboarding", () => {
     });
 
     it("should go to the next step", () => {
-      const mockStorage = createMockStorage();
+      const mockStorage = createMemoryStorage();
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
@@ -224,7 +209,7 @@ describe("useOnboarding", () => {
     });
 
     it("should go to the previous step", () => {
-      const mockStorage = createMockStorage();
+      const mockStorage = createMemoryStorage();
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
@@ -249,7 +234,7 @@ describe("useOnboarding", () => {
     });
 
     it("should not go before the first step", () => {
-      const mockStorage = createMockStorage();
+      const mockStorage = createMemoryStorage();
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
@@ -268,7 +253,7 @@ describe("useOnboarding", () => {
     });
 
     it("should complete the tour on the last step", () => {
-      const mockStorage = createMockStorage();
+      const mockStorage = createMemoryStorage();
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
@@ -309,7 +294,7 @@ describe("useOnboarding", () => {
 
   describe("skip/dismiss", () => {
     it("should skip the tour and mark as dismissed", () => {
-      const mockStorage = createMockStorage();
+      const mockStorage = createMemoryStorage();
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
@@ -336,7 +321,7 @@ describe("useOnboarding", () => {
 
   describe("complete", () => {
     it("should complete the tour manually", () => {
-      const mockStorage = createMockStorage();
+      const mockStorage = createMemoryStorage();
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
@@ -358,7 +343,7 @@ describe("useOnboarding", () => {
 
   describe("reset", () => {
     it("should reset the tour to initial state", () => {
-      const mockStorage = createMockStorage();
+      const mockStorage = createMemoryStorage();
       mockStorage.setItem(
         "retrostack-character-editor-onboarding",
         JSON.stringify({
@@ -401,7 +386,7 @@ describe("useOnboarding", () => {
 
   describe("shouldShowAutomatically", () => {
     it("should be true for new users", () => {
-      const mockStorage = createMockStorage();
+      const mockStorage = createMemoryStorage();
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
@@ -414,7 +399,7 @@ describe("useOnboarding", () => {
     });
 
     it("should be false after completion", () => {
-      const mockStorage = createMockStorage();
+      const mockStorage = createMemoryStorage();
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
@@ -432,7 +417,7 @@ describe("useOnboarding", () => {
     });
 
     it("should be false after dismissal", () => {
-      const mockStorage = createMockStorage();
+      const mockStorage = createMemoryStorage();
       const { result } = renderHook(() =>
         useOnboarding({
           steps: TEST_STEPS,
@@ -452,7 +437,7 @@ describe("useOnboarding", () => {
 
   describe("empty steps", () => {
     it("should handle empty steps array", () => {
-      const mockStorage = createMockStorage();
+      const mockStorage = createMemoryStorage();
       const { result } = renderHook(() =>
         useOnboarding({
           steps: [],
@@ -477,7 +462,7 @@ describe("useOnboarding", () => {
    */
   describe("stored state that is not a tour's state", () => {
     const mount = (stored: string) => {
-      const mockStorage = createMockStorage();
+      const mockStorage = createMemoryStorage();
       mockStorage.setItem(TEST_STORAGE_KEY, stored);
       return renderHook(() => useOnboarding({ steps: TEST_STEPS, storageKey: TEST_STORAGE_KEY, enabled: true, storage: mockStorage }));
     };

@@ -3,7 +3,6 @@
  */
 
 import {
-  RomEntry,
   MultiArrangementOptions,
   calculateSlotAssignments,
   formatByteSize,
@@ -12,48 +11,7 @@ import {
   generateSlotSizeOptions,
   reverseBits,
 } from "../multi";
-import { getRomColor } from "../wizardTypes";
-import type { CharacterSetConfig, Character } from "../../types";
-
-// Helper to create a simple character
-function createCharacter(width: number, height: number, filled = false): Character {
-  const pixels: boolean[][] = [];
-  for (let row = 0; row < height; row++) {
-    pixels.push(new Array(width).fill(filled));
-  }
-  return { pixels };
-}
-
-// Helper to create a ROM entry
-function createRomEntry(
-  id: string,
-  name: string,
-  characterCount: number,
-  width = 8,
-  height = 8,
-  colorIndex = 0
-): RomEntry {
-  const config: CharacterSetConfig = {
-    width,
-    height,
-    padding: "right",
-    bitDirection: "msb",
-    byteOrder: "big",
-  };
-  const characters = Array(characterCount)
-    .fill(null)
-    .map(() => createCharacter(width, height));
-  const bytesPerChar = Math.ceil(width / 8) * height;
-  return {
-    id,
-    characterSetId: id,
-    name,
-    characters,
-    config,
-    size: characterCount * bytesPerChar,
-    color: getRomColor(colorIndex).value,
-  };
-}
+import { createMockRomEntry } from "@/tools/character-editor/lib/__tests__/testUtils";
 
 describe("formatByteSize", () => {
   it("should format bytes", () => {
@@ -147,7 +105,7 @@ describe("generateSlotSizeOptions", () => {
 
   it("should start at minimum size that fits largest ROM", () => {
     const roms = [
-      createRomEntry("1", "ROM1", 256, 8, 8), // 2048 bytes
+      createMockRomEntry("1", "ROM1", 256, 8, 8), // 2048 bytes
     ];
     const options = generateSlotSizeOptions(roms);
     expect(options[0].value).toBe(2048);
@@ -155,14 +113,14 @@ describe("generateSlotSizeOptions", () => {
 
   it("should round up to next power of 2", () => {
     const roms = [
-      createRomEntry("1", "ROM1", 300, 8, 8), // 2400 bytes (not power of 2)
+      createMockRomEntry("1", "ROM1", 300, 8, 8), // 2400 bytes (not power of 2)
     ];
     const options = generateSlotSizeOptions(roms);
     expect(options[0].value).toBe(4096); // Next power of 2 after 2400
   });
 
   it("should generate doubling options", () => {
-    const roms = [createRomEntry("1", "ROM1", 256, 8, 8)]; // 2048 bytes
+    const roms = [createMockRomEntry("1", "ROM1", 256, 8, 8)]; // 2048 bytes
     const options = generateSlotSizeOptions(roms);
     expect(options.length).toBeGreaterThan(1);
     expect(options[1].value).toBe(options[0].value * 2);
@@ -172,7 +130,7 @@ describe("generateSlotSizeOptions", () => {
   });
 
   it("should not exceed 64KB", () => {
-    const roms = [createRomEntry("1", "ROM1", 256, 8, 8)];
+    const roms = [createMockRomEntry("1", "ROM1", 256, 8, 8)];
     const options = generateSlotSizeOptions(roms);
     const maxOption = options[options.length - 1];
     expect(maxOption.value).toBeLessThanOrEqual(65536);
