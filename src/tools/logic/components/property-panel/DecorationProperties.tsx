@@ -15,18 +15,16 @@ import type {
   Decoration,
   DecorationStyle,
   DecorationType,
-  EllipseDecoration,
   TextDecoration,
-  BezierDecoration,
-  ImageDecoration,
   StrokeStyle,
   FillPattern,
 } from "@/tools/logic/lib/types";
-import { useSchematicDocument, useSchematicFile } from "@/tools/logic/lib/SchematicContext";
-import { notAnImageNotice, pictureTooLargeNotice } from "@/tools/logic/lib/notices";
-import { MAX_FILE_INPUT_BYTES } from "@/core/agent/lib/files";
-import { arcEndFor, arcSpanPercent, getDecorationGeometry, type DecorationOfType } from "@/tools/logic/lib/decoration-geometry";
+import { useSchematicDocument } from "@/tools/logic/lib/SchematicContext";
+import { getDecorationGeometry, type DecorationOfType } from "@/tools/logic/lib/decoration-geometry";
+import { BezierSection } from "@/tools/logic/components/property-panel/decoration/BezierSection";
 import { CircleSection } from "@/tools/logic/components/property-panel/decoration/CircleSection";
+import { EllipseSection } from "@/tools/logic/components/property-panel/decoration/EllipseSection";
+import { ImageSection } from "@/tools/logic/components/property-panel/decoration/ImageSection";
 import { LineSection } from "@/tools/logic/components/property-panel/decoration/LineSection";
 import {
   BORDER_STYLE_OPTIONS,
@@ -36,7 +34,6 @@ import {
   type DecorationPropertyChange,
 } from "@/tools/logic/components/property-panel/decoration/panelParts";
 import { RectangleSection } from "@/tools/logic/components/property-panel/decoration/RectangleSection";
-import { ToggleSwitch } from "@/tools/logic/components/property-panel/ToggleSwitch";
 import { ON_FILL_COLOR } from "@/tools/logic/lib/constants";
 
 /** SVG Icons for text alignment */
@@ -368,121 +365,6 @@ function DecorationPropertiesImpl({ decorationId }: DecorationPropertiesProps) {
   );
 }
 
-/** Ellipse position section */
-function EllipsePositionSection({
-  decoration,
-  onPropertyChange,
-}: {
-  decoration: EllipseDecoration;
-  onPropertyChange: DecorationPropertyChange;
-}) {
-  const isArc = decoration.startAngle !== undefined && decoration.endAngle !== undefined;
-  const arcPercentage = isArc ? arcSpanPercent(decoration.startAngle!, decoration.endAngle!) : 100;
-
-  return (
-    <>
-      <div style={panelStyles.section}>
-        <div style={panelStyles.sectionTitle}>Position & Size</div>
-        <div style={panelStyles.row}>
-          <span style={panelStyles.label}>Center X</span>
-          <NumberField
-            integer={false}
-            value={decoration.center.x}
-            onCommit={(value) =>
-              onPropertyChange("center", { ...decoration.center, x: value })
-            }
-            style={panelStyles.input}
-          />
-        </div>
-        <div style={panelStyles.row}>
-          <span style={panelStyles.label}>Center Y</span>
-          <NumberField
-            integer={false}
-            value={decoration.center.y}
-            onCommit={(value) =>
-              onPropertyChange("center", { ...decoration.center, y: value })
-            }
-            style={panelStyles.input}
-          />
-        </div>
-        <div style={panelStyles.row}>
-          <span style={panelStyles.label}>Radius X</span>
-          <NumberField
-            integer={false}
-            value={decoration.radiusX}
-            onCommit={(value) => onPropertyChange("radiusX", value)}
-            min={10}
-            style={panelStyles.input}
-          />
-        </div>
-        <div style={panelStyles.row}>
-          <span style={panelStyles.label}>Radius Y</span>
-          <NumberField
-            integer={false}
-            value={decoration.radiusY}
-            onCommit={(value) => onPropertyChange("radiusY", value)}
-            min={10}
-            style={panelStyles.input}
-          />
-        </div>
-      </div>
-
-      <div style={panelStyles.section}>
-        <div style={panelStyles.sectionTitle}>Arc</div>
-        <div style={panelStyles.row}>
-          <span style={panelStyles.label}>Fill %</span>
-          <input
-            type="range"
-            value={arcPercentage}
-            onChange={(e) => {
-              const pct = parseInt(e.target.value);
-              if (pct >= 100) {
-                onPropertyChange("startAngle", undefined);
-                onPropertyChange("endAngle", undefined);
-              } else {
-                // From where the arc starts: it was sent back to 0 at the slider's first move
-                const start = decoration.startAngle ?? 0;
-                onPropertyChange("startAngle", start);
-                onPropertyChange("endAngle", arcEndFor(start, pct));
-              }
-            }}
-            min={5}
-            max={100}
-            style={{ width: 80 }}
-          />
-          <span style={panelStyles.value}>{arcPercentage}%</span>
-        </div>
-        {isArc && (
-          <>
-            <div style={panelStyles.row}>
-              <span style={panelStyles.label}>Start Angle</span>
-              <NumberField
-                integer={false}
-                value={decoration.startAngle ?? 0}
-                onCommit={(value) => onPropertyChange("startAngle", value)}
-                min={0}
-                max={360}
-                style={panelStyles.input}
-              />
-            </div>
-            <div style={panelStyles.row}>
-              <span style={panelStyles.label}>End Angle</span>
-              <NumberField
-                integer={false}
-                value={decoration.endAngle ?? 360}
-                onCommit={(value) => onPropertyChange("endAngle", value)}
-                min={0}
-                max={360}
-                style={panelStyles.input}
-              />
-            </div>
-          </>
-        )}
-      </div>
-    </>
-  );
-}
-
 /** Text properties section */
 function TextPropertiesSection({
   decoration,
@@ -735,271 +617,15 @@ function TextPropertiesSection({
   );
 }
 
-/** Bezier properties section */
-function BezierPropertiesSection({
-  decoration,
-  onPropertyChange,
-}: {
-  decoration: BezierDecoration;
-  onPropertyChange: DecorationPropertyChange;
-}) {
-  return (
-    <>
-      <div style={panelStyles.section}>
-        <div style={panelStyles.sectionTitle}>Start Point</div>
-        <div style={panelStyles.row}>
-          <span style={panelStyles.label}>X</span>
-          <NumberField
-            integer={false}
-            value={decoration.start.x}
-            onCommit={(value) =>
-              onPropertyChange("start", { ...decoration.start, x: value })
-            }
-            style={panelStyles.input}
-          />
-        </div>
-        <div style={panelStyles.row}>
-          <span style={panelStyles.label}>Y</span>
-          <NumberField
-            integer={false}
-            value={decoration.start.y}
-            onCommit={(value) =>
-              onPropertyChange("start", { ...decoration.start, y: value })
-            }
-            style={panelStyles.input}
-          />
-        </div>
-      </div>
-
-      <div style={panelStyles.section}>
-        <div style={panelStyles.sectionTitle}>End Point</div>
-        <div style={panelStyles.row}>
-          <span style={panelStyles.label}>X</span>
-          <NumberField
-            integer={false}
-            value={decoration.end.x}
-            onCommit={(value) =>
-              onPropertyChange("end", { ...decoration.end, x: value })
-            }
-            style={panelStyles.input}
-          />
-        </div>
-        <div style={panelStyles.row}>
-          <span style={panelStyles.label}>Y</span>
-          <NumberField
-            integer={false}
-            value={decoration.end.y}
-            onCommit={(value) =>
-              onPropertyChange("end", { ...decoration.end, y: value })
-            }
-            style={panelStyles.input}
-          />
-        </div>
-      </div>
-
-      <div style={panelStyles.section}>
-        <div style={panelStyles.sectionTitle}>Control Point 1</div>
-        <div style={panelStyles.row}>
-          <span style={panelStyles.label}>X</span>
-          <NumberField
-            integer={false}
-            value={decoration.controlPoint1.x}
-            onCommit={(value) =>
-              onPropertyChange("controlPoint1", { ...decoration.controlPoint1, x: value })
-            }
-            style={panelStyles.input}
-          />
-        </div>
-        <div style={panelStyles.row}>
-          <span style={panelStyles.label}>Y</span>
-          <NumberField
-            integer={false}
-            value={decoration.controlPoint1.y}
-            onCommit={(value) =>
-              onPropertyChange("controlPoint1", { ...decoration.controlPoint1, y: value })
-            }
-            style={panelStyles.input}
-          />
-        </div>
-      </div>
-
-      <div style={panelStyles.section}>
-        <div style={panelStyles.sectionTitle}>Control Point 2</div>
-        <div style={panelStyles.row}>
-          <span style={panelStyles.label}>X</span>
-          <NumberField
-            integer={false}
-            value={decoration.controlPoint2.x}
-            onCommit={(value) =>
-              onPropertyChange("controlPoint2", { ...decoration.controlPoint2, x: value })
-            }
-            style={panelStyles.input}
-          />
-        </div>
-        <div style={panelStyles.row}>
-          <span style={panelStyles.label}>Y</span>
-          <NumberField
-            integer={false}
-            value={decoration.controlPoint2.y}
-            onCommit={(value) =>
-              onPropertyChange("controlPoint2", { ...decoration.controlPoint2, y: value })
-            }
-            style={panelStyles.input}
-          />
-        </div>
-      </div>
-    </>
-  );
-}
-
-/** Image properties section */
-function ImagePropertiesSection({
-  decoration,
-  onPropertyChange,
-}: {
-  decoration: ImageDecoration;
-  onPropertyChange: DecorationPropertyChange;
-}) {
-  const { showNotice } = useSchematicFile();
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    // `accept` only suggests: a file dropped on the input, or picked with the
-    // picker set to all files, is read like any other. One that is no image
-    // became the frame's picture, drew as a broken one, and was dropped
-    // without a word the next time the sheet was read back.
-    if (!file.type.startsWith("image/")) {
-      showNotice(notAnImageNotice(file.name));
-      e.target.value = "";
-      return;
-    }
-
-    // The picture is kept in the sheet's file as text, a third longer than
-    // it is. An agent's call may bring 16 MB; the panel took any size.
-    if (file.size > MAX_FILE_INPUT_BYTES) {
-      showNotice(pictureTooLargeNotice(file.name, file.size, MAX_FILE_INPUT_BYTES));
-      e.target.value = "";
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const imageData = event.target?.result as string;
-      onPropertyChange("imageData", imageData);
-      onPropertyChange("filename", file.name);
-    };
-    reader.readAsDataURL(file);
-  };
-
-  return (
-    <>
-      <div style={panelStyles.section}>
-        <div style={panelStyles.sectionTitle}>Image</div>
-        <div style={panelStyles.row}>
-          <span style={panelStyles.label}>Upload</span>
-          <input
-            type="file"
-            accept="image/*"
-            onChange={handleImageUpload}
-            style={{ width: 100, fontSize: 11 }}
-          />
-        </div>
-        {decoration.filename && (
-          <div style={panelStyles.row}>
-            <span style={panelStyles.label}>File</span>
-            <span style={{ ...panelStyles.value, fontSize: 11, maxWidth: 80, overflow: "hidden", textOverflow: "ellipsis" }}>
-              {decoration.filename}
-            </span>
-          </div>
-        )}
-        {!decoration.imageData && (
-          <div style={{ color: "var(--status-warn)", fontSize: 11, marginTop: 8 }}>
-            No image selected. Please upload an image.
-          </div>
-        )}
-      </div>
-
-      <div style={panelStyles.section}>
-        <div style={panelStyles.sectionTitle}>Position & Size</div>
-        <div style={panelStyles.row}>
-          <span style={panelStyles.label}>X</span>
-          <NumberField
-            integer={false}
-            value={decoration.position.x}
-            onCommit={(value) =>
-              onPropertyChange("position", { ...decoration.position, x: value })
-            }
-            style={panelStyles.input}
-          />
-        </div>
-        <div style={panelStyles.row}>
-          <span style={panelStyles.label}>Y</span>
-          <NumberField
-            integer={false}
-            value={decoration.position.y}
-            onCommit={(value) =>
-              onPropertyChange("position", { ...decoration.position, y: value })
-            }
-            style={panelStyles.input}
-          />
-        </div>
-        <div style={panelStyles.row}>
-          <span style={panelStyles.label}>Width</span>
-          <NumberField
-            integer={false}
-            value={decoration.width}
-            onCommit={(value) => onPropertyChange("width", value)}
-            min={20}
-            style={panelStyles.input}
-          />
-        </div>
-        <div style={panelStyles.row}>
-          <span style={panelStyles.label}>Height</span>
-          <NumberField
-            integer={false}
-            value={decoration.height}
-            onCommit={(value) => onPropertyChange("height", value)}
-            min={20}
-            style={panelStyles.input}
-          />
-        </div>
-      </div>
-
-      <div style={panelStyles.section}>
-        <div style={panelStyles.sectionTitle}>Options</div>
-        <div style={panelStyles.row}>
-          <span style={panelStyles.label}>Keep Aspect</span>
-          <ToggleSwitch
-            label="Keep Aspect"
-            checked={decoration.preserveAspectRatio !== false}
-            onChange={(checked) => onPropertyChange("preserveAspectRatio", checked)}
-          />
-        </div>
-        <div style={panelStyles.row}>
-          <span style={panelStyles.label}>Border Radius</span>
-          <NumberField
-            integer={false}
-            value={decoration.borderRadius ?? 0}
-            onCommit={(value) => onPropertyChange("borderRadius", value)}
-            min={0}
-            style={panelStyles.input}
-          />
-        </div>
-      </div>
-    </>
-  );
-}
-
 /** The type-specific section of the panel; keyed by type so a new decoration type cannot be forgotten. */
 const PROPERTY_SECTIONS: { [T in DecorationType]: ComponentType<DecorationPropertiesSectionProps<DecorationOfType<T>>> } = {
   line: LineSection,
   rectangle: RectangleSection,
   circle: CircleSection,
-  ellipse: EllipsePositionSection,
+  ellipse: EllipseSection,
   text: TextPropertiesSection,
-  bezier: BezierPropertiesSection,
-  image: ImagePropertiesSection,
+  bezier: BezierSection,
+  image: ImageSection,
 };
 
 export const DecorationProperties = memo(DecorationPropertiesImpl);
