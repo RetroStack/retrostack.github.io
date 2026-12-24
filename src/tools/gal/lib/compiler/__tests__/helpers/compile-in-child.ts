@@ -5,7 +5,7 @@
  * wedging the Jest worker — a synchronous infinite loop cannot be
  * interrupted from inside the same process.
  */
-import { compile } from "../../../lib/compiler/index";
+import { compile } from "../../index";
 
 let source = "";
 process.stdin.setEncoding("utf8");

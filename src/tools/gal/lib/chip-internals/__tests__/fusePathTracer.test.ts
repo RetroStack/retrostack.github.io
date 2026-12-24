@@ -231,7 +231,7 @@ describe("active-path summaries", () => {
 describe("traceActivePaths against a compiled design", () => {
   it("reads back the equation the source declared", () => {
     const source = readFileSync(
-      path.join(__dirname, "compiler", "fixtures", "simple-gates-gal16v8.pld"),
+      path.join(__dirname, "..", "..", "compiler", "__tests__", "fixtures", "simple-gates-gal16v8.pld"),
       "utf8",
     );
 
@@ -282,7 +282,7 @@ describe("traceActivePaths on control rows and constant terms", () => {
     const olmc = (pinName: string) => traced[result.pinInfo.find((pin) => pin.name === pinName)!.olmcIndex!];
     return { equation: (pinName: string) => formatOLMCEquation(olmc(pinName), pinName), olmc };
   }
-  const fixture = (slug: string) => readFileSync(path.join(__dirname, "compiler", "fixtures", `${slug}.pld`), "utf8");
+  const fixture = (slug: string) => readFileSync(path.join(__dirname, "..", "..", "compiler", "__tests__", "fixtures", `${slug}.pld`), "utf8");
 
   it("keeps a tristate output's enable out of its equation", () => {
     const { equation, olmc } = traceOf(fixture("tristate-outputs-gal16v8"));

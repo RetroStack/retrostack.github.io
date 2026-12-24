@@ -15,7 +15,7 @@
  *
  * When an output change is intentional, re-record with
  *
- *   UPDATE_GOLDENS=1 npx jest src/__tests__/compiler/golden.test.ts
+ *   UPDATE_GOLDENS=1 npx jest src/tools/gal/lib/compiler/__tests__/golden.test.ts
  *
  * which rewrites the .jed files instead of comparing against them. The scalar
  * fields are still asserted in that mode, so a stale CASES row fails with the
@@ -26,7 +26,7 @@ import path from "path";
 import { compile } from "@/tools/gal/lib/compiler/index";
 import type { CompileResult, GalType, OperatingMode } from "@/tools/gal/lib/compiler/types";
 import { EXAMPLES } from "@/tools/gal/lib/examples";
-import { compiled, rowIsCleared, rowLiterals } from "@/tools/gal/__tests__/compiler/helpers/readBack";
+import { compiled, rowIsCleared, rowLiterals } from "@/tools/gal/lib/compiler/__tests__/helpers/readBack";
 
 const FIXTURES = path.join(__dirname, "fixtures");
 const UPDATE_GOLDENS = process.env.UPDATE_GOLDENS === "1";

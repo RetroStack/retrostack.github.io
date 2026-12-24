@@ -1,6 +1,6 @@
 import { compile } from "@/tools/gal/lib/compiler/index";
 import { tokenize } from "@/tools/gal/lib/compiler/lexer";
-import { compiled } from "@/tools/gal/__tests__/compiler/helpers/readBack";
+import { compiled } from "@/tools/gal/lib/compiler/__tests__/helpers/readBack";
 
 /**
  * Line 2 of a source file is the signature: up to eight characters of free

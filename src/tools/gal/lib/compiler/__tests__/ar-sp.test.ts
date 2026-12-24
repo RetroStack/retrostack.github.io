@@ -1,5 +1,5 @@
 import { compile } from "@/tools/gal/lib/compiler/index";
-import { compiled, rowLiterals } from "@/tools/gal/__tests__/compiler/helpers/readBack";
+import { compiled, rowLiterals } from "@/tools/gal/lib/compiler/__tests__/helpers/readBack";
 
 /**
  * AR and SP are the GAL22V10's asynchronous reset and synchronous preset: on

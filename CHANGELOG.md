@@ -3208,6 +3208,10 @@ Landed early, as the part needed before Phase 2:
   `components/dialogs/`, and the screensaver's overlay is among the
   screensaver's `components/`: `views/` is for route mirrors, and the
   screensaver has no route.
+- The imported tools' tests move beside what they test, as every other
+  tool's are. The GAL assembler's 25 suites, with their fixtures and
+  helpers, leave the tool's root `__tests__/` for a `__tests__/` next
+  to each subject.
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.
