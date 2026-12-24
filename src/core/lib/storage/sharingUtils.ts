@@ -156,6 +156,87 @@ export function getUrlLengthStatus(url: string): UrlLengthStatus {
 }
 
 // ============================================================================
+// Framed shares
+// ============================================================================
+
+/** What a framed share holds besides its payload. */
+export interface FramedShare {
+  header: Uint8Array;
+  name: string;
+  description: string;
+  payload: Uint8Array;
+}
+
+/**
+ * A share's link text. Its bytes are a fixed header, which a format may leave
+ * empty, a name and a description, each ended by a zero byte, and the
+ * payload; compressed, base64url-encoded, and prefixed with the format's
+ * version.
+ */
+export function encodeFramedShare(prefix: string, header: ArrayLike<number>, name: string, description: string, payload: Uint8Array): string {
+  const encoder = new TextEncoder();
+  const nameBytes = encoder.encode(name);
+  const descriptionBytes = encoder.encode(description);
+
+  // The two zero bytes that end the texts are the ones the array starts with.
+  const bytes = new Uint8Array(header.length + nameBytes.length + 1 + descriptionBytes.length + 1 + payload.length);
+  let offset = 0;
+  bytes.set(header, offset);
+  offset += header.length;
+  bytes.set(nameBytes, offset);
+  offset += nameBytes.length + 1;
+  bytes.set(descriptionBytes, offset);
+  offset += descriptionBytes.length + 1;
+  bytes.set(payload, offset);
+
+  return prefix + base64urlEncode(compressData(bytes));
+}
+
+/**
+ * Open a framed share. `checkHeader` runs before the name is read, for a
+ * format to refuse a header it cannot use before anything is made of the
+ * rest. A frame that is not whole throws "Invalid share format: ...".
+ */
+export function decodeFramedShare(prefix: string, encoded: string, headerLength: number, checkHeader?: (header: Uint8Array) => void): FramedShare {
+  if (!encoded.startsWith(prefix)) {
+    throw new Error("Invalid share format: missing version prefix");
+  }
+  const data = decompressData(base64urlDecode(encoded.slice(prefix.length)));
+
+  if (data.length < headerLength) {
+    throw new Error("Invalid share format: payload too short to carry a header");
+  }
+  const header = data.slice(0, headerLength);
+  checkHeader?.(header);
+
+  const nameEnd = data.indexOf(0, headerLength);
+  if (nameEnd === -1) {
+    throw new Error("Invalid share format: name not terminated");
+  }
+  const descriptionEnd = data.indexOf(0, nameEnd + 1);
+  if (descriptionEnd === -1) {
+    throw new Error("Invalid share format: description not terminated");
+  }
+
+  const decoder = new TextDecoder();
+  return {
+    header,
+    name: decoder.decode(data.slice(headerLength, nameEnd)),
+    description: decoder.decode(data.slice(nameEnd + 1, descriptionEnd)),
+    payload: data.slice(descriptionEnd + 1),
+  };
+}
+
+/**
+ * The address of a share: the page at `path`, with the share in the
+ * fragment, which no server is sent; and how long the address is.
+ */
+export function shareUrlFor(path: string, encoded: string): { url: string; status: UrlLengthStatus } {
+  const url = `${typeof window !== "undefined" ? window.location.origin : ""}${path}#${encoded}`;
+  return { url, status: getUrlLengthStatus(url) };
+}
+
+// ============================================================================
 // Formatting Utilities (Re-exported from shared utils)
 // ============================================================================
 

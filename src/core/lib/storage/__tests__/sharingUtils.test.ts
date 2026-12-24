@@ -16,6 +16,9 @@ import {
   getUrlLengthStatus,
   MAX_RECOMMENDED_URL_LENGTH,
   MAX_URL_LENGTH,
+  decodeFramedShare,
+  encodeFramedShare,
+  shareUrlFor,
 } from "../sharingUtils";
 
 // ============================================================================
@@ -623,5 +626,67 @@ describe("full encode/decode pipeline", () => {
 
     const uncompressedBase64Length = Math.ceil((original.length * 4) / 3);
     expect(encoded.length).toBeLessThan(uncompressedBase64Length * 0.5);
+  });
+});
+
+/*
+ * The frame two tools' share links have in common, and the address a link is
+ * given. Each tool's own links are pinned letter for letter in its
+ * `sharingGolden.test.ts`.
+ */
+describe("a framed share", () => {
+  const payload = new Uint8Array([1, 2, 3, 0, 255]);
+
+  it("comes back as it went in: header, name, description and payload", () => {
+    const link = encodeFramedShare("9:", [8, 16, 5], "Chargen ünï", "A set — with a dash", payload);
+
+    expect(link.startsWith("9:")).toBe(true);
+    const opened = decodeFramedShare("9:", link, 3);
+    expect([...opened.header]).toEqual([8, 16, 5]);
+    expect(opened.name).toBe("Chargen ünï");
+    expect(opened.description).toBe("A set — with a dash");
+    expect([...opened.payload]).toEqual([...payload]);
+  });
+
+  it("needs no header, no description and no payload", () => {
+    const opened = decodeFramedShare("1:", encodeFramedShare("1:", [], "Empty", "", new Uint8Array()), 0);
+
+    expect(opened).toMatchObject({ name: "Empty", description: "" });
+    expect(opened.header).toHaveLength(0);
+    expect(opened.payload).toHaveLength(0);
+  });
+
+  it("keeps a payload that holds zero bytes whole: only the two texts end at one", () => {
+    const zeros = new Uint8Array([0, 0, 7, 0]);
+
+    expect([...decodeFramedShare("1:", encodeFramedShare("1:", [], "n", "d", zeros), 0).payload]).toEqual([0, 0, 7, 0]);
+  });
+
+  const framed = (bytes: number[]) => "9:" + base64urlEncode(compressData(new Uint8Array(bytes)));
+
+  it("refuses a link of another format, or one whose frame is not whole", () => {
+    expect(() => decodeFramedShare("9:", "8:abc", 0)).toThrow("Invalid share format: missing version prefix");
+    expect(() => decodeFramedShare("9:", framed([8]), 3)).toThrow("Invalid share format: payload too short to carry a header");
+    expect(() => decodeFramedShare("9:", framed([8, 8, 0, 65, 66]), 3)).toThrow("Invalid share format: name not terminated");
+    expect(() => decodeFramedShare("9:", framed([8, 8, 0, 65, 0, 66]), 3)).toThrow("Invalid share format: description not terminated");
+  });
+
+  it("lets the format refuse its header before the name is read", () => {
+    const refuse = jest.fn((header: Uint8Array) => {
+      if (header[0] === 0) throw new Error("no width");
+    });
+
+    // Wrong in both ways: the header is what it is refused for.
+    expect(() => decodeFramedShare("9:", framed([0, 8, 0, 65]), 3, refuse)).toThrow("no width");
+    expect(refuse).toHaveBeenCalledTimes(1);
+  });
+
+  it("is addressed at its page, in the fragment, and says how long the address is", () => {
+    expect(shareUrlFor("/tools/some-tool/shared", "9:abc")).toEqual({ url: "http://localhost/tools/some-tool/shared#9:abc", status: "ok" });
+
+    const base = "http://localhost/p#".length;
+    expect(shareUrlFor("/p", "x".repeat(MAX_RECOMMENDED_URL_LENGTH - base)).status).toBe("ok");
+    expect(shareUrlFor("/p", "x".repeat(MAX_RECOMMENDED_URL_LENGTH - base + 1)).status).toBe("warning");
+    expect(shareUrlFor("/p", "x".repeat(MAX_URL_LENGTH - base + 1)).status).toBe("error");
   });
 });

@@ -8,13 +8,7 @@
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { serializeCharacterRom, parseCharacterRom } from "@/tools/character-editor/lib/import/binary";
 import { bytesPerCharacter } from "@/core/lib/rom/types";
-import {
-  base64urlEncode,
-  base64urlDecode,
-  compressData,
-  decompressData,
-  getUrlLengthStatus,
-} from "@/core/lib/storage/sharingUtils";
+import { decodeFramedShare, encodeFramedShare, shareUrlFor } from "@/core/lib/storage/sharingUtils";
 import { errorMessage } from "@/core/lib/errors";
 
 // Re-export shared utilities for convenience
@@ -108,43 +102,13 @@ export function encodeCharacterSet(
   assertShareableSize(characters.length, config.width, config.height);
   const binaryData = serializeCharacterRom(characters, config);
 
-  // Encode name and description as UTF-8
-  const encoder = new TextEncoder();
-  const nameBytes = encoder.encode(name);
-  const descBytes = encoder.encode(description);
-
   // Build flags byte
   const flags =
     (config.padding === "left" ? 1 : 0) |
     (config.bitDirection === "lsb" ? 2 : 0) |
     (config.byteOrder === "little" ? 4 : 0);
 
-  // Calculate total size: 3 header bytes + name + null + desc + null + data
-  const headerSize = 3 + nameBytes.length + 1 + descBytes.length + 1;
-  const payload = new Uint8Array(headerSize + binaryData.length);
-
-  // Write header
-  let offset = 0;
-  payload[offset++] = config.width;
-  payload[offset++] = config.height;
-  payload[offset++] = flags;
-
-  // Write name + null terminator
-  payload.set(nameBytes, offset);
-  offset += nameBytes.length;
-  payload[offset++] = 0;
-
-  // Write description + null terminator
-  payload.set(descBytes, offset);
-  offset += descBytes.length;
-  payload[offset++] = 0;
-
-  // Write character data
-  payload.set(binaryData, offset);
-
-  // Compress and encode
-  const compressed = compressData(payload);
-  return SHARE_VERSION_PREFIX + base64urlEncode(compressed);
+  return encodeFramedShare(SHARE_VERSION_PREFIX, [config.width, config.height, flags], name, description, binaryData);
 }
 
 /**
@@ -157,51 +121,17 @@ export function decodeCharacterSet(encoded: string): {
   config: CharacterSetConfig;
 } {
   try {
-    // Validate version prefix
-    if (!encoded.startsWith(SHARE_VERSION_PREFIX)) {
-      throw new Error("Invalid share format: missing version prefix");
-    }
-
-    // Decode and decompress
-    const base64Data = encoded.slice(SHARE_VERSION_PREFIX.length);
-    const compressed = base64urlDecode(base64Data);
-    const data = decompressData(compressed);
-
-    // Parse header
-    if (data.length < 3) {
-      throw new Error("Invalid share format: payload too short to carry a header");
-    }
-    const width = data[0];
-    const height = data[1];
-    const flags = data[2];
-    assertShareableDimensions(width, height);
+    // The size is refused before the name is read, and before anything is built from the rest.
+    const { header, name, description, payload: binaryData } = decodeFramedShare(SHARE_VERSION_PREFIX, encoded, 3, ([headerWidth, headerHeight]) =>
+      assertShareableDimensions(headerWidth!, headerHeight!),
+    );
+    const width = header[0]!;
+    const height = header[1]!;
+    const flags = header[2]!;
 
     const padding = flags & 1 ? "left" : "right";
     const bitDirection = flags & 2 ? "lsb" : "msb";
     const byteOrder = flags & 4 ? "little" : "big";
-
-    // Parse null-terminated strings
-    const decoder = new TextDecoder();
-    let offset = 3;
-
-    // Find name (null-terminated)
-    const nameEnd = data.indexOf(0, offset);
-    if (nameEnd === -1) {
-      throw new Error("Invalid share format: name not terminated");
-    }
-    const name = decoder.decode(data.slice(offset, nameEnd));
-    offset = nameEnd + 1;
-
-    // Find description (null-terminated)
-    const descEnd = data.indexOf(0, offset);
-    if (descEnd === -1) {
-      throw new Error("Invalid share format: description not terminated");
-    }
-    const description = decoder.decode(data.slice(offset, descEnd));
-    offset = descEnd + 1;
-
-    // Remaining bytes are character data
-    const binaryData = data.slice(offset);
 
     const config: CharacterSetConfig = {
       width,
@@ -230,17 +160,14 @@ export function decodeCharacterSet(encoded: string): {
   }
 }
 
+/** Where a shared character set opens */
+const SHARED_PAGE_PATH = "/tools/character-rom-editor/shared";
+
 /**
  * Create a share URL from encoded data
  */
 export function createShareUrl(encoded: string): string {
-  // Use hash to avoid server-side processing
-  const baseUrl =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/tools/character-rom-editor/shared`
-      : "/tools/character-rom-editor/shared";
-
-  return `${baseUrl}#${encoded}`;
+  return shareUrlFor(SHARED_PAGE_PATH, encoded).url;
 }
 
 /**
@@ -249,8 +176,8 @@ export function createShareUrl(encoded: string): string {
  */
 export function shareLink(name: string, description: string, characters: Character[], config: CharacterSetConfig): { url: string | null; error: string | null } {
   try {
-    const url = createShareUrl(encodeCharacterSet(name, description, characters, config));
-    if (getUrlLengthStatus(url) === "error") {
+    const { url, status } = shareUrlFor(SHARED_PAGE_PATH, encodeCharacterSet(name, description, characters, config));
+    if (status === "error") {
       return { url: null, error: "Generated URL exceeds the maximum length. Please export the file instead." };
     }
     return { url, error: null };

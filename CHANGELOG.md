@@ -2728,3 +2728,9 @@ Landed early, as the part needed before Phase 2:
   as a string or a date where every store has a number, which is
   why no tool could use it. Nothing uses it yet: porting a tool's
   dialog onto it changes how that dialog looks, and waits.
+- Share links: the frame the character and binary editors' links
+  have in common (a name and a description around the data,
+  compressed and prefixed with a version) and the address a link is
+  given are in `sharingUtils` once. Links made before open as they
+  did and new ones are made with the same bytes, which golden tests
+  for both tools now pin.
