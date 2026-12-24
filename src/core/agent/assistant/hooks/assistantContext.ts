@@ -11,7 +11,7 @@ import type { StoreApi } from "zustand/vanilla";
 import type { AssistantState } from "@/core/agent/assistant/lib/assistantStore";
 import { offersAssistant } from "@/core/agent/assistant/lib/capabilities";
 import { useOwnerMode } from "@/core/hooks/useOwnerMode";
-import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
+import { createLocalStorageWrapper, type IKeyValueStorage } from "@/core/lib/storage/interfaces";
 
 export const AssistantContext = createContext<StoreApi<AssistantState> | null>(null);
 
@@ -22,17 +22,26 @@ export const AssistantContext = createContext<StoreApi<AssistantState> | null>(n
  */
 export const OWNER_MODE_ONLY = true;
 
-const storage = createLocalStorageWrapper();
+const defaultStorage = createLocalStorageWrapper();
 const noSubscription = () => () => undefined;
+
+/** What decides whether this browser is offered the assistant. Tests give their own. */
+export interface OfferedAssistantDeps {
+  /** Defaults to localStorage. */
+  storage?: IKeyValueStorage;
+  /** Defaults to this browser's `navigator`. */
+  nav?: Parameters<typeof offersAssistant>[0];
+}
 
 /**
  * The assistant's store where it is offered: inside `AgentHost`, in a browser
  * with WebGPU that is not automated, and in owner mode while `OWNER_MODE_ONLY`
  * holds. Null anywhere else.
  */
-export function useOfferedAssistant(): StoreApi<AssistantState> | null {
+export function useOfferedAssistant({ storage = defaultStorage, nav }: OfferedAssistantDeps = {}): StoreApi<AssistantState> | null {
   const store = useContext(AssistantContext);
   const { isOwnerMode } = useOwnerMode();
-  const supported = useSyncExternalStore(noSubscription, () => offersAssistant(navigator, storage), () => false);
+  // `navigator` is read here, in the browser's snapshot: there is none while the server renders.
+  const supported = useSyncExternalStore(noSubscription, () => offersAssistant(nav ?? navigator, storage), () => false);
   return store && supported && (isOwnerMode || !OWNER_MODE_ONLY) ? store : null;
 }

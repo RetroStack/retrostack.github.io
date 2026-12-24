@@ -34,6 +34,7 @@ import {
   writeLastFolder,
 } from "@/core/vfs/lib/folderMemory";
 import type { VfsFacets, VfsFile, VfsNode, VfsPayload } from "@/core/vfs/lib/types";
+import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
 
 export interface SaveWhere {
   path: string;
@@ -47,6 +48,8 @@ export interface UseVfsDocumentOptions {
   /** The type documents are saved as. */
   typeId: string;
   fs?: FileSystem;
+  /** Where the folder last saved into is remembered. Defaults to localStorage. */
+  storage?: IKeyValueStorage;
 }
 
 export interface UseVfsDocumentResult {
@@ -93,6 +96,7 @@ export function useVfsDocument({
   toolId,
   typeId,
   fs: provided,
+  storage,
 }: UseVfsDocumentOptions): UseVfsDocumentResult {
   const { fs } = useFileSystem(provided);
 
@@ -124,12 +128,12 @@ export function useVfsDocument({
     const typeFolder = typeFolderFor(typeId);
     return resolveInitialFolder({
       currentFolder: node ? parentOf(node.path) : null,
-      remembered: readLastFolder(toolId),
-      rememberedExists: fs ? isFolder(fs, readLastFolder(toolId)) : false,
+      remembered: readLastFolder(toolId, storage),
+      rememberedExists: fs ? isFolder(fs, readLastFolder(toolId, storage)) : false,
       typeFolder,
       typeFolderExists: fs ? isFolder(fs, typeFolder) : false,
     });
-  }, [fs, node, toolId, typeId]);
+  }, [fs, node, toolId, typeId, storage]);
 
   const open = useCallback(
     async (pathOrId: string): Promise<VfsFile | null> => {
@@ -184,7 +188,7 @@ export function useVfsDocument({
         setNodeId(written.id);
         if (edits.current === editsWritten) setIsDirty(false);
         // A file always has a parent; the null case is the root itself.
-        writeLastFolder(toolId, parentOf(written.path) ?? ROOT_PATH);
+        writeLastFolder(toolId, parentOf(written.path) ?? ROOT_PATH, storage);
         return written;
       } catch (cause) {
         setError(toVfsError(cause, "That file could not be saved."));
@@ -193,7 +197,7 @@ export function useVfsDocument({
         setIsBusy(false);
       }
     },
-    [fs, toolId],
+    [fs, toolId, storage],
   );
 
   const save = useCallback(

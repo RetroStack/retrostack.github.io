@@ -3037,3 +3037,6 @@ Landed early, as the part needed before Phase 2:
   did not exist. It lists the ones it has, and a test holds it to that.
   The Logic Simulator's device catalogue read the window's width
   itself; it asks the site's hooks, with a new `useIsBelowSm`.
+- `useVfsDocument` and `useOfferedAssistant` take the storage they
+  read as an option, as the project's rule for hooks asks; the first's
+  tests no longer write to the browser's own localStorage.

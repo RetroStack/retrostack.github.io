@@ -22,11 +22,18 @@ async function makeFileSystem(): Promise<FileSystem> {
   return fs;
 }
 
+/** Where the hook remembers the folder last saved into: a store of the test's own, never the browser's. */
+let storage: ReturnType<typeof createMemoryStorage>;
 function open(fs: FileSystem) {
-  return renderHook(() => useVfsDocument({ toolId: TOOL, typeId: TYPE, fs }));
+  return renderHook(() => useVfsDocument({ toolId: TOOL, typeId: TYPE, fs, storage }));
 }
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  storage = createMemoryStorage();
+  localStorage.clear();
+});
+// The hook is given a store, so the browser's own is never written to.
+afterEach(() => expect(localStorage.length).toBe(0));
 
 describe("useVfsDocument", () => {
   it("starts with nothing open", async () => {
@@ -279,7 +286,7 @@ describe("useVfsDocument", () => {
         await result.current.saveAs({ path: "/Songs/Demos/new.rsong.json" }, song(90));
       });
 
-      expect(localStorage.getItem(vfsLastFolderKey(TOOL))).toBe("/Songs/Demos");
+      expect(storage.getItem(vfsLastFolderKey(TOOL))).toBe("/Songs/Demos");
     });
   });
 
@@ -298,7 +305,7 @@ describe("useVfsDocument", () => {
     it("falls back to where this tool last saved", async () => {
       const fs = await makeFileSystem();
       await fs.ensureFolder("/Songs/Demos");
-      localStorage.setItem(vfsLastFolderKey(TOOL), "/Songs/Demos");
+      storage.setItem(vfsLastFolderKey(TOOL), "/Songs/Demos");
 
       const { result } = open(fs);
 
@@ -307,7 +314,7 @@ describe("useVfsDocument", () => {
 
     it("skips a remembered folder that has since been deleted", async () => {
       const fs = await makeFileSystem();
-      localStorage.setItem(vfsLastFolderKey(TOOL), "/Songs/Gone");
+      storage.setItem(vfsLastFolderKey(TOOL), "/Songs/Gone");
 
       const { result } = open(fs);
 
