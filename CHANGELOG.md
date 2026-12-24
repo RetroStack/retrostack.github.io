@@ -3017,3 +3017,8 @@ Landed early, as the part needed before Phase 2:
 - Agent tools that take a file: six bindings built the `File` their
   page's loader takes by hand after reading the argument; `asFile` in
   `core/agent/lib/files.ts` does it.
+- Chiptune Studio: deleting several songs, from the page or by an
+  agent, deleted them one at a time and read the whole library again
+  after each. They go through the library's bulk delete, which reads it
+  once; and when one delete fails partway, the list now shows what is
+  left instead of what was there before.

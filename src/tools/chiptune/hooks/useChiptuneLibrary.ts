@@ -114,8 +114,12 @@ export function useChiptuneLibrary(options: UseChiptuneLibraryOptions = {}): Use
 
   const deleteMany = useCallback(
     async (ids: string[]) => {
-      for (const id of ids) await storage.delete(id);
-      await refresh();
+      try {
+        for (const id of ids) await storage.delete(id);
+      } finally {
+        // Also when one of them fails: the ones before it are gone, and the list has to say so.
+        await refresh();
+      }
     },
     [storage, refresh],
   );

@@ -93,6 +93,7 @@ function library(): SerializedSong[] {
 }
 
 const songs = () => storageRef.current.songs;
+let libraryReads: jest.SpyInstance;
 const navigatedTo = async (href: string) => waitFor(() => expect(push).toHaveBeenCalledWith(href));
 const resultOf = <T,>(result: { ok: boolean; result?: unknown }) => (result.ok ? result.result : {}) as T;
 
@@ -277,6 +278,18 @@ runAgentContracts({
           expect(songs().has("neon-drive") || songs().has("slow-lullaby")).toBe(false);
           expect(await screen.findByText("2 songs deleted")).toBeInTheDocument();
           await waitFor(() => expect(screen.queryByText("Neon Drive")).toBeNull());
+        },
+      },
+      {
+        // Each song was deleted by itself, and the whole library read again after each one.
+        name: "reads the library once after deleting several, not once for each",
+        arrange: () => {
+          libraryReads = jest.spyOn(storageRef.current, "getAll");
+        },
+        input: { ids: ["neon-drive", "slow-lullaby", "filler-0"] },
+        assert: (result) => {
+          expect(result).toMatchObject({ ok: true, result: { deleted: ["neon-drive", "slow-lullaby", "filler-0"] } });
+          expect(libraryReads).toHaveBeenCalledTimes(1);
         },
       },
       {

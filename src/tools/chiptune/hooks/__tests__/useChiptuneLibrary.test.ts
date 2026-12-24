@@ -153,6 +153,45 @@ describe("useChiptuneLibrary", () => {
     expect(result.current.songs.map((song) => song.name)).toEqual(["B"]);
   });
 
+  it("reads the library once after deleting several, not once for each", async () => {
+    const storage = memoryStorage([makeSerialized("A"), makeSerialized("B"), makeSerialized("C")]);
+    const { result } = await renderLibrary(storage);
+    const reads = jest.spyOn(storage, "getAll");
+
+    await act(async () => {
+      await result.current.deleteMany(result.current.songs.map((song) => song.id));
+    });
+
+    expect(result.current.songs).toEqual([]);
+    expect(reads).toHaveBeenCalledTimes(1);
+  });
+
+  /*
+   * A delete that fails partway left the list as it was before any of it: the
+   * songs already deleted were still shown, and opening one of them failed.
+   */
+  it("shows what is left when a delete fails partway through several", async () => {
+    const a = makeSerialized("A");
+    const b = makeSerialized("B");
+    const c = makeSerialized("C");
+    const storage = memoryStorage([a, b, c]);
+    const { result } = await renderLibrary(storage);
+    const remove = storage.delete.bind(storage);
+    storage.delete = async (id) => {
+      if (id === b.metadata.id) throw new Error("The song could not be deleted.");
+      await remove(id);
+    };
+
+    let failure: unknown;
+    await act(async () => {
+      failure = await result.current.deleteMany([a.metadata.id, b.metadata.id, c.metadata.id]).catch((error: unknown) => error);
+    });
+
+    // The caller still hears of it, and the deleting stops where it failed.
+    expect(failure).toEqual(new Error("The song could not be deleted."));
+    expect(result.current.songs.map((song) => song.name).sort()).toEqual(["B", "C"]);
+  });
+
   it("renames without touching anything else in the metadata", async () => {
     const song = makeSerialized("Working Title");
     const storage = memoryStorage([song]);

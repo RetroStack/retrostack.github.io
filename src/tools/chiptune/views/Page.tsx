@@ -43,7 +43,7 @@ const DEFAULT_SORT_FIELD: SongSortField = "updatedAt";
 export function Page() {
   const router = useRouter();
   const toast = useToast();
-  const { songs, loading, error, storageBackend, refresh, getById, saveAs, deleteSong, rename, updateMetadata, togglePinned } =
+  const { songs, loading, error, storageBackend, refresh, getById, saveAs, deleteSong, deleteMany, rename, updateMetadata, togglePinned } =
     useChiptuneLibrary();
 
   const pageState = useLibraryPageState({ initialViewMode: "grid" });
@@ -83,6 +83,8 @@ export function Page() {
     getItemId: (song) => song.id,
     getItemName: (song) => song.name,
     deleteItem: deleteSong,
+    // Several at once: deleted together, and the library read once afterwards.
+    deleteMultiple: deleteMany,
     renameItem: rename,
     updateMetadata,
     togglePinned,
@@ -133,7 +135,7 @@ export function Page() {
     loading,
     error,
     storageBackend,
-    library: { getById, saveAs, rename, togglePinned, deleteSong, refresh },
+    library: { getById, saveAs, rename, togglePinned, deleteMany, refresh },
     filters,
     setFilters,
     sortField: sortPagination.sortField,

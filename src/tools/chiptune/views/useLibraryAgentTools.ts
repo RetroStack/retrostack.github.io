@@ -36,7 +36,7 @@ export interface LibraryAgentState {
   /** Why the library could not be read, as the page shows it. */
   error: string | null;
   storageBackend: UseChiptuneLibraryResult["storageBackend"];
-  library: Pick<UseChiptuneLibraryResult, "getById" | "saveAs" | "rename" | "togglePinned" | "deleteSong" | "refresh">;
+  library: Pick<UseChiptuneLibraryResult, "getById" | "saveAs" | "rename" | "togglePinned" | "deleteMany" | "refresh">;
   filters: SongFilterState;
   setFilters(filters: SongFilterState): void;
   sortField: SongSortField;
@@ -157,7 +157,7 @@ export function useLibraryAgentTools(state: LibraryAgentState): void {
           for (const song of songs) {
             if (song.isBuiltIn) throw new AgentToolError("conflict", `"${song.name}" is a built-in song and cannot be deleted.`);
           }
-          for (const song of songs) await latest.current.library.deleteSong(song.id);
+          await latest.current.library.deleteMany(songs.map((song) => song.id));
           latest.current.toast.success(songs.length === 1 ? "Song deleted" : `${songs.length} songs deleted`);
           return { deleted: songs.map((song) => song.id) };
         },
