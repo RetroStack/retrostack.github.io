@@ -110,3 +110,68 @@ describe("the icons with a variant of their own", () => {
     expect(filled.container.querySelector("svg")).toHaveAttribute("fill", "currentColor");
   });
 });
+
+/*
+ * One name, one picture. `SaveIcon` was a floppy disk in one module and a tray
+ * with an arrow in two others, `DownloadIcon` that same tray in one and an
+ * arrow into a bracket in another, and the onboarding module drew a lightbulb,
+ * a pencil and the tray over again. Which one a file got depended on the path
+ * it imported from.
+ */
+describe("the icon names", () => {
+  it("each belong to one module", () => {
+    const owners = new Map<string, string[]>();
+    for (const [moduleName, module] of Object.entries(MODULES)) {
+      // The barrel hands on what the other modules own.
+      if (moduleName === "UIIcons") continue;
+      for (const [name] of iconsIn(module)) owners.set(name, [...(owners.get(name) ?? []), moduleName]);
+    }
+
+    const shared = [...owners].filter(([, modules]) => modules.length > 1).map(([name, modules]) => `${name}: ${modules.join(", ")}`);
+    expect(shared).toEqual([]);
+  });
+
+  it("say what the picture is where two pictures could be meant: a floppy to save, a tray or a bracket to download", () => {
+    const paths = (Icon: ComponentType<IconProps>) => {
+      const { container, unmount } = render(<Icon />);
+      const drawn = [...container.querySelectorAll("path")].map((path) => path.getAttribute("d"));
+      unmount();
+      return drawn;
+    };
+
+    // The floppy's outline has the cut corner; the tray is open at the top with the arrow coming in; the bracket lies under it.
+    expect(paths(FileIcons.SaveIcon)[0]).toBe("M5 5a2 2 0 012-2h10l4 4v12a2 2 0 01-2 2H7a2 2 0 01-2-2V5z");
+    expect(paths(FileIcons.TrayDownloadIcon)).toEqual(["M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"]);
+    expect(paths(ActionIcons.DownloadIcon)).toEqual(["M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"]);
+  });
+});
+
+/*
+ * A tour or a card of tips draws some icons with a finer line than a toolbar
+ * does. That was done by keeping a second copy of the icon; the icon takes
+ * the width now.
+ */
+describe("the icons drawn at two weights", () => {
+  const weights = (icon: React.ReactElement) => {
+    const { container, unmount } = render(icon);
+    const widths = [...container.querySelectorAll("path")].map((path) => path.getAttribute("stroke-width"));
+    unmount();
+    return widths;
+  };
+
+  it.each([
+    ["LightbulbIcon", ActionIcons.LightbulbIcon, "2"],
+    ["MetadataIcon", EditorIcons.MetadataIcon, "2"],
+    ["TrayDownloadIcon", FileIcons.TrayDownloadIcon, "1.5"],
+  ] as const)("%s keeps its own weight when it is given none, and takes the one it is given", (_name, Icon, own) => {
+    expect(weights(<Icon />)).toEqual([own]);
+    expect(weights(<Icon strokeWidth={1.5} />)).toEqual(["1.5"]);
+    expect(weights(<Icon strokeWidth={2} />)).toEqual(["2"]);
+  });
+
+  it("puts the weight on the line it draws, not on the svg around it", () => {
+    const { container } = render(<ActionIcons.LightbulbIcon strokeWidth={1.5} />);
+
+    expect(container.querySelector("svg")).not.toHaveAttribute("stroke-width");
+  });
+});

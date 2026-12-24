@@ -7,7 +7,7 @@
  * Icons included:
  * - UploadIcon: Cloud upload arrow
  * - UploadFileIcon: Document with upward arrow
- * - DownloadIcon: Arrow pointing down into tray
+ * - TrayDownloadIcon: Arrow pointing down into a tray
  * - FileIcon: Basic document icon
  * - ExportIcon: Document with outward arrow
  * - ImportCharactersIcon: Letter with download arrow
@@ -62,9 +62,11 @@ export function UploadFileIcon({ className, size, ...props }: IconProps) {
 }
 
 /**
- * Download/save icon (arrow down into tray)
+ * A tray with an arrow coming down into it: something is put away, or brought
+ * in. It is drawn fine, as a tour or a card of tips draws it; a button passes
+ * `strokeWidth={2}`.
  */
-export function DownloadIcon({ className, size, ...props }: IconProps) {
+export function TrayDownloadIcon({ className, size, strokeWidth = 1.5, ...props }: IconProps) {
   return (
     <svg
       className={getIconClass(size, className)}
@@ -76,7 +78,7 @@ export function DownloadIcon({ className, size, ...props }: IconProps) {
       <path
         strokeLinecap="round"
         strokeLinejoin="round"
-        strokeWidth={1.5}
+        strokeWidth={strokeWidth}
         d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"
       />
     </svg>

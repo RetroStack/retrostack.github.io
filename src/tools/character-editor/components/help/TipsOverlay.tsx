@@ -12,16 +12,10 @@ import type { ReactNode } from "react";
 import { TipsOverlayBase } from "@/core/components/tips/TipsOverlayBase";
 import { TIPS_CATEGORIES } from "@/tools/character-editor/lib/tips/content";
 import type { TipCategoryIcon } from "@/tools/character-editor/lib/tips/types";
-import {
-  PencilIcon,
-  MapIcon,
-  TransformIcon,
-  LayersIcon,
-  KeyboardIcon,
-  OverlayIcon,
-  SaveIcon,
-} from "@/core/components/icons/OnboardingIcons";
-import { UploadIcon } from "@/core/components/icons/FileIcons";
+import { MapIcon, TransformIcon, LayersIcon, KeyboardIcon } from "@/core/components/icons/OnboardingIcons";
+import { PencilIcon } from "@/core/components/icons/DrawingIcons";
+import { TrayDownloadIcon, UploadIcon } from "@/core/components/icons/FileIcons";
+import { CompareIcon } from "@/core/components/icons/ViewIcons";
 
 export interface TipsOverlayProps {
   /** Whether the modal is open */
@@ -58,9 +52,9 @@ function renderCategoryIcon(icon: TipCategoryIcon): ReactNode {
     case "keyboard":
       return <KeyboardIcon className={iconClass} />;
     case "overlay":
-      return <OverlayIcon className={iconClass} />;
+      return <CompareIcon className={iconClass} />;
     case "save":
-      return <SaveIcon className={iconClass} />;
+      return <TrayDownloadIcon className={iconClass} />;
     case "export":
       return <UploadIcon className={iconClass} />;
     default:

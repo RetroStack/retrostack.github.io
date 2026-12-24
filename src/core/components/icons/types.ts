@@ -16,6 +16,10 @@ import { SVGProps } from "react";
 
 /**
  * Common props for all icon components
+ *
+ * `strokeWidth` comes with the SVG props. An icon that is drawn at more than
+ * one weight takes it out of them and draws its lines with it; given to any
+ * other icon it lands on the svg, where each line's own width overrules it.
  */
 export interface IconProps extends SVGProps<SVGSVGElement> {
   /** CSS class name for custom styling */

@@ -9,14 +9,13 @@ import {
   LibraryIcon,
   NavigationIcon,
   LayersIcon,
-  EditIcon,
   TransformIcon,
   GridSelectIcon,
-  SaveIcon,
   ExportDocIcon,
-  LightbulbIcon,
 } from "@/core/components/icons/OnboardingIcons";
-import { UploadIcon } from "@/core/components/icons/FileIcons";
+import { LightbulbIcon } from "@/core/components/icons/ActionIcons";
+import { MetadataIcon } from "@/core/components/icons/EditorIcons";
+import { TrayDownloadIcon, UploadIcon } from "@/core/components/icons/FileIcons";
 import { CheckmarkStrokeIcon } from "@/core/components/icons/StatusIcons";
 
 export interface OnboardingTourProps {
@@ -155,7 +154,7 @@ export function OnboardingTour({
             {/* Step 3: Editor - Pencil/edit icon */}
             {stepIndex === 3 && (
               <div className="w-20 h-20 rounded-full bg-green-500/10 border border-green-500/30 flex items-center justify-center">
-                <EditIcon className="w-10 h-10 text-green-400" />
+                <MetadataIcon strokeWidth={1.5} className="w-10 h-10 text-green-400" />
               </div>
             )}
             {/* Step 4: Navigation - Arrows/compass icon */}
@@ -185,7 +184,7 @@ export function OnboardingTour({
             {/* Step 8: Saving - Save/clock icon */}
             {stepIndex === 8 && (
               <div className="w-20 h-20 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center">
-                <SaveIcon className="w-10 h-10 text-emerald-400" />
+                <TrayDownloadIcon className="w-10 h-10 text-emerald-400" />
               </div>
             )}
             {/* Step 9: Export - Download/export icon */}
@@ -203,7 +202,7 @@ export function OnboardingTour({
             {/* Step 11: Help - Question mark/lightbulb icon */}
             {stepIndex === 11 && (
               <div className="w-20 h-20 rounded-full bg-blue-500/10 border border-blue-500/30 flex items-center justify-center">
-                <LightbulbIcon className="w-10 h-10 text-blue-400" />
+                <LightbulbIcon strokeWidth={1.5} className="w-10 h-10 text-blue-400" />
               </div>
             )}
             {/* Step 12: Done - Checkmark icon */}

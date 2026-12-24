@@ -32,7 +32,8 @@ import { downloadExport } from "@/tools/binary-editor/lib/export/formats";
 import { hexDumpLines, sharedChecksum, sharedDocument } from "@/tools/binary-editor/lib/library/newDocuments";
 import { useToast } from "@/core/components/toast/useToast";
 import { ChevronLeftIcon, SpinnerIcon } from "@/core/components/icons/UIIcons";
-import { DownloadIcon, SaveIcon } from "@/core/components/icons/ActionIcons";
+import { DownloadIcon } from "@/core/components/icons/ActionIcons";
+import { TrayDownloadIcon } from "@/core/components/icons/FileIcons";
 import { FileIcon } from "@/core/components/icons/FileIcons";
 import { ErrorIcon } from "@/core/components/icons/StatusIcons";
 import { useSharedAgentTools } from "@/tools/binary-editor/views/shared/useSharedAgentTools";
@@ -198,7 +199,7 @@ export function Page() {
                         </>
                       ) : (
                         <>
-                          <SaveIcon className="w-4 h-4 mr-1.5" />
+                          <TrayDownloadIcon strokeWidth={2} className="w-4 h-4 mr-1.5" />
                           Save to Library
                         </>
                       )}

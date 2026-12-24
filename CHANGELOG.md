@@ -2896,3 +2896,10 @@ Landed early, as the part needed before Phase 2:
 - Icons: `ArrowIcons.tsx` drew the four chevrons of
   `NavigationIcons.tsx` over again, path for path. Its three users
   take the chevrons, and the module is deleted.
+- Icons: one name, one picture. `SaveIcon` was a floppy disk in one
+  module and a tray with an arrow in two others; `DownloadIcon`,
+  `EditIcon`, `OverlayIcon`, `LightbulbIcon` and `PencilIcon` were
+  each exported twice as well. The tray is `TrayDownloadIcon`, the
+  onboarding module's five copies are gone, and the lightbulb, the
+  metadata icon and the tray take a `strokeWidth` where a tour draws
+  them finer than a toolbar. Every place that used one draws the same.
