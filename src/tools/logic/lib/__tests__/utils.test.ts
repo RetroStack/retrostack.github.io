@@ -145,7 +145,13 @@ describe("formatting", () => {
     expect(formatLogicValue(true)).toBe("1");
     expect(formatLogicValue(false)).toBe("0");
     expect(formatLogicValue(null)).toBe("Z");
-    expect(formatLogicValue(undefined)).toBe("?");
+    // The panels each wrote this state themselves, as X; this wrote "?", which is what an agent read.
+    expect(formatLogicValue(undefined)).toBe("X");
+  });
+
+  it("writes an invalid line of a bus as it writes an invalid signal", () => {
+    expect(formatBusValue({ d: true, q: undefined })).toBe("d:1 q:X");
+    expect(formatSignalValue(undefined)).toBe("X");
   });
 
   it("writes an indexed bus as hex, with line 0 as the most significant bit", () => {

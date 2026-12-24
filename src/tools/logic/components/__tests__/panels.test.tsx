@@ -338,6 +338,26 @@ describe("DigitalAnalyzer", () => {
     expect(() => mount(<DigitalAnalyzer />, empty())).not.toThrow();
   });
 
+  // The legend called the state Conflict, the warning Invalid, and the panels wrote it X or "?".
+  it("names the fourth state Invalid in its legend, as the warning for it does", () => {
+    const { data, ids } = circuit();
+    const sheet = createRef<Sheet>();
+    const { container } = mountDebug(
+      <>
+        <SheetHandle handle={sheet} />
+        <DigitalAnalyzer />
+      </>,
+      data,
+    );
+    act(() => {
+      sheet.current!.debug.addSniffer({ deviceId: ids.a as DeviceId, pinName: "OUT" }, "S1");
+    });
+
+    expect(container.textContent).toContain("High-Z");
+    expect(container.textContent).toContain("Invalid");
+    expect(container.textContent).not.toContain("Conflict");
+  });
+
   /*
    * Escape put the old name back into the field and then finished the
    * rename with the handler of that same render, which still held what had

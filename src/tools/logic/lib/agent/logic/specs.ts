@@ -362,7 +362,7 @@ export const logicClickDevice = defineAgentTool({
 export const logicReadSignals = defineAgentTool({
   name: "logic_read_signals",
   title: "Read signals",
-  description: "Read devices' pins and state now: 1, 0, floating, or a bus's value. Without devices it reads them all.",
+  description: "Read devices' pins and state now: 1, 0, Z (floating), X (invalid), or a bus's value. Without devices it reads them all.",
   inputSchema: s.object({ devices: s.array(id("A device id"), { maxItems: 200 }) }),
   effect: "read",
   untrustedOutput: true,

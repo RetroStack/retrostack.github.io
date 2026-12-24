@@ -11,7 +11,7 @@ import { memo, useState, useCallback } from "react";
 import type { TickLogData, ComputeLogEntry, DeviceId, SignalValue } from "@/tools/logic/lib/types";
 import { isBusValue } from "@/tools/logic/lib/types";
 import { useSchematicMode, useSchematicRuntime, useSchematicSelection, useSchematicDebug } from "@/tools/logic/lib/SchematicContext";
-import { formatDeviceIdentifier, formatBusValue } from "@/tools/logic/lib/utils";
+import { formatDeviceIdentifier, formatSignalValue } from "@/tools/logic/lib/utils";
 
 /** Clear history icon */
 const ClearIcon = () => (
@@ -42,19 +42,6 @@ const ChevronIcon = ({ expanded }: { expanded: boolean }) => (
     <path d="M4 2L8 6L4 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
-
-/**
- * Format a logic value for display
- */
-function formatValue(value: SignalValue): string {
-  if (isBusValue(value)) {
-    return formatBusValue(value);
-  }
-  if (value === true) return "1";
-  if (value === false) return "0";
-  if (value === null) return "Z";
-  return "X";
-}
 
 /**
  * Get color for a signal value (single-bit or bus)
@@ -232,7 +219,7 @@ function LogEntry({
             {inputEntries.map(([pin, value]) => (
               <span key={pin} style={styles.pinValue}>
                 <span style={styles.pinName}>{pin}</span>
-                <span style={{ color: getValueColor(value) }}>{formatValue(value)}</span>
+                <span style={{ color: getValueColor(value) }}>{formatSignalValue(value)}</span>
               </span>
             ))}
           </div>
@@ -247,7 +234,7 @@ function LogEntry({
             {outputEntries.map(([pin, value]) => (
               <span key={pin} style={styles.pinValue}>
                 <span style={styles.pinName}>{pin}</span>
-                <span style={{ color: getValueColor(value) }}>{formatValue(value)}</span>
+                <span style={{ color: getValueColor(value) }}>{formatSignalValue(value)}</span>
               </span>
             ))}
           </div>

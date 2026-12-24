@@ -332,7 +332,7 @@ function DigitalAnalyzerComponent({ embedded = false }: DigitalAnalyzerProps) {
             <LegendItem color="var(--status-ok)" label="HIGH (1)" />
             <LegendItem color="var(--status-error)" label="LOW (0)" />
             <LegendItem color="var(--text-muted)" label="High-Z" />
-            <LegendItem color="var(--status-warn)" label="Conflict" />
+            <LegendItem color="var(--status-warn)" label="Invalid" />
           </div>
         </div>
       )}
@@ -448,7 +448,7 @@ function getBusValueColor(value: BusValue): string {
   if (signals.length === 0) return "var(--text-muted)"; // Gray for empty
 
   const hasInvalid = signals.some((s) => s === undefined);
-  if (hasInvalid) return "var(--status-warn)"; // Amber for conflict
+  if (hasInvalid) return "var(--status-warn)"; // Amber for invalid
 
   const hasHigh = signals.some((s) => s === true);
   const hasLow = signals.some((s) => s === false);
@@ -633,7 +633,7 @@ function getValueColor(value: LogicValue): string {
   if (value === true) return "var(--status-ok)"; // Green for HIGH
   if (value === false) return "var(--status-error)"; // Red for LOW
   if (value === null) return "var(--text-muted)"; // Gray for High-Z
-  return "var(--status-warn)"; // Amber for conflict/undefined
+  return "var(--status-warn)"; // Amber for invalid
 }
 
 /**

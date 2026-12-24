@@ -14,7 +14,7 @@ import { isBusValue } from "@/tools/logic/lib/types";
 import { useSchematicRuntime, useSchematicSelection, useSchematicDebug } from "@/tools/logic/lib/SchematicContext";
 import { useRuntimeStatus } from "@/tools/logic/hooks/useRuntimeStatus";
 import type { QueueItem } from "@/tools/logic/lib/LogicRuntime";
-import { formatDeviceIdentifier } from "@/tools/logic/lib/utils";
+import { formatDeviceIdentifier, formatLogicValue } from "@/tools/logic/lib/utils";
 import type { UseLogicRuntimeReturn } from "@/tools/logic/hooks/useLogicRuntime";
 import {
   FREQUENCY_PRESETS,
@@ -308,8 +308,7 @@ function formatOutputs(output?: Record<PinName, SignalValue>): string {
         }
         return `${pin}=[bus]`;
       }
-      const v = value === true ? "1" : value === false ? "0" : value === null ? "Z" : "X";
-      return `${pin}=${v}`;
+      return `${pin}=${formatLogicValue(value)}`;
     })
     .join(", ");
 }

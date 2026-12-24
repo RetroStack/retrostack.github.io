@@ -17,19 +17,6 @@ import { rowStatusText, truthTableProblem } from "@/tools/logic/lib/truth-table"
 import { formatCount } from "@/core/lib/utils/formatting";
 
 /**
- * Format a signal value for display (wrapper for utils function)
- */
-function formatValue(value: SignalValue): string {
-  const result = formatSignalValue(value);
-  // Convert format for truth table display (1/0 instead of H/L)
-  if (result === "1") return "1";
-  if (result === "0") return "0";
-  if (result === "Z") return "Z";
-  if (result === "?") return "X";
-  return result;
-}
-
-/**
  * Get color for a signal value (wrapper for utils function)
  */
 function getValueColor(value: SignalValue): string {
@@ -207,7 +194,7 @@ function ResultsTable({ results }: { results: TruthTableResults }) {
                     color: getValueColor(row.inputs[label]),
                   }}
                 >
-                  {formatValue(row.inputs[label])}
+                  {formatSignalValue(row.inputs[label])}
                 </td>
               ))}
               {/* Separator */}
@@ -221,7 +208,7 @@ function ResultsTable({ results }: { results: TruthTableResults }) {
                     color: getValueColor(row.outputs[name]),
                   }}
                 >
-                  {formatValue(row.outputs[name])}
+                  {formatSignalValue(row.outputs[name])}
                 </td>
               ))}
               {/* Status */}

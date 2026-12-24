@@ -3472,6 +3472,14 @@ Landed early, as the part needed before Phase 2:
   It holds a reference to the panel's rule and stores it in capitals,
   as the panel does. The rule and the pattern had a copy in each of
   two components and are in `lib/config-values.ts`.
+- Changed (agent-visible): a logic signal that is invalid reads "X"
+  everywhere. The panels each wrote it themselves, as X; the shared
+  formatter wrote "?", which is what `logic_read_signals` returned
+  while its description promised "floating". The four panel-local
+  formatters are gone, the description reads "1, 0, Z (floating), X
+  (invalid), or a bus's value", and the analyzer's legend says
+  "Invalid" where it said "Conflict", as the warning for it does. An
+  agent that looked for "?" must look for "X".
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

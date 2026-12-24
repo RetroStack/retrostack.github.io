@@ -18,13 +18,6 @@ import { formatSignalValue, getSignalValueColor } from "@/tools/logic/lib/utils"
 import { ON_FILL_COLOR } from "@/tools/logic/lib/constants";
 
 /**
- * Format a signal value for display (wrapper for utils function)
- */
-function formatLogicValue(value: SignalValue): string {
-  return formatSignalValue(value);
-}
-
-/**
  * Get color for a signal value (wrapper for utils function)
  */
 function getValueColor(value: SignalValue): string {
@@ -282,11 +275,11 @@ const OutputLogEntry = memo(function OutputLogEntry({
       <span style={styles.logTick}>T{entry.tick}</span>
       <span style={styles.logLabel}>{entry.outputLabel}</span>
       <span style={{ color: getValueColor(entry.oldValue) }}>
-        {formatLogicValue(entry.oldValue)}
+        {formatSignalValue(entry.oldValue)}
       </span>
       <span style={styles.logArrow}>&rarr;</span>
       <span style={{ color: getValueColor(entry.newValue) }}>
-        {formatLogicValue(entry.newValue)}
+        {formatSignalValue(entry.newValue)}
       </span>
     </div>
   );

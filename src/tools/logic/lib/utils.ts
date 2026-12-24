@@ -118,10 +118,12 @@ export const applyOpenCollector = (value: LogicValue, openCollector: boolean): L
 };
 
 /**
- * Format a logic value for display
+ * A logic value as one character, for every panel and for an agent's
+ * reading: 1, 0, Z for floating (High-Z) and X for invalid, which is what two
+ * drivers that disagree make and what a fault or an undecided control makes.
  */
 export const formatLogicValue = (value: LogicValue): string => {
-  if (value === undefined) return "?";
+  if (value === undefined) return "X";
   if (value === null) return "Z";
   return value ? "1" : "0";
 };

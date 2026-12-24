@@ -935,7 +935,8 @@ runAgentContracts({
             ok: true,
             result: {
               devices: [
-                { device: "D2", pins: { IN: "?" } },
+                // X, as the panels show two drivers that disagree. It read "?".
+                { device: "D2", pins: { IN: "X" } },
                 { device: "D3", pins: { P: "0" } },
               ],
             },
