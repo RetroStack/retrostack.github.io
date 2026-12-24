@@ -29,7 +29,10 @@ import {
   hasActiveFilters as checkActiveFilters,
 } from "@/tools/character-editor/lib/library/filters";
 import type { SortDirection, ViewMode } from "@/core/lib/filters/types";
-import { IS_PINNED_OPTIONS } from "@/core/lib/filters/filterOptions";
+import { BaseMetadataFilterDropdowns } from "@/core/library/components/BaseMetadataFilterDropdowns";
+
+/** The filters this library leaves out while there is nothing to choose from. */
+const HIDDEN_WHILE_EMPTY = ["tags", "source"] as const;
 
 export type SortField =
   | "name"
@@ -355,96 +358,17 @@ export function LibraryFilters({
           />
         )}
 
-        {/* Manufacturer filter */}
-        {onManufacturerFilterChange && (
-          <MultiSelectDropdown
-            label="Manufacturer"
-            options={allManufacturers.map((m) => ({ value: m, label: m }))}
-            selected={manufacturerFilters}
-            onChange={onManufacturerFilterChange}
-            placeholder="Manufacturer"
-            allOptionLabel="Any manufacturer"
-            className="min-w-[200px]"
-          />
-        )}
-
-        {/* System filter */}
-        {onSystemFilterChange && (
-          <MultiSelectDropdown
-            label="System"
-            options={systemsForManufacturers.map((s) => ({ value: s, label: s }))}
-            selected={systemFilters}
-            onChange={onSystemFilterChange}
-            placeholder="System"
-            allOptionLabel="Any system"
-            className="min-w-[200px]"
-          />
-        )}
-
-        {/* Chip filter */}
-        {onChipFilterChange && (
-          <MultiSelectDropdown
-            label="Chip"
-            options={availableChips.map((c) => ({ value: c, label: c }))}
-            selected={chipFilters}
-            onChange={onChipFilterChange}
-            placeholder="Chip"
-            allOptionLabel="Any chip"
-            className="min-w-[200px]"
-          />
-        )}
-
-        {/* Locale filter */}
-        {onLocaleFilterChange && (
-          <MultiSelectDropdown
-            label="Locale"
-            options={availableLocales.map((l) => ({ value: l, label: l }))}
-            selected={localeFilters}
-            onChange={onLocaleFilterChange}
-            placeholder="Locale"
-            allOptionLabel="Any locale"
-            className="min-w-[200px]"
-          />
-        )}
-
-        {/* Tags filter */}
-        {onTagFilterChange && availableTags.length > 0 && (
-          <MultiSelectDropdown
-            label="Tags"
-            options={availableTags.map((t) => ({ value: t, label: t }))}
-            selected={tagFilters}
-            onChange={onTagFilterChange}
-            placeholder="Tags"
-            allOptionLabel="Any tag"
-            className="min-w-[200px]"
-          />
-        )}
-
-        {/* Source filter */}
-        {onSourceFilterChange && availableSources.length > 0 && (
-          <MultiSelectDropdown
-            label="Source"
-            options={availableSources.map((s) => ({ value: s, label: s }))}
-            selected={sourceFilters}
-            onChange={onSourceFilterChange}
-            placeholder="Source"
-            allOptionLabel="Any source"
-            className="min-w-[200px]"
-          />
-        )}
-
-        {/* Pinned filter */}
-        {onIsPinnedFiltersChange && (
-          <MultiSelectDropdown
-            label="Pinned"
-            options={IS_PINNED_OPTIONS}
-            selected={isPinnedFilters}
-            onChange={onIsPinnedFiltersChange}
-            placeholder="Pinned"
-            allOptionLabel="Any"
-            className="min-w-[200px]"
-          />
-        )}
+        {/* Manufacturer to Pinned: every library's. Tags and Source are left out while there are none. */}
+        <BaseMetadataFilterDropdowns
+          manufacturer={{ available: allManufacturers, selected: manufacturerFilters, onChange: onManufacturerFilterChange }}
+          system={{ available: systemsForManufacturers, selected: systemFilters, onChange: onSystemFilterChange }}
+          chip={{ available: availableChips, selected: chipFilters, onChange: onChipFilterChange }}
+          locale={{ available: availableLocales, selected: localeFilters, onChange: onLocaleFilterChange }}
+          tags={{ available: availableTags, selected: tagFilters, onChange: onTagFilterChange }}
+          source={{ available: availableSources, selected: sourceFilters, onChange: onSourceFilterChange }}
+          pinned={{ selected: isPinnedFilters, onChange: onIsPinnedFiltersChange }}
+          hideEmpty={HIDDEN_WHILE_EMPTY}
+        />
       </>
     ),
     [

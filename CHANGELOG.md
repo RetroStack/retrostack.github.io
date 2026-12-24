@@ -2758,3 +2758,8 @@ Landed early, as the part needed before Phase 2:
   of the PNG and reference-sheet exports were two copies, the same
   but for the preview's pixel aspect ratio. They are one
   `CRTEffectsPanel`, which an export shows without the ratio.
+- Library filters: the seven dropdowns the character and binary
+  libraries both have, Manufacturer to Pinned, are one
+  `BaseMetadataFilterDropdowns`. Each library keeps its rule for
+  which are left out while empty, and the binary library its File
+  Size between Locale and Tags; both bars render as before.

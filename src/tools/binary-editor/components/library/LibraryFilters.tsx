@@ -32,7 +32,10 @@ import {
   PAGE_SIZE_OPTIONS,
 } from "@/tools/binary-editor/lib/library/filters";
 import type { ViewMode } from "@/core/lib/filters/types";
-import { IS_PINNED_OPTIONS } from "@/core/lib/filters/filterOptions";
+import { BaseMetadataFilterDropdowns } from "@/core/library/components/BaseMetadataFilterDropdowns";
+
+/** The filters this library leaves out while there is nothing to choose from: all that can be empty. */
+const HIDDEN_WHILE_EMPTY = ["manufacturer", "system", "chip", "locale", "tags", "source"] as const;
 
 // Re-export shared types for convenience
 export type { ViewMode };
@@ -242,24 +245,6 @@ export function LibraryFilters({
     [availableOrigins],
   );
 
-  const tagOptions = useMemo(() => availableTags.map((tag) => ({ value: tag, label: tag })), [availableTags]);
-
-  const sourceOptions = useMemo(
-    () => availableSources.map((source) => ({ value: source, label: source })),
-    [availableSources],
-  );
-
-  const manufacturerOptions = useMemo(
-    () => availableManufacturers.map((m) => ({ value: m, label: m })),
-    [availableManufacturers],
-  );
-
-  const systemOptions = useMemo(() => availableSystems.map((s) => ({ value: s, label: s })), [availableSystems]);
-
-  const chipOptions = useMemo(() => availableChips.map((c) => ({ value: c, label: c })), [availableChips]);
-
-  const localeOptions = useMemo(() => availableLocales.map((l) => ({ value: l, label: l })), [availableLocales]);
-
   // Render tool-specific filter dropdowns
   const renderFilters = useCallback(
     () => (
@@ -277,109 +262,30 @@ export function LibraryFilters({
           />
         )}
 
-        {/* Manufacturer filter */}
-        {onManufacturerFilterChange && manufacturerOptions.length > 0 && (
-          <MultiSelectDropdown
-            label="Manufacturer"
-            options={manufacturerOptions}
-            selected={manufacturerFilters}
-            onChange={(values) => onManufacturerFilterChange(values as string[])}
-            placeholder="Manufacturer"
-            allOptionLabel="Any manufacturer"
-            className="min-w-[200px]"
-          />
-        )}
-
-        {/* System filter */}
-        {onSystemFilterChange && systemOptions.length > 0 && (
-          <MultiSelectDropdown
-            label="System"
-            options={systemOptions}
-            selected={systemFilters}
-            onChange={(values) => onSystemFilterChange(values as string[])}
-            placeholder="System"
-            allOptionLabel="Any system"
-            className="min-w-[200px]"
-          />
-        )}
-
-        {/* Chip filter */}
-        {onChipFilterChange && chipOptions.length > 0 && (
-          <MultiSelectDropdown
-            label="Chip"
-            options={chipOptions}
-            selected={chipFilters}
-            onChange={(values) => onChipFilterChange(values as string[])}
-            placeholder="Chip"
-            allOptionLabel="Any chip"
-            className="min-w-[200px]"
-          />
-        )}
-
-        {/* Locale filter */}
-        {onLocaleFilterChange && localeOptions.length > 0 && (
-          <MultiSelectDropdown
-            label="Locale"
-            options={localeOptions}
-            selected={localeFilters}
-            onChange={(values) => onLocaleFilterChange(values as string[])}
-            placeholder="Locale"
-            allOptionLabel="Any locale"
-            className="min-w-[200px]"
-          />
-        )}
-
-        {/* File size filter */}
-        {onFileSizeFilterChange && fileSizeRangeOptions.length > 0 && (
-          <MultiSelectDropdown
-            label="File Size"
-            options={fileSizeRangeOptions}
-            selected={fileSizeFilters}
-            onChange={(values) => onFileSizeFilterChange(values as FileSizeRange[])}
-            placeholder="File Size"
-            allOptionLabel="Any size"
-            className="min-w-[200px]"
-          />
-        )}
-
-        {/* Tag filter */}
-        {onTagFilterChange && tagOptions.length > 0 && (
-          <MultiSelectDropdown
-            label="Tags"
-            options={tagOptions}
-            selected={tagFilters}
-            onChange={(values) => onTagFilterChange(values as string[])}
-            placeholder="Tags"
-            allOptionLabel="Any tag"
-            className="min-w-[200px]"
-          />
-        )}
-
-        {/* Source filter */}
-        {onSourceFilterChange && sourceOptions.length > 0 && (
-          <MultiSelectDropdown
-            label="Source"
-            options={sourceOptions}
-            selected={sourceFilters}
-            onChange={(values) => onSourceFilterChange(values as string[])}
-            placeholder="Source"
-            allOptionLabel="Any source"
-            className="min-w-[200px]"
-          />
-        )}
-
-        {/* Pinned filter */}
-        {onIsPinnedFilterChange && (
-          <MultiSelectDropdown
-            label="Pinned"
-            options={IS_PINNED_OPTIONS}
-            selected={isPinnedFilters}
-            onChange={(values) => onIsPinnedFilterChange(values as IsPinnedFilterValue[])}
-            placeholder="Pinned"
-            allOptionLabel="Any"
-            className="min-w-[200px]"
-          />
-        )}
+        {/* Manufacturer to Pinned: every library's, each left out while there is nothing to choose from. File Size is this library's own. */}
+        <BaseMetadataFilterDropdowns
+          manufacturer={{ available: availableManufacturers, selected: manufacturerFilters, onChange: onManufacturerFilterChange }}
+          system={{ available: availableSystems, selected: systemFilters, onChange: onSystemFilterChange }}
+          chip={{ available: availableChips, selected: chipFilters, onChange: onChipFilterChange }}
+          locale={{ available: availableLocales, selected: localeFilters, onChange: onLocaleFilterChange }}
+          tags={{ available: availableTags, selected: tagFilters, onChange: onTagFilterChange }}
+          source={{ available: availableSources, selected: sourceFilters, onChange: onSourceFilterChange }}
+          pinned={{ selected: isPinnedFilters, onChange: onIsPinnedFilterChange }}
+          hideEmpty={HIDDEN_WHILE_EMPTY}
+          betweenLocaleAndTags={
+            onFileSizeFilterChange && fileSizeRangeOptions.length > 0 && (
+            <MultiSelectDropdown
+              label="File Size"
+              options={fileSizeRangeOptions}
+              selected={fileSizeFilters}
+              onChange={(values) => onFileSizeFilterChange(values as FileSizeRange[])}
+              placeholder="File Size"
+              allOptionLabel="Any size"
+              className="min-w-[200px]"
+            />
+          )
+          }
+        />
 
         {/* Date range filter */}
         {onDateRangeFilterChange && (
@@ -399,25 +305,25 @@ export function LibraryFilters({
       originOptions,
       originFilters,
       onOriginFilterChange,
-      manufacturerOptions,
+      availableManufacturers,
       manufacturerFilters,
       onManufacturerFilterChange,
-      systemOptions,
+      availableSystems,
       systemFilters,
       onSystemFilterChange,
-      chipOptions,
+      availableChips,
       chipFilters,
       onChipFilterChange,
-      localeOptions,
+      availableLocales,
       localeFilters,
       onLocaleFilterChange,
       fileSizeRangeOptions,
       fileSizeFilters,
       onFileSizeFilterChange,
-      tagOptions,
+      availableTags,
       tagFilters,
       onTagFilterChange,
-      sourceOptions,
+      availableSources,
       sourceFilters,
       onSourceFilterChange,
       isPinnedFilters,
