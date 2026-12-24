@@ -31,7 +31,7 @@ import { deserializeCharacterSet } from "@/core/lib/rom/codec";
 import { formatSize } from "@/tools/character-editor/lib/utils";
 import { NotesIcon } from "@/core/components/icons/StatusIcons";
 import { UploadIcon } from "@/core/components/icons/FileIcons";
-import { PlusIcon } from "@/core/components/icons/UIIcons";
+import { PlusIcon } from "@/core/components/icons/ActionIcons";
 import { buildLibraryCardMenu } from "@/core/library/lib/cardMenu";
 
 /**

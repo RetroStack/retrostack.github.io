@@ -12,7 +12,7 @@
 
 import { useState, useCallback } from "react";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
-import { ChevronDownIcon } from "@/core/components/icons/UIIcons";
+import { ChevronDownIcon } from "@/core/components/icons/NavigationIcons";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import {
   CRTSettings,

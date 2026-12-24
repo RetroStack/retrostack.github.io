@@ -19,7 +19,7 @@
 import { useMemo, useCallback, useRef, useState, useEffect } from "react";
 import { CharacterDisplay } from "@/tools/character-editor/components/character/CharacterDisplay";
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
-import { NoCharacterIcon } from "@/core/components/icons/UIIcons";
+import { NoCharacterIcon } from "@/core/components/icons/EditorIcons";
 import { usePinchZoom } from "@/core/hooks/usePinchZoom";
 
 /** Point for preview pixels */

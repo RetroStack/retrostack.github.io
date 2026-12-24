@@ -24,7 +24,7 @@ import {
 import { PaddingDirectionSelector } from "./PaddingDirectionSelector";
 import { BitDirectionSelector } from "./BitDirectionSelector";
 import { ByteOrderSelector } from "./ByteOrderSelector";
-import { ChevronDownIcon } from "@/core/components/icons/UIIcons";
+import { ChevronDownIcon } from "@/core/components/icons/NavigationIcons";
 
 export interface BinaryFormatSectionProps {
   /** Current padding direction */

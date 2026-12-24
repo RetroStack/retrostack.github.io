@@ -17,7 +17,7 @@
 
 import { useRef, useEffect, useCallback, useState } from "react";
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
-import { ChevronDownIcon } from "@/core/components/icons/UIIcons";
+import { ChevronDownIcon } from "@/core/components/icons/NavigationIcons";
 
 /** Long press detection threshold in milliseconds */
 const LONG_PRESS_THRESHOLD = 500;

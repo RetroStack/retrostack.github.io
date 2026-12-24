@@ -16,7 +16,7 @@
 import { useMemo, memo } from "react";
 import { PixelGrid } from "@/tools/character-editor/components/editor/PixelGrid";
 import { Character } from "@/tools/character-editor/lib/types";
-import { PlusIcon } from "@/core/components/icons/UIIcons";
+import { PlusIcon } from "@/core/components/icons/ActionIcons";
 
 export interface CharacterDisplayProps {
   /** Character data to display */

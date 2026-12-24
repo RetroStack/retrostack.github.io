@@ -22,7 +22,8 @@ import { CharacterSetOverview } from "./CharacterSetOverview";
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { useSelectionMode } from "@/tools/character-editor/hooks/useSelectionMode";
 import { SelectionModeBar } from "@/core/components/SelectionModeBar";
-import { ChevronDownIcon, CheckboxIcon } from "@/core/components/icons/UIIcons";
+import { CheckboxIcon } from "@/core/components/icons/EditorIcons";
+import { ChevronDownIcon } from "@/core/components/icons/NavigationIcons";
 import { CheckmarkFilledIcon } from "@/core/components/icons/StatusIcons";
 
 export interface EditorSidebarProps {

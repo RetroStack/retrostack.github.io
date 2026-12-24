@@ -35,16 +35,15 @@ import { CharacterDisplay } from "@/tools/character-editor/components/character/
 import {
   useContextMenu,
 } from "@/tools/character-editor/components/character/CharacterContextMenu";
+import { CloseIcon } from "@/core/components/icons/ActionIcons";
 import {
-  SearchIcon,
-  GridViewIcon,
-  CloseIcon,
   ResizeIcon,
   ReorderIcon,
   OverlayIcon,
   SimilarIcon,
   TextPreviewIcon,
-} from "@/core/components/icons/UIIcons";
+} from "@/core/components/icons/EditorIcons";
+import { SearchIcon, GridViewIcon } from "@/core/components/icons/ViewIcons";
 import {
   ImportSetIcon,
   PasteHexIcon,

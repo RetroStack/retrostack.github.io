@@ -26,7 +26,7 @@ import {
   findPresetIdByColors,
 } from "@/tools/character-editor/lib/data/colorPresets";
 import { useDropdown } from "@/core/hooks/useDropdown";
-import { ChevronDownIcon } from "@/core/components/icons/UIIcons";
+import { ChevronDownIcon } from "@/core/components/icons/NavigationIcons";
 import { CheckmarkIcon, SettingsIcon } from "@/core/components/icons/StatusIcons";
 
 export interface ColorPresetSelectorProps {
