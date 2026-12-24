@@ -29,8 +29,8 @@ import {
   StorageInitError,
   closeSharedDatabase,
   resetToolStores,
-  sharedDatabaseCorruption,
 } from "@/core/lib/storage/database";
+import { sharedDatabaseCorruption } from "@/core/lib/storage/corruption";
 import type { CorruptionCallback, CorruptionState } from "@/core/lib/storage/corruption";
 
 // =============================================================================

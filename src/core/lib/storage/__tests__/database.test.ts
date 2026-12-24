@@ -349,7 +349,8 @@ describe("a tab left behind by another tab", () => {
   async function freshModules() {
     const database = await freshModule();
     const { staleTab } = await import("@/core/lib/storage/staleTab");
-    return { ...database, staleTab };
+    const { sharedDatabaseCorruption } = await import("@/core/lib/storage/corruption");
+    return { ...database, staleTab, sharedDatabaseCorruption };
   }
 
   it("says the page is outdated when the database is already on a newer release", async () => {
@@ -484,7 +485,9 @@ describe("resetToolStores", () => {
   }
 
   it("empties the tool's stores and keys, leaves everyone else's, clears the flag and reloads", async () => {
-    const { openSharedDatabase, resetToolStores, sharedDatabaseCorruption, closeSharedDatabase } = await freshModule();
+    const { openSharedDatabase, resetToolStores, closeSharedDatabase } = await freshModule();
+    // The fresh database module's own copy: loaded after the reset, as it was.
+    const { sharedDatabaseCorruption } = await import("@/core/lib/storage/corruption");
     const { db } = await openSharedDatabase();
     await put(db!, "binary-editor-documents", { id: "rom-1" });
     await put(db!, "chiptune-songs", { metadata: { id: "song-1" } });

@@ -3101,3 +3101,6 @@ Landed early, as the part needed before Phase 2:
 - `formatFileSize` could be imported by five paths. The four that only
   forwarded it are gone and its 18 importers through them name
   `core/lib/utils/formatting`.
+- `core/lib/storage/database.ts` no longer re-exports the store names
+  and the corruption state "for convenience"; the three modules that
+  took them from there name `keyGenerator` and `corruption`.

@@ -13,7 +13,8 @@
  * @module core/vfs/lib/instance
  */
 
-import { VFS_STORES, resetToolStores } from "@/core/lib/storage/database";
+import { resetToolStores } from "@/core/lib/storage/database";
+import { VFS_STORES } from "@/core/lib/storage/keyGenerator";
 import { createMemoryStorage } from "@/core/lib/storage/interfaces";
 import type { VfsBackend } from "@/core/vfs/lib/backend";
 import { createBroadcastVfsChannel } from "@/core/vfs/lib/channel";

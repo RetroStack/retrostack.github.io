@@ -665,10 +665,3 @@ export async function resetToolStores({
   sharedDatabaseCorruption.clear();
   reload();
 }
-
-// =============================================================================
-// Re-exports for convenience
-// =============================================================================
-
-export { SHARED_DB_CONFIG, CHARACTER_EDITOR_STORES, BINARY_EDITOR_STORES, CHIPTUNE_STORES, VFS_STORES };
-export { sharedDatabaseCorruption, isCorruptionError };

@@ -15,13 +15,12 @@
  */
 
 import {
-  VFS_STORES,
   closeSharedDatabase,
   isIndexedDBAvailable,
   openSharedDatabase,
-  sharedDatabaseCorruption,
 } from "@/core/lib/storage/database";
-import { isConnectionError, isCorruptionError } from "@/core/lib/storage/corruption";
+import { VFS_STORES } from "@/core/lib/storage/keyGenerator";
+import { isConnectionError, isCorruptionError, sharedDatabaseCorruption } from "@/core/lib/storage/corruption";
 import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
 import { VfsError, codeForDomException } from "@/core/vfs/lib/errors";
 import type { VfsBackend, VfsCommitBatch } from "@/core/vfs/lib/backend";
