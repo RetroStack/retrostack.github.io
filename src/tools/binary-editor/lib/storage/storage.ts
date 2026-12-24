@@ -335,6 +335,37 @@ export async function deleteDocument(id: string): Promise<void> {
   await promisifyTransaction(transaction, "Document delete");
 }
 
+/** A document as the store holds it. Older records carry ISO-string timestamps. */
+interface StoredDocument {
+  id: string;
+  name: string;
+  /** Base64 */
+  data: string;
+  metadata: Omit<BinaryDocumentMetadata, "updatedAt" | "createdAt"> & { updatedAt?: string | number; createdAt?: string | number };
+  regions?: unknown[];
+  bookmarks?: unknown[];
+}
+
+/**
+ * Every record in the store, each with its details as the tool reads them:
+ * the record's own id and name, and its timestamps as numbers.
+ */
+async function readAllStored(): Promise<Array<{ stored: StoredDocument; metadata: BinaryDocumentMetadata }>> {
+  const db = await openDatabase();
+  const store = db.transaction(BINARY_EDITOR_STORE_NAME, "readonly").objectStore(BINARY_EDITOR_STORE_NAME);
+  const records: StoredDocument[] = await promisifyRequest(store.getAll());
+  return records.map((stored) => ({
+    stored,
+    metadata: {
+      ...stored.metadata,
+      id: stored.id,
+      name: stored.name,
+      updatedAt: toEpochMs(stored.metadata.updatedAt),
+      createdAt: toEpochMs(stored.metadata.createdAt),
+    },
+  }));
+}
+
 /**
  * List all documents in IndexedDB
  */
@@ -352,25 +383,12 @@ export async function listDocuments(): Promise<DocumentStorageResult[]> {
       .sort((a, b) => b.updatedAt - a.updatedAt);
   }
 
-  const db = await openDatabase();
-  const store = db.transaction(BINARY_EDITOR_STORE_NAME, "readonly").objectStore(BINARY_EDITOR_STORE_NAME);
-  const stored = await promisifyRequest(store.getAll());
-
-  interface StoredDoc {
-    id: string;
-    name: string;
-    metadata: {
-      fileSize: number;
-      updatedAt?: string | number;
-      createdAt: string | number;
-    };
-  }
-
-  const results: DocumentStorageResult[] = stored.map((doc: StoredDoc) => ({
-    id: doc.id,
-    name: doc.name,
-    size: doc.metadata.fileSize,
-    updatedAt: toEpochMs(doc.metadata.updatedAt ?? doc.metadata.createdAt),
+  const results: DocumentStorageResult[] = (await readAllStored()).map(({ stored }) => ({
+    id: stored.id,
+    name: stored.name,
+    size: stored.metadata.fileSize,
+    // A record that was never updated is dated by when it was made
+    updatedAt: toEpochMs(stored.metadata.updatedAt ?? stored.metadata.createdAt),
   }));
 
   // Sort by updatedAt descending
@@ -391,40 +409,12 @@ export async function getAllSerializedDocuments(): Promise<SerializedBinaryDocum
     return serialized.filter((doc): doc is SerializedBinaryDocument => doc !== null);
   }
 
-  const db = await openDatabase();
-  const store = db.transaction(BINARY_EDITOR_STORE_NAME, "readonly").objectStore(BINARY_EDITOR_STORE_NAME);
-  const stored = await promisifyRequest(store.getAll());
-
-  // Transform stored format to SerializedBinaryDocument
-  interface StoredDoc {
-    id: string;
-    name: string;
-    data: string; // Base64
-    metadata: BinaryDocumentMetadata & { updatedAt?: string | number; createdAt?: string | number };
-    regions?: unknown[];
-    bookmarks?: unknown[];
-  }
-
-  const results: SerializedBinaryDocument[] = stored.map((doc: StoredDoc) => {
-    // Older records carry ISO-string timestamps
-    const updatedAt = toEpochMs(doc.metadata.updatedAt);
-    const createdAt = toEpochMs(doc.metadata.createdAt);
-
-    return {
-      metadata: {
-        ...doc.metadata,
-        id: doc.id,
-        name: doc.name,
-        updatedAt,
-        createdAt,
-      },
-      binaryData: doc.data,
-      regions: (doc.regions ?? []) as SerializedBinaryDocument["regions"],
-      bookmarks: (doc.bookmarks ?? []) as SerializedBinaryDocument["bookmarks"],
-    };
-  });
-
-  return results;
+  return (await readAllStored()).map(({ stored, metadata }) => ({
+    metadata,
+    binaryData: stored.data,
+    regions: (stored.regions ?? []) as SerializedBinaryDocument["regions"],
+    bookmarks: (stored.bookmarks ?? []) as SerializedBinaryDocument["bookmarks"],
+  }));
 }
 
 /**
@@ -434,31 +424,7 @@ export async function getAllDocumentMetadata(): Promise<BinaryDocumentMetadata[]
   const fallback = await getFallbackStorage();
   if (fallback) return fallback.getAllMetadata();
 
-  const db = await openDatabase();
-  const store = db.transaction(BINARY_EDITOR_STORE_NAME, "readonly").objectStore(BINARY_EDITOR_STORE_NAME);
-  const stored = await promisifyRequest(store.getAll());
-
-  interface StoredDoc {
-    id: string;
-    name: string;
-    metadata: BinaryDocumentMetadata & { updatedAt?: string | number; createdAt?: string | number };
-  }
-
-  const results: BinaryDocumentMetadata[] = stored.map((doc: StoredDoc) => {
-    // Older records carry ISO-string timestamps
-    const updatedAt = toEpochMs(doc.metadata.updatedAt);
-    const createdAt = toEpochMs(doc.metadata.createdAt);
-
-    return {
-      ...doc.metadata,
-      id: doc.id,
-      name: doc.name,
-      updatedAt,
-      createdAt,
-    };
-  });
-
-  return results;
+  return (await readAllStored()).map(({ metadata }) => metadata);
 }
 
 /**

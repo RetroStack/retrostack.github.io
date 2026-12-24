@@ -2969,3 +2969,6 @@ Landed early, as the part needed before Phase 2:
   again in Copy as ASCII, the editor's agent tools, the hex dump lines
   and the library card. They use `bytesToAscii`, and the card's
   preview is built from `hexDumpLines`. The text shown is unchanged.
+- Binary ROM Editor storage: the three listings each read every
+  record and made a document's details out of it in their own lines;
+  one routine reads and the three take what they need from it.

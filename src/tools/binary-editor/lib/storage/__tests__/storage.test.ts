@@ -176,6 +176,39 @@ describe("legacy timestamps", () => {
     expect(listed.updatedAt).toBe(Date.parse(ISO));
   });
 
+  /*
+   * The three listings each read every record and made a document's details
+   * out of it in their own lines. What they have to agree on is below.
+   */
+  it("reads a record the same way in all three listings", async () => {
+    const storage = await freshStorage();
+    await storage.database.openSharedDatabase();
+    const doc = sampleDocument("old.bin");
+    // The record's own id and name are the document's; a stale copy inside its metadata is not.
+    // No updatedAt, as a record that was never changed has none; no regions or bookmarks either.
+    const { updatedAt: _never, ...details } = doc.metadata;
+    void _never;
+    await putRaw(BINARY_EDITOR_STORES.main, { id: "rec-1", name: "Record's name", data: "AQID", metadata: { ...details, id: "stale", name: "Stale", createdAt: ISO } });
+    await putRaw(BINARY_EDITOR_STORES.main, { id: "rec-2", name: "Newer", data: "", regions: [], bookmarks: [], metadata: { ...details, createdAt: ISO, updatedAt: Date.parse(ISO) + 1000 } });
+
+    const metadata = await storage.getAllDocumentMetadata();
+    expect(metadata.map((meta) => [meta.id, meta.name, meta.createdAt])).toEqual([
+      ["rec-1", "Record's name", Date.parse(ISO)],
+      ["rec-2", "Newer", Date.parse(ISO)],
+    ]);
+    expect(metadata[1].updatedAt).toBe(Date.parse(ISO) + 1000);
+
+    const serialized = await storage.getAllSerializedDocuments();
+    expect(serialized.map((item) => item.metadata)).toEqual(metadata.map((meta) => ({ ...meta, updatedAt: expect.any(Number) })));
+    expect(serialized[0]).toMatchObject({ binaryData: "AQID", regions: [], bookmarks: [] });
+
+    // Newest first, and a record never updated is dated by when it was made.
+    expect(await storage.listDocuments()).toEqual([
+      { id: "rec-2", name: "Newer", size: doc.metadata.fileSize, updatedAt: Date.parse(ISO) + 1000 },
+      { id: "rec-1", name: "Record's name", size: doc.metadata.fileSize, updatedAt: Date.parse(ISO) },
+    ]);
+  });
+
   it("writes updatedAt as epoch milliseconds, so the index no longer mixes key types", async () => {
     const storage = await freshStorage();
     await storage.saveDocument(sampleDocument("new.bin"));
