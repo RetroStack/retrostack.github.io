@@ -7,6 +7,7 @@
  */
 
 import { fileArgument } from "@/core/agent/lib/files";
+import { entityDetailsArguments, namesArgument } from "@/core/agent/lib/libraryArguments";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import type { AnchorPoint } from "@/core/lib/grid/types";
@@ -40,13 +41,8 @@ const CODE = (description: string) => s.integer({ minimum: 0, maximum: 65535, de
 /** The metadata step, previewing, and where a save goes: the same on every importer. */
 const COMMON = {
   name: s.string({ minLength: 1, maxLength: 200, description: "The set's name (default: the one the importer suggests)" }),
-  description: s.string({ maxLength: 2000 }),
-  manufacturer: s.string({ maxLength: 100 }),
-  system: s.string({ maxLength: 100 }),
-  chip: s.string({ maxLength: 100 }),
-  locale: s.string({ maxLength: 100 }),
-  source: s.string({ maxLength: 200, description: 'Where it came from (blank means "yourself")' }),
-  tags: s.array(s.string({ minLength: 1, maxLength: 100 }), { maxItems: 50 }),
+  ...entityDetailsArguments,
+  tags: namesArgument(),
   preview: s.boolean({ description: "Only return what would be imported, glyphs as rows of # and ., without saving" }),
   glyphOffset: s.integer({ minimum: 0, description: "First character a preview returns" }),
   glyphLimit: s.integer({ minimum: 0, maximum: 256, description: "Characters a preview returns (default 16)" }),

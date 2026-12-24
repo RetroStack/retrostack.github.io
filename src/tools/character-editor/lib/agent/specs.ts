@@ -9,11 +9,11 @@
  */
 
 import type { AgentSurfaces } from "@/core/agent/lib/coverage";
+import { deleteConfirm, directionArgument, entityDetailsArguments, libraryLayoutArguments, listPageArguments, namesArgument, pinnedArgument } from "@/core/agent/lib/libraryArguments";
 import { s } from "@/core/agent/lib/schema";
 import { downloadArgument, pageArguments } from "@/core/agent/lib/files";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import type { AnchorPoint } from "@/core/lib/grid/types";
-import { PAGE_SIZE_OPTIONS } from "@/core/lib/pagination/paginationUtils";
 import type { OriginFilterValue, SortField } from "@/tools/character-editor/lib/library/filters";
 import {
   charromImportBdf,
@@ -45,7 +45,6 @@ const SORT_FIELDS = [
 
 /** A set by the id charrom_list_sets gives, or by its exact name. */
 const SET_REF = s.string({ minLength: 1, maxLength: 200, description: "The set's id, or its exact name" });
-const NAMES = (description: string) => s.array(s.string({ minLength: 1, maxLength: 100 }), { maxItems: 50, description });
 const DIMENSIONS = (description: string) => s.array(s.integer({ minimum: 1, maximum: 64 }), { maxItems: 64, description });
 
 export const CHARROM_PAGES = ["library", "add", "import", "import-binary", "import-image", "import-font", "import-bdf", "import-psf", "import-text", "export-all"] as const;
@@ -65,16 +64,16 @@ const libraryQuery = {
   widths: DIMENSIONS("Character widths to include, in pixels"),
   heights: DIMENSIONS("Character heights to include, in pixels"),
   characterCounts: s.array(s.integer({ minimum: 1 }), { maxItems: 50, description: "Numbers of characters to include" }),
-  manufacturers: NAMES("Manufacturers to include"),
-  systems: NAMES("Systems to include"),
-  chips: NAMES("Chips to include"),
-  locales: NAMES("Locales to include"),
-  tags: NAMES("Tags to include"),
-  sources: NAMES("Sources to include"),
-  pinned: s.enumOf(["pinned", "not-pinned", "any"]),
+  manufacturers: namesArgument("Manufacturers to include"),
+  systems: namesArgument("Systems to include"),
+  chips: namesArgument("Chips to include"),
+  locales: namesArgument("Locales to include"),
+  tags: namesArgument("Tags to include"),
+  sources: namesArgument("Sources to include"),
+  pinned: pinnedArgument,
   origin: s.array(s.enumOf(ORIGINS), { description: "Built in, or how a set came to be" }),
   sort: s.enumOf(SORT_FIELDS),
-  direction: s.enumOf(["asc", "desc"]),
+  direction: directionArgument,
   clearFilters: s.boolean({ description: "Start from no filters; filters given here still apply" }),
 };
 
@@ -85,8 +84,7 @@ export const charromListSets = defineAgentTool({
   inputSchema: s.object({
     ...libraryQuery,
     filterValues: s.boolean({ description: "Also return the values each filter can take" }),
-    offset: s.integer({ minimum: 0 }),
-    limit: s.integer({ minimum: 1, maximum: 100, description: "Sets to return (default 50)" }),
+    ...listPageArguments("Sets"),
   }),
   effect: "read",
   untrustedOutput: true,
@@ -98,9 +96,7 @@ export const charromSetLibraryView = defineAgentTool({
   description: "Change what the library page shows: filters, sort, page, page size, grid or list. Returns the sets now on screen.",
   inputSchema: s.object({
     ...libraryQuery,
-    page: s.integer({ minimum: 1 }),
-    pageSize: s.enumOf(PAGE_SIZE_OPTIONS.map(String) as [string, ...string[]]),
-    view: s.enumOf(["grid", "list"]),
+    ...libraryLayoutArguments,
   }),
   effect: "view",
   untrustedOutput: true,
@@ -126,13 +122,8 @@ export const charromUpdateSet = defineAgentTool({
     {
       id: SET_REF,
       name: s.string({ minLength: 1, maxLength: 200 }),
-      description: s.string({ maxLength: 2000 }),
-      manufacturer: s.string({ maxLength: 100 }),
-      system: s.string({ maxLength: 100 }),
-      chip: s.string({ maxLength: 100 }),
-      locale: s.string({ maxLength: 100 }),
-      source: s.string({ maxLength: 200, description: 'Where it came from (blank means "yourself")' }),
-      tags: NAMES("Replaces the tags"),
+      ...entityDetailsArguments,
+      tags: namesArgument("Replaces the tags"),
       pinned: s.boolean(),
     },
     { required: ["id"] },
@@ -164,23 +155,11 @@ export const charromDeleteSets = defineAgentTool({
   inputSchema: s.object({ ids: s.array(SET_REF, { minItems: 1, maxItems: 100 }) }, { required: ["ids"] }),
   effect: "destructive",
   untrustedOutput: true,
-  confirm: ({ ids }) => ({
-    title: ids.length === 1 ? "Delete this character set?" : `Delete ${ids.length} character sets?`,
-    message: "They are removed from this browser, and undo cannot bring them back.",
-    confirmLabel: "Delete",
-  }),
+  confirm: deleteConfirm("character set", "character sets"),
 });
 
 const ANCHORS = ["tl", "tc", "tr", "ml", "mc", "mr", "bl", "bc", "br"] as const satisfies readonly AnchorPoint[];
-const DETAILS = {
-  description: s.string({ maxLength: 2000 }),
-  manufacturer: s.string({ maxLength: 100 }),
-  system: s.string({ maxLength: 100 }),
-  chip: s.string({ maxLength: 100 }),
-  locale: s.string({ maxLength: 100 }),
-  source: s.string({ maxLength: 200, description: 'Where it came from (blank means "yourself")' }),
-  tags: NAMES("Tags"),
-};
+const DETAILS = { ...entityDetailsArguments, tags: namesArgument("Tags") };
 
 export const charromCreateSet = defineAgentTool({
   name: "charrom_create_set",
@@ -208,8 +187,7 @@ export const charromListCopySources = defineAgentTool({
   description: "List the character sets a new one can copy, searched by name or description as the New page does.",
   inputSchema: s.object({
     search: s.string({ maxLength: 200 }),
-    offset: s.integer({ minimum: 0 }),
-    limit: s.integer({ minimum: 1, maximum: 100, description: "Sets to return (default 50)" }),
+    ...listPageArguments("Sets"),
   }),
   effect: "read",
   untrustedOutput: true,

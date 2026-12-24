@@ -7,9 +7,9 @@
 
 import type { AgentSurfaces } from "@/core/agent/lib/coverage";
 import { downloadArgument, fileArgument } from "@/core/agent/lib/files";
+import { deleteConfirm, directionArgument, libraryViewArguments, listPageArguments, pinnedArgument } from "@/core/agent/lib/libraryArguments";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
-import { PAGE_SIZE_OPTIONS } from "@/core/lib/pagination/paginationUtils";
 import { chiptuneGoTo } from "@/tools/chiptune/lib/agent/navigation";
 import { SONG_TEMPLATES } from "@/tools/chiptune/lib/content/templates";
 import { EXPORT_FORMATS } from "@/tools/chiptune/lib/export/build";
@@ -27,9 +27,9 @@ const libraryQuery = {
   chips: s.array(s.enumOf(["ay", "sid", "ay+sid"]), { description: "Chip combinations to include" }),
   tags: s.array(s.string()),
   authors: s.array(s.string()),
-  pinned: s.enumOf(["pinned", "not-pinned", "any"]),
+  pinned: pinnedArgument,
   sort: s.enumOf(SORT_FIELDS),
-  direction: s.enumOf(["asc", "desc"]),
+  direction: directionArgument,
 };
 
 export const chiptuneListSongs = defineAgentTool({
@@ -38,8 +38,7 @@ export const chiptuneListSongs = defineAgentTool({
   description: "List the songs in the library, filtered and sorted like the library page. Returns each song's id for the other tools.",
   inputSchema: s.object({
     ...libraryQuery,
-    offset: s.integer({ minimum: 0 }),
-    limit: s.integer({ minimum: 1, maximum: 100, description: "Songs to return (default 50)" }),
+    ...listPageArguments("Songs"),
   }),
   effect: "read",
   untrustedOutput: true,
@@ -51,10 +50,7 @@ export const chiptuneSetLibraryView = defineAgentTool({
   description: "Change what the library page shows: filters, sort, page, page size, grid or list. Returns the songs now on screen.",
   inputSchema: s.object({
     ...libraryQuery,
-    clearFilters: s.boolean({ description: "Start from no filters, as Clear does; filters given here then apply" }),
-    page: s.integer({ minimum: 1 }),
-    pageSize: s.enumOf(PAGE_SIZE_OPTIONS.map(String) as [string, ...string[]]),
-    view: s.enumOf(["grid", "list"]),
+    ...libraryViewArguments,
   }),
   effect: "view",
   untrustedOutput: true,
@@ -102,11 +98,7 @@ export const chiptuneDeleteSongs = defineAgentTool({
   inputSchema: s.object({ ids: s.array(SONG_REF, { minItems: 1, maxItems: 100 }) }, { required: ["ids"] }),
   effect: "destructive",
   untrustedOutput: true,
-  confirm: ({ ids }) => ({
-    title: ids.length === 1 ? "Delete this song?" : `Delete ${ids.length} songs?`,
-    message: "They are removed from this browser, and undo cannot bring them back.",
-    confirmLabel: "Delete",
-  }),
+  confirm: deleteConfirm("song", "songs"),
 });
 
 export const chiptuneListTemplates = defineAgentTool({

@@ -10,9 +10,9 @@
 
 import type { AgentSurfaces } from "@/core/agent/lib/coverage";
 import { downloadArgument, fileArgument, pageArguments } from "@/core/agent/lib/files";
+import { deleteConfirm, directionArgument, entityDetailsArguments, libraryViewArguments, listPageArguments, namesArgument, pinnedArgument } from "@/core/agent/lib/libraryArguments";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
-import { PAGE_SIZE_OPTIONS } from "@/core/lib/pagination/paginationUtils";
 import type { AssemblyNumberFormat, AssemblySyntax, CArrayDataType, ExportFormat, SRecordFormat } from "@/tools/binary-editor/lib/export/formats";
 import type { ImportFormat } from "@/tools/binary-editor/lib/import/formats";
 import type { DateRangeFilter, FileSizeRange, SortField } from "@/tools/binary-editor/lib/library/filters";
@@ -32,17 +32,9 @@ export const AGENT_IMPORT_FORMATS = ["auto", "binary", "intel-hex", "s-record", 
 
 /** A document by the id binrom_list_documents gives, or by its exact name. */
 const DOC_REF = s.string({ minLength: 1, maxLength: 200, description: "The document's id, or its exact name" });
-const NAMES = (description: string) => s.array(s.string({ minLength: 1, maxLength: 100 }), { maxItems: 50, description });
 
 /** A document's details, as Edit Metadata and the New page's first step take them. */
-const DETAILS = {
-  description: s.string({ maxLength: 2000 }),
-  manufacturer: s.string({ maxLength: 100 }),
-  system: s.string({ maxLength: 100 }),
-  chip: s.string({ maxLength: 100 }),
-  locale: s.string({ maxLength: 100 }),
-  source: s.string({ maxLength: 200, description: 'Where it came from (blank means "yourself")' }),
-};
+const DETAILS = entityDetailsArguments;
 
 export const binromGoTo = defineAgentTool({
   name: "binrom_go_to",
@@ -59,15 +51,15 @@ const libraryQuery = {
   origin: s.array(s.enumOf(ORIGINS), { description: "How documents came to be: uploaded, created, from the Character Editor, or shared" }),
   fileSize: s.array(s.enumOf(FILE_SIZES)),
   updated: s.array(s.enumOf(DATE_RANGES)),
-  tags: NAMES("Tags to include"),
-  manufacturers: NAMES("Manufacturers to include"),
-  systems: NAMES("Systems to include"),
-  chips: NAMES("Chips to include"),
-  locales: NAMES("Locales to include"),
-  sources: NAMES("Sources to include"),
-  pinned: s.enumOf(["pinned", "not-pinned", "any"]),
+  tags: namesArgument("Tags to include"),
+  manufacturers: namesArgument("Manufacturers to include"),
+  systems: namesArgument("Systems to include"),
+  chips: namesArgument("Chips to include"),
+  locales: namesArgument("Locales to include"),
+  sources: namesArgument("Sources to include"),
+  pinned: pinnedArgument,
   sort: s.enumOf(SORT_FIELDS),
-  direction: s.enumOf(["asc", "desc"]),
+  direction: directionArgument,
 };
 
 export const binromListDocuments = defineAgentTool({
@@ -79,8 +71,7 @@ export const binromListDocuments = defineAgentTool({
     ...libraryQuery,
     clearFilters: s.boolean({ description: "Ignore the filters the page has set; filters given here still apply" }),
     filterValues: s.boolean({ description: "Also return the values each filter can take" }),
-    offset: s.integer({ minimum: 0 }),
-    limit: s.integer({ minimum: 1, maximum: 100, description: "Documents to return (default 50)" }),
+    ...listPageArguments("Documents"),
   }),
   effect: "read",
   untrustedOutput: true,
@@ -92,10 +83,7 @@ export const binromSetLibraryView = defineAgentTool({
   description: "Change what the library page shows: filters, sort, page, page size, grid or list. Returns the documents now on screen.",
   inputSchema: s.object({
     ...libraryQuery,
-    clearFilters: s.boolean({ description: "Start from no filters, as Clear does; filters given here then apply" }),
-    page: s.integer({ minimum: 1 }),
-    pageSize: s.enumOf(PAGE_SIZE_OPTIONS.map(String) as [string, ...string[]]),
-    view: s.enumOf(["grid", "list"]),
+    ...libraryViewArguments,
   }),
   effect: "view",
   untrustedOutput: true,
@@ -125,7 +113,7 @@ export const binromUpdateDocument = defineAgentTool({
       id: DOC_REF,
       name: s.string({ minLength: 1, maxLength: 200 }),
       ...DETAILS,
-      tags: NAMES("Replaces the tags"),
+      tags: namesArgument("Replaces the tags"),
       pinned: s.boolean(),
     },
     { required: ["id"] },
@@ -157,11 +145,7 @@ export const binromDeleteDocuments = defineAgentTool({
   inputSchema: s.object({ ids: s.array(DOC_REF, { minItems: 1, maxItems: 100 }) }, { required: ["ids"] }),
   effect: "destructive",
   untrustedOutput: true,
-  confirm: ({ ids }) => ({
-    title: ids.length === 1 ? "Delete this document?" : `Delete ${ids.length} documents?`,
-    message: "They are removed from this browser, and undo cannot bring them back.",
-    confirmLabel: "Delete",
-  }),
+  confirm: deleteConfirm("document", "documents"),
 });
 
 export const binromOpenFile = defineAgentTool({
@@ -194,7 +178,7 @@ export const binromCreateDocument = defineAgentTool({
     {
       name: s.string({ minLength: 1, maxLength: 200 }),
       ...DETAILS,
-      tags: NAMES("Tags"),
+      tags: namesArgument("Tags"),
       size: s.integer({ minimum: 1, maximum: MAX_NEW_FILE_SIZE, description: "Bytes, up to 5 MB (default 4096)" }),
       fill: s.enumOf(FILL_PATTERNS, { description: "zero (0x00), ff, aa, 55 or random (default zero)" }),
       copyFrom: s.string({ minLength: 1, maxLength: 200, description: "A document's id or exact name, from binrom_list_copy_sources, to copy instead" }),
@@ -211,8 +195,7 @@ export const binromListCopySources = defineAgentTool({
   description: "List the documents a new one can copy, searched by name or description as the New page does.",
   inputSchema: s.object({
     search: s.string({ maxLength: 200 }),
-    offset: s.integer({ minimum: 0 }),
-    limit: s.integer({ minimum: 1, maximum: 100, description: "Documents to return (default 50)" }),
+    ...listPageArguments("Documents"),
   }),
   effect: "read",
   untrustedOutput: true,

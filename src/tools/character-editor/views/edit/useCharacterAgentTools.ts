@@ -27,6 +27,7 @@ import { charactersFromSet } from "@/tools/character-editor/lib/library/newSets"
 import { calculateSimilarities } from "@/tools/character-editor/lib/similarity";
 import { getCharacterCount } from "@/tools/character-editor/lib/types";
 import { checkIndices, openSet, selection, type EditAgentState } from "@/tools/character-editor/views/edit/agentState";
+import { describeEntityDetails } from "@/core/agent/lib/library";
 
 export function useCharacterAgentTools(state: EditAgentState): void {
   const latest = useRef(state);
@@ -59,13 +60,7 @@ export function useCharacterAgentTools(state: EditAgentState): void {
         return {
           id: metadata.id,
           name: metadata.name,
-          ...(metadata.description && { description: metadata.description }),
-          ...(metadata.manufacturer && { manufacturer: metadata.manufacturer }),
-          ...(metadata.system && { system: metadata.system }),
-          ...(metadata.chip && { chip: metadata.chip }),
-          ...(metadata.locale && { locale: metadata.locale }),
-          ...(metadata.source && { source: metadata.source }),
-          ...(metadata.tags?.length && { tags: metadata.tags }),
+          ...describeEntityDetails(metadata),
           ...(metadata.isBuiltIn && { builtIn: true }),
           width: config.width,
           height: config.height,

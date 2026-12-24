@@ -12,9 +12,9 @@
 
 import type { AgentSurfaces } from "@/core/agent/lib/coverage";
 import { fileArgument, pageArguments } from "@/core/agent/lib/files";
+import { deleteConfirm, directionArgument, libraryViewArguments, listPageArguments, pinnedArgument } from "@/core/agent/lib/libraryArguments";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
-import { PAGE_SIZE_OPTIONS } from "@/core/lib/pagination/paginationUtils";
 import { BOARD_OPTIONS, ORIGIN_OPTIONS, PROJECT_SORT_OPTIONS } from "@/tools/schematics/lib/library/filters";
 import { MARK_STATES } from "@/tools/schematics/lib/viewer/partMarks";
 
@@ -34,9 +34,9 @@ const libraryQuery = {
   search: s.string({ maxLength: 200, description: "Words in the project's name, title, revision or source" }),
   origin: s.array(s.enumOf(values(ORIGIN_OPTIONS)), { description: "built-in, imported, or both" }),
   board: s.array(s.enumOf(values(BOARD_OPTIONS)), { description: "with-pcb, schematic-only, or both" }),
-  pinned: s.enumOf(["pinned", "not-pinned", "any"]),
+  pinned: pinnedArgument,
   sort: s.enumOf(values(PROJECT_SORT_OPTIONS)),
-  direction: s.enumOf(["asc", "desc"]),
+  direction: directionArgument,
 };
 
 export const kicadListProjects = defineAgentTool({
@@ -46,8 +46,7 @@ export const kicadListProjects = defineAgentTool({
     "List the KiCad projects in the library, filtered and sorted like the library page. Returns each one's id, title, revision, origin, board and counts.",
   inputSchema: s.object({
     ...libraryQuery,
-    offset: s.integer({ minimum: 0 }),
-    limit: s.integer({ minimum: 1, maximum: 100, description: "Projects to return (default 50)" }),
+    ...listPageArguments("Projects"),
   }),
   effect: "read",
   untrustedOutput: true,
@@ -59,10 +58,7 @@ export const kicadSetLibraryView = defineAgentTool({
   description: "Change what the library page shows: filters, sort, page, page size, grid or list. Returns the projects now on screen.",
   inputSchema: s.object({
     ...libraryQuery,
-    clearFilters: s.boolean({ description: "Start from no filters, as Clear does; filters given here then apply" }),
-    page: s.integer({ minimum: 1 }),
-    pageSize: s.enumOf(PAGE_SIZE_OPTIONS.map(String) as [string, ...string[]]),
-    view: s.enumOf(["grid", "list"]),
+    ...libraryViewArguments,
   }),
   effect: "view",
   untrustedOutput: true,
@@ -105,11 +101,7 @@ export const kicadDeleteProjects = defineAgentTool({
   inputSchema: s.object({ ids: s.array(PROJECT_ID, { minItems: 1, maxItems: 100 }) }, { required: ["ids"] }),
   effect: "destructive",
   untrustedOutput: true,
-  confirm: ({ ids }) => ({
-    title: ids.length === 1 ? "Delete this project?" : `Delete ${ids.length} projects?`,
-    message: "Their files are removed from this browser, and undo cannot bring them back.",
-    confirmLabel: "Delete",
-  }),
+  confirm: deleteConfirm("project", "projects", "Their files are removed from this browser, and undo cannot bring them back."),
 });
 
 export const kicadImportProject = defineAgentTool({

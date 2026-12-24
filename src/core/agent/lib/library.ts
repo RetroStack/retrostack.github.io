@@ -27,6 +27,33 @@ export function listPage<T, D>(all: readonly T[], matched: readonly T[], input: 
   return { total: all.length, matched: matched.length, offset, items: matched.slice(offset, offset + (input.limit ?? 50)).map(describe) };
 }
 
+/** The details a library item may carry. Any of them may be blank. */
+export interface EntityDetails {
+  description?: string;
+  manufacturer?: string;
+  system?: string;
+  chip?: string;
+  locale?: string;
+  source?: string;
+  tags?: readonly string[];
+}
+
+/**
+ * An item's details as list and view calls return them: the ones that are
+ * set, in this order. Spread into a result where they belong.
+ */
+export function describeEntityDetails(metadata: EntityDetails) {
+  return {
+    ...(metadata.description && { description: metadata.description }),
+    ...(metadata.manufacturer && { manufacturer: metadata.manufacturer }),
+    ...(metadata.system && { system: metadata.system }),
+    ...(metadata.chip && { chip: metadata.chip }),
+    ...(metadata.locale && { locale: metadata.locale }),
+    ...(metadata.source && { source: metadata.source }),
+    ...(metadata.tags?.length && { tags: metadata.tags }),
+  };
+}
+
 /** What a `set_library_view` call may name besides filters. */
 export interface LibraryViewInput {
   sort?: string;

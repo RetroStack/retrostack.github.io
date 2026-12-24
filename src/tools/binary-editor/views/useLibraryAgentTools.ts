@@ -42,7 +42,7 @@ import {
 } from "@/tools/binary-editor/lib/library/filters";
 import type { DocumentOrigin, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
 import { orNull, resolveByIdOrName } from "@/core/agent/lib/lookup";
-import { filtersTouched, listPage, pinnedFiltersFrom, setLibraryView } from "@/core/agent/lib/library";
+import { filtersTouched, listPage, pinnedFiltersFrom, setLibraryView, describeEntityDetails } from "@/core/agent/lib/library";
 
 export interface BinaryLibraryAgentState {
   library: UseBinaryLibraryResult;
@@ -104,13 +104,7 @@ export function useLibraryAgentTools(state: BinaryLibraryAgentState): void {
       ...(latest.current.library.isCharacterRom(doc) && { characterRom: true }),
       ...(metadata.isBuiltIn && { builtIn: true }),
       pinned: metadata.isPinned === true,
-      ...(metadata.description && { description: metadata.description }),
-      ...(metadata.manufacturer && { manufacturer: metadata.manufacturer }),
-      ...(metadata.system && { system: metadata.system }),
-      ...(metadata.chip && { chip: metadata.chip }),
-      ...(metadata.locale && { locale: metadata.locale }),
-      ...(metadata.source && { source: metadata.source }),
-      ...(metadata.tags?.length && { tags: metadata.tags }),
+      ...describeEntityDetails(metadata),
       updated: new Date(metadata.updatedAt).toISOString(),
     };
   };

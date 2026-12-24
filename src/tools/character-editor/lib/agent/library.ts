@@ -23,7 +23,7 @@ import {
 } from "@/tools/character-editor/lib/library/filters";
 import { getCharacterCount, type SerializedCharacterSet } from "@/tools/character-editor/lib/types";
 import { resolveByIdOrName } from "@/core/agent/lib/lookup";
-import { listPage, pinnedFiltersFrom } from "@/core/agent/lib/library";
+import { listPage, pinnedFiltersFrom, describeEntityDetails } from "@/core/agent/lib/library";
 
 export interface QueryInput {
   clearFilters?: boolean;
@@ -79,13 +79,7 @@ export function describeSet(set: SerializedCharacterSet) {
     characters: getCharacterCount(set),
     ...(metadata.isBuiltIn && { builtIn: true }),
     pinned: metadata.isPinned === true,
-    ...(metadata.description && { description: metadata.description }),
-    ...(metadata.manufacturer && { manufacturer: metadata.manufacturer }),
-    ...(metadata.system && { system: metadata.system }),
-    ...(metadata.chip && { chip: metadata.chip }),
-    ...(metadata.locale && { locale: metadata.locale }),
-    ...(metadata.source && { source: metadata.source }),
-    ...(metadata.tags?.length && { tags: metadata.tags }),
+    ...describeEntityDetails(metadata),
     updated: new Date(metadata.updatedAt).toISOString(),
   };
 }

@@ -2959,3 +2959,9 @@ Landed early, as the part needed before Phase 2:
   way for every reader ("Snapshot - Jan 15, 3:05 PM"), above a list
   whose dates were in the reader's own form. It is written as the
   reader's locale writes it. Names already saved are not touched.
+- Agent tools: the arguments every library takes the same way (pinned,
+  direction, a page of a list, the view's page and layout, an item's
+  details, the delete question) were written out in four spec files;
+  they are in `core/agent/lib/libraryArguments.ts`, and the details a
+  result carries come from `describeEntityDetails`. Every published
+  schema is byte for byte what it was.

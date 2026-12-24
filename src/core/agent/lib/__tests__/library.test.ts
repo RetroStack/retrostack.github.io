@@ -1,7 +1,7 @@
 /**
  * What the four libraries' list and view bindings each wrote out.
  */
-import { filtersTouched, listPage, pinnedFiltersFrom, setLibraryView, type LibraryViewSetters } from "../library";
+import { describeEntityDetails, filtersTouched, listPage, pinnedFiltersFrom, setLibraryView, type LibraryViewSetters } from "../library";
 
 describe("filtersTouched", () => {
   interface Query {
@@ -136,5 +136,37 @@ describe("setLibraryView", () => {
     setLibraryView({ page: 2 }, ctx, { filtersChanged: true, resetsPage: true, page: setters });
 
     expect(reads).toBe(2);
+  });
+});
+
+/*
+ * The details a library item may carry were spread into four results, seven
+ * lines each. An agent reads a result as JSON, so the order is published.
+ */
+describe("describeEntityDetails", () => {
+  it("gives the details that are set, in the published order", () => {
+    const details = describeEntityDetails({
+      tags: ["rom"],
+      source: "a dump",
+      locale: "US",
+      chip: "MCM6670",
+      system: "TRS-80 Model I",
+      manufacturer: "Tandy",
+      description: "The first one",
+    });
+
+    expect(Object.keys(details)).toEqual(["description", "manufacturer", "system", "chip", "locale", "source", "tags"]);
+    expect(details).toEqual({ description: "The first one", manufacturer: "Tandy", system: "TRS-80 Model I", chip: "MCM6670", locale: "US", source: "a dump", tags: ["rom"] });
+  });
+
+  it("leaves out what is blank or missing, an empty list of tags included", () => {
+    expect(describeEntityDetails({ description: "", manufacturer: "Tandy", tags: [] })).toEqual({ manufacturer: "Tandy" });
+    expect(describeEntityDetails({})).toEqual({});
+  });
+
+  it("goes into a result where the seven lines were, and keeps the fields around it in place", () => {
+    const result = { id: "a", ...describeEntityDetails({ system: "Apple II", description: "x" }), updated: "now" };
+
+    expect(Object.keys(result)).toEqual(["id", "description", "system", "updated"]);
   });
 });

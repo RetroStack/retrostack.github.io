@@ -34,6 +34,7 @@ import { formatFileSize } from "@/tools/binary-editor/lib/utils/formatting";
 import { SESSION_TRANSFER_LIMIT } from "@/tools/binary-editor/lib/storage/keys";
 import { orNull, resolveByIdOrName, watchForNewEntry } from "@/core/agent/lib/lookup";
 import { describeHistory, moveHistory } from "@/core/agent/lib/history";
+import { describeEntityDetails } from "@/core/agent/lib/library";
 
 export interface EditAgentState {
   editor: UseBinaryEditorResult;
@@ -150,13 +151,7 @@ export function useEditAgentTools(state: EditAgentState): void {
           size: data.length,
           unsavedChanges: isDirty,
           ...(metadata.isBuiltIn && { readOnly: true }),
-          ...(metadata.description && { description: metadata.description }),
-          ...(metadata.manufacturer && { manufacturer: metadata.manufacturer }),
-          ...(metadata.system && { system: metadata.system }),
-          ...(metadata.chip && { chip: metadata.chip }),
-          ...(metadata.locale && { locale: metadata.locale }),
-          ...(metadata.source && { source: metadata.source }),
-          ...(metadata.tags?.length && { tags: metadata.tags }),
+          ...describeEntityDetails(metadata),
           bookmarks: latest.current.bookmarks.count,
           regions: document!.regions.length,
           ...where(),
