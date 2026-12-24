@@ -14,20 +14,13 @@ import DockableLayout from "@/tools/ide/components/layout/DockableLayout";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { isHelpKeyTarget, isMachineKey } from "@/tools/ide/lib/shortcuts";
-import { lineAddresses } from "@/tools/ide/lib/breakpoint-lines";
 import { useDebuggerStore, setWriteMemory, setRefreshMemory, setReadMemory } from "@/tools/ide/store/debugger-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useDisplayStore } from "@/tools/ide/store/display-store";
 import { useEmulatorWorker } from "@/tools/ide/lib/use-emulator-worker";
-import { assemble } from "@/tools/ide/lib/assembler-service";
-import { relocateSegments } from "@/tools/ide/lib/core/assembler/segments";
-import { compileBasic } from "@/tools/ide/lib/core/basic/basic-compiler";
-import { getDialect } from "@/tools/ide/lib/core/basic/dialects";
-import { expandMacros, buildMacroVars } from "@/tools/ide/lib/macro-expand";
-import { loadedElsewhere, notALoadAddress, resolveLoadAddress } from "@/tools/ide/lib/load-address";
 import { parseNum } from "@/tools/ide/lib/parse-num";
-import type { AssemblerResult } from "@/tools/ide/lib/types/assembler";
 import { useAutoSave } from "@/tools/ide/lib/auto-save";
+import { buildAndLoad as buildAndLoadInto } from "@/tools/ide/lib/build-and-load";
 import { downloadBuiltBinary, downloadProgram, showOpenedProgram } from "@/tools/ide/lib/programs";
 import { loadMachineRoms } from "@/tools/ide/lib/rom-loader";
 import { createKeyboardHandler } from "@/tools/ide/lib/keyboard-handler";
@@ -47,7 +40,7 @@ import { errorMessage } from "@/core/lib/errors";
 
 export function Page() {
   const router = useRouter();
-  const { source, machineId, assemblyResult, setAssemblyResult, setAssembling } = useEditorStore();
+  const { source, machineId, assemblyResult } = useEditorStore();
   const hydrated = useEditorStore((s) => s.hydrated);
   const runState = useEmulatorStore((s) => s.runState);
 
@@ -231,136 +224,11 @@ export function Page() {
     }
   }, [machineId]);
 
-  /**
-   * Assemble (or compile) the current buffer and push the result into the worker.
-   *
-   * `resetFirst` resets the machine AFTER a successful build and BEFORE the program is
-   * loaded. Order matters: machine.reset() clears RAM, so Build & Run used to load the
-   * program and then immediately erase it, starting the CPU on an empty machine. Doing it
-   * here rather than in the caller also means a failed build resets nothing.
-   *
-   * Returns whether the build succeeded, so callers can decide whether to start.
-   *
-   * Everything it builds from is read when it runs, not when it was created: the source,
-   * syntax and load address from the editor store and the machine from a ref. A build
-   * called straight after the source or machine changed - in the same tick, as an agent
-   * does - would otherwise assemble what the last render saw.
-   */
-  const buildAndLoad = useCallback((resetFirst: boolean): boolean => {
-    const editorState = useEditorStore.getState();
-    const { source, syntaxVariant } = editorState;
-
-    if (editorState.editorMode === "basic") {
-      // --- BASIC compilation path ---
-      setAssembling(true);
-      const dialect = editorState.basicDialect ? getDialect(editorState.basicDialect) : undefined;
-      if (!dialect) {
-        setAssembling(false);
-        // Reached in the moment between a machine switch and its config
-        // arriving, or on a machine with no BASIC. It used to return in silence.
-        useToastStore.getState().addToast("Nothing was built: this machine has no BASIC, or it is still loading.", "error");
-        return false;
-      }
-      const result = compileBasic(editorState.basicSource, dialect.id);
-      editorState.setBasicCompileResult(result);
-      setAssembling(false);
-
-      if (!result.success) {
-        useToastStore.getState().addToast(`BASIC: ${result.errors.filter((e) => e.severity === "error").length} error(s)`, "error");
-      }
-
-      if (result.success && result.binary.length > 0) {
-        useToastStore.getState().addToast(`BASIC compiled (${result.binary.length} bytes)`, "success");
-        // Store BASIC source map for debugging
-        useDebuggerStore.getState().setBasicSourceMap(result.sourceMap);
-
-        if (resetFirst) worker.send({ type: "reset" });
-        worker.send({
-          type: "loadBasicProgram",
-          binary: result.binary.buffer as ArrayBuffer,
-          address: result.loadAddress,
-          patches: result.systemPatches,
-          autoRun: false,
-        });
-
-        // Refresh debug panels
-        const dbg = useDebuggerStore.getState();
-        worker.send({
-          type: "readMemory",
-          address: dbg.memoryViewAddress,
-          length: dbg.memoryViewSize,
-          space: dbg.activeAddressSpace,
-        });
-        worker.send({ type: "refreshDebugInfo" });
-      }
-      return result.success;
-    } else {
-      // --- Assembly compilation path ---
-      // A load address that is not a number stops the build. It used to be
-      // dropped without a word, and the program went in at its origin - or,
-      // for one that began with digits, at whatever those digits were.
-      if (resolveLoadAddress(editorState.loadAddress, 0) === null) {
-        const message = notALoadAddress(editorState.loadAddress);
-        setAssemblyResult({
-          success: false,
-          binary: new Uint8Array(0),
-          origin: 0,
-          segments: [],
-          sourceMap: [],
-          symbols: new Map(),
-          errors: [{ message, line: 0, severity: "error" }],
-          cpu: editorState.cpu,
-        });
-        useToastStore.getState().addToast(message, "error");
-        return false;
-      }
-      setAssembling(true);
-      const vars = buildMacroVars(editorState.loadAddress, machineConfigRef.current);
-      const expandedSource = expandMacros(source, vars);
-      const assembled = assemble(expandedSource, syntaxVariant);
-      const effectiveAddress = resolveLoadAddress(editorState.loadAddress, assembled.origin) ?? assembled.origin;
-      // Loaded anywhere but at its origin, the program is moved whole and nothing
-      // inside it is. That is a warning of the build: in Problems, and in what an
-      // agent reads of it, as well as said once here.
-      const elsewhere =
-        assembled.success && assembled.binary.length > 0 && effectiveAddress !== assembled.origin
-          ? loadedElsewhere(assembled.origin, effectiveAddress)
-          : null;
-      const result: AssemblerResult = elsewhere
-        ? { ...assembled, errors: [...assembled.errors, { message: elsewhere, line: 0, severity: "warning" }] }
-        : assembled;
-      setAssemblyResult(result);
-
-      if (!result.success) {
-        // Errors only: the count used to take the warnings in with them.
-        useToastStore.getState().addToast(`Assembly: ${result.errors.filter((e) => e.severity === "error").length} error(s)`, "error");
-      }
-
-      if (result.success && result.binary.length > 0) {
-        // A warning is something that assembled, and not as written: say there are some, the Problems panel has them.
-        const warnings = result.errors.filter((e) => e.severity === "warning").length;
-        useToastStore.getState().addToast(`Assembled (${result.binary.length} bytes)${warnings > 0 ? `, ${warnings} warning${warnings === 1 ? "" : "s"}` : ""}`, "success");
-        if (elsewhere) useToastStore.getState().addToast(elsewhere, "info");
-        if (resetFirst) worker.send({ type: "reset" });
-        // Each segment at its own address. A load address other than the origin moves them all alike.
-        worker.loadSegments(relocateSegments(result.segments, result.origin, effectiveAddress));
-
-        // Refresh memory panel and disassembly to reflect newly loaded program
-        const dbg = useDebuggerStore.getState();
-        worker.send({
-          type: "readMemory",
-          address: dbg.memoryViewAddress,
-          length: dbg.memoryViewSize,
-          space: dbg.activeAddressSpace,
-        });
-        worker.send({ type: "refreshDebugInfo" });
-
-        // Re-resolve breakpoint addresses from the new sourceMap
-        useDebuggerStore.getState().resolveAddresses(lineAddresses(result.sourceMap));
-      }
-      return result.success;
-    }
-  }, [setAssembling, setAssemblyResult, worker]);
+  /** Build what the editor holds into this page's machine. The machine is read through the ref when the build runs. */
+  const buildAndLoad = useCallback(
+    (resetFirst: boolean): boolean => buildAndLoadInto({ worker, machineConfig: () => machineConfigRef.current }, resetFirst),
+    [worker],
+  );
 
   const handleAssemble = useCallback(() => { buildAndLoad(false); }, [buildAndLoad]);
 

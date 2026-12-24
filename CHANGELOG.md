@@ -3237,6 +3237,10 @@ Landed early, as the part needed before Phase 2:
   the second. The logic simulator's `DecorationDrawPreviews.tsx`, one
   letter from the file that dispatches to it, is
   `DecorationTypePreviews.tsx`.
+- The IDE's build-and-load pipeline (assemble or compile, tell the
+  user, reset, load, refresh the debugger) is `ide/lib/build-and-load.ts`
+  rather than 115 lines inside the page, and has unit tests of its own
+  against a recording worker.
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.

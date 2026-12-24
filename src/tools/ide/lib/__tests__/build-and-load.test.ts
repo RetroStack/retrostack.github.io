@@ -1,0 +1,197 @@
+/**
+ * Build and load, without the page: what is assembled or compiled, what the
+ * machine is sent and in which order, and what the user is told.
+ *
+ * The pipeline lived in the IDE's page, where the only way to run it was to
+ * render the whole IDE. The worker here is two recording functions.
+ */
+import "@/tools/ide/testing/dom-setup";
+import { buildAndLoad, type BuildWorker } from "../build-and-load";
+import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
+import { useEditorStore } from "@/tools/ide/store/editor-store";
+import { useToastStore } from "@/tools/ide/store/toast-store";
+import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
+import type { ProgramSegment } from "@/tools/ide/lib/types/assembler";
+
+/** A worker that writes down what it was asked, in order. */
+function recordingWorker() {
+  const calls: string[] = [];
+  const segments: ProgramSegment[][] = [];
+  const commands: { type: string; [key: string]: unknown }[] = [];
+  const worker: BuildWorker = {
+    send: (command) => {
+      calls.push(command.type);
+      commands.push(command as { type: string });
+    },
+    loadSegments: (loaded) => {
+      calls.push("loadSegments");
+      segments.push(loaded);
+    },
+  };
+  return { worker, calls, segments, commands };
+}
+
+const noMachine = () => null;
+const toasts = () => useToastStore.getState().toasts.map((toast) => `${toast.type}: ${toast.message}`);
+
+function assembly(source: string, loadAddress = "") {
+  const editor = useEditorStore.getState();
+  editor.setEditorMode("assembly");
+  editor.setSource(source);
+  editor.setLoadAddress(loadAddress);
+  useToastStore.setState({ toasts: [] });
+}
+
+describe("building an assembly program", () => {
+  it("loads each segment at its own address, then refreshes what the debugger shows", () => {
+    assembly(".ORG 0x4000\n  NOP\n.ORG 0x4100\n  RET\n");
+    const { worker, calls, segments } = recordingWorker();
+
+    expect(buildAndLoad({ worker, machineConfig: noMachine }, false)).toBe(true);
+
+    expect(calls).toEqual(["loadSegments", "readMemory", "refreshDebugInfo"]);
+    expect(segments[0].map((segment) => [segment.address, [...segment.bytes]])).toEqual([
+      [0x4000, [0x00]],
+      [0x4100, [0xc9]],
+    ]);
+    const result = useEditorStore.getState().assemblyResult!;
+    expect(result.success).toBe(true);
+    expect(useEditorStore.getState().assembling).toBe(false);
+    expect(toasts()).toEqual([`success: Assembled (${result.binary.length} bytes)`]);
+  });
+
+  it("resets the machine after the build and before the program goes in", () => {
+    // The other order loaded the program and then cleared the memory it was in.
+    assembly(".ORG 0x4000\n  NOP\n");
+    const { worker, calls } = recordingWorker();
+
+    expect(buildAndLoad({ worker, machineConfig: noMachine }, true)).toBe(true);
+
+    expect(calls).toEqual(["reset", "loadSegments", "readMemory", "refreshDebugInfo"]);
+  });
+
+  it("sends the machine nothing, not even a reset, when the program does not assemble", () => {
+    assembly("THIS IS NOT AN INSTRUCTION\n");
+    const { worker, calls } = recordingWorker();
+
+    expect(buildAndLoad({ worker, machineConfig: noMachine }, true)).toBe(false);
+
+    expect(calls).toEqual([]);
+    expect(useEditorStore.getState().assemblyResult!.success).toBe(false);
+    expect(toasts()).toEqual(["error: Assembly: 1 error(s)"]);
+  });
+
+  it("moves every segment alike when the load address is not the origin, and says so as a warning", () => {
+    assembly(".ORG 0x4000\n  NOP\n.ORG 0x4100\n  RET\n", "0x5000");
+    const { worker, segments } = recordingWorker();
+
+    expect(buildAndLoad({ worker, machineConfig: noMachine }, false)).toBe(true);
+
+    expect(segments[0].map((segment) => segment.address)).toEqual([0x5000, 0x5100]);
+    const warnings = useEditorStore.getState().assemblyResult!.errors.filter((error) => error.severity === "warning");
+    expect(warnings).toHaveLength(1);
+    expect(toasts().filter((toast) => toast.startsWith("info: "))).toEqual([`info: ${warnings[0].message}`]);
+    expect(toasts()[0]).toMatch(/^success: Assembled \(\d+ bytes\), 1 warning$/);
+  });
+
+  it("stops at a load address that is not a number, before assembling anything", () => {
+    assembly(".ORG 0x4000\n  NOP\n", "over there");
+    const { worker, calls } = recordingWorker();
+
+    expect(buildAndLoad({ worker, machineConfig: noMachine }, false)).toBe(false);
+
+    expect(calls).toEqual([]);
+    const result = useEditorStore.getState().assemblyResult!;
+    expect(result.success).toBe(false);
+    expect(result.errors).toHaveLength(1);
+    expect(toasts()).toEqual([`error: ${result.errors[0].message}`]);
+    // It never started, so the editor is not left saying it is assembling.
+    expect(useEditorStore.getState().assembling).toBe(false);
+  });
+
+  it("re-resolves the breakpoints against the new build's lines", () => {
+    assembly(".ORG 0x4000\n  NOP\n  RET\n");
+    const resolveAddresses = jest.fn();
+    useDebuggerStore.setState({ resolveAddresses });
+
+    buildAndLoad({ worker: recordingWorker().worker, machineConfig: noMachine }, false);
+
+    expect(resolveAddresses).toHaveBeenCalledTimes(1);
+    const lines: Map<number, number> = resolveAddresses.mock.calls[0][0];
+    expect([...lines.values()]).toEqual(expect.arrayContaining([0x4000, 0x4001]));
+  });
+
+  it("reads the source and the machine when it runs, not when its caller was made", () => {
+    // An agent sets the source and builds in one tick. The page's callback was
+    // made at the last render; a build that had closed over that render's
+    // values would assemble the old program for the old machine.
+    assembly("  NOP\n");
+    let machine: MachineConfig | null = null;
+    const target = { worker: recordingWorker().worker, machineConfig: () => machine };
+
+    useEditorStore.getState().setSource(".ORG {$RAMSTART}\n  RET\n");
+    machine = {
+      id: "probe",
+      clockSpeedHz: 1_000_000,
+      components: [{ type: "generic-ram", id: "ram", config: { start: "4200h", size: 0x100 } }],
+    } as unknown as MachineConfig;
+    const { worker, segments } = recordingWorker();
+    target.worker = worker;
+
+    expect(buildAndLoad(target, false)).toBe(true);
+
+    expect(segments[0].map((segment) => [segment.address, [...segment.bytes]])).toEqual([[0x4200, [0xc9]]]);
+  });
+});
+
+describe("building a BASIC program", () => {
+  function basic(source: string) {
+    const editor = useEditorStore.getState();
+    editor.setEditorMode("basic");
+    editor.setBasicSource(source);
+    useToastStore.setState({ toasts: [] });
+  }
+
+  it("says nothing was built on a machine with no BASIC, and sends the machine nothing", () => {
+    basic('10 PRINT "HI"\n');
+    useEditorStore.setState({ basicDialect: null });
+    const { worker, calls } = recordingWorker();
+
+    expect(buildAndLoad({ worker, machineConfig: noMachine }, true)).toBe(false);
+
+    expect(calls).toEqual([]);
+    expect(toasts()).toEqual(["error: Nothing was built: this machine has no BASIC, or it is still loading."]);
+    expect(useEditorStore.getState().assembling).toBe(false);
+  });
+
+  it("loads the compiled program without running it, after the reset when one was asked for", () => {
+    basic('10 PRINT "HI"\n20 END\n');
+    useEditorStore.setState({ basicDialect: "trs80-l2" });
+    const { worker, calls, commands } = recordingWorker();
+
+    expect(buildAndLoad({ worker, machineConfig: noMachine }, true)).toBe(true);
+
+    expect(calls).toEqual(["reset", "loadBasicProgram", "readMemory", "refreshDebugInfo"]);
+    const load = commands.find((command) => command.type === "loadBasicProgram")!;
+    const compiled = useEditorStore.getState().basicCompileResult!;
+    expect(load.autoRun).toBe(false);
+    expect(load.address).toBe(compiled.loadAddress);
+    expect(new Uint8Array(load.binary as ArrayBuffer).length).toBe(compiled.binary.length);
+    expect(useDebuggerStore.getState().basicSourceMap).toBe(compiled.sourceMap);
+    expect(toasts()).toEqual([`success: BASIC compiled (${compiled.binary.length} bytes)`]);
+    expect(useEditorStore.getState().assembling).toBe(false);
+  });
+
+  it("counts the errors and loads nothing when the program does not compile", () => {
+    basic("PRINT\n");
+    useEditorStore.setState({ basicDialect: "trs80-l2" });
+    const { worker, calls } = recordingWorker();
+
+    expect(buildAndLoad({ worker, machineConfig: noMachine }, true)).toBe(false);
+
+    expect(calls).toEqual([]);
+    const errors = useEditorStore.getState().basicCompileResult!.errors.filter((error) => error.severity === "error");
+    expect(errors.length).toBeGreaterThan(0);
+    expect(toasts()).toEqual([`error: BASIC: ${errors.length} error(s)`]);
+  });
+});
