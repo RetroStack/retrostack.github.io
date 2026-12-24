@@ -4,7 +4,7 @@ import type { LoadedProject } from "@/tools/schematics/lib/viewer/loadProject";
 import { buildDeviceReport, buildNetReport } from "@/tools/schematics/lib/viewer/netReport";
 import { boardNetItem, schematicNetItem, type NetItem } from "@/tools/schematics/lib/viewer/selection";
 import { deviceSummary, netIssueText, netSummary, selectionReportText, sourceLine } from "@/tools/schematics/lib/viewer/summaries";
-import { loadMini } from "@/tools/schematics/lib/viewer/__tests__/miniProject";
+import { loadMini } from "@/tools/schematics/testing/miniProject";
 import { SPLIT_BOARD } from "@/tools/schematics/lib/viewer/__tests__/splitBoard";
 
 let loaded: LoadedProject;

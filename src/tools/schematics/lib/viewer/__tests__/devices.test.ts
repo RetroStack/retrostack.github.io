@@ -2,7 +2,7 @@
 import type { SchNetlist } from "@/tools/schematics/lib/kicad/connectivity/netlist";
 import { buildDeviceIndex, pinPlacement, symbolNet, type DeviceIndex } from "@/tools/schematics/lib/viewer/devices";
 import type { LoadedProject } from "@/tools/schematics/lib/viewer/loadProject";
-import { loadMini } from "@/tools/schematics/lib/viewer/__tests__/miniProject";
+import { loadMini } from "@/tools/schematics/testing/miniProject";
 import { NETLIST } from "@/tools/schematics/lib/viewer/__tests__/navigationFixture";
 
 let loaded: LoadedProject;

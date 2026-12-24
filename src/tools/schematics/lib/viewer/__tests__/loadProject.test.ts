@@ -1,13 +1,10 @@
 /** @jest-environment node */
-import { existsSync, readFileSync } from "node:fs";
-import path from "node:path";
 import { buildBundle, type BundleInput } from "@/tools/schematics/lib/kicad/bundle/buildBundle";
 import { parseSchematic } from "@/tools/schematics/lib/kicad/schematic/parseSchematic";
 import { DEFAULT_DRAWING_SHEET } from "@/tools/schematics/lib/kicad/wks/defaultDrawingSheet";
 import { loadProject } from "@/tools/schematics/lib/viewer/loadProject";
+import { readMini as read } from "@/tools/schematics/testing/miniProject";
 
-const DIR = path.join(process.cwd(), "test-fixtures/schematics/kicad/mini");
-const read = (file: string) => (existsSync(path.join(DIR, file)) ? readFileSync(path.join(DIR, file), "utf8") : undefined);
 const input: BundleInput = {
   id: "mini",
   name: "mini",

@@ -5,9 +5,9 @@ import path from "node:path";
 import { buildBundle } from "@/tools/schematics/lib/kicad/bundle/buildBundle";
 import { prepareBundleInput } from "@/tools/schematics/lib/kicad/bundle/prepareBundleInput";
 import { HOSTED_DATA_DIR, readProjects, sourceDir } from "@/tools/schematics/lib/pinnedProjects";
+import { MINI_DIR, readMini } from "@/tools/schematics/testing/miniProject";
 import { runImport } from "@/tools/schematics/worker/runImport";
 
-const MINI = path.join(process.cwd(), "test-fixtures/schematics/kicad/mini");
 
 /** The KiCad files of a folder, keyed as a zip holding it under `prefix/` would key them. */
 function textsOf(dir: string, prefix: string): Record<string, string> {
@@ -26,10 +26,10 @@ function textsOf(dir: string, prefix: string): Record<string, string> {
 
 describe("runImport", () => {
   it("gives the bundle the Node importer gives, byte for byte", async () => {
-    const inWorker = await runImport({ texts: textsOf(MINI, "mini"), project: "mini/mini.kicad_pro", sourceName: "mini" });
+    const inWorker = await runImport({ texts: textsOf(MINI_DIR, "mini"), project: "mini/mini.kicad_pro", sourceName: "mini" });
     const onDisk = await buildBundle(
       prepareBundleInput(
-        { names: readdirSync(MINI), read: (file) => (existsSync(path.join(MINI, file)) ? readFileSync(path.join(MINI, file), "utf8") : undefined) },
+        { names: readdirSync(MINI_DIR), read: readMini },
         { source: { kind: "directory", name: "mini" } },
       ),
     );
@@ -40,7 +40,7 @@ describe("runImport", () => {
   });
 
   it("imports the project asked for when the files hold several", async () => {
-    const texts = { ...textsOf(MINI, "a"), "b/other.kicad_pro": readFileSync(path.join(MINI, "mini.kicad_pro"), "utf8") };
+    const texts = { ...textsOf(MINI_DIR, "a"), "b/other.kicad_pro": readMini("mini.kicad_pro")! };
     const result = await runImport({ texts, project: "a/mini.kicad_pro", sourceName: "boards.zip" });
     expect(result.entry.name).toBe("mini");
     await expect(runImport({ texts, project: "c/none.kicad_pro", sourceName: "boards.zip" })).rejects.toThrow("c/none.kicad_pro is not among the files that were read.");
@@ -48,7 +48,7 @@ describe("runImport", () => {
 
   it("imports either of two projects that share a folder", async () => {
     // Both were offered, and both failed: the folder was asked for its one project and has two.
-    const mini = textsOf(MINI, "p");
+    const mini = textsOf(MINI_DIR, "p");
     const texts = { ...mini, "p/second.kicad_pro": mini["p/mini.kicad_pro"]!, "p/second.kicad_sch": mini["p/mini.kicad_sch"]! };
 
     expect((await runImport({ texts, project: "p/mini.kicad_pro", sourceName: "boards.zip" })).entry.name).toBe("mini");
@@ -59,7 +59,7 @@ describe("runImport", () => {
     const original = Object.getOwnPropertyDescriptor(globalThis, "crypto")!;
     Object.defineProperty(globalThis, "crypto", { value: {}, configurable: true });
     try {
-      await expect(runImport({ texts: textsOf(MINI, "mini"), project: "mini/mini.kicad_pro", sourceName: "mini" })).rejects.toThrow(/secure \(https\) pages/);
+      await expect(runImport({ texts: textsOf(MINI_DIR, "mini"), project: "mini/mini.kicad_pro", sourceName: "mini" })).rejects.toThrow(/secure \(https\) pages/);
     } finally {
       Object.defineProperty(globalThis, "crypto", original);
     }

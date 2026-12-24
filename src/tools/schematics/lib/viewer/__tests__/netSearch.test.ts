@@ -2,7 +2,7 @@
 import type { LoadedProject } from "@/tools/schematics/lib/viewer/loadProject";
 import { buildDeviceIndex } from "@/tools/schematics/lib/viewer/devices";
 import { buildSearchIndex, searchExact, searchIndex, type SearchEntry } from "@/tools/schematics/lib/viewer/netSearch";
-import { loadMini } from "@/tools/schematics/lib/viewer/__tests__/miniProject";
+import { loadMini } from "@/tools/schematics/testing/miniProject";
 
 let loaded: LoadedProject;
 let index: SearchEntry[];

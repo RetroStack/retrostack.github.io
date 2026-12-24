@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import path from "node:path";
 import { strToU8, zipSync } from "fflate";
 import { readProjectFiles } from "@/tools/schematics/lib/import/readProjectFiles";
@@ -6,9 +6,8 @@ import { buildBundle } from "@/tools/schematics/lib/kicad/bundle/buildBundle";
 import { prepareBundleInput, type ProjectFolder } from "@/tools/schematics/lib/kicad/bundle/prepareBundleInput";
 import type { ProjectCandidate } from "@/tools/schematics/lib/kicad/bundle/projectCandidates";
 import { hostedProjectDocument } from "@/tools/schematics/lib/storage/projectDocument";
+import { MINI_DIR, miniKicadFiles, miniZipEntries, readMini } from "@/tools/schematics/testing/miniProject";
 
-const MINI = path.join(process.cwd(), "test-fixtures/schematics/kicad/mini");
-const miniFiles = () => readdirSync(MINI).filter((name) => /\.kicad_(pro|sch)$/.test(name));
 
 /** A zip of `entries` (path to text, or bytes), as a File named `name`. */
 function zipFile(name: string, entries: Record<string, string | Uint8Array>): File {
@@ -25,34 +24,28 @@ function folderFile(relativePath: string, content: string | Uint8Array): File {
 
 /** The mini fixture folder as the Node importer reads it from disk. */
 const diskFolder: ProjectFolder = {
-  names: readdirSync(MINI),
-  read: (file) => {
-    try {
-      return readFileSync(path.join(MINI, file), "utf8");
-    } catch {
-      return undefined;
-    }
-  },
+  names: readdirSync(MINI_DIR),
+  read: readMini,
 };
 
 describe("reading a zip", () => {
   it("finds a project nested the way GitHub's Download ZIP nests a repository", async () => {
-    const entries = Object.fromEntries(miniFiles().map((name) => [`board-main/KiCAD/${name}`, readFileSync(path.join(MINI, name))]));
+    const entries = miniZipEntries("board-main/KiCAD");
     const read = await readProjectFiles([zipFile("board-main.zip", { ...entries, "board-main/README.md": "# Board", "board-main/KiCAD/gerbers/board.gbr": "G04*" })]);
     if (read.kind !== "projects") throw new Error("expected projects");
     expect(read.sourceName).toBe("board-main.zip");
     expect(read.candidates).toHaveLength(1);
     const [mini] = read.candidates as [ProjectCandidate];
     expect(mini).toMatchObject({ path: "board-main/KiCAD/mini.kicad_pro", name: "mini", dir: "board-main/KiCAD" });
-    expect([...read.texts.keys()].sort()).toEqual(miniFiles().map((name) => `board-main/KiCAD/${name}`).sort());
+    expect([...read.texts.keys()].sort()).toEqual(miniKicadFiles().map((name) => `board-main/KiCAD/${name}`).sort());
     // Only KiCad's own files are kept; the gerber and the README were never decompressed.
-    expect([...mini.folder.names].sort()).toEqual(miniFiles().sort());
-    expect(mini.folder.read("sub.kicad_sch")).toBe(readFileSync(path.join(MINI, "sub.kicad_sch"), "utf8"));
+    expect([...mini.folder.names].sort()).toEqual(miniKicadFiles().sort());
+    expect(mini.folder.read("sub.kicad_sch")).toBe(readMini("sub.kicad_sch"));
     expect(mini.folder.read("gerbers/board.gbr")).toBeUndefined();
   });
 
   it("imports exactly as the Node importer does, through the shared preparation", async () => {
-    const zip = zipFile("mini.zip", Object.fromEntries(miniFiles().map((name) => [`mini/${name}`, readFileSync(path.join(MINI, name))])));
+    const zip = zipFile("mini.zip", miniZipEntries("mini"));
     const read = await readProjectFiles([zip]);
     if (read.kind !== "projects") throw new Error("expected projects");
     const source = { kind: "directory", name: "mini" } as const;
@@ -62,7 +55,7 @@ describe("reading a zip", () => {
   });
 
   it("offers every project when a zip holds several, in path order", async () => {
-    const pro = readFileSync(path.join(MINI, "mini.kicad_pro"), "utf8");
+    const pro = readMini("mini.kicad_pro")!;
     const read = await readProjectFiles([zipFile("boards.zip", { "b/Second.kicad_pro": pro, "a/First.kicad_pro": pro, "a/First.kicad_sch": "(kicad_sch)" })]);
     if (read.kind !== "projects") throw new Error("expected projects");
     expect(read.candidates.map((candidate) => [candidate.dir, candidate.name])).toEqual([["a", "First"], ["b", "Second"]]);
@@ -70,7 +63,7 @@ describe("reading a zip", () => {
   });
 
   it("leaves out the resource forks macOS adds", async () => {
-    const pro = readFileSync(path.join(MINI, "mini.kicad_pro"), "utf8");
+    const pro = readMini("mini.kicad_pro")!;
     const read = await readProjectFiles([zipFile("mac.zip", { "p/mini.kicad_pro": pro, "__MACOSX/p/._mini.kicad_pro": "junk", "p/._mini.kicad_sch": "junk" })]);
     if (read.kind !== "projects") throw new Error("expected projects");
     expect(read.candidates.map((candidate) => candidate.folder.names)).toEqual([["mini.kicad_pro"]]);
@@ -100,7 +93,7 @@ describe("reading a zip", () => {
 
 describe("reading a folder", () => {
   it("reads the KiCad files the folder picker hands over, named after the folder", async () => {
-    const files = [...miniFiles().map((name) => folderFile(`mini/${name}`, readFileSync(path.join(MINI, name)))), folderFile("mini/notes.txt", "x")];
+    const files = [...Object.entries(miniZipEntries("mini")).map(([relativePath, bytes]) => folderFile(relativePath, bytes)), folderFile("mini/notes.txt", "x")];
     const read = await readProjectFiles(files);
     if (read.kind !== "projects") throw new Error("expected projects");
     expect(read.sourceName).toBe("mini");

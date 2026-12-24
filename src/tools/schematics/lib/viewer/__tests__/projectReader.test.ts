@@ -3,7 +3,7 @@ import { buildBundle } from "@/tools/schematics/lib/kicad/bundle/buildBundle";
 import { DEFAULT_DRAWING_SHEET } from "@/tools/schematics/lib/kicad/wks/defaultDrawingSheet";
 import { loadProject } from "@/tools/schematics/lib/viewer/loadProject";
 import { embeddedReader, hostedFileUrl, hostedReader } from "@/tools/schematics/lib/viewer/projectReader";
-import { readMini } from "@/tools/schematics/lib/viewer/__tests__/miniProject";
+import { readMini } from "@/tools/schematics/testing/miniProject";
 
 /** A fetch that answers from a table of URLs, recording what was asked for. */
 function fakeFetch(answers: Record<string, { status: number; body?: unknown }>) {

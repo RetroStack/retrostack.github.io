@@ -1,16 +1,14 @@
 /** @jest-environment node */
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { line, parseSheet, ROOT, sheetSymbol, symbol } from "@/tools/schematics/lib/kicad/connectivity/__tests__/schFixture";
 import { buildConnectionGraph } from "@/tools/schematics/lib/kicad/connectivity/connectionGraph";
 import { buildNetlist, type SchNetlist } from "@/tools/schematics/lib/kicad/connectivity/netlist";
 import { parseSchematic } from "@/tools/schematics/lib/kicad/schematic/parseSchematic";
 import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
 import { buildSheetHierarchy } from "@/tools/schematics/lib/kicad/schematic/sheetHierarchy";
+import { readMini, readMiniGolden } from "@/tools/schematics/testing/miniProject";
 
-const DIR = path.join(process.cwd(), "test-fixtures/schematics/kicad/mini");
-const files = new Map<string, SchematicFile>(["mini.kicad_sch", "sub.kicad_sch"].map((f) => [f, parseSchematic(readFileSync(path.join(DIR, f), "utf8"), f)]));
-const golden: { nets: unknown[] } = JSON.parse(readFileSync(path.join(DIR, "mini.golden.json"), "utf8"));
+const files = new Map<string, SchematicFile>(["mini.kicad_sch", "sub.kicad_sch"].map((f) => [f, parseSchematic(readMini(f)!, f)]));
+const golden = readMiniGolden();
 const { instances } = buildSheetHierarchy(files, "mini.kicad_sch");
 const [root, chanA, chanB] = instances;
 const netlist = buildNetlist(buildConnectionGraph(files, instances), instances);

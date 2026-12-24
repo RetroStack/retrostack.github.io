@@ -2,7 +2,7 @@
 import { pinKey } from "@/tools/schematics/lib/kicad/schematic/itemKeys";
 import { describeBoardHit, describeSchematicHit } from "@/tools/schematics/lib/viewer/hoverText";
 import type { LoadedProject } from "@/tools/schematics/lib/viewer/loadProject";
-import { loadMini } from "@/tools/schematics/lib/viewer/__tests__/miniProject";
+import { loadMini } from "@/tools/schematics/testing/miniProject";
 
 const BOARD = `(kicad_pcb (version 20240108) (generator "pcbnew") (paper "A4")
   (layers (0 "F.Cu" signal "Top") (31 "B.Cu" signal))

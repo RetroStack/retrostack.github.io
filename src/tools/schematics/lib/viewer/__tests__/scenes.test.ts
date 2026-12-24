@@ -1,7 +1,7 @@
 /** @jest-environment node */
 import { hitTolerance } from "@/tools/schematics/lib/render/core/hitIndex";
 import { boardScene, netBounds, paintBoardPicture, schematicScene } from "@/tools/schematics/lib/viewer/scenes";
-import { loadMini as load } from "@/tools/schematics/lib/viewer/__tests__/miniProject";
+import { loadMini as load } from "@/tools/schematics/testing/miniProject";
 
 const BOARD = `(kicad_pcb (version 20240108) (generator "pcbnew") (generator_version "8.0") (paper "A4")
   (layers (0 "F.Cu" signal) (31 "B.Cu" signal) (44 "Edge.Cuts" user))

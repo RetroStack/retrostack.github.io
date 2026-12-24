@@ -2,7 +2,6 @@
  * The import page, driven through its real flow over an in-memory file system: files are read,
  * the project is built by the same runImport the worker runs (here in place), and saved.
  */
-import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -16,7 +15,7 @@ import { readProjectIndex } from "@/tools/schematics/lib/readProjectIndex";
 import type { LoadHostedIndex } from "@/tools/schematics/lib/storage/hostedIndex";
 import { embeddedProjectDocument, hostedProjectDocument } from "@/tools/schematics/lib/storage/projectDocument";
 import { PROJECT_TYPE_ID } from "@/tools/schematics/lib/storage/projectFiles";
-import { readMini } from "@/tools/schematics/lib/viewer/__tests__/miniProject";
+import { miniZipEntries, readMini } from "@/tools/schematics/testing/miniProject";
 import { Page } from "@/tools/schematics/views/import/Page";
 import { runImport } from "@/tools/schematics/worker/runImport";
 import type { ImportJob, ImportResult } from "@/tools/schematics/worker/protocol";
@@ -40,8 +39,6 @@ jest.mock("@/core/vfs/lib/instance", () => {
 });
 jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/schematics/import/"));
 
-const MINI = path.join(process.cwd(), "test-fixtures/schematics/kicad/mini");
-const miniEntries = (prefix: string) => Object.fromEntries(readdirSync(MINI).filter((name) => /\.kicad_(pro|sch)$/.test(name)).map((name) => [`${prefix}/${name}`, new Uint8Array(readFileSync(path.join(MINI, name)))]));
 const zip = (name: string, entries: Record<string, Uint8Array>) => new File([zipSync(entries)], name, { type: "application/zip" });
 const inPlace = (job: ImportJob): Promise<ImportResult> => runImport(job);
 /** The site's own list of hosted projects, as committed, less the ones named. */
@@ -87,7 +84,7 @@ const folderInput = (container: HTMLElement) => container.querySelector("input[w
 describe("importing a KiCad project", () => {
   it("builds a zipped project, saves it to the projects folder and opens it when there is nothing to report", async () => {
     const { container } = renderPage({ fs, runJob: clean });
-    await userEvent.upload(fileInput(container), zip("mini-main.zip", miniEntries("mini-main")));
+    await userEvent.upload(fileInput(container), zip("mini-main.zip", miniZipEntries("mini-main")));
     await waitFor(() => expect(push).toHaveBeenCalled());
     const [saved] = projectFiles();
     expect(saved).toMatchObject({ name: "Mini fixture.kicad.json", path: "/KiCad Projects/Mini fixture.kicad.json", origin: "user" });
@@ -98,7 +95,7 @@ describe("importing a KiCad project", () => {
 
   it("reads a folder chosen with the folder picker", async () => {
     const { container } = renderPage({ fs, runJob: clean });
-    const files = Object.entries(miniEntries("mini")).map(([relative, bytes]) => {
+    const files = Object.entries(miniZipEntries("mini")).map(([relative, bytes]) => {
       const file = new File([bytes], path.basename(relative));
       Object.defineProperty(file, "webkitRelativePath", { value: relative });
       return file;
@@ -110,7 +107,7 @@ describe("importing a KiCad project", () => {
 
   it("asks which project to import when the zip holds several", async () => {
     const { container } = renderPage({ fs, runJob: clean });
-    await userEvent.upload(fileInput(container), zip("boards.zip", { ...miniEntries("one"), ...miniEntries("two") }));
+    await userEvent.upload(fileInput(container), zip("boards.zip", { ...miniZipEntries("one"), ...miniZipEntries("two") }));
     expect(await screen.findByText("boards.zip holds several KiCad projects. Which one?")).toBeInTheDocument();
     expect(projectFiles()).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: /two\/mini\.kicad_pro/ }));
@@ -121,7 +118,7 @@ describe("importing a KiCad project", () => {
   it("shows what the import noted before opening the project", async () => {
     const { container } = renderPage({ fs, runJob: inPlace });
     // The sub-sheet is missing, and the fixture has no board: both are reported.
-    const entries = miniEntries("mini");
+    const entries = miniZipEntries("mini");
     delete entries["mini/sub.kicad_sch"];
     await userEvent.upload(fileInput(container), zip("mini.zip", entries));
     expect(await screen.findByText(/The import noted:/)).toBeInTheDocument();
@@ -172,7 +169,7 @@ describe("importing a KiCad project", () => {
       return result;
     };
     const { container } = renderPage({ fs, runJob: held });
-    await userEvent.upload(fileInput(container), zip("mini.zip", miniEntries("mini")));
+    await userEvent.upload(fileInput(container), zip("mini.zip", miniZipEntries("mini")));
     await waitFor(() => expect(finish).toBeDefined());
 
     await act(async () => {
@@ -198,7 +195,7 @@ describe("importing a KiCad project", () => {
       return write(...args);
     });
     const { container } = renderPage({ fs, runJob: clean });
-    await userEvent.upload(fileInput(container), zip("mini.zip", miniEntries("mini")));
+    await userEvent.upload(fileInput(container), zip("mini.zip", miniZipEntries("mini")));
     await waitFor(() => expect(writing).toHaveBeenCalled());
 
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -236,7 +233,7 @@ describe("importing a KiCad project", () => {
       return new Promise<ImportResult>(() => {});
     };
     const { container } = renderPage({ fs, runJob: hanging });
-    await userEvent.upload(fileInput(container), zip("mini.zip", miniEntries("mini")));
+    await userEvent.upload(fileInput(container), zip("mini.zip", miniZipEntries("mini")));
     expect(await screen.findByText(/Importing mini/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(signal?.aborted).toBe(true);
@@ -261,7 +258,7 @@ describe("importing a KiCad project", () => {
     await screen.findByRole("alert");
 
     act(() => {
-      fireEvent.drop(screen.getByRole("region", { name: "Choose a project" }), { dataTransfer: { items: [], files: [zip("mini.zip", miniEntries("mini"))] } });
+      fireEvent.drop(screen.getByRole("region", { name: "Choose a project" }), { dataTransfer: { items: [], files: [zip("mini.zip", miniZipEntries("mini"))] } });
     });
 
     // One alert, with the reason and a way back; not two saying the same thing.
@@ -278,11 +275,11 @@ describe("importing a KiCad project", () => {
       return new Promise<ImportResult>(() => {});
     };
     const { container } = renderPage({ fs, runJob: hanging });
-    await userEvent.upload(fileInput(container), zip("mini.zip", miniEntries("mini")));
+    await userEvent.upload(fileInput(container), zip("mini.zip", miniZipEntries("mini")));
     expect(await screen.findByText(/Importing mini/)).toBeInTheDocument();
 
     await act(async () => {
-      fireEvent.drop(screen.getByRole("region", { name: "Choose a project" }), { dataTransfer: { items: [], files: [zip("other.zip", miniEntries("other"))] } });
+      fireEvent.drop(screen.getByRole("region", { name: "Choose a project" }), { dataTransfer: { items: [], files: [zip("other.zip", miniZipEntries("other"))] } });
     });
 
     expect(screen.getByText(/Importing mini/)).toBeInTheDocument();
@@ -296,11 +293,11 @@ describe("importing a KiCad project", () => {
       return new Promise<ImportResult>(() => {});
     };
     const { container } = renderPage({ fs, runJob: hanging });
-    await userEvent.upload(fileInput(container), zip("mini.zip", miniEntries("mini")));
+    await userEvent.upload(fileInput(container), zip("mini.zip", miniZipEntries("mini")));
     await screen.findByText(/Importing mini/);
 
     // Not through the buttons, which are disabled meanwhile: an agent's call, or a picker left open.
-    fireEvent.change(fileInput(container), { target: { files: [zip("again.zip", miniEntries("mini"))] } });
+    fireEvent.change(fileInput(container), { target: { files: [zip("again.zip", miniZipEntries("mini"))] } });
     await waitFor(() => expect(signals).toHaveLength(2));
 
     expect(signals[0]!.aborted).toBe(true);

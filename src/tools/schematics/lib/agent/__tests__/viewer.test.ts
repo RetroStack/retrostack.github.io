@@ -19,7 +19,7 @@ import { buildDeviceReport, buildNetReport } from "@/tools/schematics/lib/viewer
 import { buildSearchIndex, searchIndex, type SearchEntry } from "@/tools/schematics/lib/viewer/netSearch";
 import { schematicNetItem } from "@/tools/schematics/lib/viewer/selection";
 import { createViewerStore } from "@/tools/schematics/lib/viewer/viewerStore";
-import { loadMini } from "@/tools/schematics/lib/viewer/__tests__/miniProject";
+import { loadMini } from "@/tools/schematics/testing/miniProject";
 import { SPLIT_BOARD } from "@/tools/schematics/lib/viewer/__tests__/splitBoard";
 
 let loaded: LoadedProject;

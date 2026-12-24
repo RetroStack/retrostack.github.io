@@ -3,7 +3,7 @@ import { buildBundle, type ProjectBundle } from "@/tools/schematics/lib/kicad/bu
 import { DEFAULT_DRAWING_SHEET } from "@/tools/schematics/lib/kicad/wks/defaultDrawingSheet";
 import { checkProjectDocument, embeddedProjectDocument, hostedProjectDocument, readerForDocument } from "@/tools/schematics/lib/storage/projectDocument";
 import { loadProject } from "@/tools/schematics/lib/viewer/loadProject";
-import { readMini } from "@/tools/schematics/lib/viewer/__tests__/miniProject";
+import { readMini } from "@/tools/schematics/testing/miniProject";
 
 let mini: ProjectBundle;
 

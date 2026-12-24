@@ -1,11 +1,10 @@
 /** @jest-environment node */
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { junction, label, line, parseSheet, ROOT, sheetSymbol, stroke, symbol } from "@/tools/schematics/lib/kicad/connectivity/__tests__/schFixture";
 import { connectItems, sheetItems } from "@/tools/schematics/lib/kicad/connectivity/schItems";
 import { parseSchematic } from "@/tools/schematics/lib/kicad/schematic/parseSchematic";
 import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
 import { buildSheetHierarchy, type SheetInstance } from "@/tools/schematics/lib/kicad/schematic/sheetHierarchy";
+import { readMini } from "@/tools/schematics/testing/miniProject";
 
 const isBusLabel = (text: string) => text.includes("[");
 const parse = parseSheet;
@@ -63,8 +62,7 @@ describe("connectItems", () => {
 
 describe("sheetItems", () => {
   it("places a reused sheet's pins for each instance's reference and unit", () => {
-    const dir = path.join(process.cwd(), "test-fixtures/schematics/kicad/mini");
-    const files = new Map<string, SchematicFile>(["mini.kicad_sch", "sub.kicad_sch"].map((f) => [f, parseSchematic(readFileSync(path.join(dir, f), "utf8"), f)]));
+    const files = new Map<string, SchematicFile>(["mini.kicad_sch", "sub.kicad_sch"].map((f) => [f, parseSchematic(readMini(f)!, f)]));
     const { instances } = buildSheetHierarchy(files, "mini.kicad_sch");
     const gatePins = (instance: SheetInstance) =>
       sheetItems(files.get("sub.kicad_sch")!, instance).flatMap((i) => (i.kind === "pin" && i.pin.lib.id === "mini:NAND" ? [{ at: i.at, pin: `${i.pin.reference}:${i.pin.libPin.number}` }] : []));

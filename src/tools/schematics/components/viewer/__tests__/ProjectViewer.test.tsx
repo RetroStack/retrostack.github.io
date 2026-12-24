@@ -4,7 +4,7 @@ import { buildBundle } from "@/tools/schematics/lib/kicad/bundle/buildBundle";
 import { DEFAULT_DRAWING_SHEET } from "@/tools/schematics/lib/kicad/wks/defaultDrawingSheet";
 import type { ProjectReader } from "@/tools/schematics/lib/viewer/loadProject";
 import { embeddedReader } from "@/tools/schematics/lib/viewer/projectReader";
-import { readMini } from "@/tools/schematics/lib/viewer/__tests__/miniProject";
+import { readMini } from "@/tools/schematics/testing/miniProject";
 import { MINI_BOARD } from "@/tools/schematics/components/viewer/__tests__/viewerFixture";
 
 jest.mock("@/layout/views/Header", () => ({ Header: () => <div data-testid="site-header" /> }));

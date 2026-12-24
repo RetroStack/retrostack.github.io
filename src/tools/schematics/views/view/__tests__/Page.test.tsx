@@ -9,7 +9,7 @@ import { buildBundle } from "@/tools/schematics/lib/kicad/bundle/buildBundle";
 import { DEFAULT_DRAWING_SHEET } from "@/tools/schematics/lib/kicad/wks/defaultDrawingSheet";
 import { readProjectIndex } from "@/tools/schematics/lib/readProjectIndex";
 import { saveImportedProject, seedHostedProjects } from "@/tools/schematics/lib/storage/projectFiles";
-import { readMini } from "@/tools/schematics/lib/viewer/__tests__/miniProject";
+import { readMini } from "@/tools/schematics/testing/miniProject";
 import { Page } from "@/tools/schematics/views/view/Page";
 
 jest.mock("@/layout/views/Header", () => ({ Header: () => <div data-testid="site-header" /> }));

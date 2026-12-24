@@ -4,7 +4,7 @@ import { ViewerStoreContext } from "@/tools/schematics/hooks/useViewer";
 import { buildDeviceIndex } from "@/tools/schematics/lib/viewer/devices";
 import type { LoadedProject } from "@/tools/schematics/lib/viewer/loadProject";
 import { createViewerStore, type LinkableState, type ViewerStore } from "@/tools/schematics/lib/viewer/viewerStore";
-import { loadMini } from "@/tools/schematics/lib/viewer/__tests__/miniProject";
+import { loadMini } from "@/tools/schematics/testing/miniProject";
 
 /** A board with one net: enough for the mini project to open a PCB pane. */
 export const MINI_BOARD = `(kicad_pcb (version 20240108) (generator "pcbnew") (net 0 "") (net 1 "GND"))`;

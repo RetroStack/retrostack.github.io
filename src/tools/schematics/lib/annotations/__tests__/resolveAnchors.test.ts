@@ -5,7 +5,7 @@ import type { Anchor } from "@/tools/schematics/lib/annotations/annotationTypes"
 import { buildBundle } from "@/tools/schematics/lib/kicad/bundle/buildBundle";
 import { DEFAULT_DRAWING_SHEET } from "@/tools/schematics/lib/kicad/wks/defaultDrawingSheet";
 import type { LoadedProject } from "@/tools/schematics/lib/viewer/loadProject";
-import { loadMini, readMini } from "@/tools/schematics/lib/viewer/__tests__/miniProject";
+import { loadMini, readMini } from "@/tools/schematics/testing/miniProject";
 
 const BOARD = `(kicad_pcb (version 20240108) (generator "pcbnew") (paper "A4")
   (layers (0 "F.Cu" signal) (31 "B.Cu" signal))

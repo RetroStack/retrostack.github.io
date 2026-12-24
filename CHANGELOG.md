@@ -3314,6 +3314,10 @@ Landed early, as the part needed before Phase 2:
   to `scripts/__tests__/`, the two `structuredClone` polyfill suites
   into one, and the binary editor's conversion and formatting suites
   beside `lib/utils/`.
+- The KiCad viewer's suites read the mini fixture project through one
+  helper, `src/tools/schematics/testing/miniProject.ts`, which names
+  the folder once and gives its files, its zip entries and its golden
+  netlist; ten suites had rebuilt the path and those readers inline.
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.

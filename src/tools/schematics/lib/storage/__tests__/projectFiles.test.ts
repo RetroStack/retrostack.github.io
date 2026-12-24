@@ -18,7 +18,7 @@ import {
   saveImportedProject,
   seedHostedProjects,
 } from "@/tools/schematics/lib/storage/projectFiles";
-import { readMini } from "@/tools/schematics/lib/viewer/__tests__/miniProject";
+import { readMini } from "@/tools/schematics/testing/miniProject";
 
 async function makeFileSystem(backend = new MemoryBackend()): Promise<FileSystem> {
   let clock = 1_000;

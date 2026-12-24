@@ -2,7 +2,7 @@
 import type { LoadedProject } from "@/tools/schematics/lib/viewer/loadProject";
 import { buildDeviceReport, buildNetReport, differingRows, netDisplayName, netReportTsv, padNote } from "@/tools/schematics/lib/viewer/netReport";
 import { boardNetItem, schematicNetItem } from "@/tools/schematics/lib/viewer/selection";
-import { loadMini } from "@/tools/schematics/lib/viewer/__tests__/miniProject";
+import { loadMini } from "@/tools/schematics/testing/miniProject";
 
 const footprint = (ref: string, pads: [string, number, string][]) =>
   `(footprint "Lib:X" (layer "F.Cu") (uuid "fp-${ref}") (at 10 10)

@@ -19,7 +19,7 @@ import { saveImportedProject } from "@/tools/schematics/lib/storage/projectFiles
 import type { ProjectReader } from "@/tools/schematics/lib/viewer/loadProject";
 import { Page as HostedPage } from "@/tools/schematics/views/project/Page";
 import { Page as FilePage } from "@/tools/schematics/views/view/Page";
-import { readMini } from "@/tools/schematics/lib/viewer/__tests__/miniProject";
+import { readMini } from "@/tools/schematics/testing/miniProject";
 import { SPLIT_BOARD } from "@/tools/schematics/lib/viewer/__tests__/splitBoard";
 
 jest.setTimeout(30_000);

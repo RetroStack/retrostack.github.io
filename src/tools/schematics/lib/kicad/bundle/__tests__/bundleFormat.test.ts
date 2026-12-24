@@ -1,6 +1,4 @@
 /** @jest-environment node */
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { stableJson } from "@/tools/schematics/lib/stableJson";
 import {
   checkBundleFile,
@@ -22,9 +20,9 @@ import { buildNetlist } from "@/tools/schematics/lib/kicad/connectivity/netlist"
 import { parseSchematic } from "@/tools/schematics/lib/kicad/schematic/parseSchematic";
 import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
 import { buildSheetHierarchy } from "@/tools/schematics/lib/kicad/schematic/sheetHierarchy";
+import { readMini } from "@/tools/schematics/testing/miniProject";
 
-const DIR = path.join(process.cwd(), "test-fixtures/schematics/kicad/mini");
-const files = ["mini.kicad_sch", "sub.kicad_sch"].map((f) => parseSchematic(readFileSync(path.join(DIR, f), "utf8"), f));
+const files = ["mini.kicad_sch", "sub.kicad_sch"].map((f) => parseSchematic(readMini(f)!, f));
 /** Writes a bundle file as text and reads it back, as the viewer does. */
 const throughText = (data: object): unknown => JSON.parse(stableJson(data, SCHEMATIC_PRECISION));
 

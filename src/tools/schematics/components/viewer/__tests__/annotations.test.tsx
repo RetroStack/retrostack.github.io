@@ -9,7 +9,7 @@ import { createAnchorResolver } from "@/tools/schematics/lib/annotations/resolve
 import { buildBundle } from "@/tools/schematics/lib/kicad/bundle/buildBundle";
 import { DEFAULT_DRAWING_SHEET } from "@/tools/schematics/lib/kicad/wks/defaultDrawingSheet";
 import { loadProject } from "@/tools/schematics/lib/viewer/loadProject";
-import { readMini } from "@/tools/schematics/lib/viewer/__tests__/miniProject";
+import { readMini } from "@/tools/schematics/testing/miniProject";
 import { loadMiniProject, renderInView, storeFor } from "@/tools/schematics/components/viewer/__tests__/viewerFixture";
 
 const REV_G_ANNOTATIONS = path.join(process.cwd(), "public/data/schematics/trs80-model-i-g-e1/annotations");

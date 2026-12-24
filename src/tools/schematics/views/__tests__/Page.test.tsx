@@ -10,7 +10,7 @@ import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { buildBundle } from "@/tools/schematics/lib/kicad/bundle/buildBundle";
 import { DEFAULT_DRAWING_SHEET } from "@/tools/schematics/lib/kicad/wks/defaultDrawingSheet";
 import { PROJECTS_FOLDER, saveImportedProject } from "@/tools/schematics/lib/storage/projectFiles";
-import { readMini } from "@/tools/schematics/lib/viewer/__tests__/miniProject";
+import { readMini } from "@/tools/schematics/testing/miniProject";
 import { Page } from "@/tools/schematics/views/Page";
 import { navigation } from "@/core/lib/__tests__/moduleMocks";
 const { push } = navigation;

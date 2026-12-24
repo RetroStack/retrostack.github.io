@@ -65,8 +65,10 @@ module.exports = {
     // enforced, lets a thin module hide behind a well-exercised fixture.
     "!src/**/__tests__/**",
     "!scripts/**/__tests__/**",
-    // The IDE's harnesses and fakes, which its suites share from one folder.
+    // The IDE's harnesses and fakes, which its suites share from one folder,
+    // and the KiCad viewer's fixture project.
     "!src/tools/ide/testing/**",
+    "!src/tools/schematics/testing/**",
   ],
   coverageDirectory: "coverage",
   coverageReporters: ["text", "lcov", "html"],

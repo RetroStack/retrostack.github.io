@@ -1,14 +1,11 @@
 /** @jest-environment node */
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
-import path from "node:path";
 import { checkBundleFile, netlistFromFile, type ProjectIndexEntry } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
 import { buildBundle, upsertProjectIndex, type BundleInput } from "@/tools/schematics/lib/kicad/bundle/buildBundle";
 import { DEFAULT_DRAWING_SHEET } from "@/tools/schematics/lib/kicad/wks/defaultDrawingSheet";
+import { readMini as read, readMiniGolden } from "@/tools/schematics/testing/miniProject";
 
-const DIR = path.join(process.cwd(), "test-fixtures/schematics/kicad/mini");
-const golden: { nets: { name: string }[] } = JSON.parse(readFileSync(path.join(DIR, "mini.golden.json"), "utf8"));
-const read = (file: string) => (existsSync(path.join(DIR, file)) ? readFileSync(path.join(DIR, file), "utf8") : undefined);
+const golden = readMiniGolden();
 const input: BundleInput = {
   id: "mini",
   name: "mini",
