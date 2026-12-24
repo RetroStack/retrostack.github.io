@@ -535,6 +535,42 @@ describe("edit page document load", () => {
  * bytes that did not fit were dropped without a word: a ROM pasted near the end
  * looked pasted, and was short.
  */
+/*
+ * A question that is confirmed says what was done; one that is cancelled says
+ * nothing. Clear All Bookmarks asked and then cleared in silence.
+ */
+describe("Clear All Bookmarks", () => {
+  async function openWithABookmark() {
+    seedPendingFile(ramp(64), "fixture.bin");
+    render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+    fireEvent.click(screen.getByTitle("Add bookmark at cursor"));
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Add Bookmark" })).getByRole("button", { name: "Add" }));
+    await waitFor(() => expect(screen.getByTitle("Clear all bookmarks")).toBeInTheDocument());
+    fireEvent.click(screen.getByTitle("Clear all bookmarks"));
+    return screen.findByRole("alertdialog", { name: "Clear All Bookmarks?" });
+  }
+
+  it("says how many were cleared once it is confirmed", async () => {
+    const question = await openWithABookmark();
+
+    fireEvent.click(within(question).getByRole("button", { name: "Clear All" }));
+
+    await waitFor(() => expect(screen.getByText("No bookmarks")).toBeInTheDocument());
+    expect(mockShowToast).toHaveBeenCalledWith("Cleared 1 bookmark", "success");
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("says nothing, and keeps the bookmark, when it is cancelled", async () => {
+    const question = await openWithABookmark();
+
+    fireEvent.click(within(question).getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.getByTitle("Clear all bookmarks")).toBeInTheDocument();
+    expect(mockShowToast).not.toHaveBeenCalledWith(expect.stringContaining("Cleared"), expect.anything());
+  }, PAGE_RENDER_TIMEOUT_MS);
+});
+
 describe("a paste that runs past the end of the document", () => {
   function clipboardHolds(text: string) {
     Object.defineProperty(navigator, "clipboard", { value: { readText: async () => text, writeText: async () => {} }, configurable: true });

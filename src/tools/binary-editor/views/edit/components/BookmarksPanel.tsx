@@ -12,7 +12,8 @@
  */
 "use client";
 
-import { useState, useCallback, memo } from "react";
+import { useState, useCallback, useId, memo, type ReactNode } from "react";
+import { useFocusTrap } from "@/core/hooks/useFocusTrap";
 import type { Bookmark, DisplaySettings } from "@/tools/binary-editor/lib/types";
 import { formatOffset } from "@/tools/binary-editor/lib/utils/formatting";
 import { BOOKMARK_COLORS, type BookmarkSortBy } from "@/tools/binary-editor/hooks/useBookmarks";
@@ -123,6 +124,46 @@ const BookmarkItem = memo(function BookmarkItem({
 });
 
 /**
+ * An overlay over the panel that is a dialog. The focus goes into it and
+ * stays in it, Escape cancels it, and the focus goes back to the button that
+ * opened it. Escape stops here: it is the hex editor's key too, where it
+ * drops the selection.
+ */
+function PanelDialog({
+  role = "dialog",
+  labelledBy,
+  describedBy,
+  onCancel,
+  children,
+}: {
+  role?: "dialog" | "alertdialog";
+  labelledBy: string;
+  describedBy?: string;
+  onCancel: () => void;
+  children: ReactNode;
+}) {
+  const trapRef = useFocusTrap<HTMLDivElement>({ isActive: true });
+
+  return (
+    <div
+      ref={trapRef}
+      role={role}
+      aria-modal="true"
+      aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
+      className="absolute inset-0 bg-retro-dark/90 z-10 flex items-center justify-center p-2"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape") return;
+        event.stopPropagation();
+        onCancel();
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
  * Edit bookmark dialog
  */
 interface EditBookmarkDialogProps {
@@ -149,6 +190,7 @@ function EditBookmarkDialog({
   );
   const [color, setColor] = useState(bookmark?.color || BOOKMARK_COLORS[0].value);
   const [note, setNote] = useState(bookmark?.note || "");
+  const titleId = useId();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -158,12 +200,14 @@ function EditBookmarkDialog({
   };
 
   return (
-    <div className="absolute inset-0 bg-retro-dark/90 z-10 flex items-center justify-center p-2">
+    <PanelDialog labelledBy={titleId} onCancel={onCancel}>
       <form
         onSubmit={handleSubmit}
         className="bg-retro-navy border border-retro-grid/50 rounded-lg p-4 w-full max-w-xs space-y-4"
       >
-        <h3 className="text-sm font-medium text-white">{mode === "add" ? "Add Bookmark" : "Edit Bookmark"}</h3>
+        <h3 id={titleId} className="text-sm font-medium text-white">
+          {mode === "add" ? "Add Bookmark" : "Edit Bookmark"}
+        </h3>
 
         {/* Name input */}
         <div>
@@ -241,7 +285,7 @@ function EditBookmarkDialog({
           </button>
         </div>
       </form>
-    </div>
+    </PanelDialog>
   );
 }
 
@@ -274,6 +318,8 @@ export function BookmarksPanel({
   const [showDialog, setShowDialog] = useState(false);
   const [editingBookmark, setEditingBookmark] = useState<Bookmark | null>(null);
   const [showConfirmClear, setShowConfirmClear] = useState(false);
+  const clearTitleId = useId();
+  const clearTextId = useId();
 
   // Handle add bookmark
   const handleAdd = useCallback(() => {
@@ -434,10 +480,12 @@ export function BookmarksPanel({
 
       {/* Confirm clear dialog */}
       {showConfirmClear && (
-        <div className="absolute inset-0 bg-retro-dark/90 z-10 flex items-center justify-center p-2">
+        <PanelDialog role="alertdialog" labelledBy={clearTitleId} describedBy={clearTextId} onCancel={() => setShowConfirmClear(false)}>
           <div className="bg-retro-navy border border-retro-grid/50 rounded-lg p-4 w-full max-w-xs space-y-4">
-            <h3 className="text-sm font-medium text-white">Clear All Bookmarks?</h3>
-            <p className="text-xs text-gray-400">
+            <h3 id={clearTitleId} className="text-sm font-medium text-white">
+              Clear All Bookmarks?
+            </h3>
+            <p id={clearTextId} className="text-xs text-gray-400">
               This will remove all {bookmarks.length} bookmarks. This action cannot be undone.
             </p>
             <div className="flex gap-2">
@@ -456,7 +504,7 @@ export function BookmarksPanel({
               </button>
             </div>
           </div>
-        </div>
+        </PanelDialog>
       )}
     </div>
   );

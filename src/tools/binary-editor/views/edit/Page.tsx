@@ -54,6 +54,7 @@ import type { BinaryEditorModal } from "@/tools/binary-editor/lib/modals";
 import { AUTO_SAVE_INTERVAL } from "@/tools/binary-editor/lib/storage/keys";
 import { useEditAgentTools } from "@/tools/binary-editor/views/edit/useEditAgentTools";
 import { SpinnerIcon } from "@/core/components/icons/UIIcons";
+import { formatCount } from "@/core/lib/utils/formatting";
 
 /**
  * Small-screen behaviour.
@@ -827,7 +828,12 @@ export function Page() {
                   onAddBookmark={bookmarks.addBookmark}
                   onUpdateBookmark={bookmarks.updateBookmark}
                   onRemoveBookmark={bookmarks.removeBookmark}
-                  onClearBookmarks={bookmarks.clearBookmarks}
+                  // The panel has asked; a question that is confirmed says what was done.
+                  onClearBookmarks={() => {
+                    const cleared = bookmarks.sortedBookmarks.length;
+                    bookmarks.clearBookmarks();
+                    showToast(`Cleared ${formatCount(cleared, "bookmark")}`, "success");
+                  }}
                   onNavigate={editor.setCursorOffset}
                   isMaxReached={bookmarks.isMaxReached}
                 />

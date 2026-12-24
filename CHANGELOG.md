@@ -2699,3 +2699,8 @@ Landed early, as the part needed before Phase 2:
   shared focus trap then took the field for the element to go back
   to, so Rename, Save As, Go To and a dozen more left the focus
   nowhere when they closed.
+- Binary editor: the bookmark panel's Add, Edit and Clear All are
+  dialogs. The focus goes into them and stays, Escape cancels
+  without reaching the editor behind, and the focus goes back to
+  the button that opened them. Clearing all bookmarks now says how
+  many were cleared.
