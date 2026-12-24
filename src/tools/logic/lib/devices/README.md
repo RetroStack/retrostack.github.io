@@ -684,7 +684,7 @@ Use the specialized PinLine components for rendering pin connections. These comp
 For input pins. Supports optional inversion bubble and termination marker.
 
 ```typescript
-import { InputPinLine } from "@/tools/logic/components/InputPinLine";
+import { InputPinLine } from "@/tools/logic/lib/devices/shared/InputPinLine";
 
 const inputOpts = context.pinConfig.get("IN") ?? {};
 
@@ -705,7 +705,7 @@ const inputOpts = context.pinConfig.get("IN") ?? {};
 For output pins. Supports optional inversion bubble, open-collector diamond, and termination marker.
 
 ```typescript
-import { OutputPinLine } from "@/tools/logic/components/OutputPinLine";
+import { OutputPinLine } from "@/tools/logic/lib/devices/shared/OutputPinLine";
 
 const outputOpts = context.pinConfig.get("OUT") ?? {};
 
@@ -727,7 +727,7 @@ const outputOpts = context.pinConfig.get("OUT") ?? {};
 For bidirectional pins (switches, transmission gates). Supports all pin options.
 
 ```typescript
-import { BidirectionalPinLine } from "@/tools/logic/components/BidirectionalPinLine";
+import { BidirectionalPinLine } from "@/tools/logic/lib/devices/shared/BidirectionalPinLine";
 
 const pinOpts = context.pinConfig.get("P") ?? {};
 

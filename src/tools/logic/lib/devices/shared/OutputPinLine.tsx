@@ -9,7 +9,7 @@
 import type { SignalValue, ComponentMode, PinOrientation } from "@/tools/logic/lib/types";
 import { OPEN_COLLECTOR_RADIUS, INPUT_BUBBLE_RADIUS } from "@/tools/logic/lib/constants";
 import { getDisplayValueColor } from "@/tools/logic/lib/utils";
-import { TerminatedPinMarker } from "@/tools/logic/components/TerminatedPinMarker";
+import { TerminatedPinMarker } from "@/tools/logic/lib/devices/shared/TerminatedPinMarker";
 
 export interface OutputPinLineProps {
   /** X coordinate of the body edge (where the line starts) */

@@ -18,8 +18,8 @@ import type {
   ConfigMetadata,
 } from "@/tools/logic/lib/devices/index";
 import { getRawInput } from "@/tools/logic/lib/utils";
-import { InputPinLine } from "@/tools/logic/components/InputPinLine";
-import { OutputPinLine } from "@/tools/logic/components/OutputPinLine";
+import { InputPinLine } from "@/tools/logic/lib/devices/shared/InputPinLine";
+import { OutputPinLine } from "@/tools/logic/lib/devices/shared/OutputPinLine";
 import { isBusValue } from "@/tools/logic/lib/types";
 import { widenedSignalNames } from "@/tools/logic/lib/config-values";
 

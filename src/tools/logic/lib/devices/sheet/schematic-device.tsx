@@ -24,8 +24,8 @@ import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { NOT_A_SCHEMATIC_MESSAGE, unwrapRuntime } from "@/tools/logic/lib/saved-schematic";
 import { getDeviceDefinition, oversizedConfig } from "@/tools/logic/lib/devices";
 import { getDisplayValueColor } from "@/tools/logic/lib/utils";
-import { InputPinLine } from "@/tools/logic/components/InputPinLine";
-import { OutputPinLine } from "@/tools/logic/components/OutputPinLine";
+import { InputPinLine } from "@/tools/logic/lib/devices/shared/InputPinLine";
+import { OutputPinLine } from "@/tools/logic/lib/devices/shared/OutputPinLine";
 import { errorMessage } from "@/core/lib/errors";
 
 const MIN_WIDTH = 60;

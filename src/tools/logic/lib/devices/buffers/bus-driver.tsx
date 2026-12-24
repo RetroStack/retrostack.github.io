@@ -13,9 +13,9 @@ import type {
   PinConfiguration,
 } from "@/tools/logic/lib/types";
 import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { InputPinLine } from "@/tools/logic/components/InputPinLine";
-import { OutputPinLine } from "@/tools/logic/components/OutputPinLine";
-import { BidirectionalPinLine } from "@/tools/logic/components/BidirectionalPinLine";
+import { InputPinLine } from "@/tools/logic/lib/devices/shared/InputPinLine";
+import { OutputPinLine } from "@/tools/logic/lib/devices/shared/OutputPinLine";
+import { BidirectionalPinLine } from "@/tools/logic/lib/devices/shared/BidirectionalPinLine";
 import { getRawInput } from "@/tools/logic/lib/utils";
 
 const PIN_SPACING = 16;

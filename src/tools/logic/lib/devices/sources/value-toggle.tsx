@@ -7,7 +7,7 @@
 
 import type { DeviceContext, PinConfiguration, ParsedJSONDevice, ComputeResults, LogicValue } from "@/tools/logic/lib/types";
 import type { DeviceDefinition, DeviceComponentProps, ConfigMetadata } from "@/tools/logic/lib/devices/index";
-import { OutputPinLine } from "@/tools/logic/components/OutputPinLine";
+import { OutputPinLine } from "@/tools/logic/lib/devices/shared/OutputPinLine";
 import { getDisplayValueColor } from "@/tools/logic/lib/utils";
 
 const WIDTH = 40;

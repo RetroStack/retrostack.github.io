@@ -12,8 +12,8 @@ import type {
   ComputeResults,
 } from "@/tools/logic/lib/types";
 import type { DeviceDefinition, DeviceComponentProps, DeviceLayout } from "@/tools/logic/lib/devices/index";
-import { InputPinLine } from "@/tools/logic/components/InputPinLine";
-import { OutputPinLine } from "@/tools/logic/components/OutputPinLine";
+import { InputPinLine } from "@/tools/logic/lib/devices/shared/InputPinLine";
+import { OutputPinLine } from "@/tools/logic/lib/devices/shared/OutputPinLine";
 import { getRawInput } from "@/tools/logic/lib/utils";
 
 const PIN_SPACING = 16;

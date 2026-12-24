@@ -13,7 +13,7 @@ import type {
   TruthTableInputLabel,
 } from "@/tools/logic/lib/types";
 import type { DeviceDefinition, DeviceComponentProps, ConfigMetadata } from "@/tools/logic/lib/devices/index";
-import { OutputPinLine } from "@/tools/logic/components/OutputPinLine";
+import { OutputPinLine } from "@/tools/logic/lib/devices/shared/OutputPinLine";
 
 const WIDTH = 40;
 const HEIGHT = 40;

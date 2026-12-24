@@ -7,8 +7,8 @@
 
 import type { ReactNode } from "react";
 import type { ComponentMode, DeviceContext } from "@/tools/logic/lib/types";
-import { InputPinLine } from "@/tools/logic/components/InputPinLine";
-import { OutputPinLine } from "@/tools/logic/components/OutputPinLine";
+import { InputPinLine } from "@/tools/logic/lib/devices/shared/InputPinLine";
+import { OutputPinLine } from "@/tools/logic/lib/devices/shared/OutputPinLine";
 import { getRawInput } from "@/tools/logic/lib/utils";
 import {
   VARIABLE_GATE_PIN_SPACING,

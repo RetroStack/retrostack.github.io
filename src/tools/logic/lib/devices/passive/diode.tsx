@@ -7,7 +7,7 @@
 
 import type { DeviceContext, PinConfiguration, ComputeResults } from "@/tools/logic/lib/types";
 import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { BidirectionalPinLine } from "@/tools/logic/components/BidirectionalPinLine";
+import { BidirectionalPinLine } from "@/tools/logic/lib/devices/shared/BidirectionalPinLine";
 import { getDisplayValueColor } from "@/tools/logic/lib/utils";
 
 const WIDTH = 50;

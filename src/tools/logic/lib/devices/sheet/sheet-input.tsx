@@ -18,7 +18,7 @@ import type {
   ConfigMetadata,
 } from "@/tools/logic/lib/devices/index";
 import { getDisplayValueColor } from "@/tools/logic/lib/utils";
-import { OutputPinLine } from "@/tools/logic/components/OutputPinLine";
+import { OutputPinLine } from "@/tools/logic/lib/devices/shared/OutputPinLine";
 
 const WIDTH = 60;
 const HEIGHT = 30;

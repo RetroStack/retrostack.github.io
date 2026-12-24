@@ -7,7 +7,7 @@
 
 import type { DeviceContext, PinConfiguration, ComputeResults } from "@/tools/logic/lib/types";
 import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
-import { InputPinLine } from "@/tools/logic/components/InputPinLine";
+import { InputPinLine } from "@/tools/logic/lib/devices/shared/InputPinLine";
 
 const WIDTH = 20;
 const HEIGHT = 30;

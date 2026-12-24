@@ -27,7 +27,7 @@ import type {
 import { isBusValue } from "@/tools/logic/lib/types";
 import { widenedSignalNames } from "@/tools/logic/lib/config-values";
 import { getDisplayValueColor } from "@/tools/logic/lib/utils";
-import { BidirectionalPinLine } from "@/tools/logic/components/BidirectionalPinLine";
+import { BidirectionalPinLine } from "@/tools/logic/lib/devices/shared/BidirectionalPinLine";
 
 const WIDTH = 60;
 const HEIGHT = 24;

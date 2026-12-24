@@ -10,8 +10,8 @@ import type { DeviceContext, PinConfiguration, ParsedJSONDevice, ComputeResults 
 import type { DeviceDefinition, DeviceComponentProps, ConfigMetadata } from "@/tools/logic/lib/devices/index";
 import { getRawInput } from "@/tools/logic/lib/utils";
 import { clockTicks } from "@/tools/logic/lib/devices/shared/clock-ticks";
-import { InputPinLine } from "@/tools/logic/components/InputPinLine";
-import { OutputPinLine } from "@/tools/logic/components/OutputPinLine";
+import { InputPinLine } from "@/tools/logic/lib/devices/shared/InputPinLine";
+import { OutputPinLine } from "@/tools/logic/lib/devices/shared/OutputPinLine";
 
 const WIDTH = 50;
 const HEIGHT = 50;

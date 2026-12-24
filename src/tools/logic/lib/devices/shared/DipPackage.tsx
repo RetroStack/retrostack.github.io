@@ -14,9 +14,9 @@ import type {
   PinOrientation,
   SignalValue,
 } from "@/tools/logic/lib/types";
-import { InputPinLine } from "@/tools/logic/components/InputPinLine";
-import { OutputPinLine } from "@/tools/logic/components/OutputPinLine";
-import { BidirectionalPinLine } from "@/tools/logic/components/BidirectionalPinLine";
+import { InputPinLine } from "@/tools/logic/lib/devices/shared/InputPinLine";
+import { OutputPinLine } from "@/tools/logic/lib/devices/shared/OutputPinLine";
+import { BidirectionalPinLine } from "@/tools/logic/lib/devices/shared/BidirectionalPinLine";
 import { getRawInput } from "@/tools/logic/lib/utils";
 import {
   DIP_PIN_LENGTH,

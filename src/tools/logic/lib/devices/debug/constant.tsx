@@ -13,7 +13,7 @@ import type {
   ComputeResults,
 } from "@/tools/logic/lib/types";
 import type { DeviceDefinition, DeviceComponentProps, ConfigMetadata } from "@/tools/logic/lib/devices/index";
-import { OutputPinLine } from "@/tools/logic/components/OutputPinLine";
+import { OutputPinLine } from "@/tools/logic/lib/devices/shared/OutputPinLine";
 
 const PIN_LENGTH = 20;
 const PIN_SPACING = 16;
