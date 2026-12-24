@@ -2690,3 +2690,7 @@ Landed early, as the part needed before Phase 2:
   pasted copies. The pages render the same markup as before, except
   that on the BDF and PSF pages the line under the title and what
   follows sit 4px lower. `CLAUDE.md` lists the layout.
+- The onboarding tour is a dialog: the focus goes into it when it
+  opens, on Next, stays in it, and goes back to what opened it when
+  it ends. Its keys did nothing until it was clicked, and Tab and
+  the page's shortcuts went on working behind it.

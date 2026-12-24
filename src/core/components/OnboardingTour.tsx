@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useId, useRef } from "react";
 import { Button } from "@/core/components/Button";
+import { useFocusTrap } from "@/core/hooks/useFocusTrap";
 import { OnboardingStep } from "@/core/hooks/useOnboarding";
 import {
   MonitorIcon,
@@ -71,10 +72,29 @@ export function OnboardingTour({
     [onNext, onPrev, onSkip],
   );
 
+  /*
+   * The tour is a dialog over the page. The focus goes into it when it opens,
+   * stays in it, and goes back to what opened it when it ends: without that
+   * its keys did nothing until it was clicked, and Tab and the page's
+   * shortcuts went on working behind it. The focus starts on Next and not on
+   * Skip tour, which comes first: Enter straight away would end the tour.
+   */
+  const titleId = useId();
+  const nextRef = useRef<HTMLButtonElement>(null);
+  const tourRef = useFocusTrap<HTMLDivElement>({ isActive: isActive && currentStep !== null, initialFocusRef: nextRef });
+
   if (!isActive || !currentStep) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" onKeyDown={handleKeyDown} tabIndex={0}>
+    <div
+      ref={tourRef}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+      onKeyDown={handleKeyDown}
+      tabIndex={0}
+    >
       {/* Backdrop */}
       <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={onSkip} />
 
@@ -105,7 +125,9 @@ export function OnboardingTour({
           </div>
 
           {/* Title */}
-          <h2 className="text-xl font-medium text-white mb-3">{currentStep.title}</h2>
+          <h2 id={titleId} className="text-xl font-medium text-white mb-3">
+            {currentStep.title}
+          </h2>
 
           {/* Description */}
           <p className="text-gray-300 leading-relaxed">{currentStep.description}</p>
@@ -198,7 +220,7 @@ export function OnboardingTour({
           <Button onClick={onPrev} disabled={isFirstStep} variant="ghost" size="sm">
             Previous
           </Button>
-          <Button onClick={onNext} variant="cyan" size="sm">
+          <Button ref={nextRef} onClick={onNext} variant="cyan" size="sm">
             {isLastStep ? "Get Started" : "Next"}
           </Button>
         </div>
