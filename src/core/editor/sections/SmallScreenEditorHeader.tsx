@@ -24,6 +24,7 @@ import { DirtyIndicator } from "@/core/editor/components/DirtyIndicator";
 import { ReadOnlyBadge } from "@/core/editor/components/ReadOnlyBadge";
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
 import { useUnsavedBackGuard } from "@/core/editor/hooks/useUnsavedBackGuard";
+import { ChevronLeftIcon } from "@/core/components/icons/NavigationIcons";
 
 export interface SmallScreenEditorHeaderProps {
   /** Document name (truncated on small screens) */
@@ -130,19 +131,7 @@ export function SmallScreenEditorHeader({
         "
         aria-label="Go back"
       >
-        <svg
-          className="w-5 h-5"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M15 19l-7-7 7-7"
-          />
-        </svg>
+        <ChevronLeftIcon className="w-5 h-5" />
       </button>
 
       {/* Document name and status */}

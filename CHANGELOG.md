@@ -2903,3 +2903,8 @@ Landed early, as the part needed before Phase 2:
   onboarding module's five copies are gone, and the lightbulb, the
   metadata icon and the tray take a `strokeWidth` where a tour draws
   them finer than a toolbar. Every place that used one draws the same.
+- Icons: pages and components drew core icons over again as inline
+  SVG, path for path. In the shared code (core components, the
+  layout, the hub pages and the home page) 34 of them use the icon,
+  with the class they had; seven more icons take a `strokeWidth` for
+  the places that drew them at another weight.

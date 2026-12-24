@@ -17,6 +17,7 @@
 
 import { forwardRef, useState, useCallback, KeyboardEvent, InputHTMLAttributes } from "react";
 import { isImeComposing } from "@/core/lib/utils/composition";
+import { CloseIcon } from "@/core/components/icons/ActionIcons";
 
 export interface TagInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange"> {
   /** Current tags array */
@@ -110,20 +111,7 @@ export const TagInput = forwardRef<HTMLInputElement, TagInputProps>(
             className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs cursor-pointer transition-colors bg-retro-amber/20 text-retro-amber-text border border-retro-amber/30 hover:bg-status-error/15 hover:border-status-error/50 hover:text-status-error"
           >
             {tag}
-            <svg
-              className="w-3 h-3"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
+            <CloseIcon className="w-3 h-3" aria-hidden="true" />
           </span>
         ))}
 

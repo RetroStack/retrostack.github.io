@@ -21,6 +21,7 @@ import { Header } from "./views/Header";
 import { Footer } from "./views/Footer";
 import { Container } from "@/core/components/Container";
 import { NeonText } from "@/core/components/NeonText";
+import { ChevronLeftIcon } from "@/core/components/icons/NavigationIcons";
 
 interface PageLayoutProps {
   /** Page title */
@@ -87,9 +88,7 @@ export function PageLayout({
                 href={backUrl}
                 className="text-xs text-gray-400 hover:text-retro-cyan transition-colors mb-2 inline-flex items-center gap-1"
               >
-                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                </svg>
+                <ChevronLeftIcon className="w-3 h-3" />
                 {backText}
               </Link>
               <h1 className="text-2xl sm:text-3xl font-display">

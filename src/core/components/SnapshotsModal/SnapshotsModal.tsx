@@ -15,31 +15,10 @@ import type { SnapshotBase } from "@/core/lib/storage/snapshotInterfaces";
 import type { SnapshotsModalBaseProps } from "./types";
 import { NewSnapshotForm } from "./NewSnapshotForm";
 import { SnapshotListItem } from "./SnapshotListItem";
+import { ArchiveIcon, ErrorIcon } from "@/core/components/icons/StatusIcons";
 import { defaultSnapshotName } from "@/core/lib/storage/snapshotUtils";
 
 // Inline icons
-const ArchiveIcon = () => (
-  <svg className="w-12 h-12 mx-auto mb-2 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={1.5}
-      d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"
-    />
-  </svg>
-);
-
-const ErrorIcon = () => (
-  <svg className="w-8 h-8 mx-auto mb-2 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={1.5}
-      d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-    />
-  </svg>
-);
-
 const SpinnerIcon = () => (
   <div className="w-6 h-6 border-2 border-retro-cyan border-t-transparent rounded-full animate-spin" />
 );
@@ -177,7 +156,7 @@ export function SnapshotsModal<T extends SnapshotBase>({
               {/* Error state */}
               {error ? (
                 <div className="p-4 bg-red-500/10 border border-red-500/30 rounded text-center">
-                  <ErrorIcon />
+                  <ErrorIcon className="w-8 h-8 mx-auto mb-2 text-red-400" />
                   <p className="text-sm text-red-400 mb-1">Failed to load snapshots</p>
                   <p className="text-xs text-gray-400">{error}</p>
                 </div>
@@ -187,7 +166,7 @@ export function SnapshotsModal<T extends SnapshotBase>({
                 </div>
               ) : snapshots.length === 0 ? (
                 <div className="text-center py-8 text-gray-400">
-                  <ArchiveIcon />
+                  <ArchiveIcon className="w-12 h-12 mx-auto mb-2 opacity-50" />
                   <p className="text-sm">No snapshots yet</p>
                   <p className="text-xs mt-1">Create one to save your progress</p>
                 </div>

@@ -88,7 +88,7 @@ export function TrayDownloadIcon({ className, size, strokeWidth = 1.5, ...props 
 /**
  * Basic file/document icon
  */
-export function FileIcon({ className, size, ...props }: IconProps) {
+export function FileIcon({ className, size, strokeWidth = 1.5, ...props }: IconProps) {
   return (
     <svg
       className={getIconClass(size, className)}
@@ -100,7 +100,7 @@ export function FileIcon({ className, size, ...props }: IconProps) {
       <path
         strokeLinecap="round"
         strokeLinejoin="round"
-        strokeWidth={1.5}
+        strokeWidth={strokeWidth}
         d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"
       />
     </svg>
@@ -110,7 +110,7 @@ export function FileIcon({ className, size, ...props }: IconProps) {
 /**
  * File with lines (for upload states)
  */
-export function FileWithLinesIcon({ className, size, ...props }: IconProps) {
+export function FileWithLinesIcon({ className, size, strokeWidth = 1.5, ...props }: IconProps) {
   return (
     <svg
       className={getIconClass(size, className)}
@@ -122,7 +122,7 @@ export function FileWithLinesIcon({ className, size, ...props }: IconProps) {
       <path
         strokeLinecap="round"
         strokeLinejoin="round"
-        strokeWidth={1.5}
+        strokeWidth={strokeWidth}
         d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
       />
     </svg>
@@ -132,7 +132,7 @@ export function FileWithLinesIcon({ className, size, ...props }: IconProps) {
 /**
  * Export icon (document with outward arrow)
  */
-export function ExportIcon({ className, size, ...props }: IconProps) {
+export function ExportIcon({ className, size, strokeWidth = 1.5, ...props }: IconProps) {
   return (
     <svg
       className={getIconClass(size, className)}
@@ -144,7 +144,7 @@ export function ExportIcon({ className, size, ...props }: IconProps) {
       <path
         strokeLinecap="round"
         strokeLinejoin="round"
-        strokeWidth={1.5}
+        strokeWidth={strokeWidth}
         d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
       />
     </svg>

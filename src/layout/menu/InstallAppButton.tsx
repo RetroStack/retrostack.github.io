@@ -14,6 +14,7 @@ import { useState } from "react";
 import { useInstallPrompt } from "@/layout/menu/hooks/useInstallPrompt";
 import { Tooltip } from "@/core/components/Tooltip";
 import { IOSInstallModal } from "@/layout/menu/IOSInstallModal";
+import { DownloadIcon } from "@/core/components/icons/ActionIcons";
 
 export interface InstallAppButtonProps {
   /** Additional CSS classes */
@@ -53,19 +54,7 @@ export function InstallAppButton({ className = "" }: InstallAppButtonProps) {
           className={`p-2 rounded-lg transition-colors hover:bg-retro-grid/20 ${className}`}
           aria-label="Install RetroStack app"
         >
-          <svg
-            className="w-5 h-5 text-text-secondary hover:text-retro-cyan transition-colors"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-            />
-          </svg>
+          <DownloadIcon className="w-5 h-5 text-text-secondary hover:text-retro-cyan transition-colors" />
         </button>
       </Tooltip>
 

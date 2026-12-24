@@ -57,7 +57,7 @@ export function CheckmarkFilledIcon({ className, size, ...props }: IconProps) {
 /**
  * Checkmark stroke icon (outlined style)
  */
-export function CheckmarkStrokeIcon({ className, size, ...props }: IconProps) {
+export function CheckmarkStrokeIcon({ className, size, strokeWidth = 1.5, ...props }: IconProps) {
   return (
     <svg
       className={getIconClass(size, className)}
@@ -66,7 +66,7 @@ export function CheckmarkStrokeIcon({ className, size, ...props }: IconProps) {
       viewBox="0 0 24 24"
       {...props}
     >
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M5 13l4 4L19 7" />
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} d="M5 13l4 4L19 7" />
     </svg>
   );
 }
@@ -74,7 +74,7 @@ export function CheckmarkStrokeIcon({ className, size, ...props }: IconProps) {
 /**
  * Error/warning triangle icon
  */
-export function ErrorIcon({ className, size, ...props }: IconProps) {
+export function ErrorIcon({ className, size, strokeWidth = 1.5, ...props }: IconProps) {
   return (
     <svg
       className={getIconClass(size, className)}
@@ -86,7 +86,7 @@ export function ErrorIcon({ className, size, ...props }: IconProps) {
       <path
         strokeLinecap="round"
         strokeLinejoin="round"
-        strokeWidth={1.5}
+        strokeWidth={strokeWidth}
         d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
       />
     </svg>

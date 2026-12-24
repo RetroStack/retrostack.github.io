@@ -16,6 +16,7 @@
 import { useRef, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useFocusTrap } from "@/core/hooks/useFocusTrap";
+import { CloseIcon } from "@/core/components/icons/ActionIcons";
 
 // Subscribe function for useSyncExternalStore (no-op as we only care about initial render)
 const subscribe = () => () => {};
@@ -308,9 +309,7 @@ export function BottomSheet({
               aria-label={title ? `Close ${title}` : "Close"}
               className="rounded p-1.5 text-gray-400 transition-colors hover:bg-retro-grid/30 hover:text-white"
             >
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <CloseIcon className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </div>

@@ -14,6 +14,7 @@
 
 import { useTheme } from "@/core/hooks/useTheme";
 import { Tooltip } from "@/core/components/Tooltip";
+import { InvertIcon } from "@/core/components/icons/ActionIcons";
 
 export interface ThemeButtonProps {
   className?: string;
@@ -55,14 +56,7 @@ export function ThemeButton({ className = "" }: ThemeButtonProps) {
           </svg>
         ) : (
           // Moon icon for light mode (shows moon to indicate clicking will switch to dark)
-          <svg className="w-5 h-5 text-retro-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
-            />
-          </svg>
+          <InvertIcon className="w-5 h-5 text-retro-cyan" />
         )}
       </button>
     </Tooltip>

@@ -18,6 +18,7 @@
 import { useCallback, type ReactNode, type KeyboardEvent, type RefObject } from "react";
 import { useFocusTrap } from "@/core/hooks/useFocusTrap";
 import { isImeComposing } from "@/core/lib/utils/composition";
+import { CloseIcon } from "@/core/components/icons/ActionIcons";
 
 // ============================================================================
 // Types
@@ -300,9 +301,7 @@ export function ModalHeader({ children, onClose, showCloseButton = false, classN
           className="p-1 text-gray-400 hover:text-white transition-colors flex-shrink-0 ml-2"
           aria-label="Close"
         >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-          </svg>
+          <CloseIcon className="w-5 h-5" />
         </button>
       )}
     </div>

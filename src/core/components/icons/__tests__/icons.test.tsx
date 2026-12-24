@@ -163,10 +163,20 @@ describe("the icons drawn at two weights", () => {
     ["LightbulbIcon", ActionIcons.LightbulbIcon, "2"],
     ["MetadataIcon", EditorIcons.MetadataIcon, "2"],
     ["TrayDownloadIcon", FileIcons.TrayDownloadIcon, "1.5"],
+    // Pages drew these by hand at another weight than the icon's; they use the icon now.
+    ["GearIcon", EditorIcons.GearIcon, "2"],
+    ["CompareIcon", ViewIcons.CompareIcon, "2"],
+    ["CheckmarkStrokeIcon", StatusIcons.CheckmarkStrokeIcon, "1.5"],
+    ["ErrorIcon", StatusIcons.ErrorIcon, "1.5"],
+    ["FileIcon", FileIcons.FileIcon, "1.5"],
+    ["FileWithLinesIcon", FileIcons.FileWithLinesIcon, "1.5"],
+    ["ExportIcon", FileIcons.ExportIcon, "1.5"],
   ] as const)("%s keeps its own weight when it is given none, and takes the one it is given", (_name, Icon, own) => {
-    expect(weights(<Icon />)).toEqual([own]);
-    expect(weights(<Icon strokeWidth={1.5} />)).toEqual(["1.5"]);
-    expect(weights(<Icon strokeWidth={2} />)).toEqual(["2"]);
+    const lines = weights(<Icon />).length;
+    expect(lines).toBeGreaterThan(0);
+    expect(weights(<Icon />)).toEqual(Array(lines).fill(own));
+    expect(weights(<Icon strokeWidth={1.5} />)).toEqual(Array(lines).fill("1.5"));
+    expect(weights(<Icon strokeWidth={3} />)).toEqual(Array(lines).fill("3"));
   });
 
   it("puts the weight on the line it draws, not on the svg around it", () => {

@@ -18,6 +18,9 @@
 import { useCallback, useState } from "react";
 import { useDropdown } from "@/core/hooks/useDropdown";
 import { useDropdownFiltering } from "@/core/hooks/useDropdownFiltering";
+import { CloseIcon } from "@/core/components/icons/ActionIcons";
+import { ChevronDownIcon } from "@/core/components/icons/NavigationIcons";
+import { CheckmarkIcon, CheckmarkStrokeIcon } from "@/core/components/icons/StatusIcons";
 
 export interface MultiSelectDropdownProps<T extends string | number> {
   /** Label for the dropdown */
@@ -120,14 +123,7 @@ export function MultiSelectDropdown<T extends string | number>({
         aria-haspopup="listbox"
       >
         <span className="truncate">{hasSelection ? `${label} (${selected.length})` : placeholder}</span>
-        <svg
-          className={`w-4 h-4 flex-shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`}
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-        </svg>
+        <ChevronDownIcon className={`w-4 h-4 flex-shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`} />
       </button>
 
       {/* Selected chips */}
@@ -145,9 +141,7 @@ export function MultiSelectDropdown<T extends string | number>({
                 className="hover:text-white transition-colors"
                 aria-label={`Remove ${getLabel(value)}`}
               >
-                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
+                <CloseIcon className="w-3 h-3" />
               </button>
             </span>
           ))}
@@ -184,9 +178,7 @@ export function MultiSelectDropdown<T extends string | number>({
                 >
                   <span className="w-4 h-4 flex items-center justify-center">
                     {!hasSelection && (
-                      <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
-                      </svg>
+                      <CheckmarkIcon className="w-4 h-4" />
                     )}
                   </span>
                   {allOptionLabel}
@@ -219,9 +211,7 @@ export function MultiSelectDropdown<T extends string | number>({
                     `}
                   >
                     {isSelected && (
-                      <svg className="w-3 h-3 text-retro-dark" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                      </svg>
+                      <CheckmarkStrokeIcon strokeWidth={3} className="w-3 h-3 text-retro-dark" />
                     )}
                   </span>
                   {option.label}

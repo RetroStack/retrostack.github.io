@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback, useRef, useId, type ReactNode } from "react";
+import { ChevronUpIcon } from "@/core/components/icons/NavigationIcons";
 
 export interface PullUpDrawerProps {
   /** Content to show in the drawer */
@@ -108,14 +109,7 @@ export function PullUpDrawer({
         <div className="w-10 h-1 bg-gray-600 rounded-full mb-2" />
         <div className={`flex items-center gap-2 text-xs font-medium ${LABEL_COLOR_CLASSES[labelColor]}`}>
           <span>{label}</span>
-          <svg
-            className={`w-3 h-3 transition-transform ${isExpanded ? "rotate-180" : ""}`}
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
-          </svg>
+          <ChevronUpIcon className={`w-3 h-3 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
         </div>
       </button>
 

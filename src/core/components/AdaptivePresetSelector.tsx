@@ -18,6 +18,7 @@
 
 import { useRef, useState, useEffect, useCallback, type ReactNode } from "react";
 import { useDropdown } from "@/core/hooks/useDropdown";
+import { ChevronDownIcon } from "@/core/components/icons/NavigationIcons";
 // Re-exported at the bottom of this file for backward compatibility
 
 const BUTTON_WIDTH = 48; // Approximate width of a preset button
@@ -165,14 +166,7 @@ export function AdaptivePresetSelector<T extends BasePreset>({
             className="px-3 py-1 text-xs rounded text-retro-cyan bg-gradient-to-b from-gray-600/50 to-gray-700/50 border border-retro-cyan/50 border-t-retro-cyan/70 hover:from-gray-500/50 hover:to-gray-600/50 hover:border-retro-cyan active:from-gray-700/50 active:to-gray-800/50 shadow-md shadow-black/30 active:shadow-sm flex items-center gap-1 transition-all disabled:opacity-50"
           >
             More
-            <svg
-              className={`w-3 h-3 transition-transform ${isOpen ? "rotate-180" : ""}`}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-            </svg>
+            <ChevronDownIcon className={`w-3 h-3 transition-transform ${isOpen ? "rotate-180" : ""}`} />
           </button>
 
           {/* Dropdown panel */}

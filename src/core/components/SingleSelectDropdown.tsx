@@ -17,6 +17,8 @@
 import { useCallback, useState } from "react";
 import { useDropdown } from "@/core/hooks/useDropdown";
 import { useDropdownFiltering, type DropdownOption } from "@/core/hooks/useDropdownFiltering";
+import { ChevronDownIcon } from "@/core/components/icons/NavigationIcons";
+import { CheckmarkIcon } from "@/core/components/icons/StatusIcons";
 
 export interface SingleSelectDropdownProps<T extends string | number> {
   /** Available options. An option may set `disabled` to be shown but not chosen. */
@@ -114,14 +116,7 @@ export function SingleSelectDropdown<T extends string | number>({
         aria-label={ariaLabel}
       >
         <span className="truncate">{displayText}</span>
-        <svg
-          className={`w-4 h-4 flex-shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`}
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-        </svg>
+        <ChevronDownIcon className={`w-4 h-4 flex-shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`} />
       </button>
 
       {/* Dropdown */}
@@ -170,9 +165,7 @@ export function SingleSelectDropdown<T extends string | number>({
                   {/* Checkmark for selected item */}
                   <span className="w-4 h-4 flex items-center justify-center">
                     {isSelected && (
-                      <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" />
-                      </svg>
+                      <CheckmarkIcon className="w-4 h-4" />
                     )}
                   </span>
                   {option.label}

@@ -153,7 +153,7 @@ export function ZoomToFitIcon({ className, size, ...props }: IconProps) {
 /**
  * Compare icon (side-by-side columns)
  */
-export function CompareIcon({ className, size, ...props }: IconProps) {
+export function CompareIcon({ className, size, strokeWidth = 2, ...props }: IconProps) {
   return (
     <svg
       className={getIconClass(size, className)}
@@ -165,7 +165,7 @@ export function CompareIcon({ className, size, ...props }: IconProps) {
       <path
         strokeLinecap="round"
         strokeLinejoin="round"
-        strokeWidth={2}
+        strokeWidth={strokeWidth}
         d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"
       />
     </svg>
