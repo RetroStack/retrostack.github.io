@@ -436,6 +436,26 @@ const layering = [
     rules: { "retrostack/no-parent-imports": "error" },
   },
   {
+    // The scripts and the Playwright specs import src through `@/` as src
+    // does: tsx, Jest and Playwright all resolve it. A parent-relative path
+    // into src breaks when either end moves. Paths inside scripts/ and e2e/
+    // have no alias to use, so those stay relative.
+    files: ["scripts/**/*.ts", "e2e/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^(\\.\\./)+src/",
+              message: "Import src through the @/ alias - parent-relative paths break when folders move.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // `./name` is allowed within one directory; `./folder/name` reaches below
     // it and is the same habit `../` is, in the other direction. The imported
     // IDE keeps its own structure and is left out, as are co-located tests.

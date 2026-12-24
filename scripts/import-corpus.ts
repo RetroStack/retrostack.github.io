@@ -27,9 +27,9 @@ import {
 } from "./corpus/emit";
 import { corpusHits, indexByPartNumber } from "./corpus/match";
 import { readAllEntries } from "./catalog-emit";
-import { spellingKey } from "../src/resources/catalog/lib/partKey";
-import { pinoutsAgree } from "../src/resources/catalog/lib/signalNames";
-import type { ComponentEntry } from "../src/resources/catalog/lib/types";
+import { spellingKey } from "@/resources/catalog/lib/partKey";
+import { pinoutsAgree } from "@/resources/catalog/lib/signalNames";
+import type { ComponentEntry } from "@/resources/catalog/lib/types";
 import { byCodeUnit, type Overlay, type PartFacts } from "./corpus/types";
 
 export interface MatchReport {

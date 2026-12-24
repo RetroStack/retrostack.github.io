@@ -22,7 +22,7 @@ import { cpus } from "node:os";
 import { extname, isAbsolute, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { chromium, type Page } from "@playwright/test";
-import { ASSISTANT_MODELS } from "../../src/core/agent/assistant/lib/models";
+import { ASSISTANT_MODELS } from "@/core/agent/assistant/lib/models";
 import { formatReport, summarise, type EvalMeta, type TaskResult } from "./evalReport";
 import { EVAL_TASKS, type AgentCallResult, type EvalContext, type EvalTask } from "./evalTasks";
 

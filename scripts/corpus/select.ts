@@ -8,9 +8,9 @@
  * @module scripts/corpus/select
  */
 import type { DatabaseSync } from "node:sqlite";
-import { partKey } from "../../src/resources/catalog/lib/partKey";
-import { pinoutsAgree, type SignalContext } from "../../src/resources/catalog/lib/signalNames";
-import type { ConsensusTier } from "../../src/resources/datasheets/lib/load";
+import { partKey } from "@/resources/catalog/lib/partKey";
+import { pinoutsAgree, type SignalContext } from "@/resources/catalog/lib/signalNames";
+import type { ConsensusTier } from "@/resources/datasheets/lib/load";
 
 import {
   byCodeUnit,

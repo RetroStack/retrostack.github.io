@@ -13,8 +13,8 @@
  *
  * @module scripts/corpus/reconcile
  */
-import { spellingKey } from "../../src/resources/catalog/lib/partKey";
-import { canonicalSignal, pinoutsAgree, signalsAgree } from "../../src/resources/catalog/lib/signalNames";
+import { spellingKey } from "@/resources/catalog/lib/partKey";
+import { canonicalSignal, pinoutsAgree, signalsAgree } from "@/resources/catalog/lib/signalNames";
 import { unconfirmed } from "../catalog-emit";
 import { citeDatabook } from "./databooks";
 import { corpusHits, indexByPartNumber } from "./match";
@@ -25,7 +25,7 @@ import type {
   DatabookCitation,
   ProvenanceSection,
   Replacement,
-} from "../../src/resources/catalog/lib/types";
+} from "@/resources/catalog/lib/types";
 
 export interface PinoutConflict {
   slug: string;

@@ -9,8 +9,8 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { toIndexEntry } from "../src/resources/catalog/lib/search";
-import type { CatalogIndexEntry, ComponentEntry, SectionProvenance } from "../src/resources/catalog/lib/types";
+import { toIndexEntry } from "@/resources/catalog/lib/search";
+import type { CatalogIndexEntry, ComponentEntry, SectionProvenance } from "@/resources/catalog/lib/types";
 
 export const DATA_DIR = path.join(process.cwd(), "src", "resources", "catalog", "lib", "data");
 

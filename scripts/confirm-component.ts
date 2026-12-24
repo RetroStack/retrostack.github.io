@@ -16,7 +16,7 @@ import {
   readDataFile,
   refreshIndexFile,
 } from "./catalog-emit";
-import { PROVENANCE_SECTIONS, type ComponentEntry, type ProvenanceSection } from "../src/resources/catalog/lib/types";
+import { PROVENANCE_SECTIONS, type ComponentEntry, type ProvenanceSection } from "@/resources/catalog/lib/types";
 
 function today(): string {
   return new Date().toISOString().slice(0, 10);

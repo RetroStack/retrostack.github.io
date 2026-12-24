@@ -28,14 +28,14 @@ import { emitDataFile, emitSlugsFile, listExistingCategories, readDataFile, refr
 import { readOverlay } from "./corpus/emit";
 import { mergeOverlay } from "./corpus/reconcile";
 import { writeConflictReport } from "./corpus/conflict-report";
-import { slugify } from "../src/resources/catalog/lib/slug";
-import { validateCatalog } from "../src/resources/catalog/lib/validate";
+import { slugify } from "@/resources/catalog/lib/slug";
+import { validateCatalog } from "@/resources/catalog/lib/validate";
 import type {
   ComponentEntry,
   ComponentCategory,
   ProvenanceSection,
   SpecItem,
-} from "../src/resources/catalog/lib/types";
+} from "@/resources/catalog/lib/types";
 
 const ROOT = process.cwd();
 const CATALOG_JSON = path.join(ROOT, "research", "WebGAL", "lists", "unified_ic_catalog.json");

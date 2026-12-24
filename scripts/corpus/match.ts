@@ -4,7 +4,7 @@
  * The importer's plan, the overlay it writes and the generator's merge all ask
  * this, and each had its own copy of the two loops.
  */
-import { partKey } from "../../src/resources/catalog/lib/partKey";
+import { partKey } from "@/resources/catalog/lib/partKey";
 import type { PartFacts } from "./types";
 
 /** Index the corpus by every part number any of its sheets prints. */

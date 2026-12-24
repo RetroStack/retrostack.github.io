@@ -14,7 +14,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { spellingKey } from "../../src/resources/catalog/lib/partKey";
+import { spellingKey } from "@/resources/catalog/lib/partKey";
 import { byCodeUnit, type PartFacts } from "./types";
 
 export const ROM_CHIPS_PATH = path.join(

@@ -8,7 +8,7 @@
  *
  * @module scripts/corpus/types
  */
-import type { ConsensusTier } from "../../src/resources/datasheets/lib/load";
+import type { ConsensusTier } from "@/resources/datasheets/lib/load";
 
 /**
  * Orders two strings by their UTF-16 code units: the same on every machine.

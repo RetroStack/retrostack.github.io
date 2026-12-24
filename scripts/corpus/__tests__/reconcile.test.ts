@@ -7,7 +7,7 @@
  */
 import { mergeOverlay } from "../reconcile";
 import type { Footprint, Overlay, PartFacts } from "../types";
-import type { ComponentEntry } from "../../../src/resources/catalog/lib/types";
+import type { ComponentEntry } from "@/resources/catalog/lib/types";
 
 const BOOK_A = { id: "1989_National_Book", title: "National Book", publisher: "NATIONAL", year: 1989, devices: 10 };
 const BOOK_B = { id: "1991_SGS_Book", title: "SGS Book", publisher: "SGS-THOMSON", year: 1991, devices: 10 };

@@ -19,9 +19,9 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { pinoutsAgree } from "../../src/resources/catalog/lib/signalNames";
-import type { CorpusIndexRow } from "../../src/resources/datasheets/lib/load";
-import type { FootprintRow } from "../../src/tools/substitute-finder/lib/load";
+import { pinoutsAgree } from "@/resources/catalog/lib/signalNames";
+import type { CorpusIndexRow } from "@/resources/datasheets/lib/load";
+import type { FootprintRow } from "@/tools/substitute-finder/lib/load";
 import { unpublishable, type PublishedFile } from "./publishable";
 import { signalContextFor } from "./select";
 import { byCodeUnit, type Databook, type Footprint, type Overlay, type PartFacts } from "./types";
