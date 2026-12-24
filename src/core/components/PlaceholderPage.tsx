@@ -31,13 +31,15 @@ import { Header } from "@/layout/views/Header";
 import { Footer } from "@/layout/views/Footer";
 import { Container } from "@/core/components/Container";
 import { NeonText } from "@/core/components/NeonText";
+import type { ToolGroup } from "@/core/lib/constants";
+import { groupNavChildren } from "@/core/lib/navGroups";
 
 interface SubPageLink {
   label: string;
   href: string;
   description: string;
   /** Optional grouping key; pair with `groupOrder` to render headed sections. */
-  group?: string;
+  group?: ToolGroup;
 }
 
 interface PlaceholderPageProps {
@@ -50,11 +52,13 @@ interface PlaceholderPageProps {
   /**
    * Group ids in display order. Supplying this - and sub-pages that carry a
    * `group` - swaps the single flat grid for one headed section per group.
-   * A dozen undifferentiated cards gave a reader no way in.
+   * A dozen undifferentiated cards gave a reader no way in. A sub-page with no
+   * group, or one this order does not list, follows the groups under no
+   * heading: it is never dropped.
    */
-  groupOrder?: readonly string[];
+  groupOrder?: readonly ToolGroup[];
   /** Display label per group id. */
-  groupLabels?: Record<string, string>;
+  groupLabels?: Partial<Record<ToolGroup, string>>;
 }
 
 export function PlaceholderPage({
@@ -74,9 +78,7 @@ export function PlaceholderPage({
   // baselines - render byte-identically.
   const groups =
     hasSubPages && groupOrder && subPages.some((page) => page.group !== undefined)
-      ? groupOrder
-          .map((group) => ({ group, items: subPages.filter((page) => page.group === group) }))
-          .filter((section) => section.items.length > 0)
+      ? groupNavChildren(subPages, groupOrder)
       : null;
 
   const renderCard = (page: SubPageLink) => (
@@ -108,10 +110,12 @@ export function PlaceholderPage({
           {groups ? (
             <div className="w-full max-w-5xl mb-12 space-y-10 sm:space-y-12">
               {groups.map((section) => (
-                <section key={section.group} className="text-left">
-                  <h2 className="font-ui text-xs sm:text-sm uppercase tracking-wider text-retro-cyan mb-3 sm:mb-4">
-                    {groupLabels?.[section.group] ?? section.group}
-                  </h2>
+                <section key={section.group ?? "ungrouped"} className="text-left">
+                  {section.group !== null && (
+                    <h2 className="font-ui text-xs sm:text-sm uppercase tracking-wider text-retro-cyan mb-3 sm:mb-4">
+                      {groupLabels?.[section.group] ?? section.group}
+                    </h2>
+                  )}
                   {/* Fixed columns rather than auto-fit: auto-fit collapses the
                       empty tracks, which would blow a one-member group up into a
                       single full-bleed card next to normal ones. */}

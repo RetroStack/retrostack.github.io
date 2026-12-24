@@ -7,12 +7,22 @@
  *
  * @module core/lib/navGroups
  */
-import type { NavChild, ToolGroup } from "@/core/lib/constants";
+import { NAV_ITEMS, type NavChild, type ToolGroup } from "@/core/lib/constants";
 
-export interface NavChildGroup {
+export interface NavChildGroup<T = NavChild> {
   /** The group these items belong to, or null for the catch-all bucket. */
   group: ToolGroup | null;
-  items: NavChild[];
+  items: T[];
+}
+
+/** Whether the nav section called `label` is switched on. A section the nav does not have is not. */
+export function isNavSectionEnabled(label: string): boolean {
+  return NAV_ITEMS.find((item) => item.label === label)?.enabled ?? false;
+}
+
+/** The enabled children of the nav section called `label`, in the nav's order. */
+export function enabledNavChildren(label: string): NavChild[] {
+  return NAV_ITEMS.find((item) => item.label === label)?.children?.filter((child) => child.enabled) ?? [];
 }
 
 /**
@@ -28,8 +38,8 @@ export interface NavChildGroup {
  * section with no grouped children at all therefore yields a single null
  * bucket, which is exactly the flat list it rendered before.
  */
-export function groupNavChildren(children: NavChild[], order: readonly ToolGroup[]): NavChildGroup[] {
-  const groups: NavChildGroup[] = [];
+export function groupNavChildren<T extends Pick<NavChild, "group">>(children: T[], order: readonly ToolGroup[]): NavChildGroup<T>[] {
+  const groups: NavChildGroup<T>[] = [];
 
   for (const group of order) {
     const items = children.filter((child) => child.group === group);

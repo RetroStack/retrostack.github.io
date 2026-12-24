@@ -18,11 +18,11 @@ import { Hero } from "@/home/components/Hero";
 import { SystemsPreview } from "@/home/components/SystemsPreview";
 import { ToolsPreview } from "@/home/components/ToolsPreview";
 import { CallToAction } from "@/home/components/CallToAction";
-import { NAV_ITEMS } from "@/core/lib/constants";
+import { isNavSectionEnabled } from "@/core/lib/navGroups";
 
 // Check if sections are enabled in navigation
-const isSystemsEnabled = NAV_ITEMS.find((item) => item.label === "Systems")?.enabled ?? false;
-const isToolsEnabled = NAV_ITEMS.find((item) => item.label === "Tools")?.enabled ?? false;
+const isSystemsEnabled = isNavSectionEnabled("Systems");
+const isToolsEnabled = isNavSectionEnabled("Tools");
 
 export default function Home() {
   return (

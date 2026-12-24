@@ -21,10 +21,11 @@ import Link from "next/link";
 import { GridBackground } from "@/home/components/GridBackground";
 import { NeonText } from "@/core/components/NeonText";
 import { Container } from "@/core/components/Container";
-import { NAV_ITEMS, SITE_CONFIG } from "@/core/lib/constants";
+import { SITE_CONFIG } from "@/core/lib/constants";
+import { isNavSectionEnabled } from "@/core/lib/navGroups";
 
 // Mirrors the home page's own section gating.
-const isSystemsEnabled = NAV_ITEMS.find((item) => item.label === "Systems")?.enabled ?? false;
+const isSystemsEnabled = isNavSectionEnabled("Systems");
 
 export function Hero() {
   return (

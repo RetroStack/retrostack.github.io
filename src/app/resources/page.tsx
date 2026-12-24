@@ -1,22 +1,11 @@
 import { Metadata } from "next";
 import { PlaceholderPage } from "@/core/components/PlaceholderPage";
-import { NAV_ITEMS } from "@/core/lib/constants";
+import { enabledNavChildren } from "@/core/lib/navGroups";
 
 export const metadata: Metadata = {
   title: "Resources - RetroStack",
   description: "Datasheets, documentation, guides, and reference materials for vintage computing.",
 };
-
-// Get enabled sub-pages from NAV_ITEMS
-const resourcesNav = NAV_ITEMS.find((item) => item.label === "Resources");
-const enabledSubPages =
-  resourcesNav?.children
-    ?.filter((child) => child.enabled)
-    .map((child) => ({
-      label: child.label,
-      href: child.href,
-      description: child.description,
-    })) ?? [];
 
 export default function ResourcesPage() {
   return (
@@ -25,7 +14,7 @@ export default function ResourcesPage() {
       description="A collection of datasheets, documentation, guides, and reference materials for vintage computing enthusiasts and hardware builders."
       backLink="/"
       backLabel="Back to Home"
-      subPages={enabledSubPages}
+      subPages={enabledNavChildren("Resources")}
       icon={
         <svg className="w-16 h-16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path

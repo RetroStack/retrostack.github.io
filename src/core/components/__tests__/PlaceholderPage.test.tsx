@@ -8,6 +8,7 @@ import { render as rtlRender, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { PlaceholderPage } from "@/core/components/PlaceholderPage";
 import { ToastProvider } from "@/core/components/toast/ToastProvider";
+import type { ToolGroup } from "@/core/lib/constants";
 
 /** PlaceholderPage renders the shared Footer, which calls useToast. */
 const render = (ui: ReactElement) => rtlRender(<ToastProvider>{ui}</ToastProvider>);
@@ -35,7 +36,7 @@ const BASE = {
   backLabel: "Back to Home",
 };
 
-const SUB_PAGES = [
+const SUB_PAGES: { label: string; href: string; description: string; group: ToolGroup }[] = [
   { label: "Character ROM Editor", href: "/tools/character-rom-editor", description: "Edit character ROMs", group: "rom" },
   { label: "Binary ROM Editor", href: "/tools/binary-rom-editor", description: "Hex editor", group: "rom" },
   { label: "Chiptune Studio", href: "/tools/chiptune-studio", description: "Compose 8-bit music", group: "audio" },
@@ -91,6 +92,22 @@ describe("PlaceholderPage grouped sub-pages", () => {
     render(<PlaceholderPage {...BASE} subPages={SUB_PAGES} groupOrder={GROUP_ORDER} />);
 
     expect(screen.getByRole("heading", { level: 2, name: "rom" })).toBeInTheDocument();
+  });
+
+  // The page grouped by its own filter and dropped whatever matched no group:
+  // a tool added to the nav without a group vanished from the hub.
+  it("keeps a sub-page that has no group, after the groups and under no heading", () => {
+    const untagged = { label: "Scratchpad", href: "/tools/scratchpad", description: "Not filed yet" };
+    const misfiled = { label: "Disk Tool", href: "/tools/disk", description: "Filed under a group the hub does not list", group: "storage" as const };
+
+    render(<PlaceholderPage {...BASE} subPages={[untagged, ...SUB_PAGES, misfiled]} groupOrder={GROUP_ORDER} groupLabels={GROUP_LABELS} />);
+
+    expect(main().getByRole("link", { name: /Scratchpad/ })).toBeInTheDocument();
+    expect(main().getByRole("link", { name: /Disk Tool/ })).toBeInTheDocument();
+    // Two headed sections, then one without a heading.
+    const sections = [...screen.getByRole("main").querySelectorAll("section")];
+    expect(sections.map((section) => section.querySelector("h2")?.textContent ?? null)).toEqual(["ROM Tools", "Audio", null]);
+    expect(within(sections[2]).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/tools/scratchpad", "/tools/disk"]);
   });
 });
 

@@ -1,4 +1,4 @@
-import { groupNavChildren } from "../navGroups";
+import { enabledNavChildren, groupNavChildren, isNavSectionEnabled } from "../navGroups";
 import { NAV_ITEMS, TOOL_GROUP_LABELS, TOOL_GROUP_ORDER, type NavChild, type ToolGroup } from "../constants";
 
 function child(label: string, group?: ToolGroup): NavChild {
@@ -93,5 +93,41 @@ describe("the tools taxonomy", () => {
     for (const group of TOOL_GROUP_ORDER) {
       expect(TOOL_GROUP_LABELS[group]).toBeTruthy();
     }
+  });
+});
+
+describe("enabledNavChildren", () => {
+  it("lists a section's enabled children, in the nav's order", () => {
+    const tools = NAV_ITEMS.find((item) => item.label === "Tools")!.children!;
+
+    expect(enabledNavChildren("Tools")).toEqual(tools.filter((child) => child.enabled));
+    expect(enabledNavChildren("Tools").length).toBeGreaterThan(5);
+    expect(enabledNavChildren("Tools").every((child) => child.enabled)).toBe(true);
+  });
+
+  it("leaves out a child that is switched off", () => {
+    for (const section of NAV_ITEMS) {
+      const off = (section.children ?? []).filter((child) => !child.enabled).map((child) => child.href);
+      const listed = enabledNavChildren(section.label).map((child) => child.href);
+
+      expect(listed.filter((href) => off.includes(href))).toEqual([]);
+    }
+  });
+
+  it("lists nothing for a section the nav does not have", () => {
+    expect(enabledNavChildren("Cartridges")).toEqual([]);
+  });
+});
+
+describe("isNavSectionEnabled", () => {
+  it("says what the nav says of each section", () => {
+    for (const section of NAV_ITEMS) {
+      expect(isNavSectionEnabled(section.label)).toBe(section.enabled);
+    }
+    expect(isNavSectionEnabled("Tools")).toBe(true);
+  });
+
+  it("is false for a section the nav does not have", () => {
+    expect(isNavSectionEnabled("Cartridges")).toBe(false);
   });
 });

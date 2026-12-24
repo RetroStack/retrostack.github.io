@@ -3193,3 +3193,10 @@ Landed early, as the part needed before Phase 2:
   modules, is gone: its 39 importers name the module each icon comes
   from, and the icon showcase lists those icons under their own
   modules.
+- The Tools, Systems and Resources hubs took their cards from the nav
+  by three copies of the same filter, and the home page asked whether
+  a section was on by three more. `enabledNavChildren` and
+  `isNavSectionEnabled` in `core/lib/navGroups.ts` say it once.
+- Fixed: a hub page that groups its cards dropped any card whose group
+  it did not list. It groups through `groupNavChildren` like the menus,
+  which keeps such a card after the groups under no heading.
