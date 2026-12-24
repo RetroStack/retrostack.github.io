@@ -2869,3 +2869,7 @@ Landed early, as the part needed before Phase 2:
   TAP, TZX) still kept a 16- or 24-bit reader of their own beside the
   shared `bytes.ts`, and CSW a writer. They read and write through the
   shared module.
+- "An object, not null and not an array" was written out in the IDE's
+  persistence, the logic simulator's schematic parser, the chiptune
+  validator and the KiCad project document, under three names. They
+  use one `isRecord` from `src/core/lib/guards.ts`.

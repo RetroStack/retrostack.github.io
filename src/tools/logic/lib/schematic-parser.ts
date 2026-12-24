@@ -26,6 +26,7 @@ import { DECORATION_GEOMETRY, getDecorationGeometry } from "@/tools/logic/lib/de
 import { MAX_ID_NUMBER, isIdNumber } from "@/tools/logic/lib/id-generators";
 import { isIdentityTransform, parseRotation } from "@/tools/logic/lib/transform-utils";
 import { errorMessage } from "@/core/lib/errors";
+import { isRecord } from "@/core/lib/guards";
 
 /**
  * Successfully parsed and validated schematic
@@ -44,11 +45,6 @@ export type ParseOutcome<T> = ParseResult<T> | ParseError;
 
 function fail(error: string): ParseError {
   return { success: false, error };
-}
-
-/** A JSON object: not null, not an array. */
-export function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 export function isFiniteNumber(value: unknown): value is number {
@@ -203,7 +199,7 @@ export function validateDevice(
   index: number,
   seenIds: Set<string>,
 ): ParseOutcome<SerializedDevice> {
-  if (!isPlainObject(raw)) {
+  if (!isRecord(raw)) {
     return fail(`Device at index ${index} must be an object`);
   }
 
@@ -240,10 +236,10 @@ export function validateDevice(
     return fail(`Unknown device type: '${raw.type}'`);
   }
 
-  if (raw.config !== undefined && !isPlainObject(raw.config)) {
+  if (raw.config !== undefined && !isRecord(raw.config)) {
     return fail(`Device '${raw.id}': 'config' must be an object`);
   }
-  if (raw.pinConfig !== undefined && !isPlainObject(raw.pinConfig)) {
+  if (raw.pinConfig !== undefined && !isRecord(raw.pinConfig)) {
     return fail(`Device '${raw.id}': 'pinConfig' must be an object`);
   }
 
@@ -273,7 +269,7 @@ export function validateDevice(
   };
 
   // Include state if present in JSON
-  if (isPlainObject(raw.state)) {
+  if (isRecord(raw.state)) {
     device.state = {
       input: (raw.state.input as Record<string, SignalValue>) ?? {},
       output: (raw.state.output as Record<string, SignalValue>) ?? {},
@@ -297,7 +293,7 @@ export function parseDeviceTransform(
   if (raw === undefined || raw === null) {
     return { success: true, data: undefined };
   }
-  if (!isPlainObject(raw)) {
+  if (!isRecord(raw)) {
     return fail(`${subject}: 'transform' must be an object`);
   }
 
@@ -321,7 +317,7 @@ export function parseDeviceTransform(
  * came from; it is handed to each device's verifyJSONConfig.
  */
 export function validateSerializedRuntime(version: number, raw: unknown): ParseOutcome<SerializedRuntime> {
-  if (!isPlainObject(raw)) {
+  if (!isRecord(raw)) {
     return fail("'runtime' must be an object");
   }
   if (!Array.isArray(raw.devices)) {

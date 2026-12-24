@@ -36,6 +36,7 @@ import {
 } from "@/tools/chiptune/lib/model/defaults";
 import { CHORD_INTERVALS } from "@/tools/chiptune/lib/theory/chords";
 import { SCALE_INTERVALS } from "@/tools/chiptune/lib/theory/scales";
+import { isRecord } from "@/core/lib/guards";
 
 export interface ValidationIssue {
   /** Dotted path to the offending field, for the import dialog. */
@@ -49,10 +50,6 @@ export interface ValidationResult {
   /** The repaired song, or null when nothing usable could be recovered. */
   song: Song | null;
   issues: ValidationIssue[];
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function numberOr(value: unknown, fallback: number, min: number, max: number): number {

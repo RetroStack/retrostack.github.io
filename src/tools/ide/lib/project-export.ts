@@ -10,7 +10,7 @@
 
 import { strFromU8, strToU8, zipSync } from "fflate";
 import { InflateLimitError, unzipCapped } from "@/core/lib/inflateCapped";
-import { isRecord } from "@/tools/ide/lib/persistence";
+import { isRecord } from "@/core/lib/guards";
 import { getMachineIds } from "@/tools/ide/lib/machine-manifest";
 import type { Project, ProjectFile } from "@/tools/ide/store/project-store";
 

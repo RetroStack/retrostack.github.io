@@ -3,6 +3,7 @@ import type { ProjectBundle } from "@/tools/schematics/lib/kicad/bundle/buildBun
 import { checkHostedProjectId, checkProjectId } from "@/tools/schematics/lib/kicad/bundle/prepareBundleInput";
 import type { ProjectReader } from "@/tools/schematics/lib/viewer/loadProject";
 import { embeddedReader, hostedReader } from "@/tools/schematics/lib/viewer/projectReader";
+import { isRecord } from "@/core/lib/guards";
 
 /**
  * A KiCad project as a `.kicad.json` file in the virtual file system.
@@ -40,24 +41,22 @@ export function embeddedProjectDocument(bundle: Pick<ProjectBundle, "entry" | "f
   };
 }
 
-type Data = Record<string, unknown>;
-const isData = (value: unknown): value is Data => typeof value === "object" && value !== null && !Array.isArray(value);
 const isOptionalString = (value: unknown) => value === undefined || typeof value === "string";
 
 function checkSource(value: unknown): BundleSource {
-  if (isData(value) && value.kind === "git" && typeof value.repository === "string" && typeof value.commit === "string" && typeof value.path === "string") {
+  if (isRecord(value) && value.kind === "git" && typeof value.repository === "string" && typeof value.commit === "string" && typeof value.path === "string") {
     return { kind: "git", repository: value.repository, commit: value.commit, path: value.path };
   }
-  if (isData(value) && value.kind === "directory" && typeof value.name === "string") return { kind: "directory", name: value.name };
+  if (isRecord(value) && value.kind === "directory" && typeof value.name === "string") return { kind: "directory", name: value.name };
   throw new Error("The project file does not say where the design came from.");
 }
 
 function checkEntry(value: unknown): ProjectIndexEntry {
-  if (!isData(value) || typeof value.id !== "string" || typeof value.name !== "string" || !isOptionalString(value.title) || !isOptionalString(value.revision)) {
+  if (!isRecord(value) || typeof value.id !== "string" || typeof value.name !== "string" || !isOptionalString(value.title) || !isOptionalString(value.revision)) {
     throw new Error("The project file's summary is missing or damaged.");
   }
   const { stats } = value;
-  if (!isData(stats) || !Object.values(stats).every((count) => typeof count === "number" && Number.isFinite(count))) {
+  if (!isRecord(stats) || !Object.values(stats).every((count) => typeof count === "number" && Number.isFinite(count))) {
     throw new Error("The project file's statistics are missing or damaged.");
   }
   return {
@@ -72,18 +71,18 @@ function checkEntry(value: unknown): ProjectIndexEntry {
 
 /** Checks what a `.kicad.json` file holds; such a file can come from anywhere. */
 export function checkProjectDocument(data: unknown): ProjectDocument {
-  if (!isData(data) || data.kind !== PROJECT_DOCUMENT_KIND) throw new Error("This is not a KiCad project file.");
+  if (!isRecord(data) || data.kind !== PROJECT_DOCUMENT_KIND) throw new Error("This is not a KiCad project file.");
   if (data.formatVersion !== PROJECT_DOCUMENT_FORMAT_VERSION) {
     throw new Error(`Unsupported KiCad project file version ${String(data.formatVersion)}; this viewer reads version ${PROJECT_DOCUMENT_FORMAT_VERSION}.`);
   }
   const { bundle } = data;
-  if (isData(bundle) && bundle.location === "hosted") {
+  if (isRecord(bundle) && bundle.location === "hosted") {
     if (typeof bundle.projectId !== "string") throw new Error("The project file links to no project.");
     return hostedProjectDocument(bundle.projectId);
   }
-  if (isData(bundle) && bundle.location === "embedded") {
+  if (isRecord(bundle) && bundle.location === "embedded") {
     const { files } = bundle;
-    if (!isData(files) || !Object.values(files).every((text) => typeof text === "string")) throw new Error("The project file's bundle is damaged.");
+    if (!isRecord(files) || !Object.values(files).every((text) => typeof text === "string")) throw new Error("The project file's bundle is damaged.");
     if (!Object.hasOwn(files, "project.json")) throw new Error("The project file's bundle has no project.json.");
     return { formatVersion: PROJECT_DOCUMENT_FORMAT_VERSION, kind: PROJECT_DOCUMENT_KIND, bundle: { location: "embedded", entry: checkEntry(bundle.entry), files: files as Record<string, string> } };
   }

@@ -33,11 +33,6 @@ function read(key: string): string | null {
   }
 }
 
-/** A plain object — the shape every stored record starts from. */
-export function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
-}
-
 /** Parse a stored JSON value, returning null (and reporting) if it is corrupt. */
 export function readJson<T>(key: string, validate: (v: unknown) => v is T): T | null {
   const raw = read(key);

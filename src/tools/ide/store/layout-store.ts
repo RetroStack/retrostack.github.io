@@ -3,7 +3,8 @@ import { Model, Actions, DockLocation, TabSetNode } from "flexlayout-react";
 import type { IJsonModel } from "flexlayout-react";
 import { reportDiscarded, reportStorageFailure } from "@/tools/ide/lib/storage-report";
 import { storageFailure } from "@/core/lib/storage/storageErrors";
-import { isRecord, readJson, readJsonList } from "@/tools/ide/lib/persistence";
+import { isRecord } from "@/core/lib/guards";
+import { readJson, readJsonList } from "@/tools/ide/lib/persistence";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import { panelLabel } from "@/tools/ide/components/emulator/panel-registry";
 import {

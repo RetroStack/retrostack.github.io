@@ -63,7 +63,6 @@ import {
   deserializeDecoration,
   isFiniteNumber,
   isKnownDecorationType,
-  isPlainObject,
   parseDeviceTransform,
   serializeDecorations,
   validateSerializedRuntime,
@@ -74,6 +73,7 @@ import { isStoredPicture } from "@/tools/logic/lib/decoration-geometry";
 import { getDeviceDefinition, getLayoutForConfigRecord } from "@/tools/logic/lib/devices";
 import { MAX_ID_NUMBER, isIdNumber, nextIdFrom } from "@/tools/logic/lib/id-generators";
 import { errorMessage } from "@/core/lib/errors";
+import { isRecord } from "@/core/lib/guards";
 
 export const SAVED_SCHEMATIC_FORMAT = "webgal-schematic";
 export const SAVED_SCHEMATIC_VERSION = 2;
@@ -120,7 +120,7 @@ export function parseSavedSchematic(json: string): ParseOutcome<ParsedSavedSchem
     return fail(`Invalid JSON: ${errorMessage(e, "Parse error")}`);
   }
 
-  if (!isPlainObject(parsed)) {
+  if (!isRecord(parsed)) {
     return fail("Not a Logic Simulator schematic file: expected a JSON object");
   }
 
@@ -146,7 +146,7 @@ export function parseSavedSchematic(json: string): ParseOutcome<ParsedSavedSchem
   if (version === SAVED_SCHEMATIC_VERSION && parsed.format === undefined) {
     return fail("Not a Logic Simulator schematic file: missing format marker");
   }
-  if (!isPlainObject(parsed.runtime)) {
+  if (!isRecord(parsed.runtime)) {
     return fail("Not a Logic Simulator schematic file: missing 'runtime' section");
   }
 
@@ -167,7 +167,7 @@ export function parseSavedSchematic(json: string): ParseOutcome<ParsedSavedSchem
 function migrateFromV1(raw: Record<string, unknown>): Record<string, unknown> {
   const runtime = raw.runtime as Record<string, unknown>;
   const devices = Array.isArray(runtime.devices) ? runtime.devices : [];
-  const hasState = devices.some((device) => isPlainObject(device) && device.state != null);
+  const hasState = devices.some((device) => isRecord(device) && device.state != null);
   return {
     ...raw,
     format: SAVED_SCHEMATIC_FORMAT,
@@ -259,7 +259,7 @@ function readDocument(version: number, raw: Record<string, unknown>): ParseOutco
  */
 function renameSeededWires(wires: unknown[], junctions: unknown[]): { wires: unknown[]; junctions: unknown[] } {
   const seeded = /^wire-connection-\d+$/;
-  const idOf = (wire: unknown) => (isPlainObject(wire) && typeof wire.id === "string" ? wire.id : "");
+  const idOf = (wire: unknown) => (isRecord(wire) && typeof wire.id === "string" ? wire.id : "");
   if (!wires.some((wire) => seeded.test(idOf(wire)))) return { wires, junctions };
 
   let next = nextIdFrom(wires.map(idOf), "W");
@@ -271,7 +271,7 @@ function renameSeededWires(wires: unknown[], junctions: unknown[]): { wires: unk
     return { ...(wire as Record<string, unknown>), id: renamed.get(id) };
   });
   const renamedJunctions = junctions.map((junction) =>
-    isPlainObject(junction) && Array.isArray(junction.wireIds)
+    isRecord(junction) && Array.isArray(junction.wireIds)
       ? { ...junction, wireIds: junction.wireIds.map((wireId) => (typeof wireId === "string" ? (renamed.get(wireId) ?? wireId) : wireId)) }
       : junction,
   );
@@ -279,7 +279,7 @@ function renameSeededWires(wires: unknown[], junctions: unknown[]): { wires: unk
 }
 
 function isPoint(value: unknown): value is Point {
-  return isPlainObject(value) && isFiniteNumber(value.x) && isFiniteNumber(value.y);
+  return isRecord(value) && isFiniteNumber(value.x) && isFiniteNumber(value.y);
 }
 
 /**
@@ -292,7 +292,7 @@ function readIds(section: unknown[], label: string, prefix: string): ParseOutcom
   const ids = new Set<string>();
   for (let i = 0; i < section.length; i++) {
     const entry = section[i];
-    if (!isPlainObject(entry) || typeof entry.id !== "string" || !pattern.test(entry.id)) {
+    if (!isRecord(entry) || typeof entry.id !== "string" || !pattern.test(entry.id)) {
       return fail(`${label} at index ${i} must have an id of the form '${prefix}<number>'`);
     }
     if (!isIdNumber(Number(entry.id.slice(prefix.length)))) {
@@ -307,7 +307,7 @@ function readIds(section: unknown[], label: string, prefix: string): ParseOutcom
 }
 
 function readPositions(raw: unknown, deviceIds: Set<string>): ParseOutcome<Record<DeviceId, DevicePosition>> {
-  if (!isPlainObject(raw)) {
+  if (!isRecord(raw)) {
     return fail("'positions' must be an object keyed by device id");
   }
 
@@ -316,7 +316,7 @@ function readPositions(raw: unknown, deviceIds: Set<string>): ParseOutcome<Recor
     if (!deviceIds.has(id)) {
       return fail(`Position of '${id}' names a device the circuit does not have`);
     }
-    if (!isPlainObject(value) || !isFiniteNumber(value.x) || !isFiniteNumber(value.y)) {
+    if (!isRecord(value) || !isFiniteNumber(value.x) || !isFiniteNumber(value.y)) {
       return fail(`Position of '${id}' must have numeric x and y`);
     }
     const transform = parseDeviceTransform(value.transform, `Position of '${id}'`);
@@ -342,7 +342,7 @@ function pinProblem(runtime: SerializedRuntime): (pin: unknown) => string | null
   const layouts = new Map<DeviceId, PinConfiguration>();
 
   return (pin) => {
-    if (!isPlainObject(pin) || typeof pin.deviceId !== "string" || typeof pin.pinName !== "string") {
+    if (!isRecord(pin) || typeof pin.deviceId !== "string" || typeof pin.pinName !== "string") {
       return "must name a device and a pin";
     }
     const device = devices.get(pin.deviceId as DeviceId);
@@ -516,13 +516,13 @@ function hasRuntimeShape(value: Record<string, unknown>): boolean {
  * and duplicate ids. Returns null when there is no runtime to be found.
  */
 export function unwrapRuntime(value: unknown): SerializedRuntime | null {
-  if (!isPlainObject(value)) {
+  if (!isRecord(value)) {
     return null;
   }
   if (hasRuntimeShape(value)) {
     return value as unknown as SerializedRuntime;
   }
-  if (isPlainObject(value.runtime) && hasRuntimeShape(value.runtime)) {
+  if (isRecord(value.runtime) && hasRuntimeShape(value.runtime)) {
     return value.runtime as unknown as SerializedRuntime;
   }
   return null;
