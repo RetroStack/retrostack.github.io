@@ -22,7 +22,7 @@ function LoadingFallback() {
 
 export default function RomExportPage() {
   return (
-    <ErrorBoundary title="Export Error" message="The ROM export tool encountered an error. Please try again.">
+    <ErrorBoundary subject="the ROM export tool">
       <CharacterEditorToolWrapper>
         <Suspense fallback={<LoadingFallback />}>
           <ExportWizardView />

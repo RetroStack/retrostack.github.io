@@ -10,10 +10,7 @@ export const metadata: Metadata = {
 
 export default function FilesPage() {
   return (
-    <ErrorBoundary
-      title="Files Error"
-      message="The file browser encountered an error. Please try again."
-    >
+    <ErrorBoundary subject="the file browser">
       <FilesView />
     </ErrorBoundary>
   );

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function ChiptuneStudioPage() {
   return (
-    <ErrorBoundary title="Library Error" message="The song library encountered an error. Please try again.">
+    <ErrorBoundary subject="the song library">
       <ChiptuneToolWrapper>
         <ChiptuneLibrary />
       </ChiptuneToolWrapper>

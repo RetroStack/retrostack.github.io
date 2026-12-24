@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function ChiptuneExportPage() {
   return (
-    <ErrorBoundary title="Export Error" message="The export encountered an error. Please try again.">
+    <ErrorBoundary subject="the export">
       <ChiptuneToolWrapper>
         <Suspense fallback={null}>
           <ExportView />

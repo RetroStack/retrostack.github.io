@@ -23,10 +23,7 @@ function EditViewLoader() {
 
 export default function BinaryEditorEditPage() {
   return (
-    <ErrorBoundary
-      title="Editor Error"
-      message="The binary editor encountered an error. Your work may have been auto-saved."
-    >
+    <ErrorBoundary subject="the binary editor" hint="Your work may have been auto-saved.">
       <BinaryEditorToolWrapper>
         <Suspense fallback={<EditViewLoader />}>
           <EditView />

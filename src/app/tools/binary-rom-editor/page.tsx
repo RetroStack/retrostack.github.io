@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function BinaryROMEditorPage() {
   return (
-    <ErrorBoundary title="Library Error" message="The binary library encountered an error. Please try again.">
+    <ErrorBoundary subject="the binary library">
       <BinaryEditorToolWrapper>
         <BinaryEditorLibraryPage />
       </BinaryEditorToolWrapper>

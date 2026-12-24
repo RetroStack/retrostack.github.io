@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function SubstituteFinderPage() {
   return (
-    <ErrorBoundary>
+    <ErrorBoundary subject="the Substitute Finder">
       {/* useSearchParams needs a boundary under static export. */}
       <Suspense fallback={null}>
         <SubstituteFinderView />

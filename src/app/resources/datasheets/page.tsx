@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function DatasheetsPage() {
   return (
-    <ErrorBoundary>
+    <ErrorBoundary subject="the datasheet browser">
       {/* useSearchParams needs a boundary under static export. */}
       <Suspense fallback={null}>
         <DatasheetsView />

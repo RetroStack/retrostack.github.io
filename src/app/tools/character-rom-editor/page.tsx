@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function CharacterROMEditorPage() {
   return (
-    <ErrorBoundary title="Library Error" message="The character library encountered an error. Please try again.">
+    <ErrorBoundary subject="the character library">
       <CharacterEditorToolWrapper>
         <CharacterEditorLibrary />
       </CharacterEditorToolWrapper>

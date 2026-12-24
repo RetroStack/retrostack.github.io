@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function DiskConverterPage() {
   return (
-    <ErrorBoundary>
+    <ErrorBoundary subject="the Disk Converter">
       <DiskConverterView />
     </ErrorBoundary>
   );

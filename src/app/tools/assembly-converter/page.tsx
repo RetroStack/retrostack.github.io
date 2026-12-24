@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function AssemblyConverterPage() {
   return (
-    <ErrorBoundary>
+    <ErrorBoundary subject="the Assembly Converter">
       <AssemblyConverterView />
     </ErrorBoundary>
   );

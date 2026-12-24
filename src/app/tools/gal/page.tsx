@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function GalPage() {
   return (
-    <ErrorBoundary>
+    <ErrorBoundary subject="the GAL Assembler">
       <GalView />
     </ErrorBoundary>
   );

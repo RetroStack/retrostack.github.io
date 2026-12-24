@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function ImageImportPage() {
   return (
-    <ErrorBoundary title="Import Error" message="The image import encountered an error. Please try again.">
+    <ErrorBoundary subject="the image import">
       <CharacterEditorToolWrapper>
         <Suspense fallback={null}>
           <ImageImportView />

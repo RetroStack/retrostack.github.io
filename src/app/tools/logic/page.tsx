@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function LogicPage() {
   return (
-    <ErrorBoundary>
+    <ErrorBoundary subject="the Logic Simulator">
       <LogicView />
     </ErrorBoundary>
   );

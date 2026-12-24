@@ -52,6 +52,27 @@ describe("ErrorBoundary", () => {
     expect(screen.getByText("Custom error message")).toBeInTheDocument();
   });
 
+  it("builds its title and message from what it is around", () => {
+    render(
+      <ErrorBoundary subject="the character editor" hint="Your work may have been auto-saved.">
+        <ThrowError shouldThrow={true} />
+      </ErrorBoundary>
+    );
+
+    expect(screen.getByRole("heading", { name: "Character Editor Error" })).toBeInTheDocument();
+    expect(screen.getByText("The character editor encountered an error. Your work may have been auto-saved.")).toBeInTheDocument();
+  });
+
+  it("asks to try again where a subject comes with nothing better to say", () => {
+    render(
+      <ErrorBoundary subject="Chiptune Studio">
+        <ThrowError shouldThrow={true} />
+      </ErrorBoundary>
+    );
+
+    expect(screen.getByText("Chiptune Studio encountered an error. Please try again.")).toBeInTheDocument();
+  });
+
   it("renders static custom fallback", () => {
     render(
       <ErrorBoundary fallback={<div>Custom fallback</div>}>

@@ -22,10 +22,7 @@ function LoadingFallback() {
 
 export default function EditPage() {
   return (
-    <ErrorBoundary
-      title="Editor Error"
-      message="The character editor encountered an error. Your work may have been auto-saved."
-    >
+    <ErrorBoundary subject="the character editor" hint="Your work may have been auto-saved.">
       <CharacterEditorToolWrapper>
         <Suspense fallback={<LoadingFallback />}>
           <EditView />

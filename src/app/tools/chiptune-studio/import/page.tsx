@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function ChiptuneImportPage() {
   return (
-    <ErrorBoundary title="Import Error" message="The import encountered an error. Please try again.">
+    <ErrorBoundary subject="the import">
       <ChiptuneToolWrapper>
         <ImportView />
       </ChiptuneToolWrapper>

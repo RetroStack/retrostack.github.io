@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function TapeConverterPage() {
   return (
-    <ErrorBoundary>
+    <ErrorBoundary subject="the Tape Converter">
       <TapeConverterView />
     </ErrorBoundary>
   );

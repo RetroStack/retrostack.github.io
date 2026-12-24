@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function IdePage() {
   return (
-    <ErrorBoundary>
+    <ErrorBoundary subject="the Assembly IDE">
       <IdeView />
     </ErrorBoundary>
   );

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function DisassemblerPage() {
   return (
-    <ErrorBoundary>
+    <ErrorBoundary subject="the Disassembler">
       <DisassemblerView />
     </ErrorBoundary>
   );

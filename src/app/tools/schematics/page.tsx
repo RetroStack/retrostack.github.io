@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function SchematicsPage() {
   return (
-    <ErrorBoundary title="Library Error" message="The project library encountered an error. Please try again.">
+    <ErrorBoundary subject="the project library">
       <ProjectLibrary />
     </ErrorBoundary>
   );

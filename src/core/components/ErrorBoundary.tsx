@@ -16,6 +16,7 @@
 
 import { Component, ReactNode, ErrorInfo } from "react";
 import { ErrorFallback } from "@/core/components/ErrorFallback";
+import { errorWords } from "@/core/lib/support/errorWords";
 
 export interface ErrorBoundaryProps {
   /** Child components to render */
@@ -24,9 +25,16 @@ export interface ErrorBoundaryProps {
   fallback?: ReactNode | ((error: Error, reset: () => void) => ReactNode);
   /** Called when an error is caught */
   onError?: (error: Error, errorInfo: ErrorInfo) => void;
-  /** Custom title for the error message */
+  /**
+   * What this is around, as it reads in a sentence: "the character library",
+   * "Chiptune Studio". The title and the message are built from it.
+   */
+  subject?: string;
+  /** What to know or try next, after the message. With a subject, "Please try again." unless given */
+  hint?: string;
+  /** A title of its own, where the built one would not say it */
   title?: string;
-  /** Custom message for the error */
+  /** A message of its own, where the built one would not say it */
   message?: string;
 }
 
@@ -87,7 +95,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
   render(): ReactNode {
     const { hasError, error } = this.state;
-    const { children, fallback, title, message } = this.props;
+    const { children, fallback, subject, hint, title, message } = this.props;
 
     if (hasError && error) {
       // Custom fallback UI
@@ -99,7 +107,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       }
 
       // Default fallback UI
-      return <ErrorFallback error={error} onRetry={this.handleReset} title={title} message={message} />;
+      const built = subject ? errorWords(subject, hint) : undefined;
+      return <ErrorFallback error={error} onRetry={this.handleReset} title={title ?? built?.title} message={message ?? built?.message} hint={built?.hint ?? hint} />;
     }
 
     return children;

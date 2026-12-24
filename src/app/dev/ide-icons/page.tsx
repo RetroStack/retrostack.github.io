@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function IdeIconsPage() {
   return (
-    <ErrorBoundary>
+    <ErrorBoundary subject="the icon sheet">
       <IdeIconsView />
     </ErrorBoundary>
   );

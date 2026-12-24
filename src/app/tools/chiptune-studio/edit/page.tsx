@@ -23,10 +23,7 @@ function LoadingFallback() {
 
 export default function EditPage() {
   return (
-    <ErrorBoundary
-      title="Studio Error"
-      message="Chiptune Studio encountered an error. Your work may have been auto-saved."
-    >
+    <ErrorBoundary subject="Chiptune Studio" hint="Your work may have been auto-saved.">
       <ChiptuneToolWrapper>
         {/* `useSearchParams` needs a boundary under a static export. */}
         <Suspense fallback={<LoadingFallback />}>

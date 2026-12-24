@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function ImportProjectPage() {
   return (
-    <ErrorBoundary title="Import Error" message="The KiCad project import encountered an error. Please try again.">
+    <ErrorBoundary subject="the KiCad project import">
       <ImportView />
     </ErrorBoundary>
   );

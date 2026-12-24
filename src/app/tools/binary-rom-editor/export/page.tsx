@@ -22,7 +22,7 @@ function LoadingFallback() {
 
 export default function ExportPage() {
   return (
-    <ErrorBoundary title="Export Error" message="The export view encountered an error. Please try again.">
+    <ErrorBoundary subject="the export view">
       <BinaryEditorToolWrapper>
         <Suspense fallback={<LoadingFallback />}>
           <ExportView />

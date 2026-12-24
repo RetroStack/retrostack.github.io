@@ -3538,6 +3538,14 @@ Landed early, as the part needed before Phase 2:
   that could only fail again. It says an update arrived and offers the
   reload (`isStaleBuildError`, which knows the bundler's wording and
   Chromium's, Firefox's and Safari's).
+- Every route's failure says what failed. Eleven routes (the Assembly
+  IDE, the Logic Simulator, the GAL Assembler, the converters and
+  others) said only "Something went wrong"; they say "Logic Simulator
+  Error: The Logic Simulator encountered an error. Please try again."
+  `ErrorBoundary` takes a `subject` and builds the title and sentence
+  from it, which fourteen routes that each wrote the same sentence by
+  hand now use; their sentences are unchanged and some titles are
+  fuller ("Character Library Error" for "Library Error").
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the
