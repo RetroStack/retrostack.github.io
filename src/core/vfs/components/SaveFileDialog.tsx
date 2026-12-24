@@ -86,7 +86,7 @@ function SaveFileDialogBody({
   initialPath,
   typeId,
   typeIds,
-  title = "Save file",
+  title = "Save File",
   fs,
 }: Omit<SaveFileDialogProps, "isOpen">) {
   const browser = useVfsBrowser({ initialPath, fs });

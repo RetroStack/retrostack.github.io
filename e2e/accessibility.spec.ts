@@ -281,7 +281,7 @@ test.describe("status colours that have to be opened", () => {
       // A toast, and the button that confirms a deletion: Files makes a folder and offers to delete it.
       await gotoSettled(page, "/tools/files");
       await setTheme(page, theme);
-      await page.getByRole("button", { name: "New folder" }).click();
+      await page.getByRole("button", { name: "New Folder" }).click();
       await page.getByRole("dialog").getByRole("textbox").fill("Contrast check");
       await page.getByRole("dialog").getByRole("button", { name: "Create" }).click();
       await expect(page.getByRole("status").filter({ hasText: "Created Contrast check" })).toBeVisible();

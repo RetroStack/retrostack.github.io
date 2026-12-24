@@ -98,7 +98,7 @@ describe("DocumentFileBar", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(onSave).not.toHaveBeenCalled();
-    expect(screen.getByLabelText("Save file")).toBeInTheDocument();
+    expect(screen.getByLabelText("Save File")).toBeInTheDocument();
   });
 
   it("turns Save into Save As once the file has been locked elsewhere", async () => {
@@ -113,7 +113,7 @@ describe("DocumentFileBar", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(onSave).not.toHaveBeenCalled();
-    expect(screen.getByLabelText("Save file")).toBeInTheDocument();
+    expect(screen.getByLabelText("Save File")).toBeInTheDocument();
   });
 
   it("reports where Save As should write", async () => {
@@ -122,7 +122,7 @@ describe("DocumentFileBar", () => {
     const onSave = jest.fn();
     render(bar(document.current, fs, { onSave }));
 
-    await userEvent.click(screen.getByRole("button", { name: "Save as" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save As" }));
     await userEvent.clear(screen.getByLabelText("File name"));
     await userEvent.type(screen.getByLabelText("File name"), "copy");
     // The bar's own Save button shares the name, so ask the dialog for its one.
@@ -138,7 +138,7 @@ describe("DocumentFileBar", () => {
     const document = await documentFor(fs, "/Songs/intro.rsong.json");
     render(bar(document.current, fs));
 
-    await userEvent.click(screen.getByRole("button", { name: "Save as" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save As" }));
 
     expect(screen.getByLabelText("File name")).toHaveValue("intro");
   });
@@ -153,7 +153,7 @@ describe("DocumentFileBar", () => {
     await userEvent.dblClick(screen.getByRole("option", { name: /intro\.rsong\.json/ }));
 
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ name: "intro.rsong.json" }));
-    expect(screen.queryByLabelText("Open file")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Open File")).not.toBeInTheDocument();
   });
 
   it("offers only what this tool reads", async () => {

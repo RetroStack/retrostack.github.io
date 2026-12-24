@@ -166,11 +166,11 @@ describe("the Files browser", () => {
         expect(shown()).toBe(200);
         expect(screen.getByText("Showing 200 of 250.")).toBeInTheDocument();
 
-        await user.click(screen.getByRole("button", { name: "Show more" }));
+        await user.click(screen.getByRole("button", { name: "Show More" }));
 
         expect(shown()).toBe(250);
         // All there: nothing more to show, and nothing to say about it.
-        expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Show More" })).toBeNull();
         expect(screen.queryByText(/^Showing/)).toBeNull();
       });
 
@@ -180,7 +180,7 @@ describe("the Files browser", () => {
         const box = await screen.findByRole("searchbox");
         await user.type(box, "note-");
         await waitFor(() => expect(shown()).toBe(200));
-        await user.click(screen.getByRole("button", { name: "Show more" }));
+        await user.click(screen.getByRole("button", { name: "Show More" }));
         expect(shown()).toBe(400);
 
         await user.clear(box);
@@ -197,7 +197,7 @@ describe("the Files browser", () => {
 
         await waitFor(() => expect(shown()).toBe(12));
         expect(screen.queryByText(/^Showing/)).toBeNull();
-        expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Show More" })).toBeNull();
       });
     });
 
@@ -219,7 +219,7 @@ describe("the Files browser", () => {
       renderPage(fs);
       await userEvent.dblClick(listing().getByRole("option", { name: /Songs/ }));
 
-      await userEvent.click(screen.getByRole("button", { name: "New folder" }));
+      await userEvent.click(screen.getByRole("button", { name: "New Folder" }));
       await userEvent.type(screen.getByLabelText("Name"), "Demos");
       await userEvent.click(screen.getByRole("button", { name: "Create" }));
 
@@ -230,7 +230,7 @@ describe("the Files browser", () => {
       const fs = await makeFileSystem();
       renderPage(fs);
 
-      await userEvent.click(screen.getByRole("button", { name: "New folder" }));
+      await userEvent.click(screen.getByRole("button", { name: "New Folder" }));
       await userEvent.type(screen.getByLabelText("Name"), "a/b");
 
       expect(screen.getByText(/cannot contain slashes/)).toBeInTheDocument();
@@ -269,6 +269,8 @@ describe("the Files browser", () => {
       await userEvent.click(listing().getByRole("option", { name: /intro\.rsong\.json/ }));
 
       await userEvent.click(details().getByRole("button", { name: "Delete" }));
+      // A dialog's title is in Title Case, as its buttons are.
+      expect(confirmation().getByRole("heading")).toHaveTextContent(/^Delete (File|Folder)$/);
       await userEvent.click(confirmation().getByRole("button", { name: "Delete" }));
 
       await waitFor(() => expect(fs.exists("/Songs/intro.rsong.json")).toBe(false));

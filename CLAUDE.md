@@ -329,6 +329,10 @@ import { AddressingMode } from "./spec";
 
 ## UX Patterns
 
+### Copy Style
+
+US spelling. **Title Case for the labels of buttons, dialog titles and menu items**: "Save As", "New Folder", "Clear All Filters", "Try Again". Short words inside a label stay lower case ("Download and Start"). Sentences stay sentences: messages, hints, tooltips that describe what a control does, field labels and toasts.
+
 ### Confirmation Dialogs and Toasts
 
 Show toast notification when a confirmation dialog is confirmed (not cancelled). Do NOT show toasts for cancelled confirmations or navigation actions.

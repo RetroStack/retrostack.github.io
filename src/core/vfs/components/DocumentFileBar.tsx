@@ -79,7 +79,7 @@ export function DocumentFileBar({
       </Button>
 
       <Button variant="violet" size="sm" onClick={() => setDialog("save-as")}>
-        Save as
+        Save As
       </Button>
 
       <OpenFileDialog

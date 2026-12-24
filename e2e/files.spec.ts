@@ -53,7 +53,7 @@ test.describe("the Files browser", () => {
   test("creates a folder, and it is there afterwards", async ({ page }) => {
     await openFiles(page);
 
-    await page.getByRole("button", { name: "New folder" }).click();
+    await page.getByRole("button", { name: "New Folder" }).click();
     await page.getByRole("textbox", { name: "Name" }).fill("Scratch");
     await page.getByRole("dialog").getByRole("button", { name: "Create" }).click();
     await settle(page);
@@ -68,7 +68,7 @@ test.describe("the Files browser", () => {
 
   test("renames a folder of the user's own", async ({ page }) => {
     await openFiles(page);
-    await page.getByRole("button", { name: "New folder" }).click();
+    await page.getByRole("button", { name: "New Folder" }).click();
     await page.getByRole("textbox", { name: "Name" }).fill("Before");
     await page.getByRole("dialog").getByRole("button", { name: "Create" }).click();
     await settle(page);
@@ -91,7 +91,7 @@ test.describe("the Files browser", () => {
     const other = await context.newPage();
     await openFiles(other);
 
-    await page.getByRole("button", { name: "New folder" }).click();
+    await page.getByRole("button", { name: "New Folder" }).click();
     await page.getByRole("textbox", { name: "Name" }).fill("Shared");
     await page.getByRole("dialog").getByRole("button", { name: "Create" }).click();
     await settle(page);

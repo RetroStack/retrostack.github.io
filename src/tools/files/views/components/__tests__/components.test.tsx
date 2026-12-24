@@ -241,7 +241,7 @@ describe("NameModal", () => {
     render(
       <NameModal
         isOpen
-        title="New folder"
+        title="New Folder"
         confirmLabel="Create"
         initialValue=""
         {...handlers}

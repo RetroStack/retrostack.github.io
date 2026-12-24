@@ -48,7 +48,7 @@ export function OpenFileDialog({
   onOpen,
   typeIds,
   initialPath,
-  title = "Open file",
+  title = "Open File",
   fs,
 }: OpenFileDialogProps) {
   const browser = useVfsBrowser({ initialPath, typeIds, fs });

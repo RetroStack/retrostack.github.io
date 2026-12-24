@@ -64,7 +64,7 @@ describe("when the filesystem will not open", () => {
     );
 
     expect(await screen.findByText("This browser has no usable storage.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try Again" })).toBeInTheDocument();
   });
 
   it("gives the store's own reason and no second one beside it", async () => {
@@ -122,14 +122,14 @@ describe("when the filesystem will not open", () => {
         <Page />
       </ToastProvider>,
     );
-    const retry = await screen.findByRole("button", { name: "Try again" });
+    const retry = await screen.findByRole("button", { name: "Try Again" });
 
     succeeds = true;
     fireEvent.click(retry);
 
     // Retrying is real advice: a blocked open clears once the other tab closes,
     // and the page comes back rather than staying on the error for the session.
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Try again" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Try Again" })).toBeNull());
   });
 });
 

@@ -3546,6 +3546,11 @@ Landed early, as the part needed before Phase 2:
   from it, which fourteen routes that each wrote the same sentence by
   hand now use; their sentences are unchanged and some titles are
   fuller ("Character Library Error" for "Library Error").
+- Buttons, dialog titles and menu items are in Title Case (owner
+  decision D2), and `CLAUDE.md` says so under UX Patterns. The newer
+  code had drifted to sentence case. In the file dialogs and the Files
+  page: "Save File", "Open File", "Save As", "New Folder", "Show
+  More", "Delete File", "Delete Folder", "Try Again".
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

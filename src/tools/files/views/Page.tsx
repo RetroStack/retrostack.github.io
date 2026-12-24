@@ -187,7 +187,7 @@ export function Page({ fs: provided }: PageProps = {}) {
       <PageLayout title="Files" titleColor="cyan" backUrl="/tools" backText="Back to Tools">
         <div className="border-retro-grid/50 flex flex-col items-start gap-3 rounded-lg border p-6">
           <p className="text-retro-pink text-sm">{error.message}</p>
-          <Button onClick={retry}>Try again</Button>
+          <Button onClick={retry}>Try Again</Button>
         </div>
       </PageLayout>
     );
@@ -203,7 +203,7 @@ export function Page({ fs: provided }: PageProps = {}) {
       containerSize="wide"
       headerActions={
         <Button onClick={() => setNameModal("new-folder")} disabled={!ready}>
-          New folder
+          New Folder
         </Button>
       }
     >
@@ -236,7 +236,7 @@ export function Page({ fs: provided }: PageProps = {}) {
                       Showing {results.nodes.length} of {results.total}.
                     </p>
                     <Button variant="ghost" size="sm" onClick={() => setSearchLimit((limit) => limit + SEARCH_PAGE_SIZE)}>
-                      Show more
+                      Show More
                     </Button>
                   </div>
                 )}
@@ -270,7 +270,7 @@ export function Page({ fs: provided }: PageProps = {}) {
 
       <NameModal
         isOpen={nameModal !== null}
-        title={nameModal === "rename" ? "Rename" : "New folder"}
+        title={nameModal === "rename" ? "Rename" : "New Folder"}
         confirmLabel={nameModal === "rename" ? "Rename" : "Create"}
         initialValue={nameModal === "rename" ? (selected?.name ?? "") : ""}
         onSubmit={submitName}
@@ -279,7 +279,7 @@ export function Page({ fs: provided }: PageProps = {}) {
 
       <ConfirmDialog
         isOpen={pendingDelete !== null}
-        title={pendingDelete?.kind === "folder" ? "Delete folder" : "Delete file"}
+        title={pendingDelete?.kind === "folder" ? "Delete Folder" : "Delete File"}
         message={
           pendingDelete?.kind === "folder"
             ? `Delete "${pendingDelete.name}" and everything inside it? This cannot be undone.`
