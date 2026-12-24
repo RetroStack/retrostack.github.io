@@ -1,13 +1,16 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { SimilarCharactersModal } from "../SimilarCharactersModal";
 import { createMockCharacters, createMockConfig } from "@/tools/character-editor/lib/__tests__/testUtils";
+import { resetLibraryStorage } from "@/tools/character-editor/lib/__tests__/libraryStorage";
 
 jest.mock("@/core/hooks/useFocusTrap", () => ({ useFocusTrap: () => ({ current: null }) }));
 
-const mockLibrary = { characterSets: [], loading: false };
-jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
-  useCharacterLibrary: () => mockLibrary,
-}));
+// The library's storage, not the library: the real hook opens an empty store.
+jest.mock("@/tools/character-editor/lib/storage/storage", () => jest.requireActual("@/tools/character-editor/lib/__tests__/libraryStorage").storageModule());
+
+beforeEach(() => {
+  resetLibraryStorage();
+});
 
 describe("SimilarCharactersModal", () => {
   const props = {

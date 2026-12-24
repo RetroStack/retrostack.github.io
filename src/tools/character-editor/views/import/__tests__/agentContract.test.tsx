@@ -13,18 +13,8 @@ jest.mock("next/navigation", () => ({
   usePathname: () => "/tools/character-rom-editor/import",
 }));
 
-const saved: CharacterSet[] = [];
-const library = {
-  characterSets: [],
-  loading: false,
-  error: null,
-  save: async (set: CharacterSet) => {
-    saved.push(set);
-    return `stored-${saved.length}`;
-  },
-  nameExists: async (name: string) => saved.some((set) => set.metadata.name === name),
-};
-jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({ useCharacterLibrary: () => library }));
+// The library's storage, not the library: the real hook names and saves what a wizard hands it.
+jest.mock("@/tools/character-editor/lib/storage/storage", () => jest.requireActual("@/tools/character-editor/lib/__tests__/libraryStorage").storageModule());
 
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
@@ -74,7 +64,6 @@ import {
   IMPORT_TEXT_SPECS,
 } from "@/tools/character-editor/lib/agent/specs";
 import { characterEditorConfig } from "@/tools/character-editor/lib/toolConfig";
-import type { CharacterSet } from "@/tools/character-editor/lib/types";
 import { Page as BdfPage } from "@/tools/character-editor/views/import/bdf/Page";
 import { Page as BinaryPage } from "@/tools/character-editor/views/import/binary/Page";
 import { Page as FontPage } from "@/tools/character-editor/views/import/font/Page";
@@ -82,6 +71,8 @@ import { Page as ImagePage } from "@/tools/character-editor/views/import/image/P
 import { Page as PsfPage } from "@/tools/character-editor/views/import/psf/Page";
 import { gzipSync } from "fflate";
 import { Page as TextPage } from "@/tools/character-editor/views/import/text/Page";
+import { deserializeCharacterSet } from "@/tools/character-editor/lib/import/binary";
+import { libraryStorage, resetLibraryStorage } from "@/tools/character-editor/lib/__tests__/libraryStorage";
 
 jest.setTimeout(30_000);
 
@@ -126,7 +117,11 @@ beforeAll(() => {
 
 beforeEach(() => {
   installCanvas2D();
-  saved.length = 0;
+  // The library may store a set under an id of its own; a wizard must open that one.
+  const store = resetLibraryStorage();
+  const save = store.save.bind(store);
+  let count = 0;
+  jest.spyOn(store, "save").mockImplementation((stored) => save({ ...stored, metadata: { ...stored.metadata, id: `stored-${++count}` } }));
   fontParses.length = 0;
   exportedSettings = null;
   searchParams = new URLSearchParams();
@@ -136,7 +131,9 @@ beforeEach(() => {
 
 afterEach(uninstallCanvas2D);
 
-const last = () => saved[saved.length - 1]!;
+/** What the wizards stored, oldest first. */
+const saved = () => libraryStorage.current.sets;
+const last = () => deserializeCharacterSet(saved()[saved().length - 1]!);
 const withTool = (page: React.ReactNode) => <ToolProvider config={characterEditorConfig}>{page}</ToolProvider>;
 const goToHub = {
   name: "goes back to the import hub",
@@ -148,7 +145,7 @@ runAgentContracts({
   surface: "/tools/character-rom-editor/import/binary",
   specs: IMPORT_BINARY_SPECS,
   render: () => withTool(<BinaryPage />),
-  snapshot: () => saved.length,
+  snapshot: () => saved().length,
   callTimeoutMs: 20_000,
   cases: {
     charrom_import_binary: [
@@ -185,7 +182,7 @@ runAgentContracts({
         input: { file: { name: "font.rom", base64: base64(ROM) }, preview: true, glyphLimit: 1 },
         assert: (outcome) => {
           expect(outcome).toEqual({ ok: true, result: { name: "font", characters: 2, width: 8, height: 8, bytes: 16, glyphs: [{ index: 0, rows: A_ROWS }] } });
-          expect(saved).toHaveLength(0);
+          expect(saved()).toHaveLength(0);
         },
       },
       {
@@ -222,7 +219,7 @@ runAgentContracts({
     setCharacterEditorNavData({ data: binaryToBase64(ROM), fileName: "region.bin", width: 8, height: 16, sourceOffset: 0, sourceEndOffset: 16 });
     return withTool(<BinaryPage />);
   },
-  snapshot: () => saved.length,
+  snapshot: () => saved().length,
   callTimeoutMs: 20_000,
   cases: {
     charrom_import_binary: [
@@ -243,7 +240,7 @@ runAgentContracts({
   surface: "/tools/character-rom-editor/import/text",
   specs: IMPORT_TEXT_SPECS,
   render: () => withTool(<TextPage />),
-  snapshot: () => saved.length,
+  snapshot: () => saved().length,
   callTimeoutMs: 20_000,
   cases: {
     charrom_import_text: [
@@ -265,7 +262,7 @@ runAgentContracts({
         input: { text: "hello" },
         assert: (outcome) => {
           expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } });
-          expect(saved).toHaveLength(0);
+          expect(saved()).toHaveLength(0);
         },
       },
     ],
@@ -277,7 +274,7 @@ runAgentContracts({
   surface: "/tools/character-rom-editor/import/bdf",
   specs: IMPORT_BDF_SPECS,
   render: () => withTool(<BdfPage />),
-  snapshot: () => saved.length,
+  snapshot: () => saved().length,
   callTimeoutMs: 20_000,
   cases: {
     charrom_import_bdf: [
@@ -314,7 +311,7 @@ runAgentContracts({
   surface: "/tools/character-rom-editor/import/psf",
   specs: IMPORT_PSF_SPECS,
   render: () => withTool(<PsfPage />),
-  snapshot: () => saved.length,
+  snapshot: () => saved().length,
   callTimeoutMs: 20_000,
   cases: {
     charrom_import_psf: [
@@ -362,7 +359,7 @@ runAgentContracts({
   surface: "/tools/character-rom-editor/import/font",
   specs: IMPORT_FONT_SPECS,
   render: () => withTool(<FontPage />),
-  snapshot: () => saved.length,
+  snapshot: () => saved().length,
   callTimeoutMs: 20_000,
   cases: {
     charrom_import_font: [
@@ -400,7 +397,7 @@ runAgentContracts({
   surface: "/tools/character-rom-editor/import/image",
   specs: IMPORT_IMAGE_SPECS,
   render: () => withTool(<ImagePage />),
-  snapshot: () => saved.length,
+  snapshot: () => saved().length,
   callTimeoutMs: 20_000,
   cases: {
     charrom_import_image: [
