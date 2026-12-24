@@ -31,9 +31,15 @@ import {
 } from "@/core/lib/filters/utils";
 
 /**
+ * Every field the library can be sorted by: what the filter bar offers, what
+ * an agent may ask for, and what a stored choice is checked against.
+ */
+export const SORT_FIELDS = ["name", "fileName", "fileSize", "updatedAt", "createdAt"] as const;
+
+/**
  * Sort field options for binary documents
  */
-export type SortField = "name" | "fileName" | "fileSize" | "updatedAt" | "createdAt";
+export type SortField = (typeof SORT_FIELDS)[number];
 
 /**
  * File size range for filtering

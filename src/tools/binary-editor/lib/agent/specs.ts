@@ -15,14 +15,14 @@ import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import type { AssemblyNumberFormat, AssemblySyntax, CArrayDataType, ExportFormat, SRecordFormat } from "@/tools/binary-editor/lib/export/formats";
 import type { ImportFormat } from "@/tools/binary-editor/lib/import/formats";
-import type { DateRangeFilter, FileSizeRange, SortField } from "@/tools/binary-editor/lib/library/filters";
+import type { DateRangeFilter, FileSizeRange } from "@/tools/binary-editor/lib/library/filters";
+import { SORT_FIELDS } from "@/tools/binary-editor/lib/library/filters";
 import { FILL_PATTERNS, MAX_NEW_FILE_SIZE } from "@/tools/binary-editor/lib/library/newDocuments";
 import type { DocumentOrigin } from "@/tools/binary-editor/lib/types";
 
 const ORIGINS = ["uploaded", "created", "character-editor", "shared"] as const satisfies readonly DocumentOrigin[];
 const FILE_SIZES = ["0-1kb", "1-4kb", "4-8kb", "8-16kb", "16kb-1mb", "1mb+"] as const satisfies readonly FileSizeRange[];
 const DATE_RANGES = ["today", "this-week", "this-month", "older"] as const satisfies readonly DateRangeFilter[];
-const SORT_FIELDS = ["name", "fileName", "fileSize", "updatedAt", "createdAt"] as const satisfies readonly SortField[];
 export const AGENT_EXPORT_FORMATS = ["binary", "intel-hex", "s-record", "c-array", "assembly"] as const satisfies readonly ExportFormat[];
 const C_DATA_TYPES = ["uint8_t", "unsigned char", "char", "uint16_t", "uint32_t"] as const satisfies readonly CArrayDataType[];
 const ASM_SYNTAXES = ["generic", "intel", "motorola", "6502", "z80"] as const satisfies readonly AssemblySyntax[];

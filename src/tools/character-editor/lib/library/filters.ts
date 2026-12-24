@@ -32,22 +32,29 @@ import {
 } from "@/core/lib/filters/utils";
 
 /**
+ * Every field the library can be sorted by: what the filter bar offers, what
+ * an agent may ask for, and what a stored choice is checked against.
+ */
+export const SORT_FIELDS = [
+  "name",
+  "description",
+  "source",
+  "updatedAt",
+  "createdAt",
+  "width",
+  "height",
+  "size",
+  "characters",
+  "manufacturer",
+  "system",
+  "chip",
+  "locale",
+] as const;
+
+/**
  * Sort field options for character sets
  */
-export type SortField =
-  | "name"
-  | "description"
-  | "source"
-  | "updatedAt"
-  | "createdAt"
-  | "width"
-  | "height"
-  | "size"
-  | "characters"
-  | "manufacturer"
-  | "system"
-  | "chip"
-  | "locale";
+export type SortField = (typeof SORT_FIELDS)[number];
 
 /**
  * Origin filter option values

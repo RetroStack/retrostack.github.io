@@ -469,4 +469,45 @@ describe("useOnboarding", () => {
       expect(result.current.isLastStep).toBe(false);
     });
   });
+
+  /*
+   * What storage holds was parsed and used as it came. A stored `null`, which
+   * is valid JSON, crashed the page that mounted the tour; a string in
+   * `completed` counted as done.
+   */
+  describe("stored state that is not a tour's state", () => {
+    const mount = (stored: string) => {
+      const mockStorage = createMockStorage();
+      mockStorage.setItem(TEST_STORAGE_KEY, stored);
+      return renderHook(() => useOnboarding({ steps: TEST_STEPS, storageKey: TEST_STORAGE_KEY, enabled: true, storage: mockStorage }));
+    };
+    const settle = async () => {
+      await act(async () => {
+        jest.advanceTimersByTime(1100);
+      });
+    };
+
+    it.each([
+      ["null", "null"],
+      ["a number", "5"],
+      ["a list", "[true, true]"],
+      ["words where the yes and no belong", '{"completed":"no","dismissed":"never","updatedAt":1}'],
+      ["an object with neither", '{"seen":true}'],
+    ])("treats %s as a first visit, and starts the tour", async (_what, stored) => {
+      const { result } = mount(stored);
+      await settle();
+
+      expect(result.current.hasCompleted).toBe(false);
+      expect(result.current.hasDismissed).toBe(false);
+      expect(result.current.isActive).toBe(true);
+    });
+
+    it("still believes a state that is one", async () => {
+      const { result } = mount('{"completed":false,"dismissed":true,"updatedAt":1}');
+      await settle();
+
+      expect(result.current.hasDismissed).toBe(true);
+      expect(result.current.isActive).toBe(false);
+    });
+  });
 });

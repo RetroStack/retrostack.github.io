@@ -14,7 +14,7 @@ import { LibraryPageLayout } from "@/core/library/layout/LibraryPageLayout";
 import { ProjectFilters } from "@/tools/schematics/components/library/ProjectFilters";
 import { ProjectGrid } from "@/tools/schematics/components/library/ProjectGrid";
 import { useProjectLibrary } from "@/tools/schematics/hooks/useProjectLibrary";
-import { createEmptyProjectFilters, filterAndSortProjects, hasActiveProjectFilters, type ProjectFilterState, type ProjectSortField } from "@/tools/schematics/lib/library/filters";
+import { createEmptyProjectFilters, filterAndSortProjects, hasActiveProjectFilters, type ProjectFilterState, type ProjectSortField, PROJECT_SORT_OPTIONS } from "@/tools/schematics/lib/library/filters";
 import type { ProjectListItem } from "@/tools/schematics/lib/library/projectItems";
 import { SCHEMATICS_STORAGE_KEY_PAGE_SIZE, SCHEMATICS_STORAGE_KEY_SORT_DIRECTION, SCHEMATICS_STORAGE_KEY_SORT_FIELD } from "@/tools/schematics/lib/storage/keys";
 import { useLibraryAgentTools } from "@/tools/schematics/views/useLibraryAgentTools";
@@ -23,6 +23,8 @@ const IMPORT_PATH = "/tools/schematics/import/";
 
 /** Alphabetical: the library is a shelf of designs, not a list of work in progress. */
 const DEFAULT_SORT_FIELD: ProjectSortField = "name";
+/** Every field the library can be sorted by; a stored choice that is none of them is passed over. */
+const SORT_FIELDS = PROJECT_SORT_OPTIONS.map((option) => option.value);
 
 /** The project library, the KiCad Viewer's landing page. */
 export function Page() {
@@ -33,6 +35,7 @@ export function Page() {
   const [filters, setFilters] = useState<ProjectFilterState>(createEmptyProjectFilters);
   const sortPagination = useLibrarySortPagination<ProjectSortField>({
     defaultSortField: DEFAULT_SORT_FIELD,
+    sortFields: SORT_FIELDS,
     defaultSortDirection: "asc",
     storageKeys: { sortField: SCHEMATICS_STORAGE_KEY_SORT_FIELD, sortDirection: SCHEMATICS_STORAGE_KEY_SORT_DIRECTION, pageSize: SCHEMATICS_STORAGE_KEY_PAGE_SIZE },
     // A narrowed list can leave the current page empty; it starts at the first one.

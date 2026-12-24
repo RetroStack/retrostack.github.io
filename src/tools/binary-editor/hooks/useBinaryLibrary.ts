@@ -52,6 +52,7 @@ import {
   getAvailableLocales,
   filterInvalidSystems,
   DEFAULT_PAGE_SIZE,
+  SORT_FIELDS,
 } from "@/tools/binary-editor/lib/library/filters";
 import {
   type ICharacterStorageAdapter,
@@ -432,6 +433,7 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     setPageSize,
   } = useLibrarySortPagination<SortField>({
     defaultSortField: options?.initialSortField ?? "fileName",
+    sortFields: SORT_FIELDS,
     defaultSortDirection: options?.initialSortDirection ?? "asc",
     defaultPageSize: options?.initialPageSize ?? DEFAULT_PAGE_SIZE,
     storageKeys: {

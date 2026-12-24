@@ -18,6 +18,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { isRecord } from "@/core/lib/guards";
 import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
 import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
 import { TipsOverlayPreferences, DEFAULT_TIPS_PREFERENCES } from "@/core/lib/tips/types";
@@ -35,12 +36,30 @@ function loadPreferences(storage: IKeyValueStorage, storageKey: string): TipsOve
     const stored = storage.getItem(storageKey);
     if (stored) {
       // Over the defaults: preferences stored before a field existed load with its default.
-      return { ...DEFAULT_TIPS_PREFERENCES, ...(JSON.parse(stored) as Partial<TipsOverlayPreferences>) };
+      return { ...DEFAULT_TIPS_PREFERENCES, ...storedFields(JSON.parse(stored)) };
     }
   } catch {
     // Ignore errors
   }
   return { ...DEFAULT_TIPS_PREFERENCES };
+}
+
+/**
+ * The fields of what storage held that are of the kind the field is. A word
+ * where a yes or no belongs is not a yes, and a word where the list of open
+ * categories belongs threw as soon as a category was closed.
+ */
+function storedFields(value: unknown): Partial<TipsOverlayPreferences> {
+  if (!isRecord(value)) return {};
+  const fields: Partial<TipsOverlayPreferences> = {};
+  for (const flag of ["showOnFirstVisit", "showOnStartup", "hasSeen"] as const) {
+    const stored = value[flag];
+    if (typeof stored === "boolean") fields[flag] = stored;
+  }
+  const { lastDismissedAt, expandedCategories } = value;
+  if (typeof lastDismissedAt === "number" || lastDismissedAt === null) fields.lastDismissedAt = lastDismissedAt;
+  if (Array.isArray(expandedCategories)) fields.expandedCategories = expandedCategories.filter((id): id is string => typeof id === "string");
+  return fields;
 }
 
 /**

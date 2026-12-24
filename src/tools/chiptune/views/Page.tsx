@@ -24,6 +24,7 @@ import {
   hasActiveSongFilters,
   type SongFilterState,
   type SongSortField,
+  SONG_SORT_OPTIONS,
 } from "@/tools/chiptune/lib/library/filters";
 import {
   CHIPTUNE_STORAGE_KEY_PAGE_SIZE,
@@ -36,6 +37,8 @@ import { useLibraryAgentTools } from "@/tools/chiptune/views/useLibraryAgentTool
 
 /** Most recently touched first — a song library is a work-in-progress list. */
 const DEFAULT_SORT_FIELD: SongSortField = "updatedAt";
+/** Every field the library can be sorted by; a stored choice that is none of them is passed over. */
+const SORT_FIELDS = SONG_SORT_OPTIONS.map((option) => option.value);
 
 /**
  * The song library — the tool's landing page.
@@ -52,6 +55,7 @@ export function Page() {
 
   const sortPagination = useLibrarySortPagination<SongSortField>({
     defaultSortField: DEFAULT_SORT_FIELD,
+    sortFields: SORT_FIELDS,
     defaultSortDirection: "desc",
     storageKeys: {
       sortField: CHIPTUNE_STORAGE_KEY_SORT_FIELD,

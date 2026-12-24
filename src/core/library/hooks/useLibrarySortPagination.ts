@@ -30,6 +30,13 @@ export interface UseLibrarySortPaginationOptions<TSortField extends string> {
   /** Default sort field */
   defaultSortField: TSortField;
 
+  /**
+   * Every field the library can be sorted by. A stored field that is not one
+   * of them, left by an earlier version, is passed over for the default.
+   * Without the list the stored field is taken as it is.
+   */
+  sortFields?: readonly TSortField[];
+
   /** Default sort direction */
   defaultSortDirection?: SortDirection;
 
@@ -113,6 +120,7 @@ export function useLibrarySortPagination<TSortField extends string>(
 ): UseLibrarySortPaginationResult<TSortField> {
   const {
     defaultSortField,
+    sortFields,
     defaultSortDirection = "asc",
     defaultPageSize = DEFAULT_PAGE_SIZE,
     storageKeys,
@@ -136,12 +144,13 @@ export function useLibrarySortPagination<TSortField extends string>(
   // Sort state with lazy initialization from storage
   const [sortField, setSortFieldState] = useState<TSortField>(() => {
     const stored = loadFromStorage(initialStorage, storageKeys.sortField);
-    return stored ? (stored as TSortField) : defaultSortField;
+    const known = sortFields ? (sortFields as readonly string[]).includes(stored ?? "") : Boolean(stored);
+    return known ? (stored as TSortField) : defaultSortField;
   });
 
   const [sortDirection, setSortDirectionState] = useState<SortDirection>(() => {
     const stored = loadFromStorage(initialStorage, storageKeys.sortDirection);
-    return stored ? (stored as SortDirection) : defaultSortDirection;
+    return stored === "asc" || stored === "desc" ? stored : defaultSortDirection;
   });
 
   // Pagination state with lazy initialization from storage

@@ -3026,3 +3026,10 @@ Landed early, as the part needed before Phase 2:
   that binds them, so a key cannot be bound and left out of the help
   again, as Esc was. Shortcut hints across the site show the Command
   key on an iPhone or iPad keyboard as they do on a Mac.
+- Stored settings read back wrong: a stored `null` for an onboarding
+  tour crashed the page that mounted it; a word where the tips'
+  open-category list belongs threw when a category was closed; a sort
+  field an earlier version stored and the library no longer has sorted
+  by nothing. Each is checked for being what it should be, and passed
+  over for the default when it is not. Each library's sort fields are
+  one list, which the filter bar, the agent tools and the check share.

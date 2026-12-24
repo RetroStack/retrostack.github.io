@@ -14,7 +14,8 @@ import { s } from "@/core/agent/lib/schema";
 import { downloadArgument, pageArguments } from "@/core/agent/lib/files";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import type { AnchorPoint } from "@/core/lib/grid/types";
-import type { OriginFilterValue, SortField } from "@/tools/character-editor/lib/library/filters";
+import type { OriginFilterValue } from "@/tools/character-editor/lib/library/filters";
+import { SORT_FIELDS } from "@/tools/character-editor/lib/library/filters";
 import {
   charromImportBdf,
   charromImportBinary,
@@ -27,21 +28,6 @@ import * as edit from "@/tools/character-editor/lib/agent/editSpecs";
 import { MAX_NEW_CHARACTERS, MAX_NEW_DIMENSION } from "@/tools/character-editor/lib/library/newSets";
 
 const ORIGINS = ["built-in", "created", "binary", "text", "font", "image", "shared", "copied"] as const satisfies readonly OriginFilterValue[];
-const SORT_FIELDS = [
-  "name",
-  "description",
-  "source",
-  "updatedAt",
-  "createdAt",
-  "width",
-  "height",
-  "size",
-  "characters",
-  "manufacturer",
-  "system",
-  "chip",
-  "locale",
-] as const satisfies readonly SortField[];
 
 /** A set by the id charrom_list_sets gives, or by its exact name. */
 const SET_REF = s.string({ minLength: 1, maxLength: 200, description: "The set's id, or its exact name" });

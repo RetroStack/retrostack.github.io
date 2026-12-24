@@ -113,6 +113,55 @@ describe("useTipsOverlay", () => {
       expect(mockStorage.getItem).toHaveBeenCalledWith(TEST_STORAGE_KEY);
     });
 
+    /*
+     * Stored preferences were laid over the defaults whatever they held: a
+     * word where a yes or no belongs was a yes, and a word where the list of
+     * open categories belongs threw as soon as a category was closed.
+     */
+    it("takes a stored field only where it is of the kind the field is", async () => {
+      mockStorage.setItem(TEST_STORAGE_KEY, JSON.stringify({ showOnStartup: "yes", showOnFirstVisit: 0, hasSeen: "no", lastDismissedAt: "today", expandedCategories: "drawing" }));
+
+      const { result } = renderHook(() => useTipsOverlay(createDefaultOptions()));
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      // Every field is the default's: nothing stored was of the right kind.
+      expect(result.current.autoShowEnabled).toBe(false);
+      expect(result.current.shouldAutoShow).toBe(true);
+      expect(result.current.expandedCategories).toEqual([]);
+      // And the list of open categories is a list again: closing one used to throw.
+      act(() => result.current.toggleCategory("drawing"));
+      expect(result.current.expandedCategories).toEqual(["drawing"]);
+      act(() => result.current.toggleCategory("drawing"));
+      expect(result.current.expandedCategories).toEqual([]);
+    });
+
+    it("keeps the stored fields that are right beside ones that are not", async () => {
+      mockStorage.setItem(TEST_STORAGE_KEY, JSON.stringify({ showOnStartup: true, hasSeen: true, expandedCategories: ["tools", 7, "export"], lastDismissedAt: "never" }));
+
+      const { result } = renderHook(() => useTipsOverlay(createDefaultOptions()));
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      expect(result.current.autoShowEnabled).toBe(true);
+      // Only the names in the list are categories.
+      expect(result.current.expandedCategories).toEqual(["tools", "export"]);
+    });
+
+    it.each(["null", "7", '"tips"', "[1,2]"])("starts from the defaults for stored %s", async (stored) => {
+      mockStorage.setItem(TEST_STORAGE_KEY, stored);
+
+      const { result } = renderHook(() => useTipsOverlay(createDefaultOptions()));
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      expect(result.current.autoShowEnabled).toBe(false);
+      expect(result.current.expandedCategories).toEqual([]);
+    });
+
     it("handles corrupted JSON in storage gracefully", async () => {
       mockStorage.setItem(TEST_STORAGE_KEY, "invalid json {{{");
 

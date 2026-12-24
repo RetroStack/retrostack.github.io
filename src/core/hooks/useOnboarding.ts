@@ -18,6 +18,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { isRecord } from "@/core/lib/guards";
 import { IKeyValueStorage, createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
 
 /**
@@ -71,12 +72,22 @@ function loadState(storage: IKeyValueStorage, storageKey: string): OnboardingSta
   try {
     const stored = storage.getItem(storageKey);
     if (stored) {
-      return JSON.parse(stored) as OnboardingState;
+      const parsed: unknown = JSON.parse(stored);
+      if (isOnboardingState(parsed)) return parsed;
     }
   } catch {
     // Ignore errors
   }
   return getDefaultState();
+}
+
+/**
+ * Whether what storage held is a tour's state: both answers there, and each a
+ * yes or a no. Anything else is a first visit. (A stored `null` is valid JSON
+ * and crashed the page that mounted the tour.)
+ */
+function isOnboardingState(value: unknown): value is OnboardingState {
+  return isRecord(value) && typeof value.completed === "boolean" && typeof value.dismissed === "boolean";
 }
 
 /**

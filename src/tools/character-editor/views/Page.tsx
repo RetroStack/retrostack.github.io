@@ -38,6 +38,7 @@ import {
   type IsPinnedFilterValue,
   type OriginFilterValue,
   createEmptyFilterState,
+  SORT_FIELDS,
 } from "@/tools/character-editor/lib/library/filters";
 import { duplicateSet, editHref, exportHref, CHARACTER_EDITOR_PATH } from "@/tools/character-editor/lib/library/setActions";
 import { useLibraryAgentTools } from "@/tools/character-editor/views/useLibraryAgentTools";
@@ -92,6 +93,7 @@ export function Page() {
   // Sort and pagination state with localStorage persistence. New filters start the list at its first page.
   const sortPagination = useLibrarySortPagination<SortField>({
     defaultSortField: DEFAULT_SORT_FIELD,
+    sortFields: SORT_FIELDS,
     storageKeys: {
       sortField: CHARACTER_EDITOR_STORAGE_KEY_SORT_FIELD,
       sortDirection: CHARACTER_EDITOR_STORAGE_KEY_SORT_DIRECTION,

@@ -376,6 +376,33 @@ describe("useLibrarySortPagination", () => {
   });
 
   /*
+   * What was stored was used as it came. A sort field the library no longer
+   * has, left by an earlier version, sorted by nothing until the reader
+   * chose another; a direction that is neither was neither.
+   */
+  describe("stored values that are not a sort", () => {
+    const mount = (stored: Record<string, string>, sortFields?: readonly TestSortField[]) => {
+      const storage = createMockStorage();
+      for (const [key, value] of Object.entries(stored)) storage._store[key] = value;
+      return renderHook(() => useLibrarySortPagination<TestSortField>({ defaultSortField: "name", defaultSortDirection: "desc", storageKeys, storage, sortFields })).result;
+    };
+
+    it("sorts by the default where the stored field is not one of the library's", () => {
+      expect(mount({ "test-sort-field": "colour" }, ["name", "date", "size"]).current.sortField).toBe("name");
+      expect(mount({ "test-sort-field": "size" }, ["name", "date", "size"]).current.sortField).toBe("size");
+    });
+
+    it("takes the stored field on trust only where the library does not say which fields it has", () => {
+      expect(mount({ "test-sort-field": "colour" }).current.sortField).toBe("colour");
+    });
+
+    it("sorts in the default direction where the stored one is neither", () => {
+      expect(mount({ "test-sort-direction": "sideways" }).current.sortDirection).toBe("desc");
+      expect(mount({ "test-sort-direction": "asc" }).current.sortDirection).toBe("asc");
+    });
+  });
+
+  /*
    * A list in a new order, or narrowed by a filter, is a different list: page
    * three of the old one is nowhere in particular in it, and may not exist.
    * Only the binary library went back to the first page on a new sort, and
