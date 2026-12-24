@@ -6,17 +6,17 @@
  *   npm run import:corpus:check   verify what is committed, with no corpus
  *
  * The corpus is a local checkout outside this repository (see
- * scripts/corpus/open-db.ts). This is a local tool whose output is committed,
+ * scripts/corpus/openDb.ts). This is a local tool whose output is committed,
  * the same arrangement catalog/generateCatalog.ts has with research/.
  *
- * @module scripts/import-corpus
+ * @module scripts/corpus/importCorpus
  */
 import fs from "node:fs";
 import path from "node:path";
-import { openCorpus } from "./corpus/open-db";
-import { loadDatabooks } from "./corpus/databooks";
-import { selectCandidates, signalContextFor } from "./corpus/select";
-import { buildRomChips, emitRomChips } from "./corpus/rom-chips";
+import { openCorpus } from "./openDb";
+import { loadDatabooks } from "./databooks";
+import { selectCandidates, signalContextFor } from "./select";
+import { buildRomChips, emitRomChips } from "./romChips";
 import {
   checkEvidence,
   EVIDENCE_DIR,
@@ -24,13 +24,13 @@ import {
   readOverlay,
   writeEvidence,
   writeOverlay,
-} from "./corpus/emit";
-import { corpusHits, indexByPartNumber } from "./corpus/match";
-import { readAllEntries } from "./catalog/catalogEmit";
+} from "./emit";
+import { corpusHits, indexByPartNumber } from "./match";
+import { readAllEntries } from "../catalog/catalogEmit";
 import { spellingKey } from "@/resources/catalog/lib/partKey";
 import { pinoutsAgree } from "@/resources/catalog/lib/signalNames";
 import type { ComponentEntry } from "@/resources/catalog/lib/types";
-import { byCodeUnit, type Overlay, type PartFacts } from "./corpus/types";
+import { byCodeUnit, type Overlay, type PartFacts } from "./types";
 
 export interface MatchReport {
   matched: number;
@@ -173,7 +173,7 @@ function run(write: boolean): void {
     const evidence = writeEvidence(parts, databooks);
     out.push("");
     out.push("written");
-    out.push(`  scripts/corpus-overlay.json      ${overlay.parts.length} parts, ${kb(fs.statSync(OVERLAY_PATH).size)}`);
+    out.push(`  scripts/corpus/corpusOverlay.json ${overlay.parts.length} parts, ${kb(fs.statSync(OVERLAY_PATH).size)}`);
     out.push(`  public/data/corpus/index.json    ${evidence.parts} rows, ${kb(evidence.indexBytes)}`);
     out.push(`  public/data/corpus/parts/*.json  ${evidence.shards} shards, ${kb(evidence.shardBytes)} total`);
     out.push(`  public/data/corpus/footprints.json ${evidence.footprintRows} rows, ${kb(evidence.footprintBytes)}`);

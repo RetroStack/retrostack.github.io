@@ -10,7 +10,7 @@
  * Measured: the corpus documents 437 ROM-family parts with a memory geometry,
  * 20 of which the curated list already names.
  *
- * @module scripts/corpus/rom-chips
+ * @module scripts/corpus/romChips
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -112,12 +112,17 @@ export function buildRomChips(parts: PartFacts[]): CorpusRomChip[] {
   return chips.sort((a, b) => byCodeUnit(a.id, b.id));
 }
 
-export function emitRomChips(chips: CorpusRomChip[]): void {
-  const content = `/**
+/**
+ * The generated module's text for a list of chips. The list alone decides it,
+ * so the committed file can be checked against the chips it holds, which is
+ * why this takes any list of records and not only the importer's.
+ */
+export function romChipsSource(chips: readonly object[]): string {
+  return `/**
  * GENERATED FILE - do not edit by hand.
  *
  * ROM-family memory chips read out of the datasheet corpus by
- * scripts/import-corpus.ts. These extend the hand-written list in
+ * scripts/corpus/importCorpus.ts. These extend the hand-written list in
  * romChips.ts rather than replacing it: where both name the same part
  * number, the hand-written entry wins, because it carries editorial fields -
  * what a part was used for, which alternatives someone vouched for - that the
@@ -131,6 +136,9 @@ import type { GeneralRomChip } from "@/tools/binary-editor/lib/data/romChips";
 
 export const CORPUS_ROM_CHIPS: GeneralRomChip[] = ${JSON.stringify(chips, null, 2)};
 `;
+}
+
+export function emitRomChips(chips: readonly CorpusRomChip[]): void {
   fs.mkdirSync(path.dirname(ROM_CHIPS_PATH), { recursive: true });
-  fs.writeFileSync(ROM_CHIPS_PATH, content);
+  fs.writeFileSync(ROM_CHIPS_PATH, romChipsSource(chips));
 }

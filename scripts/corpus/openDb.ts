@@ -9,7 +9,7 @@
  * node:sqlite is built into Node 24, so this needs no dependency. It prints an
  * ExperimentalWarning, which the npm script silences with --no-warnings.
  *
- * @module scripts/corpus/open-db
+ * @module scripts/corpus/openDb
  */
 import fs from "node:fs";
 import path from "node:path";

@@ -2,7 +2,7 @@
  * GENERATED FILE - do not edit by hand.
  *
  * ROM-family memory chips read out of the datasheet corpus by
- * scripts/import-corpus.ts. These extend the hand-written list in
+ * scripts/corpus/importCorpus.ts. These extend the hand-written list in
  * romChips.ts rather than replacing it: where both name the same part
  * number, the hand-written entry wins, because it carries editorial fields -
  * what a part was used for, which alternatives someone vouched for - that the

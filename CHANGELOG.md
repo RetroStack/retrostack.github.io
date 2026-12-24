@@ -3256,6 +3256,12 @@ Landed early, as the part needed before Phase 2:
   `checkDatasheetLinks.ts` and `prunedDatasheetUrls.json`. The npm
   script names are unchanged. The six generated data files name the
   new paths in their headers and are otherwise byte for byte the same.
+- The corpus importer's entry point and its overlay are in
+  `scripts/corpus/` with the rest of the importer (`importCorpus.ts`,
+  `corpusOverlay.json`), and `conflictReport.ts`, `openDb.ts` and
+  `romChips.ts` are camelCase. A new suite holds the generated ROM-chip
+  list to its emitter: what is committed must be what the emitter
+  writes for the chips the file holds.
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.

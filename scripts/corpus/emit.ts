@@ -3,7 +3,7 @@
  *
  * Two artifacts, for two readers:
  *
- * - `scripts/corpus-overlay.json` is what the catalog generator merges. It
+ * - `scripts/corpus/corpusOverlay.json` is what the catalog generator merges. It
  *   carries only the parts the catalogue already has entries for, because that
  *   is all the merge can use, and it is committed so a clone with no corpus
  *   can still run `npm run generate:catalog`.
@@ -26,7 +26,7 @@ import { unpublishable, type PublishedFile } from "./publishable";
 import { signalContextFor } from "./select";
 import { byCodeUnit, type Databook, type Footprint, type Overlay, type PartFacts } from "./types";
 
-export const OVERLAY_PATH = path.join(process.cwd(), "scripts", "corpus-overlay.json");
+export const OVERLAY_PATH = path.join(process.cwd(), "scripts", "corpus", "corpusOverlay.json");
 export const EVIDENCE_DIR = path.join(process.cwd(), "public", "data", "corpus");
 
 /** How many shards the per-part evidence is split across. */

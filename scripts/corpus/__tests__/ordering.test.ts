@@ -25,13 +25,10 @@ describe("byCodeUnit", () => {
 
 describe("what the importer and the merge write", () => {
   const SCRIPTS = path.join(process.cwd(), "scripts");
-  const sources = [
-    ...fs
-      .readdirSync(path.join(SCRIPTS, "corpus"))
-      .filter((file) => file.endsWith(".ts"))
-      .map((file) => path.join(SCRIPTS, "corpus", file)),
-    path.join(SCRIPTS, "import-corpus.ts"),
-  ];
+  const sources = fs
+    .readdirSync(path.join(SCRIPTS, "corpus"))
+    .filter((file) => file.endsWith(".ts"))
+    .map((file) => path.join(SCRIPTS, "corpus", file));
 
   it("is never sorted by the machine's locale", () => {
     const offenders = sources.filter((file) => /\.localeCompare\(|Intl\.Collator|toLocale(Upper|Lower)Case\(/.test(fs.readFileSync(file, "utf8")));

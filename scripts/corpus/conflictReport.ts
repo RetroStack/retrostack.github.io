@@ -10,7 +10,7 @@
  * `npm run confirm:component <slug> pinout`, which freezes both the content
  * and the stamp against every future regeneration.
  *
- * @module scripts/corpus/conflict-report
+ * @module scripts/corpus/conflictReport
  */
 import fs from "node:fs";
 import path from "node:path";

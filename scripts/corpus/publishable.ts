@@ -73,7 +73,7 @@ export const PUBLISHED_SHAPES = {
   footprints: {
     list: { object: values("category", "categoryClass", "code", "depth", "description", "key", "names", "part", "pins", "tier", "vendors", "width") },
   },
-  /** `scripts/corpus-overlay.json` */
+  /** `scripts/corpus/corpusOverlay.json` */
   overlay: {
     object: {
       corpus: { object: values("claims", "devices", "maxDeviceId", "packages", "pins") },

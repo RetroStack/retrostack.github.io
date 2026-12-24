@@ -19,7 +19,7 @@ same arrangement `research/` has with `scripts/catalog/generateCatalog.ts`. Set
 
 | Path | Committed | What |
 |---|---|---|
-| `scripts/corpus-overlay.json` | yes | the 148 parts the catalogue has entries for; what `generate:catalog` merges |
+| `scripts/corpus/corpusOverlay.json` | yes | the 148 parts the catalogue has entries for; what `generate:catalog` merges |
 | `public/data/corpus/index.json` | yes | 2,533 parts, searched by the Datasheets page |
 | `public/data/corpus/parts/*.json` | yes | 64 shards of per-vendor readings, fetched one at a time |
 | `public/data/corpus/footprints.json` | yes | 2,595 pin maps, loaded whole by the Substitution Finder |

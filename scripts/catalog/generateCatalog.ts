@@ -27,7 +27,7 @@ import path from "node:path";
 import { emitDataFile, emitSlugsFile, listExistingCategories, readDataFile, refreshIndexFile, unconfirmed } from "./catalogEmit";
 import { readOverlay } from "../corpus/emit";
 import { mergeOverlay } from "../corpus/reconcile";
-import { writeConflictReport } from "../corpus/conflict-report";
+import { writeConflictReport } from "../corpus/conflictReport";
 import { slugify } from "@/resources/catalog/lib/slug";
 import { validateCatalog } from "@/resources/catalog/lib/validate";
 import type {
