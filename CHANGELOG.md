@@ -2882,3 +2882,7 @@ Landed early, as the part needed before Phase 2:
   `defaultSnapshotName()` in the snapshot utilities. The Files details
   pane, the binary editor's File Info and the recovery prompt format
   their dates through the core `formatTimestamp`, as they read before.
+- `docs/follow-ups.md` no longer lists the two `SnapshotBase` types as
+  an open blocker: the shared snapshots dialog takes the stores' type.
+  Chiptune Studio's `getSharedDatabase`, which the shared snapshot
+  store left without a caller, is removed.

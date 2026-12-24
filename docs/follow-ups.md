@@ -21,7 +21,7 @@ Still dead, still deliberately left:
 
 | Module | Note |
 |---|---|
-| `core/components/SnapshotsModal/` (4 files) | Zero external importers; blocked on the type split in item 4. |
+| `core/components/SnapshotsModal/` (4 files) | Zero external importers. The type split of item 4 is closed, so nothing in the types blocks it; what is left is the port itself, which changes how each tool's dialog looks and needs a look in a browser. |
 | `tools/binary-editor/components/modals/ChecksumModal.tsx` | Only survivor of the dead-modal family: `SearchModal` and `GoToOffsetModal` are now rendered by the edit page, `ExportModal` was deleted, this one is still rendered nowhere. |
 
 The localStorage storage chain is half gone. The character editor's
@@ -83,13 +83,16 @@ replaced it). What remains:
 
 ---
 
-## 4. Two incompatible `SnapshotBase` types
+## 4. Two incompatible `SnapshotBase` types — closed
 
-`core/lib/storage/snapshotInterfaces.ts:24` declares `createdAt: number`;
-`core/components/SnapshotsModal/types.ts:20` declares `createdAt: string | Date`.
-No snapshot can satisfy both, which is why the shared modal has zero consumers
-and each tool ships its own. Unify on the storage-layer type, then either adopt
-or delete the shared modal (item 1).
+`core/lib/storage/snapshotInterfaces.ts` declares `createdAt: number`, and
+`core/components/SnapshotsModal/types.ts` declared `createdAt: string | Date`.
+No snapshot could satisfy both. The modal's folder now takes the storage
+layer's `SnapshotBase` and declares none of its own
+(`SnapshotsModal/__tests__/deadness.test.ts` holds it to that), and the three
+tools' snapshot stores are one implementation
+(`core/lib/storage/snapshotStorage.ts`). The modal still has no consumer:
+see item 1.
 
 ---
 

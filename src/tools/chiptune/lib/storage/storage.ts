@@ -232,12 +232,6 @@ export class ChiptuneStorage implements IChiptuneStorage {
 /** Shared instance used by the app; tests inject their own. */
 export const chiptuneStorage = new ChiptuneStorage();
 
-/** Direct access for the snapshot store, which shares the connection. */
-export async function getSharedDatabase(): Promise<IDBDatabase | null> {
-  await chiptuneStorage.initialize();
-  return chiptuneStorage.backend === "indexeddb" ? await openSharedDatabase().then((r) => r.db) : null;
-}
-
 // ---------------------------------------------------------------------------
 // Database corruption handlers, wired into ToolConfig
 // ---------------------------------------------------------------------------
