@@ -1,0 +1,244 @@
+/**
+ * The image importer's settings for how the sheet is laid out: the order its
+ * characters are read in, the size of a character, where the alignment lines
+ * start, and how far the sheet is turned.
+ */
+"use client";
+
+import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
+import { DimensionPresetSelector } from "@/tools/character-editor/components/selectors/DimensionPresetSelector";
+import { clampInt } from "@/tools/character-editor/lib/utils";
+import type { ImageImportOptions, ReadingOrder } from "@/tools/character-editor/lib/import/imageImport";
+import { pickerInstruction, type PickerMode, type PickerState } from "@/tools/character-editor/lib/import/imagePicker";
+
+export interface ImageLayoutSettingsProps {
+  options: ImageImportOptions;
+  updateOption: <K extends keyof ImageImportOptions>(key: K, value: ImageImportOptions[K]) => void;
+  /** Where the alignment lines start. They help with turning the sheet and change nothing that is read. */
+  gridLineOffsetX: number;
+  gridLineOffsetY: number;
+  setGridLineOffsetX: (x: number) => void;
+  setGridLineOffsetY: (y: number) => void;
+  picker: PickerState;
+  startPicker: (mode: PickerMode) => void;
+  cancelPicker: () => void;
+}
+
+export function ImageLayoutSettings({
+  options,
+  updateOption,
+  gridLineOffsetX,
+  gridLineOffsetY,
+  setGridLineOffsetX,
+  setGridLineOffsetY,
+  picker,
+  startPicker,
+  cancelPicker,
+}: ImageLayoutSettingsProps) {
+  return (
+    <>
+      {/* Reading order */}
+      <div>
+        <div className="flex items-center justify-between mb-1">
+          <label className="text-xs text-gray-400">Reading Order</label>
+          {options.readingOrder !== "ltr-ttb" && (
+            <button
+              onClick={() => updateOption("readingOrder", "ltr-ttb")}
+              className="text-[10px] text-retro-cyan hover:text-retro-pink"
+            >
+              Reset
+            </button>
+          )}
+        </div>
+        <SingleSelectDropdown<ReadingOrder>
+          value={options.readingOrder}
+          onChange={(value) => updateOption("readingOrder", value)}
+          ariaLabel="Order in which characters are read from the image"
+          options={[
+            { value: "ltr-ttb", label: "→ ↓ Left to right, top to bottom" },
+            { value: "rtl-ttb", label: "← ↓ Right to left, top to bottom" },
+            { value: "ltr-btt", label: "→ ↑ Left to right, bottom to top" },
+            { value: "rtl-btt", label: "← ↑ Right to left, bottom to top" },
+            { value: "ttb-ltr", label: "↓ → Top to bottom, left to right" },
+            { value: "ttb-rtl", label: "↓ ← Top to bottom, right to left" },
+            { value: "btt-ltr", label: "↑ → Bottom to top, left to right" },
+            { value: "btt-rtl", label: "↑ ← Bottom to top, right to left" },
+          ]}
+        />
+      </div>
+
+      <div className="border-t border-retro-grid/30" />
+
+      {/* Standard dimension presets */}
+      <div>
+        <label className="block text-xs text-gray-400 mb-2">Character Size</label>
+        <DimensionPresetSelector
+          currentWidth={options.charWidth}
+          currentHeight={options.charHeight}
+          onSelect={(width, height) => {
+            updateOption("charWidth", width);
+            updateOption("charHeight", height);
+          }}
+        />
+      </div>
+
+      {/* Manual dimensions */}
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <div className="flex items-center justify-between mb-1">
+            <label className="text-xs text-gray-400">Char Width</label>
+            {options.charWidth !== 8 && (
+              <button
+                onClick={() => updateOption("charWidth", 8)}
+                className="text-[10px] text-retro-cyan hover:text-retro-pink"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+          <input
+            type="number"
+            min={1}
+            max={32}
+            value={options.charWidth}
+            onChange={(e) => updateOption("charWidth", clampInt(e.target.value, 1, 32, 8))}
+            title="Width of each character in logical pixels (not source pixels)"
+            className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
+          />
+        </div>
+        <div>
+          <div className="flex items-center justify-between mb-1">
+            <label className="text-xs text-gray-400">Char Height</label>
+            {options.charHeight !== 8 && (
+              <button
+                onClick={() => updateOption("charHeight", 8)}
+                className="text-[10px] text-retro-cyan hover:text-retro-pink"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+          <input
+            type="number"
+            min={1}
+            max={32}
+            value={options.charHeight}
+            onChange={(e) => updateOption("charHeight", clampInt(e.target.value, 1, 32, 8))}
+            title="Height of each character in logical pixels (not source pixels)"
+            className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
+          />
+        </div>
+      </div>
+
+      <div className="border-t border-retro-grid/30" />
+
+      {/* Grid line offset for alignment */}
+      {picker.mode === "gridLineOffset" ? (
+        <div className="p-3 bg-retro-pink/20 border border-retro-pink/50 rounded">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-medium text-retro-pink">Setting Grid Line Offset</span>
+            <button onClick={cancelPicker} className="text-[10px] text-gray-400 hover:text-white">
+              Cancel
+            </button>
+          </div>
+          <p className="text-[10px] text-gray-300">{pickerInstruction(picker)}</p>
+        </div>
+      ) : (
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <label className="text-xs text-gray-400">Grid Line Offset</label>
+            <button
+              onClick={() => startPicker("gridLineOffset")}
+              className="flex items-center gap-1 px-2 py-0.5 text-[10px] bg-retro-pink/20 text-retro-pink hover:bg-retro-pink/30 rounded border border-retro-pink/50"
+            >
+              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"
+                />
+              </svg>
+              Pick from image
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs text-gray-400">X</label>
+                {gridLineOffsetX !== 0 && (
+                  <button
+                    onClick={() => setGridLineOffsetX(0)}
+                    className="text-[10px] text-retro-cyan hover:text-retro-pink"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+              <input
+                type="number"
+                value={gridLineOffsetX}
+                onChange={(e) => setGridLineOffsetX(parseInt(e.target.value) || 0)}
+                title="Horizontal offset for alignment grid lines"
+                className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
+              />
+            </div>
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs text-gray-400">Y</label>
+                {gridLineOffsetY !== 0 && (
+                  <button
+                    onClick={() => setGridLineOffsetY(0)}
+                    className="text-[10px] text-retro-cyan hover:text-retro-pink"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+              <input
+                type="number"
+                value={gridLineOffsetY}
+                onChange={(e) => setGridLineOffsetY(parseInt(e.target.value) || 0)}
+                title="Vertical offset for alignment grid lines"
+                className="w-full px-3 py-1.5 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Rotation slider */}
+      <div>
+        <div className="flex items-center justify-between mb-1">
+          <label className="text-xs text-gray-400">Rotation</label>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-gray-400">{options.rotation.toFixed(2)}°</span>
+            {options.rotation !== 0 && (
+              <button
+                onClick={() => updateOption("rotation", 0)}
+                className="text-[10px] text-retro-cyan hover:text-retro-pink"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+        </div>
+        <input
+          type="range"
+          min={-2}
+          max={2}
+          step={0.05}
+          value={options.rotation}
+          onChange={(e) => updateOption("rotation", parseFloat(e.target.value))}
+          title="Rotate the image around the top-left corner to align skewed scans"
+          className="w-full accent-retro-pink"
+        />
+        <div className="flex justify-between text-[10px] text-gray-600 mt-1">
+          <span>-2°</span>
+          <span>0°</span>
+          <span>+2°</span>
+        </div>
+      </div>
+    </>
+  );
+}
