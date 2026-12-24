@@ -90,6 +90,34 @@ describe("a rail button's menu", () => {
     expect(entry()).toBeNull();
   });
 
+  it("closes when the page is touched outside it, even where the canvas keeps its presses to itself", () => {
+    // A touch sends no mouse press until the finger lifts, and the canvas stops what it is given.
+    const { button } = mount();
+    const canvas = document.createElement("div");
+    canvas.addEventListener("touchstart", (event) => event.stopPropagation());
+    canvas.addEventListener("mousedown", (event) => event.stopPropagation());
+    document.body.appendChild(canvas);
+
+    fireEvent.click(button);
+    fireEvent.touchStart(canvas);
+    expect(entry()).toBeNull();
+
+    fireEvent.click(button);
+    fireEvent.mouseDown(canvas);
+    expect(entry()).toBeNull();
+
+    canvas.remove();
+  });
+
+  it("stays open for a touch on the menu itself", () => {
+    const { button } = mount();
+    fireEvent.click(button);
+
+    fireEvent.touchStart(entry()!);
+
+    expect(entry()).not.toBeNull();
+  });
+
   it("runs the entry picked and closes; a disabled entry does neither", () => {
     const { button, onPick } = mount();
     fireEvent.click(button);

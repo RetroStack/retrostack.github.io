@@ -11,6 +11,7 @@ import MemoryEditModal from "./MemoryEditModal";
 import { inspectorRows } from "@/tools/ide/lib/debugger-views";
 import { hexByte, hexWord } from "@/tools/ide/lib/hex";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
+import { useOutsideClick } from "@/core/hooks/useOutsideClick";
 
 interface ContextMenuState {
   x: number;
@@ -75,7 +76,9 @@ export default function MemoryPanel() {
   const editInputRef = useRef<HTMLInputElement>(null);
   const isCommittingRef = useRef(false);
   const conditionInputRef = useRef<HTMLInputElement>(null);
-  const contextMenuRef = useRef<HTMLDivElement>(null);
+  const closeContextMenu = useCallback(() => setContextMenu(null), []);
+  // Closed by a press outside it, by mouse or by touch, and by Escape.
+  const contextMenuRef = useOutsideClick<HTMLDivElement>(closeContextMenu, contextMenu !== null);
   const hexContainerRef = useRef<HTMLDivElement>(null);
 
   // Calculate how many rows fit in the available space
@@ -247,23 +250,6 @@ export default function MemoryPanel() {
   }, [conditionEditAddress]);
 
   // --- Context menu ---
-  useEffect(() => {
-    if (!contextMenu) return;
-    const handleClick = (e: MouseEvent) => {
-      if (contextMenuRef.current && !contextMenuRef.current.contains(e.target as Node)) {
-        setContextMenu(null);
-      }
-    };
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setContextMenu(null);
-    };
-    document.addEventListener("mousedown", handleClick);
-    document.addEventListener("keydown", handleKey);
-    return () => {
-      document.removeEventListener("mousedown", handleClick);
-      document.removeEventListener("keydown", handleKey);
-    };
-  }, [contextMenu]);
 
   const handleContextMenu = useCallback(
     (e: React.MouseEvent, address: number) => {

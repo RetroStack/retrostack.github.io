@@ -551,6 +551,35 @@ describe("a breakpoint from the memory dump's menu", () => {
     expect(store().breakpoints.map((bp) => [bp.line, bp.address, bp.condition])).toEqual([[3, 0x0010, "A == 2"]]);
   });
 
+  it("closes on Escape and on a press outside it, by mouse or by touch", () => {
+    // A touch sends no mouse press until the finger lifts: the menu stayed up under a finger.
+    open();
+    const shown = () => screen.queryByRole("button", { name: "Edit Value..." });
+
+    menuAt(0x0010);
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(shown()).toBeNull();
+
+    menuAt(0x0010);
+    fireEvent.mouseDown(document.body);
+    expect(shown()).toBeNull();
+
+    menuAt(0x0010);
+    fireEvent.touchStart(document.body);
+    expect(shown()).toBeNull();
+  });
+
+  it("stays up for a press on the menu itself", () => {
+    open();
+    menuAt(0x0010);
+    const item = screen.getByRole("button", { name: "Edit Value..." });
+
+    fireEvent.mouseDown(item);
+    fireEvent.touchStart(item);
+
+    expect(screen.getByRole("button", { name: "Edit Value..." })).toBeInTheDocument();
+  });
+
   it("offers to remove a breakpoint that is switched off, and marks its byte", () => {
     store().addBreakpointAtAddress(0x0020);
     store().setBreakpointEnabled(store().breakpoints[0]!.id, false);

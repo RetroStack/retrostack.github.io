@@ -23,15 +23,18 @@ import { useEffect, useRef, RefObject } from "react";
  *   outside, though they are not in the element: the button that toggles a
  *   popover from elsewhere on the page. Counted as outside, a press on it
  *   closed the popover and the click that followed opened it again.
+ * @param options.capture - Listen for presses as they go down the page,
+ *   before the element pressed has them: for a popover beside something that
+ *   keeps its presses to itself, such as a canvas that stops them.
  * @returns A ref to attach to the element to monitor
  */
 export function useOutsideClick<T extends HTMLElement = HTMLElement>(
   callback: () => void,
   enabled: boolean = true,
-  options: { ignore?: string } = {}
+  options: { ignore?: string; capture?: boolean } = {}
 ): RefObject<T | null> {
   const ref = useRef<T>(null);
-  const { ignore } = options;
+  const { ignore, capture = false } = options;
 
   useEffect(() => {
     if (!enabled) return;
@@ -50,16 +53,16 @@ export function useOutsideClick<T extends HTMLElement = HTMLElement>(
     };
 
     // Use mousedown and touchstart for faster response
-    document.addEventListener("mousedown", handleClick);
-    document.addEventListener("touchstart", handleClick);
+    document.addEventListener("mousedown", handleClick, capture);
+    document.addEventListener("touchstart", handleClick, capture);
     document.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      document.removeEventListener("mousedown", handleClick);
-      document.removeEventListener("touchstart", handleClick);
+      document.removeEventListener("mousedown", handleClick, capture);
+      document.removeEventListener("touchstart", handleClick, capture);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [callback, enabled, ignore]);
+  }, [callback, enabled, ignore, capture]);
 
   return ref;
 }

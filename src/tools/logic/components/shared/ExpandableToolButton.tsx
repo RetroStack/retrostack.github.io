@@ -11,6 +11,7 @@ import { useState, useCallback, useRef, useEffect, useLayoutEffect, type ReactNo
 import { useIsTouchScreen } from "@/core/hooks/useMediaQuery";
 import { besideRect, liftIntoWindow } from "@/tools/logic/components/shared/beside";
 import { ON_FILL_COLOR } from "@/tools/logic/lib/constants";
+import { useOutsideClick } from "@/core/hooks/useOutsideClick";
 
 export interface ExpandableOption {
   id: string;
@@ -111,13 +112,15 @@ export function ExpandableToolButton({
   const [openAt, setOpenAt] = useState<DOMRect | null>(null);
   const isExpanded = openAt !== null;
   const [hoveredAt, setHoveredAt] = useState<DOMRect | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const [lift, setLift] = useState(0);
   const close = useCallback(() => {
     setOpenAt(null);
     setLift(0);
   }, []);
+  // Closed by Escape and by a press outside it, by mouse or by touch. Heard on the way down:
+  // the canvas beside the rail stops the presses it is given.
+  const containerRef = useOutsideClick<HTMLDivElement>(close, isExpanded, { capture: true });
 
   // Once the menu is drawn, lift it by however much of it would be below the
   // window where it stands unlifted.
@@ -141,43 +144,14 @@ export function ExpandableToolButton({
       window.removeEventListener("scroll", follow, true);
       window.removeEventListener("resize", follow);
     };
-  }, [isExpanded]);
-
-  // Close overlay when clicking outside
-  useEffect(() => {
-    if (!isExpanded) return;
-
-    const handleClickOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        close();
-      }
-    };
-
-    // Use capture phase to catch clicks before they're handled by other elements
-    document.addEventListener("mousedown", handleClickOutside, true);
-    return () => document.removeEventListener("mousedown", handleClickOutside, true);
-  }, [isExpanded, close]);
-
-  // Close on escape key
-  useEffect(() => {
-    if (!isExpanded) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        close();
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isExpanded, close]);
+  }, [isExpanded, containerRef]);
 
   const handleMainClick = useCallback(() => {
     if (disabled) return;
     if (isExpanded) close();
     else setOpenAt(containerRef.current?.getBoundingClientRect() ?? null);
     setHoveredAt(null);
-  }, [disabled, isExpanded, close]);
+  }, [disabled, isExpanded, close, containerRef]);
 
   const handleOptionClick = useCallback((option: ExpandableOption) => {
     if (option.disabled) return;

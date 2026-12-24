@@ -2816,3 +2816,9 @@ Landed early, as the part needed before Phase 2:
   close on Escape and when the page is touched outside them. They
   closed only on a mouse press, through a hook of the IDE's own; they
   use the core `useDropdown` now, and that hook is gone.
+- Three more popovers close as the rest do: the Logic Simulator's
+  zoom levels on Escape and on a touch outside them, and its rail
+  menus and the memory dump's menu on a touch outside them. Each had
+  its own listener for a mouse press; they use `useOutsideClick`,
+  which takes `capture` for a popover beside a canvas that stops the
+  presses it is given.

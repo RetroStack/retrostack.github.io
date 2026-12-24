@@ -116,6 +116,65 @@ describe("useOutsideClick", () => {
     });
   });
 
+  describe("a press another handler stops", () => {
+    /** A canvas, say, that keeps its presses to itself. */
+    function stoppingPresses() {
+      const stop = (event: Event) => event.stopPropagation();
+      outsideElement.addEventListener("mousedown", stop);
+      outsideElement.addEventListener("touchstart", stop);
+    }
+
+    it("is not heard by default: the listener waits for the press to bubble up", () => {
+      stoppingPresses();
+      const callback = jest.fn();
+      const { result } = renderHook(() => useOutsideClick<HTMLDivElement>(callback));
+      act(() => {
+        (result.current as { current: HTMLDivElement | null }).current = container;
+      });
+
+      act(() => {
+        outsideElement.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+      });
+
+      expect(callback).not.toHaveBeenCalled();
+    });
+
+    it("is heard with capture, by mouse and by touch", () => {
+      stoppingPresses();
+      const callback = jest.fn();
+      const { result } = renderHook(() => useOutsideClick<HTMLDivElement>(callback, true, { capture: true }));
+      act(() => {
+        (result.current as { current: HTMLDivElement | null }).current = container;
+      });
+
+      act(() => {
+        outsideElement.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+        outsideElement.dispatchEvent(new Event("touchstart", { bubbles: true }));
+      });
+
+      expect(callback).toHaveBeenCalledTimes(2);
+    });
+
+    it("with capture, a press inside is still not outside, and the listeners go when it is switched off", () => {
+      const callback = jest.fn();
+      const { result, rerender } = renderHook(({ enabled }) => useOutsideClick<HTMLDivElement>(callback, enabled, { capture: true }), { initialProps: { enabled: true } });
+      act(() => {
+        (result.current as { current: HTMLDivElement | null }).current = container;
+      });
+
+      act(() => {
+        container.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+      });
+      expect(callback).not.toHaveBeenCalled();
+
+      rerender({ enabled: false });
+      act(() => {
+        outsideElement.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+      });
+      expect(callback).not.toHaveBeenCalled();
+    });
+  });
+
   describe("touchstart events", () => {
     it("calls callback when touchstart occurs outside the element", () => {
       const callback = jest.fn();
@@ -499,17 +558,18 @@ describe("useOutsideClick", () => {
         (result.current as React.MutableRefObject<HTMLDivElement | null>).current = container;
       });
 
-      // Verify listeners were added
-      expect(addEventListenerSpy).toHaveBeenCalledWith("mousedown", expect.any(Function));
-      expect(addEventListenerSpy).toHaveBeenCalledWith("touchstart", expect.any(Function));
+      // Verify listeners were added. The presses say whether they are heard on the way down
+      // (capture); a listener must be removed the way it was added, or it stays.
+      expect(addEventListenerSpy).toHaveBeenCalledWith("mousedown", expect.any(Function), false);
+      expect(addEventListenerSpy).toHaveBeenCalledWith("touchstart", expect.any(Function), false);
       expect(addEventListenerSpy).toHaveBeenCalledWith("keydown", expect.any(Function));
 
       // Unmount
       unmount();
 
       // Verify listeners were removed
-      expect(removeEventListenerSpy).toHaveBeenCalledWith("mousedown", expect.any(Function));
-      expect(removeEventListenerSpy).toHaveBeenCalledWith("touchstart", expect.any(Function));
+      expect(removeEventListenerSpy).toHaveBeenCalledWith("mousedown", expect.any(Function), false);
+      expect(removeEventListenerSpy).toHaveBeenCalledWith("touchstart", expect.any(Function), false);
       expect(removeEventListenerSpy).toHaveBeenCalledWith("keydown", expect.any(Function));
 
       addEventListenerSpy.mockRestore();
@@ -567,8 +627,8 @@ describe("useOutsideClick", () => {
       rerender({ enabled: false });
 
       // Verify listeners were removed during disable
-      expect(removeEventListenerSpy).toHaveBeenCalledWith("mousedown", expect.any(Function));
-      expect(removeEventListenerSpy).toHaveBeenCalledWith("touchstart", expect.any(Function));
+      expect(removeEventListenerSpy).toHaveBeenCalledWith("mousedown", expect.any(Function), false);
+      expect(removeEventListenerSpy).toHaveBeenCalledWith("touchstart", expect.any(Function), false);
       expect(removeEventListenerSpy).toHaveBeenCalledWith("keydown", expect.any(Function));
 
       removeEventListenerSpy.mockRestore();

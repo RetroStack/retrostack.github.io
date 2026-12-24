@@ -9,9 +9,10 @@
  * - Fit to content button
  */
 
-import { memo, useState, useCallback, useRef, useEffect } from "react";
+import { memo, useState, useCallback } from "react";
 import { ZOOM_PRESETS } from "@/core/hooks/useZoomPan";
 import { ON_FILL_COLOR } from "@/tools/logic/lib/constants";
+import { useOutsideClick } from "@/core/hooks/useOutsideClick";
 
 export interface ZoomControlsProps {
   /** Current zoom percentage (0-100+) */
@@ -37,21 +38,9 @@ function ZoomControlsComponent({
   onFitToContent,
 }: ZoomControlsProps) {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setIsDropdownOpen(false);
-      }
-    };
-
-    if (isDropdownOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-      return () => document.removeEventListener("mousedown", handleClickOutside);
-    }
-  }, [isDropdownOpen]);
+  const closeDropdown = useCallback(() => setIsDropdownOpen(false), []);
+  // Closed by a press outside it, by mouse or by touch, and by Escape.
+  const dropdownRef = useOutsideClick<HTMLDivElement>(closeDropdown, isDropdownOpen);
 
   const handleZoomSelect = useCallback(
     (scale: number) => {
