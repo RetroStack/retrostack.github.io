@@ -3083,3 +3083,8 @@ Landed early, as the part needed before Phase 2:
   Add, Export All, the three ROM export suites, the Shared page, the
   pages' agent contract and the wizards' failed-save suite. They assert
   on what was stored and what the page shows.
+- The four storage suites share their raw IndexedDB helpers
+  (`core/lib/storage/__tests__/idbTestUtils.ts`): opening a database
+  beside the code under test, holding an old version open as another
+  tab would, seeding one as an older build left it, reading a store,
+  and a browser that refuses storage.

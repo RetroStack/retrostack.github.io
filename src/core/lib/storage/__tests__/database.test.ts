@@ -8,6 +8,7 @@
 
 import { IDBFactory } from "fake-indexeddb";
 import { SHARED_DB_CONFIG } from "@/core/lib/storage/keyGenerator";
+import { holdPreviousVersion, openRaw, withInaccessibleIndexedDb } from "@/core/lib/storage/__tests__/idbTestUtils";
 
 /**
  * The stores the upgrade handler declares. Spelled out rather than imported so
@@ -39,16 +40,6 @@ beforeEach(() => {
 async function freshModule() {
   jest.resetModules();
   return import("@/core/lib/storage/database");
-}
-
-/** Open a raw connection at a given version, bypassing openSharedDatabase. */
-function openRaw(version: number, onUpgrade?: (db: IDBDatabase) => void): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(SHARED_DB_CONFIG.name, version);
-    request.onupgradeneeded = () => onUpgrade?.(request.result);
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
 }
 
 describe("openSharedDatabase", () => {
@@ -211,13 +202,6 @@ describe("writes resolve on transaction commit", () => {
   });
 });
 
-/** A previous-version connection that never yields (no onversionchange). */
-async function holdPreviousVersion(): Promise<IDBDatabase> {
-  return openRaw(SHARED_DB_CONFIG.version - 1, (db) => {
-    db.createObjectStore("placeholder", { keyPath: "id" });
-  });
-}
-
 describe("open failures", () => {
   // The opener reports blocked and failed opens on the console; keep the
   // expected ones out of the test output.
@@ -249,26 +233,13 @@ describe("open failures", () => {
 
   it("treats an inaccessible indexedDB global as unavailable", async () => {
     const { isIndexedDBAvailable, openSharedDatabase } = await freshModule();
-    Object.defineProperty(globalThis, "indexedDB", {
-      configurable: true,
-      get() {
-        throw new DOMException("Access is denied for this document.", "SecurityError");
-      },
-    });
-
-    try {
+    await withInaccessibleIndexedDb(async () => {
       expect(isIndexedDBAvailable()).toBe(false);
       await expect(openSharedDatabase()).resolves.toMatchObject({
         success: false,
         reason: "unavailable",
       });
-    } finally {
-      Object.defineProperty(globalThis, "indexedDB", {
-        configurable: true,
-        writable: true,
-        value: new IDBFactory(),
-      });
-    }
+    });
   });
 
   it("identifies a blocked upgrade as such", async () => {

@@ -9,6 +9,7 @@
 import { IDBFactory } from "fake-indexeddb";
 import { SHARED_DB_CONFIG, BINARY_EDITOR_STORES, CHARACTER_EDITOR_STORES } from "@/core/lib/storage/keyGenerator";
 import { createDocumentFromFile } from "@/tools/binary-editor/lib/types";
+import { holdPreviousVersion, openRaw } from "@/core/lib/storage/__tests__/idbTestUtils";
 
 const LEGACY_DB_NAME = "retrostack-binary-editor";
 
@@ -33,15 +34,6 @@ async function freshStorage() {
   // to the database first found it without its stores.
   await storage.legacyMigration;
   return { ...storage, database };
-}
-
-function openRaw(name: string, version: number | undefined, onUpgrade?: (db: IDBDatabase) => void): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = version === undefined ? indexedDB.open(name) : indexedDB.open(name, version);
-    request.onupgradeneeded = () => onUpgrade?.(request.result);
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
 }
 
 async function databaseNames(): Promise<string[]> {
@@ -71,7 +63,7 @@ async function readAll(store: string): Promise<unknown[]> {
 }
 
 async function putRaw(store: string, record: object): Promise<void> {
-  const db = await openRaw(SHARED_DB_CONFIG.name, SHARED_DB_CONFIG.version);
+  const db = await openRaw(SHARED_DB_CONFIG.version);
   try {
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction([store], "readwrite");
@@ -94,7 +86,7 @@ describe("shared connection", () => {
     // A database already at the current version but without the binary
     // editor's stores: the opener sees no upgrade to run and hands back a
     // connection this module cannot use.
-    const stranded = await openRaw(SHARED_DB_CONFIG.name, SHARED_DB_CONFIG.version, (db) => {
+    const stranded = await openRaw(SHARED_DB_CONFIG.version, (db) => {
       db.createObjectStore(CHARACTER_EDITOR_STORES.main, { keyPath: "metadata.id" });
     });
     stranded.close();
@@ -117,7 +109,7 @@ describe("legacy database migration", () => {
   });
 
   it("removes an empty legacy database instead of leaving it behind", async () => {
-    const empty = await openRaw(LEGACY_DB_NAME, 1);
+    const empty = await openRaw(1, undefined, LEGACY_DB_NAME);
     empty.close();
 
     await freshStorage();
@@ -126,9 +118,13 @@ describe("legacy database migration", () => {
   });
 
   it("copies legacy documents into the shared store and then removes the legacy database", async () => {
-    const legacy = await openRaw(LEGACY_DB_NAME, 1, (db) => {
-      db.createObjectStore(BINARY_EDITOR_STORES.main, { keyPath: "id" });
-    });
+    const legacy = await openRaw(
+      1,
+      (db) => {
+        db.createObjectStore(BINARY_EDITOR_STORES.main, { keyPath: "id" });
+      },
+      LEGACY_DB_NAME,
+    );
     await new Promise<void>((resolve, reject) => {
       const tx = legacy.transaction([BINARY_EDITOR_STORES.main], "readwrite");
       tx.objectStore(BINARY_EDITOR_STORES.main).put({ id: "legacy-1", name: "Old ROM", data: "", metadata: { updatedAt: "2025-01-01" } });
@@ -257,9 +253,7 @@ describe("a database that will not open", () => {
   it("says why, so a caller can tell a blocked upgrade from a failure", async () => {
     const storage = await freshStorage();
     // Another tab still on the last release: it holds the old version open.
-    const blocker = await openRaw(SHARED_DB_CONFIG.name, SHARED_DB_CONFIG.version - 1, (db) => {
-      db.createObjectStore("placeholder", { keyPath: "id" });
-    });
+    const blocker = await holdPreviousVersion();
 
     try {
       await expect(storage.saveDocument(sampleDocument("blocked.bin"))).rejects.toMatchObject({

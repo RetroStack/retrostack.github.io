@@ -11,7 +11,7 @@
  */
 
 import { IDBFactory } from "fake-indexeddb";
-import { SHARED_DB_CONFIG } from "@/core/lib/storage/keyGenerator";
+import { readAllRaw, seedDatabaseAtVersion } from "@/core/lib/storage/__tests__/idbTestUtils";
 
 const STORE = "character-editor-sets";
 
@@ -20,54 +20,6 @@ type SeedRecord = {
   sizeKey?: string;
   characters?: unknown[];
 };
-
-/**
- * Build a database at `version` containing `records`, using only raw
- * IndexedDB. This stands in for a user whose browser last ran an older build.
- */
-function seedDatabaseAtVersion(version: number, records: SeedRecord[]): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(SHARED_DB_CONFIG.name, version);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(STORE)) {
-        db.createObjectStore(STORE, { keyPath: "metadata.id" });
-      }
-    };
-    request.onsuccess = () => {
-      const db = request.result;
-      const tx = db.transaction([STORE], "readwrite");
-      const store = tx.objectStore(STORE);
-      for (const record of records) {
-        store.put(record);
-      }
-      tx.oncomplete = () => {
-        db.close();
-        resolve();
-      };
-      tx.onerror = () => reject(tx.error);
-    };
-    request.onerror = () => reject(request.error);
-  });
-}
-
-/** Read every record straight out of the store, bypassing deserialization. */
-function readAllRaw(): Promise<SeedRecord[]> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(SHARED_DB_CONFIG.name);
-    request.onsuccess = () => {
-      const db = request.result;
-      const tx = db.transaction([STORE], "readonly");
-      const getAll = tx.objectStore(STORE).getAll();
-      getAll.onsuccess = () => {
-        db.close();
-        resolve(getAll.result as SeedRecord[]);
-      };
-      getAll.onerror = () => reject(getAll.error);
-    };
-    request.onerror = () => reject(request.error);
-  });
-}
 
 /** Run the storage layer's own initialization against the seeded database. */
 async function runMigrations() {
@@ -99,53 +51,53 @@ beforeEach(() => {
 
 describe("character set migrations", () => {
   it("adds manufacturer and system fields to v1 records", async () => {
-    await seedDatabaseAtVersion(1, [makeRecord("a")]);
+    await seedDatabaseAtVersion(1, STORE, [makeRecord("a")]);
 
     await runMigrations();
 
-    const [record] = await readAllRaw();
+    const [record] = await readAllRaw<SeedRecord>(STORE);
     expect(record.metadata).toHaveProperty("manufacturer");
     expect(record.metadata).toHaveProperty("system");
   });
 
   it("adds isPinned to records predating v3", async () => {
-    await seedDatabaseAtVersion(2, [makeRecord("a")]);
+    await seedDatabaseAtVersion(2, STORE, [makeRecord("a")]);
 
     await runMigrations();
 
-    const [record] = await readAllRaw();
+    const [record] = await readAllRaw<SeedRecord>(STORE);
     expect(record.metadata.isPinned).toBe(false);
   });
 
   it("does not overwrite an existing isPinned value", async () => {
-    await seedDatabaseAtVersion(2, [makeRecord("a", { isPinned: true })]);
+    await seedDatabaseAtVersion(2, STORE, [makeRecord("a", { isPinned: true })]);
 
     await runMigrations();
 
-    const [record] = await readAllRaw();
+    const [record] = await readAllRaw<SeedRecord>(STORE);
     expect(record.metadata.isPinned).toBe(true);
   });
 
   it("derives origin from isBuiltIn for records predating v8", async () => {
-    await seedDatabaseAtVersion(7, [
+    await seedDatabaseAtVersion(7, STORE, [
       makeRecord("builtin", { isBuiltIn: true }),
       makeRecord("user", { isBuiltIn: false }),
     ]);
 
     await runMigrations();
 
-    const records = await readAllRaw();
+    const records = await readAllRaw<SeedRecord>(STORE);
     const byId = Object.fromEntries(records.map((r) => [r.metadata.id, r.metadata]));
     expect(byId.builtin.origin).toBe("binary");
     expect(byId.user.origin).toBe("created");
   });
 
   it("converts the retired \"imported\" origin to \"binary\" for v8 records", async () => {
-    await seedDatabaseAtVersion(8, [makeRecord("a", { origin: "imported" })]);
+    await seedDatabaseAtVersion(8, STORE, [makeRecord("a", { origin: "imported" })]);
 
     await runMigrations();
 
-    const [record] = await readAllRaw();
+    const [record] = await readAllRaw<SeedRecord>(STORE);
     expect(record.metadata.origin).toBe("binary");
   });
 
@@ -153,11 +105,11 @@ describe("character set migrations", () => {
     // The v9 step used to be gated on `oldVersion >= 8`, so a database at v7
     // ran the v8 step (which leaves a defined origin alone) and then skipped
     // the conversion entirely, keeping "imported" forever.
-    await seedDatabaseAtVersion(7, [makeRecord("a", { origin: "imported" })]);
+    await seedDatabaseAtVersion(7, STORE, [makeRecord("a", { origin: "imported" })]);
 
     await runMigrations();
 
-    const [record] = await readAllRaw();
+    const [record] = await readAllRaw<SeedRecord>(STORE);
     expect(record.metadata.origin).toBe("binary");
   });
 
@@ -165,11 +117,11 @@ describe("character set migrations", () => {
     // Each migration used to open its own cursor over the same store in one
     // transaction. Interleaved cursors overwrote each other's changes, so a
     // record crossing more than one boundary lost fields.
-    await seedDatabaseAtVersion(1, [makeRecord("a", { isBuiltIn: true })]);
+    await seedDatabaseAtVersion(1, STORE, [makeRecord("a", { isBuiltIn: true })]);
 
     await runMigrations();
 
-    const [record] = await readAllRaw();
+    const [record] = await readAllRaw<SeedRecord>(STORE);
     expect(record.metadata).toMatchObject({
       manufacturer: "",
       system: "",
@@ -181,20 +133,20 @@ describe("character set migrations", () => {
   });
 
   it("leaves an already-valid origin untouched", async () => {
-    await seedDatabaseAtVersion(8, [makeRecord("a", { origin: "created" })]);
+    await seedDatabaseAtVersion(8, STORE, [makeRecord("a", { origin: "created" })]);
 
     await runMigrations();
 
-    const [record] = await readAllRaw();
+    const [record] = await readAllRaw<SeedRecord>(STORE);
     expect(record.metadata.origin).toBe("created");
   });
 
   it("brings a v1 database all the way forward in one upgrade", async () => {
-    await seedDatabaseAtVersion(1, [makeRecord("a", { isBuiltIn: false })]);
+    await seedDatabaseAtVersion(1, STORE, [makeRecord("a", { isBuiltIn: false })]);
 
     await runMigrations();
 
-    const [record] = await readAllRaw();
+    const [record] = await readAllRaw<SeedRecord>(STORE);
     expect(record.metadata.isPinned).toBe(false);
     expect(record.metadata.origin).toBe("created");
     expect(record.metadata).toHaveProperty("manufacturer");

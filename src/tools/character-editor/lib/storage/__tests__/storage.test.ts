@@ -12,6 +12,7 @@ import { IDBFactory } from "fake-indexeddb";
 import { SHARED_DB_CONFIG, CHARACTER_EDITOR_STORES } from "@/core/lib/storage/keyGenerator";
 import { CHARACTER_EDITOR_STORAGE_KEY_FALLBACK, CHARACTER_EDITOR_STORAGE_KEY_VFS_ADOPTION } from "../keys";
 import { createMockSerializedCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
+import { holdPreviousVersion, openRaw, readAllRaw, withInaccessibleIndexedDb } from "@/core/lib/storage/__tests__/idbTestUtils";
 
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory();
@@ -52,40 +53,8 @@ async function freshCharacterStorage() {
   return new CharacterStorage();
 }
 
-/** Open a raw connection at a given version, bypassing the shared opener. */
-function openRaw(version: number, onUpgrade?: (db: IDBDatabase) => void): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(SHARED_DB_CONFIG.name, version);
-    request.onupgradeneeded = () => onUpgrade?.(request.result);
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-/**
- * A connection on the previous version with no onversionchange handler: what
- * a second tab still running the last deployed build looks like.
- */
-function holdPreviousVersion(): Promise<IDBDatabase> {
-  return openRaw(SHARED_DB_CONFIG.version - 1, (db) => {
-    db.createObjectStore("placeholder", { keyPath: "id" });
-  });
-}
-
 /** Read every character set record straight out of IndexedDB. */
-async function readStoredSets(): Promise<unknown[]> {
-  const db = await openRaw(SHARED_DB_CONFIG.version);
-  try {
-    return await new Promise<unknown[]>((resolve, reject) => {
-      const tx = db.transaction([CHARACTER_EDITOR_STORES.main], "readonly");
-      const request = tx.objectStore(CHARACTER_EDITOR_STORES.main).getAll();
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-  } finally {
-    db.close();
-  }
-}
+const readStoredSets = () => readAllRaw(CHARACTER_EDITOR_STORES.main, SHARED_DB_CONFIG.version);
 
 describe("CharacterStorage initialisation", () => {
   it("rejects when the upgrade is blocked instead of falling back to localStorage", async () => {
@@ -135,27 +104,14 @@ describe("CharacterStorage initialisation", () => {
 
   it("falls back to localStorage only when IndexedDB is unavailable", async () => {
     const characterStorage = await freshCharacterStorage();
-    Object.defineProperty(globalThis, "indexedDB", {
-      configurable: true,
-      get() {
-        throw new DOMException("Access is denied for this document.", "SecurityError");
-      },
-    });
-
-    try {
+    await withInaccessibleIndexedDb(async () => {
       await characterStorage.initialize();
       expect(characterStorage.backend).toBe("localstorage");
       await characterStorage.save(
         createMockSerializedCharacterSet({ metadata: { name: "Offline" } }),
       );
       expect(localStorage.getItem(CHARACTER_EDITOR_STORAGE_KEY_FALLBACK)).toContain("Offline");
-    } finally {
-      Object.defineProperty(globalThis, "indexedDB", {
-        configurable: true,
-        writable: true,
-        value: new IDBFactory(),
-      });
-    }
+    });
   });
 });
 
