@@ -1,6 +1,9 @@
 "use client";
 
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useId, useRef } from "react";
+import { KEEPS_ENTER } from "@/core/components/Modal";
+import { useFocusTrap } from "@/core/hooks/useFocusTrap";
+import { isImeComposing } from "@/core/lib/utils/composition";
 import { hexByte, hexWord } from "@/tools/ide/lib/hex";
 
 interface MemoryEditModalProps {
@@ -160,6 +163,10 @@ export default function MemoryEditModal({
     ascii: "",
   });
   const overlayRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  // The dialog is for typing a value: the first field takes the focus, and Tab stays inside.
+  const firstFieldRef = useRef<HTMLInputElement>(null);
+  const panelRef = useFocusTrap<HTMLDivElement>({ isActive: true, initialFocusRef: firstFieldRef });
 
   const updateFromBytes = useCallback(
     (b: BitWidth, bo: "little" | "big") => {
@@ -213,6 +220,10 @@ export default function MemoryEditModal({
     const handler = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
       if (e.key === "Enter" && !e.shiftKey) {
+        // Enter writes from a field. On a button it is that button's own key: on Cancel it
+        // wrote and then cancelled, and on a width it wrote at the width being left.
+        if (e.defaultPrevented || isImeComposing(e)) return;
+        if ((e.target as Element | null)?.closest?.(KEEPS_ENTER)) return;
         e.preventDefault();
         handleWrite();
       }
@@ -248,6 +259,10 @@ export default function MemoryEditModal({
       }}
     >
       <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
         style={{
           background: "var(--surface-secondary)",
           border: "1px solid var(--border-default)",
@@ -260,6 +275,7 @@ export default function MemoryEditModal({
         onClick={(e) => e.stopPropagation()}
       >
         <h2
+          id={titleId}
           style={{
             margin: "0 0 16px 0",
             fontSize: 16,
@@ -351,7 +367,7 @@ export default function MemoryEditModal({
 
         {/* Format inputs */}
         <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 16 }}>
-          {FORMATS.map(({ key, label }) => (
+          {FORMATS.map(({ key, label }, index) => (
             <div key={key} style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <label
                 style={{
@@ -364,6 +380,7 @@ export default function MemoryEditModal({
                 {label}:
               </label>
               <input
+                ref={index === 0 ? firstFieldRef : undefined}
                 type="text"
                 value={
                   activeField === key

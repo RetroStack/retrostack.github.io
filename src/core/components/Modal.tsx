@@ -175,7 +175,7 @@ const confirmVariantClasses: Record<ModalActionVariant, string> = {
 // ============================================================================
 
 /** What has a use of its own for Enter: there the key is not a confirmation. */
-const KEEPS_ENTER = 'button, a[href], textarea, select, [role="button"], [role="combobox"], [role="listbox"], [role="option"], [role="menuitem"]';
+export const KEEPS_ENTER = 'button, a[href], textarea, select, [role="button"], [role="combobox"], [role="listbox"], [role="option"], [role="menuitem"]';
 
 /**
  * Reusable modal wrapper component.

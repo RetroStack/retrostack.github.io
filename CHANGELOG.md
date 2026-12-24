@@ -2822,3 +2822,8 @@ Landed early, as the part needed before Phase 2:
   its own listener for a mouse press; they use `useOutsideClick`,
   which takes `capture` for a popover beside a canvas that stops the
   presses it is given.
+- Assembly IDE, Edit Memory: Enter writes the value only from one of
+  its fields. Pressed on Cancel it wrote to memory and then cancelled;
+  pressed on a width it wrote at the width being left. The dialog is
+  announced as one, opens with its first field ready to type in, and
+  keeps Tab inside it.

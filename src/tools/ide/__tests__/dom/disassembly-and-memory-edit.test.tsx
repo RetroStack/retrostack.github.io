@@ -11,7 +11,7 @@
  * widths; the tests pin the conversions and the bytes it finally writes.
  */
 import "./setup";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import DisassemblyPanel from "@/tools/ide/components/debugger/DisassemblyPanel";
@@ -236,6 +236,20 @@ describe("MemoryEditModal", () => {
     onClose.mockClear();
   });
 
+  // jsdom lays nothing out, and the focus trap passes over what has no layout.
+  const offsetParent = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetParent");
+  beforeAll(() =>
+    Object.defineProperty(HTMLElement.prototype, "offsetParent", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.parentNode;
+      },
+    }),
+  );
+  afterAll(() => {
+    if (offsetParent) Object.defineProperty(HTMLElement.prototype, "offsetParent", offsetParent);
+  });
+
   it("names the address it is editing", () => {
     open();
     expect(screen.getByRole("heading")).toHaveTextContent("8000");
@@ -380,5 +394,65 @@ describe("MemoryEditModal", () => {
     open();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(onClose).toHaveBeenCalled();
+  });
+
+  /*
+   * Enter was heard by the window, wherever the focus was. On Cancel it wrote
+   * the value to memory and then cancelled; on a width button it wrote the
+   * value at the old width and changed the width under it.
+   */
+  it("does not write when Enter is pressed on Cancel", () => {
+    open([0x42]);
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    cancel.focus();
+
+    fireEvent.keyDown(cancel, { key: "Enter" });
+
+    expect(onWrite).not.toHaveBeenCalled();
+  });
+
+  it("does not write when Enter is pressed on a width or a byte order", () => {
+    open([0x42, 0x00]);
+    fireEvent.click(screen.getByRole("button", { name: "16-bit" }));
+
+    fireEvent.keyDown(screen.getByRole("button", { name: "32-bit" }), { key: "Enter" });
+    fireEvent.keyDown(screen.getByRole("button", { name: /Big/ }), { key: "Enter" });
+
+    expect(onWrite).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("writes on Enter from a value's field, as it did", () => {
+    open([0x00]);
+    fireEvent.focus(field("Hex"));
+    fireEvent.change(field("Hex"), { target: { value: "7F" } });
+
+    fireEvent.keyDown(field("Hex"), { key: "Enter" });
+
+    expect(onWrite).toHaveBeenCalledWith(0x8000, [0x7f]);
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("is a dialog named by its heading, with the first value's field ready to type in", async () => {
+    open([0x42]);
+
+    const dialog = screen.getByRole("dialog", { name: "Edit Memory at $8000" });
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    // The focus moves on the frame after the dialog is drawn.
+    await waitFor(() => expect(field("Hex")).toHaveFocus());
+  });
+
+  it("keeps Tab inside it, from the last control round to the first", () => {
+    open([0x42]);
+    const dialog = screen.getByRole("dialog");
+    const first = screen.getByRole("button", { name: "8-bit" });
+    const last = screen.getByRole("button", { name: "Write" });
+
+    last.focus();
+    fireEvent.keyDown(dialog, { key: "Tab" });
+    expect(first).toHaveFocus();
+
+    fireEvent.keyDown(dialog, { key: "Tab", shiftKey: true });
+    expect(last).toHaveFocus();
   });
 });
