@@ -12,7 +12,7 @@
  * rather than hiding it. A pin the search cannot account for is a rework, not
  * a rounding error.
  *
- * @module resources/catalog/lib/substitution/search
+ * @module tools/substitute-finder/lib/substitution/search
  */
 import { canonicalSignal, signalsAgree, type SignalContext } from "@/resources/catalog/lib/signalNames";
 import { offsetsFor, placePin } from "./geometry";

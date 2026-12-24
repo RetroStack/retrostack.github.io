@@ -9,7 +9,7 @@
  *
  * @module tools/substitute-finder/lib/load
  */
-import type { SubstitutionCandidate, Socket } from "@/resources/catalog/lib/substitution/search";
+import type { SubstitutionCandidate, Socket } from "@/tools/substitute-finder/lib/substitution/search";
 import { fetchJsonOnce, forgetFetchedJson } from "@/core/lib/fetchJson";
 import type { ConsensusTier } from "@/resources/datasheets/lib/load";
 

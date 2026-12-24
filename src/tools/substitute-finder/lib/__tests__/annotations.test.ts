@@ -1,5 +1,5 @@
 import { annotationsFor } from "../annotations";
-import type { Fit, SubstitutionCandidate } from "@/resources/catalog/lib/substitution/search";
+import type { Fit, SubstitutionCandidate } from "@/tools/substitute-finder/lib/substitution/search";
 
 const CANDIDATE: SubstitutionCandidate = {
   key: "24128AF",

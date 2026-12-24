@@ -10,7 +10,7 @@
 
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { AgentToolError } from "@/core/agent/lib/registry";
-import type { Fit } from "@/resources/catalog/lib/substitution/search";
+import type { Fit } from "@/tools/substitute-finder/lib/substitution/search";
 import { FINDER_SPECS } from "@/tools/substitute-finder/lib/agent/specs";
 import { describeFit, groupFits, OUTCOME_LABEL } from "@/tools/substitute-finder/lib/fits";
 import { findPackages, FOOTPRINTS_LOAD_ERROR, SEARCH_LIMIT, searchRows, type FootprintRow } from "@/tools/substitute-finder/lib/load";

@@ -5,7 +5,7 @@
  * need no work at all and a legend for marks that are not there is noise.
  * HTML rather than SVG: it has to wrap at a phone width and be selectable.
  *
- * @module tools/substitute-finder/components/PinMapLegend
+ * @module tools/substitute-finder/views/components/PinMapLegend
  */
 import type { DipPinAnnotation, DipPinMark } from "@/core/components/dip/DipPackageView";
 

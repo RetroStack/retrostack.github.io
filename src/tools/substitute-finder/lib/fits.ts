@@ -7,7 +7,7 @@
  *
  * @module tools/substitute-finder/lib/fits
  */
-import type { Fit, FitOutcome } from "@/resources/catalog/lib/substitution/search";
+import type { Fit, FitOutcome } from "@/tools/substitute-finder/lib/substitution/search";
 import type { FootprintRow } from "@/tools/substitute-finder/lib/load";
 import { catalogHrefForKey } from "@/resources/catalog/lib/routes";
 

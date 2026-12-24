@@ -8,7 +8,7 @@
  * 24-pin 2732 socket takes a 28-pin 2764 two rows down, and the two rows left
  * over at each end are what you tie off.
  *
- * @module resources/catalog/lib/substitution/geometry
+ * @module tools/substitute-finder/lib/substitution/geometry
  */
 
 /**

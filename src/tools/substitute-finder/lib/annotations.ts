@@ -14,7 +14,7 @@
  * @module tools/substitute-finder/lib/annotations
  */
 import type { DipPinAnnotation } from "@/core/components/dip/DipPackageView";
-import type { Fit } from "@/resources/catalog/lib/substitution/search";
+import type { Fit } from "@/tools/substitute-finder/lib/substitution/search";
 
 /**
  * Marks for one fit, or an empty map when the part drops straight in.

@@ -3329,6 +3329,10 @@ Landed early, as the part needed before Phase 2:
   `test-fixtures/character-editor/`, as the KiCad viewer's sit in
   theirs. `THIRD_PARTY_NOTICES.md` credits the OpenDyslexic fonts among
   them, and the SIL Open Font License text is beside the fonts.
+- The substitution search, which only the Substitute Finder runs, is in
+  `src/tools/substitute-finder/lib/substitution/`, out of the
+  catalogue's folder. The Finder's legend and its agent contract suite
+  sit under `views/`, as the Files tool's do.
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.
