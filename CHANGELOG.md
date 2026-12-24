@@ -3172,4 +3172,5 @@ Landed early, as the part needed before Phase 2:
   files are `lib/storage/settings.ts`; opening the shared database,
   the localStorage fallback, the corruption state and the legacy
   migration are `lib/storage/database.ts`, and the legacy database's
-  name is with the other keys.
+  name is with the other keys. What was left was the document store,
+  and the file is now `lib/storage/documents.ts`.

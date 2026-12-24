@@ -36,7 +36,7 @@ let stored: SerializedBinaryDocument[] = [];
 const replace = (id: string, change: (doc: SerializedBinaryDocument) => SerializedBinaryDocument) => {
   stored = stored.map((doc) => (doc.metadata.id === id ? change(doc) : doc));
 };
-jest.mock("@/tools/binary-editor/lib/storage/storage", () => ({
+jest.mock("@/tools/binary-editor/lib/storage/documents", () => ({
   indexedDBDocumentStorage: {
     getAllSerializedDocuments: async () => stored,
     loadDocument: async (id: string): Promise<BinaryDocument | null> => {

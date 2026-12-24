@@ -28,7 +28,7 @@ jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 
 const saveDocument = jest.fn<Promise<void>, [BinaryDocument]>(async () => {});
-jest.mock("@/tools/binary-editor/lib/storage/storage", () => ({
+jest.mock("@/tools/binary-editor/lib/storage/documents", () => ({
   indexedDBDocumentStorage: { saveDocument: (doc: BinaryDocument) => saveDocument(doc) },
 }));
 

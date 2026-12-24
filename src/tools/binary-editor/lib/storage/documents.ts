@@ -1,19 +1,17 @@
 /**
- * Binary Editor Storage Implementation
+ * Binary Editor - the document store
  *
- * Provides simple storage implementations for the binary editor.
- * Uses localStorage for settings and the shared IndexedDB for documents.
+ * Saving, reading, listing and renaming the library's documents in the shared
+ * IndexedDB, or in localStorage where `database.ts` found no IndexedDB.
  *
- * @module lib/binary-editor/storage/storage
+ * @module tools/binary-editor/lib/storage/documents
  */
 
 import type { BinaryDocument, SerializedBinaryDocument, BinaryDocumentMetadata } from "@/tools/binary-editor/lib/types";
 import { bytesToBase64 } from "@/tools/binary-editor/lib/utils/conversion";
 import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
 import { toEpochMs } from "@/core/lib/storage/timestamps";
-import {
-  BINARY_EDITOR_STORE_NAME,
-} from "./keys";
+import { BINARY_EDITOR_STORE_NAME } from "./keys";
 import { decodeStoredBytes } from "./storedBytes";
 import { documentStorageBackend, getFallbackStorage, openDatabase } from "@/tools/binary-editor/lib/storage/database";
 

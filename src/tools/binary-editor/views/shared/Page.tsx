@@ -27,7 +27,7 @@ import {
   decodeBinaryData,
   type SharedBinaryData,
 } from "@/tools/binary-editor/lib/storage/sharing";
-import { indexedDBDocumentStorage } from "@/tools/binary-editor/lib/storage/storage";
+import { indexedDBDocumentStorage } from "@/tools/binary-editor/lib/storage/documents";
 import { downloadExport } from "@/tools/binary-editor/lib/export/formats";
 import { hexDumpLines, sharedChecksum, sharedDocument } from "@/tools/binary-editor/lib/library/newDocuments";
 import { useToast } from "@/core/components/toast/useToast";

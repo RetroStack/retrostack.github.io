@@ -21,7 +21,7 @@ import type {
   BinaryDocumentMetadata,
   DocumentOrigin,
 } from "@/tools/binary-editor/lib/types";
-import { indexedDBDocumentStorage } from "@/tools/binary-editor/lib/storage/storage";
+import { indexedDBDocumentStorage } from "@/tools/binary-editor/lib/storage/documents";
 import { indexedDBSnapshotStorage, type IBinarySnapshotStorage } from "@/tools/binary-editor/lib/storage/snapshots";
 import { useLibrarySortPagination } from "@/core/library/hooks/useLibrarySortPagination";
 import {

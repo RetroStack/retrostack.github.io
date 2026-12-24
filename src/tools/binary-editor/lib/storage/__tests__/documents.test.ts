@@ -27,7 +27,7 @@ afterEach(() => {
 /** Reload the storage module (and the opener it shares) against the current origin. */
 async function freshStorage() {
   jest.resetModules();
-  const storage = await import("@/tools/binary-editor/lib/storage/storage");
+  const storage = await import("@/tools/binary-editor/lib/storage/documents");
   const opening = await import("@/tools/binary-editor/lib/storage/database");
   const database = await import("@/core/lib/storage/database");
   // The legacy migration runs at module load. It is waited for, not given a

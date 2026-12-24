@@ -1,7 +1,7 @@
 /**
  * The binary document library - the tool's front door.
  *
- * The seam here is deliberately low: only `lib/storage/storage` is replaced, so
+ * The seam here is deliberately low: only `lib/storage/documents` is replaced, so
  * the real `useBinaryLibrary`, the real `lib/library/filters.ts`, the real
  * `LibraryFilters` and the real `LibraryCard` all run. What is asserted is what
  * a user sees - which documents are listed, what searching and filtering do to
@@ -54,7 +54,7 @@ const loadDocument = jest.fn(async (id: string): Promise<BinaryDocument | null> 
 const getAllSerializedDocuments = jest.fn(async (): Promise<SerializedBinaryDocument[]> => stored);
 /** Where the documents are kept: the database, or localStorage in a browser without one. */
 let storageBackend: "indexeddb" | "localstorage" = "indexeddb";
-jest.mock("@/tools/binary-editor/lib/storage/storage", () => ({
+jest.mock("@/tools/binary-editor/lib/storage/documents", () => ({
   indexedDBDocumentStorage: {
     getAllSerializedDocuments: () => getAllSerializedDocuments(),
     loadDocument: (id: string) => loadDocument(id),

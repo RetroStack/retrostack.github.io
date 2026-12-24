@@ -27,7 +27,7 @@ let stored: SerializedBinaryDocument[] = [];
 const saveDocument = async (doc: BinaryDocument) => {
   stored = [...stored, { metadata: doc.metadata, binaryData: Buffer.from(doc.data).toString("base64"), regions: doc.regions, bookmarks: doc.bookmarks }];
 };
-jest.mock("@/tools/binary-editor/lib/storage/storage", () => ({
+jest.mock("@/tools/binary-editor/lib/storage/documents", () => ({
   indexedDBDocumentStorage: {
     getAllSerializedDocuments: async () => stored,
     loadDocument: async (id: string): Promise<BinaryDocument | null> => {

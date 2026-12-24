@@ -25,7 +25,7 @@ import {
 } from "@/tools/binary-editor/lib/import/formats";
 import { saveFailureMessage, BINARY_EDITOR_PATH } from "@/tools/binary-editor/lib/library/documentActions";
 import { importedDocument, importedName } from "@/tools/binary-editor/lib/library/newDocuments";
-import { indexedDBDocumentStorage } from "@/tools/binary-editor/lib/storage/storage";
+import { indexedDBDocumentStorage } from "@/tools/binary-editor/lib/storage/documents";
 import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
 import { formatFileSize } from "@/core/lib/utils/formatting";
 import { LightbulbIcon } from "@/core/components/icons/ActionIcons";

@@ -41,7 +41,7 @@ import { ToolProvider } from "@/core/hooks/useToolContext";
 import { getCharacterEditorNavData } from "@/core/lib/rom/handoff";
 import { deleteAllSnapshotsForDocument, getSnapshotsForDocument } from "@/tools/binary-editor/lib/storage/snapshots";
 import { BINARY_EDITOR_STORAGE_KEY_DISPLAY } from "@/tools/binary-editor/lib/storage/keys";
-import { indexedDBDocumentStorage } from "@/tools/binary-editor/lib/storage/storage";
+import { indexedDBDocumentStorage } from "@/tools/binary-editor/lib/storage/documents";
 import { EDIT_SPECS } from "@/tools/binary-editor/lib/agent/editor/specs";
 import { binaryEditorConfig } from "@/tools/binary-editor/lib/toolConfig";
 import { createDocumentFromFile } from "@/tools/binary-editor/lib/types";

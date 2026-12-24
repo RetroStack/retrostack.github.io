@@ -12,7 +12,7 @@ import { useBinaryLibrary, type IBinaryLibraryStorage } from "@/tools/binary-edi
 import { CharacterRomSyncError } from "@/tools/binary-editor/lib/integration/characterRomAdapter";
 import { createDocumentFromFile, type BinaryDocument } from "@/tools/binary-editor/lib/types";
 
-jest.mock("@/tools/binary-editor/lib/storage/storage", () => ({
+jest.mock("@/tools/binary-editor/lib/storage/documents", () => ({
   indexedDBDocumentStorage: { saveDocument: jest.fn() },
 }));
 jest.mock("@/tools/binary-editor/lib/storage/settings", () => ({

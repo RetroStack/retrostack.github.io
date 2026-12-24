@@ -12,7 +12,7 @@ import { createDocumentFromFile } from "@/tools/binary-editor/lib/types";
 const mockSaveDocument = jest.fn();
 const mockAddRecentFile = jest.fn();
 
-jest.mock("@/tools/binary-editor/lib/storage/storage", () => ({
+jest.mock("@/tools/binary-editor/lib/storage/documents", () => ({
   indexedDBDocumentStorage: {
     saveDocument: (...args: unknown[]) => mockSaveDocument(...args),
   },
