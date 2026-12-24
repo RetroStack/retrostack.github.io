@@ -3155,3 +3155,5 @@ Landed early, as the part needed before Phase 2:
   `LAYOUT_MODE_INFO` carries the one line, the explanation and the use
   case the mode selector shows, in place of a `description` nothing
   read and a second catalogue inside the component.
+- The mode selector's diagrams, two thirds of its 796 lines, are in
+  `views/rom-export/components/modeDiagrams.tsx`.
