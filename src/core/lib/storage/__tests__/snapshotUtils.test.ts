@@ -147,10 +147,34 @@ describe("getCapacityErrorMessage", () => {
  * character editor's own each wrote it out, the second one twice.
  */
 describe("defaultSnapshotName", () => {
-  it("is \"Snapshot\" and the moment: month, day, hour and minute, as a US reader writes them", () => {
+  it("is \"Snapshot\" and the moment: month, day, hour and minute", () => {
     // A quarter past three in the afternoon, local time; the space before PM is a narrow one in newer runtimes.
-    expect(defaultSnapshotName(new Date(2026, 0, 15, 15, 5))).toMatch(/^Snapshot - Jan 15, 3:05\sPM$/);
-    expect(defaultSnapshotName(new Date(2026, 11, 3, 9, 30))).toMatch(/^Snapshot - Dec 3, 9:30\sAM$/);
+    expect(defaultSnapshotName(new Date(2026, 0, 15, 15, 5), "en-US")).toMatch(/^Snapshot - Jan 15, 3:05\sPM$/);
+    expect(defaultSnapshotName(new Date(2026, 11, 3, 9, 30), "en-US")).toMatch(/^Snapshot - Dec 3, 9:30\sAM$/);
+  });
+
+  /*
+   * The moment was always written the US way, whoever was reading: "Jan 15,
+   * 3:05 PM" in a list whose dates, a line below, were in the reader's own
+   * form. It is written as the reader's locale writes it.
+   */
+  it("writes the moment the way the reader's locale does, not always the US way", () => {
+    const moment = new Date(2026, 0, 15, 15, 5);
+
+    expect(defaultSnapshotName(moment, "en-GB")).toMatch(/^Snapshot - 15 Jan,? 15:05$/);
+    expect(defaultSnapshotName(moment, "de-DE")).toMatch(/^Snapshot - 15\. Jan\.?,? 15:05$/);
+  });
+
+  it("asks for the reader's own locale when it is told none", () => {
+    const written = jest.spyOn(Date.prototype, "toLocaleString");
+    try {
+      defaultSnapshotName(new Date(2026, 0, 15, 15, 5));
+
+      // `undefined` is the runtime's default locale: the browser's.
+      expect(written.mock.calls.map((call) => call[0])).toEqual([undefined]);
+    } finally {
+      written.mockRestore();
+    }
   });
 
   it("leaves the year and the seconds out: the list beside it shows the full date", () => {

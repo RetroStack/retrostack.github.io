@@ -17,6 +17,7 @@ import { NewSnapshotForm } from "../SnapshotsModal/NewSnapshotForm";
 import { SnapshotListItem } from "../SnapshotsModal/SnapshotListItem";
 import { SnapshotsModal } from "../SnapshotsModal/SnapshotsModal";
 import type { SnapshotBase } from "@/core/lib/storage/snapshotInterfaces";
+import { defaultSnapshotName } from "@/core/lib/storage/snapshotUtils";
 
 beforeAll(() => {
   if (!("ResizeObserver" in globalThis)) {
@@ -593,11 +594,12 @@ describe("SnapshotsModal", () => {
   });
 
   it("offers \"Snapshot\" and the moment when it is given no generator", () => {
+    const before = defaultSnapshotName();
     mount({ generateInitialName: undefined });
+    const after = defaultSnapshotName();
 
-    expect((screen.getByPlaceholderText("Snapshot name") as HTMLInputElement).value).toMatch(
-      /^Snapshot - [A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2}\s[AP]M$/,
-    );
+    // Of the minute, which a test may straddle; and in whatever form this machine writes a date.
+    expect([before, after]).toContain((screen.getByPlaceholderText("Snapshot name") as HTMLInputElement).value);
   });
 
   it("selects a snapshot and deselects it on a second click", () => {

@@ -156,8 +156,8 @@ describe("SnapshotsModal", () => {
  * (on opening, and again after a save) and once more in the shared one.
  */
 describe("SnapshotsModal — the name a new snapshot is offered", () => {
-  /** The offered name is of the minute; a test may straddle one. */
-  const nameOfTheMoment = () => expect.stringMatching(/^Snapshot - [A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2}\s[AP]M$/);
+  /** The offered name is of the minute, and written the way the machine running the test writes a date. */
+  const nameOfTheMoment = () => expect.stringMatching(/^Snapshot - \S.*\d{1,2}:\d{2}/);
 
   function open(onSave: (name: string) => Promise<boolean>) {
     render(

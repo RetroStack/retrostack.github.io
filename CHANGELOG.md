@@ -2955,3 +2955,7 @@ Landed early, as the part needed before Phase 2:
 - Three functions that only called `newId` (`generateId` in the
   character editor and in Chiptune Studio, `generateSnapshotId` in
   core) are gone; their fourteen users call `newId`.
+- Snapshots: the name a new snapshot is offered wrote its date the US
+  way for every reader ("Snapshot - Jan 15, 3:05 PM"), above a list
+  whose dates were in the reader's own form. It is written as the
+  reader's locale writes it. Names already saved are not touched.

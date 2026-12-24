@@ -39,9 +39,14 @@ export function getCapacityErrorMessage(max: number, entityNoun?: string): strin
 /**
  * The name a new snapshot is offered: "Snapshot" and the moment, without the
  * year or the seconds. The list it joins shows each snapshot's full date.
+ *
+ * The moment is written as the reader's locale writes it, as that list's
+ * dates are (`formatTimestamp`).
+ *
+ * @param locales - A locale to write it in instead of the reader's; tests pass one
  */
-export function defaultSnapshotName(now: Date = new Date()): string {
-  const moment = now.toLocaleString("en-US", {
+export function defaultSnapshotName(now: Date = new Date(), locales?: Intl.LocalesArgument): string {
+  const moment = now.toLocaleString(locales, {
     month: "short",
     day: "numeric",
     hour: "numeric",
