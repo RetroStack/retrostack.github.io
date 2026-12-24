@@ -94,6 +94,12 @@ describe("the disk converter's drop zone", () => {
     expect(zone).toHaveAccessibleName(expect.stringContaining(".jv1, .jv3, .dmk, .dsk"));
   });
 
+  it("offers in its picker the extensions it says it takes", () => {
+    const { container } = render(<DiskDropZone onFile={jest.fn()} />);
+
+    expect(container.querySelector('input[type="file"]')).toHaveAttribute("accept", ".jv1,.jv3,.dmk,.dsk");
+  });
+
   it("opens the picker on Enter and on Space", () => {
     const { container } = render(<DiskDropZone onFile={jest.fn()} />);
     const { opened } = picker(container);

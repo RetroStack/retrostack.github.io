@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { FileDropZone } from "@/core/components/FileDropZone";
+import { DISK_IMAGE_EXTENSIONS } from "@/tools/ide/lib/blank-disk";
 import { readFileBytes } from "@/tools/ide/lib/read-file";
 
 interface DropZoneProps {
@@ -9,7 +10,7 @@ interface DropZoneProps {
 }
 
 const PROMPT = "Drop a disk image here or click to browse";
-const SUPPORTED = "Supported: .jv1, .jv3, .dmk, .dsk";
+const SUPPORTED = `Supported: ${DISK_IMAGE_EXTENSIONS.join(", ")}`;
 
 export default function DropZone({ onFile }: DropZoneProps) {
   const [readError, setReadError] = useState<string | null>(null);
@@ -29,7 +30,7 @@ export default function DropZone({ onFile }: DropZoneProps) {
   return (
     <FileDropZone
       onFiles={handleFiles}
-      accept=".jv1,.jv3,.dmk,.dsk"
+      accept={DISK_IMAGE_EXTENSIONS.join(",")}
       // The zone is a button, and a button is read by its name: the error is part of it while there is one.
       ariaLabel={[PROMPT, SUPPORTED, readError].filter(Boolean).join(". ")}
       className={(dragging) =>

@@ -11,6 +11,16 @@ export type BlankDiskFormat = (typeof BLANK_DISK_FORMATS)[number];
 export const BLANK_DISK_TRACKS = [35, 40, 80] as const;
 
 /**
+ * The extensions a disk image comes under, for what a picker offers and what
+ * a drop zone says it takes: the three formats' own, and `.dsk`, which all
+ * three are saved under.
+ */
+export const DISK_IMAGE_EXTENSIONS: readonly string[] = [".jv1", ".jv3", ".dmk", ".dsk"];
+
+/** What a drive's file picker offers: those, and a raw sector dump, which a drive reads as JV1. */
+export const DRIVE_IMAGE_EXTENSIONS: readonly string[] = [...DISK_IMAGE_EXTENSIONS, ".bin"];
+
+/**
  * The format the drive reads a file as, from its extension - or none, when
  * the extension is `.dsk`: all three formats are saved under that name, and
  * the drive then goes by the content.

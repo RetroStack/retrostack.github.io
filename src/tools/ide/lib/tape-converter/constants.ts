@@ -42,6 +42,14 @@ export const FORMAT_TO_ENCODING: Record<string, string> = {
  */
 export const ACCEPTED_EXTENSIONS = ".tzx,.tap,.cas,.uef,.csw,.wav,.ddp,.svi";
 
+/**
+ * What the emulator's cassette deck offers: every tape the converter reads,
+ * and a raw dump. The deck gives what is no container to the machine as raw
+ * bytes, in the machine's own encoding, which is also how it reads the
+ * TRS-80's own `.cas`.
+ */
+export const CASSETTE_DECK_EXTENSIONS = `${ACCEPTED_EXTENSIONS},.bin`;
+
 /** The file formats the converter reads, as its format reference lists them. */
 export const INPUT_FORMATS: readonly { format: string; extensions: string; systems: string }[] = [
   { format: "TZX", extensions: ".tzx", systems: "ZX Spectrum 48K/128K/+2/+3" },

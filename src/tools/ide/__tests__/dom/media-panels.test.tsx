@@ -8,6 +8,8 @@ import FloppyDrivePanel from "@/tools/ide/components/emulator/FloppyDrivePanel";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useCassetteStore } from "@/tools/ide/store/cassette-store";
 import { useDiskStore } from "@/tools/ide/store/disk-store";
+import { BLANK_DISK_FORMATS, BLANK_DISK_TRACKS, DISK_IMAGE_EXTENSIONS, DRIVE_IMAGE_EXTENSIONS } from "@/tools/ide/lib/blank-disk";
+import { CASSETTE_DECK_EXTENSIONS } from "@/tools/ide/lib/tape-converter/constants";
 
 const fileOf = (name: string, bytes: number[]) => new File([new Uint8Array(bytes)], name);
 
@@ -59,6 +61,43 @@ describe("the cassette deck", () => {
 
     expect(told).toEqual(["tape game.cas [1]", "tape out"]);
     expect(screen.getByText("No Tape")).toBeInTheDocument();
+  });
+});
+
+/*
+ * What the pickers offer and what New Disk can make stood written out in the
+ * panels, beside the lists in lib/ that say what is read and made. They are
+ * taken from those lists.
+ */
+describe("what the panels offer", () => {
+  it("the deck's picker takes the tapes the deck reads", () => {
+    const { container } = render(<CassetteDeckPanel />);
+
+    expect(container.querySelector('input[type="file"]')).toHaveAttribute("accept", CASSETTE_DECK_EXTENSIONS);
+  });
+
+  it("every drive's picker takes the disk images a drive reads, and the panel says which to drop", () => {
+    const { container } = render(<FloppyDrivePanel />);
+    const pickers = [...container.querySelectorAll('input[type="file"]')];
+
+    expect(pickers).toHaveLength(4);
+    for (const picker of pickers) expect(picker).toHaveAttribute("accept", DRIVE_IMAGE_EXTENSIONS.join(","));
+    expect(screen.getByText(`Drop ${DISK_IMAGE_EXTENSIONS.join("/")} files onto a drive`)).toBeInTheDocument();
+    expect(screen.getByText("Drop .jv1/.jv3/.dmk/.dsk files onto a drive")).toBeInTheDocument();
+  });
+
+  it("New Disk offers the formats and track counts a blank disk can be made in, and no others", () => {
+    render(<FloppyDrivePanel />);
+    fireEvent.click(screen.getByRole("button", { name: "New Disk" }));
+    const offered = (name: string) => {
+      fireEvent.click(screen.getByRole("button", { name }));
+      const options = screen.getAllByRole("option").map((option) => option.textContent);
+      fireEvent.click(screen.getByRole("button", { name }));
+      return options;
+    };
+
+    expect(offered("Disk format")).toEqual(BLANK_DISK_FORMATS.map((format) => format.toUpperCase()));
+    expect(offered("Track count")).toEqual(BLANK_DISK_TRACKS.map(String));
   });
 });
 

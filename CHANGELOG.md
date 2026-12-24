@@ -2858,3 +2858,10 @@ Landed early, as the part needed before Phase 2:
   one `FrontPanel` with two looks and one table of trainers, each
   registered from its table. The hardware colours stay literal, as
   data; every panel and trainer draws as it did.
+- Assembly IDE: the floppy panel, the cassette deck and the disk
+  converter each wrote out which files they take, and the New Disk
+  dialog which formats it makes. The lists are in `lib/` once each
+  (`DISK_IMAGE_EXTENSIONS`, `DRIVE_IMAGE_EXTENSIONS`,
+  `CASSETTE_DECK_EXTENSIONS`, `BLANK_DISK_FORMATS`), and a test holds
+  every extension offered to something that reads it. No picker
+  offers less than it did.

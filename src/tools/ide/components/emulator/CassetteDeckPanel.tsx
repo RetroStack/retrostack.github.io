@@ -6,6 +6,7 @@ import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { downloadBytes } from "@/core/lib/downloadFile";
 import { ejectCassette, loadCassette } from "@/tools/ide/lib/media-actions";
 import { readFileBytes, reportFileReadError } from "@/tools/ide/lib/read-file";
+import { CASSETTE_DECK_EXTENSIONS } from "@/tools/ide/lib/tape-converter/constants";
 import { formatFileSize } from "@/core/lib/utils/formatting";
 import { useFileDrop } from "@/core/hooks/useFileDrop";
 
@@ -187,7 +188,7 @@ export default function CassetteDeckPanel() {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".cas,.bin,.tzx,.tap,.wav,.uef,.csw,.ddp,.svi"
+        accept={CASSETTE_DECK_EXTENSIONS}
         className="hidden"
         onChange={handleFileChange}
       />

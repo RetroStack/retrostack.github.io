@@ -6,13 +6,17 @@ import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { useDiskStore } from "@/tools/ide/store/disk-store";
 import { createBlankDisk, ejectDisk, loadDisk } from "@/tools/ide/lib/media-actions";
 import { readFileBytes, reportFileReadError } from "@/tools/ide/lib/read-file";
-import { BLANK_DISK_TRACKS, emptyDrive, type BlankDiskFormat } from "@/tools/ide/lib/blank-disk";
+import {
+  BLANK_DISK_FORMATS,
+  BLANK_DISK_TRACKS,
+  DISK_IMAGE_EXTENSIONS,
+  DRIVE_IMAGE_EXTENSIONS,
+  emptyDrive,
+  type BlankDiskFormat,
+} from "@/tools/ide/lib/blank-disk";
 import { useFileDrop } from "@/core/hooks/useFileDrop";
 
-const DISK_FORMAT_OPTIONS = [
-  { value: "jv1", label: "JV1" },
-  { value: "jv3", label: "JV3" },
-];
+const DISK_FORMAT_OPTIONS = BLANK_DISK_FORMATS.map((format) => ({ value: format, label: format.toUpperCase() }));
 
 const TRACK_COUNT_OPTIONS = BLANK_DISK_TRACKS.map((tracks) => ({ value: tracks, label: String(tracks) }));
 
@@ -96,7 +100,7 @@ function DriveSlot({ driveIndex }: { driveIndex: number }) {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".jv1,.jv3,.dmk,.dsk,.bin"
+        accept={DRIVE_IMAGE_EXTENSIONS.join(",")}
         className="hidden"
         onChange={handleFileChange}
       />
@@ -194,7 +198,7 @@ export default function FloppyDrivePanel() {
       <DriveSlot driveIndex={2} />
       <DriveSlot driveIndex={3} />
       <div className="text-xs text-text-muted font-mono mt-1">
-        Drop .jv1/.jv3/.dmk/.dsk files onto a drive
+        Drop {DISK_IMAGE_EXTENSIONS.join("/")} files onto a drive
       </div>
       {showNewDisk && (
         <NewDiskDialog onClose={() => setShowNewDisk(false)} />
