@@ -13,6 +13,12 @@ import {
   nearestSymbol,
   profileLog,
   toSigned,
+  fromSigned,
+  readValueFromBytes,
+  valueMask,
+  valueToBytes,
+  wordFrom,
+  type BitWidth,
 } from "@/tools/ide/lib/debugger-views";
 
 const entry = (address: number, cycle: number, mnemonic: string, extra: Partial<ExecutionLogEntry> = {}): ExecutionLogEntry => ({
@@ -120,5 +126,92 @@ describe("value inspector", () => {
 
   it("reads wider values as bigints", () => {
     expect(toSigned(BigInt("0xffffffffffffffff"), 8)).toBe(BigInt(-1));
+  });
+});
+
+/*
+ * A value as the Edit Memory dialog holds it: an unsigned bigint of 8 to 64
+ * bits, read from and written to memory in the CPU's byte order. These lived
+ * in the dialog's component file.
+ */
+describe("a value of a given width", () => {
+  const WIDTHS: BitWidth[] = [8, 16, 32, 64];
+  const big = (text: string) => BigInt(text);
+
+  it("masks to its width", () => {
+    expect(valueMask(8)).toBe(big("0xFF"));
+    expect(valueMask(16)).toBe(big("0xFFFF"));
+    expect(valueMask(32)).toBe(big("0xFFFFFFFF"));
+    expect(valueMask(64)).toBe(big("0xFFFFFFFFFFFFFFFF"));
+  });
+
+  it("is read from memory low byte first on a little-endian CPU, high byte first on a big-endian one", () => {
+    const bytes = new Uint8Array([0x12, 0x34, 0x56, 0x78, 0x9a, 0xbc, 0xde, 0xf0]);
+
+    expect(readValueFromBytes(bytes, 8, "little")).toBe(big("0x12"));
+    expect(readValueFromBytes(bytes, 16, "little")).toBe(big("0x3412"));
+    expect(readValueFromBytes(bytes, 16, "big")).toBe(big("0x1234"));
+    expect(readValueFromBytes(bytes, 32, "little")).toBe(big("0x78563412"));
+    expect(readValueFromBytes(bytes, 32, "big")).toBe(big("0x12345678"));
+    expect(readValueFromBytes(bytes, 64, "little")).toBe(big("0xF0DEBC9A78563412"));
+    expect(readValueFromBytes(bytes, 64, "big")).toBe(big("0x123456789ABCDEF0"));
+  });
+
+  it("reads the bytes that are not there as zero", () => {
+    // The last byte of memory, widened to a word.
+    expect(readValueFromBytes(new Uint8Array([0xab]), 16, "little")).toBe(big("0x00AB"));
+    expect(readValueFromBytes(new Uint8Array([0xab]), 16, "big")).toBe(big("0xAB00"));
+  });
+
+  it("is written back in the same order, as many bytes as it is wide", () => {
+    expect(valueToBytes(big("0x1234"), 16, "little")).toEqual([0x34, 0x12]);
+    expect(valueToBytes(big("0x1234"), 16, "big")).toEqual([0x12, 0x34]);
+    expect(valueToBytes(big("0x12"), 32, "little")).toEqual([0x12, 0, 0, 0]);
+    expect(valueToBytes(big("0x12"), 32, "big")).toEqual([0, 0, 0, 0x12]);
+  });
+
+  it("drops what does not fit its width when written", () => {
+    expect(valueToBytes(big("0x1FF"), 8, "little")).toEqual([0xff]);
+    expect(valueToBytes(big("0x12345"), 16, "big")).toEqual([0x23, 0x45]);
+  });
+
+  it.each(WIDTHS.flatMap((bits) => [[bits, "little"] as const, [bits, "big"] as const]))("comes back as written at %i bits, %s-endian", (bits, order) => {
+    const value = big("0xF1E2D3C4B5A69788") & valueMask(bits);
+
+    expect(readValueFromBytes(Uint8Array.from(valueToBytes(value, bits, order)), bits, order)).toBe(value);
+  });
+
+  it("takes a negative number as its two's complement", () => {
+    expect(fromSigned(big("-1"), 8)).toBe(big("0xFF"));
+    expect(fromSigned(big("-128"), 8)).toBe(big("0x80"));
+    expect(fromSigned(big("-2"), 16)).toBe(big("0xFFFE"));
+    expect(fromSigned(big("-1"), 64)).toBe(big("0xFFFFFFFFFFFFFFFF"));
+  });
+
+  it("takes a number that is not negative as it is, cut to its width", () => {
+    expect(fromSigned(big("127"), 8)).toBe(big("127"));
+    expect(fromSigned(big("300"), 8)).toBe(big("44"));
+  });
+
+  it("reads as signed by the one rule the inspector uses, at every width", () => {
+    expect(toSigned(big("0xFF"), 1)).toBe(-1);
+    expect(toSigned(big("0x7F"), 1)).toBe(127);
+    expect(toSigned(big("0x8000"), 2)).toBe(-32768);
+    expect(toSigned(big("0x80000000"), 4)).toBe(-2147483648);
+    expect(toSigned(big("0xFFFFFFFFFFFFFFFF"), 8)).toBe(big("-1"));
+    // Signed and unsigned agree on the way out and back.
+    for (const bits of WIDTHS) {
+      const negative = fromSigned(big("-5"), bits);
+      expect(String(toSigned(negative, bits / 8))).toBe("-5");
+    }
+  });
+});
+
+describe("wordFrom", () => {
+  it("makes a 16-bit word of two bytes in the CPU's order", () => {
+    // As they stand in memory: the byte at the lower address first.
+    expect(wordFrom(0x34, 0x12, "little")).toBe(0x1234);
+    expect(wordFrom(0x34, 0x12, "big")).toBe(0x3412);
+    expect(wordFrom(0xff, 0xff, "little")).toBe(0xffff);
   });
 });

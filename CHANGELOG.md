@@ -2838,3 +2838,9 @@ Landed early, as the part needed before Phase 2:
   closes, and closes on Escape, which the two Logic dialogs ignored.
   Their "×" buttons say Close, and the search field's says Clear
   search.
+- Assembly IDE: how a value is read from and written to memory at a
+  width and a byte order lived in the Edit Memory dialog's component
+  file. It is in `lib/debugger-views.ts` beside the inspector's
+  readers, with tests, and shares their signed conversion; the stack
+  panel and the call stack make a word of two bytes through one
+  `wordFrom`.

@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect, useId, useRef } from "react";
 import { KEEPS_ENTER } from "@/core/components/Modal";
 import { useFocusTrap } from "@/core/hooks/useFocusTrap";
 import { isImeComposing } from "@/core/lib/utils/composition";
+import { fromSigned, readValueFromBytes, toSigned, valueMask, valueToBytes, type BitWidth } from "@/tools/ide/lib/debugger-views";
 import { hexByte, hexWord } from "@/tools/ide/lib/hex";
 
 interface MemoryEditModalProps {
@@ -14,85 +15,17 @@ interface MemoryEditModalProps {
   onClose: () => void;
 }
 
-type BitWidth = 8 | 16 | 32 | 64;
 type Format = "hex" | "dec" | "sdec" | "oct" | "bin" | "ascii";
 
-const ZERO = BigInt(0);
-const ONE = BigInt(1);
-const EIGHT = BigInt(8);
-const FF = BigInt(0xff);
-
-function mask(bits: BitWidth): bigint {
-  return (ONE << BigInt(bits)) - ONE;
-}
-
-function signBit(bits: BitWidth): bigint {
-  return ONE << BigInt(bits - 1);
-}
-
-/** Interpret unsigned bigint as signed for the given bit width */
-function toSigned(value: bigint, bits: BitWidth): bigint {
-  const m = mask(bits);
-  const v = value & m;
-  const sb = signBit(bits);
-  if (v >= sb) {
-    return v - (ONE << BigInt(bits));
-  }
-  return v;
-}
-
-/** Convert signed bigint to unsigned representation for the given bit width */
-function fromSigned(value: bigint, bits: BitWidth): bigint {
-  if (value < ZERO) {
-    return (ONE << BigInt(bits)) + value;
-  }
-  return value & mask(bits);
-}
-
-function readValueFromBytes(
-  bytes: Uint8Array,
-  bits: BitWidth,
-  byteOrder: "little" | "big"
-): bigint {
-  const count = bits / 8;
-  let value = ZERO;
-  if (byteOrder === "little") {
-    for (let i = count - 1; i >= 0; i--) {
-      value = (value << EIGHT) | BigInt(bytes[i] ?? 0);
-    }
-  } else {
-    for (let i = 0; i < count; i++) {
-      value = (value << EIGHT) | BigInt(bytes[i] ?? 0);
-    }
-  }
-  return value & mask(bits);
-}
-
-function valueToBytes(
-  value: bigint,
-  bits: BitWidth,
-  byteOrder: "little" | "big"
-): number[] {
-  const count = bits / 8;
-  const bytes: number[] = [];
-  let v = value & mask(bits);
-  for (let i = 0; i < count; i++) {
-    bytes.push(Number(v & FF));
-    v >>= EIGHT;
-  }
-  if (byteOrder === "big") bytes.reverse();
-  return bytes;
-}
-
 function formatValue(value: bigint, bits: BitWidth, fmt: Format, byteOrder: "little" | "big"): string {
-  const v = value & mask(bits);
+  const v = value & valueMask(bits);
   switch (fmt) {
     case "hex":
       return v.toString(16).toUpperCase().padStart(bits / 4, "0");
     case "dec":
       return v.toString(10);
     case "sdec":
-      return toSigned(v, bits).toString(10);
+      return toSigned(v, bits / 8).toString(10);
     case "oct":
       return v.toString(8);
     case "bin":
@@ -202,7 +135,7 @@ export default function MemoryEditModal({
         if (fmt === "sdec") {
           setValue(fromSigned(parsed, bits));
         } else {
-          setValue(parsed & mask(bits));
+          setValue(parsed & valueMask(bits));
         }
       }
     },

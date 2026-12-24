@@ -78,7 +78,7 @@ export function callStackFrames(
     const lo = stack[i];
     const hi = stack[i + 1];
     if (!lo || !hi) break;
-    const returnAddress = endianness === "little" ? lo.value | (hi.value << 8) : (lo.value << 8) | hi.value;
+    const returnAddress = wordFrom(lo.value, hi.value, endianness);
     if (returnAddress === 0) continue;
     frames.push({ address: returnAddress, label: nearestSymbol(returnAddress, symbols) });
   }
@@ -137,6 +137,16 @@ export function interruptEvents(log: readonly ExecutionLogEntry[], limit = 100):
   return log.filter((e) => INTERRUPT_MNEMONICS.has(e.mnemonic.toUpperCase())).slice(-limit);
 }
 
+const ZERO = BigInt(0);
+const ONE = BigInt(1);
+const EIGHT = BigInt(8);
+const FF = BigInt(0xff);
+
+/** A 16-bit word of two bytes as they stand in memory, the one at the lower address first. */
+export function wordFrom(first: number, second: number, endianness: "little" | "big"): number {
+  return endianness === "little" ? first | (second << 8) : (first << 8) | second;
+}
+
 /** Read N bytes as an unsigned integer; a bigint above 4 bytes. */
 export function readUint(data: Uint8Array, offset: number, byteCount: number, littleEndian: boolean): number | bigint {
   if (offset < 0 || offset + byteCount > data.length) return 0;
@@ -149,8 +159,7 @@ export function readUint(data: Uint8Array, offset: number, byteCount: number, li
     }
     return val >>> 0;
   }
-  let val = BigInt(0);
-  const EIGHT = BigInt(8);
+  let val = ZERO;
   if (littleEndian) {
     for (let i = byteCount - 1; i >= 0; i--) val = (val << EIGHT) | BigInt(data[offset + i]!);
   } else {
@@ -172,6 +181,51 @@ export function toSigned(val: number | bigint, byteCount: number): number | bigi
   const signBit = BigInt(1) << BigInt(byteCount * 8 - 1);
   if (v >= signBit) return v - (BigInt(1) << BigInt(byteCount * 8));
   return v;
+}
+
+/** The widths the Edit Memory dialog edits a value at. */
+export type BitWidth = 8 | 16 | 32 | 64;
+
+/** All ones, `bits` wide. */
+export function valueMask(bits: BitWidth): bigint {
+  return (ONE << BigInt(bits)) - ONE;
+}
+
+/** A signed value as the unsigned one that stands for it at `bits` wide: two's complement. */
+export function fromSigned(value: bigint, bits: BitWidth): bigint {
+  if (value < ZERO) {
+    return (ONE << BigInt(bits)) + value;
+  }
+  return value & valueMask(bits);
+}
+
+/** The unsigned value of `bits` wide at the start of `bytes`, in the byte order given. Bytes that are not there read as zero. */
+export function readValueFromBytes(bytes: Uint8Array, bits: BitWidth, byteOrder: "little" | "big"): bigint {
+  const count = bits / 8;
+  let value = ZERO;
+  if (byteOrder === "little") {
+    for (let i = count - 1; i >= 0; i--) {
+      value = (value << EIGHT) | BigInt(bytes[i] ?? 0);
+    }
+  } else {
+    for (let i = 0; i < count; i++) {
+      value = (value << EIGHT) | BigInt(bytes[i] ?? 0);
+    }
+  }
+  return value & valueMask(bits);
+}
+
+/** A value as the bytes that hold it, in the byte order given: as many as it is wide. */
+export function valueToBytes(value: bigint, bits: BitWidth, byteOrder: "little" | "big"): number[] {
+  const count = bits / 8;
+  const bytes: number[] = [];
+  let v = value & valueMask(bits);
+  for (let i = 0; i < count; i++) {
+    bytes.push(Number(v & FF));
+    v >>= EIGHT;
+  }
+  if (byteOrder === "big") bytes.reverse();
+  return bytes;
 }
 
 export interface InspectorRow {

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { hexByte, hexWord } from "@/tools/ide/lib/hex";
+import { wordFrom } from "@/tools/ide/lib/debugger-views";
 
 export default function StackPanel() {
   const { stackData, cpuEndianness } = useDebuggerStore();
@@ -38,9 +39,7 @@ export default function StackPanel() {
             const lo = stackData[idx];
             const hi = stackData[idx + 1];
             if (!lo || !hi) return null;
-            const word = cpuEndianness === "little"
-              ? lo.value | (hi.value << 8)
-              : (lo.value << 8) | hi.value;
+            const word = wordFrom(lo.value, hi.value, cpuEndianness);
             return (
               <div key={lo.address} className="flex gap-2">
                 <span className="text-status-info">{hexWord(lo.address)}</span>
