@@ -30,7 +30,7 @@ import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette
 import type { CassetteFormat } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
 import { encodeCycle, encodePulse } from "@/tools/ide/lib/core/emulator/cassette/encodings/fsk-utils";
 
-import { readU32 } from "./bytes";
+import { readU24, readU32 } from "./bytes";
 /** "C64-TAPE-RAW", or "C16-TAPE-RAW" as a version 2 file has it: the two differ in their second and third characters. */
 const TAP_SIGNATURES = ["C64-TAPE-RAW", "C16-TAPE-RAW"];
 
@@ -51,10 +51,6 @@ const CYCLE_RATES: Record<string, number> = {
   "5-0": 2000000,   // C6x0/C7x0
   "5-1": 2000000,
 };
-
-function readU24(data: Uint8Array, offset: number): number {
-  return data[offset] | (data[offset + 1] << 8) | (data[offset + 2] << 16);
-}
 
 function tapC64ToTransitions(data: Uint8Array, clockHz: number): Transition[] {
   if (data.length < 20) return [];

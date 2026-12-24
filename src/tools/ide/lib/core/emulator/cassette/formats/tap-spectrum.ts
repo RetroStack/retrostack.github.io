@@ -27,6 +27,7 @@
 import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
 import type { CassetteFormat } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
 import { scaleTStates, encodePulse } from "@/tools/ide/lib/core/emulator/cassette/encodings/fsk-utils";
+import { readU16 } from "./bytes";
 import { assertTapeBudget, assertTransitionCount } from "@/tools/ide/lib/core/emulator/cassette/tape-budget";
 
 const TAP_REF_CLOCK = 3500000;
@@ -38,10 +39,6 @@ const ONE_PULSE = 1710;
 const PILOT_HEADER = 8063;
 const PILOT_DATA = 3223;
 const PAUSE_MS = 1000;
-
-function readU16(data: Uint8Array, offset: number): number {
-  return data[offset] | (data[offset + 1] << 8);
-}
 
 function tapToTransitions(data: Uint8Array, clockHz: number): Transition[] {
   const transitions: Transition[] = [];

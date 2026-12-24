@@ -38,6 +38,7 @@ import {
   encodeSerialByte,
   encodePulse,
 } from "@/tools/ide/lib/core/emulator/cassette/encodings/fsk-utils";
+import { readU16 } from "./bytes";
 import { assertTapeBudget, assertTransitionCount } from "@/tools/ide/lib/core/emulator/cassette/tape-budget";
 
 const FUJI_SIGNATURE = [0x46, 0x55, 0x4a, 0x49]; // "FUJI"
@@ -49,10 +50,6 @@ const SPACE_FREQ = 3995;
 /** pwms: which edge a pulse starts with (aux bits 0-1), and the bit order (bit 2). */
 const PULSE_RISING_FIRST = 0b10;
 const PWM_MSB_FIRST = 0b100;
-
-function readU16(data: Uint8Array, offset: number): number {
-  return data[offset] | (data[offset + 1] << 8);
-}
 
 function readChunkType(data: Uint8Array, offset: number): string {
   return String.fromCharCode(data[offset], data[offset + 1], data[offset + 2], data[offset + 3]);

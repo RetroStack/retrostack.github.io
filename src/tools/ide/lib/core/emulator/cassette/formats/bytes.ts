@@ -1,5 +1,5 @@
 /**
- * Little-endian readers shared by the cassette container formats.
+ * Little-endian readers, and the one writer, shared by the cassette container formats.
  *
  * Five files each carried their own copy of readU32, and all five had the same defect:
  *
@@ -27,6 +27,11 @@ export function readU32(data: Uint8Array, offset: number): number {
 
 export function readU24(data: Uint8Array, offset: number): number {
   return (data[offset] | (data[offset + 1] << 8) | (data[offset + 2] << 16)) >>> 0;
+}
+
+export function writeU16(buf: Uint8Array, offset: number, value: number): void {
+  buf[offset] = value & 0xff;
+  buf[offset + 1] = (value >> 8) & 0xff;
 }
 
 /** Does `data` start with the given ASCII tag? */

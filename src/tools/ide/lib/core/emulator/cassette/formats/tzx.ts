@@ -37,7 +37,7 @@ import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette
 import type { CassetteFormat } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
 import { scaleTStates, encodePulse } from "@/tools/ide/lib/core/emulator/cassette/encodings/fsk-utils";
 
-import { readU16, readU32 } from "./bytes";
+import { readU16, readU24, readU32 } from "./bytes";
 import { assertTapeBudget, assertTransitionCount } from "@/tools/ide/lib/core/emulator/cassette/tape-budget";
 
 const TZX_SIGNATURE = [0x5a, 0x58, 0x54, 0x61, 0x70, 0x65, 0x21, 0x1a]; // "ZXTape!\x1A"
@@ -51,10 +51,6 @@ const ROM_ZERO_PULSE = 855;
 const ROM_ONE_PULSE = 1710;
 const ROM_PILOT_HEADER = 8063;
 const ROM_PILOT_DATA = 3223;
-
-function readU24(data: Uint8Array, offset: number): number {
-  return data[offset] | (data[offset + 1] << 8) | (data[offset + 2] << 16);
-}
 
 /**
  * Encode a data block with pilot/sync/data pulses (used by blocks 0x10, 0x11, 0x14).

@@ -2865,3 +2865,7 @@ Landed early, as the part needed before Phase 2:
   `CASSETTE_DECK_EXTENSIONS`, `BLANK_DISK_FORMATS`), and a test holds
   every extension offered to something that reads it. No picker
   offers less than it did.
+- Assembly IDE: four tape formats (Atari CAS, Spectrum TAP, Commodore
+  TAP, TZX) still kept a 16- or 24-bit reader of their own beside the
+  shared `bytes.ts`, and CSW a writer. They read and write through the
+  shared module.

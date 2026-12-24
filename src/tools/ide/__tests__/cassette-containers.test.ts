@@ -9,7 +9,7 @@
 import { gzipSync, zlibSync } from "fflate";
 import { wavFormat } from "@/tools/ide/lib/core/emulator/cassette/formats/wav";
 import { uefFormat } from "@/tools/ide/lib/core/emulator/cassette/formats/uef";
-import { readU32, readU16 } from "@/tools/ide/lib/core/emulator/cassette/formats/bytes";
+import { readU32, readU24, readU16, writeU16 } from "@/tools/ide/lib/core/emulator/cassette/formats/bytes";
 
 const CLOCK_HZ = 1_774_080;
 
@@ -60,6 +60,38 @@ describe("byte readers", () => {
 
   it("reads 16-bit values unsigned", () => {
     expect(readU16(new Uint8Array([0xff, 0xff]), 0)).toBe(0xffff);
+  });
+
+  // Four formats kept a reader of their own beside these; they read through these now.
+  it("reads 16 and 24 bits low byte first, from where it is told", () => {
+    const data = new Uint8Array([0xee, 0x34, 0x12, 0x56, 0xee]);
+
+    expect(readU16(data, 1)).toBe(0x1234);
+    expect(readU24(data, 1)).toBe(0x561234);
+    expect(readU24(new Uint8Array([0xff, 0xff, 0xff]), 0)).toBe(0xffffff);
+  });
+
+  it("reads what lies past the end as zero, as the formats' own readers did", () => {
+    // A truncated file: the scan loops lean on a size of zero here, not on NaN.
+    expect(readU16(new Uint8Array([0x12]), 1)).toBe(0);
+    expect(readU24(new Uint8Array([0x12]), 4)).toBe(0);
+  });
+
+  it("writes 16 bits low byte first, and reads them back", () => {
+    const buffer = new Uint8Array(4).fill(0xee);
+
+    writeU16(buffer, 1, 44100);
+
+    expect([...buffer]).toEqual([0xee, 0x44, 0xac, 0xee]);
+    expect(readU16(buffer, 1)).toBe(44100);
+  });
+
+  it("writes only the low 16 bits of a larger value", () => {
+    const buffer = new Uint8Array(2);
+
+    writeU16(buffer, 0, 0x12345);
+
+    expect([...buffer]).toEqual([0x45, 0x23]);
   });
 });
 

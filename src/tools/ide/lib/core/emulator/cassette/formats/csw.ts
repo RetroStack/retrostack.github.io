@@ -38,7 +38,7 @@ import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette
 import type { CassetteFormat } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
 import { encodePulse } from "@/tools/ide/lib/core/emulator/cassette/encodings/fsk-utils";
 
-import { readU16, readU32 } from "./bytes";
+import { readU16, readU32, writeU16 } from "./bytes";
 import { assertTapeDuration, assertTransitionCount, inflateTapeData } from "@/tools/ide/lib/core/emulator/cassette/tape-budget";
 
 const CSW_SIGNATURE = "Compressed Square Wave";
@@ -105,11 +105,6 @@ function cswToTransitions(data: Uint8Array, clockHz: number): Transition[] {
   }
 
   return transitions;
-}
-
-function writeU16(buf: Uint8Array, offset: number, value: number): void {
-  buf[offset] = value & 0xff;
-  buf[offset + 1] = (value >> 8) & 0xff;
 }
 
 /**
