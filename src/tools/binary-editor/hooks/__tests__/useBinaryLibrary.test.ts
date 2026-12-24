@@ -17,6 +17,8 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { useBinaryLibrary } from "@/tools/binary-editor/hooks/useBinaryLibrary";
 import type { IBinaryLibraryStorage } from "@/tools/binary-editor/hooks/useBinaryLibrary";
+import { createEmptyFilterState } from "@/tools/binary-editor/lib/library/filters";
+import type { SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
 import type { SerializedCharacterSet } from "@/core/lib/rom/types";
 import {
   createBinarySnapshot,
@@ -332,3 +334,80 @@ describe("useBinaryLibrary deleting a document", () => {
   });
 });
 
+/*
+ * The library's filters, as the filter bar's controls set them: one setter
+ * per filter, over one state.
+ */
+describe("useBinaryLibrary filters", () => {
+  const document = (name: string, manufacturer: string, system: string, tags: string[] = []): SerializedBinaryDocument => ({
+    metadata: { id: name.toLowerCase(), name, fileName: `${name}.bin`, fileSize: 16, origin: "uploaded", createdAt: 1, updatedAt: 1, manufacturer, system, tags },
+    binaryData: "",
+    regions: [],
+    bookmarks: [],
+  });
+  const stored = [
+    document("Alpha", "Acme", "Model I", ["boot"]),
+    document("Beta", "Bolt", "B-1"),
+    ...Array.from({ length: 30 }, (_, i) => document(`Filler ${String(i).padStart(2, "0")}`, "Acme", "Model II")),
+  ];
+  const storage: IBinaryLibraryStorage = { ...storageStub, getAllSerializedDocuments: async () => stored };
+
+  async function library() {
+    const { result } = renderHook(() => useBinaryLibrary({ storage, includeCharacterRoms: false }));
+    await waitFor(() => expect(result.current.documents).toHaveLength(stored.length));
+    return result;
+  }
+  const shown = (result: Awaited<ReturnType<typeof library>>) => result.current.filteredDocuments.map((doc) => doc.metadata.name);
+
+  it("sets each filter by its own setter, and clears them all", async () => {
+    const result = await library();
+
+    act(() => {
+      result.current.setSearchQuery("a");
+      result.current.setTagFilters(["boot"]);
+      result.current.setFileSizeFilters(["0-1kb"]);
+      result.current.setOriginFilters(["uploaded"]);
+      result.current.setIsPinnedFilters(["not-pinned"]);
+    });
+
+    expect(result.current.filters).toMatchObject({ searchQuery: "a", tagFilters: ["boot"], fileSizeFilters: ["0-1kb"], originFilters: ["uploaded"], isPinnedFilters: ["not-pinned"] });
+    expect(shown(result)).toEqual(["Alpha"]);
+    expect(result.current.activeFilterCount).toBe(4);
+
+    act(() => result.current.clearFilters());
+
+    expect(result.current.filters).toEqual(createEmptyFilterState());
+    expect(result.current.activeFilterCount).toBe(0);
+    expect(shown(result)).toHaveLength(stored.length);
+  });
+
+  it("drops a chosen system that the chosen manufacturers do not make", async () => {
+    const result = await library();
+    act(() => result.current.setSystemFilters(["Model I", "B-1"]));
+
+    act(() => result.current.setManufacturerFilters(["Bolt"]));
+
+    expect(result.current.filters.systemFilters).toEqual(["B-1"]);
+    expect(shown(result)).toEqual(["Beta"]);
+  });
+
+  it("leaves the chosen systems alone when the manufacturers are cleared", async () => {
+    const result = await library();
+    act(() => result.current.setManufacturerFilters(["Bolt"]));
+    act(() => result.current.setSystemFilters(["B-1"]));
+
+    act(() => result.current.setManufacturerFilters([]));
+
+    expect(result.current.filters).toMatchObject({ manufacturerFilters: [], systemFilters: ["B-1"] });
+  });
+
+  it("turns back to the first page when a filter changes", async () => {
+    const result = await library();
+    act(() => result.current.setCurrentPage(2));
+    expect(result.current.currentPage).toBe(2);
+
+    act(() => result.current.setManufacturerFilters(["Acme"]));
+
+    expect(result.current.currentPage).toBe(1);
+  });
+});

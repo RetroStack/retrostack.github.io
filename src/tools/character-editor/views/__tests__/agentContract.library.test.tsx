@@ -151,6 +151,30 @@ runAgentContracts({
           await waitFor(() => expect(screen.queryByText("TRS-80")).not.toBeInTheDocument());
         },
       },
+      {
+        // Commodore makes no Model I: left chosen, the system would hide every Commodore set.
+        name: "drops a chosen system that the chosen manufacturers do not make, as choosing a manufacturer does",
+        input: { manufacturers: ["Commodore"], systems: ["Model I"] },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { matched: 1, onScreen: [{ name: "PET" }] } }),
+      },
+      {
+        name: "sets a width and a height together",
+        input: { widths: [8], heights: [16] },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { matched: 1, onScreen: [{ name: "PET", width: 8, height: 16 }] } }),
+      },
+      {
+        name: "keeps the filters a call does not name, and clears them all when asked",
+        arrange: async ({ call }) => {
+          expect(await call("charrom_set_library_view", { heights: [16], pinned: "not-pinned", origin: ["created"] })).toMatchObject({ ok: true });
+        },
+        input: { search: "pet" },
+        assert: async (outcome, { call }) => {
+          // The height, the pin and the origin still hold: the search is added to them.
+          expect(outcome).toMatchObject({ ok: true, result: { matched: 1, onScreen: [{ name: "PET" }] } });
+          expect(await call("charrom_set_library_view", { search: "t" })).toMatchObject({ ok: true, result: { matched: 1 } });
+          expect(await call("charrom_set_library_view", { clearFilters: true })).toMatchObject({ ok: true, result: { matched: 3 } });
+        },
+      },
     ],
     charrom_open_set: [
       {

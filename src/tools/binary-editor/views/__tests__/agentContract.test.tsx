@@ -173,6 +173,15 @@ runAgentContracts({
         },
         assert: (outcome) => expect(result<{ matched: number }>(outcome).matched).toBeGreaterThanOrEqual(3),
       },
+      {
+        name: "keeps the filters a call does not name, and adds to them",
+        arrange: async ({ call }) => {
+          expect(await call("binrom_set_library_view", { tags: ["boot"], pinned: "not-pinned" })).toMatchObject({ ok: true, result: { matched: 1 } });
+        },
+        input: { search: "a" },
+        // "a" is in Alpha and in Beta; the tag still holds, so only Alpha is left.
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { matched: 1, onScreen: [{ name: "Alpha" }] } }),
+      },
     ],
     binrom_open_document: [
       {

@@ -2983,3 +2983,7 @@ Landed early, as the part needed before Phase 2:
   on" listed every field by hand, twice in each of two tools, beside
   core helpers nothing called. The tools add their own fields to the
   core's seven, and the core counts from its one list of keys.
+- Library filters: the character library kept each of its twelve
+  filters in a state of its own and rebuilt the filter object on every
+  render; the binary library kept the object and a hand-written setter
+  per field. Both keep it in `useLibraryFilterState`.

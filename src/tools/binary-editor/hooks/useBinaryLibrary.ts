@@ -62,6 +62,7 @@ import { recoverCharacterRomShadows } from "@/tools/binary-editor/lib/integratio
 import type { EditorDocumentStorage } from "@/tools/binary-editor/hooks/useBinaryEditor";
 import { newId } from "@/core/lib/id";
 import { errorMessage } from "@/core/lib/errors";
+import { useLibraryFilterState } from "@/core/library/hooks/useLibraryFilterState";
 
 /**
  * Storage interface for dependency injection
@@ -415,7 +416,7 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
   }, [binaryDocuments, characterRomDocuments, includeCharacterRoms]);
 
   // Filter state
-  const [filters, setFilters] = useState<LibraryFilterState>(createEmptyFilterState);
+  const { filters, setField, setManufacturers, clear: clearFilters } = useLibraryFilterState(createEmptyFilterState);
   const [filtersCollapsed, setFiltersCollapsed] = useState(true);
 
   // Sort and pagination state, persisted across visits like the character
@@ -734,68 +735,22 @@ export function useBinaryLibrary(options?: UseBinaryLibraryOptions): UseBinaryLi
     [storage],
   );
 
-  // Filter setters
-  const setSearchQuery = useCallback((query: string) => {
-    setFilters((prev) => ({ ...prev, searchQuery: query }));
-  }, []);
-
-  const setFileSizeFilters = useCallback((ranges: FileSizeRange[]) => {
-    setFilters((prev) => ({ ...prev, fileSizeFilters: ranges }));
-  }, []);
-
-  const setOriginFilters = useCallback((origins: DocumentOrigin[]) => {
-    setFilters((prev) => ({ ...prev, originFilters: origins }));
-  }, []);
-
-  const setTagFilters = useCallback((tags: string[]) => {
-    setFilters((prev) => ({ ...prev, tagFilters: tags }));
-  }, []);
-
-  const setIsPinnedFilters = useCallback((values: IsPinnedFilterValue[]) => {
-    setFilters((prev) => ({ ...prev, isPinnedFilters: values }));
-  }, []);
-
-  const setSourceFilters = useCallback((sources: string[]) => {
-    setFilters((prev) => ({ ...prev, sourceFilters: sources }));
-  }, []);
-
-  const setDateRangeFilters = useCallback((ranges: DateRangeFilter[]) => {
-    setFilters((prev) => ({ ...prev, dateRangeFilters: ranges }));
-  }, []);
-
+  // Filter setters: one per filter, by name, over the one state. (The agent coverage map lists them.)
+  const setSearchQuery = useCallback((query: string) => setField("searchQuery", query), [setField]);
+  const setFileSizeFilters = useCallback((ranges: FileSizeRange[]) => setField("fileSizeFilters", ranges), [setField]);
+  const setOriginFilters = useCallback((origins: DocumentOrigin[]) => setField("originFilters", origins), [setField]);
+  const setTagFilters = useCallback((tags: string[]) => setField("tagFilters", tags), [setField]);
+  const setIsPinnedFilters = useCallback((values: IsPinnedFilterValue[]) => setField("isPinnedFilters", values), [setField]);
+  const setSourceFilters = useCallback((sources: string[]) => setField("sourceFilters", sources), [setField]);
+  const setDateRangeFilters = useCallback((ranges: DateRangeFilter[]) => setField("dateRangeFilters", ranges), [setField]);
   const setManufacturerFilters = useCallback(
-    (manufacturers: string[]) => {
-      setFilters((prev) => {
-        // Clear system filters that are no longer valid for the selected manufacturers
-        const newSystemFilters =
-          manufacturers.length > 0
-            ? filterInvalidSystems(prev.systemFilters, documents, manufacturers)
-            : prev.systemFilters;
-        return {
-          ...prev,
-          manufacturerFilters: manufacturers,
-          systemFilters: newSystemFilters,
-        };
-      });
-    },
-    [documents],
+    // Systems the chosen manufacturers do not make are no longer offered, and are dropped from the ones chosen
+    (manufacturers: string[]) => setManufacturers(manufacturers, (systems) => filterInvalidSystems(systems, documents, manufacturers)),
+    [setManufacturers, documents],
   );
-
-  const setSystemFilters = useCallback((systems: string[]) => {
-    setFilters((prev) => ({ ...prev, systemFilters: systems }));
-  }, []);
-
-  const setChipFilters = useCallback((chips: string[]) => {
-    setFilters((prev) => ({ ...prev, chipFilters: chips }));
-  }, []);
-
-  const setLocaleFilters = useCallback((locales: string[]) => {
-    setFilters((prev) => ({ ...prev, localeFilters: locales }));
-  }, []);
-
-  const clearFilters = useCallback(() => {
-    setFilters(createEmptyFilterState());
-  }, []);
+  const setSystemFilters = useCallback((systems: string[]) => setField("systemFilters", systems), [setField]);
+  const setChipFilters = useCallback((chips: string[]) => setField("chipFilters", chips), [setField]);
+  const setLocaleFilters = useCallback((locales: string[]) => setField("localeFilters", locales), [setField]);
 
   const toggleFiltersCollapsed = useCallback(() => {
     setFiltersCollapsed((prev) => !prev);

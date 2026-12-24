@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useMemo, useEffect } from "react";
+import { useCallback, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { LibraryGridEmptyResultsBase, LibraryGridErrorBase } from "@/core/library/components/LibraryGridBase";
 import { LibraryGrid } from "@/tools/character-editor/components/library/LibraryGrid";
@@ -37,6 +37,7 @@ import {
   type LibraryFilterState,
   type IsPinnedFilterValue,
   type OriginFilterValue,
+  createEmptyFilterState,
 } from "@/tools/character-editor/lib/library/filters";
 import { duplicateSet, editHref, exportHref, CHARACTER_EDITOR_PATH } from "@/tools/character-editor/lib/library/setActions";
 import { useLibraryAgentTools } from "@/tools/character-editor/views/useLibraryAgentTools";
@@ -45,6 +46,7 @@ import {
   CHARACTER_EDITOR_STORAGE_KEY_SORT_DIRECTION,
   CHARACTER_EDITOR_STORAGE_KEY_PAGE_SIZE,
 } from "@/tools/character-editor/lib/storage/keys";
+import { useLibraryFilterState } from "@/core/library/hooks/useLibraryFilterState";
 
 // Default sort settings
 const DEFAULT_SORT_FIELD: SortField = "name";
@@ -94,19 +96,22 @@ export function Page() {
     },
   });
 
-  // Filter state
-  const [searchQuery, setSearchQuery] = useState("");
-  const [widthFilters, setWidthFilters] = useState<number[]>([]);
-  const [heightFilters, setHeightFilters] = useState<number[]>([]);
-  const [characterCountFilters, setCharacterCountFilters] = useState<number[]>([]);
-  const [manufacturerFilters, setManufacturerFilters] = useState<string[]>([]);
-  const [systemFilters, setSystemFilters] = useState<string[]>([]);
-  const [chipFilters, setChipFilters] = useState<string[]>([]);
-  const [localeFilters, setLocaleFilters] = useState<string[]>([]);
-  const [tagFilters, setTagFilters] = useState<string[]>([]);
-  const [sourceFilters, setSourceFilters] = useState<string[]>([]);
-  const [isPinnedFilters, setIsPinnedFilters] = useState<IsPinnedFilterValue[]>([]);
-  const [originFilters, setOriginFilters] = useState<OriginFilterValue[]>([]);
+  // Filter state: the one object the filter functions take
+  const { filters: filterState, setField, setFields, setManufacturers, clear: handleClearFilters } = useLibraryFilterState(createEmptyFilterState);
+  const {
+    searchQuery,
+    widthFilters,
+    heightFilters,
+    characterCountFilters,
+    manufacturerFilters,
+    systemFilters,
+    chipFilters,
+    localeFilters,
+    tagFilters,
+    sourceFilters,
+    isPinnedFilters,
+    originFilters,
+  } = filterState;
 
   // Get available filter options from character sets using pure functions
   const availableManufacturers = useMemo(() => getAvailableManufacturers(characterSets), [characterSets]);
@@ -126,38 +131,6 @@ export function Page() {
 
   const availableSources = useMemo(() => getAvailableSources(characterSets), [characterSets]);
   const availableOrigins = useMemo(() => getAvailableOrigins(characterSets), [characterSets]);
-
-  // Build filter state object for pure functions
-  const filterState: LibraryFilterState = useMemo(
-    () => ({
-      searchQuery,
-      widthFilters,
-      heightFilters,
-      characterCountFilters,
-      manufacturerFilters,
-      systemFilters,
-      chipFilters,
-      localeFilters,
-      tagFilters,
-      sourceFilters,
-      isPinnedFilters,
-      originFilters,
-    }),
-    [
-      searchQuery,
-      widthFilters,
-      heightFilters,
-      characterCountFilters,
-      manufacturerFilters,
-      systemFilters,
-      chipFilters,
-      localeFilters,
-      tagFilters,
-      sourceFilters,
-      isPinnedFilters,
-      originFilters,
-    ],
-  );
 
   // Filter and sort character sets using pure function
   const filteredSets = useMemo(
@@ -227,87 +200,35 @@ export function Page() {
   }, [pageState.selectedIds, router]);
 
   // Filter handlers (tool-specific due to different filter types)
-  const handleSizeFilterChange = useCallback((widths: number[], heights: number[]) => {
-    setWidthFilters(widths);
-    setHeightFilters(heights);
-  }, []);
+  const handleSearchChange = useCallback((query: string) => setField("searchQuery", query), [setField]);
+
+  const handleSizeFilterChange = useCallback((widths: number[], heights: number[]) => setFields({ widthFilters: widths, heightFilters: heights }), [setFields]);
 
   const handleManufacturerFilterChange = useCallback(
-    (manufacturers: string[]) => {
-      setManufacturerFilters(manufacturers);
-      // Clear system filters that are no longer valid for the selected manufacturers
-      if (manufacturers.length > 0) {
-        setSystemFilters((prev) => filterInvalidSystems(prev, characterSets, manufacturers));
-      }
-    },
-    [characterSets],
+    // Systems the chosen manufacturers do not make are no longer offered, and are dropped from the ones chosen
+    (manufacturers: string[]) => setManufacturers(manufacturers, (systems) => filterInvalidSystems(systems, characterSets, manufacturers)),
+    [setManufacturers, characterSets],
   );
 
-  const handleSystemFilterChange = useCallback((systems: string[]) => {
-    setSystemFilters(systems);
-  }, []);
-
-  const handleChipFilterChange = useCallback((chips: string[]) => {
-    setChipFilters(chips);
-  }, []);
-
-  const handleLocaleFilterChange = useCallback((locales: string[]) => {
-    setLocaleFilters(locales);
-  }, []);
-
-  const handleCharacterCountFilterChange = useCallback((counts: number[]) => {
-    setCharacterCountFilters(counts);
-  }, []);
-
-  const handleTagFilterChange = useCallback((tags: string[]) => {
-    setTagFilters(tags);
-  }, []);
-
-  const handleSourceFilterChange = useCallback((sources: string[]) => {
-    setSourceFilters(sources);
-  }, []);
-
-  const handleIsPinnedFiltersChange = useCallback((values: IsPinnedFilterValue[]) => {
-    setIsPinnedFilters(values);
-  }, []);
-
-  const handleOriginFilterChange = useCallback((values: OriginFilterValue[]) => {
-    setOriginFilters(values);
-  }, []);
+  const handleSystemFilterChange = useCallback((systems: string[]) => setField("systemFilters", systems), [setField]);
+  const handleChipFilterChange = useCallback((chips: string[]) => setField("chipFilters", chips), [setField]);
+  const handleLocaleFilterChange = useCallback((locales: string[]) => setField("localeFilters", locales), [setField]);
+  const handleCharacterCountFilterChange = useCallback((counts: number[]) => setField("characterCountFilters", counts), [setField]);
+  const handleTagFilterChange = useCallback((tags: string[]) => setField("tagFilters", tags), [setField]);
+  const handleSourceFilterChange = useCallback((sources: string[]) => setField("sourceFilters", sources), [setField]);
+  const handleIsPinnedFiltersChange = useCallback((values: IsPinnedFilterValue[]) => setField("isPinnedFilters", values), [setField]);
+  const handleOriginFilterChange = useCallback((values: OriginFilterValue[]) => setField("originFilters", values), [setField]);
 
   /** Sets every filter at once, as the filter bar's controls would one by one. */
   const applyFilters = useCallback(
-    (next: LibraryFilterState) => {
-      setSearchQuery(next.searchQuery);
-      handleSizeFilterChange(next.widthFilters, next.heightFilters);
-      setCharacterCountFilters(next.characterCountFilters);
-      setManufacturerFilters(next.manufacturerFilters);
-      // Systems no longer offered for the chosen manufacturers drop, as choosing a manufacturer drops them.
-      setSystemFilters(next.manufacturerFilters.length > 0 ? filterInvalidSystems(next.systemFilters, characterSets, next.manufacturerFilters) : next.systemFilters);
-      setChipFilters(next.chipFilters);
-      setLocaleFilters(next.localeFilters);
-      setTagFilters(next.tagFilters);
-      setSourceFilters(next.sourceFilters);
-      setIsPinnedFilters(next.isPinnedFilters);
-      setOriginFilters(next.originFilters);
-    },
-    [handleSizeFilterChange, characterSets],
+    (next: LibraryFilterState) =>
+      setFields({
+        ...next,
+        // Systems no longer offered for the chosen manufacturers drop, as choosing a manufacturer drops them.
+        systemFilters: next.manufacturerFilters.length > 0 ? filterInvalidSystems(next.systemFilters, characterSets, next.manufacturerFilters) : next.systemFilters,
+      }),
+    [setFields, characterSets],
   );
-
-  const handleClearFilters = useCallback(() => {
-    setSearchQuery("");
-    setWidthFilters([]);
-    setHeightFilters([]);
-    setCharacterCountFilters([]);
-    setManufacturerFilters([]);
-    setSystemFilters([]);
-    setChipFilters([]);
-    setLocaleFilters([]);
-    setTagFilters([]);
-    setSourceFilters([]);
-    setIsPinnedFilters([]);
-    setOriginFilters([]);
-  }, []);
 
   // Select all callback (needs access to paginatedResult)
   const handleSelectAll = useCallback(() => {
@@ -352,7 +273,7 @@ export function Page() {
       renderFilters={() => (
         <LibraryFilters
           searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
+          onSearchChange={handleSearchChange}
           availableSizes={availableSizes}
           widthFilters={widthFilters}
           heightFilters={heightFilters}
