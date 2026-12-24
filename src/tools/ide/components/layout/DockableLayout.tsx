@@ -36,7 +36,7 @@ import KeyboardMapPanel from "@/tools/ide/components/emulator/KeyboardMapPanel";
 import TutorialPanel from "@/tools/ide/components/ui/TutorialPanel";
 import BusTracerPanel from "@/tools/ide/components/debugger/BusTracerPanel";
 import InterruptTimelinePanel from "@/tools/ide/components/debugger/InterruptTimelinePanel";
-import { ErrorBoundary } from "@/tools/ide/components/ui/ErrorBoundary";
+import { PanelBoundary } from "@/tools/ide/components/ui/PanelBoundary";
 import { MachineProvider, useMachineContext } from "./machine-context";
 import { hydrateLayoutStore } from "@/tools/ide/store/layout-store";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
@@ -250,7 +250,7 @@ function DockableLayoutInner(props: DockableLayoutProps) {
           else return <div className="p-2 text-text-muted">Unknown panel: {component}</div>;
         }
       }
-      return <ErrorBoundary>{panel}</ErrorBoundary>;
+      return <PanelBoundary>{panel}</PanelBoundary>;
     },
     []
   );

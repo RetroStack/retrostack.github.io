@@ -21,7 +21,7 @@ import TutorialPanel from "@/tools/ide/components/ui/TutorialPanel";
 import BasicOutputPanel from "@/tools/ide/components/ui/BasicOutputPanel";
 import EmulatorControls from "@/tools/ide/components/ui/EmulatorControls";
 import KeyboardMapPanel from "@/tools/ide/components/emulator/KeyboardMapPanel";
-import { ErrorBoundary } from "@/tools/ide/components/ui/ErrorBoundary";
+import { PanelBoundary } from "@/tools/ide/components/ui/PanelBoundary";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 
 const downloads: { blob: Blob; name: string }[] = [];
@@ -536,43 +536,73 @@ describe("EmulatorControls", () => {
   });
 });
 
-describe("ErrorBoundary", () => {
-  function Boom(): never {
-    throw new Error("panel exploded");
+describe("a dock panel that crashes", () => {
+  /** A panel that throws until it is told to stop. */
+  const fault = { on: true };
+  function Panel() {
+    if (fault.on) throw new Error("panel exploded");
+    return <span>the panel</span>;
   }
+  const toasts = () => useToastStore.getState().toasts.map((t) => `${t.type}: ${t.message}`);
+  let quiet: jest.SpyInstance;
 
-  it("renders its children when nothing goes wrong", () => {
+  beforeEach(() => {
+    fault.on = true;
+    useToastStore.setState({ toasts: [] });
+    quiet = jest.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => quiet.mockRestore());
+
+  it("shows the panel when nothing goes wrong", () => {
+    fault.on = false;
     render(
-      <ErrorBoundary>
-        <span>fine</span>
-      </ErrorBoundary>,
+      <PanelBoundary>
+        <Panel />
+      </PanelBoundary>,
     );
-    expect(screen.getByText("fine")).toBeInTheDocument();
+
+    expect(screen.getByText("the panel")).toBeInTheDocument();
+    expect(toasts()).toEqual([]);
   });
 
-  it("catches a throwing child rather than taking the dock down", () => {
-    const spy = jest.spyOn(console, "error").mockImplementation(() => {});
-
-    const { container } = render(
-      <ErrorBoundary>
-        <Boom />
-      </ErrorBoundary>,
+  it("is kept to that panel: its place says it crashed and why, and the rest of the dock stands", () => {
+    render(
+      <>
+        <span>another panel</span>
+        <PanelBoundary>
+          <Panel />
+        </PanelBoundary>
+      </>,
     );
 
-    expect(container.textContent).not.toBe("");
-    spy.mockRestore();
+    expect(screen.getByText("Panel crashed")).toBeInTheDocument();
+    expect(screen.getByText("panel exploded")).toBeInTheDocument();
+    expect(screen.getByText("another panel")).toBeInTheDocument();
   });
 
-  it("uses the fallback it was given", () => {
-    const spy = jest.spyOn(console, "error").mockImplementation(() => {});
-
+  it("is said in a toast, since a crashed panel is one tab among many", () => {
     render(
-      <ErrorBoundary fallback={<span>panel unavailable</span>}>
-        <Boom />
-      </ErrorBoundary>,
+      <PanelBoundary>
+        <Panel />
+      </PanelBoundary>,
     );
 
-    expect(screen.getByText("panel unavailable")).toBeInTheDocument();
-    spy.mockRestore();
+    expect(toasts()).toEqual(["error: Panel crashed: panel exploded"]);
+  });
+
+  it("comes back on Retry once what broke it is mended, and crashes again if it is not", () => {
+    render(
+      <PanelBoundary>
+        <Panel />
+      </PanelBoundary>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(screen.getByText("Panel crashed")).toBeInTheDocument();
+
+    fault.on = false;
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(screen.getByText("the panel")).toBeInTheDocument();
+    expect(screen.queryByText("Panel crashed")).toBeNull();
   });
 });

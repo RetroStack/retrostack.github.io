@@ -2844,3 +2844,6 @@ Landed early, as the part needed before Phase 2:
   readers, with tests, and shares their signed conversion; the stack
   panel and the call stack make a word of two bytes through one
   `wordFrom`.
+- Assembly IDE: the dock kept a crashed panel to itself through an
+  error boundary class of its own. It uses the core `ErrorBoundary`,
+  with the same small "Panel crashed" notice, Retry and toast.
