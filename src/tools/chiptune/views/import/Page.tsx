@@ -15,6 +15,7 @@ import type { Song } from "@/tools/chiptune/lib/types";
 import { useImportAgentTools } from "@/tools/chiptune/views/import/useImportAgentTools";
 import { TextInput } from "@/core/components/TextInput";
 import { errorMessage } from "@/core/lib/errors";
+import { useFileDrop } from "@/core/hooks/useFileDrop";
 
 /**
  * Bring a song in from a file or a link.
@@ -38,7 +39,6 @@ export function Page() {
    * `save` navigated away. Nothing to read and nothing to go back to.
    */
   const [repaired, setRepaired] = useState<Song | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
   const [linkText, setLinkText] = useState("");
 
   const save = useCallback(
@@ -100,6 +100,9 @@ export function Page() {
     [importText],
   );
 
+  const handleDropped = useCallback((files: FileList) => void handleFiles(files), [handleFiles]);
+  const { isDragging, dropHandlers } = useFileDrop({ onFiles: handleDropped });
+
   return (
     <PageLayout
       title="Import Song"
@@ -110,16 +113,7 @@ export function Page() {
     >
       <div className="flex flex-col gap-4 max-w-xl">
         <section
-          onDragOver={(event) => {
-            event.preventDefault();
-            setIsDragging(true);
-          }}
-          onDragLeave={() => setIsDragging(false)}
-          onDrop={(event) => {
-            event.preventDefault();
-            setIsDragging(false);
-            void handleFiles(event.dataTransfer.files);
-          }}
+          {...dropHandlers}
           className={`card-retro p-8 flex flex-col items-center justify-center text-center border-dashed transition-colors ${
             isDragging ? "border-retro-cyan bg-retro-cyan/5" : ""
           }`}

@@ -7,6 +7,7 @@ import { downloadBytes } from "@/core/lib/downloadFile";
 import { ejectCassette, loadCassette } from "@/tools/ide/lib/media-actions";
 import { readFileBytes, reportFileReadError } from "@/tools/ide/lib/read-file";
 import { formatFileSize } from "@/core/lib/utils/formatting";
+import { useFileDrop } from "@/core/hooks/useFileDrop";
 
 /** SVG reel with rotation based on position */
 function Reel({ cx, cy, r, rotation }: { cx: number; cy: number; r: number; rotation: number }) {
@@ -50,16 +51,11 @@ export default function CassetteDeckPanel() {
     e.target.value = "";
   }, []);
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    const file = e.dataTransfer.files[0];
-    if (!file) return;
+  const handleDropped = useCallback((files: FileList) => {
+    const file = files[0]!;
     readFileBytes(file).then((data) => loadCassette(file.name, data), reportFileReadError);
   }, []);
-
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-  }, []);
+  const { dropHandlers } = useFileDrop({ onFiles: handleDropped });
 
   const handleRecord = useCallback(() => {
     useActionsStore.getState().onCassetteRecord?.();
@@ -106,8 +102,7 @@ export default function CassetteDeckPanel() {
     <div
       className="h-full flex flex-col items-center justify-center gap-3 p-4 select-none"
       style={{ background: "var(--surface-secondary)" }}
-      onDrop={handleDrop}
-      onDragOver={handleDragOver}
+      {...dropHandlers}
     >
       {/* Tape deck visual */}
       <svg width={200} height={80} viewBox="0 0 200 80">

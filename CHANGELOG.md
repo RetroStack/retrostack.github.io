@@ -2803,3 +2803,7 @@ Landed early, as the part needed before Phase 2:
   in a row now loads it both times. Both zones are the core
   `FileDropZone`, which takes an inline `style`; `useFileDrop` takes
   `onDropEvent` for a target that must look at a drop first.
+- Dropping a file: the cassette deck, the floppy drives, the
+  disassembler, the chiptune import page and the KiCad import page
+  each kept their own drag state. They share `useFileDrop`; what
+  each does with a drop is unchanged.

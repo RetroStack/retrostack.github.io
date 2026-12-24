@@ -21,6 +21,7 @@ import {
   parseAddress,
 } from "@/tools/ide/lib/disassembler/disassembly";
 import { useDisassemblerAgentTools } from "@/tools/ide/views/disassembler/useDisassemblerAgentTools";
+import { useFileDrop } from "@/core/hooks/useFileDrop";
 
 // Ensure CPUs are registered on load
 registerAllCpus();
@@ -38,7 +39,6 @@ export function Page() {
     getCpu("z80").defaultSyntax.variant
   );
   const [startAddress, setStartAddress] = useState("0000");
-  const [dragging, setDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const allCpus = useMemo(() => getAllCpus(), []);
@@ -97,22 +97,8 @@ export function Page() {
     e.target.value = "";
   }, [loadFile]);
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setDragging(false);
-    const file = e.dataTransfer.files[0];
-    if (file) loadFile(file);
-  }, [loadFile]);
-
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setDragging(true);
-  }, []);
-
-  const handleDragLeave = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setDragging(false);
-  }, []);
+  const handleDropped = useCallback((files: FileList) => loadFile(files[0]!), [loadFile]);
+  const { isDragging: dragging, dropHandlers } = useFileDrop({ onFiles: handleDropped });
 
   // Address input — only accept hex chars
   const changeAddress = useCallback((text: string) => {
@@ -200,9 +186,7 @@ export function Page() {
     >
       <div
         className="h-full flex flex-col min-h-0"
-        onDrop={handleDrop}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
+        {...dropHandlers}
       >
         {/* CPU / syntax / address. Wraps rather than collapsing. */}
         <div className="flex flex-wrap items-center gap-3 px-4 py-2 border-b border-retro-grid/50 bg-retro-navy/50">

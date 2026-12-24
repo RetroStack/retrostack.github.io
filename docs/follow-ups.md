@@ -248,12 +248,12 @@ made along the way:
 - **DC7 — `Card` and `TabbedPanel` kept.** Their sole consumer is
   `src/dev/component-showcase/Page.tsx`; they are the showcase's subject
   matter, not dead code.
-- **DU6 — imported-tool drop zones deferred.** `FileDropZone`/`useFileDrop`
-  now back every character/binary-editor drop surface; the five sites in the
-  imported tools (`ide` tape/disk-converter `DropZone.tsx`,
-  `CassetteDeckPanel`, `FloppyDrivePanel`, the disassembler page) keep their
-  own implementations until the visual-integration restyle (item 10) touches
-  those trees.
+- **DU6 — imported-tool drop zones: done.** `FileDropZone`/`useFileDrop`
+  back every drop surface. The tape and disk converters' zones are
+  `FileDropZone`s; `CassetteDeckPanel`, `FloppyDrivePanel`, the disassembler
+  page, the chiptune import page and the KiCad import page keep their markup
+  and take their drag state from `useFileDrop` (the KiCad page through
+  `onDropEvent`, for its folder check).
 - **DU10 — table-driven disassembler landed for 6502 and 6800 only.**
   `ide/lib/cpu/table-disassembler.ts` frames both; the other cores decode
   algorithmically (prefix bytes, octal operand fields) and gain nothing from

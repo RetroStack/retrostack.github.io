@@ -222,6 +222,39 @@ describe("the import view", () => {
     await waitFor(() => expect(document.body.textContent).toBeTruthy());
   });
 
+  it("takes a song file dropped on it, lit while the file is over it", async () => {
+    render(<ImportPage />);
+    const zone = screen.getByRole("heading", { name: "Drop a song file here" }).closest("section")!;
+    // A song file as the editor writes one.
+    const text = encodeSongFile(audibleSong());
+    const file = new File([text], "song.rsong.json", { type: "application/json" });
+    Object.defineProperty(file, "text", { value: async () => text });
+
+    // Not prevented, the browser would leave the page to show the file.
+    expect(fireEvent.dragOver(zone)).toBe(false);
+    expect(zone.className).toContain("border-retro-cyan");
+    fireEvent.dragLeave(zone);
+    expect(zone.className).not.toContain("border-retro-cyan");
+
+    fireEvent.dragOver(zone);
+    expect(fireEvent.drop(zone, { dataTransfer: { files: [file] } })).toBe(false);
+
+    expect(zone.className).not.toContain("border-retro-cyan");
+    await waitFor(() => expect(storageRef.current.songs.size).toBe(1));
+  });
+
+  it("saves nothing for a drop that carries no file", async () => {
+    render(<ImportPage />);
+    const zone = screen.getByRole("heading", { name: "Drop a song file here" }).closest("section")!;
+
+    fireEvent.dragOver(zone);
+    fireEvent.drop(zone, { dataTransfer: { files: [] } });
+
+    expect(zone.className).not.toContain("border-retro-cyan");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(storageRef.current.songs.size).toBe(0);
+  });
+
   it("says what is wrong with a file it cannot read", async () => {
     render(<ImportPage />);
     const file = new File(["{ not json"], "broken.json", { type: "application/json" });

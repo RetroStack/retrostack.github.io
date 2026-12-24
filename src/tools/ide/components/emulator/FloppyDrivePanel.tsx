@@ -6,6 +6,7 @@ import { useDiskStore } from "@/tools/ide/store/disk-store";
 import { createBlankDisk, ejectDisk, loadDisk } from "@/tools/ide/lib/media-actions";
 import { readFileBytes, reportFileReadError } from "@/tools/ide/lib/read-file";
 import { BLANK_DISK_TRACKS, emptyDrive, type BlankDiskFormat } from "@/tools/ide/lib/blank-disk";
+import { useFileDrop } from "@/core/hooks/useFileDrop";
 
 const DISK_FORMAT_OPTIONS = [
   { value: "jv1", label: "JV1" },
@@ -34,19 +35,14 @@ function DriveSlot({ driveIndex }: { driveIndex: number }) {
     [driveIndex]
   );
 
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      const file = e.dataTransfer.files[0];
-      if (!file) return;
+  const handleDropped = useCallback(
+    (files: FileList) => {
+      const file = files[0]!;
       readFileBytes(file).then((data) => loadDisk(driveIndex, file.name, data), reportFileReadError);
     },
     [driveIndex]
   );
-
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-  }, []);
+  const { dropHandlers } = useFileDrop({ onFiles: handleDropped });
 
   const handleEject = useCallback(() => {
     ejectDisk(driveIndex);
@@ -59,8 +55,7 @@ function DriveSlot({ driveIndex }: { driveIndex: number }) {
     <div
       className="flex items-center gap-2 px-3 py-2 rounded border border-retro-grid/50"
       style={{ background: "#1e1e2e" }}
-      onDrop={handleDrop}
-      onDragOver={handleDragOver}
+      {...dropHandlers}
     >
       {/* Drive icon */}
       <svg width={28} height={28} viewBox="0 0 28 28">

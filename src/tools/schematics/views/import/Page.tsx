@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type DragEvent } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/core/components/Button";
 import { UploadIcon } from "@/core/components/icons/FileIcons";
 import { useToast } from "@/core/components/toast/useToast";
@@ -12,6 +12,7 @@ import { importedProjectHref as openHref } from "@/tools/schematics/lib/library/
 import { PROJECTS_FOLDER } from "@/tools/schematics/lib/storage/projectFiles";
 import { useImportAgentTools } from "@/tools/schematics/views/import/useImportAgentTools";
 import { storageUnavailableMessage, useProjectImport, type UseProjectImportOptions } from "@/tools/schematics/views/import/useProjectImport";
+import { useFileDrop } from "@/core/hooks/useFileDrop";
 
 /**
  * Import a KiCad project into this browser's files: a .zip, a folder, or a .kicad.json saved
@@ -34,21 +35,22 @@ export function Page(options: Omit<UseProjectImportOptions, "onImported"> = {}) 
   useImportAgentTools({ state, ready, storageError, importFiles, importCandidate, cancel, push: router.push, agentImporting });
   const fileInput = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
-  const [dragging, setDragging] = useState(false);
   const [folderDropped, setFolderDropped] = useState(false);
   const lines = state.step === "imported" && state.result ? reportLines(state.result.report) : [];
 
   const busy = state.step === "reading" || state.step === "importing";
-  const drop = (event: DragEvent) => {
-    event.preventDefault();
-    setDragging(false);
-    // The buttons are disabled while an import runs; a drop is no way round them.
-    if (busy) return;
-    // A dropped folder arrives as one unreadable file; the folder picker reads folders.
-    const folder = [...event.dataTransfer.items].some((item) => item.webkitGetAsEntry?.()?.isDirectory);
-    setFolderDropped(folder);
-    if (!folder) void importFiles([...event.dataTransfer.files]);
-  };
+  const { isDragging: dragging, dropHandlers } = useFileDrop({
+    // Looked at first: a drop is refused while an import runs, and when it is a folder.
+    onDropEvent: (event) => {
+      // The buttons are disabled while an import runs; a drop is no way round them.
+      if (busy) return false;
+      // A dropped folder arrives as one unreadable file; the folder picker reads folders.
+      const folder = [...event.dataTransfer.items].some((item) => item.webkitGetAsEntry?.()?.isDirectory);
+      setFolderDropped(folder);
+      return !folder;
+    },
+    onFiles: (files) => void importFiles([...files]),
+  });
   /** A picker's choice, taken and then emptied: a picker that still holds a file says nothing when the same file is chosen again. */
   const picked = (input: HTMLInputElement) => {
     const files = [...(input.files ?? [])];
@@ -61,12 +63,7 @@ export function Page(options: Omit<UseProjectImportOptions, "onImported"> = {}) 
       <div className="flex max-w-xl flex-col gap-4">
         <section
           aria-label="Choose a project"
-          onDragOver={(event) => {
-            event.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={drop}
+          {...dropHandlers}
           className={`card-retro flex flex-col items-center justify-center border-dashed p-8 text-center transition-colors ${dragging ? "border-retro-cyan bg-retro-cyan/5" : ""}`}
         >
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-retro-cyan/10">
