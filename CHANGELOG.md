@@ -3519,6 +3519,13 @@ Landed early, as the part needed before Phase 2:
   match your search" of a search that had not looked at the advanced
   ones. Open's tooltip gives its key. The pin option names and the
   tri-state switch have one copy each.
+- Every page load wrote a line to the console about persistent
+  storage: a log when the browser granted it and a warning when it did
+  not, which is the browser's ordinary decision. A grant is no longer
+  written, and a refusal only for `?debug=storage`.
+- Fixed: the hourly check for a new version rejected uncaught whenever
+  the browser was offline. It is caught, and written for
+  `?debug=service-worker`.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

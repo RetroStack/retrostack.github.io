@@ -17,6 +17,10 @@ import { useEffect } from "react";
 import { useToast } from "@/core/components/toast/useToast";
 import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
 import { CORE_STORAGE_KEY_STORAGE_INFO_SHOWN } from "@/core/lib/storage/keys";
+import { createLogger } from "@/core/lib/log";
+
+const storageLog = createLogger("storage");
+const workerLog = createLogger("service-worker");
 
 const storage = createLocalStorageWrapper();
 
@@ -44,7 +48,8 @@ async function requestPersistentStorage(): Promise<{
     const granted = await navigator.storage.persist();
     return { supported: true, persisted: granted };
   } catch (error) {
-    console.error("Failed to request persistent storage:", error);
+    // A browser that will not be asked (a private window, site data blocked): dealt with, so a warning.
+    storageLog.warn("persistent storage could not be asked for:", error);
     return { supported: false, persisted: false };
   }
 }
@@ -76,15 +81,12 @@ export function ServiceWorkerRegistration() {
     }
 
     // Request persistent storage on every page load
+    // Granting or refusing is the browser's ordinary decision, made on every
+    // load of every page. A refusal is said to whoever asks with
+    // ?debug=storage; a grant needs no saying.
     requestPersistentStorage().then(({ supported, persisted }) => {
-      if (supported) {
-        if (persisted) {
-          console.log("Storage is persistent - data is protected from eviction");
-        } else {
-          console.warn(
-            "Persistent storage was not granted - data may be evicted under storage pressure"
-          );
-        }
+      if (supported && !persisted) {
+        storageLog.debug("persistent storage was not granted: the browser may evict this site's data under storage pressure");
       }
     });
 
@@ -167,13 +169,14 @@ export function ServiceWorkerRegistration() {
         // Check for updates every hour (silent updates)
         checkInterval = setInterval(
           () => {
-            registration.update();
+            // Offline, the check rejects. Nothing is wrong with the page, and the next hour asks again.
+            registration.update().catch((error: unknown) => workerLog.debug("the check for a new version failed:", error));
           },
           60 * 60 * 1000
         ); // 1 hour
       })
       .catch((error) => {
-        console.error("Service Worker registration failed:", error);
+        workerLog.error("registration failed:", error);
       });
 
     // Returning the cleanup from inside .then() would make it the promise's
