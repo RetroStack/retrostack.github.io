@@ -465,6 +465,60 @@ describe("TruthTablePanel", () => {
   it("renders on an empty schematic", () => {
     expect(() => mountDebug(<TruthTablePanel />, empty())).not.toThrow();
   });
+
+  /** A sheet of `count` Truth Table Inputs, the first into an LED, with a sniffer on the first's output. */
+  function tableSheet(count: number) {
+    const runtime = new LogicRuntime();
+    const inputs = Array.from({ length: count }, (_, index) => runtime.addDevice("TRUTH_TABLE_INPUT", { label: String.fromCharCode(65 + index) }));
+    const led = runtime.addDevice("LED");
+    runtime.addConnection({ deviceId: inputs[0], pinName: "OUT" }, { deviceId: led, pinName: "IN" });
+    const positions = new Map([...inputs, led].map((id, index) => [id, { x: 40 + index * 80, y: 40 }]));
+    const sheet = createRef<Sheet>();
+    const view = mountDebug(
+      <>
+        <SheetHandle handle={sheet} />
+        <TruthTablePanel />
+      </>,
+      { version: 1, runtime: runtime.serialize(), positions },
+    );
+    act(() => {
+      sheet.current!.debug.addSniffer({ deviceId: inputs[0] as DeviceId, pinName: "OUT" }, "Q");
+    });
+    return view;
+  }
+
+  it("counts one input and one output as one of each", () => {
+    const { container } = tableSheet(1);
+    expect(container.textContent).toContain("1 input, 1 output");
+    expect(container.textContent).toContain("test all 2 input combinations");
+  });
+
+  // Nine inputs were promised "all 512 input combinations", and Evaluate then failed.
+  it("says the limit, and does not offer to evaluate, when the sheet has more inputs than a table takes", () => {
+    const { container } = tableSheet(9);
+
+    expect(container.textContent).toContain("9 inputs, 1 output");
+    expect(container.textContent).toContain("Too many inputs. Maximum 8 Truth Table Inputs supported.");
+    expect(container.textContent).not.toContain("512");
+    expect(screen.getByRole("button", { name: "Evaluate" })).toBeDisabled();
+  });
+
+  it("offers to evaluate a sheet at the limit", () => {
+    const { container } = tableSheet(8);
+
+    expect(container.textContent).toContain("test all 256 input combinations");
+    expect(screen.getByRole("button", { name: "Evaluate" })).toBeEnabled();
+  });
+
+  // Every row's tooltip said "Settled in N ticks", the ones that never settled included.
+  it("says of each row what its status means, in its tooltip", async () => {
+    tableSheet(1);
+    fireEvent.click(screen.getByRole("button", { name: "Evaluate" }));
+
+    const settled = await screen.findAllByText("OK");
+    expect(settled).toHaveLength(2);
+    for (const cell of settled) expect(cell.getAttribute("title")).toMatch(/^Settled after \d+ ticks?$/);
+  });
 });
 
 describe("SheetTestPanel", () => {

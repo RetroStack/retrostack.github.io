@@ -4,7 +4,16 @@
  */
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { runSheetScript } from "@/tools/logic/lib/sheet-test";
-import { TRUTH_TABLE_BUSY, detectOscillation, evaluateTruthTable, isTruthTableRunning, rowInputValues, truthTableProblem } from "@/tools/logic/lib/truth-table";
+import {
+  MAX_TRUTH_TABLE_INPUTS,
+  TRUTH_TABLE_BUSY,
+  detectOscillation,
+  evaluateTruthTable,
+  isTruthTableRunning,
+  rowInputValues,
+  rowStatusText,
+  truthTableProblem,
+} from "@/tools/logic/lib/truth-table";
 import type { DeviceId, Sniffer, SnifferId } from "@/tools/logic/lib/types";
 
 const pin = (deviceId: DeviceId, pinName: string) => ({ deviceId, pinName });
@@ -234,5 +243,33 @@ describe("sheet test", () => {
       [1, "OUT", true],
       [3, "OUT", false],
     ]);
+  });
+});
+
+/*
+ * What a row's status means, for its tooltip. The panel said "Settled in N
+ * ticks" of every row, including the ones marked OSC and T/O because they
+ * had not settled.
+ */
+describe("rowStatusText", () => {
+  it("says a stable row settled, and after how many ticks", () => {
+    expect(rowStatusText({ status: "stable", settleTime: 3 })).toBe("Settled after 3 ticks");
+    expect(rowStatusText({ status: "stable", settleTime: 1 })).toBe("Settled after 1 tick");
+    expect(rowStatusText({ status: "stable", settleTime: 0 })).toBe("Settled after 0 ticks");
+  });
+
+  it("says an oscillating row was still oscillating", () => {
+    expect(rowStatusText({ status: "oscillating", settleTime: 40 })).toBe("Still oscillating after 40 ticks");
+  });
+
+  it("says a row that ran out of ticks did not settle", () => {
+    expect(rowStatusText({ status: "timeout", settleTime: 1000 })).toBe("Did not settle within 1000 ticks");
+  });
+});
+
+describe("the limit on inputs", () => {
+  it("is said with the number the code enforces", () => {
+    expect(truthTableProblem(MAX_TRUTH_TABLE_INPUTS + 1, 1)).toBe(`Too many inputs. Maximum ${MAX_TRUTH_TABLE_INPUTS} Truth Table Inputs supported.`);
+    expect(truthTableProblem(MAX_TRUTH_TABLE_INPUTS, 1)).toBeNull();
   });
 });

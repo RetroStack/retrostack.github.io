@@ -3453,6 +3453,15 @@ Landed early, as the part needed before Phase 2:
   "Your browser could not draw the image; try SVG instead." It said
   "Could not create PNG blob" and "Could not find schematic SVG".
   `logic_export_image` answers an agent with the same sentences.
+- Fixed: the truth table's row tooltips said "Settled in N ticks" of
+  every row, the ones marked OSC and T/O for not settling included.
+  Each says what its status means: "Settled after", "Still oscillating
+  after", "Did not settle within".
+- Fixed: with more inputs than a truth table takes, the panel promised
+  "all 512 input combinations" and Evaluate then failed. It says the
+  limit and does not offer to evaluate. The limit in the message comes
+  from the constant that enforces it, and "1 inputs, 1 outputs" reads
+  "1 input, 1 output".
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

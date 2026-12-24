@@ -13,6 +13,8 @@ import { useSchematicMode, useSchematicRuntime, useSchematicDebug } from "@/tool
 import { useTruthTableEvaluation } from "@/tools/logic/hooks/useTruthTableEvaluation";
 import { formatSignalValue, getSignalValueColor } from "@/tools/logic/lib/utils";
 import { ON_FILL_COLOR } from "@/tools/logic/lib/constants";
+import { rowStatusText, truthTableProblem } from "@/tools/logic/lib/truth-table";
+import { formatCount } from "@/core/lib/utils/formatting";
 
 /**
  * Format a signal value for display (wrapper for utils function)
@@ -79,6 +81,8 @@ function TruthTablePanelComponent() {
   // Get input count for display
   const inputCount = useMemo(() => getTruthTableInputs().length, [getTruthTableInputs]);
   const snifferCount = sniffers.size;
+  /** Why this sheet cannot be tabulated, as Evaluate would find: nothing to offer while there is a reason. */
+  const problem = truthTableProblem(inputCount, snifferCount);
 
   // Only show in debug mode
   if (mode !== "debug") {
@@ -92,7 +96,7 @@ function TruthTablePanelComponent() {
         <div style={styles.headerInfo}>
           <span style={styles.title}>Truth Table</span>
           <span style={styles.stats}>
-            {inputCount} inputs, {snifferCount} outputs
+            {formatCount(inputCount, "input")}, {formatCount(snifferCount, "output")}
           </span>
         </div>
 
@@ -103,11 +107,11 @@ function TruthTablePanelComponent() {
         ) : (
           <button
             onClick={startEvaluation}
-            disabled={inputCount === 0 || snifferCount === 0}
+            disabled={problem !== null}
             style={{
               ...styles.evaluateButton,
-              opacity: inputCount === 0 || snifferCount === 0 ? 0.5 : 1,
-              cursor: inputCount === 0 || snifferCount === 0 ? "not-allowed" : "pointer",
+              opacity: problem !== null ? 0.5 : 1,
+              cursor: problem !== null ? "not-allowed" : "pointer",
             }}
           >
             Evaluate
@@ -128,9 +132,10 @@ function TruthTablePanelComponent() {
         </div>
       )}
 
+      {/* More inputs than a table takes: the limit, where this promised 2^n combinations that Evaluate then refused. */}
       {evaluationState.status === "idle" && inputCount > 0 && snifferCount > 0 && (
         <div style={styles.empty}>
-          Click &quot;Evaluate&quot; to test all {Math.pow(2, inputCount)} input combinations.
+          {problem ?? `Click "Evaluate" to test all ${Math.pow(2, inputCount)} input combinations.`}
         </div>
       )}
 
@@ -225,7 +230,7 @@ function ResultsTable({ results }: { results: TruthTableResults }) {
                   ...styles.statusCell,
                   color: getStatusColor(row.status),
                 }}
-                title={`Settled in ${row.settleTime} ticks`}
+                title={rowStatusText(row)}
               >
                 {getStatusLabel(row.status)}
               </td>

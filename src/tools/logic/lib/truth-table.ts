@@ -19,6 +19,7 @@ import type {
   TruthTableRow,
 } from "@/tools/logic/lib/types";
 import { readPinValue, signalValuesEqual } from "@/tools/logic/lib/utils";
+import { formatCount } from "@/core/lib/utils/formatting";
 
 /** Max ticks before considering a row as timeout */
 const MAX_TICKS = 1000;
@@ -118,8 +119,21 @@ export function detectOscillation(history: SignalValue[]): boolean {
 export function truthTableProblem(inputCount: number, snifferCount: number): string | null {
   if (inputCount === 0) return "No Truth Table Input devices found. Add TRUTH_TABLE_INPUT devices to the schematic.";
   if (snifferCount === 0) return "No sniffers found. Add sniffers to outputs you want to monitor.";
-  if (inputCount > MAX_TRUTH_TABLE_INPUTS) return "Too many inputs. Maximum 8 Truth Table Inputs supported.";
+  if (inputCount > MAX_TRUTH_TABLE_INPUTS) return `Too many inputs. Maximum ${MAX_TRUTH_TABLE_INPUTS} Truth Table Inputs supported.`;
   return null;
+}
+
+/** What a row's status means, for its tooltip: a row marked OSC or T/O did not settle, and is not said to have. */
+export function rowStatusText(row: Pick<TruthTableRow, "status" | "settleTime">): string {
+  const ticks = formatCount(row.settleTime, "tick");
+  switch (row.status) {
+    case "stable":
+      return `Settled after ${ticks}`;
+    case "oscillating":
+      return `Still oscillating after ${ticks}`;
+    case "timeout":
+      return `Did not settle within ${ticks}`;
+  }
 }
 
 /** The input values of row `rowIndex`: the first input is the most significant bit. */
