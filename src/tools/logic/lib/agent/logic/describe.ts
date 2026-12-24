@@ -10,7 +10,8 @@ import { AgentToolError } from "@/core/agent/lib/registry";
 import type { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { constrainNumber, isPinName, nameProblemAt } from "@/tools/logic/lib/config-values";
 import { createDecorationFromDraw } from "@/tools/logic/lib/decoration-geometry";
-import { DEVICE_INDEX, getDeviceDefinition, type ConfigFieldMetadata, type DeviceDefinition } from "@/tools/logic/lib/devices";
+import { DEVICE_INDEX, getDeviceDefinition } from "@/tools/logic/lib/devices/index";
+import type { ConfigFieldMetadata, DeviceDefinition } from "@/tools/logic/lib/devices/device-definition";
 import type {
   Decoration,
   DecorationId,

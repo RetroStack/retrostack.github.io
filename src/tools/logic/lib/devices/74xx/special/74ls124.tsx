@@ -22,7 +22,7 @@
  */
 
 import type { DeviceContext, LogicValue, ComputeResults } from "@/tools/logic/lib/types";
-import type { ConfigMetadata } from "@/tools/logic/lib/devices/index";
+import type { ConfigMetadata } from "@/tools/logic/lib/devices/device-definition";
 import { defineDipDevice } from "@/tools/logic/lib/devices/shared/define-dip-device";
 import type { DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { getSingleInput } from "@/tools/logic/lib/utils";

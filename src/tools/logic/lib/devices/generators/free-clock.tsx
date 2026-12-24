@@ -8,7 +8,7 @@
 
 import type { DeviceContext, PinConfiguration, ParsedJSONDevice, ComputeResults } from "@/tools/logic/lib/types";
 import { clockTicks } from "@/tools/logic/lib/devices/shared/clock-ticks";
-import type { DeviceDefinition, DeviceComponentProps, ConfigMetadata } from "@/tools/logic/lib/devices/index";
+import type { DeviceDefinition, DeviceComponentProps, ConfigMetadata } from "@/tools/logic/lib/devices/device-definition";
 import { OutputPinLine } from "@/tools/logic/lib/devices/shared/OutputPinLine";
 
 const WIDTH = 50;

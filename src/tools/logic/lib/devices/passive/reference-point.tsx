@@ -23,7 +23,7 @@ import type {
   DeviceDefinition,
   DeviceComponentProps,
   ConfigMetadata,
-} from "@/tools/logic/lib/devices/index";
+} from "@/tools/logic/lib/devices/device-definition";
 import { isBusValue } from "@/tools/logic/lib/types";
 import { widenedSignalNames } from "@/tools/logic/lib/config-values";
 import { getDisplayValueColor } from "@/tools/logic/lib/utils";

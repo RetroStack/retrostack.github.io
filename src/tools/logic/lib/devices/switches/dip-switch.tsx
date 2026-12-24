@@ -12,7 +12,7 @@ import type {
   LogicValue,
   ComputeResults,
 } from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps, ConfigMetadata } from "@/tools/logic/lib/devices/index";
+import type { DeviceDefinition, DeviceComponentProps, ConfigMetadata } from "@/tools/logic/lib/devices/device-definition";
 import { OutputPinLine } from "@/tools/logic/lib/devices/shared/OutputPinLine";
 
 const PIN_LENGTH = 20;

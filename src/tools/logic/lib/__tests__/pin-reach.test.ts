@@ -14,8 +14,8 @@
  * carry output was within reach of a count output only at 6 and 7 bits, not
  * at either end of its range), and with all of them at one end together.
  */
-import { DEVICE_INDEX } from "@/tools/logic/lib/devices";
-import type { DeviceDefinition } from "@/tools/logic/lib/devices/index";
+import { DEVICE_INDEX } from "@/tools/logic/lib/devices/index";
+import type { DeviceDefinition } from "@/tools/logic/lib/devices/device-definition";
 import { getPinAbsolutePosition, PIN_HIT_RADIUS } from "@/tools/logic/lib/wire-utils";
 import { getEffectiveTransform } from "@/tools/logic/lib/transform-utils";
 

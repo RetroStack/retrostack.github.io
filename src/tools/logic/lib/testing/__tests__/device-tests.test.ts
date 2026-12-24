@@ -12,7 +12,7 @@ import {
   getDevicesWithTests,
   type DeviceTestResult,
 } from "@/tools/logic/lib/testing/DeviceTestRunner";
-import { DEVICE_INDEX } from "@/tools/logic/lib/devices";
+import { DEVICE_INDEX } from "@/tools/logic/lib/devices/index";
 import {
   KNOWN_FAILING_DEVICES,
 } from "@/tools/logic/lib/testing/known-failing-devices";

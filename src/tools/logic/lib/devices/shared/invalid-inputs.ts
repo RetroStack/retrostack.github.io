@@ -19,7 +19,7 @@
  */
 
 import type { DeviceContext, SignalValue } from "@/tools/logic/lib/types";
-import type { DeviceDefinition } from "@/tools/logic/lib/devices/index";
+import type { DeviceDefinition } from "@/tools/logic/lib/devices/device-definition";
 
 type Compute = DeviceDefinition["compute"];
 

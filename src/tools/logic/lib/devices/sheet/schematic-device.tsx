@@ -19,10 +19,10 @@ import type {
   DeviceComponentProps,
   ConfigMetadata,
   DeviceLayout,
-} from "@/tools/logic/lib/devices/index";
+} from "@/tools/logic/lib/devices/device-definition";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { NOT_A_SCHEMATIC_MESSAGE, unwrapRuntime } from "@/tools/logic/lib/saved-schematic";
-import { getDeviceDefinition, oversizedConfig } from "@/tools/logic/lib/devices";
+import { getDeviceDefinition, oversizedConfig } from "@/tools/logic/lib/devices/index";
 import { getDisplayValueColor } from "@/tools/logic/lib/utils";
 import { InputPinLine } from "@/tools/logic/lib/devices/shared/InputPinLine";
 import { OutputPinLine } from "@/tools/logic/lib/devices/shared/OutputPinLine";

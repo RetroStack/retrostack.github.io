@@ -14,7 +14,7 @@
 
 import type { ReactNode } from "react";
 import type { DeviceCategory } from "@/tools/logic/lib/types";
-import type { DeviceComponentProps, DeviceDefinition } from "@/tools/logic/lib/devices/index";
+import type { DeviceComponentProps, DeviceDefinition } from "@/tools/logic/lib/devices/device-definition";
 import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
 import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { withInvalidPassedOn } from "@/tools/logic/lib/devices/shared/invalid-inputs";

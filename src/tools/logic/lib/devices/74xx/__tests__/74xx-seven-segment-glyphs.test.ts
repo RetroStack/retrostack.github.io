@@ -16,7 +16,7 @@
  * '246 to '249 and 'LS247 to 'LS249, which agree on all but the tails.
  */
 import { IC_74XX_DEVICES } from "@/tools/logic/lib/devices/74xx";
-import type { DeviceDefinition } from "@/tools/logic/lib/devices/index";
+import type { DeviceDefinition } from "@/tools/logic/lib/devices/device-definition";
 import type { DeviceContext, SignalValue } from "@/tools/logic/lib/types";
 
 const ALL: Record<string, DeviceDefinition> = IC_74XX_DEVICES;

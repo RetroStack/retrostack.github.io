@@ -18,7 +18,7 @@
  * its result, or it would say again what the tick has just ended.
  */
 
-import type { ConfigMetadata } from "@/tools/logic/lib/devices/index";
+import type { ConfigMetadata } from "@/tools/logic/lib/devices/device-definition";
 
 /** Virtual input present only during a tick-driven device's per-tick compute. */
 export const TICK_INPUT = "<TICK>";

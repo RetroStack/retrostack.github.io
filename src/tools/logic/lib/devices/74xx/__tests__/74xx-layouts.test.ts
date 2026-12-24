@@ -11,7 +11,7 @@
  * Pins are sorted by name: the line records geometry, not declaration order.
  */
 import { IC_74XX_DEVICES } from "@/tools/logic/lib/devices/74xx";
-import type { DeviceDefinition } from "@/tools/logic/lib/devices/index";
+import type { DeviceDefinition } from "@/tools/logic/lib/devices/device-definition";
 
 function describeLayout(definition: DeviceDefinition): string {
   const layout = definition.getLayout(new Map());

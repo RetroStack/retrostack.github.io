@@ -8,7 +8,7 @@ Each device is defined in its own `.tsx` file and exports a `DeviceDefinition` o
 
 ```typescript
 import type { DeviceContext, PinConfiguration, ComputeResults } from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps, ConfigMetadata } from "@/tools/logic/lib/devices/index";
+import type { DeviceDefinition, DeviceComponentProps, ConfigMetadata } from "@/tools/logic/lib/devices/device-definition";
 
 const WIDTH = 50;
 const HEIGHT = 40;

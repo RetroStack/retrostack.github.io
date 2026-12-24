@@ -13,7 +13,8 @@
  * debug mode. Nothing may throw, and the symbol has to draw something.
  */
 import { render } from "@testing-library/react";
-import { DEVICE_INDEX, type DeviceDefinition } from "@/tools/logic/lib/devices";
+import { DEVICE_INDEX } from "@/tools/logic/lib/devices/index";
+import type { DeviceDefinition } from "@/tools/logic/lib/devices/device-definition";
 import { IC_74XX_DEVICES } from "@/tools/logic/lib/devices/74xx";
 import type {
   ComponentMode,

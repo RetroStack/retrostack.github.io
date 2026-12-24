@@ -3285,6 +3285,13 @@ Landed early, as the part needed before Phase 2:
   `OutputPinLine`, `BidirectionalPinLine`, `TerminatedPinMarker`) are
   in `lib/devices/shared/`: only device files use them, so `lib/` no
   longer reaches into `components/` for them.
+- The logic simulator's device contract (`DeviceDefinition` and the
+  eight types it is built from) is `lib/devices/device-definition.ts`;
+  the registry's `index.ts` only lists the devices. `lib/types.ts`
+  imported the registry, which imports it back, and importers were
+  split across two spellings of the registry's path: both are gone.
+  The devices' own `ValidationResult` is `JsonConfigVerification`, so
+  the runtime's no longer needs an alias.
 - Fixed: a hub page that groups its cards dropped any card whose group
   it did not list. It groups through `groupNavChildren` like the menus,
   which keeps such a card after the groups under no heading.

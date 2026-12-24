@@ -1,5 +1,6 @@
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
-import { DEVICE_INDEX, type DeviceDefinition } from "@/tools/logic/lib/devices/index";
+import { DEVICE_INDEX } from "@/tools/logic/lib/devices/index";
+import type { DeviceDefinition } from "@/tools/logic/lib/devices/device-definition";
 import { REFERENCE_POINT_DEFINITION } from "@/tools/logic/lib/devices/passive/reference-point";
 import { SHEET_INPUT_DEFINITION } from "@/tools/logic/lib/devices/sheet/sheet-input";
 import { SHEET_OUTPUT_DEFINITION } from "@/tools/logic/lib/devices/sheet/sheet-output";

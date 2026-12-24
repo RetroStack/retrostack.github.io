@@ -1,5 +1,6 @@
 import { LogicRuntime, MAX_PASSES_PER_TICK } from "@/tools/logic/lib/LogicRuntime";
-import { DEVICE_INDEX, type DeviceDefinition } from "@/tools/logic/lib/devices/index";
+import { DEVICE_INDEX } from "@/tools/logic/lib/devices/index";
+import type { DeviceDefinition } from "@/tools/logic/lib/devices/device-definition";
 import type { DeviceId } from "@/tools/logic/lib/types";
 
 /**

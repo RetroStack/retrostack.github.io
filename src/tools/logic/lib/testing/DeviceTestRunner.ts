@@ -6,7 +6,7 @@
  */
 
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
-import { getDeviceDefinition, DEVICE_INDEX } from "@/tools/logic/lib/devices";
+import { getDeviceDefinition, DEVICE_INDEX } from "@/tools/logic/lib/devices/index";
 import type {
   DeviceId,
   PinName,

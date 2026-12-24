@@ -9,7 +9,7 @@
  */
 
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
-import { DEVICE_INDEX } from "@/tools/logic/lib/devices";
+import { DEVICE_INDEX } from "@/tools/logic/lib/devices/index";
 
 const THROWER = "AND";
 

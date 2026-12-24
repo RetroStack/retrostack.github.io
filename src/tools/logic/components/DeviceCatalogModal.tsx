@@ -10,7 +10,8 @@
 import { memo, useState, useCallback, useId, useMemo } from "react";
 import { useFocusTrap } from "@/core/hooks/useFocusTrap";
 import type { DeviceCategory } from "@/tools/logic/lib/types";
-import { DEVICE_INDEX, getInitialLayout, type DeviceDefinition } from "@/tools/logic/lib/devices";
+import { DEVICE_INDEX, getInitialLayout } from "@/tools/logic/lib/devices/index";
+import type { DeviceDefinition } from "@/tools/logic/lib/devices/device-definition";
 import { SchematicPreview } from "@/tools/logic/components/SchematicPreview";
 import { createSingleDeviceSchematic } from "@/tools/logic/lib/schematic-parser";
 import { getDeviceBoundsWithPins } from "@/tools/logic/lib/wire-utils";

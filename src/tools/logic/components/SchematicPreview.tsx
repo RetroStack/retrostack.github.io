@@ -21,7 +21,8 @@ import type { Point, SchematicData, DeviceId } from "@/tools/logic/lib/types";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { generateWirePath, WIRE_STROKE_WIDTH, createOrthogonalPath, getPinAbsolutePosition } from "@/tools/logic/lib/wire-utils";
 import { getDeviceBounds } from "@/tools/logic/lib/transform-utils";
-import { getDeviceDefinition, type DeviceComponentProps } from "@/tools/logic/lib/devices";
+import { getDeviceDefinition } from "@/tools/logic/lib/devices/index";
+import type { DeviceComponentProps } from "@/tools/logic/lib/devices/device-definition";
 import { getSignalValueColor } from "@/tools/logic/lib/utils";
 
 /** A fitted preview is drawn at up to twice life size, and as small as its box asks. */

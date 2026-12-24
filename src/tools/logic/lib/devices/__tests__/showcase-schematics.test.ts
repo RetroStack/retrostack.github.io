@@ -18,7 +18,7 @@
  * is about schematics that cannot be built at all.
  */
 import { DEVICE_INDEX } from "@/tools/logic/lib/devices/index";
-import type { DeviceDefinition, ShowcaseSchematic } from "@/tools/logic/lib/devices/index";
+import type { DeviceDefinition, ShowcaseSchematic } from "@/tools/logic/lib/devices/device-definition";
 
 /** Every device that ships a showcase, as `[name, type, showcase, definition]`. */
 const SHOWCASES: Array<[string, string, ShowcaseSchematic, DeviceDefinition]> = Object.entries(

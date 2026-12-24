@@ -13,7 +13,7 @@
  *   was reported to nobody: the parent's warnings looked at its own devices.
  */
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
-import { DEVICE_INDEX } from "@/tools/logic/lib/devices";
+import { DEVICE_INDEX } from "@/tools/logic/lib/devices/index";
 import { parseSchematicConfig } from "@/tools/logic/lib/devices/sheet/schematic-device";
 import type { DeviceId, SignalValue } from "@/tools/logic/lib/types";
 

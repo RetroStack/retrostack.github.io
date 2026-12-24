@@ -11,7 +11,7 @@ import type {
   LogicValue,
   ComputeResults,
 } from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps, DeviceLayout } from "@/tools/logic/lib/devices/index";
+import type { DeviceDefinition, DeviceComponentProps, DeviceLayout } from "@/tools/logic/lib/devices/device-definition";
 import { InputPinLine } from "@/tools/logic/lib/devices/shared/InputPinLine";
 import { OutputPinLine } from "@/tools/logic/lib/devices/shared/OutputPinLine";
 import { getRawInput } from "@/tools/logic/lib/utils";

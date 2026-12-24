@@ -9,7 +9,7 @@
  *
  * A device with no declared cases passes both existing suites silently.
  */
-import { DEVICE_INDEX, getDeviceDefinition, getShowcaseSchematicsByCategory } from "@/tools/logic/lib/devices";
+import { DEVICE_INDEX, getDeviceDefinition, getShowcaseSchematicsByCategory } from "@/tools/logic/lib/devices/index";
 import { getDevicesWithTests } from "@/tools/logic/lib/testing/DeviceTestRunner";
 import { parseSchematicJson, validateSerializedRuntime } from "@/tools/logic/lib/schematic-parser";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";

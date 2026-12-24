@@ -7,7 +7,7 @@
  * a coordinate.
  */
 import type { PinConfiguration, PinName } from "@/tools/logic/lib/types";
-import type { DeviceLayout } from "@/tools/logic/lib/devices/index";
+import type { DeviceLayout } from "@/tools/logic/lib/devices/device-definition";
 
 /** Length of every pin line, body edge to wire endpoint. */
 export const DIP_PIN_LENGTH = 20;

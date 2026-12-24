@@ -70,7 +70,7 @@ import {
   type ParseOutcome,
 } from "@/tools/logic/lib/schematic-parser";
 import { isStoredPicture } from "@/tools/logic/lib/decoration-geometry";
-import { getDeviceDefinition, getLayoutForConfigRecord } from "@/tools/logic/lib/devices";
+import { getDeviceDefinition, getLayoutForConfigRecord } from "@/tools/logic/lib/devices/index";
 import { MAX_ID_NUMBER, isIdNumber, nextIdFrom } from "@/tools/logic/lib/id-generators";
 import { errorMessage } from "@/core/lib/errors";
 import { isRecord } from "@/core/lib/guards";

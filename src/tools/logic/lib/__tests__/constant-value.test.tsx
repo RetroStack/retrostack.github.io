@@ -9,7 +9,8 @@
  */
 import { render } from "@testing-library/react";
 import { applyDeviceConfigChange, type ConfigWriter } from "@/tools/logic/lib/apply-device-config-change";
-import { DEVICE_INDEX, type DeviceComponentProps } from "@/tools/logic/lib/devices";
+import { DEVICE_INDEX } from "@/tools/logic/lib/devices/index";
+import type { DeviceComponentProps } from "@/tools/logic/lib/devices/device-definition";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import type { DeviceId } from "@/tools/logic/lib/types";
 

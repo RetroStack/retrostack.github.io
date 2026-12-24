@@ -15,7 +15,7 @@
  * intentional behaviour change is its own commit with its own snapshot update.
  */
 import { IC_74XX_DEVICES } from "@/tools/logic/lib/devices/74xx";
-import type { DeviceDefinition } from "@/tools/logic/lib/devices/index";
+import type { DeviceDefinition } from "@/tools/logic/lib/devices/device-definition";
 import type { DeviceContext, LogicValue, SignalValue } from "@/tools/logic/lib/types";
 
 function encode(value: unknown): string {

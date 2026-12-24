@@ -6,7 +6,7 @@
 
 import { memo, useCallback, useMemo } from "react";
 import type { DeviceId, PinConfigInfo, CompositePin } from "@/tools/logic/lib/types";
-import type { ConfigMetadata } from "@/tools/logic/lib/devices/index";
+import type { ConfigMetadata } from "@/tools/logic/lib/devices/device-definition";
 import { PropertySection } from "@/tools/logic/components/property-panel/PropertySection";
 import { PropertyRow } from "@/tools/logic/components/property-panel/PropertyRow";
 import { PinConfigRow } from "@/tools/logic/components/property-panel/PinConfigRow";

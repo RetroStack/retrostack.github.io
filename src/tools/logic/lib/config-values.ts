@@ -8,7 +8,7 @@
  * @module tools/logic/lib/config-values
  */
 
-import type { ConfigFieldMetadata } from "@/tools/logic/lib/devices/index";
+import type { ConfigFieldMetadata } from "@/tools/logic/lib/devices/device-definition";
 
 /** A pin's or a bus signal's name: a letter or underscore, then letters, digits and underscores. */
 export function isPinName(name: string): boolean {

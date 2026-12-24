@@ -8,7 +8,7 @@
  */
 import { act, renderHook } from "@testing-library/react";
 import { useDeviceDrag } from "@/tools/logic/hooks/useDeviceDrag";
-import { getDeviceDefinition, getInitialLayout } from "@/tools/logic/lib/devices";
+import { getDeviceDefinition, getInitialLayout } from "@/tools/logic/lib/devices/index";
 import { getPinAbsolutePosition } from "@/tools/logic/lib/wire-utils";
 import { getEffectiveTransform } from "@/tools/logic/lib/transform-utils";
 import type { DeviceId, DevicePosition, Point, WireId, WireSegment } from "@/tools/logic/lib/types";

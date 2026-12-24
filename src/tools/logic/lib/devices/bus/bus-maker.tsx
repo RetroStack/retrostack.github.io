@@ -16,7 +16,7 @@ import type {
   DeviceDefinition,
   DeviceComponentProps,
   ConfigMetadata,
-} from "@/tools/logic/lib/devices/index";
+} from "@/tools/logic/lib/devices/device-definition";
 import { getRawInput } from "@/tools/logic/lib/utils";
 import { InputPinLine } from "@/tools/logic/lib/devices/shared/InputPinLine";
 import { OutputPinLine } from "@/tools/logic/lib/devices/shared/OutputPinLine";

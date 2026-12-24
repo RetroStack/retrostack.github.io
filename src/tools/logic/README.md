@@ -24,6 +24,10 @@ Served at `/tools/logic` (the editor, opened on a blank sheet) and
 - The `index.ts` files under `lib/devices/` are object-literal registries (`DEVICE_INDEX`
   and the per-category maps it aggregates), not re-export barrels; they are the one place
   a device is registered.
+- The contract a device meets (`DeviceDefinition`, `DeviceComponentProps`, the config
+  metadata and layout types) is `lib/devices/device-definition.ts`. Types are imported from
+  there and the registry from `lib/devices/index`, so `lib/types.ts` does not import the
+  module that imports every device.
 - `lib/utils.ts` holds general utilities intended for device implementations and is kept
   even while its usage is low.
 - Devices with `isBasic: true` appear in the catalog's "Simple" mode; advanced devices only

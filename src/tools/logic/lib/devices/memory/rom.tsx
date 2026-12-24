@@ -13,7 +13,7 @@ import type {
   LogicValue,
   ComputeResults,
 } from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps, ConfigMetadata } from "@/tools/logic/lib/devices/index";
+import type { DeviceDefinition, DeviceComponentProps, ConfigMetadata } from "@/tools/logic/lib/devices/device-definition";
 import { InputPinLine } from "@/tools/logic/lib/devices/shared/InputPinLine";
 import { OutputPinLine } from "@/tools/logic/lib/devices/shared/OutputPinLine";
 import { getRawInput, getSingleInput } from "@/tools/logic/lib/utils";

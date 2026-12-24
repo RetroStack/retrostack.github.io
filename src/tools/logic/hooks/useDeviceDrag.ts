@@ -13,7 +13,8 @@
 import { useState, useCallback, useRef, useMemo } from "react";
 import type { DeviceId, Point, WireSegment, WireId, DevicePosition } from "@/tools/logic/lib/types";
 import { snapPointToGrid, GRID_SIZE } from "@/tools/logic/lib/wire-utils";
-import { getDeviceDefinition, getInitialLayout, type DeviceLayout } from "@/tools/logic/lib/devices";
+import { getDeviceDefinition, getInitialLayout } from "@/tools/logic/lib/devices/index";
+import type { DeviceLayout } from "@/tools/logic/lib/devices/device-definition";
 import { reattachWiresToDevice } from "@/tools/logic/lib/reattach-wires";
 
 export interface DeviceDragState {

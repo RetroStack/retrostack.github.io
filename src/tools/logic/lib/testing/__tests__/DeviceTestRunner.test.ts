@@ -10,7 +10,7 @@
  *   are driven Invalid. A case that expected Invalid outputs therefore
  *   passed on a device that had crashed.
  */
-import { DEVICE_INDEX } from "@/tools/logic/lib/devices";
+import { DEVICE_INDEX } from "@/tools/logic/lib/devices/index";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { runDeviceTests } from "@/tools/logic/lib/testing/DeviceTestRunner";
 

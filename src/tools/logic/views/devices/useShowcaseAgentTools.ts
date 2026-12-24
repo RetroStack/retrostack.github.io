@@ -10,7 +10,7 @@ import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { SHOWCASE_SPECS } from "@/tools/logic/lib/agent/devices/specs";
-import type { ShowcaseSchematic } from "@/tools/logic/lib/devices";
+import type { ShowcaseSchematic } from "@/tools/logic/lib/devices/device-definition";
 import { useLatest } from "@/core/hooks/useLatest";
 
 export interface ShowcaseChoice {

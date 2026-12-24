@@ -22,7 +22,7 @@
  * Invalid included, is "not asserted".
  */
 import { IC_74XX_DEVICES } from "@/tools/logic/lib/devices/74xx";
-import type { DeviceDefinition } from "@/tools/logic/lib/devices/index";
+import type { DeviceDefinition } from "@/tools/logic/lib/devices/device-definition";
 import { withInvalidPassedOn } from "@/tools/logic/lib/devices/shared/invalid-inputs";
 import type { ComputeResults, DeviceContext, SignalValue } from "@/tools/logic/lib/types";
 

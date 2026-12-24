@@ -7,7 +7,7 @@
 
 import type { DeviceContext, PinConfiguration, ComputeResults, SignalValue } from "@/tools/logic/lib/types";
 import { isBusValue } from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/index";
+import type { DeviceDefinition, DeviceComponentProps } from "@/tools/logic/lib/devices/device-definition";
 import { InputPinLine } from "@/tools/logic/lib/devices/shared/InputPinLine";
 import { getDisplayValueColor } from "@/tools/logic/lib/utils";
 

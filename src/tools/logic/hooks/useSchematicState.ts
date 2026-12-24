@@ -60,7 +60,7 @@ import {
   findFloatingWireEndpointNear,
   getPinAbsolutePosition,
 } from "@/tools/logic/lib/wire-utils";
-import { getDeviceDefinition } from "@/tools/logic/lib/devices";
+import { getDeviceDefinition } from "@/tools/logic/lib/devices/index";
 import { translateDecoration } from "@/tools/logic/lib/decoration-geometry";
 import { connectionFailureNotice } from "@/tools/logic/lib/notices";
 import { nextIdFrom } from "@/tools/logic/lib/id-generators";

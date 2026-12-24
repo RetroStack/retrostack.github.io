@@ -12,7 +12,7 @@
  * does with the control released.
  */
 import { IC_74XX_DEVICES } from "@/tools/logic/lib/devices/74xx";
-import type { DeviceDefinition } from "@/tools/logic/lib/devices/index";
+import type { DeviceDefinition } from "@/tools/logic/lib/devices/device-definition";
 import type { DeviceContext, SignalValue } from "@/tools/logic/lib/types";
 
 const ALL: Record<string, DeviceDefinition> = IC_74XX_DEVICES;

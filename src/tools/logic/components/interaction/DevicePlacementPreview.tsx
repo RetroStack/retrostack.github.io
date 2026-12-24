@@ -9,7 +9,8 @@
 import { memo } from "react";
 import type { Point, DeviceId } from "@/tools/logic/lib/types";
 import { getDeviceBoundsWithPins } from "@/tools/logic/lib/wire-utils";
-import { getDeviceDefinition, getInitialLayout, type DeviceComponentProps } from "@/tools/logic/lib/devices";
+import { getDeviceDefinition, getInitialLayout } from "@/tools/logic/lib/devices/index";
+import type { DeviceComponentProps } from "@/tools/logic/lib/devices/device-definition";
 
 export interface DevicePlacementPreviewProps {
   deviceType: string;

@@ -16,7 +16,7 @@
  * The 74LS176 is the '196 at a lower clock rate and is held to its diagram.
  */
 import { IC_74XX_DEVICES } from "@/tools/logic/lib/devices/74xx";
-import type { DeviceDefinition } from "@/tools/logic/lib/devices/index";
+import type { DeviceDefinition } from "@/tools/logic/lib/devices/device-definition";
 import type { DeviceContext, SignalValue } from "@/tools/logic/lib/types";
 
 const ALL: Record<string, DeviceDefinition> = IC_74XX_DEVICES;

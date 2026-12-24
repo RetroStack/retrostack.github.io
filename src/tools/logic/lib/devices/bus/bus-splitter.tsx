@@ -15,7 +15,7 @@ import type {
   DeviceDefinition,
   DeviceComponentProps,
   ConfigMetadata,
-} from "@/tools/logic/lib/devices/index";
+} from "@/tools/logic/lib/devices/device-definition";
 import { InputPinLine } from "@/tools/logic/lib/devices/shared/InputPinLine";
 import { OutputPinLine } from "@/tools/logic/lib/devices/shared/OutputPinLine";
 import { isBusValue } from "@/tools/logic/lib/types";

@@ -1,6 +1,6 @@
 import { render } from "@testing-library/react";
 import type { DeviceContext } from "@/tools/logic/lib/types";
-import type { DeviceComponentProps } from "@/tools/logic/lib/devices/index";
+import type { DeviceComponentProps } from "@/tools/logic/lib/devices/device-definition";
 import { DipPackage } from "@/tools/logic/lib/devices/shared/DipPackage";
 import { dipLayout, type DipPinTable } from "@/tools/logic/lib/devices/shared/dip-package";
 import { DIP_DEVICE_FANOUT, defineDipDevice, type DipDeviceSpec } from "@/tools/logic/lib/devices/shared/define-dip-device";

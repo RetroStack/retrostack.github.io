@@ -7,7 +7,7 @@
  */
 
 import type { DeviceContext, PinConfiguration, ParsedJSONDevice, ComputeResults } from "@/tools/logic/lib/types";
-import type { DeviceDefinition, DeviceComponentProps, ConfigMetadata } from "@/tools/logic/lib/devices/index";
+import type { DeviceDefinition, DeviceComponentProps, ConfigMetadata } from "@/tools/logic/lib/devices/device-definition";
 import { getRawInput } from "@/tools/logic/lib/utils";
 import { clockTicks } from "@/tools/logic/lib/devices/shared/clock-ticks";
 import { InputPinLine } from "@/tools/logic/lib/devices/shared/InputPinLine";

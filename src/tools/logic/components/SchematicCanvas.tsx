@@ -23,7 +23,8 @@ import { WiresLayer } from "@/tools/logic/components/WiresLayer";
 import { InteractionLayer } from "@/tools/logic/components/InteractionLayer";
 import { ZoomControls } from "@/tools/logic/components/ZoomControls";
 import { DecorationsLayer } from "@/tools/logic/components/decorations/DecorationsLayer";
-import { getDeviceDefinition, type DeviceComponentProps } from "@/tools/logic/lib/devices";
+import { getDeviceDefinition } from "@/tools/logic/lib/devices/index";
+import type { DeviceComponentProps } from "@/tools/logic/lib/devices/device-definition";
 import { GRID_SIZE } from "@/tools/logic/lib/wire-utils";
 
 /** Tolerance for considering mouse positions equal (avoids unnecessary updates for sub-pixel movement) */

@@ -6,7 +6,7 @@
  */
 
 import { memo, useState, useCallback } from "react";
-import type { ConfigFieldMetadata } from "@/tools/logic/lib/devices/index";
+import type { ConfigFieldMetadata } from "@/tools/logic/lib/devices/device-definition";
 import { nameProblemAt } from "@/tools/logic/lib/config-values";
 import { isImeComposing } from "@/core/lib/utils/composition";
 

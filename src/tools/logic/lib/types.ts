@@ -2,7 +2,7 @@
  * Core type definitions for the logic simulation system
  */
 
-import { DeviceDefinition } from "@/tools/logic/lib/devices";
+import type { DeviceDefinition } from "@/tools/logic/lib/devices/device-definition";
 
 /** Device ID format: "D0", "D1", "D2"... */
 export type DeviceId = `D${number}`;

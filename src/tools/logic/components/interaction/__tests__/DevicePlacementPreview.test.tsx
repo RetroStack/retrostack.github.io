@@ -9,7 +9,7 @@
  */
 import { render } from "@testing-library/react";
 import { DevicePlacementPreview } from "@/tools/logic/components/interaction/DevicePlacementPreview";
-import { DEVICE_INDEX, getInitialLayout } from "@/tools/logic/lib/devices";
+import { DEVICE_INDEX, getInitialLayout } from "@/tools/logic/lib/devices/index";
 
 beforeAll(() => {
   Object.defineProperty(SVGElement.prototype, "getBBox", { configurable: true, value: () => ({ x: 0, y: 0, width: 40, height: 12 }) });

@@ -9,7 +9,7 @@
  * dataBits had eight data pins to the reader and four once it was built, and
  * a wire to Q5 passed the check and then named a pin the device lacks.
  */
-import { DEVICE_INDEX, getInitialLayout, getLayoutForConfigRecord } from "@/tools/logic/lib/devices";
+import { DEVICE_INDEX, getInitialLayout, getLayoutForConfigRecord } from "@/tools/logic/lib/devices/index";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { validateSerializedRuntime } from "@/tools/logic/lib/schematic-parser";
 

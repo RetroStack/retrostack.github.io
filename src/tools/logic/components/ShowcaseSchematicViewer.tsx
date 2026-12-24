@@ -7,7 +7,7 @@
  */
 
 import { LogicSchematicLoader } from "@/tools/logic/components/LogicSchematicLoader";
-import type { ShowcaseSchematic } from "@/tools/logic/lib/devices";
+import type { ShowcaseSchematic } from "@/tools/logic/lib/devices/device-definition";
 
 export interface ShowcaseSchematicViewerProps {
   /** The showcase schematic to display */

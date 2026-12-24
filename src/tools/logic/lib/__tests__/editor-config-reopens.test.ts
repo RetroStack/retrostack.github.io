@@ -11,7 +11,7 @@
 import { applyDeviceConfigChange, type ConfigWriter } from "@/tools/logic/lib/apply-device-config-change";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
 import { DEVICE_INDEX } from "@/tools/logic/lib/devices/index";
-import type { ConfigFieldMetadata } from "@/tools/logic/lib/devices/index";
+import type { ConfigFieldMetadata } from "@/tools/logic/lib/devices/device-definition";
 import { validateSerializedRuntime } from "@/tools/logic/lib/schematic-parser";
 
 /** The values at the edges of what the panel's control for a field gives. */

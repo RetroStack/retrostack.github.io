@@ -28,7 +28,7 @@ import type {
   PinConfigOptionType,
   PinConfiguration,
   PinWidth,
-  ValidationResult as CoreValidationResult,
+  ValidationResult,
   ValidationError,
   ValidationWarning,
   ComputeLogEntry,
@@ -42,7 +42,8 @@ import {
   createInvalidBusValue,
   isPinBus,
 } from "@/tools/logic/lib/types";
-import { getDeviceDefinition, type DeviceDefinition, type DeviceLayout } from "@/tools/logic/lib/devices";
+import { getDeviceDefinition } from "@/tools/logic/lib/devices/index";
+import type { DeviceDefinition, DeviceLayout } from "@/tools/logic/lib/devices/device-definition";
 import { nextIdFrom } from "@/tools/logic/lib/id-generators";
 import {
   applySignalInversion,
@@ -122,7 +123,7 @@ export class LogicRuntime {
   /** Bumped whenever runtime-state diagnostics change, so the UI can poll
    *  cheaply rather than re-validating the whole graph every tick. */
   private diagnosticsVersion = 0;
-  private diagnosticsCache?: { version: number; result: CoreValidationResult };
+  private diagnosticsCache?: { version: number; result: ValidationResult };
 
   /**
    * Reference point groups: maps reference name -> set of device IDs
@@ -1552,7 +1553,7 @@ export class LogicRuntime {
    * version only moves when a device faults, is removed, or the runtime is
    * reset, cleared or reloaded.
    */
-  getRuntimeDiagnostics(): CoreValidationResult {
+  getRuntimeDiagnostics(): ValidationResult {
     if (this.diagnosticsCache?.version === this.diagnosticsVersion) {
       return this.diagnosticsCache.result;
     }
@@ -1588,7 +1589,7 @@ export class LogicRuntime {
           `${MAX_PASSES_PER_TICK} passes; the circuit may be oscillating`,
       });
     }
-    const result: CoreValidationResult = { valid: errors.length === 0, errors, warnings };
+    const result: ValidationResult = { valid: errors.length === 0, errors, warnings };
     this.diagnosticsCache = { version: this.diagnosticsVersion, result };
     return result;
   }
@@ -1926,7 +1927,7 @@ export class LogicRuntime {
    * Validate the runtime state
    * Checks for connection errors and warnings
    */
-  validate(): CoreValidationResult {
+  validate(): ValidationResult {
     const errors: ValidationError[] = [];
     const warnings: ValidationWarning[] = [];
 

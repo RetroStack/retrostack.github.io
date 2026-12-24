@@ -21,7 +21,7 @@ import type {
   PinConfigOptions,
   SignalValue,
 } from "@/tools/logic/lib/types";
-import { getDeviceDefinition, getLayoutForConfigRecord, oversizedConfig } from "@/tools/logic/lib/devices";
+import { getDeviceDefinition, getLayoutForConfigRecord, oversizedConfig } from "@/tools/logic/lib/devices/index";
 import { DECORATION_GEOMETRY, getDecorationGeometry } from "@/tools/logic/lib/decoration-geometry";
 import { MAX_ID_NUMBER, isIdNumber } from "@/tools/logic/lib/id-generators";
 import { isIdentityTransform, parseRotation } from "@/tools/logic/lib/transform-utils";

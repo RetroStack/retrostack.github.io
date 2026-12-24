@@ -1,6 +1,6 @@
 import { mergeValidationResults } from "@/tools/logic/lib/diagnostics";
 import { LogicRuntime } from "@/tools/logic/lib/LogicRuntime";
-import { DEVICE_INDEX } from "@/tools/logic/lib/devices";
+import { DEVICE_INDEX } from "@/tools/logic/lib/devices/index";
 import type { ValidationError, ValidationResult, ValidationWarning } from "@/tools/logic/lib/types";
 
 const wiringError: ValidationError = {

@@ -12,7 +12,7 @@
  * time, one click on Align could ruin a schematic past repair.
  */
 import { reattachWiresToDevice } from "@/tools/logic/lib/reattach-wires";
-import type { DeviceLayout } from "@/tools/logic/lib/devices/index";
+import type { DeviceLayout } from "@/tools/logic/lib/devices/device-definition";
 import type {
   CompositePin,
   DeviceId,

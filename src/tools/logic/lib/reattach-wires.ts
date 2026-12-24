@@ -35,7 +35,7 @@ import type {
   WireId,
   WireSegment,
 } from "@/tools/logic/lib/types";
-import type { DeviceLayout } from "@/tools/logic/lib/devices/index";
+import type { DeviceLayout } from "@/tools/logic/lib/devices/device-definition";
 
 export interface ReattachWiresParams {
   deviceId: DeviceId;

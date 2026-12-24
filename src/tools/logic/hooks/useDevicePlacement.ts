@@ -8,7 +8,7 @@
 import { useMemo, useEffect } from "react";
 import type { Point, DeviceId } from "@/tools/logic/lib/types";
 import { useSchematicInteraction } from "@/tools/logic/lib/SchematicContext";
-import { getDeviceDefinition } from "@/tools/logic/lib/devices";
+import { getDeviceDefinition } from "@/tools/logic/lib/devices/index";
 
 export interface UseDevicePlacementReturn {
   /** Whether currently placing a device */
