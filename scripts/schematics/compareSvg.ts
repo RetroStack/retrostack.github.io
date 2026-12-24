@@ -35,16 +35,12 @@ import { paintSchematicPage } from "@/tools/schematics/lib/render/schematic/pain
 import { roleColor, schematicStyle } from "@/tools/schematics/lib/render/schematic/schematicStyle";
 import { SCHEMATIC_COLORS } from "@/tools/schematics/lib/render/theme/defaultTheme";
 import { compareColors, estimateOffset, displayListPrimitives, parseSvgPrimitives, type ColorReport } from "./lib/svgCompare";
+import { option } from "./lib/cliArgs";
 
 const TOLERANCE = 0.02;
 const HOLE_COLOR = "#FFFFFF";
 
 const hex = ([r, g, b]: Rgba) => `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, "0").toUpperCase()).join("")}`;
-
-function option(args: string[], name: string): string | undefined {
-  const index = args.indexOf(name);
-  return index >= 0 ? args[index + 1] : undefined;
-}
 
 const showMisses = process.argv.includes("--misses");
 const point = ([x, y]: [number, number]) => `(${x.toFixed(3)}, ${y.toFixed(3)})`;

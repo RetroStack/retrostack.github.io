@@ -51,6 +51,7 @@ import { buildRomExport, byteLayoutMismatch, byteLayoutOf, exportFilename, romEx
 import { calculateTotalSizeByMode } from "@/tools/character-editor/lib/exports/multiModes";
 import { isModeAvailable } from "@/tools/character-editor/lib/exports/multiValidation";
 import { errorMessage } from "@/core/lib/errors";
+import { fileSlug } from "@/tools/character-editor/lib/exports/names";
 
 /**
  * Options for useExportWizard hook
@@ -169,12 +170,6 @@ function getDefaultFormatOptions(format: WizardExportFormat, romName: string = "
 export function generateFilename(roms: WizardRomEntry[], format: WizardExportFormat): string {
   if (roms.length === 0) return "export";
 
-  const slug = (text: string) =>
-    text
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "");
-
   /*
    * Two or three ROMs are named by their families, deduplicated.
    *
@@ -184,11 +179,11 @@ export function generateFilename(roms: WizardRomEntry[], format: WizardExportFor
    * the families collapse to fewer names than there are ROMs, the count carries
    * the rest.
    */
-  const families = [...new Set(roms.map((r) => slug(r.name.split(/\s+/)[0])))];
+  const families = [...new Set(roms.map((r) => fileSlug(r.name.split(/\s+/)[0], "-")))];
 
   const baseName =
     roms.length === 1
-      ? slug(roms[0].name)
+      ? fileSlug(roms[0].name, "-")
       : roms.length <= 3
         ? families.join("-") + (families.length < roms.length ? `-${roms.length}` : "")
         : `multi-rom-${roms.length}`;

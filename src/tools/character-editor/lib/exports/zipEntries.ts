@@ -10,6 +10,7 @@
  */
 
 import { strToU8, zipSync } from "fflate";
+import { fileSlug } from "./names";
 
 /** One set's file in the zip. */
 export interface SetFile {
@@ -20,13 +21,6 @@ export interface SetFile {
   data: Blob | string;
 }
 
-/** A set's name as a file's: lower case, each run of anything but a letter or a digit one underscore. */
-const slug = (name: string) =>
-  name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_|_$/g, "");
-
 /**
  * The entry names for `files`, in their order and all different. A name
  * already given gets _2, _3 and so on before its suffix; a set whose name
@@ -35,7 +29,7 @@ const slug = (name: string) =>
 export function zipEntryNames(files: readonly Pick<SetFile, "setName" | "suffix">[]): string[] {
   const given = new Set<string>();
   return files.map(({ setName, suffix }) => {
-    const stem = slug(setName) || "charset";
+    const stem = fileSlug(setName, "_", "charset");
     let name = `${stem}${suffix}`;
     for (let n = 2; given.has(name); n++) name = `${stem}_${n}${suffix}`;
     given.add(name);

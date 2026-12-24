@@ -2766,3 +2766,8 @@ Landed early, as the part needed before Phase 2:
 - Character library: its "Failed to load library" and "No results
   found" states were copies of the shared ones, and the library and
   Export All pages now show the shared ones. Same markup, same text.
+- Export file names: the rule that turns a set's name into part of a
+  file's name was written twice, once with dashes and once with
+  underscores. It is one `fileSlug`; the names come out as before.
+  The schematics scripts lose a copy of `option()` and of the
+  project-id rule.
