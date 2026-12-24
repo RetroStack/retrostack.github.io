@@ -39,6 +39,14 @@ interface MonacoThemeData {
   colors: Record<string, string>;
 }
 
+/**
+ * Where the Monaco runtime is served from: this origin, staged there by
+ * scripts/copy-monaco.mjs. Each editor configures its loader with it; left
+ * alone, the loader fetches Monaco from a CDN, which fails offline and under
+ * the site's content security policy.
+ */
+export const MONACO_VS_PATH = "/monaco/vs";
+
 export const RETRO_DARK_THEME = "retro-dark";
 export const RETRO_LIGHT_THEME = "retro-light";
 

@@ -15,8 +15,8 @@ import { registerBasicLanguages, getBasicLanguageId } from "./basic-language";
 import { useDisplayStore } from "@/tools/ide/store/display-store";
 import { decorationsNeedUpdate } from "./decoration-gate";
 import { editorModelPath } from "./model-path";
-import { useResolvedTheme } from "@/core/hooks/useResolvedTheme";
-import { defineRetroMonacoThemes, monacoThemeFor, RETRO_DARK_THEME } from "@/core/lib/monaco/themes";
+import { useRetroMonacoTheme } from "@/core/hooks/useRetroMonacoTheme";
+import { MONACO_VS_PATH } from "@/core/lib/monaco/themes";
 
 registerAllCpus();
 
@@ -31,7 +31,7 @@ const Editor = dynamic(
       // through @monaco-editor/react (it is only a transitive dependency), and importing
       // it eagerly would defeat the ssr:false split. This factory runs before <Editor>
       // mounts and calls loader.init(), which is the ordering that matters.
-      m.loader.config({ paths: { vs: "/monaco/vs" } });
+      m.loader.config({ paths: { vs: MONACO_VS_PATH } });
       return m.default;
     }),
   {
@@ -146,8 +146,8 @@ export default function MonacoEditor() {
   const monacoRef = useRef<Monaco | null>(null);
   const cleanupRef = useRef<(() => void) | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const resolvedTheme = useResolvedTheme();
-  const monacoTheme = monacoThemeFor(resolvedTheme);
+  // Monaco's theme, kept in step with the site's in either mount order.
+  const { theme: monacoTheme, applyOnMount: applyTheme } = useRetroMonacoTheme();
   const { source, cpu, errors, setSource } = useEditorStore();
   const editorMode = useEditorStore((s) => s.editorMode);
   const basicSource = useEditorStore((s) => s.basicSource);
@@ -159,21 +159,6 @@ export default function MonacoEditor() {
   const projectFile = useEditorStore((s) => s.projectFile);
   // One Monaco model, and so one undo history, per buffer.
   const modelPath = editorModelPath({ machineId, editorMode, projectFile });
-
-  /**
-   * Keep Monaco's theme in step with the site's, in either mount order.
-   *
-   * The editor and the theme settle independently: `useResolvedTheme` corrects
-   * itself in an effect after the first render, while Monaco mounts whenever its
-   * chunk finishes loading. Whichever happens second has to do the applying, so
-   * the theme is both pushed here (for an editor that already exists) and
-   * pulled from the ref in `handleMount` (for one that does not yet).
-   */
-  const monacoThemeRef = useRef(RETRO_DARK_THEME);
-  useEffect(() => {
-    monacoThemeRef.current = monacoTheme;
-    monacoRef.current?.editor.setTheme(monacoTheme);
-  }, [monacoTheme]);
 
   const handleMount: OnMount = useCallback(
     (editor, monaco) => {
@@ -191,17 +176,7 @@ export default function MonacoEditor() {
         }
       });
 
-      // Monaco keeps its own theme registry and cannot read the site's CSS
-      // custom properties, so both palettes are registered here.
-      //
-      // Applied explicitly rather than left to the `theme` prop: the prop is
-      // read when the editor is created, which is before this callback has
-      // defined the theme it names, so Monaco falls back to its built-in light
-      // `vs` and never revisits the decision - the prop's value has not changed,
-      // so nothing re-applies it. That put a white editor in the middle of the
-      // dark IDE.
-      defineRetroMonacoThemes(monaco);
-      monaco.editor.setTheme(monacoThemeRef.current);
+      applyTheme(monaco);
 
       editor.updateOptions({
         fontSize: 14,
@@ -466,7 +441,7 @@ export default function MonacoEditor() {
         modelChange.dispose();
       };
     },
-    []
+    [applyTheme]
   );
 
   // Cleanup subscriptions on unmount

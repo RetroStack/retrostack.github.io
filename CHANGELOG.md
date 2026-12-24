@@ -2847,3 +2847,8 @@ Landed early, as the part needed before Phase 2:
 - Assembly IDE: the dock kept a crashed panel to itself through an
   error boundary class of its own. It uses the core `ErrorBoundary`,
   with the same small "Panel crashed" notice, Retry and toast.
+- Monaco: the IDE's editor and the GAL assembler's each wrote out
+  where Monaco is served from and the code that keeps its theme in
+  step with the site's. Both use `MONACO_VS_PATH` and one
+  `useRetroMonacoTheme`. The test that holds Monaco to being served
+  from this origin covers the GAL editor too.

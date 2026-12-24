@@ -24,13 +24,13 @@ import {
   setGalPinNameSource,
   errorsToMarkers,
 } from '@/tools/gal/lib/monaco-gal';
-import { useResolvedTheme } from '@/core/hooks/useResolvedTheme';
-import { defineRetroMonacoThemes, monacoThemeFor, RETRO_DARK_THEME } from '@/core/lib/monaco/themes';
+import { useRetroMonacoTheme } from '@/core/hooks/useRetroMonacoTheme';
+import { MONACO_VS_PATH } from '@/core/lib/monaco/themes';
 import type { CompilerError } from '@/tools/gal/lib/compiler/types';
 
 // Serve the Monaco runtime from this origin (public/monaco/vs, populated by
 // scripts/copy-monaco.mjs) instead of the wrapper's default CDN.
-loader.config({ paths: { vs: '/monaco/vs' } });
+loader.config({ paths: { vs: MONACO_VS_PATH } });
 
 interface CodeEditorProps {
   value: string;
@@ -54,26 +54,13 @@ export function CodeEditor({
   const errorsRef = useRef(errors);
   const releasePinNames = useRef<(() => void) | null>(null);
   useEffect(() => () => releasePinNames.current?.(), []);
-  const resolvedTheme = useResolvedTheme();
-  const monacoTheme = monacoThemeFor(resolvedTheme);
+  // Monaco's theme, kept in step with the site's in either mount order.
+  const { theme: monacoTheme, applyOnMount: applyTheme } = useRetroMonacoTheme();
 
   // Keep pin names ref updated for the completion provider
   useEffect(() => {
     pinNamesRef.current = pinNames;
   }, [pinNames]);
-
-  /**
-   * Keep Monaco's theme in step with the site's, in either mount order.
-   *
-   * The editor and the theme settle independently, so whichever settles second
-   * does the applying: pushed here when the editor already exists, pulled from
-   * the ref in the mount handler when it does not yet.
-   */
-  const monacoThemeRef = useRef(RETRO_DARK_THEME);
-  useEffect(() => {
-    monacoThemeRef.current = monacoTheme;
-    monacoRef.current?.editor.setTheme(monacoTheme);
-  }, [monacoTheme]);
 
   /**
    * Handle editor mount.
@@ -82,15 +69,7 @@ export function CodeEditor({
     editorRef.current = editor;
     monacoRef.current = monaco;
 
-    // Monaco owns its own theme registry, so the site palette has to be
-    // registered with it rather than inherited through CSS.
-    //
-    // Applied explicitly rather than left to the `theme` prop: the prop is read
-    // when the editor is created, before this callback defines the theme it
-    // names, so Monaco can fall back to its built-in light `vs` and never
-    // revisit it - the prop's value has not changed, so nothing re-applies it.
-    defineRetroMonacoThemes(monaco);
-    monaco.editor.setTheme(monacoThemeRef.current);
+    applyTheme(monaco);
 
     // The language and its providers are registered once for the page, by the
     // first editor to mount; every editor points the providers at its own pin names.
@@ -111,7 +90,7 @@ export function CodeEditor({
 
     // Focus editor
     editor.focus();
-  }, []);
+  }, [applyTheme]);
 
   /**
    * Update error markers when errors change.

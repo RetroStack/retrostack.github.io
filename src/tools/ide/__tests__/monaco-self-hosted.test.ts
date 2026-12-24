@@ -11,16 +11,25 @@
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { MONACO_VS_PATH } from "@/core/lib/monaco/themes";
 
 const root = process.cwd();
 
 describe("monaco is self-hosted", () => {
-  it("configures the loader with a same-origin path", () => {
-    const src = readFileSync(
-      path.join(root, "src/tools/ide/components/editor/MonacoEditor.tsx"),
-      "utf8",
-    );
-    expect(src).toContain('loader.config({ paths: { vs: "/monaco/vs" } })');
+  it("serves Monaco from this origin, from where the copy step stages it", () => {
+    expect(MONACO_VS_PATH).toBe("/monaco/vs");
+  });
+
+  it.each([
+    ["the IDE's editor", "src/tools/ide/components/editor/MonacoEditor.tsx"],
+    ["the GAL assembler's editor", "src/tools/gal/components/Editor/CodeEditor.tsx"],
+  ])("%s configures its loader with that path", (_name, file) => {
+    const src = readFileSync(path.join(root, file), "utf8");
+
+    expect(src).toContain("loader.config({ paths: { vs: MONACO_VS_PATH } })");
+    // And with nothing else: no second configuration, and no path of its own written as a string.
+    expect(src.match(/loader\.config\(/g)).toHaveLength(1);
+    expect(src).not.toMatch(/["'`]\/monaco\/vs/);
   });
 
   it("configures the loader inside the dynamic factory, before <Editor> mounts", () => {
