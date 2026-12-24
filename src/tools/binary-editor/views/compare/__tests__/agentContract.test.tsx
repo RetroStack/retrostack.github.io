@@ -24,15 +24,6 @@ import { Page } from "@/tools/binary-editor/views/compare/Page";
 
 jest.setTimeout(30_000);
 
-beforeAll(() => {
-  class ResizeObserverStub {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-  Object.defineProperty(globalThis, "ResizeObserver", { value: ResizeObserverStub, configurable: true, writable: true });
-});
-
 beforeEach(() => push.mockReset());
 
 const file = (name: string, bytes: number[]) => ({ name, base64: Buffer.from(bytes).toString("base64") });

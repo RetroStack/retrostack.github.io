@@ -74,13 +74,6 @@ const CAPTURE: CaptureFile = {
 let bundle: ProjectBundle;
 
 beforeAll(async () => {
-  class ResizeObserverStub {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-  Object.defineProperty(globalThis, "ResizeObserver", { value: ResizeObserverStub, configurable: true, writable: true });
-  Element.prototype.scrollIntoView = () => {};
   bundle = await buildBundle({
     id: "mini",
     name: "mini",

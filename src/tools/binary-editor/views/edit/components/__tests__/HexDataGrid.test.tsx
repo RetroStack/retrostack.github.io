@@ -2,7 +2,7 @@
  * Tests for HexDataGrid's virtual scrolling.
  *
  * jsdom has no layout: `getBoundingClientRect()` is all zeros and the
- * ResizeObserver stub below never fires, so the grid falls back to its 400px
+ * ResizeObserver stand-in of `jest.setup.ts` never fires, so the grid falls back to its 400px
  * container height - 20 visible rows plus 5 rows of overscan. That makes the
  * numbers in these tests exact rather than approximate. jsdom does keep an
  * assigned `scrollTop`, which is what lets a scroll event and `scrollToIndex`
@@ -69,15 +69,6 @@ function GridWithCursor() {
   const [cursorOffset, setCursorOffset] = useState(0);
   return <Grid cursorOffset={cursorOffset} onCursorChange={setCursorOffset} />;
 }
-
-beforeAll(() => {
-  class ResizeObserverStub {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-  Object.defineProperty(globalThis, "ResizeObserver", { value: ResizeObserverStub, configurable: true, writable: true });
-});
 
 describe("HexDataGrid virtual scrolling", () => {
   it("renders only the first window of rows before any scrolling", () => {

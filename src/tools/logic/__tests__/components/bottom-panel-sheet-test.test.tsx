@@ -18,12 +18,6 @@ import type { CompositePin, SchematicData } from "@/tools/logic/lib/types";
 
 beforeAll(() => {
   Object.defineProperty(SVGElement.prototype, "getBBox", { configurable: true, value: () => ({ x: 0, y: 0, width: 40, height: 12 }) });
-  class ResizeObserverStub {
-    observe(): void {}
-    unobserve(): void {}
-    disconnect(): void {}
-  }
-  globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver;
 });
 
 type Hands = { pick(type: string): void; drop(): void; sniff(pin: CompositePin): void; rename(label: string): void };

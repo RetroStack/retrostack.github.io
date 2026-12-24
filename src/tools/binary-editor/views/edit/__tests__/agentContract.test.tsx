@@ -59,17 +59,6 @@ function fixture() {
 /** 256 glyphs of 8x8, blank top and bottom rows: the shape the detection tests use for a font. */
 const fontBytes = () => new Uint8Array(2048).map((_, i) => (i % 8 === 0 || i % 8 === 7 ? 0x00 : 0x3c));
 
-beforeAll(() => {
-  class ResizeObserverStub {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-  Object.defineProperty(globalThis, "ResizeObserver", { value: ResizeObserverStub, configurable: true, writable: true });
-  // The search results panel scrolls the current match into view; jsdom has no layout to scroll.
-  Element.prototype.scrollIntoView = () => {};
-});
-
 beforeEach(async () => {
   toasts.length = 0;
   push.mockReset();

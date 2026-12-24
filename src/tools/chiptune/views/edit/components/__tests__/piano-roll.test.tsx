@@ -32,7 +32,6 @@ const canvas = installFakeCanvas();
 
 beforeAll(() => {
   installPointerEvents();
-  Element.prototype.scrollIntoView ??= function scrollIntoView() {};
 });
 
 beforeEach(() => canvas.reset());

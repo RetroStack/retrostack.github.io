@@ -97,13 +97,6 @@ function dirtyBadge(): HTMLElement | null {
 }
 
 beforeAll(() => {
-  // jsdom has no ResizeObserver; the toolbar and the grid only need it to exist.
-  class ResizeObserverStub {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-  Object.defineProperty(globalThis, "ResizeObserver", { value: ResizeObserverStub, configurable: true, writable: true });
   // Ctrl+V is the one edit path the page wires to the grid; it reads the clipboard.
   Object.defineProperty(navigator, "clipboard", {
     value: { readText: async () => "FF", writeText: async () => {} },

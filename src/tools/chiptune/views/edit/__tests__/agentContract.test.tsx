@@ -74,15 +74,7 @@ jest.mock("@/core/hooks/useFocusTrap", () => ({ useFocusTrap: () => ({ current: 
 jest.mock("@/core/lib/download", () => ({ triggerDownload: jest.fn() }));
 
 beforeAll(() => {
-  class ResizeObserverStub {
-    observe(): void {}
-    unobserve(): void {}
-    disconnect(): void {}
-  }
-  globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver;
   HTMLCanvasElement.prototype.getContext = jest.fn(() => null) as unknown as HTMLCanvasElement["getContext"];
-  Element.prototype.scrollIntoView ??= function scrollIntoView() {};
-  Element.prototype.setPointerCapture ??= function setPointerCapture() {};
   (globalThis as { AudioContext?: unknown }).AudioContext ??= FakeAudioContext;
 });
 

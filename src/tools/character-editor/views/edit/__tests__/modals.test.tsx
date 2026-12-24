@@ -100,16 +100,6 @@ async function openModal(
 jest.setTimeout(30_000);
 
 beforeAll(() => {
-  class ResizeObserverStub {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-  Object.defineProperty(globalThis, "ResizeObserver", {
-    value: ResizeObserverStub,
-    configurable: true,
-    writable: true,
-  });
   // Without a width every toolbar collapses into "More actions"; see Page.test.
   Object.defineProperty(HTMLElement.prototype, "offsetWidth", {
     configurable: true,

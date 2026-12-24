@@ -23,12 +23,6 @@ beforeAll(() => {
     configurable: true,
     value: () => ({ x: 0, y: 0, width: 40, height: 12 }),
   });
-  class ResizeObserverStub {
-    observe(): void {}
-    unobserve(): void {}
-    disconnect(): void {}
-  }
-  globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver;
 });
 
 const BOX: Omit<RectangleDecoration, "id"> = { type: "rectangle", style: { strokeColor: "#fff", strokeWidth: 2, opacity: 1 }, position: { x: 60, y: 200 }, width: 40, height: 40 };

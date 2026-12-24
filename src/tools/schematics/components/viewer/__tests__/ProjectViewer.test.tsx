@@ -20,16 +20,6 @@ jest.mock("@/core/hooks/useMediaQuery", () => ({
   useIsSmallScreen: () => smallScreen,
 }));
 
-beforeAll(() => {
-  class ResizeObserverStub {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-  Object.defineProperty(globalThis, "ResizeObserver", { value: ResizeObserverStub, configurable: true, writable: true });
-  Element.prototype.scrollIntoView = () => {};
-});
-
 beforeEach(() => {
   smallScreen = false;
   document.title = "";

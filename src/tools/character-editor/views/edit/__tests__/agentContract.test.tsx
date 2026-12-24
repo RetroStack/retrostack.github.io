@@ -80,19 +80,6 @@ const FULL = "########";
 const OPEN_CHARACTERS = [createMockCharacter(8, 8, "diagonal"), createMockCharacter(8, 8, "filled"), ...Array.from({ length: 6 }, () => createMockCharacter())];
 const DIAGONAL = Array.from({ length: 8 }, (_, row) => Array.from({ length: 8 }, (_, col) => (row === col ? "#" : ".")).join(""));
 
-beforeAll(() => {
-  Object.defineProperty(globalThis, "ResizeObserver", {
-    value: class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-    configurable: true,
-    writable: true,
-  });
-  Element.prototype.scrollIntoView ??= () => {};
-});
-
 let tests = 0;
 let noteId = "";
 beforeEach(() => {

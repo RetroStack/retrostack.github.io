@@ -147,6 +147,20 @@ if (typeof window !== 'undefined') {
       dispatchEvent: jest.fn(),
     })),
   });
+
+  // jsdom has no layout: nothing whose size could be observed, nothing to
+  // scroll into view and no pointer to capture. Components only need these to
+  // exist, so they exist and do nothing. Some thirty suites each declared
+  // their own. A suite that wants to see a call, or to deliver a size, puts
+  // its own in their place.
+  globalThis.ResizeObserver ??= class {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  } as unknown as typeof ResizeObserver;
+  Element.prototype.scrollIntoView ??= function scrollIntoView() {};
+  Element.prototype.setPointerCapture ??= function setPointerCapture() {};
+  Element.prototype.releasePointerCapture ??= function releasePointerCapture() {};
 }
 
 // jsdom's Blob implements neither arrayBuffer() nor text() (the real browser

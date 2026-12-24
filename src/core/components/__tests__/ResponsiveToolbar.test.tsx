@@ -22,14 +22,6 @@ function setWidth(width: number) {
   });
 }
 
-beforeAll(() => {
-  global.ResizeObserver = class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  } as unknown as typeof ResizeObserver;
-});
-
 afterEach(() => {
   setWidth(0);
 });

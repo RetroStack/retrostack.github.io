@@ -140,16 +140,6 @@ jest.setTimeout(30_000);
 configure({ asyncUtilTimeout: 10_000 });
 
 beforeAll(() => {
-  class ResizeObserverStub {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-  Object.defineProperty(globalThis, "ResizeObserver", {
-    value: ResizeObserverStub,
-    configurable: true,
-    writable: true,
-  });
 
   // `ResponsiveToolbar` hides items that do not fit, measured with
   // `offsetWidth` - which jsdom reports as 0, so every toolbar collapses into

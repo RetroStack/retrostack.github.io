@@ -120,12 +120,7 @@ const PSF = (() => {
 })();
 
 beforeAll(() => {
-  // jsdom has neither; the pages only need them to exist.
-  global.ResizeObserver ??= class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  } as unknown as typeof ResizeObserver;
+  // jsdom has none; the pages only need it to exist.
   URL.createObjectURL ??= () => "blob:sheet";
 });
 

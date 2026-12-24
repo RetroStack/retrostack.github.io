@@ -68,8 +68,6 @@ beforeAll(() => {
     }
     Object.defineProperty(window, "PointerEvent", { configurable: true, value: PointerEventStub });
   }
-  Element.prototype.setPointerCapture ??= function setPointerCapture() {};
-  Element.prototype.releasePointerCapture ??= function releasePointerCapture() {};
 });
 
 function renderMachine(config: MachineConfig, overrides: Partial<DisplayComponentProps> = {}) {

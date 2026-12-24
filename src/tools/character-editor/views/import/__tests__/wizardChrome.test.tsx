@@ -52,14 +52,6 @@ function steps(main: HTMLElement) {
   return { labels, current };
 }
 
-beforeAll(() => {
-  class ResizeObserverStub {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-  Object.defineProperty(globalThis, "ResizeObserver", { value: ResizeObserverStub, configurable: true, writable: true });
-});
 beforeEach(() => {
   installCanvas2D();
   searchParams = new URLSearchParams();

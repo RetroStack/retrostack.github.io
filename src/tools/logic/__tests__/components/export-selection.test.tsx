@@ -17,12 +17,6 @@ import type { JunctionId, SchematicData, SelectionTarget, WireId } from "@/tools
 
 beforeAll(() => {
   Object.defineProperty(SVGElement.prototype, "getBBox", { configurable: true, value: () => ({ x: 0, y: 0, width: 40, height: 12 }) });
-  class ResizeObserverStub {
-    observe(): void {}
-    unobserve(): void {}
-    disconnect(): void {}
-  }
-  globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver;
 });
 
 interface Sheet {

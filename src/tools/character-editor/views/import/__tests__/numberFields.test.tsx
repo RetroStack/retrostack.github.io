@@ -51,12 +51,6 @@ import { Page as FontPage } from "../font/Page";
 import { Page as ImagePage } from "../image/Page";
 
 beforeAll(() => {
-  class ResizeObserverStub {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-  Object.defineProperty(globalThis, "ResizeObserver", { value: ResizeObserverStub, configurable: true, writable: true });
   // jsdom has neither; the image page shows the chosen file through an object URL.
   Object.defineProperty(URL, "createObjectURL", { value: () => "blob:sheet", configurable: true, writable: true });
   Object.defineProperty(URL, "revokeObjectURL", { value: () => {}, configurable: true, writable: true });

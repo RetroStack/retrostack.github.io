@@ -16,12 +16,6 @@ import type { DecorationId, SchematicData, SelectionTarget, TextDecoration } fro
 
 beforeAll(() => {
   Object.defineProperty(SVGElement.prototype, "getBBox", { configurable: true, value: () => ({ x: 0, y: 0, width: 40, height: 12 }) });
-  class ResizeObserverStub {
-    observe(): void {}
-    unobserve(): void {}
-    disconnect(): void {}
-  }
-  globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver;
 });
 
 const LABEL: Omit<TextDecoration, "id"> = { type: "text", style: { strokeColor: "#fff", strokeWidth: 1, opacity: 1 }, position: { x: 200, y: 200 }, text: "Reset line", fontSize: 14, fontFamily: "monospace" };

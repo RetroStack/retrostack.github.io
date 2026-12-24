@@ -23,16 +23,6 @@ jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn(), repla
 
 let fs: FileSystem;
 
-beforeAll(() => {
-  class ResizeObserverStub {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-  Object.defineProperty(globalThis, "ResizeObserver", { value: ResizeObserverStub, configurable: true, writable: true });
-  Element.prototype.scrollIntoView = () => {};
-});
-
 beforeEach(async () => {
   fs = await createMemoryFileSystem();
   setFileSystem(fs);

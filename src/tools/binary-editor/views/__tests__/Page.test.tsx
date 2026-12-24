@@ -102,15 +102,6 @@ import { Page } from "../Page";
  */
 jest.setTimeout(30_000);
 
-beforeAll(() => {
-  class ResizeObserverStub {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-  Object.defineProperty(globalThis, "ResizeObserver", { value: ResizeObserverStub, configurable: true, writable: true });
-});
-
 beforeEach(() => {
   stored = [];
   storageBackend = "indexeddb";

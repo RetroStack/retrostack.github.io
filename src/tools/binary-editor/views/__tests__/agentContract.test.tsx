@@ -78,15 +78,6 @@ import { Page } from "@/tools/binary-editor/views/Page";
 
 jest.setTimeout(30_000);
 
-beforeAll(() => {
-  class ResizeObserverStub {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-  Object.defineProperty(globalThis, "ResizeObserver", { value: ResizeObserverStub, configurable: true, writable: true });
-});
-
 beforeEach(() => {
   stored = [
     createSerializedDocument("Alpha", { manufacturer: "Acme", tags: ["boot"], updatedAt: 1_700_000_300_000 }),

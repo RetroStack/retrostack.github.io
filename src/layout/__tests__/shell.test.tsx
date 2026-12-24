@@ -29,16 +29,6 @@ jest.mock("@/core/hooks/useMediaQuery", () => ({
   useIsSmallScreen: () => smallScreen,
 }));
 
-beforeAll(() => {
-  if (!("ResizeObserver" in globalThis)) {
-    (globalThis as { ResizeObserver?: unknown }).ResizeObserver = class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    };
-  }
-});
-
 beforeEach(() => {
   smallScreen = false;
   delete document.documentElement.dataset.hydrated;

@@ -60,15 +60,7 @@ jest.mock("@/tools/chiptune/lib/storage/storage", () => ({
 jest.mock("@/core/hooks/useFocusTrap", () => ({ useFocusTrap: () => ({ current: null }) }));
 
 beforeAll(() => {
-  class ResizeObserverStub {
-    observe(): void {}
-    unobserve(): void {}
-    disconnect(): void {}
-  }
-  globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver;
   HTMLCanvasElement.prototype.getContext = jest.fn(() => null) as unknown as HTMLCanvasElement["getContext"];
-  Element.prototype.scrollIntoView ??= function scrollIntoView() {};
-  Element.prototype.setPointerCapture ??= function setPointerCapture() {};
 });
 
 beforeEach(() => {

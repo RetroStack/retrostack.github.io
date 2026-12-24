@@ -36,19 +36,6 @@ jest.mock("@/tools/gal/components/Editor/CodeEditor", () => ({
   ),
 }));
 
-/**
- * jsdom has no ResizeObserver, and ResponsiveToolbar constructs one on mount to
- * decide which toolbar items collapse. Observing never fires a callback here,
- * which is fine: none of these tests is about the collapse. Same stub as
- * `src/tools/ide/__tests__/dom/setup.ts`.
- */
-class ResizeObserverStub {
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
-}
-globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver;
-
 import { ToastProvider } from "@/core/components/toast/ToastProvider";
 import { Page } from "@/tools/gal/views/Page";
 import { EXAMPLES } from "@/tools/gal/lib/examples";

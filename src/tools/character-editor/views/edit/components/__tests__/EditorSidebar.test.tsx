@@ -14,14 +14,6 @@ import { EditorSidebar } from "../EditorSidebar";
 
 const CONFIG: CharacterSetConfig = { width: 8, height: 8, padding: "right", bitDirection: "msb" };
 
-beforeAll(() => {
-  class ResizeObserverStub {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-  Object.defineProperty(globalThis, "ResizeObserver", { value: ResizeObserverStub, configurable: true, writable: true });
-});
 beforeEach(installCanvas2D);
 afterEach(uninstallCanvas2D);
 

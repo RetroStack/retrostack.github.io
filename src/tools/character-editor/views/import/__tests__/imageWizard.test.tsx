@@ -56,19 +56,6 @@ function upload(file: File) {
   fireEvent.change(input);
 }
 
-beforeAll(() => {
-  class ResizeObserverStub {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-  Object.defineProperty(globalThis, "ResizeObserver", {
-    value: ResizeObserverStub,
-    configurable: true,
-    writable: true,
-  });
-});
-
 beforeEach(installCanvas2D);
 afterEach(uninstallCanvas2D);
 

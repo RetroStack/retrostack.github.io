@@ -19,16 +19,6 @@ import { SnapshotsModal } from "../SnapshotsModal/SnapshotsModal";
 import type { SnapshotBase } from "@/core/lib/storage/snapshotInterfaces";
 import { defaultSnapshotName } from "@/core/lib/storage/snapshotUtils";
 
-beforeAll(() => {
-  if (!("ResizeObserver" in globalThis)) {
-    (globalThis as { ResizeObserver?: unknown }).ResizeObserver = class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    };
-  }
-});
-
 describe("MultiSelectDropdown", () => {
   const options = [
     { value: "c64", label: "Commodore 64" },

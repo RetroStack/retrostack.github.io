@@ -33,16 +33,6 @@ jest.mock("next/link", () => {
 jest.mock("@/layout/views/Header", () => ({ Header: () => <header /> }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => <footer /> }));
 
-beforeAll(() => {
-  if (!("ResizeObserver" in globalThis)) {
-    (globalThis as { ResizeObserver?: unknown }).ResizeObserver = class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    };
-  }
-});
-
 describe("the icon showcase", () => {
   it("renders every icon in the design system", () => {
     const { container } = render(<IconShowcase />);

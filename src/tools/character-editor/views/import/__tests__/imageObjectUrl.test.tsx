@@ -37,12 +37,6 @@ const made: string[] = [];
 const revoked: string[] = [];
 
 beforeAll(() => {
-  class ResizeObserverStub {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-  Object.defineProperty(globalThis, "ResizeObserver", { value: ResizeObserverStub, configurable: true, writable: true });
   Object.defineProperty(URL, "createObjectURL", {
     value: () => {
       made.push(`blob:sheet-${made.length + 1}`);

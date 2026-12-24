@@ -3064,3 +3064,7 @@ Landed early, as the part needed before Phase 2:
   for one that had failed; a failed call now fails the test with the
   tool's code and message. One assertion had been passing on that
   `undefined` and says what the tool answers instead.
+- `jest.setup.ts` gives every suite inert stand-ins for
+  `ResizeObserver`, `scrollIntoView` and pointer capture, which jsdom
+  lacks. Forty-seven suites declared their own, in three styles; a
+  test keeps a new one from appearing.

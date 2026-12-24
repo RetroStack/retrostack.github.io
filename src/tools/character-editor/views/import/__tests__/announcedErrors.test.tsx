@@ -72,12 +72,6 @@ function upload(file: File) {
 const alerts = () => screen.queryAllByRole("alert").map((alert) => alert.textContent);
 
 beforeAll(() => {
-  class ResizeObserverStub {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-  Object.defineProperty(globalThis, "ResizeObserver", { value: ResizeObserverStub, configurable: true, writable: true });
   Object.defineProperty(HTMLElement.prototype, "offsetWidth", { configurable: true, get: () => 4000 });
 });
 

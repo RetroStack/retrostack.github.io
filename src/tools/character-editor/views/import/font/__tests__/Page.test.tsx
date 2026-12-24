@@ -36,15 +36,6 @@ jest.mock("@/tools/character-editor/components/import/MetadataStep", () => ({
 }));
 
 describe("font import page", () => {
-  beforeAll(() => {
-    // jsdom has no ResizeObserver; the layout components only need it to exist.
-    class ResizeObserverStub {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    }
-    Object.defineProperty(globalThis, "ResizeObserver", { value: ResizeObserverStub, configurable: true, writable: true });
-  });
 
   beforeEach(() => {
     jest.useFakeTimers();
