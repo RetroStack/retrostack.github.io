@@ -1,9 +1,9 @@
 /**
  * Character ROM Editor - the open set's life in the edit view
  *
- * Reading the set the address names, saving it, Reset, recovery, snapshots,
- * and the question asked before leaving with unsaved changes. The page owns
- * the state these act on; this is what they do.
+ * Reading the set the address names, saving it, Save As, Duplicate, Delete,
+ * Reset, recovery, snapshots, and the question asked before leaving with
+ * unsaved changes. The page owns the state these act on; this is what they do.
  *
  * @module tools/character-editor/views/edit/useSetDocument
  */
@@ -19,11 +19,13 @@ import {
 } from "@/tools/character-editor/lib/snapshotRestore";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { useAutoSave } from "@/tools/character-editor/hooks/useAutoSave";
+import { KEEPS_ONE_CHARACTER } from "@/tools/character-editor/hooks/useCharacterCRUD";
+import { fitCharacters } from "@/tools/character-editor/lib/transforms";
 import { useSnapshots } from "@/tools/character-editor/hooks/useSnapshots";
 import { useCharacterEditor } from "@/tools/character-editor/hooks/useCharacterEditor";
 import { useEditorModals } from "@/tools/character-editor/hooks/useEditorModals";
-import { CharacterSet, AnchorPoint } from "@/tools/character-editor/lib/types";
-import { editHref } from "@/tools/character-editor/lib/library/setActions";
+import { CharacterSet, AnchorPoint, Character } from "@/tools/character-editor/lib/types";
+import { CHARACTER_EDITOR_PATH, copiedSet, copyName, editHref } from "@/tools/character-editor/lib/library/setActions";
 import { base64ToBinary, parseCharacterRom } from "@/core/lib/rom/codec";
 import { useToast } from "@/core/components/toast/useToast";
 import { errorMessage } from "@/core/lib/errors";
@@ -43,6 +45,15 @@ export interface UseSetDocumentOptions {
   setSaving: Dispatch<SetStateAction<boolean>>;
   characterSet: CharacterSet | null;
   setCharacterSet: Dispatch<SetStateAction<CharacterSet | null>>;
+  setDeleting: Dispatch<SetStateAction<boolean>>;
+  setSavingAs: Dispatch<SetStateAction<boolean>>;
+  setDuplicating: Dispatch<SetStateAction<boolean>>;
+  saveAsName: string;
+  setSaveAsName: Dispatch<SetStateAction<string>>;
+  duplicateName: string;
+  setDuplicateName: Dispatch<SetStateAction<string>>;
+  setSaveAsError: Dispatch<SetStateAction<string | null>>;
+  setDuplicateError: Dispatch<SetStateAction<string | null>>;
 }
 
 export function useSetDocument({
@@ -60,8 +71,17 @@ export function useSetDocument({
   setSaving,
   characterSet,
   setCharacterSet,
+  setDeleting,
+  setSavingAs,
+  setDuplicating,
+  saveAsName,
+  setSaveAsName,
+  duplicateName,
+  setDuplicateName,
+  setSaveAsError,
+  setDuplicateError,
 }: UseSetDocumentOptions) {
-  const { getById, save, loading: libraryLoading } = library;
+  const { getById, save, deleteSet, togglePinned, loading: libraryLoading } = library;
 
   // Handle snapshot save
   const handleSnapshotSave = useCallback(
@@ -337,6 +357,200 @@ export function useSetDocument({
     }
   }, [autoSave, characterSet, editor, toast]);
 
+  // Save As: the copy is saved and the editor's autosave cleared; the caller opens it.
+  // A refusal - a name already taken - goes to `onRefused` when a dialog is there to show it.
+  const saveSetAs = useCallback(
+    async (name: string, onRefused?: (reason: string) => void): Promise<string | null> => {
+      if (!characterSet || !name.trim()) return null;
+      try {
+        const newId = await save(copiedSet(characterSet, editor, name));
+        autoSave.clearAutoSave();
+        toast.success(`Saved as "${name.trim()}"`);
+        return newId;
+      } catch (e) {
+        console.error("Failed to save as:", e);
+        const reason = errorMessage(e, "Failed to save copy");
+        if (onRefused) onRefused(reason);
+        else toast.error(reason);
+        return null;
+      }
+    },
+    [characterSet, editor, save, autoSave, toast],
+  );
+
+  // Handle Save As
+  const handleSaveAs = useCallback(async () => {
+    if (!saveAsName.trim()) return;
+    setSavingAs(true);
+    setSaveAsError(null);
+    const newId = await saveSetAs(saveAsName, setSaveAsError);
+    setSavingAs(false);
+    // Refused: the dialog stays open, with the reason, so the name can be changed
+    if (!newId) return;
+    modals.close("save-as");
+    setSaveAsName("");
+    // Navigate to the new character set
+    router.push(editHref(newId));
+  }, [saveAsName, saveSetAs, router, modals, setSaveAsError, setSaveAsName, setSavingAs]);
+
+  // Delete the open set; the caller leaves the page
+  const deleteOpenSet = useCallback(async (): Promise<boolean> => {
+    if (!id) return false;
+    try {
+      await deleteSet(id);
+      toast.success("Character set deleted");
+      return true;
+    } catch (e) {
+      console.error("Failed to delete:", e);
+      toast.error("Failed to delete character set");
+      return false;
+    }
+  }, [id, deleteSet, toast]);
+
+  // Handle delete character set
+  const handleDelete = useCallback(async () => {
+    setDeleting(true);
+    const deleted = await deleteOpenSet();
+    setDeleting(false);
+    modals.close("delete-confirm");
+    if (deleted) router.push(CHARACTER_EDITOR_PATH);
+  }, [deleteOpenSet, router, modals, setDeleting]);
+
+  // Handle metadata update
+  const handleMetadataUpdate = useCallback(
+    async (updates: Partial<CharacterSet["metadata"]>): Promise<boolean> => {
+      if (!characterSet) return false;
+
+      // A built-in set's file is read-only, so a save of it fails. Its pin is no part of the
+      // file: it is the user's own mark, kept beside it, and set the way the library sets it.
+      if (characterSet.metadata.isBuiltIn) {
+        const { isPinned, ...details } = updates;
+        const current: Partial<Record<string, unknown>> = { ...characterSet.metadata };
+        // Nothing, an empty text and an empty list are one and the same detail.
+        const plain = (value: unknown) => JSON.stringify(value === undefined || value === "" || (Array.isArray(value) && value.length === 0) ? null : value);
+        if (Object.entries(details).some(([key, value]) => plain(value) !== plain(current[key]))) {
+          toast.error(`"${characterSet.metadata.name}" is built in; save a copy to change its details.`);
+          return false;
+        }
+        const pinned = isPinned ?? characterSet.metadata.isPinned ?? false;
+        if (pinned === (characterSet.metadata.isPinned ?? false)) return true;
+        try {
+          await togglePinned(characterSet.metadata.id);
+          setCharacterSet({ ...characterSet, metadata: { ...characterSet.metadata, isPinned: pinned } });
+          toast.success("Info updated");
+          return true;
+        } catch (e) {
+          console.error("Failed to pin the set:", e);
+          toast.error("Failed to update info");
+          return false;
+        }
+      }
+
+      try {
+        const updatedSet: CharacterSet = {
+          ...characterSet,
+          metadata: {
+            ...characterSet.metadata,
+            ...updates,
+            updatedAt: Date.now(),
+          },
+        };
+
+        await save(updatedSet);
+        setCharacterSet(updatedSet);
+        toast.success("Info updated");
+        return true;
+      } catch (e) {
+        console.error("Failed to update metadata:", e);
+        toast.error("Failed to update info");
+        return false;
+      }
+    },
+    [characterSet, save, togglePinned, toast, setCharacterSet],
+  );
+
+  // Open Save As dialog
+  const openSaveAsDialog = useCallback(() => {
+    setSaveAsName(characterSet?.metadata.name ? copyName(characterSet.metadata.name) : "");
+    setSaveAsError(null);
+    modals.open("save-as");
+  }, [characterSet?.metadata.name, modals, setSaveAsError, setSaveAsName]);
+
+  // Open Duplicate dialog
+  const openDuplicateDialog = useCallback(() => {
+    setDuplicateName(characterSet?.metadata.name ? copyName(characterSet.metadata.name) : "");
+    setDuplicateError(null);
+    modals.open("duplicate");
+  }, [characterSet?.metadata.name, modals, setDuplicateError, setDuplicateName]);
+
+  // Duplicate the open set, with the editor's changes; the caller opens it
+  const duplicateOpenSet = useCallback(
+    async (name: string, onRefused?: (reason: string) => void): Promise<string | null> => {
+      if (!characterSet || !name.trim()) return null;
+      try {
+        const newId = await save(copiedSet(characterSet, editor, name));
+        toast.success(`Duplicated as "${name.trim()}"`);
+        return newId;
+      } catch (e) {
+        console.error("Failed to duplicate:", e);
+        const reason = errorMessage(e, "Failed to duplicate character set");
+        if (onRefused) onRefused(reason);
+        else toast.error(reason);
+        return null;
+      }
+    },
+    [characterSet, editor, save, toast],
+  );
+
+  // Handle duplicate character set
+  const handleDuplicate = useCallback(async () => {
+    if (!duplicateName.trim()) return;
+    setDuplicating(true);
+    setDuplicateError(null);
+    const newId = await duplicateOpenSet(duplicateName, setDuplicateError);
+    setDuplicating(false);
+    // Refused: the dialog stays open, with the reason, so the name can be changed
+    if (!newId) return;
+    modals.close("duplicate");
+    setDuplicateName("");
+    // Navigate to the new character set
+    router.push(editHref(newId));
+  }, [duplicateName, duplicateOpenSet, router, modals, setDuplicateError, setDuplicateName, setDuplicating]);
+
+  // Delete Character's confirm: the selected characters go, as one undoable step
+  // Every way of asking to delete characters comes through here. With all of them
+  // selected there is nothing to ask: a set keeps at least one.
+  const askToDeleteCharacters = useCallback(() => {
+    if (editor.selectedIndices.size >= editor.characters.length) toast.error(KEEPS_ONE_CHARACTER);
+    else modals.open("delete-character-confirm");
+  }, [editor.selectedIndices, editor.characters.length, modals, toast]);
+
+  const confirmDeleteCharacters = useCallback(() => {
+    const count = editor.selectedIndices.size;
+    const deleted = editor.deleteSelected();
+    modals.close("delete-character-confirm");
+    if (deleted) toast.success(count > 1 ? `${count} characters deleted` : "Character deleted");
+    else toast.error(KEEPS_ONE_CHARACTER);
+  }, [editor, modals, toast]);
+
+  // Copy From: the source character into the selected one and every batch-selected one
+  const copyIntoSelection = useCallback(
+    (sourceIndex: number) => {
+      editor.copyCharacter(sourceIndex, [editor.selectedIndex, ...editor.batchSelection]);
+    },
+    [editor],
+  );
+
+  // Paste Hex: the parsed characters are added at the end
+  const addPastedCharacters = useCallback(
+    (chars: Character[]) => {
+      // Paste Hex reads at a size of its own; what joins the set is fitted to the set's.
+      editor.addCharacters(fitCharacters(chars, editor.config.width, editor.config.height));
+      toast.success(`Imported ${chars.length} character${chars.length !== 1 ? "s" : ""}`);
+    },
+    [editor, toast],
+  );
+
   return {
     handleSnapshotSave,
     handleSnapshotRestore,
@@ -354,6 +568,19 @@ export function useSetDocument({
     confirmClearHistory,
     handleResize,
     handleRecover,
+    saveSetAs,
+    handleSaveAs,
+    deleteOpenSet,
+    handleDelete,
+    handleMetadataUpdate,
+    openSaveAsDialog,
+    openDuplicateDialog,
+    duplicateOpenSet,
+    handleDuplicate,
+    askToDeleteCharacters,
+    confirmDeleteCharacters,
+    copyIntoSelection,
+    addPastedCharacters,
     pendingLeave,
   };
 }

@@ -3111,5 +3111,5 @@ Landed early, as the part needed before Phase 2:
   files in `views/edit/`: `EditModals.tsx` draws its dialogs,
   `useEditShortcuts.ts` is its keyboard (moving between characters, and
   the shortcut table), and `useSetDocument.ts` is the open set's life
-  (reading, saving, leaving, Reset, recovery, snapshots). The page keeps
-  the state and hands it over.
+  (reading, saving, leaving, Reset, recovery, snapshots, Save As,
+  Duplicate, Delete). The page keeps the state and hands it over.
