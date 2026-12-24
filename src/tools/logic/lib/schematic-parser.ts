@@ -79,7 +79,9 @@ export function parseSchematicJson(jsonString: string): ParseOutcome<SchematicDa
 
   const version = schematic.version as number;
   if (version !== 1 && version !== 2 && version !== 3 && version !== 4) {
-    return { success: false, error: "Unknown schematic version" };
+    // What the file says and what is read, so the reader knows which of the two to change.
+    const found = schematic.version === undefined ? "gives no version" : `says it is version ${String(schematic.version)}`;
+    return { success: false, error: `This schematic ${found}; this build reads versions 1 to 4.` };
   }
 
   if (!Array.isArray(schematic.devices)) {
@@ -213,13 +215,13 @@ export function validateDevice(
   // counted as U1's. The editor's own ids have no hyphen; other ids without
   // one (U1, IC_2) are taken as they are.
   if (raw.id.includes("-")) {
-    return fail(`Device ID '${raw.id}' has a hyphen in it, which a device ID cannot have: the hyphen is what separates a device from its pin. Rename it, for example to '${raw.id.replaceAll("-", "_")}'.`);
+    return fail(`Device id '${raw.id}' has a hyphen in it, which a device id cannot have: the hyphen is what separates a device from its pin. Rename it, for example to '${raw.id.replaceAll("-", "_")}'.`);
   }
 
   // A device may be called anything without a hyphen, but an id of the
   // editor's own form is counted on from: see MAX_ID_NUMBER.
   if (/^D\d+$/.test(raw.id) && !isIdNumber(Number(raw.id.slice(1)))) {
-    return fail(`Device ID '${raw.id}' has a number too large for an id: the next one could not be counted from it`);
+    return fail(`Device id '${raw.id}' has a number too large for an id: the next one could not be counted from it`);
   }
 
   if (!raw.type || typeof raw.type !== "string") {
@@ -227,7 +229,7 @@ export function validateDevice(
   }
 
   if (seenIds.has(raw.id)) {
-    return fail(`Duplicate device ID: '${raw.id}'`);
+    return fail(`Duplicate device id: '${raw.id}'`);
   }
   seenIds.add(raw.id);
 

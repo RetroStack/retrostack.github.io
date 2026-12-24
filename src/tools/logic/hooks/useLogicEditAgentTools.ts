@@ -30,6 +30,7 @@ import {
   selectedIds,
   selectionFor,
   sortIds,
+  noDevice,
 } from "@/tools/logic/lib/agent/logic/describe";
 import { translateDecoration } from "@/tools/logic/lib/decoration-geometry";
 import { loadFailureNotice } from "@/tools/logic/lib/notices";
@@ -61,7 +62,7 @@ function requireEdit(latest: LatestSchematic) {
 /** The config entries a call gives, applied as the Properties panel applies each; the wires that lost their pin to it. */
 function applyConfig(latest: LatestSchematic, deviceId: DeviceId, entries: readonly { key: string; value: string }[]): WireId[] {
   const device = latest.runtime.runtime.runtime.getDevice(deviceId);
-  if (!device) throw new AgentToolError("not-found", `There is no device ${deviceId}.`);
+  if (!device) throw noDevice(deviceId);
   // Read every value first, so one bad entry changes nothing. Each is read
   // against the config as the entries before it will have left it: a bus
   // width given with its signal names decides how many names there are.
@@ -100,7 +101,7 @@ export function useLogicEditAgentTools({ getSvg, viewportRef }: LogicEditAgentTo
   /** A pin on the sheet, checked against its device's layout. */
   const pinOf = (device: string, pin: string): CompositePin => {
     const layout = state().runtime.runtime.runtime.getDeviceLayout(device as DeviceId);
-    if (!state().document.positions.has(device as DeviceId) || !layout) throw new AgentToolError("not-found", `There is no device ${device} on the sheet.`);
+    if (!state().document.positions.has(device as DeviceId) || !layout) throw noDevice(device);
     if (!Object.hasOwn(layout.pins, pin)) throw new AgentToolError("not-found", `${device} has no pin ${pin}; its pins are ${Object.keys(layout.pins).join(", ")}.`);
     return { deviceId: device as DeviceId, pinName: pin };
   };
@@ -289,7 +290,7 @@ export function useLogicEditAgentTools({ getSvg, viewportRef }: LogicEditAgentTo
     logic_configure_device: ({ device, config, pinOptions }, ctx) => {
       requireEdit(state());
       const deviceId = device as DeviceId;
-      if (!state().document.positions.has(deviceId)) throw new AgentToolError("not-found", `There is no device ${device} on the sheet.`);
+      if (!state().document.positions.has(deviceId)) throw noDevice(device);
       for (const { pin } of pinOptions ?? []) pinOf(device, pin);
       let detachedWires: WireId[] = [];
       if (config?.length) ctx.commit(() => (detachedWires = applyConfig(state(), deviceId, config)));

@@ -201,7 +201,8 @@ describe("compute faults", () => {
       expect(diagnostics.errors).toEqual([
         expect.objectContaining({ type: "error", code: "DEVICE_COMPUTE_ERROR", deviceId: bad! }),
       ]);
-      expect(diagnostics.errors[0].message).toMatch(/AND threw during compute: boom/);
+      // In the panel's terms: the exception ("boom") is in the console, where it is logged with the device.
+      expect(diagnostics.errors[0].message).toBe("AND stopped working; its outputs read X until you reset.");
       // Cached until the version moves
       expect(runtime.getRuntimeDiagnostics()).toBe(diagnostics);
 

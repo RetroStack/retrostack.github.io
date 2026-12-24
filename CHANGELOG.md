@@ -3498,6 +3498,18 @@ Landed early, as the part needed before Phase 2:
 - `getRawInput` no longer warns when asked about a bus pin: it ran in
   every render of a device and named no device. It answers Invalid,
   as before.
+- The logic simulator's refusals and warnings use the page's terms. A
+  pin is "D1.Q" (with the device's reference where it has one), where
+  a refused wire said "D1-Q"; a width mismatch has one sentence when a
+  wire is drawn and when a circuit is checked. A device that threw is
+  reported as "AND stopped working; its outputs read X until you
+  reset." where the Warnings panel showed the JavaScript exception,
+  which stays in the console. A schematic of a version this build does
+  not read is told the version it gives and the versions that are
+  read. Messages say "id" throughout and quote names alike.
+- Fixed: an agent was told "A ellipse needs width." and was refused a
+  missing device in two different sentences; `noDevice(id)` words it
+  once.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

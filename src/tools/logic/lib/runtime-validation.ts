@@ -15,6 +15,7 @@ import {
   type ValidationResult,
   type ValidationWarning,
 } from "@/tools/logic/lib/types";
+import { busWidthMismatch, formatPin, refOf } from "@/tools/logic/lib/utils";
 
 /** What validation reads of a runtime. The runtime hands these over; nothing here reaches further into it. */
 export interface RuntimeGraph {
@@ -100,7 +101,7 @@ export function validateGraph(graph: RuntimeGraph): ValidationResult {
         errors.push({
           type: "error",
           code: "BUS_WIDTH_MISMATCH",
-          message: `Bus width mismatch: source has width ${fromWidth}, target has width ${toWidth}`,
+          message: busWidthMismatch(formatPin(fromDeviceId, fromPinName, refOf(fromDevice)), fromWidth, formatPin(to.deviceId, to.pinName, refOf(toDevice)), toWidth),
           deviceId: to.deviceId,
           pinName: to.pinName,
           details: { from: { deviceId: fromDeviceId, pinName: fromPinName }, to },

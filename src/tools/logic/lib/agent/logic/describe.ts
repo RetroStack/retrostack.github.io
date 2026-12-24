@@ -201,10 +201,16 @@ export function catalogue(filter: { category?: string; search?: string; advanced
     .map(([type, definition]) => describeType(type, definition, false));
 }
 
+/** The refusal for a device id the sheet does not have: one sentence, whichever tool was asked. */
+export const noDevice = (id: string) => new AgentToolError("not-found", `There is no device ${id} on the sheet.`);
+
+/** "A rectangle", "An ellipse". */
+const withArticle = (noun: string) => `${/^[aeiou]/i.test(noun) ? "An" : "A"} ${noun}`;
+
 /** A device's pins and state as values, the way its panel shows them. */
 export function deviceSignals(runtime: LogicRuntime, deviceId: DeviceId) {
   const device = runtime.getDevice(deviceId);
-  if (!device) throw new AgentToolError("not-found", `There is no device ${deviceId}.`);
+  if (!device) throw noDevice(deviceId);
   const layout = runtime.getDeviceLayout(deviceId);
   const pins: Record<string, string> = {};
   for (const [name, pin] of Object.entries(layout?.pins ?? {})) {
@@ -272,7 +278,7 @@ export interface DecorationInput {
 export function decorationFromInput(input: DecorationInput, style: DecorationStyle, imageData?: string): Omit<Decoration, "id"> {
   const start = { x: input.x, y: input.y };
   const need = (value: number | undefined, field: string) => {
-    if (value === undefined) throw new AgentToolError("invalid-input", `A ${input.kind} needs ${field}.`);
+    if (value === undefined) throw new AgentToolError("invalid-input", `${withArticle(input.kind)} needs ${field}.`);
     return value;
   };
   let end = start;

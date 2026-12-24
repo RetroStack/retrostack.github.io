@@ -163,7 +163,9 @@ describe("trouble inside a sub-sheet", () => {
     // Which sheet, which device inside it, and what went wrong.
     expect(warning!.message).toContain("ADDER");
     expect(warning!.message).toContain("AND");
-    expect(warning!.message).toContain("boom");
+    // In the panel's terms; what the device threw ("boom") is in the console, not in the Warnings panel.
+    expect(warning!.message).toContain("stopped working");
+    expect(warning!.message).not.toContain("boom");
     // The parent's own devices did not fault.
     expect(runtime.getFaultedDevices().size).toBe(0);
   });
@@ -212,6 +214,6 @@ describe("trouble inside a sub-sheet", () => {
     const [warning] = warningsOn(runtime, sheet);
     expect(warning?.message).toContain("OUTER");
     expect(warning?.message).toContain("INNER");
-    expect(warning?.message).toContain("boom");
+    expect(warning?.message).toContain("stopped working");
   });
 });

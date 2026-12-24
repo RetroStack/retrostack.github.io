@@ -272,7 +272,7 @@ describe("validation on load", () => {
     const refused = documentAround(runtimeWith([{ id: "D100000000000000000000", type: "VCC", config: {}, pinConfig: {} }]));
     const taken = documentAround({ nextDeviceId: 4000000001, devices: [{ id: "D4000000000", type: "VCC", config: {}, pinConfig: {} }], connections: [] });
 
-    expect(parseError(refused)).toMatch(/Device ID 'D100000000000000000000' has a number too large for an id/);
+    expect(parseError(refused)).toMatch(/Device id 'D100000000000000000000' has a number too large for an id/);
     expect(parseSavedSchematic(taken)).toMatchObject({ success: true });
   });
 
@@ -330,7 +330,7 @@ describe("validation on load", () => {
 
   it("refuses duplicate device ids", () => {
     const device = { id: "D0", type: "AND", config: {}, pinConfig: {} };
-    expect(parseError(documentAround(runtimeWith([device, { ...device }])))).toMatch(/Duplicate device ID: 'D0'/);
+    expect(parseError(documentAround(runtimeWith([device, { ...device }])))).toMatch(/Duplicate device id: 'D0'/);
   });
 
   it("refuses a device id with a hyphen in it, and says why", () => {

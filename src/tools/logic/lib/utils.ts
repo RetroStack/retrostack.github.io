@@ -163,6 +163,23 @@ export const formatDeviceIdentifier = (deviceId: string, ref?: string, deviceTyp
   return idPart;
 };
 
+/** A pin as a message names it: the device, a dot, the pin. "D1.Q", or "D1 (U3).Q" where the device has a reference. */
+export const formatPin = (deviceId: string, pinName: string, ref?: string): string => `${formatDeviceId(deviceId, ref)}.${pinName}`;
+
+/** A device's reference designator, read from its config; undefined where it has none. */
+export const refOf = (device: { context: { config: ReadonlyMap<string, unknown> } } | undefined): string | undefined => {
+  const ref = device?.context.config.get("ref");
+  return typeof ref === "string" && ref !== "" ? ref : undefined;
+};
+
+/**
+ * Why two pins of different widths cannot be wired together. One sentence for
+ * the wire that is refused as it is drawn and for the one found when a
+ * circuit is checked; `from` and `to` are pins as `formatPin` names them.
+ */
+export const busWidthMismatch = (from: string, fromWidth: number, to: string, toWidth: number): string =>
+  `Bus width mismatch: ${from} (width ${fromWidth}) cannot connect to ${to} (width ${toWidth})`;
+
 // ============================================================================
 // Bus Signal Utilities
 // ============================================================================

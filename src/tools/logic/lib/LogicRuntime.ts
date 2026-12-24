@@ -54,6 +54,9 @@ import {
   isHighZ,
   resolveDrivers,
   signalValuesEqual,
+  busWidthMismatch,
+  formatPin,
+  refOf,
 } from "@/tools/logic/lib/utils";
 import { TICK_INPUT } from "@/tools/logic/lib/devices/shared/tick-driven";
 import { errorMessage } from "@/core/lib/errors";
@@ -290,7 +293,7 @@ export class LogicRuntime {
     for (const device of data.devices) {
       const definition = getDeviceDefinition(device.type);
       if (!definition) {
-        throw new Error(`Unknown device type: ${device.type}`);
+        throw new Error(`Unknown device type: '${device.type}'`);
       }
 
       const context = runtime.createDeviceContext(definition, device.config, device.pinConfig);
@@ -310,7 +313,7 @@ export class LogicRuntime {
       }
 
       if (runtime.devices.has(device.id)) {
-        throw new Error(`Duplicate device id: ${device.id}`);
+        throw new Error(`Duplicate device id: '${device.id}'`);
       }
       runtime.devices.set(device.id, {
         type: device.type,
@@ -371,7 +374,7 @@ export class LogicRuntime {
   ): DeviceId {
     const definition = getDeviceDefinition(type);
     if (!definition) {
-      throw new Error(`Unknown device type: ${type}`);
+      throw new Error(`Unknown device type: '${type}'`);
     }
 
     const deviceId = this.generateDeviceId();
@@ -868,9 +871,12 @@ export class LogicRuntime {
           return {
             ok: false,
             reason: "width-mismatch",
-            message:
-              `Bus width mismatch: ${from.deviceId}-${from.pinName} (width ${getPinWidth(fromWidth)}) ` +
-              `cannot connect to ${to.deviceId}-${to.pinName} (width ${getPinWidth(toWidth)})`,
+            message: busWidthMismatch(
+              formatPin(from.deviceId, from.pinName, refOf(fromDevice)),
+              getPinWidth(fromWidth),
+              formatPin(to.deviceId, to.pinName, refOf(toDevice)),
+              getPinWidth(toWidth),
+            ),
           };
         }
       }
@@ -1563,7 +1569,8 @@ export class LogicRuntime {
       errors.push({
         type: "error",
         code: "DEVICE_COMPUTE_ERROR",
-        message: `${fault.deviceType} threw during compute: ${fault.message}`,
+        // In the panel's terms. What it threw is in the console, logged with the device when it faulted.
+        message: `${fault.deviceType} stopped working; its outputs read X until you reset.`,
         deviceId,
       });
     }

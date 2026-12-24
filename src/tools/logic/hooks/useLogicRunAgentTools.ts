@@ -12,7 +12,7 @@ import type { AgentToolInput } from "@/core/agent/lib/types";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { useLatestSchematic } from "@/tools/logic/hooks/useLatestSchematic";
 import { LOGIC_RUN_SPECS } from "@/tools/logic/lib/agent/logic/specs";
-import { deviceSignals } from "@/tools/logic/lib/agent/logic/describe";
+import { deviceSignals, noDevice } from "@/tools/logic/lib/agent/logic/describe";
 import { mergeValidationResults } from "@/tools/logic/lib/diagnostics";
 import { pauseRuntime, playRuntime, resetRuntime, stepTicks } from "@/tools/logic/lib/runtime-controls";
 import { runSheetScript } from "@/tools/logic/lib/sheet-test";
@@ -85,7 +85,7 @@ export function useLogicRunBindings(prefix: Prefix): LogicRunBindings {
     logic_click_device: ({ device, target }, ctx) => {
       requireMode(["run", "debug"], "Clicking a device");
       const deviceId = device as DeviceId;
-      if (!state().document.positions.has(deviceId)) throw new AgentToolError("not-found", `There is no device ${device} on the sheet.`);
+      if (!state().document.positions.has(deviceId)) throw noDevice(device);
       ctx.commit(() => state().runtime.runtime.triggerClick(deviceId, target));
       return deviceSignals(state().runtime.runtime.runtime, deviceId);
     },
@@ -105,7 +105,7 @@ export function useLogicRunBindings(prefix: Prefix): LogicRunBindings {
         requireMode(["debug"], "Adding a sniffer");
         if (!device || !pin) throw new AgentToolError("invalid-input", "add needs device and pin.");
         const layout = state().runtime.runtime.runtime.getDeviceLayout(device as DeviceId);
-        if (!layout) throw new AgentToolError("not-found", `There is no device ${device}.`);
+        if (!layout) throw noDevice(device);
         if (!Object.hasOwn(layout.pins, pin)) throw new AgentToolError("not-found", `${device} has no pin ${pin}; its pins are ${Object.keys(layout.pins).join(", ")}.`);
         const id = ctx.commit(() => debug().addSniffer({ deviceId: device as DeviceId, pinName: pin }, name));
         return { id, name: debug().sniffers.get(id)?.name };
