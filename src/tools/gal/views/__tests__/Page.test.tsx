@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
  * visits.
  *
  * `CodeEditor` is stubbed rather than `@monaco-editor/react`, following the
- * precedent in `src/tools/ide/__tests__/dom/emulator-orchestration.test.tsx`,
+ * precedent in `src/tools/ide/views/__tests__/emulator-orchestration.test.tsx`,
  * which mocks the component that owns the editor rather than the third-party
  * library. That keeps this suite about the page's own logic - storage, file
  * opening, what it derives from a compile - and the stub exposes the source as

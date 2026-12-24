@@ -524,7 +524,8 @@ repository's gitignored `research/Z80/` folder.
 - `components/` — debugger panels, editor, emulator displays, dockable layout, toolbar UI
 - `lib/core/` — the headless emulator: assembler, BASIC, converter, debugger, machine, peripherals, the Web Worker
 - `lib/cpu/` — the six CPU cores · `lib/machines/` — machine configurations · `lib/types/` — shared types
-- `store/` — zustand stores · `views/` — the pages listed above · `__tests__/` — the Jest suite
+- `store/` — zustand stores · `views/` — the pages listed above
+- `__tests__/` beside each of those — the Jest suites, next to what they test
 - `testing/` — what the suites share: machine harnesses, the in-process emulator, ROM and
   disk fixtures, and the setup and fakes of the suites that render
 
