@@ -2,7 +2,7 @@
  * The character library's storage, in memory, so a page suite drives the real
  * `useCharacterLibrary`.
  *
- *     jest.mock("@/tools/character-editor/lib/storage/storage", () =>
+ *     jest.mock("@/tools/character-editor/lib/storage/characterStorage", () =>
  *       jest.requireActual("@/tools/character-editor/lib/__tests__/libraryStorage").storageModule());
  *     import { libraryStorage, resetLibraryStorage, storeSet } from "@/tools/character-editor/lib/__tests__/libraryStorage";
  *
@@ -22,10 +22,9 @@ import { createMockCharacterSetStorage, type InMemoryCharacterSetStorage } from 
 /** The store the mocked module answers with. `resetLibraryStorage()` gives each test a new one. */
 export const libraryStorage: { current: InMemoryCharacterSetStorage } = { current: createMockCharacterSetStorage() };
 
-/** `@/tools/character-editor/lib/storage/storage`, with `characterStorage` answered from `libraryStorage`. */
+/** `@/tools/character-editor/lib/storage/characterStorage`, with `characterStorage` answered from `libraryStorage`. */
 export function storageModule() {
   return {
-    ...jest.requireActual("@/tools/character-editor/lib/storage/storage"),
     get characterStorage() {
       return libraryStorage.current;
     },

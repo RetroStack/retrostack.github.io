@@ -3158,3 +3158,9 @@ Landed early, as the part needed before Phase 2:
 - The mode selector's diagrams, two thirds of its 796 lines, are in
   `views/rom-export/components/modeDiagrams.tsx`; the component is
   216 lines.
+- The character library's storage singleton is
+  `lib/storage/characterStorage.ts`, apart from the 600 lines of the
+  pre-VFS store it used to share a module with. The binary editor's
+  lazy import of it, the one import across tools, loads that module
+  alone, from `lib/integration/characterRomAdapter.ts`, beside the
+  adapter it builds.

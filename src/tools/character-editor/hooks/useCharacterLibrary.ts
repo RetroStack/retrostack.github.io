@@ -22,7 +22,7 @@ import {
   CharacterSet,
   CharacterSetMetadata,
 } from "@/tools/character-editor/lib/types";
-import { characterStorage } from "@/tools/character-editor/lib/storage/storage";
+import { characterStorage } from "@/tools/character-editor/lib/storage/characterStorage";
 import type { ICharacterSetStorage, ISnapshotStorage } from "@/tools/character-editor/lib/storage/interfaces";
 import { indexedDBSnapshotStorage } from "@/tools/character-editor/lib/storage/snapshots";
 import {

@@ -19,7 +19,7 @@ jest.mock("@/core/components/toast/useToast", () => ({
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 
-jest.mock("@/tools/character-editor/lib/storage/storage", () => ({
+jest.mock("@/tools/character-editor/lib/storage/characterStorage", () => ({
   characterStorage: { getAll: async () => [], getById: async () => null, save: async () => "" },
 }));
 

@@ -15,7 +15,7 @@ jest.mock("@/core/components/toast/useToast", () => jest.requireActual("@/core/l
 
 // The library's storage, not the library: the real hook saves into it and
 // lists from it, so what is asserted is what was stored and what is shown.
-jest.mock("@/tools/character-editor/lib/storage/storage", () => jest.requireActual("@/tools/character-editor/lib/__tests__/libraryStorage").storageModule());
+jest.mock("@/tools/character-editor/lib/storage/characterStorage", () => jest.requireActual("@/tools/character-editor/lib/__tests__/libraryStorage").storageModule());
 
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));

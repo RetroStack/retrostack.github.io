@@ -17,7 +17,7 @@
 
 import { CharacterRomAdapter } from "@/tools/binary-editor/lib/integration/characterRomAdapter";
 // The documented cross-tool exception the binary editor already relies on at
-// runtime; see `loadDefaultAdapter` in useBinaryLibrary.
+// runtime; see `loadDefaultAdapter` in characterRomAdapter.
 // eslint-disable-next-line no-restricted-imports
 import { VfsCharacterSetStorage } from "@/tools/character-editor/lib/storage/vfsCharacterSetStorage";
 import { createDefaultConfig, type SerializedCharacterSet } from "@/core/lib/rom/types";

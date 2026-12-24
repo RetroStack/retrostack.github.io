@@ -19,7 +19,7 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
 import type { CharacterSetNote } from "@/tools/character-editor/lib/types";
 import type { ICharacterSetStorage } from "@/tools/character-editor/lib/storage/interfaces";
-import { characterStorage } from "@/tools/character-editor/lib/storage/storage";
+import { characterStorage } from "@/tools/character-editor/lib/storage/characterStorage";
 import { errorMessage } from "@/core/lib/errors";
 
 export interface UseNotesOptions {

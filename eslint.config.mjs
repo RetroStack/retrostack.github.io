@@ -25,7 +25,7 @@ import nextTs from "eslint-config-next/typescript";
  *
  * One documented exception remains, and it is suppressed in two places: the
  * binary editor's lazy `import()` of the character editor's storage in
- * `hooks/useBinaryLibrary.ts` (`no-restricted-syntax`), and the test that
+ * `lib/integration/characterRomAdapter.ts` (`no-restricted-syntax`), and the test that
  * exercises that pairing, `lib/integration/__tests__/characterRomListing.test.ts`
  * (`no-restricted-imports`). Both are load-bearing under `error` and are
  * listed in docs/follow-ups.md, section 2.

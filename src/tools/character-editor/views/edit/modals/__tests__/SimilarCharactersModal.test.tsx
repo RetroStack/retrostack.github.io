@@ -6,7 +6,7 @@ import { resetLibraryStorage } from "@/tools/character-editor/lib/__tests__/libr
 jest.mock("@/core/hooks/useFocusTrap", () => ({ useFocusTrap: () => ({ current: null }) }));
 
 // The library's storage, not the library: the real hook opens an empty store.
-jest.mock("@/tools/character-editor/lib/storage/storage", () => jest.requireActual("@/tools/character-editor/lib/__tests__/libraryStorage").storageModule());
+jest.mock("@/tools/character-editor/lib/storage/characterStorage", () => jest.requireActual("@/tools/character-editor/lib/__tests__/libraryStorage").storageModule());
 
 beforeEach(() => {
   resetLibraryStorage();

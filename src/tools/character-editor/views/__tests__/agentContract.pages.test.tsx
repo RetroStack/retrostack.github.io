@@ -17,7 +17,7 @@ const toast = {
 jest.mock("@/core/components/toast/useToast", () => ({ useToast: () => toast }));
 
 // The library's storage, not the library: the real hook lists, names and saves.
-jest.mock("@/tools/character-editor/lib/storage/storage", () => jest.requireActual("@/tools/character-editor/lib/__tests__/libraryStorage").storageModule());
+jest.mock("@/tools/character-editor/lib/storage/characterStorage", () => jest.requireActual("@/tools/character-editor/lib/__tests__/libraryStorage").storageModule());
 
 jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
 

@@ -59,7 +59,7 @@ the layering rule for it in two places:
 
 | Where | Rule suppressed | Why |
 |---|---|---|
-| `tools/binary-editor/hooks/useBinaryLibrary.ts` (`loadDefaultAdapter`) | `no-restricted-syntax` | The binary library lists character ROMs, so it loads the character editor's storage, lazily, to keep it off binary-only routes. |
+| `tools/binary-editor/lib/integration/characterRomAdapter.ts` (`loadDefaultAdapter`) | `no-restricted-syntax` | The binary library lists character ROMs, so it loads the character editor's storage (`lib/storage/characterStorage.ts`, the singleton alone), lazily, to keep it off binary-only routes. |
 | `tools/binary-editor/lib/integration/__tests__/characterRomListing.test.ts` | `no-restricted-imports` | The test of that pairing builds the character editor's storage itself. |
 
 A suppression that no longer suppresses anything now fails the lint

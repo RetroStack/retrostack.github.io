@@ -24,7 +24,7 @@ type SeedRecord = {
 /** Run the storage layer's own initialization against the seeded database. */
 async function runMigrations() {
   jest.resetModules();
-  const { characterStorage } = await import("@/tools/character-editor/lib/storage/storage");
+  const { characterStorage } = await import("@/tools/character-editor/lib/storage/characterStorage");
   await characterStorage.initialize();
 }
 

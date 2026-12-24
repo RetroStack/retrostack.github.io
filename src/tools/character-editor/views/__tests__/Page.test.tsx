@@ -12,7 +12,7 @@ jest.mock("@/core/components/toast/useToast", () => jest.requireActual("@/core/l
 
 // The library's storage, not the library: the real hook lists, pins and
 // reloads what is stored, so what is asserted is what the page then shows.
-jest.mock("@/tools/character-editor/lib/storage/storage", () => jest.requireActual("@/tools/character-editor/lib/__tests__/libraryStorage").storageModule());
+jest.mock("@/tools/character-editor/lib/storage/characterStorage", () => jest.requireActual("@/tools/character-editor/lib/__tests__/libraryStorage").storageModule());
 
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));

@@ -53,7 +53,7 @@ const mockFixture: SerializedCharacterSet = {
 /** Flipped by one test to make the lazy import reject. */
 let mockImportFails = false;
 
-jest.mock("@/tools/character-editor/lib/storage/storage", () => {
+jest.mock("@/tools/character-editor/lib/storage/characterStorage", () => {
   if (mockImportFails) throw new Error("chunk failed to load");
   return {
     characterStorage: {

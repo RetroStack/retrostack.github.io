@@ -24,7 +24,7 @@ const mockCharacterSet = {
   config: { width: 8, height: 8, padding: "right", bitDirection: "msb" },
   binaryData: Buffer.alloc(16, 0xaa).toString("base64"),
 };
-jest.mock("@/tools/character-editor/lib/storage/storage", () => ({
+jest.mock("@/tools/character-editor/lib/storage/characterStorage", () => ({
   characterStorage: {
     getAll: async () => [mockCharacterSet],
     getById: async (id: string) => (id === "cs-1" ? mockCharacterSet : null),

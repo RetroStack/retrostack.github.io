@@ -21,7 +21,7 @@ jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 // The lazy cross-tool import. `jest.mock` of a path outside this tool is a call
 // expression rather than an ImportDeclaration, so the tool's
 // `no-restricted-imports` rule does not apply to it.
-jest.mock("@/tools/character-editor/lib/storage/storage", () => ({
+jest.mock("@/tools/character-editor/lib/storage/characterStorage", () => ({
   characterStorage: {
     getAll: async () => [],
     getById: async () => null,

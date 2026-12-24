@@ -15,7 +15,6 @@ import {
 } from "./keys";
 import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
 import type { ICharacterSetStorage } from "./interfaces";
-import { VfsCharacterSetStorage } from "./vfsCharacterSetStorage";
 import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
 import { storageFailure } from "@/core/lib/storage/storageErrors";
 import {
@@ -572,16 +571,6 @@ export class CharacterStorage implements ICharacterSetStorage {
     await promisifyTransaction(transaction, "Clear");
   }
 }
-
-/**
- * The library's storage.
- *
- * Character sets live in the virtual filesystem, so this is the adapter over
- * it rather than the IndexedDB store above. `CharacterStorage` is still here
- * for the sets an earlier release saved: the adoption of those reads through
- * it for as long as the old store is kept.
- */
-export const characterStorage: ICharacterSetStorage = new VfsCharacterSetStorage();
 
 /**
  * Get the shared IndexedDB database instance

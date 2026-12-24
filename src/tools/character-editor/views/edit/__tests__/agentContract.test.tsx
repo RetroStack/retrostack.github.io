@@ -67,7 +67,7 @@ import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasF
 import { EDIT_SPECS } from "@/tools/character-editor/lib/agent/editor/specs";
 import { createMockCharacter, createMockSerializedCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
 import { CHARACTER_EDITOR_STORAGE_KEY_AUTOSAVE } from "@/tools/character-editor/lib/storage/keys";
-import { characterStorage } from "@/tools/character-editor/lib/storage/storage";
+import { characterStorage } from "@/tools/character-editor/lib/storage/characterStorage";
 import { characterEditorConfig } from "@/tools/character-editor/lib/toolConfig";
 import type { CharacterSet, SerializedCharacterSet } from "@/tools/character-editor/lib/types";
 import { Page } from "@/tools/character-editor/views/edit/Page";

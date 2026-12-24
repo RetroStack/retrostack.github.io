@@ -20,7 +20,7 @@ jest.mock("@/core/components/toast/useToast", () => ({
 }));
 
 // The library's storage, not the library: the real hook saves what the page hands it.
-jest.mock("@/tools/character-editor/lib/storage/storage", () => jest.requireActual("@/tools/character-editor/lib/__tests__/libraryStorage").storageModule());
+jest.mock("@/tools/character-editor/lib/storage/characterStorage", () => jest.requireActual("@/tools/character-editor/lib/__tests__/libraryStorage").storageModule());
 
 jest.mock("@/layout/views/Header", () => ({ Header: () => <header data-testid="site-header" /> }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));

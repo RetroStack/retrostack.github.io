@@ -278,3 +278,46 @@ export class CharacterRomAdapter {
     return false;
   }
 }
+
+/**
+ * The default character-ROM adapter, resolved once per page load.
+ *
+ * The one dependency the binary editor genuinely has on the character editor:
+ * converting a ROM to a character set has to write to the character editor's
+ * store. Callers can inject `options.characterStorage` (and the tests do);
+ * this is only the default.
+ *
+ * Loaded lazily on purpose - a visitor who only opens the binary editor should
+ * not pay for the character editor's storage. It is the one import across
+ * tools that is left, and docs/follow-ups.md, section 2, records it.
+ *
+ * Memoised at module scope rather than per hook instance so that every
+ * instance - StrictMode's second mount included - awaits the same import,
+ * nothing can observe a half-initialised adapter, and an effect cleanup has
+ * nothing to cancel. A failed import resolves to null and clears the memo, so
+ * the next call can try again.
+ */
+let defaultAdapterPromise: Promise<CharacterRomAdapter | null> | null = null;
+
+function loadDefaultAdapter(): Promise<CharacterRomAdapter | null> {
+  // eslint-disable-next-line no-restricted-syntax -- documented cross-tool exception, see above
+  return import("@/tools/character-editor/lib/storage/characterStorage")
+    .then(
+      ({ characterStorage }) =>
+        new CharacterRomAdapter({
+          getAll: () => characterStorage.getAll(),
+          getById: (id) => characterStorage.getById(id),
+          save: (set) => characterStorage.save(set),
+        }),
+    )
+    .catch((e: unknown) => {
+      console.error("Failed to initialize character storage:", e);
+      defaultAdapterPromise = null;
+      return null;
+    });
+}
+
+export function getDefaultAdapter(): Promise<CharacterRomAdapter | null> {
+  defaultAdapterPromise ??= loadDefaultAdapter();
+  return defaultAdapterPromise;
+}
