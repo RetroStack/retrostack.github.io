@@ -1016,457 +1016,457 @@ export function Page() {
                 </div>
               </div>
 
-                    {/* Right: Source image and Character preview */}
-                    <div className="flex flex-col min-h-0 flex-1 gap-4">
-                      {/* Source Image Preview */}
-                      {previewUrl && (
-                        <div className="card-retro p-3 flex-shrink-0">
-                          <div className="flex items-center justify-between mb-2">
-                            <span className="text-xs font-medium text-gray-400">
-                              Source Image
-                              {picker.mode && (
-                                <span className="ml-2 text-retro-pink animate-pulse">— Click to pick point</span>
-                              )}
-                            </span>
-                            <div className="flex items-center gap-3">
-                              {parseResult && (
-                                <span className="text-xs text-gray-400">
-                                  {parseResult.columns} × {parseResult.rows}
-                                </span>
-                              )}
-                              {rotatedPreview.imageData && (
-                                <span className="text-xs text-gray-400">
-                                  {rotatedPreview.imageData.width} x {rotatedPreview.imageData.height} px
-                                  {options.rotation !== 0 && ` (rotated ${options.rotation.toFixed(2)}°)`}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                          <div
-                            className={`relative overflow-auto rounded bg-black/50 ${
-                              picker.mode ? "cursor-crosshair ring-2 ring-retro-pink/50" : ""
-                            }`}
-                            style={{ width: "510px", height: "700px" }}
-                            onClick={picker.mode ? handleImageClick : undefined}
-                          >
-                            <div
-                              className="relative"
-                              style={{
-                                width: rotatedPreview.imageData ? rotatedPreview.imageData.width : "100%",
-                                height: rotatedPreview.imageData ? rotatedPreview.imageData.height : "100%",
-                                minWidth: "100%",
-                                minHeight: "100%",
-                              }}
-                            >
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={rotatedPreview.url || ""}
-                                alt="Source image"
-                                className="block"
-                                style={{
-                                  imageRendering: "pixelated",
-                                  width: rotatedPreview.imageData ? rotatedPreview.imageData.width : "auto",
-                                  height: rotatedPreview.imageData ? rotatedPreview.imageData.height : "auto",
-                                }}
-                              />
-                              {/* Alignment grid lines for rotation help */}
-                              {rotatedPreview.imageData && (
-                                <svg
-                                  className="absolute top-0 left-0 pointer-events-none"
-                                  style={{
-                                    width: rotatedPreview.imageData.width,
-                                    height: rotatedPreview.imageData.height,
-                                  }}
-                                  viewBox={`0 0 ${rotatedPreview.imageData.width} ${rotatedPreview.imageData.height}`}
-                                >
-                                  {/* Horizontal lines every 50 pixels with offset */}
-                                  {Array.from({ length: Math.ceil((rotatedPreview.imageData.height + 50) / 50) }).map(
-                                    (_, i) => {
-                                      const y = gridLineOffsetY + i * 50;
-                                      if (y < 0 || y > rotatedPreview.imageData!.height) return null;
-                                      return (
-                                        <line
-                                          key={`h-line-${i}`}
-                                          x1={0}
-                                          y1={y}
-                                          x2={rotatedPreview.imageData!.width}
-                                          y2={y}
-                                          stroke={i % 2 === 0 ? "rgba(0, 255, 255, 0.8)" : "rgba(0, 255, 255, 0.5)"}
-                                          strokeWidth={i % 2 === 0 ? 2 : 1}
-                                          strokeDasharray={i % 2 === 0 ? "none" : "4,4"}
-                                        />
-                                      );
-                                    },
-                                  )}
-                                  {/* Vertical lines every 50 pixels with offset */}
-                                  {Array.from({ length: Math.ceil((rotatedPreview.imageData.width + 50) / 50) }).map(
-                                    (_, i) => {
-                                      const x = gridLineOffsetX + i * 50;
-                                      if (x < 0 || x > rotatedPreview.imageData!.width) return null;
-                                      return (
-                                        <line
-                                          key={`v-line-${i}`}
-                                          x1={x}
-                                          y1={0}
-                                          x2={x}
-                                          y2={rotatedPreview.imageData!.height}
-                                          stroke={i % 2 === 0 ? "rgba(0, 255, 255, 0.8)" : "rgba(0, 255, 255, 0.5)"}
-                                          strokeWidth={i % 2 === 0 ? 2 : 1}
-                                          strokeDasharray={i % 2 === 0 ? "none" : "4,4"}
-                                        />
-                                      );
-                                    },
-                                  )}
-                                </svg>
-                              )}
-                              {/* Recognized pixels overlay */}
-                              {rotatedPreview.imageData && parseResult && (
-                                <svg
-                                  className="absolute top-0 left-0 pointer-events-none"
-                                  style={{
-                                    width: rotatedPreview.imageData.width,
-                                    height: rotatedPreview.imageData.height,
-                                  }}
-                                  viewBox={`0 0 ${rotatedPreview.imageData.width} ${rotatedPreview.imageData.height}`}
-                                >
-                                  {/* Render recognized pixels for each character */}
-                                  {Array.from({ length: parseResult.rows }).map((_, row) =>
-                                    Array.from({ length: parseResult.columns }).map((_, col) => {
-                                      const charIndex = getCharIndexForGridPosition(
-                                        row,
-                                        col,
-                                        parseResult.rows,
-                                        parseResult.columns,
-                                      );
-                                      if (charIndex >= parseResult.characters.length) return null;
-
-                                      const character = parseResult.characters[charIndex];
-                                      // Character size in source pixels
-                                      const srcCharWidth = options.charWidth * options.pixelWidth;
-                                      const srcCharHeight = options.charHeight * options.pixelHeight;
-                                      const srcGapX = options.gapX;
-                                      const srcGapY = options.gapY;
-
-                                      const charX = options.offsetX + col * (srcCharWidth + srcGapX);
-                                      const charY = options.offsetY + row * (srcCharHeight + srcGapY);
-
-                                      // Render each "on" pixel
-                                      return character.pixels.map((pixelRow, py) =>
-                                        pixelRow.map((isOn, px) => {
-                                          if (!isOn) return null;
-                                          return (
-                                            <rect
-                                              key={`recognized-${charIndex}-${py}-${px}`}
-                                              x={charX + px * options.pixelWidth}
-                                              y={charY + py * options.pixelHeight}
-                                              width={options.pixelWidth}
-                                              height={options.pixelHeight}
-                                              fill="rgba(0, 255, 0, 0.5)"
-                                            />
-                                          );
-                                        }),
-                                      );
-                                    }),
-                                  )}
-                                </svg>
-                              )}
-                              {/* Character grid overlay */}
-                              {rotatedPreview.imageData && parseResult && (
-                                <svg
-                                  className="absolute top-0 left-0 pointer-events-none"
-                                  style={{
-                                    width: rotatedPreview.imageData.width,
-                                    height: rotatedPreview.imageData.height,
-                                  }}
-                                  viewBox={`0 0 ${rotatedPreview.imageData.width} ${rotatedPreview.imageData.height}`}
-                                >
-                                  {/* Render character cells */}
-                                  {Array.from({ length: parseResult.rows }).map((_, row) =>
-                                    Array.from({ length: parseResult.columns }).map((_, col) => {
-                                      const charIndex = getCharIndexForGridPosition(
-                                        row,
-                                        col,
-                                        parseResult.rows,
-                                        parseResult.columns,
-                                      );
-                                      if (charIndex >= parseResult.characters.length) return null;
-
-                                      // Calculate source pixel position for this character
-                                      // Character size in source pixels
-                                      const srcCharWidth = options.charWidth * options.pixelWidth;
-                                      const srcCharHeight = options.charHeight * options.pixelHeight;
-                                      // Gap and offset are already in source pixels (not multiplied by pixel size)
-                                      const srcGapX = options.gapX;
-                                      const srcGapY = options.gapY;
-
-                                      const x = options.offsetX + col * (srcCharWidth + srcGapX);
-                                      const y = options.offsetY + row * (srcCharHeight + srcGapY);
-
-                                      return (
-                                        <g key={`char-${row}-${col}`}>
-                                          {/* Character boundary */}
-                                          <rect
-                                            x={x}
-                                            y={y}
-                                            width={srcCharWidth}
-                                            height={srcCharHeight}
-                                            fill="rgba(236, 72, 153, 0.25)"
-                                            stroke="rgba(236, 72, 153, 0.85)"
-                                            strokeWidth={1}
-                                          />
-                                          {/* Pixel grid within character (only show if pixel size > 1) */}
-                                          {(options.pixelWidth > 1 || options.pixelHeight > 1) &&
-                                            Array.from({ length: options.charHeight }).map((_, py) =>
-                                              Array.from({ length: options.charWidth }).map((_, px) => (
-                                                <rect
-                                                  key={`pixel-${py}-${px}`}
-                                                  x={x + px * options.pixelWidth}
-                                                  y={y + py * options.pixelHeight}
-                                                  width={options.pixelWidth}
-                                                  height={options.pixelHeight}
-                                                  fill="none"
-                                                  stroke="rgba(80, 200, 220, 0.6)"
-                                                  strokeWidth={0.5}
-                                                />
-                                              )),
-                                            )}
-                                        </g>
-                                      );
-                                    }),
-                                  )}
-                                </svg>
-                              )}
-                              {/* Picker points overlay */}
-                              {picker.mode && picker.points.length > 0 && rotatedPreview.imageData && (
-                                <svg
-                                  className="absolute top-0 left-0 pointer-events-none"
-                                  style={{
-                                    width: rotatedPreview.imageData.width,
-                                    height: rotatedPreview.imageData.height,
-                                  }}
-                                  viewBox={`0 0 ${rotatedPreview.imageData.width} ${rotatedPreview.imageData.height}`}
-                                >
-                                  {picker.points.map((point, idx) => (
-                                    <g key={`picker-point-${idx}`}>
-                                      {/* Crosshair */}
-                                      <line
-                                        x1={point.x - 10}
-                                        y1={point.y}
-                                        x2={point.x + 10}
-                                        y2={point.y}
-                                        stroke="#00ff00"
-                                        strokeWidth={2}
-                                      />
-                                      <line
-                                        x1={point.x}
-                                        y1={point.y - 10}
-                                        x2={point.x}
-                                        y2={point.y + 10}
-                                        stroke="#00ff00"
-                                        strokeWidth={2}
-                                      />
-                                      {/* Point marker */}
-                                      <circle
-                                        cx={point.x}
-                                        cy={point.y}
-                                        r={4}
-                                        fill="#00ff00"
-                                        stroke="white"
-                                        strokeWidth={1}
-                                      />
-                                      {/* Point label */}
-                                      <text
-                                        x={point.x + 8}
-                                        y={point.y - 8}
-                                        fill="#00ff00"
-                                        fontSize={12}
-                                        fontWeight="bold"
-                                      >
-                                        {idx + 1}
-                                      </text>
-                                    </g>
-                                  ))}
-                                </svg>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Character Preview */}
-                      <div className="card-retro p-3 flex flex-col flex-1 min-h-[300px] lg:min-h-[400px]">
-                        <div className="flex items-center justify-between mb-2 flex-shrink-0">
-                          <span className="text-xs font-medium text-gray-400">
-                            Preview ({parseResult?.characters.length || 0} characters)
+              {/* Right: Source image and Character preview */}
+              <div className="flex flex-col min-h-0 flex-1 gap-4">
+                {/* Source Image Preview */}
+                {previewUrl && (
+                  <div className="card-retro p-3 flex-shrink-0">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-medium text-gray-400">
+                        Source Image
+                        {picker.mode && (
+                          <span className="ml-2 text-retro-pink animate-pulse">— Click to pick point</span>
+                        )}
+                      </span>
+                      <div className="flex items-center gap-3">
+                        {parseResult && (
+                          <span className="text-xs text-gray-400">
+                            {parseResult.columns} × {parseResult.rows}
                           </span>
-                          {parseResult && (
-                            <span className="text-xs text-gray-400">
-                              {parseResult.columns} x {parseResult.rows} grid
-                              {previewDimensions.scale > 1 && ` - ${previewDimensions.scale}x`}
-                            </span>
-                          )}
-                        </div>
-
-                        {parseResult && parseResult.characters.length > 0 ? (
-                          <div
-                            ref={previewContainerRef}
-                            className="bg-black/50 rounded p-2 flex-1 overflow-auto flex items-start justify-center"
-                          >
-                            <CharacterPreview
-                              characters={parseResult.characters}
-                              config={config}
-                              maxCharacters={512}
-                              maxWidth={previewDimensions.maxWidth}
-                              maxHeight={previewDimensions.maxHeight}
-                              scale={previewDimensions.scale}
-                              forceColumns={parseResult.columns}
-                              showCharacterBorders
-                              characterBorderColor="rgba(236, 72, 153, 0.4)"
-                            />
-                          </div>
-                        ) : (
-                          <div
-                            ref={previewContainerRef}
-                            className="flex-1 flex items-center justify-center text-center text-gray-400"
-                          >
-                            <p className="text-sm">No characters detected</p>
-                          </div>
+                        )}
+                        {rotatedPreview.imageData && (
+                          <span className="text-xs text-gray-400">
+                            {rotatedPreview.imageData.width} x {rotatedPreview.imageData.height} px
+                            {options.rotation !== 0 && ` (rotated ${options.rotation.toFixed(2)}°)`}
+                          </span>
                         )}
                       </div>
+                    </div>
+                    <div
+                      className={`relative overflow-auto rounded bg-black/50 ${
+                              picker.mode ? "cursor-crosshair ring-2 ring-retro-pink/50" : ""
+                            }`}
+                      style={{ width: "510px", height: "700px" }}
+                      onClick={picker.mode ? handleImageClick : undefined}
+                    >
+                      <div
+                        className="relative"
+                        style={{
+                          width: rotatedPreview.imageData ? rotatedPreview.imageData.width : "100%",
+                          height: rotatedPreview.imageData ? rotatedPreview.imageData.height : "100%",
+                          minWidth: "100%",
+                          minHeight: "100%",
+                        }}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={rotatedPreview.url || ""}
+                          alt="Source image"
+                          className="block"
+                          style={{
+                            imageRendering: "pixelated",
+                            width: rotatedPreview.imageData ? rotatedPreview.imageData.width : "auto",
+                            height: rotatedPreview.imageData ? rotatedPreview.imageData.height : "auto",
+                          }}
+                        />
+                        {/* Alignment grid lines for rotation help */}
+                        {rotatedPreview.imageData && (
+                          <svg
+                            className="absolute top-0 left-0 pointer-events-none"
+                            style={{
+                              width: rotatedPreview.imageData.width,
+                              height: rotatedPreview.imageData.height,
+                            }}
+                            viewBox={`0 0 ${rotatedPreview.imageData.width} ${rotatedPreview.imageData.height}`}
+                          >
+                            {/* Horizontal lines every 50 pixels with offset */}
+                            {Array.from({ length: Math.ceil((rotatedPreview.imageData.height + 50) / 50) }).map(
+                              (_, i) => {
+                                const y = gridLineOffsetY + i * 50;
+                                if (y < 0 || y > rotatedPreview.imageData!.height) return null;
+                                return (
+                                  <line
+                                    key={`h-line-${i}`}
+                                    x1={0}
+                                    y1={y}
+                                    x2={rotatedPreview.imageData!.width}
+                                    y2={y}
+                                    stroke={i % 2 === 0 ? "rgba(0, 255, 255, 0.8)" : "rgba(0, 255, 255, 0.5)"}
+                                    strokeWidth={i % 2 === 0 ? 2 : 1}
+                                    strokeDasharray={i % 2 === 0 ? "none" : "4,4"}
+                                  />
+                                );
+                              },
+                            )}
+                            {/* Vertical lines every 50 pixels with offset */}
+                            {Array.from({ length: Math.ceil((rotatedPreview.imageData.width + 50) / 50) }).map(
+                              (_, i) => {
+                                const x = gridLineOffsetX + i * 50;
+                                if (x < 0 || x > rotatedPreview.imageData!.width) return null;
+                                return (
+                                  <line
+                                    key={`v-line-${i}`}
+                                    x1={x}
+                                    y1={0}
+                                    x2={x}
+                                    y2={rotatedPreview.imageData!.height}
+                                    stroke={i % 2 === 0 ? "rgba(0, 255, 255, 0.8)" : "rgba(0, 255, 255, 0.5)"}
+                                    strokeWidth={i % 2 === 0 ? 2 : 1}
+                                    strokeDasharray={i % 2 === 0 ? "none" : "4,4"}
+                                  />
+                                );
+                              },
+                            )}
+                          </svg>
+                        )}
+                        {/* Recognized pixels overlay */}
+                        {rotatedPreview.imageData && parseResult && (
+                          <svg
+                            className="absolute top-0 left-0 pointer-events-none"
+                            style={{
+                              width: rotatedPreview.imageData.width,
+                              height: rotatedPreview.imageData.height,
+                            }}
+                            viewBox={`0 0 ${rotatedPreview.imageData.width} ${rotatedPreview.imageData.height}`}
+                          >
+                            {/* Render recognized pixels for each character */}
+                            {Array.from({ length: parseResult.rows }).map((_, row) =>
+                              Array.from({ length: parseResult.columns }).map((_, col) => {
+                                const charIndex = getCharIndexForGridPosition(
+                                  row,
+                                  col,
+                                  parseResult.rows,
+                                  parseResult.columns,
+                                );
+                                if (charIndex >= parseResult.characters.length) return null;
 
-                      {parseResult && parseResult.characters.length > 0 && (
-                        <div className="text-xs text-gray-400 space-y-1 flex-shrink-0">
-                          <p>
-                            Characters will be imported at {options.charWidth}x{options.charHeight} pixels.
-                          </p>
-                          <p>Adjust threshold if characters appear too light or too dark.</p>
-                        </div>
-                      )}
+                                const character = parseResult.characters[charIndex];
+                                // Character size in source pixels
+                                const srcCharWidth = options.charWidth * options.pixelWidth;
+                                const srcCharHeight = options.charHeight * options.pixelHeight;
+                                const srcGapX = options.gapX;
+                                const srcGapY = options.gapY;
+
+                                const charX = options.offsetX + col * (srcCharWidth + srcGapX);
+                                const charY = options.offsetY + row * (srcCharHeight + srcGapY);
+
+                                // Render each "on" pixel
+                                return character.pixels.map((pixelRow, py) =>
+                                  pixelRow.map((isOn, px) => {
+                                    if (!isOn) return null;
+                                    return (
+                                      <rect
+                                        key={`recognized-${charIndex}-${py}-${px}`}
+                                        x={charX + px * options.pixelWidth}
+                                        y={charY + py * options.pixelHeight}
+                                        width={options.pixelWidth}
+                                        height={options.pixelHeight}
+                                        fill="rgba(0, 255, 0, 0.5)"
+                                      />
+                                    );
+                                  }),
+                                );
+                              }),
+                            )}
+                          </svg>
+                        )}
+                        {/* Character grid overlay */}
+                        {rotatedPreview.imageData && parseResult && (
+                          <svg
+                            className="absolute top-0 left-0 pointer-events-none"
+                            style={{
+                              width: rotatedPreview.imageData.width,
+                              height: rotatedPreview.imageData.height,
+                            }}
+                            viewBox={`0 0 ${rotatedPreview.imageData.width} ${rotatedPreview.imageData.height}`}
+                          >
+                            {/* Render character cells */}
+                            {Array.from({ length: parseResult.rows }).map((_, row) =>
+                              Array.from({ length: parseResult.columns }).map((_, col) => {
+                                const charIndex = getCharIndexForGridPosition(
+                                  row,
+                                  col,
+                                  parseResult.rows,
+                                  parseResult.columns,
+                                );
+                                if (charIndex >= parseResult.characters.length) return null;
+
+                                // Calculate source pixel position for this character
+                                // Character size in source pixels
+                                const srcCharWidth = options.charWidth * options.pixelWidth;
+                                const srcCharHeight = options.charHeight * options.pixelHeight;
+                                // Gap and offset are already in source pixels (not multiplied by pixel size)
+                                const srcGapX = options.gapX;
+                                const srcGapY = options.gapY;
+
+                                const x = options.offsetX + col * (srcCharWidth + srcGapX);
+                                const y = options.offsetY + row * (srcCharHeight + srcGapY);
+
+                                return (
+                                  <g key={`char-${row}-${col}`}>
+                                    {/* Character boundary */}
+                                    <rect
+                                      x={x}
+                                      y={y}
+                                      width={srcCharWidth}
+                                      height={srcCharHeight}
+                                      fill="rgba(236, 72, 153, 0.25)"
+                                      stroke="rgba(236, 72, 153, 0.85)"
+                                      strokeWidth={1}
+                                    />
+                                    {/* Pixel grid within character (only show if pixel size > 1) */}
+                                    {(options.pixelWidth > 1 || options.pixelHeight > 1) &&
+                                      Array.from({ length: options.charHeight }).map((_, py) =>
+                                        Array.from({ length: options.charWidth }).map((_, px) => (
+                                          <rect
+                                            key={`pixel-${py}-${px}`}
+                                            x={x + px * options.pixelWidth}
+                                            y={y + py * options.pixelHeight}
+                                            width={options.pixelWidth}
+                                            height={options.pixelHeight}
+                                            fill="none"
+                                            stroke="rgba(80, 200, 220, 0.6)"
+                                            strokeWidth={0.5}
+                                          />
+                                        )),
+                                      )}
+                                  </g>
+                                );
+                              }),
+                            )}
+                          </svg>
+                        )}
+                        {/* Picker points overlay */}
+                        {picker.mode && picker.points.length > 0 && rotatedPreview.imageData && (
+                          <svg
+                            className="absolute top-0 left-0 pointer-events-none"
+                            style={{
+                              width: rotatedPreview.imageData.width,
+                              height: rotatedPreview.imageData.height,
+                            }}
+                            viewBox={`0 0 ${rotatedPreview.imageData.width} ${rotatedPreview.imageData.height}`}
+                          >
+                            {picker.points.map((point, idx) => (
+                              <g key={`picker-point-${idx}`}>
+                                {/* Crosshair */}
+                                <line
+                                  x1={point.x - 10}
+                                  y1={point.y}
+                                  x2={point.x + 10}
+                                  y2={point.y}
+                                  stroke="#00ff00"
+                                  strokeWidth={2}
+                                />
+                                <line
+                                  x1={point.x}
+                                  y1={point.y - 10}
+                                  x2={point.x}
+                                  y2={point.y + 10}
+                                  stroke="#00ff00"
+                                  strokeWidth={2}
+                                />
+                                {/* Point marker */}
+                                <circle
+                                  cx={point.x}
+                                  cy={point.y}
+                                  r={4}
+                                  fill="#00ff00"
+                                  stroke="white"
+                                  strokeWidth={1}
+                                />
+                                {/* Point label */}
+                                <text
+                                  x={point.x + 8}
+                                  y={point.y - 8}
+                                  fill="#00ff00"
+                                  fontSize={12}
+                                  fontWeight="bold"
+                                >
+                                  {idx + 1}
+                                </text>
+                              </g>
+                            ))}
+                          </svg>
+                        )}
+                      </div>
                     </div>
                   </div>
                 )}
 
-                {/* Navigation */}
-                <div className="flex justify-end pt-4">
-                  <Button onClick={handleNext} disabled={!canProceedStep1} variant="pink">
-                    Next
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            {/* Step 2: Metadata */}
-            {step === 2 && (
-              <div className="space-y-6 max-w-2xl mx-auto">
-                <MetadataStep
-                  name={name}
-                  onNameChange={setName}
-                  description={description}
-                  onDescriptionChange={setDescription}
-                  manufacturer={manufacturer}
-                  onManufacturerChange={setManufacturer}
-                  system={system}
-                  onSystemChange={setSystem}
-                  chip={chip}
-                  onChipChange={setChip}
-                  locale={locale}
-                  onLocaleChange={setLocale}
-                  source={source}
-                  onSourceChange={setSource}
-                  tags={tags}
-                  onTagsChange={setTags}
-                />
-
-                {/* Navigation */}
-                <div className="flex justify-between pt-4">
-                  <Button onClick={handleBack} variant="ghost">
-                    Back
-                  </Button>
-                  <Button onClick={handleNext} disabled={!canProceedStep2} variant="pink">
-                    Next
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            {/* Step 3: Preview and Save */}
-            {step === 3 && (
-              <div className="space-y-6 max-w-2xl mx-auto">
-                <div className="text-center mb-6">
-                  <h2 className="text-lg font-medium text-gray-200 mb-2">Review & Save</h2>
-                  <p className="text-sm text-gray-400">Review your character set and save to library</p>
-                </div>
-
-                {/* Summary */}
-                <div className="card-retro p-4 space-y-4">
-                  <div className="grid grid-cols-2 gap-4 text-sm">
-                    <div>
-                      <span className="text-gray-400">Name:</span>
-                      <span className="ml-2 text-gray-200">{name}</span>
-                    </div>
-                    <div>
-                      <span className="text-gray-400">Characters:</span>
-                      <span className="ml-2 text-gray-200">{characters.length}</span>
-                    </div>
-                    <div>
-                      <span className="text-gray-400">Dimensions:</span>
-                      <span className="ml-2 text-gray-200">
-                        {config.width}x{config.height}
+                {/* Character Preview */}
+                <div className="card-retro p-3 flex flex-col flex-1 min-h-[300px] lg:min-h-[400px]">
+                  <div className="flex items-center justify-between mb-2 flex-shrink-0">
+                    <span className="text-xs font-medium text-gray-400">
+                      Preview ({parseResult?.characters.length || 0} characters)
+                    </span>
+                    {parseResult && (
+                      <span className="text-xs text-gray-400">
+                        {parseResult.columns} x {parseResult.rows} grid
+                        {previewDimensions.scale > 1 && ` - ${previewDimensions.scale}x`}
                       </span>
-                    </div>
-                    {description && (
-                      <div className="col-span-2">
-                        <span className="text-gray-400">Description:</span>
-                        <span className="ml-2 text-gray-200">{description}</span>
-                      </div>
                     )}
                   </div>
+
+                  {parseResult && parseResult.characters.length > 0 ? (
+                    <div
+                      ref={previewContainerRef}
+                      className="bg-black/50 rounded p-2 flex-1 overflow-auto flex items-start justify-center"
+                    >
+                      <CharacterPreview
+                        characters={parseResult.characters}
+                        config={config}
+                        maxCharacters={512}
+                        maxWidth={previewDimensions.maxWidth}
+                        maxHeight={previewDimensions.maxHeight}
+                        scale={previewDimensions.scale}
+                        forceColumns={parseResult.columns}
+                        showCharacterBorders
+                        characterBorderColor="rgba(236, 72, 153, 0.4)"
+                      />
+                    </div>
+                  ) : (
+                    <div
+                      ref={previewContainerRef}
+                      className="flex-1 flex items-center justify-center text-center text-gray-400"
+                    >
+                      <p className="text-sm">No characters detected</p>
+                    </div>
+                  )}
                 </div>
 
-                {/* Preview */}
-                <div className="card-retro p-4">
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-sm font-medium text-gray-300">Preview</span>
-                    <span className="text-xs text-gray-400">
-                      {config.width}x{config.height} - {characters.length} characters
-                    </span>
-                  </div>
-
-                  <div className="bg-black/50 rounded-lg p-4">
-                    <CharacterPreview
-                      characters={characters}
-                      config={config}
-                      maxCharacters={256}
-                      maxWidth={600}
-                      maxHeight={400}
-                      scale={2}
-                    />
-                  </div>
-                </div>
-
-                {/* Error message */}
-                {saveError && (
-                  <div role="alert" className="text-sm text-red-400 text-center">
-                    {saveError}
+                {parseResult && parseResult.characters.length > 0 && (
+                  <div className="text-xs text-gray-400 space-y-1 flex-shrink-0">
+                    <p>
+                      Characters will be imported at {options.charWidth}x{options.charHeight} pixels.
+                    </p>
+                    <p>Adjust threshold if characters appear too light or too dark.</p>
                   </div>
                 )}
-
-                {/* Navigation */}
-                <div className="flex justify-between pt-4">
-                  <Button onClick={handleBack} variant="ghost">
-                    Back
-                  </Button>
-                  <div className="flex gap-3">
-                    <Button onClick={() => handleSave(false)} disabled={!canSave || saving} variant="cyan">
-                      {saving ? "Saving..." : "Save to Library"}
-                    </Button>
-                    <Button onClick={() => handleSave(true)} disabled={!canSave || saving} variant="pink">
-                      {saving ? "Saving..." : "Save & Edit"}
-                    </Button>
-                  </div>
-                </div>
               </div>
-            )}
+            </div>
+          )}
+
+          {/* Navigation */}
+          <div className="flex justify-end pt-4">
+            <Button onClick={handleNext} disabled={!canProceedStep1} variant="pink">
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Step 2: Metadata */}
+      {step === 2 && (
+        <div className="space-y-6 max-w-2xl mx-auto">
+          <MetadataStep
+            name={name}
+            onNameChange={setName}
+            description={description}
+            onDescriptionChange={setDescription}
+            manufacturer={manufacturer}
+            onManufacturerChange={setManufacturer}
+            system={system}
+            onSystemChange={setSystem}
+            chip={chip}
+            onChipChange={setChip}
+            locale={locale}
+            onLocaleChange={setLocale}
+            source={source}
+            onSourceChange={setSource}
+            tags={tags}
+            onTagsChange={setTags}
+          />
+
+          {/* Navigation */}
+          <div className="flex justify-between pt-4">
+            <Button onClick={handleBack} variant="ghost">
+              Back
+            </Button>
+            <Button onClick={handleNext} disabled={!canProceedStep2} variant="pink">
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Step 3: Preview and Save */}
+      {step === 3 && (
+        <div className="space-y-6 max-w-2xl mx-auto">
+          <div className="text-center mb-6">
+            <h2 className="text-lg font-medium text-gray-200 mb-2">Review & Save</h2>
+            <p className="text-sm text-gray-400">Review your character set and save to library</p>
+          </div>
+
+          {/* Summary */}
+          <div className="card-retro p-4 space-y-4">
+            <div className="grid grid-cols-2 gap-4 text-sm">
+              <div>
+                <span className="text-gray-400">Name:</span>
+                <span className="ml-2 text-gray-200">{name}</span>
+              </div>
+              <div>
+                <span className="text-gray-400">Characters:</span>
+                <span className="ml-2 text-gray-200">{characters.length}</span>
+              </div>
+              <div>
+                <span className="text-gray-400">Dimensions:</span>
+                <span className="ml-2 text-gray-200">
+                  {config.width}x{config.height}
+                </span>
+              </div>
+              {description && (
+                <div className="col-span-2">
+                  <span className="text-gray-400">Description:</span>
+                  <span className="ml-2 text-gray-200">{description}</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Preview */}
+          <div className="card-retro p-4">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-sm font-medium text-gray-300">Preview</span>
+              <span className="text-xs text-gray-400">
+                {config.width}x{config.height} - {characters.length} characters
+              </span>
+            </div>
+
+            <div className="bg-black/50 rounded-lg p-4">
+              <CharacterPreview
+                characters={characters}
+                config={config}
+                maxCharacters={256}
+                maxWidth={600}
+                maxHeight={400}
+                scale={2}
+              />
+            </div>
+          </div>
+
+          {/* Error message */}
+          {saveError && (
+            <div role="alert" className="text-sm text-red-400 text-center">
+              {saveError}
+            </div>
+          )}
+
+          {/* Navigation */}
+          <div className="flex justify-between pt-4">
+            <Button onClick={handleBack} variant="ghost">
+              Back
+            </Button>
+            <div className="flex gap-3">
+              <Button onClick={() => handleSave(false)} disabled={!canSave || saving} variant="cyan">
+                {saving ? "Saving..." : "Save to Library"}
+              </Button>
+              <Button onClick={() => handleSave(true)} disabled={!canSave || saving} variant="pink">
+                {saving ? "Saving..." : "Save & Edit"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </ImportWizardLayout>
   );
 }
