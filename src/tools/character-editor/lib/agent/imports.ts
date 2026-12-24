@@ -10,7 +10,7 @@ import { readFileArgument, type FileArgument } from "@/core/agent/lib/files";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { createDefaultConfig } from "@/core/lib/rom/types";
-import { characterRows } from "@/tools/character-editor/lib/glyphText";
+import { glyphPage } from "@/tools/character-editor/lib/glyphText";
 import { parseCharacterRom } from "@/tools/character-editor/lib/import/binary";
 import { bdfToCharacters, getBdfCodeRange, getDefaultBdfImportOptions, type BdfImportOptions } from "@/tools/character-editor/lib/import/bdfImport";
 import type { FontParseController } from "@/tools/character-editor/lib/import/fontImport";
@@ -32,7 +32,7 @@ import {
 } from "@/tools/character-editor/lib/import/importFiles";
 import { getDefaultPsfImportOptions, getPsfFontInfo, psfToCharacters, type PsfImportOptions } from "@/tools/character-editor/lib/import/psfImport";
 import { getDefaultTextImportOptions, parseTextToCharacters } from "@/tools/character-editor/lib/import/textImport";
-import { importedSet } from "@/tools/character-editor/lib/library/newSets";
+import { importedSet, detailsWithDefaults } from "@/tools/character-editor/lib/library/newSets";
 import { CHARACTER_EDITOR_PATH, editHref, saveUnderFreeName } from "@/tools/character-editor/lib/library/setActions";
 import type { BitDirection, ByteOrder, Character, CharacterSet, CharacterSetConfig, CharacterSetOrigin, PaddingDirection } from "@/tools/character-editor/lib/types";
 import { errorMessage } from "@/core/lib/errors";
@@ -100,22 +100,10 @@ async function finish(input: ImportCommonInput, read: ImportRead, deps: ImportDe
   const name = input.name ?? read.suggestedName;
   const summary = { characters: characters.length, width: config.width, height: config.height, ...read.info };
   if (input.preview) {
-    const offset = input.glyphOffset ?? 0;
-    const glyphs = characters.slice(offset, offset + (input.glyphLimit ?? 16)).map((character, index) => ({ index: offset + index, rows: characterRows(character) }));
-    return { name, ...summary, glyphs };
+    return { name, ...summary, glyphs: glyphPage(characters, input.glyphOffset ?? 0, input.glyphLimit ?? 16) };
   }
   if (!name.trim()) throw new AgentToolError("invalid-input", "Please provide a name for the character set");
-  const details = {
-    name,
-    description: input.description ?? "",
-    source: input.source ?? "",
-    manufacturer: input.manufacturer ?? "",
-    system: input.system ?? "",
-    chip: input.chip ?? "",
-    locale: input.locale ?? "",
-    tags: input.tags ?? [],
-  };
-  const set = importedSet(details, read.origin, characters, config);
+  const set = importedSet(detailsWithDefaults({ ...input, name }), read.origin, characters, config);
   const saved = await saveUnderFreeName(deps, set);
   return navigateAfterCall(deps.push, input.open === false ? CHARACTER_EDITOR_PATH : editHref(saved.id), { ...saved, ...summary });
 }

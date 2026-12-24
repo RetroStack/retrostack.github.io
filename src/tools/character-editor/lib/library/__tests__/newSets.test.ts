@@ -1,5 +1,5 @@
 import { createMockCharacter, createMockCharacterSet, createMockSerializedCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
-import { blankCharacters, buildNewSet, buildSharedSet, charactersFromSet, copySources } from "@/tools/character-editor/lib/library/newSets";
+import { blankCharacters, buildNewSet, buildSharedSet, charactersFromSet, copySources, detailsWithDefaults } from "@/tools/character-editor/lib/library/newSets";
 import { createDefaultConfig } from "@/tools/character-editor/lib/types";
 
 const details = { name: " Font ", description: " Mine ", source: "", manufacturer: " Acme ", system: "", chip: "", locale: " US ", tags: ["x"] };
@@ -25,6 +25,31 @@ describe("buildNewSet", () => {
     const set = buildNewSet(details, { mode: "copy", config: { ...createDefaultConfig(), width: 4, height: 4 }, from, anchor: "tl" });
     expect(set.characters[0]!.pixels).toHaveLength(4);
     expect(set.characters[0]!.pixels[0]).toHaveLength(4);
+  });
+});
+
+describe("detailsWithDefaults", () => {
+  it("fills what was left out with nothing: empty text and no tags", () => {
+    expect(detailsWithDefaults({ name: "Font" })).toEqual({ name: "Font", description: "", source: "", manufacturer: "", system: "", chip: "", locale: "", tags: [] });
+  });
+
+  it("keeps what was given, the name as it was typed", () => {
+    expect(detailsWithDefaults({ name: " Font ", manufacturer: "Acme", tags: ["x"], locale: "US" })).toEqual({
+      name: " Font ",
+      description: "",
+      source: "",
+      manufacturer: "Acme",
+      system: "",
+      chip: "",
+      locale: "US",
+      tags: ["x"],
+    });
+  });
+
+  it("carries nothing else across from what it was given", () => {
+    const input = { name: "Font", width: 8, preview: true } as { name: string };
+
+    expect(Object.keys(detailsWithDefaults(input)).sort()).toEqual(["chip", "description", "locale", "manufacturer", "name", "source", "system", "tags"]);
   });
 });
 

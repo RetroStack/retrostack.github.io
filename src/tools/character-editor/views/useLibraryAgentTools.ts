@@ -22,7 +22,7 @@ import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigatio
 import { LIBRARY_SPECS } from "@/tools/character-editor/lib/agent/specs";
 import { applyQuery, describeSet, FILTER_FIELDS, findSet, listSets } from "@/tools/character-editor/lib/agent/library";
 import type { LibraryFilterState, SortField } from "@/tools/character-editor/lib/library/filters";
-import { duplicateSet, editHref, exportHref, metadataFromEdit } from "@/tools/character-editor/lib/library/setActions";
+import { duplicateSet, editHref, exportHref, mergeDetails } from "@/tools/character-editor/lib/library/setActions";
 import type { SerializedCharacterSet } from "@/tools/character-editor/lib/types";
 import { orNull } from "@/core/agent/lib/lookup";
 import { filtersTouched, setLibraryView } from "@/core/agent/lib/library";
@@ -112,17 +112,7 @@ export function useLibraryAgentTools(state: CharacterLibraryAgentState): void {
           toast.success("Character set renamed");
           return { id: metadata.id, name: details.name!.trim() };
         }
-        const updated = metadataFromEdit({
-          name: details.name ?? metadata.name,
-          description: details.description ?? metadata.description,
-          source: details.source ?? metadata.source,
-          manufacturer: details.manufacturer ?? metadata.manufacturer,
-          system: details.system ?? metadata.system,
-          chip: details.chip ?? metadata.chip,
-          locale: details.locale ?? metadata.locale,
-          tags: details.tags ?? metadata.tags ?? [],
-          isPinned: pinned ?? metadata.isPinned ?? false,
-        });
+        const updated = mergeDetails(metadata, details, pinned);
         await library.updateMetadata(metadata.id, updated);
         toast.success("Metadata updated");
         return { id: metadata.id, ...updated };

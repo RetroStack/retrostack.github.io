@@ -1,4 +1,4 @@
-import { copiedSet, duplicateSet, editHref, exportHref, freeSetName, metadataFromEdit } from "@/tools/character-editor/lib/library/setActions";
+import { copiedSet, duplicateSet, editHref, exportHref, freeSetName, metadataFromEdit, mergeDetails } from "@/tools/character-editor/lib/library/setActions";
 import { createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
 
 describe("where a set opens", () => {
@@ -56,6 +56,43 @@ describe("metadataFromEdit", () => {
     expect(
       metadataFromEdit({ name: " PET ", description: " Graphics ", source: " ", manufacturer: "Commodore", system: "PET", chip: "901447", locale: " US ", tags: ["a"], isPinned: true }),
     ).toEqual({ name: "PET", description: "Graphics", source: "yourself", manufacturer: "Commodore", system: "PET", chip: "901447", locale: "US", tags: ["a"], isPinned: true });
+  });
+});
+
+describe("mergeDetails", () => {
+  const metadata = createMockCharacterSet({
+    metadata: { name: "PET", description: "Graphics", source: "dump", manufacturer: "Commodore", system: "PET", chip: "901447", locale: "US", tags: ["a"], isPinned: true },
+  }).metadata;
+
+  it("lays the details given over the ones there, and keeps the rest", () => {
+    expect(mergeDetails(metadata, { name: " PET 2001 ", chip: "901447-10" })).toEqual({
+      name: "PET 2001",
+      description: "Graphics",
+      source: "dump",
+      manufacturer: "Commodore",
+      system: "PET",
+      chip: "901447-10",
+      locale: "US",
+      tags: ["a"],
+      isPinned: true,
+    });
+  });
+
+  it("takes an empty text as the detail cleared, and credits the user when the source is cleared", () => {
+    const merged = mergeDetails(metadata, { description: "", source: "", tags: [] });
+
+    expect(merged).toMatchObject({ description: "", source: "yourself", tags: [] });
+  });
+
+  it("pins or unpins only when told to", () => {
+    expect(mergeDetails(metadata, {}).isPinned).toBe(true);
+    expect(mergeDetails(metadata, {}, false).isPinned).toBe(false);
+  });
+
+  it("gives a set with no tags and no pin an empty list and false, as Edit Metadata would save them", () => {
+    const bare = { ...metadata, tags: undefined, isPinned: undefined };
+
+    expect(mergeDetails(bare, {})).toMatchObject({ tags: [], isPinned: false });
   });
 });
 

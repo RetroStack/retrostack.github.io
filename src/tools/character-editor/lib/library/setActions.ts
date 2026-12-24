@@ -104,3 +104,18 @@ export function metadataFromEdit(edit: MetadataEdit): Partial<CharacterSetMetada
     isPinned: edit.isPinned,
   };
 }
+
+/** A set's details with a partial edit laid over them, as Edit Metadata would save the result. */
+export function mergeDetails(metadata: CharacterSetMetadata, details: Partial<Omit<MetadataEdit, "isPinned">>, pinned?: boolean): Partial<CharacterSetMetadata> {
+  return metadataFromEdit({
+    name: details.name ?? metadata.name,
+    description: details.description ?? metadata.description,
+    source: details.source ?? metadata.source,
+    manufacturer: details.manufacturer ?? metadata.manufacturer,
+    system: details.system ?? metadata.system,
+    chip: details.chip ?? metadata.chip,
+    locale: details.locale ?? metadata.locale,
+    tags: details.tags ?? metadata.tags ?? [],
+    isPinned: pinned ?? metadata.isPinned ?? false,
+  });
+}

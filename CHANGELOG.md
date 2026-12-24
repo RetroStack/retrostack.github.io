@@ -2775,3 +2775,7 @@ Landed early, as the part needed before Phase 2:
   how the undo history is listed and how a call moves through it.
   Both use one `describeHistory` and `moveHistory`; results, messages
   and schemas are unchanged.
+- Character agent tools: laying new details over a set's, filling a
+  new set's details with defaults, and a page of glyphs as text were
+  each written twice. They are `mergeDetails`, `detailsWithDefaults`
+  and `glyphPage`.

@@ -17,7 +17,7 @@ import { describeRestore } from "@/tools/character-editor/lib/snapshotRestore";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError, type AgentCallContext } from "@/core/agent/lib/registry";
 import { EDIT_DOCUMENT_SPECS } from "@/tools/character-editor/lib/agent/specs";
-import { CHARACTER_EDITOR_PATH, editHref, exportHref, metadataFromEdit } from "@/tools/character-editor/lib/library/setActions";
+import { CHARACTER_EDITOR_PATH, editHref, exportHref, mergeDetails } from "@/tools/character-editor/lib/library/setActions";
 import { shareLink } from "@/tools/character-editor/lib/storage/sharing";
 import { openSet, type EditAgentState } from "@/tools/character-editor/views/edit/agentState";
 import { orNull, resolveByIdOrName, watchForNewEntry } from "@/core/agent/lib/lookup";
@@ -81,17 +81,7 @@ export function useDocumentAgentTools(state: EditAgentState): void {
         const changesDetails = Object.values(details).some((value) => value !== undefined);
         if (changesDetails && metadata.isBuiltIn) throw new AgentToolError("conflict", `"${metadata.name}" is built in; save a copy (charrom_save_set_as) to change it.`);
         if (details.name !== undefined && !details.name.trim()) throw new AgentToolError("invalid-input", "A character set needs a name.");
-        const updated = metadataFromEdit({
-          name: details.name ?? metadata.name,
-          description: details.description ?? metadata.description,
-          source: details.source ?? metadata.source,
-          manufacturer: details.manufacturer ?? metadata.manufacturer,
-          system: details.system ?? metadata.system,
-          chip: details.chip ?? metadata.chip,
-          locale: details.locale ?? metadata.locale,
-          tags: details.tags ?? metadata.tags ?? [],
-          isPinned: pinned ?? metadata.isPinned ?? false,
-        });
+        const updated = mergeDetails(metadata, details, pinned);
         if (!(await latest.current.actions.updateMetadata(updated))) return failed("update the details");
         return { id: metadata.id, ...updated };
       },

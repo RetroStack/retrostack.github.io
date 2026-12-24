@@ -1,4 +1,4 @@
-import { allCharacterLines, characterRows, parseCharacterRows, textLines, textRows } from "@/tools/character-editor/lib/glyphText";
+import { allCharacterLines, characterRows, parseCharacterRows, textLines, textRows, glyphPage } from "@/tools/character-editor/lib/glyphText";
 import type { Character } from "@/tools/character-editor/lib/types";
 
 describe("glyph text", () => {
@@ -17,6 +17,32 @@ describe("glyph text", () => {
     expect(parseCharacterRows(["#."], 2, 2)).toBe("A character has 2 rows; 1 were given.");
     expect(parseCharacterRows(["#..", ".#"], 2, 2)).toBe("Row 1 has 3 pixels; a character is 2 wide.");
     expect(parseCharacterRows(["#?", ".#"], 2, 2)).toBe('Row 1 has "?"; use # for a lit pixel and . for a dark one.');
+  });
+});
+
+describe("glyphPage", () => {
+  const lit = { pixels: [[true]] };
+  const dark = { pixels: [[false]] };
+  const characters = [lit, dark, lit, lit, dark];
+
+  it("gives a run of characters as text, each with its place in the set", () => {
+    expect(glyphPage(characters, 1, 3)).toEqual([
+      { index: 1, rows: ["."] },
+      { index: 2, rows: ["#"] },
+      { index: 3, rows: ["#"] },
+    ]);
+  });
+
+  it("stops at the end of the set", () => {
+    expect(glyphPage(characters, 3, 16)).toEqual([
+      { index: 3, rows: ["#"] },
+      { index: 4, rows: ["."] },
+    ]);
+  });
+
+  it("is empty past the end, and for no characters asked", () => {
+    expect(glyphPage(characters, 5, 16)).toEqual([]);
+    expect(glyphPage(characters, 0, 0)).toEqual([]);
   });
 });
 

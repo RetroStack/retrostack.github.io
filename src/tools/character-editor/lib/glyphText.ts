@@ -14,6 +14,10 @@ const OFF = ".";
 /** A character's rows as text, top first. */
 export const characterRows = (character: Character): string[] => character.pixels.map((row) => row.map((pixel) => (pixel ? ON : OFF)).join(""));
 
+/** A page of a set's characters as text: up to `limit` of them from `offset`, each with its place in the set. */
+export const glyphPage = (characters: readonly Character[], offset: number, limit: number) =>
+  characters.slice(offset, offset + limit).map((character, index) => ({ index: offset + index, rows: characterRows(character) }));
+
 /**
  * A character from rows of text, or why the rows do not fit. "#", "X", "x",
  * "1" and "*" light a pixel; ".", " ", "0", "-" and "_" leave it dark.

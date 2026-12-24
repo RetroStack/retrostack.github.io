@@ -11,7 +11,7 @@ import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
 import { SHARED_SPECS } from "@/tools/character-editor/lib/agent/specs";
-import { characterRows } from "@/tools/character-editor/lib/glyphText";
+import { glyphPage } from "@/tools/character-editor/lib/glyphText";
 import type { SharedSet } from "@/tools/character-editor/lib/library/newSets";
 import { editHref } from "@/tools/character-editor/lib/library/setActions";
 
@@ -49,7 +49,7 @@ export function useSharedAgentTools(state: SharedAgentState): void {
           width: set.config.width,
           height: set.config.height,
           characters: set.characters.length,
-          glyphs: set.characters.slice(offset, offset + limit).map((character, index) => ({ index: offset + index, rows: characterRows(character) })),
+          glyphs: glyphPage(set.characters, offset, limit),
         };
       },
       charrom_save_shared: async ({ name }) => {

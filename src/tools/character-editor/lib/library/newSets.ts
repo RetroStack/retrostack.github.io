@@ -31,6 +31,20 @@ export interface NewSetDetails {
   tags: string[];
 }
 
+/** A new set's details from a name and whichever of the rest were given: what was left out is empty. */
+export function detailsWithDefaults(given: { name: string } & Partial<Omit<NewSetDetails, "name">>): NewSetDetails {
+  return {
+    name: given.name,
+    description: given.description ?? "",
+    source: given.source ?? "",
+    manufacturer: given.manufacturer ?? "",
+    system: given.system ?? "",
+    chip: given.chip ?? "",
+    locale: given.locale ?? "",
+    tags: given.tags ?? [],
+  };
+}
+
 /** What the New page fills a set with: blank characters, or a copy of another set resized to the new dimensions. */
 export type NewSetContent =
   | { mode: "new"; config: CharacterSetConfig; characterCount: number }

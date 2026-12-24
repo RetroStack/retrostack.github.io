@@ -15,7 +15,7 @@ import type { UseCharacterLibraryResult } from "@/tools/character-editor/hooks/u
 import { describeSet, findSet } from "@/tools/character-editor/lib/agent/library";
 import { charromGoToBinding } from "@/tools/character-editor/lib/agent/navigation";
 import { ADD_SPECS } from "@/tools/character-editor/lib/agent/specs";
-import { buildNewSet, copySources } from "@/tools/character-editor/lib/library/newSets";
+import { buildNewSet, copySources, detailsWithDefaults } from "@/tools/character-editor/lib/library/newSets";
 import { editHref } from "@/tools/character-editor/lib/library/setActions";
 import { createDefaultConfig } from "@/tools/character-editor/lib/types";
 
@@ -45,16 +45,7 @@ export function useAddAgentTools(state: AddAgentState): void {
         if (copyFrom === undefined && anchor !== undefined) throw new AgentToolError("invalid-input", "The anchor places a resized copy; give copyFrom too.");
         const from = copyFrom === undefined ? null : findSet(sets(), copyFrom, "charrom_list_copy_sources");
         const config = { ...createDefaultConfig(), width: width ?? from?.config.width ?? 8, height: height ?? from?.config.height ?? 8 };
-        const newDetails = {
-          name,
-          description: details.description ?? "",
-          source: details.source ?? "",
-          manufacturer: details.manufacturer ?? "",
-          system: details.system ?? "",
-          chip: details.chip ?? "",
-          locale: details.locale ?? "",
-          tags: details.tags ?? [],
-        };
+        const newDetails = detailsWithDefaults({ ...details, name });
         const set = from
           ? buildNewSet(newDetails, { mode: "copy", config, from, anchor: anchor ?? "tl" })
           : buildNewSet(newDetails, { mode: "new", config, characterCount: characters ?? 256 });
