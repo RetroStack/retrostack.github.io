@@ -9,12 +9,12 @@ import { deleteLayoutQuestion, replaceLayoutQuestion, RESET_LAYOUT_QUESTION } fr
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import { useLayoutStore } from "@/tools/ide/store/layout-store";
 import { PANEL_LABELS, PANEL_CATEGORIES } from "@/tools/ide/lib/default-layout";
-import { useDropdown } from "@/tools/ide/hooks/useDropdown";
+import { useDropdown } from "@/core/hooks/useDropdown";
 
 const subscribeNever = () => () => {};
 
 export default function ToolbarViewMenu() {
-  const { open, setOpen, toggle, ref: menuRef } = useDropdown();
+  const { isOpen: open, close, toggle, ref: menuRef } = useDropdown<HTMLDivElement>();
   const [layoutPromptOpen, setLayoutPromptOpen] = useState(false);
   /** What a menu item asked to throw away or write over, until the question is answered. */
   const [pending, setPending] = useState<{ op: "delete" | "replace"; name: string } | { op: "reset" } | null>(null);
@@ -62,7 +62,7 @@ export default function ToolbarViewMenu() {
                     key={id}
                     onClick={() => {
                       if (!isVisible) addPanel(id);
-                      setOpen(false);
+                      close();
                     }}
                     className="flex items-center w-full px-3 py-1 text-left text-sm hover:bg-retro-grid/30 text-text-primary"
                   >
@@ -82,7 +82,7 @@ export default function ToolbarViewMenu() {
 
           {/* Default is the reset under another name, so it asks what Reset Layout asks. */}
           <button
-            onClick={() => { setPending({ op: "reset" }); setOpen(false); }}
+            onClick={() => { setPending({ op: "reset" }); close(); }}
             className="flex items-center w-full px-3 py-1.5 text-left text-sm hover:bg-retro-grid/30 text-text-primary"
           >
             <span className="w-5 text-center text-xs">{activeConfigName === null ? "\u2713" : ""}</span>
@@ -92,7 +92,7 @@ export default function ToolbarViewMenu() {
           {configs.map((cfg) => (
             <button
               key={cfg.name}
-              onClick={() => { loadConfig(cfg.name); setOpen(false); }}
+              onClick={() => { loadConfig(cfg.name); close(); }}
               className="flex items-center w-full px-3 py-1.5 text-left text-sm hover:bg-retro-grid/30 text-text-primary"
             >
               <span className="w-5 text-center text-xs">{activeConfigName === cfg.name ? "\u2713" : ""}</span>
@@ -104,7 +104,7 @@ export default function ToolbarViewMenu() {
           <button
             onClick={() => {
               setLayoutPromptOpen(true);
-              setOpen(false);
+              close();
             }}
             className="flex items-center w-full px-3 py-1.5 text-left text-sm hover:bg-retro-grid/30 text-text-primary"
           >
@@ -113,7 +113,7 @@ export default function ToolbarViewMenu() {
 
           {activeConfigName && (
             <button
-              onClick={() => { setPending({ op: "delete", name: activeConfigName }); setOpen(false); }}
+              onClick={() => { setPending({ op: "delete", name: activeConfigName }); close(); }}
               className="flex items-center w-full px-3 py-1.5 text-left text-sm hover:bg-retro-grid/30 text-status-error"
             >
               <span className="w-5" /><span>Delete &ldquo;{activeConfigName}&rdquo;</span>
@@ -122,7 +122,7 @@ export default function ToolbarViewMenu() {
 
           <div className="h-px bg-retro-grid/30 my-1" />
           <button
-            onClick={() => { setPending({ op: "reset" }); setOpen(false); }}
+            onClick={() => { setPending({ op: "reset" }); close(); }}
             className="flex items-center w-full px-3 py-1.5 text-left text-sm hover:bg-retro-grid/30 text-text-primary"
           >
             <span className="w-5" /><span>Reset Layout</span>

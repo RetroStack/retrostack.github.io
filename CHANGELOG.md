@@ -2812,3 +2812,7 @@ Landed early, as the part needed before Phase 2:
   over a hidden picker that only a click opened. After a file that
   did not parse, the same file can be chosen again. While a file is
   being read the box takes no other. `FileDropZone` has `disabled`.
+- Assembly IDE: the Tools menu, the View menu and the machine list
+  close on Escape and when the page is touched outside them. They
+  closed only on a mouse press, through a hook of the IDE's own; they
+  use the core `useDropdown` now, and that hook is gone.

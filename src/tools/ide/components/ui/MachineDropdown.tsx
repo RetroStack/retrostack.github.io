@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import type { MachineManifestEntry } from "@/tools/ide/lib/machine-manifest";
 import { getMachineManifest } from "@/tools/ide/lib/machine-manifest";
-import { useDropdown } from "@/tools/ide/hooks/useDropdown";
+import { useDropdown } from "@/core/hooks/useDropdown";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import { errorMessage } from "@/core/lib/errors";
 
@@ -25,7 +25,7 @@ function getFamily(id: string, label: string): string {
 }
 
 export default function MachineDropdown({ value, onChange }: MachineDropdownProps) {
-  const { open, setOpen, toggle, ref } = useDropdown();
+  const { isOpen: open, close, toggle, ref } = useDropdown<HTMLDivElement>();
   const [machines, setMachines] = useState<MachineManifestEntry[]>([]);
   const [search, setSearch] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
@@ -81,7 +81,7 @@ export default function MachineDropdown({ value, onChange }: MachineDropdownProp
   return (
     <div ref={ref} style={{ position: "relative", display: "inline-block" }}>
       <button
-        onClick={() => setOpen(!open)}
+        onClick={() => toggle()}
         className="bg-retro-grid/30 text-text-primary border border-retro-grid/50 rounded px-2 py-0.5 text-sm hover:bg-retro-grid/50 cursor-pointer"
         style={{ minWidth: 140, textAlign: "left", display: "flex", alignItems: "center", gap: 6 }}
       >
@@ -126,10 +126,10 @@ export default function MachineDropdown({ value, onChange }: MachineDropdownProp
                 outline: "none",
               }}
               onKeyDown={(e) => {
-                if (e.key === "Escape") setOpen(false);
+                if (e.key === "Escape") close();
                 if (e.key === "Enter" && filtered.length === 1) {
                   onChange(filtered[0]);
-                  setOpen(false);
+                  close();
                 }
               }}
             />
@@ -144,7 +144,7 @@ export default function MachineDropdown({ value, onChange }: MachineDropdownProp
               {items.map((m) => (
                 <div
                   key={m.id}
-                  onClick={() => { onChange(m); setOpen(false); }}
+                  onClick={() => { onChange(m); close(); }}
                   style={{
                     display: "flex",
                     alignItems: "center",

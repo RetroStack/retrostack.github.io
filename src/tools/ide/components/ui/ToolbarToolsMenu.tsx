@@ -6,11 +6,11 @@ import { replaceStateQuestion } from "@/tools/ide/lib/confirm-questions";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import TextPromptModal from "./TextPromptModal";
-import { useDropdown } from "@/tools/ide/hooks/useDropdown";
+import { useDropdown } from "@/core/hooks/useDropdown";
 import { exportActiveProject, pickProjectArchive } from "@/tools/ide/lib/project-transfer";
 
 export default function ToolbarToolsMenu() {
-  const { open, setOpen, toggle, ref: menuRef } = useDropdown();
+  const { isOpen: open, close, toggle, ref: menuRef } = useDropdown<HTMLDivElement>();
   // Which savestate prompt is up, if any. `window.prompt` blocked the page and
   // could not be styled, and in some embedded contexts is suppressed outright.
   const [prompt, setPrompt] = useState<"save" | "load" | null>(null);
@@ -33,23 +33,23 @@ export default function ToolbarToolsMenu() {
       </button>
       {open && (
         <div className="absolute left-0 top-full mt-1 bg-retro-navy/50 border border-retro-grid/50 rounded shadow-lg z-50 min-w-[180px] py-1">
-          <a href="/tools/assembly-converter/" target="_blank" onClick={() => setOpen(false)} className={itemClass}>
+          <a href="/tools/assembly-converter/" target="_blank" onClick={() => close()} className={itemClass}>
             Syntax Converter
           </a>
-          <a href="/tools/disassembler/" target="_blank" onClick={() => setOpen(false)} className={itemClass}>
+          <a href="/tools/disassembler/" target="_blank" onClick={() => close()} className={itemClass}>
             Disassembler
           </a>
-          <a href="/tools/tape-converter/" target="_blank" onClick={() => setOpen(false)} className={itemClass}>
+          <a href="/tools/tape-converter/" target="_blank" onClick={() => close()} className={itemClass}>
             Tape Converter
           </a>
-          <a href="/tools/disk-converter/" target="_blank" onClick={() => setOpen(false)} className={itemClass}>
+          <a href="/tools/disk-converter/" target="_blank" onClick={() => close()} className={itemClass}>
             Disk Converter
           </a>
           <div className="h-px bg-retro-grid/30 my-1" />
           <button
             onClick={() => {
               exportActiveProject();
-              setOpen(false);
+              close();
             }}
             className={itemClass}
           >
@@ -58,7 +58,7 @@ export default function ToolbarToolsMenu() {
           <button
             onClick={() => {
               pickProjectArchive();
-              setOpen(false);
+              close();
             }}
             className={itemClass}
           >
@@ -68,7 +68,7 @@ export default function ToolbarToolsMenu() {
           <button
             onClick={() => {
               setPrompt("save");
-              setOpen(false);
+              close();
             }}
             className={itemClass}
           >
@@ -77,7 +77,7 @@ export default function ToolbarToolsMenu() {
           <button
             onClick={() => {
               setPrompt("load");
-              setOpen(false);
+              close();
             }}
             className={itemClass}
           >
