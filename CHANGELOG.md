@@ -3077,3 +3077,8 @@ Landed early, as the part needed before Phase 2:
   character editor's ROM entry and noise builders, a spying
   `localStorage`, the IDE's ROM reader and a flat 64 KiB test bus for
   the 6502, 6800 and Z80 suites.
+- Character editor page suites start to run the real library hook
+  over an in-memory store (`lib/__tests__/libraryStorage.ts`) where
+  they mocked the hook with an object of their own: the library page,
+  Add, Export All and the three ROM export suites. They assert on what
+  was stored and what the page shows.

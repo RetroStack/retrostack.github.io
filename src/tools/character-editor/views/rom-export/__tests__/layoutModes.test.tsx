@@ -26,15 +26,8 @@ jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
 }));
 
-const getById = jest.fn();
-jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
-  useCharacterLibrary: () => ({
-    getById,
-    loading: false,
-    error: null,
-    characterSets: [...sets.values()],
-  }),
-}));
+// The library's storage, not the library: the real hook reads what is stored.
+jest.mock("@/tools/character-editor/lib/storage/storage", () => jest.requireActual("@/tools/character-editor/lib/__tests__/libraryStorage").storageModule());
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 
@@ -42,18 +35,16 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
 import { createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
-import type { CharacterSet } from "@/tools/character-editor/lib/types";
 import { getDefaultLayoutOptions } from "@/tools/character-editor/lib/exports/multiTypes";
 import type { RomEntry } from "@/tools/character-editor/lib/exports/multi";
 import { MirroredOptions } from "../components/MirroredOptions";
 import { SplitOptions } from "../components/SplitOptions";
 import { Page } from "../Page";
 import { downloads } from "@/core/lib/__tests__/moduleMocks";
-
-const sets = new Map<string, CharacterSet>();
+import { resetLibraryStorage, storeSet } from "@/tools/character-editor/lib/__tests__/libraryStorage";
 
 function seed(id: string, name: string, characterCount = 4) {
-  sets.set(id, createMockCharacterSet({ metadata: { id, name }, characterCount }));
+  storeSet(createMockCharacterSet({ metadata: { id, name }, characterCount }));
 }
 
 /** The layout section only renders for two or more ROMs. */
@@ -90,11 +81,9 @@ jest.setTimeout(30_000);
 
 beforeEach(() => {
   installCanvas2D();
-  sets.clear();
+  resetLibraryStorage();
   downloads.length = 0;
   window.history.replaceState(null, "", "/tools/character-rom-editor/export");
-  getById.mockReset();
-  getById.mockImplementation(async (id: string) => sets.get(id) ?? null);
 });
 
 afterEach(uninstallCanvas2D);
@@ -320,8 +309,8 @@ describe("the mode reaches the exported bytes", () => {
       Array.from({ length: 4 }, () => ({
         pixels: Array.from({ length: 8 }, () => Array.from({ length: 8 }, () => on)),
       }));
-    sets.set("a", createMockCharacterSet({ metadata: { id: "a", name: "Alpha" }, characters: glyphs(false) }));
-    sets.set("b", createMockCharacterSet({ metadata: { id: "b", name: "Beta" }, characters: glyphs(true) }));
+    storeSet(createMockCharacterSet({ metadata: { id: "a", name: "Alpha" }, characters: glyphs(false) }));
+    storeSet(createMockCharacterSet({ metadata: { id: "b", name: "Beta" }, characters: glyphs(true) }));
     const user = await openBinaryOptions(["a", "b"]);
     const packed = await downloadedBytes(user);
 

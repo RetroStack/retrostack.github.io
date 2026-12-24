@@ -17,15 +17,8 @@ jest.mock("@/core/components/toast/useToast", () => ({
 
 jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").navigationModule("/tools/rom-export"));
 
-const getById = jest.fn();
-jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
-  useCharacterLibrary: () => ({
-    getById,
-    loading: false,
-    error: null,
-    characterSets: [...mockSets.values()].map((set) => jest.requireActual("@/core/lib/rom/codec").serializeCharacterSet(set)),
-  }),
-}));
+// The library's storage, not the library: the real hook reads what is stored.
+jest.mock("@/tools/character-editor/lib/storage/storage", () => jest.requireActual("@/tools/character-editor/lib/__tests__/libraryStorage").storageModule());
 
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
@@ -36,41 +29,40 @@ import { resultOf, runAgentContracts, type AgentContractContext } from "@/core/a
 import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
 import { ROM_EXPORT_SPECS } from "@/tools/character-editor/lib/agent/romexport/specs";
 import { createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
-import type { CharacterSet } from "@/tools/character-editor/lib/types";
 import { Page } from "@/tools/character-editor/views/rom-export/Page";
 import { downloads } from "@/core/lib/__tests__/moduleMocks";
+import { resetLibraryStorage, storeSet } from "@/tools/character-editor/lib/__tests__/libraryStorage";
 
 jest.setTimeout(30_000);
 
-const mockSets = new Map<string, CharacterSet>();
-for (const [id, name, count, manufacturer] of [
-  ["a", "Alpha", 4, "Acme"],
-  ["b", "Beta", 2, "Bolt"],
-  ["c", "Gamma", 3, "Acme"],
-] as const) {
-  mockSets.set(id, createMockCharacterSet({ metadata: { id, name, manufacturer }, characterCount: count }));
-}
+/** The three sets every case starts with. */
+const withLibrary = () => {
+  resetLibraryStorage();
+  for (const [id, name, count, manufacturer] of [
+    ["a", "Alpha", 4, "Acme"],
+    ["b", "Beta", 2, "Bolt"],
+    ["c", "Gamma", 3, "Acme"],
+  ] as const) {
+    storeSet(createMockCharacterSet({ metadata: { id, name, manufacturer }, characterCount: count }));
+  }
+};
 /** Adds two sets of five-pixel characters, stored as the built-in ones are and the other way round. */
 const withNarrow = () => {
-  mockSets.set("n", createMockCharacterSet({ metadata: { id: "n", name: "Narrow" }, characterCount: 2, config: { width: 5, height: 7, padding: "left", bitDirection: "lsb" } }));
-  mockSets.set("o", createMockCharacterSet({ metadata: { id: "o", name: "Other" }, characterCount: 2, config: { width: 5, height: 7, padding: "right", bitDirection: "msb" } }));
+  storeSet(createMockCharacterSet({ metadata: { id: "n", name: "Narrow" }, characterCount: 2, config: { width: 5, height: 7, padding: "left", bitDirection: "lsb" } }));
+  storeSet(createMockCharacterSet({ metadata: { id: "o", name: "Other" }, characterCount: 2, config: { width: 5, height: 7, padding: "right", bitDirection: "msb" } }));
 };
 /** Adds a set that names its chip: the options step starts from that chip's byte layout, which is left padding and LSB first. */
-const withTeletext = () => mockSets.set("t", createMockCharacterSet({ metadata: { id: "t", name: "Teletext", manufacturer: "Mullard", chip: "SAA5050" }, characterCount: 2 }));
+const withTeletext = () => storeSet(createMockCharacterSet({ metadata: { id: "t", name: "Teletext", manufacturer: "Mullard", chip: "SAA5050" }, characterCount: 2 }));
 
 beforeEach(() => {
   installCanvas2D();
   // The page lists the library as it mounts, so the set is there before a case that names a chip starts.
-  mockSets.delete("t");
-  mockSets.delete("n");
-  mockSets.delete("o");
+  withLibrary();
   if (expect.getState().currentTestName?.includes("chip's")) withTeletext();
   if (expect.getState().currentTestName?.includes("stored")) withNarrow();
   downloads.length = 0;
   toasts.length = 0;
   window.history.replaceState(null, "", "/tools/rom-export");
-  getById.mockReset();
-  getById.mockImplementation(async (id: string) => mockSets.get(id) ?? null);
 });
 
 afterEach(uninstallCanvas2D);

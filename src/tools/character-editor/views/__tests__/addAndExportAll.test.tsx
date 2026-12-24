@@ -13,20 +13,9 @@ jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/
 
 jest.mock("@/core/components/toast/useToast", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").toastModule());
 
-const save = jest.fn();
-let libraryError: string | null = null;
-const refresh = jest.fn();
-jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
-  useCharacterLibrary: () => ({
-    save,
-    characterSets: [...sets],
-    loading: false,
-    error: libraryError,
-    availableSizes: [{ width: 8, height: 8 }],
-    getById: async (id: string) => sets.find((s) => s.metadata.id === id) ?? null,
-    refresh,
-  }),
-}));
+// The library's storage, not the library: the real hook saves into it and
+// lists from it, so what is asserted is what was stored and what is shown.
+jest.mock("@/tools/character-editor/lib/storage/storage", () => jest.requireActual("@/tools/character-editor/lib/__tests__/libraryStorage").storageModule());
 
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
@@ -37,17 +26,25 @@ import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasF
 import { ToolProvider } from "@/core/hooks/useToolContext";
 import { characterEditorConfig } from "@/tools/character-editor/lib/toolConfig";
 import { createMockSerializedCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
-import type { SerializedCharacterSet } from "@/tools/character-editor/lib/types";
 import { Page as AddPage } from "../add/Page";
 import { Page as ExportAllPage } from "../export-all/Page";
 import { downloads, navigation, toasts } from "@/core/lib/__tests__/moduleMocks";
+import { deserializeCharacterSet } from "@/tools/character-editor/lib/import/binary";
+import { libraryOpened, libraryStorage, resetLibraryStorage } from "@/tools/character-editor/lib/__tests__/libraryStorage";
 const { push } = navigation;
 
-let sets: SerializedCharacterSet[] = [];
-
-function renderPage(node: React.ReactElement) {
-  return render(<ToolProvider config={characterEditorConfig}>{node}</ToolProvider>);
+/** Render a page and let the library open behind it. */
+async function renderPage(node: React.ReactElement) {
+  const view = render(<ToolProvider config={characterEditorConfig}>{node}</ToolProvider>);
+  await libraryOpened();
+  return view;
 }
+
+/** The set stored under `name`, as the editor would open it. */
+const storedSet = (name: string) => {
+  const stored = libraryStorage.current.sets.find((set) => set.metadata.name === name);
+  return stored && deserializeCharacterSet(stored);
+};
 
 beforeAll(() => {
   Object.defineProperty(HTMLElement.prototype, "offsetWidth", {
@@ -60,29 +57,27 @@ beforeAll(() => {
 
 beforeEach(() => {
   installCanvas2D();
-  sets = [
-    createMockSerializedCharacterSet({ metadata: { id: "alpha", name: "Alpha" } }),
-    createMockSerializedCharacterSet({ metadata: { id: "beta", name: "Beta" } }),
-  ];
+  // The store lists the newest first, so the order of the two is given, not left to the clock.
+  resetLibraryStorage().sets.push(
+    createMockSerializedCharacterSet({ metadata: { id: "alpha", name: "Alpha", updatedAt: 2000 } }),
+    createMockSerializedCharacterSet({ metadata: { id: "beta", name: "Beta", updatedAt: 1000 } }),
+  );
   downloads.length = 0;
   toasts.length = 0;
   push.mockReset();
-  save.mockReset().mockResolvedValue(undefined);
-  libraryError = null;
-  refresh.mockReset();
 });
 
 afterEach(uninstallCanvas2D);
 
 describe("creating a set from scratch", () => {
-  it("starts on the first step", () => {
-    renderPage(<AddPage />);
+  it("starts on the first step", async () => {
+    await renderPage(<AddPage />);
     expect(screen.getAllByRole("button").length).toBeGreaterThan(0);
   });
 
   it("will not advance without a name", async () => {
     const user = userEvent.setup();
-    renderPage(<AddPage />);
+    await renderPage(<AddPage />);
 
     const next = screen.getByRole("button", { name: /^next$/i });
     expect(next).toBeDisabled();
@@ -95,7 +90,7 @@ describe("creating a set from scratch", () => {
 
   it("saves a new set with the chosen name and returns to the editor", async () => {
     const user = userEvent.setup();
-    renderPage(<AddPage />);
+    await renderPage(<AddPage />);
 
     fireEvent.change(screen.getAllByRole("textbox")[0], { target: { value: "New Set" } });
     await user.click(screen.getByRole("button", { name: /^next$/i }));
@@ -105,16 +100,17 @@ describe("creating a set from scratch", () => {
     await user.click(screen.getByRole("button", { name: /^next$/i }));
     await user.click(screen.getByRole("button", { name: "Create & Edit" }));
 
-    await waitFor(() => expect(save).toHaveBeenCalled());
-    expect(save.mock.calls[0][0].metadata.name).toBe("New Set");
-    expect(save.mock.calls[0][0].metadata.isBuiltIn).toBe(false);
+    await waitFor(() => expect(storedSet("New Set")).toBeDefined());
+    expect(storedSet("New Set")!.metadata.isBuiltIn).toBe(false);
+    // Beside the two that were there, not in place of one.
+    expect(libraryStorage.current.sets).toHaveLength(3);
     // The point of "Create & Edit": the new set opens in the editor.
     expect(push).toHaveBeenCalledWith(expect.stringContaining("edit?id="));
   });
 
   it("creates the character count the user asked for", async () => {
     const user = userEvent.setup();
-    renderPage(<AddPage />);
+    await renderPage(<AddPage />);
 
     fireEvent.change(screen.getAllByRole("textbox")[0], { target: { value: "Sized" } });
     await user.click(screen.getByRole("button", { name: /^next$/i }));
@@ -123,10 +119,9 @@ describe("creating a set from scratch", () => {
     await user.click(await screen.findByText("128"));
     await user.click(screen.getByRole("button", { name: "Create & Edit" }));
 
-    await waitFor(() => expect(save).toHaveBeenCalled());
-    expect(save.mock.calls[0][0].characters).toHaveLength(128);
-    const created = save.mock.calls[0][0];
-    expect(created.characters.length).toBeGreaterThan(0);
+    await waitFor(() => expect(storedSet("Sized")).toBeDefined());
+    const created = storedSet("Sized")!;
+    expect(created.characters).toHaveLength(128);
     expect(created.characters[0].pixels).toHaveLength(created.config.height);
   });
 });
@@ -138,15 +133,15 @@ describe("exporting the whole library", () => {
       .getAllByRole("button", { name: /export/i })
       .find((candidate) => !candidate.hasAttribute("disabled"))!;
 
-  it("lists every set", () => {
-    renderPage(<ExportAllPage />);
+  it("lists every set", async () => {
+    await renderPage(<ExportAllPage />);
     expect(screen.getAllByText("Alpha").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Beta").length).toBeGreaterThan(0);
   });
 
   it("says the library failed to load, gives the reason, and tries again when asked", async () => {
-    libraryError = "the database is unavailable";
-    renderPage(<ExportAllPage />);
+    jest.spyOn(libraryStorage.current, "getAll").mockRejectedValueOnce(new Error("the database is unavailable"));
+    await renderPage(<ExportAllPage />);
 
     expect(screen.getByRole("heading", { name: "Failed to load library" })).toBeInTheDocument();
     expect(screen.getByText("the database is unavailable")).toBeInTheDocument();
@@ -154,27 +149,29 @@ describe("exporting the whole library", () => {
 
     await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
 
-    expect(refresh).toHaveBeenCalledTimes(1);
+    // Asked again, the store answers, and the sets are listed where the failure was.
+    await waitFor(() => expect(screen.getAllByText("Alpha").length).toBeGreaterThan(0));
+    expect(screen.queryByRole("heading", { name: "Failed to load library" })).not.toBeInTheDocument();
   });
 
-  it("says so when there is nothing to export", () => {
-    sets = [];
-    renderPage(<ExportAllPage />);
+  it("says so when there is nothing to export", async () => {
+    resetLibraryStorage();
+    await renderPage(<ExportAllPage />);
 
     expect(screen.getByRole("heading", { name: "No results found" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Clear all filters" })).toBeInTheDocument();
     expect(screen.queryByText("Alpha")).not.toBeInTheDocument();
   });
 
-  it("will not export with nothing selected", () => {
-    renderPage(<ExportAllPage />);
+  it("will not export with nothing selected", async () => {
+    await renderPage(<ExportAllPage />);
     const button = screen.getAllByRole("button", { name: /export/i })[0];
     expect(button).toBeDisabled();
   });
 
   it("writes one JSON document holding the selected sets", async () => {
     const user = userEvent.setup();
-    renderPage(<ExportAllPage />);
+    await renderPage(<ExportAllPage />);
 
     await user.click(screen.getByRole("button", { name: "Select All" }));
     await user.click(exportButton());
@@ -191,7 +188,7 @@ describe("exporting the whole library", () => {
 
   it("writes a shape the tool's own JSON exporter does not read", async () => {
     const user = userEvent.setup();
-    renderPage(<ExportAllPage />);
+    await renderPage(<ExportAllPage />);
     await user.click(screen.getByRole("button", { name: "Select All" }));
     await user.click(exportButton());
     await waitFor(() => expect(downloads).toHaveLength(1));
@@ -204,7 +201,7 @@ describe("exporting the whole library", () => {
 
   it("tells the user how many were exported", async () => {
     const user = userEvent.setup();
-    renderPage(<ExportAllPage />);
+    await renderPage(<ExportAllPage />);
     await user.click(screen.getByRole("button", { name: "Select All" }));
     await user.click(exportButton());
 
@@ -215,7 +212,7 @@ describe("exporting the whole library", () => {
 
   it("clears the selection", async () => {
     const user = userEvent.setup();
-    renderPage(<ExportAllPage />);
+    await renderPage(<ExportAllPage />);
     await user.click(screen.getByRole("button", { name: "Select All" }));
     expect(exportButton()).toBeEnabled();
 

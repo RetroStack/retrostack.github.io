@@ -22,16 +22,8 @@ jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
 }));
 
-let libraryLoading = false;
-const getById = jest.fn();
-jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
-  useCharacterLibrary: () => ({
-    getById,
-    loading: libraryLoading,
-    error: null,
-    characterSets: [...sets.values()],
-  }),
-}));
+// The library's storage, not the library: the real hook reads what is stored.
+jest.mock("@/tools/character-editor/lib/storage/storage", () => jest.requireActual("@/tools/character-editor/lib/__tests__/libraryStorage").storageModule());
 
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
@@ -40,16 +32,12 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
 import { createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
-import type { CharacterSet } from "@/tools/character-editor/lib/types";
 import { Page } from "../Page";
 import { downloads, toasts } from "@/core/lib/__tests__/moduleMocks";
-
-const sets = new Map<string, CharacterSet>();
+import { resetLibraryStorage, storeSet } from "@/tools/character-editor/lib/__tests__/libraryStorage";
 
 function seed(id: string, name: string, characterCount = 4) {
-  const set = createMockCharacterSet({ metadata: { id, name }, characterCount });
-  sets.set(id, set);
-  return set;
+  return storeSet(createMockCharacterSet({ metadata: { id, name }, characterCount }));
 }
 
 /** Render the wizard with `ids` already selected, past the loading state. */
@@ -64,22 +52,19 @@ async function open(ids: string[] = [], extra = "") {
 beforeEach(() => {
   installCanvas2D();
   searchParams = new URLSearchParams();
-  libraryLoading = false;
-  sets.clear();
+  resetLibraryStorage();
   downloads.length = 0;
   toasts.length = 0;
   window.history.replaceState(null, "", "/tools/character-rom-editor/export");
-  getById.mockReset();
-  getById.mockImplementation(async (id: string) => sets.get(id) ?? null);
 });
 
 afterEach(uninstallCanvas2D);
 
 describe("the wizard shell", () => {
-  it("shows a spinner while the library is still opening", () => {
-    libraryLoading = true;
+  it("shows a spinner while the library is still opening, and puts it away once it has", async () => {
     render(<Page />);
     expect(screen.getByText("Loading ROMs...")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("Loading ROMs...")).not.toBeInTheDocument());
   });
 
   it("names itself and its four steps", async () => {

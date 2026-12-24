@@ -10,30 +10,9 @@ jest.mock("next/navigation", () => jest.requireActual("@/core/lib/__tests__/modu
 
 jest.mock("@/core/components/toast/useToast", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").toastModule());
 
-const deleteSet = jest.fn();
-const rename = jest.fn();
-const togglePinned = jest.fn();
-const saveAs = jest.fn();
-const updateMetadata = jest.fn();
-const refresh = jest.fn();
-let libraryLoading = false;
-let libraryError: string | null = null;
-jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
-  useCharacterLibrary: () => ({
-    characterSets: [...sets],
-    loading: libraryLoading,
-    error: libraryError,
-    storageBackend: "indexeddb",
-    refresh,
-    deleteSet,
-    saveAs,
-    rename,
-    updateMetadata,
-    togglePinned,
-    availableSizes: [{ width: 8, height: 8 }],
-    getById: async (id: string) => sets.find((s) => s.metadata.id === id) ?? null,
-  }),
-}));
+// The library's storage, not the library: the real hook lists, pins and
+// reloads what is stored, so what is asserted is what the page then shows.
+jest.mock("@/tools/character-editor/lib/storage/storage", () => jest.requireActual("@/tools/character-editor/lib/__tests__/libraryStorage").storageModule());
 
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
@@ -44,12 +23,13 @@ import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasF
 import { ToolProvider } from "@/core/hooks/useToolContext";
 import { characterEditorConfig } from "@/tools/character-editor/lib/toolConfig";
 import { createMockSerializedCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
-import type { SerializedCharacterSet } from "@/tools/character-editor/lib/types";
 import { Page } from "../Page";
 import { navigation, toasts } from "@/core/lib/__tests__/moduleMocks";
+import { libraryStorage, resetLibraryStorage } from "@/tools/character-editor/lib/__tests__/libraryStorage";
 const { push } = navigation;
 
-let sets: SerializedCharacterSet[] = [];
+/** The names in the library, as stored. */
+const stored = () => libraryStorage.current.sets.map((set) => set.metadata.name).sort();
 
 function makeSet(name: string, overrides: Partial<{ isBuiltIn: boolean; manufacturer: string; isPinned: boolean }> = {}) {
   // The library lists *serialized* sets - the page decodes `binaryData` to draw
@@ -86,17 +66,9 @@ beforeAll(() => {
 
 beforeEach(() => {
   installCanvas2D();
-  sets = [makeSet("Alpha"), makeSet("Beta"), makeSet("Bundled", { isBuiltIn: true })];
+  resetLibraryStorage().sets.push(makeSet("Alpha"), makeSet("Beta"), makeSet("Bundled", { isBuiltIn: true }));
   toasts.length = 0;
-  libraryLoading = false;
-  libraryError = null;
   push.mockReset();
-  deleteSet.mockReset().mockResolvedValue(undefined);
-  rename.mockReset().mockResolvedValue(undefined);
-  togglePinned.mockReset().mockResolvedValue(undefined);
-  saveAs.mockReset().mockResolvedValue(undefined);
-  updateMetadata.mockReset().mockResolvedValue(undefined);
-  refresh.mockReset().mockResolvedValue(undefined);
 });
 
 afterEach(uninstallCanvas2D);
@@ -115,25 +87,28 @@ describe("listing the library", () => {
   });
 
   it("says so when the library is empty", async () => {
-    sets = [];
+    resetLibraryStorage();
     await open();
     expect(screen.getByText("0 character sets")).toBeInTheDocument();
     expect(screen.getByText("Add a character set")).toBeInTheDocument();
   });
 
   it("says the library failed to load, gives the reason, and tries again when asked", async () => {
-    libraryError = "the database is unavailable";
+    const storage = libraryStorage.current;
+    const read = jest.spyOn(storage, "getAll").mockRejectedValueOnce(new Error("the database is unavailable"));
     const user = await open();
 
     expect(screen.getByRole("heading", { name: "Failed to load library" })).toBeInTheDocument();
     expect(screen.getByText("the database is unavailable")).toBeInTheDocument();
-    // No set is listed beside the failure.
+    // No set is listed beside the failure, and the page does not try again by itself.
     expect(screen.queryByText("Alpha")).not.toBeInTheDocument();
-    expect(refresh).not.toHaveBeenCalled();
+    expect(read).toHaveBeenCalledTimes(1);
 
     await user.click(screen.getByRole("button", { name: "Try again" }));
 
-    expect(refresh).toHaveBeenCalledTimes(1);
+    // Asked again, the store answers, and the sets are listed where the failure was.
+    await waitFor(() => expect(screen.getAllByText("Alpha").length).toBeGreaterThan(0));
+    expect(screen.queryByRole("heading", { name: "Failed to load library" })).not.toBeInTheDocument();
   });
 });
 
@@ -206,7 +181,7 @@ describe("acting on a set", () => {
     await user.click(await screen.findByText("Delete"));
     await user.click(await screen.findByRole("button", { name: /cancel/i }));
 
-    expect(deleteSet).not.toHaveBeenCalled();
+    expect(stored()).toEqual(["Alpha", "Beta", "Bundled"]);
   });
 
   it("pins a set from its menu", async () => {
@@ -215,7 +190,8 @@ describe("acting on a set", () => {
     await user.click(screen.getAllByRole("button", { name: "Character set actions" })[0]);
     await user.click(await screen.findByText("Pin to top"));
 
-    await waitFor(() => expect(togglePinned).toHaveBeenCalled());
+    // One set is pinned in the store, and no other.
+    await waitFor(() => expect(libraryStorage.current.sets.filter((set) => set.metadata.isPinned)).toHaveLength(1));
   });
 
   it("links to the add and import routes", async () => {
