@@ -7,6 +7,7 @@
  * @module hooks/useGridKeyboardNavigation
  */
 import { useCallback, useRef, type KeyboardEvent } from "react";
+import { isInputField } from "@/core/hooks/useKeyboardShortcuts";
 
 export interface UseGridKeyboardNavigationOptions {
   /** Total number of items in the grid */
@@ -147,9 +148,9 @@ export function useGridKeyboardNavigation({
 
       if (!navigationKeys.includes(e.key)) return;
 
-      // Don't interfere with default behavior if focus is in an input
-      const target = e.target as HTMLElement;
-      if (target.tagName === "INPUT" || target.tagName === "TEXTAREA") return;
+      // Don't interfere with default behavior if focus is in a field: the site's
+      // one list of what that is, so a list box and editable text count too
+      if (isInputField(e.target)) return;
 
       const newIndex = getNextIndex(e.key, currentIndex);
 

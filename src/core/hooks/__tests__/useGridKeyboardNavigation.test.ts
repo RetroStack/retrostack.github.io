@@ -635,6 +635,40 @@ describe("useGridKeyboardNavigation", () => {
       expect(onNavigate).not.toHaveBeenCalled();
     });
 
+    // The grid kept its own list of what a field is, which was shorter than the site's:
+    // the arrows in a list box or in editable text moved the grid's cursor instead.
+    it.each([
+      ["a select", () => document.createElement("select")],
+      [
+        "editable text",
+        () => {
+          const editable = document.createElement("div");
+          // jsdom does not work this out from the attribute.
+          Object.defineProperty(editable, "isContentEditable", { value: true });
+          return editable;
+        },
+      ],
+    ])("ignores navigation when focused on %s", (_name, make) => {
+      const onNavigate = jest.fn();
+      const { result } = renderHook(() =>
+        useGridKeyboardNavigation({
+          itemCount: 24,
+          columns: 8,
+          currentIndex: 5,
+          onNavigate,
+        })
+      );
+      const event = createKeyboardEvent("ArrowDown", { target: make() });
+
+      act(() => {
+        result.current.handleKeyDown(event);
+      });
+
+      expect(onNavigate).not.toHaveBeenCalled();
+      // The key is left for the control to act on.
+      expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+
     it("processes navigation on regular div elements", () => {
       const onNavigate = jest.fn();
       const { result } = renderHook(() =>

@@ -2928,3 +2928,6 @@ Landed early, as the part needed before Phase 2:
   save the web page. It is the simulator's in every mode and in a
   field. Ctrl+O did nothing with Caps Lock on, and nothing in a field;
   it opens the file prompt in both.
+- Grids moved by the arrow keys (the character grid) kept their own
+  shorter list of what a field is. They use the site's, so the arrows
+  in a list box or in editable text inside a grid stay that control's.
