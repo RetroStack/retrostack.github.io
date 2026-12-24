@@ -10,7 +10,7 @@
 
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { FirstPageIcon, LastPageIcon } from "@/core/components/icons/UIIcons";
-import { ArrowLeftIcon, ArrowRightIcon } from "@/core/components/icons/ArrowIcons";
+import { ChevronLeftIcon, ChevronRightIcon } from "@/core/components/icons/NavigationIcons";
 
 export interface PaginationControlsProps {
   /** Current page (1-indexed) */
@@ -107,7 +107,7 @@ export function PaginationControls({
             aria-label="Previous page"
             title="Previous page"
           >
-            <ArrowLeftIcon className="w-3.5 h-3.5" />
+            <ChevronLeftIcon className="w-3.5 h-3.5" />
           </button>
 
           <span className="px-2 text-xs text-gray-300">
@@ -121,7 +121,7 @@ export function PaginationControls({
             aria-label="Next page"
             title="Next page"
           >
-            <ArrowRightIcon className="w-3.5 h-3.5" />
+            <ChevronRightIcon className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={() => onPageChange(totalPages)}

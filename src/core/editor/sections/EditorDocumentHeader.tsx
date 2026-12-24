@@ -16,7 +16,7 @@
 
 import { useCallback, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeftIcon } from "@/core/components/icons/ArrowIcons";
+import { ChevronLeftIcon } from "@/core/components/icons/NavigationIcons";
 import { DirtyIndicator } from "@/core/editor/components/DirtyIndicator";
 import { ReadOnlyBadge } from "@/core/editor/components/ReadOnlyBadge";
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
@@ -132,7 +132,7 @@ export function EditorDocumentHeader({
             className="flex items-center gap-1 text-xs text-gray-400 hover:text-retro-cyan transition-colors whitespace-nowrap"
             aria-label={`${backLabel}: Return to previous page`}
           >
-            <ArrowLeftIcon className="w-3 h-3" />
+            <ChevronLeftIcon className="w-3 h-3" />
             <span className={reveal.inline}>{backLabel}</span>
           </button>
         )}

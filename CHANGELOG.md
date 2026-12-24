@@ -2893,3 +2893,6 @@ Landed early, as the part needed before Phase 2:
 - GAL Assembler: the four zoom buttons of the chip view were named
   only by their tooltips. Each has an `aria-label`, and the reset
   button uses the core icon it had a copy of.
+- Icons: `ArrowIcons.tsx` drew the four chevrons of
+  `NavigationIcons.tsx` over again, path for path. Its three users
+  take the chevrons, and the module is deleted.

@@ -31,7 +31,6 @@ import {
 } from "@/tools/character-editor/lib/transforms";
 
 // Icons from centralized library
-import { ArrowUpIcon, ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon } from "@/core/components/icons/ArrowIcons";
 import {
   RotateLeftIcon,
   RotateRightIcon,
@@ -48,7 +47,7 @@ import {
   FillIcon,
   InvertIcon,
 } from "@/core/components/icons/ActionIcons";
-import { ChevronDownIcon } from "@/core/components/icons/UIIcons";
+import { ChevronUpIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "@/core/components/icons/NavigationIcons";
 import { CopyFromSetIcon, ImportCharactersIcon } from "@/core/components/icons/FileIcons";
 
 // Shared editor components
@@ -346,7 +345,7 @@ export function TransformToolbar({
               shortcut={EDITOR_SHORTCUT_HINTS.shiftUp}
               previewContent={previews?.shiftUp}
             >
-              <ArrowUpIcon className="w-6 h-6" />
+              <ChevronUpIcon className="w-6 h-6" />
             </ToolbarButton>
             <div className="flex items-center gap-0.5">
               <ToolbarButton
@@ -356,7 +355,7 @@ export function TransformToolbar({
                 shortcut={EDITOR_SHORTCUT_HINTS.shiftLeft}
                 previewContent={previews?.shiftLeft}
               >
-                <ArrowLeftIcon className="w-6 h-6" />
+                <ChevronLeftIcon className="w-6 h-6" />
               </ToolbarButton>
               <ToolbarButton
                 onClick={() => onCenter?.()}
@@ -373,7 +372,7 @@ export function TransformToolbar({
                 shortcut={EDITOR_SHORTCUT_HINTS.shiftRight}
                 previewContent={previews?.shiftRight}
               >
-                <ArrowRightIcon className="w-6 h-6" />
+                <ChevronRightIcon className="w-6 h-6" />
               </ToolbarButton>
             </div>
             <ToolbarButton
@@ -383,7 +382,7 @@ export function TransformToolbar({
               shortcut={EDITOR_SHORTCUT_HINTS.shiftDown}
               previewContent={previews?.shiftDown}
             >
-              <ArrowDownIcon className="w-6 h-6" />
+              <ChevronDownIcon className="w-6 h-6" />
             </ToolbarButton>
           </div>
 
@@ -483,7 +482,7 @@ export function TransformToolbar({
             shortcut={EDITOR_SHORTCUT_HINTS.shiftUp}
             previewContent={previews?.shiftUp}
           >
-            <ArrowUpIcon />
+            <ChevronUpIcon />
           </ToolbarButton>
 
           {/* Left - Center - Right row */}
@@ -495,7 +494,7 @@ export function TransformToolbar({
               shortcut={EDITOR_SHORTCUT_HINTS.shiftLeft}
               previewContent={previews?.shiftLeft}
             >
-              <ArrowLeftIcon />
+              <ChevronLeftIcon />
             </ToolbarButton>
 
             {/* Center button */}
@@ -515,7 +514,7 @@ export function TransformToolbar({
               shortcut={EDITOR_SHORTCUT_HINTS.shiftRight}
               previewContent={previews?.shiftRight}
             >
-              <ArrowRightIcon />
+              <ChevronRightIcon />
             </ToolbarButton>
           </div>
 
@@ -527,7 +526,7 @@ export function TransformToolbar({
             shortcut={EDITOR_SHORTCUT_HINTS.shiftDown}
             previewContent={previews?.shiftDown}
           >
-            <ArrowDownIcon />
+            <ChevronDownIcon />
           </ToolbarButton>
         </div>
       </CollapsibleSection>

@@ -134,8 +134,6 @@ import {
   SaveIcon as ActionSaveIcon,
 } from "@/core/components/icons/ActionIcons";
 
-// Arrow Icons
-import { ArrowUpIcon, ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon } from "@/core/components/icons/ArrowIcons";
 
 // Drawing Icons
 import {
@@ -290,17 +288,6 @@ const iconCategories = [
       { name: "LightbulbIcon", component: LightbulbIcon },
       { name: "DownloadIcon", component: ActionDownloadIcon },
       { name: "SaveIcon", component: ActionSaveIcon },
-    ],
-  },
-  {
-    name: "Arrow Icons",
-    description: "Directional arrow icons for navigation and movement",
-    importPath: "ArrowIcons",
-    icons: [
-      { name: "ArrowUpIcon", component: ArrowUpIcon },
-      { name: "ArrowDownIcon", component: ArrowDownIcon },
-      { name: "ArrowLeftIcon", component: ArrowLeftIcon },
-      { name: "ArrowRightIcon", component: ArrowRightIcon },
     ],
   },
   {

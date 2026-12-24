@@ -14,7 +14,6 @@
 import { render } from "@testing-library/react";
 import type { ComponentType } from "react";
 import * as ActionIcons from "../ActionIcons";
-import * as ArrowIcons from "../ArrowIcons";
 import * as DrawingIcons from "../DrawingIcons";
 import * as EditorIcons from "../EditorIcons";
 import * as FileIcons from "../FileIcons";
@@ -31,7 +30,6 @@ import type { IconProps } from "../types";
 
 const MODULES: Record<string, Record<string, unknown>> = {
   ActionIcons,
-  ArrowIcons,
   DrawingIcons,
   EditorIcons,
   FileIcons,
