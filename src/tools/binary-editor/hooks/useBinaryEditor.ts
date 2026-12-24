@@ -24,9 +24,8 @@ import { AUTO_SAVE_INTERVAL } from "@/tools/binary-editor/lib/storage/keys";
 import {
   indexedDBDocumentStorage,
   settingsStorage as defaultSettingsStorage,
-  exportDocument,
-  exportBytes,
 } from "@/tools/binary-editor/lib/storage/storage";
+import { downloadDocument, downloadSelection } from "@/tools/binary-editor/lib/export/download";
 import { newId } from "@/core/lib/id";
 
 /** The slice of document storage the editor writes through. */
@@ -664,7 +663,7 @@ export function useBinaryEditor({
   // Export document
   const exportFile = useCallback(() => {
     if (!document) return;
-    exportDocument({ ...document, data });
+    downloadDocument({ ...document, data });
   }, [document, data]);
 
   // Export selection
@@ -672,7 +671,7 @@ export function useBinaryEditor({
     (filename: string = "selection.bin") => {
       const bytes = getSelectedBytes();
       if (bytes.length > 0) {
-        exportBytes(bytes, filename);
+        downloadSelection(bytes, filename);
       }
     },
     [getSelectedBytes],

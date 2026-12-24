@@ -3164,3 +3164,8 @@ Landed early, as the part needed before Phase 2:
   lazy import of it, the one import across tools, loads that module
   alone, from `lib/integration/characterRomAdapter.ts`, beside the
   adapter it builds.
+- The binary editor's `lib/storage/storage.ts` mixed six jobs and is
+  being taken apart. The two raw downloads leave first, for
+  `lib/export/download.ts`, as `downloadDocument` and
+  `downloadSelection`: the storage module's `exportDocument` shared its
+  name with the format exporter's.

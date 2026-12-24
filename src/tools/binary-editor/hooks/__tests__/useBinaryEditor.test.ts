@@ -21,8 +21,10 @@ jest.mock("@/tools/binary-editor/lib/storage/storage", () => ({
     setDisplaySettings: jest.fn(),
     addRecentFile: (...args: unknown[]) => mockAddRecentFile(...args),
   },
-  exportDocument: jest.fn(),
-  exportBytes: jest.fn(),
+}));
+jest.mock("@/tools/binary-editor/lib/export/download", () => ({
+  downloadDocument: jest.fn(),
+  downloadSelection: jest.fn(),
 }));
 
 function sampleDocument() {

@@ -19,8 +19,10 @@ jest.mock("@/tools/binary-editor/lib/storage/storage", () => ({
     setDisplaySettings: jest.fn(),
     addRecentFile: jest.fn(() => Promise.resolve()),
   },
-  exportDocument: jest.fn(),
-  exportBytes: jest.fn(),
+}));
+jest.mock("@/tools/binary-editor/lib/export/download", () => ({
+  downloadDocument: jest.fn(),
+  downloadSelection: jest.fn(),
 }));
 
 const set = (over: Partial<SerializedCharacterSet["metadata"]> = {}): SerializedCharacterSet => ({

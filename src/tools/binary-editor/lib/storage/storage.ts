@@ -9,7 +9,6 @@
 
 import type { BinaryDocument, DisplaySettings, SerializedBinaryDocument, BinaryDocumentMetadata } from "@/tools/binary-editor/lib/types";
 import { bytesToBase64 } from "@/tools/binary-editor/lib/utils/conversion";
-import { downloadBytes } from "@/core/lib/downloadFile";
 import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
 import { toEpochMs } from "@/core/lib/storage/timestamps";
 import {
@@ -582,21 +581,3 @@ export const indexedDBDocumentStorage = {
   renameDocument,
   backend: documentStorageBackend,
 };
-
-// =============================================================================
-// Export Functions
-// =============================================================================
-
-/**
- * Export a document as a downloadable file
- */
-export function exportDocument(doc: BinaryDocument): void {
-  downloadBytes(doc.data, doc.metadata.fileName || doc.name);
-}
-
-/**
- * Export selected bytes as a file
- */
-export function exportBytes(bytes: Uint8Array, filename: string = "selection.bin"): void {
-  downloadBytes(bytes, filename);
-}
