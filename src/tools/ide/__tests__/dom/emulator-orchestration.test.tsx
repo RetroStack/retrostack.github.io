@@ -479,6 +479,86 @@ describe("shortcuts reach the page from inside the editor", () => {
     editor.cleanup();
   });
 
+  /*
+   * Ctrl+S was caught and thrown away: it kept the browser's "save this web
+   * page" away and did nothing else, in an editor where everybody presses it.
+   * It opens the toolbar's Save prompt, which is what asks before writing
+   * over a saved program.
+   */
+  describe("Ctrl+S", () => {
+    /** Press it on the window; true when the page kept the browser from acting on it. */
+    const pressOnPage = (init: KeyboardEventInit) => {
+      const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ctrlKey: true, ...init });
+      act(() => {
+        window.dispatchEvent(event);
+      });
+      return event.defaultPrevented;
+    };
+    const savePrompts = () => screen.queryAllByRole("heading", { name: "Save Source" }).length;
+
+    it("opens the Save prompt when typed in the editor", async () => {
+      await readyPage();
+      const editor = monacoLike();
+      expect(savePrompts()).toBe(0);
+
+      editor.press({ key: "s", ctrlKey: true, cancelable: true });
+
+      expect(savePrompts()).toBe(1);
+      editor.cleanup();
+    });
+
+    it("opens it from anywhere on the page, and keeps the browser's own Save away", async () => {
+      await readyPage();
+
+      expect(pressOnPage({ key: "s" })).toBe(true);
+
+      expect(savePrompts()).toBe(1);
+    });
+
+    it("opens it with Caps Lock on", async () => {
+      await readyPage();
+
+      expect(pressOnPage({ key: "S" })).toBe(true);
+
+      expect(savePrompts()).toBe(1);
+    });
+
+    it("opens one prompt however often it is pressed, and none over another dialog", async () => {
+      await readyPage();
+      pressOnPage({ key: "s" });
+      pressOnPage({ key: "s" });
+      expect(savePrompts()).toBe(1);
+
+      // Close it, open the shortcuts sheet, and press again: the sheet is what is open.
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      expect(savePrompts()).toBe(0);
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "?", bubbles: true }));
+      });
+      expect(pressOnPage({ key: "s" })).toBe(true);
+      expect(savePrompts()).toBe(0);
+    });
+
+    it("leaves Ctrl+Shift+S to the download it has always been", async () => {
+      await readyPage();
+      // jsdom has no object URLs; the download makes one for the file it hands over,
+      // and lets go of it on the next turn of the clock.
+      const made: Blob[] = [];
+      const released = jest.fn();
+      Object.assign(URL, { createObjectURL: (blob: Blob) => (made.push(blob), "blob:test"), revokeObjectURL: released });
+      try {
+        pressOnPage({ key: "S", shiftKey: true });
+
+        expect(savePrompts()).toBe(0);
+        expect(made).toHaveLength(1);
+        await waitFor(() => expect(released).toHaveBeenCalledWith("blob:test"));
+      } finally {
+        Reflect.deleteProperty(URL, "createObjectURL");
+        Reflect.deleteProperty(URL, "revokeObjectURL");
+      }
+    });
+  });
+
   it("still works from outside the editor", async () => {
     await readyPage();
     resetWorkerCalls();

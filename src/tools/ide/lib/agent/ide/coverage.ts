@@ -24,6 +24,7 @@ type PanelId = (typeof PANELS)[keyof typeof PANELS]["id"];
 const SHORTCUTS: AgentCoverageMap<IdeShortcutId, ToolName> = {
   assemble: { tool: "ide_build" },
   buildAndRun: { tool: "ide_build", op: "run" },
+  saveSource: { tool: "ide_manage_source", op: "save" },
   downloadSource: { tool: "ide_export_file", op: "source" },
   downloadBinary: { tool: "ide_export_file", op: "binary" },
   runPause: { tool: "ide_control", op: "run" },
@@ -44,6 +45,7 @@ const ACTIONS: AgentCoverageMap<ActionName, ToolName> = {
   onMachineReset: { tool: "ide_control", op: "reset" },
   onPowerToggle: { tool: "ide_control", op: "power" },
   onBuildAndRun: { tool: "ide_build", op: "run" },
+  onSaveSource: { tool: "ide_manage_source", op: "save" },
   onCassetteLoad: { tool: "ide_use_cassette", op: "load" },
   onCassetteRecord: { tool: "ide_use_cassette", op: "record" },
   onCassetteStop: { tool: "ide_use_cassette", op: "stop" },

@@ -2931,3 +2931,7 @@ Landed early, as the part needed before Phase 2:
 - Grids moved by the arrow keys (the character grid) kept their own
   shorter list of what a field is. They use the site's, so the arrows
   in a list box or in editable text inside a grid stay that control's.
+- Assembly IDE: Ctrl+S was caught and thrown away. It opens the
+  toolbar's Save prompt, with Caps Lock on as well, and is listed on
+  the shortcuts sheet; agents reach the same save through
+  `ide_manage_source`.

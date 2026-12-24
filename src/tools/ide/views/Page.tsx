@@ -565,10 +565,13 @@ export function Page() {
         claim(e);
         worker.stepOver();
       }
-      if ((e.ctrlKey || e.metaKey) && e.key === "s" && !e.shiftKey) {
-        // Not claimed: this only suppresses the browser's save dialog, and the
-        // editor still wants the keystroke.
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s" && !e.shiftKey) {
+        // Not claimed: the browser's save dialog is kept away, and the editor
+        // still gets the keystroke. Save is the toolbar's prompt, which asks
+        // before writing over a saved program; with a dialog already open the
+        // key opens nothing over it.
         e.preventDefault();
+        if (!document.querySelector('[aria-modal="true"]')) useActionsStore.getState().onSaveSource?.();
       }
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === "S") {
         claim(e);

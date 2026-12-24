@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useLayoutStore } from "@/tools/ide/store/layout-store";
@@ -58,6 +58,12 @@ export default function Toolbar() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [loadModalOpen, setLoadModalOpen] = useState(false);
   const [savePromptOpen, setSavePromptOpen] = useState(false);
+  // Ctrl+S is heard by the page, which opens this prompt through the store.
+  const registerActions = useActionsStore((state) => state.register);
+  useEffect(() => {
+    registerActions({ onSaveSource: () => setSavePromptOpen(true) });
+    return () => registerActions({ onSaveSource: null });
+  }, [registerActions]);
   /** A name Save was given that a saved program already has: nothing is written until the question is answered. */
   const [pendingOverwrite, setPendingOverwrite] = useState<string | null>(null);
   const [exampleModalOpen, setExampleModalOpen] = useState(false);
