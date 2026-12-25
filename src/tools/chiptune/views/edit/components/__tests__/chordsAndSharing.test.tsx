@@ -11,6 +11,7 @@ import { AudioDebugHud } from "@/tools/chiptune/views/edit/components/AudioDebug
 import { ChordLane, ChordRailHeader } from "../ChordLane";
 import { ShareModal } from "@/tools/chiptune/views/edit/modals/ShareModal";
 import { DEFAULT_LANE_HEIGHT, type ArrangementScale } from "@/tools/chiptune/lib/arrangementGeometry";
+import { createNote, createPattern, createSong } from "@/tools/chiptune/lib/model/defaults";
 import { makeSong } from "@/tools/chiptune/lib/model/__tests__/fixtures";
 import { audibleSong } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
 import type { ChordEvent } from "@/tools/chiptune/lib/types";
@@ -153,6 +154,25 @@ describe("ShareModal", () => {
     expect(document.body.textContent).toMatch(/\d[\d,]* characters/);
   });
 
+  // The song that will not fit was told to save a file instead, with nothing in the dialog to do it.
+  it("offers to save a file from the dialog when the song is too large for a link", () => {
+    const notes = Array.from({ length: 3000 }, (_, index) => createNote({ startRow: index % 64, pitch: 36 + (index % 48), instrumentId: "i" }));
+    const pattern = createPattern({ lengthRows: 64, notes });
+    const huge = { ...createSong("Huge"), patterns: { [pattern.id]: pattern } };
+    const onSaveFile = jest.fn();
+    render(<ShareModal song={huge} isOpen onClose={jest.fn()} onSaveFile={onSaveFile} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Save as File" }));
+
+    expect(onSaveFile).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers no file for a song that fits", () => {
+    render(<ShareModal song={audibleSong()} isOpen onClose={jest.fn()} onSaveFile={jest.fn()} />);
+
+    expect(screen.queryByRole("button", { name: "Save as File" })).toBeNull();
+  });
+
   it("builds nothing while it is closed", () => {
     render(<ShareModal song={audibleSong()} isOpen={false} onClose={jest.fn()} />);
 
@@ -194,6 +214,35 @@ describe("ShareModal", () => {
       fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
 
       expect(await screen.findByRole("button", { name: "Copy Failed" })).toBeInTheDocument();
+    });
+
+    /*
+     * A copy the browser refuses turned the button to "Copy Failed" with the
+     * reason in a tooltip, and left the user to select the link themselves.
+     */
+    it("selects the link and says why, in the dialog, when the copy is refused", async () => {
+      browser({ writeText: async () => Promise.reject(new DOMException("denied", "NotAllowedError")) }, () => false);
+      render(<ShareModal song={audibleSong()} isOpen onClose={jest.fn()} />);
+      const link = screen.getByLabelText("Share link") as HTMLTextAreaElement;
+
+      fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent("The link is selected");
+      // The reason the button's tooltip carried, where it can be read.
+      expect(alert.textContent!.length).toBeGreaterThan("The link is selected: copy it with Ctrl+C.".length);
+      expect(link).toHaveFocus();
+      expect([link.selectionStart, link.selectionEnd]).toEqual([0, link.value.length]);
+    });
+
+    it("says nothing of a failure for a copy that was made", async () => {
+      browser({ writeText: async () => undefined }, undefined);
+      render(<ShareModal song={audibleSong()} isOpen onClose={jest.fn()} />);
+
+      fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+
+      expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).toBeNull();
     });
   });
 });

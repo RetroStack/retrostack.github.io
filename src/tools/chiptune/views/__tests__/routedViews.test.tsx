@@ -314,6 +314,27 @@ describe("the import view", () => {
 
     await waitFor(() => expect(storageRef.current.songs.size).toBe(1));
   });
+
+  // A link pasted into the field and Enter: nothing happened, and the button had to be found.
+  it("opens the link on Enter in its field", async () => {
+    render(<ImportPage />);
+    const link = encodeShareUrl(audibleSong(), "https://example.test", "/tools/chiptune-studio/shared/").url;
+    const field = screen.getByRole("textbox");
+    fireEvent.change(field, { target: { value: link } });
+
+    fireEvent.keyDown(field, { key: "Enter" });
+
+    await waitFor(() => expect(storageRef.current.songs.size).toBe(1));
+  });
+
+  it("does nothing on Enter in an empty link field", () => {
+    render(<ImportPage />);
+
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(storageRef.current.songs.size).toBe(0);
+  });
 });
 
 describe("the shared-song view", () => {

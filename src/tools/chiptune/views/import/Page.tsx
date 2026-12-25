@@ -147,6 +147,10 @@ export function Page() {
               type="text"
               value={linkText}
               onChange={(event) => setLinkText(event.target.value)}
+              // Enter opens the link, as the button under the field does.
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && linkText.trim()) void importText(linkText, "link");
+              }}
               placeholder="https://…/shared/#…"
               className="transition-colors"
             />

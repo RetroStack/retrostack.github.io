@@ -3772,6 +3772,15 @@ Landed early, as the part needed before Phase 2:
   on the binary library's cards, in its panel, its tip and its agent
   texts. The compare view's summary calls its files Original and
   Modified, as its columns do, where it said Left and Right.
+- Fixed: three places in Chiptune Studio where feedback went stale or
+  silent. A share link the browser would not copy showed "Copy
+  Failed" with the reason in a tooltip; the dialog now selects the
+  link and says why, and a song too large for a link has a Save as
+  File button beside the advice to save one. "Why can't I hear this?"
+  kept its answer after another track was selected and after the
+  panel was closed; the answer goes with its subject, and the panel
+  says which track it is about. Enter in the import page's link field
+  opens the link.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

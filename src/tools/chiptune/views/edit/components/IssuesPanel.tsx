@@ -39,24 +39,44 @@ export function IssuesPanel({
   onGoTo,
 }: IssuesPanelProps) {
   const issues = useMemo(() => (isOpen ? findSongIssues(song) : []), [song, isOpen]);
-  const [explanation, setExplanation] = useState<string | null>(null);
+  /**
+   * The answer to "Why can't I hear this?", kept with what it was asked of.
+   * It is shown only while that is still the selection, and not after the
+   * panel has been closed: it stayed on, under another track's name.
+   */
+  const subject = `${selectedTrackId ?? ""}|${selectedClipId ?? ""}`;
+  const [explained, setExplained] = useState<{ subject: string; text: string } | null>(null);
+  const explanation = explained?.subject === subject ? explained.text : null;
+  const selectedTrack = selectedTrackId ? song.tracks.find((track) => track.id === selectedTrackId) : undefined;
+
+  const close = () => {
+    setExplained(null);
+    onClose();
+  };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="lg">
-      <ModalHeader onClose={onClose} showCloseButton>
+    <Modal isOpen={isOpen} onClose={close} size="lg">
+      <ModalHeader onClose={close} showCloseButton>
         Issues
       </ModalHeader>
       <ModalContent className="flex flex-col gap-3">
         {selectedTrackId && (
           <div className="rounded border border-retro-grid/40 bg-retro-navy/40 p-3">
+            {/* Which track the question is about: several of its answers do not name one. */}
+            {selectedTrack && <p className="mb-2 text-[10px] text-gray-400">{`About "${selectedTrack.name}"`}</p>}
             <button
               type="button"
-              onClick={() => setExplanation(explainSilence(song, selectedTrackId, selectedClipId ?? undefined))}
+              onClick={() => setExplained({ subject, text: explainSilence(song, selectedTrackId, selectedClipId ?? undefined) })}
               className="px-3 py-1.5 text-xs rounded bg-retro-cyan/20 text-retro-cyan hover:bg-retro-cyan/30 transition-colors touch-target"
             >
               Why can&apos;t I hear this?
             </button>
-            {explanation && <p className="mt-2 text-xs text-gray-300">{explanation}</p>}
+            {/* A status: the answer to a button, read out when it arrives. */}
+            {explanation && (
+              <p role="status" className="mt-2 text-xs text-gray-300">
+                {explanation}
+              </p>
+            )}
           </div>
         )}
 
@@ -71,7 +91,7 @@ export function IssuesPanel({
         ) : (
           <ul className="flex flex-col gap-1 max-h-[26rem] overflow-y-auto">
             {issues.map((issue) => (
-              <IssueRow key={issue.id} issue={issue} onGoTo={onGoTo} onClose={onClose} />
+              <IssueRow key={issue.id} issue={issue} onGoTo={onGoTo} onClose={close} />
             ))}
           </ul>
         )}

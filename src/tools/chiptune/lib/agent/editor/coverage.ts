@@ -242,7 +242,10 @@ const PANELS = {
     onClose: CLOSES,
     onGoTo: { tool: "chiptune_set_view", op: "trackId, clipId, patternId and noteIds" },
   } satisfies AgentCoverageMap<Handlers<IssuesPanelProps>, EditorToolName>,
-  shareModal: { onClose: CLOSES } satisfies AgentCoverageMap<Handlers<ShareModalProps>, EditorToolName>,
+  shareModal: {
+    onClose: CLOSES,
+    onSaveFile: { tool: "chiptune_save_file", op: "what chiptune_share_link's advice points to when the song is too large for a link" },
+  } satisfies AgentCoverageMap<Handlers<ShareModalProps>, EditorToolName>,
   helpPanel: { onClose: CLOSES } satisfies AgentCoverageMap<Handlers<HelpPanelProps>, EditorToolName>,
 };
 

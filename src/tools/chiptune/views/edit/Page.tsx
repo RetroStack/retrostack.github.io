@@ -1024,7 +1024,7 @@ export function Page() {
         onMasterVolume={(volume) => edit((current) => setMasterVolume(current, volume))}
       />
 
-      <ShareModal song={song} isOpen={shareOpen} onClose={() => setShareOpen(false)} />
+      <ShareModal song={song} isOpen={shareOpen} onClose={() => setShareOpen(false)} onSaveFile={handleSaveFile} />
 
       <HelpPanel isOpen={helpOpen} onClose={() => setHelpOpen(false)} />
 
