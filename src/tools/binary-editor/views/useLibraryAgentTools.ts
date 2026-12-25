@@ -30,18 +30,11 @@ import {
   mergeDetails,
   readRomArgument,
 } from "@/tools/binary-editor/lib/library/documentActions";
-import {
-  createEmptyFilterState,
-  filterAndSortDocuments,
-  type DateRangeFilter,
-  type FileSizeRange,
-  type LibraryFilterState,
-  type SortDirection,
-  type SortField,
-} from "@/tools/binary-editor/lib/library/filters";
-import type { DocumentOrigin, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
-import { orNull, resolveByIdOrName } from "@/core/agent/lib/lookup";
-import { filtersTouched, listPage, pinnedFiltersFrom, setLibraryView, describeEntityDetails } from "@/core/agent/lib/library";
+import type { SortField } from "@/tools/binary-editor/lib/library/filters";
+import type { SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
+import { orNull } from "@/core/agent/lib/lookup";
+import { filtersTouched, setLibraryView } from "@/core/agent/lib/library";
+import { applyQuery, describeDocument, findDocument, libraryDocuments, listDocuments } from "@/tools/binary-editor/lib/agent/library";
 import { useLatest } from "@/core/hooks/useLatest";
 import { DETAILS_SAVED } from "@/tools/binary-editor/lib/messages";
 
@@ -52,70 +45,16 @@ export interface BinaryLibraryAgentState {
   toast: { success(message: string): void };
 }
 
-interface QueryInput {
-  clearFilters?: boolean;
-  search?: string;
-  origin?: string[];
-  fileSize?: string[];
-  updated?: string[];
-  tags?: string[];
-  manufacturers?: string[];
-  systems?: string[];
-  chips?: string[];
-  locales?: string[];
-  sources?: string[];
-  pinned?: string;
-}
-
 const FILTER_FIELDS = ["clearFilters", "search", "origin", "fileSize", "updated", "tags", "manufacturers", "systems", "chips", "locales", "sources", "pinned"] as const;
-
-/** The page's filters with the query's fields applied; fields left out keep the page's. */
-function applyQuery(current: LibraryFilterState, query: QueryInput): LibraryFilterState {
-  const filters = query.clearFilters ? createEmptyFilterState() : current;
-  return {
-    ...filters,
-    searchQuery: query.search ?? filters.searchQuery,
-    originFilters: (query.origin as DocumentOrigin[] | undefined) ?? filters.originFilters,
-    fileSizeFilters: (query.fileSize as FileSizeRange[] | undefined) ?? filters.fileSizeFilters,
-    dateRangeFilters: (query.updated as DateRangeFilter[] | undefined) ?? filters.dateRangeFilters,
-    tagFilters: query.tags ?? filters.tagFilters,
-    manufacturerFilters: query.manufacturers ?? filters.manufacturerFilters,
-    systemFilters: query.systems ?? filters.systemFilters,
-    chipFilters: query.chips ?? filters.chipFilters,
-    localeFilters: query.locales ?? filters.localeFilters,
-    sourceFilters: query.sources ?? filters.sourceFilters,
-    isPinnedFilters: pinnedFiltersFrom(query.pinned, filters.isPinnedFilters),
-  };
-}
 
 export function useLibraryAgentTools(state: BinaryLibraryAgentState): void {
   const latest = useLatest(state);
 
-  const describe = (doc: SerializedBinaryDocument) => {
-    const { metadata } = doc;
-    return {
-      id: metadata.id,
-      name: metadata.name,
-      fileName: metadata.fileName,
-      size: metadata.fileSize,
-      origin: metadata.origin,
-      ...(latest.current.library.isCharacterRom(doc) && { characterRom: true }),
-      ...(metadata.isBuiltIn && { builtIn: true }),
-      pinned: metadata.isPinned === true,
-      ...describeEntityDetails(metadata),
-      updated: new Date(metadata.updatedAt).toISOString(),
-    };
-  };
-
-  const documents = () => {
-    const { library } = latest.current;
-    if (library.error) throw new AgentToolError("unavailable", `The library could not be read: ${library.error}`);
-    return library.documents;
-  };
+  const describe = (doc: SerializedBinaryDocument) => describeDocument(latest.current.library, doc);
+  const documents = () => libraryDocuments(latest.current.library);
 
   /** A document by its id, or by its exact name when one document has it. */
-  const find = (ref: string) =>
-    resolveByIdOrName(documents(), ref, { id: (doc) => doc.metadata.id, name: (doc) => doc.metadata.name, one: "document", many: "documents", listTool: "binrom_list_documents" });
+  const find = (ref: string) => findDocument(documents(), ref);
   const findOrNull = (ref: string) => orNull(() => find(ref));
   /** A document the card lets the user change: not a character ROM, and for its details not a built-in. */
   const changeable = (doc: SerializedBinaryDocument, details: boolean) => {
@@ -126,34 +65,7 @@ export function useLibraryAgentTools(state: BinaryLibraryAgentState): void {
   useAgentTools(
     LIBRARY_SPECS,
     {
-      binrom_list_documents: (input) => {
-        const { library } = latest.current;
-        const docs = documents();
-        const matched = filterAndSortDocuments(
-          docs,
-          applyQuery(library.filters, input),
-          (input.sort as SortField | undefined) ?? library.sortField,
-          (input.direction as SortDirection | undefined) ?? library.sortDirection,
-        );
-        const { items, ...counts } = listPage(docs, matched, input, describe);
-        return {
-          ...counts,
-          storage: library.storageBackend,
-          documents: items,
-          ...(input.filterValues && {
-            filterValues: {
-              origin: library.availableOrigins,
-              fileSize: library.availableFileSizeRanges,
-              tags: library.availableTags,
-              manufacturers: library.availableManufacturers,
-              systems: library.availableSystems,
-              chips: library.availableChips,
-              locales: library.availableLocales,
-              sources: library.availableSources,
-            },
-          }),
-        };
-      },
+      binrom_list_documents: (input) => listDocuments(latest.current.library, input),
       binrom_set_library_view: (input, ctx) => {
         documents();
         setLibraryView(input, ctx, {
