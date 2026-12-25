@@ -315,7 +315,7 @@ describe("AgentHost assistant", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Assistant" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Download and start" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Download and Start" }));
     const input = await screen.findByRole("textbox", { name: "Message the assistant" });
     fireEvent.change(input, { target: { value: "Throw the draft away" } });
     fireEvent.keyDown(input, { key: "Enter" });

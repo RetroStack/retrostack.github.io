@@ -163,7 +163,7 @@ export function Conversation({ store, onChangeModel }: ConversationProps) {
       <p className="flex items-center gap-2 px-4 pb-3 text-[10px] text-gray-500">
         {label} on this device
         <button type="button" onClick={onChangeModel} disabled={step !== null} className="text-retro-cyan hover:underline disabled:opacity-40">
-          Change model
+          Change Model
         </button>
       </p>
     </>

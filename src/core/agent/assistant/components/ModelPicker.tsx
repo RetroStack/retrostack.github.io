@@ -121,17 +121,17 @@ export function ModelPicker({ store, onBack, onStart }: ModelPickerProps) {
             }}
             disabled={gpu === null}
           >
-            {isDownloaded ? "Start" : "Download and start"}
+            {isDownloaded ? "Start" : "Download and Start"}
           </Button>
         )}
         {isDownloaded && !loading && (
           <Button variant="ghost" size="sm" onClick={() => void deleteModel(model.id)}>
-            Delete download
+            Delete Download
           </Button>
         )}
         {onBack && !loading && (
           <Button variant="ghost" size="sm" onClick={onBack}>
-            Back to the conversation
+            Back to the Conversation
           </Button>
         )}
       </div>

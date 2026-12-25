@@ -43,7 +43,7 @@ test("says so when the browser has no GPU to give", async ({ page }) => {
   // WebGPU and no adapter. Another browser is not the advice; this one's own GPU is what is missing.
   await expect(panel(page).getByText(/It has WebGPU, but found no graphics adapter it can use/)).toBeVisible();
   await expect(panel(page).getByText(/Chrome and Edge do on most computers/)).toHaveCount(0);
-  await expect(panel(page).getByRole("button", { name: "Download and start" })).toHaveCount(0);
+  await expect(panel(page).getByRole("button", { name: "Download and Start" })).toHaveCount(0);
 });
 
 
@@ -60,9 +60,9 @@ test("explains a download that fails, and fetched nothing before it was asked to
   await expect(panel(page).getByText(/MB from huggingface\.co and raw\.githubusercontent\.com/)).toBeVisible();
   expect(modelRequests).toEqual([]);
 
-  await panel(page).getByRole("button", { name: "Download and start" }).click();
+  await panel(page).getByRole("button", { name: "Download and Start" }).click();
 
   await expect(panel(page).getByRole("alert")).toContainText("Check the connection and try again.", { timeout: 150_000 });
   expect(modelRequests[0]).toMatch(/^https:\/\/huggingface\.co\/mlc-ai\/[\w.-]+\/resolve\/[0-9a-f]{40}\/mlc-chat-config\.json$/);
-  await expect(panel(page).getByRole("button", { name: "Download and start" })).toBeVisible();
+  await expect(panel(page).getByRole("button", { name: "Download and Start" })).toBeVisible();
 });

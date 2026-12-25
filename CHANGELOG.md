@@ -3551,6 +3551,8 @@ Landed early, as the part needed before Phase 2:
   code had drifted to sentence case. In the file dialogs and the Files
   page: "Save File", "Open File", "Save As", "New Folder", "Show
   More", "Delete File", "Delete Folder", "Try Again".
+  In the assistant: "Download and Start", "Delete Download", "Back to
+  the Conversation", "Change Model".
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

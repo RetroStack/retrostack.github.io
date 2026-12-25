@@ -62,7 +62,7 @@ const openPanel = () => fireEvent.click(screen.getByRole("button", { name: "Assi
 
 async function startModel() {
   openPanel();
-  fireEvent.click(await screen.findByRole("button", { name: "Download and start" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Download and Start" }));
   return screen.findByRole("textbox", { name: "Message the assistant" });
 }
 
@@ -115,7 +115,7 @@ describe("the model picker", () => {
     expect(screen.getByRole("link", { name: "Apache-2.0" })).toHaveAttribute("href", DEFAULT.card);
     expect(client.load).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Download and start" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download and Start" }));
     await waitFor(() => expect(client.load).toHaveBeenCalledWith(variant.modelId, expect.anything()));
   });
 
@@ -129,21 +129,21 @@ describe("the model picker", () => {
         }),
     );
     openPanel();
-    fireEvent.click(await screen.findByRole("button", { name: "Download and start" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Download and Start" }));
 
     expect(await screen.findByRole("progressbar", { name: "Loading the model" })).toHaveAttribute("aria-valuenow", "40");
     expect(screen.getByText("Fetching param cache[4/10]")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(store.getState().status).toEqual({ kind: "idle" }));
-    expect(screen.getByRole("button", { name: "Download and start" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Download and Start" })).toBeInTheDocument();
   });
 
   it("explains a failed download, and what to do about it", async () => {
     const { client } = setup();
     client.load.mockRejectedValueOnce(new LlmError("network", "Failed to fetch."));
     openPanel();
-    fireEvent.click(await screen.findByRole("button", { name: "Download and start" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Download and Start" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Failed to fetch. Check the connection and try again.");
   });
@@ -154,7 +154,7 @@ describe("the model picker", () => {
     expect(await screen.findByText(/this browser offers no GPU to it/)).toBeInTheDocument();
     // No WebGPU at all: another browser is the way on.
     expect(screen.getByText(/Chrome and Edge do on most computers/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Download and start" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Download and Start" })).toBeNull();
   });
 
   // This browser would do: it has WebGPU. Sending its reader to another one was the wrong advice.
@@ -166,7 +166,7 @@ describe("the model picker", () => {
     expect(said).toHaveTextContent("It has WebGPU, but found no graphics adapter it can use");
     expect(said).toHaveTextContent("hardware acceleration");
     expect(said).not.toHaveTextContent("Chrome and Edge do on most computers");
-    expect(screen.queryByRole("button", { name: "Download and start" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Download and Start" })).toBeNull();
   });
 });
 
@@ -178,7 +178,7 @@ describe("the conversation", () => {
   it("does not send on the Enter that chooses a candidate while text is being composed", async () => {
     const { client } = setup();
     openPanel();
-    fireEvent.click(await screen.findByRole("button", { name: "Download and start" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Download and Start" }));
     const input = await screen.findByRole("textbox", { name: "Message the assistant" });
     fireEvent.change(input, { target: { value: "こんにち" } });
 
@@ -228,9 +228,9 @@ describe("the conversation", () => {
     setup();
     await startModel();
 
-    fireEvent.click(screen.getByRole("button", { name: "Change model" }));
+    fireEvent.click(screen.getByRole("button", { name: "Change Model" }));
     expect(screen.getByRole("button", { name: "Start" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Back to the conversation" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back to the Conversation" }));
 
     expect(screen.getByRole("textbox", { name: "Message the assistant" })).toBeInTheDocument();
   });
