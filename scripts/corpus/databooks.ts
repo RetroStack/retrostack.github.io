@@ -24,8 +24,13 @@ function titleOf(folder: string, year: number | undefined): string {
   return withoutYear.replace(/_/g, " ").trim();
 }
 
+/** What a book's publisher reads when the corpus's table does not give one. */
+const NO_PUBLISHER = "Unknown";
+
 export function loadDatabooks(root: string, db: DatabaseSync): Databook[] {
   const table = path.join(root, "schema", "databook_publishers.json");
+  // Said, where it was silent: without the table every citation reads "Unknown <title>".
+  if (!fs.existsSync(table)) console.warn(`[import:corpus] ${table} is missing: every databook's publisher will read "${NO_PUBLISHER}".`);
   const publishers: Record<string, string> = fs.existsSync(table)
     ? (JSON.parse(fs.readFileSync(table, "utf8")).publishers ?? {})
     : {};
@@ -45,12 +50,19 @@ export function loadDatabooks(root: string, db: DatabaseSync): Databook[] {
     const book: Databook = {
       id: folder,
       title: titleOf(folder, year),
-      publisher: publishers[folder] ?? "Unknown",
+      publisher: publishers[folder] ?? NO_PUBLISHER,
       devices,
     };
     if (year !== undefined) book.year = year;
     return book;
   });
+}
+
+/** How many databooks there are, and how many lack a year or a publisher: the importer's report line. */
+export function databooksSummary(databooks: Databook[]): string {
+  const noYear = databooks.filter((book) => !book.year).length;
+  const noPublisher = databooks.filter((book) => book.publisher === NO_PUBLISHER).length;
+  return `${databooks.length} (${noYear} with no year in the folder name, ${noPublisher} with no publisher)`;
 }
 
 /**

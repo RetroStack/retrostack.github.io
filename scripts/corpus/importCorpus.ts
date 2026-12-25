@@ -14,7 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { openCorpus } from "./openDb";
-import { loadDatabooks } from "./databooks";
+import { databooksSummary, loadDatabooks } from "./databooks";
 import { selectCandidates, signalContextFor } from "./select";
 import { buildRomChips, emitRomChips } from "./romChips";
 import {
@@ -133,7 +133,7 @@ function run(write: boolean): void {
   const out: string[] = [];
   out.push(`corpus:     ${manifest.database}`);
   out.push(`            ${manifest.devices} devices, ${manifest.packages} packages, ${manifest.pins} pins, ${manifest.claims} claims`);
-  out.push(`databooks:  ${databooks.length} (${databooks.filter((b) => !b.year).length} with no year in the folder name)`);
+  out.push(`databooks:  ${databooksSummary(databooks)}`);
   out.push("");
   out.push("the gate");
   out.push(`  complete, informative DIP footprints considered   ${counts.packagesConsidered}`);

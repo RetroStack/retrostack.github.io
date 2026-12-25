@@ -3976,6 +3976,16 @@ Landed early, as the part needed before Phase 2:
   more (it ran every model zero times) and a `--tasks` id that does
   not exist (it was dropped without a word), and a check that crashes
   is recorded as "check threw", where it counted against the model.
+- The corpus importer and the catalog generator say what they are
+  missing. Without the corpus's publisher table every databook was
+  stamped "Unknown" in silence; the importer warns, naming the file,
+  and its report counts the books with no publisher beside the ones
+  with no year. A seed group the generator maps to a category but
+  the seed does not have became an empty category, written out; it
+  is an error that lists the groups there are. The download report
+  and the list of dead links, read with no check, failed with a raw
+  ENOENT; each is named, with what it is. The committed corpus index
+  is now tested to hold no "Unknown" publisher.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

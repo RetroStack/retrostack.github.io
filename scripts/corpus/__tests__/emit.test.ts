@@ -62,7 +62,8 @@ describe("the committed evidence layer", () => {
   });
 
   it("gives every databook a publisher, and tolerates the three with no year", () => {
-    expect(index.databooks.every((b) => b.publisher !== "")).toBe(true);
+    // "Unknown" is what a book gets when the corpus's publisher table is missing or does not list it.
+    expect(index.databooks.filter((b) => b.publisher === "" || b.publisher === "Unknown").map((b) => b.id)).toEqual([]);
     // 1974_ITT..., TI and Panasonic_Bipolar... - the folder carries no year for
     // three of them, including the largest book in the corpus.
     expect(index.databooks.filter((b) => b.year === undefined).length).toBeLessThanOrEqual(5);

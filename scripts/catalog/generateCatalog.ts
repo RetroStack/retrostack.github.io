@@ -37,6 +37,7 @@ import type {
   SpecItem,
 } from "@/resources/catalog/lib/types";
 import { fail, listed, runMain } from "../lib/cli";
+import { groupItems, readJsonSource } from "./catalogSource";
 import { formatCount } from "@/core/lib/utils/formatting";
 
 const SCRIPT = "generate:catalog";
@@ -86,14 +87,14 @@ function classifyKind(id: string): "part" | "family" {
 }
 
 function loadFailedUrls(): Set<string> {
-  const report = JSON.parse(fs.readFileSync(REPORT_JSON, "utf8"));
+  const report = readJsonSource<{ results?: Array<{ status?: string; url?: string }> }>(REPORT_JSON, "the datasheet download report; the generator needs the research/ corpus checked out.");
   const failed = new Set<string>();
   for (const result of report.results ?? []) {
     if (result.status === "failed" && result.url) failed.add(result.url);
   }
   // URLs the live vetting run (checkDatasheetLinks.ts) found hard-dead.
   // Without this the prune would resurrect on every regeneration.
-  const pruned = JSON.parse(fs.readFileSync(PRUNED_JSON, "utf8"));
+  const pruned = readJsonSource<{ urls?: string[] }>(PRUNED_JSON, "the committed list of dead datasheet links; restore it with `git checkout -- scripts/catalog/prunedDatasheetUrls.json`.");
   for (const url of pruned.urls ?? []) failed.add(url);
   return failed;
 }
@@ -230,11 +231,7 @@ function preserveConfirmations(fresh: ComponentEntry[], previous: ComponentEntry
 }
 
 function main() {
-  if (!fs.existsSync(CATALOG_JSON)) {
-    fail(SCRIPT, `Missing ${CATALOG_JSON} - the generator needs the research/ corpus checked out.`);
-  }
-
-  const source = JSON.parse(fs.readFileSync(CATALOG_JSON, "utf8"));
+  const source = readJsonSource<{ groups?: Record<string, { items?: SourceItem[] }> }>(CATALOG_JSON, "the generator needs the research/ corpus checked out.");
   const failedUrls = loadFailedUrls();
   const deviceIds = loadSimulatorDeviceIds();
   const existing = new Set(listExistingCategories());
@@ -243,7 +240,7 @@ function main() {
   const byCategory = new Map<ComponentCategory, ComponentEntry[]>();
 
   for (const [group, categoryName] of Object.entries(GROUP_TO_CATEGORY)) {
-    const items: SourceItem[] = source.groups[group]?.items ?? [];
+    const items = groupItems<SourceItem>(source, group, CATALOG_JSON);
     const entries = items.map((item) => toEntry(item, categoryName, failedUrls, deviceIds));
     if (existing.has(categoryName)) {
       preserveConfirmations(entries, readDataFile<ComponentEntry>(categoryName));
