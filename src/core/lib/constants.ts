@@ -64,6 +64,16 @@ export interface NavItem {
   children?: NavChild[];
 }
 
+/*
+ * The site's words for things, where two were in use for one:
+ *
+ * - "Unconfirmed": a catalog entry or section nobody has checked by hand yet.
+ *   It is the `confirmed` flag said in words; not "Unverified".
+ * - "Built-in": what the site ships, as a label or before a noun ("Built-in",
+ *   "a built-in set"). After a verb it is two words: "This set is built in".
+ * - "More actions": the name of an overflow menu's button; not "More options".
+ * - "catalog": US spelling, as in all of the site's copy ("organize", "color").
+ */
 export const title: string = "RetroStack - Vintage Computing Hardware & Software";
 /** What a route's own title is set in for the tab: the root layout applies it, so no route writes the site's name. */
 export const TITLE_TEMPLATE = "%s - RetroStack";
@@ -105,7 +115,7 @@ export const NAV_ITEMS: NavItem[] = [
       {
         label: "Files",
         href: "/tools/files",
-        description: "Browse, search and organise everything the tools have saved",
+        description: "Browse, search and organize everything the tools have saved",
         enabled: true,
         group: "storage",
         agentPrefix: "files",

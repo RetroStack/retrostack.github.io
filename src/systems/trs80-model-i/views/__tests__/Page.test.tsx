@@ -39,6 +39,11 @@ const renderPage = () =>
   );
 
 describe("the TRS-80 Model I page", () => {
+  it("heads its chips by the component catalog, in the site's spelling", () => {
+    renderPage();
+    expect(screen.getByText("Key chips in the component catalog")).toBeInTheDocument();
+  });
+
   it("opens every link off the site in a new tab, without handing it this page", () => {
     renderPage();
     const external = screen.getAllByRole("link").filter((link) => /^https:/.test(link.getAttribute("href") ?? ""));

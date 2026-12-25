@@ -201,7 +201,7 @@ export function Page({ boards }: { boards: readonly ListedBoard[] }) {
             <LinkList title="The hardware reference" links={REFERENCE_LINKS} />
             <LinkList title="More from RetroStack" links={RELATED_REPOSITORIES} />
             <LinkList title="On this site" links={SITE_TOOLS} />
-            <LinkList title="Key chips in the component catalogue" links={KEY_CHIPS} />
+            <LinkList title="Key chips in the component catalog" links={KEY_CHIPS} />
           </div>
         </Section>
 

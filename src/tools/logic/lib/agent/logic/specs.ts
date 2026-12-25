@@ -83,12 +83,12 @@ export const logicListDevices = defineAgentTool({
   name: "logic_list_devices",
   title: "Look up devices",
   description:
-    "Look up the device catalogue by category or search, or one device type's pins and config. Basic devices only unless advanced is true.",
+    "Look up the device catalog by category or search, or one device type's pins and config. Basic devices only unless advanced is true.",
   inputSchema: s.object({
     type: s.string({ minLength: 1, description: "A device type, such as AND or 74LS00: its pins and config" }),
     category: s.string({ description: "Only this category, such as gates" }),
     search: s.string({ description: "Text in the name, type or description" }),
-    advanced: s.boolean({ description: "Include the advanced devices, as the catalogue's toggle does" }),
+    advanced: s.boolean({ description: "Include the advanced devices, as the catalog's toggle does" }),
   }),
   effect: "read",
   untrustedOutput: true,
@@ -97,7 +97,7 @@ export const logicListDevices = defineAgentTool({
 export const logicPlaceDevice = defineAgentTool({
   name: "logic_place_device",
   title: "Place a device",
-  description: "Place a device on the sheet, as picking it from the catalogue and clicking does. Returns its id.",
+  description: "Place a device on the sheet, as picking it from the catalog and clicking does. Returns its id.",
   inputSchema: s.object(
     {
       type: s.string({ minLength: 1, description: "The device type, from logic_list_devices" }),

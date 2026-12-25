@@ -2,7 +2,7 @@
  * Component Catalog - list view.
  *
  * Browses the full catalog: search across ids, descriptions and part
- * numbers; category, technology and kind filters; an unverified-only
+ * numbers; category, technology and kind filters; an unconfirmed-only
  * switch driven by the provenance model; DIP thumbnails and commonality
  * badges on every card.
  *
@@ -74,7 +74,7 @@ function CatalogCard({ entry }: { entry: CatalogIndexEntry }) {
               className="px-1.5 py-0.5 rounded bg-retro-amber/15 text-retro-amber-text"
               title="Has sections not yet manually confirmed"
             >
-              Unverified
+              Unconfirmed
             </span>
           )}
         </div>
@@ -160,9 +160,9 @@ export function Page() {
             <ToggleSwitch
               checked={unverifiedOnly}
               onChange={setUnverifiedOnly}
-              aria-label="Show only unverified entries"
+              aria-label="Show only unconfirmed entries"
             />
-            Unverified only
+            Unconfirmed only
           </label>
         </div>
       </div>

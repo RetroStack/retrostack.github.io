@@ -64,7 +64,7 @@ export function FileDetails({
         <Row label="Kind" value={isFile ? (type?.label ?? "Unrecognised") : "Folder"} />
         {isFile && <Row label="Size" value={formatFileSize(node.size)} />}
         <Row label="Modified" value={formatTimestamp(node.updatedAt)} />
-        {node.readOnly && <Row label="Source" value="Built in" />}
+        {node.readOnly && <Row label="Source" value="Built-in" />}
         {node.locked && <Row label="Locked" value="Yes" />}
       </dl>
 

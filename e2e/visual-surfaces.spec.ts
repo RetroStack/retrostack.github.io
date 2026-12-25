@@ -75,7 +75,7 @@ for (const theme of ["dark", "light"] as const) {
       await listing.getByRole("option", { name: /Character ROMs/ }).dblclick();
       await listing.getByRole("option").first().click();
       const details = page.getByRole("complementary", { name: "Selected item" });
-      await expect(details.getByText("Built in")).toBeVisible();
+      await expect(details.getByText("Built-in")).toBeVisible();
       // The card for the file. The storage meter under it reports what the browser estimates, which is not the same twice.
       await shoot(page, details.locator(":scope > div").first(), `files-details-${theme}.png`);
     });

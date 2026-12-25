@@ -54,7 +54,7 @@ export const devicesOpenShowcase = defineAgentTool({
 
 export const devicesOpenCatalogPage = defineAgentTool({
   name: "devices_open_catalog_page",
-  title: "Open its catalogue page",
+  title: "Open its catalog page",
   description: "Open the open device's page in the Component Catalog, where it has one, as its link does.",
   inputSchema: s.object({}),
   effect: "navigate",

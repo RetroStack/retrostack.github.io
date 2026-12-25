@@ -154,6 +154,17 @@ function openPart(key: string) {
  * reported whatever was opened next.
  */
 describe("opening one part", () => {
+  it("words a memory's size and the way to the catalog in the site's spelling", async () => {
+    // A part the component catalog has a page for, with a memory's organization.
+    const listed = corpus(1);
+    index.current = { ...listed, parts: [{ ...listed.parts[0]!, key: "2716", part: "2716" }] };
+    shard.current = { "2716": { ...partFile("2716")["2716"]!, memDepth: 2048, memWidthBits: 8 } };
+    openPart("2716");
+
+    expect(await screen.findByRole("link", { name: "Open in the component catalog →" })).toBeInTheDocument();
+    expect(screen.getByText(/^Organization/)).toHaveTextContent("Organization 2048×8");
+  });
+
   it("says it is loading, and puts the list away meanwhile", async () => {
     index.current = corpus(30);
     let arrive!: (file: Record<string, CorpusPart>) => void;

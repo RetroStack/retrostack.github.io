@@ -74,7 +74,7 @@ export function OverflowMenu({
   trigger,
   align = "right",
   className = "",
-  label = "More options",
+  label = "More actions",
 }: OverflowMenuProps) {
   const { ref: dropdownRef, isOpen, toggle, close } = useDropdown<HTMLDivElement>();
 

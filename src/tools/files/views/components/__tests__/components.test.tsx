@@ -163,7 +163,8 @@ describe("FileDetails", () => {
       "title",
       "Built-in files cannot be deleted",
     );
-    expect(screen.getByText("Built in")).toBeInTheDocument();
+    // As a label it takes the hyphen, like the cards' "Built-in" badge.
+    expect(screen.getByText("Built-in")).toBeInTheDocument();
   });
 
   it("still opens and downloads a built-in", () => {

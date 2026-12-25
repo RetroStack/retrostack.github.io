@@ -3957,6 +3957,14 @@ Landed early, as the part needed before Phase 2:
   and its text, and over HTTP/2, where a response has no status
   text, that was "404 " and no word of which file. It is now "Could
   not load /data/corpus/index.json (HTTP 404)".
+- One word where two were in use. A catalog entry nobody has checked
+  by hand read "Unverified" on its card and "Unconfirmed" on its own
+  page; it is "Unconfirmed" on both, and so is the filter. The Files
+  details pane says "Built-in", as the library cards do. An overflow
+  menu's button is "More actions" everywhere, where the menu's own
+  default was "More options". The copy and the agent tools write
+  "catalog", "organize" and "organization", in the US spelling the
+  site uses. The terms are written down beside the site's constants.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

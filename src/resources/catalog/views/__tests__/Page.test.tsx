@@ -34,6 +34,16 @@ describe("Component Catalog list view", () => {
     expect(screen.queryByText("74LS00")).not.toBeInTheDocument();
   });
 
+  // The same flag read "Unverified" on a card and "Unconfirmed" on the part's own page.
+  it("calls an entry that is not confirmed what its own page calls it", () => {
+    render(<Page />);
+
+    expect(screen.getAllByText("Unconfirmed").length).toBeGreaterThan(400);
+    expect(screen.queryByText("Unverified")).toBeNull();
+    expect(screen.getByRole("switch", { name: "Show only unconfirmed entries" })).toBeInTheDocument();
+    expect(screen.getByText("Unconfirmed only")).toBeInTheDocument();
+  });
+
   it("links each card to its detail page by slug", () => {
     render(<Page />);
 

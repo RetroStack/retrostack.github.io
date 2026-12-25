@@ -119,7 +119,7 @@ function PartDetail({ part, index }: { part: CorpusPart; index: CorpusIndex }) {
           )}
           {part.memDepth !== undefined && (
             <span>
-              Organisation{" "}
+              Organization{" "}
               <span className="text-gray-300">
                 {part.memDepth}×{part.memWidthBits}
               </span>
@@ -133,7 +133,7 @@ function PartDetail({ part, index }: { part: CorpusPart; index: CorpusIndex }) {
               href={catalogHref}
               className="text-sm text-retro-cyan hover:text-retro-pink transition-colors"
             >
-              Open in the component catalogue →
+              Open in the component catalog →
             </Link>
           )}
           <Link

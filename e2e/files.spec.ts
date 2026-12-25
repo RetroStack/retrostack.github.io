@@ -133,11 +133,11 @@ test.describe("the Files browser", () => {
     await settle(page);
 
     // The visit above stored the bundled sets, so the folder's first file is one
-    // of them. This used to look once for "Built in" and, not finding it, check
+    // of them. This used to look once for "Built-in" and, not finding it, check
     // that Rename was enabled instead: bundled content that had lost its mark
     // passed.
     const rail = details(page);
-    await expect(rail.getByText("Built in")).toBeVisible();
+    await expect(rail.getByText("Built-in")).toBeVisible();
     // The integration between this tool and every other one: what another
     // tool marks read-only, this one refuses to touch.
     await expect(rail.getByRole("button", { name: "Delete" })).toBeDisabled();

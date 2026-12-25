@@ -5,7 +5,7 @@ import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 export const metadata: Metadata = {
   title: "Files",
   description:
-    "Browse, search, download and organise every document the RetroStack tools have saved.",
+    "Browse, search, download and organize every document the RetroStack tools have saved.",
 };
 
 export default function FilesPage() {

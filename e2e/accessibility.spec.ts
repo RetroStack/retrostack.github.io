@@ -108,7 +108,7 @@ test.describe("piano keys on a read-only song", () => {
  */
 const CONTRAST_TARGETS = [
   { path: "/", text: "Launch Tool", was: { dark: 3.62 } },
-  { path: "/resources/components", text: "Unverified", was: { light: 2.44 } },
+  { path: "/resources/components", text: "Unconfirmed", was: { light: 2.44 } },
   { path: "/resources/components", text: "Family", was: { light: 2.49 } },
 
   /*

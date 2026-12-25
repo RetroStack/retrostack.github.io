@@ -285,7 +285,7 @@ describe("OverflowMenu", () => {
     render(<OverflowMenu items={[{ id: "rename", label: "Rename", onClick }]} />);
 
     expect(screen.queryByRole("menuitem")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "More options" }));
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Rename" }));
 
     expect(onClick).toHaveBeenCalled();
@@ -297,11 +297,11 @@ describe("OverflowMenu", () => {
     const onClick = jest.fn();
     render(<OverflowMenu items={[{ id: "rename", label: "Rename", onClick }]} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "More options" }));
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     fireEvent.keyDown(screen.getByRole("menuitem"), { key: "Enter" });
     expect(onClick).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole("button", { name: "More options" }));
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     fireEvent.keyDown(screen.getByRole("menuitem"), { key: " " });
     expect(onClick).toHaveBeenCalledTimes(2);
   });
@@ -310,7 +310,7 @@ describe("OverflowMenu", () => {
     const onClick = jest.fn();
     render(<OverflowMenu items={[{ id: "delete", label: "Delete", onClick, disabled: true }]} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "More options" }));
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     const item = screen.getByRole("menuitem", { name: "Delete" });
     fireEvent.click(item);
     fireEvent.keyDown(item, { key: "Enter" });
@@ -321,7 +321,7 @@ describe("OverflowMenu", () => {
   it("renders a link as a link, so it can be opened in a new tab", () => {
     render(<OverflowMenu items={[{ id: "docs", label: "Docs", href: "/resources" }]} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "More options" }));
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
 
     expect(screen.getByRole("menuitem", { name: "Docs" })).toHaveAttribute("href", "/resources");
   });
@@ -329,7 +329,7 @@ describe("OverflowMenu", () => {
   it("falls back to a button for a disabled link", () => {
     render(<OverflowMenu items={[{ id: "docs", label: "Docs", href: "/resources", disabled: true }]} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "More options" }));
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
 
     // A disabled anchor is still clickable; only a button can actually refuse.
     expect(screen.getByRole("menuitem", { name: "Docs" })).toBeDisabled();
@@ -346,7 +346,7 @@ describe("OverflowMenu", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "More options" }));
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
 
     expect(screen.getByRole("separator", { hidden: true })).toBeInTheDocument();
     expect(screen.getByLabelText("Zoom")).toBeInTheDocument();
