@@ -32,7 +32,7 @@ import { fileTooLargeMessage, formatFileSize } from "@/core/lib/utils/formatting
 import { LightbulbIcon } from "@/core/components/icons/ActionIcons";
 import { FileWithLinesIcon, UploadIcon } from "@/core/components/icons/FileIcons";
 import { TerminalIcon, MicrochipIcon, CodeIcon } from "@/core/components/icons/TechIcons";
-import { ListViewIcon } from "@/core/components/icons/ViewIcons";
+import { GridViewIcon, ListViewIcon } from "@/core/components/icons/ViewIcons";
 import { CheckmarkStrokeIcon, CircleCheckIcon } from "@/core/components/icons/StatusIcons";
 import { useImportAgentTools } from "@/tools/binary-editor/views/import/useImportAgentTools";
 import { TextInput } from "@/core/components/TextInput";
@@ -46,6 +46,7 @@ const FORMAT_LOOK: Record<ImportFormat, { icon: React.ReactNode; color: "cyan" |
   "s-record": { icon: <MicrochipIcon className="w-8 h-8" />, color: "amber" },
   "c-array": { icon: <CodeIcon className="w-8 h-8" />, color: "violet" },
   assembly: { icon: <ListViewIcon className="w-8 h-8" />, color: "amber" },
+  "hex-dump": { icon: <GridViewIcon className="w-8 h-8" />, color: "pink" },
 };
 
 const colorClasses = {

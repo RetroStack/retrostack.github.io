@@ -185,6 +185,17 @@ runAgentContracts({
           expect(stored).toHaveLength(2);
         },
       },
+      {
+        // It came in as the text it is written in: forty-odd bytes of digits, letters and spaces.
+        name: "imports a monitor's listing as the bytes it shows, at the address it names",
+        input: { file: { name: "woz.txt", text: "FF00: A9 00 8D 00 02\nFF05: 60\n" } },
+        assert: (outcome) => {
+          const doc = newest();
+          expect(outcome).toMatchObject({ ok: true, result: { format: "hex-dump", size: 6, startAddress: 0xff00, endAddress: 0xff05 } });
+          expect(bytesOf(doc)).toEqual([0xa9, 0x00, 0x8d, 0x00, 0x02, 0x60]);
+          expect(doc.metadata).toMatchObject({ baseAddress: 0xff00, tags: ["imported-hex-dump"] });
+        },
+      },
     ],
     binrom_go_to: [
       {

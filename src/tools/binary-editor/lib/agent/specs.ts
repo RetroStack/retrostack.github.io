@@ -30,7 +30,7 @@ const C_DATA_TYPES = ["uint8_t", "unsigned char", "char", "uint16_t", "uint32_t"
 const ASM_SYNTAXES = ["generic", "intel", "motorola", "6502", "z80"] as const satisfies readonly AssemblySyntax[];
 const ASM_NUMBER_FORMATS = ["hex", "decimal", "binary"] as const satisfies readonly AssemblyNumberFormat[];
 const SRECORD_FORMATS = ["S19", "S28", "S37"] as const satisfies readonly SRecordFormat[];
-export const AGENT_IMPORT_FORMATS = ["auto", "binary", "intel-hex", "s-record", "c-array", "assembly"] as const satisfies readonly ImportFormat[];
+export const AGENT_IMPORT_FORMATS = ["auto", "binary", "intel-hex", "s-record", "c-array", "assembly", "hex-dump"] as const satisfies readonly ImportFormat[];
 
 /** A document by the id binrom_list_documents gives, or by its exact name. */
 const DOC_REF = s.string({ minLength: 1, maxLength: 200, description: "The document's id, or its exact name" });
@@ -212,7 +212,7 @@ export const binromImportFile = defineAgentTool({
   name: "binrom_import_file",
   title: "Import a file",
   description:
-    "Parse a ROM file and save it to the library, as Import to Library does. Takes raw, Intel HEX, S-record, C array or assembly; returns its id and warnings.",
+    "Parse a ROM file and save it to the library, as Import to Library does. Takes raw, Intel HEX, S-record, C array, assembly or a hex dump (xxd, or ADDR: bytes); returns its id and warnings.",
   inputSchema: s.object(
     {
       file: fileArgument(`The file to import, up to ${formatFileSize(MAX_FILE_SIZE)}`),

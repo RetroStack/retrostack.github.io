@@ -4177,3 +4177,13 @@ Landed early, as the part needed before Phase 2:
   one fills the box as the search was made, with Clear to forget
   them. The settings storage now has every method its interface
   names, and the compiler holds the two together.
+- The Binary ROM Editor imports hex dumps. `xxd` output, a monitor's
+  "FF00: A9 00" listing and a bare list of bytes matched no importer,
+  and Auto-Detect brought each in as its own text. The new Hex Dump
+  format reads rows of whole hex bytes, with or without an address;
+  the text `xxd` prints beside the bytes is told from data by its
+  length, since it can be all hex digits itself. Rows go to the
+  addresses they name, the first address becomes the document's, and
+  a row that is not hex bytes is reported with its line. It is a card
+  on the Import page, the last format Auto-Detect tries, and a
+  `format` of `binrom_import_file`.

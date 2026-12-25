@@ -18,6 +18,7 @@ import { parseIntelHex, isIntelHex, IntelHexParseError, type IntelHexParseResult
 import { parseSRecord, isSRecord, SRecordParseError, type SRecordParseResult } from "./sRecord";
 import { parseCArray, isCArray, CArrayParseError, type CArrayParseResult } from "./cArray";
 import { parseAssembly, isAssembly, AssemblyParseError, type AssemblyParseResult } from "./assembly";
+import { parseHexDump, isHexDump, HexDumpParseError, type HexDumpParseResult } from "./hexDump";
 import { errorMessage } from "@/core/lib/errors";
 import type { RomLoadAddresses } from "@/core/lib/rom/handoff";
 
@@ -30,6 +31,7 @@ export type ImportFormat =
   | "s-record"
   | "c-array"
   | "assembly"
+  | "hex-dump"
   | "auto";
 
 /**
@@ -129,6 +131,13 @@ export const IMPORT_FORMATS: ImportFormatInfo[] = [
     extensions: [".asm", ".s", ".a65", ".z80"],
     mimeTypes: ["text/x-asm"],
   },
+  {
+    id: "hex-dump",
+    name: "Hex Dump",
+    description: "Bytes written out as hex: xxd output, a monitor's ADDR: listing, or the bytes alone",
+    extensions: [".xxd", ".hexdump"],
+    mimeTypes: ["text/plain"],
+  },
 ];
 
 /** Whether every byte is printable ASCII, a tab or a line break: text, as far as the formats here go. */
@@ -166,6 +175,11 @@ export function detectFormat(content: string | Uint8Array): ImportFormat {
 
   if (isAssembly(content)) {
     return "assembly";
+  }
+
+  // Last of the text formats: nothing marks a hex dump but its being all hex bytes.
+  if (isHexDump(content)) {
+    return "hex-dump";
   }
 
   // Default to binary
@@ -278,6 +292,18 @@ export function parseImport(
       };
     }
 
+    case "hex-dump": {
+      const result: HexDumpParseResult = parseHexDump(text);
+      return {
+        data: result.data,
+        format: "hex-dump",
+        fileName,
+        startAddress: result.startAddress,
+        endAddress: result.endAddress,
+        warnings: result.warnings,
+      };
+    }
+
     default:
       throw new Error(`Unknown import format: ${format}`);
   }
@@ -344,7 +370,7 @@ export interface ImportErrorInfo {
  * structured fields never reached the user.
  */
 export function describeImportError(e: unknown): ImportErrorInfo {
-  if (e instanceof IntelHexParseError || e instanceof SRecordParseError) {
+  if (e instanceof IntelHexParseError || e instanceof SRecordParseError || e instanceof HexDumpParseError) {
     return { message: e.message, line: e.line, content: e.content };
   }
   if (e instanceof AssemblyParseError) {

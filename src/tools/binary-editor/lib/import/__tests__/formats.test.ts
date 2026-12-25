@@ -6,7 +6,15 @@
  * no error; the typed parse error - and the line number it carries - never
  * reached the caller.
  */
-import { importFile, describeImportError, getFormatInfo, IMPORT_FORMATS } from "@/tools/binary-editor/lib/import/formats";
+import {
+  importFile,
+  describeImportError,
+  detectFormat,
+  detectFormatFromExtension,
+  getFormatInfo,
+  parseImport,
+  IMPORT_FORMATS,
+} from "@/tools/binary-editor/lib/import/formats";
 import { IntelHexParseError } from "@/tools/binary-editor/lib/import/intelHex";
 import { SRecordParseError } from "@/tools/binary-editor/lib/import/sRecord";
 
@@ -104,7 +112,52 @@ describe("the names of the import formats", () => {
       ["s-record", "Motorola S-Record"],
       ["c-array", "C/C++ Array"],
       ["assembly", "Assembly Data"],
+      ["hex-dump", "Hex Dump"],
     ]);
     expect(getFormatInfo("c-array")?.name).toBe("C/C++ Array");
+  });
+});
+
+/*
+ * xxd output, a monitor's listing and a bare list of bytes matched no
+ * importer, and Auto-Detect brought each in as its own text.
+ */
+describe("hex dumps", () => {
+  const XXD = "00000000: 4865 6c6c 6f                             Hello\n";
+
+  it("are detected, after the formats that say more about themselves", () => {
+    expect(detectFormat(XXD)).toBe("hex-dump");
+    expect(detectFormat("FF00: A9 00\n")).toBe("hex-dump");
+    expect(detectFormat("Hello, World!\n")).toBe("binary");
+    // Each of these is all hex digits too, and is what it says it is.
+    expect(detectFormat(":04000000DEADBEEFC4\n:00000001FF\n")).toBe("intel-hex");
+    expect(detectFormat("S1070000DEADBEEFC0\nS9030000FC\n")).toBe("s-record");
+  });
+
+  it("import as the bytes they show, with the address they start at", () => {
+    const result = parseImport("FF00: A9 00 8D 00 02\n", "auto", "woz.txt");
+
+    expect(result).toMatchObject({ format: "hex-dump", fileName: "woz.txt", startAddress: 0xff00, endAddress: 0xff04, warnings: [] });
+    expect(Array.from(result.data)).toEqual([0xa9, 0x00, 0x8d, 0x00, 0x02]);
+    expect(Array.from(parseImport(XXD, "hex-dump").data)).toEqual([0x48, 0x65, 0x6c, 0x6c, 0x6f]);
+  });
+
+  it("are a format the import page and the file's extension can name", async () => {
+    expect(getFormatInfo("hex-dump")).toMatchObject({ name: "Hex Dump" });
+    expect(detectFormatFromExtension("rom.xxd")).toBe("hex-dump");
+    const imported = await importFile(new File([XXD], "rom.xxd"));
+    expect(Array.from(imported.data)).toEqual([0x48, 0x65, 0x6c, 0x6c, 0x6f]);
+  });
+
+  it("say which line is wrong, as the other text formats do", () => {
+    const failure = (() => {
+      try {
+        parseImport("0000: 48 6\n", "hex-dump");
+      } catch (error) {
+        return error;
+      }
+    })();
+
+    expect(describeImportError(failure)).toEqual({ message: "Hex dump parse error at line 1: '6' is not hex bytes", line: 1, content: "0000: 48 6" });
   });
 });

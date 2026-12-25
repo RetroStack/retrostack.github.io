@@ -89,6 +89,7 @@ describe("choosing a format", () => {
     expect(screen.getByText("Motorola S-Record")).toBeInTheDocument();
     expect(screen.getByText("C/C++ Array")).toBeInTheDocument();
     expect(screen.getByText("Assembly Data")).toBeInTheDocument();
+    expect(screen.getByText("Hex Dump")).toBeInTheDocument();
   });
 
   it("accepts anything while auto-detecting", () => {

@@ -136,6 +136,7 @@ const IMPORT_FORMATS: AgentCoverageMap<ImportFormat, ToolName> = {
   "s-record": { tool: "binrom_import_file", op: "format s-record" },
   "c-array": { tool: "binrom_import_file", op: "format c-array" },
   assembly: { tool: "binrom_import_file", op: "format assembly" },
+  "hex-dump": { tool: "binrom_import_file", op: "format hex-dump" },
 };
 
 type ImportFeature = "upload" | "preview" | "name" | "import-to-library" | "cancel" | "import-another" | "go-to-library";
