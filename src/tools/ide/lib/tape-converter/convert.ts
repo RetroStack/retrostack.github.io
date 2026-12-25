@@ -3,6 +3,7 @@
  * No React dependencies — can be called from store actions.
  */
 
+import { errorMessage } from "@/core/lib/errors";
 import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
 import { cassetteFormatRegistry } from "@/tools/ide/lib/core/emulator/cassette/cassette-format-registry";
 import { registerAllCassetteFormats } from "@/tools/ide/lib/core/emulator/cassette/formats";
@@ -58,7 +59,7 @@ export function detectAndParse(data: Uint8Array, filename: string): {
       clockHz,
     };
   } catch (e) {
-    return { error: `Failed to parse ${format.name}: ${e}` };
+    return { error: `Failed to parse ${format.name}: ${errorMessage(e)}` };
   }
 }
 
@@ -84,7 +85,7 @@ export function decodeWithEncoding(
   try {
     return adapter.decode(transitions, clockHz);
   } catch (e) {
-    return { error: `Decode failed with ${adapter.name}: ${e}` };
+    return { error: `Decode failed with ${adapter.name}: ${errorMessage(e)}` };
   }
 }
 
@@ -100,7 +101,7 @@ export function reEncode(
     const transitions = adapter.encode(rawBytes, adapter.referenceClockHz);
     return { transitions, clockHz: adapter.referenceClockHz };
   } catch (e) {
-    return { error: `Encode failed with ${adapter.name}: ${e}` };
+    return { error: `Encode failed with ${adapter.name}: ${errorMessage(e)}` };
   }
 }
 

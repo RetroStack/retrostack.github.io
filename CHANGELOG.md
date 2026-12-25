@@ -3592,6 +3592,14 @@ Landed early, as the part needed before Phase 2:
   is no binary; both said nothing. The Problems badge counts errors
   and is not drawn as a red 0 for warnings alone. The toast for a
   shared program no longer shows the machine's id.
+- The emulator's failures are said once, in words for whoever is at
+  the page. A savestate that failed read "Savestate: Save failed:
+  Error: …" and reads "The state was not saved: …"; a machine or a
+  tape that could not be read no longer carries the exception's class
+  before its reason. A crashed emulator says it stopped and to reset
+  or reload, where it gave the exception's text, and a command the
+  worker could not read no longer reports "messageerror". The stacks
+  go to the console.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

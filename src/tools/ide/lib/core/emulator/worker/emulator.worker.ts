@@ -294,7 +294,9 @@ function handleLoadMachine(cmd: Cmd<"loadMachine">) {
     const missing = machine.loadRoms();
     post({ type: "machineLoaded", machineId: currentMachineId, missingRoms: missing });
   } catch (e) {
-    post({ type: "error", message: `Failed to load machine: ${e}` });
+    // The stack is the console's; the page is told the reason, without the exception's class before it.
+    console.error("[emulator] the machine could not be loaded", e);
+    post({ type: "error", message: `Could not load the machine: ${errorMessage(e)}` });
   }
 }
 
@@ -978,7 +980,8 @@ function handleAddComponent(cmd: Cmd<"addComponent">) {
     machine.peripheralBus.scanComponents(machine.bus.getComponents());
     rescanCachedInterfaces();
   } catch (e) {
-    post({ type: "error", message: `Failed to add component: ${e}` });
+    console.error("[emulator] the component could not be added", e);
+    post({ type: "error", message: `Could not add the component: ${errorMessage(e)}` });
   }
 }
 
@@ -1051,8 +1054,11 @@ function memoryHolders(m: Machine): (BusComponent & MemoryHolder)[] {
   return m.bus.getComponents().filter((component): component is BusComponent & MemoryHolder => "getData" in component && "loadData" in component);
 }
 
+// What a savestate that failed is told in is the whole sentence: the page
+// shows it as it is, and an agent is answered with it. Each named its
+// context again ("Savestate: Save failed: Error: …").
 function handleSaveState(cmd: Cmd<"saveState">) {
-  if (!machine) { post({ type: "stateError", message: "No machine loaded", requestId: cmd.requestId }); return; }
+  if (!machine) { post({ type: "stateError", message: "The state was not saved: no machine is loaded.", requestId: cmd.requestId }); return; }
   try {
     const cpu = machine.getCpu();
     const cpuState = cpu.getState();
@@ -1068,14 +1074,15 @@ function handleSaveState(cmd: Cmd<"saveState">) {
     savedStates.save(currentMachineId, cmd.slotName, state);
     post({ type: "stateSaved", slotName: cmd.slotName, requestId: cmd.requestId });
   } catch (e) {
-    post({ type: "stateError", message: `Save failed: ${e}`, requestId: cmd.requestId });
+    console.error("[emulator] the state could not be saved", e);
+    post({ type: "stateError", message: `The state was not saved: ${errorMessage(e)}`, requestId: cmd.requestId });
   }
 }
 
 function handleLoadState(cmd: Cmd<"loadState">) {
-  if (!machine) { post({ type: "stateError", message: "No machine loaded", requestId: cmd.requestId }); return; }
+  if (!machine) { post({ type: "stateError", message: "The state was not loaded: no machine is loaded.", requestId: cmd.requestId }); return; }
   const state = savedStates.get(currentMachineId, cmd.slotName);
-  if (!state) { post({ type: "stateError", message: `State "${cmd.slotName}" not found`, requestId: cmd.requestId }); return; }
+  if (!state) { post({ type: "stateError", message: `There is no saved state "${cmd.slotName}".`, requestId: cmd.requestId }); return; }
   try {
     const cpu = machine.getCpu();
     // Restore memory, into the components that hold it. It used to be written
@@ -1095,7 +1102,8 @@ function handleLoadState(cmd: Cmd<"loadState">) {
     post({ type: "stateLoaded", slotName: cmd.slotName, requestId: cmd.requestId });
     post({ type: "paused", reason: "user", address: cpu.pc });
   } catch (e) {
-    post({ type: "stateError", message: `Load failed: ${e}`, requestId: cmd.requestId });
+    console.error("[emulator] the state could not be loaded", e);
+    post({ type: "stateError", message: `The state was not loaded: ${errorMessage(e)}`, requestId: cmd.requestId });
   }
 }
 
@@ -1663,7 +1671,9 @@ self.onmessage = (e: MessageEvent<WorkerCommand>) => {
 // A command that cannot be structured-cloned never reaches onmessage, and without this it
 // disappears without a trace — the UI just waits for a reply that is never coming.
 self.onmessageerror = (e: MessageEvent) => {
-  post({ type: "error", message: `Worker could not deserialise a command: ${e.type}` });
+  // The event's type is "messageerror" every time: it told whoever read the toast nothing.
+  console.error("[emulator] a command could not be deserialised", e);
+  post({ type: "error", message: "The emulator could not read a command it was sent, so nothing was done." });
 };
 
 post({ type: "ready" });

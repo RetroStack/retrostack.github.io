@@ -548,7 +548,7 @@ describe("savestates are namespaced per machine", () => {
 
     send({ type: "loadState", slotName: "slot-a" });
     expect(of("stateLoaded")).toHaveLength(0);
-    expect(of("stateError")[0].message).toContain("not found");
+    expect(of("stateError")[0].message).toBe('There is no saved state "slot-a".');
   });
 
   it("keeps them when switching away and back", () => {
@@ -793,8 +793,24 @@ describe("command dispatch", () => {
       self: { onmessageerror: ((e: MessageEvent) => void) | null };
     };
     expect(typeof stub.self.onmessageerror).toBe("function");
+    const logged = jest.spyOn(console, "error").mockImplementation(() => undefined);
     stub.self.onmessageerror!({ type: "messageerror" } as MessageEvent);
-    expect(of("error")).toHaveLength(1);
+    // In words for whoever is at the page: it gave the event's type, "messageerror".
+    expect(of("error").map((event) => event.message)).toEqual(["The emulator could not read a command it was sent, so nothing was done."]);
+    expect(logged).toHaveBeenCalled();
+    logged.mockRestore();
+  });
+
+  it("says a machine that will not load could not be loaded, with the reason and no exception class", () => {
+    const logged = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    events = [];
+    send({ type: "loadMachine", configJson: "{ this is not json" });
+
+    const [said] = of("error").map((event) => event.message);
+    expect(said).toMatch(/^Could not load the machine: /);
+    expect(said).not.toMatch(/Error:/);
+    expect(logged).toHaveBeenCalledWith("[emulator] the machine could not be loaded", expect.anything());
+    logged.mockRestore();
   });
 });
 
@@ -993,7 +1009,25 @@ describe("reads asked under a request id", () => {
     expect(of("stateSaved")).toEqual([{ type: "stateSaved", slotName: "a", requestId: 1 }]);
     // States saved by earlier tests in this module stay with the worker.
     expect(of("stateList")).toEqual([{ type: "stateList", slots: expect.arrayContaining(["a"]), requestId: 2 }]);
-    expect(of("stateError")).toEqual([{ type: "stateError", message: 'State "missing" not found', requestId: 3 }]);
+    expect(of("stateError")).toEqual([{ type: "stateError", message: 'There is no saved state "missing".', requestId: 3 }]);
+  });
+
+  it("gives a save that threw its reason once, with no exception class before it", () => {
+    // "Save failed: Error: the clock stopped", which the page then put "Savestate:" before.
+    const clock = jest.spyOn(Date, "now").mockImplementation(() => {
+      throw new Error("the clock stopped");
+    });
+    const logged = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      send({ type: "saveState", slotName: "b", requestId: 4 });
+    } finally {
+      clock.mockRestore();
+    }
+
+    expect(of("stateError")).toEqual([{ type: "stateError", message: "The state was not saved: the clock stopped", requestId: 4 }]);
+    // The stack stays where a developer looks for it.
+    expect(logged).toHaveBeenCalledWith("[emulator] the state could not be saved", expect.any(Error));
+    logged.mockRestore();
   });
 
   it("names the machine it loaded", () => {

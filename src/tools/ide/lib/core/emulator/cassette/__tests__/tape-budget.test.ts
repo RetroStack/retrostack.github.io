@@ -53,6 +53,8 @@ describe("a tape that describes more signal than any tape holds", () => {
     const result = detectAndParse(tzxOfTones(400, 65_535), "long.tzx");
 
     expect(result).toEqual({ error: expect.stringMatching(/Failed to parse .*more than 20,000,000 signal changes/) });
+    // The reason, and not the class of the exception that carried it: "…: Error: The tape has…".
+    expect((result as { error: string }).error).not.toMatch(/Error:/);
   });
 
   it("is still read when it is an ordinary tape", () => {

@@ -310,7 +310,8 @@ export class EmulatorSession {
       }
       case "stateError": {
         console.error("[Savestate]", msg.message);
-        useToastStore.getState().addToast(`Savestate: ${msg.message}`, "error");
+        // The worker's sentence says what was not saved or loaded; nothing is put before it.
+        useToastStore.getState().addToast(msg.message, "error");
         break;
       }
       case "searchResult": {
@@ -359,20 +360,21 @@ export class EmulatorSession {
         const unhandled: never = msg;
         const { type } = unhandled as { type: string };
         console.error("[Worker] unhandled event", type);
-        useToastStore.getState().addToast(`Emulator sent an unknown event: ${type}`, "error");
+        // The event's name is the console's. What it means here: the page and the worker are not the same build.
+        useToastStore.getState().addToast("The emulator sent a message this page does not know. Reload the page to bring the two back in step.", "error");
       }
     }
   }
 
-  /** The worker crashed. */
-  crashed(message: string): void {
+  /** The worker crashed. Whoever reports it has logged the error; the exception's text is not the toast's. */
+  crashed(): void {
     useEmulatorStore.getState().setRunState("stopped");
-    useToastStore.getState().addToast(`Emulator stopped: ${message || "worker crashed"}`, "error");
+    useToastStore.getState().addToast("The emulator hit an internal error and stopped. Reset the machine, or reload the page if that does not bring it back.", "error");
   }
 
   /** The worker sent something that could not be deserialised. */
   unreadable(): void {
-    useToastStore.getState().addToast("Emulator sent an unreadable message.", "error");
+    useToastStore.getState().addToast("The emulator sent a message that could not be read. Reload the page if it stops responding.", "error");
   }
 
   send = (cmd: WorkerCommand) => {

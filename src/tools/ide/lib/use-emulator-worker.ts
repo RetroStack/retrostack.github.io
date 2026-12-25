@@ -21,7 +21,7 @@ export function useEmulatorWorker() {
     worker.onmessage = (e) => session.handle(e.data);
     worker.onerror = (err) => {
       console.error("Emulator worker error:", err);
-      session.crashed(err.message);
+      session.crashed();
     };
     worker.onmessageerror = (e) => {
       console.error("Emulator worker message error:", e);
