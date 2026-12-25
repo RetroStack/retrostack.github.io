@@ -165,7 +165,7 @@ describe("the library", () => {
     await open();
     await screen.findByText("Neon Drive");
 
-    const search = screen.getByLabelText("Search songs...");
+    const search = screen.getByLabelText("Search songs…");
     fireEvent.change(search, { target: { value: "lullaby" } });
 
     await waitFor(() => expect(screen.queryByText("Neon Drive")).toBeNull());
@@ -176,7 +176,7 @@ describe("the library", () => {
     await open();
     await screen.findByText("Neon Drive");
 
-    fireEvent.change(screen.getByLabelText("Search songs..."), { target: { value: "zzzz" } });
+    fireEvent.change(screen.getByLabelText("Search songs…"), { target: { value: "zzzz" } });
 
     expect(await screen.findByText(/No songs match|no results/i)).toBeInTheDocument();
   });

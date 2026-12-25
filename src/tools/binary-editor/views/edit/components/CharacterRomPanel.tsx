@@ -136,7 +136,7 @@ export function CharacterRomPanel({ data, fileName, onSelectRegion, highlightedR
       {regions === null && !isAnalyzing && (
         <div className="space-y-3">
           <p className="text-xs text-gray-400">
-            Analyze the file to detect character ROM regions that can be opened in the Character Editor.
+            Analyze the file to detect character ROM regions that can be opened in the Character ROM Editor.
           </p>
           <Button variant="cyan" size="sm" onClick={handleAnalyze} className="w-full">
             <SearchIcon className="w-4 h-4 mr-2" />
@@ -273,7 +273,7 @@ function RegionCard({ region, index, isHighlighted, onSelect, onOpenInCharEditor
         "
       >
         <ExternalLinkIcon className="w-3.5 h-3.5" />
-        Open in Character Editor
+        Open in Character ROM Editor
       </button>
     </div>
   );

@@ -214,7 +214,7 @@ export const binromFindCharacterRoms = defineAgentTool({
 
 export const binromOpenCharacterRom = defineAgentTool({
   name: "binrom_open_character_rom",
-  title: "Open a region in the Character Editor",
+  title: "Open a region in the Character ROM Editor",
   description: "Open a found character ROM region in the Character ROM Editor. As the region's button does.",
   inputSchema: s.object({ region: s.integer({ minimum: 0, description: "A region's index from binrom_find_character_roms" }) }, { required: ["region"] }),
   effect: "navigate",

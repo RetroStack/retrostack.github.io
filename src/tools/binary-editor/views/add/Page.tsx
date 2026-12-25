@@ -1,5 +1,6 @@
 "use client";
 
+import { BACK_TO_LIBRARY } from "@/tools/binary-editor/lib/messages";
 import { couldNot } from "@/core/lib/storage/storageErrors";
 import { useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
@@ -206,7 +207,7 @@ export function Page() {
       title="Create Binary Document"
       titleColor="amber"
       backUrl={BINARY_EDITOR_PATH}
-      backText="Back to Library"
+      backText={BACK_TO_LIBRARY}
     >
       {/* Step indicator */}
       <ImportStepIndicator currentStep={step} totalSteps={totalSteps} labels={stepLabels} />

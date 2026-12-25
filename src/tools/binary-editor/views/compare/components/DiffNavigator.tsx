@@ -253,11 +253,11 @@ export function DiffStats({ diffResult, className = "" }: DiffStatsProps) {
     <div className={`space-y-2 text-sm ${className}`}>
       {/* File sizes */}
       <div className="flex justify-between text-gray-400">
-        <span>Left file:</span>
+        <span>Original file:</span>
         <span className="font-mono">{leftLength.toLocaleString()} bytes</span>
       </div>
       <div className="flex justify-between text-gray-400">
-        <span>Right file:</span>
+        <span>Modified file:</span>
         <span className="font-mono">{rightLength.toLocaleString()} bytes</span>
       </div>
 

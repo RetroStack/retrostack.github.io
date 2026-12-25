@@ -14,6 +14,7 @@
  */
 "use client";
 
+import { BACK_TO_LIBRARY } from "@/tools/binary-editor/lib/messages";
 import { DAMAGED_SHARE_LINK } from "@/core/lib/storage/sharingUtils";
 import { useState, useCallback, useMemo } from "react";
 import Link from "next/link";
@@ -157,7 +158,7 @@ export function Page() {
                 <h2 className="text-lg font-medium text-white mb-2">Unable to Load Shared Data</h2>
                 <p className="text-gray-400 mb-6">{error}</p>
                 <Link href={BINARY_EDITOR_PATH}>
-                  <Button variant="cyan">Go to Binary Editor</Button>
+                  <Button variant="cyan">{BACK_TO_LIBRARY}</Button>
                 </Link>
               </div>
             </div>

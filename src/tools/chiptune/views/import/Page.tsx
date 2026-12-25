@@ -1,7 +1,7 @@
 "use client";
 
 import { createLogger } from "@/core/lib/log";
-import { couldNotSave } from "@/tools/chiptune/lib/messages";
+import { couldNotSave, BACK_TO_LIBRARY } from "@/tools/chiptune/lib/messages";
 import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -113,7 +113,7 @@ export function Page() {
       titleColor="amber"
       description={`Open a .${SONG_FILE_EXTENSION} file, or paste a share link`}
       backUrl={CHIPTUNE_BASE_PATH}
-      backText="Back to Songs"
+      backText={BACK_TO_LIBRARY}
     >
       <div className="flex flex-col gap-4 max-w-xl">
         <section

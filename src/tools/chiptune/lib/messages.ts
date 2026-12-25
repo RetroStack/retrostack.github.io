@@ -8,6 +8,9 @@
 
 import { couldNot } from "@/core/lib/storage/storageErrors";
 
+/** The way back to the song library, from every page that has one. */
+export const BACK_TO_LIBRARY = "Back to Songs";
+
 /** A built-in song was to be changed or saved. */
 export const READ_ONLY_SONG = "Built-in songs are read-only. Duplicate the song to change it.";
 

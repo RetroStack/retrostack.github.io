@@ -7,6 +7,9 @@
  * @module tools/binary-editor/lib/messages
  */
 
+/** The way back to the document library, from every page that has one. */
+export const BACK_TO_LIBRARY = "Back to Library";
+
 /** A document's name, description or other details were saved, from the library or from the editor. */
 export const DETAILS_SAVED = "Document updated";
 

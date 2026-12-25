@@ -145,7 +145,7 @@ export function SongFilters({
     <LibraryFiltersBase<SongSortField>
       searchQuery={filters.searchQuery}
       onSearchChange={(query) => update("searchQuery", query)}
-      searchPlaceholder="Search songs..."
+      searchPlaceholder="Search songs…"
       filtersExpanded={filtersExpanded}
       onFiltersExpandedChange={setFiltersExpanded}
       activeFilterCount={countActiveSongFilters(filters)}

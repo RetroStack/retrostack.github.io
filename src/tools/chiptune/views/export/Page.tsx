@@ -1,5 +1,7 @@
 "use client";
 
+import { BACK_TO_EDITOR } from "@/core/hooks/useEditorReturn";
+import { BACK_TO_LIBRARY } from "@/tools/chiptune/lib/messages";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -184,7 +186,7 @@ export function Page() {
           : "Render this song to audio, or write out the notes for another program"
       }
       backUrl={songIds.length === 1 ? editHref(songIds[0]) : `${CHIPTUNE_BASE_PATH}/`}
-      backText={songIds.length > 1 ? "Back to songs" : "Back to the studio"}
+      backText={songIds.length === 1 ? BACK_TO_EDITOR : BACK_TO_LIBRARY}
     >
       {displayedError ? (
         <div className="card-retro p-6 text-center">

@@ -48,7 +48,7 @@ export interface LibraryGridProps {
   onRename?: (id: string) => void;
   /** Callback when edit metadata is clicked */
   onEditMetadata?: (id: string) => void;
-  /** Callback when "Open in Character Editor" is clicked (for character ROMs) */
+  /** Callback when "Open in Character ROM Editor" is clicked (for character ROMs) */
   onOpenInCharacterEditor?: (id: string) => void;
   /** Callback when open file is clicked (for empty card) */
   onOpenFile?: () => void;

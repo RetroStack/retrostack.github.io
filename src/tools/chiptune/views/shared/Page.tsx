@@ -1,7 +1,7 @@
 "use client";
 
 import { createLogger } from "@/core/lib/log";
-import { couldNotSave } from "@/tools/chiptune/lib/messages";
+import { couldNotSave, BACK_TO_LIBRARY } from "@/tools/chiptune/lib/messages";
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -69,7 +69,7 @@ export function Page() {
       titleColor="amber"
       description="Someone sent you a song — have a look before you keep it"
       backUrl={CHIPTUNE_BASE_PATH}
-      backText="Back to Songs"
+      backText={BACK_TO_LIBRARY}
     >
       {error ? (
         <div className="card-retro p-6 text-center max-w-xl">

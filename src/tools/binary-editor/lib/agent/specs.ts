@@ -50,7 +50,7 @@ export const binromGoTo = defineAgentTool({
 /** What narrows and orders the library, shared by the list and the view. */
 const libraryQuery = {
   search: s.string({ maxLength: 200, description: "Words in a document's name or details" }),
-  origin: s.array(s.enumOf(ORIGINS), { description: "How documents came to be: uploaded, created, from the Character Editor, or shared" }),
+  origin: s.array(s.enumOf(ORIGINS), { description: "How documents came to be: uploaded, created, from the Character ROM Editor, or shared" }),
   fileSize: s.array(s.enumOf(FILE_SIZES)),
   updated: s.array(s.enumOf(DATE_RANGES)),
   tags: namesArgument("Tags to include"),
@@ -94,7 +94,7 @@ export const binromSetLibraryView = defineAgentTool({
 export const binromOpenDocument = defineAgentTool({
   name: "binrom_open_document",
   title: "Open a document",
-  description: "Open a document in the editor, the Character Editor or its export, as the card's menu does.",
+  description: "Open a document in the editor, the Character ROM Editor or its export, as the card's menu does.",
   inputSchema: s.object(
     {
       id: DOC_REF,
@@ -143,7 +143,7 @@ export const binromDuplicateDocument = defineAgentTool({
 export const binromDeleteDocuments = defineAgentTool({
   name: "binrom_delete_documents",
   title: "Delete documents",
-  description: "Delete binary documents from the library; the user confirms first. Character ROMs are deleted in the Character Editor.",
+  description: "Delete binary documents from the library; the user confirms first. Character ROMs are deleted in the Character ROM Editor.",
   inputSchema: s.object({ ids: s.array(DOC_REF, { minItems: 1, maxItems: 100 }) }, { required: ["ids"] }),
   effect: "destructive",
   untrustedOutput: true,

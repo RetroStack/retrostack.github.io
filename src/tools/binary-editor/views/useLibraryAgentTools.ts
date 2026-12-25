@@ -119,7 +119,7 @@ export function useLibraryAgentTools(state: BinaryLibraryAgentState): void {
   const findOrNull = (ref: string) => orNull(() => find(ref));
   /** A document the card lets the user change: not a character ROM, and for its details not a built-in. */
   const changeable = (doc: SerializedBinaryDocument, details: boolean) => {
-    if (latest.current.library.isCharacterRom(doc)) throw new AgentToolError("conflict", `"${doc.metadata.name}" is a character ROM; change it in the Character Editor.`);
+    if (latest.current.library.isCharacterRom(doc)) throw new AgentToolError("conflict", `"${doc.metadata.name}" is a character ROM; change it in the Character ROM Editor.`);
     if (details && doc.metadata.isBuiltIn) throw new AgentToolError("conflict", `"${doc.metadata.name}" is built in; duplicate it to change the copy.`);
   };
 

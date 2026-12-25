@@ -287,7 +287,7 @@ runAgentContracts({
           await waitFor(async () => expect(resultOf<{ total: number }>(await call("binrom_list_documents")).total).toBe(4));
         },
         assert: (outcome) => {
-          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("Character Editor") } });
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("Character ROM Editor") } });
           expect(stored).toHaveLength(3);
         },
       },

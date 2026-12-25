@@ -1,5 +1,6 @@
 "use client";
 
+import { BACK_TO_LIBRARY } from "@/tools/chiptune/lib/messages";
 import { createLogger } from "@/core/lib/log";
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -54,7 +55,7 @@ export function Page() {
       titleColor="amber"
       description="Pick a starting point — you can add or remove tracks at any time"
       backUrl={CHIPTUNE_BASE_PATH}
-      backText="Back to Songs"
+      backText={BACK_TO_LIBRARY}
     >
       <div className="flex flex-col gap-6 max-w-3xl">
         <section>

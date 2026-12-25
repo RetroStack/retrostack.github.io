@@ -3763,6 +3763,15 @@ Landed early, as the part needed before Phase 2:
   still made by hand carry the studio's name now, and say what could
   not be done. A failed clear during recovery is already logged by
   the shared reset every tool uses.
+- The Binary ROM Editor and Chiptune Studio name things one way. The
+  way back to a library had six wordings between them, two on one
+  page; it is "Back to Songs" in the studio and "Back to Library" in
+  the binary editor, each defined once, with "Back to Editor" for a
+  link to an editor (one song's export said "Back to the studio").
+  The editor the menu calls the Character ROM Editor is called that
+  on the binary library's cards, in its panel, its tip and its agent
+  texts. The compare view's summary calls its files Original and
+  Modified, as its columns do, where it said Left and Right.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

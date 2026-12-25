@@ -111,8 +111,15 @@ describe("the export view", () => {
       await screen.findByText("Alpha");
 
       // The library, not an editor: with or without the slash the site's own config adds.
-      expect(screen.getByRole("link", { name: /Back to songs/ })).toHaveAttribute("href", expect.stringMatching(/^\/tools\/chiptune-studio\/?$/));
+      expect(screen.getByRole("link", { name: "Back to Songs" })).toHaveAttribute("href", expect.stringMatching(/^\/tools\/chiptune-studio\/?$/));
     });
+  });
+
+  it("goes back to the editor from one song's export, and says so", async () => {
+    // "Back to the studio", for a link to the editor the song was open in.
+    await open();
+
+    expect(screen.getByRole("link", { name: "Back to Editor" })).toHaveAttribute("href", expect.stringContaining("edit"));
   });
 
   it("names the song, its tracks and how long the file will be", async () => {

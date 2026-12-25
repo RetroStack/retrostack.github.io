@@ -1,5 +1,7 @@
 "use client";
 
+import { BACK_TO_EDITOR } from "@/core/hooks/useEditorReturn";
+import { BACK_TO_LIBRARY } from "@/tools/binary-editor/lib/messages";
 import { couldNot } from "@/core/lib/storage/storageErrors";
 import { useState, useCallback, useEffect, useId, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -315,7 +317,7 @@ export function Page() {
       titleColor="amber"
       description={description}
       backUrl={id ? editHref(id) : BINARY_EDITOR_PATH}
-      backText={id ? "Back to Editor" : "Back to Library"}
+      backText={id ? BACK_TO_EDITOR : BACK_TO_LIBRARY}
     >
       {content}
     </PageLayout>

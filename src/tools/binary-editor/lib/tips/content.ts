@@ -283,7 +283,7 @@ export const TIPS_CATEGORIES: TipCategory[] = [
       },
       {
         id: "character-rom-import",
-        title: "From Character Editor",
+        title: "From Character ROM Editor",
         description:
           "Binary documents created from the Character ROM Editor appear in your library. Edit the raw binary data while preserving the link to the character set.",
       },

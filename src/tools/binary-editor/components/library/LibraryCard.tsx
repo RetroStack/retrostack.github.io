@@ -141,7 +141,7 @@ export interface LibraryCardProps {
   onEditMetadata?: () => void;
   /** Callback when pin is toggled */
   onTogglePinned?: () => void;
-  /** Callback when "Open in Character Editor" is clicked (for character ROMs) */
+  /** Callback when "Open in Character ROM Editor" is clicked (for character ROMs) */
   onOpenInCharacterEditor?: () => void;
 }
 
@@ -179,7 +179,7 @@ export function LibraryCard({
         labels: isCharacterRom ? { edit: "Edit as Binary", duplicate: "Duplicate as Binary" } : undefined,
         extraAfterEdit:
           isCharacterRom && onOpenInCharacterEditor
-            ? [{ id: "open-character-editor", label: "Open in Character Editor", onClick: onOpenInCharacterEditor }]
+            ? [{ id: "open-character-editor", label: "Open in Character ROM Editor", onClick: onOpenInCharacterEditor }]
             : undefined,
       }),
     [
@@ -262,7 +262,7 @@ export function LibraryCard({
                     onOpenInCharacterEditor();
                   }}
                   className={`px-1.5 py-0.5 rounded ${getOriginColorClass(itemMeta.origin)} hover:opacity-80 transition-opacity cursor-pointer`}
-                  title="Open in Character Editor"
+                  title="Open in Character ROM Editor"
                 >
                   {getOriginLabel(itemMeta.origin)}
                 </button>
@@ -285,7 +285,7 @@ export function LibraryCard({
                   onOpenInCharacterEditor();
                 }}
                 className="text-retro-violet-text hover:text-retro-pink transition-colors"
-                title="Open in Character Editor"
+                title="Open in Character ROM Editor"
               >
                 <CharacterRomLinkIcon className="w-3.5 h-3.5" />
               </button>

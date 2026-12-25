@@ -1,7 +1,7 @@
 "use client";
 
 import { createLogger } from "@/core/lib/log";
-import { READ_ONLY_SONG, SONG_SAVED, couldNotSave } from "@/tools/chiptune/lib/messages";
+import { READ_ONLY_SONG, SONG_SAVED, couldNotSave, BACK_TO_LIBRARY } from "@/tools/chiptune/lib/messages";
 import { useCallback, useMemo, useState, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -694,7 +694,7 @@ export function Page() {
     return (
       <CentredMessage
         message={editor.error ?? "That song could not be opened."}
-        action={{ label: "Back to library", onClick: () => router.push(`${CHIPTUNE_BASE_PATH}/`) }}
+        action={{ label: BACK_TO_LIBRARY, onClick: () => router.push(`${CHIPTUNE_BASE_PATH}/`) }}
       />
     );
   }
@@ -710,7 +710,7 @@ export function Page() {
         readOnlyLabel="Built-in"
         readOnlyTooltip={READ_ONLY_SONG}
         backPath={`${CHIPTUNE_BASE_PATH}/`}
-        backLabel="Back to Songs"
+        backLabel={BACK_TO_LIBRARY}
         showUnsavedWarning={isDirty}
         unsavedWarningTitle={UNSAVED_WARNING.title}
         unsavedWarningMessage={UNSAVED_WARNING.message}

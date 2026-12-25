@@ -37,7 +37,8 @@ export interface UseEditorReturnResult {
 }
 
 const DEFAULT_BACK_LABEL = "Back to Library";
-const EDITOR_BACK_LABEL = "Back to Editor";
+/** The way back to an editor, wherever a page offers one. */
+export const BACK_TO_EDITOR = "Back to Editor";
 
 /**
  * Hook for managing return-to-editor navigation
@@ -85,7 +86,7 @@ export function useEditorReturn(options: UseEditorReturnOptions): UseEditorRetur
 
   const backLabel = useMemo(() => {
     if (isFromEditor) {
-      return EDITOR_BACK_LABEL;
+      return BACK_TO_EDITOR;
     }
     return options.defaultBackLabel ?? DEFAULT_BACK_LABEL;
   }, [isFromEditor, options.defaultBackLabel]);

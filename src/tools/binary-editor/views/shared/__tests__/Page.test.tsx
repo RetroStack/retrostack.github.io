@@ -82,7 +82,8 @@ describe("without usable data", () => {
     open();
     await screen.findByRole("heading", { name: "Unable to Load Shared Data" });
 
-    expect(screen.getByRole("button", { name: "Go to Binary Editor" })).toBeInTheDocument();
+    // Where it leads, in the words every other way back to the library uses: it read "Go to Binary Editor".
+    expect(screen.getByRole("button", { name: "Back to Library" })).toBeInTheDocument();
   });
 });
 

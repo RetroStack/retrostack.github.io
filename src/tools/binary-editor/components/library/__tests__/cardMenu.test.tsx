@@ -44,14 +44,14 @@ describe("a binary document card's menu", () => {
     // No pin, name, details or delete: those are the character set's, in its own editor.
     expect(menuOf(CHARACTER_ROM)).toEqual([
       { label: "Edit as Binary" },
-      { label: "Open in Character Editor" },
+      { label: "Open in Character ROM Editor" },
       { label: "Export" },
       { label: "Duplicate as Binary" },
     ]);
   });
 
   it("does not offer the Character Editor for a document that is not a character ROM, or without a way to open it", () => {
-    expect(menuOf({}).map((item) => item.label)).not.toContain("Open in Character Editor");
+    expect(menuOf({}).map((item) => item.label)).not.toContain("Open in Character ROM Editor");
     expect(menuOf(CHARACTER_ROM, handlers()).map((item) => item.label)).toEqual(["Edit as Binary", "Export", "Duplicate as Binary"]);
   });
 
@@ -66,7 +66,7 @@ describe("a binary document card's menu", () => {
     const given = all();
     render(<LibraryCard document={createSerializedDocument("font", CHARACTER_ROM)} {...given} />);
 
-    choose("Open in Character Editor");
+    choose("Open in Character ROM Editor");
     choose("Duplicate as Binary");
 
     expect(given.onOpenInCharacterEditor).toHaveBeenCalledTimes(1);
