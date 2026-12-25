@@ -16,6 +16,8 @@
  */
 "use client";
 
+import { couldNot } from "@/core/lib/storage/storageErrors";
+import { SET_NOT_DELETED, SET_NOT_SAVED } from "@/tools/character-editor/lib/messages";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import {
   SerializedCharacterSet,
@@ -178,7 +180,7 @@ export function useCharacterLibrary(
         await refresh();
         return id;
       } catch (e) {
-        throw asError(e, "Failed to save character set");
+        throw asError(e, SET_NOT_SAVED);
       }
     },
     [storage, refresh],
@@ -210,7 +212,7 @@ export function useCharacterLibrary(
         await refresh();
         return id;
       } catch (e) {
-        throw asError(e, "Failed to save character set");
+        throw asError(e, SET_NOT_SAVED);
       }
     },
     [storage, refresh],
@@ -235,7 +237,7 @@ export function useCharacterLibrary(
         await storage.save(updated);
         await refresh();
       } catch (e) {
-        throw asError(e, "Failed to rename character set");
+        throw asError(e, couldNot("rename the character set"));
       }
     },
     [storage, refresh],
@@ -279,7 +281,7 @@ export function useCharacterLibrary(
         });
         await refresh();
       } catch (e) {
-        throw asError(e, "Failed to delete character set");
+        throw asError(e, SET_NOT_DELETED);
       }
     },
     [storage, snapshotStorage, refresh],

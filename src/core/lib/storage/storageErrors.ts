@@ -64,3 +64,14 @@ export function storageFailure(e: unknown): StorageResult {
         : errorMessage(e);
   return { ok: false, kind, message, cause: e };
 }
+
+/**
+ * "Could not <action>: <reason>". The reason is what was thrown says, with a
+ * full store or a closed one named as what it is. With nothing to go by, the
+ * sentence ends after the action.
+ */
+export function couldNot(action: string, error?: unknown): string {
+  const failure = error === undefined ? null : storageFailure(error);
+  const reason = failure && !failure.ok ? failure.message : "";
+  return reason ? `Could not ${action}: ${reason}` : `Could not ${action}.`;
+}

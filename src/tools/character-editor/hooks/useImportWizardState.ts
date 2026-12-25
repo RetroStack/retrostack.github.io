@@ -7,6 +7,7 @@
  * @module hooks/character-editor/useImportWizardState
  */
 
+import { NAME_REQUIRED, SET_NOT_SAVED } from "@/tools/character-editor/lib/messages";
 import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useCharacterLibrary } from "./useCharacterLibrary";
@@ -149,7 +150,7 @@ export function useImportWizardState(options: UseImportWizardStateOptions): UseI
   const handleSave = useCallback(
     async (characters: Character[], config: CharacterSetConfig, openEditor: boolean = false) => {
       if (!name.trim()) {
-        setSaveError("Please provide a name for the character set");
+        setSaveError(NAME_REQUIRED);
         return;
       }
 
@@ -167,7 +168,7 @@ export function useImportWizardState(options: UseImportWizardStateOptions): UseI
 
         router.push(openEditor ? editHref(id) : CHARACTER_EDITOR_PATH);
       } catch (e) {
-        setSaveError(errorMessage(e, "Failed to save character set"));
+        setSaveError(errorMessage(e, SET_NOT_SAVED));
       } finally {
         setSaving(false);
       }

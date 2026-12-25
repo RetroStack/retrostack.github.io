@@ -720,7 +720,8 @@ describe("undo and redo", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: /^Save Set$/ })).toBeEnabled());
 
     await toolbar(user, /^Save Set$/);
-    await waitFor(() => expect(toasts.some((t) => t.message === "Saved successfully")).toBe(true));
+    // Named by what was saved: it said "Saved successfully" of whatever it was.
+    await waitFor(() => expect(toasts.some((t) => t.message === 'Saved "Alpha"')).toBe(true));
     await waitFor(() => expect(screen.getByRole("button", { name: /^Save Set$/ })).toBeDisabled());
 
     expect(getById).toHaveBeenCalledTimes(1);

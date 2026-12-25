@@ -1,5 +1,6 @@
 "use client";
 
+import { NAME_REQUIRED, SET_NOT_SAVED } from "@/tools/character-editor/lib/messages";
 import { useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { PageLayout } from "@/layout/PageLayout";
@@ -155,7 +156,7 @@ export function Page() {
 
   const handleSave = useCallback(async () => {
     if (!name.trim()) {
-      setSaveError("Please provide a name for the character set");
+      setSaveError(NAME_REQUIRED);
       return;
     }
 
@@ -171,7 +172,7 @@ export function Page() {
       const id = await save(characterSet);
       router.push(editHref(id));
     } catch (e) {
-      setSaveError(errorMessage(e, "Failed to save character set"));
+      setSaveError(errorMessage(e, SET_NOT_SAVED));
     } finally {
       setSaving(false);
     }

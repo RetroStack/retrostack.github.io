@@ -6,6 +6,7 @@
  * @module lib/character-editor/export/referenceSheet
  */
 
+import { NO_CANVAS } from "@/tools/character-editor/lib/messages";
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { jsPDF } from "jspdf";
 import type { ReferenceSheetOptions } from "./types";
@@ -80,7 +81,7 @@ export function generateReferenceSheetCanvas(
   const ctx = canvas.getContext("2d");
 
   if (!ctx) {
-    throw new Error("Could not create canvas context");
+    throw new Error(NO_CANVAS);
   }
 
   if (layout === "table") {

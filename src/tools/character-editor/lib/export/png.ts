@@ -6,6 +6,7 @@
  * @module lib/character-editor/export/png
  */
 
+import { NO_CANVAS } from "@/tools/character-editor/lib/messages";
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { embedGridMetadata } from "@/tools/character-editor/lib/export/pngMetadata";
 import type { PngOptions } from "./types";
@@ -41,7 +42,7 @@ export async function exportToPng(
   const ctx = canvas.getContext("2d");
 
   if (!ctx) {
-    throw new Error("Could not create canvas context");
+    throw new Error(NO_CANVAS);
   }
 
   // Fill background

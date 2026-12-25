@@ -413,7 +413,7 @@ runAgentContracts({
           expect(outcome).toEqual({ ok: true, result: { name: "Open set", unsavedChanges: false } });
           expect(store.saved).toHaveLength(1);
           expect(store.saved[0]!.characters[7]!.pixels.every((row) => row.every(Boolean))).toBe(true);
-          expect(toasts).toContain("Saved successfully");
+          expect(toasts).toContain('Saved "Open set"');
           expect((await opened(ctx)).unsavedChanges).toBe(false);
         },
       },

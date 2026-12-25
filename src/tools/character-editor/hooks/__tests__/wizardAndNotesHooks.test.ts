@@ -451,7 +451,7 @@ describe("useImportWizardState", () => {
     });
 
     expect(save).not.toHaveBeenCalled();
-    expect(result.current.saveError).toBe("Please provide a name for the character set");
+    expect(result.current.saveError).toBe("A character set needs a name.");
   });
 
   it("will not save an empty set", async () => {

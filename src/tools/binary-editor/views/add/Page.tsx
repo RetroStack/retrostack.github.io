@@ -1,5 +1,6 @@
 "use client";
 
+import { couldNot } from "@/core/lib/storage/storageErrors";
 import { useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { PageLayout } from "@/layout/PageLayout";
@@ -20,7 +21,6 @@ import { errorMessage } from "@/core/lib/errors";
 import { formatFileSize } from "@/core/lib/utils/formatting";
 import { useMetadataFormState } from "@/core/hooks/useMetadataFormState";
 import { BINARY_EDITOR_PATH, editHref } from "@/tools/binary-editor/lib/library/documentActions";
-import { couldNot } from "@/tools/binary-editor/lib/messages";
 
 type SourceMode = "empty" | "copy";
 type WizardStep = 1 | 2 | 3;

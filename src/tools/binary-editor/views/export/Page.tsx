@@ -1,5 +1,6 @@
 "use client";
 
+import { couldNot } from "@/core/lib/storage/storageErrors";
 import { useState, useCallback, useEffect, useId, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -48,7 +49,6 @@ import { useExportAgentTools } from "@/tools/binary-editor/views/export/useExpor
 import { TextInput } from "@/core/components/TextInput";
 import { copyText } from "@/core/lib/clipboard";
 import { BINARY_EDITOR_PATH, editHref } from "@/tools/binary-editor/lib/library/documentActions";
-import { couldNot } from "@/tools/binary-editor/lib/messages";
 import { createLogger } from "@/core/lib/log";
 
 const log = createLogger("binary-editor");

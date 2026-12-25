@@ -3,7 +3,8 @@
  * delete document", "Export failed" and "Failed to save document" whatever
  * had gone wrong, with the reason left in the console.
  */
-import { BUILT_IN_NOT_DELETED, couldNot, DETAILS_SAVED } from "../messages";
+import { couldNot } from "@/core/lib/storage/storageErrors";
+import { BUILT_IN_NOT_DELETED, DETAILS_SAVED } from "../messages";
 
 describe("couldNot", () => {
   it("says what could not be done, and why", () => {

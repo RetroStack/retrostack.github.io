@@ -13,6 +13,7 @@
  */
 "use client";
 
+import { couldNot } from "@/core/lib/storage/storageErrors";
 import { useState, useCallback, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/core/components/Button";
@@ -51,7 +52,7 @@ import { LibraryStandardModals } from "@/core/library/components/LibraryStandard
 import { StorageFallbackNotice } from "@/core/library/components/StorageFallbackNotice";
 import type { BinaryDocumentMetadata } from "@/tools/binary-editor/lib/types";
 import { useLibraryAgentTools } from "@/tools/binary-editor/views/useLibraryAgentTools";
-import { couldNot, DETAILS_SAVED } from "@/tools/binary-editor/lib/messages";
+import { DETAILS_SAVED } from "@/tools/binary-editor/lib/messages";
 import { createLogger } from "@/core/lib/log";
 
 const log = createLogger("binary-editor");

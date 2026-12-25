@@ -1,5 +1,6 @@
 "use client";
 
+import { couldNot } from "@/core/lib/storage/storageErrors";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { EditorPageLayout } from "@/core/editor/layout/EditorPageLayout";
@@ -56,7 +57,7 @@ import { useEditAgentTools } from "@/tools/binary-editor/views/edit/useEditAgent
 import { SpinnerIcon } from "@/core/components/icons/StatusIcons";
 import { fileTooLargeMessage, formatCount } from "@/core/lib/utils/formatting";
 import { BINARY_EDITOR_PATH, editHref } from "@/tools/binary-editor/lib/library/documentActions";
-import { BUILT_IN_NOT_DELETED, couldNot, DETAILS_SAVED } from "@/tools/binary-editor/lib/messages";
+import { BUILT_IN_NOT_DELETED, DETAILS_SAVED } from "@/tools/binary-editor/lib/messages";
 import { createLogger } from "@/core/lib/log";
 
 const log = createLogger("binary-editor");

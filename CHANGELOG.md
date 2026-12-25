@@ -3671,6 +3671,15 @@ Landed early, as the part needed before Phase 2:
   overlay back (it removes it). The JSON export no longer says it can
   be imported back. A test holds every key a tip names to the
   editor's binding table.
+- The Character ROM Editor has one place for what it says more than
+  once (`lib/messages.ts`). "Please provide a name for the character
+  set" stood in three places and "Failed to save character set" in
+  four, and the edit page said "Could not" of a snapshot and "Failed
+  to" of everything else. A failure reads "Could not <action>", with
+  the reason where there is one; a save names what it saved ('Saved
+  "Alpha"', for "Saved successfully"); a set with no name is told "A
+  character set needs a name." The `couldNot` helper the Binary ROM
+  Editor had is in core now, and both editors use it.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

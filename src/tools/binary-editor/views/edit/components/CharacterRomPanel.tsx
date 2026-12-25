@@ -8,6 +8,7 @@
  */
 "use client";
 
+import { couldNot } from "@/core/lib/storage/storageErrors";
 import { useState, useCallback } from "react";
 import { Button } from "@/core/components/Button";
 import {
@@ -24,7 +25,6 @@ import { useToast } from "@/core/components/toast/useToast";
 import { ExternalLinkIcon } from "@/core/components/icons/NavigationIcons";
 import { SpinnerIcon } from "@/core/components/icons/StatusIcons";
 import { SearchIcon } from "@/core/components/icons/ViewIcons";
-import { couldNot } from "@/tools/binary-editor/lib/messages";
 import { createLogger } from "@/core/lib/log";
 
 const log = createLogger("binary-editor");

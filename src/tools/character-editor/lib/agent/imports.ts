@@ -6,6 +6,7 @@
  * @module tools/character-editor/lib/agent/imports
  */
 
+import { NAME_REQUIRED } from "@/tools/character-editor/lib/messages";
 import { readFileArgument, type FileArgument, asFile } from "@/core/agent/lib/files";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
@@ -114,7 +115,7 @@ async function finish(input: ImportCommonInput, read: ImportRead, deps: ImportDe
   if (input.preview) {
     return { name, ...summary, glyphs: glyphPage(characters, input.glyphOffset ?? 0, input.glyphLimit ?? 16) };
   }
-  if (!name.trim()) throw new AgentToolError("invalid-input", "Please provide a name for the character set");
+  if (!name.trim()) throw new AgentToolError("invalid-input", NAME_REQUIRED);
   const set = importedSet(detailsWithDefaults({ ...input, name }), read.origin, characters, config);
   const saved = await saveUnderFreeName(deps, set);
   return navigateAfterCall(deps.push, input.open === false ? CHARACTER_EDITOR_PATH : editHref(saved.id), { ...saved, ...summary });

@@ -4,6 +4,7 @@
  * Functions for importing character sets from PNG/image files
  */
 
+import { NO_CANVAS } from "@/tools/character-editor/lib/messages";
 import { Character } from "@/tools/character-editor/lib/types";
 import { readGridMetadata, type PngGridMetadata } from "@/tools/character-editor/lib/export/pngMetadata";
 import { loadImage } from "@/core/lib/canvas";
@@ -241,7 +242,7 @@ export async function loadImageData(file: File): Promise<ImageData> {
   canvas.width = img.width;
   canvas.height = img.height;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Failed to create canvas context");
+  if (!ctx) throw new Error(NO_CANVAS);
 
   if (withoutPaper) {
     ctx.drawImage(img, 0, 0);
