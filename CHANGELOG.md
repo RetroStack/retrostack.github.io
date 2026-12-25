@@ -3553,6 +3553,8 @@ Landed early, as the part needed before Phase 2:
   More", "Delete File", "Delete Folder", "Try Again".
   In the assistant: "Download and Start", "Delete Download", "Back to
   the Conversation", "Change Model".
+  In every tool's library: "Clear All Filters", "Clear Filters", "Try
+  Again".
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

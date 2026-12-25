@@ -317,7 +317,7 @@ export function LibraryFiltersBase<TSortField extends string = string>({
               onClick={onClearFilters}
               className="px-2 py-1 text-xs text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded transition-colors"
             >
-              Clear filters
+              Clear Filters
             </button>
           )}
 

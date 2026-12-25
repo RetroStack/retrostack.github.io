@@ -150,7 +150,7 @@ describe("exporting the whole library", () => {
     expect(screen.getByText("the database is unavailable")).toBeInTheDocument();
     expect(screen.queryByText("Alpha")).not.toBeInTheDocument();
 
-    await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
+    await userEvent.setup().click(screen.getByRole("button", { name: "Try Again" }));
 
     // Asked again, the store answers, and the sets are listed where the failure was.
     await waitFor(() => expect(screen.getAllByText("Alpha").length).toBeGreaterThan(0));
@@ -163,7 +163,7 @@ describe("exporting the whole library", () => {
     await renderPage(<ExportAllPage />);
 
     expect(screen.getByRole("heading", { name: "No results found" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Clear all filters" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Clear All Filters" })).toBeInTheDocument();
     expect(screen.queryByText("Alpha")).not.toBeInTheDocument();
   });
 

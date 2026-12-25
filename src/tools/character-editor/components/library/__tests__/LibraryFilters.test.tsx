@@ -18,7 +18,7 @@ function shown(filters: Partial<LibraryFiltersProps> = {}) {
   );
   return {
     badge: screen.getByRole("button", { name: "Show filters" }).textContent,
-    offersClear: screen.queryByRole("button", { name: "Clear filters" }) !== null,
+    offersClear: screen.queryByRole("button", { name: "Clear Filters" }) !== null,
   };
 }
 

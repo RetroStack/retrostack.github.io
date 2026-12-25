@@ -131,7 +131,7 @@ function DefaultErrorState({ error, onRetry }: { error: string; onRetry?: () => 
           onClick={onRetry}
           className="px-4 py-2 text-sm bg-retro-cyan/20 text-retro-cyan rounded hover:bg-retro-cyan/30 transition-colors"
         >
-          Try again
+          Try Again
         </button>
       )}
     </div>
@@ -241,7 +241,7 @@ export function LibraryGridEmptyResultsBase({
           onClick={onClearFilters}
           className="px-4 py-2 text-sm bg-retro-cyan/20 text-retro-cyan rounded hover:bg-retro-cyan/30 transition-colors"
         >
-          Clear all filters
+          Clear All Filters
         </button>
       )}
     </div>
@@ -274,7 +274,7 @@ export function LibraryGridErrorBase({
           onClick={onRetry}
           className="px-4 py-2 text-sm bg-retro-cyan/20 text-retro-cyan rounded hover:bg-retro-cyan/30 transition-colors"
         >
-          Try again
+          Try Again
         </button>
       )}
     </div>

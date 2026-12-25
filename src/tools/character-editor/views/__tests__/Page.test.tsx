@@ -107,7 +107,7 @@ describe("listing the library", () => {
     expect(screen.queryByText("Alpha")).not.toBeInTheDocument();
     expect(read).toHaveBeenCalledTimes(1);
 
-    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await user.click(screen.getByRole("button", { name: "Try Again" }));
 
     // Asked again, the store answers, and the sets are listed where the failure was.
     await waitFor(() => expect(screen.getAllByText("Alpha").length).toBeGreaterThan(0));
@@ -145,7 +145,7 @@ describe("searching and filtering", () => {
     // An empty library offers to add a set; a search that finds nothing does not.
     expect(screen.queryByText("Add a character set")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Clear all filters" }));
+    await user.click(screen.getByRole("button", { name: "Clear All Filters" }));
 
     await waitFor(() => expect(screen.getAllByText("Alpha").length).toBeGreaterThan(0));
     expect(screen.getByPlaceholderText(/search/i)).toHaveValue("");

@@ -84,7 +84,7 @@ describe("LibraryGridBase", () => {
 
     expect(screen.getByText("The database would not open")).toBeInTheDocument();
     expect(screen.queryByText("card:Commodore 64")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try Again" }));
     expect(onRetry).toHaveBeenCalled();
   });
 
@@ -102,7 +102,7 @@ describe("LibraryGridEmptyResultsBase", () => {
     render(<LibraryGridEmptyResultsBase onClearFilters={onClearFilters} />);
 
     expect(screen.getByText("No results found")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Clear all filters" }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear All Filters" }));
     expect(onClearFilters).toHaveBeenCalled();
   });
 
@@ -121,7 +121,7 @@ describe("LibraryGridErrorBase", () => {
 
     expect(screen.getByText("Failed to load library")).toBeInTheDocument();
     expect(screen.getByText("quota exceeded")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try Again" }));
     expect(onRetry).toHaveBeenCalled();
   });
 
@@ -431,7 +431,7 @@ describe("LibraryFiltersBase", () => {
     const onClearFilters = jest.fn();
     mount({ activeFilterCount: 1, filteredCount: 2, onClearFilters });
 
-    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear Filters" }));
 
     expect(onClearFilters).toHaveBeenCalled();
   });

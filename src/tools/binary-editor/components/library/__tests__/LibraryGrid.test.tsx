@@ -57,7 +57,7 @@ describe("LibraryGrid", () => {
     expect(screen.getByText("Database unavailable")).toBeInTheDocument();
     expect(screen.queryByText(/^card:Alpha/)).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try Again" }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 

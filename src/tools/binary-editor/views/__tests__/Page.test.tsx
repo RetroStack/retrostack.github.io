@@ -188,7 +188,7 @@ describe("before the library is known", () => {
     await waitFor(() => expect(screen.getByText("Failed to load library")).toBeInTheDocument(), { timeout: 10_000 });
     expect(screen.getByText("The database is blocked.")).toBeInTheDocument();
     expect(getStarted()).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try Again" })).toBeInTheDocument();
     consoleError.mockRestore();
   });
 
@@ -201,7 +201,7 @@ describe("before the library is known", () => {
     const user = await open();
     await bothPasses();
 
-    await user.click(await screen.findByRole("button", { name: "Try again" }, { timeout: 10_000 }));
+    await user.click(await screen.findByRole("button", { name: "Try Again" }, { timeout: 10_000 }));
 
     await findCards(1);
     expect(screen.getByText("Kernal")).toBeInTheDocument();
