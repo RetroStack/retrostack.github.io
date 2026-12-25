@@ -4084,3 +4084,12 @@ Landed early, as the part needed before Phase 2:
   `grouping`, `ascii`, `offsets`, `offsetBase` and `uppercase`, and
   returns them. The tip that said the grid shows 16 bytes to a row
   says where to change that.
+- A range of bytes can be selected by touch in the Binary ROM Editor.
+  A selection was extended with Shift and a click or by dragging a
+  mouse; a finger has no Shift and its drag scrolls, so one byte was
+  all a phone or a tablet could select. The header has a Range
+  button: while it is on, a tap extends the selection to the byte
+  tapped, in the hex or the text column. The page's note that its
+  side panels were for the desktop only was wrong and is corrected:
+  on a small screen they open as sheets from the bar at the bottom,
+  and a test now says so.

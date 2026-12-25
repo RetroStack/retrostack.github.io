@@ -921,6 +921,73 @@ describe("the hex grid's view settings", () => {
   }, PAGE_RENDER_TIMEOUT_MS);
 });
 
+/*
+ * A finger has no Shift and its drag scrolls: the header's Select Range
+ * button makes a tap extend the selection, for as long as it is on.
+ */
+describe("selecting a range by touch", () => {
+  it("extends the selection with a tap while Select Range is on, and not once it is off", async () => {
+    seedPendingFile(ramp(64), "fixture.bin");
+    render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+    const toggle = screen.getByRole("button", { name: "Select Range" });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(hexCell(0x10) as HTMLElement);
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(hexCell(0x1f) as HTMLElement);
+
+    expect(await screen.findByText("16 bytes")).toBeInTheDocument();
+
+    fireEvent.click(toggle);
+    fireEvent.click(hexCell(0x05) as HTMLElement);
+    expect(await screen.findByText("1 byte")).toBeInTheDocument();
+  }, PAGE_RENDER_TIMEOUT_MS);
+});
+
+/*
+ * On a screen narrower than the desktop layout the two sidebars are not
+ * drawn beside the grid. The page's own note said their panels were for the
+ * desktop only; they are sheets, opened from the bar at the bottom.
+ */
+describe("the side panels on a small screen", () => {
+  const original = window.matchMedia;
+  beforeEach(() => {
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes("max-width"),
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    })) as typeof window.matchMedia;
+  });
+  afterEach(() => {
+    window.matchMedia = original;
+  });
+
+  const openSheet = () => screen.getAllByRole("dialog", { hidden: true }).filter((sheet) => !sheet.hasAttribute("aria-hidden"));
+
+  it("opens the file's details and bookmarks, and the inspector and the rest, as sheets", async () => {
+    seedPendingFile(ramp(64), "fixture.bin");
+    render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+
+    fireEvent.click(screen.getByRole("button", { name: "Open Tools" }));
+    await waitFor(() => expect(openSheet().map((sheet) => sheet.getAttribute("aria-label"))).toEqual(["Tools"]));
+    expect(within(openSheet()[0]!).getByText("Data Inspector")).toBeInTheDocument();
+    expect(within(openSheet()[0]!).getByText("Character ROM Detection")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Open File Info" }));
+    await waitFor(() => expect(openSheet().map((sheet) => sheet.getAttribute("aria-label"))).toEqual(["File Info"]));
+    expect(within(openSheet()[0]!).getByText("No bookmarks")).toBeInTheDocument();
+    expect(within(openSheet()[0]!).getByRole("button", { name: "Open Checksums" })).toBeInTheDocument();
+  }, PAGE_RENDER_TIMEOUT_MS);
+});
+
 describe("a paste that runs past the end of the document", () => {
   function clipboardHolds(text: string) {
     Object.defineProperty(navigator, "clipboard", { value: { readText: async () => text, writeText: async () => {} }, configurable: true });

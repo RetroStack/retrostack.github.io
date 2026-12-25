@@ -121,7 +121,7 @@ export const TIPS_CATEGORIES: TipCategory[] = [
         id: "shift-select",
         title: "Range Selection with Shift",
         description:
-          "Hold Shift and click to select all bytes between the anchor and the clicked position. You can also use Shift+Arrow keys to extend the selection.",
+          "Hold Shift and click to select all bytes between the anchor and the clicked position. You can also use Shift+Arrow keys to extend the selection. On a touch screen, turn on Range in the header: each tap then extends the selection.",
         shortcut: "Shift+Click",
       },
       {

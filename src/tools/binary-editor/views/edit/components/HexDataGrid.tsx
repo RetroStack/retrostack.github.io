@@ -53,6 +53,11 @@ export interface HexDataGridProps {
   onByteEdit: (offset: number, value: number) => void;
   /** Called when user scrolls */
   onScroll?: (scrollTop: number) => void;
+  /**
+   * A tap extends the selection from where it began, as Shift and a click do.
+   * For a screen that is touched: a finger has no Shift, and its drag scrolls.
+   */
+  rangeSelect?: boolean;
   /** Additional class name */
   className?: string;
 }
@@ -76,6 +81,7 @@ export const HexDataGrid = memo(function HexDataGrid({
   onCursorChange,
   onByteEdit,
   onScroll,
+  rangeSelect = false,
   className = "",
 }: HexDataGridProps) {
   const { ref: containerRef, size } = useResizeObserver<HTMLDivElement>();
@@ -161,7 +167,7 @@ export const HexDataGrid = memo(function HexDataGrid({
   // Handle cell click
   const handleCellClick = useCallback(
     (offset: number, event: React.MouseEvent) => {
-      if (event.shiftKey && selection) {
+      if ((event.shiftKey || rangeSelect) && selection) {
         // Extend selection from anchor
         onSelectionChange({
           start: selection.anchor,
@@ -179,7 +185,7 @@ export const HexDataGrid = memo(function HexDataGrid({
       onCursorChange(offset);
       setEditingOffset(null);
     },
-    [selection, onSelectionChange, onCursorChange],
+    [selection, rangeSelect, onSelectionChange, onCursorChange],
   );
 
   // Handle cell double-click (enter edit mode)

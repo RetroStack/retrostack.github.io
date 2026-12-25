@@ -12,6 +12,7 @@ import type { EditorResponsiveConfig } from "@/core/editor/lib/types";
 import {
   HeaderFileSize,
   HeaderDisplayModeSelector,
+  HeaderRangeSelectToggle,
   HeaderViewSettings,
   StatusLeft,
   StatusRight,
@@ -75,9 +76,9 @@ const log = createLogger("binary-editor");
  *
  * The history slider and status bar stay on: both carry information a narrow
  * screen still needs - where the cursor is, and whether the document is
- * modified. No bottom-sheet panels yet: the sidebar panels (file info,
- * bookmarks, search results, inspector, character ROM) are desktop-only until
- * a small-screen pass assigns them sheets.
+ * modified. No panels of its own here: the two sidebars are the sheets. The
+ * layout opens each from the bar at the bottom, File Info with the bookmarks
+ * and Tools with the search results, the inspector and the character ROM.
  */
 const RESPONSIVE_CONFIG: EditorResponsiveConfig = {
   showHistorySlider: true,
@@ -229,6 +230,8 @@ export function Page() {
     start: number;
     end: number;
   } | null>(null);
+  // A tap extends the selection while this is on: what Shift does for a mouse, for a finger.
+  const [rangeSelect, setRangeSelect] = useState(false);
 
   // Modal management - all modals in one place
   const modals = useModalManager<BinaryEditorModal>();
@@ -920,6 +923,7 @@ export function Page() {
           <div className="flex items-center gap-2">
             <HeaderDisplayModeSelector displaySettings={editor.displaySettings} onDisplayModeChange={handleDisplayModeChange} />
             <HeaderViewSettings displaySettings={editor.displaySettings} onChange={editor.setDisplaySettings} />
+            <HeaderRangeSelectToggle active={rangeSelect} onToggle={() => setRangeSelect((on) => !on)} />
           </div>
         }
         toolbarItems={toolbarActions}
@@ -1043,6 +1047,7 @@ export function Page() {
               onSelectionChange={editor.setSelection}
               onCursorChange={editor.setCursorOffset}
               onByteEdit={handleByteEdit}
+              rangeSelect={rangeSelect}
               // The grid has always built a highlight map from these and the page
               // has never passed them, so a search reported its matches in the
               // sidebar while the grid showed none of them.

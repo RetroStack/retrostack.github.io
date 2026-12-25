@@ -201,7 +201,7 @@ describe("HexDataGrid byte editing", () => {
 });
 
 /** The grid as the edit page holds it: the bytes, the cursor and the selection all move. */
-function EditableGrid({ regions }: { regions?: Region[] }) {
+function EditableGrid({ regions, rangeSelect }: { regions?: Region[]; rangeSelect?: boolean }) {
   const [bytes, setBytes] = useState(() => ramp(64));
   const [cursorOffset, setCursorOffset] = useState(0);
   const [selection, setSelection] = useState<ByteSelection | null>(null);
@@ -213,6 +213,7 @@ function EditableGrid({ regions }: { regions?: Region[] }) {
         selection={selection}
         cursorOffset={cursorOffset}
         regions={regions}
+        rangeSelect={rangeSelect}
         onSelectionChange={setSelection}
         onCursorChange={setCursorOffset}
         onByteEdit={(offset, value) =>
@@ -225,6 +226,9 @@ function EditableGrid({ regions }: { regions?: Region[] }) {
       />
       <button>Elsewhere</button>
       <output data-testid="cursor">{cursorOffset}</output>
+      <output data-testid="selection">
+        {selection ? `${Math.min(selection.start, selection.end)}-${Math.max(selection.start, selection.end)}` : "none"}
+      </output>
     </>
   );
 }
@@ -346,6 +350,56 @@ describe("HexDataGrid cursor and selection on tinted bytes", () => {
 
     expect(hexCellAt(container, 0).className).toMatch(/bg-retro-cyan\/40/);
     expect(hexCellAt(container, 0).className).not.toMatch(/\bring-/);
+  });
+});
+
+/*
+ * A range was selected with Shift and a click, or by dragging a mouse. A
+ * finger has no Shift, and its drag scrolls the grid: on a phone or a tablet
+ * one byte could be selected and no more. In range mode a tap does what
+ * Shift and a click do.
+ */
+describe("HexDataGrid range mode, for a screen that is touched", () => {
+  const selected = () => screen.getByTestId("selection").textContent;
+
+  it("selects the sixteen bytes from 0x10 to 0x1F with two taps", () => {
+    const { container } = render(<EditableGrid rangeSelect />);
+
+    fireEvent.click(hexCellAt(container, 0x10));
+    expect(selected()).toBe("16-16");
+
+    fireEvent.click(hexCellAt(container, 0x1f));
+    expect(selected()).toBe("16-31");
+    expect(cursorAt()).toBe(0x1f);
+  });
+
+  it("moves the end with another tap, backwards past where the range began too", () => {
+    const { container } = render(<EditableGrid rangeSelect />);
+    fireEvent.click(hexCellAt(container, 0x10));
+    fireEvent.click(hexCellAt(container, 0x1f));
+
+    fireEvent.click(hexCellAt(container, 0x08));
+
+    expect(selected()).toBe("8-16");
+  });
+
+  it("takes a tap in the text column as it takes one on a byte", () => {
+    const { container } = render(<EditableGrid rangeSelect />);
+    fireEvent.click(hexCellAt(container, 0x10));
+
+    // The second element that carries the offset is the character in the ASCII column.
+    fireEvent.click(container.querySelectorAll('[data-offset="31"]')[1] as HTMLElement);
+
+    expect(selected()).toBe("16-31");
+  });
+
+  it("starts over with each tap out of range mode, as it always did", () => {
+    const { container } = render(<EditableGrid />);
+
+    fireEvent.click(hexCellAt(container, 0x10));
+    fireEvent.click(hexCellAt(container, 0x1f));
+
+    expect(selected()).toBe("31-31");
   });
 });
 

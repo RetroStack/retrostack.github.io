@@ -72,6 +72,27 @@ export function HeaderDisplayModeSelector({
   );
 }
 
+/**
+ * Select Range, in the header where a small screen still shows it: while it
+ * is on, a tap extends the selection from where it began.
+ */
+export function HeaderRangeSelectToggle({ active, onToggle }: { active: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={active}
+      aria-label="Select Range"
+      title="While on, a tap extends the selection to the byte tapped, as Shift+click does"
+      className={`px-2 py-1 text-xs rounded transition-colors ${
+        active ? "bg-retro-cyan/20 text-retro-cyan" : "text-gray-400 hover:text-white hover:bg-retro-grid/20"
+      }`}
+    >
+      Range
+    </button>
+  );
+}
+
 /** One of a few values, as a row of buttons of which one is taken. */
 function Choice<T extends string | number>({
   label,
