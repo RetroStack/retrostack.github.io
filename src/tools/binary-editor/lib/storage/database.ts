@@ -244,7 +244,7 @@ export async function getFallbackStorage(): Promise<LocalStorageBinaryDocumentSt
     const storage = new LocalStorageBinaryDocumentStorage();
     await storage.initialize();
     fallbackStorage = storage;
-    log.warn("IndexedDB is unavailable; binary documents are kept in localStorage for this session.");
+    log.warn("IndexedDB is unavailable; binary documents are kept in localStorage.");
   }
 
   fallbackResolved = true;

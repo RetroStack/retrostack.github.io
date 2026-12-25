@@ -160,7 +160,7 @@ export class CharacterStorage implements ICharacterSetStorage {
     if (reason === "unavailable") {
       // No IndexedDB at all (private browsing, a restricted context). The
       // localStorage fallback is the right answer here, and only here.
-      log.warn("IndexedDB is unavailable; character sets are kept in localStorage for this session.");
+      log.warn("IndexedDB is unavailable; character sets are kept in localStorage.");
       this.db = null;
       return;
     }

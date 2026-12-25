@@ -138,6 +138,7 @@ export function useLibraryAgentTools(state: BinaryLibraryAgentState): void {
         const { items, ...counts } = listPage(docs, matched, input, describe);
         return {
           ...counts,
+          storage: library.storageBackend,
           documents: items,
           ...(input.filterValues && {
             filterValues: {

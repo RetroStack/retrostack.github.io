@@ -129,6 +129,13 @@ describe("StorageFallbackNotice", () => {
     );
   });
 
+  // What a tool has to add of its own: the binary editor takes files that localStorage cannot hold.
+  it("adds what the tool has to say of its own, after the two sentences", () => {
+    render(<StorageFallbackNotice backend="localstorage" itemsLabel="documents" note="A large file may not fit." />);
+
+    expect(screen.getByRole("status")).toHaveTextContent(/if it becomes available later\. A large file may not fit\.$/);
+  });
+
   it.each(["indexeddb", null, undefined] as const)("says nothing for %s", (backend) => {
     const { container } = render(<StorageFallbackNotice backend={backend} itemsLabel="documents" />);
 

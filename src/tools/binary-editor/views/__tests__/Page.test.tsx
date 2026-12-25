@@ -237,7 +237,10 @@ describe("in a browser without a database", () => {
     stored = [createSerializedDocument("kernal.bin")];
     await open();
 
-    expect(await screen.findByText(NOTICE)).toHaveAttribute("role", "status");
+    const notice = await screen.findByRole("status");
+    expect(notice).toHaveTextContent(NOTICE);
+    // The editor opens files of up to 16 MB; localStorage holds about 5 MB for everything. Nothing said so.
+    expect(notice).toHaveTextContent("localStorage holds about 5 MB in all, so a large file may not be saved.");
   });
 
   it("says nothing of it where the database is there", async () => {
@@ -245,7 +248,7 @@ describe("in a browser without a database", () => {
     await open();
     await screen.findAllByText("kernal.bin");
 
-    expect(screen.queryByText(NOTICE)).toBeNull();
+    expect(screen.queryByText(new RegExp(NOTICE.slice(0, 60)))).toBeNull();
   });
 });
 

@@ -4068,3 +4068,10 @@ Landed early, as the part needed before Phase 2:
   library. The tour mentions comparing again, and the checksums of a
   selected region. Library pages can show one action of the tool's
   own in their header.
+- The binary library says what keeping documents in localStorage
+  costs. In a browser with no database the notice above the list now
+  adds that localStorage holds about 5 MB in all, so a large file may
+  not be saved: the editor opens files of up to 16 MB. The agent's
+  listing says where documents are kept. The console no longer calls
+  the fallback "for this session", in either ROM editor: what is kept
+  there stays.

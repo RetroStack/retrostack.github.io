@@ -396,7 +396,12 @@ export function Page() {
       )}
       renderContent={() => (
         <>
-          <StorageFallbackNotice backend={library.storageBackend} itemsLabel="documents" />
+          {/* The editor opens files of up to 16 MB, which localStorage has no room for. */}
+          <StorageFallbackNotice
+            backend={library.storageBackend}
+            itemsLabel="documents"
+            note="localStorage holds about 5 MB in all, so a large file may not be saved."
+          />
           {/* The grid draws the placeholders while the library is read and the reason,
               with Try again, when it could not be. The invitation to get started is
               for a library that was read and holds nothing: it showed for both. */}

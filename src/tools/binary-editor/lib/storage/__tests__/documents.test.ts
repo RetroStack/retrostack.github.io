@@ -324,6 +324,19 @@ describe("localStorage fallback", () => {
     (globalThis as { indexedDB?: IDBFactory }).indexedDB = undefined;
   }
 
+  // "for this session", it said, of documents that are still there the next day.
+  it("says once that documents go to localStorage, without calling that temporary", async () => {
+    removeIndexedDB();
+    const warned = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const storage = await freshStorage();
+
+    await storage.saveDocument(sampleDocument("fallback.bin"));
+    await storage.saveDocument(sampleDocument("second.bin"));
+
+    const said = warned.mock.calls.map((call) => String(call[0])).filter((line) => line.includes("kept in localStorage"));
+    expect(said).toEqual(["[binary-editor] IndexedDB is unavailable; binary documents are kept in localStorage."]);
+  });
+
   it("round-trips a document through localStorage when IndexedDB is absent", async () => {
     removeIndexedDB();
     const storage = await freshStorage();

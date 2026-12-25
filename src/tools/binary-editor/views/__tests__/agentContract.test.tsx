@@ -116,6 +116,8 @@ runAgentContracts({
             ok: true,
             result: {
               matched: 4,
+              // Where the documents are kept, as the page's notice says when it is not the database.
+              storage: "indexeddb",
               documents: expect.arrayContaining([
                 expect.objectContaining({ id: "alpha", name: "Alpha", size: 64, manufacturer: "Acme", tags: ["boot"], pinned: false }),
                 expect.objectContaining({ id: "stock", builtIn: true }),
