@@ -27,7 +27,7 @@ describe("RouteError", () => {
     rerender(<RouteError error={error} retry={jest.fn()} />);
 
     expect(console.error).toHaveBeenCalledTimes(1);
-    expect(console.error).toHaveBeenCalledWith("Page failed to render:", error);
+    expect(console.error).toHaveBeenCalledWith("[app] a page failed to render:", error);
   });
 });
 

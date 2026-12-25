@@ -3925,6 +3925,10 @@ Landed early, as the part needed before Phase 2:
   .kicad.json the import page also takes, and the command-line
   importer prints the lines the browser's import report shows, where
   it printed its statistics by their keys ("3 schematicFiles").
+- A root layout that fails to render is logged. The fallback for a
+  page logged what failed; the one for the layout above every page
+  logged nothing. Both mount one small component that logs the error
+  once, with Next's digest where the error carries one.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

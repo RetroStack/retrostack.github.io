@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { LoggedFailure } from "@/core/components/LoggedFailure";
 import { BUILD_ID, bugReportUrl } from "@/core/lib/support/issueUrl";
 import { isStaleBuildError } from "@/core/lib/support/staleBuild";
 
@@ -52,6 +53,7 @@ export default function GlobalError({ error, retry }: { error: Error & { digest?
             textAlign: "center",
           }}
         >
+          <LoggedFailure error={error} what="RetroStack failed to start" />
           <h1 style={{ color: "#ff2a6d", fontSize: "1.125rem", margin: "0 0 0.5rem" }}>{updated ? "RetroStack Was Updated" : "RetroStack Could Not Start"}</h1>
           <p style={{ color: "#9ca3af", fontSize: "0.875rem", margin: "0 0 1rem" }}>
             {updated
