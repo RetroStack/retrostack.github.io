@@ -7,6 +7,7 @@
  */
 
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 import { Page as CompareView } from "@/tools/binary-editor/views/compare/Page";
 import { BinaryEditorToolWrapper } from "@/tools/binary-editor/components/BinaryEditorToolWrapper";
@@ -21,7 +22,10 @@ export default function ComparePage() {
   return (
     <ErrorBoundary subject="the compare view">
       <BinaryEditorToolWrapper>
-        <CompareView />
+        {/* The view reads the document to compare from the address. */}
+        <Suspense fallback={null}>
+          <CompareView />
+        </Suspense>
       </BinaryEditorToolWrapper>
     </ErrorBoundary>
   );

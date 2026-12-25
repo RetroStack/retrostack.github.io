@@ -3,9 +3,14 @@
  * comparison.
  */
 const push = jest.fn();
+const searchParams = new URLSearchParams();
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push, replace: jest.fn(), back: jest.fn() }),
+  useSearchParams: () => searchParams,
 }));
+// The page asks the library for a document only when its address names one; here it names none.
+const library = { getById: async () => null, loadCharacterRom: async () => null };
+jest.mock("@/tools/binary-editor/hooks/useBinaryLibrary", () => ({ useBinaryLibrary: () => library }));
 
 jest.mock("@/layout/ToolLayout", () => ({
   ToolLayout: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,

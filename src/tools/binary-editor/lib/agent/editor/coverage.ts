@@ -51,7 +51,7 @@ const EDITOR_ACTIONS: AgentCoverageMap<ActionsOf<UseBinaryEditorResult>, ToolNam
   jumpToHistory: { tool: "binrom_move_history", op: "jump" },
   clearHistory: { tool: "binrom_clear_history" },
   copy: { tool: "binrom_copy_bytes" },
-  copyAsAscii: { excluded: NO_CONTROL },
+  copyAsAscii: { tool: "binrom_copy_bytes", op: "as ascii" },
   cut: { tool: "binrom_cut_bytes" },
   cutSelection: { tool: "binrom_cut_bytes" },
   paste: { tool: "binrom_paste_bytes" },
@@ -60,7 +60,7 @@ const EDITOR_ACTIONS: AgentCoverageMap<ActionsOf<UseBinaryEditorResult>, ToolNam
   pasteInsertData: { tool: "binrom_paste_bytes", op: "mode insert" },
   save: { tool: "binrom_save_document" },
   exportFile: { tool: "binrom_download_document", op: "download" },
-  exportSelection: { excluded: NO_CONTROL },
+  exportSelection: { tool: "binrom_download_document", op: "selection" },
   setDisplaySettings: { tool: "binrom_set_view", op: "mode" },
   startBatch: { excluded: "Groups edits into one history step inside other actions; it is not an action of its own." },
   endBatch: { excluded: "Groups edits into one history step inside other actions; it is not an action of its own." },
@@ -102,7 +102,7 @@ const SHORTCUTS: AgentCoverageMap<BinaryShortcutId, ToolName> = {
   toggleHex: { tool: "binrom_set_view", op: "mode hex" },
   toggleAscii: { tool: "binrom_set_view", op: "ascii" },
   checksums: { tool: "binrom_get_checksums" },
-  compare: { tool: "binrom_go_to", op: "compare" },
+  compare: { tool: "binrom_go_to", op: "compare, with the open document" },
   help: { excluded: "The shortcut sheet describes the keys; agents read the tool descriptions instead." },
 };
 

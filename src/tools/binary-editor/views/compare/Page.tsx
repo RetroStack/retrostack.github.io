@@ -9,7 +9,7 @@
 "use client";
 
 import { useState, useCallback, useMemo, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ToolLayout, ToolContent } from "@/layout/ToolLayout";
 import { DiffView } from "@/tools/binary-editor/views/compare/components/DiffView";
 import { DiffNavigator, DiffStats } from "@/tools/binary-editor/views/compare/components/DiffNavigator";
@@ -30,7 +30,15 @@ import { UploadIcon, SwapIcon } from "@/core/components/icons/FileIcons";
 import { FileDropZone } from "@/core/components/FileDropZone";
 import { useCompareAgentTools } from "@/tools/binary-editor/views/compare/useCompareAgentTools";
 import Link from "next/link";
-import { BINARY_EDITOR_PATH } from "@/tools/binary-editor/lib/library/documentActions";
+import { BINARY_EDITOR_PATH, editHref } from "@/tools/binary-editor/lib/library/documentActions";
+import { BACK_TO_EDITOR } from "@/core/hooks/useEditorReturn";
+import { useLatest } from "@/core/hooks/useLatest";
+import { createLogger } from "@/core/lib/log";
+import { couldNot } from "@/core/lib/storage/storageErrors";
+import { useBinaryLibrary } from "@/tools/binary-editor/hooks/useBinaryLibrary";
+import { BACK_TO_LIBRARY } from "@/tools/binary-editor/lib/messages";
+
+const log = createLogger("binary-editor");
 
 /**
  * File info for display
@@ -85,6 +93,10 @@ function CompareDropZone({ onDrop, label = "Drop file here", className = "" }: C
 export function Page() {
   const router = useRouter();
   const toast = useToast();
+  // The document the editor's Compare sent, named in the address.
+  const documentId = useSearchParams().get("id");
+  const { getById, loadCharacterRom } = useBinaryLibrary();
+  const toastRef = useLatest(toast);
 
   // File state
   const [leftFile, setLeftFile] = useState<FileInfo | null>(null);
@@ -99,6 +111,31 @@ export function Page() {
   // Navigation state
   const [focusOffset, setFocusOffset] = useState(0);
   const [currentRegionIndex, setCurrentRegionIndex] = useState(-1);
+
+  /*
+   * The document the address names becomes the original. The editor's Compare
+   * led to two empty drop zones: what was open had to be found on disk again,
+   * if it was on disk at all.
+   */
+  useEffect(() => {
+    if (!documentId) return;
+    let superseded = false;
+    const open = documentId.startsWith("char-") ? loadCharacterRom(documentId.replace("char-", ""), { rethrow: true }) : getById(documentId, { rethrow: true });
+    open
+      .then((doc) => {
+        if (superseded) return;
+        if (!doc) return toastRef.current.error("Could not open the document to compare: it is no longer in the library.");
+        setLeftFile({ name: doc.metadata.fileName || doc.name, size: doc.data.length, data: doc.data });
+      })
+      .catch((error: unknown) => {
+        if (superseded) return;
+        log.error(`document "${documentId}" could not be opened to compare:`, error);
+        toastRef.current.error(couldNot("open the document to compare", error));
+      });
+    return () => {
+      superseded = true;
+    };
+  }, [documentId, getById, loadCharacterRom, toastRef]);
 
   // Load file from drop. The comparison holds both files plus a per-byte
   // index in memory, so the editor's file size limit applies here too.
@@ -321,8 +358,9 @@ export function Page() {
             name; the name shown here is hidden from them, not to say it twice.
           */}
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-1 pb-3">
-            <Link href={BINARY_EDITOR_PATH} className="text-sm text-retro-cyan hover:text-retro-pink transition-colors">
-              <span aria-hidden="true">← </span>Back to Library
+            <Link href={documentId ? editHref(documentId) : BINARY_EDITOR_PATH} className="text-sm text-retro-cyan hover:text-retro-pink transition-colors">
+              <span aria-hidden="true">← </span>
+              {documentId ? BACK_TO_EDITOR : BACK_TO_LIBRARY}
             </Link>
             <p aria-hidden="true" className="font-ui text-base text-retro-amber-text">
               Compare ROMs

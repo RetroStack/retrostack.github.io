@@ -4139,3 +4139,14 @@ Landed early, as the part needed before Phase 2:
   Regions are saved with the document. For agents:
   `binrom_list_regions` and `binrom_set_regions`. A template's offsets
   and sizes are numbers; the text form nothing used is gone.
+- The Binary ROM Editor's Compare takes the open document with it. It
+  led to two empty drop zones, whatever was open. For a document the
+  library holds, Compare (and Ctrl+D) saves unsaved changes and opens
+  the compare view with the document as the original and a link back
+  to its editor; the compare view reads `?id=` for that. The toolbar
+  also has Copy as ASCII and Export Selection, which the editor could
+  do and had no control for; the selection is saved under the
+  document's name and the range it came from. For agents:
+  `binrom_go_to` with `compare` takes the document along from the
+  editor, `binrom_copy_bytes` takes `as: "ascii"`, and
+  `binrom_download_document` takes `selection`.

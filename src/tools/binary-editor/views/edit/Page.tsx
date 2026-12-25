@@ -59,7 +59,7 @@ import { AUTO_SAVE_INTERVAL, MAX_FILE_SIZE } from "@/tools/binary-editor/lib/sto
 import { useEditAgentTools } from "@/tools/binary-editor/views/edit/useEditAgentTools";
 import { BookmarkIcon, ShieldCheckIcon, SpinnerIcon } from "@/core/components/icons/StatusIcons";
 import { ClipboardIcon, CopyIcon } from "@/core/components/icons/ActionIcons";
-import { PasteHexIcon } from "@/core/components/icons/FileIcons";
+import { FileWithLinesIcon, PasteHexIcon, TrayDownloadIcon } from "@/core/components/icons/FileIcons";
 import { GoToIcon } from "@/core/components/icons/NavigationIcons";
 import { CompareIcon, SearchIcon } from "@/core/components/icons/ViewIcons";
 import { ChecksumModal } from "@/tools/binary-editor/components/modals/ChecksumModal";
@@ -69,6 +69,7 @@ import { ExportDocIcon } from "@/core/components/icons/OnboardingIcons";
 import { BUILT_IN_NOT_DELETED, DETAILS_SAVED } from "@/tools/binary-editor/lib/messages";
 import { createLogger } from "@/core/lib/log";
 import { documentFromOpenedFile, fittingTemplates, templateRegions } from "@/tools/binary-editor/lib/analysis/templates";
+import { selectionFileName } from "@/tools/binary-editor/lib/export/download";
 
 const log = createLogger("binary-editor");
 
@@ -611,10 +612,30 @@ export function Page() {
     if (href) router.push(href);
   }, [exporterHref, router]);
 
-  /** To the compare view, where two files are loaded side by side. */
-  const handleCompare = useCallback(() => {
-    router.push(COMPARE_PATH);
-  }, [router]);
+  /**
+   * Where the compare view is, with the open document as its original when
+   * the library holds it: that view reads the library's copy too, so it is
+   * saved first. Null when it could not be. A file the library does not
+   * hold, or no bytes at all, goes to the view as it was: two files to give.
+   */
+  const compareHref = useCallback(async () => {
+    const doc = editor.document;
+    if (!doc || !inLibrary || editor.data.length === 0) return COMPARE_PATH;
+    if (editor.isDirty && !doc.metadata.isBuiltIn && !(await handleSave())) return null;
+    return `${COMPARE_PATH}?id=${encodeURIComponent(doc.id)}`;
+  }, [editor.document, editor.data.length, editor.isDirty, inLibrary, handleSave]);
+
+  const handleCompare = useCallback(async () => {
+    const href = await compareHref();
+    if (href) router.push(href);
+  }, [compareHref, router]);
+
+  /** Save the selected bytes as a file named for where they are from. */
+  const handleExportSelection = useCallback(() => {
+    const { document: doc, selection } = editor;
+    if (!doc || !selection) return;
+    editor.exportSelection(selectionFileName(doc, Math.min(selection.start, selection.end), Math.max(selection.start, selection.end)));
+  }, [editor]);
 
   // Handle export
   const handleExport = useCallback(() => {
@@ -729,6 +750,8 @@ export function Page() {
       clearHistory: handleClearHistoryConfirm,
       exportFile: handleExport,
       exporterHref,
+      compareHref,
+      exportSelection: handleExportSelection,
       applyTemplate,
       removeRegions,
       openFile,
@@ -779,7 +802,7 @@ export function Page() {
       toggleHex: () => handleDisplayModeChange("hex"),
       toggleAscii: () => editor.setDisplaySettings({ showAscii: !editor.displaySettings.showAscii }),
       checksums: () => modals.open("checksum"),
-      compare: handleCompare,
+      compare: () => void handleCompare(),
       search: () => modals.open("search"),
       findNext: search.nextMatch,
       findPrev: search.previousMatch,
@@ -874,6 +897,14 @@ export function Page() {
           disabled: !editor.selection,
         },
         {
+          id: "copyAsAscii",
+          label: "Copy as ASCII",
+          tooltip: "Copy the selected bytes as the text they spell",
+          icon: <FileWithLinesIcon className="w-4 h-4" />,
+          onClick: () => void editor.copyAsAscii(),
+          disabled: !editor.selection,
+        },
+        {
           id: "paste",
           label: "Paste",
           tooltip: "Paste over the selection, or from the cursor on",
@@ -934,10 +965,18 @@ export function Page() {
           tooltip: "Compare two ROM files, byte by byte",
           shortcut: shortcutHint("compare"),
           icon: <CompareIcon className="w-4 h-4" />,
-          onClick: handleCompare,
+          onClick: () => void handleCompare(),
         },
       ],
       "import-export": [
+        {
+          id: "exportSelection",
+          label: "Export Selection",
+          tooltip: "Save the selected bytes as a file",
+          icon: <TrayDownloadIcon className="w-4 h-4" />,
+          onClick: handleExportSelection,
+          disabled: !editor.selection,
+        },
         {
           id: "exportAs",
           label: "Export As",

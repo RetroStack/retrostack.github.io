@@ -45,6 +45,7 @@ import { formatCount } from "@/core/lib/utils/formatting";
 import { BYTE_GROUPING_OPTIONS, BYTES_PER_ROW_OPTIONS, type DisplaySettings } from "@/tools/binary-editor/lib/types";
 import { isTemplateApplied, ROM_TEMPLATES, type TemplateFit } from "@/tools/binary-editor/lib/analysis/templates";
 import type { Region } from "@/tools/binary-editor/lib/types";
+import { selectionFileName } from "@/tools/binary-editor/lib/export/download";
 
 /** A region as the region tools return it. */
 const describeRegion = ({ name, type, start, end, description }: Region) => ({ name, type, start, end, ...(description && { description }) });
@@ -74,6 +75,10 @@ export interface EditAgentState {
     /** Lay a fitting template out as the regions; null when it is not one that fits. */
     applyTemplate(templateId: string): Region[] | null;
     removeRegions(): void;
+    /** Where Compare goes, the open document with it once the library holds it as it is; null when saving it failed. */
+    compareHref(): Promise<string | null>;
+    /** Save the selected bytes as a file. */
+    exportSelection(): void;
     /** Where the exporter is, after saving what is unsaved; null when that failed. */
     exporterHref(): Promise<string | null>;
     openFile(file: File): Promise<void>;
@@ -251,10 +256,10 @@ export function useEditAgentTools(state: EditAgentState): void {
         }
         return where();
       },
-      binrom_copy_bytes: () => {
+      binrom_copy_bytes: ({ as }) => {
         const bytes = withBytes().getSelectedBytes();
         if (bytes.length === 0) throw new AgentToolError("conflict", "Nothing is selected (binrom_select_bytes).");
-        return { length: bytes.length, hex: hexForClipboard(bytes) };
+        return as === "ascii" ? { length: bytes.length, text: bytesToAscii(bytes) } : { length: bytes.length, hex: hexForClipboard(bytes) };
       },
       binrom_cut_bytes: (_input, ctx) => {
         if (!withBytes().selection) throw new AgentToolError("conflict", "Nothing is selected (binrom_select_bytes).");
@@ -605,8 +610,16 @@ export function useEditAgentTools(state: EditAgentState): void {
         if (!url) throw new AgentToolError("conflict", error ?? couldNot("make the share link"));
         return { url, length: url.length, ...(status === "warning" && { note: URL_LENGTH_MESSAGES.warning }) };
       },
-      binrom_download_document: async ({ download }) => {
-        const { document, data } = withBytes();
+      binrom_download_document: async ({ selection: onlySelection, download }) => {
+        const { document, data, selection, getSelectedBytes } = withBytes();
+        if (onlySelection) {
+          if (!selection) throw new AgentToolError("conflict", "Nothing is selected (binrom_select_bytes).");
+          const bytes = getSelectedBytes();
+          const selectionName = selectionFileName(document!, Math.min(selection.start, selection.end), Math.max(selection.start, selection.end));
+          if (!download) return fileOutput(bytes, { name: selectionName });
+          latest.current.actions.exportSelection();
+          return { name: selectionName, size: bytes.length, downloaded: true };
+        }
         const name = document!.metadata.fileName || document!.name;
         if (!download) return fileOutput(data, { name });
         latest.current.actions.exportFile();
@@ -635,7 +648,13 @@ export function useEditAgentTools(state: EditAgentState): void {
         if (!href) return failed("save the document");
         return navigateAfterCall(latest.current.push, href);
       },
-      binrom_go_to: (input) => binromGoToBinding(latest.current.push)(input),
+      binrom_go_to: async (input) => {
+        if (input.page !== "compare") return binromGoToBinding(latest.current.push)(input);
+        // As the editor's Compare does: with the open document as the original.
+        const href = await latest.current.actions.compareHref();
+        if (!href) return failed("save the document");
+        return navigateAfterCall(latest.current.push, href);
+      },
     },
     { ready: state.editor.document !== null && !state.editor.isLoading },
   );

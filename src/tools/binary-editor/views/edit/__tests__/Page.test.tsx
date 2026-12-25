@@ -26,6 +26,7 @@ import {
 } from "@/core/lib/storage/keys";
 import { createDocumentFromFile } from "@/tools/binary-editor/lib/types";
 import { crc32 } from "@/core/lib/checksum";
+import { downloads } from "@/core/lib/__tests__/moduleMocks";
 
 // One object for the life of a test, as the real hook's is for the life of a URL.
 let mockSearchParams = new URLSearchParams();
@@ -38,6 +39,7 @@ jest.mock("next/navigation", () => ({
 }));
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
+jest.mock("@/core/lib/download", () => jest.requireActual("@/core/lib/__tests__/moduleMocks").downloadModule());
 
 const mockShowToast = jest.fn();
 jest.mock("@/core/components/toast/useToast", () => ({
@@ -814,6 +816,31 @@ describe("what only the keyboard reached, in the toolbar", () => {
     expect(mockPush).toHaveBeenCalledWith("/tools/binary-rom-editor/compare");
   }, PAGE_RENDER_TIMEOUT_MS);
 
+  // The editor could copy the selection as text and save it as a file, and had no control for either.
+  it("copies the selection as the text it spells", async () => {
+    clipboardHolds("");
+    await openWithSelection(0x30, 0x34);
+
+    await click("Copy as ASCII");
+
+    await waitFor(() => expect(written).toEqual(["01234"]));
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("saves exactly the selected bytes as a file named for where they are from", async () => {
+    downloads.length = 0;
+    await openWithSelection(0x30, 0x34);
+
+    await click("Export Selection");
+
+    expect(downloads.map((saved) => saved.name)).toEqual(["fixture-0030-0034.bin"]);
+    const bytes = await new Promise<Uint8Array>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer));
+      reader.readAsArrayBuffer(downloads[0]!.blob);
+    });
+    expect(Array.from(bytes)).toEqual([0x30, 0x31, 0x32, 0x33, 0x34]);
+  }, PAGE_RENDER_TIMEOUT_MS);
+
   it("bookmarks the byte under the cursor, and takes the bookmark away again", async () => {
     await openWithSelection(5, 5);
     expect(await screen.findByText("No bookmarks")).toBeInTheDocument();
@@ -986,6 +1013,26 @@ describe("the document's place in the library", () => {
 
     expect(screen.queryByText("Not in library")).toBeNull();
     expect(toolbarButton("Save")).toBeDisabled();
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  // Compare led to two empty drop zones, whatever was open.
+  it("takes the open document to the compare view, saving what is unsaved first", async () => {
+    await openFromLibrary();
+
+    await click("Compare");
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/tools/binary-rom-editor/compare?id=doc-1"));
+    expect(mockDocumentStorage.saveDocument).not.toHaveBeenCalled();
+
+    mockPush.mockClear();
+    fireEvent.doubleClick(hexCell(0) as HTMLElement);
+    fireEvent.change(screen.getByRole("grid").querySelector("input") as HTMLInputElement, { target: { value: "FF" } });
+    await waitFor(() => expect(dirtyBadge()).not.toBeNull());
+    await act(async () => {
+      fireEvent.keyDown(window, { code: "KeyD", ctrlKey: true });
+    });
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/tools/binary-rom-editor/compare?id=doc-1"));
+    expect(mockDocumentStorage.saveDocument.mock.calls.at(-1)![0].data[0]).toBe(0xff);
   }, PAGE_RENDER_TIMEOUT_MS);
 
   it("goes to the New page from New, not back to the library", async () => {

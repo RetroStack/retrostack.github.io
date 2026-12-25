@@ -14,6 +14,13 @@ export function downloadDocument(doc: BinaryDocument): void {
   downloadBytes(doc.data, doc.metadata.fileName || doc.name);
 }
 
+/** The file name for the bytes from `start` to `end` of a document: its name, and where they are from. */
+export function selectionFileName(doc: BinaryDocument, start: number, end: number): string {
+  const base = (doc.metadata.fileName || doc.name).replace(/\.[^./]+$/, "");
+  const at = (offset: number) => offset.toString(16).toUpperCase().padStart(4, "0");
+  return `${base}-${at(start)}-${at(end)}.bin`;
+}
+
 /** Download bytes cut from a document. */
 export function downloadSelection(bytes: Uint8Array, filename: string = "selection.bin"): void {
   downloadBytes(bytes, filename);

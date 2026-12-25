@@ -251,6 +251,12 @@ runAgentContracts({
         assert: (outcome) => expect(outcome).toEqual({ ok: true, result: { length: 5, hex: "48 45 4C 4C 4F" } }),
       },
       {
+        name: "returns it as the text it spells, as Copy as ASCII does",
+        input: { as: "ascii" },
+        arrange: selecting(0x1f, 0x25),
+        assert: (outcome) => expect(outcome).toEqual({ ok: true, result: { length: 7, text: ".HELLO%" } }),
+      },
+      {
         name: "says nothing is selected",
         input: {},
         assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } }),
@@ -910,6 +916,18 @@ runAgentContracts({
         input: {},
         assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { name: "boot.rom", size: 64, downloaded: false, base64: expect.any(String) } }),
       },
+      {
+        name: "returns only the selected bytes, as Export Selection saves them",
+        input: { selection: true },
+        arrange: selecting(0x20, 0x24),
+        assert: (outcome) =>
+          expect(outcome).toMatchObject({ ok: true, result: { name: "boot-0020-0024.bin", size: 5, downloaded: false, base64: Buffer.from("HELLO").toString("base64") } }),
+      },
+      {
+        name: "says nothing is selected when the selection is asked for and there is none",
+        input: { selection: true },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } }),
+      },
     ],
     binrom_list_regions: [
       {
@@ -1027,6 +1045,11 @@ runAgentContracts({
         name: "goes to the Import page",
         input: { page: "import" },
         assert: (outcome) => expect(outcome).toEqual({ ok: true, result: { navigatingTo: "/tools/binary-rom-editor/import/" } }),
+      },
+      {
+        name: "goes to Compare with the open document as the original, as the editor's Compare does",
+        input: { page: "compare" },
+        assert: (outcome) => expect(outcome).toEqual({ ok: true, result: { navigatingTo: "/tools/binary-rom-editor/compare?id=doc-1" } }),
       },
     ],
   },

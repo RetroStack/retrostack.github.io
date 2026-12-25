@@ -102,8 +102,8 @@ export const binromSelectBytes = defineAgentTool({
 export const binromCopyBytes = defineAgentTool({
   name: "binrom_copy_bytes",
   title: "Copy the selection",
-  description: "Return the selected bytes as hex text. What Copy puts on the clipboard.",
-  inputSchema: s.object({}),
+  description: "Return the selected bytes as hex text, or as the text they spell. What Copy and Copy as ASCII put on the clipboard.",
+  inputSchema: s.object({ as: s.enumOf(["hex", "ascii"], { description: "hex (default), or ascii: printable characters, with a dot for every other byte" }) }),
   effect: "read",
   untrustedOutput: true,
 });
@@ -404,8 +404,8 @@ export const binromShareDocument = defineAgentTool({
 export const binromDownloadDocument = defineAgentTool({
   name: "binrom_download_document",
   title: "Download the bytes",
-  description: "Return the document's bytes as a file. As Export does: inline up to 64 KB, or saved with download.",
-  inputSchema: s.object({ download: downloadArgument }),
+  description: "Return the document's bytes as a file, or only the selected ones. As Export and Export Selection do: inline up to 64 KB, or saved with download.",
+  inputSchema: s.object({ selection: s.boolean({ description: "Only the selected bytes, in a file named for where they are from" }), download: downloadArgument }),
   effect: "export",
   untrustedOutput: true,
 });
