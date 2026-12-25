@@ -3796,6 +3796,10 @@ Landed early, as the part needed before Phase 2:
   and dark pixels. A full stop with a space before it no longer ends
   a sentence. Two Chiptune descriptions that then ran past the
   100-character limit are reworded with the token in quotes.
+- A WebMCP tool the browser refuses to register is warned of in the
+  console, by name. The refusal was handed to a listener that the one
+  caller did not pass and whose default did nothing, so the tool was
+  simply missing for the browser's agent.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

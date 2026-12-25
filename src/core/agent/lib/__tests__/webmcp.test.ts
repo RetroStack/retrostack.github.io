@@ -188,6 +188,57 @@ describe("mirrorToWebMcp", () => {
     expect(onError).toHaveBeenCalledWith(expect.any(TypeError), "test_greet");
   });
 
+  /*
+   * With nobody listening the refusal went nowhere: the default was to do
+   * nothing with it, and the one caller there is passes no listener. The tool
+   * was simply not there for the browser's agent, and nothing said why.
+   */
+  it("warns of a refused registration, by the tool's name, when nobody is listening: one that rejects", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const { registry, browser } = setup();
+    await browser.registerTool({ name: "test_greet", description: "Someone else's", execute: async () => null });
+    registry.register({ spec: greet, execute: () => "hi" });
+
+    mirrorToWebMcp(registry, browser);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(warn).toHaveBeenCalledWith('[agent] the browser refused the WebMCP tool "test_greet":', expect.objectContaining({ name: "InvalidStateError" }));
+    warn.mockRestore();
+  });
+
+  it("warns of a refused registration when nobody is listening: one that throws", () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const { registry } = setup();
+    registry.register({ spec: greet, execute: () => "hi" });
+    const throwing: ModelContextLike = {
+      registerTool: () => {
+        throw new TypeError("registerTool is not supported");
+      },
+    };
+
+    mirrorToWebMcp(registry, throwing);
+
+    expect(warn).toHaveBeenCalledWith('[agent] the browser refused the WebMCP tool "test_greet":', expect.any(TypeError));
+    warn.mockRestore();
+  });
+
+  it("leaves the warning to a listener that was given", () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const { registry } = setup();
+    registry.register({ spec: greet, execute: () => "hi" });
+    const throwing: ModelContextLike = {
+      registerTool: () => {
+        throw new TypeError("registerTool is not supported");
+      },
+    };
+
+    mirrorToWebMcp(registry, throwing, { onError: jest.fn() });
+
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   it("unregisters through a returned handle, as early previews had it", () => {
     const { registry } = setup();
     const unregister = jest.fn();

@@ -24,8 +24,11 @@
  * @module core/agent/lib/webmcp
  */
 
+import { createLogger } from "@/core/lib/log";
 import type { AgentRegistry } from "@/core/agent/lib/registry";
 import { annotationsFor, type AgentToolAnnotations, type AgentToolSpec } from "@/core/agent/lib/types";
+
+const log = createLogger("agent");
 
 /** A tool as WebMCP's `registerTool` takes it. */
 export interface WebMcpTool {
@@ -102,15 +105,16 @@ function publish(
 
 /**
  * Keep WebMCP's tools equal to the registry's until the returned function is
- * called. A registration the browser refuses is reported to `onError` and
- * does not stop the others.
+ * called. A registration the browser refuses is reported to `onError`, or
+ * warned of in the console where none is given, and does not stop the others.
  */
 export function mirrorToWebMcp(
   registry: AgentRegistry,
   modelContext: ModelContextLike,
   options: { onError?: (error: unknown, name: string) => void } = {},
 ): () => void {
-  const onError = options.onError ?? (() => {});
+  // Said, where nobody listens: a tool the browser refuses is otherwise simply missing for its agent, with nothing to say why.
+  const onError = options.onError ?? ((error: unknown, name: string) => log.warn(`the browser refused the WebMCP tool "${name}":`, error));
   const published = new Map<string, { spec: AgentToolSpec; remove: () => void }>();
 
   const sync = () => {
