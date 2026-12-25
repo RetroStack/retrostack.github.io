@@ -341,6 +341,8 @@ export function Page() {
               onTagFilterChange={library.setTagFilters}
               isPinnedFilters={library.filters.isPinnedFilters}
               onIsPinnedFilterChange={library.setIsPinnedFilters}
+              dateRangeFilters={library.filters.dateRangeFilters}
+              onDateRangeFilterChange={library.setDateRangeFilters}
               availableManufacturers={library.availableManufacturers}
               manufacturerFilters={library.filters.manufacturerFilters}
               onManufacturerFilterChange={library.setManufacturerFilters}

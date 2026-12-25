@@ -4048,3 +4048,7 @@ Landed early, as the part needed before Phase 2:
   and on the file otherwise. It says why when the checksums cannot be
   calculated, where it showed four dashes. `binrom_get_checksums`
   takes `start` and `end` for a region.
+- The binary library shows its Modified filter. An agent could set
+  it, and the list narrowed and the filter badge counted it, with no
+  control on the page to see it by or to clear it. The dropdown the
+  filter bar already had is now given the filter.

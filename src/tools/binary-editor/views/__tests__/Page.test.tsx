@@ -290,6 +290,25 @@ describe("listing documents", () => {
     expect(screen.getByPlaceholderText(/search/i)).toBeInTheDocument();
   });
 
+  /*
+   * An agent could set the Modified filter, and the list narrowed and the
+   * badge counted it, with no control on the page to see it by or to clear it.
+   */
+  it("offers the Modified filter, which narrows the list to what was changed then", async () => {
+    stored = [
+      createSerializedDocument("Kernal", { manufacturer: "Commodore", updatedAt: Date.now() }),
+      createSerializedDocument("Basic", { manufacturer: "Microsoft", updatedAt: Date.now() - 400 * 24 * 60 * 60 * 1000 }),
+    ];
+    const user = await open();
+    await findCards(2);
+
+    await user.click(screen.getByRole("button", { name: /Modified/ }));
+    await user.click(await screen.findByText("Older"));
+
+    await waitFor(() => expect(screen.queryByText("Kernal")).not.toBeInTheDocument());
+    expect(screen.getByText("Basic")).toBeInTheDocument();
+  });
+
   it("narrows the list as the user searches", async () => {
     const user = await open();
     await findCards(2);
