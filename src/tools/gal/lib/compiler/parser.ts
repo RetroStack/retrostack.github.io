@@ -56,6 +56,20 @@ import type {
 import { getChipConfig, NC_PIN, DUMMY_OLMC_AR, DUMMY_OLMC_SP } from './constants';
 import { createError } from './errors';
 import { errorMessage } from '@/core/lib/errors';
+import { createLogger } from '@/core/lib/log';
+
+const log = createLogger('gal');
+
+/**
+ * The parser giving up on what it is reading, having recorded why. It is the
+ * only thing the parser throws on purpose: anything else is a fault in it.
+ */
+class ParseAbort extends Error {
+  constructor() {
+    super('Parse error');
+    this.name = 'ParseAbort';
+  }
+}
 
 /**
  * The Parser class transforms tokens into a structured representation.
@@ -79,10 +93,14 @@ export class Parser {
       const ir = this.parseProgram();
       return { ir: this.errors.length === 0 ? ir : null, errors: this.errors };
     } catch (caught) {
-      // Every refusal records its error before it throws. A throw with none
-      // recorded is a fault in the parser, and is said to be one: the page
-      // showed a failed compile with nothing under it.
-      if (this.errors.length === 0) {
+      // A refusal records its error and throws a ParseAbort. Anything else
+      // that is thrown is a fault in the parser, and is said to be one and
+      // logged, whatever else the source was refused for: the page showed a
+      // failed compile with nothing under it. A ParseAbort with nothing
+      // recorded is the same fault, by another road.
+      const fault = !(caught instanceof ParseAbort);
+      if (fault) log.error('the parser failed:', caught);
+      if (fault || this.errors.length === 0) {
         const at = this.tokens[Math.min(this.current, this.tokens.length - 1)];
         const detail = errorMessage(caught);
         this.error(50, at?.line ?? 1, at?.column ?? 1, `Internal compiler error: ${detail}`);
@@ -163,7 +181,7 @@ export class Parser {
 
     if (token.type !== 'GAL_TYPE') {
       this.error(1, token.line, token.column);
-      throw new Error('Parse error');
+      throw new ParseAbort();
     }
 
     this.advance();
@@ -220,7 +238,7 @@ export class Parser {
       // default branch below neither consumed a token nor bailed.
       if (this.isAtEnd()) {
         this.error(2, this.peek().line, this.peek().column);
-        throw new Error('Parse error');
+        throw new ParseAbort();
       }
 
       const pin = this.parsePinDeclaration(i + 1, numPins, gndPin);
@@ -369,7 +387,11 @@ export class Parser {
       const before = this.current;
       try {
         equations.push(this.parseEquation(galType));
-      } catch {
+      } catch (caught) {
+        // Only the parser's own refusal is recovered from. A fault in reading
+        // the equation is not: carried on from, the design compiled without
+        // that equation and with no error to say so.
+        if (!(caught instanceof ParseAbort)) throw caught;
         // Skip to next newline and try to continue parsing
         this.synchronize();
       }
@@ -402,13 +424,13 @@ export class Parser {
     } else if (this.peek().type === 'DOT') {
       // A "." with nothing after it: it was reported as a missing "="
       this.error(13, this.peek().line, this.peek().column, 'Suffix expected after "." (valid suffixes: .T, .R, .E, .CLK, .ARST, .APRST)');
-      throw new Error('Parse error');
+      throw new ParseAbort();
     }
 
     // Expect '='
     if (this.peek().type !== 'EQUALS') {
       this.error(14, this.peek().line, this.peek().column);
-      throw new Error('Parse error');
+      throw new ParseAbort();
     }
     this.advance();
 
@@ -456,7 +478,7 @@ export class Parser {
       // only runs on a throw, and returning without consuming the token
       // would leave parseEquations looping on this line forever.
       this.error(token.type === 'NOT' ? 3 : 11, token.line, token.column);
-      throw new Error('Parse error');
+      throw new ParseAbort();
     }
 
     const name = token.value;
@@ -467,7 +489,7 @@ export class Parser {
     const foundPin = this.pinMap.get(baseName);
     if (foundPin === undefined) {
       this.error(11, token.line, token.column);
-      throw new Error('Parse error');
+      throw new ParseAbort();
     }
     const pinNumber = foundPin;
 
@@ -617,7 +639,7 @@ export class Parser {
       next.value.startsWith('/') &&
       next.column === written.column + written.value.length;
     this.error(glued ? 10 : 49, next.line, next.column);
-    throw new Error('Parse error');
+    throw new ParseAbort();
   }
 
   /** The pin, GND or VCC a factor names. */
@@ -662,7 +684,7 @@ export class Parser {
     // Regular identifier (pin reference)
     if (token.type !== 'IDENTIFIER') {
       this.error(token.type === 'NOT' ? 3 : 11, token.line, token.column);
-      throw new Error('Parse error');
+      throw new ParseAbort();
     }
 
     let isNegated = token.value.startsWith('/');
@@ -672,7 +694,7 @@ export class Parser {
     const foundPin = this.pinMap.get(baseName);
     if (foundPin === undefined) {
       this.error(11, token.line, token.column);
-      throw new Error('Parse error');
+      throw new ParseAbort();
     }
 
     // Check if pin declaration was negated

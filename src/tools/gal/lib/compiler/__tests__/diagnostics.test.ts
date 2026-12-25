@@ -1,6 +1,6 @@
 import { compile } from "@/tools/gal/lib/compiler/compile";
 import { tokenize } from "@/tools/gal/lib/compiler/lexer";
-import { parse } from "@/tools/gal/lib/compiler/parser";
+import { parse, Parser } from "@/tools/gal/lib/compiler/parser";
 
 /**
  * A slip in the source is to be reported as what it is, where it is. Several
@@ -123,5 +123,67 @@ describe("a fault in the parser itself (error 50)", () => {
 
   it("is not added to an error the parser already gave", () => {
     expect(refused(design(PINS, "Y = NOPE"))).toEqual([[11, 7, 5]]);
+  });
+
+  /*
+   * The loop over the equations caught whatever an equation threw and went on
+   * to the next line. A fault inside one (a TypeError, not a refusal) left the
+   * design short of that equation with no error to say so: the compile came
+   * back clean, for a different design.
+   */
+  describe("inside an equation", () => {
+    const bug = new TypeError("Cannot read properties of undefined (reading 'pin')");
+    const parser = Parser.prototype as unknown as { parseEquation(galType: string): unknown };
+    const reading = parser.parseEquation;
+    let logged: jest.SpyInstance;
+
+    /** Make the parser fault on reading its `nth` equation, as a bug in it would. */
+    function faultOn(nth: number) {
+      let read = 0;
+      parser.parseEquation = function (this: Parser, galType: string) {
+        read += 1;
+        if (read === nth) throw bug;
+        return reading.call(this, galType);
+      };
+    }
+
+    beforeEach(() => {
+      logged = jest.spyOn(console, "error").mockImplementation(() => {});
+    });
+    afterEach(() => {
+      parser.parseEquation = reading;
+      logged.mockRestore();
+    });
+
+    it("is reported as a fault and logged, where the equation was dropped and the compile came back clean", () => {
+      faultOn(1);
+
+      const { ir, errors } = parse(tokenize(design(PINS, "Y = A")).tokens);
+
+      expect(ir).toBeNull();
+      expect(errors.map((error) => error.code)).toEqual([50]);
+      expect(errors[0].message).toBe("Internal compiler error: Cannot read properties of undefined (reading 'pin')");
+      expect(logged).toHaveBeenCalledWith("[gal] the parser failed:", bug);
+    });
+
+    it("is reported beside an error the source earned, since it is not that error", () => {
+      // The first equation is refused for its unknown pin; the fault is in reading the second.
+      faultOn(2);
+
+      const { errors } = parse(tokenize(design(PINS, "Y = NOPE", "Y = A")).tokens);
+
+      expect(errors.map((error) => error.code)).toEqual([11, 50]);
+    });
+
+    it("leaves a refusal the parser made itself to be recovered from, as before", () => {
+      const { errors } = parse(tokenize(design(PINS, "Y = NOPE", "Y = ALSO")).tokens);
+
+      // Both lines are read and refused: the first refusal does not end the parse.
+      expect(errors.map((error) => [error.code, error.line])).toEqual([
+        [11, 7],
+        [11, 8],
+      ]);
+      expect(logged).not.toHaveBeenCalled();
+    });
   });
 });

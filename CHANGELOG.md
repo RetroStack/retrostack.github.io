@@ -3814,6 +3814,13 @@ Landed early, as the part needed before Phase 2:
   importer's client rejects and ends its worker, where the import
   page hung. The model client also logs where its worker died, since
   it stops the browser's own report of that.
+- Fixed: a fault inside the GAL parser while it read an equation was
+  caught with the parser's own refusals, and the parse went on to the
+  next line. The design came back short of that equation with no
+  error: a clean compile of something else. The parser now throws a
+  class of its own when it refuses, recovers from that alone, and
+  reports and logs anything else as an internal error (code 50), also
+  beside errors the source earned.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the
