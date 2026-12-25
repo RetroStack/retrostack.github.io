@@ -25,6 +25,7 @@
  * @module tools/character-editor/lib/storage/legacyAdoption
  */
 
+import { createLogger } from "@/core/lib/log";
 import { openSharedDatabase } from "@/core/lib/storage/database";
 import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
 import { createLocalStorageWrapper, type IKeyValueStorage } from "@/core/lib/storage/interfaces";
@@ -37,6 +38,8 @@ import {
   CHARACTER_EDITOR_STORAGE_KEY_VFS_ADOPTION,
   CHARACTER_EDITOR_STORE_NAME,
 } from "@/tools/character-editor/lib/storage/keys";
+
+const log = createLogger("character-editor");
 
 /** Where the sets of an earlier release are read from. */
 export interface LegacySource {
@@ -151,7 +154,7 @@ function remapAutosave(kvStorage: IKeyValueStorage, fromId: string, toId: string
       JSON.stringify({ ...slot, characterSetId: toId, entityId: toId }),
     );
   } catch (error) {
-    console.warn("[character-editor] an unsaved session could not follow its set to the filesystem", error);
+    log.warn("an unsaved session could not follow its set to the filesystem:", error);
   }
 }
 
@@ -169,8 +172,8 @@ export function adoptLegacyCharacterSets(options: LegacyAdoptionOptions): Promis
     if (record.complete) return report;
 
     if (!writeRecord(kvStorage, record)) {
-      console.warn(
-        "[character-editor] character sets saved by an earlier version were not brought across: " +
+      log.warn(
+        "character sets saved by an earlier version were not brought across: " +
           "this browser would not record which ones had been, and they would be copied again on every visit",
       );
       return report;
@@ -199,7 +202,7 @@ export function adoptLegacyCharacterSets(options: LegacyAdoptionOptions): Promis
         remapAutosave(kvStorage, legacyId, id);
       } catch (error) {
         report.failed += 1;
-        console.error(`[character-editor] could not bring "${set.metadata.name}" across from the earlier version`, error);
+        log.error(`could not bring "${set.metadata.name}" across from the earlier version:`, error);
       }
     }
 
@@ -243,7 +246,7 @@ export function browserLegacySource(kvStorage: IKeyValueStorage = createLocalSto
           }
         }
       } catch {
-        console.warn("[character-editor] the earlier version's localStorage copy of the library could not be read");
+        log.warn("the earlier version's localStorage copy of the library could not be read");
       }
 
       return [...byId.values()];

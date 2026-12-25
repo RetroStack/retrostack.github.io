@@ -1,5 +1,6 @@
 "use client";
 
+import { createLogger } from "@/core/lib/log";
 import { useState, useCallback, useMemo } from "react";
 import { CharacterSet, SerializedCharacterSet } from "@/tools/character-editor/lib/types";
 import { deserializeCharacterSet } from "@/core/lib/rom/codec";
@@ -7,6 +8,8 @@ import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacter
 import { Modal, ModalHeader, ModalContent } from "@/core/components/Modal";
 import { ChevronRightIcon } from "@/core/components/icons/NavigationIcons";
 import { SearchIcon } from "@/core/components/icons/ViewIcons";
+
+const log = createLogger("character-editor");
 
 export interface OverlaySearchModalProps {
   /** Whether the modal is open */
@@ -54,7 +57,7 @@ export function OverlaySearchModal({ isOpen, onClose, onSelectSet, excludeId }: 
         onSelectSet(deserialized);
         onClose();
       } catch (e) {
-        console.error("Failed to deserialize character set:", e);
+        log.error(`character set "${set.metadata.name}" (${set.metadata.id}) could not be read, so it is not used as an overlay:`, e);
       }
     },
     [onSelectSet, onClose],

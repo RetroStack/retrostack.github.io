@@ -17,6 +17,7 @@
  * code paths that unit tests exercise directly.
  */
 
+import { createLogger } from "@/core/lib/log";
 import type { Font as OpenTypeFont } from "opentype.js";
 import { FONT_SUPPORT_FAILED, fontReadError, parsableFontBytes } from "@/tools/character-editor/lib/import/fontBytes";
 import { Character } from "@/tools/character-editor/lib/types";
@@ -25,6 +26,8 @@ import type { FontImportOptions, FontNameTable } from "./fontImportUtils";
 import { getFontFamilyName } from "./fontImportUtils";
 import { createFontImportWorker } from "./fontImportWorkerFactory";
 import { newId } from "@/core/lib/id";
+
+const log = createLogger("character-editor");
 
 /**
  * Result of parsing a font
@@ -235,6 +238,7 @@ class FontWorkerManager {
       };
 
       this.worker.onerror = (error) => {
+        log.warnOnce("font-worker", "the font worker failed and is switched off for this session; fonts are read on the page's thread:", error.message);
         // Reject all pending requests
         for (const [id, pending] of this.pendingRequests) {
           pending.reject(new Error(`Worker error: ${error.message}`));
@@ -453,7 +457,7 @@ export class FontParseController {
         if (error instanceof UnreadableFontError) throw error;
         // If worker fails (not cancelled), fall back to main thread
         if (error instanceof Error && error.message !== "Cancelled") {
-          console.warn("Worker parsing failed, falling back to main thread:", error);
+          log.warn("the font worker could not parse the font; it is read again on the page's thread:", error);
         } else {
           throw error;
         }

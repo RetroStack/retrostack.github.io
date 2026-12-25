@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { createLogger } from "@/core/lib/log";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { copyText } from "@/core/lib/clipboard";
 import { useSearchParams, usePathname } from "next/navigation";
@@ -52,6 +53,8 @@ import { calculateTotalSizeByMode } from "@/tools/character-editor/lib/export/mu
 import { isModeAvailable } from "@/tools/character-editor/lib/export/multiValidation";
 import { errorMessage } from "@/core/lib/errors";
 import { fileSlug } from "@/tools/character-editor/lib/export/names";
+
+const log = createLogger("character-editor");
 
 /**
  * Options for useExportWizard hook
@@ -332,7 +335,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
             loadedSets.set(id, characterSet);
           }
         } catch (e) {
-          console.error(`Failed to load character set ${id}:`, e);
+          log.error(`character set "${id}" could not be loaded for the export:`, e);
           unreadable.push({ id, error: e });
         }
       }
@@ -724,7 +727,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
       toast.success(`Exported ${roms.length} ROM${roms.length !== 1 ? "s" : ""}`);
       options?.onExportComplete?.();
     } catch (e) {
-      console.error("Export failed:", e);
+      log.error("the ROM export failed:", e);
       toast.error(errorMessage(e, "Failed to export"));
     } finally {
       setExporting(false);
@@ -752,7 +755,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
       toast.success("Copied to clipboard");
       return true;
     } catch (e) {
-      console.error("Copy failed:", e);
+      log.error("the export could not be copied to the clipboard:", e);
       toast.error("Failed to copy to clipboard");
       return false;
     }

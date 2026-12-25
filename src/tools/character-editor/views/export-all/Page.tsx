@@ -1,5 +1,7 @@
 "use client";
 
+import { createLogger } from "@/core/lib/log";
+import { safeDeserializeCharacters } from "@/tools/character-editor/lib/safeDeserialize";
 import { useState, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,7 +11,6 @@ import { LibraryFilters } from "@/tools/character-editor/components/library/Libr
 import { LibraryGridEmptyResultsBase, LibraryGridErrorBase } from "@/core/library/components/LibraryGridBase";
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
 import { SerializedCharacterSet } from "@/tools/character-editor/lib/types";
-import { deserializeCharacterSet } from "@/core/lib/rom/codec";
 import { formatSize } from "@/tools/character-editor/lib/utils";
 import {
   type SortField,
@@ -35,6 +36,8 @@ import { useExportAllAgentTools } from "@/tools/character-editor/views/export-al
 import { CHARACTER_EDITOR_PATH } from "@/tools/character-editor/lib/library/setActions";
 import { ChevronLeftIcon } from "@/core/components/icons/NavigationIcons";
 import { CheckmarkIcon, PinIcon } from "@/core/components/icons/StatusIcons";
+
+const log = createLogger("character-editor");
 
 /**
  * Export format for JSON file
@@ -199,7 +202,7 @@ export function Page() {
 
       showToast(`Exported ${selectedSets.length} character set${selectedSets.length !== 1 ? "s" : ""}`, "success");
     } catch (err) {
-      console.error("Export failed:", err);
+      log.error("the sets could not be exported:", err);
       showToast("Export failed", "error");
     } finally {
       setExporting(false);
@@ -382,14 +385,7 @@ function SelectableCharacterSetRow({
   const { metadata, config } = characterSet;
 
   // Deserialize for preview
-  const characters = useMemo(() => {
-    try {
-      const deserialized = deserializeCharacterSet(characterSet);
-      return deserialized.characters;
-    } catch {
-      return [];
-    }
-  }, [characterSet]);
+  const characters = useMemo(() => safeDeserializeCharacters(characterSet), [characterSet]);
 
   return (
     <button

@@ -8,6 +8,8 @@
  * @module lib/character-editor/similarity
  */
 
+import { createLogger } from "@/core/lib/log";
+import { safeDeserializeCharacters } from "@/tools/character-editor/lib/safeDeserialize";
 import {
   Character,
   CharacterSetConfig,
@@ -15,7 +17,8 @@ import {
   SerializedCharacterSet,
 } from "./types";
 import { getBoundingBox } from "./transforms";
-import { deserializeCharacterSet } from "@/core/lib/rom/codec";
+
+const log = createLogger("character-editor");
 
 /**
  * Result of comparing two character sets
@@ -178,9 +181,8 @@ export function calculateSimilarities(
     }
 
     try {
-      // Deserialize to get actual characters
-      const targetSet = deserializeCharacterSet(serializedSet);
-      const targetCharacters = targetSet.characters;
+      // A set that does not read has no characters, and is skipped below as an empty one is.
+      const targetCharacters = safeDeserializeCharacters(serializedSet);
 
       // Compare characters by index
       const compareCount = Math.min(
@@ -227,11 +229,7 @@ export function calculateSimilarities(
         characters: targetCharacters,
       });
     } catch (error) {
-      // Skip sets that fail to deserialize
-      console.error(
-        `Failed to deserialize character set ${serializedSet.metadata.id}:`,
-        error
-      );
+      log.errorOnce(`similarity:${serializedSet.metadata.id}`, `character set "${serializedSet.metadata.name}" could not be compared:`, error);
       continue;
     }
   }

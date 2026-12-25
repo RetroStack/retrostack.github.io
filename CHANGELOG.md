@@ -3697,6 +3697,14 @@ Landed early, as the part needed before Phase 2:
   and its questions about unsaved changes say "Download it first to
   keep them." Save stays the word for keeping a document in the
   browser. The agent tool keeps its name, `logic_save_file`.
+- The Character ROM Editor logs through its logger, and says when a
+  stored set does not read. Five places (the library's cards, the
+  import and export previews, the ROM selection) drew a damaged set
+  with no characters and said nothing; the similarity search logged
+  every damaged set again on every search. `safeDeserializeCharacters`
+  warns of a set once a session. The font worker says once that it
+  has failed and is switched off. No bare `console` call is left in
+  the editor.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

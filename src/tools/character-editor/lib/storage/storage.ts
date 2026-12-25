@@ -160,7 +160,7 @@ export class CharacterStorage implements ICharacterSetStorage {
     if (reason === "unavailable") {
       // No IndexedDB at all (private browsing, a restricted context). The
       // localStorage fallback is the right answer here, and only here.
-      console.warn("IndexedDB is unavailable; character sets are kept in localStorage for this session.");
+      log.warn("IndexedDB is unavailable; character sets are kept in localStorage for this session.");
       this.db = null;
       return;
     }
@@ -231,7 +231,7 @@ export class CharacterStorage implements ICharacterSetStorage {
     try {
       this.kvStorage.setItem(CHARACTER_EDITOR_STORAGE_KEY_FALLBACK, JSON.stringify(sets));
     } catch (e) {
-      console.error("Failed to save to fallback storage:", e);
+      log.error("the character sets could not be saved to the localStorage fallback:", e);
       // Not always a full store: private mode and blocked site data fail here
       // too, and were reported as "quota exceeded".
       const failure = storageFailure(e);

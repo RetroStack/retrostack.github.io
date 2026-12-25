@@ -9,6 +9,7 @@
  */
 "use client";
 
+import { createLogger } from "@/core/lib/log";
 import { couldNot } from "@/core/lib/storage/storageErrors";
 import { BUILT_IN_READ_ONLY, SET_NOT_DELETED, SNAPSHOT, saved } from "@/tools/character-editor/lib/messages";
 import { useState, useEffect, useCallback, type Dispatch, type RefObject, type SetStateAction } from "react";
@@ -32,6 +33,8 @@ import { CHARACTER_EDITOR_PATH, copiedSet, copyName, editHref } from "@/tools/ch
 import { base64ToBinary, parseCharacterRom } from "@/core/lib/rom/codec";
 import { useToast } from "@/core/components/toast/useToast";
 import { errorMessage } from "@/core/lib/errors";
+
+const log = createLogger("character-editor");
 
 export interface UseSetDocumentOptions {
   router: ReturnType<typeof useRouter>;
@@ -198,7 +201,7 @@ export function useSetDocument({
 
       if (failure !== null) {
         openedIdRef.current = null;
-        console.error(`[character-editor] character set "${id}" could not be opened:`, failure);
+        log.error(`character set "${id}" could not be opened:`, failure);
         setError(errorMessage(failure, couldNot("load the character set")));
       } else if (!loaded) {
         openedIdRef.current = null;
@@ -251,7 +254,7 @@ export function useSetDocument({
       toast.success(saved(updatedSet.metadata.name));
       return true;
     } catch (e) {
-      console.error("Failed to save:", e);
+      log.error("the set could not be saved:", e);
       toast.error(couldNot("save your changes", e));
       return false;
     } finally {
@@ -353,7 +356,7 @@ export function useSetDocument({
         editor.setSelectedIndex(data.selectedIndex);
         toast.success("Changes recovered. They are not saved yet.");
       } catch (e) {
-        console.error("Failed to recover:", e);
+        log.error("the unsaved changes could not be recovered:", e);
         autoSave.discard();
         toast.error(couldNot("recover your changes"));
       }
@@ -371,7 +374,7 @@ export function useSetDocument({
         toast.success(`Saved as "${name.trim()}"`);
         return newId;
       } catch (e) {
-        console.error("Failed to save as:", e);
+        log.error("the copy could not be saved:", e);
         const reason = errorMessage(e, "Failed to save copy");
         if (onRefused) onRefused(reason);
         else toast.error(reason);
@@ -404,7 +407,7 @@ export function useSetDocument({
       toast.success("Character set deleted");
       return true;
     } catch (e) {
-      console.error("Failed to delete:", e);
+      log.error("the set could not be deleted:", e);
       toast.error(SET_NOT_DELETED);
       return false;
     }
@@ -443,7 +446,7 @@ export function useSetDocument({
           toast.success("Info updated");
           return true;
         } catch (e) {
-          console.error("Failed to pin the set:", e);
+          log.error("the set could not be pinned:", e);
           toast.error(couldNot("update the info"));
           return false;
         }
@@ -464,7 +467,7 @@ export function useSetDocument({
         toast.success("Info updated");
         return true;
       } catch (e) {
-        console.error("Failed to update metadata:", e);
+        log.error("the set's info could not be updated:", e);
         toast.error(couldNot("update the info"));
         return false;
       }
@@ -495,7 +498,7 @@ export function useSetDocument({
         toast.success(`Duplicated as "${name.trim()}"`);
         return newId;
       } catch (e) {
-        console.error("Failed to duplicate:", e);
+        log.error("the set could not be duplicated:", e);
         const reason = errorMessage(e, couldNot("duplicate the character set"));
         if (onRefused) onRefused(reason);
         else toast.error(reason);

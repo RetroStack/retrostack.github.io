@@ -1,11 +1,11 @@
 "use client";
 
+import { safeDeserializeCharacters } from "@/tools/character-editor/lib/safeDeserialize";
 import { useState, useCallback, useMemo, useRef } from "react";
 import { LibraryCardCompact } from "@/tools/character-editor/components/library/LibraryCard";
 import { CharacterDisplay } from "@/tools/character-editor/components/character/CharacterDisplay";
 import { useCharacterLibrary } from "@/tools/character-editor/hooks/useCharacterLibrary";
 import { SerializedCharacterSet, CharacterSetConfig, Character, AnchorPoint } from "@/tools/character-editor/lib/types";
-import { deserializeCharacterSet } from "@/core/lib/rom/codec";
 import { charactersFromSet, copySources } from "@/tools/character-editor/lib/library/newSets";
 import { formatSize } from "@/tools/character-editor/lib/utils";
 import { useLongPress } from "@/core/hooks/useLongPress";
@@ -143,13 +143,7 @@ export function ImportCharactersModal({ isOpen, onClose, currentConfig, onImport
   }, [characterSets, selectedSetId]);
 
   const sourceCharacters = useMemo(() => {
-    if (!selectedSet) return [];
-    try {
-      const deserialized = deserializeCharacterSet(selectedSet);
-      return deserialized.characters;
-    } catch {
-      return [];
-    }
+    return selectedSet ? safeDeserializeCharacters(selectedSet) : [];
   }, [selectedSet]);
 
   // Check if dimensions differ

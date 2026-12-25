@@ -130,7 +130,7 @@ export function useCharacterLibrary(
       } catch (e) {
         // Bundled content is not the user's data. If it could not be stored -
         // a full disk - the sets they saved must still be listed.
-        console.warn("[character-editor] the bundled character sets could not be stored", e);
+        log.warn("the bundled character sets could not be stored:", e);
       }
 
       setCharacterSets(await storage.getAll());
@@ -164,7 +164,7 @@ export function useCharacterLibrary(
         return deserializeCharacterSet(serialized);
       } catch (e) {
         if (options?.rethrow) throw e;
-        console.error(`[character-editor] character set "${id}" could not be read:`, e);
+        log.error(`character set "${id}" could not be read:`, e);
         return null;
       }
     },
@@ -277,7 +277,7 @@ export function useCharacterLibrary(
         // behind nothing lists them again. The set is what was asked for, so a snapshot
         // that will not go is logged and the deletion stands.
         await snapshotStorage.deleteAllForEntity(id).catch((error: unknown) => {
-          console.warn(`[character-editor] the snapshots of deleted set "${id}" could not be removed:`, error);
+          log.warn(`the snapshots of deleted set "${id}" could not be removed:`, error);
         });
         await refresh();
       } catch (e) {

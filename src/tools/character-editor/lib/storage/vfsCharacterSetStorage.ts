@@ -26,6 +26,7 @@
  * @module tools/character-editor/lib/storage/vfsCharacterSetStorage
  */
 
+import { createLogger } from "@/core/lib/log";
 import type { SerializedCharacterSet } from "@/core/lib/rom/types";
 import type { CharacterSetNote } from "@/core/lib/rom/types";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
@@ -52,6 +53,8 @@ import {
 } from "@/tools/character-editor/lib/storage/vfsMapping";
 import { CHARACTER_SETS_FOLDER } from "@/tools/character-editor/lib/storage/keys";
 import { seedCharacterSets } from "@/tools/character-editor/lib/storage/seedCharacterSets";
+
+const log = createLogger("character-editor");
 
 export class VfsCharacterSetStorage implements ICharacterSetStorage {
   readonly backend = "indexeddb" as const;
@@ -97,7 +100,7 @@ export class VfsCharacterSetStorage implements ICharacterSetStorage {
         // failed - a full disk - must not keep the user from the sets they
         // already have; the next save reports the same failure where it matters.
         if (fs.stat(CHARACTER_SETS_FOLDER)?.kind !== "folder") throw error;
-        console.warn("[character-editor] the Character ROMs folder could not be stored", error);
+        log.warn("the Character ROMs folder could not be stored:", error);
       }
       this.fs = fs;
       return fs;
@@ -128,7 +131,7 @@ export class VfsCharacterSetStorage implements ICharacterSetStorage {
       });
     } catch (error) {
       // The library is usable without them, and the next load tries again.
-      console.error("[character-editor] sets saved by an earlier version could not be brought across", error);
+      log.error("sets saved by an earlier version could not be brought across:", error);
     }
   }
 

@@ -18,6 +18,7 @@
  */
 "use client";
 
+import { safeDeserializeCharacters } from "@/tools/character-editor/lib/safeDeserialize";
 import { useMemo, useState } from "react";
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
 import { NotesPreviewModal } from "./NotesPreviewModal";
@@ -27,7 +28,6 @@ import { LibraryCardCompactBase } from "@/core/library/components/LibraryCardCom
 import { LibraryCardEmptyBase } from "@/core/library/components/LibraryCardEmptyBase";
 import type { LibraryCardMenuItem, LibraryItemBase } from "@/core/library/lib/types";
 import { SerializedCharacterSet } from "@/tools/character-editor/lib/types";
-import { deserializeCharacterSet } from "@/core/lib/rom/codec";
 import { formatSize } from "@/tools/character-editor/lib/utils";
 import { NotesIcon } from "@/core/components/icons/StatusIcons";
 import { UploadIcon } from "@/core/components/icons/FileIcons";
@@ -106,14 +106,7 @@ export function LibraryCard({
   const { metadata, config } = characterSet;
 
   // Deserialize for preview
-  const characters = useMemo(() => {
-    try {
-      const deserialized = deserializeCharacterSet(characterSet);
-      return deserialized.characters;
-    } catch {
-      return [];
-    }
-  }, [characterSet]);
+  const characters = useMemo(() => safeDeserializeCharacters(characterSet), [characterSet]);
 
   const characterCount = characters.length;
 
@@ -260,14 +253,7 @@ export function LibraryCardCompact({
 }: LibraryCardCompactProps) {
   const { metadata, config } = characterSet;
 
-  const characters = useMemo(() => {
-    try {
-      const deserialized = deserializeCharacterSet(characterSet);
-      return deserialized.characters;
-    } catch {
-      return [];
-    }
-  }, [characterSet]);
+  const characters = useMemo(() => safeDeserializeCharacters(characterSet), [characterSet]);
 
   // Convert to library item format
   const item = useMemo(() => toLibraryItem(characterSet), [characterSet]);

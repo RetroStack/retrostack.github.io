@@ -1,5 +1,6 @@
 "use client";
 
+import { safeDeserializeCharacters } from "@/tools/character-editor/lib/safeDeserialize";
 import { useState, useCallback, useMemo } from "react";
 import {
   DndContext,
@@ -32,7 +33,6 @@ import {
   Character,
   CharacterSetConfig,
 } from "@/tools/character-editor/lib/types";
-import { deserializeCharacterSet } from "@/core/lib/rom/codec";
 import { CloseIcon, PlusIcon } from "@/core/components/icons/ActionIcons";
 import { LayersIcon } from "@/core/components/icons/OnboardingIcons";
 import { CheckmarkIcon } from "@/core/components/icons/StatusIcons";
@@ -172,17 +172,8 @@ function useCharacterPreviewData(serialized: SerializedCharacterSet): {
   characters: Character[];
   config: CharacterSetConfig;
 } {
-  return useMemo(() => {
-    try {
-      const deserialized = deserializeCharacterSet(serialized);
-      return {
-        characters: deserialized.characters,
-        config: deserialized.config,
-      };
-    } catch {
-      return { characters: [], config: serialized.config };
-    }
-  }, [serialized]);
+  // The config is the stored one either way: reading a set does not change it.
+  return useMemo(() => ({ characters: safeDeserializeCharacters(serialized), config: serialized.config }), [serialized]);
 }
 
 function AddRomsListItem({

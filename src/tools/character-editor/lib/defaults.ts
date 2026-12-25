@@ -7,10 +7,13 @@
  * Also supports loading character sets from external URLs.
  */
 
+import { createLogger } from "@/core/lib/log";
 import { SerializedCharacterSet } from "./types";
 import { binaryToBase64 } from "@/core/lib/rom/codec";
 import charsetData from "@/tools/character-editor/lib/data/builtinCharsets.json";
 import { getEnabledExternalSources, ExternalCharsetSource } from "@/tools/character-editor/lib/data/externalSources";
+
+const log = createLogger("character-editor");
 
 /**
  * Source character set data format with full metadata
@@ -158,18 +161,14 @@ async function fetchExternalCharsets(
   try {
     const response = await fetch(source.url);
     if (!response.ok) {
-      console.warn(
-        `Failed to fetch external charsets from ${source.name}: ${response.status}`
-      );
+      log.warn(`the character sets from ${source.name} could not be fetched (HTTP ${response.status})`);
       externalCharsetCache.set(source.url, null);
       return null;
     }
 
     const data = await response.json();
     if (!Array.isArray(data)) {
-      console.warn(
-        `Invalid format from ${source.name}: expected array of character sets`
-      );
+      log.warn(`the character sets from ${source.name} are not a list, and are left out`);
       externalCharsetCache.set(source.url, null);
       return null;
     }
@@ -190,7 +189,7 @@ async function fetchExternalCharsets(
     externalCharsetCache.set(source.url, validCharsets);
     return validCharsets;
   } catch (error) {
-    console.warn(`Error fetching external charsets from ${source.name}:`, error);
+    log.warn(`the character sets from ${source.name} could not be fetched:`, error);
     externalCharsetCache.set(source.url, null);
     return null;
   }

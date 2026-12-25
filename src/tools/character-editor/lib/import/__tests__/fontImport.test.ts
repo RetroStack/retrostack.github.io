@@ -748,6 +748,24 @@ describe("FontParseController with the real worker protocol", () => {
     reads.mockRestore();
     warn.mockRestore();
   });
+
+  it("says once that the worker is switched off when the worker itself errors, and reads on the page's thread", async () => {
+    // The handler turned the worker off for the session and said nothing of it.
+    // Last in this block: with the worker off, no later test here would be given one.
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    const controller = new FontParseController();
+    const { pending, worker } = await startParse(controller);
+
+    worker.onerror?.({ message: "script failed to load" } as ErrorEvent);
+    await expect(pending).rejects.toThrow();
+
+    // The parse it was doing is warned of too, as any failed worker parse is; this is the line about the worker itself.
+    const said = warn.mock.calls.filter(([message]) => /switched off/.test(String(message)));
+    expect(said).toEqual([
+      ["[character-editor] the font worker failed and is switched off for this session; fonts are read on the page's thread:", "script failed to load"],
+    ]);
+    warn.mockRestore();
+  });
 });
 
 // ============================================================================
