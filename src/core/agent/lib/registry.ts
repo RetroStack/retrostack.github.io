@@ -20,11 +20,14 @@
  * @module core/agent/lib/registry
  */
 
+import { createLogger } from "@/core/lib/log";
 import { cancelNavigation } from "@/core/agent/lib/navigation";
 import { formatSchemaErrors, validate } from "@/core/agent/lib/schema";
 import type { AgentConfirmation, AgentToolSpec } from "@/core/agent/lib/types";
 import { describeVfsError, isVfsError, type VfsErrorCode } from "@/core/vfs/lib/errors";
 import { errorMessage } from "@/core/lib/errors";
+
+const log = createLogger("agent");
 
 /** Who is calling. Shown to the user when a call needs confirming. */
 export type AgentCaller = "browser" | "assistant";
@@ -221,11 +224,13 @@ function raceAbort<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
   });
 }
 
-function toResult(value: unknown): AgentResult {
+function toResult(value: unknown, name: string): AgentResult {
   let json: string | undefined;
   try {
     json = JSON.stringify(value);
   } catch (error) {
+    // The tool's bug, and the agent's answer says little of it.
+    log.error(`the tool "${name}" returned a value that is not JSON:`, error);
     return failure("failed", `The tool returned a value that is not JSON: ${errorMessage(error)}`);
   }
   if (json === undefined) return { ok: true, result: null };
@@ -359,8 +364,12 @@ export class AgentRegistry {
     let abandoned: Promise<unknown> | undefined;
     const turn = this.tail.then(() => this.run(handler, args, options, (binding) => (abandoned = binding)));
     this.tail = turn.catch(() => undefined).then(() => (abandoned ? settledWithin(abandoned, this.options.abandonedSettleMs) : undefined));
+    const started = performance.now();
     try {
-      return await turn;
+      const result = await turn;
+      // `?debug=agent`: each call as it ends, for following what an agent did on the page.
+      log.debug(`${name} (${handler.spec.effect}, ${options.caller}): ${result.ok ? "ok" : result.error.code} in ${Math.round(performance.now() - started)} ms`);
+      return result;
     } finally {
       this.queued--;
       this.emit();
@@ -417,11 +426,15 @@ export class AgentRegistry {
         },
       );
       try {
-        return toResult(await raceAbort(binding, controller.signal));
+        return toResult(await raceAbort(binding, controller.signal), spec.name);
       } finally {
         if (!settled) onAbandoned(settling);
       }
     } catch (error) {
+      // A refusal a tool makes, and one the filesystem makes, are answers. Anything
+      // else is an exception nobody meant: the agent is given its message, and its
+      // stack went nowhere.
+      if (!(error instanceof AgentToolError) && !isVfsError(error)) log.error(`the tool "${spec.name}" threw:`, error);
       return toFailure(error);
     } finally {
       clearTimeout(timer);

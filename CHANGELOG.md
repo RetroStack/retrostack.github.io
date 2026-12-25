@@ -3800,6 +3800,14 @@ Landed early, as the part needed before Phase 2:
   console, by name. The refusal was handed to a listener that the one
   caller did not pass and whose default did nothing, so the tool was
   simply missing for the browser's agent.
+- An exception nobody meant is logged where it is turned into an
+  agent's answer. A TypeError in a tool's binding reached the agent
+  as its message and reached nobody as a stack; the registry logs it
+  with the tool's name, the assistant logs a turn that fails, and the
+  model worker logs a failure the protocol has no name for. A refusal
+  a tool makes on purpose is an answer and is not logged. What agents
+  are told is unchanged. `?debug=agent` traces each call as it ends:
+  its name, effect, caller, result and time.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

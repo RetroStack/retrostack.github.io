@@ -382,12 +382,17 @@ describe("runTurn", () => {
   });
 
   it("ends the turn with the model's failure when it fails", async () => {
+    const logged = jest.spyOn(console, "error").mockImplementation(() => {});
     const { turn, env } = setup({ script: [] });
+    const lost = new Error("Device was lost");
     env.complete = async () => {
-      throw new Error("Device was lost");
+      throw lost;
     };
 
     expect(await turn("Hi")).toEqual({ transcript: [{ kind: "user", text: "Hi" }], ended: { reason: "failed", message: "Device was lost" } });
+    // The message went to the conversation and the error, with its stack, went nowhere.
+    expect(logged).toHaveBeenCalledWith("[assistant] the turn failed:", lost);
+    logged.mockRestore();
   });
 
   it("carries the conversation so far into the turn", async () => {

@@ -9,6 +9,7 @@
  * @module core/agent/assistant/worker/llmSession
  */
 
+import { createLogger } from "@/core/lib/log";
 import type {
   ChatMessage,
   Completion,
@@ -19,6 +20,8 @@ import type {
   LlmEvent,
   LlmResults,
 } from "@/core/agent/assistant/lib/protocol";
+
+const log = createLogger("assistant");
 
 /** The OpenAI-style request WebLLM takes, as far as the session uses it. Always streamed: see `complete`. */
 export interface EngineRequest {
@@ -123,7 +126,7 @@ export class LlmSession {
       post({ type: "done", id: command.id, result: await this.execute(command) });
     } catch (error) {
       const aborted = this.cancelled.has(command.id);
-      post({ type: "error", id: command.id, error: aborted ? { code: "aborted", message: "Stopped." } : describeError(error) });
+      post({ type: "error", id: command.id, error: aborted ? { code: "aborted", message: "Stopped." } : reportError(error, command.type) });
     } finally {
       this.cancelled.delete(command.id);
       this.running = null;
@@ -240,6 +243,16 @@ const CODES_BY_NAME: Record<string, LlmErrorCode> = {
   QuotaExceededError: "quota",
   AbortError: "aborted",
 };
+
+/**
+ * `describeError`, with a failure the protocol has no name for logged here in
+ * the worker, where its stack is: the page is sent its message and no more.
+ */
+export function reportError(error: unknown, command: string): LlmErrorInfo {
+  const described = describeError(error);
+  if (described.code === "failed" && !(error instanceof SessionError)) log.error(`the model worker failed a ${command} command:`, error);
+  return described;
+}
 
 /** What went wrong, in the protocol's terms. WebLLM names its errors; a failed download is a TypeError from the cache. */
 export function describeError(error: unknown): LlmErrorInfo {

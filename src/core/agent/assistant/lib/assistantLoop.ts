@@ -16,6 +16,7 @@
  * @module core/agent/assistant/lib/assistantLoop
  */
 
+import { createLogger } from "@/core/lib/log";
 import {
   argumentsQuestion,
   argumentsRequest,
@@ -36,6 +37,8 @@ import type { Completion, CompletionRequest } from "@/core/agent/assistant/lib/p
 import type { AgentResult } from "@/core/agent/lib/registry";
 import type { AgentToolSpec } from "@/core/agent/lib/types";
 import { errorMessage } from "@/core/lib/errors";
+
+const log = createLogger("assistant");
 
 export type TurnStep = "route" | "arguments" | "reply";
 
@@ -115,6 +118,8 @@ export async function runTurn(
   } catch (error) {
     if (error instanceof Stopped || signal.aborted) return { transcript: entries, ended: { reason: "stopped" } };
     if (error instanceof ContextFull) return { transcript: entries, ended: { reason: "failed", message: CONTEXT_FULL_MESSAGE } };
+    // Its message goes to the conversation; the error itself is kept here.
+    log.error("the turn failed:", error);
     return { transcript: entries, ended: { reason: "failed", message: errorMessage(error) } };
   }
 }

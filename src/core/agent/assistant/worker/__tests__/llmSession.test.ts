@@ -1,5 +1,5 @@
 import type { LlmCommand, LlmEvent } from "@/core/agent/assistant/lib/protocol";
-import { describeError, LlmSession, type Engine, type EngineChunk, type EngineRequest } from "@/core/agent/assistant/worker/llmSession";
+import { describeError, LlmSession, reportError, type Engine, type EngineChunk, type EngineRequest } from "@/core/agent/assistant/worker/llmSession";
 
 /** A whole answer, which the fake streams in one chunk as WebLLM streams a short one. */
 interface Answer {
@@ -304,6 +304,27 @@ describe("LlmSession: the cache", () => {
     await send({ type: "delete", id: 1, modelId: "Llama-3-8B" });
     expect(answer(1)).toMatchObject({ error: { code: "unknown-model" } });
     expect(cache.remove).not.toHaveBeenCalled();
+  });
+});
+
+/*
+ * A failure the session has no name for (a bug in it, or in the engine) was
+ * sent to the page as a message and nothing more. The worker is where its
+ * stack is.
+ */
+describe("a failure the session cannot name", () => {
+  it("is logged in the worker with the error itself, and not when it is one the protocol names", () => {
+    const logged = jest.spyOn(console, "error").mockImplementation(() => {});
+    const bug = new TypeError("x is not a function");
+
+    expect(reportError(bug, "complete")).toEqual({ code: "failed", message: "x is not a function" });
+    expect(logged).toHaveBeenCalledWith("[assistant] the model worker failed a complete command:", bug);
+
+    logged.mockClear();
+    expect(reportError(Object.assign(new Error("quota"), { name: "QuotaExceededError" }), "load").code).toBe("quota");
+    expect(reportError(new TypeError("Load failed"), "load").code).toBe("network");
+    expect(logged).not.toHaveBeenCalled();
+    logged.mockRestore();
   });
 });
 

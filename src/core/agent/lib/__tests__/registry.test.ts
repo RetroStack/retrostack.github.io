@@ -583,11 +583,84 @@ describe("AgentRegistry results", () => {
     });
   });
 
+  /*
+   * A binding that throws something nobody meant it to (a TypeError, a bug)
+   * was turned into the agent's result and left at that: its message reached
+   * the agent, and its stack reached nobody. A refusal a tool makes on purpose
+   * is an answer, and is not logged.
+   */
+  describe("what a call's failure leaves in the console", () => {
+    let logged: jest.SpyInstance;
+    beforeEach(() => {
+      logged = jest.spyOn(console, "error").mockImplementation(() => {});
+    });
+    afterEach(() => logged.mockRestore());
+
+    it("logs an exception nobody meant, with the tool's name and the error itself, and answers as before", async () => {
+      const bug = new TypeError("Cannot read properties of undefined (reading 'tracks')");
+
+      await expect(
+        returning(() => {
+          throw bug;
+        }),
+      ).resolves.toEqual({ ok: false, error: { code: "failed", message: "Cannot read properties of undefined (reading 'tracks')" } });
+
+      expect(logged).toHaveBeenCalledTimes(1);
+      expect(logged).toHaveBeenCalledWith('[agent] the tool "test_run" threw:', bug);
+    });
+
+    it("logs a rejection nobody meant the same way", async () => {
+      const bug = new RangeError("Invalid array length");
+
+      await returning(() => Promise.reject(bug));
+
+      expect(logged).toHaveBeenCalledWith('[agent] the tool "test_run" threw:', bug);
+    });
+
+    it("logs nothing for a refusal the tool made on purpose, or for a file the filesystem refused", async () => {
+      await returning(() => {
+        throw new AgentToolError("conflict", "Nothing is open.");
+      });
+      await returning(() => Promise.reject(new VfsError("LOCKED", "The file is locked.")));
+
+      expect(logged).not.toHaveBeenCalled();
+    });
+
+    // `?debug=agent`, for following what an agent did on a page: off unless the address asks.
+    it("traces each call as it ends when the address asks for it, and not otherwise", async () => {
+      const traced = jest.spyOn(console, "debug").mockImplementation(() => {});
+
+      await returning(() => "done");
+      expect(traced).not.toHaveBeenCalled();
+
+      window.history.replaceState(null, "", "/?debug=agent");
+      await returning(() => "done");
+      await returning(() => {
+        throw new AgentToolError("conflict", "Nothing is open.");
+      });
+      window.history.replaceState(null, "", "/");
+
+      expect(traced.mock.calls.map(([line]) => String(line).replace(/\d+ ms$/, "N ms"))).toEqual([
+        "[agent] test_run (read, browser): ok in N ms",
+        "[agent] test_run (read, browser): conflict in N ms",
+      ]);
+      traced.mockRestore();
+    });
+
+    it("logs a result JSON cannot carry, since that is the tool's bug too", async () => {
+      await returning(() => ({ big: BigInt(1) }));
+
+      expect(logged).toHaveBeenCalledWith('[agent] the tool "test_run" returned a value that is not JSON:', expect.any(TypeError));
+    });
+  });
+
   it("fails a result JSON cannot carry", async () => {
+    const quiet = jest.spyOn(console, "error").mockImplementation(() => {});
     const cyclic: Record<string, unknown> = {};
     cyclic.self = cyclic;
     await expect(returning(() => cyclic)).resolves.toMatchObject({ ok: false, error: { code: "failed" } });
     await expect(returning(() => ({ big: BigInt(1) }))).resolves.toMatchObject({ ok: false, error: { code: "failed" } });
+    quiet.mockRestore();
   });
 
   it("fails a result too big to hand back, saying how to get less", async () => {
