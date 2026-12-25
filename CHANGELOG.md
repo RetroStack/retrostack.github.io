@@ -3808,6 +3808,12 @@ Landed early, as the part needed before Phase 2:
   a tool makes on purpose is an answer and is not logged. What agents
   are told is unchanged. `?debug=agent` traces each call as it ends:
   its name, effect, caller, result and time.
+- Fixed: a worker's reply that cannot be read left whatever waited on
+  it waiting for good. The assistant's model client fails what is
+  waiting and starts a new worker for the next command; the KiCad
+  importer's client rejects and ends its worker, where the import
+  page hung. The model client also logs where its worker died, since
+  it stops the browser's own report of that.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

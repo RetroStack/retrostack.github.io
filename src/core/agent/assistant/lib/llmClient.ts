@@ -9,9 +9,12 @@
  * @module core/agent/assistant/lib/llmClient
  */
 
+import { createLogger } from "@/core/lib/log";
 import { LlmError } from "@/core/agent/assistant/lib/llmError";
 import type { Completion, CompletionRequest, LlmCommand, LlmEvent, LlmResults } from "@/core/agent/assistant/lib/protocol";
 import { createLlmWorker } from "@/core/agent/assistant/worker/llmWorkerFactory";
+
+const log = createLogger("assistant");
 
 export interface SendOptions {
   signal?: AbortSignal;
@@ -87,8 +90,16 @@ export class LlmClient {
     worker.onmessage = (event: MessageEvent<LlmEvent>) => this.receive(event.data);
     // The worker failed to start, or threw outside a command.
     worker.onerror = (event) => {
+      // The browser's own report is stopped here, so where it happened is said here.
       event.preventDefault();
+      log.error("the model worker stopped:", event.message || "it could not start", ...(event.filename ? [`at ${event.filename}:${event.lineno}`] : []));
       this.stop(new LlmError("failed", `The assistant's worker stopped: ${event.message || "it could not start"}.`));
+    };
+    // A reply that cannot be read answers nothing, and what waits on it would wait for good.
+    // Stopping the worker unloads the model with it; the next command starts another.
+    worker.onmessageerror = () => {
+      log.error("a reply from the model worker could not be read");
+      this.stop(new LlmError("failed", "The assistant's worker sent a reply that could not be read."));
     };
     this.worker = worker;
     return worker;

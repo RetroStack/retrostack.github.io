@@ -12,6 +12,7 @@ jest.mock("@/tools/schematics/worker/importWorkerFactory", () => ({
 class FakeWorker {
   onmessage: ((event: MessageEvent<ImportResponse>) => void) | null = null;
   onerror: ((event: ErrorEvent) => void) | null = null;
+  onmessageerror: ((event: MessageEvent) => void) | null = null;
   posted: unknown[] = [];
   terminated = false;
   postMessage(message: unknown) {
@@ -58,6 +59,14 @@ describe("importInWorker", () => {
     const { worker, result } = start();
     worker.onerror?.({ message: "" } as ErrorEvent);
     await expect(result).rejects.toThrow("The import stopped unexpectedly.");
+    expect(worker.terminated).toBe(true);
+  });
+
+  // A reply that cannot be read settled nothing: the import page waited for an answer that had already come and gone.
+  it("rejects, and ends the worker, when its reply cannot be read", async () => {
+    const { worker, result } = start();
+    worker.onmessageerror?.({} as MessageEvent);
+    await expect(result).rejects.toThrow("The import worker sent an unreadable reply.");
     expect(worker.terminated).toBe(true);
   });
 

@@ -27,6 +27,11 @@ export function importInWorker(job: ImportJob, { signal, createWorker = createIm
       finish();
       reject(new Error(event.message || "The import stopped unexpectedly."));
     };
+    // An answer that cannot be read is no answer: without this the import never ends.
+    worker.onmessageerror = () => {
+      finish();
+      reject(new Error("The import worker sent an unreadable reply."));
+    };
     worker.postMessage({ type: "import", ...job } satisfies ImportRequest);
   });
 }

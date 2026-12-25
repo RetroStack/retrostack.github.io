@@ -9,6 +9,7 @@ class FakeWorker {
   readonly posted: LlmCommand[] = [];
   onmessage: ((event: MessageEvent<LlmEvent>) => void) | null = null;
   onerror: ((event: ErrorEvent) => void) | null = null;
+  onmessageerror: ((event: MessageEvent) => void) | null = null;
   terminated = false;
 
   postMessage(command: LlmCommand) {
@@ -20,8 +21,8 @@ class FakeWorker {
   emit(event: LlmEvent) {
     this.onmessage?.({ data: event } as MessageEvent<LlmEvent>);
   }
-  crash(message: string) {
-    this.onerror?.({ message, preventDefault: () => undefined } as ErrorEvent);
+  crash(message: string, where: { filename?: string; lineno?: number } = {}) {
+    this.onerror?.({ message, ...where, preventDefault: () => undefined } as ErrorEvent);
   }
 }
 
@@ -113,6 +114,45 @@ describe("LlmClient", () => {
 
     void client.unload();
     expect(workers).toHaveLength(2);
+  });
+
+  /*
+   * The client stops the browser's own report of a worker that dies
+   * (preventDefault) and wrote nothing in its place, so a crashed assistant
+   * left nothing in the console to say where.
+   */
+  it("logs where the worker died, since it stops the browser from saying so", async () => {
+    const logged = jest.spyOn(console, "error").mockImplementation(() => {});
+    const { client, worker } = setup();
+    const loading = client.load("Qwen3-0.6B-q4f16_1-MLC");
+
+    worker().crash("Uncaught RangeError: out of memory", { filename: "https://example.test/_next/static/llm.worker.js", lineno: 812 });
+
+    await expect(loading).rejects.toMatchObject({ code: "failed" });
+    expect(logged).toHaveBeenCalledWith(
+      "[assistant] the model worker stopped:",
+      "Uncaught RangeError: out of memory",
+      "at https://example.test/_next/static/llm.worker.js:812",
+    );
+    logged.mockRestore();
+  });
+
+  // A reply that cannot be read answered nothing: whatever was waiting on the worker waited for good.
+  it("fails what is waiting when a reply from the worker cannot be read, and starts a new worker for the next", async () => {
+    const logged = jest.spyOn(console, "error").mockImplementation(() => {});
+    const { client, workers, worker } = setup();
+    const loading = client.load("Qwen3-0.6B-q4f16_1-MLC");
+    const listing = client.cached([]);
+
+    worker().onmessageerror?.({} as MessageEvent);
+
+    await expect(loading).rejects.toMatchObject({ code: "failed", message: "The assistant's worker sent a reply that could not be read." });
+    await expect(listing).rejects.toBeInstanceOf(LlmError);
+    expect(workers[0].terminated).toBe(true);
+    expect(logged).toHaveBeenCalledWith("[assistant] a reply from the model worker could not be read");
+    void client.unload();
+    expect(workers).toHaveLength(2);
+    logged.mockRestore();
   });
 
   it("closes the worker and fails what is waiting when disposed", async () => {
