@@ -14,10 +14,13 @@
  */
 "use client";
 
+import { createLogger } from "@/core/lib/log";
 import { useEffect, useCallback, useRef, useState, useMemo } from "react";
 import { useTimer } from "@/core/hooks/useTimer";
 import { createLocalStorageWrapper, type IKeyValueStorage } from "@/core/lib/storage/interfaces";
 import type { AutoSaveDataBase } from "@/core/lib/storage/snapshotInterfaces";
+
+const log = createLogger("autosave");
 
 // Re-export for consumers that import from this module
 export type { AutoSaveDataBase };
@@ -182,7 +185,7 @@ export function useAutoSaveBase<TData extends AutoSaveDataBase>(
       // Reported rather than swallowed. The underlying storage wrapper used to
       // absorb quota errors, so this catch never even ran and a full quota was
       // completely invisible.
-      console.error("Auto-save failed:", e);
+      log.error(`could not write "${storageKey}" for "${entityId}":`, e);
       setSaveFailed(true);
       return false;
     }

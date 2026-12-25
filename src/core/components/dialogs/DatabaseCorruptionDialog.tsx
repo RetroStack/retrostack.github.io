@@ -12,9 +12,12 @@
  */
 "use client";
 
+import { createLogger } from "@/core/lib/log";
 import { useState } from "react";
 import Link from "next/link";
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
+
+const log = createLogger("storage");
 
 export interface DatabaseCorruptionDialogProps {
   /** Whether the dialog is open */
@@ -48,7 +51,7 @@ export function DatabaseCorruptionDialog({
       await onReset();
       // onReset should reload the page, so we won't reach here
     } catch (error) {
-      console.error("Failed to reset database:", error);
+      log.error("the reset from the corruption dialog did not finish:", error);
       setResetError(
         error instanceof Error && error.message
           ? error.message

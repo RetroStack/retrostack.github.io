@@ -65,6 +65,7 @@ describe("DatabaseCorruptionDialog", () => {
   });
 
   it("says why a reset did not finish, and lets it be tried again", async () => {
+    const logged = jest.spyOn(console, "error").mockImplementation(() => {});
     const onReset = jest
       .fn()
       .mockRejectedValueOnce(new Error("The database is still open in another tab. Close other RetroStack tabs and try again."))
@@ -74,6 +75,9 @@ describe("DatabaseCorruptionDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: /reset database/i }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/still open in another tab/i);
+    // In the storage log, by what the dialog was doing.
+    expect(logged).toHaveBeenCalledWith("[storage] the reset from the corruption dialog did not finish:", expect.any(Error));
+    logged.mockRestore();
     const retry = screen.getByRole("button", { name: "Try Again" });
     expect(retry).toBeEnabled();
 

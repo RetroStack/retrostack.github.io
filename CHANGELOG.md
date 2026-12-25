@@ -3862,6 +3862,13 @@ Landed early, as the part needed before Phase 2:
   are built from the same template. Files asks of a file or of a
   folder, whichever it is. The page's own dialogs show a name as it
   is; an agent's question still escapes it.
+- The library, snapshot and autosave logs say what they are about.
+  "Failed to delete:" was the same line for one item and for a
+  selection; the log now names the library's item by its id, the ids
+  of a selection and, where they are deleted one by one, which one
+  stopped it and how many went first. A snapshot failure names the
+  snapshot and what it belongs to, an autosave failure its storage
+  key, and the corruption dialog's failed reset is logged as that.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

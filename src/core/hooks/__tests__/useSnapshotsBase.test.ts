@@ -323,6 +323,8 @@ describe("useSnapshotsBase", () => {
 
       expect(result.current.error).toBe(errorMessage);
       expect(result.current.snapshots).toEqual([]);
+      // Whose snapshots: "Failed to load snapshots:" did not say.
+      expect(consoleSpy).toHaveBeenCalledWith('[snapshots] could not load the snapshots of "entity-1":', expect.any(Error));
 
       consoleSpy.mockRestore();
     });
@@ -686,6 +688,8 @@ describe("useSnapshotsBase", () => {
 
       expect(success).toBe(false);
       expect(result.current.error).toBe(errorMessage);
+      // Which snapshot, of what.
+      expect(consoleSpy).toHaveBeenCalledWith('[snapshots] could not delete snapshot "snap-1" of "entity-1":', expect.any(Error));
 
       consoleSpy.mockRestore();
     });

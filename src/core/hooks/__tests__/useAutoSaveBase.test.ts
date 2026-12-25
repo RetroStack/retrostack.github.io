@@ -516,8 +516,9 @@ describe("useAutoSaveBase", () => {
 
       expect(returned).toBe(false);
       expect(result.current.saveFailed).toBe(true);
+      // Under which key, for what: "Auto-save failed:" said neither.
       expect(console.error).toHaveBeenCalledWith(
-        "Auto-save failed:",
+        `[autosave] could not write "${TEST_STORAGE_KEY}" for "${TEST_ENTITY_ID}":`,
         expect.any(Error),
       );
     });

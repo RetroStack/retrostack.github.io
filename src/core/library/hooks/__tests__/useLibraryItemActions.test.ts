@@ -1040,6 +1040,73 @@ describe("useLibraryItemActions", () => {
         expect(toast.success).toHaveBeenCalledWith('Deleted "Item 2"');
       });
 
+      /*
+       * "Failed to delete:" was all the console had, the same for one item and
+       * for a selection: not which library, not which item, and not how far a
+       * deletion of several had got.
+       */
+      it("logs which item of which library an action failed on", async () => {
+        const failure = new Error("no");
+        const { result } = mount({
+          deleteItem: jest.fn().mockRejectedValue(failure),
+          renameItem: jest.fn().mockRejectedValue(failure),
+          duplicateItem: jest.fn().mockRejectedValue(failure),
+          updateMetadata: jest.fn().mockRejectedValue(failure),
+          togglePinned: jest.fn().mockRejectedValue(failure),
+        });
+
+        act(() => result.current.pageState.setDeleteId("item-1"));
+        await act(async () => {
+          await result.current.actions.confirmDelete();
+        });
+        act(() => {
+          result.current.pageState.startRename("item-2", "Item 2");
+          result.current.pageState.setRenameName("Other");
+        });
+        await act(async () => {
+          await result.current.actions.confirmRename();
+          await result.current.actions.handleDuplicate("item-1");
+          await result.current.actions.handleTogglePinned("item-2");
+        });
+        act(() => result.current.actions.handleEditMetadata("item-1"));
+        await act(async () => {
+          await result.current.actions.handleSaveMetadata({ name: "Renamed" });
+        });
+
+        expect(logged.mock.calls).toEqual([
+          ['[library] could not delete character set "item-1":', failure],
+          ['[library] could not rename character set "item-2":', failure],
+          ['[library] could not duplicate character set "item-1":', failure],
+          ['[library] could not pin or unpin character set "item-2":', failure],
+          ['[library] could not update the metadata of character set "item-1":', failure],
+        ]);
+      });
+
+      it("logs how far a deletion of several got, where they are deleted one by one", async () => {
+        const failure = new Error("no");
+        const deleteItem = jest.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(failure);
+        const { result } = mount({ deleteItem });
+        choose(result, ["item-1", "item-2"]);
+
+        await act(async () => {
+          await result.current.actions.confirmDeleteMultiple();
+        });
+
+        expect(logged).toHaveBeenCalledWith('[library] could not delete character set "item-2", after 1 of 2 character sets (item-1, item-2):', failure);
+      });
+
+      it("logs the ids of a deletion of several done in one call, which has no count to give", async () => {
+        const failure = new Error("no");
+        const { result } = mount({ deleteMultiple: jest.fn().mockRejectedValue(failure) });
+        choose(result, ["item-1", "item-2"]);
+
+        await act(async () => {
+          await result.current.actions.confirmDeleteMultiple();
+        });
+
+        expect(logged).toHaveBeenCalledWith("[library] could not delete 2 character sets (item-1, item-2):", failure);
+      });
+
       // "Failed to toggle pinned status" named neither what was asked nor of which item.
       it("says pin or unpin, whichever was asked for, and of which item", async () => {
         const failing = { togglePinned: jest.fn().mockRejectedValue(new Error("no")) };

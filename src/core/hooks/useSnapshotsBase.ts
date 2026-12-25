@@ -11,9 +11,12 @@
  */
 "use client";
 
+import { createLogger } from "@/core/lib/log";
 import { useState, useCallback, useEffect, useMemo } from "react";
 import type { SnapshotBase, ISnapshotStorageBase } from "@/core/lib/storage/snapshotInterfaces";
 import { errorMessage } from "@/core/lib/errors";
+
+const log = createLogger("snapshots");
 
 /**
  * Options for the useSnapshotsBase hook
@@ -104,7 +107,7 @@ export function useSnapshotsBase<TSnapshot extends SnapshotBase, TData>(
       const loaded = await storage.getForEntity(entityId);
       setSnapshots(loaded);
     } catch (e) {
-      console.error("Failed to load snapshots:", e);
+      log.error(`could not load the snapshots of "${entityId}":`, e);
       setError(errorMessage(e, "Failed to load snapshots"));
       setSnapshots([]);
     } finally {
@@ -131,7 +134,7 @@ export function useSnapshotsBase<TSnapshot extends SnapshotBase, TData>(
         await refresh();
         return true;
       } catch (e) {
-        console.error("Failed to save snapshot:", e);
+        log.error(`could not save snapshot "${name}" of "${entityId}":`, e);
         setError(errorMessage(e, "Failed to save snapshot"));
         return false;
       }
@@ -152,12 +155,12 @@ export function useSnapshotsBase<TSnapshot extends SnapshotBase, TData>(
         const data = restoreFn(snapshot);
         return data;
       } catch (e) {
-        console.error("Failed to restore snapshot:", e);
+        log.error(`could not restore snapshot "${snapshotId}" of "${entityId}":`, e);
         setError(errorMessage(e, "Failed to restore snapshot"));
         return null;
       }
     },
-    [snapshots],
+    [snapshots, entityId],
   );
 
   // Delete a snapshot
@@ -168,12 +171,12 @@ export function useSnapshotsBase<TSnapshot extends SnapshotBase, TData>(
         await refresh();
         return true;
       } catch (e) {
-        console.error("Failed to delete snapshot:", e);
+        log.error(`could not delete snapshot "${snapshotId}" of "${entityId}":`, e);
         setError(errorMessage(e, "Failed to delete snapshot"));
         return false;
       }
     },
-    [refresh, storage],
+    [refresh, storage, entityId],
   );
 
   // Delete all snapshots for this entity
@@ -185,7 +188,7 @@ export function useSnapshotsBase<TSnapshot extends SnapshotBase, TData>(
       await refresh();
       return true;
     } catch (e) {
-      console.error("Failed to delete all snapshots:", e);
+      log.error(`could not delete the snapshots of "${entityId}":`, e);
       setError(errorMessage(e, "Failed to delete all snapshots"));
       return false;
     }
@@ -199,12 +202,12 @@ export function useSnapshotsBase<TSnapshot extends SnapshotBase, TData>(
         await refresh();
         return true;
       } catch (e) {
-        console.error("Failed to rename snapshot:", e);
+        log.error(`could not rename snapshot "${snapshotId}" of "${entityId}":`, e);
         setError(errorMessage(e, "Failed to rename snapshot"));
         return false;
       }
     },
-    [refresh, storage],
+    [refresh, storage, entityId],
   );
 
   const count = snapshots.length;

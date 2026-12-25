@@ -16,11 +16,14 @@
  * @module core/library/hooks/useLibraryItemActions
  */
 
+import { createLogger } from "@/core/lib/log";
 import { useCallback, useRef, useState } from "react";
 import type { UseLibraryPageStateResult } from "@/core/library/hooks/useLibraryPageState";
 import { lockedItemReason } from "@/core/library/lib/lockedItems";
 import { ITEM_MESSAGES, couldNotItem } from "@/core/library/lib/messages";
 import { formatCount } from "@/core/lib/utils/formatting";
+
+const log = createLogger("library");
 
 export interface UseLibraryItemActionsOptions<TItem, TMetadata> {
   /** Page state from useLibraryPageState */
@@ -232,7 +235,7 @@ export function useLibraryItemActions<TItem, TMetadata>(
       await deleteItem(idToDelete);
       toast.success(item ? ITEM_MESSAGES.deleted(getItemName(item)) : ITEM_MESSAGES.deletedMany(1, itemLabel, itemLabelPlural));
     } catch (e) {
-      console.error("Failed to delete:", e);
+      log.error(`could not delete ${itemLabel} "${idToDelete}":`, e);
       toast.error(couldNotItem(`delete ${subject(item)}`, e));
     } finally {
       state.setIsDeleting(false);
@@ -246,6 +249,9 @@ export function useLibraryItemActions<TItem, TMetadata>(
     if (idsToDelete.length === 0) return;
 
     const only = idsToDelete.length === 1 ? listed(idsToDelete[0]!) : undefined;
+    // For the log: how far a deletion one by one got, and at which item it stopped.
+    let done = 0;
+    let failedAt: string | null = null;
     try {
       state.setIsDeletingMultiple(true);
 
@@ -255,7 +261,9 @@ export function useLibraryItemActions<TItem, TMetadata>(
       } else {
         // Fall back to sequential deletion
         for (const id of idsToDelete) {
+          failedAt = id;
           await deleteItem(id);
+          done += 1;
         }
       }
 
@@ -264,7 +272,9 @@ export function useLibraryItemActions<TItem, TMetadata>(
       state.clearSelection();
       state.exitSelectionMode();
     } catch (e) {
-      console.error("Failed to delete:", e);
+      const all = `${formatCount(idsToDelete.length, itemLabel, itemLabelPlural)} (${idsToDelete.join(", ")})`;
+      // One call for all of them has no count to give; one by one, it is known which stopped it and how many went first.
+      log.error(failedAt === null ? `could not delete ${all}:` : `could not delete ${itemLabel} "${failedAt}", after ${done} of ${all}:`, e);
       toast.error(couldNotItem(`delete ${only ? subject(only) : formatCount(idsToDelete.length, itemLabel, itemLabelPlural)}`, e));
     } finally {
       state.setIsDeletingMultiple(false);
@@ -299,11 +309,11 @@ export function useLibraryItemActions<TItem, TMetadata>(
       toast.success(ITEM_MESSAGES.renamedTo(newName));
       state.completeRename();
     } catch (e) {
-      console.error("Failed to rename:", e);
+      log.error(`could not rename ${itemLabel} "${idToRename}":`, e);
       toast.error(couldNotItem(`rename ${subject(item)}`, e));
       state.setIsRenaming(false);
     }
-  }, [renameItem, toast, listed, subject]);
+  }, [renameItem, toast, listed, subject, itemLabel]);
 
   // ============================================
   // Duplicate handler
@@ -320,7 +330,7 @@ export function useLibraryItemActions<TItem, TMetadata>(
           onDuplicated?.(newId);
         }
       } catch (e) {
-        console.error(`Failed to duplicate ${itemLabel}:`, e);
+        log.error(`could not duplicate ${itemLabel} "${id}":`, e);
         toast.error(couldNotItem(`duplicate ${subject(item)}`, e));
       }
     },
@@ -351,14 +361,14 @@ export function useLibraryItemActions<TItem, TMetadata>(
         toast.success(metadataSaved);
         state.setEditMetadataId(null);
       } catch (e) {
-        console.error("Failed to update metadata:", e);
+        log.error(`could not update the metadata of ${itemLabel} "${idToUpdate}":`, e);
         const item = listed(idToUpdate);
         toast.error(couldNotItem(item && metadataAction ? metadataAction(getItemName(item)) : `update the metadata of ${subject(item)}`, e));
       } finally {
         setIsSavingMetadata(false);
       }
     },
-    [updateMetadata, toast, metadataSaved, metadataAction, listed, subject, getItemName],
+    [updateMetadata, toast, metadataSaved, metadataAction, listed, subject, getItemName, itemLabel],
   );
 
   // ============================================
@@ -371,13 +381,13 @@ export function useLibraryItemActions<TItem, TMetadata>(
       try {
         await togglePinned(id);
       } catch (e) {
-        console.error("Failed to toggle pinned:", e);
         // Which of the two was asked for, where the page can say; neither word is claimed where it cannot.
         const verb = item && isItemPinned ? (isItemPinned(item) ? "unpin" : "pin") : "pin or unpin";
+        log.error(`could not ${verb} ${itemLabel} "${id}":`, e);
         toast.error(couldNotItem(`${verb} ${subject(item)}`, e));
       }
     },
-    [togglePinned, toast, listed, subject, isItemPinned],
+    [togglePinned, toast, listed, subject, isItemPinned, itemLabel],
   );
 
   // ============================================
