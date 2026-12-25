@@ -18,6 +18,7 @@
  */
 "use client";
 
+import { formatCount } from "@/core/lib/utils/formatting";
 import { safeDeserializeCharacters } from "@/tools/character-editor/lib/safeDeserialize";
 import { useMemo, useState } from "react";
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
@@ -161,7 +162,7 @@ export function LibraryCard({
                   setShowNotesPreview(true);
                 }}
                 className="flex items-center gap-0.5 text-retro-amber flex-shrink-0 hover:text-retro-amber/80 transition-colors"
-                title={`${itemMeta.notes.length} note${itemMeta.notes.length !== 1 ? "s" : ""} - Click to view`}
+                title={`${formatCount(itemMeta.notes.length, "note")} - Click to view`}
               >
                 <NotesIcon className="w-3.5 h-3.5" />
               </button>
@@ -202,7 +203,7 @@ export function LibraryCard({
 
             {/* Character count */}
             <span className="text-gray-400">
-              {characterCount} char{characterCount !== 1 ? "s" : ""}
+              {formatCount(characterCount, "char")}
             </span>
 
             {/* Built-in badge */}
@@ -275,7 +276,7 @@ export function LibraryCardCompact({
       )}
       renderMetadataLine={() => (
         <>
-          {formatSize(config)} - {characters.length} chars
+          {formatSize(config)} - {formatCount(characters.length, "char")}
           {metadata.manufacturer && ` · ${metadata.manufacturer}`}
           {metadata.system && ` ${metadata.system}`}
         </>

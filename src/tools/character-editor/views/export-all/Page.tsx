@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCount } from "@/core/lib/utils/formatting";
 import { createLogger } from "@/core/lib/log";
 import { safeDeserializeCharacters } from "@/tools/character-editor/lib/safeDeserialize";
 import { useState, useMemo, useCallback } from "react";
@@ -200,7 +201,7 @@ export function Page() {
       const { json, filename } = exportAllFile(selectedSets);
       downloadText(json, filename, "application/json");
 
-      showToast(`Exported ${selectedSets.length} character set${selectedSets.length !== 1 ? "s" : ""}`, "success");
+      showToast(`Exported ${formatCount(selectedSets.length, "character set")}`, "success");
     } catch (err) {
       log.error("the sets could not be exported:", err);
       showToast("Export failed", "error");
@@ -428,7 +429,7 @@ function SelectableCharacterSetRow({
           )}
         </div>
         <div className="text-[10px] text-gray-400 mt-0.5">
-          {formatSize(config)} - {characters.length} chars
+          {formatSize(config)} - {formatCount(characters.length, "char")}
           {metadata.manufacturer && ` - ${metadata.manufacturer}`}
           {metadata.system && ` ${metadata.system}`}
         </div>

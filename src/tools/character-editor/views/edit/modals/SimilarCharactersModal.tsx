@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCount, pluralOf } from "@/core/lib/utils/formatting";
 import { useState, useCallback, useMemo, useEffect } from "react";
 import { Button } from "@/core/components/Button";
 import { Modal, ModalHeader, ModalContent } from "@/core/components/Modal";
@@ -243,7 +244,7 @@ function SimilarityListItem({
           )}
         </div>
         <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-400">
-          <span>{similarity.totalCharacters} chars</span>
+          <span>{formatCount(similarity.totalCharacters, "char")}</span>
           <span>·</span>
           <span>
             {config.width}x{config.height}
@@ -255,7 +256,7 @@ function SimilarityListItem({
             </>
           )}
         </div>
-        <p className="text-xs text-gray-600 mt-0.5">{similarity.matchedCharacters} characters compared</p>
+        <p className="text-xs text-gray-600 mt-0.5">{formatCount(similarity.matchedCharacters, "character")} compared</p>
       </div>
 
       {/* Chevron */}
@@ -303,7 +304,7 @@ function SelectedSetPreview({
       <div className="mb-3">
         <h4 className="text-sm font-medium text-white truncate">{meta.name}</h4>
         <div className="flex items-center gap-2 mt-1 text-xs text-gray-400 flex-wrap">
-          <span>{similarity.totalCharacters} chars</span>
+          <span>{formatCount(similarity.totalCharacters, "char")}</span>
           <span>·</span>
           <span>
             {config.width}x{config.height}
@@ -333,7 +334,7 @@ function SelectedSetPreview({
           >
             {similarity.matchPercentage}% match
           </span>
-          <span className="text-xs text-gray-600">({similarity.matchedCharacters} chars compared)</span>
+          <span className="text-xs text-gray-600">({formatCount(similarity.matchedCharacters, "character")} compared)</span>
         </div>
       </div>
 
@@ -353,7 +354,7 @@ function SelectedSetPreview({
               <div
                 key={index}
                 className={`relative ${hasDiff ? "ring-1 ring-amber-500/50 rounded-sm" : ""}`}
-                title={`Character ${index}${hasDiff ? ` (${diffPixels?.size} pixels differ)` : ""}`}
+                title={`Character ${index}${hasDiff ? ` (${formatCount(diffPixels?.size ?? 0, "pixel")} ${pluralOf(diffPixels?.size ?? 0, "differs", "differ")})` : ""}`}
               >
                 <CharacterDiffDisplay
                   character={char}

@@ -6,6 +6,7 @@
  * @module tools/character-editor/views/edit/agentState
  */
 
+import { formatCount } from "@/core/lib/utils/formatting";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import type { AgentConfirmation } from "@/core/agent/lib/types";
 import type { UseCharacterEditorResult } from "@/tools/character-editor/hooks/useCharacterEditor";
@@ -72,7 +73,7 @@ export function openSet(state: EditAgentState): CharacterSet {
 export function checkIndices(state: EditAgentState, indices: Iterable<number>, what = "character") {
   const count = state.editor.characters.length;
   for (const index of indices) {
-    if (index >= count) throw new AgentToolError("invalid-input", `There is no ${what} ${index}; the set has ${count} characters, 0 to ${count - 1}.`);
+    if (index >= count) throw new AgentToolError("invalid-input", `There is no ${what} ${index}; the set has ${formatCount(count, "character")}, 0 to ${count - 1}.`);
   }
 }
 

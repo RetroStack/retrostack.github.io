@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCount } from "@/core/lib/utils/formatting";
 import { useCallback } from "react";
 import Link from "next/link";
 import { WizardLayout } from "@/layout/WizardLayout";
@@ -97,7 +98,7 @@ export function Page() {
 
   // Get step subtitle (shows current state, not instructions)
   const getStepSubtitle = () => {
-    const romCount = `${roms.length} ROM${roms.length !== 1 ? "s" : ""} selected`;
+    const romCount = `${formatCount(roms.length, "ROM")} selected`;
     switch (currentStep) {
       case 1:
         return roms.length === 0 ? "No ROMs selected" : romCount;

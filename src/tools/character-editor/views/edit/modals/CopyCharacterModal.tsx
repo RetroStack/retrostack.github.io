@@ -40,7 +40,7 @@ export function CopyCharacterModal({ isOpen, onClose, characters, currentIndex, 
       <ModalHeader>
         <h2 className="text-lg font-medium text-white">Copy Character</h2>
         <p className="text-xs text-gray-400 mt-1">
-          Select a character to copy. It will replace the currently selected character(s).
+          Select a character to copy. It will replace each selected character.
         </p>
       </ModalHeader>
 

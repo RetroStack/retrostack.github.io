@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCount } from "@/core/lib/utils/formatting";
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { CustomColors } from "@/tools/character-editor/lib/data/colorPresets";
@@ -192,7 +193,7 @@ export function TextPreviewModal({
                 <button
                   onClick={showAll}
                   className="px-2 py-1 text-xs bg-retro-dark border border-retro-pink/30 rounded text-retro-pink/70 hover:text-retro-pink hover:border-retro-pink/50 transition-colors"
-                  title={`Show all ${characters.length} characters`}
+                  title={`Show all ${formatCount(characters.length, "character")}`}
                 >
                   All Characters
                 </button>
@@ -234,7 +235,7 @@ export function TextPreviewModal({
               <div>
                 <label className="block text-sm text-gray-300 mb-2">Character Set</label>
                 <div className="text-xs text-gray-400">
-                  {config.width}x{config.height} pixels, {characters.length} chars
+                  {config.width}x{config.height} pixels, {formatCount(characters.length, "character")}
                 </div>
               </div>
             </div>
@@ -280,7 +281,7 @@ export function TextPreviewModal({
               </div>
             </CRTEffectsOverlay>
             <div className="mt-2 text-xs text-gray-400">
-              {showingAll ? characters.length : text.length} characters, {renderedLines.length} lines
+              {formatCount(showingAll ? characters.length : text.length, "character")}, {formatCount(renderedLines.length, "line")}
             </div>
           </div>
         </div>

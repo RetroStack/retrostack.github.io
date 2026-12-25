@@ -5,6 +5,7 @@
  * Supports hex (0x00, $00), decimal, and binary (0b00000000) formats.
  */
 
+import { formatCount } from "@/core/lib/utils/formatting";
 import {
   Character,
   CharacterSetConfig,
@@ -289,14 +290,14 @@ export function getParseResultSummary(result: TextParseResult): string {
     mixed: "mixed formats",
   };
 
-  let summary = `${result.bytes.length} bytes detected (${formatNames[result.detectedFormat]})`;
+  let summary = `${formatCount(result.bytes.length, "byte")} detected (${formatNames[result.detectedFormat]})`;
 
   if (result.characters.length > 0) {
-    summary += ` → ${result.characters.length} character${result.characters.length !== 1 ? "s" : ""}`;
+    summary += ` → ${formatCount(result.characters.length, "character")}`;
   }
 
   if (result.invalidCount > 0) {
-    summary += ` (${result.invalidCount} invalid value${result.invalidCount !== 1 ? "s" : ""} skipped)`;
+    summary += ` (${formatCount(result.invalidCount, "invalid value")} skipped)`;
   }
 
   return summary;

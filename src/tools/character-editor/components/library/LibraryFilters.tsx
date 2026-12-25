@@ -16,6 +16,7 @@
  */
 "use client";
 
+import { formatCount } from "@/core/lib/utils/formatting";
 import { useCallback, useMemo, useState } from "react";
 import { MultiSelectDropdown } from "@/core/components/MultiSelectDropdown";
 import { LibraryFiltersBase } from "@/core/library/components/LibraryFiltersBase";
@@ -348,7 +349,7 @@ export function LibraryFilters({
         {onCharacterCountFilterChange && (
           <MultiSelectDropdown
             label="Count"
-            options={availableCharacterCounts.map((c) => ({ value: c, label: `${c} chars` }))}
+            options={availableCharacterCounts.map((c) => ({ value: c, label: formatCount(c, "char") }))}
             selected={characterCountFilters}
             onChange={onCharacterCountFilterChange}
             placeholder="Count"

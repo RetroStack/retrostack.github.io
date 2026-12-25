@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCount } from "@/core/lib/utils/formatting";
 import { createLogger } from "@/core/lib/log";
 import { useState, useCallback, useMemo } from "react";
 import { CharacterSet, SerializedCharacterSet } from "@/tools/character-editor/lib/types";
@@ -150,7 +151,7 @@ function CharacterSetListItem({
           )}
         </div>
         <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-400">
-          <span>{charCount} chars</span>
+          <span>{formatCount(charCount, "char")}</span>
           {meta.manufacturer && (
             <>
               <span>·</span>

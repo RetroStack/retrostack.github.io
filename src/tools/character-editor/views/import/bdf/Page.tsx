@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCount } from "@/core/lib/utils/formatting";
 import { useMemo, type Dispatch, type SetStateAction } from "react";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import {
@@ -117,7 +118,7 @@ function BdfOptions({
 
       {codeRange && (
         <p className="text-xs text-gray-400">
-          Font contains codes {codeRange.min}-{codeRange.max} ({codeRange.count} glyphs)
+          Font contains codes {codeRange.min}-{codeRange.max} ({formatCount(codeRange.count, "glyph")})
         </p>
       )}
 
@@ -154,13 +155,13 @@ const BDF_FORMAT: BitmapFontFormat<BdfFont, BdfImportOptions, ReturnType<typeof 
   toCharacters: bdfToCharacters,
   summary: (font) => (
     <>
-      {font.glyphs.size} glyphs, {font.boundingBox.width}x{font.boundingBox.height} pixels
+      {formatCount(font.glyphs.size, "glyph")}, {font.boundingBox.width}x{font.boundingBox.height} pixels
     </>
   ),
   renderOptions: (props) => <BdfOptions {...props} />,
   resultLine: (result) => (
     <>
-      {result.importedCount} characters imported, {result.missingCount} missing
+      {formatCount(result.importedCount, "character")} imported, {result.missingCount} missing
     </>
   ),
   renderDetails: (font) => (

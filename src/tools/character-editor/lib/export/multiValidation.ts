@@ -6,6 +6,7 @@
  * @module lib/character-editor/export/multiValidation
  */
 
+import { formatCount, pluralOf } from "@/core/lib/utils/formatting";
 import type { RomEntry } from "./multi";
 import { formatByteSize, calculateSlotCount } from "./multi";
 import type {
@@ -73,13 +74,13 @@ export function validateRomCount(
 
   if (roms.length < info.minRoms) {
     return failure(
-      `${info.name} mode requires at least ${info.minRoms} ROM${info.minRoms > 1 ? "s" : ""}`
+      `${info.name} mode requires at least ${formatCount(info.minRoms, "ROM")}`
     );
   }
 
   if (info.maxRoms !== null && roms.length > info.maxRoms) {
     return failure(
-      `${info.name} mode supports at most ${info.maxRoms} ROM${info.maxRoms > 1 ? "s" : ""}`
+      `${info.name} mode supports at most ${formatCount(info.maxRoms, "ROM")}`
     );
   }
 
@@ -304,7 +305,7 @@ export function validateSplitOptions(
   if (rom.size % bytesPerWord !== 0) {
     const lostBytes = rom.size % bytesPerWord;
     warnings.push(
-      `ROM size is not a multiple of word size. Last ${lostBytes} byte(s) will be dropped.`
+      `ROM size is not a multiple of word size. Last ${formatCount(lostBytes, "byte")} will be dropped.`
     );
   }
 
@@ -357,7 +358,7 @@ export function isModeAvailable(
   if (roms.length < info.minRoms) {
     return {
       available: false,
-      reason: `Requires ${info.minRoms}+ ROM${info.minRoms > 1 ? "s" : ""}`,
+      reason: `Requires ${info.minRoms}+ ${pluralOf(info.minRoms, "ROM")}`,
     };
   }
 

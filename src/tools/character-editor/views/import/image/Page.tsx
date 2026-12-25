@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCount } from "@/core/lib/utils/formatting";
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { Button } from "@/core/components/Button";
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
@@ -336,7 +337,7 @@ export function Page() {
                 <div className="card-retro p-3 flex flex-col flex-1 min-h-[300px] lg:min-h-[400px]">
                   <div className="flex items-center justify-between mb-2 flex-shrink-0">
                     <span className="text-xs font-medium text-gray-400">
-                      Preview ({parseResult?.characters.length || 0} characters)
+                      Preview ({formatCount(parseResult?.characters.length || 0, "character")})
                     </span>
                     {parseResult && (
                       <span className="text-xs text-gray-400">
@@ -467,7 +468,7 @@ export function Page() {
             <div className="flex items-center justify-between mb-3">
               <span className="text-sm font-medium text-gray-300">Preview</span>
               <span className="text-xs text-gray-400">
-                {config.width}x{config.height} - {characters.length} characters
+                {config.width}x{config.height} - {formatCount(characters.length, "character")}
               </span>
             </div>
 

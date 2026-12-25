@@ -414,9 +414,12 @@ describe("validateSplitOptions", () => {
   it("warns how many trailing bytes a ragged ROM will lose", () => {
     // Silent truncation of real ROM data is worth a warning.
     const result = validateSplitOptions([rom("A", 2050)], { ...base, wordSize: 32 });
-    expect(result.warnings).toContain(
-      "ROM size is not a multiple of word size. Last 2 byte(s) will be dropped."
-    );
+    expect(result.warnings).toContain("ROM size is not a multiple of word size. Last 2 bytes will be dropped.");
+  });
+
+  it("counts one lost byte as one: it said 'byte(s)'", () => {
+    const result = validateSplitOptions([rom("A", 2049)], { ...base, wordSize: 16 });
+    expect(result.warnings).toContain("ROM size is not a multiple of word size. Last 1 byte will be dropped.");
   });
 
   it("does not warn when nothing is lost", () => {

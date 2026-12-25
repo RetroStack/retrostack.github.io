@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCount } from "@/core/lib/utils/formatting";
 import { useCallback, useEffect, useMemo } from "react";
 import { Character } from "@/tools/character-editor/lib/types";
 import { isPrintableAscii, getControlCharInfo } from "@/tools/character-editor/lib/data/ascii";
@@ -137,7 +138,7 @@ export function AsciiMapModal({
     <Modal ariaLabel="Character Map" isOpen={isOpen} onClose={onClose} size="2xl" maxHeight="90vh">
       <ModalHeader onClose={onClose} showCloseButton>
         <h2 className="text-lg font-medium text-white">Character Map</h2>
-        <p className="text-xs text-gray-400">{characters.length} characters • Click to select • Hover for details</p>
+        <p className="text-xs text-gray-400">{formatCount(characters.length, "character")} • Click to select • Hover for details</p>
       </ModalHeader>
 
       {/* Row headers (0x00, 0x10, 0x20, etc.) */}

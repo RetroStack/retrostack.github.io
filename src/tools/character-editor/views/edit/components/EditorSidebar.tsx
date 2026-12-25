@@ -16,6 +16,7 @@
  */
 "use client";
 
+import { formatCount } from "@/core/lib/utils/formatting";
 import { useCallback, useState } from "react";
 import { InteractiveCharacterGrid } from "@/tools/character-editor/components/character/InteractiveCharacterGrid";
 import { CharacterSetOverview } from "./CharacterSetOverview";
@@ -123,7 +124,7 @@ export function EditorSidebar({
           </button>
         </div>
         {hasMultipleSelected && !selectionMode.isSelectionMode && (
-          <div className="mt-1 text-xs text-retro-pink">{totalSelected} characters selected</div>
+          <div className="mt-1 text-xs text-retro-pink">{formatCount(totalSelected, "character")} selected</div>
         )}
       </div>
 

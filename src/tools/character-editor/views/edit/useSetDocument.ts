@@ -9,6 +9,7 @@
  */
 "use client";
 
+import { formatCount, pluralOf } from "@/core/lib/utils/formatting";
 import { createLogger } from "@/core/lib/log";
 import { couldNot } from "@/core/lib/storage/storageErrors";
 import { BUILT_IN_READ_ONLY, SET_NOT_DELETED, SNAPSHOT, saved } from "@/tools/character-editor/lib/messages";
@@ -122,7 +123,7 @@ export function useSetDocument({
       }
 
       editor.replaceCharactersAtIndices(plan.characters, plan.indices, "Partial snapshot restore");
-      const count = `${plan.applied} character${plan.applied !== 1 ? "s" : ""}`;
+      const count = formatCount(plan.applied, "character");
       toast.success(snapshotName ? `Restored ${count} from: ${snapshotName}` : `Restored ${count}`);
       if (plan.resizedFrom) {
         toast.warning(
@@ -131,7 +132,7 @@ export function useSetDocument({
       }
       if (plan.skipped > 0) {
         toast.warning(
-          `${plan.skipped} character${plan.skipped !== 1 ? "s were" : " was"} left out: this set has only ${editor.characters.length}.`,
+          `${formatCount(plan.skipped, "character")} ${pluralOf(plan.skipped, "was", "were")} left out: this set has only ${editor.characters.length}.`,
         );
       }
       return plan;
@@ -552,7 +553,7 @@ export function useSetDocument({
     (chars: Character[]) => {
       // Paste Hex reads at a size of its own; what joins the set is fitted to the set's.
       editor.addCharacters(fitCharacters(chars, editor.config.width, editor.config.height));
-      toast.success(`Imported ${chars.length} character${chars.length !== 1 ? "s" : ""}`);
+      toast.success(`Imported ${formatCount(chars.length, "character")}`);
     },
     [editor, toast],
   );

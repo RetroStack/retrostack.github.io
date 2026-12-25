@@ -8,6 +8,7 @@
  * @module tools/character-editor/views/rom-export/useRomExportAgentTools
  */
 
+import { formatCount } from "@/core/lib/utils/formatting";
 import { useLayoutEffect, useRef } from "react";
 import { useAgentTools, type AgentBindingContext } from "@/core/agent/hooks/useAgentTools";
 import { fileOutput, textOutput } from "@/core/agent/lib/files";
@@ -222,7 +223,7 @@ export function useRomExportAgentTools(wizard: UseExportWizardReturn): void {
           ? textOutput(await blob.text(), { name: filename, type: blob.type, download, offset, limit })
           : await fileOutput(new Uint8Array(await blob.arrayBuffer()), { name: filename, type: blob.type, download });
         // As Download says once it has saved the file.
-        if (download) latest.current.toast.success(`Exported ${now.roms.length} ROM${now.roms.length !== 1 ? "s" : ""}`);
+        if (download) latest.current.toast.success(`Exported ${formatCount(now.roms.length, "ROM")}`);
         return out;
       },
       romexport_set_view: ({ step }, ctx) => {

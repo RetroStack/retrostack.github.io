@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCount } from "@/core/lib/utils/formatting";
 import { useState, useCallback, useMemo } from "react";
 import { readText } from "@/core/lib/clipboard";
 import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/core/components/Modal";
@@ -260,7 +261,7 @@ export function HexPasteModal({ isOpen, onClose, currentConfig, onImport }: HexP
         {parseResult && parseResult.characters.length > 0 && (
           <div>
             <label className="block text-xs text-gray-400 mb-2">
-              Preview ({parseResult.characters.length} character{parseResult.characters.length !== 1 ? "s" : ""})
+              Preview ({formatCount(parseResult.characters.length, "character")})
             </label>
             <div className="bg-black/50 rounded-lg p-3 overflow-x-auto">
               <CharacterPreview

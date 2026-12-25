@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCount } from "@/core/lib/utils/formatting";
 import { safeDeserializeCharacters } from "@/tools/character-editor/lib/safeDeserialize";
 import { useState, useCallback, useMemo, useRef } from "react";
 import { LibraryCardCompact } from "@/tools/character-editor/components/library/LibraryCard";
@@ -347,7 +348,7 @@ export function ImportCharactersModal({ isOpen, onClose, currentConfig, onImport
             {/* Dimension info */}
             {selectedSet && (
               <div className="flex-shrink-0 text-xs text-gray-400 text-center pt-2 border-t border-retro-grid/30">
-                Source: {formatSize(selectedSet.config)} ({sourceCharacters.length} chars)
+                Source: {formatSize(selectedSet.config)} ({formatCount(sourceCharacters.length, "character")})
                 {dimensionsDiffer && (
                   <span className="text-yellow-500 ml-2">(will be resized to {formatSize(currentConfig)})</span>
                 )}
@@ -482,7 +483,7 @@ export function ImportCharactersModal({ isOpen, onClose, currentConfig, onImport
             </div>
 
             <p className="text-xs text-gray-400 text-center">
-              {selectedIndices.size} character{selectedIndices.size !== 1 ? "s" : ""} will be imported and resized
+              {formatCount(selectedIndices.size, "character")} will be imported and resized
             </p>
           </div>
         )}

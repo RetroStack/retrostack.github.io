@@ -23,7 +23,7 @@ import { EXAMPLE_FILES, fetchExample, fileBaseName, type ExampleFile, skipLeadin
 import { useImportWizardState } from "@/tools/character-editor/hooks/useImportWizardState";
 import type { HandedOffBytes } from "@/tools/character-editor/lib/agent/imports";
 import { useImportAgentTools } from "./useImportAgentTools";
-import { formatFileSize } from "@/core/lib/utils/formatting";
+import { formatFileSize, formatCount } from "@/core/lib/utils/formatting";
 import { calculateCharacterCount } from "@/tools/character-editor/lib/utils";
 import {
   getCharacterEditorNavData,
@@ -454,7 +454,7 @@ export function Page() {
             {/* Stats */}
             {file && (
               <div className="text-xs text-gray-400 pt-2 border-t border-retro-grid/30">
-                {bytesPerChar} bytes/char = {characterCount} characters
+                {bytesPerChar} bytes/char = {formatCount(characterCount, "character")}
               </div>
             )}
           </div>
@@ -464,8 +464,7 @@ export function Page() {
             <div className="flex items-center justify-between mb-3">
               <span className="text-sm font-medium text-gray-300">Preview</span>
               <span className="text-xs text-gray-400">
-                {config.width}x{config.height} - {characters.length} character
-                {characters.length !== 1 ? "s" : ""} detected
+                {config.width}x{config.height} - {formatCount(characters.length, "character")} detected
               </span>
             </div>
 

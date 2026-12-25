@@ -6,7 +6,7 @@ import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/core/components
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import type { RestoredSnapshot } from "@/tools/character-editor/lib/snapshotRestore";
 import { findChangedCharacterIndices } from "@/tools/character-editor/lib/utils";
-import { formatRelativeTime } from "@/core/lib/utils/formatting";
+import { formatRelativeTime, formatCount } from "@/core/lib/utils/formatting";
 import { Snapshot } from "@/tools/character-editor/lib/storage/snapshots";
 import { CharacterPreviewGrid } from "@/tools/character-editor/components/character/CharacterPreviewGrid";
 import { CharacterDiffGridItem } from "@/tools/character-editor/components/character/CharacterDiffGridItem";
@@ -392,7 +392,7 @@ export function SnapshotsModal({
                           <div className="flex items-center gap-2 mt-1">
                             <span className="text-xs text-gray-400">{formatRelativeTime(snapshot.createdAt)}</span>
                             <span className="text-xs text-gray-600">|</span>
-                            <span className="text-xs text-gray-400">{snapshot.characterCount} chars</span>
+                            <span className="text-xs text-gray-400">{formatCount(snapshot.characterCount, "char")}</span>
                             <span className="text-xs text-gray-600">|</span>
                             <span className="text-xs text-gray-400">
                               {snapshot.config.width}x{snapshot.config.height}
@@ -573,7 +573,7 @@ export function SnapshotsModal({
                 Back
               </Button>
               <Button onClick={handleConfirmRestore} variant="cyan" size="sm" disabled={selectedIndices.size === 0}>
-                Restore {selectedIndices.size} Character{selectedIndices.size !== 1 ? "s" : ""}
+                Restore {formatCount(selectedIndices.size, "Character")}
               </Button>
             </div>
 
@@ -606,7 +606,7 @@ export function SnapshotsModal({
               />
             </div>
             <div className="text-xs text-gray-400">
-              <p>{currentCharacters.length} characters</p>
+              <p>{formatCount(currentCharacters.length, "character")}</p>
               <p>
                 {currentConfig.width}x{currentConfig.height} px
               </p>

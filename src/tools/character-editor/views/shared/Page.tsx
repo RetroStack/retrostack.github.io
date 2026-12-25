@@ -7,6 +7,7 @@
  *
  * @module tools/character-editor/views/shared/Page
  */
+import { formatCount } from "@/core/lib/utils/formatting";
 import { DAMAGED_SHARE_LINK } from "@/core/lib/storage/sharingUtils";
 import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
@@ -128,7 +129,7 @@ export function Page() {
               <div className="flex-1 min-w-0">
                 <h2 className="text-lg text-white font-medium truncate">{decodedSet.name}</h2>
                 <p className="text-sm text-gray-400">
-                  {decodedSet.characters.length} characters | {decodedSet.config.width}x{decodedSet.config.height} px
+                  {formatCount(decodedSet.characters.length, "character")} | {decodedSet.config.width}x{decodedSet.config.height} px
                 </p>
               </div>
             </div>

@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { formatCount } from "@/core/lib/utils/formatting";
 import { createLogger } from "@/core/lib/log";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { copyText } from "@/core/lib/clipboard";
@@ -358,7 +359,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
           const first = unreadable[0].error;
           const reason = first instanceof Error && first.message ? first.message : "the library could not be read.";
           reportUnreadable(
-            `${unreadable.length} character set${unreadable.length === 1 ? "" : "s"} could not be read: ${reason}`,
+            `${formatCount(unreadable.length, "character set")} could not be read: ${reason}`,
           );
         }
       }
@@ -560,7 +561,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
       updateUrl(allIds);
 
       await loadRomsFromIds(allIds);
-      toast.success(`Added ${newIds.length} ROM${newIds.length !== 1 ? "s" : ""}`);
+      toast.success(`Added ${formatCount(newIds.length, "ROM")}`);
     },
     [selectedRomIds, loadRomsFromIds, toast, updateUrl],
   );
@@ -724,7 +725,7 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
     try {
       const { blob, filename: exportFilename } = await buildRomExport(roms, loadedCharacterSets, formatOptions, filename);
       triggerDownload(blob, exportFilename);
-      toast.success(`Exported ${roms.length} ROM${roms.length !== 1 ? "s" : ""}`);
+      toast.success(`Exported ${formatCount(roms.length, "ROM")}`);
       options?.onExportComplete?.();
     } catch (e) {
       log.error("the ROM export failed:", e);

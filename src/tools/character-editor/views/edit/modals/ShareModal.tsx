@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCount } from "@/core/lib/utils/formatting";
 import { useCallback, useMemo, useRef } from "react";
 import { useCopyFeedback } from "@/core/hooks/useCopyFeedback";
 import { QRCodeSVG } from "qrcode.react";
@@ -82,7 +83,7 @@ export function ShareModal({ isOpen, onClose, name, description, characters, con
             <div className="flex-1 min-w-0">
               <h3 className="text-sm text-white font-medium truncate">{name}</h3>
               <p className="text-xs text-gray-400">
-                {characters.length} characters | {config.width}x{config.height} px
+                {formatCount(characters.length, "character")} | {config.width}x{config.height} px
               </p>
             </div>
           </div>

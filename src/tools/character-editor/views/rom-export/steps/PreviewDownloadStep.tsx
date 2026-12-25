@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCount } from "@/core/lib/utils/formatting";
 import { UseExportWizardReturn } from "@/tools/character-editor/hooks/useExportWizard";
 import { exportFilename } from "@/tools/character-editor/lib/export/buildRomExport";
 import { getRomColor } from "@/tools/character-editor/lib/export/wizardTypes";
@@ -114,7 +115,7 @@ export function PreviewDownloadStep({ wizard }: PreviewDownloadStepProps) {
                   <div key={rom.id} className="flex items-center gap-2 p-2 rounded bg-retro-dark/50">
                     <div className="w-2 h-6 rounded-sm" style={{ backgroundColor: color.value }} />
                     <span className="text-xs text-gray-300 truncate flex-1">{rom.name}</span>
-                    <span className="text-xs text-gray-400">{rom.characterCount} chars</span>
+                    <span className="text-xs text-gray-400">{formatCount(rom.characterCount, "char")}</span>
                   </div>
                 );
               })}

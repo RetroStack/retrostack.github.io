@@ -10,6 +10,7 @@
  * @module tools/character-editor/views/edit/useDocumentAgentTools
  */
 
+import { formatCount } from "@/core/lib/utils/formatting";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { deleteQuestion } from "@/core/agent/lib/confirmText";
 import { describeRestore } from "@/tools/character-editor/lib/snapshotRestore";
@@ -156,7 +157,7 @@ export function useDocumentAgentTools(state: EditAgentState): void {
         if (!restored) return failed("read the snapshot");
         const { characters } = restored;
         const past = indices?.find((index) => index >= characters.length);
-        if (past !== undefined) throw new AgentToolError("invalid-input", `The snapshot has ${characters.length} characters; there is no ${past}.`);
+        if (past !== undefined) throw new AgentToolError("invalid-input", `The snapshot has ${formatCount(characters.length, "character")}; there is no ${past}.`);
         const chosen = new Set(indices ?? characters.map((_, index) => index));
         const plan = ctx.commit(() => latest.current.actions.applySnapshot(restored, chosen, found.name));
         if (!plan) return failed("restore the snapshot");

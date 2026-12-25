@@ -3,7 +3,7 @@
 import { createPortal } from "react-dom";
 import { Modal, ModalHeader, ModalContent } from "@/core/components/Modal";
 import { CharacterSetNote } from "@/tools/character-editor/lib/types";
-import { formatRelativeTime } from "@/core/lib/utils/formatting";
+import { formatRelativeTime, formatCount } from "@/core/lib/utils/formatting";
 import { NotesIcon } from "@/core/components/icons/StatusIcons";
 
 export interface NotesPreviewModalProps {
@@ -27,7 +27,7 @@ export function NotesPreviewModal({ isOpen, onClose, notes, characterSetName }: 
         <div>
           <h2 className="text-lg font-medium text-white">Notes</h2>
           <p className="text-xs text-gray-400 mt-0.5">
-            {notes.length} note{notes.length !== 1 ? "s" : ""} for {characterSetName}
+            {formatCount(notes.length, "note")} for {characterSetName}
           </p>
         </div>
       </ModalHeader>

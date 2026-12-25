@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCount } from "@/core/lib/utils/formatting";
 import { safeDeserializeCharacters } from "@/tools/character-editor/lib/safeDeserialize";
 import { useState, useCallback, useMemo } from "react";
 import {
@@ -118,7 +119,7 @@ function SortableRomItem({ rom, onRemove }: SortableRomItemProps) {
       <div className="flex-1 min-w-0">
         <div className="text-sm text-gray-200 truncate">{rom.name}</div>
         <div className="text-xs text-gray-400">
-          {rom.characterCount} chars &middot; {formatByteSize(rom.size)}
+          {formatCount(rom.characterCount, "char")} &middot; {formatByteSize(rom.size)}
         </div>
       </div>
 
@@ -151,7 +152,7 @@ function DragOverlayRomItem({ rom }: { rom: WizardRomEntry }) {
       <div className="flex-1 min-w-0">
         <div className="text-sm text-gray-200 truncate">{rom.name}</div>
         <div className="text-xs text-gray-400">
-          {rom.characterCount} chars &middot; {formatByteSize(rom.size)}
+          {formatCount(rom.characterCount, "char")} &middot; {formatByteSize(rom.size)}
         </div>
       </div>
     </div>
@@ -249,7 +250,7 @@ function AddRomsListItem({
           )}
         </div>
         <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-400 overflow-hidden">
-          <span className="flex-shrink-0">{characters.length} chars</span>
+          <span className="flex-shrink-0">{formatCount(characters.length, "char")}</span>
           <span className="flex-shrink-0">·</span>
           <span className="flex-shrink-0">{formatByteSize(size)}</span>
           {characterSet.metadata.manufacturer && (
@@ -439,7 +440,7 @@ export function RomSelectionStep({ wizard }: RomSelectionStepProps) {
           <h3 className="text-sm font-medium text-gray-300">Selected ROMs</h3>
           {roms.length > 0 && (
             <span className="text-xs text-gray-400">
-              {roms.length} ROM{roms.length !== 1 ? "s" : ""} · {formatByteSize(totalSize)}
+              {formatCount(roms.length, "ROM")} · {formatByteSize(totalSize)}
             </span>
           )}
         </div>

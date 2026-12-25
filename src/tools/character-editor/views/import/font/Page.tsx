@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCount } from "@/core/lib/utils/formatting";
 import { useState, useCallback, useRef, useMemo, useEffect } from "react";
 import { Button } from "@/core/components/Button";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
@@ -418,7 +419,7 @@ export function Page() {
                   </div>
 
                   <div className="text-xs text-gray-400">
-                    <span className="text-gray-400">{characterCount} characters:</span>{" "}
+                    <span className="text-gray-400">{formatCount(characterCount, "character")}:</span>{" "}
                     <span className="font-mono">{rangePreview.join("")}</span>
                   </div>
                 </div>
@@ -482,7 +483,7 @@ export function Page() {
                     {loading && <span className="text-xs text-retro-purple">Processing...</span>}
                     {parseResult && !loading && (
                       <span className="text-xs text-gray-400">
-                        {parseResult.importedCount} glyphs, {parseResult.missingCount} missing
+                        {formatCount(parseResult.importedCount, "glyph")}, {parseResult.missingCount} missing
                         {previewDimensions.scale > 1 && ` - ${previewDimensions.scale}x`}
                       </span>
                     )}
@@ -636,7 +637,7 @@ export function Page() {
             <div className="flex items-center justify-between mb-3">
               <span className="text-sm font-medium text-gray-300">Preview</span>
               <span className="text-xs text-gray-400">
-                {config.width}x{config.height} - {characters.length} characters
+                {config.width}x{config.height} - {formatCount(characters.length, "character")}
               </span>
             </div>
 

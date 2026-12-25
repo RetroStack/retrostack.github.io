@@ -470,6 +470,19 @@ describe("textImport", () => {
   });
 
   describe("getParseResultSummary", () => {
+    it("counts one of a thing as one: it said '1 bytes detected'", () => {
+      const result: TextParseResult = {
+        bytes: new Uint8Array(1),
+        characters: [],
+        config: { width: 8, height: 8, padding: "right", bitDirection: "msb" },
+        detectedFormat: "hex",
+        invalidCount: 0,
+      };
+
+      expect(getParseResultSummary(result)).toBe("1 byte detected (hexadecimal)");
+      expect(getParseResultSummary({ ...result, bytes: new Uint8Array(2) })).toBe("2 bytes detected (hexadecimal)");
+    });
+
     it("returns error message when result has error", () => {
       const result: TextParseResult = {
         bytes: new Uint8Array(0),

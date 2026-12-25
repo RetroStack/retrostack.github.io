@@ -13,6 +13,7 @@
  */
 "use client";
 
+import { formatCount } from "@/core/lib/utils/formatting";
 import { useCallback } from "react";
 import {
   CharacterCountPresetWithExamples,
@@ -98,7 +99,7 @@ export function CharacterCountPresetSelector({
                     onSelect(systemPreset.count);
                     closeDropdown();
                   }}
-                  title={`${systemPreset.count} characters`}
+                  title={formatCount(systemPreset.count, "character")}
                   disabled={disabled}
                 />
               ))}
@@ -125,8 +126,8 @@ export function CharacterCountPresetSelector({
                   }}
                   title={
                     chipPreset.usedIn.length > 0
-                      ? `${chipPreset.count} chars - Used in: ${chipPreset.usedIn.join(", ")}`
-                      : `${chipPreset.count} characters`
+                      ? `${formatCount(chipPreset.count, "character")} - Used in: ${chipPreset.usedIn.join(", ")}`
+                      : formatCount(chipPreset.count, "character")
                   }
                   disabled={disabled}
                 />

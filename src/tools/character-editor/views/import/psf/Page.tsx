@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCount } from "@/core/lib/utils/formatting";
 import { useMemo, type Dispatch, type SetStateAction } from "react";
 import {
   BitmapFontImportPage,
@@ -133,7 +134,7 @@ function PsfOptions({
 
       {font && (
         <p className="text-xs text-gray-400">
-          Font contains {font.header.glyphCount} glyphs (0-{font.header.glyphCount - 1})
+          Font contains {formatCount(font.header.glyphCount, "glyph")} (0-{font.header.glyphCount - 1})
         </p>
       )}
 
@@ -188,12 +189,12 @@ const PSF_FORMAT: BitmapFontFormat<PsfFont, PsfImportOptions, ReturnType<typeof 
   toCharacters: psfToCharacters,
   summary: (font) => (
     <>
-      PSF{font.header.version}, {font.header.glyphCount} glyphs, {font.header.width}x
+      PSF{font.header.version}, {formatCount(font.header.glyphCount, "glyph")}, {font.header.width}x
       {font.header.height} pixels
     </>
   ),
   renderOptions: (props) => <PsfOptions {...props} />,
-  resultLine: (result) => <>{result.importedCount} characters will be imported</>,
+  resultLine: (result) => <>{formatCount(result.importedCount, "character")} will be imported</>,
   renderDetails: (font) => <PsfDetails font={font} />,
   useAgent: usePsfImportAgent,
 };

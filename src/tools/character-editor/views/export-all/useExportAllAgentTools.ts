@@ -5,6 +5,7 @@
  * @module tools/character-editor/views/export-all/useExportAllAgentTools
  */
 
+import { formatCount } from "@/core/lib/utils/formatting";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { textOutput } from "@/core/agent/lib/files";
 import { AgentToolError } from "@/core/agent/lib/registry";
@@ -54,7 +55,7 @@ export function useExportAllAgentTools(state: ExportAllAgentState): void {
         const selected = sets().filter((set) => chosen.has(set.metadata.id));
         const { json, filename } = exportAllFile(selected);
         const output = textOutput(json, { name: filename, type: "application/json", download, offset, limit });
-        if (download) latest.current.showToast(`Exported ${selected.length} character set${selected.length !== 1 ? "s" : ""}`, "success");
+        if (download) latest.current.showToast(`Exported ${formatCount(selected.length, "character set")}`, "success");
         return { sets: selected.length, ...output };
       },
       charrom_go_to: (input) => charromGoToBinding(latest.current.push)(input),

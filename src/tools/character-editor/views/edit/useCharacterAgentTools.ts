@@ -10,6 +10,7 @@
  * @module tools/character-editor/views/edit/useCharacterAgentTools
  */
 
+import { formatCount } from "@/core/lib/utils/formatting";
 import { useAgentLeaveGuard } from "@/core/agent/hooks/useAgentLeaveGuard";
 import { useAgentTools, type AgentBindingContext } from "@/core/agent/hooks/useAgentTools";
 import { AgentToolError } from "@/core/agent/lib/registry";
@@ -165,7 +166,7 @@ export function useCharacterAgentTools(state: EditAgentState): void {
         const available = getCharacterCount(from);
         const taken = indices ?? Array.from({ length: available }, (_, index) => index);
         const past = taken.find((index) => index >= available);
-        if (past !== undefined) throw new AgentToolError("invalid-input", `"${from.metadata.name}" has ${available} characters; there is no ${past}.`);
+        if (past !== undefined) throw new AgentToolError("invalid-input", `"${from.metadata.name}" has ${formatCount(available, "character")}; there is no ${past}.`);
         const characters = charactersFromSet(from, taken, config, anchor ?? "tl");
         const first = latest.current.editor.characters.length;
         ctx.commit(() => latest.current.editor.addCharacters(characters));

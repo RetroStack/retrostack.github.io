@@ -148,7 +148,7 @@ describe("the grid read from the sheet", () => {
     type(PIXEL_WIDTH, "2");
     type(PIXEL_HEIGHT, "2");
     expect(screen.getByText("1 × 1")).toBeInTheDocument();
-    expect(screen.getByText("Preview (1 characters)")).toBeInTheDocument();
+    expect(screen.getByText("Preview (1 character)")).toBeInTheDocument();
   });
 
   it("is as many columns and rows as are forced", async () => {

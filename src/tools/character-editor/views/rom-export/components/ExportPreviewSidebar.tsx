@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCount } from "@/core/lib/utils/formatting";
 import { useMemo } from "react";
 import { UseExportWizardReturn } from "@/tools/character-editor/hooks/useExportWizard";
 import { CharacterPreview } from "@/tools/character-editor/components/character/CharacterPreview";
@@ -209,7 +210,7 @@ export function ExportPreviewSidebar({ wizard }: ExportPreviewSidebarProps) {
             {pngPreview.isClipped && (
               <div className="absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-black/80 to-transparent rounded-b pointer-events-none flex items-end justify-center pb-1">
                 <span className="text-[10px] text-gray-400 bg-black/60 px-2 py-0.5 rounded">
-                  {pngPreview.totalRows} rows × {pngPreview.pngOptions.columns} cols ({pngPreview.totalChars} chars)
+                  {pngPreview.totalRows} rows × {pngPreview.pngOptions.columns} cols ({formatCount(pngPreview.totalChars, "char")})
                 </span>
               </div>
             )}

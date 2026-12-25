@@ -3705,6 +3705,12 @@ Landed early, as the part needed before Phase 2:
   warns of a set once a session. The font worker says once that it
   has failed and is switched off. No bare `console` call is left in
   the editor.
+- The Character ROM Editor writes its counts through `formatCount`.
+  The plural was hand-written in 25 places and missing in others, so
+  it read "1 bytes detected", "(1 pixels differ)", "Preview (1
+  characters)" and "Last 2 byte(s) will be dropped". Prose says
+  "characters"; the compact badges keep "chars" ("1 char"). A test
+  fails on a plural written by hand again.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the
