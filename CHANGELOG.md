@@ -4159,3 +4159,13 @@ Landed early, as the part needed before Phase 2:
   library does not take it either, the page says why. The agent's
   `binrom_open_file` does the same and returns the new document's
   `id`.
+- The binary library shows the documents opened lately. The editor
+  wrote down each file it opened and nothing read the list; it also
+  wrote down files that never reached the library, and none that were
+  opened from it. The editor now writes a document down when the
+  library holds it: on opening one from the library, and when a file
+  is saved there. The library has a Recently opened strip above the
+  grid, most recent first, by the names the documents have now and
+  without those deleted since, with Clear. For agents:
+  `binrom_list_documents` takes `recent`, and
+  `binrom_set_library_view` takes `clearRecent`.

@@ -76,6 +76,7 @@ jest.mock("@/core/lib/rom/handoff", () => ({
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ToolProvider } from "@/core/hooks/useToolContext";
+import { BINARY_EDITOR_STORAGE_KEY_RECENT } from "@/tools/binary-editor/lib/storage/keys";
 import { binaryEditorConfig } from "@/tools/binary-editor/lib/toolConfig";
 import { createSerializedDocument, ramp } from "@/tools/binary-editor/lib/__tests__/testUtils";
 import type { BinaryDocument, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
@@ -228,6 +229,47 @@ describe("before the library is known", () => {
  * chiptune libraries say so above their lists; this one only wrote a warning
  * to the console, so a library that would stay behind looked like any other.
  */
+/*
+ * The editor wrote down each file it opened, and nothing ever read the list.
+ */
+describe("the documents opened lately", () => {
+  const remembered = (...ids: string[]) =>
+    localStorage.setItem(BINARY_EDITOR_STORAGE_KEY_RECENT, JSON.stringify(ids.map((id, index) => ({ id, name: `was ${id}`, openedAt: 100 - index }))));
+  beforeEach(() => {
+    stored = [createSerializedDocument("Kernal"), createSerializedDocument("Basic"), createSerializedDocument("Monitor")];
+  });
+  afterEach(() => localStorage.removeItem(BINARY_EDITOR_STORAGE_KEY_RECENT));
+
+  it("are listed above the library, most recent first, each leading to its editor", async () => {
+    remembered("basic", "deleted-since", "kernal");
+    await open();
+
+    const strip = await screen.findByRole("region", { name: "Recently opened" });
+    const links = within(strip).getAllByRole("link");
+    // By the names the documents have now, and without the one the library no longer holds.
+    expect(links.map((link) => link.textContent)).toEqual(["Basic", "Kernal"]);
+    expect(links[0]).toHaveAttribute("href", "/tools/binary-rom-editor/edit?id=basic");
+  });
+
+  it("are forgotten with Clear", async () => {
+    remembered("basic");
+    const user = await open();
+    const strip = await screen.findByRole("region", { name: "Recently opened" });
+
+    await user.click(within(strip).getByRole("button", { name: "Clear" }));
+
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Recently opened" })).toBeNull());
+    expect(localStorage.getItem(BINARY_EDITOR_STORAGE_KEY_RECENT)).toBeNull();
+  });
+
+  it("take no room when nothing was opened", async () => {
+    await open();
+    await findCards(3);
+
+    expect(screen.queryByRole("region", { name: "Recently opened" })).toBeNull();
+  });
+});
+
 describe("in a browser without a database", () => {
   const NOTICE =
     "This browser is not providing IndexedDB, so documents are kept in localStorage. They stay on this device but are not moved into the database if it becomes available later.";

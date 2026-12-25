@@ -35,6 +35,8 @@ type LibraryFeature =
   | "card-pin"
   | "card-delete"
   | "select-and-delete"
+  | "recently-opened"
+  | "recently-opened-clear"
   | "tour";
 
 const LIBRARY_ACTIONS: AgentCoverageMap<ActionsOf<UseBinaryLibraryResult>, ToolName> = {
@@ -87,6 +89,8 @@ const LIBRARY_FEATURES: AgentCoverageMap<LibraryFeature, ToolName> = {
   "card-pin": { tool: "binrom_update_document", op: "pinned" },
   "card-delete": { tool: "binrom_delete_documents" },
   "select-and-delete": { tool: "binrom_delete_documents" },
+  "recently-opened": { tool: "binrom_list_documents", op: "recent" },
+  "recently-opened-clear": { tool: "binrom_set_library_view", op: "clearRecent" },
   tour: { excluded: "The tour describes the page's own controls; agents read the tool descriptions instead." },
 };
 

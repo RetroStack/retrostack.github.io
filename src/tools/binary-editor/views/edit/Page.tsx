@@ -70,6 +70,7 @@ import { BUILT_IN_NOT_DELETED, DETAILS_SAVED } from "@/tools/binary-editor/lib/m
 import { createLogger } from "@/core/lib/log";
 import { documentFromOpenedFile, fittingTemplates, templateRegions } from "@/tools/binary-editor/lib/analysis/templates";
 import { selectionFileName } from "@/tools/binary-editor/lib/export/download";
+import { settingsStorage } from "@/tools/binary-editor/lib/storage/settings";
 
 const log = createLogger("binary-editor");
 
@@ -135,6 +136,12 @@ export function Page() {
    * and came in unchanged, so nothing said it needed saving and Save was off.
    */
   const [storedId, setStoredId] = useState<string | null>(null);
+  /** The library holds this document: note that, and write it down for the library's Recently opened. */
+  const inLibraryNow = useCallback((doc: { id: string; name: string }) => {
+    setStoredId(doc.id);
+    // A convenience: a list that cannot be written must not get in the way of the document.
+    void settingsStorage.addRecentFile(doc.id, doc.name).catch((error: unknown) => log.warn("the recent document could not be recorded:", error));
+  }, []);
 
   // Use the main binary editor hook
   const editor = useBinaryEditor({
@@ -152,7 +159,7 @@ export function Page() {
     // document or a file opened here has no URL of its own until it is stored; without
     // one, a reload after saving found an empty editor, or the document opened before.
     onPersist: (doc) => {
-      setStoredId(doc.id);
+      inLibraryNow(doc);
       const named = searchParams.get("charSetId") ? `char-${searchParams.get("charSetId")}` : searchParams.get("id");
       if (named === doc.id) return;
       const params = new URLSearchParams(searchParams);
@@ -320,7 +327,7 @@ export function Page() {
             opening = `char-${charSetId}`;
             const doc = await loadCharacterRom(charSetId, { rethrow: true });
             if (doc) {
-              setStoredId(doc.id);
+              inLibraryNow(doc);
               setInitialDocument(doc);
             } else {
               throw new Error("Character ROM not found");
@@ -337,7 +344,7 @@ export function Page() {
                 : await getById(docId, { rethrow: true });
 
               if (doc) {
-                setStoredId(doc.id);
+                inLibraryNow(doc);
                 setInitialDocument(doc);
               } else {
                 showToast("Could not open this document: it no longer exists.", "error");
@@ -362,7 +369,7 @@ export function Page() {
     };
 
     loadDocument();
-  }, [searchParams, showToast, getById, loadCharacterRom]);
+  }, [searchParams, showToast, getById, loadCharacterRom, inLibraryNow]);
 
   // Load document into editor when initialDocument is set
   useEffect(() => {

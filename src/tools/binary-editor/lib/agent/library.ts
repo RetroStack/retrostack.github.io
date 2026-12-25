@@ -86,15 +86,21 @@ export function findDocument(documents: readonly SerializedBinaryDocument[], ref
 /** What `binrom_list_documents` returns: the page's filters and sort, with the call's applied over them. */
 export function listDocuments(
   library: UseBinaryLibraryResult,
-  input: QueryInput & { sort?: string; direction?: string; filterValues?: boolean; offset?: number; limit?: number },
+  input: QueryInput & { sort?: string; direction?: string; filterValues?: boolean; recent?: boolean; offset?: number; limit?: number },
+  /** The documents opened lately, most recent first, on a page that shows them. */
+  recent?: readonly SerializedBinaryDocument[],
 ) {
   const docs = libraryDocuments(library);
-  const matched = filterAndSortDocuments(
-    docs,
-    applyQuery(library.filters, input),
-    (input.sort as SortField | undefined) ?? library.sortField,
-    (input.direction as SortDirection | undefined) ?? library.sortDirection,
-  );
+  if (input.recent && !recent) throw new AgentToolError("conflict", "Only the library page keeps the documents opened lately.");
+  // The strip's order is when each was opened: the filters and the sort are the grid's.
+  const matched = input.recent
+    ? [...recent!]
+    : filterAndSortDocuments(
+        docs,
+        applyQuery(library.filters, input),
+        (input.sort as SortField | undefined) ?? library.sortField,
+        (input.direction as SortDirection | undefined) ?? library.sortDirection,
+      );
   const { items, ...counts } = listPage(docs, matched, input, (doc) => describeDocument(library, doc));
   return {
     ...counts,

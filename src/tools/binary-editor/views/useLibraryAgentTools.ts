@@ -37,9 +37,12 @@ import { filtersTouched, setLibraryView } from "@/core/agent/lib/library";
 import { applyQuery, describeDocument, findDocument, libraryDocuments, listDocuments } from "@/tools/binary-editor/lib/agent/library";
 import { useLatest } from "@/core/hooks/useLatest";
 import { DETAILS_SAVED } from "@/tools/binary-editor/lib/messages";
+import type { UseRecentDocumentsResult } from "@/tools/binary-editor/hooks/useRecentDocuments";
 
 export interface BinaryLibraryAgentState {
   library: UseBinaryLibraryResult;
+  /** The page's Recently opened strip. */
+  recent: UseRecentDocumentsResult;
   setViewMode(mode: ViewMode): void;
   push(href: string): void;
   toast: { success(message: string): void };
@@ -65,9 +68,13 @@ export function useLibraryAgentTools(state: BinaryLibraryAgentState): void {
   useAgentTools(
     LIBRARY_SPECS,
     {
-      binrom_list_documents: (input) => listDocuments(latest.current.library, input),
-      binrom_set_library_view: (input, ctx) => {
+      binrom_list_documents: (input) => listDocuments(latest.current.library, input, latest.current.recent.recent),
+      binrom_set_library_view: async (input, ctx) => {
         documents();
+        if (input.clearRecent) {
+          await latest.current.recent.clear();
+          await ctx.waitFor(() => latest.current.recent.recent.length === 0, { what: "the list to clear" });
+        }
         setLibraryView(input, ctx, {
           filtersChanged: filtersTouched(input, FILTER_FIELDS),
           resetsPage: true,

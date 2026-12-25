@@ -18,7 +18,7 @@ import { ToolProvider } from "@/core/hooks/useToolContext";
 import { binaryEditorConfig } from "@/tools/binary-editor/lib/toolConfig";
 import { CharacterRomSyncError } from "@/tools/binary-editor/lib/integration/characterRomAdapter";
 import { DEFAULT_TIPS_PREFERENCES } from "@/core/lib/tips/types";
-import { BINARY_EDITOR_STORAGE_KEY_DISPLAY, BINARY_EDITOR_STORAGE_KEY_TIPS_OVERLAY } from "@/tools/binary-editor/lib/storage/keys";
+import { BINARY_EDITOR_STORAGE_KEY_DISPLAY, BINARY_EDITOR_STORAGE_KEY_RECENT, BINARY_EDITOR_STORAGE_KEY_TIPS_OVERLAY } from "@/tools/binary-editor/lib/storage/keys";
 import {
   ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
   ROM_HANDOFF_SESSION_KEY_PENDING_ADDRESSES,
@@ -1006,6 +1006,30 @@ describe("the document's place in the library", () => {
     await waitFor(() => expect(screen.queryByText("Not in library")).toBeNull());
     // In the library and unchanged: there is nothing left to save.
     expect(toolbarButton("Save")).toBeDisabled();
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  // What the library's Recently opened strip is made of.
+  it("writes a document down as opened when the library holds it, and a file once it is saved there", async () => {
+    const recentIds = () => (JSON.parse(localStorage.getItem(BINARY_EDITOR_STORAGE_KEY_RECENT) ?? "[]") as { id: string }[]).map((entry) => entry.id);
+    localStorage.removeItem(BINARY_EDITOR_STORAGE_KEY_RECENT);
+
+    const first = await (async () => {
+      mockSearchParams = new URLSearchParams("id=doc-1");
+      mockGetById.mockResolvedValue(stored());
+      const view = render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+      await waitFor(() => expect(hexCell(0)).not.toBeNull());
+      return view;
+    })();
+    await waitFor(() => expect(recentIds()).toEqual(["doc-1"]));
+    first.unmount();
+
+    mockSearchParams = new URLSearchParams();
+    await openFromDisk();
+    expect(recentIds()).toEqual(["doc-1"]);
+    await click("Save");
+    await waitFor(() => expect(recentIds()).toHaveLength(2));
+    expect(recentIds()[1]).toBe("doc-1");
+    localStorage.removeItem(BINARY_EDITOR_STORAGE_KEY_RECENT);
   }, PAGE_RENDER_TIMEOUT_MS);
 
   it("says nothing of a document the library opened, and has nothing to save until it changes", async () => {

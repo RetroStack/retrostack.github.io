@@ -67,6 +67,7 @@ import { resultOf, runAgentContracts } from "@/core/agent/testing/runAgentContra
 import { ToolProvider } from "@/core/hooks/useToolContext";
 import { LIBRARY_SPECS } from "@/tools/binary-editor/lib/agent/specs";
 import { createSerializedDocument, ramp } from "@/tools/binary-editor/lib/__tests__/testUtils";
+import { BINARY_EDITOR_STORAGE_KEY_RECENT } from "@/tools/binary-editor/lib/storage/keys";
 import { binaryEditorConfig } from "@/tools/binary-editor/lib/toolConfig";
 import type { BinaryDocument, BinaryDocumentMetadata, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
 import { Page } from "@/tools/binary-editor/views/Page";
@@ -85,6 +86,15 @@ beforeEach(() => {
   push.mockReset();
   setPendingFile.mockReset();
   localStorage.clear();
+  // What the editor wrote down as opened: Beta last, a document since deleted, and Stock before them.
+  localStorage.setItem(
+    BINARY_EDITOR_STORAGE_KEY_RECENT,
+    JSON.stringify([
+      { id: "beta", name: "Beta", openedAt: 3 },
+      { id: "gone", name: "Gone", openedAt: 2 },
+      { id: "stock", name: "Stock", openedAt: 1 },
+    ]),
+  );
 });
 
 const listedNames = (outcome: AgentResult) => resultOf<{ documents: { name: string }[] }>(outcome).documents.map((doc) => doc.name);
@@ -144,6 +154,14 @@ runAgentContracts({
           expect(listedNames(outcome)).toEqual(["Beta"]);
         },
       },
+      {
+        name: "lists the documents opened lately, most recent first, as the strip above the library does",
+        input: { recent: true },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { total: 4, matched: 2 } });
+          expect(listedNames(outcome)).toEqual(["Beta", "Stock"]);
+        },
+      },
     ],
     binrom_set_library_view: [
       {
@@ -170,6 +188,16 @@ runAgentContracts({
         input: { search: "a" },
         // "a" is in Alpha and in Beta; the tag still holds, so only Alpha is left.
         assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { matched: 1, onScreen: [{ name: "Alpha" }] } }),
+      },
+      {
+        name: "forgets the documents opened lately, as the strip's Clear does",
+        input: { clearRecent: true },
+        assert: async (outcome, { call }) => {
+          expect(outcome).toMatchObject({ ok: true });
+          expect(await call("binrom_list_documents", { recent: true })).toMatchObject({ ok: true, result: { matched: 0, documents: [] } });
+          await waitFor(() => expect(screen.queryByRole("region", { name: "Recently opened" })).toBeNull());
+          expect(localStorage.getItem(BINARY_EDITOR_STORAGE_KEY_RECENT)).toBeNull();
+        },
       },
     ],
     binrom_open_document: [

@@ -76,6 +76,7 @@ export const binromListDocuments = defineAgentTool({
     ...libraryQuery,
     clearFilters: s.boolean({ description: "Ignore the filters the page has set; filters given here still apply" }),
     filterValues: s.boolean({ description: "Also return the values each filter can take" }),
+    recent: s.boolean({ description: "Only the documents opened lately, most recent first, as the library's Recently opened strip; filters and sort do not apply" }),
     ...listPageArguments("Documents"),
   }),
   effect: "read",
@@ -89,6 +90,7 @@ export const binromSetLibraryView = defineAgentTool({
   inputSchema: s.object({
     ...libraryQuery,
     ...libraryViewArguments,
+    clearRecent: s.boolean({ description: "Forget the documents opened lately, as the Recently opened strip's Clear does" }),
   }),
   effect: "view",
   untrustedOutput: true,

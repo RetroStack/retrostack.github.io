@@ -58,6 +58,8 @@ import { DETAILS_SAVED } from "@/tools/binary-editor/lib/messages";
 import { createLogger } from "@/core/lib/log";
 import { Tooltip } from "@/core/components/Tooltip";
 import { CompareIcon } from "@/core/components/icons/ViewIcons";
+import { useRecentDocuments } from "@/tools/binary-editor/hooks/useRecentDocuments";
+import Link from "next/link";
 
 const log = createLogger("binary-editor");
 
@@ -80,7 +82,10 @@ export function Page() {
   // Page state (view mode, selection, modals)
   const pageState = useLibraryPageState({ initialViewMode: "grid" });
 
-  useLibraryAgentTools({ library, setViewMode: pageState.setViewMode, push: router.push, toast });
+  // The documents the editor wrote down as opened, of those the library still holds.
+  const recent = useRecentDocuments(library.documents);
+
+  useLibraryAgentTools({ library, recent, setViewMode: pageState.setViewMode, push: router.push, toast });
 
   // Wrapper function for rename (Binary Editor uses updateMetadata for rename)
   const renameDocument = useCallback(
@@ -396,6 +401,23 @@ export function Page() {
             itemsLabel="documents"
             note="localStorage holds about 5 MB in all, so a large file may not be saved."
           />
+          {recent.recent.length > 0 && (
+            <section aria-label="Recently opened" className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-gray-400">Recently opened:</span>
+              {recent.recent.map((doc) => (
+                <Link
+                  key={doc.metadata.id}
+                  href={editorHref(library, doc)}
+                  className="max-w-[16rem] truncate rounded border border-retro-grid/40 bg-retro-navy/40 px-2 py-0.5 text-retro-cyan hover:border-retro-cyan/60 hover:text-retro-pink transition-colors"
+                >
+                  {doc.metadata.name}
+                </Link>
+              ))}
+              <button type="button" onClick={() => void recent.clear()} className="text-xs text-gray-400 hover:text-white transition-colors">
+                Clear
+              </button>
+            </section>
+          )}
           {/* The grid draws the placeholders while the library is read and the reason,
               with Try again, when it could not be. The invitation to get started is
               for a library that was read and holds nothing: it showed for both. */}
