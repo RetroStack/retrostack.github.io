@@ -86,7 +86,8 @@ describe("FileDetails", () => {
   it("names a type it does not recognise rather than leaving it blank", () => {
     mount({ node: node({ typeId: "nonsense" }) });
 
-    expect(screen.getByText("Unrecognised")).toBeInTheDocument();
+    // In the site's US spelling, and from the one place that names the unknown type.
+    expect(screen.getByText("Unrecognized")).toBeInTheDocument();
   });
 
   it("opens the file in its own tool", () => {

@@ -74,6 +74,8 @@ export interface VfsFileType {
 
 /** The type id meaning "we could not classify this". A legal, storable state. */
 export const UNKNOWN_TYPE_ID = "";
+/** What a file of no known type is called, wherever its kind is shown. */
+export const UNKNOWN_TYPE_LABEL = "Unrecognized";
 
 export const VFS_FILE_TYPES: readonly VfsFileType[] = [
   {

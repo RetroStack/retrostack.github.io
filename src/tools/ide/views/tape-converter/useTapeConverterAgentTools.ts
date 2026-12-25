@@ -100,7 +100,7 @@ export function useTapeConverterAgentTools(): void {
         if (!state.decodedBytes) throw new AgentToolError("conflict", "Nothing is decoded; choose the source encoding with tape_set_encoding.");
         return { bytes: state.decodedBytes.length, ...pageText(hexDumpText(state.decodedBytes), { offset, limit }) };
       }
-      if (!state.basicListing) throw new AgentToolError("conflict", "The decoded data holds no BASIC program the page recognises.");
+      if (!state.basicListing) throw new AgentToolError("conflict", "The decoded data holds no BASIC program the page recognizes.");
       return { variant: state.basicVariant, ...pageText(state.basicListing, { offset, limit }) };
     },
     tape_set_view: ({ tab }, ctx) => {

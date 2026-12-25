@@ -4002,6 +4002,10 @@ Landed early, as the part needed before Phase 2:
   agent is refused with and the page's toast shows are one set: the
   Open button's title was cut short at "this kind", and Download and
   Lock on a folder were disabled with no reason given.
+- "Unrecognized", in the site's spelling. A file of no known type was
+  "Unrecognised" in Files, the file list, the type select and the
+  agent's listing, each typed out; it is one label. Chiptune's two
+  messages and the disk and tape converters' agent refusals follow.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

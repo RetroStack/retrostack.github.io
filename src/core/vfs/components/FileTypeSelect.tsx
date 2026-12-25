@@ -18,7 +18,7 @@ import { useMemo } from "react";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import type { DropdownOption } from "@/core/hooks/useDropdownFiltering";
 import { FileTypeIcon } from "@/core/vfs/components/FileTypeIcon";
-import { getFileType, UNKNOWN_TYPE_ID, VFS_FILE_TYPES } from "@/core/vfs/lib/fileTypes";
+import { getFileType, UNKNOWN_TYPE_ID, VFS_FILE_TYPES, UNKNOWN_TYPE_LABEL } from "@/core/vfs/lib/fileTypes";
 
 /** The value used for "no type chosen", which is a legal stored state. */
 export const ANY_TYPE_VALUE = "__any__";
@@ -61,7 +61,7 @@ export function FileTypeSelect({
     }));
     return includeAny
       ? [{ value: ANY_TYPE_VALUE, label: "Any type" }, ...entries]
-      : [...entries, { value: UNKNOWN_TYPE_ID, label: "Unrecognised" }];
+      : [...entries, { value: UNKNOWN_TYPE_ID, label: UNKNOWN_TYPE_LABEL }];
     // The unknown entry is offered rather than hidden: a file the app cannot
     // classify still has to be saveable, and pretending otherwise would force a
     // wrong type onto it.

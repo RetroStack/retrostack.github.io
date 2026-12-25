@@ -62,7 +62,7 @@ describe("writeNotes", () => {
 
   it("names the voice and the token it cannot read", () => {
     expect(() => writeNotes(song(), "p", [{ text: "C-4" }, { text: "C-4 X-9" }], { replace: true, instrumentId: "lead" })).toThrow(
-      /voices\[1\]: Unrecognised note "X-9" at row 1/,
+      /voices\[1\]: Unrecognized note "X-9" at row 1/,
     );
   });
 

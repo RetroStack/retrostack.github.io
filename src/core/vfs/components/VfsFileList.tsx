@@ -14,7 +14,7 @@
 
 import { formatFileSize } from "@/core/lib/utils/formatting";
 import { FileTypeIcon } from "@/core/vfs/components/FileTypeIcon";
-import { getFileType } from "@/core/vfs/lib/fileTypes";
+import { getFileType, UNKNOWN_TYPE_LABEL } from "@/core/vfs/lib/fileTypes";
 import type { VfsNode } from "@/core/vfs/lib/types";
 
 export interface VfsFileListProps {
@@ -77,7 +77,7 @@ function VfsFileRow({
   showPath: boolean;
 }) {
   const isFolder = node.kind === "folder";
-  const typeLabel = isFolder ? "Folder" : (getFileType(node.typeId)?.label ?? "Unrecognised");
+  const typeLabel = isFolder ? "Folder" : (getFileType(node.typeId)?.label ?? UNKNOWN_TYPE_LABEL);
   const parent = node.path.slice(0, Math.max(1, node.path.lastIndexOf("/")));
 
   return (

@@ -3,6 +3,7 @@ import {
   AMBIGUOUS_EXTENSIONS,
   SEEDED_FOLDERS,
   UNKNOWN_TYPE_ID,
+  UNKNOWN_TYPE_LABEL,
   VFS_FILE_TYPES,
   allExtensions,
   defaultFolderFor,
@@ -267,5 +268,12 @@ describe("which tools load a file from Files", () => {
 
   it("offers nothing for a type no tool claims", () => {
     expect(openActionFor({ id: "abc", typeId: UNKNOWN_TYPE_ID })).toBeNull();
+  });
+});
+
+// "Unrecognised" was typed out in Files, the file list, the type select and the agent's listing.
+describe("the label of a file whose type is not known", () => {
+  it("is one word, in the site's US spelling", () => {
+    expect(UNKNOWN_TYPE_LABEL).toBe("Unrecognized");
   });
 });

@@ -29,7 +29,7 @@ describe("FileTypeSelect", () => {
     render(<FileTypeSelect value="song" onChange={onChange} />);
 
     await userEvent.click(screen.getByLabelText("File type"));
-    await userEvent.click(screen.getByRole("option", { name: "Unrecognised" }));
+    await userEvent.click(screen.getByRole("option", { name: "Unrecognized" }));
 
     expect(onChange).toHaveBeenCalledWith(UNKNOWN_TYPE_ID);
   });
@@ -55,7 +55,7 @@ describe("FileTypeSelect", () => {
     it("drops the unrecognised entry when narrowing is the point", async () => {
       render(<FileTypeSelect value={ANY_TYPE_VALUE} onChange={jest.fn()} includeAny />);
       await userEvent.click(screen.getByLabelText("File type"));
-      expect(screen.queryByRole("option", { name: "Unrecognised" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("option", { name: "Unrecognized" })).not.toBeInTheDocument();
     });
 
     it("draws no type glyph for any-type, which has none", () => {

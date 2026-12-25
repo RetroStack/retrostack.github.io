@@ -48,7 +48,7 @@ describe("VfsFileList", () => {
 
   it("says a file is unrecognised rather than leaving the kind blank", () => {
     render(<VfsFileList nodes={[node({ typeId: "" })]} />);
-    expect(screen.getByText("Unrecognised")).toBeInTheDocument();
+    expect(screen.getByText("Unrecognized")).toBeInTheDocument();
   });
 
   it("shows a size for files and none for folders", () => {

@@ -395,7 +395,7 @@ export function validateSong(input: unknown): ValidationResult {
   };
   song.key = readKey(input.key);
   if (isRecord(input.key) && song.key === null) {
-    issues.push({ path: "key", message: "Dropped an unrecognised key.", repaired: true });
+    issues.push({ path: "key", message: "Dropped an unrecognized key.", repaired: true });
   }
   // Chords, sections and instruments were cast to their types unread.
   const rawChords = Array.isArray(input.chords) ? input.chords : [];

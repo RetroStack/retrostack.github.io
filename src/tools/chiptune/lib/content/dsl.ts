@@ -90,7 +90,7 @@ export function notes(spec: string, options: NotesOptions): Note[] {
 
       const pitch = nameToMidi(trimmed);
       if (pitch === null) {
-        throw new Error(`Unrecognised note "${trimmed}" at row ${row}`);
+        throw new Error(`Unrecognized note "${trimmed}" at row ${row}`);
       }
 
       index += 1;

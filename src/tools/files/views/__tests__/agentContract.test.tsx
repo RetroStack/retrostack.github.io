@@ -52,7 +52,7 @@ runAgentContracts({
           expect(total).toBe(2);
           expect(items.map((item) => [item.name, item.type])).toEqual([
             ["intro.rsong.json", "Song"],
-            ["notes.txt", "Unrecognised"],
+            ["notes.txt", "Unrecognized"],
           ]);
         },
       },

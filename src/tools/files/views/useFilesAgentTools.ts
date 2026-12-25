@@ -15,7 +15,7 @@ import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import type { UseVfsBrowserResult } from "@/core/vfs/hooks/useVfsBrowser";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
-import { getFileType, openActionFor } from "@/core/vfs/lib/fileTypes";
+import { getFileType, openActionFor, UNKNOWN_TYPE_LABEL } from "@/core/vfs/lib/fileTypes";
 import { basenameOf, parentOf } from "@/core/vfs/lib/path";
 import type { VfsNode } from "@/core/vfs/lib/types";
 import { FILES_REASONS, type FilesActions } from "@/tools/files/lib/actions";
@@ -41,7 +41,7 @@ function describeNode(node: VfsNode) {
     name: node.name,
     path: node.path,
     kind: node.kind,
-    type: node.kind === "file" ? (getFileType(node.typeId)?.label ?? "Unrecognised") : "Folder",
+    type: node.kind === "file" ? (getFileType(node.typeId)?.label ?? UNKNOWN_TYPE_LABEL) : "Folder",
     size: node.size,
     modified: new Date(node.updatedAt).toISOString(),
     builtIn: node.readOnly,

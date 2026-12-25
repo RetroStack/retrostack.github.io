@@ -14,7 +14,7 @@
 import { Button } from "@/core/components/Button";
 import { formatFileSize, formatTimestamp } from "@/core/lib/utils/formatting";
 import { FileTypeIcon } from "@/core/vfs/components/FileTypeIcon";
-import { getFileType, openActionFor } from "@/core/vfs/lib/fileTypes";
+import { getFileType, openActionFor, UNKNOWN_TYPE_LABEL } from "@/core/vfs/lib/fileTypes";
 import type { VfsNode } from "@/core/vfs/lib/types";
 import { FILES_REASONS } from "@/tools/files/lib/actions";
 
@@ -62,7 +62,7 @@ export function FileDetails({
       </div>
 
       <dl className="flex flex-col gap-1 text-xs">
-        <Row label="Kind" value={isFile ? (type?.label ?? "Unrecognised") : "Folder"} />
+        <Row label="Kind" value={isFile ? (type?.label ?? UNKNOWN_TYPE_LABEL) : "Folder"} />
         {isFile && <Row label="Size" value={formatFileSize(node.size)} />}
         <Row label="Modified" value={formatTimestamp(node.updatedAt)} />
         {node.readOnly && <Row label="Source" value="Built-in" />}

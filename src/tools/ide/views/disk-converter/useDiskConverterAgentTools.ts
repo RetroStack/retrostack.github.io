@@ -53,7 +53,7 @@ export function useDiskConverterAgentTools(): void {
     disk_convert_image: async ({ to, download }) => {
       const state = useDiskConverterStore.getState();
       if (!state._inputData) throw new AgentToolError("conflict", "No disk image is open; open one with disk_open_file first.");
-      if (!state.inputFormatId) throw new AgentToolError("conflict", `The open file is not a disk image: ${state.parseError ?? "its format was not recognised."}`);
+      if (!state.inputFormatId) throw new AgentToolError("conflict", `The open file is not a disk image: ${state.parseError ?? "its format was not recognized."}`);
       if (to === state.inputFormatId) {
         throw new AgentToolError("conflict", `The image is already ${state.inputFormatName}; convert it to ${imageInfo().convertsTo.join(" or ")}.`);
       }
