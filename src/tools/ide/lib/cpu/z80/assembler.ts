@@ -156,7 +156,23 @@ const entry = opcodeEntry;
 // Z80OpcodeTable
 // ---------------------------------------------------------------------------
 
+/**
+ * Every mnemonic `lookup` has a branch for: those it names itself, and the
+ * keys of the two tables it reads. A test holds this to the names in the
+ * source, so one added to `lookup` and not here is caught.
+ */
+const MNEMONICS: ReadonlySet<string> = new Set([
+  ..."ADC ADD BIT CALL CCF CPD CPDR CPI CPIR CPL DAA DEC DI DJNZ EI EX EXX HALT IM IN INC IND INDR INI INIR JP JR LD LDD LDDR LDI LDIR".split(" "),
+  ..."NEG NOP OTDR OTIR OUT OUTD OUTI POP PUSH RES RET RETI RETN RLA RLCA RLD RRA RRCA RRD RST SBC SCF SET".split(" "),
+  ...Object.keys(ALU_OPS),
+  ...Object.keys(CB_SHIFTS),
+]);
+
 export class Z80OpcodeTable implements OpcodeTable {
+  knowsMnemonic(mnemonic: string): boolean {
+    return MNEMONICS.has(mnemonic.toUpperCase());
+  }
+
   lookup(mnemonic: string, operands: Operand[]): OpcodeEntry | null {
     const m = mnemonic.toUpperCase();
     const ops = operands;

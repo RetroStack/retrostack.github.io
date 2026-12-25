@@ -58,9 +58,10 @@ describe("a word that could be a hex number, inside an expression", () => {
   // without a word.
   it("is a name there too, and undefined when nothing defines it", () => {
     expect(build("  LD A,FFH\n").said).toEqual(["error 1: Undefined symbol: FFH"]);
-    expect(build("  LD A,FFH+1\n").said).toEqual(["error 1: Invalid expression: FFH+1"]);
-    expect(build("  LD HL,BEEFH+1\n").said).toEqual(["error 1: Invalid expression: BEEFH+1"]);
-    expect(build("  LD A,1+AH\n").said).toEqual(["error 1: Invalid expression: 1+AH"]);
+    // The cause, where each said only "Invalid expression".
+    expect(build("  LD A,FFH+1\n").said).toEqual(["error 1: Undefined symbol: FFH (in FFH+1)"]);
+    expect(build("  LD HL,BEEFH+1\n").said).toEqual(["error 1: Undefined symbol: BEEFH (in BEEFH+1)"]);
+    expect(build("  LD A,1+AH\n").said).toEqual(["error 1: Undefined symbol: AH (in 1+AH)"]);
   });
 
   it("is the label it names when there is one", () => {

@@ -215,8 +215,15 @@ export class CodeGenerator {
 
     const entry = this.lookupOpcode(mnemonic, operands);
     if (!entry) {
+      // A name the CPU does not have, or operands the instruction does not take: said as which.
+      // An immediate keeps its #: `STA #1` is the mistake, and `STA 1` is none.
+      const written = operands.map((o) => `${o.tokens?.[0]?.type === "hash" ? "#" : ""}${o.value}`).join(",");
       this.errors.push({
-        message: `Unknown instruction or invalid operands: ${mnemonic} ${operands.map((o) => o.value).join(",")}`,
+        message: !this.opcodeTable.knowsMnemonic(mnemonic)
+          ? `Unknown instruction: ${mnemonic}`
+          : operands.length === 0
+            ? `${mnemonic} needs operands`
+            : `Invalid operands for ${mnemonic}: ${written}`,
         line: node.line,
         severity: "error",
       });
@@ -249,7 +256,7 @@ export class CodeGenerator {
           const offset = value - (this.address + 1);
           if (offset < -128 || offset > 127) {
             this.errors.push({
-              message: `Relative jump out of range: ${offset}`,
+              message: `Branch target is ${offset} bytes away; relative branches reach -128..+127.`,
               line: node.line,
               severity: "error",
             });
@@ -347,9 +354,10 @@ export class CodeGenerator {
     if (/[+\-*/()&|^~<>]/.test(expr)) {
       try {
         return this.evalExpression(expr, isPass1, line);
-      } catch {
+      } catch (error) {
         if (!isPass1 && line !== undefined) {
-          this.errors.push({ message: `Invalid expression: ${expr}`, line, severity: "error" });
+          // What the evaluator found wrong, where it said; this said "Invalid expression" of all of it.
+          this.errors.push({ message: error instanceof ExpressionError ? error.message : `Invalid expression: ${expr}`, line, severity: "error" });
         }
         return 0;
       }
@@ -360,7 +368,8 @@ export class CodeGenerator {
     if (!isNaN(fallback)) return fallback;
 
     if (!isPass1 && line !== undefined) {
-      this.errors.push({ message: `Undefined symbol: ${expr}`, line, severity: "error" });
+      // What begins as a number and is not one is a number mistyped, not a name: 1F for 1FH.
+      this.errors.push({ message: `${/^[0-9$]/.test(expr) ? "Invalid number" : "Undefined symbol"}: ${expr}`, line, severity: "error" });
     }
     return 0;
   }
@@ -372,6 +381,10 @@ export class CodeGenerator {
 
     const peek = (): string => s[pos] ?? "";
     const consume = (): string => s[pos++] ?? "";
+    /** Something the evaluator went on past, said once: the second pass is the one that reports. */
+    const warn = (message: string): void => {
+      if (!isPass1 && line !== undefined) this.errors.push({ message, line, severity: "warning" });
+    };
 
     const parseAtom = (): number => {
       // Parentheses
@@ -379,6 +392,7 @@ export class CodeGenerator {
         consume();
         const val = parseBitOr();
         if (peek() === ")") consume();
+        else warn(`Missing ")" in ${expr}.`);
         return val;
       }
       // Unary minus
@@ -426,7 +440,7 @@ export class CodeGenerator {
       if (!isNaN(n)) return n;
       // Unknown symbol in pass 1 is ok
       if (isPass1) return 0;
-      throw new Error(`Undefined: ${token}`);
+      throw new ExpressionError(`${/^[0-9$]/.test(token) ? "Invalid number" : "Undefined symbol"}: ${token} (in ${expr})`);
     };
 
     const parseMulDiv = (): number => {
@@ -434,6 +448,7 @@ export class CodeGenerator {
       while (peek() === "*" || peek() === "/") {
         const op = consume();
         const right = parseAtom();
+        if (op === "/" && right === 0) warn(`Division by zero in ${expr}; the value is 0.`);
         left = op === "*" ? (left * right) | 0 : (right !== 0 ? (left / right) | 0 : 0);
       }
       return left;
@@ -490,6 +505,11 @@ export class CodeGenerator {
       return left;
     };
 
-    return parseBitOr();
+    const value = parseBitOr();
+    if (pos < s.length) warn(`Unexpected "${s.slice(pos)}" at the end of ${expr}; it was ignored.`);
+    return value;
   }
 }
+
+/** What the expression evaluator found wrong, in words for the Problems panel. */
+class ExpressionError extends Error {}

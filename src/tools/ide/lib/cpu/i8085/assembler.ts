@@ -13,6 +13,11 @@ import { I8080OpcodeTable } from "@/tools/ide/lib/cpu/i8080/assembler";
 export class I8085OpcodeTable implements OpcodeTable {
   private base = new I8080OpcodeTable();
 
+  knowsMnemonic(mnemonic: string): boolean {
+    const mn = mnemonic.toUpperCase();
+    return mn === "RIM" || mn === "SIM" || this.base.knowsMnemonic(mnemonic);
+  }
+
   lookup(
     mnemonic: string,
     operands: { type: string; value: string | number }[]

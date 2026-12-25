@@ -3561,6 +3561,16 @@ Landed early, as the part needed before Phase 2:
   The page says the link is damaged or incomplete and leaves it in
   the address bar, and `ide_open_share_link` says the same where it
   said "That is not a share link".
+- Fixed: the assembler's operand errors say what is wrong. An
+  expression that failed was "Invalid expression" whatever had failed
+  in it; it names the cause ("Undefined symbol: FOO (in FOO+1)"). A
+  number that is not one (`1F` for `1FH`) is an "Invalid number",
+  where it was an undefined symbol. A division by zero, a bracket
+  never closed and text left over after an expression are warnings,
+  where they passed without a word. A branch too far says how far the
+  target is and how far a branch reaches. And an instruction the CPU
+  does not have ("Unknown instruction: BLINK") is told apart from one
+  given operands it does not take ("Invalid operands for PUSH: A").
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

@@ -33,4 +33,11 @@ export interface OpcodeTable {
     mnemonic: string,
     operands: { type: string; value: string | number }[]
   ): OpcodeEntry | null;
+  /**
+   * Whether the CPU has an instruction of this name, whatever its operands.
+   * `lookup` answers null both for a name the CPU does not have and for
+   * operands an instruction does not take; this tells the two apart, so the
+   * error can say which.
+   */
+  knowsMnemonic(mnemonic: string): boolean;
 }

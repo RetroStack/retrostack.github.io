@@ -153,7 +153,7 @@ describe("the accumulator written as an operand", () => {
   });
 
   it.each(["INCA B", "NEGB A", "PSHA B"])("%s names two accumulators, and is an error", (text) => {
-    expect(errors(text)).toEqual([expect.stringMatching(/Unknown instruction or invalid operands/)]);
+    expect(errors(text)).toEqual([expect.stringMatching(/^Invalid operands for [A-Z]{4}: [AB]$/)]);
   });
 
   it("is looked up the same way in the table", () => {

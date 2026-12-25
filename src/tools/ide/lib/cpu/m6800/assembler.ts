@@ -108,6 +108,12 @@ function resolveAddrMode(
 const imm16be = (operandIndex: number) => imm16(operandIndex, true);
 
 export class M6800OpcodeTable implements OpcodeTable {
+  /** By its own name, or as Motorola writes it with the accumulator a word of its own: LDA for LDAA and LDAB. */
+  knowsMnemonic(mnemonic: string): boolean {
+    const mn = mnemonic.toUpperCase();
+    return BY_MNEMONIC.has(mn) || BY_MNEMONIC.has(`${mn}A`) || BY_MNEMONIC.has(`${mn}B`);
+  }
+
   lookup(
     mnemonic: string,
     operands: { type: string; value: string | number }[]

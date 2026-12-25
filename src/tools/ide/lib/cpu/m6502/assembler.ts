@@ -145,6 +145,10 @@ function buildEntry(instruction: M6502Instruction): OpcodeEntry {
 // --- The opcode table class --------------------------------------------------
 
 export class M6502OpcodeTable implements OpcodeTable {
+  knowsMnemonic(mnemonic: string): boolean {
+    return BY_MNEMONIC.has(mnemonic.toUpperCase());
+  }
+
   lookup(
     mnemonic: string,
     operands: { type: string; value: string | number }[],

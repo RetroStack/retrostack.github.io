@@ -137,7 +137,7 @@ describe("a MACRO defined inside a conditional", () => {
     // It expanded to its NOP, and nothing was said.
     const result = build(["  IF 0", "BLINK MACRO", "  NOP", "  ENDM", "  ENDIF", "  BLINK"]);
 
-    expect(result.said).toEqual(["error 6: Unknown instruction or invalid operands: BLINK "]);
+    expect(result.said).toEqual(["error 6: Unknown instruction: BLINK"]);
   });
 
   it("is left out with a branch that an outer IF leaves out, whatever its own IF says", () => {

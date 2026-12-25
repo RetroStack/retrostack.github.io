@@ -282,7 +282,8 @@ describe("an operand the 6502's instruction has no use for", () => {
   it.each(["LDA #$10,X", "LDA $10,S", "BNE LOOP,S", "ASL A,X", "LDA ($10),Y,X", "JMP ($1234),X", "LDA $10,X,Y", "LDA $1234,X,Y"])("is an error in %s", (line) => {
     const { bytes, said } = build(line);
 
-    expect(said).toEqual([expect.stringContaining("Unknown instruction or invalid operands")]);
+    // The instruction is one the 6502 has; it is the operands it does not take.
+    expect(said).toEqual([expect.stringMatching(/^Invalid operands for [A-Z]{3}: /)]);
     // Not the instruction it would be without the operand.
     expect(bytes.slice(0, 2)).not.toEqual(build(line.replace(/,[^,)]*$/, "")).bytes.slice(0, 2));
   });

@@ -84,7 +84,25 @@ const IMPLIED_CYCLES: Record<string, number> = {
   PCHL: 5, XTHL: 18, XCHG: 4, SPHL: 5,
 };
 
+/**
+ * Every mnemonic `lookup` has a branch for: those it names itself, and the
+ * keys of the tables it reads. A test holds this to the names in the source.
+ */
+const MNEMONICS: ReadonlySet<string> = new Set([
+  ..."CALL CC CM CNC CNZ CP CPE CPO CZ DAD DCR DCX INR INX LDAX LXI MOV MVI POP PUSH RST STAX".split(" "),
+  ...Object.keys(IMPLIED),
+  ...Object.keys(ALU_REG_BASE),
+  ...Object.keys(ALU_IMM),
+  ...Object.keys(ADDR16),
+  ...Object.keys(JUMP_CALL),
+  ...Object.keys(IO_OPS),
+]);
+
 export class I8080OpcodeTable implements OpcodeTable {
+  knowsMnemonic(mnemonic: string): boolean {
+    return MNEMONICS.has(mnemonic.toUpperCase());
+  }
+
   lookup(
     mnemonic: string,
     operands: { type: string; value: string | number }[]
