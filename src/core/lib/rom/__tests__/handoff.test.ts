@@ -153,6 +153,27 @@ describe("character editor region hand-off", () => {
     expect(getCharacterEditorNavData()).toBeNull();
   });
 
+  /*
+   * The entry was removed after it was parsed, so one that does not parse was
+   * never removed: it was read again, and failed again, on every visit to the
+   * import page for as long as the tab lived.
+   */
+  it("consumes an entry that cannot be read, once, and says it was dropped", () => {
+    const warned = jest.spyOn(console, "warn").mockImplementation(() => {});
+    sessionStorage.setItem(ROM_HANDOFF_SESSION_KEY_CHARACTER_REGION, "{not json");
+
+    expect(getCharacterEditorNavData()).toBeNull();
+
+    expect(sessionStorage.getItem(ROM_HANDOFF_SESSION_KEY_CHARACTER_REGION)).toBeNull();
+    expect(warned).toHaveBeenCalledTimes(1);
+    expect(warned).toHaveBeenCalledWith("[storage] the region handed over from the Binary ROM Editor could not be read and is dropped:", expect.any(SyntaxError));
+
+    // Gone: a second visit finds nothing, and has nothing to say.
+    expect(getCharacterEditorNavData()).toBeNull();
+    expect(warned).toHaveBeenCalledTimes(1);
+    warned.mockRestore();
+  });
+
   it("returns false instead of throwing when the write is refused", () => {
     jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new DOMException("quota", "QuotaExceededError");

@@ -209,6 +209,25 @@ describe("VfsJournal", () => {
       expect(journal.size).toBeLessThan(10);
       expect(journal.pending().at(-1)?.id).toBe("f9");
     });
+
+    // A write that leaves the journal is no longer crash-safe, and nothing said that it had.
+    it("says how many pending writes it evicted, and how many are left", () => {
+      const warned = jest.spyOn(console, "warn").mockImplementation(() => {});
+      const journal = new VfsJournal(createMemoryStorage());
+      const chunk = "x".repeat(600_000);
+
+      for (let i = 0; i < 10; i += 1) {
+        journal.put(fileRecord({ id: `f${i}` }), serializePayload({ encoding: "text", data: chunk }));
+      }
+
+      const evicted = 10 - journal.size;
+      const lines = warned.mock.calls.map(([line]) => String(line));
+      expect(lines.every((line) => /^\[vfs\] the write journal is over its budget: evicted \d+ pending writes?, \d+ left; those are not crash-safe until they land$/.test(line))).toBe(true);
+      // Every eviction is accounted for, across however many writes it took.
+      expect(lines.reduce((sum, line) => sum + Number(/evicted (\d+)/.exec(line)![1]), 0)).toBe(evicted);
+      expect(lines.at(-1)).toContain(`${journal.size} left`);
+      warned.mockRestore();
+    });
   });
 
   describe("recovering from a damaged journal", () => {
@@ -223,11 +242,14 @@ describe("VfsJournal", () => {
       warn.mockRestore();
     });
 
-    it("discards contents that parse but are not a journal", () => {
+    it("discards contents that parse but are not a journal, and says so", () => {
+      const warned = jest.spyOn(console, "warn").mockImplementation(() => {});
       const storage = createMemoryStorage();
       storage.setItem(VFS_STORAGE_KEY_JOURNAL, JSON.stringify({ nope: true }));
 
       expect(new VfsJournal(storage).load()).toEqual([]);
+      expect(warned).toHaveBeenCalledWith(`[vfs] discarding the write journal "${VFS_STORAGE_KEY_JOURNAL}": it is not a list of writes`);
+      warned.mockRestore();
     });
 
     it("keeps the entries it can read and drops the ones it cannot", () => {
@@ -240,10 +262,14 @@ describe("VfsJournal", () => {
       };
       storage.setItem(VFS_STORAGE_KEY_JOURNAL, JSON.stringify([good, { garbage: true }, null]));
 
+      const warned = jest.spyOn(console, "warn").mockImplementation(() => {});
       const replayed = new VfsJournal(storage).load();
 
       expect(replayed).toHaveLength(1);
       expect(replayed[0].id).toBe("a");
+      // The dropped ones are writes that will not be replayed: counted, where they went without a word.
+      expect(warned).toHaveBeenCalledWith(`[vfs] dropped 2 of 3 entries of the write journal "${VFS_STORAGE_KEY_JOURNAL}" that are not writes`);
+      warned.mockRestore();
     });
 
     it("starts empty when there is nothing to recover", () => {

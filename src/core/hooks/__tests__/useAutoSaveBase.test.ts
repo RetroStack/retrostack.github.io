@@ -117,6 +117,21 @@ describe("useAutoSaveBase", () => {
   });
 
   describe("recovery detection", () => {
+    // Work that was autosaved and cannot be read back is work lost: it was passed over without a word.
+    it("says when an autosaved copy cannot be read, and offers nothing", async () => {
+      const warned = jest.spyOn(console, "warn").mockImplementation(() => {});
+      mockStorage.setItem(TEST_STORAGE_KEY, "{not json");
+
+      const { result } = renderHook(() => useAutoSaveBase(createDefaultOptions()));
+
+      expect(result.current.recoveryData).toBeNull();
+      expect(warned).toHaveBeenCalledWith(
+        `[autosave] the copy under "${TEST_STORAGE_KEY}" for "${TEST_ENTITY_ID}" could not be read and is ignored:`,
+        expect.any(SyntaxError),
+      );
+      warned.mockRestore();
+    });
+
     it("detects valid recovery data on mount when entityId matches and isDirty", async () => {
       const savedData = createRecoveryData();
       mockStorage.setItem(TEST_STORAGE_KEY, JSON.stringify(savedData));

@@ -166,8 +166,9 @@ export function useAutoSaveBase<TData extends AutoSaveDataBase>(
           setRecoveryData(data);
         }
       }
-    } catch {
-      // Ignore errors reading auto-save
+    } catch (error) {
+      // Nothing is offered from a copy that cannot be read; it was passed over without a word.
+      log.warn(`the copy under "${storageKey}" for "${entityId}" could not be read and is ignored:`, error);
     }
   }, [entityId, storage, storageKey, validateRecoveryData]);
 

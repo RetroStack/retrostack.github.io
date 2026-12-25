@@ -23,12 +23,15 @@
  * @module core/lib/rom/handoff
  */
 
+import { createLogger } from "@/core/lib/log";
 import { base64ToBinary } from "@/core/lib/rom/codec";
 import {
   ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
   ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
 } from "@/core/lib/storage/keys";
 import { ROM_HANDOFF_SESSION_KEY_CHARACTER_REGION } from "@/core/lib/storage/keys";
+
+const log = createLogger("storage");
 
 /**
  * A ROM staged for the binary editor's edit page
@@ -123,10 +126,17 @@ export function getCharacterEditorNavData(): CharacterEditorNavData | null {
     const stored = sessionStorage.getItem(ROM_HANDOFF_SESSION_KEY_CHARACTER_REGION);
     if (!stored) return null;
 
-    const data = JSON.parse(stored) as CharacterEditorNavData;
+    // Removed before it is read: an entry that does not parse was left where
+    // it was, and read again, and failed again, on every later visit.
     sessionStorage.removeItem(ROM_HANDOFF_SESSION_KEY_CHARACTER_REGION);
-    return data;
+    try {
+      return JSON.parse(stored) as CharacterEditorNavData;
+    } catch (error) {
+      log.warn("the region handed over from the Binary ROM Editor could not be read and is dropped:", error);
+      return null;
+    }
   } catch {
+    // Session storage itself is closed to this page: there is nothing handed over to read.
     return null;
   }
 }

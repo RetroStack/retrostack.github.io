@@ -29,6 +29,7 @@
  * @module core/vfs/lib/journal
  */
 
+import { createLogger } from "@/core/lib/log";
 import { base64ToBinary, binaryToBase64 } from "@/core/lib/rom/codec";
 import type { IEnumerableKeyValueStorage } from "@/core/lib/storage/interfaces";
 import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
@@ -44,6 +45,8 @@ import type {
   VfsNodeRecord,
 } from "@/core/vfs/lib/records";
 import { newId } from "@/core/lib/id";
+
+const log = createLogger("vfs");
 
 /** A payload as it survives in localStorage: bytes become base64. */
 export type SerializedPayload =
@@ -201,12 +204,20 @@ export class VfsJournal {
     try {
       parsed = JSON.parse(raw);
     } catch {
-      console.warn("[vfs] discarding an unreadable write journal");
+      log.warn("discarding an unreadable write journal");
       return [];
     }
 
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(isJournalEntry).sort((a, b) => a.seq - b.seq);
+    // Writes that will not be replayed: said, with the key and how many.
+    if (!Array.isArray(parsed)) {
+      log.warn(`discarding the write journal "${key}": it is not a list of writes`);
+      return [];
+    }
+    const entries = parsed.filter(isJournalEntry);
+    if (entries.length < parsed.length) {
+      log.warn(`dropped ${parsed.length - entries.length} of ${parsed.length} entries of the write journal "${key}" that are not writes`);
+    }
+    return entries.sort((a, b) => a.seq - b.seq);
   }
 
   /** Pending entries in the order they were written. */
@@ -332,11 +343,19 @@ export class VfsJournal {
     if (total <= VFS_JOURNAL_MAX_TOTAL_BYTES) return;
 
     const oldestFirst = [...this.entries.entries()].sort((a, b) => a[1].seq - b[1].seq);
+    let evicted = 0;
     for (const [key, entry] of oldestFirst) {
       if (total <= VFS_JOURNAL_MAX_TOTAL_BYTES) break;
       if (entry.id === protectedId) continue;
       total -= measure(entry);
       this.entries.delete(key);
+      evicted += 1;
+    }
+    // Still on their way to the database, but no longer replayed if the tab dies first.
+    if (evicted > 0) {
+      log.warn(
+        `the write journal is over its budget: evicted ${evicted} pending ${evicted === 1 ? "write" : "writes"}, ${this.entries.size} left; those are not crash-safe until they land`,
+      );
     }
   }
 
@@ -356,7 +375,7 @@ export class VfsJournal {
       else this.storage.setItem(this.key, JSON.stringify(this.pending()));
       this.storage.setItem(VFS_STORAGE_KEY_JOURNAL_SEQ, String(this.seq));
     } catch {
-      console.warn("[vfs] could not record a write in the journal; the commit still proceeds");
+      log.warn("could not record a write in the journal; the commit still proceeds");
     }
   }
 }

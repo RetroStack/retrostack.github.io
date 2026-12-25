@@ -3881,6 +3881,15 @@ Landed early, as the part needed before Phase 2:
   snapshots that could not be read as "No snapshots yet". Taking a
   snapshot with nothing saved says "Save the document before taking a
   snapshot." where it said "No entity ID".
+- Fixed: a region handed from the Binary ROM Editor to the Character
+  ROM Editor that could not be read was never removed, so it was
+  read again, and failed again, on every later visit to the import
+  page. It is consumed before it is read, once, and the drop is
+  logged. Unsaved work that is passed over is now said in the
+  console: an autosaved copy that cannot be read, a write journal
+  that is not a list of writes, journal entries that are dropped
+  (with how many), and pending writes evicted from a journal over
+  its budget (with how many, and how many are left).
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the
