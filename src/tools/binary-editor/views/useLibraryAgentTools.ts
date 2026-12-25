@@ -19,16 +19,16 @@ import { binromGoToBinding } from "@/tools/binary-editor/lib/agent/navigation";
 import { decodedForEditor } from "@/tools/binary-editor/lib/agent/openFile";
 import { LIBRARY_SPECS } from "@/tools/binary-editor/lib/agent/specs";
 import {
-  BINARY_EDITOR_PATH,
   characterEditorHref,
   duplicateDocument,
   editorHref,
   exportHref,
-  handOffFile,
-  isQuotaError,
   editHref,
   mergeDetails,
   readRomArgument,
+  LibrarySaveError,
+  openFileInEditor,
+  saveFailureMessage,
 } from "@/tools/binary-editor/lib/library/documentActions";
 import type { SortField } from "@/tools/binary-editor/lib/library/filters";
 import type { SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
@@ -160,13 +160,12 @@ export function useLibraryAgentTools(state: BinaryLibraryAgentState): void {
       binrom_open_file: async ({ file }) => {
         const { bytes: given, name } = await readRomArgument(file);
         const { bytes, decodedFrom, addresses } = decodedForEditor(given, name);
-        try {
-          handOffFile(bytes, name, addresses);
-        } catch (error) {
-          if (isQuotaError(error)) throw new AgentToolError("conflict", "This ROM is too large to open this way; import it on the Import page instead.");
+        // As Open File does: staged for the editor, or saved to the library when it is too large for that.
+        const opened = await openFileInEditor(bytes, name, addresses, latest.current.library.save).catch((error: unknown) => {
+          if (error instanceof LibrarySaveError) throw new AgentToolError("failed", saveFailureMessage(error.cause));
           throw error;
-        }
-        return navigateAfterCall(latest.current.push, `${BINARY_EDITOR_PATH}/edit`, { name, size: bytes.length, ...(decodedFrom && { decodedFrom }) });
+        });
+        return navigateAfterCall(latest.current.push, opened.href, { name, size: bytes.length, ...(decodedFrom && { decodedFrom }), ...(opened.id && { id: opened.id }) });
       },
       binrom_go_to: (input) => binromGoToBinding(latest.current.push)(input),
     },

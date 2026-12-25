@@ -322,16 +322,19 @@ runAgentContracts({
         },
       },
       {
-        name: "says when the file is too large to hand over, and goes nowhere",
+        // It was refused, with advice to use the Import page: the same file, one page on.
+        name: "saves a file the session's storage has no room for to the library, and opens it from there",
         input: { file: { name: "big.rom", base64: "AA==" } },
         arrange: () => {
           setPendingFile.mockImplementation(() => {
             throw new DOMException("full", "QuotaExceededError");
           });
         },
-        assert: (outcome) => {
-          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("Import") } });
-          expect(push).not.toHaveBeenCalled();
+        assert: async (outcome) => {
+          const added = stored.find((doc) => doc.metadata.fileName === "big.rom");
+          expect(added).toBeDefined();
+          expect(outcome).toEqual({ ok: true, result: { name: "big.rom", size: 1, id: added!.metadata.id, navigatingTo: `/tools/binary-rom-editor/edit?id=${added!.metadata.id}` } });
+          await waitFor(() => expect(push).toHaveBeenCalledWith(`/tools/binary-rom-editor/edit?id=${added!.metadata.id}`));
         },
       },
     ],

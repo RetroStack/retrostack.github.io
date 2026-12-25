@@ -8,11 +8,13 @@ import {
   exportHref,
   handOffFile,
   isQuotaError,
+  openFileInEditor,
   saveFailureMessage,
   editHref,
   mergeDetails,
   readRomArgument,
 } from "@/tools/binary-editor/lib/library/documentActions";
+import { SESSION_TRANSFER_LIMIT } from "@/tools/binary-editor/lib/storage/keys";
 import type { BinaryDocument, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
 
 const binary = createSerializedDocument("Boot", { id: "boot", source: "a dump", manufacturer: "Acme", isPinned: true });
@@ -160,3 +162,61 @@ describe("saveFailureMessage", () => {
   });
 });
 
+
+/*
+ * Where a file goes on its way to the editor: staged in the session for one
+ * that fits, and to the library for one that does not.
+ */
+describe("openFileInEditor", () => {
+  const save = jest.fn<Promise<void>, [BinaryDocument]>(async () => {});
+  beforeEach(() => {
+    sessionStorage.clear();
+    save.mockClear();
+  });
+
+  it("stages a file that fits, and goes to the editor without a document", async () => {
+    const opened = await openFileInEditor(new Uint8Array([1, 2, 3]), "boot.rom", { baseAddress: 0xc000 }, save);
+
+    expect(opened).toEqual({ href: "/tools/binary-rom-editor/edit" });
+    expect(save).not.toHaveBeenCalled();
+    expect(sessionStorage.length).toBeGreaterThan(0);
+  });
+
+  it("saves a file over the session's limit as a document, with what the file said of itself", async () => {
+    const bytes = new Uint8Array(SESSION_TRANSFER_LIMIT + 1);
+    bytes.set([0x4e, 0x45, 0x53, 0x1a]);
+
+    const opened = await openFileInEditor(bytes, "game.nes", { baseAddress: 0x8000 }, save);
+
+    const doc = save.mock.calls[0]![0];
+    expect(opened).toEqual({ href: `/tools/binary-rom-editor/edit?id=${doc.id}`, id: doc.id });
+    expect(doc).toMatchObject({ name: "game", metadata: { fileName: "game.nes", fileSize: bytes.length, baseAddress: 0x8000 } });
+    // The regions its header identifies come with it, as they do for a staged file.
+    expect(doc.regions.map((region) => region.name)).toEqual(["Header"]);
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("says that it was the library that refused, and keeps its reason", async () => {
+    save.mockRejectedValueOnce(new Error("The storage is full."));
+
+    await expect(openFileInEditor(new Uint8Array(SESSION_TRANSFER_LIMIT + 1), "big.rom", undefined, save)).rejects.toMatchObject({
+      name: "LibrarySaveError",
+      cause: expect.objectContaining({ message: "The storage is full." }),
+    });
+  });
+
+  it("goes to the library for a file that fits when the session has no room left, and not for another failure", async () => {
+    const setItem = jest.spyOn(Storage.prototype, "setItem");
+    setItem.mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    expect(await openFileInEditor(new Uint8Array([1]), "boot.rom", undefined, save)).toMatchObject({ id: save.mock.calls[0]![0].id });
+
+    setItem.mockImplementation(() => {
+      throw new Error("nope");
+    });
+    await expect(openFileInEditor(new Uint8Array([1]), "boot.rom", undefined, save)).rejects.toThrow("nope");
+    expect(save).toHaveBeenCalledTimes(1);
+    setItem.mockRestore();
+  });
+});

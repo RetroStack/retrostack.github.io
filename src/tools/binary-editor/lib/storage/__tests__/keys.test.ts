@@ -43,9 +43,9 @@ describe("binary editor storage keys", () => {
  * three places.
  */
 describe("what is said of the binary editor's size limits", () => {
-  it("names the hand-off's limit for a whole file and for a region of one", () => {
-    expect(handoffTooLargeMessage("file")).toBe("This ROM is too large to open this way. Try a file under 3 MB.");
-    expect(handoffTooLargeMessage("region")).toBe("This region is too large to open this way. Try a region under 3 MB.");
+  // A whole file over the limit is no longer refused: it goes to the library and opens from there.
+  it("names the hand-off's limit for a region of a file", () => {
+    expect(handoffTooLargeMessage()).toBe("This region is too large to open this way. Try a region under 3 MB.");
   });
 
   it("names the editor's limit and what a parsed file would come to", () => {

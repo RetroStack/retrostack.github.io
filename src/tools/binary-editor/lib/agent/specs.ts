@@ -157,7 +157,7 @@ export const binromOpenFile = defineAgentTool({
   name: "binrom_open_file",
   title: "Open a file in the editor",
   description:
-    "Open a ROM file in the editor without saving it to the library first, as Open File does. Returns where it is going. An Intel HEX or S-record file opens as the bytes it describes (`decodedFrom`).",
+    "Open a ROM file in the editor, as Open File does. Returns where it is going. A file of up to 3 MB opens without being saved to the library; a larger one is saved first and opens from there (`id`). An Intel HEX or S-record file opens as the bytes it describes (`decodedFrom`).",
   inputSchema: s.object({ file: fileArgument(`The ROM file, up to ${formatFileSize(MAX_FILE_SIZE)}`) }, { required: ["file"] }),
   effect: "navigate",
   untrustedOutput: true,

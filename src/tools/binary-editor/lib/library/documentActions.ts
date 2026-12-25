@@ -11,11 +11,12 @@
 import { classifyStorageError } from "@/core/lib/storage/storageErrors";
 import { setPendingFile, type RomLoadAddresses } from "@/core/lib/rom/handoff";
 import type { UseBinaryLibraryResult } from "@/tools/binary-editor/hooks/useBinaryLibrary";
-import type { BinaryDocumentMetadata, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
+import type { BinaryDocument, BinaryDocumentMetadata, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
+import { documentFromOpenedFile } from "@/tools/binary-editor/lib/analysis/templates";
 import { bytesToBase64 } from "@/tools/binary-editor/lib/utils/conversion";
 import { readFileArgument, type AgentFile, type FileArgument } from "@/core/agent/lib/files";
 import { AgentToolError } from "@/core/agent/lib/registry";
-import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
+import { MAX_FILE_SIZE, SESSION_TRANSFER_LIMIT } from "@/tools/binary-editor/lib/storage/keys";
 import { fileTooLargeMessage } from "@/core/lib/utils/formatting";
 
 export const BINARY_EDITOR_PATH = "/tools/binary-rom-editor";
@@ -114,6 +115,46 @@ export async function readRomArgument(file: FileArgument): Promise<AgentFile> {
  */
 export function handOffFile(bytes: Uint8Array, fileName: string, addresses?: RomLoadAddresses): void {
   setPendingFile(bytesToBase64(bytes), fileName, addresses);
+}
+
+/** The library refused a file `openFileInEditor` gave it; `cause` is its reason. */
+export class LibrarySaveError extends Error {
+  constructor(cause: unknown) {
+    super("The library did not take the file.", { cause });
+    this.name = "LibrarySaveError";
+  }
+}
+
+/**
+ * Send a file to the editor, and say where to go.
+ *
+ * A file that fits is staged in the session, and opens as a file the library
+ * does not hold yet. One over the session's limit, or that the session has no
+ * room left for, is saved to the library first, as an import is, and opens
+ * from there: the page says 16 MB, and the session holds about 5 MB of
+ * everything.
+ */
+export async function openFileInEditor(
+  bytes: Uint8Array,
+  fileName: string,
+  addresses: RomLoadAddresses | undefined,
+  save: (doc: BinaryDocument) => Promise<void>,
+): Promise<{ href: string; id?: string }> {
+  if (bytes.length <= SESSION_TRANSFER_LIMIT) {
+    try {
+      handOffFile(bytes, fileName, addresses);
+      return { href: `${BINARY_EDITOR_PATH}/edit` };
+    } catch (error) {
+      if (!isQuotaError(error)) throw error;
+    }
+  }
+  const doc = documentFromOpenedFile({ name: fileName } as File, bytes, addresses);
+  try {
+    await save(doc);
+  } catch (error) {
+    throw new LibrarySaveError(error);
+  }
+  return { href: editHref(doc.id), id: doc.id };
 }
 
 /** Whether a hand-off failed because the browser's session storage is full. */

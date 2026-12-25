@@ -154,14 +154,15 @@ export const MAX_FILE_SIZE = 16 * 1024 * 1024;
  *
  * The landing page base64-encodes the file into sessionStorage and navigates.
  * Base64 inflates by 4/3 and the sessionStorage quota is around 5 MB, so the
- * usable ceiling is well below MAX_FILE_SIZE. Opening a file from the library
- * goes through IndexedDB and is not subject to this limit.
+ * usable ceiling is well below MAX_FILE_SIZE. A larger file is saved to the
+ * library and opened from there, which goes through IndexedDB and is not
+ * subject to this limit (`openFileInEditor`).
  */
 export const SESSION_TRANSFER_LIMIT = 3 * 1024 * 1024;
 
-/** What to say of a file, or a region of one, too large to hand to another page. */
-export function handoffTooLargeMessage(what: "file" | "region"): string {
-  return `This ${what === "file" ? "ROM" : "region"} is too large to open this way. Try a ${what} under ${formatFileSize(SESSION_TRANSFER_LIMIT)}.`;
+/** What to say of a region too large to hand to the Character ROM Editor. */
+export function handoffTooLargeMessage(): string {
+  return `This region is too large to open this way. Try a region under ${formatFileSize(SESSION_TRANSFER_LIMIT)}.`;
 }
 
 /** What an importer says of a file whose data would come to more than the editor opens. */

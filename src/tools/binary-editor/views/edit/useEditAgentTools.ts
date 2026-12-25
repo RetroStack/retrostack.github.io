@@ -410,7 +410,7 @@ export function useEditAgentTools(state: EditAgentState): void {
         let href = "";
         const fileName = open.document!.metadata.fileName || open.document!.name;
         if (!navigateToCharacterEditor(open.data, found, fileName, (url) => (href = url))) {
-          throw new AgentToolError("conflict", handoffTooLargeMessage("region"));
+          throw new AgentToolError("conflict", handoffTooLargeMessage());
         }
         return navigateAfterCall(push, href);
       },

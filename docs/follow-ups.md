@@ -143,14 +143,6 @@ see item 1.
   opens weekly update pull requests; none of these upgrades has been made
   yet. Once the production six are cleared, drop `continue-on-error` from the
   audit step in `ci.yml` so a new one fails the run.
-- **The ROM handoff cannot carry files as large as advertised.**
-  `MAX_FILE_SIZE` is 16 MB, but the landing page transfers ROMs to the editor
-  by base64-encoding into `sessionStorage`, whose quota is roughly 5 MB. The
-  real ceiling (`SESSION_TRANSFER_LIMIT`, 3 MB) is documented in
-  `binary-editor/lib/storage/keys.ts` and enforced with an accurate error,
-  but stays below what the UI implies. Routing the handoff through IndexedDB
-  would lift it — that changes a contract several end-to-end tests depend on
-  (`e2e/binary-editor.spec.ts` seeds `sessionStorage` directly).
 - **Undo entries still clone the whole editor state.**
   `useCharacterEditor.updateState` runs every update through
   `deepClone(editorState)` — measured at roughly 37 ms per pointer-move and

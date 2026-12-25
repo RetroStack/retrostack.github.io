@@ -4150,3 +4150,12 @@ Landed early, as the part needed before Phase 2:
   `binrom_go_to` with `compare` takes the document along from the
   editor, `binrom_copy_bytes` takes `as: "ascii"`, and
   `binrom_download_document` takes `selection`.
+- The binary library opens files up to the 16 MB it states. Open File
+  and a drop handed every file to the editor through the session's
+  storage, which holds about 5 MB of everything, so a 4 MB ROM passed
+  the stated limit and was refused with advice to try one under 3 MB.
+  A file over 3 MB, or one the session has no room left for, is saved
+  to the library, as an import is, and opened from there. If the
+  library does not take it either, the page says why. The agent's
+  `binrom_open_file` does the same and returns the new document's
+  `id`.

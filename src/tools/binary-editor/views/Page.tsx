@@ -27,7 +27,7 @@ import { useOwnerMode } from "@/core/hooks/useOwnerMode";
 import { useToolOnboarding } from "@/core/hooks/useToolContext";
 import { OnboardingTour } from "@/core/components/OnboardingTour";
 import { BINARY_EDITOR_ONBOARDING_STEPS } from "@/tools/binary-editor/lib/onboarding/steps";
-import { MAX_FILE_SIZE, handoffTooLargeMessage } from "@/tools/binary-editor/lib/storage/keys";
+import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
 import { fileTooLargeMessage, formatFileSize } from "@/core/lib/utils/formatting";
 import { bytesForEditor, undecodedFileMessage } from "@/tools/binary-editor/lib/import/openFile";
 import { readFileAsBytes } from "@/tools/binary-editor/lib/utils/conversion";
@@ -36,11 +36,12 @@ import {
   duplicateDocument,
   editorHref,
   exportHref,
-  handOffFile,
-  isQuotaError,
   BINARY_EDITOR_PATH,
   COMPARE_PATH,
   editHref,
+  LibrarySaveError,
+  openFileInEditor,
+  saveFailureMessage,
 } from "@/tools/binary-editor/lib/library/documentActions";
 import { MetadataEditModal } from "@/tools/binary-editor/components/modals/MetadataEditModal";
 import { PlusIcon } from "@/core/components/icons/ActionIcons";
@@ -152,30 +153,23 @@ export function Page() {
         // An Intel HEX or S-record file is opened as the bytes it describes.
         const { bytes, addresses } = bytesForEditor(await readFileAsBytes(file), file.name);
 
-        // Store file data in sessionStorage for the editor page to pick up.
-        handOffFile(bytes, file.name, addresses);
-
-        // Navigate to editor
-        router.push(`${BINARY_EDITOR_PATH}/edit`);
+        // Staged in the session for the editor to pick up, or saved to the library when it is too large for that.
+        const { href } = await openFileInEditor(bytes, file.name, addresses, library.save);
+        router.push(href);
       } catch (error) {
-        // A file too large to hand over is refused with advice below: dealt with, so a warning.
-        if (isQuotaError(error)) log.warn(`file "${file.name}" is too large to hand to the editor:`, error);
-        else log.error(`file "${file.name}" could not be read:`, error);
-
-        // These were previously indistinguishable, and all of them told the
-        // user to "try again" - advice that could never work.
-        if (isQuotaError(error)) {
-          toast.error(
-            handoffTooLargeMessage("file"),
-          );
+        if (error instanceof LibrarySaveError) {
+          log.error(`file "${file.name}" could not be added to the library:`, error.cause);
+          toast.error(saveFailureMessage(error.cause));
         } else {
+          log.error(`file "${file.name}" could not be read:`, error);
+          // It said "try again" whatever had happened: advice that could never work.
           toast.error(undecodedFileMessage(error) ?? couldNot("read the file", error));
         }
       } finally {
         setIsLoading(false);
       }
     },
-    [router, toast],
+    [router, toast, library.save],
   );
 
   // Drag and drop onto the whole page surface

@@ -102,7 +102,7 @@ export function CharacterRomPanel({ data, fileName, onSelectRegion, highlightedR
     (region: CharacterRomRegion) => {
       if (!navigateToCharacterEditor(data, region, fileName)) {
         toast.error(
-          handoffTooLargeMessage("region"),
+          handoffTooLargeMessage(),
         );
       }
     },

@@ -475,28 +475,58 @@ describe("opening a file from disk", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("tells the user about the session limit when the handoff will not fit", async () => {
-    /*
-     * The two limits disagree, and this is the one test that shows it. The page
-     * validates against MAX_FILE_SIZE - the "Maximum file size: 16 MB" it
-     * prints on its own drop zone - but the handoff goes through
-     * sessionStorage, whose real quota is far lower. Nothing checks
-     * SESSION_TRANSFER_LIMIT up front, so a 4 MB ROM passes the stated limit
-     * and then fails on the write, and the 3 MB figure appears only here.
-     *
-     * jsdom's sessionStorage has no quota, so the DOMException is thrown from
-     * the seam rather than provoked by volume.
-     */
+  /*
+   * The page says "Maximum file size: 16 MB", and handed every file to the
+   * editor through sessionStorage, which holds about 5 MB of everything: a
+   * 4 MB ROM passed the stated limit and was then refused, with advice to
+   * try a file under 3 MB. A file too large to stage goes to the library,
+   * as an import does, and is opened from there.
+   */
+  it("saves a file too large to stage to the library, and opens it from there", async () => {
+    saveDocument.mockClear();
+    await open();
+    const input = document.querySelector("input[type='file']") as HTMLInputElement;
+    const large = new Uint8Array(3 * 1024 * 1024 + 1);
+    large.set([0xde, 0xad], 0);
+
+    await userEvent.setup().upload(input, new File([Buffer.from(large)], "big.rom"));
+
+    await waitFor(() => expect(saveDocument).toHaveBeenCalledTimes(1));
+    const saved = saveDocument.mock.calls[0]![0] as BinaryDocument;
+    expect(saved).toMatchObject({ name: "big", metadata: { fileName: "big.rom", fileSize: large.length, origin: "uploaded" } });
+    expect([saved.data.length, saved.data[0], saved.data[1]]).toEqual([large.length, 0xde, 0xad]);
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/tools/binary-rom-editor/edit?id=${saved.id}`));
+    expect(setPendingFile).not.toHaveBeenCalled();
+    expect(toasts).toEqual([]);
+  });
+
+  it("does the same for a smaller file the session's storage has no room left for", async () => {
+    // jsdom's sessionStorage has no quota, so the DOMException is thrown from the seam.
     setPendingFile.mockImplementation(() => {
       throw new DOMException("quota", "QuotaExceededError");
     });
+    saveDocument.mockClear();
     await open();
     const input = document.querySelector("input[type='file']") as HTMLInputElement;
 
     await userEvent.setup().upload(input, new File([Buffer.from(ramp(16))], "rom.bin"));
 
+    await waitFor(() => expect(saveDocument).toHaveBeenCalledTimes(1));
+    const saved = saveDocument.mock.calls[0]![0] as BinaryDocument;
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/tools/binary-rom-editor/edit?id=${saved.id}`));
+    expect(toasts).toEqual([]);
+  });
+
+  it("says why when the library does not take the file either, and goes nowhere", async () => {
+    saveDocument.mockRejectedValueOnce(new DOMException("quota", "QuotaExceededError"));
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    await open();
+    const input = document.querySelector("input[type='file']") as HTMLInputElement;
+
+    await userEvent.setup().upload(input, new File([Buffer.from(new Uint8Array(3 * 1024 * 1024 + 1))], "big.rom"));
+
     await waitFor(() =>
-      expect(toasts[0]?.message).toBe("This ROM is too large to open this way. Try a file under 3 MB."),
+      expect(toasts[0]?.message).toBe("Could not add it to the library: the browser's storage is full. Delete documents you no longer need, then try again."),
     );
     expect(push).not.toHaveBeenCalled();
   });
