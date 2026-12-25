@@ -9,6 +9,7 @@
  */
 
 import { AgentToolError } from "@/core/agent/lib/registry";
+import { formatCount } from "@/core/lib/utils/formatting";
 import { pageText, type TextPage } from "@/core/agent/lib/files";
 import { fuseCellInfo, productTermInfos } from "@/tools/gal/lib/chip-internals/fuseDetails";
 import { formatOLMCEquation, traceActivePaths } from "@/tools/gal/lib/chip-internals/fusePathTracer";
@@ -47,11 +48,12 @@ export function compileSummary(result: CompilationResult): GalCompileSummary {
   };
 }
 
-function compiled(result: CompilationResult): CompileResult {
+/** The compiled design, or the refusal every tool that needs one gives when the source does not compile. */
+export function compiled(result: CompilationResult): CompileResult {
   if (result.success) return result;
   throw new AgentToolError(
     "conflict",
-    `The source does not compile (${result.errors.length} error(s)); read them with part "summary" and fix the source first.`,
+    `The source does not compile (${formatCount(result.errors.length, "error")}); read them with gal_get_output, part "summary", and fix the source first.`,
   );
 }
 

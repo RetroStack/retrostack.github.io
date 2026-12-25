@@ -5,6 +5,7 @@
  * @module tools/ide/views/useIdeFileAgentTools
  */
 
+import { quoteName } from "@/core/agent/lib/confirmText";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { fileOutput, readFileArgument, textOutput, asFile } from "@/core/agent/lib/files";
 import { AgentToolError } from "@/core/agent/lib/registry";
@@ -47,9 +48,9 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
 
   const findProject = (name: string) => {
     const named = useProjectStore.getState().projects.filter((p) => p.name === name);
-    if (named.length === 0) throw new AgentToolError("not-found", `There is no project ${JSON.stringify(name)}; ide_get_reference with kind saved lists them.`);
+    if (named.length === 0) throw new AgentToolError("not-found", `There is no project ${quoteName(name)}; ide_get_reference with kind saved lists them.`);
     // The Projects panel lets two projects share a name; a call naming one cannot say which.
-    if (named.length > 1) throw new AgentToolError("conflict", `${named.length} projects are called ${JSON.stringify(name)}, so the agent cannot tell which is meant.`);
+    if (named.length > 1) throw new AgentToolError("conflict", `${named.length} projects are called ${quoteName(name)}, so the agent cannot tell which is meant.`);
     return named[0]!;
   };
 
@@ -103,18 +104,18 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
           if (op === "save") {
             const result = saveProgramAs(name);
             reportStorageFailure(result, `"${name}"`);
-            if (!result.ok) throw new AgentToolError("failed", `"${name}" could not be saved.`);
+            if (!result.ok) throw new AgentToolError("failed", `${quoteName(name)} could not be saved.`);
             return { saved: name, mode: editor.editorMode };
           }
           const data = loadNamedSource(name);
-          if (!data) throw new AgentToolError("not-found", `No program is saved as ${JSON.stringify(name)}; ide_get_reference with kind saved lists them.`);
+          if (!data) throw new AgentToolError("not-found", `No program is saved as ${quoteName(name)}; ide_get_reference with kind saved lists them.`);
           if (op === "delete") {
             const result = deleteSavedSource(name);
-            if (!result.ok) throw new AgentToolError("failed", `"${name}" could not be deleted.`);
+            if (!result.ok) throw new AgentToolError("failed", `${quoteName(name)} could not be deleted.`);
             return { deleted: name };
           }
           if (ctx.commit(() => openSavedProgram(name)) !== "opened") {
-            throw new AgentToolError("conflict", `"${name}" was saved for a machine this build does not have.`);
+            throw new AgentToolError("conflict", `${quoteName(name)} was saved for a machine this build does not have.`);
           }
           await machineLoaded(ctx, () => latest.current.machineConfig);
           return { opened: name, machine: data.machineId, mode: data.mode ?? "assembly" };
@@ -126,7 +127,7 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
         run: ({ op, project: name, file }) => {
           const projects = useProjectStore.getState();
           if (op === "create") {
-            if (projects.projects.some((p) => p.name === name)) throw new AgentToolError("conflict", `A project is already called ${JSON.stringify(name)}.`);
+            if (projects.projects.some((p) => p.name === name)) throw new AgentToolError("conflict", `A project is already called ${quoteName(name)}.`);
             selectProject(projects.createProject(name, useEditorStore.getState().machineId));
             return { created: name };
           }
@@ -142,13 +143,13 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
           if (!file) throw new AgentToolError("invalid-input", `${op} needs file.`);
           const existing = project.files.find((f) => f.name === file);
           if (op === "add_file") {
-            if (existing) throw new AgentToolError("conflict", `${name} already has ${file}.`);
+            if (existing) throw new AgentToolError("conflict", `${quoteName(name)} already has ${quoteName(file)}.`);
             projects.addFile(project.id, file);
             return { added: file };
           }
-          if (!existing) throw new AgentToolError("not-found", `${name} has no file ${JSON.stringify(file)}.`);
+          if (!existing) throw new AgentToolError("not-found", `${quoteName(name)} has no file ${quoteName(file)}.`);
           if (op === "delete_file") {
-            if (file === project.mainFile) throw new AgentToolError("conflict", `${file} is the project's main file and cannot be deleted.`);
+            if (file === project.mainFile) throw new AgentToolError("conflict", `${quoteName(file)} is the project's main file and cannot be deleted.`);
             deleteProjectFile(project.id, file);
             return { deleted: file };
           }
@@ -169,7 +170,7 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
         const { name, bytes } = await readFileArgument(file);
         const before = new Set(useProjectStore.getState().projects.map((p) => p.id));
         if (!(await importProjectArchive(asFile({ name, bytes }, "application/zip")))) {
-          throw new AgentToolError("invalid-input", `${name} is not a project archive.`);
+          throw new AgentToolError("invalid-input", `${quoteName(name)} is not a project archive.`);
         }
         const added = useProjectStore.getState().projects.find((p) => !before.has(p.id));
         return { imported: added?.name ?? name, files: added?.files.map((f) => f.name) ?? [] };
@@ -183,7 +184,7 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
           if (reading.kind === "damaged") throw new AgentToolError("invalid-input", `${DAMAGED_SHARE_LINK} What follows #share= does not decode to a program.`);
           const { data } = reading;
           if (!ctx.commit(() => openShare(data))) {
-            throw new AgentToolError("conflict", `The link names a machine this build does not have (${JSON.stringify(data.machineId)}).`);
+            throw new AgentToolError("conflict", `The link names a machine this build does not have (${quoteName(data.machineId)}).`);
           }
           // A link to a BASIC program opens in the BASIC buffer, an assembly one in the other.
           const mode: EditorMode = data.mode === "basic" ? "basic" : "assembly";

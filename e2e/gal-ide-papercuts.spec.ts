@@ -12,7 +12,7 @@ import { chromiumOnly } from "./support/projects";
  * confirmation, and a dialog that is not really part of the app.
  */
 
-const FIXTURES = join(process.cwd(), "src", "tools", "gal", "__tests__", "compiler", "fixtures");
+const FIXTURES = join(process.cwd(), "src", "tools", "gal", "lib", "compiler", "__tests__", "fixtures");
 
 /**
  * `4-bit-counter` declares `/OE` in its pin list — a negated pin name, which is
@@ -80,7 +80,7 @@ test.describe("IDE dialogs", () => {
     await settle(page);
 
     expect(nativeDialogs).toBe(0);
-    await expect(page.getByRole("heading", { name: "Save Source" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Save Program" })).toBeVisible();
 
     // Confirm is disabled until there is something to save under.
     const field = page.getByLabel("Name");
@@ -95,7 +95,7 @@ test.describe("IDE dialogs", () => {
 
     // It closed, and the source is in the Load list under that name — which
     // also shows on the editor's own tab, hence the scoping.
-    await expect(page.getByRole("heading", { name: "Save Source" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Save Program" })).toHaveCount(0);
     await page.getByRole("button", { name: "Load", exact: true }).click();
     await settle(page);
     await expect(page.getByText("papercut-probe").first()).toBeVisible();

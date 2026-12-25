@@ -67,6 +67,43 @@ describe("Save", () => {
   });
 });
 
+/*
+ * What is saved and loaded is a program: the editor holds assembly or BASIC,
+ * and "source" was the word for only one of them. The language is BASIC, and
+ * the converter is called what the site's menu calls it.
+ */
+describe("the toolbar's words", () => {
+  it("calls saved work a program, in Save, Load and their dialogs", () => {
+    open("assembly");
+
+    expect(screen.getByRole("button", { name: "Save" })).toHaveAttribute("title", "Save the program in this browser");
+    expect(screen.getByRole("button", { name: "Load" })).toHaveAttribute("title", "Load a saved program");
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByRole("heading", { name: "Save Program" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Load" }));
+    expect(screen.getByRole("heading", { name: "Load Saved Program" })).toBeInTheDocument();
+    expect(screen.getByText("No saved programs yet.")).toBeInTheDocument();
+  });
+
+  it("writes BASIC in capitals on the switch to it", () => {
+    open("assembly");
+
+    expect(screen.getByRole("button", { name: "BASIC" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Basic" })).toBeNull();
+  });
+
+  it("names the Assembly Converter as the site's menu does", () => {
+    open("assembly");
+    fireEvent.click(screen.getByRole("button", { name: "Tools" }));
+
+    expect(screen.getByRole("link", { name: "Assembly Converter" })).toHaveAttribute("href", "/tools/assembly-converter/");
+    expect(screen.queryByText("Syntax Converter")).toBeNull();
+  });
+});
+
 describe("Load", () => {
   it("opens a saved BASIC program in the BASIC editor, and closes", () => {
     saveNamedSource("hello", "10 REM SAVED", MACHINE, "basic");
@@ -76,7 +113,7 @@ describe("Load", () => {
     fireEvent.click(screen.getByText("hello"));
 
     expect(editor()).toMatchObject({ editorMode: "basic", basicSource: "10 REM SAVED", source: "; THE ASSEMBLY PROGRAM" });
-    expect(screen.queryByText("Load Saved Source")).toBeNull();
+    expect(screen.queryByText("Load Saved Program")).toBeNull();
   });
 
   it("stays open on a program for a machine this build does not have", () => {
@@ -84,9 +121,9 @@ describe("Load", () => {
     open("assembly");
 
     fireEvent.click(screen.getByRole("button", { name: "Load" }));
-    fireEvent.click(within(screen.getByText("Load Saved Source").closest("div")!.parentElement!).getByText("alien"));
+    fireEvent.click(within(screen.getByText("Load Saved Program").closest("div")!.parentElement!).getByText("alien"));
 
-    expect(screen.getByText("Load Saved Source")).toBeInTheDocument();
+    expect(screen.getByText("Load Saved Program")).toBeInTheDocument();
     expect(editor().source).toBe("; THE ASSEMBLY PROGRAM");
   });
 });

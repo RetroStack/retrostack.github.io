@@ -42,6 +42,9 @@ const typed = () => {
 };
 const titles = (ctx: AgentContractContext) => ctx.asked.map((request) => request.confirmation.title);
 
+/** What every tool that needs a compiled design says when there is none. */
+const DOES_NOT_COMPILE = /^The source does not compile \(\d+ errors?\); read them with gal_get_output, part "summary", and fix the source first\.$/;
+
 runAgentContracts({
   surface: "/tools/gal",
   specs: GAL_SPECS,
@@ -251,7 +254,7 @@ runAgentContracts({
         arrange: async ({ call }) => {
           await call("gal_set_source", { text: BROKEN });
         },
-        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "conflict" } }),
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringMatching(DOES_NOT_COMPILE) } }),
       },
     ],
     gal_export_jedec: [
@@ -275,12 +278,13 @@ runAgentContracts({
         },
       },
       {
+        // In the words the other refusal uses: the two said it differently, and one did not say how many.
         name: "refuses while the source does not compile",
         input: {},
         arrange: async ({ call }) => {
           await call("gal_set_source", { text: BROKEN });
         },
-        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "conflict" } }),
+        assert: (result) => expect(result).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringMatching(DOES_NOT_COMPILE) } }),
       },
     ],
     gal_set_view: [

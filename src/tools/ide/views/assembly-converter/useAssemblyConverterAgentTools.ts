@@ -8,6 +8,7 @@
  * @module tools/ide/views/assembly-converter/useAssemblyConverterAgentTools
  */
 
+import { quoteName } from "@/core/agent/lib/confirmText";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { pageText } from "@/core/agent/lib/files";
 import { AgentToolError } from "@/core/agent/lib/registry";
@@ -105,7 +106,7 @@ export function useAssemblyConverterAgentTools(): void {
     asmconv_load_example: {
       run: ({ name }) => {
         const example = CONVERTER_EXAMPLES.find((candidate) => candidate.label === name);
-        if (!example) throw new AgentToolError("not-found", `No example named "${name}".`);
+        if (!example) throw new AgentToolError("not-found", `No example named ${quoteName(name)}.`);
         const { toCpu } = useConverterStore.getState();
         loadConverterExample(example);
         // Keep a target the example can convert to.

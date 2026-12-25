@@ -12,8 +12,9 @@ import { useRef, type RefObject } from "react";
 import { useAgentTools, type AgentBindingContext } from "@/core/agent/hooks/useAgentTools";
 import { pageText, readFileArgument, textOutput } from "@/core/agent/lib/files";
 import { AgentToolError } from "@/core/agent/lib/registry";
+import { quoteName } from "@/core/agent/lib/confirmText";
 import type { InternalsZoomHandle } from "@/tools/gal/components/chip-internals/ChipInternalsViewer";
-import { compileSummary, describeOutput } from "@/tools/gal/lib/agent/output";
+import { compiled as compiledDesign, compileSummary, describeOutput } from "@/tools/gal/lib/agent/output";
 import { GAL_SPECS } from "@/tools/gal/lib/agent/specs";
 import type { CompilationResult, CompileResult } from "@/tools/gal/lib/compiler/types";
 import { EXAMPLES, getExampleByName } from "@/tools/gal/lib/examples";
@@ -44,11 +45,7 @@ export function useGalAgentTools(state: GalAgentState): void {
     return result;
   };
 
-  const compiled = (ctx: AgentBindingContext): CompileResult => {
-    const result = current(ctx);
-    if (result.success) return result;
-    throw new AgentToolError("conflict", "The source does not compile; read the errors with gal_get_output and fix them first.");
-  };
+  const compiled = (ctx: AgentBindingContext): CompileResult => compiledDesign(current(ctx));
 
   /** What an agent's call last put in the editor: still its own to replace until the user changes it. */
   const agentWrote = useRef<string | null>(null);
@@ -90,7 +87,7 @@ export function useGalAgentTools(state: GalAgentState): void {
     gal_load_example: {
       run: ({ name }, ctx) => {
         const example = getExampleByName(name);
-        if (!example) throw new AgentToolError("not-found", `No example named "${name}".`);
+        if (!example) throw new AgentToolError("not-found", `No example named ${quoteName(name)}.`);
         return replaceSource(example.code, ctx);
       },
       needsConfirm: ({ name }) => designWouldBeLost(getExampleByName(name)?.code),

@@ -494,7 +494,7 @@ describe("shortcuts reach the page from inside the editor", () => {
       });
       return event.defaultPrevented;
     };
-    const savePrompts = () => screen.queryAllByRole("heading", { name: "Save Source" }).length;
+    const savePrompts = () => screen.queryAllByRole("heading", { name: "Save Program" }).length;
 
     it("opens the Save prompt when typed in the editor", async () => {
       await readyPage();

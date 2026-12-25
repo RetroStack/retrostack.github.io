@@ -150,7 +150,7 @@ test.describe("IDE buffers", () => {
     await ide.goto(page);
     await ide.setSource(page, "; AN ASSEMBLY PROGRAM\n");
 
-    await page.getByRole("button", { name: "Basic", exact: true }).click();
+    await page.getByRole("button", { name: "BASIC", exact: true }).click();
     await expect.poll(() => ide.text(page)).toContain("REM Welcome to BASIC");
 
     // The defect: both buffers lived in one Monaco model, so showing the BASIC
@@ -215,7 +215,7 @@ test.describe("IDE share links to a BASIC program", () => {
     expect(new URL(page.url()).hash).toBe("");
 
     // Sharing from here gives a BASIC link back.
-    await page.getByRole("button", { name: "Basic", exact: true }).waitFor();
+    await page.getByRole("button", { name: "BASIC", exact: true }).waitFor();
     await page.evaluate(() => {
       (window as unknown as { __copied?: string }).__copied = undefined;
       navigator.clipboard.writeText = async (text: string) => {

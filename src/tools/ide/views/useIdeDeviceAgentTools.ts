@@ -6,6 +6,7 @@
  * @module tools/ide/views/useIdeDeviceAgentTools
  */
 
+import { quoteName } from "@/core/agent/lib/confirmText";
 import { useEffect } from "react";
 import { useAgentLeaveGuard } from "@/core/agent/hooks/useAgentLeaveGuard";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
@@ -326,7 +327,7 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
       ide_set_view: ({ open, toggle, layout, reset, memoryAddress, memorySpace, disassemblyAddress }) => {
         const layoutStore = useLayoutStore.getState();
         if (layout !== undefined && layout !== "Default" && !layoutStore.configs.some((c) => c.name === layout)) {
-          throw new AgentToolError("not-found", `There is no layout ${JSON.stringify(layout)}.`);
+          throw new AgentToolError("not-found", `There is no layout ${quoteName(layout)}.`);
         }
         const debug = useDebuggerStore.getState();
         if (memorySpace !== undefined && !debug.addressSpaces.some((space) => space.id === memorySpace)) {
@@ -358,7 +359,7 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
             if (isReservedLayoutName(name)) throw new AgentToolError("invalid-input", "Default is the built-in layout; save under another name.");
             layoutStore.saveConfigAs(name);
           } else {
-            if (!layoutStore.configs.some((c) => c.name === name)) throw new AgentToolError("not-found", `There is no layout ${JSON.stringify(name)}.`);
+            if (!layoutStore.configs.some((c) => c.name === name)) throw new AgentToolError("not-found", `There is no layout ${quoteName(name)}.`);
             layoutStore.deleteConfig(name);
           }
           return { layouts: useLayoutStore.getState().configs.map((c) => c.name) };

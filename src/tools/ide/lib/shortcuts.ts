@@ -52,7 +52,7 @@ export const IDE_SHORTCUTS = [
   { category: "Editing", items: [
     { id: "assemble", keys: "Ctrl+B", action: "Assemble / Compile BASIC" },
     { id: "buildAndRun", keys: "Ctrl+Shift+B", action: "Build & Run" },
-    { id: "saveSource", keys: "Ctrl+S", action: "Save source to browser storage" },
+    { id: "saveSource", keys: "Ctrl+S", action: "Save the program in this browser" },
     { id: "downloadSource", keys: "Ctrl+Shift+S", action: "Download source file" },
     { id: "downloadBinary", keys: "Ctrl+Shift+E", action: "Download binary" },
   ]},

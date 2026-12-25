@@ -58,7 +58,7 @@ async function selectMachine(page: Page, name: string) {
  *
  * `TextPromptModal` renders through the tool's `Modal`, which carries no
  * `role="dialog"` — so its Save button has to be told apart from the toolbar's
- * "Save source to browser storage" and the emulator's "Save screenshot" by
+ * "Save the program in this browser" and the emulator's "Save screenshot" by
  * position rather than by name.
  */
 function promptDialog(page: Page) {

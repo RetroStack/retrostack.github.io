@@ -32,9 +32,9 @@ export default function LoadModal({ onLoad, onClose }: LoadModalProps) {
 
   return (
     <>
-    <Modal onClose={pendingDelete === null ? onClose : keepOpen} title="Load Saved Source">
+    <Modal onClose={pendingDelete === null ? onClose : keepOpen} title="Load Saved Program">
       {sources.length === 0 ? (
-        <p className="text-[13px] text-text-muted">No saved sources yet.</p>
+        <p className="text-[13px] text-text-muted">No saved programs yet.</p>
       ) : (
         <div className="flex flex-col gap-1">
           {sources.map((name) => (

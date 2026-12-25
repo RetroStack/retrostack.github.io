@@ -106,7 +106,7 @@ describe("the one-line prompt", () => {
 describe("the one-line prompt, asked something an empty answer answers", () => {
   it("refuses an empty answer unless it is told one is an answer", () => {
     const onConfirm = jest.fn();
-    render(<TextPromptModal title="Save Source" label="Name" onConfirm={onConfirm} onClose={jest.fn()} />);
+    render(<TextPromptModal title="Save Program" label="Name" onConfirm={onConfirm} onClose={jest.fn()} />);
 
     expect(screen.getByRole("button", { name: "OK" })).toBeDisabled();
     fireEvent.keyDown(screen.getByLabelText("Name"), { key: "Enter" });
@@ -203,7 +203,7 @@ describe("the breakpoint condition question", () => {
   });
 });
 
-describe("Load Saved Source", () => {
+describe("Load Saved Program", () => {
   beforeEach(() => {
     window.localStorage.clear();
     saveNamedSource("blinker", "; BLINK", "trs80-model1");

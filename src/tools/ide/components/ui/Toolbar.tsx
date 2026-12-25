@@ -191,11 +191,11 @@ export default function Toolbar() {
       <button
         onClick={() => setSavePromptOpen(true)}
         className="px-3 py-0.5 bg-transparent text-text-muted hover:text-text-primary rounded text-sm"
-        title="Save source to browser storage"
+        title="Save the program in this browser"
       >
         Save
       </button>
-      <button onClick={() => setLoadModalOpen(true)} className="px-3 py-0.5 bg-transparent text-text-muted hover:text-text-primary rounded text-sm" title="Load saved source">
+      <button onClick={() => setLoadModalOpen(true)} className="px-3 py-0.5 bg-transparent text-text-muted hover:text-text-primary rounded text-sm" title="Load a saved program">
         Load
       </button>
       <button
@@ -237,7 +237,7 @@ export default function Toolbar() {
           onClick={() => switchEditorMode("basic")}
           className={`px-3 py-0.5 rounded text-sm ${basicVisible && editorMode === "basic" ? "bg-retro-grid text-white" : "bg-transparent text-text-muted hover:text-text-primary"}`}
         >
-          Basic
+          BASIC
         </button>
       )}
       <button
@@ -256,7 +256,7 @@ export default function Toolbar() {
       {/* Modals */}
       {savePromptOpen && (
         <TextPromptModal
-          title="Save Source"
+          title="Save Program"
           label="Name"
           // The name on offer is the assembly buffer's; a BASIC program starts without one.
           initialValue={editorMode === "basic" ? "" : (fileName ?? "")}

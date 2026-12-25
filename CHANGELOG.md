@@ -3635,6 +3635,16 @@ Landed early, as the part needed before Phase 2:
   file that cannot be read log what was caught beside their toast: a
   storage failure now keeps its `cause`. A stored value that is
   dropped as unreadable is an error, since it was the user's.
+- The Assembly IDE calls things by one name. The Tools menu said
+  "Syntax Converter" for the Assembly Converter; the mode switch said
+  "Basic"; saved work was a "source" ("Save Source", "No saved
+  sources yet") where it is a program, assembly or BASIC. Agent
+  errors in the IDE and the GAL Assembler quote every name the user
+  chose through one helper, where they were quoted four ways and
+  three of them could be read as part of the sentence. The GAL
+  Assembler's two "does not compile" refusals are one.
+- Fixed: `e2e/gal-ide-papercuts.spec.ts` read a fixture from the
+  folder the GAL tests left in Phase 13, so the spec did not load.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

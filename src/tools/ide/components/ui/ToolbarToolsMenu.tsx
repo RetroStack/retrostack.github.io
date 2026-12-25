@@ -36,7 +36,7 @@ export default function ToolbarToolsMenu() {
       {open && (
         <div className="absolute left-0 top-full mt-1 bg-retro-navy/50 border border-retro-grid/50 rounded shadow-lg z-50 min-w-[180px] py-1">
           <a href="/tools/assembly-converter/" target="_blank" onClick={() => close()} className={itemClass}>
-            Syntax Converter
+            Assembly Converter
           </a>
           <a href="/tools/disassembler/" target="_blank" onClick={() => close()} className={itemClass}>
             Disassembler
