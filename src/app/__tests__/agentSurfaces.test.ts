@@ -130,6 +130,23 @@ describe("agent surfaces", () => {
     expect(long).toEqual([]);
   });
 
+  // What the assistant is shown of each tool is its first sentence, which a "." written as a token used to cut short.
+  it("show the assistant whole first sentences for the tools that write a . as a token", () => {
+    const sentenceOf = (name: string) => firstSentence(SURFACES.flatMap(({ specs }) => specs).find((spec) => spec.name === name)!.description);
+
+    expect(sentenceOf("charrom_read_characters")).toBe("Read characters as rows of # and . for lit and dark pixels.");
+    expect(sentenceOf("charrom_set_characters")).toBe("Draw characters by giving their rows of # and . in full.");
+    // Its "." is followed by a capital and no full stop of its own, so the two halves read as one sentence: it is given one.
+    expect(sentenceOf("charrom_preview_text")).toBe("Set text in the font and return it as rows of # and . as Text Preview shows it.");
+    expect(sentenceOf("chiptune_write_notes")).toMatch(/"\." holds, "-" stops\.$/);
+    expect(sentenceOf("chiptune_set_drums")).toMatch(/"\." for none, as the drum grid does\.$/);
+    // None ends at a full stop with a space before it, which is where the cut fell.
+    const cut = SURFACES.flatMap(({ specs }) => specs)
+      .filter((spec) => /\s[.!?]$/.test(firstSentence(spec.description)) && firstSentence(spec.description) !== spec.description.trim())
+      .map((spec) => spec.name);
+    expect(cut).toEqual([]);
+  });
+
   it("fit every page's tools, with the site's, in the assistant's system prompt", () => {
     // The assistant picks its next tool from one line per tool in a 4K context;
     // a page over the budget needs shorter first sentences or fewer tools.

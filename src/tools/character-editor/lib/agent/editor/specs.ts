@@ -212,7 +212,7 @@ export const charromSetView = defineAgentTool({
 export const charromPreviewText = defineAgentTool({
   name: "charrom_preview_text",
   title: "Preview text in the font",
-  description: "Set text in the font and return it as rows of # and . As Text Preview shows it.",
+  description: "Set text in the font and return it as rows of # and . as Text Preview shows it.",
   inputSchema: s.object({ text: s.string({ minLength: 1, maxLength: 400, description: "Each character drawn by its code; new lines start new rows" }) }, { required: ["text"] }),
   effect: "read",
   untrustedOutput: true,

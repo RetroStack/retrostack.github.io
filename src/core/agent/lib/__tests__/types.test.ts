@@ -104,6 +104,32 @@ describe("firstSentence", () => {
   it("returns everything when there is no sentence end", () => {
     expect(firstSentence("  List the fonts  ")).toBe("List the fonts");
   });
+
+  /*
+   * A "." that stands by itself is a thing being written about, a dark pixel
+   * or a held row, and not the end of anything. The sentence was cut at it:
+   * the assistant, which is shown first sentences only, chose its tool from
+   * "Read characters as rows of # and ."
+   */
+  it("does not stop at a full stop that stands alone as a token", () => {
+    expect(firstSentence("Read characters as rows of # and . for lit and dark pixels. From the selection unless told where.")).toBe(
+      "Read characters as rows of # and . for lit and dark pixels.",
+    );
+    expect(firstSentence("Draw characters by giving their rows of # and . in full. One undo step for the whole call.")).toBe(
+      "Draw characters by giving their rows of # and . in full.",
+    );
+    // With the token last, nothing after it ends the sentence either: it is all one.
+    expect(firstSentence("Read the character set a share link carries: its name, size and glyphs as rows of # and .")).toBe(
+      "Read the character set a share link carries: its name, size and glyphs as rows of # and .",
+    );
+    expect(firstSentence("x for a hit and . for none, as the grid does. Then more.")).toBe("x for a hit and . for none, as the grid does.");
+    expect(firstSentence("a note starts, . holds, - stops. One voice per text.")).toBe("a note starts, . holds, - stops.");
+  });
+
+  it("still ends a sentence at a question or an exclamation", () => {
+    expect(firstSentence("Really ? Yes.")).toBe("Really ? Yes.");
+    expect(firstSentence("Stop! Now.")).toBe("Stop!");
+  });
 });
 
 describe("annotationsFor", () => {

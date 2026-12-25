@@ -141,11 +141,18 @@ export function checkToolName(name: string, prefix: string): string[] {
   return problems;
 }
 
-/** A description's first sentence: up to the first `.`, `!` or `?` that ends a word, or all of it. */
+/**
+ * A description's first sentence: up to the first `.`, `!` or `?` that ends a
+ * word, or all of it.
+ *
+ * One that stands by itself, with a space before it, ends nothing: it is a
+ * token being written about ("rows of # and ."), and the sentence used to be
+ * cut there.
+ */
 export function firstSentence(description: string): string {
   const text = description.trim();
-  const end = /[.!?](?=\s|$)/.exec(text);
-  return end ? text.slice(0, end.index + 1) : text;
+  const end = /\S[.!?](?=\s|$)/.exec(text);
+  return end ? text.slice(0, end.index + 2) : text;
 }
 
 /** The hints WebMCP lets a page attach to a tool, so the browser's agent knows how careful to be. */

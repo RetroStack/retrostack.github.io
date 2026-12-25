@@ -51,7 +51,7 @@ export const chiptuneWriteNotes = defineAgentTool({
   name: "chiptune_write_notes",
   title: "Write notes",
   description:
-    "Write a pattern's notes as rows of text: a note (C-4) or chord ([C-4 E-4 G-4]) starts, . holds, - stops. One voice per text, each a row per token.",
+    'Write a pattern\'s notes as text: a note (C-4) or chord ([C-4 E-4 G-4]) starts, "." holds, "-" stops. One voice per text, each a row per token.',
   inputSchema: s.object(
     {
       patternId,
@@ -106,7 +106,7 @@ export const chiptuneEditNotes = defineAgentTool({
 export const chiptuneSetDrums = defineAgentTool({
   name: "chiptune_set_drums",
   title: "Set drum steps",
-  description: "Set a drum pattern's lanes as step strings, x for a hit and . for none, as clicking the drum grid does.",
+  description: 'Set a drum pattern\'s lanes as step strings, x for a hit and "." for none, as the drum grid does.',
   inputSchema: s.object(
     {
       patternId,

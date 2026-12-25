@@ -3789,6 +3789,13 @@ Landed early, as the part needed before Phase 2:
   Edit. The New page's tempo goes to 300 BPM, the song's own limit,
   where its slider stopped at 220. Edit notes moves the keyboard to
   the roll's notes.
+- Fixed: the on-device assistant chose among five tools from
+  fragments. It is shown each tool's first sentence, and the sentence
+  was cut at a "." written as a token: "Read characters as rows of #
+  and ." for a tool that reads characters as rows of # and . for lit
+  and dark pixels. A full stop with a space before it no longer ends
+  a sentence. Two Chiptune descriptions that then ran past the
+  100-character limit are reworded with the token in quotes.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the
