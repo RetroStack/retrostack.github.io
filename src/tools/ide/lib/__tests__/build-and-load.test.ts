@@ -42,6 +42,57 @@ function assembly(source: string, loadAddress = "") {
   useToastStore.setState({ toasts: [] });
 }
 
+describe("a build nobody asked for", () => {
+  // Auto-assemble builds a second after each edit. Every pause in typing a
+  // line that was not finished yet raised an error toast that stayed.
+  it("says nothing in a toast when it fails, and still fills the Problems panel", () => {
+    assembly("THIS IS NOT AN INSTRUCTION\n");
+
+    expect(buildAndLoad({ worker: recordingWorker().worker, machineConfig: noMachine }, false, { quiet: true })).toBe(false);
+
+    expect(toasts()).toEqual([]);
+    expect(useEditorStore.getState().errors.map((error) => error.severity)).toEqual(["error"]);
+  });
+
+  it("says nothing when it succeeds either, and loads the program all the same", () => {
+    assembly(".ORG 0x4000\n  NOP\n");
+    const { worker, calls } = recordingWorker();
+
+    expect(buildAndLoad({ worker, machineConfig: noMachine }, false, { quiet: true })).toBe(true);
+
+    expect(toasts()).toEqual([]);
+    expect(calls).toEqual(["loadSegments", "readMemory", "refreshDebugInfo"]);
+  });
+
+  it("says nothing of a load address that is no address", () => {
+    assembly("  NOP\n", "over there");
+
+    expect(buildAndLoad({ worker: recordingWorker().worker, machineConfig: noMachine }, false, { quiet: true })).toBe(false);
+
+    expect(toasts()).toEqual([]);
+    expect(useEditorStore.getState().errors).toHaveLength(1);
+  });
+});
+
+describe("building again", () => {
+  it("shows the latest build's word in place of the one before", () => {
+    const build = () => buildAndLoad({ worker: recordingWorker().worker, machineConfig: noMachine }, false);
+    const fresh = (source: string) => {
+      const editor = useEditorStore.getState();
+      editor.setSource(source);
+    };
+    assembly("NOT ONE\nNOR THIS\n");
+    build();
+    fresh("NOT ONE\n");
+    build();
+    expect(toasts()).toEqual(["error: Assembly: 1 error"]);
+
+    fresh("  NOP\n");
+    build();
+    expect(toasts()).toEqual(["success: Assembled (1 byte)"]);
+  });
+});
+
 describe("building an assembly program", () => {
   it("loads each segment at its own address, then refreshes what the debugger shows", () => {
     assembly(".ORG 0x4000\n  NOP\n.ORG 0x4100\n  RET\n");

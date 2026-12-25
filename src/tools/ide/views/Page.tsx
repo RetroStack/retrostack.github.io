@@ -96,12 +96,13 @@ export function Page() {
       if (state.source !== prevState.source || state.basicSource !== prevState.basicSource) {
         if (autoAssembleTimerRef.current) clearTimeout(autoAssembleTimerRef.current);
         autoAssembleTimerRef.current = setTimeout(() => {
-          useActionsStore.getState().onAssemble?.();
+          // Nobody asked for this build, so it raises no toast: the Problems panel has what it found.
+          buildAndLoadInto({ worker, machineConfig: () => machineConfigRef.current }, false, { quiet: true });
         }, 1000);
       }
     });
     return () => { unsub(); if (autoAssembleTimerRef.current) clearTimeout(autoAssembleTimerRef.current); };
-  }, []);
+  }, [worker]);
 
   // Load machine when machineId changes.
   //

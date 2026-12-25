@@ -16,6 +16,8 @@ export default function ToolbarToolsMenu() {
   const [prompt, setPrompt] = useState<"save" | "load" | null>(null);
   /** A slot Save State was given that may hold a state already. */
   const [pendingOverwrite, setPendingOverwrite] = useState<string | null>(null);
+  /** The slots that hold a state for this machine, once the worker has listed them. */
+  const stateSlots = useEmulatorStore((s) => s.stateSlots);
 
   const send = (type: "saveState" | "loadState", slotName: string) => useActionsStore.getState().send?.({ type, slotName });
 
@@ -95,6 +97,8 @@ export default function ToolbarToolsMenu() {
           initialValue={prompt === "save" ? "state-1" : ""}
           placeholder="state-1"
           confirmLabel={prompt === "save" ? "Save" : "Load"}
+          // To load is to choose from what was saved; the name was asked for as if it were not known.
+          choices={prompt === "load" && stateSlots !== null ? { label: "Saved states", values: stateSlots, none: "No states are saved for this machine yet." } : undefined}
           onConfirm={(slotName) => {
             if (prompt === "load") return send("loadState", slotName);
             // As an agent's save is asked. Until the worker has listed the

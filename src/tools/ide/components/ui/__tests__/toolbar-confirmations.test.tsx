@@ -122,6 +122,58 @@ describe("Save State", () => {
   });
 });
 
+describe("Load State", () => {
+  // The page knew which slots held a state and asked for a name all the same.
+  function openLoadState(known: string[] | null) {
+    const send = jest.fn();
+    useActionsStore.setState({ send });
+    useEmulatorStore.setState({ stateSlots: known });
+    render(<ToolbarToolsMenu />);
+    fireEvent.click(screen.getByRole("button", { name: "Tools" }));
+    fireEvent.click(screen.getByRole("button", { name: "Load State..." }));
+    return send;
+  }
+
+  it("lists the states saved for the machine, and loads the one that is chosen", () => {
+    const send = openLoadState(["before-boss", "state-1"]);
+    const saved = screen.getByRole("group", { name: "Saved states" });
+
+    expect(within(saved).getAllByRole("button").map((button) => button.textContent)).toEqual(["before-boss", "state-1"]);
+
+    fireEvent.click(within(saved).getByRole("button", { name: "state-1" }));
+
+    expect(send).toHaveBeenCalledWith({ type: "loadState", slotName: "state-1" });
+    expect(screen.queryByRole("heading", { name: "Load State" })).toBeNull();
+  });
+
+  it("says there are none, where the machine has none", () => {
+    openLoadState([]);
+
+    expect(screen.getByText("No states are saved for this machine yet.")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Saved states" })).toBeNull();
+  });
+
+  it("still takes a typed name, which is all there is until the slots are known", () => {
+    const send = openLoadState(null);
+
+    expect(screen.queryByRole("group", { name: "Saved states" })).toBeNull();
+    expect(screen.queryByText("No states are saved for this machine yet.")).toBeNull();
+
+    submitPrompt("Slot name", "state-9");
+    expect(send).toHaveBeenCalledWith({ type: "loadState", slotName: "state-9" });
+  });
+
+  it("offers no list when saving: a new state wants a new name", () => {
+    useActionsStore.setState({ send: jest.fn() });
+    useEmulatorStore.setState({ stateSlots: ["state-1"] });
+    render(<ToolbarToolsMenu />);
+    fireEvent.click(screen.getByRole("button", { name: "Tools" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save State..." }));
+
+    expect(screen.queryByRole("group", { name: "Saved states" })).toBeNull();
+  });
+});
+
 describe("the layouts in the View menu", () => {
   function openMenu() {
     render(<ToolbarViewMenu />);

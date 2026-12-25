@@ -23,6 +23,11 @@ export interface TextPromptModalProps {
   confirmLabel?: string;
   /** Whether nothing is an answer too: a condition cleared, where a name could not be empty. */
   allowEmpty?: boolean;
+  /**
+   * The answers there are, where the page knows them: each a button that
+   * answers with it. The field stays, for a name that is not among them.
+   */
+  choices?: { label: string; values: string[]; none: string };
   onConfirm: (value: string) => void;
   onClose: () => void;
 }
@@ -34,6 +39,7 @@ export default function TextPromptModal({
   placeholder,
   confirmLabel = "OK",
   allowEmpty = false,
+  choices,
   onConfirm,
   onClose,
 }: TextPromptModalProps) {
@@ -59,6 +65,26 @@ export default function TextPromptModal({
 
   return (
     <Modal onClose={onClose} title={title}>
+      {choices &&
+        (choices.values.length > 0 ? (
+          <div role="group" aria-label={choices.label} className="mb-3 flex flex-wrap gap-1.5">
+            {choices.values.map((choice) => (
+              <button
+                key={choice}
+                type="button"
+                onClick={() => {
+                  onConfirm(choice);
+                  onClose();
+                }}
+                className="px-2 py-1 text-sm bg-retro-grid/30 hover:bg-retro-grid/50 text-text-primary rounded border border-retro-grid/50"
+              >
+                {choice}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="mb-3 text-sm text-text-muted">{choices.none}</p>
+        ))}
       <label className="block text-sm text-text-secondary mb-2" htmlFor="ide-text-prompt">
         {label}
       </label>

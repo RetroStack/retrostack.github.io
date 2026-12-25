@@ -572,6 +572,24 @@ describe("shortcuts reach the page from inside the editor", () => {
     });
   });
 
+  it("builds without a toast when auto-assemble does it, and still shows the problems", async () => {
+    // A second after each edit, with the line half typed: every pause left an error toast that stayed.
+    await readyPage();
+    act(() => {
+      useEditorStore.setState({ autoAssemble: true, assemblyResult: null });
+      useToastStore.setState({ toasts: [] });
+    });
+
+    act(() => {
+      useEditorStore.getState().setSource("  THIS IS NOT AN INSTRUCTION\n");
+    });
+
+    await waitFor(() => expect(useEditorStore.getState().assemblyResult?.success).toBe(false), { timeout: 4000 });
+    expect(useEditorStore.getState().errors).not.toHaveLength(0);
+    expect(useToastStore.getState().toasts).toEqual([]);
+    act(() => useEditorStore.setState({ autoAssemble: false }));
+  });
+
   it("still works from outside the editor", async () => {
     await readyPage();
     resetWorkerCalls();

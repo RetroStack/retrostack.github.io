@@ -7,11 +7,13 @@ export interface ToastMessage {
   id: string;
   message: string;
   type: ToastType;
+  /** Toasts that share a key say the same thing anew: the latest takes the place of the one before. */
+  key?: string;
 }
 
 interface ToastState {
   toasts: ToastMessage[];
-  addToast: (message: string, type?: ToastType) => void;
+  addToast: (message: string, type?: ToastType, options?: { key?: string }) => void;
   removeToast: (id: string) => void;
 }
 
@@ -22,13 +24,15 @@ const MAX_PER_TYPE = 3;
 
 export const useToastStore = create<ToastState>((set) => ({
   toasts: [],
-  addToast: (message, type = "info") => {
+  addToast: (message, type = "info", { key } = {}) => {
     const id = newId();
     set((s) => {
-      const sameType = s.toasts.filter((t) => t.type === type);
+      // One with a key is the latest word on its subject: the word before it goes.
+      const standing = key === undefined ? s.toasts : s.toasts.filter((t) => t.key !== key);
+      const sameType = standing.filter((t) => t.type === type);
       const drop = Math.max(0, sameType.length + 1 - MAX_PER_TYPE);
       const dropIds = new Set(sameType.slice(0, drop).map((t) => t.id));
-      return { toasts: [...s.toasts.filter((t) => !dropIds.has(t.id)), { id, message, type }] };
+      return { toasts: [...standing.filter((t) => !dropIds.has(t.id)), { id, message, type, ...(key === undefined ? {} : { key }) }] };
     });
 
     // Errors persist until dismissed. This is the app's only error channel — storage

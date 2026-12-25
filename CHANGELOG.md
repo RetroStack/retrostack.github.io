@@ -3610,6 +3610,12 @@ Landed early, as the part needed before Phase 2:
   be made shows its reason under the table, where the cell said only
   "ERR", and a file that is no tape is told which formats are read.
   The Disk Converter's size refusal gives both sizes their unit.
+- Fixed: with auto-assemble on, every pause in typing a line that was
+  not finished left an error toast that stayed. A build nobody asked
+  for raises no toast now; the Problems panel has what it found. A
+  build that was asked for shows its word in place of the last
+  build's, where they piled up. Load State lists the states saved for
+  the machine, where it asked for a name the page already knew.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

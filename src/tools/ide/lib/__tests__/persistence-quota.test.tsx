@@ -152,6 +152,29 @@ describe("error toasts", () => {
   });
 });
 
+describe("a toast with a key", () => {
+  beforeEach(() => useToastStore.setState({ toasts: [] }));
+  const shown = () => useToastStore.getState().toasts.map((toast) => `${toast.type}: ${toast.message}`);
+
+  it("takes the place of the one before it with that key, of whatever type", () => {
+    // Each build said its piece and the pieces piled up: three "Assembly: 2 errors", none of them the latest.
+    useToastStore.getState().addToast("Assembly: 2 errors", "error", { key: "build" });
+    useToastStore.getState().addToast("Assembly: 1 error", "error", { key: "build" });
+    expect(shown()).toEqual(["error: Assembly: 1 error"]);
+
+    useToastStore.getState().addToast("Assembled (3 bytes)", "success", { key: "build" });
+    expect(shown()).toEqual(["success: Assembled (3 bytes)"]);
+  });
+
+  it("leaves toasts with another key, or none, where they are", () => {
+    useToastStore.getState().addToast("Your program was not saved.", "error");
+    useToastStore.getState().addToast("Assembly: 1 error", "error", { key: "build" });
+    useToastStore.getState().addToast("Assembled (3 bytes)", "success", { key: "build" });
+
+    expect(shown()).toEqual(["error: Your program was not saved.", "success: Assembled (3 bytes)"]);
+  });
+});
+
 describe("corrupt stored values", () => {
   it("discards settings whose shape does not match, rather than returning garbage", () => {
     localStorage.setItem("retro-asm-ide:settings", JSON.stringify({ cpu: 42 }));
