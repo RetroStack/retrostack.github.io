@@ -15,7 +15,7 @@ import {
 } from "@/tools/ide/lib/persistence";
 import { STORAGE_OK, type StorageResult } from "@/core/lib/storage/storageErrors";
 import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
-import { getShareDataFromUrl, type ShareData } from "@/tools/ide/lib/url-share";
+import { type ShareData, DAMAGED_SHARE_LINK, readShareFromUrl } from "@/tools/ide/lib/url-share";
 import { useProjectStore } from "@/tools/ide/store/project-store";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import { errorMessage } from "@/core/lib/errors";
@@ -414,10 +414,18 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   applyShareFromUrl: () => {
-    const share = getShareDataFromUrl();
-    if (!share) return false;
+    const reading = readShareFromUrl();
+    if (reading.kind === "none") return false;
+    if (reading.kind === "damaged") {
+      // Said, and the hash left where it is, as for a link to an unknown
+      // machine below: it is what there is to look at, mend or ask for again.
+      // Unsaid, the page opened on the program from before as if no link had
+      // been followed.
+      useToastStore.getState().addToast(`${DAMAGED_SHARE_LINK} Your program is unchanged.`, "error");
+      return false;
+    }
 
-    const applied = get().applyShare(share);
+    const applied = get().applyShare(reading.data);
 
     // Clear the hash only once the payload has actually been taken. This used to
     // run first, so a link naming an unknown machine reported the error and then

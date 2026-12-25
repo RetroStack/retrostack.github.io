@@ -477,6 +477,28 @@ describe("share links", () => {
       expect(useEditorStore.getState().source).toBe(before);
     });
 
+    // A link cut short was read as no link at all: the page opened on the program
+    // from before, and nothing said a link had been tried and had failed.
+    it("says a link that will not decode is damaged, and leaves it in the address bar", () => {
+      const whole = shareHash("CUT SHORT");
+      const damaged = whole.slice(0, whole.length - 9);
+      window.location.hash = damaged;
+      const before = useEditorStore.getState().source;
+
+      expect(useEditorStore.getState().applyShareFromUrl()).toBe(false);
+
+      expect(useToastStore.getState().toasts.at(-1)).toMatchObject({ message: "This share link is damaged or incomplete. Your program is unchanged.", type: "error" });
+      expect(window.location.hash).toBe(damaged);
+      expect(useEditorStore.getState().source).toBe(before);
+    });
+
+    it("says nothing when there is no share in the hash", () => {
+      const toasts = useToastStore.getState().toasts.length;
+      window.location.hash = "#something-else";
+      useEditorStore.getState().applyShareFromUrl();
+      expect(useToastStore.getState().toasts).toHaveLength(toasts);
+    });
+
     it("does nothing when there is no share in the hash", () => {
       window.location.hash = "#something-else";
 

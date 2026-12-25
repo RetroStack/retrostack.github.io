@@ -3556,6 +3556,11 @@ Landed early, as the part needed before Phase 2:
   In every tool's library: "Clear All Filters", "Clear Filters", "Try
   Again".
   In the onboarding tour: "Skip Tour".
+- Fixed: an Assembly IDE share link that arrived cut short opened the
+  page on the program from before, as if no link had been followed.
+  The page says the link is damaged or incomplete and leaves it in
+  the address bar, and `ide_open_share_link` says the same where it
+  said "That is not a share link".
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

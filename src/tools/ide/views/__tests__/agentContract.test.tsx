@@ -731,6 +731,21 @@ runAgentContracts({
         confirm: false,
         assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
       },
+      {
+        // It was told "That is not a share link", of a link that plainly was one.
+        name: "says a link that will not decode is damaged, and opens nothing",
+        input: { get url() { return sharedLink.slice(0, sharedLink.length - 9); } },
+        arrange: () => editor().setSource("; my own program\n"),
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input", message: expect.stringContaining("damaged or incomplete") } });
+          expect(editor().source).toBe("; my own program\n");
+        },
+      },
+      {
+        name: "says an address with no #share= in it is not a share link",
+        input: { url: "https://retrostack.org/tools/ide/#other" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input", message: expect.stringContaining("not a share link") } }),
+      },
     ],
 
     ide_control: [

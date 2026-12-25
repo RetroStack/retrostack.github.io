@@ -17,7 +17,7 @@ import { activeProjectWithEdits, deleteProject, deleteProjectFile, openProjectFi
 import { importProjectArchive, projectArchiveName } from "@/tools/ide/lib/project-transfer";
 import { captureScreen } from "@/tools/ide/lib/screenshot";
 import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
-import { decodeShareUrl } from "@/tools/ide/lib/url-share";
+import { DAMAGED_SHARE_LINK, readShareHash } from "@/tools/ide/lib/url-share";
 import { useCassetteStore } from "@/tools/ide/store/cassette-store";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useEditorStore, type EditorMode } from "@/tools/ide/store/editor-store";
@@ -42,8 +42,8 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
     return (editor.dirty && !disposable("assembly")) || (editor.basicDirty && !disposable("basic"));
   };
 
-  /** The program a share link carries, or null when it is not one. */
-  const sharedProgram = (url: string) => (url.includes("#") ? decodeShareUrl(url.slice(url.indexOf("#"))) : null);
+  /** What an address holds after its #: a share link's program, a link that will not decode, or neither. */
+  const sharedProgram = (url: string) => readShareHash(url.includes("#") ? url.slice(url.indexOf("#")) : "");
 
   const findProject = (name: string) => {
     const named = useProjectStore.getState().projects.filter((p) => p.name === name);
@@ -177,8 +177,11 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
 
       ide_open_share_link: {
         run: async ({ url }, ctx) => {
-          const data = sharedProgram(url);
-          if (!data) throw new AgentToolError("invalid-input", "That is not a share link: it needs #share= followed by the program.");
+          const reading = sharedProgram(url);
+          if (reading.kind === "none") throw new AgentToolError("invalid-input", "That is not a share link: it needs #share= followed by the program.");
+          // A link that was one and did not arrive whole: said as the page says it.
+          if (reading.kind === "damaged") throw new AgentToolError("invalid-input", `${DAMAGED_SHARE_LINK} What follows #share= does not decode to a program.`);
+          const { data } = reading;
           if (!ctx.commit(() => openShare(data))) {
             throw new AgentToolError("conflict", `The link names a machine this build does not have (${JSON.stringify(data.machineId)}).`);
           }
@@ -193,8 +196,9 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
         // a BASIC link: the one in the editor, and for a link to another
         // machine the one stored for that machine, which the first edit replaces.
         needsConfirm: ({ url }) => {
-          const data = sharedProgram(url);
-          if (!data) return false;
+          const reading = sharedProgram(url);
+          if (reading.kind !== "share") return false;
+          const { data } = reading;
           const mode: EditorMode = data.mode === "basic" ? "basic" : "assembly";
           const storedThere =
             data.machineId === useEditorStore.getState().machineId

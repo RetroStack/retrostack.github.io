@@ -4,7 +4,7 @@
  * link already out there - are the same ones the old `unescape(encodeURIComponent)`
  * trick produced.
  */
-import { encodeShareUrl, decodeShareUrl, type ShareData } from "@/tools/ide/lib/url-share";
+import { encodeShareUrl, decodeShareUrl, readShareHash, type ShareData } from "@/tools/ide/lib/url-share";
 
 const data: ShareData = {
   source: "  LD A,0xFF ; ← ü 🙂\n  RET",
@@ -52,5 +52,32 @@ describe("share URLs", () => {
     expect(decodeShareUrl("#other")).toBeNull();
     expect(decodeShareUrl("#share=%%%")).toBeNull();
     expect(decodeShareUrl(`#share=${btoa("[1,2]")}`)).toBeNull();
+  });
+
+  /*
+   * No link and a link that will not decode were both "null", so a link cut
+   * short in a chat message opened the page on the program that was there
+   * before, with nothing to say a link had been tried.
+   */
+  describe("readShareHash", () => {
+    it("says there is no share link where the hash is something else, or nothing", () => {
+      expect(readShareHash("")).toEqual({ kind: "none" });
+      expect(readShareHash("#other")).toEqual({ kind: "none" });
+    });
+
+    it("reads a link's program", () => {
+      const url = encodeShareUrl(data);
+      expect(readShareHash(url.slice(url.indexOf("#")))).toEqual({ kind: "share", data });
+    });
+
+    it("says a link is damaged when what follows #share= does not decode to a program", () => {
+      const whole = encodeShareUrl(data);
+      const hash = whole.slice(whole.indexOf("#"));
+      // Cut short, as a link pasted through something that truncates is.
+      expect(readShareHash(hash.slice(0, hash.length - 9))).toEqual({ kind: "damaged" });
+      expect(readShareHash("#share=%%%")).toEqual({ kind: "damaged" });
+      expect(readShareHash(`#share=${btoa("[1,2]")}`)).toEqual({ kind: "damaged" });
+      expect(readShareHash("#share=")).toEqual({ kind: "damaged" });
+    });
   });
 });
