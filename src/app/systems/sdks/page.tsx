@@ -5,6 +5,8 @@ import { TerminalIcon } from "@/core/components/icons/TechIcons";
 export const metadata: Metadata = {
   title: "SDKs",
   description: "Software development kits for vintage computing platforms.",
+  // A Coming Soon page: it keeps its route, and stays out of the index until there is something here.
+  robots: { index: false },
 };
 
 export default function SDKsPage() {

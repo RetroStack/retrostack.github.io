@@ -74,8 +74,8 @@ export function PlaceholderPage({
   const hasSubPages = subPages && subPages.length > 0;
 
   // Only the grouped branch is new: the flat branch below is left exactly as it
-  // was, so the eleven other callers - all of them under full-page visual
-  // baselines - render byte-identically.
+  // was, so every other caller - all of them under full-page visual
+  // baselines - renders byte-identically.
   const groups =
     hasSubPages && groupOrder && subPages.some((page) => page.group !== undefined)
       ? groupNavChildren(subPages, groupOrder)

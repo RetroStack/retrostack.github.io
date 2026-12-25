@@ -83,7 +83,7 @@ export const NAV_ITEMS: NavItem[] = [
       {
         label: "Computers",
         href: "/systems/computers",
-        description: "TRS-80, Sorcerer, Apple I, and more",
+        description: "The TRS-80 Model I",
         enabled: true,
       },
       { label: "Game Consoles", href: "/systems/game-consoles", description: "Classic gaming systems", enabled: false },

@@ -5,14 +5,14 @@ import { MonitorIcon } from "@/core/components/icons/OnboardingIcons";
 
 export const metadata: Metadata = {
   title: "Computers",
-  description: "Vintage computer replicas including TRS-80, Sorcerer, Apple I, and more classic systems.",
+  description: "Vintage computers and RetroStack's replicas of them: the TRS-80 Model I, its hardware, its board revisions and its schematics.",
 };
 
 export default function ComputersPage() {
   return (
     <PlaceholderPage
       title="Computers"
-      description="Explore our vintage computer replicas including the TRS-80, Exidy Sorcerer, Apple I, and other classic systems from the golden age of personal computing."
+      description="Vintage computers from the golden age of personal computing, and our replicas of them. The TRS-80 Model I is the one documented so far."
       backLink="/systems"
       backLabel="Back to Systems"
       subPages={COMPUTER_PAGES}

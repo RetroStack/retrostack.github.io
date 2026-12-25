@@ -5,6 +5,8 @@ import { PlayCircleIcon } from "@/core/components/icons/SectionIcons";
 export const metadata: Metadata = {
   title: "Game Consoles",
   description: "Classic gaming console projects and hardware replicas.",
+  // A Coming Soon page: it keeps its route, and stays out of the index until there is something here.
+  robots: { index: false },
 };
 
 export default function GameConsolesPage() {

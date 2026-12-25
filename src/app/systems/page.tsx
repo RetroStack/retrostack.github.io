@@ -12,7 +12,7 @@ export default function SystemsPage() {
   return (
     <PlaceholderPage
       title="Systems"
-      description="Browse our collection of vintage computer systems, game consoles, development kits, and educational trainer boards. Each system includes detailed documentation, schematics, and build guides."
+      description="Browse our collection of vintage computer systems, game consoles, development kits, and educational trainer boards. Each system includes detailed documentation and schematics."
       backLink="/"
       backLabel="Back to Home"
       subPages={enabledNavChildren("Systems")}

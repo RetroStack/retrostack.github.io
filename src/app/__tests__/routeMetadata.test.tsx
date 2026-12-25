@@ -39,7 +39,7 @@ jest.mock("@/tools/schematics/worker/importWorkerFactory", () => ({
 import { globSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { Metadata } from "next";
-import { TITLE_TEMPLATE } from "@/core/lib/constants";
+import { NAV_ITEMS, TITLE_TEMPLATE } from "@/core/lib/constants";
 
 const root = process.cwd();
 
@@ -132,12 +132,66 @@ describe("the route tree", () => {
     }
   });
 
-  it("indexes every route that is not a dev route", () => {
-    for (const file of ROUTE_FILES.filter((entry) => !entry.startsWith("src/app/dev/"))) {
+  /*
+   * A page that shows only "Coming Soon" is a placeholder with no sub-pages
+   * to list. Five of them were indexable, each describing content the site
+   * does not have. They keep their routes and stay out of the index.
+   */
+  const source = (file: string) => readFileSync(path.join(root, file), "utf8");
+  const COMING_SOON = ROUTE_FILES.filter((file) => source(file).includes("<PlaceholderPage") && !source(file).includes("subPages="));
+
+  it("keeps every Coming Soon page out of the index, and its links followed", () => {
+    expect(COMING_SOON.map(routeOf)).toEqual([
+      "/resources/documentation",
+      "/systems/game-consoles",
+      "/systems/others",
+      "/systems/sdks",
+      "/systems/trainer-boards",
+    ]);
+    for (const file of COMING_SOON) {
+      expect(load(file).metadata?.robots).toEqual({ index: false });
+    }
+  });
+
+  it("indexes every route that is neither a dev route nor a Coming Soon page", () => {
+    for (const file of ROUTE_FILES.filter((entry) => !entry.startsWith("src/app/dev/") && !COMING_SOON.includes(entry))) {
       const { metadata } = load(file);
       if (!metadata?.robots) continue;
       expect(metadata.robots).not.toMatchObject({ index: false });
     }
+  });
+
+  /*
+   * The category pages promised what is not there: the Sorcerer and the
+   * Apple I beside the one computer that has a page, build guides for every
+   * system, and trainer boards that the navigation names differently.
+   */
+  describe("what the systems pages say is there", () => {
+    const systems = NAV_ITEMS.find((item) => item.label === "Systems")!.children!;
+    const navEntry = (href: string) => systems.find((child) => child.href === href)!;
+    const said = (file: string) => `${load(file).metadata!.description} ${/description="([^"]*)"/.exec(source(file))![1]}`;
+
+    it("names the one computer that has a page, in the page and in the navigation", () => {
+      const copy = `${said("src/app/systems/computers/page.tsx")} ${navEntry("/systems/computers").description}`;
+
+      expect(copy).not.toMatch(/Sorcerer|Apple I\b/);
+      expect(said("src/app/systems/computers/page.tsx")).toContain("TRS-80 Model I");
+      expect(navEntry("/systems/computers").description).toContain("TRS-80 Model I");
+    });
+
+    it("promises no build guides", () => {
+      expect(said("src/app/systems/page.tsx")).not.toMatch(/build guides/i);
+    });
+
+    it("names the trainer boards the navigation names, and no others", () => {
+      const boards = navEntry("/systems/trainer-boards")
+        .description.split(", ")
+        .filter((name) => !name.startsWith("and "));
+
+      expect(boards).toEqual(["KIM-1", "AIM-65", "MicroProfessor"]);
+      for (const board of boards) expect(said("src/app/systems/trainer-boards/page.tsx")).toContain(board);
+      expect(said("src/app/systems/trainer-boards/page.tsx")).not.toMatch(/BitStack|DigiTrainer|DigiMind/);
+    });
   });
 
   /*

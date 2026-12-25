@@ -5,6 +5,8 @@ import { FlaskIcon } from "@/core/components/icons/SectionIcons";
 export const metadata: Metadata = {
   title: "Other Systems",
   description: "Mechanical calculators, peripheral devices, and other vintage computing artifacts.",
+  // A Coming Soon page: it keeps its route, and stays out of the index until there is something here.
+  robots: { index: false },
 };
 
 export default function OthersPage() {

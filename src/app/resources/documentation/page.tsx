@@ -5,6 +5,8 @@ import { DocumentStackIcon } from "@/core/components/icons/SectionIcons";
 export const metadata: Metadata = {
   title: "Documentation",
   description: "Guides, manuals, and tutorials for building and programming vintage computer systems.",
+  // A Coming Soon page: it keeps its route, and stays out of the index until there is something here.
+  robots: { index: false },
 };
 
 export default function DocumentationPage() {

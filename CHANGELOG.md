@@ -3936,6 +3936,15 @@ Landed early, as the part needed before Phase 2:
   tool ("Edit Character Set - Character ROM Editor - RetroStack"),
   where some named the tool and most did not. The developer pages
   keep their own title.
+- The Coming Soon pages say what is there, and stay out of the index.
+  Five placeholder pages (game consoles, SDKs, trainer boards, other
+  systems, documentation) were indexable; they keep their routes and
+  carry "noindex". The computers page and its navigation entry named
+  the Sorcerer and the Apple I beside the one computer that has a
+  page, and now name the TRS-80 Model I; the systems page no longer
+  promises build guides; and the trainer-boards page names the boards
+  the navigation names, where it named a BitStack series found
+  nowhere else on the site.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the
