@@ -56,7 +56,11 @@ import { useKeyboardShortcuts } from "@/tools/binary-editor/hooks/useKeyboardSho
 import type { BinaryEditorModal } from "@/tools/binary-editor/lib/modals";
 import { AUTO_SAVE_INTERVAL, MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
 import { useEditAgentTools } from "@/tools/binary-editor/views/edit/useEditAgentTools";
-import { ShieldCheckIcon, SpinnerIcon } from "@/core/components/icons/StatusIcons";
+import { BookmarkIcon, ShieldCheckIcon, SpinnerIcon } from "@/core/components/icons/StatusIcons";
+import { ClipboardIcon, CopyIcon } from "@/core/components/icons/ActionIcons";
+import { PasteHexIcon } from "@/core/components/icons/FileIcons";
+import { GoToIcon } from "@/core/components/icons/NavigationIcons";
+import { SearchIcon } from "@/core/components/icons/ViewIcons";
 import { ChecksumModal } from "@/tools/binary-editor/components/modals/ChecksumModal";
 import { fileTooLargeMessage, formatCount } from "@/core/lib/utils/formatting";
 import { BINARY_EDITOR_PATH, editHref } from "@/tools/binary-editor/lib/library/documentActions";
@@ -792,8 +796,64 @@ export function Page() {
       share: "",
       tips: "",
     },
+    // What had a key and no button, so no way to it by touch: each entry runs what its key runs.
     additionalActions: {
+      edit: [
+        {
+          id: "copy",
+          label: "Copy",
+          tooltip: "Copy the selected bytes as hex",
+          shortcut: shortcutHint("copy"),
+          icon: <CopyIcon className="w-4 h-4" />,
+          onClick: () => void editor.copy(),
+          disabled: !editor.selection,
+        },
+        {
+          id: "paste",
+          label: "Paste",
+          tooltip: "Paste over the selection, or from the cursor on",
+          shortcut: shortcutHint("paste"),
+          icon: <ClipboardIcon className="w-4 h-4" />,
+          onClick: () => void handlePaste(),
+          disabled: editor.data.length === 0,
+        },
+        {
+          id: "pasteInsert",
+          label: "Paste & Insert",
+          tooltip: "Paste without overwriting: the document grows",
+          shortcut: shortcutHint("pasteInsert"),
+          icon: <PasteHexIcon className="w-4 h-4" />,
+          onClick: () => void editor.pasteInsert(),
+        },
+      ],
       tools: [
+        {
+          id: "find",
+          label: "Find",
+          tooltip: "Find bytes or text",
+          shortcut: shortcutHint("search"),
+          icon: <SearchIcon className="w-4 h-4" />,
+          onClick: () => modals.open("search"),
+          disabled: editor.data.length === 0,
+        },
+        {
+          id: "goToOffset",
+          label: "Go to Offset",
+          tooltip: "Jump to an offset",
+          shortcut: shortcutHint("goToOffset"),
+          icon: <GoToIcon className="w-4 h-4" />,
+          onClick: () => modals.open("goToOffset"),
+          disabled: editor.data.length === 0,
+        },
+        {
+          id: "toggleBookmark",
+          label: "Toggle Bookmark",
+          tooltip: "Bookmark the byte under the cursor, or remove its bookmark",
+          shortcut: shortcutHint("toggleBookmark"),
+          icon: <BookmarkIcon className="w-4 h-4" />,
+          onClick: () => bookmarks.toggleBookmark(editor.cursorOffset),
+          disabled: editor.data.length === 0,
+        },
         {
           id: "checksums",
           label: "Checksums",

@@ -4052,3 +4052,9 @@ Landed early, as the part needed before Phase 2:
   it, and the list narrowed and the filter badge counted it, with no
   control on the page to see it by or to clear it. The dropdown the
   filter bar already had is now given the filter.
+- The Binary ROM Editor's toolbar offers what only keys reached.
+  Find, Go to Offset, Toggle Bookmark, Copy, Paste and Paste & Insert
+  each had a shortcut and no button, so there was no way to them by
+  touch. Each is a toolbar entry that runs what its key runs, with
+  the key in its tooltip; on a narrow screen they are in the toolbar's
+  overflow menu.

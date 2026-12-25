@@ -737,6 +737,98 @@ describe("the Checksums dialog", () => {
   }, PAGE_RENDER_TIMEOUT_MS);
 });
 
+/*
+ * Find, Go to Offset, bookmarks and the clipboard had a key each and nothing
+ * else: no button, so no way to them on a phone or a tablet, where the
+ * toolbar's overflow menu is all there is to touch.
+ */
+describe("what only the keyboard reached, in the toolbar", () => {
+  // ResponsiveToolbar measures with offsetWidth, which jsdom reports as 0: see "save as" below.
+  let originalOffsetWidth: PropertyDescriptor | undefined;
+  beforeAll(() => {
+    originalOffsetWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetWidth");
+    Object.defineProperty(HTMLElement.prototype, "offsetWidth", { configurable: true, get: () => 4000 });
+  });
+  afterAll(() => {
+    if (originalOffsetWidth) Object.defineProperty(HTMLElement.prototype, "offsetWidth", originalOffsetWidth);
+    else delete (HTMLElement.prototype as unknown as Record<string, unknown>).offsetWidth;
+  });
+
+  const written: string[] = [];
+  function clipboardHolds(text: string) {
+    written.length = 0;
+    Object.defineProperty(navigator, "clipboard", {
+      value: { readText: async () => text, writeText: async (value: string) => void written.push(value) },
+      configurable: true,
+    });
+  }
+  afterEach(() => clipboardHolds("FF"));
+
+  async function openWithSelection(first: number, last: number) {
+    seedPendingFile(ramp(64), "fixture.bin");
+    render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+    fireEvent.click(hexCell(first) as HTMLElement);
+    if (last !== first) fireEvent.click(hexCell(last) as HTMLElement, { shiftKey: true });
+    await screen.findByText("Selected:");
+  }
+  const toolbarButton = (name: string) => screen.getAllByRole("button", { name })[0]!;
+  const click = (name: string) =>
+    act(async () => {
+      fireEvent.click(toolbarButton(name));
+    });
+
+  it("opens Find and Go to Offset, and names the key each has", async () => {
+    await openWithSelection(0, 0);
+
+    // The tooltip a pointer gets, with the key the page binds.
+    fireEvent.mouseEnter(toolbarButton("Find"));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/Find bytes or text.*Ctrl\+F/);
+    fireEvent.mouseLeave(toolbarButton("Find"));
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+    fireEvent.mouseEnter(toolbarButton("Go to Offset"));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/Jump to an offset.*Ctrl\+G/);
+    fireEvent.mouseLeave(toolbarButton("Go to Offset"));
+
+    await click("Find");
+    expect(await screen.findByRole("dialog", { name: "Search" })).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Search" }), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Search" })).toBeNull());
+
+    await click("Go to Offset");
+    expect(await screen.findByRole("dialog", { name: "Go to offset" })).toBeInTheDocument();
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("bookmarks the byte under the cursor, and takes the bookmark away again", async () => {
+    await openWithSelection(5, 5);
+    expect(await screen.findByText("No bookmarks")).toBeInTheDocument();
+
+    await click("Toggle Bookmark");
+    await waitFor(() => expect(screen.queryByText("No bookmarks")).toBeNull());
+
+    await click("Toggle Bookmark");
+    expect(await screen.findByText("No bookmarks")).toBeInTheDocument();
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("copies the selection, pastes over it, and pastes without overwriting", async () => {
+    clipboardHolds("AA BB");
+    await openWithSelection(2, 3);
+
+    await click("Copy");
+    await waitFor(() => expect(written).toEqual(["02 03"]));
+
+    // Paste replaces the two selected bytes with the clipboard's two.
+    await click("Paste");
+    await waitFor(() => expect(hexCell(2)?.textContent).toBe("AA"));
+    expect([hexCell(3)?.textContent, hexCell(4)?.textContent, hexCell(64)]).toEqual(["BB", "04", null]);
+
+    // Paste & Insert puts them in before the selection, and the document grows by two.
+    await click("Paste & Insert");
+    await waitFor(() => expect(hexCell(65)?.textContent).toBe("3F"));
+    expect([2, 3, 4, 5, 6].map((offset) => hexCell(offset)?.textContent)).toEqual(["AA", "BB", "AA", "BB", "04"]);
+  }, PAGE_RENDER_TIMEOUT_MS);
+});
+
 describe("a paste that runs past the end of the document", () => {
   function clipboardHolds(text: string) {
     Object.defineProperty(navigator, "clipboard", { value: { readText: async () => text, writeText: async () => {} }, configurable: true });
