@@ -95,7 +95,7 @@ export default function CassetteDeckPanel() {
         ? `Playing: ${fileName ?? "tape"}`
         : fileName
           ? `Loaded: ${fileName}`
-          : "No Tape";
+          : "No tape";
 
   const btnClass = "px-2 py-1 rounded text-xs font-mono bg-retro-grid/30 border border-retro-grid/50 text-text-secondary hover:bg-retro-grid/50 disabled:opacity-30 disabled:cursor-not-allowed";
 
@@ -150,7 +150,7 @@ export default function CassetteDeckPanel() {
 
       {/* Transport controls */}
       <div className="flex gap-2">
-        <button className={btnClass} onClick={onLoad} title="Load .CAS file">
+        <button className={btnClass} onClick={onLoad} title={`Load a tape file (${CASSETTE_DECK_EXTENSIONS.split(",").join(", ")})`}>
           Load
         </button>
         <button

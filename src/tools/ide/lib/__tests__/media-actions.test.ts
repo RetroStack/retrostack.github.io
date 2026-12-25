@@ -5,12 +5,17 @@
  * in its store, then tell the machine. They act through one place now, and
  * this holds it to the order and the arguments the panels used.
  */
-import { createBlankDisk, ejectCassette, ejectDisk, loadCassette, loadDisk } from "@/tools/ide/lib/media-actions";
+import { createBlankDisk, diskProblem, ejectCassette, ejectDisk, loadCassette, loadDisk } from "@/tools/ide/lib/media-actions";
+import { blankDisk } from "@/tools/ide/lib/blank-disk";
+import { useToastStore } from "@/tools/ide/store/toast-store";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { useCassetteStore } from "@/tools/ide/store/cassette-store";
 import { useDiskStore } from "@/tools/ide/store/disk-store";
 
 const BYTES = new Uint8Array([0x55, 0xaa]);
+/** A disk a drive takes: one track, read as JV1 or by its content. And one in JV3. */
+const DISK = new Uint8Array(10 * 256);
+const JV3 = blankDisk("jv3", 35).data;
 
 /** What happened, in order: what the machine was told, and what the store held at that moment. */
 let log: string[];
@@ -59,26 +64,60 @@ describe("the cassette deck", () => {
 
 describe("the floppy drives", () => {
   it("names the disk in its drive, then gives it to the machine in the format its name says", () => {
-    loadDisk(2, "dos.jv3", BYTES);
+    expect(loadDisk(2, "dos.jv3", JV3)).toBe(true);
 
-    expect(log).toEqual(['machine: disk in 2, 2 bytes, format "jv3", drive names dos.jv3']);
+    expect(log).toEqual([`machine: disk in 2, ${JV3.length} bytes, format "jv3", drive names dos.jv3`]);
   });
 
   it("leaves the format to the content for a .dsk, and takes any other name as JV1", () => {
-    loadDisk(0, "dos.dsk", BYTES);
-    loadDisk(1, "dos.bin", BYTES);
+    loadDisk(0, "dos.dsk", DISK);
+    loadDisk(1, "dos.bin", DISK);
 
-    expect(log).toEqual(['machine: disk in 0, 2 bytes, format "", drive names dos.dsk', 'machine: disk in 1, 2 bytes, format "jv1", drive names dos.bin']);
+    expect(log).toEqual(['machine: disk in 0, 2560 bytes, format "", drive names dos.dsk', 'machine: disk in 1, 2560 bytes, format "jv1", drive names dos.bin']);
   });
 
   it("takes the format given over the one the name says", () => {
-    loadDisk(0, "blank-35t.jv1", BYTES, "jv3");
+    loadDisk(0, "blank-35t.jv1", JV3, "jv3");
 
-    expect(log).toEqual(['machine: disk in 0, 2 bytes, format "jv3", drive names blank-35t.jv1']);
+    expect(log).toEqual([`machine: disk in 0, ${JV3.length} bytes, format "jv3", drive names blank-35t.jv1`]);
+  });
+
+  /*
+   * Any file went into a drive: JV1 has no header and takes everything. The
+   * drive showed the file's name over a disk of no tracks.
+   */
+  describe("a file that is no disk", () => {
+    it("is refused before the drive is given its name, and the machine is told nothing", () => {
+      useToastStore.setState({ toasts: [] });
+
+      expect(loadDisk(0, "notes.txt", BYTES)).toBe(false);
+
+      expect(log).toEqual([]);
+      expect(useDiskStore.getState().drives[0]!.fileName).toBeNull();
+      expect(useToastStore.getState().toasts.map((toast) => `${toast.type}: ${toast.message}`)).toEqual([
+        'error: Could not load "notes.txt": The file holds no tracks, so it is not a disk image. DMK, JV1 and JV3 images are read.',
+      ]);
+    });
+
+    it("leaves the disk that was in the drive where it is, under its own name", () => {
+      loadDisk(0, "dos.jv1", DISK);
+      log.length = 0;
+
+      loadDisk(0, "notes.txt", BYTES);
+
+      expect(log).toEqual([]);
+      expect(useDiskStore.getState().drives[0]!.fileName).toBe("dos.jv1");
+    });
+
+    it("is told apart from a disk without loading either", () => {
+      expect(diskProblem("dos.jv1", DISK)).toBeNull();
+      expect(diskProblem("notes.txt", BYTES)).toMatch(/^Could not load "notes\.txt": The file holds no tracks/);
+      expect(log).toEqual([]);
+    });
   });
 
   it("takes the disk from the machine, then forgets its name", () => {
-    loadDisk(1, "dos.jv1", BYTES);
+    loadDisk(1, "dos.jv1", DISK);
     log.length = 0;
 
     ejectDisk(1);

@@ -14,7 +14,8 @@ import { dataCrc, idCrc } from "@/tools/ide/lib/core/emulator/disk/crc";
 import { formatCount } from "@/core/lib/utils/formatting";
 
 let registered = false;
-function ensureRegistered() {
+/** The disk formats, registered on the page: the worker registers its own with the machine's plugins. */
+export function ensureRegistered() {
   if (!registered) {
     for (const format of trs80DiskFormats) diskFormatRegistry.register(format);
     registered = true;

@@ -34,7 +34,7 @@ import { useTerminalStore } from "@/tools/ide/store/terminal-store";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import { expectAnswer, hex, loadedMachine, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
 import { errorMessage } from "@/core/lib/errors";
-import { createBlankDisk, ejectCassette, ejectDisk, loadCassette, loadDisk } from "@/tools/ide/lib/media-actions";
+import { createBlankDisk, ejectCassette, ejectDisk, loadCassette, loadDisk, diskProblem } from "@/tools/ide/lib/media-actions";
 import { useLatest } from "@/core/hooks/useLatest";
 
 /** What an agent is asked before leaving with edits the autosave has not written yet. */
@@ -202,6 +202,9 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
         if (op === "load") {
           if (!file) throw new AgentToolError("invalid-input", "load needs file.");
           const { name, bytes } = await readFileArgument(file);
+          // A file that is no disk is refused in the words the page uses, and nothing is loaded.
+          const problem = diskProblem(name, bytes);
+          if (problem) throw new AgentToolError("invalid-input", problem);
           loadDisk(drive, name, bytes);
         } else ejectDisk(drive);
         return { drives: drivesNow() };

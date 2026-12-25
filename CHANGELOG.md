@@ -3645,6 +3645,14 @@ Landed early, as the part needed before Phase 2:
   Assembler's two "does not compile" refusals are one.
 - Fixed: `e2e/gal-ide-papercuts.spec.ts` read a fixture from the
   folder the GAL tests left in Phase 13, so the spec did not load.
+- Changed (approved): a file that is no disk is no longer put in a
+  floppy drive. JV1 has no header and takes anything, so any file
+  mounted, as a disk of no tracks under the file's name. A file whose
+  image holds no tracks is refused with the reason, before the drive
+  is given its name; the drive keeps what it held. The agent's
+  `ide_use_disk` is refused the same way, where it answered as if the
+  file had gone in. The cassette deck's Load says which tape files it
+  takes, where it said ".CAS", and an empty deck reads "No tape".
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

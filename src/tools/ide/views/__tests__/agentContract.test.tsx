@@ -1170,6 +1170,15 @@ runAgentContracts({
         input: { op: "load", file: { name: "a.dsk", base64: "AA==" } },
         assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
       },
+      {
+        // It answered with the drives as if the file had gone in: any file mounted.
+        name: "refuses a file that is no disk, and leaves the drive empty",
+        input: { op: "load", drive: 0, file: { name: "notes.dsk", base64: "AA==" } },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input", message: expect.stringMatching(/^Could not load "notes\.dsk": The file holds no tracks/) } });
+          expect(useDiskStore.getState().drives[0]!.fileName).toBeNull();
+        },
+      },
     ],
 
     ide_save_state: [
