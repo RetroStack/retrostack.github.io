@@ -15,4 +15,5 @@ export type BinaryEditorModal =
   | "resetConfirm"
   | "saveAs"
   | "search"
-  | "goToOffset";
+  | "goToOffset"
+  | "checksum";

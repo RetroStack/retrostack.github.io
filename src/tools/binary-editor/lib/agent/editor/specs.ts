@@ -210,8 +210,12 @@ export const binromInspectBytes = defineAgentTool({
 export const binromGetChecksums = defineAgentTool({
   name: "binrom_get_checksums",
   title: "Checksum the document",
-  description: "Calculate the document's CRC32, MD5, SHA-1 and SHA-256. As the File Info panel shows them.",
-  inputSchema: s.object({}),
+  description:
+    "Calculate the CRC32, MD5, SHA-1 and SHA-256 of the document, or of a region given start and end. As the File Info panel and the Checksums dialog show them.",
+  inputSchema: s.object({
+    start: s.integer({ minimum: 0, description: "The region's first byte. With end; leave both out for the whole document." }),
+    end: s.integer({ minimum: 0, description: "The region's last byte, included" }),
+  }),
   effect: "read",
   untrustedOutput: false,
 });

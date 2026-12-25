@@ -25,6 +25,8 @@ export interface FileInfoPanelProps {
   document: BinaryDocument | null;
   /** Whether to show checksums */
   showChecksums?: boolean;
+  /** Opens the Checksums dialog, which also gives a selected region's; the panel offers it where this is given. */
+  onOpenChecksums?: () => void;
   /** Whether panel is collapsed */
   collapsed?: boolean;
   /** Callback when collapse state changes */
@@ -89,6 +91,7 @@ function InfoRow({ label, value, mono = false, copyable = false, copyValue }: In
 export function FileInfoPanel({
   document,
   showChecksums = true,
+  onOpenChecksums,
   collapsed = false,
   onToggleCollapse,
   variant = "sidebar",
@@ -186,6 +189,16 @@ export function FileInfoPanel({
                       copyable
                     />
                   </div>
+                )}
+                {onOpenChecksums && (
+                  <button
+                    type="button"
+                    onClick={onOpenChecksums}
+                    title="Checksums in full, and of the selected bytes"
+                    className="mt-2 text-xs text-retro-cyan hover:text-retro-pink transition-colors"
+                  >
+                    Open Checksums
+                  </button>
                 )}
               </div>
             )}

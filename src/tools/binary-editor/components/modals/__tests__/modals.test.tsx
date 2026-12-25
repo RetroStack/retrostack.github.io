@@ -96,25 +96,28 @@ describe("MetadataEditModal", () => {
 });
 
 describe("ChecksumModal", () => {
-  it("is not reachable from anywhere in the app", () => {
+  it("is rendered by the edit page", () => {
     /*
-     * The modal is complete and unwired: no page imports it, no JSX renders it.
-     * This assertion is what turns that from a comment into a fact - it goes
-     * red the day someone wires it up, which is exactly when the tests below
-     * start mattering. Without it they would be sixty-four statements of
-     * coverage over code no user can reach.
+     * The modal was complete and unwired for a long time: no page imported
+     * it, and this test said so, to go red the day someone wired it up. That
+     * day came. It now says the opposite, and goes red if the page drops it.
      */
-    const hits = execFileSync(
-      "git",
-      ["grep", "-l", "-E", "ChecksumModal", "--", "src/"],
-      { encoding: "utf8" },
-    )
+    const hits = execFileSync("git", ["grep", "-l", "-E", "<ChecksumModal", "--", "src/"], { encoding: "utf8" })
       .split("\n")
       .filter(Boolean)
-      .filter((path) => !path.includes("__tests__/"))
-      .filter((path) => !path.endsWith("components/modals/ChecksumModal.tsx"));
+      .filter((path) => !path.includes("__tests__/"));
 
-    expect(hits).toEqual([]);
+    expect(hits).toEqual(["src/tools/binary-editor/views/edit/Page.tsx"]);
+  });
+
+  // A browser without Web Crypto, or one that refuses it, left four dashes and no word.
+  it("says so when the checksums cannot be calculated, in place of four dashes", async () => {
+    const digest = jest.spyOn(crypto.subtle, "digest").mockRejectedValue(new Error("digest refused"));
+
+    render(<ChecksumModal isOpen onClose={jest.fn()} data={ramp(64)} fileName="kernal.bin" />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("The checksums could not be calculated: digest refused");
+    digest.mockRestore();
   });
 
   it("calculates the whole file's checksums", async () => {

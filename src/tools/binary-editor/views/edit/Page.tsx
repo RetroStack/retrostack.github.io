@@ -56,7 +56,8 @@ import { useKeyboardShortcuts } from "@/tools/binary-editor/hooks/useKeyboardSho
 import type { BinaryEditorModal } from "@/tools/binary-editor/lib/modals";
 import { AUTO_SAVE_INTERVAL, MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
 import { useEditAgentTools } from "@/tools/binary-editor/views/edit/useEditAgentTools";
-import { SpinnerIcon } from "@/core/components/icons/StatusIcons";
+import { ShieldCheckIcon, SpinnerIcon } from "@/core/components/icons/StatusIcons";
+import { ChecksumModal } from "@/tools/binary-editor/components/modals/ChecksumModal";
 import { fileTooLargeMessage, formatCount } from "@/core/lib/utils/formatting";
 import { BINARY_EDITOR_PATH, editHref } from "@/tools/binary-editor/lib/library/documentActions";
 import { BUILT_IN_NOT_DELETED, DETAILS_SAVED } from "@/tools/binary-editor/lib/messages";
@@ -709,6 +710,7 @@ export function Page() {
         editor.cutSelection("Delete");
       },
       toggleHex: () => handleDisplayModeChange("hex"),
+      checksums: () => modals.open("checksum"),
       search: () => modals.open("search"),
       findNext: search.nextMatch,
       findPrev: search.previousMatch,
@@ -790,6 +792,19 @@ export function Page() {
       share: "",
       tips: "",
     },
+    additionalActions: {
+      tools: [
+        {
+          id: "checksums",
+          label: "Checksums",
+          tooltip: "CRC32, MD5, SHA-1 and SHA-256 of the file or of the selected bytes",
+          shortcut: shortcutHint("checksums"),
+          icon: <ShieldCheckIcon className="w-4 h-4" />,
+          onClick: () => modals.open("checksum"),
+          disabled: editor.data.length === 0,
+        },
+      ],
+    },
     // An empty document has nothing to duplicate or export.
     disabledOverrides: {
       duplicate: editor.data.length === 0,
@@ -838,7 +853,7 @@ export function Page() {
         mainAreaClassName="overflow-hidden"
         leftSidebar={
           <div className="flex flex-col h-full overflow-y-auto">
-            <FileInfoPanel document={editor.document} variant="sidebar" showChecksums />
+            <FileInfoPanel document={editor.document} variant="sidebar" showChecksums onOpenChecksums={() => modals.open("checksum")} />
             {editor.document && editor.data.length > 0 && (
               <div className="border-t border-retro-grid/30">
                 <BookmarksPanel
@@ -1081,6 +1096,23 @@ export function Page() {
           currentOffset={editor.cursorOffset}
           dataLength={editor.data.length}
           defaultBase={editor.displaySettings.offsetBase}
+        />
+      )}
+
+      {/* Checksums of the file, and of the selection where there is one: dragged either way, it is the same bytes. */}
+      {modals.isOpen("checksum") && (
+        <ChecksumModal
+          isOpen
+          onClose={() => modals.close("checksum")}
+          data={editor.data}
+          selection={
+            editor.selection && {
+              ...editor.selection,
+              start: Math.min(editor.selection.start, editor.selection.end),
+              end: Math.max(editor.selection.start, editor.selection.end),
+            }
+          }
+          fileName={editor.document?.name}
         />
       )}
 

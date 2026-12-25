@@ -24,6 +24,7 @@ import {
   ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
 } from "@/core/lib/storage/keys";
 import { createDocumentFromFile } from "@/tools/binary-editor/lib/types";
+import { crc32 } from "@/core/lib/checksum";
 
 // One object for the life of a test, as the real hook's is for the life of a URL.
 let mockSearchParams = new URLSearchParams();
@@ -668,6 +669,71 @@ describe("keys the catalogue listed and the page did not answer", () => {
     const sheet = await screen.findByRole("dialog");
     // The sheet shows what each key does: its description.
     for (const row of ["Delete selection", "Paste and insert", "Switch to hex view"]) expect(within(sheet).getByText(row)).toBeInTheDocument();
+  }, PAGE_RENDER_TIMEOUT_MS);
+});
+
+/*
+ * The tips promise checksums of a selected region, and the catalogue lists
+ * Ctrl+K for them. The dialog that calculates them was rendered nowhere, and
+ * the key was bound to nothing.
+ */
+describe("the Checksums dialog", () => {
+  async function openWithSelection(first: number, last: number) {
+    seedPendingFile(ramp(64), "fixture.bin");
+    render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+    fireEvent.click(hexCell(first) as HTMLElement);
+    if (last !== first) fireEvent.click(hexCell(last) as HTMLElement, { shiftKey: true });
+    await screen.findByText("Selected:");
+  }
+  const pressCtrlK = () =>
+    act(async () => {
+      fireEvent.keyDown(window, { code: "KeyK", ctrlKey: true });
+    });
+  /** The CRC32 of the ramp's bytes from `first` to `last`, as the dialog prints it. */
+  const crcOf = (first: number, last: number) => crc32(ramp(64).slice(first, last + 1)).toString(16).toUpperCase().padStart(8, "0");
+
+  it("opens on Ctrl+K with the selected region's checksums, and the file's one click away", async () => {
+    await openWithSelection(0, 15);
+
+    await pressCtrlK();
+
+    const dialog = await screen.findByRole("dialog", { name: "Checksums" });
+    expect(within(dialog).getByRole("button", { name: "Selection (16 bytes)" })).toBeInTheDocument();
+    expect(await within(dialog).findByText(crcOf(0, 15))).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Entire File" }));
+
+    expect(await within(dialog).findByText(crcOf(0, 63))).toBeInTheDocument();
+    // By the document's name, as the header has it.
+    expect(within(dialog).getByText("fixture")).toBeInTheDocument();
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("takes a selection dragged backwards as the same region", async () => {
+    await openWithSelection(15, 8);
+
+    await pressCtrlK();
+
+    const dialog = await screen.findByRole("dialog", { name: "Checksums" });
+    expect(within(dialog).getByRole("button", { name: "Selection (8 bytes)" })).toBeInTheDocument();
+    expect(await within(dialog).findByText(crcOf(8, 15))).toBeInTheDocument();
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("opens from the File Info panel as well, and keeps the editor's keys off while it is up", async () => {
+    await openWithSelection(0, 0);
+    await act(async () => {
+      fireEvent.keyDown(window, { code: "KeyV", ctrlKey: true });
+    });
+    await waitFor(() => expect(hexCell(0)?.textContent).toBe("FF"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Open Checksums" }));
+    await screen.findByRole("dialog", { name: "Checksums" });
+    await act(async () => {
+      fireEvent.keyDown(window, { code: "KeyZ", ctrlKey: true });
+    });
+
+    // The paste behind the dialog is not undone by a key meant for the dialog.
+    expect(hexCell(0)?.textContent).toBe("FF");
   }, PAGE_RENDER_TIMEOUT_MS);
 });
 

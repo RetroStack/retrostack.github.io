@@ -4040,3 +4040,11 @@ Landed early, as the part needed before Phase 2:
   and `binrom_paste_bytes` takes `mode: "insert"`. The status bar's
   overwrite chip names the Paste Insert key again, now that there is
   one.
+- The Binary ROM Editor's Checksums dialog can be opened. The tips
+  promise the checksums of a selected region and the catalogue lists
+  Ctrl+K for them, but the dialog was rendered nowhere. Ctrl+K, a
+  Checksums entry in the toolbar and a link in the File Info panel
+  open it, on the selection where there is one (dragged either way)
+  and on the file otherwise. It says why when the checksums cannot be
+  calculated, where it showed four dashes. `binrom_get_checksums`
+  takes `start` and `end` for a region.

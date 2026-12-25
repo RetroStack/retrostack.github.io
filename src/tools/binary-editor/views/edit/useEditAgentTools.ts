@@ -27,7 +27,7 @@ import { BOOKMARK_COLORS } from "@/tools/binary-editor/lib/types";
 import { binromRemoveBookmarks, EDIT_SPECS, MAX_READ_BYTES } from "@/tools/binary-editor/lib/agent/editor/specs";
 import { binromGoToBinding } from "@/tools/binary-editor/lib/agent/navigation";
 import { decodedForEditor } from "@/tools/binary-editor/lib/agent/openFile";
-import { calculateAllChecksums } from "@/tools/binary-editor/lib/analysis/checksum";
+import { calculateAllChecksums, calculateRegionChecksums } from "@/tools/binary-editor/lib/analysis/checksum";
 import { BINARY_EDITOR_PATH, editHref, mergeDetails, readRomArgument } from "@/tools/binary-editor/lib/library/documentActions";
 import { shareLink } from "@/tools/binary-editor/lib/storage/sharing";
 import { detectCharacterRomRegions, PANEL_DETECTION_OPTIONS } from "@/tools/binary-editor/lib/analysis/characterRom";
@@ -356,7 +356,14 @@ export function useEditAgentTools(state: EditAgentState): void {
           ),
         };
       },
-      binrom_get_checksums: async () => ({ size: withBytes().data.length, ...(await calculateAllChecksums(latest.current.editor.data)) }),
+      binrom_get_checksums: async ({ start, end }) => {
+        const size = withBytes().data.length;
+        if (start === undefined && end === undefined) return { size, ...(await calculateAllChecksums(latest.current.editor.data)) };
+        if (start === undefined || end === undefined) throw new AgentToolError("invalid-input", "A region needs start and end; leave both out for the whole document.");
+        if (end < start) throw new AgentToolError("invalid-input", `The region ends (${hex(end)}) before it starts (${hex(start)}).`);
+        inBounds(end, "The last byte, at");
+        return { start, end, size: end - start + 1, ...(await calculateRegionChecksums(latest.current.editor.data, start, end)) };
+      },
       binrom_find_character_roms: () => {
         const found = regions();
         return {

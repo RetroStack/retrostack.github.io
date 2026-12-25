@@ -357,6 +357,11 @@ export async function calculateAllChecksums(data: Uint8Array): Promise<AllChecks
  * @param algorithm - Checksum algorithm
  * @returns Checksum as hex string
  */
+/** The four common checksums of the bytes from `start` to `end`, both included: what the Checksums dialog shows for a selection. */
+export function calculateRegionChecksums(data: Uint8Array, start: number, end: number): Promise<AllChecksums> {
+  return calculateAllChecksums(data.slice(start, end + 1));
+}
+
 export async function calculateRegionChecksum(
   data: Uint8Array,
   start: number,

@@ -118,6 +118,7 @@ const MODALS: AgentCoverageMap<BinaryEditorModal, ToolName> = {
   saveAs: { tool: "binrom_save_document_as" },
   search: { tool: "binrom_search_bytes" },
   goToOffset: { tool: "binrom_set_cursor", op: "offset" },
+  checksum: { tool: "binrom_get_checksums", op: "start and end, for a region" },
 };
 
 const DOCUMENT_ACTIONS: AgentCoverageMap<DocumentActionId, ToolName> = {

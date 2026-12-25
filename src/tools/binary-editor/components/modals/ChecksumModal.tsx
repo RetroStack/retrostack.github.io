@@ -13,10 +13,11 @@ import { Modal, ModalHeader, ModalContent } from "@/core/components/Modal";
 import type { ChecksumAlgorithm, AllChecksums } from "@/tools/binary-editor/lib/analysis/checksum";
 import {
   calculateAllChecksums,
-  calculateRegionChecksum,
+  calculateRegionChecksums,
   getAlgorithmInfo,
   CHECKSUM_ALGORITHMS,
 } from "@/tools/binary-editor/lib/analysis/checksum";
+import { errorMessage } from "@/core/lib/errors";
 import type { ByteSelection } from "@/tools/binary-editor/lib/types";
 import { CopyIcon } from "@/core/components/icons/ActionIcons";
 import { CheckmarkStrokeIcon, WarningIcon } from "@/core/components/icons/StatusIcons";
@@ -97,8 +98,11 @@ export function ChecksumModal({ isOpen, onClose, data, selection, fileName = "Fi
   const [fileTime, setFileTime] = useState(0);
 
   // State for selection checksums
-  const [selectionChecksums, setSelectionChecksums] = useState<Record<string, string>>({});
+  const [selectionChecksums, setSelectionChecksums] = useState<Partial<AllChecksums>>({});
   const [selectionCalculating, setSelectionCalculating] = useState(false);
+
+  // Why a calculation failed: a browser without Web Crypto left four dashes and no word.
+  const [problem, setProblem] = useState<string | null>(null);
 
   // Mode: file or selection
   const [mode, setMode] = useState<"file" | "selection">("file");
@@ -117,8 +121,8 @@ export function ChecksumModal({ isOpen, onClose, data, selection, fileName = "Fi
       const checksums = await calculateAllChecksums(data);
       setFileChecksums(checksums);
       setFileTime(performance.now() - startTime);
-    } catch {
-      // Handle error silently
+    } catch (error) {
+      setProblem(errorMessage(error));
     } finally {
       setFileCalculating(false);
     }
@@ -129,18 +133,11 @@ export function ChecksumModal({ isOpen, onClose, data, selection, fileName = "Fi
     if (!hasSelection || !selection) return;
 
     setSelectionCalculating(true);
-    const results: Record<string, string> = {};
 
     try {
-      // Calculate common checksums for selection
-      const algorithms: ChecksumAlgorithm[] = ["crc32", "md5", "sha1", "sha256"];
-      for (const algo of algorithms) {
-        const value = await calculateRegionChecksum(data, selection.start, selection.end, algo);
-        results[algo] = value;
-      }
-      setSelectionChecksums(results);
-    } catch {
-      // Handle error silently
+      setSelectionChecksums(await calculateRegionChecksums(data, selection.start, selection.end));
+    } catch (error) {
+      setProblem(errorMessage(error));
     } finally {
       setSelectionCalculating(false);
     }
@@ -151,6 +148,7 @@ export function ChecksumModal({ isOpen, onClose, data, selection, fileName = "Fi
     if (isOpen) {
       setFileChecksums(null);
       setSelectionChecksums({});
+      setProblem(null);
       setMode(hasSelection ? "selection" : "file");
 
       if (hasSelection) {
@@ -236,6 +234,12 @@ export function ChecksumModal({ isOpen, onClose, data, selection, fileName = "Fi
             )}
           </div>
         </div>
+
+        {problem && (
+          <p role="alert" className="mb-4 text-sm text-status-error">
+            The checksums could not be calculated: {problem}
+          </p>
+        )}
 
         {/* Checksums list */}
         <div className="border border-retro-grid/30 rounded overflow-hidden">

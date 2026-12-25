@@ -421,6 +421,25 @@ runAgentContracts({
         input: {},
         assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { size: 64, crc32: expect.stringMatching(/^[0-9A-F]{8}$/), sha256: expect.stringMatching(/^[0-9A-F]{64}$/) } }),
       },
+      {
+        // The Checksums dialog gives a selected region's; the tool gave the whole document's only.
+        name: "calculates a region's checksums, which are not the document's",
+        input: { start: 0, end: 15 },
+        assert: async (outcome, ctx) => {
+          const whole = resultOf<{ crc32: string }>(await ctx.call("binrom_get_checksums"));
+          expect(outcome).toMatchObject({ ok: true, result: { start: 0, end: 15, size: 16, crc32: "CECEE288", sha256: expect.stringMatching(/^[0-9A-F]{64}$/) } });
+          expect(resultOf<{ crc32: string }>(outcome).crc32).not.toBe(whole.crc32);
+        },
+      },
+      {
+        name: "refuses half a region, one that ends before it starts, and one past the end",
+        input: { start: 4 },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } });
+          expect(await ctx.call("binrom_get_checksums", { start: 8, end: 4 })).toMatchObject({ ok: false, error: { code: "invalid-input" } });
+          expect(await ctx.call("binrom_get_checksums", { start: 0, end: 64 })).toMatchObject({ ok: false, error: { code: "invalid-input" } });
+        },
+      },
     ],
     binrom_find_character_roms: [
       {

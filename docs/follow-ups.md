@@ -22,7 +22,6 @@ Still dead, still deliberately left:
 | Module | Note |
 |---|---|
 | `core/components/SnapshotsModal/` (4 files) | Zero external importers. The type split of item 4 is closed, so nothing in the types blocks it; what is left is the port itself, which changes how each tool's dialog looks and needs a look in a browser. |
-| `tools/binary-editor/components/modals/ChecksumModal.tsx` | Only survivor of the dead-modal family: `SearchModal` and `GoToOffsetModal` are now rendered by the edit page, `ExportModal` was deleted, this one is still rendered nowhere. |
 
 The localStorage storage chain is half gone. The character editor's
 `LocalStorageCharacterSetStorage` and the `createCharacterSetStorage` factory
@@ -240,7 +239,8 @@ and what it recorded rather than changed:
   twenty on WebKit.
 - **Dead modal UI in the binary editor.** Outcome recorded in item 1: the
   sweep wired `SearchModal` and `GoToOffsetModal` into the edit page, deleted
-  `ExportModal`, and left `ChecksumModal` as the one still-unrendered modal.
+  `ExportModal`, and left `ChecksumModal` unrendered. The November sweep
+  rendered it: Ctrl+K, a toolbar entry and the File Info panel open it.
 
 ## 9. Opportunity sweep (August 2026) — deliberate non-actions
 
