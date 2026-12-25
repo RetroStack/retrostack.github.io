@@ -23,6 +23,12 @@ Still dead, still deliberately left:
 |---|---|
 | `core/components/SnapshotsModal/` (4 files) | Zero external importers. The type split of item 4 is closed, so nothing in the types blocks it; what is left is the port itself, which changes how each tool's dialog looks and needs a look in a browser. |
 
+The binary editor's settings keep ROM templates of the user's own
+(`getUserTemplates`, `setUserTemplates`, under `retrostack-binary-editor-templates`),
+which the settings interface has always named. No page makes one or applies
+one: the built-in templates are applied from File Info, and a template of the
+user's own needs region editing first. `removeRecentFile` has no caller either.
+
 The localStorage storage chain is half gone. The character editor's
 `LocalStorageCharacterSetStorage` and the `createCharacterSetStorage` factory
 that fell back to it were removed: no page ever called the factory, and no

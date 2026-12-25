@@ -4169,3 +4169,11 @@ Landed early, as the part needed before Phase 2:
   without those deleted since, with Clear. For agents:
   `binrom_list_documents` takes `recent`, and
   `binrom_set_library_view` takes `clearRecent`.
+- The Binary ROM Editor remembers searches. A search was made and
+  forgotten: the settings interface named a search history that the
+  storage did not have. A search that is run is kept, the twenty
+  latest, the same pattern searched the same way listed once; the
+  Search dialog offers the last eight under its box, and choosing
+  one fills the box as the search was made, with Clear to forget
+  them. The settings storage now has every method its interface
+  names, and the compiler holds the two together.

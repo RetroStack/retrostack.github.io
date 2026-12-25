@@ -146,6 +146,7 @@ const SEARCH_ACTIONS: AgentCoverageMap<ActionsOf<UseBinarySearchResult>, ToolNam
   toggleCaseSensitive: { tool: "binrom_search_bytes", op: "caseSensitive" },
   toggleWholeWord: { tool: "binrom_search_bytes", op: "wholeWord" },
   search: { tool: "binrom_search_bytes" },
+  clearHistory: { excluded: "Forgets the patterns the Search dialog offers again; the tool takes its pattern directly, and has none to offer." },
   clear: { tool: "binrom_set_search_view", op: "clear" },
   nextMatch: { tool: "binrom_set_search_view", op: "step next" },
   previousMatch: { tool: "binrom_set_search_view", op: "step previous" },

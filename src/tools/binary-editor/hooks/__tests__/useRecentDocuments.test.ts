@@ -5,7 +5,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { useRecentDocuments } from "../useRecentDocuments";
 import { createSerializedDocument } from "@/tools/binary-editor/lib/__tests__/testUtils";
-import type { RecentFile } from "@/tools/binary-editor/lib/storage/settings";
+import type { RecentFile } from "@/tools/binary-editor/lib/storage/interfaces";
 
 const opened = (id: string, openedAt: number): RecentFile => ({ id, name: `was ${id}`, openedAt });
 

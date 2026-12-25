@@ -36,7 +36,14 @@ export interface SearchModalProps {
   isValidPattern: boolean;
   /** What is wrong with the pattern, in a sentence; null when nothing is, or nothing is typed. */
   patternProblem: string | null;
+  /** The searches made before, the latest first: the first few are offered under the box. */
+  history?: SearchQuery[];
+  /** Forget the searches made before */
+  onClearHistory?: () => void;
 }
+
+/** How many earlier searches the dialog offers. */
+const HISTORY_SHOWN = 8;
 
 /**
  * Search type options
@@ -62,6 +69,8 @@ export function SearchModal({
   isSearching,
   isValidPattern,
   patternProblem,
+  history = [],
+  onClearHistory,
 }: SearchModalProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -209,6 +218,34 @@ export function SearchModal({
               `}
             />
             {patternProblem && <p className="text-xs text-red-400 mt-1">{patternProblem}</p>}
+            {history.length > 0 && (
+              <div role="group" aria-label="Recent searches" className="mt-3">
+                <div className="text-xs text-gray-400 mb-1">Recent searches</div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {history.slice(0, HISTORY_SHOWN).map((made) => {
+                    const kind = searchTypes.find((type) => type.value === made.type)?.label ?? made.type;
+                    return (
+                      <button
+                        key={`${made.type}:${made.pattern}`}
+                        type="button"
+                        aria-label={`${kind} ${made.pattern}`}
+                        // Chosen, not run: the box takes the search as it was made, and Search is still to press.
+                        onClick={() => onQueryChange({ type: made.type, pattern: made.pattern, caseSensitive: made.caseSensitive, wholeWord: made.wholeWord })}
+                        className="max-w-full truncate rounded border border-retro-grid/40 bg-retro-dark/40 px-2 py-0.5 text-xs text-gray-200 hover:border-retro-cyan/60 transition-colors"
+                      >
+                        <span className="mr-1 text-gray-400">{kind}</span>
+                        <span className="font-mono">{made.pattern}</span>
+                      </button>
+                    );
+                  })}
+                  {onClearHistory && (
+                    <button type="button" onClick={onClearHistory} className="text-xs text-gray-400 hover:text-white transition-colors">
+                      Clear
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Text-specific options */}

@@ -66,6 +66,14 @@ export interface IBinaryDocumentStorage extends IEntityStorageBase<BinaryDocumen
 // Settings Storage Interface (Async)
 // =============================================================================
 
+/** A document the editor opened, as the recent list keeps it. */
+export interface RecentFile {
+  id: string;
+  name: string;
+  /** Epoch milliseconds */
+  openedAt: number;
+}
+
 /**
  * Async storage interface for editor settings
  *
@@ -83,14 +91,14 @@ export interface ISettingsStorage {
   setDisplaySettings(settings: DisplaySettings): Promise<void>;
 
   /**
-   * Get recent files list
+   * Get recent files list, the latest opened first
    */
-  getRecentFiles(): Promise<BinaryDocumentMetadata[]>;
+  getRecentFiles(): Promise<RecentFile[]>;
 
   /**
-   * Add a file to recent files
+   * Add a file to recent files, or move it to the front
    */
-  addRecentFile(metadata: BinaryDocumentMetadata): Promise<void>;
+  addRecentFile(id: string, name: string): Promise<void>;
 
   /**
    * Remove a file from recent files

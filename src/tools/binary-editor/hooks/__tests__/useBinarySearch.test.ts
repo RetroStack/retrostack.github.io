@@ -13,7 +13,7 @@
  */
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { useBinarySearch } from "../useBinarySearch";
-import type { SearchMatch, SearchResults } from "@/tools/binary-editor/lib/types";
+import type { SearchMatch, SearchQuery, SearchResults } from "@/tools/binary-editor/lib/types";
 
 /** "AB" appears at 0 and 8; "CD" only at 4. */
 const DATA = new Uint8Array([
@@ -464,5 +464,76 @@ describe("why a pattern cannot be searched for", () => {
 
     expect(result.current.isValidPattern).toBe(false);
     expect(result.current.patternProblem).toBeNull();
+  });
+});
+
+/*
+ * A search was made and forgotten: the next visit, and the next opening of
+ * the dialog, started from an empty box.
+ */
+describe("the searches made before", () => {
+  function historyStore() {
+    let held: SearchQuery[] = [];
+    return {
+      getSearchHistory: jest.fn(async () => held),
+      addSearchHistory: jest.fn(async (query: SearchQuery) => {
+        held = [query, ...held.filter((made) => made.type !== query.type || made.pattern !== query.pattern)];
+      }),
+      clearSearchHistory: jest.fn(async () => {
+        held = [];
+      }),
+    };
+  }
+  const patterns = (result: { current: ReturnType<typeof useBinarySearch> }) => result.current.history.map((query) => `${query.type} ${query.pattern}`);
+
+  it("are remembered, latest first, and are there again after a reload", async () => {
+    const historyStorage = historyStore();
+    const first = mount(DATA, { historyStorage });
+
+    await run(first.result, "41 42");
+    await run(first.result, "CD", "text");
+
+    await waitFor(() => expect(patterns(first.result)).toEqual(["text CD", "hex 41 42"]));
+    first.unmount();
+
+    const second = mount(DATA, { historyStorage });
+    await waitFor(() => expect(patterns(second.result)).toEqual(["text CD", "hex 41 42"]));
+  });
+
+  it("do not include a pattern that could not be searched for", async () => {
+    const historyStorage = historyStore();
+    const { result } = mount(DATA, { historyStorage });
+
+    await run(result, "ZZ");
+    await run(result, "");
+
+    expect(historyStorage.addSearchHistory).not.toHaveBeenCalled();
+    expect(result.current.history).toEqual([]);
+  });
+
+  it("are forgotten when cleared", async () => {
+    const historyStorage = historyStore();
+    const { result } = mount(DATA, { historyStorage });
+    await run(result, "41 42");
+    await waitFor(() => expect(result.current.history).toHaveLength(1));
+
+    await act(async () => {
+      await result.current.clearHistory();
+    });
+
+    expect(result.current.history).toEqual([]);
+    expect(historyStorage.clearSearchHistory).toHaveBeenCalledTimes(1);
+  });
+
+  it("leave the search working when they cannot be kept", async () => {
+    const historyStorage = { ...historyStore(), addSearchHistory: jest.fn(async () => Promise.reject(new Error("full"))) };
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const { result } = mount(DATA, { historyStorage });
+
+    await run(result, "41 42");
+
+    expect(result.current.matchCount).toBe(2);
+    await waitFor(() => expect(warn).toHaveBeenCalled());
+    warn.mockRestore();
   });
 });

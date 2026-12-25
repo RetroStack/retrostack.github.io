@@ -1200,6 +1200,8 @@ export function Page() {
           isSearching={search.isSearching}
           isValidPattern={search.isValidPattern}
           patternProblem={search.patternProblem}
+          history={search.history}
+          onClearHistory={() => void search.clearHistory()}
         />
       )}
 

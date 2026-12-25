@@ -10,7 +10,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createLogger } from "@/core/lib/log";
-import { settingsStorage as defaultStorage, type RecentFile } from "@/tools/binary-editor/lib/storage/settings";
+import type { RecentFile } from "@/tools/binary-editor/lib/storage/interfaces";
+import { settingsStorage as defaultStorage } from "@/tools/binary-editor/lib/storage/settings";
 import type { SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
 
 const log = createLogger("binary-editor");

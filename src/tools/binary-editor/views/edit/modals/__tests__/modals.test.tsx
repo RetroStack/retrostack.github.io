@@ -280,6 +280,45 @@ describe("SearchModal", () => {
     onSearch.mockClear();
   });
 
+  describe("the searches made before", () => {
+    const made: SearchQuery[] = [
+      { ...query, type: "text", pattern: "BASIC", caseSensitive: true },
+      { ...query, pattern: "FF 00" },
+    ];
+
+    it("are offered under the box, each saying what kind of search it was", () => {
+      open({ history: made, onClearHistory: jest.fn() });
+
+      const recent = screen.getByRole("group", { name: "Recent searches" });
+      expect(within(recent).getAllByRole("button").map((button) => button.textContent)).toEqual(["TextBASIC", "HexFF 00", "Clear"]);
+    });
+
+    it("fill the box with the search chosen, as it was made", async () => {
+      const user = open({ history: made });
+
+      await user.click(screen.getByRole("button", { name: "Text BASIC" }));
+
+      expect(onQueryChange).toHaveBeenCalledWith({ type: "text", pattern: "BASIC", caseSensitive: true, wholeWord: false });
+      // Chosen, not run: Search is still the user's to press.
+      expect(onSearch).not.toHaveBeenCalled();
+    });
+
+    it("are forgotten with Clear", async () => {
+      const onClearHistory = jest.fn();
+      const user = open({ history: made, onClearHistory });
+
+      await user.click(within(screen.getByRole("group", { name: "Recent searches" })).getByRole("button", { name: "Clear" }));
+
+      expect(onClearHistory).toHaveBeenCalledTimes(1);
+    });
+
+    it("take no room when there are none", () => {
+      open({ history: [] });
+
+      expect(screen.queryByRole("group", { name: "Recent searches" })).toBeNull();
+    });
+  });
+
   it("offers the three search types and explains the selected one", () => {
     open();
     expect(screen.getByRole("button", { name: "Hex" })).toBeInTheDocument();

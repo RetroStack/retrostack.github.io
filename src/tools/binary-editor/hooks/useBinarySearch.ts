@@ -16,6 +16,8 @@ import { patternProblem } from "@/tools/binary-editor/lib/search/patternProblem"
 import { searchText } from "@/tools/binary-editor/lib/search/textSearch";
 import { searchWildcard } from "@/tools/binary-editor/lib/search/wildcard";
 import { createLogger } from "@/core/lib/log";
+import type { ISettingsStorage } from "@/tools/binary-editor/lib/storage/interfaces";
+import { settingsStorage } from "@/tools/binary-editor/lib/storage/settings";
 
 const log = createLogger("binary-editor");
 
@@ -31,6 +33,8 @@ export interface UseBinarySearchOptions {
   onSearchComplete?: (results: SearchResults) => void;
   /** Callback when navigating to a match */
   onNavigateToMatch?: (match: SearchMatch, index: number) => void;
+  /** Where the searches made are kept; the editor's settings unless given. */
+  historyStorage?: Pick<ISettingsStorage, "getSearchHistory" | "addSearchHistory" | "clearSearchHistory">;
 }
 
 /**
@@ -64,6 +68,11 @@ export interface UseBinarySearchResult {
   toggleCaseSensitive: () => void;
   /** Toggle whole word match (for text search) */
   toggleWholeWord: () => void;
+
+  /** The searches made before, the latest first */
+  history: SearchQuery[];
+  /** Forget the searches made before */
+  clearHistory: () => Promise<void>;
 
   /** Execute search with current query */
   search: () => void;
@@ -108,7 +117,38 @@ export interface UseBinarySearchResult {
  * ```
  */
 export function useBinarySearch(options: UseBinarySearchOptions): UseBinarySearchResult {
-  const { data, maxResults = 10000, onSearchComplete, onNavigateToMatch } = options;
+  const { data, maxResults = 10000, onSearchComplete, onNavigateToMatch, historyStorage = settingsStorage } = options;
+
+  // The searches made before, here and on earlier visits: the dialog offers them again.
+  const [history, setHistory] = useState<SearchQuery[]>([]);
+  useEffect(() => {
+    let superseded = false;
+    historyStorage.getSearchHistory().then(
+      (made) => {
+        if (!superseded) setHistory(made);
+      },
+      (error: unknown) => log.warn("the search history could not be read:", error),
+    );
+    return () => {
+      superseded = true;
+    };
+  }, [historyStorage]);
+
+  /** Keep a search that was run. A convenience: one that cannot be kept must not get in the search's way. */
+  const remember = useCallback(
+    (made: SearchQuery) => {
+      historyStorage
+        .addSearchHistory(made)
+        .then(() => historyStorage.getSearchHistory())
+        .then(setHistory, (error: unknown) => log.warn("the search could not be added to the history:", error));
+    },
+    [historyStorage],
+  );
+
+  const clearHistory = useCallback(async () => {
+    await historyStorage.clearSearchHistory();
+    setHistory([]);
+  }, [historyStorage]);
 
   // Search query state
   const [query, setQueryState] = useState<SearchQuery>(DEFAULT_SEARCH_QUERY);
@@ -187,6 +227,7 @@ export function useBinarySearch(options: UseBinarySearchOptions): UseBinarySearc
     }
 
     setIsSearching(true);
+    remember(query);
 
     // Use setTimeout to allow UI to update
     setTimeout(() => {
@@ -253,7 +294,7 @@ export function useBinarySearch(options: UseBinarySearchOptions): UseBinarySearc
         onNavigateToMatch?.(matches[0], 0);
       }
     }, 0);
-  }, [isValidPattern, query, maxResults, onSearchComplete, onNavigateToMatch]);
+  }, [isValidPattern, query, maxResults, onSearchComplete, onNavigateToMatch, remember]);
 
   /**
    * Clear search results
@@ -440,6 +481,9 @@ export function useBinarySearch(options: UseBinarySearchOptions): UseBinarySearc
     setType,
     toggleCaseSensitive,
     toggleWholeWord,
+
+    history,
+    clearHistory,
 
     search,
     clear,
