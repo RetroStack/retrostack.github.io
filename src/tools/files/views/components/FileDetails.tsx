@@ -16,6 +16,7 @@ import { formatFileSize, formatTimestamp } from "@/core/lib/utils/formatting";
 import { FileTypeIcon } from "@/core/vfs/components/FileTypeIcon";
 import { getFileType, openActionFor } from "@/core/vfs/lib/fileTypes";
 import type { VfsNode } from "@/core/vfs/lib/types";
+import { FILES_REASONS } from "@/tools/files/lib/actions";
 
 export interface FileDetailsProps {
   node: VfsNode | null;
@@ -73,12 +74,12 @@ export function FileDetails({
           variant="cyan"
           onClick={() => onOpen(node)}
           disabled={openAction === null}
-          title={isFile && !openAction ? "No tool in the app opens this kind" : undefined}
+          title={isFile && !openAction ? FILES_REASONS.noOpener : undefined}
         >
           {openAction?.label ?? "Open"}
         </Button>
         {openAction?.note && <p className="text-xs text-gray-400">{openAction.note}</p>}
-        <Button variant="violet" onClick={onDownload} disabled={!isFile}>
+        <Button variant="violet" onClick={onDownload} disabled={!isFile} title={isFile ? undefined : FILES_REASONS.downloadFolder}>
           Download
         </Button>
         <Button variant="violet" onClick={onTogglePin}>
@@ -88,7 +89,7 @@ export function FileDetails({
           variant="violet"
           onClick={onToggleLock}
           disabled={!isFile || immutable}
-          title={immutable ? "Built-in files are already protected" : undefined}
+          title={!isFile ? FILES_REASONS.lockFolder : immutable ? FILES_REASONS.lockBuiltIn : undefined}
         >
           {node.locked ? "Unlock" : "Lock"}
         </Button>
@@ -96,7 +97,7 @@ export function FileDetails({
           variant="violet"
           onClick={onRename}
           disabled={immutable}
-          title={immutable ? "Built-in files cannot be renamed" : undefined}
+          title={immutable ? FILES_REASONS.renameBuiltIn : undefined}
         >
           Rename
         </Button>
@@ -104,13 +105,7 @@ export function FileDetails({
           variant="pink"
           onClick={onDelete}
           disabled={immutable || node.locked}
-          title={
-            immutable
-              ? "Built-in files cannot be deleted"
-              : node.locked
-                ? "Unlock it first"
-                : undefined
-          }
+          title={immutable ? FILES_REASONS.deleteBuiltIn : node.locked ? FILES_REASONS.deleteLocked : undefined}
         >
           Delete
         </Button>

@@ -34,7 +34,7 @@ import { useVfsSpace } from "@/core/vfs/hooks/useVfsSpace";
 import { useFileSystem } from "@/core/vfs/hooks/useFileSystem";
 import { getFileType } from "@/core/vfs/lib/fileTypes";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
-import { isValidName, joinPath, withExtension } from "@/core/vfs/lib/path";
+import { joinPath, nameProblem, withExtension } from "@/core/vfs/lib/path";
 import type { VfsNode } from "@/core/vfs/lib/types";
 
 export interface SaveFileTarget {
@@ -233,9 +233,8 @@ function describeProblem(
   existing: VfsNode | null,
 ): SaveProblem | null {
   if (!trimmed) return null;
-  if (!isValidName(finalName)) {
-    return { message: "A file name cannot contain slashes or control characters.", blocking: true };
-  }
+  const invalid = nameProblem(finalName);
+  if (invalid) return { message: invalid, blocking: true };
   if (!existing) return null;
 
   if (existing.kind === "folder") {

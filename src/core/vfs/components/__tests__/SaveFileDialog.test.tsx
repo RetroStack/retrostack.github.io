@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SaveFileDialog } from "../SaveFileDialog";
 import { FileSystem } from "@/core/vfs/lib/FileSystem";
@@ -184,6 +184,17 @@ describe("SaveFileDialog", () => {
       expect(screen.getByText("A folder of that name is already here.")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Replace" })).toBeDisabled();
     });
+  });
+
+  it("says of a name that is too long that it is too long", async () => {
+    const fs = await makeFileSystem();
+    render(dialog(fs));
+
+    fireEvent.change(screen.getByLabelText("File name"), { target: { value: "x".repeat(300) } });
+
+    expect(screen.getByText(/^A name can be 255 characters at most; this one is 3\d\d\.$/)).toBeInTheDocument();
+    expect(screen.queryByText(/cannot contain slashes/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   });
 
   it("refuses a name a filesystem cannot hold", async () => {

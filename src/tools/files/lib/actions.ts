@@ -15,6 +15,22 @@ import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { joinPath } from "@/core/vfs/lib/path";
 import type { VfsNode } from "@/core/vfs/lib/types";
 
+/**
+ * Why Files will not do something to an item: the details pane's buttons say
+ * it in their titles, the agent tools refuse with it, and the page's toast
+ * shows it. They were typed out in each place, and one of the titles stopped
+ * short.
+ */
+export const FILES_REASONS = {
+  noOpener: "No tool in the app opens this kind of file.",
+  downloadFolder: "Only files can be downloaded.",
+  lockFolder: "Only files can be locked.",
+  lockBuiltIn: "Built-in files are already protected.",
+  renameBuiltIn: "Built-in files cannot be renamed.",
+  deleteBuiltIn: "Built-in files cannot be deleted.",
+  deleteLocked: "Unlock it first.",
+} as const;
+
 export type FilesActions = ReturnType<typeof createFilesActions>;
 
 export function createFilesActions(fs: FileSystem, notify: (message: string) => void) {

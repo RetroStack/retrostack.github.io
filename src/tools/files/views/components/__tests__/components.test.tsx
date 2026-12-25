@@ -12,6 +12,7 @@ import { FileDetails } from "../FileDetails";
 import { FilesSearchBar } from "../FilesSearchBar";
 import { NameModal } from "../NameModal";
 import type { VfsNode } from "@/core/vfs/lib/types";
+import { FILES_REASONS } from "@/tools/files/lib/actions";
 
 jest.mock("@/core/hooks/useFocusTrap", () => ({ useFocusTrap: () => ({ current: null }) }));
 
@@ -101,7 +102,9 @@ describe("FileDetails", () => {
 
     const open = screen.getByRole("button", { name: "Open" });
     expect(open).toBeDisabled();
-    expect(open).toHaveAttribute("title", "No tool in the app opens this kind");
+    // The whole sentence, as the agent and the page's toast say it: the title stopped at "this kind".
+    expect(open).toHaveAttribute("title", "No tool in the app opens this kind of file.");
+    expect(FILES_REASONS.noOpener).toBe("No tool in the app opens this kind of file.");
   });
 
   it("cannot open or download a folder", () => {
@@ -137,12 +140,22 @@ describe("FileDetails", () => {
     expect(screen.getByRole("button", { name: "Unlock" })).toBeInTheDocument();
   });
 
+  it("says why a folder can be neither downloaded nor locked, where the two buttons were dead with no word", () => {
+    mount({ node: node({ kind: "folder", name: "Songs", path: "/Songs", typeId: "" }) });
+
+    expect(screen.getByRole("button", { name: "Download" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Download" })).toHaveAttribute("title", "Only files can be downloaded.");
+    expect(screen.getByRole("button", { name: "Lock" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Lock" })).toHaveAttribute("title", "Only files can be locked.");
+  });
+
   it("refuses to delete a locked file, naming the way out", () => {
     mount({ node: node({ locked: true }) });
 
     const remove = screen.getByRole("button", { name: "Delete" });
     expect(remove).toBeDisabled();
-    expect(remove).toHaveAttribute("title", "Unlock it first");
+    expect(remove).toHaveAttribute("title", FILES_REASONS.deleteLocked);
+    expect(FILES_REASONS.deleteLocked).toBe("Unlock it first.");
     expect(screen.getByText("Locked")).toBeInTheDocument();
   });
 
@@ -151,18 +164,15 @@ describe("FileDetails", () => {
 
     // Read-only is the app's word on bundled content and no toggle clears it,
     // so all three refusals have to say something different and true.
-    expect(screen.getByRole("button", { name: "Lock" })).toHaveAttribute(
-      "title",
-      "Built-in files are already protected",
-    );
-    expect(screen.getByRole("button", { name: "Rename" })).toHaveAttribute(
-      "title",
-      "Built-in files cannot be renamed",
-    );
-    expect(screen.getByRole("button", { name: "Delete" })).toHaveAttribute(
-      "title",
-      "Built-in files cannot be deleted",
-    );
+    expect(screen.getByRole("button", { name: "Lock" })).toHaveAttribute("title", FILES_REASONS.lockBuiltIn);
+    expect(screen.getByRole("button", { name: "Rename" })).toHaveAttribute("title", FILES_REASONS.renameBuiltIn);
+    expect(screen.getByRole("button", { name: "Delete" })).toHaveAttribute("title", FILES_REASONS.deleteBuiltIn);
+    // The sentences an agent is refused with, word for word.
+    expect([FILES_REASONS.lockBuiltIn, FILES_REASONS.renameBuiltIn, FILES_REASONS.deleteBuiltIn]).toEqual([
+      "Built-in files are already protected.",
+      "Built-in files cannot be renamed.",
+      "Built-in files cannot be deleted.",
+    ]);
     // As a label it takes the hyphen, like the cards' "Built-in" badge.
     expect(screen.getByText("Built-in")).toBeInTheDocument();
   });
@@ -283,6 +293,17 @@ describe("NameModal", () => {
     expect(screen.getByText(/cannot contain slashes/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("says which rule the name breaks: a reserved name and one that is too long are not about slashes", () => {
+    mount();
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: ".." } });
+    expect(screen.getByText('".." is reserved and cannot be used as a name.')).toBeInTheDocument();
+    expect(screen.queryByText(/cannot contain slashes/)).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "x".repeat(300) } });
+    expect(screen.getByText("A name can be 255 characters at most; this one is 300.")).toBeInTheDocument();
   });
 
   it("refuses an empty name without complaining about it", () => {

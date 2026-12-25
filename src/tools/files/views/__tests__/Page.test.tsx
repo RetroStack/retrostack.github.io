@@ -322,7 +322,7 @@ describe("the Files browser", () => {
         expect(await details().findByRole("button", { name: "Unlock" })).toBeInTheDocument();
         const remove = details().getByRole("button", { name: "Delete" });
         expect(remove).toBeDisabled();
-        expect(remove).toHaveAttribute("title", "Unlock it first");
+        expect(remove).toHaveAttribute("title", "Unlock it first.");
 
         // And back: the second click unlocks, where it used to lock again.
         await userEvent.click(details().getByRole("button", { name: "Unlock" }));
@@ -366,7 +366,7 @@ describe("the Files browser", () => {
 
       const remove = details().getByRole("button", { name: "Delete" });
       expect(remove).toBeDisabled();
-      expect(remove).toHaveAttribute("title", "Unlock it first");
+      expect(remove).toHaveAttribute("title", "Unlock it first.");
     });
 
     it("pins a file, which is allowed on anything", async () => {

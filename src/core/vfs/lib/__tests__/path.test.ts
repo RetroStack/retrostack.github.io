@@ -6,6 +6,7 @@ import {
   extensionOf,
   foldKey,
   isValidName,
+  nameProblem,
   freeFileName,
   joinPath,
   matchExtension,
@@ -56,7 +57,38 @@ describe("isValidName", () => {
   });
 });
 
+/*
+ * Five rules, and one sentence for all of them: ".." and a name of three
+ * hundred characters were each told that a name "cannot contain slashes or
+ * control characters".
+ */
+describe("nameProblem", () => {
+  it("has nothing to say about a usable name", () => {
+    for (const name of ["font.chr", "My Song (2).rsong.json", "a", "x".repeat(MAX_NAME_LENGTH)]) expect(nameProblem(name)).toBeNull();
+  });
+
+  it("says which rule a name breaks, each in its own words", () => {
+    expect(nameProblem("")).toBe("A name cannot be empty.");
+    expect(nameProblem("x".repeat(300))).toBe("A name can be 255 characters at most; this one is 300.");
+    expect(nameProblem(" intro")).toBe("A name cannot start or end with a space.");
+    expect(nameProblem("intro ")).toBe("A name cannot start or end with a space.");
+    expect(nameProblem("..")).toBe('".." is reserved and cannot be used as a name.');
+    expect(nameProblem(".")).toBe('"." is reserved and cannot be used as a name.');
+    expect(nameProblem("a/b")).toBe("A name cannot contain slashes or control characters.");
+    expect(nameProblem(`bell${String.fromCharCode(7)}`)).toBe("A name cannot contain slashes or control characters.");
+  });
+
+  it("is the one rule set: a name is valid exactly when it has no problem", () => {
+    for (const name of ["font.chr", "", "..", " a", "a/b", "x".repeat(256)]) expect(isValidName(name)).toBe(nameProblem(name) === null);
+  });
+});
+
 describe("assertValidName", () => {
+  it("refuses with the rule that was broken as its message", () => {
+    expect(() => assertValidName("..")).toThrow('".." is reserved and cannot be used as a name.');
+    expect(() => assertValidName("x".repeat(300))).toThrow("A name can be 255 characters at most; this one is 300.");
+  });
+
   it("returns the name unchanged when it is usable", () => {
     expect(assertValidName("font.chr")).toBe("font.chr");
   });

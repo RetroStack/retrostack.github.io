@@ -29,7 +29,7 @@ import { useVfsSpace } from "@/core/vfs/hooks/useVfsSpace";
 import { openActionFor } from "@/core/vfs/lib/fileTypes";
 import { failureText } from "@/tools/files/lib/failures";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
-import { createFilesActions } from "@/tools/files/lib/actions";
+import { createFilesActions, FILES_REASONS } from "@/tools/files/lib/actions";
 import { useFilesAgentTools } from "@/tools/files/views/useFilesAgentTools";
 import type { VfsNode } from "@/core/vfs/lib/types";
 import { FileDetails } from "@/tools/files/views/components/FileDetails";
@@ -91,7 +91,7 @@ export function Page({ fs: provided }: PageProps = {}) {
     (node: VfsNode) => {
       const action = openActionFor(node);
       if (!action) {
-        showToast("No tool in the app opens this kind of file.", "info");
+        showToast(FILES_REASONS.noOpener, "info");
         return;
       }
       router.push(action.href);

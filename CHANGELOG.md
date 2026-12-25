@@ -3993,6 +3993,15 @@ Landed early, as the part needed before Phase 2:
   console. It is now logged where it is converted, with the file
   concerned. Refusals the user can act on (no such file, a name in
   use, a locked file) are still not logged.
+- A name that cannot be used is told which rule it breaks. The name
+  and Save As dialogs said of every bad name that it "cannot contain
+  slashes or control characters", ".." and a name of 300 characters
+  included; each rule has its own sentence now ("A name can be 255
+  characters at most; this one is 300."), and the file system refuses
+  with the same one. In Files, the reasons a button is disabled, an
+  agent is refused with and the page's toast shows are one set: the
+  Open button's title was cut short at "this kind", and Download and
+  Lock on a folder were disabled with no reason given.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

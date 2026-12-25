@@ -18,7 +18,7 @@ import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { getFileType, openActionFor } from "@/core/vfs/lib/fileTypes";
 import { basenameOf, parentOf } from "@/core/vfs/lib/path";
 import type { VfsNode } from "@/core/vfs/lib/types";
-import type { FilesActions } from "@/tools/files/lib/actions";
+import { FILES_REASONS, type FilesActions } from "@/tools/files/lib/actions";
 import { FILES_SPECS, MAX_LISTED } from "@/tools/files/lib/agent/specs";
 import { useLatest } from "@/core/hooks/useLatest";
 
@@ -117,13 +117,13 @@ export function useFilesAgentTools(state: FilesAgentState): void {
       },
       files_rename_item: async ({ path, name }) => {
         const node = item(path);
-        if (node.readOnly) throw new AgentToolError("conflict", "Built-in files cannot be renamed.");
+        if (node.readOnly) throw new AgentToolError("conflict", FILES_REASONS.renameBuiltIn);
         return describeNode(await open().actions.rename(node, name));
       },
       files_delete_item: {
         run: async ({ path }) => {
           const node = item(path);
-          if (node.readOnly) throw new AgentToolError("conflict", "Built-in files cannot be deleted.");
+          if (node.readOnly) throw new AgentToolError("conflict", FILES_REASONS.deleteBuiltIn);
           if (node.locked) throw new AgentToolError("conflict", `${node.name} is locked; unlock it first with files_set_flags.`);
           await open().actions.remove(node);
           if (latest.current.browser.selected?.id === node.id) latest.current.browser.select(null);
@@ -144,8 +144,8 @@ export function useFilesAgentTools(state: FilesAgentState): void {
         let node = item(path);
         const { actions } = open();
         if (locked !== undefined && locked !== node.locked) {
-          if (node.kind !== "file") throw new AgentToolError("conflict", "Only files can be locked.");
-          if (node.readOnly) throw new AgentToolError("conflict", "Built-in files are already protected.");
+          if (node.kind !== "file") throw new AgentToolError("conflict", FILES_REASONS.lockFolder);
+          if (node.readOnly) throw new AgentToolError("conflict", FILES_REASONS.lockBuiltIn);
           node = await actions.setLocked(node, locked);
         }
         if (pinned !== undefined && pinned !== node.isPinned) node = await actions.setPinned(node, pinned);
@@ -154,7 +154,7 @@ export function useFilesAgentTools(state: FilesAgentState): void {
       files_open_item: ({ path }) => {
         const node = file(path);
         const action = openActionFor(node);
-        if (!action) throw new AgentToolError("conflict", "No tool in the app opens this kind of file.");
+        if (!action) throw new AgentToolError("conflict", FILES_REASONS.noOpener);
         return navigateAfterCall(latest.current.push, action.href, action.note === null ? { loadsFile: true } : { loadsFile: false, note: action.note });
       },
       files_download_file: async ({ path, download, offset, limit }) => {

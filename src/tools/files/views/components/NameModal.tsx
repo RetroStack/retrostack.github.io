@@ -13,7 +13,7 @@
 
 import { useRef, useState } from "react";
 import { Modal, ModalActions, ModalContent, ModalHeader } from "@/core/components/Modal";
-import { isValidName } from "@/core/vfs/lib/path";
+import { nameProblem } from "@/core/vfs/lib/path";
 
 export interface NameModalProps {
   isOpen: boolean;
@@ -43,7 +43,9 @@ function NameModalBody({
   const inputRef = useRef<HTMLInputElement>(null);
 
   const trimmed = value.trim();
-  const isValid = trimmed.length > 0 && isValidName(trimmed);
+  // Nothing typed yet is not a problem worth saying; anything else says which rule it breaks.
+  const problem = trimmed.length > 0 ? nameProblem(trimmed) : null;
+  const isValid = trimmed.length > 0 && problem === null;
   const confirm = () => {
     if (isValid) onSubmit(trimmed);
   };
@@ -76,10 +78,8 @@ function NameModalBody({
           className="bg-retro-navy/50 border-retro-grid/50 focus:border-retro-cyan rounded border px-3 py-1.5 text-sm text-gray-200 focus:outline-none"
         />
         <p className="min-h-4 text-xs text-gray-500">
-          {trimmed && !isValid ? (
-            <span className="text-retro-pink">
-              A name cannot contain slashes or control characters.
-            </span>
+          {problem ? (
+            <span className="text-retro-pink">{problem}</span>
           ) : (
             " "
           )}

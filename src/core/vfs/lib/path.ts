@@ -39,19 +39,29 @@ const RESERVED_NAMES = new Set([".", ".."]);
 /** The separator, its Windows counterpart, and the C0 control range. */
 const ILLEGAL_NAME = /[/\\\u0000-\u001f\u007f]/;
 
-/** True when `name` is usable as a file or folder name. */
-export function isValidName(name: string): boolean {
-  if (name.length === 0 || name.length > MAX_NAME_LENGTH) return false;
-  if (name !== name.trim()) return false;
-  if (RESERVED_NAMES.has(name)) return false;
-  return !ILLEGAL_NAME.test(name);
+/**
+ * Why `name` cannot be a file or folder name, as the sentence a person is
+ * shown; null when it can. The first rule it breaks: every one of them used
+ * to be reported as "cannot contain slashes or control characters".
+ */
+export function nameProblem(name: string): string | null {
+  if (name.length === 0) return "A name cannot be empty.";
+  if (name.length > MAX_NAME_LENGTH) return `A name can be ${MAX_NAME_LENGTH} characters at most; this one is ${name.length}.`;
+  if (name !== name.trim()) return "A name cannot start or end with a space.";
+  if (RESERVED_NAMES.has(name)) return `"${name}" is reserved and cannot be used as a name.`;
+  if (ILLEGAL_NAME.test(name)) return "A name cannot contain slashes or control characters.";
+  return null;
 }
 
-/** Throw `INVALID_NAME` unless `name` is usable. Returns the name unchanged. */
+/** True when `name` is usable as a file or folder name. */
+export function isValidName(name: string): boolean {
+  return nameProblem(name) === null;
+}
+
+/** Throw `INVALID_NAME`, saying which rule was broken, unless `name` is usable. Returns the name unchanged. */
 export function assertValidName(name: string): string {
-  if (!isValidName(name)) {
-    throw new VfsError("INVALID_NAME", `"${name}" is not a usable file name.`, name);
-  }
+  const problem = nameProblem(name);
+  if (problem) throw new VfsError("INVALID_NAME", problem, name);
   return name;
 }
 
