@@ -32,6 +32,10 @@ export interface SnapshotsModalProps {
   snapshots: BinarySnapshot[];
   /** Whether snapshots are loading */
   loading?: boolean;
+  /** Why the snapshots could not be read: shown in place of the list, and none is created meanwhile */
+  loadError?: string | null;
+  /** Read the snapshots again */
+  onRetry?: () => void;
   /** Number of snapshots */
   count: number;
   /** Maximum snapshots allowed */
@@ -236,6 +240,8 @@ export function SnapshotsModal({
   onClose,
   snapshots,
   loading = false,
+  loadError = null,
+  onRetry,
   count,
   maxSnapshots,
   isAtCapacity,
@@ -317,7 +323,7 @@ export function SnapshotsModal({
           {/* New snapshot section */}
           {!showNewForm ? (
             <div className="mb-4">
-              <Button variant="violet" onClick={() => setShowNewForm(true)} disabled={isAtCapacity} className="w-full">
+              <Button variant="violet" onClick={() => setShowNewForm(true)} disabled={isAtCapacity || !!loadError} className="w-full">
                 {isAtCapacity ? "Maximum Snapshots Reached" : "Create New Snapshot"}
               </Button>
               {isAtCapacity && (
@@ -334,7 +340,17 @@ export function SnapshotsModal({
           )}
 
           {/* Snapshots list */}
-          {loading ? (
+          {loadError ? (
+            // Not an empty list: the snapshots are there, and could not be read.
+            <div role="alert" className="p-4 bg-red-500/10 border border-red-500/30 rounded text-center">
+              <p className="text-sm text-red-400 mb-3">{loadError}</p>
+              {onRetry && (
+                <Button variant="ghost" size="sm" onClick={onRetry}>
+                  Try Again
+                </Button>
+              )}
+            </div>
+          ) : loading ? (
             <div className="flex items-center justify-center py-8">
               <SpinnerIcon className="animate-spin h-6 w-6 text-retro-violet" />
             </div>

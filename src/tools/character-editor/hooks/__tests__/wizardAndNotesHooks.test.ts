@@ -57,7 +57,7 @@ describe("useNotes", () => {
     const id = await withSet();
     const { result } = mount(id);
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current).toMatchObject({ notes: [], hasNotes: false, error: null });
+    expect(result.current).toMatchObject({ notes: [], hasNotes: false, loadError: null, actionError: null });
   });
 
   it("adds a note and reports that there are notes", async () => {
@@ -98,7 +98,7 @@ describe("useNotes", () => {
     });
 
     expect(added).toBe(false);
-    expect(result.current.error).toBe("Note text cannot be empty");
+    expect(result.current.actionError).toBe("Note text cannot be empty");
     expect(result.current.notes).toEqual([]);
   });
 
@@ -180,7 +180,7 @@ describe("useNotes", () => {
     });
 
     expect(added).toBe(false);
-    expect(result.current.error).toBe("No character set is open.");
+    expect(result.current.actionError).toBe("No character set is open.");
   });
 
   it("declines to edit or delete without a character set", async () => {
@@ -237,7 +237,8 @@ describe("useNotes", () => {
 
     const { result } = mount(id, { storage: broken });
 
-    await waitFor(() => expect(result.current.error).toBe("store is unavailable"));
+    await waitFor(() => expect(result.current.loadError).toBe("Could not load the notes: store is unavailable"));
+    expect(result.current.actionError).toBeNull();
     expect(result.current.notes).toEqual([]);
     expect(result.current.loading).toBe(false);
     failed.mockRestore();
@@ -265,7 +266,9 @@ describe("useNotes", () => {
     });
 
     expect(outcome).toBe(false);
-    expect(result.current.error).toBe(`${method} refused`);
+    expect(result.current.actionError).toBe(`${method} refused`);
+    // Not a failed load: the dialog showed "Failed to load notes" for this, with the list gone and Add locked.
+    expect(result.current.loadError).toBeNull();
     failed.mockRestore();
   });
 
@@ -289,7 +292,7 @@ describe("useNotes", () => {
       await call(result.current);
     });
 
-    expect(result.current.error).toBe(said);
+    expect(result.current.actionError).toBe(said);
     expect(logged).toHaveBeenCalledWith(expect.stringMatching(/^\[character-editor\] /), "nothing to go by");
     logged.mockRestore();
   });

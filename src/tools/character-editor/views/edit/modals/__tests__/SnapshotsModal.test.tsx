@@ -54,7 +54,9 @@ function renderModal(
       onClose={jest.fn()}
       snapshots={[snapshot("a", "First"), snapshot("b", "Second")]}
       loading={false}
-      error={null}
+      loadError={null}
+      actionError={null}
+      onRetry={jest.fn()}
       isAtCapacity={false}
       maxSnapshots={10}
       currentCharacters={createMockCharacters(2, 8, 8)}
@@ -84,7 +86,9 @@ describe("SnapshotsModal — renaming", () => {
         onClose={onClose}
         snapshots={[snapshot("a", "First"), snapshot("b", "Second")]}
         loading={false}
-        error={null}
+        loadError={null}
+      actionError={null}
+      onRetry={jest.fn()}
         isAtCapacity={false}
         maxSnapshots={10}
         currentCharacters={createMockCharacters(2, 8, 8)}
@@ -166,7 +170,9 @@ describe("SnapshotsModal — the name a new snapshot is offered", () => {
         onClose={jest.fn()}
         snapshots={[]}
         loading={false}
-        error={null}
+        loadError={null}
+      actionError={null}
+      onRetry={jest.fn()}
         isAtCapacity={false}
         maxSnapshots={10}
         currentCharacters={createMockCharacters(2, 8, 8)}
@@ -213,5 +219,57 @@ describe("SnapshotsModal — the name a new snapshot is offered", () => {
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled());
     expect(field.value).toBe("Before the rewrite");
+  });
+});
+
+/*
+ * A snapshot that could not be saved (ten are kept at most) put the dialog
+ * into "Failed to load snapshots": the list gone, Save locked.
+ */
+describe("SnapshotsModal — when something fails", () => {
+  function failing(errors: { loadError?: string | null; actionError?: string | null }, onRetry = jest.fn()) {
+    render(
+      <SnapshotsModal
+        isOpen
+        onClose={jest.fn()}
+        snapshots={errors.loadError ? [] : [snapshot("a", "First"), snapshot("b", "Second")]}
+        loading={false}
+        loadError={errors.loadError ?? null}
+        actionError={errors.actionError ?? null}
+        onRetry={onRetry}
+        isAtCapacity={false}
+        maxSnapshots={10}
+        currentCharacters={createMockCharacters(2, 8, 8)}
+        currentConfig={SET_CONFIG}
+        foregroundColor="#ffffff"
+        backgroundColor="#000000"
+        onSave={jest.fn(async () => false)}
+        onRestore={jest.fn(async () => null)}
+        onDelete={jest.fn()}
+        onRename={jest.fn()}
+        onRestoreApply={jest.fn()}
+      />,
+    );
+    return { onRetry };
+  }
+
+  it("keeps the list and leaves Save usable after an action fails, and says why", () => {
+    failing({ actionError: "Could not save the snapshot: Maximum of 10 snapshots per character set. Delete an existing snapshot first." });
+
+    expect(screen.getByText("First")).toBeInTheDocument();
+    expect(screen.getByText("Second")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    expect(screen.getByRole("alert")).toHaveTextContent(/^Could not save the snapshot: Maximum of 10 snapshots/);
+    expect(screen.queryByRole("button", { name: "Try Again" })).toBeNull();
+  });
+
+  it("says the snapshots could not be loaded only when they could not, and offers to try again", () => {
+    const { onRetry } = failing({ loadError: "Could not load the snapshots: store is unavailable" });
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not load the snapshots: store is unavailable");
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Try Again" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });

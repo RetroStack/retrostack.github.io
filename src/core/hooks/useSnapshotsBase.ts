@@ -12,9 +12,9 @@
 "use client";
 
 import { createLogger } from "@/core/lib/log";
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import type { SnapshotBase, ISnapshotStorageBase } from "@/core/lib/storage/snapshotInterfaces";
-import { errorMessage } from "@/core/lib/errors";
+import { couldNot } from "@/core/lib/storage/storageErrors";
 
 const log = createLogger("snapshots");
 
@@ -30,6 +30,8 @@ export interface UseSnapshotsBaseOptions<TSnapshot extends SnapshotBase> {
   enabled?: boolean;
   /** Storage implementation for snapshot persistence */
   storage: ISnapshotStorageBase<TSnapshot>;
+  /** What the tool calls taking a snapshot, for the sentence a failure gives: "save" unless it says "create". */
+  saveVerb?: string;
 }
 
 /**
@@ -43,8 +45,16 @@ export interface UseSnapshotsBaseResult<TSnapshot extends SnapshotBase, TData> {
   snapshots: TSnapshot[];
   /** Whether snapshots are loading */
   loading: boolean;
-  /** Error message if any */
-  error: string | null;
+  /** Why the list could not be read: nothing can be saved to a list that is not known. Cleared when it is read again. */
+  loadError: string | null;
+  /** Why the last save, restore, rename or delete failed. The list stands; cleared when one succeeds. */
+  actionError: string | null;
+  /**
+   * `actionError` as it is now, for whoever awaited the action: the state
+   * above is not there to read until the next render, and a toast is raised
+   * before it.
+   */
+  lastActionError: () => string | null;
   /** Save a new snapshot using the provided create function */
   saveNewSnapshot: (name: string, createFn: () => TSnapshot) => Promise<boolean>;
   /** Restore a snapshot using the provided restore function */
@@ -85,11 +95,20 @@ export interface UseSnapshotsBaseResult<TSnapshot extends SnapshotBase, TData> {
 export function useSnapshotsBase<TSnapshot extends SnapshotBase, TData>(
   options: UseSnapshotsBaseOptions<TSnapshot>,
 ): UseSnapshotsBaseResult<TSnapshot, TData> {
-  const { entityId, enabled = true, storage } = options;
+  const { entityId, enabled = true, storage, saveVerb = "save" } = options;
 
   const [snapshots, setSnapshots] = useState<TSnapshot[]>([]);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // Two errors, not one: a failed action put the dialogs into "Failed to
+  // load", with the list gone and the form locked.
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionErrorState] = useState<string | null>(null);
+  const actionErrorRef = useRef<string | null>(null);
+  const setActionError = useCallback((message: string | null) => {
+    actionErrorRef.current = message;
+    setActionErrorState(message);
+  }, []);
+  const lastActionError = useCallback(() => actionErrorRef.current, []);
 
   const maxSnapshots = useMemo(() => storage.getMaxSnapshots(), [storage]);
 
@@ -101,14 +120,14 @@ export function useSnapshotsBase<TSnapshot extends SnapshotBase, TData>(
     }
 
     setLoading(true);
-    setError(null);
+    setLoadError(null);
 
     try {
       const loaded = await storage.getForEntity(entityId);
       setSnapshots(loaded);
     } catch (e) {
       log.error(`could not load the snapshots of "${entityId}":`, e);
-      setError(errorMessage(e, "Failed to load snapshots"));
+      setLoadError(couldNot("load the snapshots", e));
       setSnapshots([]);
     } finally {
       setLoading(false);
@@ -124,22 +143,23 @@ export function useSnapshotsBase<TSnapshot extends SnapshotBase, TData>(
   const saveNewSnapshot = useCallback(
     async (name: string, createFn: () => TSnapshot): Promise<boolean> => {
       if (!entityId) {
-        setError("No entity ID");
+        setActionError("Save the document before taking a snapshot.");
         return false;
       }
 
       try {
         const snapshot = createFn();
         await storage.save(snapshot);
+        setActionError(null);
         await refresh();
         return true;
       } catch (e) {
         log.error(`could not save snapshot "${name}" of "${entityId}":`, e);
-        setError(errorMessage(e, "Failed to save snapshot"));
+        setActionError(couldNot(`${saveVerb} the snapshot`, e));
         return false;
       }
     },
-    [entityId, refresh, storage],
+    [entityId, refresh, storage, setActionError, saveVerb],
   );
 
   // Restore a snapshot
@@ -148,19 +168,20 @@ export function useSnapshotsBase<TSnapshot extends SnapshotBase, TData>(
       try {
         const snapshot = snapshots.find((s) => s.id === snapshotId);
         if (!snapshot) {
-          setError("Snapshot not found");
+          setActionError("That snapshot is no longer there.");
           return null;
         }
 
         const data = restoreFn(snapshot);
+        setActionError(null);
         return data;
       } catch (e) {
         log.error(`could not restore snapshot "${snapshotId}" of "${entityId}":`, e);
-        setError(errorMessage(e, "Failed to restore snapshot"));
+        setActionError(couldNot("restore the snapshot", e));
         return null;
       }
     },
-    [snapshots, entityId],
+    [snapshots, entityId, setActionError],
   );
 
   // Delete a snapshot
@@ -168,15 +189,16 @@ export function useSnapshotsBase<TSnapshot extends SnapshotBase, TData>(
     async (snapshotId: string): Promise<boolean> => {
       try {
         await storage.delete(snapshotId);
+        setActionError(null);
         await refresh();
         return true;
       } catch (e) {
         log.error(`could not delete snapshot "${snapshotId}" of "${entityId}":`, e);
-        setError(errorMessage(e, "Failed to delete snapshot"));
+        setActionError(couldNot("delete the snapshot", e));
         return false;
       }
     },
-    [refresh, storage, entityId],
+    [refresh, storage, entityId, setActionError],
   );
 
   // Delete all snapshots for this entity
@@ -185,29 +207,31 @@ export function useSnapshotsBase<TSnapshot extends SnapshotBase, TData>(
 
     try {
       await storage.deleteAllForEntity(entityId);
+      setActionError(null);
       await refresh();
       return true;
     } catch (e) {
       log.error(`could not delete the snapshots of "${entityId}":`, e);
-      setError(errorMessage(e, "Failed to delete all snapshots"));
+      setActionError(couldNot("delete the snapshots", e));
       return false;
     }
-  }, [entityId, refresh, storage]);
+  }, [entityId, refresh, storage, setActionError]);
 
   // Rename a snapshot
   const rename = useCallback(
     async (snapshotId: string, newName: string): Promise<boolean> => {
       try {
         await storage.rename(snapshotId, newName);
+        setActionError(null);
         await refresh();
         return true;
       } catch (e) {
         log.error(`could not rename snapshot "${snapshotId}" of "${entityId}":`, e);
-        setError(errorMessage(e, "Failed to rename snapshot"));
+        setActionError(couldNot("rename the snapshot", e));
         return false;
       }
     },
-    [refresh, storage, entityId],
+    [refresh, storage, entityId, setActionError],
   );
 
   const count = snapshots.length;
@@ -219,7 +243,9 @@ export function useSnapshotsBase<TSnapshot extends SnapshotBase, TData>(
     () => ({
       snapshots,
       loading,
-      error,
+      loadError,
+      actionError,
+      lastActionError,
       saveNewSnapshot,
       restore,
       remove,
@@ -230,6 +256,6 @@ export function useSnapshotsBase<TSnapshot extends SnapshotBase, TData>(
       maxSnapshots,
       count,
     }),
-    [snapshots, loading, error, saveNewSnapshot, restore, remove, rename, removeAll, refresh, isAtCapacity, maxSnapshots, count],
+    [snapshots, loading, loadError, actionError, lastActionError, saveNewSnapshot, restore, remove, rename, removeAll, refresh, isAtCapacity, maxSnapshots, count],
   );
 }

@@ -132,6 +132,10 @@ export function useEditAgentTools(state: EditAgentState): void {
   const failed = (what: string) => {
     throw new AgentToolError("failed", `Could not ${what}.`);
   };
+  /** The same for a snapshot, with the store's reason: that ten are kept, that storage is full. */
+  const snapshotFailed = (what: string) => {
+    throw new AgentToolError("failed", latest.current.snapshots.lastActionError() ?? `Could not ${what}.`);
+  };
 
   /** Whether the open-file call in flight asked the user about unsaved changes. */
   const askedForChanges = useRef(false);
@@ -444,20 +448,20 @@ export function useEditAgentTools(state: EditAgentState): void {
         if (latest.current.snapshots.isAtCapacity) throw new AgentToolError("conflict", `The document has its ${latest.current.snapshots.maxSnapshots} snapshots; delete one first.`);
         // The new one is the one that was not there before: an older snapshot may have its name.
         const added = watchForNewEntry(() => latest.current.snapshots.snapshots);
-        if (!(await latest.current.actions.createSnapshot(name, description))) return failed("create the snapshot");
+        if (!(await latest.current.actions.createSnapshot(name, description))) return snapshotFailed("create the snapshot");
         return { id: (await added(ctx, "the new snapshot")).id, name };
       },
       binrom_restore_snapshot: async ({ id }, ctx) => {
         await loadedSnapshots(ctx);
         const found = snapshot(id);
-        if (!(await latest.current.actions.restoreSnapshot(found.id))) return failed("restore the snapshot");
+        if (!(await latest.current.actions.restoreSnapshot(found.id))) return snapshotFailed("restore the snapshot");
         await ctx.waitFor(() => latest.current.editor.data.length === found.fileSize, { what: "the restored bytes" });
         return { restored: found.name, size: latest.current.editor.data.length, unsavedChanges: latest.current.editor.isDirty };
       },
       binrom_rename_snapshot: async ({ id, name }, ctx) => {
         await loadedSnapshots(ctx);
         const found = snapshot(id);
-        if (!(await latest.current.actions.renameSnapshot(found.id, name))) return failed("rename the snapshot");
+        if (!(await latest.current.actions.renameSnapshot(found.id, name))) return snapshotFailed("rename the snapshot");
         return { id: found.id, name };
       },
       binrom_delete_snapshot: {
@@ -467,11 +471,11 @@ export function useEditAgentTools(state: EditAgentState): void {
           if (all) {
             const deletedCount = latest.current.snapshots.snapshots.length;
             // With none there is nothing to delete, and nothing was asked.
-            if (deletedCount > 0 && !(await latest.current.actions.deleteAllSnapshots())) return failed("delete the snapshots");
+            if (deletedCount > 0 && !(await latest.current.actions.deleteAllSnapshots())) return snapshotFailed("delete the snapshots");
             return { deletedCount };
           }
           const found = snapshot(id!);
-          if (!(await latest.current.actions.deleteSnapshot(found.id))) return failed("delete the snapshot");
+          if (!(await latest.current.actions.deleteSnapshot(found.id))) return snapshotFailed("delete the snapshot");
           return { deleted: found.id };
         },
         // Skip the question only when the loaded list proves there is nothing to delete; while it loads, ask.

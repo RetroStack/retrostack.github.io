@@ -46,8 +46,10 @@ export interface UseSnapshotsResult {
   snapshots: Snapshot[];
   /** Whether snapshots are loading */
   loading: boolean;
-  /** Error message if any */
-  error: string | null;
+  /** Why the list could not be read */
+  loadError: string | null;
+  /** Why the last save, restore, rename or delete failed; the list stands */
+  actionError: string | null;
   /** Save a new snapshot */
   saveNewSnapshot: (name: string, characters: Character[], config: CharacterSetConfig) => Promise<boolean>;
   /** Read a snapshot back: its characters, and the dimensions it was taken at */
@@ -107,7 +109,8 @@ export function useSnapshots(options: UseSnapshotsOptions): UseSnapshotsResult {
   return {
     snapshots: base.snapshots,
     loading: base.loading,
-    error: base.error,
+    loadError: base.loadError,
+    actionError: base.actionError,
     saveNewSnapshot,
     restore,
     remove: base.remove,

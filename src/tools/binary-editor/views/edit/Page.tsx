@@ -574,7 +574,7 @@ export function Page() {
       if (created) {
         showToast(`Snapshot "${name}" created`, "success");
       } else {
-        showToast("Could not create the snapshot", "error");
+        showToast(snapshots.lastActionError() ?? couldNot("create the snapshot"), "error");
       }
       return created;
     },
@@ -586,7 +586,7 @@ export function Page() {
       const name = snapshots.snapshots.find((snapshot) => snapshot.id === snapshotId)?.name;
       const data = await snapshots.restoreSnapshot(snapshotId);
       if (!data || !editor.document) {
-        showToast("Could not restore the snapshot", "error");
+        showToast(snapshots.lastActionError() ?? couldNot("restore the snapshot"), "error");
         return false;
       }
       // One edit, not a document opened afresh: undo takes it back, and the
@@ -601,7 +601,7 @@ export function Page() {
   const handleDeleteSnapshot = useCallback(
     async (snapshotId: string) => {
       const deleted = await snapshots.deleteSnapshot(snapshotId);
-      showToast(deleted ? "Snapshot deleted" : "Could not delete the snapshot", deleted ? "success" : "error");
+      showToast(deleted ? "Snapshot deleted" : (snapshots.lastActionError() ?? couldNot("delete the snapshot")), deleted ? "success" : "error");
       return deleted;
     },
     [snapshots, showToast],
@@ -609,7 +609,7 @@ export function Page() {
 
   const handleDeleteAllSnapshots = useCallback(async () => {
     const deleted = await snapshots.deleteAllSnapshots();
-    showToast(deleted ? "All snapshots deleted" : "Could not delete the snapshots", deleted ? "success" : "error");
+    showToast(deleted ? "All snapshots deleted" : (snapshots.lastActionError() ?? couldNot("delete the snapshots")), deleted ? "success" : "error");
     return deleted;
   }, [snapshots, showToast]);
 
@@ -617,7 +617,7 @@ export function Page() {
     async (snapshotId: string, newName: string) => {
       const renamed = await snapshots.renameSnapshot(snapshotId, newName);
       if (!renamed) {
-        showToast("Could not rename the snapshot", "error");
+        showToast(snapshots.lastActionError() ?? couldNot("rename the snapshot"), "error");
       }
       return renamed;
     },
@@ -982,6 +982,8 @@ export function Page() {
           onClose={() => modals.close("snapshots")}
           snapshots={snapshots.snapshots}
           loading={snapshots.loading}
+          loadError={snapshots.loadError}
+          onRetry={snapshots.refresh}
           count={snapshots.count}
           maxSnapshots={snapshots.maxSnapshots}
           isAtCapacity={snapshots.isAtCapacity}

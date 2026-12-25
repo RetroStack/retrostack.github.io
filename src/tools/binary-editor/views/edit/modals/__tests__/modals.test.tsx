@@ -118,6 +118,20 @@ describe("SnapshotsModal", () => {
     handlers.onCreateSnapshot.mockResolvedValue(true);
   });
 
+  // The page never handed the dialog the hook's error: snapshots that could not be read showed as "No snapshots yet".
+  it("says the snapshots could not be loaded, in place of an empty list, and offers to try again", async () => {
+    const onRetry = jest.fn();
+    const user = open({ snapshots: [], count: 0, loadError: "Could not load the snapshots: store is unavailable", onRetry });
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not load the snapshots: store is unavailable");
+    expect(screen.queryByText("No snapshots yet")).toBeNull();
+    // Nothing is created in a list that could not be read.
+    expect(screen.getByRole("button", { name: "Create New Snapshot" })).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "Try Again" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
   it("asks before deleting, and names the snapshot it would delete", async () => {
     const user = open();
     await user.click(within(row("Before edits")).getByTitle("Delete"));

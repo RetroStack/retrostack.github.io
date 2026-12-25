@@ -93,7 +93,7 @@ describe("useSnapshotsBase", () => {
       });
 
       expect(result.current.snapshots).toEqual([]);
-      expect(result.current.error).toBe(null);
+      expect([result.current.loadError, result.current.actionError]).toEqual([null, null]);
     });
 
     it("initializes count to 0 when no snapshots exist", async () => {
@@ -321,7 +321,7 @@ describe("useSnapshotsBase", () => {
         expect(result.current.loading).toBe(false);
       });
 
-      expect(result.current.error).toBe(errorMessage);
+      expect(result.current.loadError).toBe(`Could not load the snapshots: ${errorMessage}`);
       expect(result.current.snapshots).toEqual([]);
       // Whose snapshots: "Failed to load snapshots:" did not say.
       expect(consoleSpy).toHaveBeenCalledWith('[snapshots] could not load the snapshots of "entity-1":', expect.any(Error));
@@ -348,7 +348,7 @@ describe("useSnapshotsBase", () => {
         expect(result.current.loading).toBe(false);
       });
 
-      expect(result.current.error).toBe("Failed to load snapshots");
+      expect(result.current.loadError).toBe("Could not load the snapshots: String error message");
 
       consoleSpy.mockRestore();
     });
@@ -439,7 +439,7 @@ describe("useSnapshotsBase", () => {
       });
 
       expect(success).toBe(false);
-      expect(result.current.error).toBe(errorMessage);
+      expect(result.current.actionError).toBe(`Could not save the snapshot: ${errorMessage}`);
 
       consoleSpy.mockRestore();
     });
@@ -467,7 +467,7 @@ describe("useSnapshotsBase", () => {
       });
 
       expect(success).toBe(false);
-      expect(result.current.error).toBe("No entity ID");
+      expect(result.current.actionError).toBe("Save the document before taking a snapshot.");
       expect(storage.save).not.toHaveBeenCalled();
     });
   });
@@ -565,7 +565,7 @@ describe("useSnapshotsBase", () => {
       });
 
       expect(restoredData).toBe(null);
-      expect(result.current.error).toBe("Snapshot not found");
+      expect(result.current.actionError).toBe("That snapshot is no longer there.");
       expect(restoreFn).not.toHaveBeenCalled();
     });
 
@@ -599,7 +599,7 @@ describe("useSnapshotsBase", () => {
       });
 
       expect(restoredData).toBe(null);
-      expect(result.current.error).toBe(errorMessage);
+      expect(result.current.actionError).toBe(`Could not restore the snapshot: ${errorMessage}`);
 
       consoleSpy.mockRestore();
     });
@@ -687,7 +687,7 @@ describe("useSnapshotsBase", () => {
       });
 
       expect(success).toBe(false);
-      expect(result.current.error).toBe(errorMessage);
+      expect(result.current.actionError).toBe(`Could not delete the snapshot: ${errorMessage}`);
       // Which snapshot, of what.
       expect(consoleSpy).toHaveBeenCalledWith('[snapshots] could not delete snapshot "snap-1" of "entity-1":', expect.any(Error));
 
@@ -779,7 +779,7 @@ describe("useSnapshotsBase", () => {
       });
 
       expect(success).toBe(false);
-      expect(result.current.error).toBe(errorMessage);
+      expect(result.current.actionError).toBe(`Could not delete the snapshots: ${errorMessage}`);
 
       consoleSpy.mockRestore();
     });
@@ -840,7 +840,7 @@ describe("useSnapshotsBase", () => {
       });
 
       expect(success).toBe(false);
-      expect(result.current.error).toBe(errorMessage);
+      expect(result.current.actionError).toBe(`Could not rename the snapshot: ${errorMessage}`);
 
       consoleSpy.mockRestore();
     });
@@ -892,14 +892,14 @@ describe("useSnapshotsBase", () => {
       );
 
       await waitFor(() => {
-        expect(result.current.error).toBe("Initial error");
+        expect(result.current.loadError).toBe("Could not load the snapshots: Initial error");
       });
 
       await act(async () => {
         await result.current.refresh();
       });
 
-      expect(result.current.error).toBe(null);
+      expect(result.current.loadError).toBe(null);
 
       consoleSpy.mockRestore();
     });
@@ -1141,18 +1141,92 @@ describe("useSnapshotsBase", () => {
         );
       });
 
-      expect(result.current.error).toBe("Save error");
+      expect(result.current.actionError).toBe("Could not save the snapshot: Save error");
 
       await act(async () => {
         await result.current.remove("snap-1");
       });
 
-      expect(result.current.error).toBe("Delete error");
+      expect(result.current.actionError).toBe("Could not delete the snapshot: Delete error");
 
       // State should still be consistent
       expect(result.current.snapshots).toHaveLength(1);
 
       consoleSpy.mockRestore();
+    });
+  });
+
+  /*
+   * One error state served the list and the actions alike. A snapshot that
+   * could not be saved (ten are kept at most) put the dialog into "Failed to
+   * load snapshots" with its list gone and Save locked, and the page that
+   * raised a toast had no reason to put in it.
+   */
+  describe("a failed action is not a failed load", () => {
+    let logged: jest.SpyInstance;
+    beforeEach(() => {
+      logged = jest.spyOn(console, "error").mockImplementation(() => {});
+    });
+    afterEach(() => logged.mockRestore());
+
+    async function mounted() {
+      const storage = createMockStorage();
+      storage._snapshots = [createSnapshot("entity-1", "Snapshot A", "data-a", "snap-1")];
+      const hook = renderHook(() => useSnapshotsBase<MockSnapshot, string>({ entityId: "entity-1", storage }));
+      await waitFor(() => expect(hook.result.current.snapshots).toHaveLength(1));
+      return { ...hook, storage };
+    }
+
+    it("keeps the list and says why the action failed, to whoever awaited it and to the page", async () => {
+      const { result, storage } = await mounted();
+      (storage.save as jest.Mock).mockRejectedValueOnce(new Error("Maximum of 10 snapshots per document. Delete an existing snapshot first."));
+
+      let saved = true;
+      let reason: string | null = null;
+      await act(async () => {
+        saved = await result.current.saveNewSnapshot("Eleventh", () => createSnapshot("entity-1", "Eleventh", "data", "snap-11"));
+        // Read where the action was awaited, before any render: what a toast is given.
+        reason = result.current.lastActionError();
+      });
+
+      const said = "Could not save the snapshot: Maximum of 10 snapshots per document. Delete an existing snapshot first.";
+      expect(saved).toBe(false);
+      expect(reason).toBe(said);
+      expect(result.current.actionError).toBe(said);
+      expect(result.current.loadError).toBeNull();
+      expect(result.current.snapshots.map((snapshot) => snapshot.name)).toEqual(["Snapshot A"]);
+    });
+
+    it("forgets the failure once an action succeeds", async () => {
+      const { result, storage } = await mounted();
+      (storage.delete as jest.Mock).mockRejectedValueOnce(new Error("no"));
+
+      await act(async () => {
+        await result.current.remove("snap-1");
+      });
+      expect(result.current.actionError).toBe("Could not delete the snapshot: no");
+
+      await act(async () => {
+        await result.current.rename("snap-1", "Renamed");
+      });
+
+      expect(result.current.actionError).toBeNull();
+      expect(result.current.lastActionError()).toBeNull();
+    });
+
+    it("says a failed load as a load, and takes it back when the list is read again", async () => {
+      const storage = createMockStorage();
+      (storage.getForEntity as jest.Mock).mockRejectedValueOnce(new Error("store is unavailable"));
+      const { result } = renderHook(() => useSnapshotsBase<MockSnapshot, string>({ entityId: "entity-1", storage }));
+
+      await waitFor(() => expect(result.current.loadError).toBe("Could not load the snapshots: store is unavailable"));
+      expect(result.current.actionError).toBeNull();
+
+      await act(async () => {
+        await result.current.refresh();
+      });
+
+      expect(result.current.loadError).toBeNull();
     });
   });
 });

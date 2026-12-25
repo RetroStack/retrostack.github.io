@@ -25,7 +25,12 @@ export interface SnapshotsModalProps {
   onClose: () => void;
   snapshots: Snapshot[];
   loading: boolean;
-  error: string | null;
+  /** Why the snapshots could not be read: shown in place of the list, and nothing is saved meanwhile */
+  loadError: string | null;
+  /** Why the last save, restore, rename or delete failed: shown above the list, which stands */
+  actionError: string | null;
+  /** Read the snapshots again */
+  onRetry: () => void;
   isAtCapacity: boolean;
   maxSnapshots: number;
   currentCharacters: Character[];
@@ -48,7 +53,9 @@ export function SnapshotsModal({
   onClose,
   snapshots,
   loading,
-  error,
+  loadError,
+  actionError,
+  onRetry,
   isAtCapacity,
   maxSnapshots,
   currentCharacters,
@@ -321,7 +328,7 @@ export function SnapshotsModal({
                   />
                   <Button
                     onClick={handleSave}
-                    disabled={!newSnapshotName.trim() || saving || isAtCapacity || !!error}
+                    disabled={!newSnapshotName.trim() || saving || isAtCapacity || !!loadError}
                     variant="cyan"
                     size="sm"
                   >
@@ -335,12 +342,21 @@ export function SnapshotsModal({
                 )}
               </div>
 
+              {/* An action that failed: said above the list, which is as it was */}
+              {actionError && !loadError && (
+                <p role="alert" className="mb-3 px-3 py-2 bg-red-500/10 border border-red-500/30 rounded text-sm text-red-400">
+                  {actionError}
+                </p>
+              )}
+
               {/* Snapshots list */}
-              {error ? (
-                <div className="p-4 bg-red-500/10 border border-red-500/30 rounded text-center">
+              {loadError ? (
+                <div role="alert" className="p-4 bg-red-500/10 border border-red-500/30 rounded text-center">
                   <ErrorIcon className="w-8 h-8 mx-auto mb-2 text-red-400" />
-                  <p className="text-sm text-red-400 mb-1">Failed to load snapshots</p>
-                  <p className="text-xs text-gray-400">{error}</p>
+                  <p className="text-sm text-red-400 mb-3">{loadError}</p>
+                  <Button onClick={onRetry} variant="ghost" size="sm">
+                    Try Again
+                  </Button>
                 </div>
               ) : loading ? (
                 <div className="flex items-center justify-center py-8">

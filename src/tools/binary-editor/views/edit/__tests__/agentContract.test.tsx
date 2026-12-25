@@ -39,7 +39,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { resultOf, runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
 import { ToolProvider } from "@/core/hooks/useToolContext";
 import { getCharacterEditorNavData } from "@/core/lib/rom/handoff";
-import { deleteAllSnapshotsForDocument, getSnapshotsForDocument } from "@/tools/binary-editor/lib/storage/snapshots";
+import { deleteAllSnapshotsForDocument, getSnapshotsForDocument, indexedDBSnapshotStorage } from "@/tools/binary-editor/lib/storage/snapshots";
 import { BINARY_EDITOR_STORAGE_KEY_DISPLAY } from "@/tools/binary-editor/lib/storage/keys";
 import { indexedDBDocumentStorage } from "@/tools/binary-editor/lib/storage/documents";
 import { EDIT_SPECS } from "@/tools/binary-editor/lib/agent/editor/specs";
@@ -669,6 +669,22 @@ runAgentContracts({
           expect(outcome).toMatchObject({ ok: true, result: { name: "Clean" } });
           expect(toasts).toContain('Snapshot "Clean" created');
           expect((await getSnapshotsForDocument("doc-1")).map((entry) => entry.description)).toEqual(["As dumped"]);
+        },
+      },
+      {
+        // The store said why and the page raised "Could not create the snapshot", nothing more; the agent was told as little.
+        name: "says why a snapshot was not created, to the agent and in the toast",
+        input: { name: "Unsaved" },
+        arrange: () => {
+          jest.spyOn(indexedDBSnapshotStorage, "save").mockRejectedValueOnce(new Error("Browser storage is full."));
+          toasts.length = 0;
+        },
+        assert: async (outcome) => {
+          const said = "Could not create the snapshot: Browser storage is full.";
+          expect(outcome).toEqual({ ok: false, error: { code: "failed", message: said } });
+          // An error toast, recorded here with its kind.
+          expect(toasts).toEqual([`error: ${said}`]);
+          expect(await getSnapshotsForDocument("doc-1")).toHaveLength(0);
         },
       },
       {

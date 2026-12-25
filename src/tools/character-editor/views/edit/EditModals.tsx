@@ -288,7 +288,9 @@ export function EditModals({
           onClose={() => modals.close("snapshots")}
           snapshots={snapshots.snapshots}
           loading={snapshots.loading}
-          error={snapshots.error}
+          loadError={snapshots.loadError}
+          actionError={snapshots.actionError}
+          onRetry={snapshots.refresh}
           isAtCapacity={snapshots.isAtCapacity}
           maxSnapshots={snapshots.maxSnapshots}
           currentCharacters={editor.characters}
@@ -310,7 +312,9 @@ export function EditModals({
           onClose={() => modals.close("notes")}
           notes={notes.notes}
           loading={notes.loading}
-          error={notes.error}
+          loadError={notes.loadError}
+          actionError={notes.actionError}
+          onRetry={notes.refresh}
           characterSetName={characterSet?.metadata.name ?? ""}
           onAdd={notes.addNote}
           onUpdate={notes.updateNote}

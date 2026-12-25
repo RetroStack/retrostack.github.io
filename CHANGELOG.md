@@ -3869,6 +3869,18 @@ Landed early, as the part needed before Phase 2:
   stopped it and how many went first. A snapshot failure names the
   snapshot and what it belongs to, an autosave failure its storage
   key, and the corruption dialog's failed reset is logged as that.
+- Fixed: a snapshot or a note that could not be saved made its dialog
+  say "Failed to load…", with the list gone and the form locked. One
+  error stood for a list that could not be read and for an action on
+  it that failed. They are two now: a failed load is said in place of
+  the list, with Try Again, and an action that failed is said above
+  the list, which stays, with its reason ("Could not save the
+  snapshot: Maximum of 10 snapshots…"). The binary editor's snapshot
+  toasts and its agent tools give that reason, where they said only
+  "Could not create the snapshot", and its dialog no longer shows
+  snapshots that could not be read as "No snapshots yet". Taking a
+  snapshot with nothing saved says "Save the document before taking a
+  snapshot." where it said "No entity ID".
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

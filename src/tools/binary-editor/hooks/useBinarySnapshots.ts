@@ -43,8 +43,12 @@ export interface UseBinarySnapshotsResult {
   snapshots: BinarySnapshot[];
   /** Loading state */
   loading: boolean;
-  /** Error state */
-  error: string | null;
+  /** Why the list could not be read */
+  loadError: string | null;
+  /** Why the last action on a snapshot failed; the list stands */
+  actionError: string | null;
+  /** `actionError` as it is now, for a toast raised where the action was awaited */
+  lastActionError: () => string | null;
   /** Number of snapshots */
   count: number;
   /** Maximum snapshots allowed */
@@ -58,7 +62,7 @@ export interface UseBinarySnapshotsResult {
    * @param name - Name for the snapshot
    * @param data - Binary data to snapshot
    * @param description - Optional description
-   * @returns Whether the snapshot was saved; a storage failure's reason is in `error`
+   * @returns Whether the snapshot was saved; a failure's reason is in `actionError`
    */
   createSnapshot: (name: string, data: Uint8Array, description?: string) => Promise<boolean>;
   /**
@@ -110,6 +114,8 @@ export function useBinarySnapshots(
     entityId: documentId,
     enabled: true,
     storage,
+    // The binary editor creates snapshots; its dialog and toasts say so.
+    saveVerb: "create",
   });
   const {
     saveNewSnapshot: baseSaveNewSnapshot,
@@ -137,7 +143,9 @@ export function useBinarySnapshots(
   return {
     snapshots: base.snapshots,
     loading: base.loading,
-    error: base.error,
+    loadError: base.loadError,
+    actionError: base.actionError,
+    lastActionError: base.lastActionError,
     count: base.count,
     maxSnapshots: base.maxSnapshots,
     isAtCapacity: base.isAtCapacity,

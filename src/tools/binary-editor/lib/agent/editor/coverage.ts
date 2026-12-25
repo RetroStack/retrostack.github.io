@@ -71,6 +71,7 @@ const SNAPSHOT_ACTIONS: AgentCoverageMap<ActionsOf<UseBinarySnapshotsResult>, To
   deleteSnapshot: { tool: "binrom_delete_snapshot" },
   deleteAllSnapshots: { tool: "binrom_delete_snapshot", op: "all" },
   renameSnapshot: { tool: "binrom_rename_snapshot" },
+  lastActionError: { excluded: "Reads why the last snapshot action failed, for the page's toast and the tools' own failure messages; it does nothing itself." },
 };
 
 const DEAD_SHORTCUT = "Listed in the shortcut sheet, but the page binds no handler to it, so the key does nothing (reported).";

@@ -14,7 +14,12 @@ export interface NotesModalProps {
   onClose: () => void;
   notes: CharacterSetNote[];
   loading: boolean;
-  error: string | null;
+  /** Why the notes could not be read: shown in place of the list, and nothing is added meanwhile */
+  loadError: string | null;
+  /** Why the last add, update or delete failed: shown above the list, which stands */
+  actionError: string | null;
+  /** Read the notes again */
+  onRetry: () => void;
   characterSetName: string;
   onAdd: (text: string) => Promise<boolean>;
   onUpdate: (noteId: string, text: string) => Promise<boolean>;
@@ -29,7 +34,9 @@ export function NotesModal({
   onClose,
   notes,
   loading,
-  error,
+  loadError,
+  actionError,
+  onRetry,
   characterSetName,
   onAdd,
   onUpdate,
@@ -124,18 +131,27 @@ export function NotesModal({
           />
           <div className="flex justify-between items-center mt-2">
             <span className="text-xs text-gray-400">Ctrl+Enter to save</span>
-            <Button onClick={handleAdd} disabled={!newNoteText.trim() || saving || !!error} variant="cyan" size="sm">
+            <Button onClick={handleAdd} disabled={!newNoteText.trim() || saving || !!loadError} variant="cyan" size="sm">
               {saving ? "Adding..." : "Add Note"}
             </Button>
           </div>
         </div>
 
+        {/* An action that failed: said above the list, which is as it was */}
+        {actionError && !loadError && (
+          <p role="alert" className="mb-3 px-3 py-2 bg-red-500/10 border border-red-500/30 rounded text-sm text-red-400">
+            {actionError}
+          </p>
+        )}
+
         {/* Notes list */}
-        {error ? (
-          <div className="p-4 bg-red-500/10 border border-red-500/30 rounded text-center">
+        {loadError ? (
+          <div role="alert" className="p-4 bg-red-500/10 border border-red-500/30 rounded text-center">
             <ErrorIcon className="w-8 h-8 mx-auto mb-2 text-red-400" />
-            <p className="text-sm text-red-400 mb-1">Failed to load notes</p>
-            <p className="text-xs text-gray-400">{error}</p>
+            <p className="text-sm text-red-400 mb-3">{loadError}</p>
+            <Button onClick={onRetry} variant="ghost" size="sm">
+              Try Again
+            </Button>
           </div>
         ) : loading ? (
           <div className="flex items-center justify-center py-8">

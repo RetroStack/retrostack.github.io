@@ -42,8 +42,10 @@ export interface UseNotesResult {
   notes: CharacterSetNote[];
   /** Whether notes are loading */
   loading: boolean;
-  /** Error message if any */
-  error: string | null;
+  /** Why the notes could not be read. Cleared when they are read again. */
+  loadError: string | null;
+  /** Why the last add, update or delete failed. The list stands; cleared when one succeeds. */
+  actionError: string | null;
   /** Add a new note */
   addNote: (text: string) => Promise<boolean>;
   /** Update a note's text */
@@ -72,7 +74,10 @@ export function useNotes(options: UseNotesOptions): UseNotesResult {
 
   const [notes, setNotes] = useState<CharacterSetNote[]>([]);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // Two errors, not one: a note that could not be added showed as "Failed to
+  // load notes", with the list gone and Add locked.
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   // Load notes when character set changes
   const refresh = useCallback(async () => {
@@ -82,7 +87,7 @@ export function useNotes(options: UseNotesOptions): UseNotesResult {
     }
 
     setLoading(true);
-    setError(null);
+    setLoadError(null);
 
     try {
       const loaded = await storage.getNotes(characterSetId);
@@ -91,7 +96,7 @@ export function useNotes(options: UseNotesOptions): UseNotesResult {
       setNotes(sorted);
     } catch (e) {
       log.error("the notes could not be loaded:", e);
-      setError(errorMessage(e, "Failed to load notes"));
+      setLoadError(couldNot("load the notes", e));
       setNotes([]);
     } finally {
       setLoading(false);
@@ -107,22 +112,23 @@ export function useNotes(options: UseNotesOptions): UseNotesResult {
   const addNote = useCallback(
     async (text: string): Promise<boolean> => {
       if (!characterSetId) {
-        setError(NO_SET_OPEN);
+        setActionError(NO_SET_OPEN);
         return false;
       }
 
       if (!text.trim()) {
-        setError("Note text cannot be empty");
+        setActionError("Note text cannot be empty");
         return false;
       }
 
       try {
         await storage.addNote(characterSetId, text.trim());
+        setActionError(null);
         await refresh();
         return true;
       } catch (e) {
         log.error("the note could not be added:", e);
-        setError(errorMessage(e, couldNot("add the note")));
+        setActionError(errorMessage(e, couldNot("add the note")));
         return false;
       }
     },
@@ -133,22 +139,23 @@ export function useNotes(options: UseNotesOptions): UseNotesResult {
   const updateNote = useCallback(
     async (noteId: string, text: string): Promise<boolean> => {
       if (!characterSetId) {
-        setError(NO_SET_OPEN);
+        setActionError(NO_SET_OPEN);
         return false;
       }
 
       if (!text.trim()) {
-        setError("Note text cannot be empty");
+        setActionError("Note text cannot be empty");
         return false;
       }
 
       try {
         await storage.updateNote(characterSetId, noteId, text.trim());
+        setActionError(null);
         await refresh();
         return true;
       } catch (e) {
         log.error("the note could not be updated:", e);
-        setError(errorMessage(e, couldNot("update the note")));
+        setActionError(errorMessage(e, couldNot("update the note")));
         return false;
       }
     },
@@ -159,17 +166,18 @@ export function useNotes(options: UseNotesOptions): UseNotesResult {
   const deleteNote = useCallback(
     async (noteId: string): Promise<boolean> => {
       if (!characterSetId) {
-        setError(NO_SET_OPEN);
+        setActionError(NO_SET_OPEN);
         return false;
       }
 
       try {
         await storage.deleteNote(characterSetId, noteId);
+        setActionError(null);
         await refresh();
         return true;
       } catch (e) {
         log.error("the note could not be deleted:", e);
-        setError(errorMessage(e, couldNot("delete the note")));
+        setActionError(errorMessage(e, couldNot("delete the note")));
         return false;
       }
     },
@@ -179,7 +187,8 @@ export function useNotes(options: UseNotesOptions): UseNotesResult {
   return {
     notes,
     loading,
-    error,
+    loadError,
+    actionError,
     addNote,
     updateNote,
     deleteNote,
