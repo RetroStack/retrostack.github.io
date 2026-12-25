@@ -6,7 +6,7 @@ import { ChiptuneToolWrapper } from "@/tools/chiptune/components/ChiptuneToolWra
 import { Page as ExportView } from "@/tools/chiptune/views/export/Page";
 
 export const metadata: Metadata = {
-  title: "Export Audio - RetroStack",
+  title: "Export Audio - Chiptune Studio",
   description: "Render a Chiptune Studio song to a WAV file, or to one file per track.",
 };
 

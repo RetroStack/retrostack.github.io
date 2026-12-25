@@ -5,7 +5,7 @@ import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 import { CharacterEditorToolWrapper } from "@/tools/character-editor/components/CharacterEditorToolWrapper";
 
 export const metadata: Metadata = {
-  title: "Edit Character Set - RetroStack",
+  title: "Edit Character Set - Character ROM Editor",
   description: "Edit character pixels in your character ROM. Rotate, shift, and transform characters.",
 };
 

@@ -5,7 +5,7 @@ import { ChiptuneToolWrapper } from "@/tools/chiptune/components/ChiptuneToolWra
 import { Page as ImportView } from "@/tools/chiptune/views/import/Page";
 
 export const metadata: Metadata = {
-  title: "Import Song - RetroStack",
+  title: "Import Song - Chiptune Studio",
   description: "Open a Chiptune Studio song file, or a song someone shared with you as a link.",
 };
 

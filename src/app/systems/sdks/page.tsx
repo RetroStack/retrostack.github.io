@@ -3,7 +3,7 @@ import { PlaceholderPage } from "@/layout/PlaceholderPage";
 import { TerminalIcon } from "@/core/components/icons/TechIcons";
 
 export const metadata: Metadata = {
-  title: "SDKs - RetroStack",
+  title: "SDKs",
   description: "Software development kits for vintage computing platforms.",
 };
 

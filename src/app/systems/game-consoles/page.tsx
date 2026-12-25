@@ -3,7 +3,7 @@ import { PlaceholderPage } from "@/layout/PlaceholderPage";
 import { PlayCircleIcon } from "@/core/components/icons/SectionIcons";
 
 export const metadata: Metadata = {
-  title: "Game Consoles - RetroStack",
+  title: "Game Consoles",
   description: "Classic gaming console projects and hardware replicas.",
 };
 

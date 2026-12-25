@@ -4,7 +4,7 @@ import { enabledNavChildren } from "@/core/lib/navGroups";
 import { MicrochipIcon } from "@/core/components/icons/TechIcons";
 
 export const metadata: Metadata = {
-  title: "Systems - RetroStack",
+  title: "Systems",
   description: "Explore our collection of vintage computer replicas, game consoles, SDKs, and trainer boards.",
 };
 

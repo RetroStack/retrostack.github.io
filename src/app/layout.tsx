@@ -21,7 +21,7 @@ import "./globals.css";
 import { ToastProvider } from "@/core/components/toast/ToastProvider";
 import { Screensaver } from "@/core/screensaver/Screensaver";
 import { ServiceWorkerRegistration } from "@/core/components/ServiceWorkerRegistration";
-import { description, title } from "@/core/lib/constants";
+import { description, title, TITLE_TEMPLATE } from "@/core/lib/constants";
 import { CONTENT_SECURITY_POLICY } from "@/core/lib/contentSecurityPolicy";
 import { AgentHost } from "@/core/agent/components/AgentHost";
 
@@ -46,7 +46,7 @@ const orbitron = Orbitron({
 });
 
 export const metadata: Metadata = {
-  title: title,
+  title: { default: title, template: TITLE_TEMPLATE },
   description: description,
   keywords: [
     "retro computing",

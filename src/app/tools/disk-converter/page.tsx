@@ -3,7 +3,7 @@ import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 import { Page as DiskConverterView } from "@/tools/ide/views/disk-converter/Page";
 
 export const metadata: Metadata = {
-  title: "Disk Converter - RetroStack",
+  title: "Disk Converter",
   description: "Convert between retro floppy disk image formats.",
 };
 

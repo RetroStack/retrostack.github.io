@@ -4,7 +4,7 @@ import { Page as AddView } from "@/tools/character-editor/views/add/Page";
 import { CharacterEditorToolWrapper } from "@/tools/character-editor/components/CharacterEditorToolWrapper";
 
 export const metadata: Metadata = {
-  title: "Create Character Set - RetroStack",
+  title: "Create Character Set - Character ROM Editor",
   description: "Create a new character set from scratch or by copying an existing one.",
 };
 

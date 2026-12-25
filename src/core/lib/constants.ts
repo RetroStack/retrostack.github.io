@@ -65,6 +65,8 @@ export interface NavItem {
 }
 
 export const title: string = "RetroStack - Vintage Computing Hardware & Software";
+/** What a route's own title is set in for the tab: the root layout applies it, so no route writes the site's name. */
+export const TITLE_TEMPLATE = "%s - RetroStack";
 export const description: string =
   "Explore vintage computing with open-source hardware replicas, documentation, and modern development tools for classic systems.";
 export const NAV_ITEMS: NavItem[] = [

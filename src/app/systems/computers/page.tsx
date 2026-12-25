@@ -4,7 +4,7 @@ import { COMPUTER_PAGES } from "@/systems/lib/systemPages";
 import { MonitorIcon } from "@/core/components/icons/OnboardingIcons";
 
 export const metadata: Metadata = {
-  title: "Computers - RetroStack",
+  title: "Computers",
   description: "Vintage computer replicas including TRS-80, Sorcerer, Apple I, and more classic systems.",
 };
 

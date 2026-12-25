@@ -3,7 +3,7 @@ import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 import { Page as TapeConverterView } from "@/tools/ide/views/tape-converter/Page";
 
 export const metadata: Metadata = {
-  title: "Tape Converter - RetroStack",
+  title: "Tape Converter",
   description: "Convert between retro computer cassette tape formats and encodings.",
 };
 

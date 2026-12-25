@@ -3,7 +3,7 @@ import { Page as FilesView } from "@/tools/files/views/Page";
 import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 
 export const metadata: Metadata = {
-  title: "Files - RetroStack",
+  title: "Files",
   description:
     "Browse, search, download and organise every document the RetroStack tools have saved.",
 };

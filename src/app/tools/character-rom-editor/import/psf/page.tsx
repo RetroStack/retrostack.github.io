@@ -4,7 +4,7 @@ import { Page as PsfImportView } from "@/tools/character-editor/views/import/psf
 import { CharacterEditorToolWrapper } from "@/tools/character-editor/components/CharacterEditorToolWrapper";
 
 export const metadata: Metadata = {
-  title: "Import PSF Font - RetroStack",
+  title: "Import PSF Font - Character ROM Editor",
   description: "Import character sets from Linux PC Screen Font (PSF) files.",
 };
 

@@ -5,7 +5,7 @@ import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 import { CharacterEditorToolWrapper } from "@/tools/character-editor/components/CharacterEditorToolWrapper";
 
 export const metadata: Metadata = {
-  title: "Import from Image - RetroStack",
+  title: "Import from Image - Character ROM Editor",
   description: "Extract character sets from PNG images with character grids.",
 };
 

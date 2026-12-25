@@ -3,7 +3,7 @@ import { PlaceholderPage } from "@/layout/PlaceholderPage";
 import { FlaskIcon } from "@/core/components/icons/SectionIcons";
 
 export const metadata: Metadata = {
-  title: "Other Systems - RetroStack",
+  title: "Other Systems",
   description: "Mechanical calculators, peripheral devices, and other vintage computing artifacts.",
 };
 

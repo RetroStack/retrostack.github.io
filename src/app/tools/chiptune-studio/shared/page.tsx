@@ -5,7 +5,7 @@ import { ChiptuneToolWrapper } from "@/tools/chiptune/components/ChiptuneToolWra
 import { Page as SharedView } from "@/tools/chiptune/views/shared/Page";
 
 export const metadata: Metadata = {
-  title: "Shared Song - RetroStack",
+  title: "Shared Song - Chiptune Studio",
   description: "Open a Chiptune Studio song someone shared with you. The whole song travels in the link.",
 };
 

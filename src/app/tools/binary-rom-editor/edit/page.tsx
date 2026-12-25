@@ -6,7 +6,7 @@ import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 import { BinaryEditorToolWrapper } from "@/tools/binary-editor/components/BinaryEditorToolWrapper";
 
 export const metadata: Metadata = {
-  title: "Edit - Binary ROM Editor - RetroStack",
+  title: "Edit - Binary ROM Editor",
   description: "Edit ROM files with hex editing, pattern search, and checksum verification.",
 };
 

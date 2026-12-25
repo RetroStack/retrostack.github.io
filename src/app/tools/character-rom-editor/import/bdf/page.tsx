@@ -4,7 +4,7 @@ import { Page as BdfImportView } from "@/tools/character-editor/views/import/bdf
 import { CharacterEditorToolWrapper } from "@/tools/character-editor/components/CharacterEditorToolWrapper";
 
 export const metadata: Metadata = {
-  title: "Import BDF Font - RetroStack",
+  title: "Import BDF Font - Character ROM Editor",
   description: "Import character sets from X11 Bitmap Distribution Format (BDF) font files.",
 };
 

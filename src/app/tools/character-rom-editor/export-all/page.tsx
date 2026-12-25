@@ -4,7 +4,7 @@ import { Page as ExportAllView } from "@/tools/character-editor/views/export-all
 import { CharacterEditorToolWrapper } from "@/tools/character-editor/components/CharacterEditorToolWrapper";
 
 export const metadata: Metadata = {
-  title: "Export All Character Sets - RetroStack",
+  title: "Export All Character Sets - Character ROM Editor",
   description: "Export multiple character sets to a single JSON file.",
 };
 

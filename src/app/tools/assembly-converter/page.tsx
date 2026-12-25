@@ -3,7 +3,7 @@ import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 import { Page as AssemblyConverterView } from "@/tools/ide/views/assembly-converter/Page";
 
 export const metadata: Metadata = {
-  title: "Assembly Converter - RetroStack",
+  title: "Assembly Converter",
   description: "Convert assembly source between CPU syntax conventions without changing the program logic.",
 };
 

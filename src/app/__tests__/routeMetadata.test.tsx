@@ -39,8 +39,19 @@ jest.mock("@/tools/schematics/worker/importWorkerFactory", () => ({
 import { globSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { Metadata } from "next";
+import { TITLE_TEMPLATE } from "@/core/lib/constants";
 
 const root = process.cwd();
+
+/**
+ * The title a tab shows for a route's own title, as Next composes it: the
+ * root layout's template around a plain title, and an absolute one as it is.
+ */
+function tabTitle(title: Metadata["title"]): string | undefined {
+  if (typeof title === "string") return TITLE_TEMPLATE.replace("%s", title);
+  if (title && typeof title === "object" && "absolute" in title) return title.absolute;
+  return undefined;
+}
 
 /** Every `page.tsx` under `src/app`, as a repo-relative path. */
 const ROUTE_FILES = globSync("src/app/**/page.tsx", { cwd: root }).sort();
@@ -91,10 +102,8 @@ describe("the route tree", () => {
         return;
       }
 
-      expect(typeof metadata.title).toBe("string");
-      expect((metadata.title as string).length).toBeGreaterThan(0);
       // The site name belongs in every tab and every link preview.
-      expect(metadata.title).toMatch(/RetroStack/);
+      expect(tabTitle(metadata.title)).toMatch(/\S.* RetroStack/);
       expect(typeof metadata.description).toBe("string");
       expect((metadata.description as string).length).toBeGreaterThan(0);
     },
@@ -131,8 +140,45 @@ describe("the route tree", () => {
     }
   });
 
+  /*
+   * Every route wrote " - RetroStack" at the end of its own title, 55 times,
+   * in more than one pattern. The root layout's template adds it now, so a
+   * route that still writes it would show it twice.
+   */
+  it("leaves the site's name to the root layout's template", () => {
+    expect(TITLE_TEMPLATE).toBe("%s - RetroStack");
+    const repeating = ROUTE_FILES.filter((file) => typeof load(file).metadata?.title === "string" && /RetroStack/.test(load(file).metadata!.title as string));
+    expect(repeating).toEqual([]);
+    // In the layout itself: a template, and the title of the page that has none of its own.
+    expect(readFileSync(path.join(root, "src/app/layout.tsx"), "utf8")).toContain("title: { default: title, template: TITLE_TEMPLATE }");
+  });
+
+  it("keeps the developer pages' own title, outside the template", () => {
+    for (const file of ROUTE_FILES.filter((entry) => entry.startsWith("src/app/dev/"))) {
+      expect(tabTitle(load(file).metadata?.title)).toMatch(/ \| RetroStack Dev$/);
+    }
+  });
+
+  // "Edit Character Set" and "Edit - Binary ROM Editor": a page inside a tool now names the tool after itself, everywhere.
+  it("titles a page inside a tool after the page, then the tool", () => {
+    const TOOLS: Record<string, string> = {
+      "character-rom-editor": "Character ROM Editor",
+      "binary-rom-editor": "Binary ROM Editor",
+      "chiptune-studio": "Chiptune Studio",
+      schematics: "KiCad Viewer",
+      logic: "Logic Simulator",
+    };
+    const inside = ROUTE_FILES.flatMap((file) => {
+      const [, tool, rest] = /^src\/app\/tools\/([^/]+)\/(.+)\/page\.tsx$/.exec(file) ?? [];
+      return tool && rest && TOOLS[tool] && load(file).metadata ? [[file, load(file).metadata!.title as string, TOOLS[tool]] as const] : [];
+    });
+
+    expect(inside.length).toBeGreaterThan(20);
+    expect(inside.filter(([, title, tool]) => !title.endsWith(` - ${tool}`) || title === ` - ${tool}`).map(([file]) => file)).toEqual([]);
+  });
+
   it("gives each route a distinct title", () => {
-    const titles = ROUTE_FILES.map((file) => load(file).metadata?.title).filter(
+    const titles = ROUTE_FILES.map((file) => tabTitle(load(file).metadata?.title)).filter(
       (title): title is string => typeof title === "string",
     );
 
@@ -175,7 +221,7 @@ describe("the component catalog's dynamic route", () => {
     const [{ slug }] = route.generateStaticParams!() as { slug: string }[];
     const metadata = await generateMetadata({ params: Promise.resolve({ slug }) });
 
-    expect(metadata.title).toMatch(/Component Catalog - RetroStack$/);
+    expect(tabTitle(metadata.title)).toMatch(/\S - Component Catalog - RetroStack$/);
     expect(typeof metadata.description).toBe("string");
   });
 
@@ -187,7 +233,7 @@ describe("the component catalog's dynamic route", () => {
 
     const metadata = await generateMetadata({ params: Promise.resolve({ slug: "not-a-part" }) });
 
-    expect(metadata.title).toBe("Component - RetroStack");
+    expect(tabTitle(metadata.title)).toBe("Component - Component Catalog - RetroStack");
   });
 });
 
@@ -210,7 +256,7 @@ describe("the KiCad Viewer's project route", () => {
     const generateMetadata = load(FILE).generateMetadata as ProjectMetadata;
     const pages = await Promise.all(index.map(async (project) => ({ project, metadata: await generateMetadata({ params: Promise.resolve({ projectId: project.id }) }) })));
     for (const { project, metadata } of pages) {
-      expect(metadata.title).toMatch(/ - KiCad Viewer - RetroStack$/);
+      expect(tabTitle(metadata.title)).toMatch(/\S - KiCad Viewer - RetroStack$/);
       // A board is described as one; a keyboard matrix without a PCB would not be.
       expect(metadata.description).toMatch(project.stats.footprints ? /schematic and PCB/ : /^The schematic of/);
     }
@@ -221,6 +267,6 @@ describe("the KiCad Viewer's project route", () => {
   it("falls back to a generic title for an id the index does not have", async () => {
     const generateMetadata = load(FILE).generateMetadata as ProjectMetadata;
     const metadata = await generateMetadata({ params: Promise.resolve({ projectId: "not-a-project" }) });
-    expect(metadata.title).toBe("KiCad Project - RetroStack");
+    expect(tabTitle(metadata.title)).toBe("KiCad Project - KiCad Viewer - RetroStack");
   });
 });

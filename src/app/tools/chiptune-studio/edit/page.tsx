@@ -6,7 +6,7 @@ import { ChiptuneToolWrapper } from "@/tools/chiptune/components/ChiptuneToolWra
 import { Page as EditView } from "@/tools/chiptune/views/edit/Page";
 
 export const metadata: Metadata = {
-  title: "Edit Song - RetroStack",
+  title: "Edit Song - Chiptune Studio",
   description: "Arrange tracks, draw notes and design chip instruments in Chiptune Studio.",
 };
 

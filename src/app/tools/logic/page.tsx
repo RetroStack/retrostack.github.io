@@ -3,7 +3,7 @@ import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 import { Page as LogicView } from "@/tools/logic/views/Page";
 
 export const metadata: Metadata = {
-  title: "Logic Simulator - RetroStack",
+  title: "Logic Simulator",
   description: "Draw and simulate digital logic schematics with gates, flip-flops, 74xx parts, displays and a digital analyzer.",
 };
 

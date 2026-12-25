@@ -4,7 +4,7 @@ import { Page as BinaryImportView } from "@/tools/character-editor/views/import/
 import { CharacterEditorToolWrapper } from "@/tools/character-editor/components/CharacterEditorToolWrapper";
 
 export const metadata: Metadata = {
-  title: "Import Binary ROM - RetroStack",
+  title: "Import Binary ROM - Character ROM Editor",
   description: "Import binary character ROM files and configure dimensions and format settings.",
 };
 

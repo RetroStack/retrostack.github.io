@@ -3,7 +3,7 @@ import { PlaceholderPage } from "@/layout/PlaceholderPage";
 import { OpenBookIcon } from "@/core/components/icons/SectionIcons";
 
 export const metadata: Metadata = {
-  title: "Trainer Boards - RetroStack",
+  title: "Trainer Boards",
   description:
     "Educational trainer boards including BitStack DigiTrainer and DigiMind for learning digital electronics.",
 };

@@ -4,7 +4,7 @@ import { Page as AddView } from "@/tools/binary-editor/views/add/Page";
 import { BinaryEditorToolWrapper } from "@/tools/binary-editor/components/BinaryEditorToolWrapper";
 
 export const metadata: Metadata = {
-  title: "Create Binary Document - RetroStack",
+  title: "Create Binary Document - Binary ROM Editor",
   description: "Create a new binary document, empty or copied from one in your library.",
 };
 

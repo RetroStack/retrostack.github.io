@@ -5,7 +5,7 @@ import { enabledNavChildren } from "@/core/lib/navGroups";
 import { GearIcon } from "@/core/components/icons/EditorIcons";
 
 export const metadata: Metadata = {
-  title: "Tools - RetroStack",
+  title: "Tools",
   description: "Browser-based development tools for vintage computing.",
 };
 

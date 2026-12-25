@@ -4,7 +4,7 @@ import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 import { Opening, Page as HarnessLinkView } from "@/tools/schematics/views/harness/Page";
 
 export const metadata: Metadata = {
-  title: "Test Harness Link - RetroStack",
+  title: "Test Harness Link",
   description: "Opens a TRS-80 Model I board in the KiCad Viewer with each part coloured as the test harness diagnosed it.",
 };
 

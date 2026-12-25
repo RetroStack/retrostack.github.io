@@ -4,7 +4,7 @@ import { Page as ImportHubView } from "@/tools/character-editor/views/import/Pag
 import { CharacterEditorToolWrapper } from "@/tools/character-editor/components/CharacterEditorToolWrapper";
 
 export const metadata: Metadata = {
-  title: "Import Character Set - RetroStack",
+  title: "Import Character Set - Character ROM Editor",
   description: "Import character sets from binary ROM files, images, fonts, or code.",
 };
 

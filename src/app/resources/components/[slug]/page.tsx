@@ -13,9 +13,9 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const entry = getComponentBySlug(slug);
-  if (!entry) return { title: "Component - RetroStack" };
+  if (!entry) return { title: "Component - Component Catalog" };
   return {
-    title: `${entry.id} - Component Catalog - RetroStack`,
+    title: `${entry.id} - Component Catalog`,
     description: entry.description,
   };
 }

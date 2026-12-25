@@ -5,7 +5,7 @@ import { ProjectViewer } from "@/tools/schematics/components/viewer/ProjectViewe
 import { Page as FileView } from "@/tools/schematics/views/view/Page";
 
 export const metadata: Metadata = {
-  title: "Project File - KiCad Viewer - RetroStack",
+  title: "Project File - KiCad Viewer",
   description: "A KiCad project from this browser's files, in the read-only KiCad Viewer.",
 };
 

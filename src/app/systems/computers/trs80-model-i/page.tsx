@@ -5,7 +5,7 @@ import { hostedProjectSummaries } from "@/tools/schematics/lib/library/projectIt
 import { readProjectIndex } from "@/tools/schematics/lib/readProjectIndex";
 
 export const metadata: Metadata = {
-  title: "TRS-80 Model I - RetroStack",
+  title: "TRS-80 Model I",
   description:
     "The TRS-80 Model I's hardware: its memory map, how its parts work, how its board revisions differ, and RetroStack's KiCad replicas of its boards.",
 };

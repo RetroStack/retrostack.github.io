@@ -3929,6 +3929,13 @@ Landed early, as the part needed before Phase 2:
   page logged what failed; the one for the layout above every page
   logged nothing. Both mount one small component that logs the error
   once, with Next's digest where the error carries one.
+- The site's name comes into each tab's title from one place. Every
+  route wrote " - RetroStack" at the end of its own title, 55 times
+  and in more than one pattern; the root layout's title template adds
+  it now. A page inside a tool is titled after the page and then the
+  tool ("Edit Character Set - Character ROM Editor - RetroStack"),
+  where some named the tool and most did not. The developer pages
+  keep their own title.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

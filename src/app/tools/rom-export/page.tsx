@@ -5,7 +5,7 @@ import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 import { CharacterEditorToolWrapper } from "@/tools/character-editor/components/CharacterEditorToolWrapper";
 
 export const metadata: Metadata = {
-  title: "ROM Export - RetroStack",
+  title: "ROM Export",
   description: "Export ROMs in various formats including binary, source code, PNG, and more.",
 };
 

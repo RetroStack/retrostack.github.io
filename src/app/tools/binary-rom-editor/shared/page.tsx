@@ -4,7 +4,7 @@ import { Page as SharedBinaryView } from "@/tools/binary-editor/views/shared/Pag
 import { BinaryEditorToolWrapper } from "@/tools/binary-editor/components/BinaryEditorToolWrapper";
 
 export const metadata: Metadata = {
-  title: "Shared Binary - RetroStack",
+  title: "Shared Binary - Binary ROM Editor",
   description: "View shared binary data from a RetroStack share link.",
 };
 

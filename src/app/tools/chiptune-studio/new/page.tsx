@@ -5,7 +5,7 @@ import { ChiptuneToolWrapper } from "@/tools/chiptune/components/ChiptuneToolWra
 import { Page as NewSongView } from "@/tools/chiptune/views/new/Page";
 
 export const metadata: Metadata = {
-  title: "New Song - RetroStack",
+  title: "New Song - Chiptune Studio",
   description: "Start a new chiptune from a template — a simple loop, a beat and bass, or a full band.",
 };
 

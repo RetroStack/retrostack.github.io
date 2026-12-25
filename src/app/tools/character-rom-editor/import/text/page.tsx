@@ -4,7 +4,7 @@ import { Page as TextImportView } from "@/tools/character-editor/views/import/te
 import { CharacterEditorToolWrapper } from "@/tools/character-editor/components/CharacterEditorToolWrapper";
 
 export const metadata: Metadata = {
-  title: "Import from Code - RetroStack",
+  title: "Import from Code - Character ROM Editor",
   description: "Import character sets from pasted byte arrays in C, JavaScript, or Assembly format.",
 };
 

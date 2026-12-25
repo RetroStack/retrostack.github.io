@@ -3,7 +3,7 @@ import { PlaceholderPage } from "@/layout/PlaceholderPage";
 import { DocumentStackIcon } from "@/core/components/icons/SectionIcons";
 
 export const metadata: Metadata = {
-  title: "Documentation - RetroStack",
+  title: "Documentation",
   description: "Guides, manuals, and tutorials for building and programming vintage computer systems.",
 };
 

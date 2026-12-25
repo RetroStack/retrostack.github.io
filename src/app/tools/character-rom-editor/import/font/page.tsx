@@ -4,7 +4,7 @@ import { Page as FontImportView } from "@/tools/character-editor/views/import/fo
 import { CharacterEditorToolWrapper } from "@/tools/character-editor/components/CharacterEditorToolWrapper";
 
 export const metadata: Metadata = {
-  title: "Import from Font - RetroStack",
+  title: "Import from Font - Character ROM Editor",
   description: "Rasterize character sets from TTF, OTF, or WOFF font files.",
 };
 

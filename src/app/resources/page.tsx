@@ -4,7 +4,7 @@ import { enabledNavChildren } from "@/core/lib/navGroups";
 import { OpenBookIcon } from "@/core/components/icons/SectionIcons";
 
 export const metadata: Metadata = {
-  title: "Resources - RetroStack",
+  title: "Resources",
   description: "Datasheets, documentation, guides, and reference materials for vintage computing.",
 };
 

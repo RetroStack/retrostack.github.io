@@ -5,7 +5,7 @@ import { DATABOOK_COUNT } from "@/resources/datasheets/lib/load";
 import { Page as DatasheetsView } from "@/resources/datasheets/views/Page";
 
 export const metadata: Metadata = {
-  title: "Datasheets - RetroStack",
+  title: "Datasheets",
   description:
 `   "6,414 datasheets from ${DATABOOK_COUNT} semiconductor databooks, read into a structured form: pinouts per vendor, part numbers, and which book documents which part.`,
 };

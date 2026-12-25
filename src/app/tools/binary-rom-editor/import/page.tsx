@@ -4,7 +4,7 @@ import { Page as ImportHubView } from "@/tools/binary-editor/views/import/Page";
 import { BinaryEditorToolWrapper } from "@/tools/binary-editor/components/BinaryEditorToolWrapper";
 
 export const metadata: Metadata = {
-  title: "Import Binary - RetroStack",
+  title: "Import Binary - Binary ROM Editor",
   description: "Import binary data from various formats including Intel HEX, S-Record, C arrays, and assembly.",
 };
 

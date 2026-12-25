@@ -4,7 +4,7 @@ import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 import { CharacterEditorToolWrapper } from "@/tools/character-editor/components/CharacterEditorToolWrapper";
 
 export const metadata: Metadata = {
-  title: "Character ROM Editor - RetroStack",
+  title: "Character ROM Editor",
   description:
     "Design and edit character sets for vintage computer systems. Import, edit, and export character ROMs for C64, Apple II, ZX Spectrum, and more.",
 };

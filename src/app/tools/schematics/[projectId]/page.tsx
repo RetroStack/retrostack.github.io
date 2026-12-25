@@ -16,11 +16,11 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ projectId: string }> }): Promise<Metadata> {
   const { projectId } = await params;
   const project = findHostedProject(readProjectIndex(), projectId);
-  if (!project) return { title: "KiCad Project - RetroStack" };
+  if (!project) return { title: "KiCad Project - KiCad Viewer" };
   const title = projectDisplayTitle(project);
   const parts = entryHasBoard(project) ? "schematic and PCB" : "schematic";
   return {
-    title: `${title} - KiCad Viewer - RetroStack`,
+    title: `${title} - KiCad Viewer`,
     description: `The ${parts} of ${title}${project.revision ? ` (Rev ${project.revision})` : ""}, cross-probed in the browser.`,
   };
 }
