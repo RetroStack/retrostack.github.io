@@ -415,7 +415,7 @@ export const TIPS_CATEGORIES: TipCategory[] = [
         id: "import-sources",
         title: "Import From Many Sources",
         description:
-          "Import characters from: ROM binary files, PNG grid images (auto-detects character boundaries), font files (TTF, OTF, WOFF), or paste C/assembly code directly. The import wizard guides you through each format.",
+          "Import characters from: ROM binary files, PNG grid images (auto-detects character boundaries), font files (TTF, OTF, WOFF, WOFF2), bitmap fonts (BDF, PSF), or paste C/assembly code directly. The import wizard guides you through each format.",
       },
       {
         id: "share-links",

@@ -32,7 +32,7 @@ export const CHARACTER_EDITOR_ONBOARDING_STEPS: OnboardingStep[] = [
     id: "import",
     title: "Import Your Data",
     description:
-      "Click 'Import' to load from binary ROM files (.bin), PNG image grids, font files (TTF/OTF/WOFF), or paste code directly from C, JavaScript, or Assembly. The wizard guides you through each format.",
+      "Click 'Import' to load from binary ROM files (.bin), PNG image grids, font files (TTF/OTF/WOFF/WOFF2), bitmap fonts (BDF/PSF), or paste code directly from C, JavaScript, or Assembly. The wizard guides you through each format.",
     position: "center",
   },
   {

@@ -110,6 +110,21 @@ describe("what the tips say the editor does", () => {
   });
 });
 
+describe("the formats the help says can be imported", () => {
+  // Six importers; the tip and the tour named four, leaving out the two bitmap font formats.
+  it("names the bitmap fonts, BDF and PSF, in the import tip and the tour", () => {
+    const importTip = TIPS_CATEGORIES.flatMap((category) => category.tips).find((candidate) => /^Import characters from/.test(candidate.description))!;
+    const importStep = ONBOARDING_STEPS.find((candidate) => candidate.id === "import")!;
+
+    for (const text of [importTip.description, importStep.description]) {
+      expect(text).toMatch(/BDF/);
+      expect(text).toMatch(/PSF/);
+      // The font importer takes WOFF2 as well.
+      expect(text).toMatch(/WOFF2/);
+    }
+  });
+});
+
 describe("what the onboarding tour says", () => {
   const step = (id: string) => ONBOARDING_STEPS.find((candidate) => candidate.id === id)!;
 

@@ -8,7 +8,9 @@
  */
 "use client";
 
+import { useEffect } from "react";
 import { KeyboardShortcutsModalBase } from "@/core/components/dialogs/KeyboardShortcutsModalBase";
+import { isInputField } from "@/core/hooks/useKeyboardShortcuts";
 import { KeyboardShortcut, formatShortcut } from "@/tools/character-editor/hooks/useKeyboardShortcuts";
 
 export interface KeyboardShortcutsHelpProps {
@@ -39,6 +41,18 @@ function getContextLabel(context: string): string {
  * Uses KeyboardShortcutsModalBase for consistent UI with binary editor.
  */
 export function KeyboardShortcutsHelp({ isOpen, onClose, shortcuts }: KeyboardShortcutsHelpProps) {
+  // "?" closes the sheet, as its footer says. The page's own "?" cannot: its shortcuts are off while a dialog is open.
+  useEffect(() => {
+    if (!isOpen) return;
+    const closeOnHelpKey = (event: KeyboardEvent) => {
+      if (event.key !== "?" || isInputField(event.target)) return;
+      event.preventDefault();
+      onClose();
+    };
+    window.addEventListener("keydown", closeOnHelpKey);
+    return () => window.removeEventListener("keydown", closeOnHelpKey);
+  }, [isOpen, onClose]);
+
   // Custom tip with Esc hint
   const tipText = (
     <div className="text-center text-xs text-gray-400">

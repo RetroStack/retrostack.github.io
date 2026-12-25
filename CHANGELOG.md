@@ -3735,6 +3735,10 @@ Landed early, as the part needed before Phase 2:
   character takes says so, and how many one takes. Copy From, Import
   Characters and Reorder toast what they did when confirmed, as Paste
   Hex did. No limit changed.
+- The Character ROM Editor's shortcut sheet closes on "?", as its
+  footer says: the page's shortcuts are off while a dialog is open,
+  so the key did nothing there. The import tip and the tour name the
+  two bitmap font formats they left out, BDF and PSF, and WOFF2.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the
