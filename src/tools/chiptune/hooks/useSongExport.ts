@@ -1,5 +1,6 @@
 "use client";
 
+import { createLogger } from "@/core/lib/log";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { WavBitDepth } from "@/core/lib/audio/wav";
@@ -10,6 +11,8 @@ import type { EngineWorker } from "@/tools/chiptune/lib/playback/types";
 import type { Song } from "@/tools/chiptune/lib/types";
 import { createRenderWorker } from "@/tools/chiptune/worker/renderWorkerFactory";
 import { errorMessage } from "@/core/lib/errors";
+
+const log = createLogger("chiptune");
 
 /** Hand a built file to the browser as a download. */
 function download(file: ExportFile): void {
@@ -22,7 +25,7 @@ function writeMidi(song: Song): ExportOutcome {
     download(buildMidiFile(song));
     return { status: "done" };
   } catch (caught) {
-    console.error("MIDI export failed:", caught);
+    log.error("the MIDI export failed:", caught);
     return { status: "failed", error: errorMessage(caught, "MIDI export failed") };
   }
 }
@@ -37,7 +40,7 @@ function writeVgm(song: Song): ExportOutcome {
     files.forEach(download);
     return { status: "done" };
   } catch (caught) {
-    console.error("VGM export failed:", caught);
+    log.error("the VGM export failed:", caught);
     return { status: "failed", error: errorMessage(caught, "VGM export failed") };
   }
 }
@@ -173,7 +176,7 @@ export function useSongExport(options: UseSongExportOptions = {}): UseSongExport
           setProgress(null);
           return { status: "cancelled" };
         }
-        console.error("Export failed:", caught);
+        log.error("the audio export failed:", caught);
         return { status: "failed", error: errorMessage(caught, "Export failed") };
       } finally {
         worker?.terminate();

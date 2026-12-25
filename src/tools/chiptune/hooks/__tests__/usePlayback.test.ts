@@ -384,7 +384,7 @@ describe("auditioning before the first play", () => {
       result.current.audition(PITCH, instrumentOf(song));
     });
 
-    await waitFor(() => expect(errors).toHaveBeenCalledWith("Chiptune audition failed:", expect.any(Error)));
+    await waitFor(() => expect(errors).toHaveBeenCalledWith("[chiptune] an audition could not sound:", expect.any(Error)));
     expect(fakes.context.sources).toHaveLength(0);
     errors.mockRestore();
   }, AUDITION_TIMEOUT_MS);

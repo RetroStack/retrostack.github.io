@@ -3759,6 +3759,10 @@ Landed early, as the part needed before Phase 2:
   that holds something other than a song is called a link ("That link
   is not valid JSON."), where it was called a file. The repair panel
   says the song needed repairing, whether it came as a file or a link.
+- Chiptune Studio logs through its logger: the ten console calls it
+  still made by hand carry the studio's name now, and say what could
+  not be done. A failed clear during recovery is already logged by
+  the shared reset every tool uses.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

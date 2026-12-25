@@ -1,5 +1,6 @@
 "use client";
 
+import { createLogger } from "@/core/lib/log";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { QualityTier } from "@/core/lib/audio/dsp";
@@ -12,6 +13,8 @@ import { readQualityPreference } from "@/tools/chiptune/lib/playback/quality";
 import type { EngineAudioContext, EngineWorker, PlaybackStats } from "@/tools/chiptune/lib/playback/types";
 import type { ChipConfig, Instrument, Song } from "@/tools/chiptune/lib/types";
 import { createRenderWorker } from "@/tools/chiptune/worker/renderWorkerFactory";
+
+const log = createLogger("chiptune");
 
 export interface UsePlaybackOptions {
   /** Built lazily on the first play, which is where the user gesture is. */
@@ -228,7 +231,7 @@ export function usePlayback(song: Song | null, options: UsePlaybackOptions = {})
           player.play(pitch, instrument, chipConfig);
         })
         // Reported as the engine reports its own failures; a preview is not worth a message.
-        .catch((caught: unknown) => console.error("Chiptune audition failed:", caught));
+        .catch((caught: unknown) => log.error("an audition could not sound:", caught));
     },
     [ensureEngine],
   );

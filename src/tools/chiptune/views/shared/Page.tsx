@@ -1,5 +1,6 @@
 "use client";
 
+import { createLogger } from "@/core/lib/log";
 import { couldNotSave } from "@/tools/chiptune/lib/messages";
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -18,6 +19,8 @@ import { CHIPTUNE_BASE_PATH, editHref } from "@/tools/chiptune/lib/toolConfig";
 import type { Song } from "@/tools/chiptune/lib/types";
 import { useSharedSongAgentTools } from "@/tools/chiptune/views/shared/useSharedSongAgentTools";
 import { useShareFragment } from "@/core/hooks/useShareFragment";
+
+const log = createLogger("chiptune");
 
 /** The fragment is the song. Read as a link, so that every failure is said as the importer says it. */
 const decodeSharedSong = (fragment: string): Song => decodeShareUrl(`#${fragment}`).song;
@@ -54,7 +57,7 @@ export function Page() {
       toast.success("Song added to your library");
       router.push(editHref(id));
     } catch (caught) {
-      console.error("Failed to save shared song:", caught);
+      log.error("the shared song could not be saved:", caught);
       toast.error(couldNotSave(caught));
       setIsSaving(false);
     }

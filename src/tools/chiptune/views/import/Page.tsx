@@ -1,5 +1,6 @@
 "use client";
 
+import { createLogger } from "@/core/lib/log";
 import { couldNotSave } from "@/tools/chiptune/lib/messages";
 import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -17,6 +18,8 @@ import { useImportAgentTools } from "@/tools/chiptune/views/import/useImportAgen
 import { TextInput } from "@/core/components/TextInput";
 import { errorMessage } from "@/core/lib/errors";
 import { useFileDrop } from "@/core/hooks/useFileDrop";
+
+const log = createLogger("chiptune");
 
 /**
  * Bring a song in from a file or a link.
@@ -90,7 +93,7 @@ export function Page() {
         text = await file.text();
       } catch (caught) {
         // Gone, or not ours to read: said here, where it used to be said nowhere.
-        console.error("Could not read the song file:", caught);
+        log.error("the song file could not be read:", caught);
         setIssues([]);
         setRepaired(null);
         setError("Could not read that file.");
@@ -179,7 +182,7 @@ export function Page() {
                   setError(null);
                   save(song).catch((caught: unknown) => {
                     // Still on offer: the song is nowhere else.
-                    console.error("Could not save the imported song:", caught);
+                    log.error("the imported song could not be saved:", caught);
                     setRepaired(song);
                     setError(errorMessage(caught, couldNotSave()));
                     toast.error(couldNotSave(caught));

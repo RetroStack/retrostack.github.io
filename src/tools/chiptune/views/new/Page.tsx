@@ -1,5 +1,6 @@
 "use client";
 
+import { createLogger } from "@/core/lib/log";
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -12,6 +13,8 @@ import { createSongFromTemplate } from "@/tools/chiptune/lib/library/songActions
 import { CHIPTUNE_BASE_PATH, editHref } from "@/tools/chiptune/lib/toolConfig";
 import { DEFAULT_NEW_SONG_BPM, useNewSongAgentTools } from "@/tools/chiptune/views/new/useNewSongAgentTools";
 import { TextInput } from "@/core/components/TextInput";
+
+const log = createLogger("chiptune");
 
 /**
  * Start a new song.
@@ -37,7 +40,7 @@ export function Page() {
         const id = await createSongFromTemplate(template, name, bpm);
         router.push(editHref(id));
       } catch (caught) {
-        console.error("Failed to create song:", caught);
+        log.error("the song could not be created:", caught);
         toast.error("Could not create the song");
         setIsCreating(false);
       }

@@ -1,5 +1,6 @@
 "use client";
 
+import { createLogger } from "@/core/lib/log";
 import { READ_ONLY_SONG, SONG_SAVED, couldNotSave } from "@/tools/chiptune/lib/messages";
 import { useCallback, useMemo, useState, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -100,6 +101,8 @@ import { PREVIEW_PITCH } from "@/tools/chiptune/lib/instrumentPreview";
 import type { ChipKind, ClipLoopMode, Song, TrackId } from "@/tools/chiptune/lib/types";
 import type { SongEdit } from "@/tools/chiptune/lib/model/reducers";
 import { newId } from "@/core/lib/id";
+
+const log = createLogger("chiptune");
 
 /** What leaving with unsaved changes asks, from the back button or an agent. */
 const UNSAVED_WARNING = {
@@ -562,7 +565,7 @@ export function Page() {
       await save();
       toast.success(SONG_SAVED);
     } catch (caught) {
-      console.error("Failed to save song:", caught);
+      log.error("the song could not be saved:", caught);
       toast.error(couldNotSave(caught));
     }
   }, [isReadOnly, save, toast]);
@@ -633,7 +636,7 @@ export function Page() {
    */
   const play = useCallback(() => {
     playback.play().catch((caught: unknown) => {
-      console.error("Chiptune playback failed:", caught);
+      log.error("playback could not start:", caught);
       toast.error("Playback could not start");
     });
   }, [playback, toast]);
