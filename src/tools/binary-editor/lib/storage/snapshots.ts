@@ -2,7 +2,9 @@
  * Binary ROM Editor - Snapshots Storage
  *
  * Provides IndexedDB storage for named snapshots of binary documents.
- * Snapshots allow users to save multiple versions of their work.
+ * Snapshots allow users to save multiple versions of their work. In a
+ * browser with no database they are kept in localStorage, as the documents
+ * are.
  *
  * @module lib/binary-editor/storage/snapshots
  */
@@ -14,6 +16,8 @@ import { createIndexedDBSnapshotStorage } from "@/core/lib/storage/snapshotStora
 import { openSharedDatabase } from "@/core/lib/storage/database";
 import { crc32 } from "@/core/lib/checksum";
 import { createLogger } from "@/core/lib/log";
+import { LocalStorageSnapshotStorage } from "@/core/lib/storage/localStorageSnapshotStorage";
+import { newId } from "@/core/lib/id";
 
 const log = createLogger("binary-editor");
 
@@ -101,16 +105,46 @@ export function restoreBinarySnapshot(snapshot: BinarySnapshot): Uint8Array {
 async function getDatabase(): Promise<IDBDatabase | null> {
   const { db, success, reason, error } = await openSharedDatabase();
   if (!success || !db) {
-    // Said once: every card in the library asks. A browser with no database,
-    // a private window in some, is not a failure.
-    if (reason === "unavailable") {
-      log.warnOnce("no-database", "snapshots are not available: this browser has no database to keep them in");
-    } else {
+    // Said once: every card in the library asks. A browser with no database
+    // is not a failure, and its snapshots go to `withoutDatabase` below.
+    if (reason !== "unavailable") {
       log.errorOnce("open-failed", `snapshots are not available: the shared database did not open (${reason ?? "failed"}):`, error);
     }
     return null;
   }
   return db;
+}
+
+/**
+ * Where snapshots are kept in a browser with no database at all (a private
+ * window, in some): localStorage, where the documents go in the same case
+ * (`getFallbackStorage`). They used to go nowhere: a save was refused with
+ * "Please refresh the page", which a refresh cannot fix.
+ *
+ * Only `unavailable` selects it. A blocked upgrade or a failed open keeps
+ * failing: writing to localStorage then would hide snapshots from the next
+ * visit, which reads the database.
+ */
+let localSnapshots: ISnapshotStorageBase<BinarySnapshot> | null = null;
+let localResolved = false;
+
+async function withoutDatabase(): Promise<ISnapshotStorageBase<BinarySnapshot> | null> {
+  if (localResolved) return localSnapshots;
+
+  const { success, reason } = await openSharedDatabase();
+  if (!success && reason === "unavailable") {
+    localSnapshots = new LocalStorageSnapshotStorage<BinarySnapshot>({
+      toolName: "binary-editor",
+      getEntityId: (snapshot) => snapshot.documentId,
+      maxSnapshots: MAX_SNAPSHOTS_PER_DOCUMENT,
+      entityNoun: "document",
+      serialize: (snapshot) => JSON.stringify(snapshot),
+      deserialize: (data) => JSON.parse(data) as BinarySnapshot,
+    });
+    log.warnOnce("no-database", "this browser has no database; snapshots are kept in localStorage");
+  }
+  localResolved = true;
+  return localSnapshots;
 }
 
 /**
@@ -124,6 +158,7 @@ const store = createIndexedDBSnapshotStorage<BinarySnapshot>({
   entityNoun: "document",
   maxSnapshots: MAX_SNAPSHOTS_PER_DOCUMENT,
   openDatabase: getDatabase,
+  fallback: withoutDatabase,
 });
 
 /** Save a snapshot */
@@ -146,93 +181,3 @@ export const indexedDBSnapshotStorage: IBinarySnapshotStorage = {
   getSnapshotCount: store.getCount,
   isAtSnapshotCapacity: store.isAtCapacity,
 };
-
-// =============================================================================
-// localStorage Fallback for Snapshots
-// =============================================================================
-
-import {
-  LocalStorageSnapshotStorage,
-  type LocalStorageSnapshotConfig,
-} from "@/core/lib/storage/localStorageSnapshotStorage";
-import { isIndexedDBAvailable } from "@/core/lib/storage/database";
-import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
-import { newId } from "@/core/lib/id";
-
-/**
- * Configuration for binary editor snapshot localStorage storage
- */
-const binaryEditorSnapshotConfig: LocalStorageSnapshotConfig<BinarySnapshot> = {
-  toolName: "binary-editor",
-  getEntityId: (snapshot) => snapshot.documentId,
-  maxSnapshots: MAX_SNAPSHOTS_PER_DOCUMENT,
-  serialize: (snapshot) => JSON.stringify(snapshot),
-  deserialize: (data) => JSON.parse(data) as BinarySnapshot,
-};
-
-/**
- * localStorage-backed snapshot storage for binary editor
- * Wraps LocalStorageSnapshotStorage with binary-editor-specific interface
- */
-class LocalStorageBinaryEditorSnapshotStorage implements IBinarySnapshotStorage {
-  private baseStorage: LocalStorageSnapshotStorage<BinarySnapshot>;
-
-  constructor(kvStorage?: IKeyValueStorage) {
-    this.baseStorage = new LocalStorageSnapshotStorage(binaryEditorSnapshotConfig, kvStorage);
-  }
-
-  // ISnapshotStorageBase methods
-  save = (snapshot: BinarySnapshot) => this.baseStorage.save(snapshot);
-  getForEntity = (entityId: string) => this.baseStorage.getForEntity(entityId);
-  getById = (id: string) => this.baseStorage.getById(id);
-  delete = (id: string) => this.baseStorage.delete(id);
-  deleteAllForEntity = (entityId: string) => this.baseStorage.deleteAllForEntity(entityId);
-  rename = (id: string, newName: string) => this.baseStorage.rename(id, newName);
-  getCount = (entityId: string) => this.baseStorage.getCount(entityId);
-  isAtCapacity = (entityId: string) => this.baseStorage.isAtCapacity(entityId);
-  getMaxSnapshots = () => this.baseStorage.getMaxSnapshots();
-
-  // Legacy method aliases for backward compatibility
-  getSnapshotsForDocument = (documentId: string) => this.baseStorage.getForEntity(documentId);
-  getSnapshotById = (id: string) => this.baseStorage.getById(id);
-  saveSnapshot = (snapshot: BinarySnapshot) => this.baseStorage.save(snapshot);
-  deleteSnapshot = (id: string) => this.baseStorage.delete(id);
-  deleteAllSnapshotsForDocument = (documentId: string) => this.baseStorage.deleteAllForEntity(documentId);
-  renameSnapshot = (id: string, newName: string) => this.baseStorage.rename(id, newName);
-  getSnapshotCount = (documentId: string) => this.baseStorage.getCount(documentId);
-  isAtSnapshotCapacity = (documentId: string) => this.baseStorage.isAtCapacity(documentId);
-}
-
-/** Storage backend type */
-export type SnapshotStorageBackendType = "indexeddb" | "localstorage";
-
-/** Result of storage creation */
-export interface SnapshotStorageResult {
-  storage: IBinarySnapshotStorage;
-  backend: SnapshotStorageBackendType;
-}
-
-/**
- * Create snapshot storage with automatic IndexedDB -> localStorage fallback
- *
- * @param kvStorage - Optional key-value storage for testing
- * @returns Promise resolving to storage with backend metadata
- */
-export async function createBinarySnapshotStorage(kvStorage?: IKeyValueStorage): Promise<SnapshotStorageResult> {
-  // Check if IndexedDB is available and database/store exists
-  if (isIndexedDBAvailable()) {
-    const database = await getDatabase();
-    if (database !== null && database.objectStoreNames.contains(BINARY_EDITOR_SNAPSHOTS_STORE)) {
-      log.debug("snapshots are kept in IndexedDB");
-      return { storage: indexedDBSnapshotStorage, backend: "indexeddb" };
-    }
-  }
-
-  // Fall back to localStorage
-  log.debug("snapshots are kept in the localStorage fallback");
-  const lsStorage = new LocalStorageBinaryEditorSnapshotStorage(kvStorage);
-  return { storage: lsStorage, backend: "localstorage" };
-}
-
-// Export the localStorage snapshot storage class for direct use if needed
-export { LocalStorageBinaryEditorSnapshotStorage };

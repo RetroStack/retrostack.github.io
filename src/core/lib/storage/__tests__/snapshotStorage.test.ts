@@ -53,6 +53,46 @@ describe("a snapshot store with its own limit", () => {
   });
 });
 
+/*
+ * A tool whose documents go to another store where the browser has no
+ * database keeps its snapshots beside them: with nowhere else to go a save
+ * was refused with "Please refresh the page", which a refresh cannot fix.
+ */
+describe("a snapshot store with somewhere else to go", () => {
+  const elsewhere = createMemorySnapshotStorage<NoteSnapshot>(config);
+  const routed = (fallback: () => Promise<typeof elsewhere | null>) =>
+    createIndexedDBSnapshotStorage<NoteSnapshot>({ ...config, storeName: "snapshots", indexName: "by-note", openDatabase: async () => null, fallback });
+
+  describeSnapshotStorage("holds to the contract through the other store", { storage: routed(async () => elsewhere), make, entityNoun: "note" });
+
+  it("keeps everything in the other store, and nothing in a database it does not have", async () => {
+    const storage = routed(async () => elsewhere);
+    const snapshot = make("routed", "Kept elsewhere", 1);
+
+    await storage.save(snapshot);
+
+    expect(await elsewhere.getById(snapshot.id)).toEqual(snapshot);
+    expect(await storage.getForEntity("routed")).toEqual([snapshot]);
+    expect(await storage.getCount("routed")).toBe(1);
+  });
+
+  it("stays with the database where the other store is not offered", async () => {
+    const storage = createIndexedDBSnapshotStorage<NoteSnapshot>({
+      ...config,
+      storeName: "snapshots",
+      indexName: "by-note",
+      openDatabase: database("snapshot-factory-no-fallback"),
+      fallback: async () => null,
+    });
+    const snapshot = make("stays", "In the database", 1);
+
+    await storage.save(snapshot);
+
+    expect(await storage.getById(snapshot.id)).toEqual(snapshot);
+    expect(await elsewhere.getById(snapshot.id)).toBeNull();
+  });
+});
+
 describe("a snapshot store without a database", () => {
   const storage = indexedDb(async () => null);
 

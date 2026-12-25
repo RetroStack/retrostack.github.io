@@ -17,7 +17,7 @@ import type { IKeyValueStorage } from "./interfaces";
 import { createLocalStorageWrapper } from "./interfaces";
 import { createStorageKey } from "./keyGenerator";
 import { readStoredJson } from "@/core/lib/storage/storedJson";
-import { DEFAULT_MAX_SNAPSHOTS } from "./snapshotUtils";
+import { DEFAULT_MAX_SNAPSHOTS, getCapacityErrorMessage } from "./snapshotUtils";
 
 // =============================================================================
 // Types
@@ -45,6 +45,9 @@ export interface LocalStorageSnapshotConfig<TSnapshot extends SnapshotBase> {
 
   /** Maximum snapshots allowed per entity */
   maxSnapshots?: number;
+
+  /** The entity's noun, for the message at the limit: "document". */
+  entityNoun?: string;
 
   /** Serialize snapshot to JSON string */
   serialize: (snapshot: TSnapshot) => string;
@@ -166,19 +169,10 @@ export class LocalStorageSnapshotStorage<TSnapshot extends SnapshotBase>
   async save(snapshot: TSnapshot): Promise<void> {
     const entityId = this.config.getEntityId(snapshot);
 
-    // Check if we need to remove old snapshots to make room
-    const entitySnapshots = await this.getForEntity(entityId);
-
-    if (entitySnapshots.length >= this.maxSnapshots) {
-      // Sort by createdAt (oldest first) and remove the oldest ones
-      const sorted = [...entitySnapshots].sort(
-        (a, b) => a.createdAt - b.createdAt
-      );
-      const toRemove = sorted.slice(0, sorted.length - this.maxSnapshots + 1);
-
-      for (const old of toRemove) {
-        await this.delete(old.id);
-      }
+    // The snapshot over the limit is refused, as every snapshot store refuses
+    // it. This one used to make room by deleting the oldest, without a word.
+    if ((await this.getCount(entityId)) >= this.maxSnapshots) {
+      throw new Error(getCapacityErrorMessage(this.maxSnapshots, this.config.entityNoun));
     }
 
     this.saveSnapshot(snapshot);
@@ -222,7 +216,7 @@ export class LocalStorageSnapshotStorage<TSnapshot extends SnapshotBase>
   async rename(id: string, newName: string): Promise<void> {
     const snapshot = await this.getById(id);
     if (!snapshot) {
-      throw new Error(`Snapshot with id ${id} not found`);
+      throw new Error("Snapshot not found");
     }
 
     // Create updated snapshot with new name

@@ -4018,3 +4018,13 @@ Landed early, as the part needed before Phase 2:
   said "16MB"; the character importers said "5MB", "10MB" and "1MB",
   and now say "5 MB", "10 MB" and "1 MB" as sizes are written
   everywhere else.
+
+### Phase 15 - Feature completion: platform, Files, ROM editors and resources
+
+- Binary snapshots are kept in localStorage in a browser with no
+  database. The documents already were; their snapshots listed as
+  none, and saving one was refused with "Please refresh the page",
+  which a refresh cannot fix. They now go where the documents go.
+  The localStorage snapshot store, which had no caller, also deleted
+  the oldest snapshot to make room for the eleventh; it refuses the
+  one over the limit, as the database store does.

@@ -40,6 +40,13 @@ export interface IndexedDBSnapshotStorageConfig<T extends SnapshotBase> extends 
   indexName: string;
   /** The database, or null where there is none. Defaults to the site's shared database. */
   openDatabase?: () => Promise<IDBDatabase | null>;
+  /**
+   * Another store for the snapshots, or null to use the database. Asked before
+   * every operation; where it answers with a store, the operation goes there.
+   * For a tool whose documents go elsewhere in a browser with no database, so
+   * that its snapshots go with them.
+   */
+  fallback?: () => Promise<ISnapshotStorageBase<T> | null>;
 }
 
 const UNAVAILABLE = "Snapshots not available. Please refresh the page.";
@@ -53,7 +60,7 @@ async function sharedDatabase(): Promise<IDBDatabase | null> {
 
 /** A snapshot store in IndexedDB. */
 export function createIndexedDBSnapshotStorage<T extends SnapshotBase>(config: IndexedDBSnapshotStorageConfig<T>): ISnapshotStorageBase<T> {
-  const { storeName, indexName, getEntityId, entityNoun, maxSnapshots = DEFAULT_MAX_SNAPSHOTS, openDatabase = sharedDatabase } = config;
+  const { storeName, indexName, getEntityId, entityNoun, maxSnapshots = DEFAULT_MAX_SNAPSHOTS, openDatabase = sharedDatabase, fallback } = config;
 
   /** The store to read from, or null where there is no database or no such store. */
   async function readable(): Promise<IDBObjectStore | null> {
@@ -99,7 +106,7 @@ export function createIndexedDBSnapshotStorage<T extends SnapshotBase>(config: I
 
   const getCount = async (entityId: string) => (await getForEntity(entityId)).length;
 
-  return {
+  const inDatabase: ISnapshotStorageBase<T> = {
     async save(snapshot) {
       const db = await writableDatabase();
       if ((await getCount(getEntityId(snapshot))) >= maxSnapshots) throw new Error(getCapacityErrorMessage(maxSnapshots, entityNoun));
@@ -130,6 +137,21 @@ export function createIndexedDBSnapshotStorage<T extends SnapshotBase>(config: I
     },
     getCount,
     isAtCapacity: async (entityId) => (await getCount(entityId)) >= maxSnapshots,
+    getMaxSnapshots: () => maxSnapshots,
+  };
+  if (!fallback) return inDatabase;
+
+  /** The store an operation goes to: the other one where it is offered. */
+  const chosen = async () => (await fallback()) ?? inDatabase;
+  return {
+    save: async (snapshot) => (await chosen()).save(snapshot),
+    getForEntity: async (entityId) => (await chosen()).getForEntity(entityId),
+    getById: async (id) => (await chosen()).getById(id),
+    delete: async (id) => (await chosen()).delete(id),
+    deleteAllForEntity: async (entityId) => (await chosen()).deleteAllForEntity(entityId),
+    rename: async (id, newName) => (await chosen()).rename(id, newName),
+    getCount: async (entityId) => (await chosen()).getCount(entityId),
+    isAtCapacity: async (entityId) => (await chosen()).isAtCapacity(entityId),
     getMaxSnapshots: () => maxSnapshots,
   };
 }
