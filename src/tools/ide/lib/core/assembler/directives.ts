@@ -163,15 +163,20 @@ export function processDirective(
     case "END":
       return {};
 
-    // Handled earlier by the preprocessor; reaching codegen means they were nested or
-    // malformed in a way it could not resolve.
+    // The preprocessor's, each of them. One that reaches here was written in
+    // a way it does not take as its own, and the error says which way it does.
     case "INCLUDE":
+      return { errors: ["INCLUDE was not read. It needs a file name in quotes, first on its line, and a project that holds the file."] };
     case "IF":
+      if (args.length === 0) return { errors: ["IF needs a number or a name to test."] };
+      return { errors: ["IF must be the first word on its line, with no label before it."] };
     case "ENDIF":
     case "ELSE":
+      return { errors: [`${dir} must be the first word on its line, with no label before it.`] };
     case "MACRO":
+      return { errors: ["MACRO needs a name, written NAME MACRO or MACRO NAME, with its parameters after."] };
     case "ENDM":
-      return { errors: [`${dir} was not resolved by the preprocessor`] };
+      return { errors: ["ENDM without a MACRO before it."] };
 
     // Declared in the parser's directive list but never implemented. Saying so beats
     // silently emitting nothing.

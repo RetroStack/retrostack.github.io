@@ -219,10 +219,13 @@ export function preprocess(
    * back to the INCLUDE directive itself — the nearest position that means anything to
    * someone reading the file they wrote.
    */
-  function resolveIncludes(src: string, depth: number, ownerIndex: number | null): void {
+  function resolveIncludes(src: string, depth: number, ownerIndex: number | null, inFile: string | null): void {
     const lines = src.split("\n");
     const tooDeep = depth > 10;
-    if (tooDeep) errors.push({ message: "INCLUDE nesting too deep (max 10)", line: 0, severity: "error" });
+    // An error in an included file is reported where its lines are: at the
+    // INCLUDE the user wrote. The file's own line numbers are no line of theirs.
+    if (tooDeep) errors.push({ message: "INCLUDE nesting too deep (max 10)", line: (ownerIndex ?? 0) + 1, severity: "error" });
+    const from = inFile === null ? "" : ` (included from ${inFile})`;
 
     for (let i = 0; i < lines.length; i++) {
       const origin = ownerIndex ?? i;
@@ -234,17 +237,17 @@ export function preprocess(
       const included = () => {
         const filename = include![1];
         if (includeStack.has(filename)) {
-          errors.push({ message: `Circular INCLUDE: ${filename}`, line: i + 1, severity: "error" });
+          errors.push({ message: `Circular INCLUDE: ${filename}${from}`, line: origin + 1, severity: "error" });
           return;
         }
         const content = fileResolver!(filename);
         if (content === null) {
-          errors.push({ message: `File not found: ${filename}`, line: i + 1, severity: "error" });
+          errors.push({ message: `File not found: ${filename}${from}`, line: origin + 1, severity: "error" });
           return;
         }
         includeStack.add(filename);
         keep(`; --- INCLUDE "${filename}" ---`);
-        resolveIncludes(content, depth + 1, origin);
+        resolveIncludes(content, depth + 1, origin, filename);
         keep(`; --- END INCLUDE "${filename}" ---`);
         includeStack.delete(filename);
       };
@@ -296,7 +299,7 @@ export function preprocess(
     }
   }
 
-  resolveIncludes(source, 0, null);
+  resolveIncludes(source, 0, null, null);
 
   // Phase 2: Collect MACRO definitions and expand invocations
   function collectAndExpandMacros(lines: string[]): PhaseResult {
@@ -417,7 +420,8 @@ export function preprocess(
     const output: string[] = [];
     // Dead branches are dropped, shifting every line after them.
     const srcIndex: number[] = [];
-    const stack: { active: boolean; elseSeen: boolean }[] = [];
+    /** The IFs open at the line being read, each with the word and the line it was written as, to name it by. */
+    const stack: { active: boolean; elseSeen: boolean; word: string; line: number }[] = [];
 
     const isActive = () => stack.length === 0 || stack.every((s) => s.active);
 
@@ -442,26 +446,29 @@ export function preprocess(
             errors.push({ message: `IF ${expr}: ${why}, so the block is left out.`, line: originalLine(i), severity: "warning" });
           }
         }
-        stack.push({ active: isActive() && val, elseSeen: false });
+        stack.push({ active: isActive() && val, elseSeen: false, word: "IF", line: originalLine(i) });
         continue;
       }
 
       // IFDEF symbol, IFNDEF symbol
       if (directive?.kind === "ifdef" || directive?.kind === "ifndef") {
-        stack.push({ active: isActive() && scope.isDefined(directive.operand) === (directive.kind === "ifdef"), elseSeen: false });
+        stack.push({ active: isActive() && scope.isDefined(directive.operand) === (directive.kind === "ifdef"), elseSeen: false, word: directive.kind.toUpperCase(), line: originalLine(i) });
         continue;
       }
 
       // ELSE
       if (directive?.kind === "else") {
-        if (stack.length > 0) {
-          const top = stack[stack.length - 1];
-          if (!top.elseSeen) {
-            // Check if parent is active
-            const parentActive = stack.length <= 1 || stack.slice(0, -1).every((s) => s.active);
-            top.active = parentActive && !top.active;
-            top.elseSeen = true;
-          }
+        // One that belongs to no IF, or is an IF's second, changes nothing, as before; it is said now.
+        const top = stack[stack.length - 1];
+        if (!top) {
+          errors.push({ message: "ELSE without matching IF; it was ignored.", line: originalLine(i), severity: "warning" });
+        } else if (top.elseSeen) {
+          errors.push({ message: `The ${top.word} on line ${top.line} already has an ELSE; this one was ignored.`, line: originalLine(i), severity: "warning" });
+        } else {
+          // Check if parent is active
+          const parentActive = stack.length <= 1 || stack.slice(0, -1).every((s) => s.active);
+          top.active = parentActive && !top.active;
+          top.elseSeen = true;
         }
         continue;
       }
@@ -471,7 +478,8 @@ export function preprocess(
         if (stack.length > 0) {
           stack.pop();
         } else {
-          errors.push({ message: "ENDIF without matching IF", line: i + 1, severity: "error" });
+          // By the line it was written on: `i` counts the text after the INCLUDEs and macros are expanded.
+          errors.push({ message: "ENDIF without matching IF", line: originalLine(i), severity: "error" });
         }
         continue;
       }
@@ -484,8 +492,9 @@ export function preprocess(
       }
     }
 
-    if (stack.length > 0) {
-      errors.push({ message: `${stack.length} unclosed IF/IFDEF block(s)`, line: 0, severity: "error" });
+    // Each on its own line, by name: a count on line 0 said neither which nor where.
+    for (const open of stack) {
+      errors.push({ message: `${open.word} on line ${open.line} has no ENDIF`, line: open.line, severity: "error" });
     }
 
     return { lines: output, srcIndex };

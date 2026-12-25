@@ -3571,6 +3571,17 @@ Landed early, as the part needed before Phase 2:
   target is and how far a branch reaches. And an instruction the CPU
   does not have ("Unknown instruction: BLINK") is told apart from one
   given operands it does not take ("Invalid operands for PUSH: A").
+- Fixed: the assembler's IF, INCLUDE and MACRO errors land on the line
+  that was written. An ENDIF with no IF was marked by its place in
+  the text after macros and INCLUDEs were expanded; an IF never
+  closed was on line 0 and did not say which ("IF on line 12 has no
+  ENDIF" now, on that line); an error inside an included file took
+  that file's line number and is reported at the INCLUDE, naming the
+  file. An ELSE with no IF, or an IF's second, is a warning where
+  nothing was said. A directive written a way the assembler does not
+  take says what it needs, where it said it "was not resolved by the
+  preprocessor". The Problems panel gives no "Ln 0" to a message
+  about the build as a whole.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

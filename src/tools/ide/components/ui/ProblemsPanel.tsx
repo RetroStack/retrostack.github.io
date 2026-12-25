@@ -93,7 +93,8 @@ export default function ProblemsPanel() {
               <span className={err.severity === "error" ? "text-status-error" : "text-status-warn"}>
                 {err.severity === "error" ? "E" : "W"}
               </span>
-              <span className="text-text-muted">Ln {err.line}</span>
+              {/* Line 0 is a message about the build as a whole: it has no line to give. */}
+              {err.line > 0 && <span className="text-text-muted">Ln {err.line}</span>}
               <span className="text-text-secondary">{err.message}</span>
             </div>
           ))}

@@ -194,6 +194,18 @@ describe("ProblemsPanel", () => {
     expect(container.textContent).toContain("Unknown opcode");
   });
 
+  it("gives no line number to a message about the build as a whole", () => {
+    // Line 0 is how such a message is stored. It read "Ln 0", a line no program has.
+    useEditorStore.setState({
+      errors: [{ line: 0, message: "The program does not fit below $FFFF.", severity: "error" } as never],
+    });
+
+    const { container } = render(<ProblemsPanel />);
+
+    expect(container.textContent).toContain("The program does not fit below $FFFF.");
+    expect(container.textContent).not.toContain("Ln");
+  });
+
   it("counts only the errors in its badge, while listing the warnings too", () => {
     useEditorStore.setState({
       errors: [
