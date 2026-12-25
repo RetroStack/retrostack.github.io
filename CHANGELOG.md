@@ -3720,6 +3720,13 @@ Landed early, as the part needed before Phase 2:
   words by the page's dialog and the agent's, which had drifted apart
   ("Clear History?" and "Clear the history?"). A list of sets with
   nothing in it says whether nothing matches or nothing is there.
+- A ROM layout mode's name and how many ROMs it takes are written
+  once. The count check and the availability check each carried
+  their own copy of the table the wizard draws from, and the
+  interleaved check a third copy of its limit; all three read
+  `LAYOUT_MODE_INFO`. The warning that says "Output may have gaps"
+  where the output is zero-filled is left: it waits for the owner's
+  word on whether zero-fill is intended (`docs/follow-ups.md`).
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

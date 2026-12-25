@@ -11,6 +11,7 @@ import {
   validateSplitOptions,
 } from "@/tools/character-editor/lib/export/multiValidation";
 import {
+  LAYOUT_MODE_INFO,
   getDefaultBankedOptions,
   getDefaultInterleavedOptions,
   getDefaultMirroredOptions,
@@ -452,6 +453,32 @@ describe("validateLayoutOptions", () => {
   it("propagates a refusal from the validator it dispatched to", () => {
     const options = { ...getDefaultSlotOptions(), slotSize: 512 };
     expect(validateLayoutOptions([rom("Big", 4096)], options).valid).toBe(false);
+  });
+});
+
+/*
+ * A mode's name and how many ROMs it takes stood written out three times: in
+ * the table the wizard draws from, and again inside each of the two checks
+ * here, with a third copy of the interleaved limit as a literal. A limit
+ * changed in the table would have been enforced nowhere.
+ */
+describe("a layout mode's name and limits", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("are the table's, in the count check, the availability check and the interleaved check", () => {
+    jest.replaceProperty(LAYOUT_MODE_INFO, "interleaved", { ...LAYOUT_MODE_INFO.interleaved, name: "Woven", minRoms: 3 });
+
+    expect(validateRomCount(two, "interleaved").error).toBe("Woven mode requires at least 3 ROMs");
+    expect(isModeAvailable(two, "interleaved")).toEqual({ available: false, reason: "Requires 3+ ROMs" });
+    expect(validateInterleavedOptions(two, getDefaultInterleavedOptions()).error).toBe("Woven mode requires at least 3 ROMs");
+  });
+
+  it("are the table's for a mode that takes one ROM only", () => {
+    jest.replaceProperty(LAYOUT_MODE_INFO, "mirrored", { ...LAYOUT_MODE_INFO.mirrored, name: "Echoed", maxRoms: 2 });
+
+    expect(validateRomCount(two, "mirrored").valid).toBe(true);
+    expect(isModeAvailable(two, "mirrored")).toEqual({ available: true });
+    expect(validateRomCount([...two, rom("C", 1024)], "mirrored").error).toBe("Echoed mode supports at most 2 ROMs");
   });
 });
 

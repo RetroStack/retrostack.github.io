@@ -9,6 +9,7 @@
 import { formatCount, pluralOf } from "@/core/lib/utils/formatting";
 import type { RomEntry } from "./multi";
 import { formatByteSize, calculateSlotCount } from "./multi";
+import { LAYOUT_MODE_INFO } from "./multiTypes";
 import type {
   LayoutOptions,
   LayoutMode,
@@ -60,17 +61,7 @@ export function validateRomCount(
   roms: RomEntry[],
   mode: LayoutMode
 ): ValidationResult {
-  const modeInfo = {
-    pack: { minRoms: 1, maxRoms: null, name: "Pack" },
-    slot: { minRoms: 1, maxRoms: null, name: "Slot" },
-    "page-aligned": { minRoms: 1, maxRoms: null, name: "Page-Aligned" },
-    banked: { minRoms: 1, maxRoms: null, name: "Banked" },
-    interleaved: { minRoms: 2, maxRoms: null, name: "Interleaved" },
-    mirrored: { minRoms: 1, maxRoms: 1, name: "Mirrored" },
-    split: { minRoms: 1, maxRoms: 1, name: "Split" },
-  } as const;
-
-  const info = modeInfo[mode];
+  const info = LAYOUT_MODE_INFO[mode];
 
   if (roms.length < info.minRoms) {
     return failure(
@@ -195,10 +186,9 @@ export function validateInterleavedOptions(
 ): ValidationResult {
   const warnings: string[] = [];
 
-  // Need at least 2 ROMs for interleaving
-  if (roms.length < 2) {
-    return failure("Interleaved mode requires at least 2 ROMs");
-  }
+  // How many ROMs interleaving needs, and the words for too few, are the mode table's.
+  const count = validateRomCount(roms, "interleaved");
+  if (!count.valid) return count;
 
   // Check for size differences
   const sizes = roms.map((r) => r.size);
@@ -344,16 +334,7 @@ export function isModeAvailable(
   roms: RomEntry[],
   mode: LayoutMode
 ): { available: boolean; reason?: string } {
-  // Import dynamically to avoid circular dependency
-  const info = {
-    pack: { minRoms: 1, maxRoms: null, name: "Pack" },
-    slot: { minRoms: 1, maxRoms: null, name: "Slot" },
-    "page-aligned": { minRoms: 1, maxRoms: null, name: "Page-Aligned" },
-    banked: { minRoms: 1, maxRoms: null, name: "Banked" },
-    interleaved: { minRoms: 2, maxRoms: null, name: "Interleaved" },
-    mirrored: { minRoms: 1, maxRoms: 1, name: "Mirrored" },
-    split: { minRoms: 1, maxRoms: 1, name: "Split" },
-  }[mode];
+  const info = LAYOUT_MODE_INFO[mode];
 
   if (roms.length < info.minRoms) {
     return {
