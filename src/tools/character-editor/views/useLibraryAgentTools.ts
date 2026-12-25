@@ -9,6 +9,7 @@
  * @module tools/character-editor/views/useLibraryAgentTools
  */
 
+import { METADATA_SAVED } from "@/tools/character-editor/lib/messages";
 import { lockedItemReason } from "@/core/library/lib/lockedItems";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
@@ -111,7 +112,7 @@ export function useLibraryAgentTools(state: CharacterLibraryAgentState): void {
         }
         const updated = mergeDetails(metadata, details, pinned);
         await library.updateMetadata(metadata.id, updated);
-        toast.success("Metadata updated");
+        toast.success(METADATA_SAVED);
         return { id: metadata.id, ...updated };
       },
       charrom_duplicate_set: async ({ id, name, open }) => {

@@ -23,11 +23,11 @@ describe("leaveQuestion", () => {
     expect(question.continueLabel).toBe("Export Last Saved");
   });
 
-  it("offers no save for a built-in set, and points to Save As", () => {
+  it("offers no save for a built-in set, and points to Save Set As, as the toolbar names it", () => {
     for (const reason of ["new", "import", "export"] as const) {
       const question = leaveQuestion(reason, true);
       expect(question.saveLabel).toBeUndefined();
-      expect(question.message).toMatch(/Save As/);
+      expect(question.message).toMatch(/Save Set As/);
     }
     expect(leaveQuestion("export", true).continueLabel).toBe("Export Built-In Set");
     expect(leaveQuestion("new", true).continueLabel).toBe("Leave");

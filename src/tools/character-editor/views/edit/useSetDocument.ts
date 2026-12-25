@@ -12,7 +12,7 @@
 import { formatCount, pluralOf } from "@/core/lib/utils/formatting";
 import { createLogger } from "@/core/lib/log";
 import { couldNot } from "@/core/lib/storage/storageErrors";
-import { BUILT_IN_READ_ONLY, SET_NOT_DELETED, SNAPSHOT, saved } from "@/tools/character-editor/lib/messages";
+import { BUILT_IN_READ_ONLY, SET_NOT_DELETED, SNAPSHOT, saved, METADATA_SAVED } from "@/tools/character-editor/lib/messages";
 import { useState, useEffect, useCallback, type Dispatch, type RefObject, type SetStateAction } from "react";
 import { useRouter } from "next/navigation";
 import { type LeaveReason } from "@/tools/character-editor/lib/leaveQuestion";
@@ -444,11 +444,11 @@ export function useSetDocument({
         try {
           await togglePinned(characterSet.metadata.id);
           setCharacterSet({ ...characterSet, metadata: { ...characterSet.metadata, isPinned: pinned } });
-          toast.success("Info updated");
+          toast.success(METADATA_SAVED);
           return true;
         } catch (e) {
           log.error("the set could not be pinned:", e);
-          toast.error(couldNot("update the info"));
+          toast.error(couldNot("update the metadata"));
           return false;
         }
       }
@@ -465,11 +465,11 @@ export function useSetDocument({
 
         await save(updatedSet);
         setCharacterSet(updatedSet);
-        toast.success("Info updated");
+        toast.success(METADATA_SAVED);
         return true;
       } catch (e) {
         log.error("the set's info could not be updated:", e);
-        toast.error(couldNot("update the info"));
+        toast.error(couldNot("update the metadata"));
         return false;
       }
     },

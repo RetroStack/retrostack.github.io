@@ -3711,6 +3711,15 @@ Landed early, as the part needed before Phase 2:
   characters)" and "Last 2 byte(s) will be dropped". Prose says
   "characters"; the compact badges keep "chars" ("1 char"). A test
   fails on a plural written by hand again.
+- The Character ROM Editor uses one term per thing. A read-only
+  built-in set was worded four ways, three of them naming a "Save As"
+  the toolbar calls Save Set As; one sentence serves the toast, the
+  badge and the disabled Save. The toolbar's "Edit Info" opened "Edit
+  Metadata" and toasted "Info updated"; it is Metadata throughout.
+  Reset and Clear History are each one question, asked in the same
+  words by the page's dialog and the agent's, which had drifted apart
+  ("Clear History?" and "Clear the history?"). A list of sets with
+  nothing in it says whether nothing matches or nothing is there.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

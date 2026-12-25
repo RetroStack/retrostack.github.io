@@ -379,7 +379,7 @@ export const TIPS_CATEGORIES: TipCategory[] = [
         id: "builtin-readonly",
         title: "Built-In Sets are Read-Only",
         description:
-          "Built-in character sets (like C64, Apple II, etc.) are read-only to preserve the originals. To modify them, use 'Save As' to create your own editable copy. Your copy will appear in your library alongside the built-ins.",
+          "Built-in character sets (like C64, Apple II, etc.) are read-only to preserve the originals. To modify them, use Save Set As to create your own editable copy. Your copy will appear in your library alongside the built-ins.",
       },
       {
         id: "notes",

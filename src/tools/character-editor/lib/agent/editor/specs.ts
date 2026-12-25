@@ -10,6 +10,7 @@
  * @module tools/character-editor/lib/agent/editor/specs
  */
 
+import { CLEAR_HISTORY_QUESTION, RESET_QUESTION } from "@/tools/character-editor/lib/messages";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
 import type { AnchorPoint, ScaleAlgorithm } from "@/core/lib/grid/types";
@@ -251,11 +252,7 @@ export const charromResetSet = defineAgentTool({
   inputSchema: s.object({}),
   effect: "destructive",
   untrustedOutput: false,
-  confirm: () => ({
-    title: "Reset to last saved?",
-    message: "Every unsaved change and the history are discarded, and undo cannot bring them back.",
-    confirmLabel: "Reset",
-  }),
+  confirm: () => RESET_QUESTION,
 });
 
 export const charromGetHistory = defineAgentTool({
@@ -286,7 +283,7 @@ export const charromClearHistory = defineAgentTool({
   inputSchema: s.object({}),
   effect: "destructive",
   untrustedOutput: false,
-  confirm: () => ({ title: "Clear the history?", message: "Undo and redo will have nothing to go back to.", confirmLabel: "Clear History" }),
+  confirm: () => CLEAR_HISTORY_QUESTION,
 });
 
 const SNAPSHOT = s.string({ minLength: 1, maxLength: 200, description: "A snapshot's id, or its exact name" });

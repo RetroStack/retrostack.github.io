@@ -465,7 +465,7 @@ runAgentContracts({
         assert: (outcome) => {
           expect(outcome).toMatchObject({ ok: true, result: { system: "Model I", tags: ["agent"], name: "Open set" } });
           expect(store.saved[0]!.metadata).toMatchObject({ system: "Model I", tags: ["agent"] });
-          expect(toasts).toContain("Info updated");
+          expect(toasts).toContain("Metadata updated");
         },
       },
       {

@@ -28,7 +28,7 @@ export function leaveQuestion(reason: LeaveReason, isBuiltIn: boolean): LeaveQue
       ? {
           title: TITLE,
           message:
-            "The export is made from the built-in set as it ships, so your changes are not in it. Use Save As to keep them in a copy you can export.",
+            "The export is made from the built-in set as it ships, so your changes are not in it. Use Save Set As to keep them in a copy you can export.",
           continueLabel: "Export Built-In Set",
         }
       : {
@@ -42,7 +42,7 @@ export function leaveQuestion(reason: LeaveReason, isBuiltIn: boolean): LeaveQue
     ? {
         title: TITLE,
         message:
-          "You have changed a built-in set, which cannot be saved. Use Save As to keep your changes in a copy. Leave without them?",
+          "You have changed a built-in set, which cannot be saved. Use Save Set As to keep your changes in a copy. Leave without them?",
         continueLabel: "Leave",
       }
     : {

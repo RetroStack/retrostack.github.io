@@ -48,6 +48,7 @@ jest.mock("@/tools/character-editor/hooks/useCharacterLibrary", () => ({
 jest.mock("@/layout/views/Header", () => ({ Header: () => null }));
 jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 
+import { RESET_QUESTION } from "@/tools/character-editor/lib/messages";
 import { act, configure, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
@@ -445,7 +446,7 @@ describe("leaving through New, Import or Export with unsaved changes", () => {
     await toolbar(user, /^Export Set$/);
 
     const dialog = await screen.findByRole("alertdialog");
-    expect(dialog).toHaveTextContent(/Save As/);
+    expect(dialog).toHaveTextContent(/Save Set As/);
     expect(screen.queryByRole("button", { name: "Save and Export" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Export Built-In Set" }));
     expect(push).toHaveBeenCalledWith(EXPORT);
@@ -635,6 +636,8 @@ describe("shortcuts while something is open over the editor", () => {
 
     const question = await screen.findByRole("alertdialog", { name: "Reset to Last Saved?" });
     expect(within(question).getByRole("button", { name: "Reset" })).toBeInTheDocument();
+    // The question as the agent's dialog asks it: one object is both.
+    expect(question).toHaveTextContent(RESET_QUESTION.message);
 
     await user.keyboard("{Escape}");
 
@@ -646,7 +649,7 @@ describe("shortcuts while something is open over the editor", () => {
   it("does not leave for the export wizard behind a dialog", async () => {
     seed("a", "Alpha");
     const user = await open("a");
-    await toolbar(user, /^Edit Info$/);
+    await toolbar(user, /^Edit Metadata$/);
     await screen.findByRole("button", { name: "Save" });
 
     press("e");
@@ -730,7 +733,7 @@ describe("undo and redo", () => {
   });
 
   it("keeps unsaved pixels when the set's info is edited", async () => {
-    // Edit Info saves the name and description, not the pixels on screen. The
+    // Edit Metadata saves the name and description, not the pixels on screen. The
     // reload that followed it put the stored pixels back, so an unsaved edit
     // was gone, with nothing left to undo.
     save.mockImplementation(savingAsTheLibraryDoes);
@@ -739,9 +742,9 @@ describe("undo and redo", () => {
     await dirty(user);
     await waitFor(() => expect(screen.getByRole("button", { name: /^Save Set$/ })).toBeEnabled());
 
-    await toolbar(user, /^Edit Info$/);
+    await toolbar(user, /^Edit Metadata$/);
     await user.click(await screen.findByRole("button", { name: "Save" }));
-    await waitFor(() => expect(toasts.some((t) => t.message === "Info updated")).toBe(true));
+    await waitFor(() => expect(toasts.some((t) => t.message === "Metadata updated")).toBe(true));
     await waitFor(() => expect(screen.queryByRole("button", { name: "Save" })).toBeNull());
 
     // The pixel edit is still there, still unsaved and still undoable.

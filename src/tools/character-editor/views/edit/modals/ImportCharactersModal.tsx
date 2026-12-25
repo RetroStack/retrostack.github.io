@@ -1,5 +1,6 @@
 "use client";
 
+import { noSetsLine } from "@/tools/character-editor/lib/messages";
 import { formatCount } from "@/core/lib/utils/formatting";
 import { safeDeserializeCharacters } from "@/tools/character-editor/lib/safeDeserialize";
 import { useState, useCallback, useMemo, useRef } from "react";
@@ -332,7 +333,7 @@ export function ImportCharactersModal({ isOpen, onClose, currentConfig, onImport
               {loading ? (
                 <div className="text-center py-8 text-gray-400">Loading...</div>
               ) : filteredSets.length === 0 ? (
-                <div className="text-center py-8 text-gray-400">No character sets found</div>
+                <div className="text-center py-8 text-gray-400">{noSetsLine(searchQuery.trim() !== "")}</div>
               ) : (
                 filteredSets.map((set) => (
                   <LibraryCardCompact

@@ -19,6 +19,7 @@
  */
 "use client";
 
+import { BUILT_IN_READ_ONLY } from "@/tools/character-editor/lib/messages";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -440,11 +441,11 @@ export function Page() {
       delete: "Delete Set",
       reset: "Reset Set",
       export: "Export Set",
+      // The dialog it opens is Edit Metadata; the shared label is "Edit Info".
+      editMetadata: "Edit Metadata",
     },
     tooltipOverrides: {
-      save: characterSet?.metadata.isBuiltIn
-        ? "Cannot save built-in character set (use Save As)"
-        : "Save character set to browser storage",
+      save: characterSet?.metadata.isBuiltIn ? BUILT_IN_READ_ONLY : "Save character set to browser storage",
     },
     additionalActions: {
       edit: [
@@ -668,7 +669,7 @@ export function Page() {
       isDirty={editor.isDirty}
       isReadOnly={characterSet?.metadata.isBuiltIn}
       readOnlyLabel="Built-in"
-      readOnlyTooltip="Built-in character sets are read-only. Use 'Save As' to create an editable copy."
+      readOnlyTooltip={BUILT_IN_READ_ONLY}
       backPath={CHARACTER_EDITOR_PATH}
       showUnsavedWarning={true}
       unsavedWarningTitle={LEAVE_WARNING.title}

@@ -9,6 +9,7 @@
  */
 "use client";
 
+import { CLEAR_HISTORY_QUESTION, RESET_QUESTION } from "@/tools/character-editor/lib/messages";
 import type { ComponentProps } from "react";
 import { CharacterContextMenu, type useContextMenu } from "@/tools/character-editor/components/character/CharacterContextMenu";
 import { KeyboardShortcutsHelp } from "@/tools/character-editor/components/help/KeyboardShortcutsHelp";
@@ -487,9 +488,9 @@ export function EditModals({
       {/* Reset confirmation dialog */}
       <ConfirmDialog
         isOpen={modals.isOpen("reset-confirm")}
-        title="Reset to Last Saved?"
-        message={`This will discard all unsaved changes and restore "${characterSet?.metadata.name}" to its last saved state. This action cannot be undone.`}
-        confirmLabel="Reset"
+        title={RESET_QUESTION.title}
+        message={RESET_QUESTION.message}
+        confirmLabel={RESET_QUESTION.confirmLabel}
         variant="warning"
         onConfirm={confirmReset}
         onCancel={() => modals.close("reset-confirm")}
@@ -498,9 +499,9 @@ export function EditModals({
       {/* Clear history confirmation dialog */}
       <ConfirmDialog
         isOpen={modals.isOpen("clear-history-confirm")}
-        title="Clear History?"
-        message="This will clear all undo/redo history. You will not be able to undo any previous changes after this action."
-        confirmLabel="Clear History"
+        title={CLEAR_HISTORY_QUESTION.title}
+        message={CLEAR_HISTORY_QUESTION.message}
+        confirmLabel={CLEAR_HISTORY_QUESTION.confirmLabel}
         cancelLabel="Cancel"
         variant="warning"
         onConfirm={confirmClearHistory}

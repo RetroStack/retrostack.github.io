@@ -329,7 +329,9 @@ describe("Edit info", () => {
   it("opens the metadata editor on the current set", async () => {
     const user = await open();
 
-    await user.click(screen.getAllByRole("button", { name: "Edit Info" })[0]);
+    // The toolbar names the dialog it opens: it said "Edit Info" and opened "Edit Metadata".
+    await user.click(screen.getAllByRole("button", { name: "Edit Metadata" })[0]);
+    expect(await screen.findByRole("heading", { name: "Edit Metadata" })).toBeInTheDocument();
 
     await waitFor(() => expect(screen.getAllByDisplayValue("Alpha").length).toBeGreaterThan(0));
   });

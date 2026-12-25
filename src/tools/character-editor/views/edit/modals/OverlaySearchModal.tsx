@@ -1,5 +1,6 @@
 "use client";
 
+import { noSetsLine } from "@/tools/character-editor/lib/messages";
 import { formatCount } from "@/core/lib/utils/formatting";
 import { createLogger } from "@/core/lib/log";
 import { useState, useCallback, useMemo } from "react";
@@ -98,7 +99,7 @@ export function OverlaySearchModal({ isOpen, onClose, onSelectSet, excludeId }: 
           </div>
         ) : filteredSets.length === 0 ? (
           <div className="text-center py-8 text-gray-400">
-            {searchQuery ? "No character sets match your search" : "No character sets available"}
+            {noSetsLine(searchQuery !== "")}
           </div>
         ) : (
           <div className="grid gap-2">

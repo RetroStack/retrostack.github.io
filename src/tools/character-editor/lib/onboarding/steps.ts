@@ -102,7 +102,7 @@ export const CHARACTER_EDITOR_ONBOARDING_STEPS: OnboardingStep[] = [
     id: "done",
     title: "You're Ready!",
     description:
-      "Start by selecting a character set from the library, or click Add to create your own. Built-in sets are read-only—use 'Save As' to create an editable copy. Happy designing!",
+      "Start by selecting a character set from the library, or click Add to create your own. Built-in sets are read-only—use Save Set As to create an editable copy. Happy designing!",
     position: "center",
   },
 ];
