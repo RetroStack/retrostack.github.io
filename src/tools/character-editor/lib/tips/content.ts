@@ -81,8 +81,8 @@ export const TIPS_CATEGORIES: TipCategory[] = [
         id: "arrow-keys",
         title: "Arrow Key Navigation",
         description:
-          "Use the Left and Right arrow keys to move between characters in your set. Navigation wraps around - pressing Right on the last character takes you to the first, and Left on the first takes you to the last.",
-        shortcut: "Left/Right",
+          "Use the Up and Down arrow keys to move to the previous and the next character in your set. Navigation stops at the first and the last character; Home and End jump to them.",
+        shortcut: "Up/Down",
       },
       {
         id: "page-navigation",
@@ -102,7 +102,7 @@ export const TIPS_CATEGORIES: TipCategory[] = [
         id: "go-to-dialog",
         title: "Go To Character",
         description:
-          "Press G to open the Go To dialog where you can enter a specific character index (0-255) or hexadecimal value (00-FF) to jump directly to that character. You can also enter an ASCII character to find its position.",
+          "Press G to open the Go To dialog and enter a character's index to jump straight to it: as a decimal number, or in hex written 0x41, $41 or 41h. The dialog shows which character that index stands for.",
         shortcut: "G",
         image: "/images/tips/navigation/go-to-dialog.png",
         imageAlt: "Go To Character dialog for direct navigation",
@@ -282,7 +282,7 @@ export const TIPS_CATEGORIES: TipCategory[] = [
         id: "undo-redo",
         title: "Undo and Redo",
         description:
-          "Press Ctrl+Z to undo your last action, or Ctrl+Y (or Ctrl+Shift+Z) to redo. The editor maintains a full history of your changes with descriptions, so you can step back through your entire editing session.",
+          "Press Ctrl+Z to undo your last action, or Ctrl+Y (or Ctrl+Shift+Z) to redo. The editor keeps your last 100 steps, each with a description, so you can step back through your recent work.",
         shortcut: "Ctrl+Z / Ctrl+Y",
       },
       {
@@ -335,13 +335,13 @@ export const TIPS_CATEGORIES: TipCategory[] = [
         id: "similar-sets",
         title: "Find Similar Sets",
         description:
-          "Click the 'Similar' button in the toolbar to find character sets with similar dimensions to your current set. This helps you find compatible sets for overlay comparison or to use as references.",
+          "Click the 'Similar' button in the toolbar to find the character sets whose characters look most like yours, ranked by how many pixels match. This helps you find sets to overlay for comparison or to use as references.",
       },
       {
         id: "toggle-overlay",
-        title: "Quick Toggle",
+        title: "Remove the Overlay",
         description:
-          "Once an overlay is configured, click the Overlay button again to quickly toggle it on and off. The overlay settings are preserved, so you can easily switch between reference view and clean editing.",
+          "While an overlay is shown, clicking the Overlay button again removes it. To bring it back, click Overlay once more and choose the set again.",
       },
     ],
   },
@@ -373,7 +373,7 @@ export const TIPS_CATEGORIES: TipCategory[] = [
         id: "history-timeline",
         title: "Visual History",
         description:
-          "The undo/redo system tracks all your changes with timestamps and descriptions. Each action is recorded so you can step back through your entire editing session and see exactly what changed at each step.",
+          "The undo/redo system records each change with a timestamp and a description, and keeps the last 100 steps, so you can step back through them and see exactly what changed at each one.",
       },
       {
         id: "builtin-readonly",

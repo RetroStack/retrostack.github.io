@@ -3661,6 +3661,16 @@ Landed early, as the part needed before Phase 2:
   was read and is more than a share may hold still says which limit
   it is over. The decoders throw a typed `ShareDecodeError` with a
   kind, and keep what they caught as its cause.
+- The Character ROM Editor's tips and tour say what the editor does.
+  They taught Left and Right for the next character (it is Up and
+  Down, and does not wrap), `[` and `]` for rotate (R and Shift+R)
+  and Shift+Arrow for the shift (W, A, S and D); that Go To finds a
+  typed character (it takes an index, decimal or hex); that the whole
+  session can be undone (the last 100 steps); that Similar compares
+  sizes (it compares pixels); and that the Overlay button brings an
+  overlay back (it removes it). The JSON export no longer says it can
+  be imported back. A test holds every key a tip names to the
+  editor's binding table.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

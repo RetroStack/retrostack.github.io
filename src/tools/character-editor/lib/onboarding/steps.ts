@@ -53,7 +53,7 @@ export const CHARACTER_EDITOR_ONBOARDING_STEPS: OnboardingStep[] = [
     id: "transforms",
     title: "Transform Tools",
     description:
-      "Rotate characters with [ and ], flip with H (horizontal) or V (vertical), shift pixels with Shift+Arrow keys, and invert colors with I. Use the Scale tool to resize characters with optional smoothing.",
+      "Rotate characters with R and Shift+R, flip with H (horizontal) or V (vertical), shift pixels with W, A, S and D, and invert colors with I. Use the Scale tool to resize characters with optional smoothing.",
     position: "center",
   },
   {
@@ -102,7 +102,7 @@ export const CHARACTER_EDITOR_ONBOARDING_STEPS: OnboardingStep[] = [
     id: "done",
     title: "You're Ready!",
     description:
-      "Start by selecting a character set from the library, or click 'New' to create your own. Built-in sets are read-only—use 'Save As' to create an editable copy. Happy designing!",
+      "Start by selecting a character set from the library, or click Add to create your own. Built-in sets are read-only—use 'Save As' to create an editable copy. Happy designing!",
     position: "center",
   },
 ];

@@ -150,7 +150,7 @@ ${
           <li>• JSON format is ideal for web applications and data processing</li>
           <li>• Pixel data is stored as 2D arrays for each character</li>
           <li>• Multi-ROM exports include all character sets in a single array</li>
-          <li>• Can be imported back into the editor</li>
+          <li>• Not yet importable: the editor has no reader for this format</li>
         </ul>
       </div>
     </div>
