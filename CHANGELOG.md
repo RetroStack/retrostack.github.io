@@ -3986,6 +3986,13 @@ Landed early, as the part needed before Phase 2:
   and the list of dead links, read with no check, failed with a raw
   ENOENT; each is named, with what it is. The committed corpus index
   is now tested to hold no "Unknown" publisher.
+- A fault behind a file that would not open, save or change is
+  logged. The file-system hooks and the Files page turned any cause
+  that was not the file system's own refusal into a fixed sentence
+  ("The file store could not be opened.") and kept it from the
+  console. It is now logged where it is converted, with the file
+  concerned. Refusals the user can act on (no such file, a name in
+  use, a locked file) are still not logged.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

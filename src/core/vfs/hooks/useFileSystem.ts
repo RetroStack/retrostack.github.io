@@ -18,13 +18,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { getFileSystem, getOpenFileSystem } from "@/core/vfs/lib/instance";
-import { VfsError, isVfsError } from "@/core/vfs/lib/errors";
+import { VfsError, isVfsError, logUnexpectedCause } from "@/core/vfs/lib/errors";
+import { createLogger } from "@/core/lib/log";
 import type {
   VfsListOptions,
   VfsNode,
   VfsSearchQuery,
   VfsSearchResult,
 } from "@/core/vfs/lib/types";
+
+const log = createLogger("vfs");
 
 export interface UseFileSystemResult {
   /** Null until the filesystem is open. */
@@ -65,6 +68,7 @@ export function useFileSystem(provided?: FileSystem): UseFileSystemResult {
       })
       .catch((caught: unknown) => {
         if (cancelled) return;
+        logUnexpectedCause(log, "the file store could not be opened", caught);
         setOpened(null);
         setError(
           isVfsError(caught)

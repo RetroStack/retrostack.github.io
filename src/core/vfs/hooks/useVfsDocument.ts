@@ -24,7 +24,8 @@
 
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { useFileSystem } from "@/core/vfs/hooks/useFileSystem";
-import { VfsError, describeVfsError, isVfsError } from "@/core/vfs/lib/errors";
+import { VfsError, describeVfsError, isVfsError, logUnexpectedCause } from "@/core/vfs/lib/errors";
+import { createLogger } from "@/core/lib/log";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { parentOf, ROOT_PATH } from "@/core/vfs/lib/path";
 import {
@@ -35,6 +36,8 @@ import {
 } from "@/core/vfs/lib/folderMemory";
 import type { VfsFacets, VfsFile, VfsNode, VfsPayload } from "@/core/vfs/lib/types";
 import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
+
+const log = createLogger("vfs");
 
 export interface SaveWhere {
   path: string;
@@ -148,6 +151,7 @@ export function useVfsDocument({
         setIsDirty(false);
         return file;
       } catch (cause) {
+        logUnexpectedCause(log, `could not open "${pathOrId}"`, cause);
         setError(toVfsError(cause, "That file could not be opened."));
         return null;
       } finally {
@@ -191,6 +195,7 @@ export function useVfsDocument({
         writeLastFolder(toolId, parentOf(written.path) ?? ROOT_PATH, storage);
         return written;
       } catch (cause) {
+        logUnexpectedCause(log, `could not save "${path}"`, cause);
         setError(toVfsError(cause, "That file could not be saved."));
         return null;
       } finally {
@@ -226,10 +231,12 @@ export function useVfsDocument({
         });
         setIsDirty(false);
         return true;
-      } catch {
+      } catch (cause) {
         // The write was refused before it was staged - a locked file, a name
         // taken by a folder - so nothing was journaled and nothing was saved.
-        // `pagehide` has no way to report that and no time to retry.
+        // `pagehide` has no way to report that and no time to retry. Anything
+        // other than such a refusal is a fault, and is at least logged.
+        logUnexpectedCause(log, `could not save "${node.path}" on leaving`, cause);
         return false;
       }
     },

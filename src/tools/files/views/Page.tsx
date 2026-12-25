@@ -27,7 +27,7 @@ import { useVfsBrowser } from "@/core/vfs/hooks/useVfsBrowser";
 import { useFileSystem, useVfsSearch } from "@/core/vfs/hooks/useFileSystem";
 import { useVfsSpace } from "@/core/vfs/hooks/useVfsSpace";
 import { openActionFor } from "@/core/vfs/lib/fileTypes";
-import { describeVfsError } from "@/core/vfs/lib/errors";
+import { failureText } from "@/tools/files/lib/failures";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
 import { createFilesActions } from "@/tools/files/lib/actions";
 import { useFilesAgentTools } from "@/tools/files/views/useFilesAgentTools";
@@ -129,7 +129,7 @@ export function Page({ fs: provided }: PageProps = {}) {
     try {
       await actions.download(selected);
     } catch (cause) {
-      showToast(describeVfsError(cause, "That file could not be read."), "error");
+      showToast(failureText(cause, "That file could not be read.", `download "${selected.path}"`), "error");
     }
   }, [actions, selected, showToast]);
 
@@ -141,7 +141,7 @@ export function Page({ fs: provided }: PageProps = {}) {
         else if (selected) await actions.rename(selected, name);
         setNameModal(null);
       } catch (cause) {
-        showToast(describeVfsError(cause, "That name could not be used."), "error");
+        showToast(failureText(cause, "That name could not be used.", nameModal === "new-folder" ? `create "${name}" in "${browser.path}"` : `rename "${selected?.path}" to "${name}"`), "error");
       }
     },
     [actions, nameModal, browser.path, selected, showToast],
@@ -155,7 +155,7 @@ export function Page({ fs: provided }: PageProps = {}) {
       await actions.remove(target);
       browser.select(null);
     } catch (cause) {
-      showToast(describeVfsError(cause, "That could not be deleted."), "error");
+      showToast(failureText(cause, "That could not be deleted.", `delete "${target.path}"`), "error");
     }
   }, [actions, pendingDelete, browser, showToast]);
 
@@ -166,7 +166,7 @@ export function Page({ fs: provided }: PageProps = {}) {
         if (change === "lock") await actions.setLocked(selected, !selected.locked);
         else await actions.setPinned(selected, !selected.isPinned);
       } catch (cause) {
-        showToast(describeVfsError(cause, "That change could not be made."), "error");
+        showToast(failureText(cause, "That change could not be made.", `${change} "${selected.path}"`), "error");
       }
     },
     [actions, selected, showToast],

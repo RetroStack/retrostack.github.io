@@ -125,3 +125,13 @@ export function describeVfsError(error: unknown, fallback: string): string {
       return error.message;
   }
 }
+
+/**
+ * Log the cause of a failure where it is turned into a fixed sentence, unless
+ * it is a refusal of the file system's own. Those (no such file, a name in
+ * use, a locked file) are for the user to act on and say so themselves; any
+ * other cause is a fault, and the sentence shown does not carry it.
+ */
+export function logUnexpectedCause(log: { error(message: string, ...details: unknown[]): void }, what: string, cause: unknown): void {
+  if (!isVfsError(cause)) log.error(`${what}:`, cause);
+}
