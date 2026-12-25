@@ -36,6 +36,9 @@ import { roleColor, schematicStyle } from "@/tools/schematics/lib/render/schemat
 import { SCHEMATIC_COLORS } from "@/tools/schematics/lib/render/theme/defaultTheme";
 import { compareColors, estimateOffset, displayListPrimitives, parseSvgPrimitives, type ColorReport } from "./lib/svgCompare";
 import { option } from "./lib/cliArgs";
+import { fail, runMain } from "../lib/cli";
+
+const SCRIPT = "schematics:compare-svg";
 
 const TOLERANCE = 0.02;
 const HOLE_COLOR = "#FFFFFF";
@@ -130,14 +133,14 @@ function compareBoard(boardFile: string, svgFile: string): number {
   return print(path.basename(boardFile), reports);
 }
 
-const [mode, source, reference, ...rest] = process.argv.slice(2);
-if (!mode || !source || !reference || (mode !== "schematic" && mode !== "board")) {
-  console.error("usage: npm run schematics:compare-svg -- schematic <project dir> <svg dir> | board <file.kicad_pcb> <board.svg> [--min <percent>]");
-  process.exit(2);
+function main() {
+  const [mode, source, reference, ...rest] = process.argv.slice(2);
+  if (!mode || !source || !reference || (mode !== "schematic" && mode !== "board")) {
+    fail(SCRIPT, "usage: npm run schematics:compare-svg -- schematic <project dir> <svg dir> | board <file.kicad_pcb> <board.svg> [--min <percent>]", 2);
+  }
+  const worst = mode === "schematic" ? compareSchematic(source, reference, option(rest, "--kicad-version") ?? "KiCad E.D.A. 9.0.7") : compareBoard(source, reference);
+  const min = option(rest, "--min");
+  if (min !== undefined && worst < Number(min)) fail(SCRIPT, `lowest coverage ${worst.toFixed(2)} % is below ${min} %`);
 }
-const worst = mode === "schematic" ? compareSchematic(source, reference, option(rest, "--kicad-version") ?? "KiCad E.D.A. 9.0.7") : compareBoard(source, reference);
-const min = option(rest, "--min");
-if (min !== undefined && worst < Number(min)) {
-  console.error(`lowest coverage ${worst.toFixed(2)} % is below ${min} %`);
-  process.exit(1);
-}
+
+void runMain(SCRIPT, main);

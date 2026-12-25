@@ -9,6 +9,7 @@
  */
 import { readAllEntries } from "./catalogEmit";
 import { option } from "../schematics/lib/cliArgs";
+import { runMain } from "../lib/cli";
 
 const TIMEOUT_MS = 15000;
 const CONCURRENCY = 8;
@@ -114,9 +115,5 @@ async function main(): Promise<void> {
 
 // Run as a script, not when a test imports the functions above.
 if (require.main === module) {
-  main().catch((error: unknown) => {
-    // The message, not a stack: what went wrong is for whoever ran the check.
-    console.error(error instanceof Error ? error.message : String(error));
-    process.exit(1);
-  });
+  void runMain("check:datasheets", main);
 }

@@ -25,6 +25,8 @@ import { chromium, type Page } from "@playwright/test";
 import { ASSISTANT_MODELS } from "@/core/agent/assistant/lib/models";
 import { formatReport, summarise, type EvalMeta, type TaskResult } from "./evalReport";
 import { EVAL_TASKS, type AgentCallResult, type EvalContext, type EvalTask } from "./evalTasks";
+import { runMain } from "../lib/cli";
+import { evalPlan, settleCheck } from "./evalRun";
 
 const ROOT = process.cwd();
 const CACHE = join(ROOT, ".cache", "assistant-eval");
@@ -224,9 +226,11 @@ async function runTask(page: Page, task: EvalTask, model: string, run: number): 
   const seconds = (Date.now() - started) / 1000;
   const steps = await page.evaluate(() => (window as unknown as { __evalSteps: TaskResult["steps"] }).__evalSteps).catch(() => []);
   const unasked = turn.asked.filter((question) => !(question.tool in (task.confirms ?? {}))).map((question) => question.tool);
-  const error = turn.error ?? (unasked.length ? `asked to confirm ${unasked.join(", ")}, which the task does not call for` : undefined);
-  const checked = await Promise.resolve(task.check({ ...context, route: path(page), reply: turn.reply, calls: turn.calls, setup })).catch(() => false);
-  const passed = checked && unasked.length === 0;
+  // A check that throws is the evaluation's failure, not the model's: its error says so.
+  const checked = await settleCheck(() => task.check({ ...context, route: path(page), reply: turn.reply, calls: turn.calls, setup }));
+  const error =
+    [turn.error ?? (unasked.length ? `asked to confirm ${unasked.join(", ")}, which the task does not call for` : undefined), checked.error].filter(Boolean).join("; ") || undefined;
+  const passed = checked.passed && unasked.length === 0;
   const tools = turn.calls.map((call) => call.tool);
   if (!passed) await page.screenshot({ path: join(CACHE, `${model}-${task.id}-${run}.png`) }).catch(() => undefined);
   const shownCalls = turn.calls.map((call) => `${call.tool} ${JSON.stringify(call.input)}`.slice(0, 100));
@@ -248,9 +252,8 @@ async function runTask(page: Page, task: EvalTask, model: string, run: number): 
 }
 
 async function main(): Promise<void> {
-  const models = options.models.split(",").filter(Boolean);
-  const runs = Number(options.runs);
-  const only = options.tasks?.split(",");
+  // Before anything is copied or launched: an option that cannot be used ends the run here.
+  const { models, runs, tasks: only } = evalPlan(options, EVAL_TASKS.map((task) => task.id));
   const tasks = only ? EVAL_TASKS.filter((task) => only.includes(task.id)) : EVAL_TASKS;
   await stat(join(ROOT, "out", "index.html")).catch(() => {
     throw new Error("No static export in out/. Run npm run build first.");
@@ -366,7 +369,4 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+void runMain("assistant:eval", main);

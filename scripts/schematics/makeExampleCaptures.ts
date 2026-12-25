@@ -14,6 +14,7 @@ import { parseAnchor } from "@/tools/schematics/lib/annotations/annotationTypes"
 import { addCapture } from "./lib/captureImport";
 import { EXAMPLE_CAPTURES, EXAMPLE_PROJECT } from "./lib/exampleCaptures";
 import { siglentCsv } from "./lib/syntheticScope";
+import { runMain } from "../lib/cli";
 
 async function main() {
   const dir = path.join(".cache", "schematics", "example-captures");
@@ -28,7 +29,4 @@ async function main() {
   }
 }
 
-main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : error);
-  process.exit(1);
-});
+void runMain("schematics:examples", main);

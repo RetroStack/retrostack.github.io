@@ -11,6 +11,9 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import os from "node:os";
 import path from "node:path";
 import { formatGoldenNetlist, parseKicadNetlist } from "./lib/kicadNetlist";
+import { fail, runMain } from "../lib/cli";
+
+const SCRIPT = "schematics:golden";
 
 const MAC_CLI = "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli";
 
@@ -19,18 +22,30 @@ function kicadCli(): string {
   return existsSync(MAC_CLI) ? MAC_CLI : "kicad-cli";
 }
 
-const [schematic, output] = process.argv.slice(2);
-if (!schematic || !output) {
-  console.error("usage: npm run schematics:golden -- <root .kicad_sch> <out.json>");
-  process.exit(2);
+/** Runs kicad-cli; a missing program is said as that, with where it was looked for, and not as a raw ENOENT. */
+function exportNetlist(schematic: string, netFile: string): void {
+  const cli = kicadCli();
+  try {
+    execFileSync(cli, ["sch", "export", "netlist", "--format", "kicadsexpr", "-o", netFile, schematic], { stdio: ["ignore", "ignore", "inherit"] });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    throw new Error(`kicad-cli was not found (tried ${cli}). Install KiCad, or set KICAD_CLI to the path of its kicad-cli.`);
+  }
 }
-const dir = mkdtempSync(path.join(os.tmpdir(), "kicad-netlist-"));
-try {
-  const netFile = path.join(dir, "netlist.net");
-  execFileSync(kicadCli(), ["sch", "export", "netlist", "--format", "kicadsexpr", "-o", netFile, schematic], { stdio: ["ignore", "ignore", "inherit"] });
-  const netlist = parseKicadNetlist(readFileSync(netFile, "utf8"));
-  writeFileSync(output, formatGoldenNetlist(netlist));
-  console.log(`${netlist.nets.length} nets from ${netlist.tool} written to ${output}`);
-} finally {
-  rmSync(dir, { recursive: true, force: true });
+
+function main() {
+  const [schematic, output] = process.argv.slice(2);
+  if (!schematic || !output) fail(SCRIPT, "usage: npm run schematics:golden -- <root .kicad_sch> <out.json>", 2);
+  const dir = mkdtempSync(path.join(os.tmpdir(), "kicad-netlist-"));
+  try {
+    const netFile = path.join(dir, "netlist.net");
+    exportNetlist(schematic, netFile);
+    const netlist = parseKicadNetlist(readFileSync(netFile, "utf8"));
+    writeFileSync(output, formatGoldenNetlist(netlist));
+    console.log(`${netlist.nets.length} nets from ${netlist.tool} written to ${output}`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
+
+void runMain(SCRIPT, main);

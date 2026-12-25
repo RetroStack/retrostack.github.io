@@ -45,21 +45,23 @@ export function corpusRoot(): string {
 }
 
 /**
- * Open the corpus read-only, or exit with a message that says what is missing.
- *
- * Exiting rather than throwing matches the catalog generator, which does the
- * same when research/ is absent: these are local tools, and a stack trace is
- * not the useful answer to "you do not have the corpus checked out".
+ * Open the corpus read-only, or throw with a message that says what is
+ * missing and how to get it. The importer's `runMain` prints it as it is:
+ * these are local tools, and a stack trace is not the useful answer to "you
+ * do not have the corpus checked out".
  */
 export function openCorpus(): Corpus {
   const root = corpusRoot();
   const database = path.join(root, "ic_database.sqlite");
   if (!fs.existsSync(database)) {
-    console.error(`Missing ${database}`);
-    console.error("The corpus importer needs the datasheet corpus checked out.");
-    console.error("Set RETROSTACK_EXPORT_DIR, or build the database with:");
-    console.error("  .venv/bin/python scripts/ic_database.py build");
-    process.exit(1);
+    throw new Error(
+      [
+        `Missing ${database}`,
+        "The corpus importer needs the datasheet corpus checked out.",
+        "Set RETROSTACK_EXPORT_DIR, or build the database in the corpus's own folder with:",
+        "  .venv/bin/python scripts/ic_database.py build",
+      ].join("\n"),
+    );
   }
 
   const db = new DatabaseSync(database, { readOnly: true });

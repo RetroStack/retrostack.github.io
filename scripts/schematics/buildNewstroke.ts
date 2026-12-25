@@ -10,6 +10,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { compileNewstroke, parseGlyphLibrary } from "./lib/newstrokeCompiler";
+import { runMain } from "../lib/cli";
 
 const KICAD_COMMIT = "ce707d0a6c8736cbf4689560be4fee3d6a7f7f5e";
 const CACHE_DIR = path.join(".cache", "schematics", "newstroke", KICAD_COMMIT);
@@ -81,7 +82,4 @@ async function main() {
   }
 }
 
-main().catch((error: unknown) => {
-  console.error(error);
-  process.exit(1);
-});
+void runMain("schematics:font", main);

@@ -32,6 +32,9 @@ import { pinoutsAgree } from "@/resources/catalog/lib/signalNames";
 import type { ComponentEntry } from "@/resources/catalog/lib/types";
 import { byCodeUnit, type Overlay, type PartFacts } from "./types";
 import { formatCount } from "@/core/lib/utils/formatting";
+import { fail, listed, runMain } from "../lib/cli";
+
+const SCRIPT = "import:corpus";
 
 export interface MatchReport {
   matched: number;
@@ -208,23 +211,19 @@ function kb(bytes: number): string {
 function check(): void {
   const overlay = readOverlay();
   if (!overlay) {
-    console.error(`Missing ${OVERLAY_PATH} - run \`npm run import:corpus\` with the corpus present.`);
-    process.exit(1);
+    fail(SCRIPT, `Missing ${OVERLAY_PATH} - run \`npm run import:corpus\` with the corpus present.`);
   }
 
   const indexPath = path.join(EVIDENCE_DIR, "index.json");
   if (!fs.existsSync(indexPath)) {
-    console.error(`Missing ${indexPath}`);
-    process.exit(1);
+    fail(SCRIPT, `Missing ${indexPath} - run \`npm run import:corpus\` with the corpus present.`);
   }
   const { problems, parts, shards, databooks } = checkEvidence(overlay);
 
   console.log(`overlay:  ${overlay.parts.length} parts, from ${overlay.corpus.devices} corpus devices`);
   console.log(`evidence: ${parts} parts across ${shards} shards, ${databooks} databooks`);
   if (problems.length > 0) {
-    console.error(`\n${formatCount(problems.length, "problem")}:`);
-    for (const p of problems.slice(0, 20)) console.error(`  - ${p}`);
-    process.exit(1);
+    fail(SCRIPT, `What is committed does not agree with itself (${formatCount(problems.length, "problem")}). Run \`npm run import:corpus\` with the corpus present, and commit the result.\n${listed(problems)}`);
   }
   console.log("\nconsistent.");
 }
@@ -242,9 +241,8 @@ function main(): void {
       check();
       break;
     default:
-      console.error(`Unknown command "${command}". Known: plan, apply, check`);
-      process.exit(1);
+      fail(SCRIPT, `Unknown command "${command}". Known: plan, apply, check`);
   }
 }
 
-main();
+void runMain(SCRIPT, main);

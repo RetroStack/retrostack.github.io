@@ -10,6 +10,9 @@
 import { parseAnchor } from "@/tools/schematics/lib/annotations/annotationTypes";
 import { checkAnchors, saveNote } from "./lib/annotationStore";
 import { flag, option, options, slug } from "./lib/cliArgs";
+import { fail, runMain } from "../lib/cli";
+
+const SCRIPT = "schematics:note";
 
 const USAGE = "usage: npm run schematics:note -- --project <id> --anchor REF:PIN|net:<name> [--anchor …] --title <title> [--text <text>] [--image <file> [--synthetic]] [--id <id>] [--date YYYY-MM-DD] [--replace]";
 
@@ -18,8 +21,7 @@ function main() {
   const [project, title] = [option(args, "--project"), option(args, "--title")];
   const anchors = options(args, "--anchor").map(parseAnchor);
   if (!project || !title || anchors.length === 0) {
-    console.error(USAGE);
-    process.exit(2);
+    fail(SCRIPT, USAGE, 2);
   }
   checkAnchors(project, anchors);
   const id = option(args, "--id") ?? slug(title);
@@ -31,9 +33,4 @@ function main() {
   console.log(`Added ${annotation.kind} "${id}" to ${project}`);
 }
 
-try {
-  main();
-} catch (error) {
-  console.error(error instanceof Error ? error.message : error);
-  process.exit(1);
-}
+void runMain(SCRIPT, main);

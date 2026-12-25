@@ -36,7 +36,10 @@ import type {
   ProvenanceSection,
   SpecItem,
 } from "@/resources/catalog/lib/types";
+import { fail, listed, runMain } from "../lib/cli";
+import { formatCount } from "@/core/lib/utils/formatting";
 
+const SCRIPT = "generate:catalog";
 const ROOT = process.cwd();
 const CATALOG_JSON = path.join(ROOT, "research", "WebGAL", "lists", "unified_ic_catalog.json");
 const REPORT_JSON = path.join(ROOT, "research", "WebGAL", "datasheets", "download-report.json");
@@ -228,8 +231,7 @@ function preserveConfirmations(fresh: ComponentEntry[], previous: ComponentEntry
 
 function main() {
   if (!fs.existsSync(CATALOG_JSON)) {
-    console.error(`Missing ${CATALOG_JSON} - the generator needs the research/ corpus checked out.`);
-    process.exit(1);
+    fail(SCRIPT, `Missing ${CATALOG_JSON} - the generator needs the research/ corpus checked out.`);
   }
 
   const source = JSON.parse(fs.readFileSync(CATALOG_JSON, "utf8"));
@@ -284,9 +286,7 @@ function main() {
 
   const problems = validateCatalog(all);
   if (problems.length > 0) {
-    console.error(`Generated catalog fails validation (${problems.length} problems):`);
-    for (const p of problems.slice(0, 20)) console.error(`  - ${p}`);
-    process.exit(1);
+    fail(SCRIPT, `The generated catalog fails validation (${formatCount(problems.length, "problem")}); nothing was written.\n${listed(problems)}`);
   }
 
   for (const [category, entries] of byCategory) {
@@ -301,4 +301,4 @@ function main() {
   console.log(`Total: ${all.length} generated entries, ${slugCount} slugs indexed, validation clean.`);
 }
 
-main();
+void runMain(SCRIPT, main);

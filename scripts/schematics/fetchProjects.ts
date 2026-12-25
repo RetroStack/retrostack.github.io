@@ -8,6 +8,7 @@ import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { readProjects, sourceDir, type ProjectSource } from "@/tools/schematics/lib/pinnedProjects";
+import { runMain } from "../lib/cli";
 
 async function fetchProject(project: ProjectSource) {
   const destination = sourceDir(project);
@@ -42,7 +43,4 @@ async function main() {
   for (const project of projects) if (ids.length === 0 || ids.includes(project.id)) await fetchProject(project);
 }
 
-main().catch((error: unknown) => {
-  console.error(error);
-  process.exit(1);
-});
+void runMain("schematics:fetch", main);

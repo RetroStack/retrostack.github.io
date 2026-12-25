@@ -12,6 +12,9 @@
 import { parseAnchor } from "@/tools/schematics/lib/annotations/annotationTypes";
 import { addCapture } from "./lib/captureImport";
 import { flag, option, options, slug } from "./lib/cliArgs";
+import { fail, runMain } from "../lib/cli";
+
+const SCRIPT = "schematics:capture";
 
 const USAGE = "usage: npm run schematics:capture -- --project <id> --file <export.csv> --probe C1=REF:PIN [--probe C2=net:<name>] --title <title> [--text <text>] [--id <id>] [--date YYYY-MM-DD] [--synthetic] [--replace]";
 
@@ -19,8 +22,7 @@ async function main() {
   const args = process.argv.slice(2);
   const [project, file, title] = [option(args, "--project"), option(args, "--file"), option(args, "--title")];
   if (!project || !file || !title) {
-    console.error(USAGE);
-    process.exit(2);
+    fail(SCRIPT, USAGE, 2);
   }
   const probes = new Map(
     options(args, "--probe").map((probe) => {
@@ -45,7 +47,4 @@ async function main() {
   for (const warning of parsed.warnings) console.log(`  warning: ${warning}`);
 }
 
-main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : error);
-  process.exit(1);
-});
+void runMain(SCRIPT, main);

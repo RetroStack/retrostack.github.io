@@ -3965,6 +3965,17 @@ Landed early, as the part needed before Phase 2:
   default was "More options". The copy and the agent tools write
   "catalog", "organize" and "organization", in the US spelling the
   site uses. The terms are written down beside the site's constants.
+- The maintenance scripts fail in one line. The fourteen TypeScript
+  entry points ended four different ways, several with a raw stack
+  trace; each now says which script and what went wrong
+  ("[schematics:import] --repository needs --commit"), exits 1, or 2
+  for a command called wrongly as before, and prints the stack only
+  when DEBUG is set. A missing kicad-cli is said as that, with where
+  it was looked for; a list of problems that was cut at twenty says
+  so. `assistant:eval` refuses a `--runs` that is not a number of 1 or
+  more (it ran every model zero times) and a `--tasks` id that does
+  not exist (it was dropped without a word), and a check that crashes
+  is recorded as "check threw", where it counted against the model.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

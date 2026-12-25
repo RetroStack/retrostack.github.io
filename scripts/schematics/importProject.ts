@@ -20,6 +20,9 @@ import { HOSTED_DATA_DIR, readProjects, sourceDir, type ProjectSource } from "@/
 import { readProjectIndex } from "@/tools/schematics/lib/readProjectIndex";
 import { option } from "./lib/cliArgs";
 import { importSummaryLines } from "./lib/importSummary";
+import { fail, runMain } from "../lib/cli";
+
+const SCRIPT = "schematics:import";
 
 function source(folder: string, args: string[]): BundleSource {
   const repository = option(args, "--repository");
@@ -48,8 +51,7 @@ async function main() {
     return importFolder(...pinned(project));
   }
   if (!folder || folder.startsWith("--")) {
-    console.error("usage: npm run schematics:import -- <project folder> [--id <id>] [--repository <owner/repo> --commit <sha> --path <folder>] | --project <id> | --all");
-    process.exit(2);
+    fail(SCRIPT, "usage: npm run schematics:import -- <project folder> [--id <id>] [--repository <owner/repo> --commit <sha> --path <folder>] | --project <id> | --all", 2);
   }
   return importFolder(folder, args);
 }
@@ -90,7 +92,4 @@ async function importFolder(folder: string, args: string[]) {
   for (const line of importSummaryLines(bundle.entry, bundle.report)) console.log(line);
 }
 
-main().catch((error: unknown) => {
-  console.error(error);
-  process.exit(1);
-});
+void runMain(SCRIPT, main);
