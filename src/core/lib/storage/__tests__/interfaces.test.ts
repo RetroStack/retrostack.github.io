@@ -1,4 +1,4 @@
-import { createAsyncLocalStorageWrapper, createLocalStorageWrapper, createMemoryStorage } from "../interfaces";
+import { createAsyncLocalStorageWrapper, createLocalStorageWrapper, createMemoryStorage, trySetItem } from "../interfaces";
 
 /** Replace window.localStorage with one whose every access throws, as a browser with storage disabled does. */
 function denyLocalStorage(): () => void {
@@ -99,5 +99,51 @@ describe("createMemoryStorage", () => {
 
     expect(storage.getItem("k")).toBe("v");
     expect(window.localStorage.getItem("k")).toBeNull();
+  });
+});
+
+/*
+ * A preference is written where it is changed, and a browser that refuses the
+ * write (storage full, or blocked) throws there. Seven places each caught
+ * that for themselves and said nothing; the theme toggle did not, once, and
+ * the page did not change.
+ */
+describe("trySetItem", () => {
+  const refusing = {
+    setItem: () => {
+      throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+    },
+  };
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  it("writes the value and says it did", () => {
+    const storage = createMemoryStorage();
+
+    expect(trySetItem(storage, "retrostack-theme", "light")).toBe(true);
+    expect(storage.getItem("retrostack-theme")).toBe("light");
+  });
+
+  it("says it did not, and does not throw, when the browser refuses the write", () => {
+    expect(() => trySetItem(refusing, "retrostack-theme", "light")).not.toThrow();
+    expect(trySetItem(refusing, "retrostack-theme", "light")).toBe(false);
+  });
+
+  it("is quiet about it, and says so once for each key where the address asks for the storage log", () => {
+    const said = jest.spyOn(console, "debug").mockImplementation(() => {});
+
+    trySetItem(refusing, "retrostack-quiet", "1");
+    expect(said).not.toHaveBeenCalled();
+
+    window.history.replaceState(null, "", "/?debug=storage");
+    trySetItem(refusing, "retrostack-page-size", "24");
+    trySetItem(refusing, "retrostack-page-size", "48");
+    trySetItem(refusing, "retrostack-sort", "name");
+
+    expect(said.mock.calls.map(([line]) => line)).toEqual([
+      '[storage] "retrostack-page-size" could not be written; the setting holds for this visit only:',
+      '[storage] "retrostack-sort" could not be written; the setting holds for this visit only:',
+    ]);
+    expect(said.mock.calls[0]![1]).toBeInstanceOf(DOMException);
+    said.mockRestore();
   });
 });

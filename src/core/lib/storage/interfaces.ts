@@ -7,6 +7,8 @@
  * @module lib/storage/interfaces
  */
 
+import { createLogger } from "@/core/lib/log";
+
 /**
  * Key-value storage interface (localStorage abstraction)
  *
@@ -47,6 +49,32 @@ export interface IAsyncKeyValueStorage {
 export interface IEnumerableKeyValueStorage extends IKeyValueStorage {
   /** Every key held now. Empty when the storage cannot be reached. */
   keys(): string[];
+}
+
+const log = createLogger("storage");
+/** The keys whose refused write has been said, so a slider does not say it on every step. */
+const refusedKeys = new Set<string>();
+
+/**
+ * Write a preference, and say whether it was written.
+ *
+ * A browser that refuses the write (storage full, or blocked) throws from
+ * `setItem`, by design: something that must be kept, an autosave, has to hear
+ * of it. A preference has nothing to tell the user: the setting holds for
+ * this visit and is not there on the next. So this never throws, and says so
+ * once per key in the storage log (`?debug=storage`).
+ */
+export function trySetItem(storage: Pick<IKeyValueStorage, "setItem">, key: string, value: string): boolean {
+  try {
+    storage.setItem(key, value);
+    return true;
+  } catch (error) {
+    if (!refusedKeys.has(key)) {
+      refusedKeys.add(key);
+      log.debug(`"${key}" could not be written; the setting holds for this visit only:`, error);
+    }
+    return false;
+  }
 }
 
 /**

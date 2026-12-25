@@ -20,7 +20,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { isRecord } from "@/core/lib/guards";
 import type { IKeyValueStorage } from "@/core/lib/storage/interfaces";
-import { createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
+import { createLocalStorageWrapper, trySetItem } from "@/core/lib/storage/interfaces";
 import { TipsOverlayPreferences, DEFAULT_TIPS_PREFERENCES } from "@/core/lib/tips/types";
 
 /**
@@ -66,11 +66,7 @@ function storedFields(value: unknown): Partial<TipsOverlayPreferences> {
  * Save tips overlay preferences to storage
  */
 function savePreferences(storage: IKeyValueStorage, storageKey: string, preferences: TipsOverlayPreferences): void {
-  try {
-    storage.setItem(storageKey, JSON.stringify(preferences));
-  } catch {
-    // Ignore errors
-  }
+  trySetItem(storage, storageKey, JSON.stringify(preferences));
 }
 
 export interface UseTipsOverlayOptions {

@@ -17,7 +17,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { IKeyValueStorage, createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
+import { IKeyValueStorage, createLocalStorageWrapper, trySetItem } from "@/core/lib/storage/interfaces";
 import { CORE_STORAGE_KEY_THEME } from "@/core/lib/storage/keys";
 
 export type Theme = "dark" | "light" | "system";
@@ -127,11 +127,8 @@ export function useTheme(options?: UseThemeOptions): UseThemeResult {
       // write - storage full, or blocked - threw between the two: the toggle
       // had flipped and the page had not changed.
       applyTheme(resolveTheme(newTheme));
-      try {
-        storage.setItem(CORE_STORAGE_KEY_THEME, newTheme);
-      } catch {
-        // The theme holds for this visit; it could not be kept for the next.
-      }
+      // Where the write is refused the theme holds for this visit, and is not kept for the next.
+      trySetItem(storage, CORE_STORAGE_KEY_THEME, newTheme);
     },
     [storage],
   );

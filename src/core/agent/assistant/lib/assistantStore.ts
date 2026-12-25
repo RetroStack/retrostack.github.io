@@ -12,6 +12,7 @@
  * @module core/agent/assistant/lib/assistantStore
  */
 
+import { trySetItem } from "@/core/lib/storage/interfaces";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { MAX_CALLS, runTurn, type AssistantEnvironment, type TurnEvent, type TurnStep } from "@/core/agent/assistant/lib/assistantLoop";
 import { checkStorage, type GpuReport } from "@/core/agent/assistant/lib/capabilities";
@@ -97,13 +98,6 @@ function readDownloaded(storage: IKeyValueStorage): string[] {
 }
 
 /** Remember a preference where the browser lets the site; where it does not, it lasts the visit. */
-function persist(storage: IKeyValueStorage, key: string, value: string): void {
-  try {
-    storage.setItem(key, value);
-  } catch {
-    // Storage is blocked; the choice holds until the tab closes.
-  }
-}
 
 export function createAssistantStore(deps: AssistantDeps): StoreApi<AssistantState> {
   const { client, storage } = deps;
@@ -116,7 +110,7 @@ export function createAssistantStore(deps: AssistantDeps): StoreApi<AssistantSta
   return createStore<AssistantState>((set, get) => {
     const setDownloaded = (downloaded: string[]) => {
       set({ downloaded });
-      persist(storage, CORE_STORAGE_KEY_ASSISTANT_DOWNLOADED, JSON.stringify(downloaded));
+      trySetItem(storage, CORE_STORAGE_KEY_ASSISTANT_DOWNLOADED, JSON.stringify(downloaded));
     };
     const add = (item: ChatItem) => set({ items: [...get().items, item] });
     const update = (id: number, change: (item: ChatItem) => ChatItem) =>
@@ -171,7 +165,7 @@ export function createAssistantStore(deps: AssistantDeps): StoreApi<AssistantSta
       chooseModel: (id) => {
         if (!findModel(id) || get().status.kind === "loading") return;
         set({ modelId: id });
-        persist(storage, CORE_STORAGE_KEY_ASSISTANT_MODEL, id);
+        trySetItem(storage, CORE_STORAGE_KEY_ASSISTANT_MODEL, id);
       },
 
       probe: async () => {

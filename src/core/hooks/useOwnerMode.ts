@@ -17,7 +17,7 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import { CORE_STORAGE_KEY_OWNER_MODE } from "@/core/lib/storage/keys";
-import { createLocalStorageWrapper, type IKeyValueStorage } from "@/core/lib/storage/interfaces";
+import { createLocalStorageWrapper, type IKeyValueStorage, trySetItem } from "@/core/lib/storage/interfaces";
 
 const defaultStorage = createLocalStorageWrapper();
 
@@ -79,7 +79,7 @@ export function useOwnerMode(options?: { storage?: IKeyValueStorage }) {
     try {
       const newValue = !readOwnerMode(storage);
       if (newValue) {
-        storage.setItem(CORE_STORAGE_KEY_OWNER_MODE, "true");
+        trySetItem(storage, CORE_STORAGE_KEY_OWNER_MODE, "true");
       } else {
         storage.removeItem(CORE_STORAGE_KEY_OWNER_MODE);
       }

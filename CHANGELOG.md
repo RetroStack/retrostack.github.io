@@ -3890,6 +3890,12 @@ Landed early, as the part needed before Phase 2:
   that is not a list of writes, journal entries that are dropped
   (with how many), and pending writes evicted from a journal over
   its budget (with how many, and how many are left).
+- A preference is written through one helper, `trySetItem`, which
+  never throws and says whether the write landed. Seven places each
+  caught a refused write for themselves and said nothing (the theme,
+  the library's sort and page size, onboarding, the tips, owner mode
+  and the assistant's choices); a refusal is now in the storage log,
+  once per key, under `?debug=storage`.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

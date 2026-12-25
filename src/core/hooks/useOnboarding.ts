@@ -19,7 +19,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { isRecord } from "@/core/lib/guards";
-import { IKeyValueStorage, createLocalStorageWrapper } from "@/core/lib/storage/interfaces";
+import { IKeyValueStorage, createLocalStorageWrapper, trySetItem } from "@/core/lib/storage/interfaces";
 
 /**
  * A single step in the onboarding tour
@@ -94,11 +94,7 @@ function isOnboardingState(value: unknown): value is OnboardingState {
  * Save onboarding state to storage
  */
 function saveState(storage: IKeyValueStorage, storageKey: string, state: OnboardingState): void {
-  try {
-    storage.setItem(storageKey, JSON.stringify(state));
-  } catch {
-    // Ignore errors
-  }
+  trySetItem(storage, storageKey, JSON.stringify(state));
 }
 
 export interface UseOnboardingOptions {

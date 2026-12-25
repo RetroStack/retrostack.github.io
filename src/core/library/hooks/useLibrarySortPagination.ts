@@ -10,6 +10,7 @@
  * @module core/library/hooks/useLibrarySortPagination
  */
 
+import { trySetItem } from "@/core/lib/storage/interfaces";
 import { useState, useCallback, useMemo } from "react";
 import type { SortDirection, PageSize } from "@/core/library/lib/types";
 import { parsePageSize, DEFAULT_PAGE_SIZE } from "@/core/lib/pagination/paginationUtils";
@@ -175,13 +176,7 @@ export function useLibrarySortPagination<TSortField extends string>(
       setSortFieldState(field);
       setCurrentPage(1); // A list in a new order starts at its first page
       const store = getStorage();
-      if (store) {
-        try {
-          store.setItem(storageKeys.sortField, field);
-        } catch {
-          // Storage might not be available
-        }
-      }
+      if (store) trySetItem(store, storageKeys.sortField, field);
     },
     [getStorage, storageKeys.sortField],
   );
@@ -192,13 +187,7 @@ export function useLibrarySortPagination<TSortField extends string>(
       setSortDirectionState(direction);
       setCurrentPage(1);
       const store = getStorage();
-      if (store) {
-        try {
-          store.setItem(storageKeys.sortDirection, direction);
-        } catch {
-          // Storage might not be available
-        }
-      }
+      if (store) trySetItem(store, storageKeys.sortDirection, direction);
     },
     [getStorage, storageKeys.sortDirection],
   );
@@ -209,13 +198,7 @@ export function useLibrarySortPagination<TSortField extends string>(
     setSortDirectionState((prev) => {
       const newDirection = prev === "asc" ? "desc" : "asc";
       const store = getStorage();
-      if (store) {
-        try {
-          store.setItem(storageKeys.sortDirection, newDirection);
-        } catch {
-          // Storage might not be available
-        }
-      }
+      if (store) trySetItem(store, storageKeys.sortDirection, newDirection);
       return newDirection;
     });
   }, [getStorage, storageKeys.sortDirection]);
@@ -226,13 +209,7 @@ export function useLibrarySortPagination<TSortField extends string>(
       setPageSizeState(size);
       setCurrentPage(1); // Reset to first page when page size changes
       const store = getStorage();
-      if (store) {
-        try {
-          store.setItem(storageKeys.pageSize, String(size));
-        } catch {
-          // Storage might not be available
-        }
-      }
+      if (store) trySetItem(store, storageKeys.pageSize, String(size));
     },
     [getStorage, storageKeys.pageSize],
   );
