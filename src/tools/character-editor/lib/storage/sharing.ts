@@ -5,11 +5,11 @@
  * Uses v2 compressed format with DEFLATE compression and base64url encoding.
  */
 
+import { couldNot } from "@/core/lib/storage/storageErrors";
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { serializeCharacterRom, parseCharacterRom } from "@/core/lib/rom/codec";
 import { bytesPerCharacter } from "@/core/lib/rom/types";
-import { decodeFramedShare, encodeFramedShare, shareUrlFor, ShareDecodeError, asShareDecodeError } from "@/core/lib/storage/sharingUtils";
-import { errorMessage } from "@/core/lib/errors";
+import { decodeFramedShare, encodeFramedShare, shareUrlFor, ShareDecodeError, asShareDecodeError, URL_LENGTH_MESSAGES, type UrlLengthStatus } from "@/core/lib/storage/sharingUtils";
 
 // Re-export shared utilities for convenience
 export {
@@ -194,14 +194,36 @@ export function createShareUrl(encoded: string): string {
  * The link Share makes for a character set, or why it cannot: one too long
  * for the address bar, or characters too large to share.
  */
-export function shareLink(name: string, description: string, characters: Character[], config: CharacterSetConfig): { url: string | null; error: string | null } {
+export function shareLink(name: string, description: string, characters: Character[], config: CharacterSetConfig): ShareLinkResult {
   try {
     const { url, status } = shareUrlFor(SHARED_PAGE_PATH, encodeCharacterSet(name, description, characters, config));
-    if (status === "error") {
-      return { url: null, error: "Generated URL exceeds the maximum length. Please export the file instead." };
-    }
-    return { url, error: null };
+    if (status === "error") return { url: null, error: URL_LENGTH_MESSAGES.error, reason: "too-long", status };
+    return { url, error: null, reason: null, status };
   } catch (e) {
-    return { url: null, error: errorMessage(e, "Failed to generate share URL") };
+    if (e instanceof ShareLimitError) return { url: null, error: e.message, reason: e.kind, status: null };
+    return { url: null, error: couldNot("make the share link", e), reason: "failed", status: null };
   }
 }
+
+/** Why a set has no share link: the link came out too long, its characters are too large, it holds too much, or the encoding failed. */
+export type ShareFailureReason = "too-long" | "dimensions" | "too-large" | "failed";
+
+export interface ShareLinkResult {
+  url: string | null;
+  error: string | null;
+  /** Which of the reasons, for the hint that goes with it; null for a link that was made. */
+  reason: ShareFailureReason | null;
+  /** How long the link is, where one came out. */
+  status: UrlLengthStatus | null;
+}
+
+/**
+ * What to do about each reason. One hint served them all ("reduce the number
+ * of characters"), also where no number of characters changes anything.
+ */
+export const SHARE_FAILURE_HINTS: Readonly<Record<ShareFailureReason, string>> = {
+  "too-long": "Export the set to a file, or share fewer characters.",
+  "too-large": "Share fewer characters, or export the set to a file.",
+  dimensions: "Export the set to a file instead.",
+  failed: "Export the set to a file instead.",
+};

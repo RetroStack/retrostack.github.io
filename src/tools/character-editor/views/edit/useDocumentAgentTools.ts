@@ -10,6 +10,8 @@
  * @module tools/character-editor/views/edit/useDocumentAgentTools
  */
 
+import { couldNot } from "@/core/lib/storage/storageErrors";
+import { URL_LENGTH_MESSAGES } from "@/core/lib/storage/sharingUtils";
 import { deleteItemsQuestion } from "@/core/library/lib/messages";
 import { formatCount } from "@/core/lib/utils/formatting";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
@@ -213,9 +215,10 @@ export function useDocumentAgentTools(state: EditAgentState): void {
       charrom_share_set: () => {
         const { metadata } = openSet(latest.current);
         const { characters, config } = latest.current.editor;
-        const { url, error } = shareLink(metadata.name, metadata.description, characters, config);
-        if (!url) throw new AgentToolError("conflict", error ?? "Failed to generate share URL");
-        return { url, length: url.length };
+        const { url, error, status } = shareLink(metadata.name, metadata.description, characters, config);
+        if (!url) throw new AgentToolError("conflict", error ?? couldNot("make the share link"));
+        // A long link is said to be one, as the binary editor's tool and the dialog say it.
+        return { url, length: url.length, ...(status === "warning" && { note: URL_LENGTH_MESSAGES.warning }) };
       },
       charrom_recover_changes: {
         run: ({ action }, ctx) => {

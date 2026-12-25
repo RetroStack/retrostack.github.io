@@ -7,6 +7,8 @@
  * @module tools/binary-editor/views/edit/useEditAgentTools
  */
 
+import { couldNot } from "@/core/lib/storage/storageErrors";
+import { URL_LENGTH_MESSAGES } from "@/core/lib/storage/sharingUtils";
 import { deleteItemsQuestion } from "@/core/library/lib/messages";
 import { useRef } from "react";
 import { useAgentLeaveGuard } from "@/core/agent/hooks/useAgentLeaveGuard";
@@ -495,8 +497,8 @@ export function useEditAgentTools(state: EditAgentState): void {
       binrom_share_document: () => {
         const { document, data } = withBytes();
         const { url, error, status } = shareLink(document!.name || "Untitled", data, document!.metadata.description || "");
-        if (!url) throw new AgentToolError("conflict", error ?? "Failed to generate share URL");
-        return { url, length: url.length, ...(status === "warning" && { note: "Some browsers and services may cut a link this long." }) };
+        if (!url) throw new AgentToolError("conflict", error ?? couldNot("make the share link"));
+        return { url, length: url.length, ...(status === "warning" && { note: URL_LENGTH_MESSAGES.warning }) };
       },
       binrom_download_document: async ({ download }) => {
         const { document, data } = withBytes();

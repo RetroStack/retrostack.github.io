@@ -45,6 +45,8 @@ describe("a character set's share link", () => {
     expect(shareLink("Chargen", "", [glyph(8, 8, 0)], PLAIN)).toEqual({
       url: "http://localhost/tools/character-rom-editor/shared#2:4-BgcM5ILEpPzWNg6HBREgRhAA",
       error: null,
+      reason: null,
+      status: "ok",
     });
   });
 

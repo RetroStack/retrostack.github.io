@@ -13,6 +13,7 @@
  * @module tools/chiptune/views/edit/useEditorAgentTools
  */
 
+import { URL_LENGTH_MESSAGES } from "@/core/lib/storage/sharingUtils";
 import { READ_ONLY_SONG, SONG_SAVED, couldNotSave } from "@/tools/chiptune/lib/messages";
 import { NO_AUDIO } from "@/tools/chiptune/lib/playback/engine";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
@@ -512,7 +513,9 @@ export function useEditorAgentTools(state: EditorAgentState): void {
           characters: url.length,
           status,
           tooBig,
-          ...(tooBig ? { advice: "Too large for a link: save it as a file (chiptune_save_file) and send that." } : {}),
+          // What the dialog says of the link's length, and for one too large the tool that makes the file.
+          ...(tooBig ? { note: URL_LENGTH_MESSAGES.error, advice: "chiptune_save_file saves the song as a file to send." } : {}),
+          ...(!tooBig && status === "warning" ? { note: URL_LENGTH_MESSAGES.warning } : {}),
         };
       },
       chiptune_transport: async ({ action, loop, row }, ctx) => {

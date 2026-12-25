@@ -1,3 +1,4 @@
+import { URL_LENGTH_MESSAGES } from "@/core/lib/storage/sharingUtils";
 import { encodeBinaryData, decodeBinaryData, createShareUrl, getUrlLengthStatus, shareLink } from "../sharing";
 
 /** Deterministic noise: incompressible, so the URL length tracks the data size. */
@@ -40,6 +41,6 @@ describe("shareLink", () => {
   });
 
   it("refuses a link longer than any browser keeps, saying to export instead", () => {
-    expect(shareLink("noise", noiseBytes(8 * 1024))).toEqual({ url: null, error: expect.stringContaining("export the file"), status: "error" });
+    expect(shareLink("noise", noiseBytes(8 * 1024))).toEqual({ url: null, error: URL_LENGTH_MESSAGES.error, status: "error" });
   });
 });

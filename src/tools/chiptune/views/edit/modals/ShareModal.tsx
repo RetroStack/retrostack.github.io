@@ -6,7 +6,7 @@ import { formatShortcutHint, useIsMac } from "@/core/hooks/useKeyboardShortcuts"
 
 import { Button } from "@/core/components/Button";
 import { Modal, ModalContent, ModalHeader } from "@/core/components/Modal";
-import { MAX_URL_LENGTH } from "@/core/lib/storage/sharingUtils";
+import { URL_LENGTH_MESSAGES } from "@/core/lib/storage/sharingUtils";
 import { shareLinkFor } from "@/tools/chiptune/lib/export/songFile";
 import { CHIPTUNE_BASE_PATH } from "@/tools/chiptune/lib/toolConfig";
 import type { Song } from "@/tools/chiptune/lib/types";
@@ -92,8 +92,8 @@ export function ShareModal({ song, isOpen, onClose, onSaveFile }: ShareModalProp
             <div className="flex items-center justify-between gap-2 text-[10px]">
               <span className={tooBig ? "text-red-400" : encoded.status === "warning" ? "text-retro-amber" : "text-gray-400"}>
                 {encoded.url.length.toLocaleString()} characters
-                {encoded.status === "warning" && " — long, but most browsers accept it"}
-                {tooBig && ` — over the ${MAX_URL_LENGTH.toLocaleString()} character limit`}
+                {/* Too large is said once, in the box below with the way out. */}
+                {!tooBig && encoded.status === "warning" && `. ${URL_LENGTH_MESSAGES.warning}`}
               </span>
 
               <Button
@@ -114,7 +114,7 @@ export function ShareModal({ song, isOpen, onClose, onSaveFile }: ShareModalProp
 
             {tooBig && (
               <div className="rounded border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-400 flex flex-wrap items-center justify-between gap-2">
-                <p>This song is too large to fit in a link. Save it as a file instead and send that.</p>
+                <p>{URL_LENGTH_MESSAGES.error}</p>
                 {onSaveFile && (
                   <Button onClick={onSaveFile} variant="cyan">
                     Save as File

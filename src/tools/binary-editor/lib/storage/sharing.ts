@@ -7,8 +7,8 @@
  * @module lib/binary-editor/storage/sharing
  */
 
-import { decodeFramedShare, encodeFramedShare, shareUrlFor, type UrlLengthStatus, asShareDecodeError } from "@/core/lib/storage/sharingUtils";
-import { errorMessage } from "@/core/lib/errors";
+import { couldNot } from "@/core/lib/storage/storageErrors";
+import { decodeFramedShare, encodeFramedShare, shareUrlFor, type UrlLengthStatus, asShareDecodeError, URL_LENGTH_MESSAGES } from "@/core/lib/storage/sharingUtils";
 
 // Re-export shared utilities for convenience
 export {
@@ -92,11 +92,9 @@ export function createShareUrl(encoded: string): string {
 export function shareLink(name: string, data: Uint8Array, description = ""): { url: string | null; error: string | null; status: UrlLengthStatus | null } {
   try {
     const { url, status } = shareUrlFor(SHARED_PAGE_PATH, encodeBinaryData(name, data, description));
-    if (status === "error") {
-      return { url: null, error: "Generated URL exceeds the maximum length. Please export the file instead.", status };
-    }
+    if (status === "error") return { url: null, error: URL_LENGTH_MESSAGES.error, status };
     return { url, error: null, status };
   } catch (e) {
-    return { url: null, error: errorMessage(e, "Failed to generate share URL"), status: null };
+    return { url: null, error: couldNot("make the share link", e), status: null };
   }
 }

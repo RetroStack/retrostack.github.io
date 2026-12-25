@@ -1,5 +1,6 @@
 "use client";
 
+import { URL_LENGTH_MESSAGES } from "@/core/lib/storage/sharingUtils";
 import { formatCount } from "@/core/lib/utils/formatting";
 import { useCallback, useMemo, useRef } from "react";
 import { useCopyFeedback } from "@/core/hooks/useCopyFeedback";
@@ -7,7 +8,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { Button } from "@/core/components/Button";
 import { triggerDownload } from "@/core/lib/download";
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
-import { getUrlLengthStatus, shareLink } from "@/tools/character-editor/lib/storage/sharing";
+import { SHARE_FAILURE_HINTS, shareLink } from "@/tools/character-editor/lib/storage/sharing";
 import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/core/components/Modal";
 import { canvasToBlob, rasteriseSvg } from "@/core/lib/canvas";
 import { useToast } from "@/core/components/toast/useToast";
@@ -44,7 +45,7 @@ export function ShareModal({ isOpen, onClose, name, description, characters, con
   // set it opens with. Whether a set can be shared is decided by the length of
   // the URL it actually produces: compression makes any estimate from the
   // character count wrong in both directions.
-  const { url: shareUrl, error } = useMemo(() => shareLink(name, description, characters, config), [name, description, characters, config]);
+  const { url: shareUrl, error, reason, status: urlStatus } = useMemo(() => shareLink(name, description, characters, config), [name, description, characters, config]);
 
   // Handle copy to clipboard
   const copyLink = copyFeedback.copy;
@@ -63,7 +64,6 @@ export function ShareModal({ isOpen, onClose, name, description, characters, con
     }
   }, [shareUrl, name, toast]);
 
-  const urlStatus = shareUrl ? getUrlLengthStatus(shareUrl) : "error";
   const canShowQR = shareUrl && shareUrl.length <= MAX_QR_URL_LENGTH;
 
   return (
@@ -96,9 +96,7 @@ export function ShareModal({ isOpen, onClose, name, description, characters, con
               <ErrorIcon strokeWidth={2} className="w-5 h-5 text-red-400 mt-0.5" />
               <div>
                 <p className="text-sm text-red-400">{error}</p>
-                <p className="text-xs text-red-400/70 mt-1">
-                  Try exporting to a file instead, or reduce the number of characters.
-                </p>
+                {reason && <p className="text-xs text-red-400/70 mt-1">{SHARE_FAILURE_HINTS[reason]}</p>}
               </div>
             </div>
           </div>
@@ -109,13 +107,7 @@ export function ShareModal({ isOpen, onClose, name, description, characters, con
           <div className="mb-4 p-3 bg-yellow-500/10 border border-yellow-500/30 rounded">
             <div className="flex items-start gap-2">
               <ErrorIcon strokeWidth={2} className="w-5 h-5 text-yellow-400 mt-0.5" />
-              <div>
-                <p className="text-sm text-yellow-400">Long URL Warning</p>
-                <p className="text-xs text-yellow-400/70 mt-1">
-                  This URL may not work on all platforms (email, social media). Consider exporting to a file for
-                  reliability.
-                </p>
-              </div>
+              <p className="text-sm text-yellow-400">{URL_LENGTH_MESSAGES.warning}</p>
             </div>
           </div>
         )}

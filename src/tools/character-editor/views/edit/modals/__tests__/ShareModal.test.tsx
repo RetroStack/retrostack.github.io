@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ShareModal } from "../ShareModal";
 import { createMockCharacters, createMockConfig, noiseCharacters } from "@/tools/character-editor/lib/__tests__/testUtils";
 import type { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
-import { MAX_URL_LENGTH } from "@/core/lib/storage/sharingUtils";
+import { MAX_URL_LENGTH, URL_LENGTH_MESSAGES } from "@/core/lib/storage/sharingUtils";
 
 jest.mock("@/core/hooks/useFocusTrap", () => ({
   useFocusTrap: () => ({ current: null }),
@@ -36,15 +36,27 @@ describe("ShareModal", () => {
   it("does not offer a URL that exceeds the maximum length", () => {
     renderModal(noiseCharacters(1024, 16, 16), config);
 
-    expect(screen.getByText(/exceeds the maximum length/i)).toBeInTheDocument();
+    expect(screen.getAllByText(URL_LENGTH_MESSAGES.error)).toHaveLength(1);
+    // A link is too long for what it carries: fewer characters is one way out, a file the other.
+    expect(screen.getByText("Export the set to a file, or share fewer characters.")).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /copy/i })).not.toBeInTheDocument();
+  });
+
+  // "Reduce the number of characters" was the advice for every failure: for this one, no number of characters helps.
+  it("does not advise fewer characters for characters too large to share", () => {
+    renderModal(createMockCharacters(2, 8, 8), createMockConfig({ width: 300, height: 8 }));
+
+    expect(screen.getByText(/Character dimensions must be between 1x1 and 255x255 pixels \(got 300x8\)/)).toBeInTheDocument();
+    expect(screen.getByText("Export the set to a file instead.")).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/fewer characters|reduce the number/i);
   });
 
   it("warns, but still shares, between the recommended and maximum lengths", () => {
     renderModal(noiseCharacters(96, 16, 16), config);
 
-    expect(screen.getByText("Long URL Warning")).toBeInTheDocument();
+    expect(screen.getAllByText(URL_LENGTH_MESSAGES.warning)).toHaveLength(1);
+    expect(document.body.textContent).not.toMatch(/Long URL Warning|may not work on all platforms/);
     expect(screen.getByRole("textbox")).toBeInTheDocument();
   });
 });

@@ -3896,6 +3896,14 @@ Landed early, as the part needed before Phase 2:
   the library's sort and page size, onboarding, the tips, owner mode
   and the assistant's choices); a refusal is now in the storage log,
   once per key, under `?debug=storage`.
+- Fixed: the share dialogs say one thing about a link's length, once.
+  The binary dialog said that a file was too large three times (its
+  error, a hint and its footer), a long link was warned of in four
+  wordings across the dialogs, and each agent tool had its own. There
+  is one sentence per status, used by the three dialogs and the three
+  share tools. The character dialog advised to "reduce the number of
+  characters" for every failure, also for characters too wide to
+  share; a failure now carries its reason, and the hint goes with it.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

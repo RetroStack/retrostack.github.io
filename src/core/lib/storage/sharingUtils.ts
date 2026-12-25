@@ -174,6 +174,17 @@ export function isUrlWithinMaxLength(url: string): boolean {
 export type UrlLengthStatus = "ok" | "warning" | "error";
 
 /**
+ * What is said of a share link by how long it is: one sentence a status,
+ * for every share dialog and every agent tool that makes a link. Each had
+ * its own, and one dialog said that a file was too large three times over.
+ */
+export const URL_LENGTH_MESSAGES: Readonly<Record<UrlLengthStatus, string>> = {
+  ok: "Ready to share.",
+  warning: "This link is long, and some browsers and services may cut it short.",
+  error: "Too large to share as a link. Send it as a file instead.",
+};
+
+/**
  * Get URL length status
  */
 export function getUrlLengthStatus(url: string): UrlLengthStatus {

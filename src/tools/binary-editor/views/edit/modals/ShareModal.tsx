@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { URL_LENGTH_MESSAGES } from "@/core/lib/storage/sharingUtils";
 import { useCallback, useMemo } from "react";
 import { Modal, ModalHeader, ModalContent, ModalFooter } from "@/core/components/Modal";
 import { Button } from "@/core/components/Button";
@@ -81,9 +82,8 @@ export function ShareModal({ isOpen, onClose, name, data, description }: ShareMo
                 <ErrorIcon className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
                 <div>
                   <p className="text-sm text-red-400">{error}</p>
-                  <p className="text-xs text-gray-400 mt-2">
-                    For large files, use Export to download the file and share it directly.
-                  </p>
+                  {/* The way out, where the link is too long; any other failure has none to name. */}
+                  {urlStatus === "error" && <p className="text-xs text-gray-400 mt-2">Use Export to download the file.</p>}
                 </div>
               </div>
             </div>
@@ -97,10 +97,7 @@ export function ShareModal({ isOpen, onClose, name, data, description }: ShareMo
                 <div className="p-3 bg-retro-amber/10 border border-retro-amber/30 rounded-lg">
                   <div className="flex items-start gap-2">
                     <WarningIcon className="w-4 h-4 text-retro-amber flex-shrink-0 mt-0.5" />
-                    <p className="text-xs text-retro-amber">
-                      URL is {shareUrl.length.toLocaleString()} characters. Some platforms may not support URLs this
-                      long.
-                    </p>
+                    <p className="text-xs text-retro-amber">{URL_LENGTH_MESSAGES.warning}</p>
                   </div>
                 </div>
               )}
@@ -126,7 +123,6 @@ export function ShareModal({ isOpen, onClose, name, data, description }: ShareMo
                 </div>
                 <p className="text-xs text-gray-400 mt-1">
                   {shareUrl.length.toLocaleString()} characters
-                  {urlStatus === "ok" && <span className="text-green-400 ml-2">(within limits)</span>}
                 </p>
               </div>
 
@@ -173,9 +169,8 @@ export function ShareModal({ isOpen, onClose, name, data, description }: ShareMo
       <ModalFooter>
         <div className="flex justify-between items-center w-full">
           <p className="text-xs text-gray-400">
-            {urlStatus === "ok" && "Ready to share"}
-            {urlStatus === "warning" && "URL may not work on all platforms"}
-            {urlStatus === "error" && "File too large to share"}
+            {/* A long link and one too long are said above, once. */}
+            {urlStatus === "ok" && URL_LENGTH_MESSAGES.ok}
           </p>
           <div className="flex gap-3">
             <Button variant="ghost" onClick={onClose}>

@@ -6,6 +6,7 @@
  * entered, and its picker leads with the chords that fit the song's key: "the
  * I, the IV and the V" is the one piece of theory worth handing someone.
  */
+import { URL_LENGTH_MESSAGES } from "@/core/lib/storage/sharingUtils";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { AudioDebugHud } from "@/tools/chiptune/views/edit/components/AudioDebugHud";
 import { ChordLane, ChordRailHeader } from "../ChordLane";
@@ -161,6 +162,10 @@ describe("ShareModal", () => {
     const huge = { ...createSong("Huge"), patterns: { [pattern.id]: pattern } };
     const onSaveFile = jest.fn();
     render(<ShareModal song={huge} isOpen onClose={jest.fn()} onSaveFile={onSaveFile} />);
+
+    // Said once, in the words every share dialog has for it: it was said beside the count and again in the box.
+    expect(screen.getAllByText(URL_LENGTH_MESSAGES.error)).toHaveLength(1);
+    expect(document.body.textContent).not.toMatch(/character limit|too large to fit in a link/);
 
     fireEvent.click(screen.getByRole("button", { name: "Save as File" }));
 

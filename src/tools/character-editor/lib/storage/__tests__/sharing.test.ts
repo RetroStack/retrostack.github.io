@@ -15,6 +15,9 @@ import {
   getUrlLengthStatus,
   MAX_RECOMMENDED_URL_LENGTH,
   MAX_URL_LENGTH,
+  MAX_SHARE_CHARACTERS,
+  SHARE_FAILURE_HINTS,
+  shareLink,
 } from "../sharing";
 import {
   createMockCharacter,
@@ -23,7 +26,7 @@ import {
   noiseCharacters,
 } from "@/tools/character-editor/lib/__tests__/testUtils";
 import type { CharacterSetConfig } from "@/tools/character-editor/lib/types";
-import { compressData, base64urlEncode } from "@/core/lib/storage/sharingUtils";
+import { compressData, base64urlEncode, URL_LENGTH_MESSAGES } from "@/core/lib/storage/sharingUtils";
 import { deserializeCharacterSet } from "@/core/lib/rom/codec";
 import { getBuiltInCharacterSetById, getBuiltInIds } from "@/tools/character-editor/lib/defaults";
 
@@ -491,5 +494,43 @@ describe("hostile share payloads", () => {
   it("refuses to encode dimensions the one-byte header cannot hold", () => {
     const config = createMockConfig({ width: 256, height: 8 });
     expect(() => encodeCharacterSet("Too wide", "", createMockCharacters(1, 256, 8), config)).toThrow(/width|height|dimension/i);
+  });
+});
+
+/*
+ * A link is refused for one of three reasons, and the dialog had one hint
+ * for all of them: "reduce the number of characters", also for characters too
+ * wide to share, which no number of characters changes.
+ */
+describe("why a set cannot be shared by link", () => {
+  const config = createMockConfig({ width: 16, height: 16 });
+
+  it("says a link too long as every share dialog says it, and that fewer characters would help", () => {
+    const link = shareLink("Noise", "", noiseCharacters(1024, 16, 16), config);
+
+    expect(link).toEqual({ url: null, error: URL_LENGTH_MESSAGES.error, reason: "too-long", status: "error" });
+    expect(SHARE_FAILURE_HINTS["too-long"]).toMatch(/fewer characters/);
+  });
+
+  it("says characters too large as that, and does not advise fewer of them", () => {
+    const link = shareLink("Wide", "", createMockCharacters(2, 8, 8), createMockConfig({ width: 300, height: 8 }));
+
+    expect(link).toMatchObject({ url: null, reason: "dimensions", status: null });
+    expect(link.error).toMatch(/Character dimensions must be between 1x1 and 255x255 pixels/);
+    expect(SHARE_FAILURE_HINTS.dimensions).not.toMatch(/fewer|reduce/i);
+  });
+
+  it("says a set that holds too much as that, where fewer characters is the right advice", () => {
+    const one = createMockCharacter(8, 8);
+    const link = shareLink("Many", "", Array.from({ length: MAX_SHARE_CHARACTERS + 1 }, () => one), createMockConfig({ width: 8, height: 8 }));
+
+    expect(link).toMatchObject({ url: null, reason: "too-large" });
+    expect(link.error).toMatch(/a shared set can hold 65,536 at most/);
+    expect(SHARE_FAILURE_HINTS["too-large"]).toMatch(/fewer characters/);
+  });
+
+  it("gives the status of a link it makes, for the dialog and the agent to grade", () => {
+    expect(shareLink("Small", "", createMockCharacters(4, 8, 8), createMockConfig({ width: 8, height: 8 }))).toMatchObject({ error: null, reason: null, status: "ok" });
+    expect(shareLink("Long", "", noiseCharacters(96, 16, 16), config)).toMatchObject({ error: null, reason: null, status: "warning" });
   });
 });

@@ -1,3 +1,4 @@
+import { URL_LENGTH_MESSAGES } from "@/core/lib/storage/sharingUtils";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ShareModal } from "../ShareModal";
 
@@ -31,17 +32,20 @@ describe("ShareModal", () => {
 
     const url = screen.getByRole("textbox") as HTMLInputElement;
     expect(url.value).toMatch(/\/tools\/binary-rom-editor\/shared#1:/);
-    expect(screen.getByText("Ready to share")).toBeInTheDocument();
+    expect(screen.getByText(URL_LENGTH_MESSAGES.ok)).toBeInTheDocument();
     expect(screen.queryByText(/too large/i)).not.toBeInTheDocument();
   });
 
   it("does not offer a URL that exceeds the maximum length", () => {
     renderModal(noiseBytes(8 * 1024));
 
-    expect(screen.getByText(/exceeds the maximum length/i)).toBeInTheDocument();
-    expect(screen.getByText("File too large to share")).toBeInTheDocument();
+    // Once: the dialog said it in its error, in a hint under it and again in its footer.
+    expect(screen.getAllByText(URL_LENGTH_MESSAGES.error)).toHaveLength(1);
+    expect(screen.getByText("Use Export to download the file.")).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/exceeds the maximum length|File too large to share|For large files/);
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
+
 
   describe("copying the link", () => {
     const refusing = { writeText: async () => Promise.reject(new DOMException("denied", "NotAllowedError")) };
@@ -91,7 +95,9 @@ describe("ShareModal", () => {
   it("warns, but still shares, between the recommended and maximum lengths", () => {
     renderModal(noiseBytes(3 * 1024));
 
-    expect(screen.getByText(/Some platforms may not support URLs this long/)).toBeInTheDocument();
+    // Once, in the words every share dialog has: the band, the footer and the legend each had their own.
+    expect(screen.getAllByText(URL_LENGTH_MESSAGES.warning)).toHaveLength(1);
+    expect(document.body.textContent).not.toMatch(/may not (work|support)|Ready to share/);
     expect(screen.getByRole("textbox")).toBeInTheDocument();
   });
 });

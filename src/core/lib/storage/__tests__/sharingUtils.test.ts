@@ -14,6 +14,7 @@ import {
   isUrlWithinRecommendedLength,
   isUrlWithinMaxLength,
   getUrlLengthStatus,
+  URL_LENGTH_MESSAGES,
   MAX_RECOMMENDED_URL_LENGTH,
   MAX_URL_LENGTH,
   decodeFramedShare,
@@ -517,6 +518,27 @@ describe("isUrlWithinMaxLength", () => {
 // ============================================================================
 // getUrlLengthStatus Tests
 // ============================================================================
+
+/*
+ * What a share dialog says of its link's length was written out in each of
+ * them, and in each of their agent tools: four wordings for a long link, and
+ * one dialog said that a file was too large three times over.
+ */
+describe("URL_LENGTH_MESSAGES", () => {
+  it("has one sentence for every status a link's length can have", () => {
+    const statuses = [100, MAX_RECOMMENDED_URL_LENGTH + 1, MAX_URL_LENGTH + 1].map((length) => getUrlLengthStatus("x".repeat(length)));
+
+    expect(statuses).toEqual(["ok", "warning", "error"]);
+    expect(Object.keys(URL_LENGTH_MESSAGES).sort()).toEqual([...statuses].sort());
+    for (const status of statuses) expect(URL_LENGTH_MESSAGES[status]).toMatch(/^[A-Z].*\.$/);
+  });
+
+  it("says what to do about a link that is too long, and why a long one is a risk", () => {
+    expect(URL_LENGTH_MESSAGES.error).toBe("Too large to share as a link. Send it as a file instead.");
+    expect(URL_LENGTH_MESSAGES.warning).toBe("This link is long, and some browsers and services may cut it short.");
+    expect(URL_LENGTH_MESSAGES.ok).toBe("Ready to share.");
+  });
+});
 
 describe("getUrlLengthStatus", () => {
   it("returns 'ok' for short URLs", () => {
