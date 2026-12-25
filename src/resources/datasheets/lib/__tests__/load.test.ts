@@ -57,7 +57,7 @@ describe("loading", () => {
 
   it("lets a retry through after a failure", async () => {
     const failing = jest.fn().mockResolvedValue({ ok: false, status: 503, statusText: "Unavailable" });
-    await expect(loadIndex(failing as unknown as typeof fetch)).rejects.toThrow("503");
+    await expect(loadIndex(failing as unknown as typeof fetch)).rejects.toThrow("Could not load /data/corpus/index.json (HTTP 503)");
     const working = jest.fn().mockResolvedValue(ok({ databooks: [], parts: [] }));
     await expect(loadIndex(working as unknown as typeof fetch)).resolves.toEqual({ databooks: [], parts: [] });
   });

@@ -60,7 +60,7 @@ describe("loadFootprints", () => {
     // The table is a static file; the usual reason to miss it is being offline,
     // and a cached rejected promise would make that permanent for the session.
     const failing = jest.fn().mockResolvedValue({ ok: false, status: 404, statusText: "Not Found" });
-    await expect(loadFootprints(failing as unknown as typeof fetch)).rejects.toThrow("404");
+    await expect(loadFootprints(failing as unknown as typeof fetch)).rejects.toThrow("Could not load /data/corpus/footprints.json (HTTP 404)");
     const working = jest.fn().mockResolvedValue({ ok: true, json: async () => [row()] });
     await expect(loadFootprints(working as unknown as typeof fetch)).resolves.toHaveLength(1);
   });

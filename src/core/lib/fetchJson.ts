@@ -13,14 +13,15 @@
 
 const fetched = new Map<string, Promise<unknown>>();
 
-/** The JSON at `url`. Rejects with the response's status where the file did not come. */
+/** The JSON at `url`. Rejects with the file and the response's status where the file did not come. */
 export function fetchJsonOnce<T>(url: string, fetcher: typeof fetch = fetch): Promise<T> {
   const waiting = fetched.get(url);
   if (waiting) return waiting as Promise<T>;
 
   const request: Promise<T> = fetcher(url)
     .then((response) => {
-      if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+      // The status alone: its text is empty over HTTP/2, which left "404 " and no word of which file.
+      if (!response.ok) throw new Error(`Could not load ${url} (HTTP ${response.status})`);
       return response.json() as Promise<T>;
     })
     .catch((error: unknown) => {

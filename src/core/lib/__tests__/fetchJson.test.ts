@@ -31,8 +31,15 @@ describe("fetchJsonOnce", () => {
     expect(fetcher.mock.calls.map((call) => call[0])).toEqual(["/data/a.json", "/data/b.json"]);
   });
 
-  it("says which status a file that is not there came back with", async () => {
-    await expect(fetchJsonOnce("/data/gone.json", answering(null, false))).rejects.toThrow("503 Service Unavailable");
+  it("says which file did not come, and the status it came back with", async () => {
+    await expect(fetchJsonOnce("/data/gone.json", answering(null, false))).rejects.toThrow(/^Could not load \/data\/gone\.json \(HTTP 503\)$/);
+  });
+
+  // HTTP/2 has no status text, so the message was the number and a space: "404 ", of no file in particular.
+  it("says so of a response that carries no status text, as every HTTP/2 response does", async () => {
+    const bare = jest.fn(async () => ({ ok: false, status: 404, statusText: "", json: async () => null })) as unknown as typeof fetch;
+
+    await expect(fetchJsonOnce("/data/corpus/parts/0a.json", bare)).rejects.toThrow(/^Could not load \/data\/corpus\/parts\/0a\.json \(HTTP 404\)$/);
   });
 
   it("forgets a failure, so the next caller tries again: being offline is the usual reason", async () => {

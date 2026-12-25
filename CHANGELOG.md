@@ -3952,6 +3952,11 @@ Landed early, as the part needed before Phase 2:
   it named what had failed and offered a retry. Each now has the
   shared boundary with its own name ("PSF Import Error", "Shared
   Binary Error").
+- A data file that does not load is named in the failure. The
+  datasheet corpus and the footprint table failed with the status
+  and its text, and over HTTP/2, where a response has no status
+  text, that was "404 " and no word of which file. It is now "Could
+  not load /data/corpus/index.json (HTTP 404)".
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the
