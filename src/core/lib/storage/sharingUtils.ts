@@ -86,9 +86,36 @@ export const MAX_DECOMPRESSED_SHARE_BYTES = 4 * 1024 * 1024;
  *   what a legitimate share link can carry - one click on a crafted link
  *   must not OOM the tab.
  */
+/** Why a share cannot be opened: it does not decode, it holds more than a share may, or its sizes are not ones a share can have. */
+export type ShareDecodeKind = "damaged" | "too-large" | "dimensions";
+
+/**
+ * A share that cannot be opened. Its message is for whoever followed the
+ * link; what the decoder caught is its `cause`, for the console. A decoder's
+ * own words ("Invalid share format: name not terminated") tell that person
+ * nothing they can act on.
+ */
+export class ShareDecodeError extends Error {
+  readonly kind: ShareDecodeKind;
+
+  constructor(kind: ShareDecodeKind, message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = "ShareDecodeError";
+    this.kind = kind;
+  }
+}
+
+/** What is said of a link that does not decode: cut short on its way, mistyped, or no share link at all. */
+export const DAMAGED_SHARE_LINK = "This link is damaged or incomplete. Ask the sender for a new link.";
+
+/** What a decoder threw, as the refusal to show: its own where it already says why, and a damaged link otherwise. */
+export function asShareDecodeError(error: unknown): ShareDecodeError {
+  return error instanceof ShareDecodeError ? error : new ShareDecodeError("damaged", DAMAGED_SHARE_LINK, { cause: error });
+}
+
 export function decompressData(data: Uint8Array): Uint8Array {
   if (data.length > MAX_COMPRESSED_SHARE_BYTES) {
-    throw new Error("Share data is larger than any valid share link");
+    throw new ShareDecodeError("too-large", "Share data is larger than any valid share link");
   }
 
   // Read a slice at a time and stopped at the limit, so a hostile stream
@@ -96,7 +123,7 @@ export function decompressData(data: Uint8Array): Uint8Array {
   try {
     return inflateCapped(data, { format: "raw", maxBytes: MAX_DECOMPRESSED_SHARE_BYTES });
   } catch (error) {
-    if (error instanceof InflateLimitError) throw new Error("Share data is too large to decompress safely");
+    if (error instanceof InflateLimitError) throw new ShareDecodeError("too-large", "Share data is too large to decompress safely", { cause: error });
     throw error;
   }
 }

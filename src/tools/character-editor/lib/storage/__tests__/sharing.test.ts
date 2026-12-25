@@ -305,9 +305,8 @@ describe("v2 format", () => {
   it("throws error for invalid format (missing prefix)", () => {
     const invalidEncoded = "someinvaliddata";
 
-    expect(() => decodeCharacterSet(invalidEncoded)).toThrow(
-      "Invalid share format: missing version prefix"
-    );
+    // Said as a damaged link; what the decoder found is the error's cause.
+    expect(() => decodeCharacterSet(invalidEncoded)).toThrow("This link is damaged or incomplete. Ask the sender for a new link.");
   });
 
   it("throws error for corrupted data", () => {
@@ -486,7 +485,7 @@ describe("hostile share payloads", () => {
   });
 
   it("rejects a payload too short to carry a header", () => {
-    expect(() => decodeCharacterSet("2:" + base64urlEncode(compressData(new Uint8Array([8]))))).toThrow(/short|header|dimension/i);
+    expect(() => decodeCharacterSet("2:" + base64urlEncode(compressData(new Uint8Array([8]))))).toThrow(/damaged or incomplete/);
   });
 
   it("refuses to encode dimensions the one-byte header cannot hold", () => {

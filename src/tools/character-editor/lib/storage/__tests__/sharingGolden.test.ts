@@ -3,7 +3,7 @@
  * bytes of one made today, the set one made earlier opens as, and what is
  * said of one that is broken are pinned here as they are, letter for letter.
  */
-import { base64urlEncode, compressData } from "@/core/lib/storage/sharingUtils";
+import { ShareDecodeError, base64urlEncode, compressData } from "@/core/lib/storage/sharingUtils";
 import type { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { createShareUrl, decodeCharacterSet, encodeCharacterSet, shareLink } from "../sharing";
 
@@ -48,14 +48,32 @@ describe("a character set's share link", () => {
     });
   });
 
-  it("says the same of a broken link as before, in the same order of checks", () => {
-    expect(refusal("nope")).toBe("Failed to decode shared character set: Error: Invalid share format: missing version prefix");
-    expect(refusal("2:!!!")).toBe("Failed to decode shared character set: InvalidCharacterError: The string to be decoded contains invalid characters.");
-    expect(refusal(crafted([8]))).toBe("Failed to decode shared character set: Error: Invalid share format: payload too short to carry a header");
-    expect(refusal(crafted([8, 8, 0, 65, 66]))).toBe("Failed to decode shared character set: Error: Invalid share format: name not terminated");
-    expect(refusal(crafted([8, 8, 0, 65, 0, 66]))).toBe("Failed to decode shared character set: Error: Invalid share format: description not terminated");
-    // The size is checked before the name is read: a link wrong in both ways is refused for its size.
-    expect(refusal(crafted([0, 8, 0, 65]))).toBe("Failed to decode shared character set: Error: Character dimensions must be between 1x1 and 255x255 pixels (got 0x8)");
+  it("says a link that does not decode is damaged, whatever in it is wrong", () => {
+    // Each was "Failed to decode shared character set: Error: Invalid share format: …", the decoder's words and an exception's class.
+    for (const broken of ["nope", "2:!!!", crafted([8]), crafted([8, 8, 0, 65, 66]), crafted([8, 8, 0, 65, 0, 66])]) {
+      expect([broken, refusal(broken)]).toEqual([broken, "This link is damaged or incomplete. Ask the sender for a new link."]);
+    }
+  });
+
+  it("says why a set it can read cannot be opened, its size checked before its name is read", () => {
+    // A link wrong in both ways is refused for its size.
+    expect(refusal(crafted([0, 8, 0, 65]))).toBe("This shared character set cannot be opened. Character dimensions must be between 1x1 and 255x255 pixels (got 0x8).");
+  });
+
+  it("tells a damaged link from one that holds too much, by kind", () => {
+    const kindOf = (link: string) => {
+      try {
+        decodeCharacterSet(link);
+      } catch (error) {
+        return error instanceof ShareDecodeError ? error.kind : "(another error)";
+      }
+      return "(opened)";
+    };
+
+    expect(kindOf("nope")).toBe("damaged");
+    expect(kindOf(crafted([0, 8, 0, 65]))).toBe("dimensions");
+    // 1x1 characters, one byte each: more of them than a shared set may hold.
+    expect(kindOf(crafted([1, 1, 0, 65, 0, 0, ...new Array(70_000).fill(0)]))).toBe("too-large");
   });
 
   it("keeps what it caught as the refusal's cause, with its stack", () => {

@@ -73,6 +73,8 @@ describe("without usable data", () => {
     open();
 
     expect(await screen.findByRole("heading", { name: "Unable to Load Shared Data" })).toBeInTheDocument();
+    // In words for whoever followed the link: it read "Invalid share format: missing version prefix".
+    expect(screen.getByText("This link is damaged or incomplete. Ask the sender for a new link.")).toBeInTheDocument();
   });
 
   it("offers a way back to the editor from the error state", async () => {

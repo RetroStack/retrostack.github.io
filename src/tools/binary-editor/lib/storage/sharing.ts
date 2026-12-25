@@ -7,7 +7,7 @@
  * @module lib/binary-editor/storage/sharing
  */
 
-import { decodeFramedShare, encodeFramedShare, shareUrlFor, type UrlLengthStatus } from "@/core/lib/storage/sharingUtils";
+import { decodeFramedShare, encodeFramedShare, shareUrlFor, type UrlLengthStatus, asShareDecodeError } from "@/core/lib/storage/sharingUtils";
 import { errorMessage } from "@/core/lib/errors";
 
 // Re-export shared utilities for convenience
@@ -58,7 +58,7 @@ export function encodeBinaryData(name: string, data: Uint8Array, description: st
  *
  * @param encoded - Encoded string with version prefix
  * @returns Decoded binary data and metadata
- * @throws Error if format is invalid
+ * @throws ShareDecodeError when the link cannot be opened
  */
 export function decodeBinaryData(encoded: string): SharedBinaryData {
   try {
@@ -70,10 +70,8 @@ export function decodeBinaryData(encoded: string): SharedBinaryData {
       description: description || undefined,
     };
   } catch (error) {
-    if (error instanceof Error && error.message.includes("Invalid share format")) {
-      throw error;
-    }
-    throw new Error(`Failed to decode shared binary: ${errorMessage(error, "Unknown error")}`);
+    // A link that did not arrive whole, said as that; what was caught is the cause.
+    throw asShareDecodeError(error);
   }
 }
 

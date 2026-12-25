@@ -7,6 +7,7 @@
  *
  * @module tools/character-editor/views/shared/Page
  */
+import { DAMAGED_SHARE_LINK } from "@/core/lib/storage/sharingUtils";
 import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -26,7 +27,7 @@ import { ShareIcon } from "@/core/components/icons/ActionIcons";
 
 const SHARE_MESSAGES = {
   missingMessage: "No shared character set found in the URL",
-  fallbackError: "Failed to decode shared character set",
+  fallbackError: DAMAGED_SHARE_LINK,
 };
 
 /**

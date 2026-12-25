@@ -19,6 +19,10 @@ import {
   decodeFramedShare,
   encodeFramedShare,
   shareUrlFor,
+  asShareDecodeError,
+  ShareDecodeError,
+  DAMAGED_SHARE_LINK,
+  MAX_COMPRESSED_SHARE_BYTES,
 } from "../sharingUtils";
 
 // ============================================================================
@@ -688,5 +692,41 @@ describe("a framed share", () => {
     expect(shareUrlFor("/p", "x".repeat(MAX_RECOMMENDED_URL_LENGTH - base)).status).toBe("ok");
     expect(shareUrlFor("/p", "x".repeat(MAX_RECOMMENDED_URL_LENGTH - base + 1)).status).toBe("warning");
     expect(shareUrlFor("/p", "x".repeat(MAX_URL_LENGTH - base + 1)).status).toBe("error");
+  });
+});
+
+/*
+ * A link that would not decode was reported in the decoder's own words, with
+ * the class of what it had caught: "Failed to decode shared character set:
+ * Error: Invalid share format: name not terminated". That says nothing to
+ * whoever followed the link, and nothing they can do.
+ */
+describe("a share that cannot be opened", () => {
+  it("is damaged, whatever was caught, and keeps what was caught as its cause", () => {
+    const caught = new Error("Invalid share format: name not terminated");
+    const refusal = asShareDecodeError(caught);
+
+    expect(refusal).toBeInstanceOf(ShareDecodeError);
+    expect(refusal).toMatchObject({ kind: "damaged", message: DAMAGED_SHARE_LINK, cause: caught });
+    expect(DAMAGED_SHARE_LINK).toBe("This link is damaged or incomplete. Ask the sender for a new link.");
+  });
+
+  it("is passed on as it is when it already says why", () => {
+    const tooLarge = new ShareDecodeError("too-large", "It holds more than a link can carry.");
+
+    expect(asShareDecodeError(tooLarge)).toBe(tooLarge);
+  });
+
+  it("is too large, and not damaged, when it unpacks to more than a share may", () => {
+    const refused = (data: Uint8Array) => {
+      try {
+        decompressData(data);
+      } catch (error) {
+        return error;
+      }
+      return null;
+    };
+
+    expect(refused(new Uint8Array(MAX_COMPRESSED_SHARE_BYTES + 1))).toMatchObject({ kind: "too-large" });
   });
 });

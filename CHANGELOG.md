@@ -3653,6 +3653,14 @@ Landed early, as the part needed before Phase 2:
   `ide_use_disk` is refused the same way, where it answered as if the
   file had gone in. The cassette deck's Load says which tape files it
   takes, where it said ".CAS", and an empty deck reads "No tape".
+- Fixed: a shared character set or binary whose link would not decode
+  was reported in the decoder's own words, with the class of what it
+  had caught ("Failed to decode shared character set: Error: Invalid
+  share format: name not terminated"). The page says "This link is
+  damaged or incomplete. Ask the sender for a new link." A set that
+  was read and is more than a share may hold still says which limit
+  it is over. The decoders throw a typed `ShareDecodeError` with a
+  kind, and keep what they caught as its cause.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

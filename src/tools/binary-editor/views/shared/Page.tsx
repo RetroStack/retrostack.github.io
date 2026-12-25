@@ -14,6 +14,7 @@
  */
 "use client";
 
+import { DAMAGED_SHARE_LINK } from "@/core/lib/storage/sharingUtils";
 import { useState, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -72,7 +73,7 @@ function HexDump({
 
 const SHARE_MESSAGES = {
   missingMessage: "No shared data found in URL. Please use a valid share link.",
-  fallbackError: "Failed to decode shared data",
+  fallbackError: DAMAGED_SHARE_LINK,
 };
 
 /**

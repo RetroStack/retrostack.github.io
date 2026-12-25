@@ -8,7 +8,7 @@
 import { Character, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { serializeCharacterRom, parseCharacterRom } from "@/core/lib/rom/codec";
 import { bytesPerCharacter } from "@/core/lib/rom/types";
-import { decodeFramedShare, encodeFramedShare, shareUrlFor } from "@/core/lib/storage/sharingUtils";
+import { decodeFramedShare, encodeFramedShare, shareUrlFor, ShareDecodeError, asShareDecodeError } from "@/core/lib/storage/sharingUtils";
 import { errorMessage } from "@/core/lib/errors";
 
 // Re-export shared utilities for convenience
@@ -33,6 +33,19 @@ const SHARE_VERSION_PREFIX = "2:";
  * zero-byte character size and allocate forever, so both ends are checked when
  * a link is minted and again when one is opened.
  */
+/**
+ * A set outside what a share can hold, by which limit. Thrown where a link is
+ * made, to say why it cannot be, and where one is opened.
+ */
+class ShareLimitError extends Error {
+  constructor(
+    readonly kind: "too-large" | "dimensions",
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 const MIN_SHARE_DIMENSION = 1;
 const MAX_SHARE_DIMENSION = 255;
 
@@ -40,7 +53,8 @@ function assertShareableDimensions(width: number, height: number): void {
   const inRange = (value: number) =>
     Number.isInteger(value) && value >= MIN_SHARE_DIMENSION && value <= MAX_SHARE_DIMENSION;
   if (!inRange(width) || !inRange(height)) {
-    throw new Error(
+    throw new ShareLimitError(
+      "dimensions",
       `Character dimensions must be between ${MIN_SHARE_DIMENSION}x${MIN_SHARE_DIMENSION} and ` +
         `${MAX_SHARE_DIMENSION}x${MAX_SHARE_DIMENSION} pixels (got ${width}x${height})`,
     );
@@ -67,15 +81,15 @@ export const MAX_SHARE_ROWS = 262_144;
 function assertShareableSize(characterCount: number, width: number, height: number): void {
   const count = (value: number) => value.toLocaleString("en-US");
   if (characterCount > MAX_SHARE_CHARACTERS) {
-    throw new Error(`It holds ${count(characterCount)} characters; a shared set can hold ${count(MAX_SHARE_CHARACTERS)} at most`);
+    throw new ShareLimitError("too-large", `It holds ${count(characterCount)} characters; a shared set can hold ${count(MAX_SHARE_CHARACTERS)} at most`);
   }
   const rows = characterCount * height;
   if (rows > MAX_SHARE_ROWS) {
-    throw new Error(`Its characters add up to ${count(rows)} rows; a shared set can hold ${count(MAX_SHARE_ROWS)} at most`);
+    throw new ShareLimitError("too-large", `Its characters add up to ${count(rows)} rows; a shared set can hold ${count(MAX_SHARE_ROWS)} at most`);
   }
   const pixels = rows * width;
   if (pixels > MAX_SHARE_PIXELS) {
-    throw new Error(`Its characters add up to ${count(pixels)} pixels; a shared set can hold ${count(MAX_SHARE_PIXELS)} at most`);
+    throw new ShareLimitError("too-large", `Its characters add up to ${count(pixels)} pixels; a shared set can hold ${count(MAX_SHARE_PIXELS)} at most`);
   }
 }
 
@@ -156,7 +170,13 @@ export function decodeCharacterSet(encoded: string): {
       config,
     };
   } catch (error) {
-    throw new Error(`Failed to decode shared character set: ${error}`, { cause: error });
+    // A set that was read and is more than a share may hold: said with the limit it is over.
+    if (error instanceof ShareLimitError) {
+      throw new ShareDecodeError(error.kind, `This shared character set cannot be opened. ${error.message}.`, { cause: error });
+    }
+    // Anything else is a link that did not arrive whole. What was caught is the cause; it used to be the message,
+    // with its class: "Failed to decode shared character set: Error: Invalid share format: …".
+    throw asShareDecodeError(error);
   }
 }
 

@@ -3,7 +3,7 @@
  * bytes of one made today, the binary one made earlier opens as, and what is
  * said of one that is broken are pinned here as they are, letter for letter.
  */
-import { base64urlEncode, compressData } from "@/core/lib/storage/sharingUtils";
+import { ShareDecodeError, base64urlEncode, compressData } from "@/core/lib/storage/sharingUtils";
 import { createShareUrl, decodeBinaryData, encodeBinaryData, shareLink } from "../sharing";
 
 const LINKS = [
@@ -45,10 +45,22 @@ describe("a binary's share link", () => {
     });
   });
 
-  it("says the same of a broken link as before", () => {
-    expect(refusal("nope")).toBe("Invalid share format: missing version prefix");
-    expect(refusal("1:!!!")).toBe("Failed to decode shared binary: The string to be decoded contains invalid characters.");
-    expect(refusal(crafted([65, 66]))).toBe("Invalid share format: name not terminated");
-    expect(refusal(crafted([65, 0, 66]))).toBe("Invalid share format: description not terminated");
+  it("says a link that does not decode is damaged, whatever in it is wrong", () => {
+    // Two of these were the framing's own words ("Invalid share format: name not terminated") and one the browser's.
+    for (const broken of ["nope", "1:!!!", crafted([65, 66]), crafted([65, 0, 66])]) {
+      expect([broken, refusal(broken)]).toEqual([broken, "This link is damaged or incomplete. Ask the sender for a new link."]);
+    }
+  });
+
+  it("keeps what it caught as the refusal's cause", () => {
+    let thrown: unknown;
+    try {
+      decodeBinaryData(crafted([65, 66]));
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBeInstanceOf(ShareDecodeError);
+    expect(thrown).toMatchObject({ kind: "damaged", cause: expect.objectContaining({ message: "Invalid share format: name not terminated" }) });
   });
 });

@@ -156,7 +156,9 @@ describe("another link pasted over the first", () => {
       window.dispatchEvent(new HashChangeEvent("hashchange"));
     });
 
-    expect(await screen.findByText(/Failed to decode shared character set/)).toBeInTheDocument();
+    expect(await screen.findByText("This link is damaged or incomplete. Ask the sender for a new link.")).toBeInTheDocument();
+    // Not the decoder's own words, nor the class of what it caught.
+    expect(screen.queryByText(/Failed to decode|Error:|Invalid share format/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save to Library" })).not.toBeInTheDocument();
   });
 });
