@@ -3821,6 +3821,15 @@ Landed early, as the part needed before Phase 2:
   class of its own when it refuses, recovers from that alone, and
   reports and logs anything else as an internal error (code 50), also
   beside errors the source earned.
+- GAL diagnostics name what they are about, where it is. An unknown
+  pin is named ("Unknown pin name "FOO"; declare it in the pin
+  rows"), as are a pin name given twice and the pin that has it, a
+  pin that cannot be an output, and an output defined twice with the
+  line of the first. Too many product terms are counted against what
+  the pin allows, with the mode on chips that have one ("Y has 9
+  product terms; pin 19 allows 8 in mode 1"). An error about an
+  equation is marked over its output, where the equation starts; it
+  was put at column 1 wherever the equation began.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

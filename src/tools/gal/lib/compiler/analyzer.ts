@@ -52,7 +52,7 @@ import {
   DUMMY_OLMC_AR,
   DUMMY_OLMC_SP,
 } from './constants';
-import { createError } from './errors';
+import { createError, describeError, equationError } from './errors';
 
 /**
  * Result of the analysis phase.
@@ -80,6 +80,8 @@ class Analyzer {
   private olmcConfigs: OLMCConfig[];
   private errors: CompilerError[] = [];
   private mode?: OperatingMode;
+  /** The line each output was first defined on, by OLMC: a second definition says where the first is. */
+  private definedOn = new Map<number, number>();
 
   constructor(ir: CompilerIR) {
     this.ir = ir;
@@ -147,7 +149,7 @@ class Analyzer {
   private analyzeOutputEquation(eq: Equation): void {
     const olmcIndex = this.pinToOLMCIndex(eq.output.pinNumber);
     if (olmcIndex < 0) {
-      this.errors.push(createError(15, eq.line, 1));
+      this.errors.push(equationError(15, eq, describeError.notAnOutput(eq.output.name, eq.output.pinNumber)));
       return;
     }
 
@@ -160,9 +162,12 @@ class Analyzer {
           eq.suffix === 'ARST' || eq.suffix === 'APRST') {
         // These are additional definitions, not duplicates
       } else {
-        this.errors.push(createError(16, eq.line, 1));
+        const firstLine = this.definedOn.get(olmcIndex);
+        this.errors.push(equationError(16, eq, firstLine === undefined ? undefined : describeError.outputDefinedTwice(eq.output.name, firstLine)));
         return;
       }
+    } else {
+      this.definedOn.set(olmcIndex, eq.line);
     }
 
     // Determine pin type based on suffix
@@ -180,22 +185,22 @@ class Analyzer {
       case 'E':
         // Enable equation - verify output was defined first
         if (olmc.pinType === 'NOTUSED' || olmc.pinType === 'INPUT') {
-          this.errors.push(createError(17, eq.line, 1));
+          this.errors.push(equationError(17, eq));
           return;
         }
         if (olmc.triCon !== 'NONE') {
-          this.errors.push(createError(22, eq.line, 1));
+          this.errors.push(equationError(22, eq));
           return;
         }
         // Check for .E on registered output (not allowed on chips with
         // operating modes: mode 3 enables registered outputs from the /OE pin)
         if (olmc.pinType === 'REGOUT' && this.config.archBits !== null) {
-          this.errors.push(createError(23, eq.line, 1));
+          this.errors.push(equationError(23, eq));
           return;
         }
         // .E requires .T suffix before it
         if (olmc.pinType !== 'TRIOUT' && olmc.pinType !== 'REGOUT') {
-          this.errors.push(createError(24, eq.line, 1));
+          this.errors.push(equationError(24, eq));
           return;
         }
         olmc.triCon = 'DEFINED';
@@ -204,15 +209,15 @@ class Analyzer {
       case 'CLK':
         // GAL20RA10 only - clock definition
         if (olmc.pinType === 'NOTUSED') {
-          this.errors.push(createError(42, eq.line, 1));
+          this.errors.push(equationError(42, eq));
           return;
         }
         if (olmc.hasClock) {
-          this.errors.push(createError(45, eq.line, 1));
+          this.errors.push(equationError(45, eq));
           return;
         }
         if (olmc.pinType !== 'REGOUT') {
-          this.errors.push(createError(48, eq.line, 1));
+          this.errors.push(equationError(48, eq));
           return;
         }
         olmc.hasClock = true;
@@ -221,15 +226,15 @@ class Analyzer {
       case 'ARST':
         // GAL20RA10 only - async reset definition
         if (olmc.pinType === 'NOTUSED') {
-          this.errors.push(createError(43, eq.line, 1));
+          this.errors.push(equationError(43, eq));
           return;
         }
         if (olmc.hasARST) {
-          this.errors.push(createError(46, eq.line, 1));
+          this.errors.push(equationError(46, eq));
           return;
         }
         if (olmc.pinType !== 'REGOUT') {
-          this.errors.push(createError(48, eq.line, 1));
+          this.errors.push(equationError(48, eq));
           return;
         }
         olmc.hasARST = true;
@@ -238,15 +243,15 @@ class Analyzer {
       case 'APRST':
         // GAL20RA10 only - async preset definition
         if (olmc.pinType === 'NOTUSED') {
-          this.errors.push(createError(44, eq.line, 1));
+          this.errors.push(equationError(44, eq));
           return;
         }
         if (olmc.hasAPRST) {
-          this.errors.push(createError(47, eq.line, 1));
+          this.errors.push(equationError(47, eq));
           return;
         }
         if (olmc.pinType !== 'REGOUT') {
-          this.errors.push(createError(48, eq.line, 1));
+          this.errors.push(equationError(48, eq));
           return;
         }
         olmc.hasAPRST = true;
@@ -265,12 +270,12 @@ class Analyzer {
    */
   private analyzeAREquation(eq: Equation): void {
     if (eq.suffix !== null) {
-      this.errors.push(createError(39, eq.line, 1));
+      this.errors.push(equationError(39, eq));
       return;
     }
     const olmc = this.olmcConfigs[DUMMY_OLMC_AR];
     if (olmc.pinType !== 'NOTUSED') {
-      this.errors.push(createError(40, eq.line, 1));
+      this.errors.push(equationError(40, eq));
       return;
     }
     olmc.pinType = 'COMOUT';
@@ -281,12 +286,12 @@ class Analyzer {
    */
   private analyzeSPEquation(eq: Equation): void {
     if (eq.suffix !== null) {
-      this.errors.push(createError(39, eq.line, 1));
+      this.errors.push(equationError(39, eq));
       return;
     }
     const olmc = this.olmcConfigs[DUMMY_OLMC_SP];
     if (olmc.pinType !== 'NOTUSED') {
-      this.errors.push(createError(40, eq.line, 1));
+      this.errors.push(equationError(40, eq));
       return;
     }
     olmc.pinType = 'COMOUT';
@@ -404,9 +409,9 @@ class Analyzer {
           const equation = this.ir.equations.find((eq) => eq.output.pinNumber === pinNumber);
           const pin = this.ir.pins.find((p) => p.pinNumber === pinNumber);
           const line = equation?.line ?? pin?.line ?? 1;
-          const column = equation ? 1 : (pin?.column ?? 1);
+          const column = equation?.column ?? pin?.column ?? 1;
 
-          this.errors.push(createError(41, line, column, undefined,
+          this.errors.push(createError(41, line, column, equation?.length,
             `Missing clock definition (.CLK) for registered output on pin ${pinNumber}`));
         }
       }

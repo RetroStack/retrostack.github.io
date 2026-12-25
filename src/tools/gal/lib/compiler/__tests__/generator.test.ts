@@ -48,6 +48,8 @@ function equation(
       ? { type: "sum_of_products", terms: options.terms }
       : (options.single ?? term(ref(2))),
     line: options.line ?? 10,
+    column: 1,
+    length: 1,
   };
 }
 
@@ -667,6 +669,8 @@ describe("generate - the GAL22V10 asynchronous reset and synchronous preset", ()
     suffix: null,
     expression: term(ref(2)),
     line,
+    column: 1,
+    length: 2,
   });
 
   it("puts the AR term in the AR pseudo-OLMC's row", () => {

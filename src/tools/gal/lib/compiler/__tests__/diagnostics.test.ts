@@ -111,6 +111,88 @@ describe("a control equation with more than one term (error 29)", () => {
   });
 });
 
+/*
+ * The stock text of an error could not say which pin, how many or where the
+ * other one is: "Unknown pin name", "Too many product terms for this output".
+ * And an error about an equation as a whole was put at column 1 of its line,
+ * wherever the equation began.
+ */
+describe("an error that names what it is about", () => {
+  const first = (source: string) => {
+    const result = compile(source);
+    if (result.success) throw new Error("the design compiled");
+    return result.errors[0];
+  };
+
+  it("names the pin an equation uses and no row declares, on either side of the =", () => {
+    expect(first(design(PINS, "Y = NOPE"))).toEqual({
+      code: 11,
+      message: 'Unknown pin name "NOPE"; declare it in the pin rows',
+      line: 7,
+      column: 5,
+      length: 4,
+    });
+    expect(first(design(PINS, "NOPE = A"))).toMatchObject({ code: 11, message: 'Unknown pin name "NOPE"; declare it in the pin rows', column: 1, length: 4 });
+  });
+
+  it("names a pin name given twice and the pin that has it, over the whole of the second", () => {
+    const twice: [string, string] = ["A  B  C  D  E  F  G  H  A  GND", PINS[1]];
+
+    expect(first(design(twice, "Y = B"))).toEqual({
+      code: 9,
+      message: 'Pin name "A" is defined twice; pin 1 already has it',
+      line: 4,
+      column: 25,
+      length: 1,
+    });
+  });
+
+  it("names the pin that cannot be an output, where the equation starts", () => {
+    expect(first(design(PINS, "  A = B"))).toEqual({ code: 15, message: "A (pin 1) cannot be used as output", line: 7, column: 3, length: 1 });
+  });
+
+  it("says where an output was already defined", () => {
+    expect(first(design(PINS, "Y = A", "  Y = B"))).toEqual({
+      code: 16,
+      message: "Y is defined as an output twice; it is already defined on line 7",
+      line: 8,
+      column: 3,
+      length: 1,
+    });
+  });
+
+  it("counts the product terms an output has against what its pin allows, and says in which mode", () => {
+    // Nine terms on pin 19 of a GAL16V8 in its simple mode, which has eight rows for each output.
+    expect(first(design(PINS, "Y = A + B + C + D + E + F + G + H + I"))).toEqual({
+      code: 30,
+      message: "Y has 9 product terms; pin 19 allows 8 in mode 1",
+      line: 7,
+      column: 1,
+      length: 1,
+    });
+    // A tristate output gives one of its rows to the enable: seven are left, in mode 2.
+    expect(first(design(PINS, "Y.T = A + B + C + D + E + F + G + H"))).toMatchObject({
+      code: 30,
+      message: "Y has 8 product terms; pin 19 allows 7 in mode 2",
+    });
+  });
+
+  it("leaves the mode out for a chip that has none", () => {
+    const pins: [string, string] = ["CLK A  B  C  D  E  F  G  H  I  J  GND", "K  NC NC NC NC NC NC NC NC NC Y  VCC"];
+    const source = ["GAL22V10", "Diag", "", ...pins, "", "Y = A + B + C + D + E + F + G + H + I", "", "DESCRIPTION", ""].join("\n");
+
+    // Pin 23 of a GAL22V10 has eight rows.
+    expect(first(source)).toMatchObject({ code: 30, message: "Y has 9 product terms; pin 23 allows 8" });
+  });
+
+  it("puts every error about an equation where the equation starts, not at column 1", () => {
+    // An enable before its output, an enable given twice and a control with two terms, each indented by four.
+    expect(refused(design(PINS, "    Y.E = A"))).toEqual([[17, 7, 5]]);
+    expect(refused(design(PINS, "Y.T = A", "Y.E = B", "    Y.E = C"))).toEqual([[22, 9, 5]]);
+    expect(refused(design(PINS, "Y.T = C", "    Y.E = A + B"))).toEqual([[29, 8, 5]]);
+  });
+});
+
 describe("a fault in the parser itself (error 50)", () => {
   it("is reported as one, where the page showed a failed compile with no errors under it", () => {
     // No stream the lexer makes is without its EOF; one that is makes the parser read past its end.

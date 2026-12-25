@@ -14,7 +14,7 @@
  * - 41-50:  Mode-specific errors
  */
 
-import type { CompilerError } from './types';
+import type { CompilerError, Equation, OperatingMode } from './types';
 
 /**
  * Error message lookup table.
@@ -86,6 +86,25 @@ export const ERROR_MESSAGES: Record<number, string> = {
   49: 'Invalid equation syntax',
   50: 'Internal compiler error',
 };
+
+/**
+ * The messages that say what the stock text cannot: which pin, how many, and
+ * where the other one is. "Unknown pin name" left the reader to find it.
+ */
+export const describeError = {
+  unknownPin: (name: string) => `Unknown pin name "${name}"; declare it in the pin rows`,
+  pinDefinedTwice: (name: string, firstPin: number) => `Pin name "${name}" is defined twice; pin ${firstPin} already has it`,
+  notAnOutput: (name: string, pin: number) => `${name} (pin ${pin}) cannot be used as output`,
+  outputDefinedTwice: (name: string, firstLine: number) => `${name} is defined as an output twice; it is already defined on line ${firstLine}`,
+  /** `mode` is left out for a chip that has no operating modes. */
+  tooManyTerms: (name: string, count: number, pin: number, allowed: number, mode?: OperatingMode) =>
+    `${name} has ${count} product terms; pin ${pin} allows ${allowed}${mode ? ` in mode ${mode.replace('MODE', '')}` : ''}`,
+};
+
+/** An error about an equation as a whole, over its output: where the equation starts. */
+export function equationError(code: number, eq: Equation, customMessage?: string): CompilerError {
+  return createError(code, eq.line, eq.column, eq.length, customMessage);
+}
 
 /**
  * Create a compiler error object.

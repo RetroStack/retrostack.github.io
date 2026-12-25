@@ -38,6 +38,8 @@ function equation(
     suffix: options.suffix ?? null,
     expression: { type: "product_term", factors: inputs.map((pin) => ref(pin)) },
     line: options.line ?? 10,
+    column: 1,
+    length: 1,
   };
 }
 
@@ -215,6 +217,8 @@ describe("analyze - feedback detection", () => {
             ],
           },
           line: 10,
+          column: 1,
+          length: 1,
         },
       ])
     );
@@ -402,6 +406,8 @@ describe("analyze - GAL22V10 asynchronous reset and synchronous preset", () => {
     suffix: options.suffix ?? null,
     expression: { type: "product_term", factors: [ref(2)] },
     line: options.line ?? 20,
+    column: 1,
+    length: 2,
   });
 
   it("gives the AR pseudo-OLMC a combinational output", () => {

@@ -152,6 +152,13 @@ export interface Equation {
   suffix: Suffix | null;
   expression: Expression;
   line: number;
+  /**
+   * Where the equation starts on its line, and how long its output is as
+   * written ("/Y" is two). An error about the equation as a whole is put
+   * there: it was put at column 1, wherever the equation began.
+   */
+  column: number;
+  length: number;
 }
 
 /**

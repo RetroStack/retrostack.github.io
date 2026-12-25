@@ -54,7 +54,7 @@ import type {
   CompilerIR,
 } from './types';
 import { getChipConfig, NC_PIN, DUMMY_OLMC_AR, DUMMY_OLMC_SP } from './constants';
-import { createError } from './errors';
+import { createError, describeError } from './errors';
 import { errorMessage } from '@/core/lib/errors';
 import { createLogger } from '@/core/lib/log';
 
@@ -149,10 +149,10 @@ export class Parser {
       for (const eq of equations) {
         // One equation each: a second used to replace the first without a word.
         if (eq.output.name === 'AR') {
-          if (arEquation) this.error(40, eq.line, 1);
+          if (arEquation) this.error(40, eq.line, eq.column, undefined, eq.length);
           else arEquation = eq;
         } else if (eq.output.name === 'SP') {
-          if (spEquation) this.error(40, eq.line, 1);
+          if (spEquation) this.error(40, eq.line, eq.column, undefined, eq.length);
           else spEquation = eq;
         }
       }
@@ -248,8 +248,10 @@ export class Parser {
       const name = pin.name.startsWith('/') ? pin.name.substring(1) : pin.name;
       if (name !== 'NC' && name !== 'GND' && name !== 'VCC') {
         // Check for duplicate names, at the second of them (it was reported at the pin after it)
-        if (this.pinMap.has(name)) {
-          this.error(9, pin.line, pin.column);
+        const firstPin = this.pinMap.get(name);
+        if (firstPin !== undefined) {
+          // Over the whole of the name as written, a leading "/" included
+          this.error(9, pin.line, pin.column, describeError.pinDefinedTwice(name, firstPin), pin.name.length);
         }
         this.pinMap.set(name, pin.pinNumber);
       }
@@ -442,6 +444,8 @@ export class Parser {
       suffix,
       expression,
       line: startToken.line,
+      column: startToken.column,
+      length: startToken.value.length,
     };
   }
 
@@ -488,7 +492,7 @@ export class Parser {
     // Look up pin number
     const foundPin = this.pinMap.get(baseName);
     if (foundPin === undefined) {
-      this.error(11, token.line, token.column);
+      this.error(11, token.line, token.column, describeError.unknownPin(baseName), token.value.length);
       throw new ParseAbort();
     }
     const pinNumber = foundPin;
@@ -693,7 +697,7 @@ export class Parser {
     // Look up pin number
     const foundPin = this.pinMap.get(baseName);
     if (foundPin === undefined) {
-      this.error(11, token.line, token.column);
+      this.error(11, token.line, token.column, describeError.unknownPin(baseName), token.value.length);
       throw new ParseAbort();
     }
 
@@ -760,8 +764,8 @@ export class Parser {
   /**
    * Add an error to the error list.
    */
-  private error(code: number, line: number, column: number, customMessage?: string): void {
-    this.errors.push(createError(code, line, column, undefined, customMessage));
+  private error(code: number, line: number, column: number, customMessage?: string, length?: number): void {
+    this.errors.push(createError(code, line, column, length, customMessage));
   }
 
   /**

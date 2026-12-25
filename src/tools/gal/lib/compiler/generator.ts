@@ -61,7 +61,7 @@ import {
   PT_SIZE,
   type ControlSuffix,
 } from './constants';
-import { createError } from './errors';
+import { describeError, equationError } from './errors';
 
 function isControlSuffix(suffix: Suffix | null): suffix is ControlSuffix {
   return suffix !== null && suffix in CONTROL_ROW_OFFSETS;
@@ -281,14 +281,16 @@ class Generator {
       // count below it could not be reached, and "Y.E = A + B" was refused
       // as having too many terms for the output.
       if (control && terms.length > 1) {
-        this.errors.push(createError(29, eq.line, 1));
+        this.errors.push(equationError(29, eq));
         return;
       }
 
       // Check for too many product terms
       const maxTerms = this.getMaxProductTerms(olmcIndex, eq.suffix);
       if (terms.length > maxTerms) {
-        this.errors.push(createError(30, eq.line, 1));
+        this.errors.push(
+          equationError(30, eq, describeError.tooManyTerms(eq.output.name, terms.length, eq.output.pinNumber, maxTerms, this.mode))
+        );
         return;
       }
 
@@ -377,7 +379,7 @@ class Generator {
   private setFuse(row: number, factor: PinReference, eq: Equation): void {
     // Skip GND and VCC in multi-factor terms
     if (factor.name === 'GND') {
-      this.errors.push(createError(28, eq.line, 1));
+      this.errors.push(equationError(28, eq));
       return;
     }
     if (factor.name === 'VCC') {
@@ -410,7 +412,7 @@ class Generator {
   private validatePinUsage(pinNumber: number, eq: Equation): void {
     for (const rule of this.config.reservedInputPins) {
       if ((rule.mode === 'ALL' || rule.mode === this.mode) && rule.pins.includes(pinNumber)) {
-        this.errors.push(createError(rule.errorCode, eq.line, 1));
+        this.errors.push(equationError(rule.errorCode, eq));
         return;
       }
     }
@@ -425,7 +427,7 @@ class Generator {
     if (this.ir.arEquation) {
       if (this.ir.arEquation.expression.type === 'sum_of_products' &&
           this.ir.arEquation.expression.terms.length > 1) {
-        this.errors.push(createError(29, this.ir.arEquation.line, 1));
+        this.errors.push(equationError(29, this.ir.arEquation));
       } else {
         const term = this.ir.arEquation.expression.type === 'product_term'
           ? this.ir.arEquation.expression
@@ -440,7 +442,7 @@ class Generator {
     if (this.ir.spEquation) {
       if (this.ir.spEquation.expression.type === 'sum_of_products' &&
           this.ir.spEquation.expression.terms.length > 1) {
-        this.errors.push(createError(29, this.ir.spEquation.line, 1));
+        this.errors.push(equationError(29, this.ir.spEquation));
       } else {
         const term = this.ir.spEquation.expression.type === 'product_term'
           ? this.ir.spEquation.expression
