@@ -3781,6 +3781,14 @@ Landed early, as the part needed before Phase 2:
   panel was closed; the answer goes with its subject, and the panel
   says which track it is about. Enter in the import page's link field
   opens the link.
+- Chiptune Studio's views agree with each other. The export page's
+  duration is labelled "File length": it runs to the end of the
+  release tail and was shown beside nothing that told it from the
+  song's own length on its card (0:11 against 0:08 for Blip Test). A
+  built-in song's card says Open, as its menu does, where it said
+  Edit. The New page's tempo goes to 300 BPM, the song's own limit,
+  where its slider stopped at 220. Edit notes moves the keyboard to
+  the roll's notes.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

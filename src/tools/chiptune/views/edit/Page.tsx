@@ -762,7 +762,11 @@ export function Page() {
               )
             }
             onRemove={() => onSelectedClip((current, trackId, clipId) => removeClip(current, trackId, clipId))}
-                    onOpenPattern={() => setRollTool("draw")}
+                    onOpenPattern={() => {
+                      setRollTool("draw");
+                      // To the roll's notes, where the keyboard edits them: it picked the tool and left focus in the inspector.
+                      document.querySelector<HTMLElement>("[data-roll-notes]")?.focus();
+                    }}
                   />
                 ),
               },

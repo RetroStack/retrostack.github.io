@@ -133,6 +133,8 @@ export function PianoRollNoteList({
     <>
       <div
         role="listbox"
+        // The roll's keyboard surface, by which the page sends focus here (Edit notes).
+        data-roll-notes
         tabIndex={0}
         aria-label={`Notes in ${pattern.name}`}
         aria-describedby={`${listId}-help`}

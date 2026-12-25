@@ -208,7 +208,8 @@ export function Page() {
                 <h2 className="text-sm font-medium text-retro-cyan mb-1">{song.metadata.name}</h2>
                 <p className="text-xs text-gray-400 font-mono">
                   {song.tracks.length} track{song.tracks.length === 1 ? "" : "s"} ·{" "}
-                  {estimate ? formatDuration(estimate.seconds) : "—"} · {EXPORT_SAMPLE_RATE / 1000} kHz
+                  {/* The file's, with its release tail: longer than the song's own length on its card. */}
+                  File length {estimate ? formatDuration(estimate.seconds) : "—"} · {EXPORT_SAMPLE_RATE / 1000} kHz
                 </p>
               </>
             ) : (
@@ -220,7 +221,7 @@ export function Page() {
                       <span className="text-gray-200 truncate">{entry.metadata.name}</span>
                       <span className="text-gray-400 font-mono flex-shrink-0">
                         {entry.tracks.length} track{entry.tracks.length === 1 ? "" : "s"} ·{" "}
-                        {estimates ? formatDuration(estimates[index].seconds) : "—"}
+                        File length {estimates ? formatDuration(estimates[index].seconds) : "—"}
                       </span>
                     </li>
                   ))}

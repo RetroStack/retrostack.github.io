@@ -6,6 +6,7 @@
  * starts from, what an import shows before it saves, and what a share link that
  * will not decode says.
  */
+import { MAX_BPM, MIN_BPM } from "@/tools/chiptune/lib/model/defaults";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Page as ExportPage } from "../export/Page";
 import { Page as ImportPage } from "../import/Page";
@@ -137,6 +138,8 @@ describe("the export view", () => {
     // renderer runs 2.56 s past the last row so releases finish, and leaving
     // that out understated Blip Test by a third.
     expect(screen.getByText(/0:0[3-9]/)).toBeInTheDocument();
+    // Said to be the file's: the library's card shows the song's own length, which is shorter, with nothing to tell the two apart.
+    expect(screen.getByText(/File length 0:0[3-9]/)).toBeInTheDocument();
   });
 
   it("counts a slow SID release in the estimate, since the file runs until it is over", async () => {
@@ -179,6 +182,16 @@ describe("the new-song view", () => {
     for (const template of SONG_TEMPLATES) {
       expect(screen.getByText(template.name)).toBeInTheDocument();
     }
+  });
+
+  // The slider stopped at 220 where the editor's tempo box, and the song itself, go to 300.
+  it("offers every tempo a song can have", () => {
+    render(<NewPage />);
+    const tempo = screen.getByRole("slider") as HTMLInputElement;
+
+    expect([tempo.min, tempo.max]).toEqual([String(MIN_BPM), String(MAX_BPM)]);
+    fireEvent.change(tempo, { target: { value: "300" } });
+    expect(screen.getByText("300 BPM")).toBeInTheDocument();
   });
 
   it("names the song and sets its tempo before creating it", async () => {

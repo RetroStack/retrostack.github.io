@@ -449,6 +449,16 @@ describe("a built-in song", () => {
     expect(within(screen.getByRole("tabpanel")).getByRole("button", { name: "Pattern" })).toBeDisabled();
   });
 
+  // "Edit notes" picked the roll's tool and left the keyboard where it was, in the inspector.
+  it("goes to the roll's notes from Edit notes, so the keyboard is in the roll", async () => {
+    const { song, call } = await openBuiltIn();
+    await call("chiptune_set_view", { clipId: song.tracks[0].clips[0].id, inspector: "clip" });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Edit notes" }));
+
+    await waitFor(() => expect(screen.getByRole("listbox", { name: /^Notes in / })).toHaveFocus());
+  });
+
   it("takes another tempo to listen at, and is not changed by it", async () => {
     const { song, call } = await openBuiltIn();
     const tempo = screen.getByLabelText("Tempo in beats per minute") as HTMLInputElement;

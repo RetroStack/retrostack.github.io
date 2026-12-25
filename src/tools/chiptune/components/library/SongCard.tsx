@@ -79,6 +79,8 @@ export function SongCard({
       menuItems={menuItems}
       menuLabel="Song actions"
       onEdit={onEdit}
+      // A built-in song opens read-only: its button says what the menu says.
+      actionLabel={item.isBuiltIn ? "Open" : "Edit"}
       renderMetadataLine={(song) => (
         <>
           {song.trackCount} track{song.trackCount !== 1 ? "s" : ""} · {song.noteCount} note

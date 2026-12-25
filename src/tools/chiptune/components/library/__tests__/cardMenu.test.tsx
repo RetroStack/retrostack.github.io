@@ -1,7 +1,7 @@
 /**
  * What a song's card offers in its menu, for a song of the user's and for a built-in one.
  */
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { choose, handlers, offered } from "@/core/library/lib/__tests__/cardMenuTestKit";
 import { toSongListItem } from "@/tools/chiptune/lib/library/listItem";
 import { makeMetadata, makeSong, resetTestIds } from "@/tools/chiptune/lib/model/__tests__/fixtures";
@@ -18,6 +18,19 @@ function menuOf(overrides: { isBuiltIn?: boolean; isPinned?: boolean }, given: P
   cleanup();
   return items;
 }
+
+describe("a song card's button", () => {
+  // A built-in song opens read-only, and its button said "Edit" all the same.
+  it("says Open for a built-in song and Edit for one of the user's own", () => {
+    render(<SongCard item={song({ isBuiltIn: true })} {...handlers()} />);
+    expect(screen.getByRole("button", { name: "Open" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    cleanup();
+
+    render(<SongCard item={song({ isBuiltIn: false })} {...handlers()} />);
+    expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
+  });
+});
 
 describe("a song card's menu", () => {
   it("offers everything for a song of the user's own, in this order, and calls opening it Open", () => {
