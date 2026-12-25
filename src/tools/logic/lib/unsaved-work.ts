@@ -18,13 +18,13 @@ export const LEAVE_UNSAVED_SCHEMATIC: AgentConfirmation = {
 /** Before New replaces the sheet. */
 export const NEW_OVER_UNSAVED_SCHEMATIC: AgentConfirmation = {
   title: "Start a New Schematic?",
-  message: "This schematic has changes that are not saved to a file. A new sheet replaces it. Save first to keep them.",
+  message: "This schematic has changes that are not saved to a file. A new sheet replaces it. Download it first to keep them.",
   confirmLabel: "Start New",
 };
 
 /** Before Open replaces the sheet. */
 export const OPEN_OVER_UNSAVED_SCHEMATIC: AgentConfirmation = {
   title: "Open Another Schematic?",
-  message: "This schematic has changes that are not saved to a file. The file you open replaces it. Save first to keep them.",
+  message: "This schematic has changes that are not saved to a file. The file you open replaces it. Download it first to keep them.",
   confirmLabel: "Open",
 };

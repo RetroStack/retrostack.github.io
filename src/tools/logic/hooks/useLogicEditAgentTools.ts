@@ -391,7 +391,7 @@ export function useLogicEditAgentTools({ getSvg, viewportRef }: LogicEditAgentTo
       const snapshot = kind === "snapshot";
       const json = JSON.stringify(state().file.captureDocument({ includeState: snapshot }), null, 2);
       const output = textOutput(json, { name: snapshot ? "schematic-snapshot.json" : "schematic.json", type: "application/json", download, offset, limit });
-      // A download puts the file in the user's hands, as Save does. Text
+      // A download puts the file in the user's hands, as Download does. Text
       // returned to the caller does not: the user still has no file.
       if (download) ctx.commit(() => state().file.markSaved());
       return output;

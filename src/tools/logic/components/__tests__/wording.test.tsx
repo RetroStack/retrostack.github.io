@@ -5,6 +5,7 @@
  * label that phones do not show, and called a search over the basic devices
  * only a search with no match; and Open had a key that nothing mentioned.
  */
+import { NEW_OVER_UNSAVED_SCHEMATIC, OPEN_OVER_UNSAVED_SCHEMATIC } from "@/tools/logic/lib/unsaved-work";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useEffect } from "react";
 import { DeviceCatalogModal } from "@/tools/logic/components/DeviceCatalogModal";
@@ -110,6 +111,38 @@ describe("the device picker's Advanced switch", () => {
 
     expect(container.textContent).toContain("No devices match your search.");
     expect(container.textContent).not.toContain("turn on Advanced");
+  });
+});
+
+/*
+ * "Save" here writes a file to the user's downloads. In the editors beside it
+ * Save keeps the document in the browser, so the same word meant two things.
+ */
+describe("Download in the toolbar", () => {
+  it("is called what it does, for the circuit and for a snapshot", () => {
+    const circuit = jest.fn();
+    const snapshot = jest.fn();
+    render(
+      <SchematicProvider schematicData={sheetOf("AND").data}>
+        <TopToolbar onSaveSchematic={circuit} onSaveSnapshot={snapshot} />
+      </SchematicProvider>,
+    );
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+    fireEvent.click(screen.getByText("Download Circuit (Ctrl+S)"));
+    expect(circuit).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+    fireEvent.click(screen.getByText("Download Snapshot with State (Ctrl+Shift+S)"));
+    expect(snapshot).toHaveBeenCalledTimes(1);
+  });
+
+  it("is what the questions about unsaved changes tell the user to do first", () => {
+    for (const question of [NEW_OVER_UNSAVED_SCHEMATIC, OPEN_OVER_UNSAVED_SCHEMATIC]) {
+      expect(question.message).toMatch(/Download it first to keep them\.$/);
+      expect(question.message).not.toMatch(/Save first/);
+    }
   });
 });
 

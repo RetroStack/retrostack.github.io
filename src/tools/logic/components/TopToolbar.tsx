@@ -68,19 +68,19 @@ function TopToolbarComponent({
         </IconButton>
         <ExpandableToolButton
           icon={<SaveFileIcon />}
-          tooltip="Save"
+          tooltip="Download"
           tooltipPosition="bottom"
           options={[
             {
               id: "circuit",
               icon: <SaveFileIcon />,
-              label: `Save circuit (${formatShortcutHint("Ctrl+S")})`,
+              label: `Download Circuit (${formatShortcutHint("Ctrl+S")})`,
               onClick: () => onSaveSchematic?.(),
             },
             {
               id: "snapshot",
               icon: <SaveSnapshotIcon />,
-              label: `Save snapshot with state (${formatShortcutHint("Ctrl+Shift+S")})`,
+              label: `Download Snapshot with State (${formatShortcutHint("Ctrl+Shift+S")})`,
               onClick: () => onSaveSnapshot?.(),
             },
           ]}

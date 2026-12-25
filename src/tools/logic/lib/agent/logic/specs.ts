@@ -285,7 +285,7 @@ export const logicOpenFile = defineAgentTool({
   name: "logic_open_file",
   title: "Open a schematic",
   description: "Open a saved schematic or snapshot, as Open does; it replaces the sheet. Asks first when the sheet has unsaved changes.",
-  inputSchema: s.object({ file: fileArgument("A schematic as Save writes it (.json)") }, { required: ["file"] }),
+  inputSchema: s.object({ file: fileArgument("A schematic as Download writes it (.json)") }, { required: ["file"] }),
   effect: "destructive",
   confirm: () => OPEN_OVER_UNSAVED_SCHEMATIC,
   untrustedOutput: true,
@@ -294,7 +294,7 @@ export const logicOpenFile = defineAgentTool({
 export const logicSaveFile = defineAgentTool({
   name: "logic_save_file",
   title: "Save the schematic",
-  description: "Save the schematic as Save does: the circuit, or a snapshot with every device's state. Returns it a page at a time; download: true saves it.",
+  description: "Save the schematic to a file as Download does: the circuit, or a snapshot with every device's state. Returns it a page at a time; download: true saves it.",
   inputSchema: s.object({ kind: s.enumOf(["circuit", "snapshot"]), download: downloadArgument, ...pageArguments }),
   effect: "export",
   untrustedOutput: true,

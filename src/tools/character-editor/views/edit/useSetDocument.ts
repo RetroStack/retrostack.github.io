@@ -114,13 +114,13 @@ export function useSetDocument({
         // the set reads as unsaved - which it now is. The snapshot's own
         // dimensions come with it: the set may have been resized since.
         editor.replaceState(plan.state, snapshotName ? `Restore snapshot: ${snapshotName}` : "Restore snapshot");
-        toast.info(snapshotName ? `Restored: ${snapshotName}. Not saved yet.` : "Snapshot restored. Not saved yet.");
+        toast.success(snapshotName ? `Restored: ${snapshotName}. Not saved yet.` : "Snapshot restored. Not saved yet.");
         return plan;
       }
 
       editor.replaceCharactersAtIndices(plan.characters, plan.indices, "Partial snapshot restore");
       const count = `${plan.applied} character${plan.applied !== 1 ? "s" : ""}`;
-      toast.info(snapshotName ? `Restored ${count} from: ${snapshotName}` : `Restored ${count}`);
+      toast.success(snapshotName ? `Restored ${count} from: ${snapshotName}` : `Restored ${count}`);
       if (plan.resizedFrom) {
         toast.warning(
           `The snapshot's characters were resized from ${plan.resizedFrom.width}x${plan.resizedFrom.height} to fit this set.`,
@@ -311,7 +311,7 @@ export function useSetDocument({
   const confirmReset = useCallback(() => {
     if (characterSet) {
       editor.reset(characterSet);
-      toast.info("Changes discarded");
+      toast.success("Changes discarded");
     }
     modals.close("reset-confirm");
   }, [characterSet, editor, toast, modals]);
@@ -324,7 +324,7 @@ export function useSetDocument({
   // Confirm clear history
   const confirmClearHistory = useCallback(() => {
     editor.clearHistory();
-    toast.info("History cleared");
+    toast.success("History cleared");
     modals.close("clear-history-confirm");
   }, [editor, toast, modals]);
 

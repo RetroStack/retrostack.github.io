@@ -539,6 +539,8 @@ runAgentContracts({
         assert: async (outcome, ctx) => {
           expect(outcome).toEqual({ ok: true, result: { characters: 8, unsavedChanges: false } });
           expect(await rowsOf(ctx, 7)).toEqual(new Array(8).fill(BLANK));
+          // A confirmed action that was carried out is a success, as it is in the Binary ROM Editor. It was an info toast.
+          expect(toasts).toContain("Changes discarded");
         },
       },
       {
@@ -599,6 +601,7 @@ runAgentContracts({
         assert: async (outcome, ctx) => {
           expect(outcome).toEqual({ ok: true, result: { steps: 1 } });
           expect(await rowsOf(ctx, 7)).toEqual(new Array(8).fill(FULL));
+          expect(toasts).toContain("History cleared");
         },
       },
       {
@@ -646,6 +649,7 @@ runAgentContracts({
         assert: async (outcome, ctx) => {
           expect(outcome).toEqual({ ok: true, result: { restored: "Clean", characters: 8 } });
           expect(await rowsOf(ctx, 7)).toEqual(new Array(8).fill(BLANK));
+          expect(toasts).toContain("Restored: Clean. Not saved yet.");
           // What is on screen is no longer what was saved.
           expect((await opened(ctx)).unsavedChanges).toBe(true);
 

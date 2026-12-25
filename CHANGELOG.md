@@ -3687,6 +3687,16 @@ Landed early, as the part needed before Phase 2:
   is reported by its status, where the message ended after a colon
   over HTTP/2. The notes say "Could not" like the rest of the editor,
   and log what was thrown under the editor's name.
+- Fixed: the two ROM editors disagreed on Clear History, and "Save"
+  meant two things. Clear History is asked as a warning in both (the
+  Binary ROM Editor asked it as a danger), and a confirmed action that
+  was carried out is a success toast in both: the Character ROM
+  Editor showed Reset, Clear History and a snapshot restore as info.
+  The Logic Simulator's Save, which writes a file to the downloads
+  folder, is "Download Circuit" and "Download Snapshot with State",
+  and its questions about unsaved changes say "Download it first to
+  keep them." Save stays the word for keeping a document in the
+  browser. The agent tool keeps its name, `logic_save_file`.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

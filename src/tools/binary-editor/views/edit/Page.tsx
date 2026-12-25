@@ -1011,7 +1011,7 @@ export function Page() {
         cancelLabel="Cancel"
         onConfirm={handleClearHistoryConfirm}
         onCancel={() => modals.close("clearHistory")}
-        variant="danger"
+        variant="warning"
       />
 
       {/* Delete Document Dialog */}

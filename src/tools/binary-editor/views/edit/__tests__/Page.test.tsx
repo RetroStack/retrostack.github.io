@@ -160,7 +160,9 @@ describe("shortcuts while a question is open over the editor", () => {
     await waitFor(() => expect(hexCell(0)?.textContent).toBe("FF"));
 
     fireEvent.click(screen.getByRole("button", { name: "Clear history" }));
-    await screen.findByRole("alertdialog");
+    const question = await screen.findByRole("alertdialog");
+    // A warning, as the Character ROM Editor asks it: the document is untouched. It was asked as a danger here.
+    expect(within(question).getByRole("button", { name: "Clear History" }).className).toMatch(/status-warn/);
     await act(async () => {
       fireEvent.keyDown(window, { code: "KeyZ", ctrlKey: true });
     });
