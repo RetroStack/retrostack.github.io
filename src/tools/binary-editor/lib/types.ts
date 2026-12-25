@@ -396,10 +396,10 @@ export interface RegionDefinition {
   name: string;
   type: RegionType;
   color: string;
-  /** Offset (can be a number or expression) */
-  offset: number | string;
-  /** Size (can be a number or expression) */
-  size: number | string;
+  /** Offset of the region's first byte */
+  offset: number;
+  /** Size in bytes */
+  size: number;
   description?: string;
 }
 

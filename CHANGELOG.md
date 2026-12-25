@@ -4128,3 +4128,14 @@ Landed early, as the part needed before Phase 2:
   can tell it from the character editor's export. For agents:
   `binrom_export_documents`, `binrom_list_documents` on that page,
   and `export-all` in `binrom_go_to`.
+- The Binary ROM Editor uses its built-in ROM templates. The five
+  layouts (NES iNES, three Commodore 64 ROMs, Apple II) were a data
+  file nothing read, and a document's regions could be drawn and
+  counted but never set. A file its header identifies, an iNES ROM,
+  opens with its regions marked. A file that only its size and name
+  suggest is offered the templates that fit, in File Info, and none is
+  applied unasked: two of them are 8 KB `.bin` files. File Info lists
+  the regions, selects one when it is clicked, and has Remove Regions.
+  Regions are saved with the document. For agents:
+  `binrom_list_regions` and `binrom_set_regions`. A template's offsets
+  and sizes are numbers; the text form nothing used is gone.

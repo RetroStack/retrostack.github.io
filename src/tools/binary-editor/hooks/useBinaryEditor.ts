@@ -16,9 +16,9 @@ import { modifiedSince, type ModifiedOffsets } from "@/tools/binary-editor/lib/a
 import { useBinaryHistory } from "./useBinaryHistory";
 import type { HistoryEntry } from "./useBinaryHistory";
 import { useBinarySelection } from "./useBinarySelection";
-import type { BinaryDocument, ByteSelection, DisplaySettings } from "@/tools/binary-editor/lib/types";
+import type { BinaryDocument, ByteSelection, DisplaySettings, Region } from "@/tools/binary-editor/lib/types";
 import { DEFAULT_DISPLAY_SETTINGS, Bookmark } from "@/tools/binary-editor/lib/types";
-import { createDocumentFromFile } from "@/tools/binary-editor/lib/types";
+import { documentFromOpenedFile } from "@/tools/binary-editor/lib/analysis/templates";
 import { bytesForEditor } from "@/tools/binary-editor/lib/import/openFile";
 import { copyAsHex, copyAsAscii, pasteBytes } from "@/tools/binary-editor/lib/utils/clipboard";
 import { AUTO_SAVE_INTERVAL } from "@/tools/binary-editor/lib/storage/keys";
@@ -79,6 +79,8 @@ export interface UseBinaryEditorResult {
   loadDocument: (doc: BinaryDocument) => void;
   /** Replace the document's bookmarks (marks the editor dirty on change) */
   updateBookmarks: (bookmarks: Bookmark[]) => void;
+  /** Replace the document's regions (marks the editor dirty on change) */
+  updateRegions: (regions: Region[]) => void;
   /** Load document from file */
   loadFile: (file: File) => Promise<void>;
   /** Create new empty document */
@@ -208,6 +210,9 @@ export interface UseBinaryEditorResult {
   endBatch: (label?: string) => void;
 }
 
+/** Whether two region lists are the same regions, the same array or not. */
+const sameRegions = (a: Region[], b: Region[]) => a === b || JSON.stringify(a) === JSON.stringify(b);
+
 /** Field-wise bookmark-list equality - swallows the seeding echo on load. */
 function sameBookmarks(a: Bookmark[], b: Bookmark[]): boolean {
   if (a.length !== b.length) return false;
@@ -318,7 +323,9 @@ export function useBinaryEditor({
    * bookmarks have unsaved changes, and every save path clears both.
    */
   const [bookmarksDirty, setBookmarksDirty] = useState(false);
-  const isDirty = isDataDirty || bookmarksDirty;
+  // Regions are the document's too, and no byte edit either.
+  const [regionsDirty, setRegionsDirty] = useState(false);
+  const isDirty = isDataDirty || bookmarksDirty || regionsDirty;
   // What the grid draws in amber: the bytes a save would write over the stored ones.
   const modifiedOffsets = useMemo(() => modifiedSince(cleanData, data), [cleanData, data]);
 
@@ -328,6 +335,16 @@ export function useBinaryEditor({
       if (!document || sameBookmarks(document.bookmarks, bookmarks)) return;
       setDocument({ ...document, bookmarks });
       setBookmarksDirty(true);
+    },
+    [document],
+  );
+
+  /** Replace the document's regions (no-op when they are the regions it has). */
+  const updateRegions = useCallback(
+    (regions: Region[]) => {
+      if (!document || sameRegions(document.regions, regions)) return;
+      setDocument({ ...document, regions });
+      setRegionsDirty(true);
     },
     [document],
   );
@@ -384,6 +401,7 @@ export function useBinaryEditor({
       setAutoSaveError(null);
       markClean(written.data);
       setBookmarksDirty(!sameBookmarks(now.bookmarks, written.bookmarks));
+      setRegionsDirty(!sameRegions(now.regions, written.regions));
       onPersistRef.current?.(written);
     },
     [markClean],
@@ -460,6 +478,7 @@ export function useBinaryEditor({
       setAutoSaveError(null);
       setDocument(doc);
       setBookmarksDirty(false);
+      setRegionsDirty(false);
       setData(doc.data);
       clearSelection();
     },
@@ -480,7 +499,7 @@ export function useBinaryEditor({
         const buffer = await file.arrayBuffer();
         // An Intel HEX or S-record file is opened as the bytes it describes.
         const { bytes, addresses } = bytesForEditor(new Uint8Array(buffer), file.name);
-        const doc = createDocumentFromFile(file, bytes, addresses);
+        const doc = documentFromOpenedFile(file, bytes, addresses);
 
         loadDocument(doc);
 
@@ -524,6 +543,7 @@ export function useBinaryEditor({
   const closeDocument = useCallback(() => {
     setDocument(null);
     setBookmarksDirty(false);
+    setRegionsDirty(false);
     setData(new Uint8Array(0));
     clearSelection();
   }, [setData, clearSelection]);
@@ -725,6 +745,7 @@ export function useBinaryEditor({
     document,
     loadDocument,
     updateBookmarks,
+    updateRegions,
     loadFile,
     newDocument,
     closeDocument,

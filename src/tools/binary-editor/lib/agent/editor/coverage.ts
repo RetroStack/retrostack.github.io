@@ -28,6 +28,7 @@ const NO_CONTROL = "The editor hook has it, but no control on the page offers it
 const EDITOR_ACTIONS: AgentCoverageMap<ActionsOf<UseBinaryEditorResult>, ToolName> = {
   loadDocument: { excluded: "Loads the document the page opened; the route's id chooses it, and binrom_go_to and the library open another." },
   updateBookmarks: { tool: "binrom_set_bookmark" },
+  updateRegions: { tool: "binrom_set_regions" },
   updateMetadata: { tool: "binrom_update_document" },
   replaceData: { tool: "binrom_restore_snapshot" },
   revertToSaved: { tool: "binrom_reset_document" },

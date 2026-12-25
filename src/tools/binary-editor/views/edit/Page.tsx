@@ -3,7 +3,7 @@
 import { plainQuote } from "@/core/agent/lib/confirmText";
 import { ITEM_MESSAGES, deleteItemsQuestion } from "@/core/library/lib/messages";
 import { couldNot } from "@/core/lib/storage/storageErrors";
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useRef, useMemo } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { EditorPageLayout } from "@/core/editor/layout/EditorPageLayout";
 import { AutoSaveFailedBadge } from "@/core/editor/components/AutoSaveFailedBadge";
@@ -32,7 +32,6 @@ import { CharacterRomSyncError, isCharacterRomDocument } from "@/tools/binary-ed
 import {
   type BinaryDocument,
   createEmptyDocument,
-  createDocumentFromFile,
 } from "@/tools/binary-editor/lib/types";
 import { undecodedFileMessage } from "@/tools/binary-editor/lib/import/openFile";
 import { base64ToBytes } from "@/tools/binary-editor/lib/utils/conversion";
@@ -69,6 +68,7 @@ import { BINARY_EDITOR_PATH, COMPARE_PATH, editHref, exportHref } from "@/tools/
 import { ExportDocIcon } from "@/core/components/icons/OnboardingIcons";
 import { BUILT_IN_NOT_DELETED, DETAILS_SAVED } from "@/tools/binary-editor/lib/messages";
 import { createLogger } from "@/core/lib/log";
+import { documentFromOpenedFile, fittingTemplates, templateRegions } from "@/tools/binary-editor/lib/analysis/templates";
 
 const log = createLogger("binary-editor");
 
@@ -301,7 +301,7 @@ export function Page() {
             if (!bytes) {
               throw new Error("Failed to decode file data");
             }
-            pendingDocumentRef.current = createDocumentFromFile({ name: pending.fileName } as File, bytes, pending.addresses);
+            pendingDocumentRef.current = documentFromOpenedFile({ name: pending.fileName } as File, bytes, pending.addresses);
           }
         }
 
@@ -573,6 +573,23 @@ export function Page() {
     router.push(`${BINARY_EDITOR_PATH}/import`);
   }, [router]);
 
+  // The built-in ROM templates that fit the open file: known by its header, or guessed from its size and name.
+  const fileName = editor.document ? editor.document.metadata.fileName || editor.document.name : "";
+  const templateFits = useMemo(() => (fileName ? fittingTemplates(editor.data, fileName) : []), [editor.data, fileName]);
+
+  /** Lay a fitting template out as the document's regions; null when it is not one that fits. */
+  const applyTemplate = useCallback(
+    (templateId: string) => {
+      const fit = templateFits.find((entry) => entry.template.id === templateId);
+      if (!fit) return null;
+      const regions = templateRegions(fit.template, editor.data.length);
+      editor.updateRegions(regions);
+      return regions;
+    },
+    [templateFits, editor],
+  );
+  const removeRegions = useCallback(() => editor.updateRegions([]), [editor]);
+
   const inLibrary = editor.document !== null && editor.document.id === storedId;
   // A file with bytes that the library does not hold: Save takes it there, changed or not.
   const notInLibrary = editor.document !== null && editor.data.length > 0 && !inLibrary;
@@ -712,6 +729,8 @@ export function Page() {
       clearHistory: handleClearHistoryConfirm,
       exportFile: handleExport,
       exporterHref,
+      applyTemplate,
+      removeRegions,
       openFile,
       createSnapshot: handleCreateSnapshot,
       restoreSnapshot: handleRestoreSnapshot,
@@ -721,6 +740,7 @@ export function Page() {
     },
     leaveWarning,
     inLibrary,
+    templateFits,
     push: router.push,
   });
 
@@ -980,7 +1000,17 @@ export function Page() {
         mainAreaClassName="overflow-hidden"
         leftSidebar={
           <div className="flex flex-col h-full overflow-y-auto">
-            <FileInfoPanel document={editor.document} variant="sidebar" showChecksums onOpenChecksums={() => modals.open("checksum")} />
+            <FileInfoPanel
+              document={editor.document}
+              variant="sidebar"
+              showChecksums
+              onOpenChecksums={() => modals.open("checksum")}
+              templates={templateFits}
+              onApplyTemplate={applyTemplate}
+              onRemoveRegions={removeRegions}
+              // A region ends on its last byte; the panel's selection takes the offset after it.
+              onSelectRegion={(region) => handleSelectRegion(region.start, region.end + 1)}
+            />
             {editor.document && editor.data.length > 0 && (
               <div className="border-t border-retro-grid/30">
                 <BookmarksPanel

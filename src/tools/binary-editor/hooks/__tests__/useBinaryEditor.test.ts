@@ -450,6 +450,56 @@ describe("useBinaryEditor persistence on exit", () => {
     expect(result.current.modifiedOffsets.size).toBe(0);
   });
 
+  /*
+   * A document has regions: stored with it, drawn in the grid, counted in
+   * File Info. Nothing could set them, so there never were any.
+   */
+  it("marks the regions of a file its header identifies, when the file is opened", async () => {
+    const { result } = renderHook(() => useBinaryEditor({ autoSaveInterval: 0 }));
+    const ines = new Uint8Array(80);
+    ines.set([0x4e, 0x45, 0x53, 0x1a]);
+
+    await act(async () => {
+      await result.current.loadFile(new File([ines], "game.nes"));
+    });
+
+    expect(result.current.document?.regions.map(({ name, start, end }) => ({ name, start, end }))).toEqual([{ name: "Header", start: 0, end: 15 }]);
+    // They came with the file: there is nothing unsaved about them.
+    expect(result.current.isDirty).toBe(false);
+  });
+
+  it("replaces the document's regions, which a save then writes with it", async () => {
+    const { result } = renderHook(() => useBinaryEditor({ autoSaveInterval: 0 }));
+    await act(async () => {
+      await result.current.loadFile(new File([new Uint8Array(64)], "rom.bin"));
+    });
+    expect(result.current.document?.regions).toEqual([]);
+    const regions = [{ id: "r1", name: "Vectors", start: 60, end: 63, color: "#ffb800", type: "data" as const }];
+
+    act(() => result.current.updateRegions(regions));
+
+    expect(result.current.document?.regions).toEqual(regions);
+    expect(result.current.isDirty).toBe(true);
+
+    await act(async () => {
+      await result.current.save();
+    });
+    expect(result.current.isDirty).toBe(false);
+    expect(mockSaveDocument.mock.calls.at(-1)?.[0].regions).toEqual(regions);
+
+    // The same regions again are no change.
+    act(() => result.current.updateRegions(regions));
+    expect(result.current.isDirty).toBe(false);
+    // Reset goes back to what was saved, regions included.
+    act(() => result.current.updateRegions([]));
+    expect(result.current.isDirty).toBe(true);
+    act(() => {
+      result.current.revertToSaved();
+    });
+    expect(result.current.document?.regions).toEqual(regions);
+    expect(result.current.isDirty).toBe(false);
+  });
+
   it("keeps the address an Intel HEX file gives its bytes, with the document", async () => {
     const { result } = renderHook(() => useBinaryEditor({ autoSaveInterval: 0 }));
 

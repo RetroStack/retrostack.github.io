@@ -239,6 +239,29 @@ export const binromOpenCharacterRom = defineAgentTool({
   untrustedOutput: false,
 });
 
+export const binromListRegions = defineAgentTool({
+  name: "binrom_list_regions",
+  title: "List the regions",
+  description:
+    "List the document's named regions, and the built-in ROM templates that fit it. A template is `identified` when the file's own bytes say so, and a guess from its size and name otherwise.",
+  inputSchema: s.object({}),
+  effect: "read",
+  untrustedOutput: true,
+});
+
+export const binromSetRegions = defineAgentTool({
+  name: "binrom_set_regions",
+  title: "Lay out or remove the regions",
+  description:
+    "Lay a built-in ROM template out as the document's regions, or remove them. As File Info's Apply and Remove Regions do; a template replaces the regions there are.",
+  inputSchema: s.object({
+    template: s.string({ minLength: 1, maxLength: 80, description: "A template's id from binrom_list_regions" }),
+    clear: s.boolean({ description: "Remove the document's regions" }),
+  }),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
 export const binromSetView = defineAgentTool({
   name: "binrom_set_view",
   title: "Change the editor's view",
@@ -426,6 +449,8 @@ export const EDIT_SPECS = [
   binromGetChecksums,
   binromFindCharacterRoms,
   binromOpenCharacterRom,
+  binromListRegions,
+  binromSetRegions,
   binromSetView,
   binromSaveDocument,
   binromSaveDocumentAs,

@@ -10,7 +10,9 @@
 
 import { useCallback } from "react";
 import { useCopyFeedback } from "@/core/hooks/useCopyFeedback";
-import type { BinaryDocument } from "@/tools/binary-editor/lib/types";
+import type { BinaryDocument, Region } from "@/tools/binary-editor/lib/types";
+import { isTemplateApplied, type TemplateFit } from "@/tools/binary-editor/lib/analysis/templates";
+import { formatOffset, getRegionTypeColor, getRegionTypeLabel } from "@/tools/binary-editor/lib/utils/formatting";
 import { useChecksum } from "@/tools/binary-editor/hooks/useChecksum";
 import { ChevronDownIcon } from "@/core/components/icons/NavigationIcons";
 import { CopyIcon } from "@/core/components/icons/ActionIcons";
@@ -21,6 +23,14 @@ import { formatTimestamp, formatFileSize } from "@/core/lib/utils/formatting";
  * Props for FileInfoPanel
  */
 export interface FileInfoPanelProps {
+  /** The built-in ROM templates that fit the file; the Regions section offers the ones not applied */
+  templates?: TemplateFit[];
+  /** Lay a template out as the document's regions, in place of any it has */
+  onApplyTemplate?: (templateId: string) => void;
+  /** Take the document's regions away */
+  onRemoveRegions?: () => void;
+  /** A region's row was clicked */
+  onSelectRegion?: (region: Region) => void;
   /** Binary document to display info for */
   document: BinaryDocument | null;
   /** Whether to show checksums */
@@ -95,6 +105,10 @@ export function FileInfoPanel({
   collapsed = false,
   onToggleCollapse,
   variant = "sidebar",
+  templates = [],
+  onApplyTemplate,
+  onRemoveRegions,
+  onSelectRegion,
 }: FileInfoPanelProps) {
   // Calculate checksums if document exists
   const checksum = useChecksum({
@@ -158,6 +172,55 @@ export function FileInfoPanel({
                 <InfoRow label="Bookmarks" value={bookmarks.length} />
               </div>
             </div>
+
+            {/* Regions: the ones the document has, and the built-in templates that would lay it out */}
+            {(regions.length > 0 || templates.length > 0) && (
+              <section aria-label="Regions">
+                <div className="text-xs text-gray-400 uppercase tracking-wider mb-2">Regions</div>
+                {regions.length > 0 && (
+                  <ul className="space-y-0.5 mb-2">
+                    {regions.map((region) => (
+                      <li key={region.id}>
+                        <button
+                          type="button"
+                          onClick={() => onSelectRegion?.(region)}
+                          title={region.description}
+                          className="w-full flex items-center gap-2 rounded px-1 py-0.5 text-left text-xs hover:bg-retro-grid/20 transition-colors"
+                        >
+                          {/* The region's own colour, as the grid tints its bytes. */}
+                          <span aria-hidden="true" className="w-2.5 h-2.5 rounded-sm flex-shrink-0" style={{ backgroundColor: region.color || getRegionTypeColor(region.type) }} />
+                          <span className="flex-1 min-w-0 truncate text-gray-200">{region.name}</span>
+                          <span className="text-gray-400">{getRegionTypeLabel(region.type)}</span>
+                          <span className="font-mono text-gray-400">
+                            0x{formatOffset(region.start, "hex", data.length)}–0x{formatOffset(region.end, "hex", data.length)}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div className="flex flex-col items-start gap-1">
+                  {templates
+                    .filter(({ template }) => !isTemplateApplied(template, regions))
+                    .map(({ template }) => (
+                      <button
+                        key={template.id}
+                        type="button"
+                        onClick={() => onApplyTemplate?.(template.id)}
+                        title={template.description}
+                        className="text-xs text-retro-cyan hover:text-retro-pink transition-colors text-left"
+                      >
+                        Apply {template.name}
+                      </button>
+                    ))}
+                  {regions.length > 0 && onRemoveRegions && (
+                    <button type="button" onClick={onRemoveRegions} className="text-xs text-gray-400 hover:text-white transition-colors">
+                      Remove Regions
+                    </button>
+                  )}
+                </div>
+              </section>
+            )}
 
             {/* Checksums */}
             {showChecksums && (

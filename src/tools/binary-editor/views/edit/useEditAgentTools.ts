@@ -43,6 +43,11 @@ import { useLatest } from "@/core/hooks/useLatest";
 import { BUILT_IN_NOT_DELETED } from "@/tools/binary-editor/lib/messages";
 import { formatCount } from "@/core/lib/utils/formatting";
 import { BYTE_GROUPING_OPTIONS, BYTES_PER_ROW_OPTIONS, type DisplaySettings } from "@/tools/binary-editor/lib/types";
+import { isTemplateApplied, ROM_TEMPLATES, type TemplateFit } from "@/tools/binary-editor/lib/analysis/templates";
+import type { Region } from "@/tools/binary-editor/lib/types";
+
+/** A region as the region tools return it. */
+const describeRegion = ({ name, type, start, end, description }: Region) => ({ name, type, start, end, ...(description && { description }) });
 
 /** Whether `value` is one of a fixed set of numbers, as the type that set gives. */
 const isOneOf = <T extends number>(options: readonly T[], value: number): value is T => (options as readonly number[]).includes(value);
@@ -66,6 +71,9 @@ export interface EditAgentState {
     reset(): void;
     clearHistory(): void;
     exportFile(): void;
+    /** Lay a fitting template out as the regions; null when it is not one that fits. */
+    applyTemplate(templateId: string): Region[] | null;
+    removeRegions(): void;
     /** Where the exporter is, after saving what is unsaved; null when that failed. */
     exporterHref(): Promise<string | null>;
     openFile(file: File): Promise<void>;
@@ -79,6 +87,8 @@ export interface EditAgentState {
   leaveWarning: AgentConfirmation;
   /** Whether the library holds the open document: false for a file opened from disk and not saved yet. */
   inLibrary: boolean;
+  /** The built-in ROM templates that fit the open file. */
+  templateFits: TemplateFit[];
   push(href: string): void;
 }
 
@@ -398,6 +408,36 @@ export function useEditAgentTools(state: EditAgentState): void {
           throw new AgentToolError("conflict", handoffTooLargeMessage("region"));
         }
         return navigateAfterCall(push, href);
+      },
+      binrom_list_regions: () => {
+        const { regions } = editor().document!;
+        return {
+          regions: regions.map(describeRegion),
+          templates: latest.current.templateFits.map(({ template, identified }) => ({
+            id: template.id,
+            name: template.name,
+            description: template.description,
+            identified,
+            applied: isTemplateApplied(template, regions),
+          })),
+        };
+      },
+      binrom_set_regions: ({ template, clear }, ctx) => {
+        editor();
+        if ((template === undefined) === (clear !== true)) throw new AgentToolError("invalid-input", "Give a template to lay out, or clear: true to remove the regions.");
+        if (clear) {
+          ctx.commit(() => latest.current.actions.removeRegions());
+          return { regions: [] };
+        }
+        if (!ROM_TEMPLATES.some((known) => known.id === template)) {
+          throw new AgentToolError("not-found", `There is no template "${template}"; binrom_list_regions gives the ones that fit this file.`);
+        }
+        let laidOut: Region[] | null = null;
+        ctx.commit(() => {
+          laidOut = latest.current.actions.applyTemplate(template!);
+        });
+        if (!laidOut) throw new AgentToolError("conflict", `The template "${template}" does not fit this file; binrom_list_regions gives the ones that do.`);
+        return { regions: (laidOut as Region[]).map(describeRegion) };
       },
       binrom_set_view: ({ mode, endian, bookmarkSort, bytesPerRow, grouping, ascii, offsets, offsetBase, uppercase }, ctx) => {
         editor();

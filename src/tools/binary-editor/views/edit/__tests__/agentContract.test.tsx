@@ -80,6 +80,12 @@ const selecting =
 const writing = async ({ call }: AgentContractContext) => {
   expect(await call("binrom_write_bytes", { offset: 0, hex: "FF" })).toMatchObject({ ok: true });
 };
+/** Opens an iNES file in place of the document: four magic bytes, the rest of a header, and some PRG. */
+const openingInes = async ({ call }: AgentContractContext) => {
+  const bytes = new Uint8Array(80);
+  bytes.set([0x4e, 0x45, 0x53, 0x1a]);
+  expect(await call("binrom_load_file", { file: { name: "game.nes", base64: Buffer.from(bytes).toString("base64") } })).toMatchObject({ ok: true });
+};
 /** The id the first of two same-named snapshots came back with. */
 let olderSnapshotId = "";
 const snapshotting =
@@ -903,6 +909,49 @@ runAgentContracts({
         name: "returns the bytes inline",
         input: {},
         assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { name: "boot.rom", size: 64, downloaded: false, base64: expect.any(String) } }),
+      },
+    ],
+    binrom_list_regions: [
+      {
+        name: "has no regions and no template for a file none fits",
+        input: {},
+        assert: (outcome) => expect(outcome).toEqual({ ok: true, result: { regions: [], templates: [] } }),
+      },
+      {
+        name: "lists the header an iNES file opened with, and the template that marked it",
+        input: {},
+        arrange: openingInes,
+        assert: (outcome) =>
+          expect(outcome).toEqual({
+            ok: true,
+            result: {
+              regions: [{ name: "Header", type: "header", start: 0, end: 15, description: expect.stringContaining("iNES header") }],
+              templates: [{ id: "nes-ines-rom", name: "NES iNES ROM", description: expect.any(String), identified: true, applied: true }],
+            },
+          }),
+      },
+    ],
+    binrom_set_regions: [
+      {
+        name: "removes the regions, as Remove Regions does, and lays a template out again",
+        input: { clear: true },
+        arrange: openingInes,
+        assert: async (outcome, { call }) => {
+          expect(outcome).toEqual({ ok: true, result: { regions: [] } });
+          expect(await call("binrom_get_document")).toMatchObject({ ok: true, result: { regions: 0, unsavedChanges: true } });
+          expect(await call("binrom_set_regions", { template: "nes-ines-rom" })).toMatchObject({ ok: true, result: { regions: [{ name: "Header", start: 0, end: 15 }] } });
+          expect(await call("binrom_list_regions")).toMatchObject({ ok: true, result: { templates: [{ id: "nes-ines-rom", applied: true }] } });
+        },
+      },
+      {
+        name: "refuses a template that does not fit the file, one there is not, and a call that names neither",
+        input: { template: "commodore-64-kernal" },
+        assert: async (outcome, { call }) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } });
+          expect(await call("binrom_set_regions", { template: "amiga-kickstart" })).toMatchObject({ ok: false, error: { code: "not-found" } });
+          expect(await call("binrom_set_regions", {})).toMatchObject({ ok: false, error: { code: "invalid-input" } });
+          expect(await call("binrom_set_regions", { template: "nes-ines-rom", clear: true })).toMatchObject({ ok: false, error: { code: "invalid-input" } });
+        },
       },
     ],
     binrom_open_export: [

@@ -1047,6 +1047,69 @@ describe("the document's place in the library", () => {
   }, PAGE_RENDER_TIMEOUT_MS);
 });
 
+/*
+ * The built-in ROM templates were a data file nothing read. A file its header
+ * identifies opens with its regions marked; one that only its size suggests
+ * is offered the templates that fit, in File Info.
+ */
+describe("ROM templates and the document's regions", () => {
+  const ines = () => {
+    const bytes = ramp(80);
+    bytes.set([0x4e, 0x45, 0x53, 0x1a]);
+    return bytes;
+  };
+  async function openFile(bytes: Uint8Array, name: string) {
+    seedPendingFile(bytes, name);
+    render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+    return screen.getByRole("region", { name: "Regions" });
+  }
+  const regionRows = (section: HTMLElement) => within(section).queryAllByRole("listitem").map((row) => row.textContent);
+
+  it("lists the header of an iNES file as a region, and selects it when it is clicked", async () => {
+    const section = await openFile(ines(), "game.nes");
+
+    expect(regionRows(section)).toEqual([expect.stringMatching(/^Header.*Header.*0x0000.*0x000F/)]);
+    fireEvent.click(within(section).getByRole("button", { name: /^Header/ }));
+
+    expect(await screen.findByText("16 bytes")).toBeInTheDocument();
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("removes the regions, and offers the template that fits to put them back", async () => {
+    const section = await openFile(ines(), "game.nes");
+    expect(within(section).queryByRole("button", { name: "Apply NES iNES ROM" })).toBeNull();
+
+    fireEvent.click(within(section).getByRole("button", { name: "Remove Regions" }));
+
+    await waitFor(() => expect(regionRows(section)).toEqual([]));
+    expect(dirtyBadge()).not.toBeNull();
+    fireEvent.click(within(section).getByRole("button", { name: "Apply NES iNES ROM" }));
+    await waitFor(() => expect(regionRows(section)).toHaveLength(1));
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("offers both 8 KB Commodore layouts for an 8 KB .bin, and lays out the one chosen", async () => {
+    const section = await openFile(new Uint8Array(8192), "c64.bin");
+    expect(regionRows(section)).toEqual([]);
+    expect(within(section).getByRole("button", { name: "Apply Commodore 64 BASIC ROM" })).toBeInTheDocument();
+
+    fireEvent.click(within(section).getByRole("button", { name: "Apply Commodore 64 Kernal ROM" }));
+
+    await waitFor(() => expect(regionRows(section)).toHaveLength(3));
+    expect(regionRows(section)[2]).toMatch(/^Vectors.*Data.*0x1F00.*0x1FFF/);
+    // The other is still on offer: it replaces what was laid out.
+    fireEvent.click(within(section).getByRole("button", { name: "Apply Commodore 64 BASIC ROM" }));
+    await waitFor(() => expect(regionRows(section)).toHaveLength(2));
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("has no Regions section for a file no template fits", async () => {
+    seedPendingFile(ramp(64), "fixture.bin");
+    render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+
+    expect(screen.queryByRole("region", { name: "Regions" })).toBeNull();
+  }, PAGE_RENDER_TIMEOUT_MS);
+});
+
 describe("selecting a range by touch", () => {
   it("extends the selection with a tap while Select Range is on, and not once it is off", async () => {
     seedPendingFile(ramp(64), "fixture.bin");
