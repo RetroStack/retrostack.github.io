@@ -117,6 +117,8 @@ describe("the grid", () => {
     const onImport = jest.fn();
     render(<ProjectGrid projects={[]} onImport={onImport} />);
     expect(screen.getByText("No KiCad projects yet")).toBeInTheDocument();
+    // The hint left out the .kicad.json the import page also takes.
+    expect(screen.getByText(/^Import a KiCad project from a \.zip, a folder or a \.kicad\.json; /)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Import/ }));
     expect(onImport).toHaveBeenCalled();
   });

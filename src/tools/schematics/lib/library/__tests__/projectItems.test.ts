@@ -3,8 +3,10 @@ import type { ProjectIndexEntry, ProjectIndexFile } from "@/tools/schematics/lib
 import { openHrefFor } from "@/core/vfs/lib/fileTypes";
 import {
   findHostedProject,
+  hostedProblemText,
   hostedProjectHref,
   hostedProjectSummaries,
+  IMPORT_HINT,
   importedProjectHref,
   projectItems,
   projectStatsLine,
@@ -140,5 +142,18 @@ describe("the hosted projects, for a page that lists them", () => {
     });
     // No revision key at all for a project without one, and no footprints in the line of one without a board.
     expect(summaries.get("mini")).toEqual({ id: "mini", title: "mini", statsLine: "1 sheet · 2 parts · 3 nets", source: { label: "mini" } });
+  });
+});
+
+// The page's notice and the agent's listing each wrote the sentence out.
+describe("what is said when the hosted projects cannot be listed", () => {
+  it("gives the cause once, and says the imports are unaffected", () => {
+    expect(hostedProblemText("HTTP 503")).toBe("The hosted projects could not be listed (HTTP 503). Projects you imported are still here.");
+  });
+});
+
+describe("the hint for importing", () => {
+  it("names every kind of file the import page takes, a saved .kicad.json among them", () => {
+    expect(IMPORT_HINT).toBe("Import a KiCad project from a .zip, a folder or a .kicad.json");
   });
 });

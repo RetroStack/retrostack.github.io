@@ -126,6 +126,14 @@ export function projectItems(nodes: readonly VfsNode[], index: ProjectIndexFile 
   return items;
 }
 
+/** The notice for a hosted list that could not be read, on the page and in the agent's listing: `problem` is the cause. */
+export function hostedProblemText(problem: string): string {
+  return `The hosted projects could not be listed (${problem}). Projects you imported are still here.`;
+}
+
+/** What the library says of importing, on its button and in its empty state: every kind of file the import page takes. */
+export const IMPORT_HINT = "Import a KiCad project from a .zip, a folder or a .kicad.json";
+
 /** The size of a project as the card shows it; footprints only for a project with a board. */
 export function projectStatsLine(item: Pick<ProjectListItem, "stats" | "hasBoard">): string | undefined {
   if (!item.stats) return undefined;

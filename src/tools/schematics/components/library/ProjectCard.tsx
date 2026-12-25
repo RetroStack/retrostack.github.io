@@ -8,7 +8,7 @@ import { LibraryCardBase } from "@/core/library/components/LibraryCardBase";
 import { LibraryCardCompactBase } from "@/core/library/components/LibraryCardCompactBase";
 import { LibraryCardEmptyBase } from "@/core/library/components/LibraryCardEmptyBase";
 import type { LibraryCardMenuItem } from "@/core/library/lib/types";
-import { projectStatsLine, type ProjectListItem } from "@/tools/schematics/lib/library/projectItems";
+import { IMPORT_HINT, projectStatsLine, type ProjectListItem } from "@/tools/schematics/lib/library/projectItems";
 import { sourceLink } from "@/tools/schematics/lib/sourceLink";
 
 /** The title block's title, when the file has been named something else, and the revision. */
@@ -147,7 +147,7 @@ export function ProjectCardEmpty({ onImport }: { onImport?: () => void }) {
     <LibraryCardEmptyBase
       icon={<CircuitBoardIcon className="h-6 w-6 text-retro-cyan" aria-hidden="true" />}
       title="No KiCad projects yet"
-      subtitle="Import a KiCad project from a zip or a folder; the hosted boards appear once their list loads"
+      subtitle={`${IMPORT_HINT}; the hosted boards appear once their list loads`}
       primaryAction={onImport ? { label: "Import", icon: <UploadIcon className="h-3 w-3" />, onClick: onImport } : undefined}
     />
   );

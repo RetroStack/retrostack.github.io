@@ -19,6 +19,7 @@ import { checkHostedProjectId, findProjectName, prepareBundleInput, projectIdFro
 import { HOSTED_DATA_DIR, readProjects, sourceDir, type ProjectSource } from "@/tools/schematics/lib/pinnedProjects";
 import { readProjectIndex } from "@/tools/schematics/lib/readProjectIndex";
 import { option } from "./lib/cliArgs";
+import { importSummaryLines } from "./lib/importSummary";
 
 function source(folder: string, args: string[]): BundleSource {
   const repository = option(args, "--repository");
@@ -85,17 +86,8 @@ async function importFolder(folder: string, args: string[]) {
   const indexPath = path.join(HOSTED_DATA_DIR, "index.json");
   writeFileSync(indexPath, stableJson(upsertProjectIndex(readProjectIndex(indexPath), bundle.entry), SCHEMATIC_PRECISION));
 
-  const { stats } = bundle.entry;
   console.log(`Imported ${name} as "${id}" into ${out}`);
-  console.log(`  ${Object.entries(stats).map(([key, value]) => `${value} ${key}`).join(", ")}`);
-  const { warnings, skipped, hierarchy, crossref } = bundle.report;
-  for (const warning of warnings) console.log(`  warning: ${warning}`);
-  for (const [file, tokens] of Object.entries(skipped)) console.log(`  skipped in ${file}: ${Object.entries(tokens).map(([token, count]) => `${count} ${token}`).join(", ")}`);
-  for (const issue of hierarchy) console.log(`  hierarchy: ${issue.message}`);
-  if (crossref.length > 0) console.log(`  ${crossref.length} schematic/board differences (see import-report.json)`);
-  const { annotations } = bundle.report;
-  if (annotations) console.log(`  ${annotations.items} annotations checked`);
-  for (const orphan of annotations?.orphans ?? []) console.log(`  orphaned anchor: ${orphan.id}${orphan.channel ? ` ${orphan.channel}` : ""} → ${orphan.anchor}: ${orphan.reason}`);
+  for (const line of importSummaryLines(bundle.entry, bundle.report)) console.log(line);
 }
 
 main().catch((error: unknown) => {

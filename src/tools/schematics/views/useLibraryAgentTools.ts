@@ -9,6 +9,7 @@
  * @module tools/schematics/views/useLibraryAgentTools
  */
 
+import { couldNotItem, ITEM_MESSAGES } from "@/core/library/lib/messages";
 import { lockedItemReason } from "@/core/library/lib/lockedItems";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
@@ -26,7 +27,7 @@ import {
   type ProjectOriginFilter,
   type ProjectSortField,
 } from "@/tools/schematics/lib/library/filters";
-import type { ProjectListItem } from "@/tools/schematics/lib/library/projectItems";
+import { hostedProblemText, type ProjectListItem } from "@/tools/schematics/lib/library/projectItems";
 import { orNull, resolveByIdOrName } from "@/core/agent/lib/lookup";
 import { filtersTouched, listPage, pinnedFiltersFrom, setLibraryView } from "@/core/agent/lib/library";
 import { useLatest } from "@/core/hooks/useLatest";
@@ -52,7 +53,7 @@ export interface KicadLibraryAgentState {
   visible: ProjectListItem[];
   totalFiltered: number;
   push(href: string): void;
-  toast: { success(message: string): void };
+  toast: { success(message: string): void; error(message: string): void };
 }
 
 interface QueryInput {
@@ -106,6 +107,16 @@ export function useLibraryAgentTools(state: KicadLibraryAgentState): void {
     resolveByIdOrName(projects(), ref, { id: (item) => item.id, name: (item) => item.name, one: "project", many: "projects", listTool: "kicad_list_projects" });
   const findOrNull = (ref: string) => orNull(() => find(ref));
 
+  /** Run a change, and say on the page why it could not be made, as the card's own action does; the call still fails. */
+  const orToast = async (action: string, change: () => Promise<unknown>) => {
+    try {
+      await change();
+    } catch (error) {
+      latest.current.toast.error(couldNotItem(action, error));
+      throw error;
+    }
+  };
+
   const imported = (id: string, verb: string) => {
     const item = find(id);
     // The card offers neither Rename nor Delete on a built-in.
@@ -131,7 +142,7 @@ export function useLibraryAgentTools(state: KicadLibraryAgentState): void {
         return {
           ...counts,
           projects: page,
-          ...(hostedProblem && { hostedProblem: `The hosted projects could not be listed (${hostedProblem}). Projects you imported are still here.` }),
+          ...(hostedProblem && { hostedProblem: hostedProblemText(hostedProblem) }),
         };
       },
       kicad_set_library_view: (input, ctx) => {
@@ -157,8 +168,8 @@ export function useLibraryAgentTools(state: KicadLibraryAgentState): void {
       kicad_open_project: ({ id }) => navigateAfterCall(latest.current.push, find(id).href),
       kicad_rename_project: async ({ id, name }) => {
         const item = imported(id, "renamed");
-        await latest.current.library.rename(item.id, name);
-        latest.current.toast.success("Project renamed");
+        await orToast(`rename "${item.name}"`, () => latest.current.library.rename(item.id, name));
+        latest.current.toast.success(ITEM_MESSAGES.renamedTo(name.trim()));
         return { id: item.id, name: name.trim() };
       },
       kicad_pin_project: async ({ id, pinned }) => {
@@ -169,8 +180,8 @@ export function useLibraryAgentTools(state: KicadLibraryAgentState): void {
       kicad_delete_projects: {
         run: async ({ ids }) => {
           const items = ids.map((id) => imported(id, "deleted"));
-          for (const item of items) await latest.current.library.remove(item.id);
-          latest.current.toast.success(items.length === 1 ? "Project deleted" : `${items.length} projects deleted`);
+          for (const item of items) await orToast(`delete "${item.name}"`, () => latest.current.library.remove(item.id));
+          latest.current.toast.success(items.length === 1 ? ITEM_MESSAGES.deleted(items[0]!.name) : ITEM_MESSAGES.deletedMany(items.length, "project"));
           return { deleted: items.map((item) => item.id) };
         },
         // Ask only about a deletion that can happen; otherwise the call fails without a question.

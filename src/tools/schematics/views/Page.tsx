@@ -15,7 +15,7 @@ import { ProjectFilters } from "@/tools/schematics/components/library/ProjectFil
 import { ProjectGrid } from "@/tools/schematics/components/library/ProjectGrid";
 import { useProjectLibrary } from "@/tools/schematics/hooks/useProjectLibrary";
 import { createEmptyProjectFilters, filterAndSortProjects, hasActiveProjectFilters, type ProjectFilterState, type ProjectSortField, PROJECT_SORT_OPTIONS } from "@/tools/schematics/lib/library/filters";
-import { SCHEMATICS_IMPORT_PATH, type ProjectListItem } from "@/tools/schematics/lib/library/projectItems";
+import { SCHEMATICS_IMPORT_PATH, type ProjectListItem, hostedProblemText, IMPORT_HINT } from "@/tools/schematics/lib/library/projectItems";
 import { SCHEMATICS_STORAGE_KEY_PAGE_SIZE, SCHEMATICS_STORAGE_KEY_SORT_DIRECTION, SCHEMATICS_STORAGE_KEY_SORT_FIELD } from "@/tools/schematics/lib/storage/keys";
 import { useLibraryAgentTools } from "@/tools/schematics/views/useLibraryAgentTools";
 
@@ -108,7 +108,7 @@ export function Page() {
       title="KiCad Viewer"
       description="Schematics and boards side by side, read-only. Click any pin, wire, pad or track to follow its net across both."
       importButton={{ href: SCHEMATICS_IMPORT_PATH }}
-      importTooltip="Import a KiCad project from a zip or a folder"
+      importTooltip={IMPORT_HINT}
       renderFilters={() => (
         <ProjectFilters
           filters={filters}
@@ -137,7 +137,7 @@ export function Page() {
         <>
           {hostedProblem && (
             <p role="status" className="mb-4 rounded border border-retro-amber/40 bg-retro-amber/10 px-4 py-3 text-sm text-retro-amber-text">
-              The hosted projects could not be listed ({hostedProblem}). Projects you imported are still here.
+              {hostedProblemText(hostedProblem)}
             </p>
           )}
           {error ? (

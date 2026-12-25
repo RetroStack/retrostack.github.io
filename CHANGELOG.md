@@ -3916,6 +3916,15 @@ Landed early, as the part needed before Phase 2:
   hosted list's failure is given once in the page's notice, where it
   was wrapped in itself, and a project that will not open has the
   link back to the projects.
+- The KiCad library's agent tools say what its cards say. Renaming
+  and deleting through an agent raised "Project renamed" and "Project
+  deleted" where the cards now name the project, and a failure raised
+  nothing on the page; both use the library's own messages, failures
+  with their reason. The hosted-list notice is one sentence shared by
+  the page and the agent's listing, the import hints name the
+  .kicad.json the import page also takes, and the command-line
+  importer prints the lines the browser's import report shows, where
+  it printed its statistics by their keys ("3 schematicFiles").
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

@@ -2,6 +2,7 @@
  * The KiCad project library's agent tools, run against the real page over a
  * real in-memory file system, seeded from the real hosted index.
  */
+import { VfsError } from "@/core/vfs/lib/errors";
 import { screen, waitFor } from "@testing-library/react";
 import { type AgentResult } from "@/core/agent/lib/registry";
 import { mountAgentSurface, runAgentContracts } from "@/core/agent/testing/runAgentContracts";
@@ -130,7 +131,7 @@ runAgentContracts({
         assert: async (outcome) => {
           expect(outcome).toEqual({ ok: true, result: { id: mini, name: "Tiny" } });
           expect(fs.statById(mini)?.name).toBe("Tiny.kicad.json");
-          expect(toasts).toEqual(["Project renamed"]);
+          expect(toasts).toEqual(['Renamed to "Tiny"']);
           expect(await screen.findByRole("heading", { name: "Tiny", level: 3 })).toBeInTheDocument();
         },
       },
@@ -175,7 +176,20 @@ runAgentContracts({
         assert: (outcome) => {
           expect(outcome).toEqual({ ok: true, result: { deleted: [mini] } });
           expect(fs.statById(mini)).toBeNull();
-          expect(toasts).toEqual(["Project deleted"]);
+          expect(toasts).toEqual(['Deleted "Mini fixture"']);
+        },
+      },
+      {
+        // The card's Delete says why it could not; the tool's failed with nothing on the page.
+        name: "says on the page why a project could not be deleted, as the card's Delete does",
+        input: { ids: ["Mini fixture"] },
+        arrange: () => {
+          jest.spyOn(fs, "remove").mockRejectedValueOnce(new VfsError("QUOTA_EXCEEDED", "quota"));
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false });
+          expect(fs.statById(mini)).not.toBeNull();
+          expect(toasts).toEqual(['error: Could not delete "Mini fixture": Browser storage is full. Free some space, then try again.']);
         },
       },
       {
