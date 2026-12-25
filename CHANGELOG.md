@@ -3621,6 +3621,13 @@ Landed early, as the part needed before Phase 2:
   holds for the visit and a toast says it was not saved. A project
   archive that cannot be read (removed after it was picked) says so,
   where the failed read went unheard.
+- What the emulator carries on past, it says once. A debugger hook
+  that threw on a memory read or write, a trace entry that could not
+  be made and a disassembly that failed were each caught so the
+  machine keeps running, and caught without a word. Each is logged
+  with its stack and told to the page once for the machine that is
+  loaded. Speech that cannot be played and registers that cannot be
+  shown are logged once too.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

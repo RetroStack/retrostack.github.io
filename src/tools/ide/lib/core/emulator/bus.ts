@@ -7,6 +7,11 @@ export class SystemBus implements Bus {
 
   onWrite: ((address: number, value: number) => void) | null = null;
   onRead: ((address: number, value: number) => void) | null = null;
+  /**
+   * Told when a hook throws. The read or the write goes on regardless, which
+   * is why the hook is caught; this is how the failure is heard of at all.
+   */
+  onHookError: ((kind: "read" | "write", error: unknown) => void) | null = null;
   /** When true, readByte() triggers onRead hooks (for read watchpoints). */
   readHooksActive = false;
 
@@ -106,7 +111,8 @@ export class SystemBus implements Bus {
       if (value !== undefined) {
         const byte = value & 0xff;
         if (this.readHooksActive && this.onRead) {
-          try { this.onRead(address, byte); } catch { /* don't let hook break reads */ }
+          // A hook must not break the read; what it threw goes to whoever asked to hear.
+          try { this.onRead(address, byte); } catch (e) { this.onHookError?.("read", e); }
         }
         return byte;
       }
@@ -149,7 +155,8 @@ export class SystemBus implements Bus {
     address = address & 0xffff;
     value = value & 0xff;
     if (this.onWrite) {
-      try { this.onWrite(address, value); } catch { /* don't let hook break writes */ }
+      // A hook must not break the write; what it threw goes to whoever asked to hear.
+      try { this.onWrite(address, value); } catch (e) { this.onHookError?.("write", e); }
     }
     const ci = this.writeTable[address];
     if (ci !== 0xff) {

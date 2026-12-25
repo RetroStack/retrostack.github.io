@@ -53,11 +53,16 @@ describe("RegisterPanel", () => {
   });
 
   it("says nothing is loaded for an unregistered CPU with no state", () => {
+    const logged = jest.spyOn(console, "error").mockImplementation(() => undefined);
     useEditorStore.setState({ cpu: "m68000" as never });
 
-    const { container } = render(<RegisterPanel />);
+    const { container, rerender } = render(<RegisterPanel />);
+    rerender(<RegisterPanel />);
 
     expect(container.textContent).toContain("No CPU loaded");
+    // Why the panel is empty is logged, once however often it is drawn: it was swallowed.
+    expect(logged.mock.calls.filter(([message]) => message === "[ide] the registers of m68000 could not be shown")).toHaveLength(1);
+    logged.mockRestore();
   });
 
   it("shows the register pairs the CPU definition formats", () => {

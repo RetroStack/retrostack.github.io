@@ -7,9 +7,12 @@ import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { parseHexInput } from "@/tools/ide/lib/parse-num";
 import { getCpu } from "@/tools/ide/lib/cpu/registry";
 import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
+import { createLogger } from "@/core/lib/log";
 import type { RegisterDisplayGroup } from "@/tools/ide/lib/types/cpu-definition";
 
 registerAllCpus();
+
+const log = createLogger("ide");
 
 interface RegisterEntryProps {
   name: string;
@@ -126,8 +129,11 @@ export default function RegisterPanel() {
     if (Object.keys(prevCpuState).length > 0) {
       prevGroups = cpuDef.formatRegisters(prevCpuState);
     }
-  } catch {
-    // CPU not registered yet
+  } catch (e) {
+    // An id the registry does not know, or a formatter that threw: the panel
+    // shows no registers, and the console says why. (Every CPU is registered
+    // when this module loads, so it is not that one is yet to come.)
+    log.errorOnce(`registers:${cpu}`, `the registers of ${cpu} could not be shown`, e);
   }
 
   return (

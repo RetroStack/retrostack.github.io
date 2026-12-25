@@ -6,6 +6,8 @@
  * formant synthesis which we approximate with filtered oscillators.
  */
 
+import { createLogger } from "@/core/lib/log";
+
 /** Formant frequencies for each phoneme class (Hz) — simplified model */
 const VOWEL_FORMANTS: Record<number, [number, number]> = {
   // [F1, F2] approximate formant pairs
@@ -30,6 +32,8 @@ const VOWEL_FORMANTS: Record<number, [number, number]> = {
   0x33: [500, 1400],  // UH
   0x3b: [500, 1800],  // EH
 };
+
+const log = createLogger("ide");
 
 let audioCtx: AudioContext | null = null;
 
@@ -112,7 +116,8 @@ export function playPhoneme(code: number, inflection: boolean, durationMs: numbe
       source.start(now);
       source.stop(now + duration);
     }
-  } catch {
-    // Audio context not available — silently ignore
+  } catch (e) {
+    // No audio here, or the browser will not start it: the speech is skipped and the machine goes on.
+    log.warnOnce("votrax-audio", "the Votrax speech could not be played, so it is skipped", e);
   }
 }

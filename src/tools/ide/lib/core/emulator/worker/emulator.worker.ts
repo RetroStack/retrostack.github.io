@@ -73,12 +73,33 @@ const executionLog = new ExecutionLog();
 const MEM_WRITE_BUF_CAP = 10000;
 const memWriteBuf: { address: number; from: number; value: number }[] = [];
 
+/** What the worker has said it carried on past, for the machine that is loaded. */
+const carriedOnPast = new Set<string>();
+
+/**
+ * Say, once for the machine that is loaded, that something failed and the
+ * worker went on without it. Each of these is caught so the machine keeps
+ * running, and was caught without a word: a debugger hook that threw on every
+ * write, a trace entry that could not be made, a disassembly that failed.
+ * The stack goes to the console; the page is told in a sentence, not fatally.
+ */
+function reportOnce(key: string, logged: string, told: string, error: unknown): void {
+  if (carriedOnPast.has(key)) return;
+  carriedOnPast.add(key);
+  console.error(`[emulator] ${logged}`, error);
+  post({ type: "error", message: `${told}: ${errorMessage(error)}` });
+}
+
+const traceFailed = (error: unknown) => reportOnce("trace", "an instruction could not be traced", "The execution log could not record an instruction", error);
+const disassemblyFailed = (error: unknown) => reportOnce("disassembly", "the disassembly failed", "The disassembly could not be made", error);
+
 /** Drop every hook the worker installed on a bus, so a machine being discarded cannot keep
  *  firing callbacks that close over worker state. */
 function detachBusHooks(m: Machine | null): void {
   if (!m) return;
   m.bus.onWrite = null;
   m.bus.onRead = null;
+  m.bus.onHookError = null;
   m.bus.readHooksActive = false;
 }
 
@@ -96,6 +117,8 @@ function detachBusHooks(m: Machine | null): void {
  *  switching away and back keeps them. */
 function resetWorkerStateForMachine(): void {
   running = false;
+  // A new machine is told anew of what it has to carry on past.
+  carriedOnPast.clear();
   if (frameInterval) { clearTimeout(frameInterval); frameInterval = null; }
 
   breakpointsAt.clear();
@@ -128,6 +151,10 @@ function resetWorkerStateForMachine(): void {
  *  Must be called whenever hasWatchpoints, executionLogEnabled, or machine changes. */
 function rebuildBusHooks() {
   if (!machine) return;
+
+  // The bus catches a hook that throws, so the read or the write still happens. It tells this.
+  machine.bus.onHookError = (kind, error) =>
+    reportOnce(`bus-${kind}`, `a debugger hook failed on a memory ${kind}`, `A debugger hook failed on a memory ${kind}, so watchpoints and the execution log may miss some`, error);
 
   // Write hook: execution log capture + write watchpoints
   if (hasWatchpoints || executionLogEnabled) {
@@ -430,7 +457,10 @@ function handleStep(_cmd: Cmd<"step">) {
         changes,
         memWrites: memWriteBuf.splice(0),
       });
-    } catch { memWriteBuf.length = 0; }
+    } catch (e) {
+      memWriteBuf.length = 0;
+      traceFailed(e);
+    }
   } else {
     machine.step();
   }
@@ -733,8 +763,9 @@ function handleGetDisassembly(cmd: Cmd<"getDisassembly">) {
         hasBreakpoint: breakpointsAt.has(l.address),
       })),
     });
-  } catch {
-    // fallback
+  } catch (e) {
+    // Answered with nothing to show, and said why.
+    disassemblyFailed(e);
     post({ type: "disassembly", lines: [], requestId: cmd.requestId });
   }
 }
@@ -1440,8 +1471,9 @@ function startEmulationLoop() {
               changes,
               memWrites: memWriteBuf.splice(0),
             });
-          } catch {
+          } catch (e) {
             memWriteBuf.length = 0;
+            traceFailed(e);
           }
         }
         const intCycles = cpu.handleInterrupts();
@@ -1619,8 +1651,9 @@ function sendDebugInfo() {
         hasBreakpoint: breakpointsAt.has(l.address),
       })),
     });
-  } catch {
-    // Disassembler error — skip
+  } catch (e) {
+    // The rest of the debug info still goes out.
+    disassemblyFailed(e);
   }
 
   // Send stack data: the 16 bytes on top. Where the top is from the pointer is

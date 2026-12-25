@@ -917,6 +917,73 @@ describe("a throwing handler or tick is reported, not fatal to the worker", () =
   });
 });
 
+/*
+ * What the worker swallowed so the machine could go on, it swallowed without
+ * a word: a debugger hook that threw on every memory write, a trace entry
+ * that could not be made, a disassembly that failed. Each is said once for
+ * the machine that is loaded, and the machine goes on as it did.
+ */
+describe("a failure the worker carries on past", () => {
+  // 0x3000-0x37DF is unmapped on the Model I. A part goes there that can be written and not read back.
+  const TOUCHY = 0x3000;
+  const nonFatal = () => of("error").filter((event) => !event.fatal);
+  let logged: jest.SpyInstance;
+
+  beforeEach(() => {
+    logged = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    defaultRegistry.register("touchy-device", (id: string) => ({
+      id,
+      type: "touchy-device",
+      start: TOUCHY,
+      size: 0x100,
+      read: () => {
+        throw new Error("no reading this");
+      },
+      write: () => true,
+      reset: () => {},
+      getState: () => ({}),
+    }));
+  });
+  afterEach(() => logged.mockRestore());
+
+  /** A program that writes to the part over and over: LD A,1; LD (3000h),A; JR back to the write. */
+  function writingForever() {
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "addComponent", componentType: "touchy-device", componentId: "touchy", config: {} });
+    send({ type: "writeMemory", address: RAM, data: [0x3e, 0x01, 0x32, 0x00, 0x30, 0x18, 0xfb] });
+    send({ type: "writeRegister", register: "pc", value: RAM });
+    // The log's write hook reads what was there before each write, and this part will not be read.
+    send({ type: "setExecutionLog", enabled: true });
+    events = [];
+  }
+
+  it("says a debugger hook failed once, however many writes it failed on", () => {
+    writingForever();
+
+    runOneFrame();
+    runOneFrame();
+
+    expect(nonFatal().map((event) => event.message)).toEqual([
+      "A debugger hook failed on a memory write, so watchpoints and the execution log may miss some: no reading this",
+    ]);
+    expect(logged).toHaveBeenCalledWith("[emulator] a debugger hook failed on a memory write", expect.any(Error));
+    // The machine went on: no fatal error, and it still answers.
+    expect(of("error").filter((event) => event.fatal)).toEqual([]);
+    send({ type: "setExecutionLog", enabled: false });
+  });
+
+  it("says it again for the next machine that is loaded", () => {
+    writingForever();
+    runOneFrame();
+    expect(nonFatal()).toHaveLength(1);
+
+    writingForever();
+    runOneFrame();
+    expect(nonFatal()).toHaveLength(1);
+    send({ type: "setExecutionLog", enabled: false });
+  });
+});
+
 describe("peripheral output leaves the worker through one channel", () => {
   it("posts a printer's bytes as a peripheralOutput event", () => {
     send({ type: "loadMachine", configJson: trs80 });

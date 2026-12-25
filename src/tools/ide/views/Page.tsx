@@ -28,6 +28,7 @@ import { leaveBasicWithoutDialect } from "@/tools/ide/lib/editor-mode";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
 import { getCpu } from "@/tools/ide/lib/cpu/registry";
+import { createLogger } from "@/core/lib/log";
 import { loadMachineConfig } from "@/tools/ide/lib/machine-manifest";
 import { charRomForChoice, loadCharRomBank, type CharRomBank } from "@/tools/ide/lib/char-rom-bank";
 import { useMachineOptionsStore } from "@/tools/ide/store/machine-options-store";
@@ -37,6 +38,8 @@ import { useIdeDeviceAgentTools } from "@/tools/ide/views/useIdeDeviceAgentTools
 import { useIdeFileAgentTools } from "@/tools/ide/views/useIdeFileAgentTools";
 import { useIdeProgramAgentTools } from "@/tools/ide/views/useIdeProgramAgentTools";
 import { errorMessage } from "@/core/lib/errors";
+
+const ideLog = createLogger("ide");
 
 export function Page() {
   const router = useRouter();
@@ -307,8 +310,9 @@ export function Page() {
     try {
       const cpuDef = getCpu(machineConfig.cpu);
       useDebuggerStore.getState().setCpuEndianness(cpuDef.endianness);
-    } catch {
-      // CPU not registered yet, default is fine
+    } catch (e) {
+      // The default byte order stands; that the CPU's definition could not be read is said.
+      ideLog.errorOnce(`endianness:${machineConfig.cpu}`, `the definition of ${machineConfig.cpu} could not be read, so memory views keep the default byte order`, e);
     }
     worker.send({ type: "getMemoryMap" });
     worker.send({ type: "getAddressSpaces" });
