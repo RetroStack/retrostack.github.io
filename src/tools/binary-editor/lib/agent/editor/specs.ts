@@ -59,10 +59,16 @@ export const binromReadBytes = defineAgentTool({
 export const binromWriteBytes = defineAgentTool({
   name: "binrom_write_bytes",
   title: "Write bytes",
-  description: "Overwrite bytes in place. As typing into the hex grid does: one undoable step, and the size stays.",
+  description:
+    "Overwrite, insert or delete bytes at an offset. Overwrite keeps the size, as typing into the hex grid does; insert and delete change it. One undoable step.",
   inputSchema: s.object(
-    { offset: OFFSET, hex: s.string({ minLength: 2, maxLength: MAX_READ_BYTES * 3, pattern: "^\\s*[0-9A-Fa-f]{2}(\\s*[0-9A-Fa-f]{2})*\\s*$", description: 'Bytes as hex, e.g. "C3 00 10"' }) },
-    { required: ["offset", "hex"] },
+    {
+      offset: OFFSET,
+      hex: s.string({ minLength: 2, maxLength: MAX_READ_BYTES * 3, pattern: "^\\s*[0-9A-Fa-f]{2}(\\s*[0-9A-Fa-f]{2})*\\s*$", description: 'Bytes as hex, e.g. "C3 00 10". For overwrite and insert.' }),
+      op: s.enumOf(["overwrite", "insert", "delete"], { description: "Default overwrite. insert puts the bytes before offset (the size is a valid offset: it appends); delete removes length bytes from offset." }),
+      length: s.integer({ minimum: 1, maximum: MAX_FILE_SIZE, description: "How many bytes to delete. For delete only." }),
+    },
+    { required: ["offset"] },
   ),
   effect: "edit",
   untrustedOutput: false,
@@ -113,8 +119,15 @@ export const binromCutBytes = defineAgentTool({
 export const binromPasteBytes = defineAgentTool({
   name: "binrom_paste_bytes",
   title: "Paste bytes",
-  description: "Paste bytes over the selection or at the cursor. As Paste does; at the cursor it stops at the end. Hex text is read as bytes, other text as characters.",
-  inputSchema: s.object({ text: s.string({ minLength: 1, maxLength: 65536, description: 'What would be on the clipboard, e.g. "C3 00 10" or "HELLO"' }) }, { required: ["text"] }),
+  description:
+    "Paste bytes over the selection or at the cursor. As Paste does; at the cursor it stops at the end. Hex text is read as bytes, other text as characters. With mode insert, as Paste Insert does: nothing is overwritten and the document grows.",
+  inputSchema: s.object(
+    {
+      text: s.string({ minLength: 1, maxLength: 65536, description: 'What would be on the clipboard, e.g. "C3 00 10" or "HELLO"' }),
+      mode: s.enumOf(["overwrite", "insert"], { description: "Default overwrite. insert puts the bytes before the selection, or at the cursor." }),
+    },
+    { required: ["text"] },
+  ),
   effect: "edit",
   untrustedOutput: false,
 });

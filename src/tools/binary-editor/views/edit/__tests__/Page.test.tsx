@@ -597,6 +597,80 @@ describe("Clear All Bookmarks", () => {
   }, PAGE_RENDER_TIMEOUT_MS);
 });
 
+/*
+ * Delete, Paste Insert and Hex Mode were in the shortcut catalogue with no
+ * handler on the page: the keys did nothing, and the sheet left them out for
+ * that reason. The editor could already delete and insert; nothing called it.
+ */
+describe("keys the catalogue listed and the page did not answer", () => {
+  function clipboardHolds(text: string) {
+    Object.defineProperty(navigator, "clipboard", { value: { readText: async () => text, writeText: async () => {} }, configurable: true });
+  }
+  afterEach(() => clipboardHolds("FF"));
+
+  async function openWithSelection(first: number, last: number) {
+    seedPendingFile(ramp(64), "fixture.bin");
+    render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+    fireEvent.click(hexCell(first) as HTMLElement);
+    if (last !== first) fireEvent.click(hexCell(last) as HTMLElement, { shiftKey: true });
+    await screen.findByText("Selected:");
+  }
+  const press = (init: KeyboardEventInit) =>
+    act(async () => {
+      fireEvent.keyDown(window, init);
+    });
+
+  it("Delete removes the selected bytes, the document shrinks by them, and Undo brings them back", async () => {
+    await openWithSelection(0, 1);
+
+    await press({ code: "Delete", key: "Delete" });
+
+    await waitFor(() => expect(hexCell(0)?.textContent).toBe("02"));
+    expect(hexCell(61)?.textContent).toBe("3F");
+    expect(hexCell(62)).toBeNull();
+    expect(dirtyBadge()).not.toBeNull();
+
+    await press({ code: "KeyZ", ctrlKey: true });
+
+    await waitFor(() => expect(hexCell(0)?.textContent).toBe("00"));
+    expect(hexCell(63)?.textContent).toBe("3F");
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("Ctrl+Shift+V inserts the clipboard's bytes, and the document grows by them", async () => {
+    clipboardHolds("AA BB");
+    await openWithSelection(4, 4);
+
+    await press({ code: "KeyV", ctrlKey: true, shiftKey: true });
+
+    await waitFor(() => expect(hexCell(4)?.textContent).toBe("AA"));
+    expect([hexCell(5)?.textContent, hexCell(6)?.textContent]).toEqual(["BB", "04"]);
+    expect(hexCell(65)?.textContent).toBe("3F");
+    // Not the overwriting paste, which Ctrl+V alone is.
+    expect(mockShowToast).not.toHaveBeenCalledWith(expect.stringContaining("Pasted"), expect.anything());
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("Ctrl+Shift+H goes back to hex from another base, as the header's HEX button does", async () => {
+    await openWithSelection(10, 10);
+    fireEvent.click(screen.getByTitle("Decimal"));
+    await waitFor(() => expect(hexCell(10)?.textContent).toBe("010"));
+
+    await press({ code: "KeyH", ctrlKey: true, shiftKey: true });
+
+    await waitFor(() => expect(hexCell(10)?.textContent).toBe("0A"));
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("lists the three in the shortcut sheet, now that they do something", async () => {
+    await openWithSelection(0, 0);
+
+    await press({ code: "Slash", key: "?", shiftKey: true });
+
+    const sheet = await screen.findByRole("dialog");
+    // The sheet shows what each key does: its description.
+    for (const row of ["Delete selection", "Paste and insert", "Switch to hex view"]) expect(within(sheet).getByText(row)).toBeInTheDocument();
+  }, PAGE_RENDER_TIMEOUT_MS);
+});
+
 describe("a paste that runs past the end of the document", () => {
   function clipboardHolds(text: string) {
     Object.defineProperty(navigator, "clipboard", { value: { readText: async () => text, writeText: async () => {} }, configurable: true });
@@ -1042,8 +1116,8 @@ describe("shortcut hints outside the toolbar", () => {
     await waitFor(() => expect(hexCell(0)).not.toBeNull());
 
     expect(await screen.findByText("Press Cmd+B to add one")).toBeInTheDocument();
-    // The overwrite chip promised Ctrl+Shift+V for Paste & Insert, a key this page has never bound.
-    // It names the key once the page binds one, and none until then.
-    expect(screen.getByText("OVR")).toHaveAttribute("title", "Typing and Paste replace bytes in place. Paste & Insert adds them instead.");
+    // The overwrite chip promised Ctrl+Shift+V for Paste & Insert while the page bound no such key,
+    // and named none until it did. It is bound now, and named as this keyboard has it.
+    expect(screen.getByText("OVR")).toHaveAttribute("title", "Typing and Paste replace bytes in place. Paste & Insert (Cmd+Shift+V) adds them instead.");
   }, PAGE_RENDER_TIMEOUT_MS);
 });

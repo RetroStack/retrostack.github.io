@@ -4030,3 +4030,13 @@ Landed early, as the part needed before Phase 2:
   one over the limit, as the database store does. Resetting the
   binary editor's storage removes these snapshots with the documents,
   a snapshot its index has lost among them.
+- The Binary ROM Editor answers Delete, Ctrl+Shift+V and Ctrl+Shift+H.
+  The three were in its shortcut catalogue with no handler, so the
+  keys did nothing and the shortcut sheet left them out. Delete
+  removes the selected bytes, Paste Insert puts the clipboard's bytes
+  in without overwriting, and Hex Mode returns to hex from another
+  base; each is one undoable step where it edits. Agents get the
+  same: `binrom_write_bytes` takes `op` (overwrite, insert or delete)
+  and `binrom_paste_bytes` takes `mode: "insert"`. The status bar's
+  overwrite chip names the Paste Insert key again, now that there is
+  one.

@@ -600,6 +600,37 @@ describe("useBinaryEditor paste and cut with given bytes", () => {
     expect([...result.current.data]).toEqual([1, 2, 3, 4]);
   });
 
+  // Paste Insert read the clipboard itself, so nothing that holds the bytes already could call it.
+  it("inserts pasted bytes at the cursor, growing the document by one undoable step, and selects them", () => {
+    const { result } = loaded();
+    act(() => result.current.setCursorOffset(1));
+
+    let outcome!: { inserted: number; offset: number };
+    act(() => {
+      outcome = result.current.pasteInsertData(new Uint8Array([7, 8]));
+    });
+
+    expect(outcome).toEqual({ inserted: 2, offset: 1 });
+    expect([...result.current.data]).toEqual([1, 7, 8, 2, 3, 4]);
+    expect(result.current.selection).toMatchObject({ start: 1, end: 2 });
+    act(() => result.current.undo());
+    expect([...result.current.data]).toEqual([1, 2, 3, 4]);
+  });
+
+  it("inserts before the selection where there is one, and nothing for no bytes", () => {
+    const { result } = loaded();
+    act(() => result.current.selectRange(3, 2));
+
+    act(() => {
+      expect(result.current.pasteInsertData(new Uint8Array([9]))).toEqual({ inserted: 1, offset: 2 });
+    });
+    expect([...result.current.data]).toEqual([1, 2, 9, 3, 4]);
+    act(() => {
+      expect(result.current.pasteInsertData(new Uint8Array(0))).toEqual({ inserted: 0, offset: 2 });
+    });
+    expect(result.current.data).toHaveLength(5);
+  });
+
   it("cuts the selection, returning the bytes removed", () => {
     const { result } = loaded();
     act(() => result.current.selectRange(0, 1));

@@ -35,8 +35,8 @@ const EDITOR_ACTIONS: AgentCoverageMap<ActionsOf<UseBinaryEditorResult>, ToolNam
   newDocument: { excluded: NO_CONTROL },
   closeDocument: { excluded: NO_CONTROL },
   overwrite: { tool: "binrom_write_bytes" },
-  insert: { excluded: NO_CONTROL },
-  deleteBytes: { excluded: NO_CONTROL },
+  insert: { tool: "binrom_write_bytes", op: "insert" },
+  deleteBytes: { tool: "binrom_write_bytes", op: "delete" },
   setSelection: { tool: "binrom_select_bytes" },
   setCursorOffset: { tool: "binrom_set_cursor" },
   selectByte: { tool: "binrom_select_bytes", op: "start = end" },
@@ -55,7 +55,8 @@ const EDITOR_ACTIONS: AgentCoverageMap<ActionsOf<UseBinaryEditorResult>, ToolNam
   cutSelection: { tool: "binrom_cut_bytes" },
   paste: { tool: "binrom_paste_bytes" },
   pasteData: { tool: "binrom_paste_bytes" },
-  pasteInsert: { excluded: "Its shortcut is listed but the page binds no handler, so nothing offers it (reported)." },
+  pasteInsert: { tool: "binrom_paste_bytes", op: "mode insert" },
+  pasteInsertData: { tool: "binrom_paste_bytes", op: "mode insert" },
   save: { tool: "binrom_save_document" },
   exportFile: { tool: "binrom_download_document", op: "download" },
   exportSelection: { excluded: NO_CONTROL },
@@ -74,7 +75,7 @@ const SNAPSHOT_ACTIONS: AgentCoverageMap<ActionsOf<UseBinarySnapshotsResult>, To
   lastActionError: { excluded: "Reads why the last snapshot action failed, for the page's toast and the tools' own failure messages; it does nothing itself." },
 };
 
-const DEAD_SHORTCUT = "Listed in the shortcut sheet, but the page binds no handler to it, so the key does nothing (reported).";
+const DEAD_SHORTCUT = "Has no handler on this page, so the key does nothing.";
 
 const SHORTCUTS: AgentCoverageMap<BinaryShortcutId, ToolName> = {
   open: { tool: "binrom_load_file" },
@@ -87,9 +88,9 @@ const SHORTCUTS: AgentCoverageMap<BinaryShortcutId, ToolName> = {
   cut: { tool: "binrom_cut_bytes" },
   copy: { tool: "binrom_copy_bytes" },
   paste: { tool: "binrom_paste_bytes" },
-  pasteInsert: { excluded: DEAD_SHORTCUT },
+  pasteInsert: { tool: "binrom_paste_bytes", op: "mode insert" },
   selectAll: { tool: "binrom_select_bytes", op: "all" },
-  delete: { excluded: DEAD_SHORTCUT },
+  delete: { tool: "binrom_write_bytes", op: "delete, over the selection" },
   goToOffset: { tool: "binrom_set_cursor", op: "offset" },
   search: { tool: "binrom_search_bytes" },
   findNext: { tool: "binrom_set_search_view", op: "step next" },

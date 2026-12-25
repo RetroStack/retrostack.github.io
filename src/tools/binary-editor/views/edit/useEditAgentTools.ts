@@ -41,6 +41,7 @@ import { describeHistory, moveHistory } from "@/core/agent/lib/history";
 import { describeEntityDetails } from "@/core/agent/lib/library";
 import { useLatest } from "@/core/hooks/useLatest";
 import { BUILT_IN_NOT_DELETED } from "@/tools/binary-editor/lib/messages";
+import { formatCount } from "@/core/lib/utils/formatting";
 
 export interface EditAgentState {
   editor: UseBinaryEditorResult;
@@ -171,8 +172,25 @@ export function useEditAgentTools(state: EditAgentState): void {
         const bytes = latest.current.editor.data.subarray(offset, Math.min(offset + length, offset + MAX_READ_BYTES));
         return { offset, length: bytes.length, hex: hexForClipboard(bytes), text: bytesToAscii(bytes) };
       },
-      binrom_write_bytes: ({ offset, hex: text }, ctx) => {
+      binrom_write_bytes: ({ offset, hex: text, op = "overwrite", length }, ctx) => {
+        const size = withBytes().data.length;
+        if (op === "delete") {
+          if (text !== undefined) throw new AgentToolError("invalid-input", "delete takes length, not hex.");
+          if (length === undefined) throw new AgentToolError("invalid-input", "delete needs length: how many bytes to remove.");
+          inBounds(offset);
+          inBounds(offset + length - 1, "The last byte, at");
+          ctx.commit(() => latest.current.editor.deleteBytes(offset, length, `Delete ${formatCount(length, "byte")} at ${hex(offset)}`));
+          return { op, offset, length, size: latest.current.editor.data.length };
+        }
+        if (text === undefined) throw new AgentToolError("invalid-input", `${op} needs hex: the bytes to write.`);
+        if (length !== undefined) throw new AgentToolError("invalid-input", `${op} takes hex, not length.`);
         const bytes = bytesFromClipboardText(text);
+        if (op === "insert") {
+          // The size itself is a place to insert at: after the last byte.
+          if (offset > size) throw new AgentToolError("invalid-input", `Offset ${hex(offset)} is past the end; the document has ${size} bytes.`);
+          ctx.commit(() => latest.current.editor.insert(offset, bytes, `Insert ${formatCount(bytes.length, "byte")} at ${hex(offset)}`));
+          return { op, offset, length: bytes.length, size: latest.current.editor.data.length };
+        }
         inBounds(offset);
         inBounds(offset + bytes.length - 1, "The last byte, at");
         ctx.commit(() => {
@@ -223,9 +241,13 @@ export function useEditAgentTools(state: EditAgentState): void {
         const bytes = ctx.commit(() => latest.current.editor.cutSelection());
         return { length: bytes.length, hex: hexForClipboard(bytes), size: latest.current.editor.data.length };
       },
-      binrom_paste_bytes: ({ text }, ctx) => {
+      binrom_paste_bytes: ({ text, mode = "overwrite" }, ctx) => {
         editor();
         const bytes = bytesFromClipboardText(text);
+        if (mode === "insert") {
+          const { inserted } = ctx.commit(() => latest.current.editor.pasteInsertData(bytes));
+          return { length: inserted, size: latest.current.editor.data.length, ...where() };
+        }
         // Over a selection the paste replaces it whole; at the cursor it overwrites, and stops at the end.
         const { written, dropped } = ctx.commit(() => latest.current.editor.pasteData(bytes));
         return { length: written, ...(dropped > 0 && { droppedPastEnd: dropped }), size: latest.current.editor.data.length, ...where() };

@@ -149,6 +149,46 @@ runAgentContracts({
         input: { offset: 63, hex: "01 02" },
         assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } }),
       },
+      {
+        // The editor could insert and delete; no control and no tool reached either.
+        name: "inserts bytes, growing the document by one undoable step",
+        input: { op: "insert", offset: 2, hex: "AA BB" },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toEqual({ ok: true, result: { op: "insert", offset: 2, length: 2, size: 66 } });
+          expect(await bytesAt(ctx, 0, 6)).toBe("00 01 AA BB 02 03");
+          expect(await ctx.call("binrom_move_history", { action: "undo" })).toMatchObject({ ok: true });
+          expect(await bytesAt(ctx, 0, 4)).toBe("00 01 02 03");
+          expect(resultOf<{ size: number }>(await ctx.call("binrom_get_document")).size).toBe(64);
+        },
+      },
+      {
+        name: "inserts after the last byte, which is how a document is appended to",
+        input: { op: "insert", offset: 64, hex: "FF" },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toMatchObject({ ok: true, result: { size: 65 } });
+          expect(await bytesAt(ctx, 63, 2)).toBe("3F FF");
+        },
+      },
+      {
+        name: "deletes a run of bytes, shrinking the document by one undoable step",
+        input: { op: "delete", offset: 2, length: 3 },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toEqual({ ok: true, result: { op: "delete", offset: 2, length: 3, size: 61 } });
+          expect(await bytesAt(ctx, 0, 4)).toBe("00 01 05 06");
+          expect(await ctx.call("binrom_move_history", { action: "undo" })).toMatchObject({ ok: true });
+          expect(await bytesAt(ctx, 0, 4)).toBe("00 01 02 03");
+        },
+      },
+      {
+        name: "refuses a delete that runs past the end, and one with bytes to write",
+        input: { op: "delete", offset: 62, length: 3 },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } });
+          expect(await ctx.call("binrom_write_bytes", { op: "delete", offset: 0, length: 1, hex: "00" })).toMatchObject({ ok: false, error: { code: "invalid-input" } });
+          expect(await ctx.call("binrom_write_bytes", { op: "insert", offset: 0 })).toMatchObject({ ok: false, error: { code: "invalid-input" } });
+          expect(resultOf<{ size: number; unsavedChanges: boolean }>(await ctx.call("binrom_get_document"))).toMatchObject({ size: 64, unsavedChanges: false });
+        },
+      },
     ],
     binrom_set_cursor: [
       {
@@ -219,6 +259,15 @@ runAgentContracts({
         assert: async (outcome, ctx) => {
           expect(outcome).toMatchObject({ ok: true, result: { length: 2, size: 64, selection: { start: 0, end: 1 } } });
           expect(await bytesAt(ctx, 0, 3)).toBe("DE AD 02");
+        },
+      },
+      {
+        // Paste Insert, which Ctrl+Shift+V is on the page: nothing is overwritten and nothing is dropped.
+        name: "inserts what is pasted before the cursor when asked to, and the document grows",
+        input: { text: "DE AD", mode: "insert" },
+        assert: async (outcome, ctx) => {
+          expect(outcome).toMatchObject({ ok: true, result: { length: 2, size: 66, selection: { start: 0, end: 1 } } });
+          expect(await bytesAt(ctx, 0, 4)).toBe("DE AD 00 01");
         },
       },
       {

@@ -163,6 +163,8 @@ export interface UseBinaryEditorResult {
   pasteData: (bytes: Uint8Array) => PasteOutcome;
   /** Paste from clipboard (insert at cursor) */
   pasteInsert: () => Promise<void>;
+  /** Insert these bytes, as Paste Insert does with the clipboard's: before the selection, or at the cursor. Nothing is overwritten. */
+  pasteInsertData: (bytes: Uint8Array) => { inserted: number; offset: number };
 
   // Save/Export
   /**
@@ -614,15 +616,22 @@ export function useBinaryEditor({
     return bytes ? pasteData(bytes) : null;
   }, [pasteData, readClipboard]);
 
+  const pasteInsertData = useCallback(
+    (bytes: Uint8Array) => {
+      const offset = selection ? Math.min(selection.start, selection.end) : cursorOffset;
+      if (bytes.length === 0) return { inserted: 0, offset };
+
+      insert(offset, bytes, "Paste (insert)");
+      selectRange(offset, offset + bytes.length - 1);
+      return { inserted: bytes.length, offset };
+    },
+    [selection, cursorOffset, insert, selectRange],
+  );
+
   const pasteInsert = useCallback(async () => {
     const bytes = await readClipboard();
-    if (!bytes || bytes.length === 0) return;
-
-    const insertOffset = selection ? Math.min(selection.start, selection.end) : cursorOffset;
-
-    insert(insertOffset, bytes, "Paste (insert)");
-    selectRange(insertOffset, insertOffset + bytes.length - 1);
-  }, [selection, cursorOffset, insert, selectRange, readClipboard]);
+    if (bytes) pasteInsertData(bytes);
+  }, [pasteInsertData, readClipboard]);
 
   /**
    * Save to IndexedDB. `changes` are written with the document - a new name
@@ -757,6 +766,7 @@ export function useBinaryEditor({
     paste,
     pasteData,
     pasteInsert,
+    pasteInsertData,
 
     // Save/Export
     save,

@@ -703,6 +703,12 @@ export function Page() {
       cut: editor.cut,
       copy: editor.copy,
       paste: handlePaste,
+      pasteInsert: editor.pasteInsert,
+      // The selection, removed without the clipboard: what Cut does after it has copied.
+      delete: () => {
+        editor.cutSelection("Delete");
+      },
+      toggleHex: () => handleDisplayModeChange("hex"),
       search: () => modals.open("search"),
       findNext: search.nextMatch,
       findPrev: search.previousMatch,
