@@ -3555,6 +3555,7 @@ Landed early, as the part needed before Phase 2:
   the Conversation", "Change Model".
   In every tool's library: "Clear All Filters", "Clear Filters", "Try
   Again".
+  In the onboarding tour: "Skip Tour".
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

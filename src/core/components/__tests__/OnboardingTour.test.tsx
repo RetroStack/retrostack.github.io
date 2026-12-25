@@ -83,7 +83,7 @@ describe("the onboarding tour", () => {
   it("takes the focus when it opens, on Next, so that its keys work without a click", async () => {
     const { user } = await start();
 
-    // On Next and not on Skip tour, which comes first: Enter straight away would end the tour.
+    // On Next and not on Skip Tour, which comes first: Enter straight away would end the tour.
     expect(screen.getByRole("button", { name: "Next" })).toHaveFocus();
 
     await user.keyboard("{Enter}");

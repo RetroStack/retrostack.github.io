@@ -388,7 +388,7 @@ describe("OnboardingTour", () => {
 
     expect(screen.getByRole("heading", { name: "Welcome" })).toBeInTheDocument();
     expect(screen.getByText("Step 1 of 13")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Skip tour" }));
+    fireEvent.click(screen.getByRole("button", { name: "Skip Tour" }));
 
     expect(onSkip).toHaveBeenCalled();
   });

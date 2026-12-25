@@ -76,7 +76,7 @@ export function OnboardingTour({
    * stays in it, and goes back to what opened it when it ends: without that
    * its keys did nothing until it was clicked, and Tab and the page's
    * shortcuts went on working behind it. The focus starts on Next and not on
-   * Skip tour, which comes first: Enter straight away would end the tour.
+   * Skip Tour, which comes first: Enter straight away would end the tour.
    */
   const titleId = useId();
   const nextRef = useRef<HTMLButtonElement>(null);
@@ -119,7 +119,7 @@ export function OnboardingTour({
               Step {stepIndex + 1} of {totalSteps}
             </span>
             <button onClick={onSkip} className="text-xs text-gray-400 hover:text-white transition-colors">
-              Skip tour
+              Skip Tour
             </button>
           </div>
 
