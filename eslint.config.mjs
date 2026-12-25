@@ -454,6 +454,17 @@ const layering = [
     rules: { "retrostack/webllm-in-worker": "error" },
   },
   {
+    // Product code reports through the logger (src/core/lib/log.ts), which
+    // prefixes its scope and keeps debug lines behind ?debug=<scope>. A bare
+    // console.log ships to every visitor: one ran on each page load, from the
+    // service worker's registration. A warning or an error may still be
+    // written directly. The rule is scoped to src, so scripts, specs and the
+    // config files, whose output the console is, are not reached by it.
+    files: ["src/**/*.ts", "src/**/*.tsx"],
+    ignores: ["src/**/__tests__/**", "src/core/lib/log.ts"],
+    rules: { "no-console": ["error", { allow: ["warn", "error"] }] },
+  },
+  {
     // Cross-directory imports go through `@/`; same-directory `./name` is fine.
     // `../` is the form that silently breaks when a folder moves, so it warns.
     // Co-located `__tests__/` files are exempt: their `../subject` import moves

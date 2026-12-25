@@ -4006,6 +4006,11 @@ Landed early, as the part needed before Phase 2:
   "Unrecognised" in Files, the file list, the type select and the
   agent's listing, each typed out; it is one label. Chiptune's two
   messages and the disk and tape converters' agent refusals follow.
+- A `console.log` in product code fails lint. Nothing stopped one
+  from shipping (one ran on every page load until it was noticed);
+  `no-console` is now an error for `src`, outside tests and the
+  logger itself, with warnings and errors still allowed. Scripts and
+  specs, whose output the console is, are not reached by it.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the
