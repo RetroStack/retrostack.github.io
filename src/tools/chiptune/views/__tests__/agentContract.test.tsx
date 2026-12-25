@@ -200,7 +200,7 @@ runAgentContracts({
             result: { id: "factory-tune-copy", navigatingTo: "/tools/chiptune-studio/edit/?id=factory-tune-copy" },
           });
           expect(songs().get("factory-tune-copy")?.metadata.name).toBe("Factory Tune (Copy)");
-          expect(await screen.findByText("Song duplicated")).toBeInTheDocument();
+          expect(await screen.findByText('Duplicated "Factory Tune"')).toBeInTheDocument();
           await navigatedTo("/tools/chiptune-studio/edit/?id=factory-tune-copy");
         },
       },
@@ -227,7 +227,7 @@ runAgentContracts({
           expect(result).toEqual({ ok: true, result: { id: "neon-drive", name: "Neon Night" } });
           expect(songs().get("neon-drive")?.metadata.name).toBe("Neon Night");
           expect(await screen.findByText("Neon Night")).toBeInTheDocument();
-          expect(await screen.findByText("Song renamed")).toBeInTheDocument();
+          expect(await screen.findByText('Renamed to "Neon Night"')).toBeInTheDocument();
         },
       },
       {
@@ -272,7 +272,7 @@ runAgentContracts({
         assert: async (result) => {
           expect(result).toEqual({ ok: true, result: { deleted: ["neon-drive", "slow-lullaby"] } });
           expect(songs().has("neon-drive") || songs().has("slow-lullaby")).toBe(false);
-          expect(await screen.findByText("2 songs deleted")).toBeInTheDocument();
+          expect(await screen.findByText("Deleted 2 songs")).toBeInTheDocument();
           await waitFor(() => expect(screen.queryByText("Neon Drive")).toBeNull());
         },
       },

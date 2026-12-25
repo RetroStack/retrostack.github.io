@@ -8,6 +8,7 @@
  * @module tools/chiptune/views/useLibraryAgentTools
  */
 
+import { ITEM_MESSAGES } from "@/core/library/lib/messages";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
@@ -135,7 +136,7 @@ export function useLibraryAgentTools(state: LibraryAgentState): void {
         const stored = await library.getById(find(id).id);
         if (!stored) throw new AgentToolError("not-found", `No song with id "${id}" in the library.`);
         const newId = await library.saveAs(stored, name ?? `${stored.metadata.name} (Copy)`);
-        toast.success("Song duplicated");
+        toast.success(ITEM_MESSAGES.duplicated(stored.metadata.name));
         return open === false ? { id: newId } : navigateAfterCall(push, chiptunePageHref("edit", newId), { id: newId });
       },
       chiptune_rename_song: async ({ id, name }) => {
@@ -143,7 +144,7 @@ export function useLibraryAgentTools(state: LibraryAgentState): void {
         // The card offers no Rename on a built-in song.
         if (song.isBuiltIn) throw new AgentToolError("conflict", `"${song.name}" is a built-in song; duplicate it to rename the copy.`);
         await latest.current.library.rename(song.id, name);
-        latest.current.toast.success("Song renamed");
+        latest.current.toast.success(ITEM_MESSAGES.renamedTo(name));
         return { id: song.id, name };
       },
       chiptune_pin_song: async ({ id, pinned }) => {
@@ -158,7 +159,7 @@ export function useLibraryAgentTools(state: LibraryAgentState): void {
             if (song.isBuiltIn) throw new AgentToolError("conflict", `"${song.name}" is a built-in song and cannot be deleted.`);
           }
           await latest.current.library.deleteMany(songs.map((song) => song.id));
-          latest.current.toast.success(songs.length === 1 ? "Song deleted" : `${songs.length} songs deleted`);
+          latest.current.toast.success(songs.length === 1 ? ITEM_MESSAGES.deleted(songs[0]!.name) : ITEM_MESSAGES.deletedMany(songs.length, "song"));
           return { deleted: songs.map((song) => song.id) };
         },
         // Ask only about a deletion that can happen; otherwise the call fails

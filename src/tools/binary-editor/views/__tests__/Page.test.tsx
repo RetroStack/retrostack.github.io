@@ -348,7 +348,7 @@ describe("listing documents", () => {
     expect(saved.metadata.name).toBe("Kernal (Copy)");
     // `saveAs` mints a fresh identity rather than overwriting the original.
     expect(saved.metadata.id).not.toBe("kernal");
-    expect(toasts).toContainEqual({ kind: "success", message: "Document duplicated" });
+    expect(toasts).toContainEqual({ kind: "success", message: 'Duplicated "Kernal"' });
   });
 
   it("sends Export to the export page for that document", async () => {

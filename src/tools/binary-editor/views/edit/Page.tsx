@@ -1,5 +1,6 @@
 "use client";
 
+import { ITEM_MESSAGES } from "@/core/library/lib/messages";
 import { couldNot } from "@/core/lib/storage/storageErrors";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -487,7 +488,7 @@ export function Page() {
     async (name?: string) => {
       if (!editor.document) return null;
       const newId = await saveAs(editor.document, name ?? `${editor.document.name} (Copy)`);
-      showToast("Document duplicated", "success");
+      showToast(ITEM_MESSAGES.duplicated(editor.document.name), "success");
       return newId;
     },
     [editor.document, saveAs, showToast],
@@ -519,7 +520,7 @@ export function Page() {
       return false;
     }
     await deleteDocument(editor.document.id);
-    showToast("Document deleted", "success");
+    showToast(ITEM_MESSAGES.deleted(editor.document.name), "success");
     return true;
   }, [editor.document, deleteDocument, showToast]);
 

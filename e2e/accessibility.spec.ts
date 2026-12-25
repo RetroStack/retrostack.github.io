@@ -284,9 +284,9 @@ test.describe("status colours that have to be opened", () => {
       await page.getByRole("button", { name: "New Folder" }).click();
       await page.getByRole("dialog").getByRole("textbox").fill("Contrast check");
       await page.getByRole("dialog").getByRole("button", { name: "Create" }).click();
-      await expect(page.getByRole("status").filter({ hasText: "Created Contrast check" })).toBeVisible();
+      await expect(page.getByRole("status").filter({ hasText: 'Created "Contrast check"' })).toBeVisible();
       await page.waitForTimeout(400);
-      measured["a success toast's message"] = await page.evaluate(contrastOf, "Created Contrast check");
+      measured["a success toast's message"] = await page.evaluate(contrastOf, 'Created "Contrast check"');
 
       await page.getByRole("listbox", { name: "Files" }).getByRole("option", { name: /Contrast check/ }).click();
       await page.getByRole("complementary", { name: "Selected item" }).getByRole("button", { name: "Delete" }).click();

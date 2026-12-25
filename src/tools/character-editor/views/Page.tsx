@@ -155,6 +155,7 @@ export function Page() {
     getItemId: (item) => item.metadata.id,
     getItemName: (item) => item.metadata.name,
     isItemLocked: (item) => item.metadata.isLocked === true,
+    isItemPinned: (item) => item.metadata.isPinned === true,
     deleteItem: deleteSet,
     renameItem: rename,
     updateMetadata: (id, metadata) => updateMetadata(id, metadata as Parameters<typeof updateMetadata>[1]),

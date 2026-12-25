@@ -44,7 +44,7 @@ test("creates, shows, renames and deletes a folder, the delete confirmed on the 
   await expect(dialog.getByText('Delete "Agent Archive"?')).toBeVisible();
   await dialog.getByRole("button", { name: "Delete" }).click();
   expect(await deleting).toEqual({ ok: true, result: { deleted: "/Agent Archive" } });
-  await expect(page.getByText("Deleted Agent Archive")).toBeVisible();
+  await expect(page.getByText('Deleted "Agent Archive"')).toBeVisible();
 });
 
 test("opens a character ROM in its editor, where the set loads", async ({ page }) => {

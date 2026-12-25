@@ -210,7 +210,7 @@ runAgentContracts({
         assert: (outcome) => {
           expect(outcome).toMatchObject({ ok: true, result: { id: "beta", name: "Beta Two", source: "a dump" } });
           expect(storedDoc("beta")).toMatchObject({ name: "Beta Two", source: "a dump", manufacturer: "Bolt" });
-          expect(toasts).toEqual(["Document renamed"]);
+          expect(toasts).toEqual(['Renamed to "Beta Two"']);
         },
       },
       {
@@ -252,7 +252,7 @@ runAgentContracts({
           const copy = stored.find((doc) => doc.metadata.name === "Stock (Copy)")?.metadata;
           expect(copy).toMatchObject({ origin: "created", isBuiltIn: false });
           expect(outcome).toEqual({ ok: true, result: { id: copy!.id, navigatingTo: `/tools/binary-rom-editor/edit?id=${copy!.id}` } });
-          expect(toasts).toEqual(["Document duplicated"]);
+          expect(toasts).toEqual(['Duplicated "Stock"']);
           await waitFor(() => expect(push).toHaveBeenCalled());
         },
       },
@@ -276,7 +276,7 @@ runAgentContracts({
         assert: (outcome) => {
           expect(outcome).toEqual({ ok: true, result: { deleted: ["alpha", "beta"] } });
           expect(stored.map((doc) => doc.metadata.id)).toEqual(["stock"]);
-          expect(toasts).toEqual(["2 documents deleted"]);
+          expect(toasts).toEqual(["Deleted 2 documents"]);
         },
       },
       {

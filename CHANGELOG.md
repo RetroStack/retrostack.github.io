@@ -3840,6 +3840,17 @@ Landed early, as the part needed before Phase 2:
   shows nothing, where every such word, prose included, was answered
   "Unknown suffix". The examples' descriptions lose a typo and call a
   suffix a suffix. Agents are given the same values as before.
+- The library pages and Files say what was done in the same words,
+  and say why something could not be. A deleted, renamed or
+  duplicated item is named (`Deleted "PET"`, `Renamed to "Neon
+  Night"`), where the libraries said "Character set deleted" and
+  Files "Deleted song.json"; the agent tools and the binary editor's
+  own Duplicate and Delete say the same. A failure names the item
+  and gives the reason, a locked file or a full store as Files words
+  them (`Could not delete "PET": … is locked. Unlock it in Files…`),
+  where "Failed to delete character set" left the reason in the
+  console. A pin that fails is called a pin or an unpin, and of
+  which item, where it was "Failed to toggle pinned status".
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

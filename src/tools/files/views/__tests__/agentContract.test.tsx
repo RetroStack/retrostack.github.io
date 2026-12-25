@@ -120,7 +120,7 @@ runAgentContracts({
         assert: async (outcome) => {
           expect(outcome).toMatchObject({ ok: true, result: { path: "/Songs/Drafts", kind: "folder" } });
           expect(await listing().findByRole("option", { name: /Drafts/ })).toBeInTheDocument();
-          expect(await screen.findByText("Created Drafts")).toBeInTheDocument();
+          expect(await screen.findByText('Created "Drafts"')).toBeInTheDocument();
         },
       },
     ],
@@ -159,7 +159,7 @@ runAgentContracts({
         assert: async (outcome) => {
           expect(outcome).toEqual({ ok: true, result: { deleted: "/Songs/notes.txt" } });
           expect(fs.exists("/Songs/notes.txt")).toBe(false);
-          expect(await screen.findByText("Deleted notes.txt")).toBeInTheDocument();
+          expect(await screen.findByText('Deleted "notes.txt"')).toBeInTheDocument();
         },
       },
       {

@@ -208,7 +208,7 @@ runAgentContracts({
         assert: (outcome) => {
           expect(outcome).toEqual({ ok: true, result: { id: "pet", name: "PET 2001" } });
           expect(stored("pet")?.name).toBe("PET 2001");
-          expect(toasts).toEqual(["Character set renamed"]);
+          expect(toasts).toEqual(['Renamed to "PET 2001"']);
         },
       },
       {
@@ -242,7 +242,7 @@ runAgentContracts({
             ok: true,
             result: { id: "copy-of-Stock-as-Stock (Copy)", navigatingTo: "/tools/character-rom-editor/edit?id=copy-of-Stock-as-Stock (Copy)" },
           });
-          expect(toasts).toEqual(["Character set duplicated"]);
+          expect(toasts).toEqual(['Duplicated "Stock"']);
         },
       },
     ],
@@ -253,7 +253,7 @@ runAgentContracts({
         assert: (outcome) => {
           expect(outcome).toEqual({ ok: true, result: { deleted: ["trs80", "pet"] } });
           expect(store.sets.map((entry) => entry.metadata.id)).toEqual(["stock"]);
-          expect(toasts).toEqual(["2 character sets deleted"]);
+          expect(toasts).toEqual(["Deleted 2 character sets"]);
         },
       },
       {

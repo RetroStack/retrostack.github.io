@@ -237,7 +237,7 @@ describe("saving a character ROM", () => {
 
   it("does not claim to delete the set: Delete says where a character set is deleted", async () => {
     // The ROM has no record of its own in this tool's store. Deleting it
-    // removed nothing and said "Document deleted".
+    // removed nothing and said it was deleted.
     await openRomWithAnEdit();
 
     fireEvent.click(screen.getByRole("button", { name: /more actions/i }));
@@ -248,7 +248,7 @@ describe("saving a character ROM", () => {
       expect(mockShowToast).toHaveBeenCalledWith("This ROM is a character set. Delete it in the Character ROM Editor.", "error"),
     );
     expect(mockDeleteDocument).not.toHaveBeenCalled();
-    expect(mockShowToast).not.toHaveBeenCalledWith("Document deleted", "success");
+    expect(mockShowToast).not.toHaveBeenCalledWith(expect.stringMatching(/^Deleted /), "success");
     expect(mockPush).not.toHaveBeenCalled();
   }, PAGE_RENDER_TIMEOUT_MS);
 

@@ -9,6 +9,7 @@
  * @module tools/binary-editor/views/useLibraryAgentTools
  */
 
+import { ITEM_MESSAGES } from "@/core/library/lib/messages";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
@@ -214,7 +215,7 @@ export function useLibraryAgentTools(state: BinaryLibraryAgentState): void {
           ? { ...metadata, name: details.name!.trim(), updatedAt: Date.now() }
           : mergeDetails(metadata, details, pinned);
         await library.updateMetadata(metadata.id, updated);
-        toast.success(renameOnly ? "Document renamed" : DETAILS_SAVED);
+        toast.success(renameOnly ? ITEM_MESSAGES.renamedTo(updated.name) : DETAILS_SAVED);
         return describe({ ...doc, metadata: updated });
       },
       binrom_duplicate_document: async ({ id, name, open }) => {
@@ -222,7 +223,7 @@ export function useLibraryAgentTools(state: BinaryLibraryAgentState): void {
         const { library, push, toast } = latest.current;
         const newId = await duplicateDocument(library, doc.metadata.id, name);
         if (!newId) throw new AgentToolError("not-found", `"${doc.metadata.name}" could not be read.`);
-        toast.success("Document duplicated");
+        toast.success(ITEM_MESSAGES.duplicated(doc.metadata.name));
         return open === false ? { id: newId } : navigateAfterCall(push, editHref(newId), { id: newId });
       },
       binrom_delete_documents: {
@@ -233,7 +234,7 @@ export function useLibraryAgentTools(state: BinaryLibraryAgentState): void {
           const unique = [...new Set(docs.map((doc) => doc.metadata.id))];
           if (unique.length === 1) await library.deleteDocument(unique[0]!);
           else await library.deleteMultiple(unique);
-          toast.success(unique.length === 1 ? "Document deleted" : `${unique.length} documents deleted`);
+          toast.success(unique.length === 1 ? ITEM_MESSAGES.deleted(docs[0]!.metadata.name) : ITEM_MESSAGES.deletedMany(unique.length, "document"));
           return { deleted: unique };
         },
         // Ask only about a deletion that can happen; otherwise the call fails without a question.

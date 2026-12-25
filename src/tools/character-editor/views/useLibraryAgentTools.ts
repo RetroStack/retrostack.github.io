@@ -9,6 +9,7 @@
  * @module tools/character-editor/views/useLibraryAgentTools
  */
 
+import { ITEM_MESSAGES } from "@/core/library/lib/messages";
 import { METADATA_SAVED } from "@/tools/character-editor/lib/messages";
 import { lockedItemReason } from "@/core/library/lib/lockedItems";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
@@ -107,7 +108,7 @@ export function useLibraryAgentTools(state: CharacterLibraryAgentState): void {
         if (renameOnly) {
           // Rename changes the name alone, as the card's Rename does.
           await library.rename(metadata.id, details.name!.trim());
-          toast.success("Character set renamed");
+          toast.success(ITEM_MESSAGES.renamedTo(details.name!.trim()));
           return { id: metadata.id, name: details.name!.trim() };
         }
         const updated = mergeDetails(metadata, details, pinned);
@@ -120,7 +121,7 @@ export function useLibraryAgentTools(state: CharacterLibraryAgentState): void {
         const { library, push, toast } = latest.current;
         const newId = await duplicateSet(library, set.metadata.id, name);
         if (!newId) throw new AgentToolError("not-found", `"${set.metadata.name}" could not be read.`);
-        toast.success("Character set duplicated");
+        toast.success(ITEM_MESSAGES.duplicated(set.metadata.name));
         return open === false ? { id: newId } : navigateAfterCall(push, editHref(newId), { id: newId });
       },
       charrom_delete_sets: {
@@ -133,7 +134,9 @@ export function useLibraryAgentTools(state: CharacterLibraryAgentState): void {
           if (locked) throw new AgentToolError("conflict", lockedItemReason(locked.metadata.name));
           const unique = [...new Set(found.map((set) => set.metadata.id))];
           for (const setId of unique) await latest.current.library.deleteSet(setId);
-          latest.current.toast.success(unique.length === 1 ? "Character set deleted" : `${unique.length} character sets deleted`);
+          latest.current.toast.success(
+            unique.length === 1 ? ITEM_MESSAGES.deleted(found[0]!.metadata.name) : ITEM_MESSAGES.deletedMany(unique.length, "character set"),
+          );
           return { deleted: unique };
         },
         // Ask only about a deletion that can happen; otherwise the call fails without a question.

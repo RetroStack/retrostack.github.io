@@ -8,6 +8,7 @@
  * @module tools/files/lib/actions
  */
 
+import { ITEM_MESSAGES } from "@/core/library/lib/messages";
 import { triggerDownload } from "@/core/lib/download";
 import { payloadToBlob } from "@/core/vfs/lib/blob";
 import type { FileSystem } from "@/core/vfs/lib/FileSystem";
@@ -21,21 +22,21 @@ export function createFilesActions(fs: FileSystem, notify: (message: string) => 
     async download(node: VfsNode): Promise<void> {
       const file = await fs.readFile(node.path);
       triggerDownload(payloadToBlob(file.payload), node.name);
-      notify(`Downloaded ${node.name}`);
+      notify(ITEM_MESSAGES.downloaded(node.name));
     },
     async createFolder(parentPath: string, name: string): Promise<VfsNode> {
       const folder = await fs.createFolder(joinPath(parentPath, name));
-      notify(`Created ${name}`);
+      notify(ITEM_MESSAGES.created(name));
       return folder;
     },
     async rename(node: VfsNode, name: string): Promise<VfsNode> {
       const renamed = await fs.rename(node.path, name);
-      notify(`Renamed to ${name}`);
+      notify(ITEM_MESSAGES.renamedTo(name));
       return renamed;
     },
     async remove(node: VfsNode): Promise<void> {
       await fs.remove(node.path, { recursive: node.kind === "folder" });
-      notify(`Deleted ${node.name}`);
+      notify(ITEM_MESSAGES.deleted(node.name));
     },
     async setLocked(node: VfsNode, locked: boolean): Promise<VfsNode> {
       const changed = await fs.setLocked(node.path, locked);

@@ -524,7 +524,7 @@ runAgentContracts({
         assert: (outcome) => {
           expect(outcome).toEqual({ ok: true, result: { id: "new-doc-id" } });
           expect((library.saveAs.mock.calls[0] as unknown as [unknown, string])[1]).toBe("Boot (Copy)");
-          expect(toasts).toContain("Document duplicated");
+          expect(toasts).toContain('Duplicated "Boot"');
         },
       },
     ],
@@ -535,7 +535,7 @@ runAgentContracts({
         assert: (outcome) => {
           expect(outcome).toEqual({ ok: true, result: { deleted: ["doc-1"], navigatingTo: "/tools/binary-rom-editor/" } });
           expect(library.deleteDocument).toHaveBeenCalledWith("doc-1");
-          expect(toasts).toContain("Document deleted");
+          expect(toasts).toContain('Deleted "Boot"');
         },
       },
       {

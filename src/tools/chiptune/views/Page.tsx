@@ -86,6 +86,7 @@ export function Page() {
     items: songs,
     getItemId: (song) => song.id,
     getItemName: (song) => song.name,
+    isItemPinned: (song) => song.isPinned === true,
     deleteItem: deleteSong,
     // Several at once: deleted together, and the library read once afterwards.
     deleteMultiple: deleteMany,

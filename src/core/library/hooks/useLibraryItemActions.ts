@@ -19,6 +19,8 @@
 import { useCallback, useRef, useState } from "react";
 import type { UseLibraryPageStateResult } from "@/core/library/hooks/useLibraryPageState";
 import { lockedItemReason } from "@/core/library/lib/lockedItems";
+import { ITEM_MESSAGES, couldNotItem } from "@/core/library/lib/messages";
+import { formatCount } from "@/core/lib/utils/formatting";
 
 export interface UseLibraryItemActionsOptions<TItem, TMetadata> {
   /** Page state from useLibraryPageState */
@@ -41,6 +43,9 @@ export interface UseLibraryItemActionsOptions<TItem, TMetadata> {
 
   /** Whether an item is locked in Files: it is then neither renamed nor deleted, and no dialog asks. */
   isItemLocked?: (item: TItem) => boolean;
+
+  /** Whether an item is pinned, so a pin that fails is called a pin and an unpin an unpin. */
+  isItemPinned?: (item: TItem) => boolean;
 
   /** Delete a single item by ID */
   deleteItem: (id: string) => Promise<void>;
@@ -76,8 +81,8 @@ export interface UseLibraryItemActionsOptions<TItem, TMetadata> {
   messages?: {
     /** Instead of "Metadata updated". */
     metadataSaved?: string;
-    /** Instead of "Failed to update metadata". */
-    metadataFailed?: string;
+    /** What could not be done when the save fails, to follow "Could not": instead of `update the metadata of "<name>"`. */
+    metadataAction?: (name: string) => string;
   };
 }
 
@@ -163,6 +168,7 @@ export function useLibraryItemActions<TItem, TMetadata>(
     getItemId,
     getItemName,
     isItemLocked,
+    isItemPinned,
     deleteItem,
     deleteMultiple,
     renameItem,
@@ -180,6 +186,16 @@ export function useLibraryItemActions<TItem, TMetadata>(
   // This avoids stale closure issues with memoized callbacks
   const pageStateRef = useRef(pageState);
   pageStateRef.current = pageState;
+
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+  /** The listed item with this id: read when an action ends, for the name its toast gives. */
+  const listed = useCallback((id: string) => itemsRef.current.find((item) => getItemId(item) === id), [getItemId]);
+  /** An item as a failure names it: its name in quotes, or what it is once it is no longer listed. */
+  const subject = useCallback(
+    (item: TItem | undefined) => (item ? `"${getItemName(item)}"` : `the ${itemLabel}`),
+    [getItemName, itemLabel],
+  );
 
   // ============================================
   // Delete handlers
@@ -209,24 +225,27 @@ export function useLibraryItemActions<TItem, TMetadata>(
     const idToDelete = state.deleteId;
     if (!idToDelete) return;
 
+    // Looked up before it goes: afterwards it is not listed.
+    const item = listed(idToDelete);
     try {
       state.setIsDeleting(true);
       await deleteItem(idToDelete);
-      toast.success(`${capitalize(itemLabel)} deleted`);
+      toast.success(item ? ITEM_MESSAGES.deleted(getItemName(item)) : ITEM_MESSAGES.deletedMany(1, itemLabel, itemLabelPlural));
     } catch (e) {
       console.error("Failed to delete:", e);
-      toast.error(`Failed to delete ${itemLabel}`);
+      toast.error(couldNotItem(`delete ${subject(item)}`, e));
     } finally {
       state.setIsDeleting(false);
       state.setDeleteId(null);
     }
-  }, [deleteItem, toast, itemLabel]);
+  }, [deleteItem, toast, itemLabel, itemLabelPlural, listed, subject, getItemName]);
 
   const confirmDeleteMultiple = useCallback(async () => {
     const state = pageStateRef.current;
     const idsToDelete = state.deleteMultipleIds;
     if (idsToDelete.length === 0) return;
 
+    const only = idsToDelete.length === 1 ? listed(idsToDelete[0]!) : undefined;
     try {
       state.setIsDeletingMultiple(true);
 
@@ -240,17 +259,18 @@ export function useLibraryItemActions<TItem, TMetadata>(
         }
       }
 
-      toast.success(`${idsToDelete.length} ${idsToDelete.length === 1 ? itemLabel : itemLabelPlural} deleted`);
+      // One selected item is named, as deleting it from its card names it.
+      toast.success(only ? ITEM_MESSAGES.deleted(getItemName(only)) : ITEM_MESSAGES.deletedMany(idsToDelete.length, itemLabel, itemLabelPlural));
       state.clearSelection();
       state.exitSelectionMode();
     } catch (e) {
       console.error("Failed to delete:", e);
-      toast.error(`Failed to delete ${itemLabelPlural}`);
+      toast.error(couldNotItem(`delete ${only ? subject(only) : formatCount(idsToDelete.length, itemLabel, itemLabelPlural)}`, e));
     } finally {
       state.setIsDeletingMultiple(false);
       state.clearDeleteMultiple();
     }
-  }, [deleteItem, deleteMultiple, toast, itemLabel, itemLabelPlural]);
+  }, [deleteItem, deleteMultiple, toast, itemLabel, itemLabelPlural, listed, subject, getItemName]);
 
   // ============================================
   // Rename handlers
@@ -272,17 +292,18 @@ export function useLibraryItemActions<TItem, TMetadata>(
     const newName = state.renameName.trim();
     if (!idToRename || !newName) return;
 
+    const item = listed(idToRename);
     try {
       state.setIsRenaming(true);
       await renameItem(idToRename, newName);
-      toast.success(`${capitalize(itemLabel)} renamed`);
+      toast.success(ITEM_MESSAGES.renamedTo(newName));
       state.completeRename();
     } catch (e) {
       console.error("Failed to rename:", e);
-      toast.error(`Failed to rename ${itemLabel}`);
+      toast.error(couldNotItem(`rename ${subject(item)}`, e));
       state.setIsRenaming(false);
     }
-  }, [renameItem, toast, itemLabel]);
+  }, [renameItem, toast, listed, subject]);
 
   // ============================================
   // Duplicate handler
@@ -291,18 +312,19 @@ export function useLibraryItemActions<TItem, TMetadata>(
   const handleDuplicate = useCallback(
     async (id: string) => {
       if (!duplicateItem) return;
+      const item = listed(id);
       try {
         const newId = await duplicateItem(id);
         if (newId) {
-          toast.success(`${capitalize(itemLabel)} duplicated`);
+          toast.success(item ? ITEM_MESSAGES.duplicated(getItemName(item)) : `Duplicated ${subject(item)}`);
           onDuplicated?.(newId);
         }
       } catch (e) {
         console.error(`Failed to duplicate ${itemLabel}:`, e);
-        toast.error(`Failed to duplicate ${itemLabel}`);
+        toast.error(couldNotItem(`duplicate ${subject(item)}`, e));
       }
     },
-    [duplicateItem, onDuplicated, toast, itemLabel],
+    [duplicateItem, onDuplicated, toast, itemLabel, listed, subject, getItemName],
   );
 
   // ============================================
@@ -315,7 +337,7 @@ export function useLibraryItemActions<TItem, TMetadata>(
 
   const [isSavingMetadata, setIsSavingMetadata] = useState(false);
   const metadataSaved = messages?.metadataSaved ?? "Metadata updated";
-  const metadataFailed = messages?.metadataFailed ?? "Failed to update metadata";
+  const metadataAction = messages?.metadataAction;
 
   const handleSaveMetadata = useCallback(
     async (metadata: TMetadata) => {
@@ -330,12 +352,13 @@ export function useLibraryItemActions<TItem, TMetadata>(
         state.setEditMetadataId(null);
       } catch (e) {
         console.error("Failed to update metadata:", e);
-        toast.error(metadataFailed);
+        const item = listed(idToUpdate);
+        toast.error(couldNotItem(item && metadataAction ? metadataAction(getItemName(item)) : `update the metadata of ${subject(item)}`, e));
       } finally {
         setIsSavingMetadata(false);
       }
     },
-    [updateMetadata, toast, metadataSaved, metadataFailed],
+    [updateMetadata, toast, metadataSaved, metadataAction, listed, subject, getItemName],
   );
 
   // ============================================
@@ -344,14 +367,17 @@ export function useLibraryItemActions<TItem, TMetadata>(
 
   const handleTogglePinned = useCallback(
     async (id: string) => {
+      const item = listed(id);
       try {
         await togglePinned(id);
       } catch (e) {
         console.error("Failed to toggle pinned:", e);
-        toast.error("Failed to toggle pinned status");
+        // Which of the two was asked for, where the page can say; neither word is claimed where it cannot.
+        const verb = item && isItemPinned ? (isItemPinned(item) ? "unpin" : "pin") : "pin or unpin";
+        toast.error(couldNotItem(`${verb} ${subject(item)}`, e));
       }
     },
-    [togglePinned, toast],
+    [togglePinned, toast, listed, subject, isItemPinned],
   );
 
   // ============================================
@@ -417,11 +443,4 @@ export function useLibraryItemActions<TItem, TMetadata>(
     handleEnterSelectionMode,
     handleDeleteSelected,
   };
-}
-
-/**
- * Capitalize the first letter of a string
- */
-function capitalize(str: string): string {
-  return str.charAt(0).toUpperCase() + str.slice(1);
 }

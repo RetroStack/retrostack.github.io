@@ -111,7 +111,8 @@ export function Page() {
     onDuplicated: (newId) => router.push(editHref(newId)),
     // Character sets listed as ROMs cannot be selected, so "all" does not count them.
     isSelectable: (doc) => !isCharacterRomDocument(doc),
-    messages: { metadataSaved: DETAILS_SAVED, metadataFailed: couldNot("update the document") },
+    isItemPinned: (item) => item.metadata.isPinned === true,
+    messages: { metadataSaved: DETAILS_SAVED, metadataAction: (name) => `update "${name}"` },
   });
 
   // File input ref for file selection

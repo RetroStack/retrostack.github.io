@@ -1,6 +1,7 @@
 import { renderHook, act } from "@testing-library/react";
 import { useLibraryItemActions } from "../useLibraryItemActions";
 import { useLibraryPageState } from "../useLibraryPageState";
+import { describeVfsError, VfsError } from "@/core/vfs/lib/errors";
 
 // Mock item type
 interface TestItem {
@@ -100,7 +101,7 @@ describe("useLibraryItemActions", () => {
       });
 
       expect(ops.deleteItem).toHaveBeenCalledWith("item-1");
-      expect(toast.success).toHaveBeenCalledWith("Item deleted");
+      expect(toast.success).toHaveBeenCalledWith('Deleted "Item 1"');
       expect(result.current.pageState.deleteId).toBeNull();
     });
 
@@ -135,7 +136,7 @@ describe("useLibraryItemActions", () => {
         await result.current.actions.confirmDelete();
       });
 
-      expect(toast.error).toHaveBeenCalledWith("Failed to delete item");
+      expect(toast.error).toHaveBeenCalledWith('Could not delete "Item 1": Delete failed');
     });
 
     it("confirmDeleteMultiple uses deleteMultiple when provided", async () => {
@@ -187,7 +188,7 @@ describe("useLibraryItemActions", () => {
 
       expect(ops.deleteMultiple).toHaveBeenCalledWith(["item-1", "item-2"]);
       expect(ops.deleteItem).not.toHaveBeenCalled();
-      expect(toast.success).toHaveBeenCalledWith("2 items deleted");
+      expect(toast.success).toHaveBeenCalledWith("Deleted 2 items");
     });
 
     it("confirmDeleteMultiple falls back to sequential deletion without deleteMultiple", async () => {
@@ -235,7 +236,7 @@ describe("useLibraryItemActions", () => {
       });
 
       expect(ops.deleteItem).toHaveBeenCalledTimes(2);
-      expect(toast.success).toHaveBeenCalledWith("2 items deleted");
+      expect(toast.success).toHaveBeenCalledWith("Deleted 2 items");
     });
   });
 
@@ -302,7 +303,7 @@ describe("useLibraryItemActions", () => {
       });
 
       expect(ops.renameItem).toHaveBeenCalledWith("item-1", "New Name");
-      expect(toast.success).toHaveBeenCalledWith("Item renamed");
+      expect(toast.success).toHaveBeenCalledWith('Renamed to "New Name"');
       expect(result.current.pageState.renameId).toBeNull();
     });
 
@@ -338,7 +339,7 @@ describe("useLibraryItemActions", () => {
         await result.current.actions.confirmRename();
       });
 
-      expect(toast.error).toHaveBeenCalledWith("Failed to rename item");
+      expect(toast.error).toHaveBeenCalledWith('Could not rename "Test Item": Rename failed');
     });
   });
 
@@ -467,7 +468,8 @@ describe("useLibraryItemActions", () => {
         await result.current.actions.handleTogglePinned("item-1");
       });
 
-      expect(toast.error).toHaveBeenCalledWith("Failed to toggle pinned status");
+      // Nothing here says whether it is pinned, so neither word is claimed.
+      expect(toast.error).toHaveBeenCalledWith('Could not pin or unpin "Item 1": Toggle failed');
     });
   });
 
@@ -679,7 +681,7 @@ describe("useLibraryItemActions", () => {
         await result.current.actions.confirmDelete();
       });
 
-      expect(toast.success).toHaveBeenCalledWith("Character set deleted");
+      expect(toast.success).toHaveBeenCalledWith('Deleted "Item 1"');
     });
 
     it("uses custom plural label for multiple items", async () => {
@@ -726,7 +728,7 @@ describe("useLibraryItemActions", () => {
         await result.current.actions.confirmDeleteMultiple();
       });
 
-      expect(toast.success).toHaveBeenCalledWith("2 documents deleted");
+      expect(toast.success).toHaveBeenCalledWith("Deleted 2 documents");
     });
   });
 
@@ -849,7 +851,7 @@ describe("useLibraryItemActions", () => {
         });
 
         expect(duplicateItem).toHaveBeenCalledWith("item-1");
-        expect(toast.success).toHaveBeenCalledWith("Character set duplicated");
+        expect(toast.success).toHaveBeenCalledWith('Duplicated "Item 1"');
         expect(onDuplicated).toHaveBeenCalledWith("copy-1");
       });
 
@@ -875,7 +877,7 @@ describe("useLibraryItemActions", () => {
           await result.current.actions.handleDuplicate("item-1");
         });
 
-        expect(toast.error).toHaveBeenCalledWith("Failed to duplicate character set");
+        expect(toast.error).toHaveBeenCalledWith('Could not duplicate "Item 1": quota');
         expect(toast.success).not.toHaveBeenCalled();
         expect(onDuplicated).not.toHaveBeenCalled();
         logged.mockRestore();
@@ -933,13 +935,13 @@ describe("useLibraryItemActions", () => {
 
         expect(result.current.actions.isSavingMetadata).toBe(false);
         expect(result.current.pageState.editMetadataId).toBe("item-1");
-        expect(toast.error).toHaveBeenCalledWith("Failed to update metadata");
+        expect(toast.error).toHaveBeenCalledWith('Could not update the metadata of "Item 1": quota');
         logged.mockRestore();
       });
 
       it("uses a page's own words for the two outcomes where it gives them", async () => {
         const logged = jest.spyOn(console, "error").mockImplementation(() => {});
-        const messages = { metadataSaved: "Document updated", metadataFailed: "Failed to update document" };
+        const messages = { metadataSaved: "Document updated", metadataAction: (name: string) => `update "${name}"` };
         const saved = mount({ messages });
         act(() => saved.result.current.actions.handleEditMetadata("item-1"));
         await act(async () => {
@@ -952,8 +954,105 @@ describe("useLibraryItemActions", () => {
         await act(async () => {
           await failed.result.current.actions.handleSaveMetadata({ name: "Renamed" });
         });
-        expect(failed.toast.error).toHaveBeenCalledWith("Failed to update document");
+        expect(failed.toast.error).toHaveBeenCalledWith('Could not update "Item 1": quota');
         logged.mockRestore();
+      });
+    });
+
+    /*
+     * "Failed to delete character set" left the reason in the console: that
+     * the file is locked, that storage is full. The toast says it, as Files
+     * says it, after what could not be done and to which item.
+     */
+    describe("why something could not be done", () => {
+      let logged: jest.SpyInstance;
+      beforeEach(() => {
+        logged = jest.spyOn(console, "error").mockImplementation(() => {});
+      });
+      afterEach(() => logged.mockRestore());
+
+      const locked = new VfsError("LOCKED", '"Item 1.charrom.json" is locked.', "/Character ROMs/Item 1.charrom.json");
+
+      /** Select these items and ask to delete them, as the selection bar's Delete does. */
+      function choose(result: ReturnType<typeof mount>["result"], ids: string[]) {
+        act(() => result.current.actions.handleEnterSelectionMode());
+        for (const id of ids) act(() => result.current.actions.handleSelect(id, true));
+        act(() => result.current.actions.handleDeleteSelected());
+      }
+
+      it("says a locked file is locked, and what to do about it", async () => {
+        const { result, toast } = mount({ deleteItem: jest.fn().mockRejectedValue(locked) });
+        act(() => result.current.pageState.setDeleteId("item-1"));
+
+        await act(async () => {
+          await result.current.actions.confirmDelete();
+        });
+
+        expect(toast.error).toHaveBeenCalledWith(`Could not delete "Item 1": ${describeVfsError(locked, "")}`);
+        expect(describeVfsError(locked, "")).toMatch(/is locked\. Unlock it/);
+      });
+
+      it("finds the file system's refusal where a tool wrapped it as the cause", async () => {
+        const full = new Error("Failed to rename document", { cause: new VfsError("QUOTA_EXCEEDED", "quota") });
+        const { result, toast } = mount({ renameItem: jest.fn().mockRejectedValue(full) });
+        act(() => {
+          result.current.pageState.startRename("item-1", "Item 1");
+          result.current.pageState.setRenameName("Other");
+        });
+
+        await act(async () => {
+          await result.current.actions.confirmRename();
+        });
+
+        expect(toast.error).toHaveBeenCalledWith('Could not rename "Item 1": Browser storage is full. Free some space, then try again.');
+      });
+
+      it("ends the sentence after the item when the file system gave no reason worth showing", async () => {
+        const { result, toast } = mount({ deleteItem: jest.fn().mockRejectedValue(new VfsError("IO", "UnknownError: internal")) });
+        act(() => result.current.pageState.setDeleteId("item-1"));
+
+        await act(async () => {
+          await result.current.actions.confirmDelete();
+        });
+
+        expect(toast.error).toHaveBeenCalledWith('Could not delete "Item 1".');
+      });
+
+      it("says how many could not be deleted, and why", async () => {
+        const { result, toast } = mount({ deleteMultiple: jest.fn().mockRejectedValue(locked) });
+        choose(result, ["item-1", "item-2"]);
+
+        await act(async () => {
+          await result.current.actions.confirmDeleteMultiple();
+        });
+
+        expect(toast.error).toHaveBeenCalledWith(`Could not delete 2 character sets: ${describeVfsError(locked, "")}`);
+      });
+
+      it("names the one item of a selection of one, as deleting it from its card does", async () => {
+        const { result, toast } = mount();
+        choose(result, ["item-2"]);
+
+        await act(async () => {
+          await result.current.actions.confirmDeleteMultiple();
+        });
+
+        expect(toast.success).toHaveBeenCalledWith('Deleted "Item 2"');
+      });
+
+      // "Failed to toggle pinned status" named neither what was asked nor of which item.
+      it("says pin or unpin, whichever was asked for, and of which item", async () => {
+        const failing = { togglePinned: jest.fn().mockRejectedValue(new Error("no")) };
+        const pinning = mount({ ...failing, isItemPinned: () => false });
+        const unpinning = mount({ ...failing, isItemPinned: () => true });
+
+        await act(async () => {
+          await pinning.result.current.actions.handleTogglePinned("item-1");
+          await unpinning.result.current.actions.handleTogglePinned("item-2");
+        });
+
+        expect(pinning.toast.error).toHaveBeenCalledWith('Could not pin "Item 1": no');
+        expect(unpinning.toast.error).toHaveBeenCalledWith('Could not unpin "Item 2": no');
       });
     });
   });
