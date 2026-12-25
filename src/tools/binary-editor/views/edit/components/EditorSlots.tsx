@@ -286,13 +286,15 @@ export function StatusLeft({
 export interface StatusRightProps {
   fileSize: number;
   isDirty: boolean;
+  /** The document has bytes and the library does not hold it: a file opened from disk and not saved yet. */
+  notInLibrary?: boolean;
   onShowShortcuts?: () => void;
   /** The keys the page binds to a shortcut id, as this keyboard has them; empty for none. */
   shortcutHint?: (id: string) => string;
 }
 
 /** Edit mode, modified state, file size and the shortcuts hint. */
-export function StatusRight({ fileSize, isDirty, onShowShortcuts, shortcutHint }: StatusRightProps) {
+export function StatusRight({ fileSize, isDirty, notInLibrary = false, onShowShortcuts, shortcutHint }: StatusRightProps) {
   return (
     <div className="flex items-center gap-4 text-xs text-gray-400">
       {/*
@@ -311,6 +313,15 @@ export function StatusRight({ fileSize, isDirty, onShowShortcuts, shortcutHint }
       >
         OVR
       </span>
+
+      {notInLibrary && (
+        <span
+          className="px-1.5 py-0.5 rounded text-xs bg-retro-amber/10 text-retro-amber-text whitespace-nowrap"
+          title={`This file is open here and not in the library. Save${keysOf(shortcutHint, "save")} puts it there.`}
+        >
+          Not in library
+        </span>
+      )}
 
       {isDirty && (
         <span className="text-retro-amber flex items-center gap-1">

@@ -386,6 +386,16 @@ export const binromDownloadDocument = defineAgentTool({
   untrustedOutput: true,
 });
 
+export const binromOpenExport = defineAgentTool({
+  name: "binrom_open_export",
+  title: "Open the document's exporter",
+  description:
+    "Open the open document's export page: Intel HEX, S-record, a C array or assembly. As Export As does: unsaved changes are saved first, and a file not in the library yet is refused until it is saved.",
+  inputSchema: s.object({}),
+  effect: "navigate",
+  untrustedOutput: false,
+});
+
 export const binromLoadFile = defineAgentTool({
   name: "binrom_load_file",
   title: "Open a file here",
@@ -432,6 +442,7 @@ export const EDIT_SPECS = [
   binromDeleteSnapshot,
   binromShareDocument,
   binromDownloadDocument,
+  binromOpenExport,
   binromLoadFile,
   binromGoTo,
 ] as const;

@@ -926,6 +926,111 @@ describe("the hex grid's view settings", () => {
  * A finger has no Shift and its drag scrolls: the header's Select Range
  * button makes a tap extend the selection, for as long as it is on.
  */
+/*
+ * A file opened from disk is in the editor and not in the library. It came
+ * in unchanged, so Save was disabled, and unless a byte was changed it never
+ * reached the library: Back, and it was gone. New led to the library, which
+ * is where Back leads, and the page that exports in other formats could only
+ * be reached from a card's menu.
+ */
+describe("the document's place in the library", () => {
+  // ResponsiveToolbar measures with offsetWidth, which jsdom reports as 0: see "save as" below.
+  let originalOffsetWidth: PropertyDescriptor | undefined;
+  beforeAll(() => {
+    originalOffsetWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetWidth");
+    Object.defineProperty(HTMLElement.prototype, "offsetWidth", { configurable: true, get: () => 4000 });
+  });
+  afterAll(() => {
+    if (originalOffsetWidth) Object.defineProperty(HTMLElement.prototype, "offsetWidth", originalOffsetWidth);
+    else delete (HTMLElement.prototype as unknown as Record<string, unknown>).offsetWidth;
+  });
+
+  const toolbarButton = (name: string) => screen.getAllByRole("button", { name })[0]!;
+  const click = (name: string) =>
+    act(async () => {
+      fireEvent.click(toolbarButton(name));
+    });
+  const stored = () => {
+    const doc = createDocumentFromFile({ name: "boot.rom" } as File, ramp(64));
+    return { ...doc, id: "doc-1", metadata: { ...doc.metadata, id: "doc-1" } };
+  };
+  async function openFromDisk() {
+    seedPendingFile(ramp(64), "fixture.bin");
+    render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+  }
+  async function openFromLibrary() {
+    mockSearchParams = new URLSearchParams("id=doc-1");
+    mockGetById.mockResolvedValue(stored());
+    render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+  }
+
+  it("says a file opened from disk is not in the library, and saves it there unchanged", async () => {
+    await openFromDisk();
+
+    expect(screen.getByText("Not in library")).toBeInTheDocument();
+    expect(toolbarButton("Save")).toBeEnabled();
+
+    await click("Save");
+
+    await waitFor(() => expect(mockDocumentStorage.saveDocument).toHaveBeenCalledTimes(1));
+    expect(mockDocumentStorage.saveDocument.mock.calls[0]![0]).toMatchObject({ name: "fixture" });
+    await waitFor(() => expect(screen.queryByText("Not in library")).toBeNull());
+    // In the library and unchanged: there is nothing left to save.
+    expect(toolbarButton("Save")).toBeDisabled();
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("says nothing of a document the library opened, and has nothing to save until it changes", async () => {
+    await openFromLibrary();
+
+    expect(screen.queryByText("Not in library")).toBeNull();
+    expect(toolbarButton("Save")).toBeDisabled();
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("goes to the New page from New, not back to the library", async () => {
+    await openFromLibrary();
+
+    await click("New");
+
+    expect(mockPush).toHaveBeenCalledWith("/tools/binary-rom-editor/add");
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("opens the exporter for the document from Export As", async () => {
+    await openFromLibrary();
+
+    await click("Export As");
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/tools/binary-rom-editor/export?id=doc-1"));
+    // Nothing had changed: nothing was written on the way.
+    expect(mockDocumentStorage.saveDocument).not.toHaveBeenCalled();
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  // The exporter reads the library's copy, so what is not in it yet goes there first.
+  it("saves unsaved changes before it opens the exporter, and stays if they cannot be saved", async () => {
+    await openFromLibrary();
+    // Two hex digits commit the byte.
+    fireEvent.doubleClick(hexCell(0) as HTMLElement);
+    fireEvent.change(screen.getByRole("grid").querySelector("input") as HTMLInputElement, { target: { value: "FF" } });
+    await waitFor(() => expect(dirtyBadge()).not.toBeNull());
+
+    mockDocumentStorage.saveDocument.mockRejectedValueOnce(new Error("The storage is full."));
+    await click("Export As");
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(expect.stringMatching(/save the document.*The storage is full\./i), "error"));
+    expect(mockPush).not.toHaveBeenCalled();
+
+    await click("Export As");
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/tools/binary-rom-editor/export?id=doc-1"));
+    expect(mockDocumentStorage.saveDocument.mock.calls.at(-1)![0].data[0]).toBe(0xff);
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("has no exporter to open for a file that is not in the library yet", async () => {
+    await openFromDisk();
+
+    expect(toolbarButton("Export As")).toBeDisabled();
+  }, PAGE_RENDER_TIMEOUT_MS);
+});
+
 describe("selecting a range by touch", () => {
   it("extends the selection with a tap while Select Range is on, and not once it is off", async () => {
     seedPendingFile(ramp(64), "fixture.bin");

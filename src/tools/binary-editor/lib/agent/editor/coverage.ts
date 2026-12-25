@@ -120,7 +120,7 @@ const MODALS: AgentCoverageMap<BinaryEditorModal, ToolName> = {
 };
 
 const DOCUMENT_ACTIONS: AgentCoverageMap<DocumentActionId, ToolName> = {
-  new: { tool: "binrom_go_to", op: "library: New goes back to it" },
+  new: { tool: "binrom_go_to", op: "add" },
   save: { tool: "binrom_save_document" },
   saveAs: { tool: "binrom_save_document_as" },
   duplicate: { tool: "binrom_duplicate_document" },

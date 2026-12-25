@@ -117,7 +117,7 @@ runAgentContracts({
         assert: (outcome) =>
           expect(outcome).toMatchObject({
             ok: true,
-            result: { id: "doc-1", name: "Boot", size: 64, unsavedChanges: false, manufacturer: "Acme", cursor: 0, selection: null, undo: 0, displayMode: "hex" },
+            result: { id: "doc-1", name: "Boot", size: 64, unsavedChanges: false, inLibrary: true, manufacturer: "Acme", cursor: 0, selection: null, undo: 0, displayMode: "hex" },
           }),
       },
     ],
@@ -894,6 +894,39 @@ runAgentContracts({
         name: "returns the bytes inline",
         input: {},
         assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { name: "boot.rom", size: 64, downloaded: false, base64: expect.any(String) } }),
+      },
+    ],
+    binrom_open_export: [
+      {
+        // Only a card's menu in the library led to the exporter; the editor had no way to it.
+        name: "opens the exporter for the open document, as Export As does",
+        input: {},
+        assert: async (outcome) => {
+          expect(outcome).toEqual({ ok: true, result: { navigatingTo: "/tools/binary-rom-editor/export?id=doc-1" } });
+          await waitFor(() => expect(push).toHaveBeenCalledWith("/tools/binary-rom-editor/export?id=doc-1"));
+        },
+      },
+      {
+        name: "saves unsaved changes first: the exporter reads the library's copy",
+        input: {},
+        arrange: writing,
+        assert: async (outcome, { call }) => {
+          expect(outcome).toMatchObject({ ok: true, result: { navigatingTo: "/tools/binary-rom-editor/export?id=doc-1" } });
+          expect(await call("binrom_get_document")).toMatchObject({ ok: true, result: { unsavedChanges: false } });
+          expect((await indexedDBDocumentStorage.loadDocument("doc-1"))?.data[0]).toBe(0xff);
+        },
+      },
+      {
+        name: "refuses a file that is not in the library yet, and says to save it",
+        input: {},
+        arrange: async ({ call }) => {
+          expect(await call("binrom_load_file", { file: { name: "new.bin", base64: Buffer.from([1, 2, 3]).toString("base64") } })).toMatchObject({ ok: true });
+          expect(await call("binrom_get_document")).toMatchObject({ ok: true, result: { inLibrary: false } });
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("binrom_save_document") } });
+          expect(push).not.toHaveBeenCalled();
+        },
       },
     ],
     binrom_load_file: [

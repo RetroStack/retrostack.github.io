@@ -4103,3 +4103,13 @@ Landed early, as the part needed before Phase 2:
   the editor carries them. The Intel HEX, S-record and assembly
   exports start at the document's address, and an S-record export
   writes the header back.
+- A file opened in the Binary ROM Editor can be saved to the library
+  as it is. It came in unchanged, so Save was disabled, and unless a
+  byte was changed it never reached the library. Save is enabled for
+  a file the library does not hold, and the status bar says "Not in
+  library" until it is written. New goes to the New page, where it
+  went back to the library. The toolbar has Export As, which opens
+  the page that exports Intel HEX, S-record, a C array or assembly,
+  after saving unsaved changes; it is disabled until the document is
+  in the library. For agents: `binrom_open_export`, and `inLibrary`
+  in `binrom_get_document`.

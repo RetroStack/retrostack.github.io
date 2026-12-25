@@ -65,7 +65,8 @@ import { GoToIcon } from "@/core/components/icons/NavigationIcons";
 import { CompareIcon, SearchIcon } from "@/core/components/icons/ViewIcons";
 import { ChecksumModal } from "@/tools/binary-editor/components/modals/ChecksumModal";
 import { fileTooLargeMessage, formatCount } from "@/core/lib/utils/formatting";
-import { BINARY_EDITOR_PATH, COMPARE_PATH, editHref } from "@/tools/binary-editor/lib/library/documentActions";
+import { BINARY_EDITOR_PATH, COMPARE_PATH, editHref, exportHref } from "@/tools/binary-editor/lib/library/documentActions";
+import { ExportDocIcon } from "@/core/components/icons/OnboardingIcons";
 import { BUILT_IN_NOT_DELETED, DETAILS_SAVED } from "@/tools/binary-editor/lib/messages";
 import { createLogger } from "@/core/lib/log";
 
@@ -127,6 +128,12 @@ export function Page() {
   // Initial document loading state
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [initialDocument, setInitialDocument] = useState<BinaryDocument | null>(null);
+  /*
+   * The id of the document the library holds: the one it opened, or the one a
+   * write put there. A file opened from disk has another id until it is saved,
+   * and came in unchanged, so nothing said it needed saving and Save was off.
+   */
+  const [storedId, setStoredId] = useState<string | null>(null);
 
   // Use the main binary editor hook
   const editor = useBinaryEditor({
@@ -144,6 +151,7 @@ export function Page() {
     // document or a file opened here has no URL of its own until it is stored; without
     // one, a reload after saving found an empty editor, or the document opened before.
     onPersist: (doc) => {
+      setStoredId(doc.id);
       const named = searchParams.get("charSetId") ? `char-${searchParams.get("charSetId")}` : searchParams.get("id");
       if (named === doc.id) return;
       const params = new URLSearchParams(searchParams);
@@ -311,6 +319,7 @@ export function Page() {
             opening = `char-${charSetId}`;
             const doc = await loadCharacterRom(charSetId, { rethrow: true });
             if (doc) {
+              setStoredId(doc.id);
               setInitialDocument(doc);
             } else {
               throw new Error("Character ROM not found");
@@ -327,6 +336,7 @@ export function Page() {
                 : await getById(docId, { rethrow: true });
 
               if (doc) {
+                setStoredId(doc.id);
                 setInitialDocument(doc);
               } else {
                 showToast("Could not open this document: it no longer exists.", "error");
@@ -489,8 +499,9 @@ export function Page() {
   );
 
   // Handle new document
+  // To the New page: the library, where this led, is where Back leads.
   const handleNewDocument = useCallback(() => {
-    router.push(BINARY_EDITOR_PATH);
+    router.push(`${BINARY_EDITOR_PATH}/add`);
   }, [router]);
 
   /** Duplicate without leaving: the copy's id, or null when there is nothing to copy. Throws when the save fails. */
@@ -561,6 +572,27 @@ export function Page() {
   const handleImport = useCallback(() => {
     router.push(`${BINARY_EDITOR_PATH}/import`);
   }, [router]);
+
+  const inLibrary = editor.document !== null && editor.document.id === storedId;
+  // A file with bytes that the library does not hold: Save takes it there, changed or not.
+  const notInLibrary = editor.document !== null && editor.data.length > 0 && !inLibrary;
+
+  /**
+   * Where the open document's exporter is, or null when there is none to go
+   * to. The exporter reads the library's copy, so unsaved changes are saved
+   * first, and a failed save stays here with Save's own report.
+   */
+  const exporterHref = useCallback(async () => {
+    const doc = editor.document;
+    if (!doc || !inLibrary) return null;
+    if (editor.isDirty && !doc.metadata.isBuiltIn && !(await handleSave())) return null;
+    return exportHref(doc.id);
+  }, [editor.document, editor.isDirty, inLibrary, handleSave]);
+
+  const handleExportAs = useCallback(async () => {
+    const href = await exporterHref();
+    if (href) router.push(href);
+  }, [exporterHref, router]);
 
   /** To the compare view, where two files are loaded side by side. */
   const handleCompare = useCallback(() => {
@@ -679,6 +711,7 @@ export function Page() {
       reset: handleReset,
       clearHistory: handleClearHistoryConfirm,
       exportFile: handleExport,
+      exporterHref,
       openFile,
       createSnapshot: handleCreateSnapshot,
       restoreSnapshot: handleRestoreSnapshot,
@@ -687,6 +720,7 @@ export function Page() {
       deleteAllSnapshots: handleDeleteAllSnapshots,
     },
     leaveWarning,
+    inLibrary,
     push: router.push,
   });
 
@@ -883,11 +917,24 @@ export function Page() {
           onClick: handleCompare,
         },
       ],
+      "import-export": [
+        {
+          id: "exportAs",
+          label: "Export As",
+          tooltip: inLibrary
+            ? "Export as Intel HEX, S-record, a C array or assembly"
+            : "Save the document to the library first: the other formats are exported from there",
+          icon: <ExportDocIcon className="w-4 h-4" />,
+          onClick: () => void handleExportAs(),
+          disabled: !inLibrary,
+        },
+      ],
     },
-    // An empty document has nothing to duplicate or export.
+    // An empty document has nothing to duplicate or export. One the library does not hold can be saved as it is.
     disabledOverrides: {
       duplicate: editor.data.length === 0,
       export: editor.data.length === 0,
+      ...(notInLibrary && { save: false }),
     },
   });
 
@@ -1029,6 +1076,7 @@ export function Page() {
               <StatusRight
                 fileSize={editor.data.length}
                 isDirty={editor.isDirty}
+                notInLibrary={notInLibrary}
                 onShowShortcuts={() => modals.open("keyboardShortcuts")}
                 shortcutHint={shortcutHint}
               />

@@ -66,6 +66,8 @@ export interface EditAgentState {
     reset(): void;
     clearHistory(): void;
     exportFile(): void;
+    /** Where the exporter is, after saving what is unsaved; null when that failed. */
+    exporterHref(): Promise<string | null>;
     openFile(file: File): Promise<void>;
     createSnapshot(name: string, description?: string): Promise<boolean>;
     restoreSnapshot(id: string): Promise<boolean>;
@@ -75,6 +77,8 @@ export interface EditAgentState {
   };
   /** What the page asks before leaving with unsaved changes. */
   leaveWarning: AgentConfirmation;
+  /** Whether the library holds the open document: false for a file opened from disk and not saved yet. */
+  inLibrary: boolean;
   push(href: string): void;
 }
 
@@ -161,6 +165,7 @@ export function useEditAgentTools(state: EditAgentState): void {
           ...(metadata.fileName && { fileName: metadata.fileName }),
           size: data.length,
           unsavedChanges: isDirty,
+          inLibrary: latest.current.inLibrary,
           ...(metadata.isBuiltIn && { readOnly: true }),
           ...describeEntityDetails(metadata),
           bookmarks: latest.current.bookmarks.count,
@@ -579,6 +584,15 @@ export function useEditAgentTools(state: EditAgentState): void {
           return { name: latest.current.editor.document!.name, size: latest.current.editor.data.length };
         },
         needsConfirm: () => (askedForChanges.current = latest.current.editor.isDirty),
+      },
+      binrom_open_export: async () => {
+        const { document } = editor();
+        if (!latest.current.inLibrary) {
+          throw new AgentToolError("conflict", `"${document!.name}" is not in the library yet; save it with binrom_save_document, then export it.`);
+        }
+        const href = await latest.current.actions.exporterHref();
+        if (!href) return failed("save the document");
+        return navigateAfterCall(latest.current.push, href);
       },
       binrom_go_to: (input) => binromGoToBinding(latest.current.push)(input),
     },
