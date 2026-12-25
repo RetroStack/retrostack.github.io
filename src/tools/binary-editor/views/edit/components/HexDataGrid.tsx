@@ -19,6 +19,7 @@ import { HexRow } from "./HexRow";
 import { useVirtualScroll, getRowIndexForOffset } from "@/tools/binary-editor/hooks/useVirtualScroll";
 import { useResizeObserver } from "@/core/hooks/useResizeObserver";
 import type { DisplaySettings, ByteSelection, SearchMatch, Region } from "@/tools/binary-editor/lib/types";
+import type { ModifiedOffsets } from "@/tools/binary-editor/lib/analysis/modified";
 
 export interface HexDataGridProps {
   /** Binary data to display */
@@ -30,7 +31,7 @@ export interface HexDataGridProps {
   /** Current cursor offset */
   cursorOffset: number;
   /** Set of modified byte offsets */
-  modifiedOffsets?: Set<number>;
+  modifiedOffsets?: ModifiedOffsets;
   /** Search matches to highlight */
   searchMatches?: SearchMatch[];
   /** Current search match index */

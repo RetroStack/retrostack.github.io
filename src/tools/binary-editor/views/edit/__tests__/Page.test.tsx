@@ -1024,6 +1024,22 @@ describe("the document's place in the library", () => {
     expect(mockDocumentStorage.saveDocument.mock.calls.at(-1)![0].data[0]).toBe(0xff);
   }, PAGE_RENDER_TIMEOUT_MS);
 
+  it("draws the bytes a save would write in amber, and plainly once it has", async () => {
+    await openFromLibrary();
+    expect(hexCell(0)?.className).not.toMatch(/text-retro-amber/);
+
+    fireEvent.doubleClick(hexCell(0) as HTMLElement);
+    fireEvent.change(screen.getByRole("grid").querySelector("input") as HTMLInputElement, { target: { value: "FF" } });
+
+    await waitFor(() => expect(hexCell(0)?.className).toMatch(/text-retro-amber/));
+    expect(hexCell(1)?.className).not.toMatch(/text-retro-amber/);
+
+    await act(async () => {
+      fireEvent.keyDown(window, { code: "KeyS", ctrlKey: true });
+    });
+    await waitFor(() => expect(hexCell(0)?.className).not.toMatch(/text-retro-amber/));
+  }, PAGE_RENDER_TIMEOUT_MS);
+
   it("has no exporter to open for a file that is not in the library yet", async () => {
     await openFromDisk();
 

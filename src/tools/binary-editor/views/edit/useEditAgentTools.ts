@@ -165,6 +165,7 @@ export function useEditAgentTools(state: EditAgentState): void {
           ...(metadata.fileName && { fileName: metadata.fileName }),
           size: data.length,
           unsavedChanges: isDirty,
+          modifiedBytes: latest.current.editor.modifiedOffsets.size,
           inLibrary: latest.current.inLibrary,
           ...(metadata.isBuiltIn && { readOnly: true }),
           ...describeEntityDetails(metadata),

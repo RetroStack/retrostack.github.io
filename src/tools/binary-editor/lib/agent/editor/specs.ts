@@ -38,7 +38,8 @@ const ENDIAN_MODES = ["little", "big"] as const satisfies readonly EndianMode[];
 export const binromGetDocument = defineAgentTool({
   name: "binrom_get_document",
   title: "Read the open document",
-  description: "Read the open document: name, details, size, unsaved changes, cursor and selection.",
+  description:
+    "Read the open document: name, details, size, unsaved changes, cursor and selection. `modifiedBytes` counts the bytes that differ from the saved copy; `inLibrary` is false for a file opened and not yet saved.",
   inputSchema: s.object({}),
   effect: "read",
   untrustedOutput: true,

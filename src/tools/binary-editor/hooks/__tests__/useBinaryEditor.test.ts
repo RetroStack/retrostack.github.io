@@ -421,6 +421,35 @@ describe("useBinaryEditor persistence on exit", () => {
     expect(mockSaveDocument).not.toHaveBeenCalled();
   });
 
+  /*
+   * The grid has always drawn a byte it is told is modified in amber, and
+   * nobody told it: the editor kept no account of which bytes a save would write.
+   */
+  it("knows which bytes are not the saved ones, until they are saved or undone", async () => {
+    const { result } = renderHook(() => useBinaryEditor({ autoSaveInterval: 0 }));
+    await act(async () => {
+      await result.current.loadFile(new File([new Uint8Array([1, 2, 3, 4])], "rom.bin"));
+    });
+    expect(result.current.modifiedOffsets.size).toBe(0);
+
+    act(() => result.current.overwrite(1, new Uint8Array([0xaa])));
+    act(() => result.current.overwrite(3, new Uint8Array([0xbb])));
+    expect(result.current.modifiedOffsets.size).toBe(2);
+    expect([0, 1, 2, 3].map((offset) => result.current.modifiedOffsets.has(offset))).toEqual([false, true, false, true]);
+
+    // Back onto the saved bytes by undo: nothing is modified, as nothing is unsaved.
+    act(() => result.current.undo());
+    act(() => result.current.undo());
+    expect(result.current.modifiedOffsets.size).toBe(0);
+
+    act(() => result.current.overwrite(0, new Uint8Array([0xcc])));
+    expect(result.current.modifiedOffsets.size).toBe(1);
+    await act(async () => {
+      await result.current.save();
+    });
+    expect(result.current.modifiedOffsets.size).toBe(0);
+  });
+
   it("keeps the address an Intel HEX file gives its bytes, with the document", async () => {
     const { result } = renderHook(() => useBinaryEditor({ autoSaveInterval: 0 }));
 

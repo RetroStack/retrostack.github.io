@@ -13,6 +13,7 @@ import { memo, useCallback } from "react";
 import { HexCell } from "./HexCell";
 import type { DisplaySettings, ByteSelection } from "@/tools/binary-editor/lib/types";
 import { formatOffset, byteToAscii } from "@/tools/binary-editor/lib/utils/formatting";
+import type { ModifiedOffsets } from "@/tools/binary-editor/lib/analysis/modified";
 
 export interface HexRowProps {
   /** Starting byte offset for this row */
@@ -28,7 +29,7 @@ export interface HexRowProps {
   /** Cursor position */
   cursorOffset: number | null;
   /** Set of modified offsets */
-  modifiedOffsets?: Set<number>;
+  modifiedOffsets?: ModifiedOffsets;
   /** Map of highlight colors by offset */
   highlights?: Map<number, string>;
   /** Offset currently being edited */

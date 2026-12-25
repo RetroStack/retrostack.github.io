@@ -11,7 +11,8 @@
  */
 "use client";
 
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
+import { modifiedSince, type ModifiedOffsets } from "@/tools/binary-editor/lib/analysis/modified";
 import { useBinaryHistory } from "./useBinaryHistory";
 import type { HistoryEntry } from "./useBinaryHistory";
 import { useBinarySelection } from "./useBinarySelection";
@@ -86,6 +87,8 @@ export interface UseBinaryEditorResult {
   closeDocument: () => void;
   /** Whether document has unsaved changes */
   isDirty: boolean;
+  /** The offsets whose byte is not the stored copy's; none once a save has landed */
+  modifiedOffsets: ModifiedOffsets;
   /** Whether document is loading */
   isLoading: boolean;
 
@@ -276,6 +279,7 @@ export function useBinaryEditor({
     redoCount,
     isDirty: isDataDirty,
     markClean,
+    cleanData,
     startBatch,
     endBatch,
     // History slider support
@@ -315,6 +319,8 @@ export function useBinaryEditor({
    */
   const [bookmarksDirty, setBookmarksDirty] = useState(false);
   const isDirty = isDataDirty || bookmarksDirty;
+  // What the grid draws in amber: the bytes a save would write over the stored ones.
+  const modifiedOffsets = useMemo(() => modifiedSince(cleanData, data), [cleanData, data]);
 
   /** Replace the document's bookmarks (no-op when nothing changed). */
   const updateBookmarks = useCallback(
@@ -723,6 +729,7 @@ export function useBinaryEditor({
     newDocument,
     closeDocument,
     isDirty,
+    modifiedOffsets,
     isLoading,
 
     // Data operations

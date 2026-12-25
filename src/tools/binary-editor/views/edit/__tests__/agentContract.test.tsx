@@ -117,8 +117,17 @@ runAgentContracts({
         assert: (outcome) =>
           expect(outcome).toMatchObject({
             ok: true,
-            result: { id: "doc-1", name: "Boot", size: 64, unsavedChanges: false, inLibrary: true, manufacturer: "Acme", cursor: 0, selection: null, undo: 0, displayMode: "hex" },
+            result: { id: "doc-1", name: "Boot", size: 64, unsavedChanges: false, modifiedBytes: 0, inLibrary: true, manufacturer: "Acme", cursor: 0, selection: null, undo: 0, displayMode: "hex" },
           }),
+      },
+      {
+        name: "counts the bytes that differ from the saved copy, which the grid draws in amber",
+        input: {},
+        arrange: async ({ call }) => {
+          expect(await call("binrom_write_bytes", { offset: 4, hex: "FF FE 06" })).toMatchObject({ ok: true });
+        },
+        // Three written, two changed: the third already held 06.
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { unsavedChanges: true, modifiedBytes: 2 } }),
       },
     ],
     binrom_read_bytes: [

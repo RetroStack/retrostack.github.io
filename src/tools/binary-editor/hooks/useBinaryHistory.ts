@@ -127,6 +127,8 @@ export interface UseBinaryHistoryResult {
    * argument, the bytes the editor holds now.
    */
   markClean: (savedData?: Uint8Array) => void;
+  /** The bytes the stored copy holds: what was loaded, or last recorded as saved */
+  cleanData: Uint8Array;
   /** Start batching edits */
   startBatch: () => void;
   /** End batch and commit as single operation */
@@ -717,6 +719,7 @@ export function useBinaryHistory({
     redoCount,
     isDirty: currentData !== clean.data,
     markClean,
+    cleanData: clean.data,
     startBatch,
     endBatch,
     isBatching,

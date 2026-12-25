@@ -4113,3 +4113,9 @@ Landed early, as the part needed before Phase 2:
   after saving unsaved changes; it is disabled until the document is
   in the library. For agents: `binrom_open_export`, and `inLibrary`
   in `binrom_get_document`.
+- The Binary ROM Editor shows which bytes a save would write. The
+  grid has always drawn a modified byte in amber and was never told
+  which they are. The editor now knows the bytes that differ from
+  the saved copy, by offset, without building a list of them; they
+  are amber until a save lands or undo walks back onto the saved
+  bytes. `binrom_get_document` reports the count as `modifiedBytes`.

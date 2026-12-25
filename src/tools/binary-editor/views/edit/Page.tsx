@@ -1096,6 +1096,8 @@ export function Page() {
               onCursorChange={editor.setCursorOffset}
               onByteEdit={handleByteEdit}
               rangeSelect={rangeSelect}
+              // The grid has always drawn a modified byte in amber, and was never told which they are.
+              modifiedOffsets={editor.modifiedOffsets}
               // The grid has always built a highlight map from these and the page
               // has never passed them, so a search reported its matches in the
               // sidebar while the grid showed none of them.
