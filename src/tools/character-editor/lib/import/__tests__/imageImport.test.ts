@@ -385,6 +385,28 @@ describe("imageImport", () => {
       expect(parseImageToCharacters(imageData, { ...getDefaultImageImportOptions(), gapY: -20 }).error).toBeDefined();
     });
 
+    /*
+     * A sheet with more cells than an import takes was read as far as the
+     * limit and no further, and nothing said that the rest had been left out.
+     */
+    it("says how many cells it left unread past the limit", () => {
+      const imageData = new MockImageData(32, 16);
+      imageData.fill(255, 255, 255);
+
+      // Eight 8x8 cells, and room for five characters.
+      const result = parseImageToCharacters(imageData, { ...getDefaultImageImportOptions(), maxCharacters: 5 });
+
+      expect(result.characters).toHaveLength(5);
+      expect(result.skippedCells).toBe(3);
+    });
+
+    it("has left no cell unread when the sheet fits", () => {
+      const imageData = new MockImageData(32, 16);
+      imageData.fill(255, 255, 255);
+
+      expect(parseImageToCharacters(imageData, getDefaultImageImportOptions()).skippedCells).toBe(0);
+    });
+
     it("has no error for a grid it can read", () => {
       const imageData = new MockImageData(16, 8);
       imageData.fill(255, 255, 255);

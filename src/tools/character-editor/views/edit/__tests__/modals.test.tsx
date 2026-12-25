@@ -219,8 +219,9 @@ describe("Paste Hex", () => {
     // where "81" is a number and "FF" is not. The modal names the format it
     // chose, which is the only clue the user gets - the dialog is titled
     // "Paste Hex Data" and its own hint says hex needs an 0x prefix.
+    // And six bytes are short of the eight one character takes here, which the summary now says.
     await waitFor(() =>
-      expect(screen.getByText("6 bytes detected (decimal)")).toBeInTheDocument(),
+      expect(screen.getByText("6 bytes detected (decimal) → no characters: one takes 8 bytes at 8x8")).toBeInTheDocument(),
     );
   });
 
@@ -238,6 +239,28 @@ describe("Copy and import between sets", () => {
   it("opens the copy picker", async () => {
     const user = await open();
     await openModal(user, "Copy from character set", "Copy Character");
+  });
+
+  // Paste Hex said what it had done; Copy From, Import Characters and Reorder closed without a word.
+  it("says what Copy From did once it is confirmed", async () => {
+    const user = await open();
+    await openModal(user, "Copy from character set", "Copy Character");
+    const dialog = screen.getByRole("dialog", { name: "Copy Character" });
+
+    await user.click(within(dialog).getByTitle("Character 3"));
+    await user.click(within(dialog).getByRole("button", { name: "Copy" }));
+
+    await waitFor(() => expect(toasts).toContainEqual({ kind: "success", message: "Copied into 1 character" }));
+  });
+
+  it("says nothing when Copy From is cancelled", async () => {
+    const user = await open();
+    await openModal(user, "Copy from character set", "Copy Character");
+    const dialog = screen.getByRole("dialog", { name: "Copy Character" });
+
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    expect(toasts.filter((toast) => /Copied/.test(toast.message))).toEqual([]);
   });
 
   it("opens the character importer", async () => {

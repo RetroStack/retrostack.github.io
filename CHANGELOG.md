@@ -3727,6 +3727,14 @@ Landed early, as the part needed before Phase 2:
   `LAYOUT_MODE_INFO`. The warning that says "Output may have gaps"
   where the output is zero-filled is left: it waits for the owner's
   word on whether zero-fill is intended (`docs/follow-ups.md`).
+- The Character ROM Editor says when it ignores input. A width of 20
+  on the New and binary import pages was not taken and nothing said
+  so; a hint built from the limit the page enforces now reads "Width
+  takes 1–16 pixels." An image with more cells than an import takes
+  says how many are left out. Text with fewer bytes than one
+  character takes says so, and how many one takes. Copy From, Import
+  Characters and Reorder toast what they did when confirmed, as Paste
+  Hex did. No limit changed.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

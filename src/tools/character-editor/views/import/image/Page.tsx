@@ -1,5 +1,6 @@
 "use client";
 
+import { cellsSkipped } from "@/tools/character-editor/lib/messages";
 import { formatCount } from "@/core/lib/utils/formatting";
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { Button } from "@/core/components/Button";
@@ -7,12 +8,7 @@ import { CharacterPreview } from "@/tools/character-editor/components/character/
 import { FileDropZone } from "@/core/components/FileDropZone";
 import { MetadataStep } from "@/tools/character-editor/components/import/MetadataStep";
 import { useMeasuredElement } from "@/core/hooks/useResizeObserver";
-import {
-  ImageImportOptions,
-  getDefaultImageImportOptions,
-  parseImageToCharacters,
-  getSupportedImageExtensions,
-} from "@/tools/character-editor/lib/import/imageImport";
+import { ImageImportOptions, getDefaultImageImportOptions, parseImageToCharacters, getSupportedImageExtensions, MAX_IMAGE_CHARACTERS } from "@/tools/character-editor/lib/import/imageImport";
 import { CharacterSetConfig, Character } from "@/tools/character-editor/lib/types";
 import { useImportWizardState } from "@/tools/character-editor/hooks/useImportWizardState";
 import { useImportAgentTools } from "./useImportAgentTools";
@@ -380,6 +376,12 @@ export function Page() {
                       Characters will be imported at {options.charWidth}x{options.charHeight} pixels.
                     </p>
                     <p>Adjust threshold if characters appear too light or too dark.</p>
+                    {/* Only the importer's own limit: a sheet that says how many it holds has the rest as padding. */}
+                    {parseResult.skippedCells > 0 && options.maxCharacters === MAX_IMAGE_CHARACTERS && (
+                      <p role="status" className="text-retro-amber-text">
+                        {cellsSkipped(parseResult.skippedCells, MAX_IMAGE_CHARACTERS)}
+                      </p>
+                    )}
                   </div>
                 )}
               </div>

@@ -109,6 +109,31 @@ describe("creating a set from scratch", () => {
     expect(push).toHaveBeenCalledWith(expect.stringContaining("edit?id="));
   });
 
+  /*
+   * A width of 20 was not taken and nothing said so: the field went back to
+   * what it held. The hint is built from the limit the page enforces.
+   */
+  it("says what a size field takes when a value outside it is typed, and keeps the field's value", async () => {
+    const user = userEvent.setup();
+    await renderPage(<AddPage />);
+    fireEvent.change(screen.getAllByRole("textbox")[0], { target: { value: "Ranged" } });
+    await user.click(screen.getByRole("button", { name: /^next$/i }));
+    await user.click(await screen.findByText("Create New"));
+    await user.click(screen.getByRole("button", { name: /^next$/i }));
+    const width = await screen.findByLabelText("Width (pixels)");
+    const before = (width as HTMLInputElement).value;
+
+    fireEvent.change(width, { target: { value: "20" } });
+
+    expect(await screen.findByText("Width takes 1–16 pixels.")).toBeInTheDocument();
+    expect((width as HTMLInputElement).value).toBe(before);
+
+    // A value it takes clears the hint.
+    fireEvent.change(width, { target: { value: "6" } });
+    await waitFor(() => expect(screen.queryByText("Width takes 1–16 pixels.")).toBeNull());
+    expect((width as HTMLInputElement).value).toBe("6");
+  });
+
   it("creates the character count the user asked for", async () => {
     const user = userEvent.setup();
     await renderPage(<AddPage />);

@@ -18,7 +18,11 @@ import {
   SET_NOT_DELETED,
   SET_NOT_SAVED,
   SNAPSHOT,
+  cellsSkipped,
+  copiedInto,
+  imported,
   noSetsLine,
+  rangeHint,
   saved,
 } from "../messages";
 
@@ -50,6 +54,23 @@ describe("the character editor's messages", () => {
 
   it("calls a set's details its metadata, as the dialog that edits them does", () => {
     expect(METADATA_SAVED).toBe("Metadata updated");
+  });
+
+  it("says what a size or count field takes, for a value typed outside it", () => {
+    expect(rangeHint("Width", 1, 16, "pixels")).toBe("Width takes 1–16 pixels.");
+    expect(rangeHint("The character count", 1, 512, "characters")).toBe("The character count takes 1–512 characters.");
+  });
+
+  it("says how many of an image's cells an import leaves out", () => {
+    expect(cellsSkipped(64, 256)).toBe("64 cells past the first 256 are not imported: an image import takes 256 characters at most.");
+    expect(cellsSkipped(1, 256)).toBe("1 cell past the first 256 is not imported: an image import takes 256 characters at most.");
+  });
+
+  it("says what a confirmed dialog did", () => {
+    expect(imported(3)).toBe("Imported 3 characters");
+    expect(imported(1)).toBe("Imported 1 character");
+    expect(copiedInto(1)).toBe("Copied into 1 character");
+    expect(copiedInto(4)).toBe("Copied into 4 characters");
   });
 
   it("has one line for a list of sets with nothing in it", () => {

@@ -1,5 +1,7 @@
 "use client";
 
+import { MAX_NEW_DIMENSION } from "@/tools/character-editor/lib/library/newSets";
+import { rangeHint } from "@/tools/character-editor/lib/messages";
 import { couldNot } from "@/core/lib/storage/storageErrors";
 import { useState, useCallback, useMemo, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
@@ -173,18 +175,23 @@ export function Page() {
     setName(fileBaseName(selectedFile.name));
   }, [setName]);
 
+  // A number outside what a field takes is not taken, and the field keeps its value: this says why.
+  const [sizeHint, setSizeHint] = useState<string | null>(null);
+
   const handleWidthChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const value = parseInt(e.target.value, 10);
-    if (!isNaN(value) && value >= 1 && value <= 16) {
-      setConfig((prev) => ({ ...prev, width: value }));
-    }
+    if (isNaN(value)) return;
+    const taken = value >= 1 && value <= MAX_NEW_DIMENSION;
+    setSizeHint(taken ? null : rangeHint("Width", 1, MAX_NEW_DIMENSION, "pixels"));
+    if (taken) setConfig((prev) => ({ ...prev, width: value }));
   }, []);
 
   const handleHeightChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const value = parseInt(e.target.value, 10);
-    if (!isNaN(value) && value >= 1 && value <= 16) {
-      setConfig((prev) => ({ ...prev, height: value }));
-    }
+    if (isNaN(value)) return;
+    const taken = value >= 1 && value <= MAX_NEW_DIMENSION;
+    setSizeHint(taken ? null : rangeHint("Height", 1, MAX_NEW_DIMENSION, "pixels"));
+    if (taken) setConfig((prev) => ({ ...prev, height: value }));
   }, []);
 
   const handlePaddingChange = useCallback((padding: PaddingDirection) => {
@@ -375,7 +382,7 @@ export function Page() {
                     type="number"
                     id="width"
                     min={1}
-                    max={16}
+                    max={MAX_NEW_DIMENSION}
                     value={config.width}
                     onChange={handleWidthChange}
                     className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
@@ -389,13 +396,18 @@ export function Page() {
                     type="number"
                     id="height"
                     min={1}
-                    max={16}
+                    max={MAX_NEW_DIMENSION}
                     value={config.height}
                     onChange={handleHeightChange}
                     className="w-full px-3 py-2 bg-retro-dark border border-retro-grid/50 rounded text-sm text-white focus:outline-none focus:border-retro-cyan"
                   />
                 </div>
               </div>
+              {sizeHint && (
+                <p role="status" className="text-xs mt-2 text-retro-amber-text">
+                  {sizeHint}
+                </p>
+              )}
 
               {/* Quick presets */}
               <div className="mt-3">

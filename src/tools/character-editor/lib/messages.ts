@@ -11,6 +11,7 @@
 
 import type { AgentConfirmation } from "@/core/agent/lib/types";
 import { couldNot } from "@/core/lib/storage/storageErrors";
+import { formatCount, pluralOf } from "@/core/lib/utils/formatting";
 
 /** A set was to be added, imported or saved with no name. */
 export const NAME_REQUIRED = "A character set needs a name.";
@@ -50,6 +51,22 @@ export const CLEAR_HISTORY_QUESTION: AgentConfirmation = {
 
 /** The browser gave no 2D canvas, for an export to draw on or an image to be read from. */
 export const NO_CANVAS = "Could not create a canvas to draw on.";
+
+/** A size or a count typed outside what its field takes. The field keeps its value, and this says why. */
+export const rangeHint = (what: string, least: number, most: number, unit: string) => `${what} takes ${least}–${most} ${unit}.`;
+
+/** An image with more cells than an import takes: the cells past the limit are not read. */
+export const cellsSkipped = (skipped: number, limit: number) =>
+  `${formatCount(skipped, "cell")} past the first ${limit} ${pluralOf(skipped, "is", "are")} not imported: an image import takes ${limit} characters at most.`;
+
+/** Characters were added to the set, from another set or from pasted text. */
+export const imported = (count: number) => `Imported ${formatCount(count, "character")}`;
+
+/** Copy From wrote one character over the selected ones. */
+export const copiedInto = (targets: number) => `Copied into ${formatCount(targets, "character")}`;
+
+/** Reorder was confirmed. */
+export const REORDERED = "Characters reordered";
 
 /** A save that worked, by the name of what was saved. */
 export const saved = (name: string) => `Saved "${name}"`;

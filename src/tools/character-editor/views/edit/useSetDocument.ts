@@ -12,7 +12,7 @@
 import { formatCount, pluralOf } from "@/core/lib/utils/formatting";
 import { createLogger } from "@/core/lib/log";
 import { couldNot } from "@/core/lib/storage/storageErrors";
-import { BUILT_IN_READ_ONLY, SET_NOT_DELETED, SNAPSHOT, saved, METADATA_SAVED } from "@/tools/character-editor/lib/messages";
+import { BUILT_IN_READ_ONLY, SET_NOT_DELETED, SNAPSHOT, saved, METADATA_SAVED, REORDERED, copiedInto, imported } from "@/tools/character-editor/lib/messages";
 import { useState, useEffect, useCallback, type Dispatch, type RefObject, type SetStateAction } from "react";
 import { useRouter } from "next/navigation";
 import { type LeaveReason } from "@/tools/character-editor/lib/leaveQuestion";
@@ -543,9 +543,29 @@ export function useSetDocument({
   // Copy From: the source character into the selected one and every batch-selected one
   const copyIntoSelection = useCallback(
     (sourceIndex: number) => {
-      editor.copyCharacter(sourceIndex, [editor.selectedIndex, ...editor.batchSelection]);
+      const targets = new Set([editor.selectedIndex, ...editor.batchSelection]);
+      editor.copyCharacter(sourceIndex, targets);
+      toast.success(copiedInto(targets.size));
     },
-    [editor],
+    [editor, toast],
+  );
+
+  // Import Characters: the chosen characters, already at this set's size, are added at the end
+  const addImportedCharacters = useCallback(
+    (chars: Character[]) => {
+      editor.addCharacters(chars);
+      toast.success(imported(chars.length));
+    },
+    [editor, toast],
+  );
+
+  // Reorder: the set's characters in their new order
+  const reorderCharacters = useCallback(
+    (chars: Character[]) => {
+      editor.setCharacters(chars);
+      toast.success(REORDERED);
+    },
+    [editor, toast],
   );
 
   // Paste Hex: the parsed characters are added at the end
@@ -553,7 +573,7 @@ export function useSetDocument({
     (chars: Character[]) => {
       // Paste Hex reads at a size of its own; what joins the set is fitted to the set's.
       editor.addCharacters(fitCharacters(chars, editor.config.width, editor.config.height));
-      toast.success(`Imported ${formatCount(chars.length, "character")}`);
+      toast.success(imported(chars.length));
     },
     [editor, toast],
   );
@@ -588,6 +608,8 @@ export function useSetDocument({
     confirmDeleteCharacters,
     copyIntoSelection,
     addPastedCharacters,
+    addImportedCharacters,
+    reorderCharacters,
     pendingLeave,
   };
 }

@@ -98,7 +98,7 @@ export function getDefaultImageImportOptions(): ImageImportOptions {
     forceRows: 0,
     threshold: 128,
     invert: false,
-    maxCharacters: 256,
+    maxCharacters: MAX_IMAGE_CHARACTERS,
     pixelWidth: 1,
     pixelHeight: 1,
     rotation: 0,
@@ -120,9 +120,14 @@ export interface ImageParseResult {
   imageWidth: number;
   /** Image height */
   imageHeight: number;
+  /** Cells of the grid past the character limit, which were not read. */
+  skippedCells: number;
   /** Why the settings describe no grid at all, when they do not. */
   error?: string;
 }
+
+/** The most characters an image import takes, unless the sheet itself says how many it holds. */
+export const MAX_IMAGE_CHARACTERS = 256;
 
 /** The most columns, and rows, a sheet is read in: what a sheet this tool exports may say it has. */
 const MAX_GRID_LINES = 1024;
@@ -436,7 +441,7 @@ export function parseImageToCharacters(imageData: ImageData, options: ImageImpor
     forceRows,
     threshold,
     invert,
-    maxCharacters = 256,
+    maxCharacters = MAX_IMAGE_CHARACTERS,
     pixelWidth = 1,
     pixelHeight = 1,
     rotation = 0,
@@ -463,6 +468,7 @@ export function parseImageToCharacters(imageData: ImageData, options: ImageImpor
       rows: 0,
       imageWidth: processedImageData.width,
       imageHeight: processedImageData.height,
+      skippedCells: 0,
       error: "The character size and the gap leave cells of no size. Give a gap of zero or more.",
     };
   }
@@ -503,6 +509,7 @@ export function parseImageToCharacters(imageData: ImageData, options: ImageImpor
     rows,
     imageWidth: processedImageData.width,
     imageHeight: processedImageData.height,
+    skippedCells: rows * columns - characters.length,
   };
 }
 

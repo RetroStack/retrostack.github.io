@@ -479,8 +479,16 @@ describe("textImport", () => {
         invalidCount: 0,
       };
 
-      expect(getParseResultSummary(result)).toBe("1 byte detected (hexadecimal)");
-      expect(getParseResultSummary({ ...result, bytes: new Uint8Array(2) })).toBe("2 bytes detected (hexadecimal)");
+      expect(getParseResultSummary(result)).toMatch(/^1 byte detected \(hexadecimal\)/);
+      expect(getParseResultSummary({ ...result, bytes: new Uint8Array(2) })).toMatch(/^2 bytes detected \(hexadecimal\)/);
+    });
+
+    it("says that bytes short of one character make none, and how many one takes", () => {
+      // "3 bytes detected (hexadecimal)" and an empty preview, with nothing to say why.
+      const result = parseTextToCharacters("0x01 0x02 0x03", { ...getDefaultTextImportOptions(), charWidth: 8, charHeight: 8 });
+
+      expect(result.characters).toEqual([]);
+      expect(getParseResultSummary(result)).toBe("3 bytes detected (hexadecimal) → no characters: one takes 8 bytes at 8x8");
     });
 
     it("returns error message when result has error", () => {
@@ -569,7 +577,7 @@ describe("textImport", () => {
       expect(getParseResultSummary({ ...baseResult, detectedFormat: "mixed" })).toContain("mixed formats");
     });
 
-    it("shows only bytes when no characters are parsed", () => {
+    it("says why bytes made no characters, where it gave the byte count alone", () => {
       const result: TextParseResult = {
         bytes: new Uint8Array([0, 126, 66]),
         characters: [],
@@ -580,8 +588,7 @@ describe("textImport", () => {
 
       const summary = getParseResultSummary(result);
 
-      expect(summary).toBe("3 bytes detected (hexadecimal)");
-      expect(summary).not.toContain("character");
+      expect(summary).toBe("3 bytes detected (hexadecimal) → no characters: one takes 8 bytes at 8x8");
     });
   });
 });

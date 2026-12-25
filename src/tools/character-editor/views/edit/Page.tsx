@@ -323,6 +323,8 @@ export function Page() {
     confirmDeleteCharacters,
     copyIntoSelection,
     addPastedCharacters,
+    addImportedCharacters,
+    reorderCharacters,
     pendingLeave,
   } = useSetDocument({
     router,
@@ -1032,6 +1034,8 @@ export function Page() {
         handleSnapshotRestore={handleSnapshotRestore}
         setOverlayCharacterSet={setOverlayCharacterSet}
         addPastedCharacters={addPastedCharacters}
+        addImportedCharacters={addImportedCharacters}
+        reorderCharacters={reorderCharacters}
         handleSaveAs={handleSaveAs}
         handleDuplicate={handleDuplicate}
         handleDelete={handleDelete}

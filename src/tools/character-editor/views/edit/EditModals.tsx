@@ -83,6 +83,8 @@ export interface EditModalsProps {
   handleSnapshotRestore: ComponentProps<typeof SnapshotsModal>["onRestoreApply"];
   setOverlayCharacterSet: (set: CharacterSet | null) => void;
   addPastedCharacters: ComponentProps<typeof HexPasteModal>["onImport"];
+  addImportedCharacters: ComponentProps<typeof ImportCharactersModal>["onImport"];
+  reorderCharacters: ComponentProps<typeof ReorderModal>["onReorder"];
   handleSaveAs: () => void | Promise<void>;
   handleDuplicate: () => void | Promise<void>;
   handleDelete: ComponentProps<typeof ConfirmDialog>["onConfirm"];
@@ -131,6 +133,8 @@ export function EditModals({
   handleSnapshotRestore,
   setOverlayCharacterSet,
   addPastedCharacters,
+  addImportedCharacters,
+  reorderCharacters,
   handleSaveAs,
   handleDuplicate,
   handleDelete,
@@ -198,9 +202,7 @@ export function EditModals({
           isOpen
           onClose={() => modals.close("import")}
           currentConfig={editor.config}
-          onImport={(chars) => {
-            editor.addCharacters(chars);
-          }}
+          onImport={addImportedCharacters}
         />
       )}
 
@@ -221,9 +223,7 @@ export function EditModals({
           isOpen
           onClose={() => modals.close("reorder")}
           characters={editor.characters}
-          onReorder={(chars) => {
-            editor.setCharacters(chars);
-          }}
+          onReorder={reorderCharacters}
         />
       )}
 

@@ -5,6 +5,7 @@
  * Supports hex (0x00, $00), decimal, and binary (0b00000000) formats.
  */
 
+import { bytesPerCharacter } from "@/core/lib/rom/types";
 import { formatCount } from "@/core/lib/utils/formatting";
 import {
   Character,
@@ -294,6 +295,9 @@ export function getParseResultSummary(result: TextParseResult): string {
 
   if (result.characters.length > 0) {
     summary += ` → ${formatCount(result.characters.length, "character")}`;
+  } else if (result.bytes.length > 0) {
+    // Bytes, and fewer than one character takes: the preview is empty, and this is why.
+    summary += ` → no characters: one takes ${formatCount(bytesPerCharacter(result.config), "byte")} at ${result.config.width}x${result.config.height}`;
   }
 
   if (result.invalidCount > 0) {
