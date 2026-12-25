@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
+import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 import { Page as ImportHubView } from "@/tools/binary-editor/views/import/Page";
 import { BinaryEditorToolWrapper } from "@/tools/binary-editor/components/BinaryEditorToolWrapper";
 
@@ -10,10 +11,12 @@ export const metadata: Metadata = {
 
 export default function ImportPage() {
   return (
-    <BinaryEditorToolWrapper>
-      <Suspense fallback={null}>
-        <ImportHubView />
-      </Suspense>
-    </BinaryEditorToolWrapper>
+    <ErrorBoundary subject="the import view">
+      <BinaryEditorToolWrapper>
+        <Suspense fallback={null}>
+          <ImportHubView />
+        </Suspense>
+      </BinaryEditorToolWrapper>
+    </ErrorBoundary>
   );
 }

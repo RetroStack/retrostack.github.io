@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
+import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 import { Page as ExportAllView } from "@/tools/character-editor/views/export-all/Page";
 import { CharacterEditorToolWrapper } from "@/tools/character-editor/components/CharacterEditorToolWrapper";
 
@@ -21,10 +22,12 @@ function LoadingFallback() {
 
 export default function ExportAllPage() {
   return (
-    <CharacterEditorToolWrapper>
-      <Suspense fallback={<LoadingFallback />}>
-        <ExportAllView />
-      </Suspense>
-    </CharacterEditorToolWrapper>
+    <ErrorBoundary subject="the export">
+      <CharacterEditorToolWrapper>
+        <Suspense fallback={<LoadingFallback />}>
+          <ExportAllView />
+        </Suspense>
+      </CharacterEditorToolWrapper>
+    </ErrorBoundary>
   );
 }

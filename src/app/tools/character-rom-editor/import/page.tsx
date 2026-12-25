@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
+import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 import { Page as ImportHubView } from "@/tools/character-editor/views/import/Page";
 import { CharacterEditorToolWrapper } from "@/tools/character-editor/components/CharacterEditorToolWrapper";
 
@@ -10,10 +11,12 @@ export const metadata: Metadata = {
 
 export default function ImportPage() {
   return (
-    <CharacterEditorToolWrapper>
-      <Suspense fallback={null}>
-        <ImportHubView />
-      </Suspense>
-    </CharacterEditorToolWrapper>
+    <ErrorBoundary subject="the import">
+      <CharacterEditorToolWrapper>
+        <Suspense fallback={null}>
+          <ImportHubView />
+        </Suspense>
+      </CharacterEditorToolWrapper>
+    </ErrorBoundary>
   );
 }

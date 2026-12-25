@@ -7,6 +7,7 @@
  */
 
 import type { Metadata } from "next";
+import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 import { Page as CompareView } from "@/tools/binary-editor/views/compare/Page";
 import { BinaryEditorToolWrapper } from "@/tools/binary-editor/components/BinaryEditorToolWrapper";
 
@@ -18,8 +19,10 @@ export const metadata: Metadata = {
 
 export default function ComparePage() {
   return (
-    <BinaryEditorToolWrapper>
-      <CompareView />
-    </BinaryEditorToolWrapper>
+    <ErrorBoundary subject="the compare view">
+      <BinaryEditorToolWrapper>
+        <CompareView />
+      </BinaryEditorToolWrapper>
+    </ErrorBoundary>
   );
 }

@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
+import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 import { Page as FontImportView } from "@/tools/character-editor/views/import/font/Page";
 import { CharacterEditorToolWrapper } from "@/tools/character-editor/components/CharacterEditorToolWrapper";
 
@@ -10,10 +11,12 @@ export const metadata: Metadata = {
 
 export default function FontImportPage() {
   return (
-    <CharacterEditorToolWrapper>
-      <Suspense fallback={null}>
-        <FontImportView />
-      </Suspense>
-    </CharacterEditorToolWrapper>
+    <ErrorBoundary subject="the font import">
+      <CharacterEditorToolWrapper>
+        <Suspense fallback={null}>
+          <FontImportView />
+        </Suspense>
+      </CharacterEditorToolWrapper>
+    </ErrorBoundary>
   );
 }

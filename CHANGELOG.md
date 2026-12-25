@@ -3945,6 +3945,13 @@ Landed early, as the part needed before Phase 2:
   promises build guides; and the trainer-boards page names the boards
   the navigation names, where it named a BitStack series found
   nowhere else on the site.
+- Every tool route shows its own failure. Thirteen routes of the two
+  ROM editors (create, compare, the import pages, export all, the
+  shared links) had no error boundary, so a failure in one replaced
+  the whole page with the site's error page, where the route beside
+  it named what had failed and offered a retry. Each now has the
+  shared boundary with its own name ("PSF Import Error", "Shared
+  Binary Error").
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

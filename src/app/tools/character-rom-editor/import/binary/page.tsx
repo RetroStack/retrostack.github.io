@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
+import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 import { Page as BinaryImportView } from "@/tools/character-editor/views/import/binary/Page";
 import { CharacterEditorToolWrapper } from "@/tools/character-editor/components/CharacterEditorToolWrapper";
 
@@ -10,10 +11,12 @@ export const metadata: Metadata = {
 
 export default function BinaryImportPage() {
   return (
-    <CharacterEditorToolWrapper>
-      <Suspense fallback={null}>
-        <BinaryImportView />
-      </Suspense>
-    </CharacterEditorToolWrapper>
+    <ErrorBoundary subject="the binary ROM import">
+      <CharacterEditorToolWrapper>
+        <Suspense fallback={null}>
+          <BinaryImportView />
+        </Suspense>
+      </CharacterEditorToolWrapper>
+    </ErrorBoundary>
   );
 }

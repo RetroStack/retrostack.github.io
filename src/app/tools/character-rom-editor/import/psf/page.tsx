@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
+import { ErrorBoundary } from "@/core/components/ErrorBoundary";
 import { Page as PsfImportView } from "@/tools/character-editor/views/import/psf/Page";
 import { CharacterEditorToolWrapper } from "@/tools/character-editor/components/CharacterEditorToolWrapper";
 
@@ -10,10 +11,12 @@ export const metadata: Metadata = {
 
 export default function PsfImportPage() {
   return (
-    <CharacterEditorToolWrapper>
-      <Suspense fallback={null}>
-        <PsfImportView />
-      </Suspense>
-    </CharacterEditorToolWrapper>
+    <ErrorBoundary subject="the PSF import">
+      <CharacterEditorToolWrapper>
+        <Suspense fallback={null}>
+          <PsfImportView />
+        </Suspense>
+      </CharacterEditorToolWrapper>
+    </ErrorBoundary>
   );
 }
