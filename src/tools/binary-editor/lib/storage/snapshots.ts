@@ -128,19 +128,25 @@ async function getDatabase(): Promise<IDBDatabase | null> {
 let localSnapshots: ISnapshotStorageBase<BinarySnapshot> | null = null;
 let localResolved = false;
 
+const createLocalSnapshots = () =>
+  new LocalStorageSnapshotStorage<BinarySnapshot>({
+    toolName: "binary-editor",
+    getEntityId: (snapshot) => snapshot.documentId,
+    maxSnapshots: MAX_SNAPSHOTS_PER_DOCUMENT,
+    entityNoun: "document",
+    serialize: (snapshot) => JSON.stringify(snapshot),
+    deserialize: (data) => JSON.parse(data) as BinarySnapshot,
+  });
+
+/** Every localStorage key the snapshots have been written under: what a reset of the tool has to remove with the documents. */
+export const localSnapshotKeys = (): string[] => createLocalSnapshots().storageKeys();
+
 async function withoutDatabase(): Promise<ISnapshotStorageBase<BinarySnapshot> | null> {
   if (localResolved) return localSnapshots;
 
   const { success, reason } = await openSharedDatabase();
   if (!success && reason === "unavailable") {
-    localSnapshots = new LocalStorageSnapshotStorage<BinarySnapshot>({
-      toolName: "binary-editor",
-      getEntityId: (snapshot) => snapshot.documentId,
-      maxSnapshots: MAX_SNAPSHOTS_PER_DOCUMENT,
-      entityNoun: "document",
-      serialize: (snapshot) => JSON.stringify(snapshot),
-      deserialize: (data) => JSON.parse(data) as BinarySnapshot,
-    });
+    localSnapshots = createLocalSnapshots();
     log.warnOnce("no-database", "this browser has no database; snapshots are kept in localStorage");
   }
   localResolved = true;

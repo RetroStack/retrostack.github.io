@@ -353,6 +353,25 @@ describe("localStorage fallback", () => {
     expect(localStorage.getItem("retrostack-binary-editor-display")).toBe("{}");
   });
 
+  // The snapshots a browser without IndexedDB keeps in localStorage are the user's data as the documents are.
+  it("is emptied of its snapshots by the reset as well, and of any a lost index left behind", async () => {
+    removeIndexedDB();
+    const storage = await freshStorage();
+    const snapshots = await import("@/tools/binary-editor/lib/storage/snapshots");
+    const doc = sampleDocument("fallback.bin");
+    await storage.saveDocument(doc);
+    await snapshots.saveSnapshot(snapshots.createBinarySnapshot(doc.id, "Before the patch", new Uint8Array([1, 2, 3])));
+    // One the index no longer lists: a reset that went by the index alone would leave it.
+    localStorage.setItem("retrostack-binary-editor-ls-snapshot-orphan", "{}");
+    localStorage.setItem("retrostack-binary-editor-display", "{}");
+    expect(Object.keys(localStorage).filter((key) => key.includes("-ls-snapshot-")).length).toBeGreaterThanOrEqual(3);
+
+    await storage.resetDatabase(jest.fn());
+
+    expect(Object.keys(localStorage).filter((key) => key.includes("-ls-"))).toEqual([]);
+    expect(localStorage.getItem("retrostack-binary-editor-display")).toBe("{}");
+  });
+
   it("refuses a document whose stored bytes are damaged, instead of opening it empty", async () => {
     removeIndexedDB();
     const storage = await freshStorage();

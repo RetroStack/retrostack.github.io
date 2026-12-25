@@ -16,6 +16,7 @@ import {
   BINARY_EDITOR_AUTOSAVE_STORE,
 } from "./keys";
 import { LocalStorageBinaryDocumentStorage } from "./localStorageBinaryDocumentStorage";
+import { localSnapshotKeys } from "./snapshots";
 import {
   openSharedDatabase,
   StorageInitError,
@@ -66,8 +67,9 @@ export async function resetDatabase(reload?: () => void): Promise<void> {
   await resetToolStores({
     stores: [BINARY_EDITOR_STORE_NAME, BINARY_EDITOR_SNAPSHOTS_STORE, BINARY_EDITOR_AUTOSAVE_STORE],
     // The documents a browser without IndexedDB kept in localStorage are
-    // documents too, and the dialog promises that every one is deleted.
-    localKeys: new LocalStorageBinaryDocumentStorage().storageKeys(),
+    // documents too, and the dialog promises that every one is deleted. Their
+    // snapshots are kept there in the same case, and go with them.
+    localKeys: [...new LocalStorageBinaryDocumentStorage().storageKeys(), ...localSnapshotKeys()],
     reload,
   });
 }

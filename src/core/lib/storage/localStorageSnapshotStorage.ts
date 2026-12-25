@@ -13,7 +13,7 @@
  */
 
 import type { SnapshotBase, ISnapshotStorageBase } from "./snapshotInterfaces";
-import type { IKeyValueStorage } from "./interfaces";
+import type { IEnumerableKeyValueStorage, IKeyValueStorage } from "./interfaces";
 import { createLocalStorageWrapper } from "./interfaces";
 import { createStorageKey } from "./keyGenerator";
 import { readStoredJson } from "@/core/lib/storage/storedJson";
@@ -242,6 +242,20 @@ export class LocalStorageSnapshotStorage<TSnapshot extends SnapshotBase>
   // ===========================================================================
   // Additional Utility Methods
   // ===========================================================================
+
+  /**
+   * Every key this store has written, for a reset to remove: the index, each
+   * snapshot it lists and, where the storage can list its keys, whatever else
+   * sits under the store's prefix: a snapshot a lost index no longer lists, an
+   * unreadable index that was kept aside.
+   */
+  storageKeys(): string[] {
+    const prefix = createStorageKey(this.config.toolName, "ls-snapshot-");
+    const listed = [this.getIndexKey(), ...this.loadIndex().map((entry) => this.getSnapshotKey(entry.id))];
+    const storage: IKeyValueStorage & Partial<Pick<IEnumerableKeyValueStorage, "keys">> = this.kvStorage;
+    const found = storage.keys?.().filter((key) => key.startsWith(prefix)) ?? [];
+    return [...new Set([...listed, ...found])];
+  }
 
   /**
    * Clear all snapshots (for testing)

@@ -4027,4 +4027,6 @@ Landed early, as the part needed before Phase 2:
   which a refresh cannot fix. They now go where the documents go.
   The localStorage snapshot store, which had no caller, also deleted
   the oldest snapshot to make room for the eleventh; it refuses the
-  one over the limit, as the database store does.
+  one over the limit, as the database store does. Resetting the
+  binary editor's storage removes these snapshots with the documents,
+  a snapshot its index has lost among them.
