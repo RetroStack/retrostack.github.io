@@ -529,6 +529,27 @@ runAgentContracts({
         },
       },
       {
+        // The call used to wait out its time for a song that was never going to start.
+        name: "says the browser gave no audio, in the words the page shows",
+        input: { action: "play" },
+        arrange: () => {
+          jest.spyOn(console, "error").mockImplementation(() => {});
+          (globalThis as { AudioContext?: unknown }).AudioContext = class {
+            constructor() {
+              throw new DOMException("No audio device.", "NotSupportedError");
+            }
+          };
+        },
+        assert: async (result, { call }) => {
+          (globalThis as { AudioContext?: unknown }).AudioContext = FakeAudioContext;
+          jest.restoreAllMocks();
+          expect(result).toEqual({ ok: false, error: { code: "unavailable", message: "This browser could not start audio." } });
+          expect(await call("chiptune_get_playback")).toMatchObject({
+            result: { playing: false, lastError: "This browser could not start audio." },
+          });
+        },
+      },
+      {
         name: "asks for a click first, as a browser needs one to start audio",
         input: { action: "play" },
         arrange: () => {
@@ -602,6 +623,7 @@ runAgentContracts({
               playing: false,
               loop: false,
               started: false,
+              lastError: null,
               position: { row: 0, at: "001:1:00" },
               levels: [
                 { trackId: "t-ay", level: 0 },

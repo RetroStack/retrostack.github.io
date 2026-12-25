@@ -331,6 +331,50 @@ describe("subscription and disposal", () => {
  * thing the user sees is a Pause button over silence. These pin that the
  * transport gives up instead of sitting there.
  */
+/*
+ * A browser that will not give the page audio. Making the context threw, the
+ * throw came out of load and play as a rejection, and whoever had not caught
+ * it showed nothing.
+ */
+describe("when the browser gives no audio", () => {
+  let logged: jest.SpyInstance;
+  beforeEach(() => {
+    logged = jest.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => logged.mockRestore());
+
+  const engineWithout = (what: "context" | "resume") => {
+    const context = new FakeAudioContext();
+    if (what === "resume") context.resume = () => Promise.reject(new DOMException("The page may not play audio.", "NotAllowedError"));
+    return new AudioEngine({
+      createContext: () => {
+        if (what === "context") throw new DOMException("No audio device.", "NotSupportedError");
+        return context;
+      },
+      createWorker: () => new FakeWorker(1),
+      chunkSeconds: CHUNK_SECONDS,
+      queueDepth: 3,
+      quality: "fast",
+    });
+  };
+
+  it.each(["context", "resume"] as const)("says so and does not throw, when the %s is refused", async (what) => {
+    const engine = engineWithout(what);
+    const told: string[] = [];
+    engine.onFailure((message) => told.push(message));
+
+    await expect(engine.load(audibleSong())).resolves.toBeUndefined();
+
+    expect(engine.snapshot().lastError).toBe("This browser could not start audio.");
+    expect(engine.snapshot().state).not.toBe("playing");
+    expect(told).toEqual(["This browser could not start audio."]);
+    expect(logged).toHaveBeenCalledWith("[chiptune] playback failed:", expect.any(DOMException));
+
+    await expect(engine.play()).resolves.toBeUndefined();
+    expect(engine.snapshot().state).not.toBe("playing");
+  });
+});
+
 describe("when the worker fails", () => {
   let logged: jest.SpyInstance;
 
@@ -359,9 +403,57 @@ describe("when the worker fails", () => {
     harness.worker.onerror?.({ message: "Failed to load", filename: "audio.worker.ts" });
 
     expect(logged).toHaveBeenCalledWith(
-      "Chiptune playback failed:",
+      "[chiptune] playback failed:",
       expect.stringContaining("Failed to load"),
     );
+  });
+
+  /*
+   * The engine logged why it had stopped and told nobody: the snapshot had no
+   * place for it, so Play went back to being Play and that was all the page
+   * could show.
+   */
+  it("keeps why it stopped where the page can show it, tells whoever listens once, and forgets it on the next play", async () => {
+    const harness = setup();
+    await loadAndPlay(harness);
+    expect(harness.engine.snapshot().lastError).toBeNull();
+    const told: string[] = [];
+    harness.engine.onFailure((message) => told.push(message));
+
+    harness.worker.onerror?.({ message: "Failed to load", filename: "https://example.test/_next/static/audio.worker.js" });
+
+    const said = "Playback stopped: the audio renderer failed. Press Play to try again.";
+    expect(harness.engine.snapshot().lastError).toBe(said);
+    expect(harness.snapshots.at(-1)!.lastError).toBe(said);
+    expect(told).toEqual([said]);
+
+    await harness.engine.play();
+
+    expect(harness.engine.snapshot().lastError).toBeNull();
+  });
+
+  it("gives the script's address to the console, not to the user", async () => {
+    const harness = setup();
+    await loadAndPlay(harness);
+
+    harness.worker.onerror?.({ message: "Failed to load", filename: "https://example.test/_next/static/audio.worker.js" });
+
+    expect(harness.engine.snapshot().lastError).not.toMatch(/example\.test|worker\.js/);
+    expect(logged).toHaveBeenCalledWith("[chiptune] playback failed:", expect.stringContaining("audio.worker.js"));
+  });
+
+  it("logs a render error with the stack the worker sent", async () => {
+    const harness = setup();
+    await loadAndPlay(harness);
+    // The run the engine is on: the newest generation it has sent the worker.
+    const generation = Math.max(...harness.worker.commands.map((command) => ("generation" in command ? command.generation : -1)));
+
+    harness.worker.onmessage?.({
+      data: { type: "error", generation, message: "phase is not a number", stack: "Error: phase is not a number\n    at SidVoice.render" },
+    } as MessageEvent);
+
+    expect(harness.engine.snapshot().lastError).toBe("Playback stopped: the audio renderer failed. Press Play to try again.");
+    expect(logged).toHaveBeenCalledWith("[chiptune] playback failed:", "phase is not a number", expect.stringContaining("at SidVoice.render"));
   });
 
   it("still reports a failure when the event carries no message", async () => {
@@ -370,7 +462,7 @@ describe("when the worker fails", () => {
 
     harness.worker.onerror?.({});
 
-    expect(logged).toHaveBeenCalledWith("Chiptune playback failed:", expect.stringContaining("failed to start"));
+    expect(logged).toHaveBeenCalledWith("[chiptune] playback failed:", expect.stringContaining("failed to start"));
     expect(harness.engine.snapshot().state).toBe("stopped");
   });
 

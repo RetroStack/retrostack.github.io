@@ -219,6 +219,8 @@ describe("patch", () => {
     const events = session.handle(patchCommand({ song: { ...audibleSong(), tracks: null } as never }));
 
     expect(events[0]).toMatchObject({ type: "error", generation: 2 });
+    // The stack comes too: by the time the page logs the failure, the message alone says nothing of where.
+    expect((events[0] as { stack?: string }).stack).toMatch(/\n\s+at /);
     expect(session.handle({ type: "render", generation: 2, chunkId: 0, frames: 64 })).toEqual([
       { type: "error", generation: 2, message: "No song is loaded" },
     ]);

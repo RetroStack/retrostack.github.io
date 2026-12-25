@@ -21,6 +21,7 @@
  */
 
 import type { QualityTier } from "@/core/lib/audio/dsp";
+import { createLogger } from "@/core/lib/log";
 import type { DriverWarning } from "@/tools/chiptune/lib/audio/instruments/driver";
 import type { Song, TrackId } from "@/tools/chiptune/lib/types";
 import type { EngineAudioContext, EngineWorker, PlaybackState, PlaybackStats } from "@/tools/chiptune/lib/playback/types";
@@ -55,6 +56,18 @@ export function describeWorkerFailure(event: unknown): string {
   return parts.length > 0 ? `render worker error: ${parts.join(" at ")}` : "the render worker failed to start";
 }
 
+const log = createLogger("chiptune");
+
+/**
+ * What the user is told when playback stops by itself. Whole sentences, with
+ * nothing of the worker's in them: its message and the address of its script
+ * go to the console. Play is the way to try again, because a failed run is
+ * dropped and a dead worker replaced on the next one.
+ */
+export const RENDERER_FAILED = "Playback stopped: the audio renderer failed. Press Play to try again.";
+/** The browser would not make an audio context, or would not let it sound. */
+export const NO_AUDIO = "This browser could not start audio.";
+
 export interface AudioEngineOptions {
   createContext: () => EngineAudioContext;
   createWorker: () => EngineWorker;
@@ -76,6 +89,8 @@ export interface PlaybackSnapshot {
   /** Peak level per track over the chunk currently sounding. */
   trackPeaks: number[];
   stats: PlaybackStats;
+  /** Why playback last stopped by itself, in words for the user. Null once a song is loaded or played again. */
+  lastError: string | null;
 }
 
 interface ScheduledChunk {
@@ -129,6 +144,8 @@ export class AudioEngine {
 
   private readonly listeners = new Set<(snapshot: PlaybackSnapshot) => void>();
   private readonly warningListeners = new Set<(warnings: DriverWarning[]) => void>();
+  private readonly failureListeners = new Set<(message: string) => void>();
+  private lastError: string | null = null;
 
   constructor(options: AudioEngineOptions) {
     this.options = {
@@ -152,6 +169,12 @@ export class AudioEngine {
   onWarnings(listener: (warnings: DriverWarning[]) => void): () => void {
     this.warningListeners.add(listener);
     return () => this.warningListeners.delete(listener);
+  }
+
+  /** Told once for each time playback fails, with what the snapshot's `lastError` then holds. */
+  onFailure(listener: (message: string) => void): () => void {
+    this.failureListeners.add(listener);
+    return () => this.failureListeners.delete(listener);
   }
 
   /** For the scope and the master level meter. Null until the graph exists. */
@@ -189,6 +212,7 @@ export class AudioEngine {
         lastRenderMs: this.lastRenderMs,
         realtimeRatio: this.realtimeRatio,
       },
+      lastError: this.lastError,
     };
   }
 
@@ -224,7 +248,9 @@ export class AudioEngine {
    * a sound without pretending a song is loaded.
    */
   async prepare(): Promise<void> {
-    this.ensureGraph();
+    // Rejects where the browser gives no audio, for the caller to deal with: a
+    // preview that makes no sound is not playback failing, and is not said as such.
+    this.buildGraph();
     await this.context?.resume();
   }
 
@@ -235,10 +261,11 @@ export class AudioEngine {
    */
   async load(song: Song, startSeconds = 0): Promise<void> {
     this.song = song;
-    this.ensureGraph();
+    this.lastError = null;
+    if (this.ensureGraph() === null) return;
     this.setState("loading");
     this.reload(Math.max(0, Math.round(startSeconds * (this.context?.sampleRate ?? 0))));
-    await this.context?.resume();
+    await this.resumeContext();
   }
 
   /**
@@ -275,8 +302,10 @@ export class AudioEngine {
 
   async play(): Promise<void> {
     if (!this.song) return;
+    this.lastError = null;
     const newWorker = this.ensureGraph();
-    await this.context?.resume();
+    if (newWorker === null) return;
+    if (!(await this.resumeContext())) return;
 
     if (this.state === "playing") return;
     if (this.exhausted && this.scheduled.length === 0) this.seek(0);
@@ -342,6 +371,7 @@ export class AudioEngine {
     this.analyserNode = null;
     this.listeners.clear();
     this.warningListeners.clear();
+    this.failureListeners.clear();
     this.state = "idle";
   }
 
@@ -349,8 +379,27 @@ export class AudioEngine {
   // Internals
   // -------------------------------------------------------------------------
 
-  /** Build what is missing of the graph. Answers whether it made a worker. */
-  private ensureGraph(): boolean {
+  /**
+   * `buildGraph` for a run. Answers whether it made a worker, or null where
+   * the browser gave no audio or no worker: that has been said by then
+   * (`fail`), and there is nothing to go on with.
+   *
+   * A browser that refuses a context throws. The throw used to leave `load`
+   * and `play` as a rejection, which said nothing unless the caller happened
+   * to catch it.
+   */
+  private ensureGraph(): boolean | null {
+    try {
+      return this.buildGraph();
+    } catch (caught) {
+      // With a context made, it is the worker that could not be.
+      this.fail(this.context ? RENDERER_FAILED : NO_AUDIO, caught);
+      return null;
+    }
+  }
+
+  /** Build what is missing of the graph, throwing where the browser will not. Answers whether it made a worker. */
+  private buildGraph(): boolean {
     if (!this.context) {
       const context = this.options.createContext();
       const master = context.createGain();
@@ -374,6 +423,17 @@ export class AudioEngine {
     return true;
   }
 
+  /** Ask the browser to let the context sound. Answers false, having said so, where it will not. */
+  private async resumeContext(): Promise<boolean> {
+    try {
+      await this.context?.resume();
+      return true;
+    } catch (caught) {
+      this.fail(NO_AUDIO, caught);
+      return false;
+    }
+  }
+
   /**
    * A worker that failed is let go, so that the next attempt gets a new one.
    *
@@ -386,7 +446,7 @@ export class AudioEngine {
       worker.terminate();
       this.worker = null;
     }
-    this.fail(message);
+    this.fail(RENDERER_FAILED, message);
   }
 
   /**
@@ -473,7 +533,7 @@ export class AudioEngine {
         // well, and has nothing to add.
         if (this.failedGeneration === event.generation) return;
         this.failedGeneration = event.generation;
-        this.fail(event.message);
+        this.fail(RENDERER_FAILED, event.message, ...(event.stack ? [event.stack] : []));
         return;
     }
   }
@@ -487,12 +547,15 @@ export class AudioEngine {
    * the button tell the truth, and it lets the next Play try again from a clean
    * queue rather than resuming a run that is not happening.
    */
-  private fail(message: string): void {
-    console.error("Chiptune playback failed:", message);
+  private fail(message: string, ...detail: unknown[]): void {
+    // `message` is for the user and is kept; what went wrong, and where, is for the console.
+    log.error("playback failed:", ...detail);
+    this.lastError = message;
     this.exhausted = true;
     this.dropQueuedChunks();
     if (this.state === "playing" || this.state === "loading") this.setState("stopped");
     else this.emit();
+    for (const listener of this.failureListeners) listener(message);
   }
 
   private scheduleChunk(event: Extract<WorkerEvent, { type: "chunk" }>): void {

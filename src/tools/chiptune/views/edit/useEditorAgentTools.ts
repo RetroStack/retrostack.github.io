@@ -13,6 +13,7 @@
  * @module tools/chiptune/views/edit/useEditorAgentTools
  */
 
+import { NO_AUDIO } from "@/tools/chiptune/lib/playback/engine";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { ensureUserActivation } from "@/core/agent/lib/activation";
 import { textOutput } from "@/core/agent/lib/files";
@@ -106,6 +107,7 @@ export interface EditorAgentState {
     UsePlaybackResult,
     | "isPlaying"
     | "isReady"
+    | "lastError"
     | "loop"
     | "play"
     | "pause"
@@ -520,7 +522,10 @@ export function useEditorAgentTools(state: EditorAgentState): void {
           if (current.tracks.length === 0) throw new AgentToolError("conflict", "The song has no tracks to play; add one with chiptune_edit_track.");
           ensureUserActivation("play the song", (message) => latest.current.toast.info(message));
           await playback.play();
-          await ctx.waitFor(() => latest.current.playback.isPlaying, { what: "the song to start" });
+          // Started, or said why not: a browser with no audio to give does not start, and the wait ran out its time.
+          await ctx.waitFor(() => latest.current.playback.isPlaying || latest.current.playback.lastError !== null, { what: "the song to start" });
+          const stopped = latest.current.playback.lastError;
+          if (stopped !== null) throw new AgentToolError(stopped === NO_AUDIO ? "unavailable" : "failed", stopped);
         } else if (action === "pause") {
           playback.pause();
         } else if (action === "stop") {
@@ -560,6 +565,7 @@ export function useEditorAgentTools(state: EditorAgentState): void {
           playing: playback.isPlaying,
           loop: playback.loop,
           started: playback.isReady,
+          lastError: playback.lastError,
           position: { row: position, at: formatBarBeat(position, current.tempo) },
           levels: current.tracks.map((track, index) => ({ trackId: track.id, level: peaks[index] ?? 0 })),
           scope: scopeReading(playback.analyser),

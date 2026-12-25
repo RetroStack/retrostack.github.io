@@ -18,7 +18,7 @@ const readDebugFlag = () => isDebugEnabled("audio");
  * lower quality tier, then the AudioWorklet upgrade path. This is where those
  * numbers come from on the machine that actually has the problem.
  */
-export function AudioDebugHud({ stats, quality }: { stats: PlaybackStats; quality: string }) {
+export function AudioDebugHud({ stats, quality, lastError = null }: { stats: PlaybackStats; quality: string; lastError?: string | null }) {
   // The server snapshot is `false`: the static export prerenders this page, and
   // there is no query string at build time.
   const enabled = useSyncExternalStore(subscribeNever, readDebugFlag, () => false);
@@ -48,6 +48,7 @@ export function AudioDebugHud({ stats, quality }: { stats: PlaybackStats; qualit
         value={Number.isFinite(stats.realtimeRatio) ? `${stats.realtimeRatio.toFixed(1)}×` : "—"}
         className={stats.realtimeRatio >= 2 ? "text-retro-cyan" : "text-retro-amber"}
       />
+      <Row label="last error" value={lastError ?? "none"} className={lastError ? "text-red-400" : "text-retro-cyan"} />
     </div>
   );
 }

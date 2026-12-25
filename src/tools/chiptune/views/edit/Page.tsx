@@ -138,7 +138,9 @@ export function Page() {
     return setTempo(opened, listening.bpm).song;
   }, [editor.song, editor.isReadOnly, listening]);
 
-  const playback = usePlayback(heardSong, { quality });
+  // Playback that stops by itself says why, once: the engine keeps the reason, and the transport shows it until the next play.
+  const sayPlaybackFailed = useCallback((message: string) => toast.error(message), [toast]);
+  const playback = usePlayback(heardSong, { quality, onFailure: sayPlaybackFailed });
 
   const { song, isDirty, isReadOnly, save, edit } = editor;
 
@@ -622,10 +624,11 @@ export function Page() {
   });
 
   /**
-   * Start playback, and say so if it cannot start.
+   * Start playback.
    *
-   * A browser that will not give the page audio rejects here, and nothing was
-   * listening: the button was pressed and nothing happened.
+   * A browser that will not give the page audio is the engine's to report
+   * (`onFailure` above), and it no longer rejects for that. What is caught
+   * here is anything else, so that a press of Play never does nothing.
    */
   const play = useCallback(() => {
     playback.play().catch((caught: unknown) => {
@@ -802,6 +805,7 @@ export function Page() {
               isReadOnly ? setListening({ songId: song.metadata.id, bpm }) : edit((current) => setTempo(current, bpm))
             }
             disabled={song.tracks.length === 0}
+            error={playback.lastError}
           />
         }
         historySliderProps={{
@@ -1020,7 +1024,7 @@ export function Page() {
 
       <HelpPanel isOpen={helpOpen} onClose={() => setHelpOpen(false)} />
 
-      <AudioDebugHud stats={playback.stats} quality={quality} />
+      <AudioDebugHud stats={playback.stats} quality={quality} lastError={playback.lastError} />
 
       {/*
         Recovery for a session that ended without saving.

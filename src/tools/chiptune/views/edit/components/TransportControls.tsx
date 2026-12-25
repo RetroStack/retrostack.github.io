@@ -22,6 +22,8 @@ export interface TransportControlsProps {
   onLoopToggle: () => void;
   onTempoChange: (bpm: number) => void;
   disabled?: boolean;
+  /** Why playback stopped by itself, shown until it is played again. */
+  error?: string | null;
 }
 
 /**
@@ -41,6 +43,7 @@ export function TransportControls({
   onLoopToggle,
   onTempoChange,
   disabled = false,
+  error = null,
 }: TransportControlsProps) {
   return (
     // Wraps because this whole row is about 380px and a phone's header has less
@@ -48,6 +51,19 @@ export function TransportControls({
     // box sat off the right edge of the screen where it could not be reached at
     // all. On a wide header nothing wraps and this is inert.
     <div className="flex flex-wrap items-center justify-end gap-2">
+      {/* Stays after the toast has gone: without it a stopped transport looks like one that was never started. */}
+      {error && (
+        <div role="alert" className="flex items-center gap-2 text-xs text-status-error">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={onPlay}
+            className="px-2 py-0.5 rounded border border-status-error/60 hover:bg-status-error/15 transition-colors"
+          >
+            Try Again
+          </button>
+        </div>
+      )}
       <div className="flex items-center gap-0.5">
         <ToolbarButton
           onClick={onStop}

@@ -76,6 +76,52 @@ function render(song: Song | null, fakes: ReturnType<typeof harness>) {
   });
 }
 
+/*
+ * The hook hands the page why playback stopped, and tells it once per
+ * failure, so the page can say so. A context that cannot be made used to come
+ * out of play() as a rejection instead.
+ */
+describe("when playback cannot start", () => {
+  it("says why, once, without rejecting, and tries the load again on the next play", async () => {
+    const quiet = jest.spyOn(console, "error").mockImplementation(() => {});
+    let created = 0;
+    const told: string[] = [];
+    const { result } = renderHook(() =>
+      usePlayback(audibleSong(), {
+        createEngine: () =>
+          new AudioEngine({
+            createContext: () => {
+              created += 1;
+              throw new DOMException("No audio device.", "NotSupportedError");
+            },
+            createWorker: () => new FakeWorker(),
+            chunkSeconds: 0.1,
+            queueDepth: 2,
+            quality: "fast",
+          }),
+        onFailure: (message) => told.push(message),
+      }),
+    );
+    expect(result.current.lastError).toBeNull();
+
+    await act(async () => {
+      await expect(result.current.play()).resolves.toBeUndefined();
+    });
+
+    expect(result.current.lastError).toBe("This browser could not start audio.");
+    expect(result.current.isPlaying).toBe(false);
+    expect(told).toEqual(["This browser could not start audio."]);
+
+    // The song was never attached, so the next press is a first play again.
+    await act(async () => {
+      await result.current.play();
+    });
+    expect(created).toBe(2);
+    expect(told).toHaveLength(2);
+    quiet.mockRestore();
+  });
+});
+
 describe("before the first play", () => {
   it("builds nothing, because a browser leaves a context suspended until a gesture", () => {
     const fakes = harness();

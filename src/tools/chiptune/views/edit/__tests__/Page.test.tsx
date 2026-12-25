@@ -129,8 +129,14 @@ describe("the studio", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Play" }));
 
-    await waitFor(() => expect(toasts).toContainEqual({ kind: "error", message: "Playback could not start" }));
+    // One toast, with the engine's reason: it was "Playback could not start", from a rejection the engine no longer makes.
+    await waitFor(() => expect(toasts).toEqual([{ kind: "error", message: "This browser could not start audio." }]));
     expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument();
+    // And it stays beside the transport after the toast has gone, with a way to try again.
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("This browser could not start audio.");
+    fireEvent.click(within(alert).getByRole("button", { name: "Try Again" }));
+    await waitFor(() => expect(toasts).toHaveLength(2));
     quiet.mockRestore();
   });
 

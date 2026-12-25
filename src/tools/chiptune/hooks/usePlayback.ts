@@ -17,6 +17,8 @@ export interface UsePlaybackOptions {
   /** Built lazily on the first play, which is where the user gesture is. */
   createEngine?: () => AudioEngine;
   quality?: QualityTier;
+  /** Told once each time playback fails, with the words `lastError` then holds: for a toast. */
+  onFailure?: (message: string) => void;
 }
 
 export interface UsePlaybackResult {
@@ -27,6 +29,8 @@ export interface UsePlaybackResult {
   sampleRate: number;
   trackPeaks: number[];
   stats: PlaybackStats;
+  /** Why playback last stopped by itself, or would not start. Null once it is played again. */
+  lastError: string | null;
   /** Warnings raised by the last render pass. */
   warnings: DriverWarning[];
   analyser: AnalyserNode | null;
@@ -121,6 +125,11 @@ export function usePlayback(song: Song | null, options: UsePlaybackOptions = {})
 
   const createEngine = options.createEngine;
   const quality = options.quality;
+  // Through a ref: the engine is made once, and is to tell whichever callback the page has now.
+  const onFailureRef = useRef(options.onFailure);
+  useEffect(() => {
+    onFailureRef.current = options.onFailure;
+  }, [options.onFailure]);
 
   const ensureEngine = useCallback((): AudioEngine => {
     if (engineRef.current) return engineRef.current;
@@ -135,6 +144,7 @@ export function usePlayback(song: Song | null, options: UsePlaybackOptions = {})
 
     engine.subscribe(setSnapshot);
     engine.onWarnings(setWarnings);
+    engine.onFailure((message) => onFailureRef.current?.(message));
     engineRef.current = engine;
     auditionRef.current = new AuditionPlayer({
       getContext: () => engine.audioContext,
@@ -173,6 +183,13 @@ export function usePlayback(song: Song | null, options: UsePlaybackOptions = {})
       loadedRef.current = true;
       setPendingRow(null);
       await engine.load(song, pendingRow === null ? 0 : rowsToSeconds(pendingRow, song.tempo));
+      // The browser gave no audio, which the engine has said. Nothing is
+      // attached, so the next press is a first play again, from the same place.
+      if (engine.snapshot().lastError !== null) {
+        loadedRef.current = false;
+        setPendingRow(pendingRow);
+        return;
+      }
       setAnalyser(engine.analyser);
     }
     engine.setLoop(loop);
@@ -255,6 +272,7 @@ export function usePlayback(song: Song | null, options: UsePlaybackOptions = {})
     sampleRate: snapshot?.sampleRate ?? 0,
     trackPeaks: snapshot?.trackPeaks ?? [],
     stats: snapshot?.stats ?? EMPTY_STATS,
+    lastError: snapshot?.lastError ?? null,
     warnings,
     analyser,
     getPositionFrame,

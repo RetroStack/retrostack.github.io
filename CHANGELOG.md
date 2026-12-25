@@ -3739,6 +3739,18 @@ Landed early, as the part needed before Phase 2:
   footer says: the page's shortcuts are off while a dialog is open,
   so the key did nothing there. The import tip and the tour name the
   two bitmap font formats they left out, BDF and PSF, and WOFF2.
+- Chiptune Studio says why playback stopped. When the renderer failed
+  the engine logged it and went back to stopped, and the page showed
+  a Play button and nothing else. The engine keeps the reason
+  (`lastError` on its snapshot, cleared by the next load or play) and
+  tells the page once: a toast, and a line beside the transport with
+  Try Again that stays until it is played again. A browser that gives
+  no audio is said the same way ("This browser could not start
+  audio."), where it came out of Play as a rejection; an audition
+  that makes no sound stays a line in the console. The worker sends
+  its stack with a render error. `chiptune_transport` answers with
+  the reason where it waited out its time, and
+  `chiptune_get_playback` carries it.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

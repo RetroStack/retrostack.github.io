@@ -75,7 +75,8 @@ export type WorkerEvent =
     }
   /** Range and shared-hardware conflicts found while rendering. */
   | { type: "warnings"; generation: number; warnings: DriverWarning[] }
-  | { type: "error"; generation: number; message: string };
+  /** `stack` is where it was thrown, for the console: the message alone says nothing of where. */
+  | { type: "error"; generation: number; message: string; stack?: string };
 
 /**
  * The buffers in an event that can be moved rather than copied.

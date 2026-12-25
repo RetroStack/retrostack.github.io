@@ -79,6 +79,7 @@ export class RenderSession {
           type: "error",
           generation: command.generation,
           message: errorMessage(caught, "Render failed"),
+          ...(caught instanceof Error && caught.stack ? { stack: caught.stack } : {}),
         },
       ];
     }
