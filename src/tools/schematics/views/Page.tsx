@@ -172,7 +172,7 @@ export function Page() {
           />
           <DeleteMultipleConfirmModal
             isOpen={pageState.deleteMultipleIds.length > 0}
-            count={pageState.deleteMultipleIds.length}
+            itemNames={items.filter((item) => pageState.deleteMultipleIds.includes(item.id)).map((item) => item.name)}
             itemLabel="project"
             onConfirm={itemActions.confirmDeleteMultiple}
             onCancel={pageState.clearDeleteMultiple}

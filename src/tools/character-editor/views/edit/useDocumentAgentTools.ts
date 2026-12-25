@@ -10,6 +10,7 @@
  * @module tools/character-editor/views/edit/useDocumentAgentTools
  */
 
+import { deleteItemsQuestion } from "@/core/library/lib/messages";
 import { formatCount } from "@/core/lib/utils/formatting";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { deleteQuestion } from "@/core/agent/lib/confirmText";
@@ -98,7 +99,7 @@ export function useDocumentAgentTools(state: EditAgentState): void {
         },
         // Ask only when the open set is named and can be deleted; otherwise the call fails without a question.
         needsConfirm: ({ ids }) => ids.every(isOpenSet) && !latest.current.characterSet?.metadata.isBuiltIn,
-        confirmation: () => deleteQuestion([latest.current.characterSet?.metadata.name ?? "this character set"], "character sets", "removed from this browser, and undo cannot bring it back."),
+        confirmation: () => deleteItemsQuestion([latest.current.characterSet?.metadata.name ?? "this character set"], "character sets"),
       },
       charrom_open_set: ({ ids, in: where }) => {
         const [set] = [...new Set(ids.map(named))];

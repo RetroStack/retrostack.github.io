@@ -156,10 +156,28 @@ runAgentContracts({
       {
         name: "deletes a file once the user confirms, and says so",
         input: { path: "/Songs/notes.txt" },
-        assert: async (outcome) => {
+        assert: async (outcome, { asked }) => {
           expect(outcome).toEqual({ ok: true, result: { deleted: "/Songs/notes.txt" } });
           expect(fs.exists("/Songs/notes.txt")).toBe(false);
           expect(await screen.findByText('Deleted "notes.txt"')).toBeInTheDocument();
+          // A file has nothing inside it: the question said "and anything inside it" of every item.
+          expect(asked.at(-1)!.confirmation).toEqual({
+            title: 'Delete "notes.txt"?',
+            message: '"/Songs/notes.txt" is removed from Files. This cannot be undone.',
+            confirmLabel: "Delete",
+          });
+        },
+      },
+      {
+        name: "says of a folder that what is inside it goes too",
+        input: { path: "/Songs" },
+        assert: (outcome, { asked }) => {
+          expect(outcome).toEqual({ ok: true, result: { deleted: "/Songs" } });
+          expect(asked.at(-1)!.confirmation).toEqual({
+            title: 'Delete "Songs"?',
+            message: '"/Songs" is removed from Files with everything inside it. This cannot be undone.',
+            confirmLabel: "Delete",
+          });
         },
       },
       {

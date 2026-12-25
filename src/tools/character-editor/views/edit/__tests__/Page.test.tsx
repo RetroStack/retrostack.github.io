@@ -571,7 +571,7 @@ describe("shortcuts while something is open over the editor", () => {
     const user = await open("a");
     await toolbar(user, /^Delete Set$/);
     // The page switches its shortcuts off while one of its dialogs is open.
-    await screen.findByText("Delete Character Set?");
+    await screen.findByText('Delete "Alpha"?');
 
     press("i");
     press("r");
@@ -585,8 +585,8 @@ describe("shortcuts while something is open over the editor", () => {
     const user = await open("a");
     await toolbar(user, /^Delete Set$/);
 
-    const question = await screen.findByRole("alertdialog", { name: "Delete Character Set?" });
-    expect(question).toHaveAccessibleDescription('Are you sure you want to delete "Alpha"? This action cannot be undone.');
+    const question = await screen.findByRole("alertdialog", { name: 'Delete "Alpha"?' });
+    expect(question).toHaveAccessibleDescription('"Alpha" is removed from this browser, and undo cannot bring it back.');
     // It deletes for good, so the focus starts on Cancel.
     expect(within(question).getByRole("button", { name: "Cancel" })).toHaveFocus();
     expect(within(question).getByRole("button", { name: "Delete" })).toBeInTheDocument();
@@ -594,7 +594,7 @@ describe("shortcuts while something is open over the editor", () => {
     await user.keyboard("{Escape}");
 
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    expect(screen.queryByText("Delete Character Set?")).toBeNull();
+    expect(screen.queryByText('Delete "Alpha"?')).toBeNull();
   });
 
   it("asks for a Save As name in a dialog with a named field, which Escape closes from any control", async () => {

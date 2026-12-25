@@ -12,6 +12,8 @@
 
 "use client";
 
+import { plainQuote } from "@/core/agent/lib/confirmText";
+import { deleteNodeQuestion } from "@/tools/files/lib/deleteQuestion";
 import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PageLayout } from "@/layout/PageLayout";
@@ -279,13 +281,7 @@ export function Page({ fs: provided }: PageProps = {}) {
 
       <ConfirmDialog
         isOpen={pendingDelete !== null}
-        title={pendingDelete?.kind === "folder" ? "Delete Folder" : "Delete File"}
-        message={
-          pendingDelete?.kind === "folder"
-            ? `Delete "${pendingDelete.name}" and everything inside it? This cannot be undone.`
-            : `Delete "${pendingDelete?.name}"? This cannot be undone.`
-        }
-        confirmLabel="Delete"
+        {...deleteNodeQuestion({ name: pendingDelete?.name ?? "", kind: pendingDelete?.kind }, plainQuote)}
         variant="danger"
         onConfirm={confirmDelete}
         onCancel={() => setPendingDelete(null)}

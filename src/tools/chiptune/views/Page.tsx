@@ -230,6 +230,7 @@ export function Page() {
             itemLabel="song"
             itemTitle="Song"
             deleteItemName={songToDelete?.name ?? null}
+            deleteMultipleNames={songs.filter((song) => pageState.deleteMultipleIds.includes(song.id)).map((song) => song.name)}
           />
         </>
       )}

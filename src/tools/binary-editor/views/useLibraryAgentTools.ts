@@ -9,11 +9,10 @@
  * @module tools/binary-editor/views/useLibraryAgentTools
  */
 
-import { ITEM_MESSAGES } from "@/core/library/lib/messages";
+import { ITEM_MESSAGES, deleteItemsQuestion } from "@/core/library/lib/messages";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
-import { deleteQuestion } from "@/core/agent/lib/confirmText";
 import type { ViewMode } from "@/core/lib/filters/types";
 import type { UseBinaryLibraryResult } from "@/tools/binary-editor/hooks/useBinaryLibrary";
 import { binromGoToBinding } from "@/tools/binary-editor/lib/agent/navigation";
@@ -243,7 +242,7 @@ export function useLibraryAgentTools(state: BinaryLibraryAgentState): void {
             const doc = findOrNull(ref);
             return doc !== null && !latest.current.library.isCharacterRom(doc);
           }),
-        confirmation: ({ ids }) => deleteQuestion(ids.map((ref) => findOrNull(ref)?.metadata.name ?? ref), "documents", "removed from this browser, and undo cannot bring them back."),
+        confirmation: ({ ids }) => deleteItemsQuestion(ids.map((ref) => findOrNull(ref)?.metadata.name ?? ref), "documents"),
       },
       binrom_open_file: async ({ file }) => {
         const { bytes: given, name } = await readRomArgument(file);

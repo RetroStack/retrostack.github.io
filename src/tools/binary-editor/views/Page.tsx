@@ -448,6 +448,7 @@ export function Page() {
             itemLabel="document"
             itemTitle="Document"
             deleteItemName={deleteDocName}
+            deleteMultipleNames={library.documents.filter((doc) => pageState.deleteMultipleIds.includes(doc.metadata.id)).map((doc) => doc.metadata.name)}
           />
 
           {/* Metadata edit modal */}

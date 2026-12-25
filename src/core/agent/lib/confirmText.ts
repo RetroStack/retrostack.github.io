@@ -64,20 +64,39 @@ export function quoteName(name: string): string {
   return `"${escaped.slice(0, KEEP_START)}…[${omitted} more characters]…${escaped.slice(-KEEP_END)}"`;
 }
 
+/**
+ * A name as the page's own dialog shows it: in quotes, as it is. The user at
+ * the page chose the item from a card that shows its name, so there is
+ * nothing to guard against, and `quoteName` would print a dash or an emoji in
+ * it as an escape.
+ */
+export const plainQuote = (name: string): string => `"${name}"`;
+
 /** Names quoted and joined: `"A"`, `"A" and "B"`, `"A", "B" and "C"`, then `… and 3 more`. */
-export function quotedNames(names: readonly string[]): string {
-  const quoted = names.slice(0, MAX_NAMED).map(quoteName);
+export function quotedNames(names: readonly string[], quote: (name: string) => string = quoteName): string {
+  const quoted = names.slice(0, MAX_NAMED).map(quote);
   const rest = names.length - quoted.length;
   if (rest > 0) return `${quoted.join(", ")} and ${rest} more`;
   if (quoted.length <= 1) return quoted.join("");
   return `${quoted.slice(0, -1).join(", ")} and ${quoted.at(-1)}`;
 }
 
-/** `Delete "A"?` for one item, `Delete 3 songs?` for several, with the names in the message: `"A" and "B" are <consequence>`. */
-export function deleteQuestion(names: readonly string[], plural: string, consequence: string): { title: string; message: string; confirmLabel: string } {
+/**
+ * `Delete "A"?` for one item, `Delete 3 Songs?` for several, with the names in the message: `"A" and "B" are <consequence>`.
+ *
+ * The one wording for a deletion, whoever asks. An agent's question escapes
+ * the names (the default); the page's own dialog passes `plainQuote`.
+ */
+export function deleteQuestion(
+  names: readonly string[],
+  plural: string,
+  consequence: string,
+  quote: (name: string) => string = quoteName,
+): { title: string; message: string; confirmLabel: string } {
   return {
-    title: names.length === 1 ? `Delete ${quoteName(names[0]!)}?` : `Delete ${names.length} ${plural}?`,
-    message: `${quotedNames(names)} ${names.length === 1 ? "is" : "are"} ${consequence}`,
+    // In Title Case, as dialog titles are: the noun is given as a sentence would have it.
+    title: names.length === 1 ? `Delete ${quote(names[0]!)}?` : `Delete ${names.length} ${plural.replace(/\b[a-z]/g, (letter) => letter.toUpperCase())}?`,
+    message: `${quotedNames(names, quote)} ${names.length === 1 ? "is" : "are"} ${consequence}`,
     confirmLabel: "Delete",
   };
 }

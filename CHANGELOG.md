@@ -3851,6 +3851,17 @@ Landed early, as the part needed before Phase 2:
   where "Failed to delete character set" left the reason in the
   console. A pin that fails is called a pin or an unpin, and of
   which item, where it was "Failed to toggle pinned status".
+- Fixed: a deletion is asked about in one set of words, whoever asks.
+  The library dialog was titled "Delete Character set" over "Are you
+  sure…", each editor had its own copy, Files said "Delete File",
+  and the agent's question told the user that a file "and anything
+  inside it" would go and said of one item that undo "cannot bring
+  them back". The title now names the item (`Delete "PET"?`, or
+  "Delete 3 Character Sets?" with the names below), the message says
+  what happens to it, and the page's dialogs and the agent's question
+  are built from the same template. Files asks of a file or of a
+  folder, whichever it is. The page's own dialogs show a name as it
+  is; an agent's question still escapes it.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

@@ -7,6 +7,7 @@
  * @module core/library/lib/messages
  */
 
+import { deleteQuestion } from "@/core/agent/lib/confirmText";
 import { couldNot } from "@/core/lib/storage/storageErrors";
 import { formatCount } from "@/core/lib/utils/formatting";
 import { describeVfsError, isVfsError } from "@/core/vfs/lib/errors";
@@ -20,6 +21,15 @@ export const ITEM_MESSAGES = {
   created: (name: string) => `Created "${name}"`,
   downloaded: (name: string) => `Downloaded "${name}"`,
 } as const;
+
+/**
+ * What deleting from a library asks, in the page's dialog (which passes
+ * `plainQuote`) and in an agent's question alike. Said of one item or of
+ * several: the agent tools said of one that undo "cannot bring them back".
+ */
+export function deleteItemsQuestion(names: readonly string[], plural: string, quote?: (name: string) => string) {
+  return deleteQuestion(names, plural, `removed from this browser, and undo cannot bring ${names.length === 1 ? "it" : "them"} back.`, quote);
+}
 
 /**
  * "Could not <action>: <reason>", for an action on an item. A refusal of the

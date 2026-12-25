@@ -1,6 +1,7 @@
 "use client";
 
-import { ITEM_MESSAGES } from "@/core/library/lib/messages";
+import { plainQuote } from "@/core/agent/lib/confirmText";
+import { ITEM_MESSAGES, deleteItemsQuestion } from "@/core/library/lib/messages";
 import { couldNot } from "@/core/lib/storage/storageErrors";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -1018,9 +1019,7 @@ export function Page() {
       {/* Delete Document Dialog */}
       <ConfirmDialog
         isOpen={modals.isOpen("deleteConfirm")}
-        title="Delete Document"
-        message={`Are you sure you want to delete "${editor.document?.name ?? "this document"}"? This action cannot be undone.`}
-        confirmLabel="Delete"
+        {...deleteItemsQuestion([editor.document?.name ?? "this document"], "documents", plainQuote)}
         cancelLabel="Cancel"
         onConfirm={handleDelete}
         onCancel={() => modals.close("deleteConfirm")}

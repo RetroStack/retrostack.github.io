@@ -9,13 +9,12 @@
  * @module tools/character-editor/views/useLibraryAgentTools
  */
 
-import { ITEM_MESSAGES } from "@/core/library/lib/messages";
+import { ITEM_MESSAGES, deleteItemsQuestion } from "@/core/library/lib/messages";
 import { METADATA_SAVED } from "@/tools/character-editor/lib/messages";
 import { lockedItemReason } from "@/core/library/lib/lockedItems";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
 import { AgentToolError } from "@/core/agent/lib/registry";
-import { deleteQuestion } from "@/core/agent/lib/confirmText";
 import type { UseLibrarySortPaginationResult } from "@/core/library/hooks/useLibrarySortPagination";
 import type { ViewMode } from "@/core/lib/filters/types";
 import type { UseCharacterLibraryResult } from "@/tools/character-editor/hooks/useCharacterLibrary";
@@ -146,7 +145,7 @@ export function useLibraryAgentTools(state: CharacterLibraryAgentState): void {
             const set = findOrNull(ref);
             return set !== null && !set.metadata.isBuiltIn && !set.metadata.isLocked;
           }),
-        confirmation: ({ ids }) => deleteQuestion(ids.map((ref) => findOrNull(ref)?.metadata.name ?? ref), "character sets", "removed from this browser, and undo cannot bring them back."),
+        confirmation: ({ ids }) => deleteItemsQuestion(ids.map((ref) => findOrNull(ref)?.metadata.name ?? ref), "character sets"),
       },
       charrom_go_to: (input) => charromGoToBinding(latest.current.push)(input),
     },

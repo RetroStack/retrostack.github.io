@@ -258,7 +258,8 @@ describe("the Files browser", () => {
 
       await userEvent.click(details().getByRole("button", { name: "Delete" }));
 
-      expect(screen.getByText(/and everything inside it/)).toBeInTheDocument();
+      const question = screen.getByRole("alertdialog", { name: 'Delete "Songs"?' });
+      expect(question).toHaveTextContent('"Songs" is removed from Files with everything inside it. This cannot be undone.');
       expect(fs.exists("/Songs")).toBe(true);
     });
 
@@ -269,8 +270,9 @@ describe("the Files browser", () => {
       await userEvent.click(listing().getByRole("option", { name: /intro\.rsong\.json/ }));
 
       await userEvent.click(details().getByRole("button", { name: "Delete" }));
-      // A dialog's title is in Title Case, as its buttons are.
-      expect(confirmation().getByRole("heading")).toHaveTextContent(/^Delete (File|Folder)$/);
+      // The title names what is to be deleted: it said "Delete File" of every file.
+      expect(confirmation().getByRole("heading")).toHaveTextContent('Delete "intro.rsong.json"?');
+      expect(confirmation().getByText('"intro.rsong.json" is removed from Files. This cannot be undone.')).toBeInTheDocument();
       await userEvent.click(confirmation().getByRole("button", { name: "Delete" }));
 
       await waitFor(() => expect(fs.exists("/Songs/intro.rsong.json")).toBe(false));

@@ -745,8 +745,8 @@ describe("what the editor's dialogs say", () => {
     fireEvent.click(screen.getByRole("button", { name: /more actions/i }));
     fireEvent.click(await screen.findByRole("menuitem", { name: /^delete/i }));
 
-    const question = await screen.findByRole("alertdialog");
-    expect(within(question).getByText('Are you sure you want to delete "kernal"? This action cannot be undone.')).toBeInTheDocument();
+    const question = await screen.findByRole("alertdialog", { name: 'Delete "kernal"?' });
+    expect(within(question).getByText('"kernal" is removed from this browser, and undo cannot bring it back.')).toBeInTheDocument();
   }, PAGE_RENDER_TIMEOUT_MS);
 });
 

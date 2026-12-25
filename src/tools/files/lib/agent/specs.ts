@@ -8,7 +8,7 @@
  * @module tools/files/lib/agent/specs
  */
 
-import { quoteName } from "@/core/agent/lib/confirmText";
+import { deleteNodeQuestion } from "@/tools/files/lib/deleteQuestion";
 import type { AgentSurfaces } from "@/core/agent/lib/coverage";
 import { downloadArgument, pageArguments } from "@/core/agent/lib/files";
 import { s } from "@/core/agent/lib/schema";
@@ -99,11 +99,8 @@ export const filesDeleteItem = defineAgentTool({
   inputSchema: s.object({ path: path("The file or folder") }, { required: ["path"] }),
   effect: "destructive",
   untrustedOutput: true,
-  confirm: ({ path: target }) => ({
-    title: `Delete ${quoteName(basenameOf(target))}?`,
-    message: `${quoteName(target)}, and anything inside it, is removed from Files for good. This cannot be undone.`,
-    confirmLabel: "Delete",
-  }),
+  // The page's binding asks of a file or of a folder, whichever the path names; this is for a path not looked at.
+  confirm: ({ path: target }) => deleteNodeQuestion({ name: basenameOf(target), path: target }),
 });
 
 export const filesSetFlags = defineAgentTool({

@@ -31,9 +31,11 @@ export interface LibraryStandardModalsProps {
    * list any more, and then nothing is asked.
    */
   deleteItemName: string | null;
+  /** Names of the selected items waiting to be deleted together, for the question to give. */
+  deleteMultipleNames: readonly string[];
 }
 
-export function LibraryStandardModals({ pageState, actions, itemLabel, itemTitle, deleteItemName }: LibraryStandardModalsProps) {
+export function LibraryStandardModals({ pageState, actions, itemLabel, itemTitle, deleteItemName, deleteMultipleNames }: LibraryStandardModalsProps) {
   return (
     <>
       <DeleteConfirmModal
@@ -46,7 +48,7 @@ export function LibraryStandardModals({ pageState, actions, itemLabel, itemTitle
 
       <DeleteMultipleConfirmModal
         isOpen={pageState.deleteMultipleIds.length > 0}
-        count={pageState.deleteMultipleIds.length}
+        itemNames={deleteMultipleNames}
         itemLabel={itemLabel}
         onConfirm={actions.confirmDeleteMultiple}
         onCancel={pageState.clearDeleteMultiple}

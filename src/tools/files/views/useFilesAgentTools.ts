@@ -8,6 +8,7 @@
  * @module tools/files/views/useFilesAgentTools
  */
 
+import { deleteNodeQuestion } from "@/tools/files/lib/deleteQuestion";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { fileOutput, textOutput } from "@/core/agent/lib/files";
 import { navigateAfterCall } from "@/core/agent/lib/navigation";
@@ -132,6 +133,11 @@ export function useFilesAgentTools(state: FilesAgentState): void {
         needsConfirm: ({ path }) => {
           const node = latest.current.fs?.stat(path);
           return Boolean(node && !node.readOnly && !node.locked);
+        },
+        // Of a file or of a folder, as the page's own dialog asks: a file was said to have things "inside it".
+        confirmation: ({ path }) => {
+          const node = latest.current.fs?.stat(path);
+          return deleteNodeQuestion({ name: node?.name ?? basenameOf(path), kind: node?.kind, path });
         },
       },
       files_set_flags: async ({ path, locked, pinned }) => {

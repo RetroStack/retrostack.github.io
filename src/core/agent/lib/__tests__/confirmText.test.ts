@@ -1,4 +1,4 @@
-import { deleteQuestion, MAX_NAME_LENGTH, quotedNames, quoteName } from "@/core/agent/lib/confirmText";
+import { deleteQuestion, MAX_NAME_LENGTH, quotedNames, quoteName, plainQuote } from "@/core/agent/lib/confirmText";
 
 describe("quotedNames", () => {
   it("quotes and joins names as a sentence would", () => {
@@ -22,7 +22,26 @@ describe("deleteQuestion", () => {
   });
 
   it("counts several in the title and names them in the message", () => {
-    expect(deleteQuestion(["A", "B"], "songs", "removed for good.")).toMatchObject({ title: "Delete 2 songs?", message: '"A" and "B" are removed for good.' });
+    expect(deleteQuestion(["A", "B"], "songs", "removed for good.")).toMatchObject({ title: "Delete 2 Songs?", message: '"A" and "B" are removed for good.' });
+  });
+
+  // A dialog's title is in Title Case, as its buttons are: the count's noun was left lower case.
+  it("puts the counted title in Title Case, whatever case the noun was given in", () => {
+    expect(deleteQuestion(["A", "B", "C"], "character sets", "removed.").title).toBe("Delete 3 Character Sets?");
+  });
+
+  /*
+   * The page's own dialogs ask with the same template. There the user chose
+   * the item from a card that shows its name, so the name is shown as it is:
+   * escaped, a dash or an emoji in it would read as "\u{2013}".
+   */
+  it("shows names as they are for the page's own dialog, and escaped for an agent's", () => {
+    expect(deleteQuestion(["C64 – PETSCII"], "sets", "removed.", plainQuote)).toMatchObject({
+      title: 'Delete "C64 – PETSCII"?',
+      message: '"C64 – PETSCII" is removed.',
+    });
+    expect(deleteQuestion(["C64 – PETSCII"], "sets", "removed.").title).toBe('Delete "C64 \\u{2013} PETSCII"?');
+    expect(deleteQuestion(["🎮 A", "B"], "sets", "removed.", plainQuote).message).toBe('"🎮 A" and "B" are removed.');
   });
 });
 

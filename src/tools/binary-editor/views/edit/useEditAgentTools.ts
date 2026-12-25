@@ -7,6 +7,7 @@
  * @module tools/binary-editor/views/edit/useEditAgentTools
  */
 
+import { deleteItemsQuestion } from "@/core/library/lib/messages";
 import { useRef } from "react";
 import { useAgentLeaveGuard } from "@/core/agent/hooks/useAgentLeaveGuard";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
@@ -403,7 +404,7 @@ export function useEditAgentTools(state: EditAgentState): void {
           const { document } = latest.current.editor;
           return !!document && !document.metadata.isBuiltIn && ids.every((ref) => ref === document.id || ref.trim().toLowerCase() === document.name.trim().toLowerCase());
         },
-        confirmation: () => deleteQuestion([latest.current.editor.document?.name ?? "this document"], "documents", "removed from this browser, and undo cannot bring it back."),
+        confirmation: () => deleteItemsQuestion([latest.current.editor.document?.name ?? "this document"], "documents"),
       },
       binrom_reset_document: {
         run: (_input, ctx) => {

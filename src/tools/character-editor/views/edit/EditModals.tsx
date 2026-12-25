@@ -9,6 +9,8 @@
  */
 "use client";
 
+import { plainQuote } from "@/core/agent/lib/confirmText";
+import { deleteItemsQuestion } from "@/core/library/lib/messages";
 import { CLEAR_HISTORY_QUESTION, RESET_QUESTION } from "@/tools/character-editor/lib/messages";
 import type { ComponentProps } from "react";
 import { CharacterContextMenu, type useContextMenu } from "@/tools/character-editor/components/character/CharacterContextMenu";
@@ -460,9 +462,7 @@ export function EditModals({
       {/* Delete confirmation dialog */}
       <ConfirmDialog
         isOpen={modals.isOpen("delete-confirm")}
-        title="Delete Character Set?"
-        message={`Are you sure you want to delete "${characterSet?.metadata.name}"? This action cannot be undone.`}
-        confirmLabel="Delete"
+        {...deleteItemsQuestion([characterSet?.metadata.name ?? "this character set"], "character sets", plainQuote)}
         variant="danger"
         isLoading={deleting}
         busyLabel="Deleting..."

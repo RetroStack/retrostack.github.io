@@ -751,7 +751,7 @@ runAgentContracts({
           expect(await getSnapshotsForDocument("doc-1")).toEqual([]);
           expect(toasts).toContain("All snapshots deleted");
           expect(ctx.asked).toHaveLength(1);
-          expect(ctx.asked[0]!.confirmation).toMatchObject({ title: "Delete 2 snapshots?", confirmLabel: "Delete" });
+          expect(ctx.asked[0]!.confirmation).toMatchObject({ title: "Delete 2 Snapshots?", confirmLabel: "Delete" });
           expect(ctx.asked[0]!.confirmation!.message).toContain('"Clean"');
           expect(ctx.asked[0]!.confirmation!.message).toContain('"Patched"');
         },

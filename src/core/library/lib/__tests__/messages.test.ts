@@ -1,4 +1,5 @@
-import { couldNotItem, ITEM_MESSAGES } from "@/core/library/lib/messages";
+import { plainQuote } from "@/core/agent/lib/confirmText";
+import { couldNotItem, deleteItemsQuestion, ITEM_MESSAGES } from "@/core/library/lib/messages";
 import { VfsError } from "@/core/vfs/lib/errors";
 
 /**
@@ -18,6 +19,34 @@ describe("what is said after acting on an item", () => {
     expect(ITEM_MESSAGES.deletedMany(3, "song")).toBe("Deleted 3 songs");
     expect(ITEM_MESSAGES.deletedMany(1, "character set")).toBe("Deleted 1 character set");
     expect(ITEM_MESSAGES.deletedMany(2, "library", "libraries")).toBe("Deleted 2 libraries");
+  });
+});
+
+/*
+ * Deleting from a library was asked about in four sets of words: the library
+ * dialog's "Delete Character set" over "Are you sure…", each editor's own
+ * copy of that, and the agent tools' question, which said of one item that
+ * undo "cannot bring them back".
+ */
+describe("what deleting from a library asks", () => {
+  it("names the one item, and says it of one", () => {
+    expect(deleteItemsQuestion(["Commodore 64"], "character sets")).toEqual({
+      title: 'Delete "Commodore 64"?',
+      message: '"Commodore 64" is removed from this browser, and undo cannot bring it back.',
+      confirmLabel: "Delete",
+    });
+  });
+
+  it("counts several, names them, and says it of them", () => {
+    expect(deleteItemsQuestion(["A", "B", "C"], "songs")).toEqual({
+      title: "Delete 3 Songs?",
+      message: '"A", "B" and "C" are removed from this browser, and undo cannot bring them back.',
+      confirmLabel: "Delete",
+    });
+  });
+
+  it("shows names as they are when the page asks", () => {
+    expect(deleteItemsQuestion(["C64 – PETSCII"], "character sets", plainQuote).title).toBe('Delete "C64 – PETSCII"?');
   });
 });
 

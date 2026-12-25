@@ -8,12 +8,13 @@
  */
 
 import { ConfirmDialog } from "@/core/components/ConfirmDialog";
-import { formatCount } from "@/core/lib/utils/formatting";
+import { plainQuote } from "@/core/agent/lib/confirmText";
+import { deleteItemsQuestion } from "@/core/library/lib/messages";
 
 export interface DeleteConfirmModalProps {
   /** Whether the modal is open */
   isOpen: boolean;
-  /** Name of the item being deleted (displayed in message) */
+  /** Name of the item being deleted: the title and the message give it */
   itemName: string;
   /** Label for the item type (e.g., "character set", "document") */
   itemLabel?: string;
@@ -24,7 +25,8 @@ export interface DeleteConfirmModalProps {
 }
 
 /**
- * Delete confirmation modal for single items
+ * Delete confirmation modal for single items. It asks what an agent's
+ * deletion asks, in the same words (`deleteItemsQuestion`).
  *
  * @example
  * ```tsx
@@ -44,12 +46,13 @@ export function DeleteConfirmModal({
   onConfirm,
   onCancel,
 }: DeleteConfirmModalProps) {
+  const question = deleteItemsQuestion([itemName], `${itemLabel}s`, plainQuote);
   return (
     <ConfirmDialog
       isOpen={isOpen}
-      title={`Delete ${itemLabel.charAt(0).toUpperCase() + itemLabel.slice(1)}`}
-      message={`Are you sure you want to delete "${itemName}"? This action cannot be undone.`}
-      confirmLabel="Delete"
+      title={question.title}
+      message={question.message}
+      confirmLabel={question.confirmLabel}
       cancelLabel="Cancel"
       onConfirm={onConfirm}
       onCancel={onCancel}
@@ -61,8 +64,8 @@ export function DeleteConfirmModal({
 export interface DeleteMultipleConfirmModalProps {
   /** Whether the modal is open */
   isOpen: boolean;
-  /** Number of items being deleted */
-  count: number;
+  /** Names of the items being deleted: counted in the title, given in the message */
+  itemNames: readonly string[];
   /** Label for the item type (e.g., "character set", "document") */
   itemLabel?: string;
   /** Called when user confirms deletion */
@@ -78,7 +81,7 @@ export interface DeleteMultipleConfirmModalProps {
  * ```tsx
  * <DeleteMultipleConfirmModal
  *   isOpen={deleteMultipleIds.length > 0}
- *   count={deleteMultipleIds.length}
+ *   itemNames={namesOf(deleteMultipleIds)}
  *   itemLabel="character set"
  *   onConfirm={handleDeleteMultiple}
  *   onCancel={() => setDeleteMultipleIds([])}
@@ -87,19 +90,19 @@ export interface DeleteMultipleConfirmModalProps {
  */
 export function DeleteMultipleConfirmModal({
   isOpen,
-  count,
+  itemNames,
   itemLabel = "item",
   onConfirm,
   onCancel,
 }: DeleteMultipleConfirmModalProps) {
-  const itemLabelFormatted = count === 1 ? itemLabel : `${itemLabel}s`;
+  const question = deleteItemsQuestion(itemNames, `${itemLabel}s`, plainQuote);
 
   return (
     <ConfirmDialog
       isOpen={isOpen}
-      title={`Delete ${itemLabelFormatted.charAt(0).toUpperCase() + itemLabelFormatted.slice(1)}`}
-      message={`Are you sure you want to delete ${formatCount(count, itemLabel)}? This action cannot be undone.`}
-      confirmLabel={`Delete ${count}`}
+      title={question.title}
+      message={question.message}
+      confirmLabel={question.confirmLabel}
       cancelLabel="Cancel"
       onConfirm={onConfirm}
       onCancel={onCancel}

@@ -25,9 +25,13 @@ function Harness(props: { actions: Actions; deleteItemName: string | null; expos
       itemLabel="character set"
       itemTitle="Character Set"
       deleteItemName={props.deleteItemName}
+      deleteMultipleNames={state.deleteMultipleIds.map((id) => NAMES[id] ?? id)}
     />
   );
 }
+
+/** The names of the items the tests select, by id. */
+const NAMES: Record<string, string> = { a: "Apple II", b: "BBC Micro", c: "C64 – PETSCII" };
 
 function mount(deleteItemName: string | null = "Commodore 64") {
   const actions: Actions = { confirmDelete: jest.fn(), confirmDeleteMultiple: jest.fn(), confirmRename: jest.fn() };
@@ -48,8 +52,9 @@ describe("LibraryStandardModals", () => {
     const { actions, state } = mount();
     act(() => state().setDeleteId("c64"));
 
-    const dialog = screen.getByRole("alertdialog", { name: "Delete Character set" });
-    expect(dialog).toHaveTextContent('Are you sure you want to delete "Commodore 64"? This action cannot be undone.');
+    // The title names the item: it read "Delete Character set", half in Title Case.
+    const dialog = screen.getByRole("alertdialog", { name: 'Delete "Commodore 64"?' });
+    expect(dialog).toHaveTextContent('"Commodore 64" is removed from this browser, and undo cannot bring it back.');
 
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(actions.confirmDelete).toHaveBeenCalledTimes(1);
@@ -73,15 +78,16 @@ describe("LibraryStandardModals", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
-  it("asks before deleting the selection, with its count", () => {
+  it("asks before deleting the selection, with its count and the names", () => {
     const { actions, state } = mount();
     act(() => state().selectAll(["a", "b", "c"]));
     act(() => state().confirmDeleteMultiple());
 
-    const dialog = screen.getByRole("alertdialog", { name: "Delete Character sets" });
-    expect(dialog).toHaveTextContent("Are you sure you want to delete 3 character sets? This action cannot be undone.");
+    const dialog = screen.getByRole("alertdialog", { name: "Delete 3 Character Sets?" });
+    // Named as they are, a dash included: this is the page's own question, not an agent's.
+    expect(dialog).toHaveTextContent('"Apple II", "BBC Micro" and "C64 – PETSCII" are removed from this browser, and undo cannot bring them back.');
 
-    fireEvent.click(screen.getByRole("button", { name: "Delete 3" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(actions.confirmDeleteMultiple).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));

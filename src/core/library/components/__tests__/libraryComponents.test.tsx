@@ -711,8 +711,7 @@ describe("DeleteConfirmModal", () => {
 
     // A confirmation that does not say what it is about is a confirmation
     // nobody reads.
-    expect(document.body.textContent).toContain("Commodore 64");
-    expect(document.body.textContent).toContain("Delete Character set");
+    expect(document.body.textContent).toContain('Delete "Commodore 64"?');
   });
 
   it("deletes only on confirmation", () => {
@@ -738,19 +737,20 @@ describe("DeleteConfirmModal", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("counts what a multiple delete would take", () => {
+  it("counts what a multiple delete would take, and names it", () => {
     render(
       <DeleteMultipleConfirmModal
         isOpen
-        count={4}
+        itemNames={["Intro", "Bridge", "Chorus", "Outro"]}
         itemLabel="song"
         onConfirm={jest.fn()}
         onCancel={jest.fn()}
       />,
     );
 
-    expect(document.body.textContent).toMatch(/4/);
-    expect(document.body.textContent).toMatch(/songs?/);
+    expect(screen.getByRole("alertdialog", { name: "Delete 4 Songs?" })).toHaveTextContent(
+      '"Intro", "Bridge", "Chorus" and "Outro" are removed from this browser, and undo cannot bring them back.',
+    );
   });
 });
 

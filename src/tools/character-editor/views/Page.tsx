@@ -359,6 +359,7 @@ export function Page() {
             itemLabel="character set"
             itemTitle="Character Set"
             deleteItemName={setToDelete?.metadata.name ?? null}
+            deleteMultipleNames={characterSets.filter((set) => pageState.deleteMultipleIds.includes(set.metadata.id)).map((set) => set.metadata.name)}
           />
 
           {/* Edit metadata modal */}
