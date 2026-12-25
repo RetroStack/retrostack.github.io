@@ -30,6 +30,9 @@ describe("checkBundleFile", () => {
   it("accepts its own format and refuses other versions and kinds", () => {
     expect(checkBundleFile({ formatVersion: 1, kind: "netlist", nets: [] }, "netlist").kind).toBe("netlist");
     expect(() => checkBundleFile({ formatVersion: 2, kind: "netlist" }, "netlist")).toThrow(/Unsupported bundle format 2/);
+    // What to do depends on where the file came from, which only its reader knows:
+    // every source was told "Re-import the project.", the hosted projects among them.
+    expect(() => checkBundleFile({ formatVersion: 2, kind: "netlist" }, "netlist")).toThrow(/^Unsupported bundle format 2; this viewer reads version 1\.$/);
     expect(() => checkBundleFile({ formatVersion: 1, kind: "board" }, "netlist")).toThrow(/Expected a netlist file/);
     expect(() => checkBundleFile("{}", "netlist")).toThrow();
   });

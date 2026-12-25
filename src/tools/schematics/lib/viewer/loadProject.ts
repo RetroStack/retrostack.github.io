@@ -1,6 +1,6 @@
 import { ANNOTATIONS_FORMAT_VERSION, checkAnnotationsFile, type AnnotationsFile } from "@/tools/schematics/lib/annotations/annotationTypes";
 import type { Board } from "@/tools/schematics/lib/kicad/board/boardTypes";
-import { checkBundleFile, crossRefFromFile, netlistFromFile, sheetFromFile, type ProjectFile } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
+import { BundleFormatError, checkBundleFile, crossRefFromFile, netlistFromFile, sheetFromFile, type ProjectFile } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
 import type { SchNetlist } from "@/tools/schematics/lib/kicad/connectivity/netlist";
 import type { CrossRef } from "@/tools/schematics/lib/kicad/crossref/crossref";
 import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
@@ -31,6 +31,8 @@ export type FetchJson = (path: string) => Promise<unknown>;
 export interface ProjectReader {
   /** Reads one file of the bundle, by its path in generated/. */
   bundle: FetchJson;
+  /** Where the project comes from, for what a failure advises: the site's own, or a .kicad.json file of the user's. */
+  source?: "hosted" | "embedded";
   /** The project's annotations/ folder; absent when the project keeps none. */
   annotations?: AnnotationsReader;
 }
@@ -55,8 +57,24 @@ async function loadAnnotations(fetchAnnotations: FetchJson | undefined): Promise
   }
 }
 
+/** What to do about a bundle in a format this viewer does not read, by where it came from. */
+const FORMAT_REMEDY = {
+  // The page and the data it fetched are of two releases: a reload brings them together.
+  hosted: "Reload the page.",
+  embedded: "Import the project again.",
+} as const;
+
 /** Loads a project bundle and its annotations through its reader, and restores the parsed models. */
 export async function loadProject(reader: ProjectReader): Promise<LoadedProject> {
+  try {
+    return await readProject(reader);
+  } catch (error) {
+    if (error instanceof BundleFormatError && reader.source) throw new BundleFormatError(`${error.message} ${FORMAT_REMEDY[reader.source]}`);
+    throw error;
+  }
+}
+
+async function readProject(reader: ProjectReader): Promise<LoadedProject> {
   const fetchJson = reader.bundle;
   const project = checkBundleFile(await fetchJson("project.json"), "project");
   const [libSymbols, netlist, sheetFiles, board, crossRef, annotations] = await Promise.all([

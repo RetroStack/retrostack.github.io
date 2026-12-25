@@ -169,9 +169,10 @@ function parseDimension(node: SNode): Dimension | undefined {
 }
 
 /** Parses a `.kicad_pcb` file. */
-export function parseBoard(text: string): Board {
+export function parseBoard(text: string, file?: string): Board {
   const root = parseSexpr(text);
-  if (root.head !== "kicad_pcb") throw new Error(`Not a KiCad board (found '${root.head}')`);
+  // By its name, as a schematic that is not one is refused: where the caller knows it.
+  if (root.head !== "kicad_pcb") throw new Error(file ? `${file}: not a KiCad board (found '${root.head}')` : `Not a KiCad board (found '${root.head}')`);
   const layers = parseLayerTable(root.child("layers"));
   const copper = copperLayers(layers);
   const { nets, resolver } = createBoardNets(root);

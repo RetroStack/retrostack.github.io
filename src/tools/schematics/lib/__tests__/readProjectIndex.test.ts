@@ -18,4 +18,11 @@ describe("readProjectIndex", () => {
     writeFileSync(file, JSON.stringify({ formatVersion: 1, kind: "index", projects: [project] }));
     expect(readProjectIndex(file).projects).toEqual([project]);
   });
+
+  it("says how to rebuild an index written in another format, which is what a build or an import meets", () => {
+    const file = path.join(dir, "old.json");
+    writeFileSync(file, JSON.stringify({ formatVersion: 0, kind: "index", projects: [] }));
+
+    expect(() => readProjectIndex(file)).toThrow("Unsupported bundle format 0; this viewer reads version 1. Run npm run schematics:import:all.");
+  });
 });

@@ -21,6 +21,7 @@ function hostedFetcher(projectId: string, folder: "generated" | "annotations", f
 /** Reads a project the site hosts: its bundle in generated/ and its notes and captures in annotations/. */
 export function hostedReader(projectId: string, fetchImpl: typeof fetch = (input, init) => fetch(input, init)): ProjectReader {
   return {
+    source: "hosted",
     bundle: hostedFetcher(projectId, "generated", fetchImpl),
     annotations: { read: hostedFetcher(projectId, "annotations", fetchImpl), url: (path) => hostedFileUrl(projectId, "annotations", path) },
   };
@@ -33,6 +34,7 @@ export function hostedReader(projectId: string, fetchImpl: typeof fetch = (input
  */
 export function embeddedReader(files: Readonly<Record<string, string>>): ProjectReader {
   return {
+    source: "embedded",
     bundle: async (path) => {
       if (!Object.hasOwn(files, path)) throw new Error(`Could not load ${path}: the project file does not contain it`);
       return JSON.parse(files[path]!) as unknown;

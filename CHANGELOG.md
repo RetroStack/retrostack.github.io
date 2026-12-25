@@ -3904,6 +3904,18 @@ Landed early, as the part needed before Phase 2:
   share tools. The character dialog advised to "reduce the number of
   characters" for every failure, also for characters too wide to
   share; a failure now carries its reason, and the hint goes with it.
+- The KiCad Viewer's load and parse errors say which file, where, and
+  what to do. A file whose brackets or strings do not add up is
+  reported by its path and line ("sub.kicad_sch, line 5: Unbalanced
+  '('"), for sheets, the board and the drawing sheet; it was the
+  message alone, in a project of many sheets. A bundle in a format
+  the viewer does not read told every reader to "Re-import the
+  project", the hosted projects among them: a hosted project now
+  says "Reload the page", an imported one "Import the project
+  again", and the build "Run npm run schematics:import:all". The
+  hosted list's failure is given once in the page's notice, where it
+  was wrapped in itself, and a project that will not open has the
+  link back to the projects.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

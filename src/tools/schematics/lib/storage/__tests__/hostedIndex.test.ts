@@ -32,13 +32,14 @@ describe("the hosted index loader", () => {
       () => Response.json(INDEX),
     );
     const load = cachedIndexLoader(fetchImpl);
-    await expect(load()).rejects.toThrow("Could not load the list of hosted projects (HTTP 503)");
+    // The cause alone: the page's notice says what could not be listed, and said it twice over.
+    await expect(load()).rejects.toThrow(/^HTTP 503$/);
     await expect(load()).resolves.toEqual(INDEX);
     expect(urls).toHaveLength(2);
   });
 
   it("refuses a file that is not an index of this format", async () => {
     const { fetchImpl } = fakeFetch(() => Response.json({ ...INDEX, formatVersion: 99 }));
-    await expect(cachedIndexLoader(fetchImpl)()).rejects.toThrow(/Unsupported bundle format 99/);
+    await expect(cachedIndexLoader(fetchImpl)()).rejects.toThrow("Unsupported bundle format 99; this viewer reads version 1. Reload the page.");
   });
 });

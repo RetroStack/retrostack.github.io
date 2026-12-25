@@ -46,6 +46,44 @@ describe("buildBundle", () => {
     expect(entry.stats).toMatchObject({ sheets: 3, schematicFiles: 2, nets: 21, buses: 1 });
   });
 
+  /*
+   * "Unbalanced '('" was the whole of it: in a project of forty sheets, not
+   * which file, and not where in it.
+   */
+  describe("a file that does not parse", () => {
+    /** The file cut off after its first `lines` lines, which leaves a list open. */
+    const cutAfter = (text: string, lines: number) => text.split("\n").slice(0, lines).join("\n");
+
+    it("is said by its path and the line the open list starts on: a sheet", async () => {
+      // Its fifth line opens (lib_symbols, which the cut leaves open.
+      const broken = { ...input, read: (file: string) => (file === "sub.kicad_sch" ? cutAfter(read(file)!, 5) : read(file)) };
+
+      await expect(buildBundle(broken)).rejects.toThrow(/^sub\.kicad_sch, line 5: Unbalanced '\('$/);
+    });
+
+    it("is said by its path and line: the board", async () => {
+      const board = '(kicad_pcb (version 20240108)\n  (net 0 "")\n  (net 1 "GND"\n';
+      const broken = { ...input, read: (file: string) => (file === "mini.kicad_pcb" ? board : read(file)) };
+
+      await expect(buildBundle(broken)).rejects.toThrow(/^mini\.kicad_pcb, line 3: Unbalanced '\('$/);
+    });
+
+    it("is said by its path and line: one bracket too many in the middle of a sheet", async () => {
+      // The first of the two closes the file's own list on its third line; the second closes nothing.
+      const lines = read("mini.kicad_sch")!.split("\n");
+      lines[2] = `${lines[2]}))`;
+      const broken = { ...input, read: (file: string) => (file === "mini.kicad_sch" ? lines.join("\n") : read(file)) };
+
+      await expect(buildBundle(broken)).rejects.toThrow(/^mini\.kicad_sch, line 3: Unbalanced '\)'$/);
+    });
+
+    it("names the board in the refusal of a file that is not one", async () => {
+      const broken = { ...input, read: (file: string) => (file === "mini.kicad_pcb" ? "(kicad_sch (version 1))" : read(file)) };
+
+      await expect(buildBundle(broken)).rejects.toThrow("mini.kicad_pcb: not a KiCad board (found 'kicad_sch')");
+    });
+  });
+
   it("reports missing sheet files and the missing board instead of failing", async () => {
     const { report, files } = await buildBundle({ ...input, read: (file) => (file === "sub.kicad_sch" ? undefined : read(file)) });
     expect(report.hierarchy.map((issue) => issue.code)).toEqual(["missing-file", "missing-file"]);

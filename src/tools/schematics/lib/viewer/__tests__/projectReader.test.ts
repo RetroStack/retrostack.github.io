@@ -74,3 +74,10 @@ describe("embeddedReader", () => {
     }
   });
 });
+
+describe("where a reader's project comes from", () => {
+  it("is recorded, so a failure can say what to do about it", () => {
+    expect(hostedReader("x").source).toBe("hosted");
+    expect(embeddedReader({}).source).toBe("embedded");
+  });
+});

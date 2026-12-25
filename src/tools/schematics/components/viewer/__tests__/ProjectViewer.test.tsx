@@ -60,8 +60,11 @@ describe("ProjectViewer", () => {
   it("says why a project cannot be opened", async () => {
     const reader: ProjectReader = { bundle: async () => ({ formatVersion: 0, kind: "project" }) };
     render(<ProjectViewer reader={reader} name="Old board" />);
-    expect(await screen.findByRole("alert")).toHaveTextContent(/Unsupported bundle format 0.*Re-import the project/);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/Unsupported bundle format 0/);
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    // A way back from a project that will not open: only a project that was not found had one.
+    expect(within(alert).getByRole("link", { name: "Back to the projects" })).toHaveAttribute("href", "/tools/schematics");
   });
 
   it("opens with the title block's title and revision, both views and the inspector", async () => {

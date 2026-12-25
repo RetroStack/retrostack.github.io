@@ -42,6 +42,17 @@ describe("loadProject", () => {
     await expect(loadProject({ bundle: served(files) })).rejects.toThrow(/Unsupported bundle format 2/);
   });
 
+  // A hosted project cannot be re-imported by whoever is looking at it; that was the advice all the same.
+  it("says what to do about another format version by where the project came from", async () => {
+    const files = new Map((await buildBundle(input)).files);
+    files.set("project.json", files.get("project.json")!.replace('"formatVersion": 1', '"formatVersion": 2'));
+    const said = "Unsupported bundle format 2; this viewer reads version 1.";
+
+    await expect(loadProject({ bundle: served(files), source: "hosted" })).rejects.toThrow(`${said} Reload the page.`);
+    await expect(loadProject({ bundle: served(files), source: "embedded" })).rejects.toThrow(`${said} Import the project again.`);
+    await expect(loadProject({ bundle: served(files) })).rejects.toThrow(new RegExp(`^${said.replace(/[.;]/g, "\\$&")}$`));
+  });
+
   it("loads the project's annotations when it has them, and an empty list when not", async () => {
     const files = (await buildBundle(input)).files;
     const note = { id: "n", kind: "note", title: "Clock", anchors: [{ ref: "U1", pin: "5" }] };

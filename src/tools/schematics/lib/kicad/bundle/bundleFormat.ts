@@ -115,12 +115,31 @@ export interface ProjectIndexFile extends Header<"index"> {
 
 export type BundleFile = ProjectFile | LibSymbolsFile | SheetFile | NetlistFile | BoardFile | CrossRefFile | ImportReportFile | ProjectIndexFile;
 
+/**
+ * A bundle written in a format this viewer does not read. What to do about
+ * it depends on where the bundle came from, which the caller knows and this
+ * does not: every source was told "Re-import the project.", the projects the
+ * site hosts among them, which nobody looking at one can re-import.
+ */
+export class BundleFormatError extends Error {
+  override readonly name = "BundleFormatError";
+}
+
+/** Run `read`, and say what to do about a bundle in another format: `remedy`, after the refusal. */
+export function withFormatRemedy<T>(remedy: string, read: () => T): T {
+  try {
+    return read();
+  } catch (error) {
+    throw error instanceof BundleFormatError ? new BundleFormatError(`${error.message} ${remedy}`) : error;
+  }
+}
+
 /** Checks a loaded file's header; viewers refuse formats they do not know. */
 export function checkBundleFile<K extends BundleFile["kind"]>(data: unknown, kind: K): Extract<BundleFile, { kind: K }> {
   if (typeof data !== "object" || data === null) throw new Error(`Expected a ${kind} file`);
   const header: { formatVersion?: unknown; kind?: unknown } = data;
   if (header.formatVersion !== BUNDLE_FORMAT_VERSION) {
-    throw new Error(`Unsupported bundle format ${String(header.formatVersion)}; this viewer reads version ${BUNDLE_FORMAT_VERSION}. Re-import the project.`);
+    throw new BundleFormatError(`Unsupported bundle format ${String(header.formatVersion)}; this viewer reads version ${BUNDLE_FORMAT_VERSION}.`);
   }
   if (header.kind !== kind) throw new Error(`Expected a ${kind} file, found ${String(header.kind)}`);
   return data as Extract<BundleFile, { kind: K }>;

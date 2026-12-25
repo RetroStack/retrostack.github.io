@@ -68,18 +68,13 @@ export function ProjectViewer({ reader, name, identity, problem }: ProjectViewer
             </p>
           ) : (
             <div role="alert" className="m-auto max-w-lg px-4 text-center text-sm text-status-error">
-              {state.status === "error" ? (
-                state.message
-              ) : (
-                <>
-                  <p>{problem}</p>
-                  <p className="mt-3">
-                    <Link href={SCHEMATICS_PATH} className="text-retro-cyan hover:underline">
-                      Back to the projects
-                    </Link>
-                  </p>
-                </>
-              )}
+              {/* A project that will not open and one that was not found: each with the way back. */}
+              <p>{state.status === "error" ? state.message : problem}</p>
+              <p className="mt-3">
+                <Link href={SCHEMATICS_PATH} className="text-retro-cyan hover:underline">
+                  Back to the projects
+                </Link>
+              </p>
             </div>
           )}
         </div>

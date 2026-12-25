@@ -1,4 +1,4 @@
-import { checkBundleFile, type ProjectIndexFile } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
+import { checkBundleFile, withFormatRemedy, type ProjectIndexFile } from "@/tools/schematics/lib/kicad/bundle/bundleFormat";
 import { HOSTED_PROJECTS_URL } from "@/tools/schematics/lib/viewer/projectReader";
 
 /** Loads the index of the projects the site hosts. */
@@ -13,8 +13,10 @@ export function cachedIndexLoader(fetchImpl: typeof fetch = (input, init) => fet
   return () => {
     pending ??= (async () => {
       const response = await fetchImpl(`${HOSTED_PROJECTS_URL}/index.json`);
-      if (!response.ok) throw new Error(`Could not load the list of hosted projects (HTTP ${response.status})`);
-      return checkBundleFile(await response.json(), "index");
+      // The cause alone: whoever shows it says what could not be listed.
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data: unknown = await response.json();
+      return withFormatRemedy("Reload the page.", () => checkBundleFile(data, "index"));
     })().catch((error: unknown) => {
       pending = undefined;
       throw error;

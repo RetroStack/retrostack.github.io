@@ -28,6 +28,7 @@ import { parseSchematic } from "@/tools/schematics/lib/kicad/schematic/parseSche
 import type { SchematicFile } from "@/tools/schematics/lib/kicad/schematic/schematicTypes";
 import { buildSheetHierarchy, legacyInstanceMap, resolveSymbolInstance, type SheetInstance } from "@/tools/schematics/lib/kicad/schematic/sheetHierarchy";
 import { parseWks } from "@/tools/schematics/lib/kicad/wks/parseWks";
+import { SexprError } from "@/tools/schematics/lib/kicad/sexpr/parseSexpr";
 import { dirOf, resolvePath } from "@/tools/schematics/lib/kicad/common/paths";
 import { sheetTextResolver } from "@/tools/schematics/lib/kicad/common/sheetTextVariables";
 import { errorMessage } from "@/core/lib/errors";
@@ -50,6 +51,21 @@ export interface ProjectBundle {
   files: Map<string, string>;
   entry: ProjectIndexEntry;
   report: ImportReportFile;
+}
+
+/**
+ * Parse a file, and say which file and which line when its brackets or its
+ * strings do not add up: "Unbalanced '('" was the whole of it, in a project
+ * of many sheets.
+ */
+function parsedAt<T>(path: string, text: string, parse: () => T): T {
+  try {
+    return parse();
+  } catch (error) {
+    if (!(error instanceof SexprError)) throw error;
+    const line = text.slice(0, error.offset).split("\n").length;
+    throw new Error(`${path}, line ${line}: ${error.message}`, { cause: error });
+  }
 }
 
 /**
@@ -83,7 +99,7 @@ export async function buildBundle(input: BundleInput): Promise<ProjectBundle> {
       if (path === rootFile) throw new Error(`${rootFile} not found`);
       continue;
     }
-    const file = parseSchematic(text, path);
+    const file = parsedAt(path, text, () => parseSchematic(text, path));
     files.set(path, file);
     await record(path, text, "schematic", file);
     // A sheet's file is written relative to the file that places it. Each is
@@ -106,12 +122,13 @@ export async function buildBundle(input: BundleInput): Promise<ProjectBundle> {
   const wksPath = settings.schematicDrawingSheetFile?.replace(/^\$\{KIPRJMOD\}\//, "");
   const wksText = wksPath ? input.read(wksPath) : undefined;
   if (wksPath && wksText === undefined) warnings.push(`Drawing sheet ${wksPath} not found; using KiCad's default`);
-  const drawingSheet = parseWks(wksText ?? input.defaultDrawingSheet);
+  const wksSource = wksText ?? input.defaultDrawingSheet;
+  const drawingSheet = parsedAt(wksText === undefined ? "KiCad's default drawing sheet" : wksPath!, wksSource, () => parseWks(wksSource));
   if (wksPath && wksText !== undefined) await record(wksPath, wksText, "drawing-sheet", drawingSheet);
 
   const boardPath = `${input.name}.kicad_pcb`;
   const boardText = input.read(boardPath);
-  const board = boardText === undefined ? undefined : parseBoard(boardText);
+  const board = boardText === undefined ? undefined : parsedAt(boardPath, boardText, () => parseBoard(boardText, boardPath));
   if (boardText !== undefined && board) await record(boardPath, boardText, "board", board);
   else warnings.push(`${boardPath} not found; the project has no board view`);
 
