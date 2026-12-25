@@ -1,6 +1,8 @@
 import { create } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
+import { persist, createJSONStorage, type StateStorage } from "zustand/middleware";
 import { IDE_STORAGE_KEY_DISPLAY_SETTINGS } from "@/tools/ide/lib/storage/keys";
+import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
+import { STORAGE_OK, storageFailure } from "@/core/lib/storage/storageErrors";
 
 export type PhosphorType = "green" | "amber" | "white";
 
@@ -29,6 +31,29 @@ interface DisplayState {
   setPhosphorType: (v: PhosphorType) => void;
   setFontSize: (v: number) => void;
   applyPreset: (preset: DisplayPreset) => void;
+}
+
+/**
+ * The browser's store, with a write that reports and does not throw. The
+ * persist middleware calls a bare `setItem`, so a full store threw out of
+ * whichever setter had been called: out of a click on the CRT switch. The
+ * setting holds for the visit either way; this says it was not kept.
+ */
+function reportingStorage(store: Storage): StateStorage {
+  const CONTEXT = "your display settings";
+  return {
+    getItem: (name) => store.getItem(name),
+    setItem: (name, value) => {
+      try {
+        store.setItem(name, value);
+        // A write that worked forgets the failure before it, so the next one is said again.
+        reportStorageFailure(STORAGE_OK, CONTEXT);
+      } catch (e) {
+        reportStorageFailure(storageFailure(e), CONTEXT, { plural: true });
+      }
+    },
+    removeItem: (name) => store.removeItem(name),
+  };
 }
 
 /** Every other key in the app carries this prefix; this one did not, so it collided with
@@ -62,7 +87,7 @@ export const useDisplayStore = create<DisplayState>()(
       // never seen — a rollback after a future change — gets the defaults, not a blind cast.
       migrate: (persisted, version) =>
         version === 0 ? (persisted as Partial<DisplayState>) : ({} as Partial<DisplayState>),
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => reportingStorage(localStorage)),
       partialize: (state) => ({
         crtEffects: state.crtEffects,
         screenScale: state.screenScale,

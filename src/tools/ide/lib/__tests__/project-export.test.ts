@@ -154,6 +154,19 @@ describe("the user-facing actions", () => {
     expect(await importProjectArchive(bad)).toBe(false);
     expect(useToastStore.getState().toasts.at(-1)).toMatchObject({ type: "error", message: expect.stringMatching(/Import failed/) });
   });
+
+  it("says a file that cannot be read could not be read, and imports nothing", async () => {
+    // Removed between the pick and the read, or on a drive that went away: the
+    // read rejected, nothing caught it, and the page said nothing.
+    const gone = new File([], "gone.zip");
+    Object.defineProperty(gone, "arrayBuffer", { value: () => Promise.reject(new DOMException("The file could not be found.", "NotFoundError")) });
+    const before = useProjectStore.getState().projects.length;
+
+    await expect(importProjectArchive(gone)).resolves.toBe(false);
+
+    expect(useProjectStore.getState().projects).toHaveLength(before);
+    expect(useToastStore.getState().toasts.at(-1)).toMatchObject({ type: "error", message: 'Could not read "gone.zip": The file could not be found.' });
+  });
 });
 
 /*

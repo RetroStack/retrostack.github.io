@@ -3616,6 +3616,11 @@ Landed early, as the part needed before Phase 2:
   build that was asked for shows its word in place of the last
   build's, where they piled up. Load State lists the states saved for
   the machine, where it asked for a name the page already knew.
+- Fixed: with browser storage full, changing a display setting in the
+  Assembly IDE threw out of the click that changed it. The setting
+  holds for the visit and a toast says it was not saved. A project
+  archive that cannot be read (removed after it was picked) says so,
+  where the failed read went unheard.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

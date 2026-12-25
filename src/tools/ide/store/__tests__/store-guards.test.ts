@@ -93,6 +93,56 @@ describe("display-store persistence", () => {
   });
 });
 
+/*
+ * The persist middleware writes with a bare setItem. A full store threw out
+ * of the setter that had been called: out of a click on the CRT switch.
+ */
+describe("display-store, when the browser will not store the settings", () => {
+  const full = () =>
+    jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("exceeded", "QuotaExceededError");
+    });
+  afterEach(() => jest.restoreAllMocks());
+
+  it("keeps the setting for this visit and says it was not saved, once", async () => {
+    const { useDisplayStore } = await import("@/tools/ide/store/display-store");
+    const { useToastStore } = await import("@/tools/ide/store/toast-store");
+    const { resetStorageReports } = await import("@/tools/ide/lib/storage-report");
+    resetStorageReports();
+    useToastStore.setState({ toasts: [] });
+    const setItem = full();
+    try {
+      expect(() => useDisplayStore.getState().setScreenScale(3)).not.toThrow();
+      expect(() => useDisplayStore.getState().setCrtEffects(false)).not.toThrow();
+    } finally {
+      setItem.mockRestore();
+    }
+
+    expect(useDisplayStore.getState()).toMatchObject({ screenScale: 3, crtEffects: false });
+    expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual([
+      "Browser storage is full. Your display settings were not saved. Delete saved programs (Load ▸ ×) or export your work to free space.",
+    ]);
+  });
+
+  it("says so again when it fails after a write that worked", async () => {
+    const { useDisplayStore } = await import("@/tools/ide/store/display-store");
+    const { useToastStore } = await import("@/tools/ide/store/toast-store");
+    const { resetStorageReports } = await import("@/tools/ide/lib/storage-report");
+    resetStorageReports();
+    useToastStore.setState({ toasts: [] });
+
+    let setItem = full();
+    useDisplayStore.getState().setFontSize(15);
+    setItem.mockRestore();
+    useDisplayStore.getState().setFontSize(16);
+    setItem = full();
+    useDisplayStore.getState().setFontSize(17);
+    setItem.mockRestore();
+
+    expect(useToastStore.getState().toasts).toHaveLength(2);
+  });
+});
+
 describe("display-store version migration", () => {
   const KEY = "retro-asm-ide:display-settings";
 

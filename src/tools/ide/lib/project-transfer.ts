@@ -8,6 +8,7 @@ import { activeProjectWithEdits } from "@/tools/ide/lib/project-files";
 import { triggerDownload } from "@/core/lib/download";
 import { useProjectStore } from "@/tools/ide/store/project-store";
 import { useToastStore } from "@/tools/ide/store/toast-store";
+import { readFileBytes, reportFileReadError } from "@/tools/ide/lib/read-file";
 import { toSafeFileName } from "@/core/lib/downloadName";
 
 /** The file name a project's ZIP is saved under. */
@@ -28,7 +29,15 @@ export function exportActiveProject(): boolean {
 
 /** Import an archive the user chose into a new project and make it active. */
 export async function importProjectArchive(file: File): Promise<boolean> {
-  const result = importProjectFromZip(new Uint8Array(await file.arrayBuffer()));
+  let bytes: Uint8Array;
+  try {
+    bytes = await readFileBytes(file);
+  } catch (e) {
+    // A file removed between the pick and the read, or a drive that went away: said, where the rejection went unheard.
+    reportFileReadError(e);
+    return false;
+  }
+  const result = importProjectFromZip(bytes);
   if (!result.ok) {
     useToastStore.getState().addToast(`Import failed: ${result.error}`, "error");
     return false;
