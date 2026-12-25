@@ -483,7 +483,7 @@ runAgentContracts({
         name: "reads multi-byte values big-endian, as the Data Inspector's BE button does",
         input: { endian: "big" },
         assert: async (outcome, { call }) => {
-          expect(outcome).toEqual({ ok: true, result: { mode: "hex", endian: "big", bookmarkSort: "offset" } });
+          expect(outcome).toEqual({ ok: true, result: { mode: "hex", endian: "big", bookmarkSort: "offset", bytesPerRow: 16, grouping: 1, ascii: true, offsets: true, offsetBase: "hex", uppercase: true } });
           expect(screen.getByRole("button", { name: "BE" })).toHaveAttribute("aria-pressed", "true");
           // 48 45 at 0x20: 0x4548 the one way, 0x4845 the other.
           expect(await call("binrom_inspect_bytes", { offset: 0x20 })).toMatchObject({ ok: true, result: { endian: "big", values: { "Unsigned 16-bit": "18501" } } });
@@ -493,8 +493,30 @@ runAgentContracts({
         name: "shows the bytes in binary, as the header's selector does",
         input: { mode: "binary" },
         assert: async (outcome) => {
-          expect(outcome).toEqual({ ok: true, result: { mode: "binary", endian: "little", bookmarkSort: "offset" } });
+          expect(outcome).toEqual({ ok: true, result: { mode: "binary", endian: "little", bookmarkSort: "offset", bytesPerRow: 16, grouping: 1, ascii: true, offsets: true, offsetBase: "hex", uppercase: true } });
           expect(await screen.findAllByText("00000000")).not.toHaveLength(0);
+        },
+      },
+      {
+        // The grid's layout was the page's to keep and nobody's to set: not a control's, and not a tool's.
+        name: "lays the grid out as the View control does: row width, grouping, columns, offsets and case",
+        input: { bytesPerRow: 8, grouping: 4, ascii: false, offsets: true, offsetBase: "decimal", uppercase: false },
+        assert: async (outcome) => {
+          expect(outcome).toEqual({
+            ok: true,
+            result: { mode: "hex", endian: "little", bookmarkSort: "offset", bytesPerRow: 8, grouping: 4, ascii: false, offsets: true, offsetBase: "decimal", uppercase: false },
+          });
+          await waitFor(() => expect(screen.getAllByRole("rowheader")[1]).toHaveTextContent(/^\s*8$/));
+          expect(document.querySelectorAll('[role="gridcell"][aria-label="ASCII"]')).toHaveLength(0);
+        },
+      },
+      {
+        name: "refuses a row width or a grouping the grid does not have",
+        input: { bytesPerRow: 12 },
+        assert: async (outcome, { call }) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input" } });
+          expect(await call("binrom_set_view", { grouping: 3 })).toMatchObject({ ok: false, error: { code: "invalid-input" } });
+          expect(await call("binrom_set_view", {})).toMatchObject({ ok: true, result: { bytesPerRow: 16, grouping: 1 } });
         },
       },
       {

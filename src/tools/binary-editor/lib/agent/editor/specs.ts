@@ -242,11 +242,17 @@ export const binromSetView = defineAgentTool({
   name: "binrom_set_view",
   title: "Change the editor's view",
   description:
-    "Show bytes in hex, decimal, binary or octal, or order the bookmarks. As the header and panels do; `endian` is the Data Inspector's LE and BE.",
+    "Show bytes in hex, decimal, binary or octal, lay out the grid, or order the bookmarks. As the header and panels do; `endian` is the Data Inspector's LE and BE, and the rest is the header's View control.",
   inputSchema: s.object({
     mode: s.enumOf(DISPLAY_MODES),
     endian: s.enumOf(ENDIAN_MODES, { description: "The byte order multi-byte values are read in (binrom_inspect_bytes)" }),
     bookmarkSort: s.enumOf(BOOKMARK_SORTS),
+    bytesPerRow: s.integer({ minimum: 8, maximum: 32, description: "Bytes to a row: 8, 16 or 32" }),
+    grouping: s.integer({ minimum: 1, maximum: 8, description: "Bytes to a group, with a gap between groups: 1, 2, 4 or 8" }),
+    ascii: s.boolean({ description: "Show the ASCII column" }),
+    offsets: s.boolean({ description: "Show the offset column" }),
+    offsetBase: s.enumOf(["hex", "decimal"], { description: "The base offsets are written in, in the grid and the status bar" }),
+    uppercase: s.boolean({ description: "Write hex letters in upper case" }),
   }),
   effect: "view",
   untrustedOutput: false,

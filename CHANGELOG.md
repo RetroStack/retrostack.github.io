@@ -4075,3 +4075,12 @@ Landed early, as the part needed before Phase 2:
   listing says where documents are kept. The console no longer calls
   the fallback "for this session", in either ROM editor: what is kept
   there stays.
+- The Binary ROM Editor's grid can be laid out. It drew by bytes per
+  row, grouping, the offset and ASCII columns, the offsets' base and
+  the letters' case, and kept them between visits, with a control for
+  none of them. A View button beside the number-base selector sets
+  all six. Ctrl+U, listed for the ASCII column and bound to nothing,
+  hides and shows it. `binrom_set_view` takes `bytesPerRow`,
+  `grouping`, `ascii`, `offsets`, `offsetBase` and `uppercase`, and
+  returns them. The tip that said the grid shows 16 bytes to a row
+  says where to change that.

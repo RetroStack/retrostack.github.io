@@ -18,7 +18,10 @@
 
 import { formatFileSize } from "@/core/lib/utils/formatting";
 import { formatOffset, formatSelectionRange } from "@/tools/binary-editor/lib/utils/formatting";
-import type { ByteSelection, DisplaySettings, DisplayMode } from "@/tools/binary-editor/lib/types";
+import { useId } from "react";
+import { BYTE_GROUPING_OPTIONS, BYTES_PER_ROW_OPTIONS, type ByteSelection, type DisplaySettings, type DisplayMode } from "@/tools/binary-editor/lib/types";
+import { ToggleSwitch } from "@/core/components/ToggleSwitch";
+import { useDropdown } from "@/core/hooks/useDropdown";
 import { UndoIcon, RedoIcon } from "@/core/components/icons/ActionIcons";
 import { CircleFilledIcon } from "@/core/components/icons/StatusIcons";
 
@@ -65,6 +68,125 @@ export function HeaderDisplayModeSelector({
           <span className="sm:hidden">{mode.shortLabel.charAt(0)}</span>
         </button>
       ))}
+    </div>
+  );
+}
+
+/** One of a few values, as a row of buttons of which one is taken. */
+function Choice<T extends string | number>({
+  label,
+  options,
+  value,
+  name,
+  text = String,
+  onChoose,
+}: {
+  label: string;
+  options: readonly T[];
+  value: T;
+  /** What a choice is called to a screen reader: "8 bytes per row". */
+  name: (option: T) => string;
+  /** What its button shows; the value itself unless given. */
+  text?: (option: T) => string;
+  onChoose: (option: T) => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className="text-gray-400">{label}</span>
+      <div role="radiogroup" aria-label={label} className="flex items-center gap-1 bg-retro-dark/30 rounded p-0.5">
+        {options.map((option) => (
+          <button
+            key={option}
+            type="button"
+            role="radio"
+            aria-checked={option === value}
+            aria-label={name(option)}
+            onClick={() => onChoose(option)}
+            className={`px-2 py-1 text-xs rounded transition-colors ${
+              option === value ? "bg-retro-cyan/20 text-retro-cyan" : "text-gray-400 hover:text-white hover:bg-retro-grid/20"
+            }`}
+          >
+            {text(option)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const OFFSET_BASES = ["hex", "decimal"] as const;
+
+/**
+ * The grid's layout, from the header's View button: row width, grouping, the
+ * offset and ASCII columns, the offsets' base and the letters' case. The grid
+ * drew by all of them and kept them between visits, with no control for any.
+ */
+export function HeaderViewSettings({
+  displaySettings,
+  onChange,
+}: {
+  displaySettings: DisplaySettings;
+  onChange: (settings: Partial<DisplaySettings>) => void;
+}) {
+  const { ref, isOpen, toggle } = useDropdown<HTMLDivElement>();
+  const panelId = useId();
+  const switches = [
+    ["Offset column", "showOffsets"],
+    ["ASCII column", "showAscii"],
+    ["Uppercase", "uppercase"],
+  ] as const;
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={toggle}
+        aria-expanded={isOpen}
+        aria-controls={isOpen ? panelId : undefined}
+        title="Row width, grouping, columns and case"
+        className={`px-2 py-1 text-xs rounded transition-colors ${
+          isOpen ? "bg-retro-cyan/20 text-retro-cyan" : "text-gray-400 hover:text-white hover:bg-retro-grid/20"
+        }`}
+      >
+        View
+      </button>
+      {isOpen && (
+        <div
+          id={panelId}
+          role="group"
+          aria-label="View settings"
+          className="absolute right-0 top-full mt-2 z-50 w-72 flex flex-col gap-3 rounded-lg border border-retro-grid/50 bg-retro-navy/95 p-3 text-xs text-gray-300 shadow-xl backdrop-blur-md"
+        >
+          <Choice
+            label="Bytes per row"
+            options={BYTES_PER_ROW_OPTIONS}
+            value={displaySettings.bytesPerRow}
+            name={(count) => `${count} bytes per row`}
+            onChoose={(bytesPerRow) => onChange({ bytesPerRow })}
+          />
+          <Choice
+            label="Grouping"
+            options={BYTE_GROUPING_OPTIONS}
+            value={displaySettings.grouping}
+            name={(size) => `Groups of ${size}`}
+            onChoose={(grouping) => onChange({ grouping })}
+          />
+          <Choice
+            label="Offsets in"
+            options={OFFSET_BASES}
+            value={displaySettings.offsetBase}
+            name={(base) => (base === "hex" ? "Hexadecimal offsets" : "Decimal offsets")}
+            text={(base) => (base === "hex" ? "Hex" : "Dec")}
+            onChoose={(offsetBase) => onChange({ offsetBase })}
+          />
+          {switches.map(([label, field]) => (
+            <div key={field} className="flex items-center justify-between gap-3">
+              <span className="text-gray-400">{label}</span>
+              <ToggleSwitch checked={displaySettings[field]} onChange={(checked) => onChange({ [field]: checked })} aria-label={label} />
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

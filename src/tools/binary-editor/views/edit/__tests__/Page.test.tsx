@@ -843,6 +843,84 @@ describe("what only the keyboard reached, in the toolbar", () => {
   }, PAGE_RENDER_TIMEOUT_MS);
 });
 
+/*
+ * The grid draws by eight settings and keeps them between visits, and the
+ * page had a control for one of them: the number base. Bytes per row,
+ * grouping, the ASCII and offset columns, the offsets' base and the letters'
+ * case could be changed by nothing on the page.
+ */
+describe("the hex grid's view settings", () => {
+  beforeEach(() => localStorage.removeItem(BINARY_EDITOR_STORAGE_KEY_DISPLAY));
+  afterEach(() => localStorage.removeItem(BINARY_EDITOR_STORAGE_KEY_DISPLAY));
+
+  async function openDocument() {
+    seedPendingFile(ramp(64), "fixture.bin");
+    const view = render(<ToolProvider config={binaryEditorConfig}><Page /></ToolProvider>);
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+    return view;
+  }
+  async function openView() {
+    fireEvent.click(screen.getByRole("button", { name: "View" }));
+    return screen.findByRole("group", { name: "View settings" });
+  }
+  const rowHeaders = () => screen.getAllByRole("rowheader").map((header) => header.textContent?.trim());
+  const asciiColumns = () => document.querySelectorAll('[role="gridcell"][aria-label="ASCII"]').length;
+
+  it("lays the bytes out eight to a row when asked, and still does after a reload", async () => {
+    const first = await openDocument();
+    expect(rowHeaders().slice(0, 2)).toEqual(["0000", "0010"]);
+
+    const settings = await openView();
+    fireEvent.click(within(settings).getByRole("radio", { name: "8 bytes per row" }));
+
+    await waitFor(() => expect(rowHeaders().slice(0, 3)).toEqual(["0000", "0008", "0010"]));
+    expect(within(settings).getByRole("radio", { name: "8 bytes per row" })).toHaveAttribute("aria-checked", "true");
+
+    first.unmount();
+    await openDocument();
+    await waitFor(() => expect(rowHeaders().slice(0, 3)).toEqual(["0000", "0008", "0010"]));
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("hides and shows the ASCII column, from the control and by Ctrl+U", async () => {
+    await openDocument();
+    expect(asciiColumns()).toBeGreaterThan(0);
+
+    const settings = await openView();
+    fireEvent.click(within(settings).getByRole("switch", { name: "ASCII column" }));
+    await waitFor(() => expect(asciiColumns()).toBe(0));
+
+    await act(async () => {
+      fireEvent.keyDown(window, { code: "KeyU", ctrlKey: true });
+    });
+    await waitFor(() => expect(asciiColumns()).toBeGreaterThan(0));
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("counts the offsets in decimal, hides them, and writes the bytes in lower case", async () => {
+    await openDocument();
+    const settings = await openView();
+
+    fireEvent.click(within(settings).getByRole("radio", { name: "Decimal offsets" }));
+    await waitFor(() => expect(rowHeaders()[1]).toBe("16"));
+
+    fireEvent.click(within(settings).getByRole("switch", { name: "Offset column" }));
+    await waitFor(() => expect(screen.queryAllByRole("rowheader")).toHaveLength(0));
+
+    expect(hexCell(63)?.textContent).toBe("3F");
+    fireEvent.click(within(settings).getByRole("switch", { name: "Uppercase" }));
+    await waitFor(() => expect(hexCell(63)?.textContent).toBe("3f"));
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  it("groups the bytes in fours, and says so by which choice is taken", async () => {
+    await openDocument();
+    const settings = await openView();
+
+    fireEvent.click(within(settings).getByRole("radio", { name: "Groups of 4" }));
+
+    await waitFor(() => expect(within(settings).getByRole("radio", { name: "Groups of 4" })).toHaveAttribute("aria-checked", "true"));
+    expect(within(settings).getByRole("radio", { name: "Groups of 1" })).toHaveAttribute("aria-checked", "false");
+  }, PAGE_RENDER_TIMEOUT_MS);
+});
+
 describe("a paste that runs past the end of the document", () => {
   function clipboardHolds(text: string) {
     Object.defineProperty(navigator, "clipboard", { value: { readText: async () => text, writeText: async () => {} }, configurable: true });

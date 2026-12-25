@@ -42,6 +42,10 @@ import { describeEntityDetails } from "@/core/agent/lib/library";
 import { useLatest } from "@/core/hooks/useLatest";
 import { BUILT_IN_NOT_DELETED } from "@/tools/binary-editor/lib/messages";
 import { formatCount } from "@/core/lib/utils/formatting";
+import { BYTE_GROUPING_OPTIONS, BYTES_PER_ROW_OPTIONS, type DisplaySettings } from "@/tools/binary-editor/lib/types";
+
+/** Whether `value` is one of a fixed set of numbers, as the type that set gives. */
+const isOneOf = <T extends number>(options: readonly T[], value: number): value is T => (options as readonly number[]).includes(value);
 
 export interface EditAgentState {
   editor: UseBinaryEditorResult;
@@ -389,15 +393,41 @@ export function useEditAgentTools(state: EditAgentState): void {
         }
         return navigateAfterCall(push, href);
       },
-      binrom_set_view: ({ mode, endian, bookmarkSort }, ctx) => {
+      binrom_set_view: ({ mode, endian, bookmarkSort, bytesPerRow, grouping, ascii, offsets, offsetBase, uppercase }, ctx) => {
         editor();
+        // The widths the grid has: the schema can say a range, not a set.
+        if (bytesPerRow !== undefined && !isOneOf(BYTES_PER_ROW_OPTIONS, bytesPerRow)) {
+          throw new AgentToolError("invalid-input", `bytesPerRow is one of ${BYTES_PER_ROW_OPTIONS.join(", ")}; not ${bytesPerRow}.`);
+        }
+        if (grouping !== undefined && !isOneOf(BYTE_GROUPING_OPTIONS, grouping)) {
+          throw new AgentToolError("invalid-input", `grouping is one of ${BYTE_GROUPING_OPTIONS.join(", ")}; not ${grouping}.`);
+        }
+        const grid: Partial<DisplaySettings> = {
+          ...(mode && { mode }),
+          ...(endian && { endianMode: endian }),
+          ...(bytesPerRow !== undefined && { bytesPerRow }),
+          ...(grouping !== undefined && { grouping }),
+          ...(ascii !== undefined && { showAscii: ascii }),
+          ...(offsets !== undefined && { showOffsets: offsets }),
+          ...(offsetBase && { offsetBase }),
+          ...(uppercase !== undefined && { uppercase }),
+        };
         ctx.commit(() => {
-          if (mode) latest.current.editor.setDisplaySettings({ mode });
-          if (endian) latest.current.editor.setDisplaySettings({ endianMode: endian });
+          if (Object.keys(grid).length > 0) latest.current.editor.setDisplaySettings(grid);
           if (bookmarkSort) latest.current.bookmarks.setSortBy(bookmarkSort);
         });
-        const { mode: shown, endianMode } = latest.current.editor.displaySettings;
-        return { mode: shown, endian: endianMode, bookmarkSort: latest.current.bookmarks.sortBy };
+        const shown = latest.current.editor.displaySettings;
+        return {
+          mode: shown.mode,
+          endian: shown.endianMode,
+          bookmarkSort: latest.current.bookmarks.sortBy,
+          bytesPerRow: shown.bytesPerRow,
+          grouping: shown.grouping,
+          ascii: shown.showAscii,
+          offsets: shown.showOffsets,
+          offsetBase: shown.offsetBase,
+          uppercase: shown.uppercase,
+        };
       },
       binrom_save_document: async (_input, ctx) => {
         editor();

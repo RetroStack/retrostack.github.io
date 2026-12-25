@@ -105,6 +105,10 @@ export type ByteGrouping = 1 | 2 | 4 | 8;
  */
 export type BytesPerRow = 8 | 16 | 32;
 
+/** The row widths and the group sizes the grid has, for whatever offers the choice. */
+export const BYTES_PER_ROW_OPTIONS = [8, 16, 32] as const satisfies readonly BytesPerRow[];
+export const BYTE_GROUPING_OPTIONS = [1, 2, 4, 8] as const satisfies readonly ByteGrouping[];
+
 /**
  * Endianness for multi-byte value interpretation
  */

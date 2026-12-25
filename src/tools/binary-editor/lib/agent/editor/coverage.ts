@@ -75,8 +75,6 @@ const SNAPSHOT_ACTIONS: AgentCoverageMap<ActionsOf<UseBinarySnapshotsResult>, To
   lastActionError: { excluded: "Reads why the last snapshot action failed, for the page's toast and the tools' own failure messages; it does nothing itself." },
 };
 
-const DEAD_SHORTCUT = "Has no handler on this page, so the key does nothing.";
-
 const SHORTCUTS: AgentCoverageMap<BinaryShortcutId, ToolName> = {
   open: { tool: "binrom_load_file" },
   save: { tool: "binrom_save_document" },
@@ -101,7 +99,7 @@ const SHORTCUTS: AgentCoverageMap<BinaryShortcutId, ToolName> = {
   nextBookmark: { tool: "binrom_set_cursor", op: "to next-bookmark" },
   prevBookmark: { tool: "binrom_set_cursor", op: "to previous-bookmark" },
   toggleHex: { tool: "binrom_set_view", op: "mode hex" },
-  toggleAscii: { excluded: DEAD_SHORTCUT },
+  toggleAscii: { tool: "binrom_set_view", op: "ascii" },
   checksums: { tool: "binrom_get_checksums" },
   compare: { tool: "binrom_go_to", op: "compare" },
   help: { excluded: "The shortcut sheet describes the keys; agents read the tool descriptions instead." },

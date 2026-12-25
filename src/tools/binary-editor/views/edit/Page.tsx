@@ -12,6 +12,7 @@ import type { EditorResponsiveConfig } from "@/core/editor/lib/types";
 import {
   HeaderFileSize,
   HeaderDisplayModeSelector,
+  HeaderViewSettings,
   StatusLeft,
   StatusRight,
 } from "@/tools/binary-editor/views/edit/components/EditorSlots";
@@ -719,6 +720,7 @@ export function Page() {
         editor.cutSelection("Delete");
       },
       toggleHex: () => handleDisplayModeChange("hex"),
+      toggleAscii: () => editor.setDisplaySettings({ showAscii: !editor.displaySettings.showAscii }),
       checksums: () => modals.open("checksum"),
       compare: handleCompare,
       search: () => modals.open("search"),
@@ -915,10 +917,10 @@ export function Page() {
         headerRevealBreakpoint="sm"
         headerInfoSlot={<HeaderFileSize fileSize={editor.data.length} />}
         headerControlsSlot={
-          <HeaderDisplayModeSelector
-            displaySettings={editor.displaySettings}
-            onDisplayModeChange={handleDisplayModeChange}
-          />
+          <div className="flex items-center gap-2">
+            <HeaderDisplayModeSelector displaySettings={editor.displaySettings} onDisplayModeChange={handleDisplayModeChange} />
+            <HeaderViewSettings displaySettings={editor.displaySettings} onChange={editor.setDisplaySettings} />
+          </div>
         }
         toolbarItems={toolbarActions}
         // The hex grid is virtual-scrolled; without a clipping context on both

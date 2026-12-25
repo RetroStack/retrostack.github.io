@@ -51,7 +51,7 @@ export const TIPS_CATEGORIES: TipCategory[] = [
         id: "bytes-per-row",
         title: "Reading the Grid",
         description:
-          "The grid shows 16 bytes to a row. Each row starts with the offset of its first byte and ends with the same bytes as text.",
+          "The grid shows 16 bytes to a row, or 8 or 32: choose under View in the header, where the grouping, the offset and ASCII columns and the letters' case are set too. Each row starts with the offset of its first byte and ends with the same bytes as text.",
       },
     ],
   },
