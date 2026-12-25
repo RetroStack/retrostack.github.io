@@ -81,6 +81,19 @@ describe("storage failure reporting", () => {
     expect(useToastStore.getState().toasts).toHaveLength(1);
   });
 
+  it("logs what was caught, once, beside the toast", () => {
+    // A screenshot of the toast was all there was to send: the exception went nowhere.
+    const logged = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    const caught = new DOMException("exceeded", "QuotaExceededError");
+    const failure = { ok: false as const, kind: "quota" as const, message: "Full.", cause: caught };
+
+    reportStorageFailure(failure, "your program");
+    reportStorageFailure(failure, "your program");
+
+    expect(logged.mock.calls).toEqual([["[ide] your program could not be saved (quota)", caught]]);
+    logged.mockRestore();
+  });
+
   it("reports again after a success clears the context", () => {
     const failure = { ok: false as const, kind: "quota" as const, message: "Full." };
     reportStorageFailure(failure, "your program");
@@ -177,13 +190,20 @@ describe("a toast with a key", () => {
 
 describe("corrupt stored values", () => {
   it("discards settings whose shape does not match, rather than returning garbage", () => {
+    const logged = jest.spyOn(console, "error").mockImplementation(() => undefined);
     localStorage.setItem("retro-asm-ide:settings", JSON.stringify({ cpu: 42 }));
     expect(loadSettings()).toBeNull();
+    // Something the user stored is being dropped: an error, where it was a warning under another prefix.
+    expect(logged).toHaveBeenCalledWith("[ide] the value stored at retro-asm-ide:settings is not what was expected there, and was not used");
+    logged.mockRestore();
   });
 
   it("discards unparseable JSON", () => {
+    const logged = jest.spyOn(console, "error").mockImplementation(() => undefined);
     localStorage.setItem("retro-asm-ide:saved:broken", "{not json");
     expect(loadNamedSource("broken")).toBeNull();
+    expect(logged).toHaveBeenCalledWith("[ide] the value stored at retro-asm-ide:saved:broken could not be parsed, and was not used", expect.any(SyntaxError));
+    logged.mockRestore();
   });
 
   it("round-trips a well-formed value", () => {

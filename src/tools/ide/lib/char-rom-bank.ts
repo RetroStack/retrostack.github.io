@@ -5,9 +5,9 @@
  * @module tools/ide/lib/char-rom-bank
  */
 
+import { createLogger } from "@/core/lib/log";
 import type { DisplayConfig } from "@/tools/ide/lib/types/machine-config";
 import { tryBase64ToBytes } from "@/core/lib/encoding/base64";
-import { errorMessage } from "@/core/lib/errors";
 
 export type CharRomBank = NonNullable<DisplayConfig["characterRomBank"]>;
 
@@ -34,6 +34,8 @@ export function extractSlot(bankData: Uint8Array, slot: number, slotSize: number
   return bankData.subarray(offset, offset + slotSize);
 }
 
+const log = createLogger("ide");
+
 /**
  * A bank's bytes: inline, or served from /roms/. Null when the file cannot be
  * fetched, with a warning that names it: /roms/ is the user's to fill, and
@@ -46,9 +48,9 @@ export async function loadCharRomBank(bank: CharRomBank, fetchFn?: typeof fetch)
   try {
     const response = await (fetchFn ?? fetch)(url);
     if (response.ok) return new Uint8Array(await response.arrayBuffer());
-    console.warn(`Character ROM bank ${url} could not be loaded: HTTP ${response.status}`);
+    log.warn(`the character ROM bank ${url} could not be loaded: HTTP ${response.status}`);
   } catch (error) {
-    console.warn(`Character ROM bank ${url} could not be loaded: ${errorMessage(error)}`);
+    log.warn(`the character ROM bank ${url} could not be loaded`, error);
   }
   return null;
 }

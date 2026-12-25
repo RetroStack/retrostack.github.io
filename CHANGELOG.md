@@ -3628,6 +3628,13 @@ Landed early, as the part needed before Phase 2:
   with its stack and told to the page once for the machine that is
   loaded. Speech that cannot be played and registers that cannot be
   shown are logged once too.
+- The Assembly IDE, the GAL Assembler and the Logic Simulator write
+  to the console through the shared logger, so each line says where
+  it came from (`[ide]`, `[emulator]`, `[gal]`, `[logic]`) where the
+  prefixes and levels had differed file by file. A failed save and a
+  file that cannot be read log what was caught beside their toast: a
+  storage failure now keeps its `cause`. A stored value that is
+  dropped as unreadable is an error, since it was the user's.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

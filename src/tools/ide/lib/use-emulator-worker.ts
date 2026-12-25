@@ -1,7 +1,10 @@
 "use client";
 
+import { createLogger } from "@/core/lib/log";
 import { useEffect, useMemo, useState } from "react";
 import { EmulatorSession } from "@/tools/ide/lib/emulator-session";
+
+const log = createLogger("ide");
 
 /**
  * The IDE's emulator: a worker running the machine, and the session that
@@ -20,11 +23,11 @@ export function useEmulatorWorker() {
     );
     worker.onmessage = (e) => session.handle(e.data);
     worker.onerror = (err) => {
-      console.error("Emulator worker error:", err);
+      log.error("the emulator worker failed:", err);
       session.crashed();
     };
     worker.onmessageerror = (e) => {
-      console.error("Emulator worker message error:", e);
+      log.error("a message from the emulator worker could not be read:", e);
       session.unreadable();
     };
     const disconnect = session.connect((cmd) => worker.postMessage(cmd));

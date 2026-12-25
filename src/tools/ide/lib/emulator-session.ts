@@ -8,6 +8,7 @@
  * @module tools/ide/lib/emulator-session
  */
 
+import { createLogger } from "@/core/lib/log";
 import type { WorkerCommand, WorkerEvent } from "@/tools/ide/lib/core/emulator/worker/protocol";
 import type { ProgramSegment } from "@/tools/ide/lib/types/assembler";
 import { WorkerRequests, type WorkerRequest } from "@/tools/ide/lib/worker-requests";
@@ -21,6 +22,8 @@ import { routePeripheralOutput } from "@/tools/ide/lib/peripheral-output";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
 import { replayPeripherals } from "@/tools/ide/lib/peripherals";
 import { useToastStore } from "@/tools/ide/store/toast-store";
+
+const log = createLogger("ide");
 
 export class EmulatorSession {
   private post: ((cmd: WorkerCommand) => void) | null = null;
@@ -207,7 +210,7 @@ export class EmulatorSession {
         emuStore.setRunState("stopped");
         break;
       case "error":
-        console.error("[Worker Error]", msg.message);
+        log.error("the emulator reported an error:", msg.message);
         useToastStore.getState().addToast(msg.message, "error");
         // A fatal error means the emulation loop is gone; keep the UI's run state honest.
         if (msg.fatal) emuStore.setRunState("stopped");
@@ -309,7 +312,7 @@ export class EmulatorSession {
         break;
       }
       case "stateError": {
-        console.error("[Savestate]", msg.message);
+        log.error("a savestate failed:", msg.message);
         // The worker's sentence says what was not saved or loaded; nothing is put before it.
         useToastStore.getState().addToast(msg.message, "error");
         break;
@@ -359,7 +362,7 @@ export class EmulatorSession {
       default: {
         const unhandled: never = msg;
         const { type } = unhandled as { type: string };
-        console.error("[Worker] unhandled event", type);
+        log.error("the emulator sent an event this page does not know:", type);
         // The event's name is the console's. What it means here: the page and the worker are not the same build.
         useToastStore.getState().addToast("The emulator sent a message this page does not know. Reload the page to bring the two back in step.", "error");
       }

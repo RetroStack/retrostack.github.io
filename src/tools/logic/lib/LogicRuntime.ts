@@ -11,6 +11,7 @@
  * - No internal timing control - calling code manages loop timing externally
  */
 
+import { createLogger } from "@/core/lib/log";
 import type {
   DeviceId,
   PinRef,
@@ -1483,10 +1484,7 @@ export class LogicRuntime {
     }
     this.enqueue({ ticks: 0, deviceId, output: invalidOutputs });
 
-    console.error(
-      `Device ${deviceId} (${device.type}) threw during compute and has been faulted:`,
-      err
-    );
+    createLogger("logic").error(`device ${deviceId} (${device.type}) threw during compute and has been faulted:`, err);
   }
 
   /**

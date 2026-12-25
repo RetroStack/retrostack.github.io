@@ -3,6 +3,7 @@
  * Single source of truth for the machine dropdown and config loading.
  */
 
+import { createLogger } from "@/core/lib/log";
 import machineLoaders from "@/tools/ide/lib/machines";
 import type { MachineConfig, CpuType } from "@/tools/ide/lib/types/machine-config";
 import type { SyntaxVariant } from "@/tools/ide/lib/types/assembler";
@@ -38,7 +39,7 @@ export async function getMachineManifest(): Promise<MachineManifestEntry[]> {
 
   loads.forEach((load, index) => {
     if (load.status === "rejected") {
-      console.error(`[ide] The machine ${ids[index]} could not be loaded:`, load.reason);
+      createLogger("ide").error(`the machine ${ids[index]} could not be loaded:`, load.reason);
       return;
     }
     const config = load.value;

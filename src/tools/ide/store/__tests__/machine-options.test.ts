@@ -82,7 +82,11 @@ describe("character sets from a bank", () => {
     expect(await loadCharRomBank({ file: "set.bin" }, missing)).toBeNull();
     expect(await loadCharRomBank({ file: "set.bin" }, offline)).toBeNull();
 
-    expect(warned.mock.calls.map((call) => String(call[0]))).toEqual([expect.stringMatching(/\/roms\/set\.bin.*404/), expect.stringMatching(/\/roms\/set\.bin.*Failed to fetch/)]);
+    // Which file, and why: the status the server gave, or what the fetch threw, kept whole for its stack.
+    expect(warned.mock.calls).toEqual([
+      ["[ide] the character ROM bank /roms/set.bin could not be loaded: HTTP 404"],
+      ["[ide] the character ROM bank /roms/set.bin could not be loaded", expect.objectContaining({ message: "Failed to fetch" })],
+    ]);
     warned.mockRestore();
   });
 

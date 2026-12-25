@@ -1,5 +1,6 @@
 'use client';
 
+import { createLogger } from '@/core/lib/log';
 import '@/tools/gal/styles/gal.css';
 /**
  * GAL Assembler - GAL compiler view
@@ -79,7 +80,7 @@ export function Page() {
       if (source === opened.current || saveFailing.current) return;
       saveFailing.current = true;
       const failure = storageFailure(error);
-      console.error('[gal] the source could not be saved', error);
+      createLogger('gal').error('the source could not be saved', error);
       showError(
         `This source is not being saved in this browser: ${failure.ok ? 'the save failed.' : failure.message} Copy it out of the editor to keep it.`,
       );

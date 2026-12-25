@@ -22,6 +22,7 @@ import { defaultRegistry } from "@/tools/ide/lib/core/emulator/registry";
 import { readBasicVariables } from "@/tools/ide/lib/core/basic/variable-reader";
 import type { CpuType } from "@/tools/ide/lib/types/machine-config";
 import { errorMessage } from "@/core/lib/errors";
+import { createLogger } from "@/core/lib/log";
 
 // Register all component types and display adapters via plugin system
 registerAllPlugins();
@@ -73,6 +74,9 @@ const executionLog = new ExecutionLog();
 const MEM_WRITE_BUF_CAP = 10000;
 const memWriteBuf: { address: number; from: number; value: number }[] = [];
 
+/** The worker's own console lines. Its `?debug` is read from the worker script's address, not the page's. */
+const log = createLogger("emulator");
+
 /** What the worker has said it carried on past, for the machine that is loaded. */
 const carriedOnPast = new Set<string>();
 
@@ -86,7 +90,7 @@ const carriedOnPast = new Set<string>();
 function reportOnce(key: string, logged: string, told: string, error: unknown): void {
   if (carriedOnPast.has(key)) return;
   carriedOnPast.add(key);
-  console.error(`[emulator] ${logged}`, error);
+  log.error(logged, error);
   post({ type: "error", message: `${told}: ${errorMessage(error)}` });
 }
 
@@ -322,7 +326,7 @@ function handleLoadMachine(cmd: Cmd<"loadMachine">) {
     post({ type: "machineLoaded", machineId: currentMachineId, missingRoms: missing });
   } catch (e) {
     // The stack is the console's; the page is told the reason, without the exception's class before it.
-    console.error("[emulator] the machine could not be loaded", e);
+    log.error("the machine could not be loaded", e);
     post({ type: "error", message: `Could not load the machine: ${errorMessage(e)}` });
   }
 }
@@ -1011,7 +1015,7 @@ function handleAddComponent(cmd: Cmd<"addComponent">) {
     machine.peripheralBus.scanComponents(machine.bus.getComponents());
     rescanCachedInterfaces();
   } catch (e) {
-    console.error("[emulator] the component could not be added", e);
+    log.error("the component could not be added", e);
     post({ type: "error", message: `Could not add the component: ${errorMessage(e)}` });
   }
 }
@@ -1105,7 +1109,7 @@ function handleSaveState(cmd: Cmd<"saveState">) {
     savedStates.save(currentMachineId, cmd.slotName, state);
     post({ type: "stateSaved", slotName: cmd.slotName, requestId: cmd.requestId });
   } catch (e) {
-    console.error("[emulator] the state could not be saved", e);
+    log.error("the state could not be saved", e);
     post({ type: "stateError", message: `The state was not saved: ${errorMessage(e)}`, requestId: cmd.requestId });
   }
 }
@@ -1133,7 +1137,7 @@ function handleLoadState(cmd: Cmd<"loadState">) {
     post({ type: "stateLoaded", slotName: cmd.slotName, requestId: cmd.requestId });
     post({ type: "paused", reason: "user", address: cpu.pc });
   } catch (e) {
-    console.error("[emulator] the state could not be loaded", e);
+    log.error("the state could not be loaded", e);
     post({ type: "stateError", message: `The state was not loaded: ${errorMessage(e)}`, requestId: cmd.requestId });
   }
 }
@@ -1705,7 +1709,7 @@ self.onmessage = (e: MessageEvent<WorkerCommand>) => {
 // disappears without a trace — the UI just waits for a reply that is never coming.
 self.onmessageerror = (e: MessageEvent) => {
   // The event's type is "messageerror" every time: it told whoever read the toast nothing.
-  console.error("[emulator] a command could not be deserialised", e);
+  log.error("a command could not be deserialised", e);
   post({ type: "error", message: "The emulator could not read a command it was sent, so nothing was done." });
 };
 

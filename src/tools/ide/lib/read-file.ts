@@ -6,6 +6,7 @@
  * read, a permission change, a detached drive — left the UI waiting for nothing.
  */
 
+import { createLogger } from "@/core/lib/log";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import { errorMessage } from "@/core/lib/errors";
 
@@ -19,5 +20,6 @@ export async function readFileBytes(file: File): Promise<Uint8Array> {
 
 /** For pages that mount the toast container; tool pages keep their own error state. */
 export function reportFileReadError(e: unknown): void {
+  createLogger("ide").error("a file could not be read", e);
   useToastStore.getState().addToast(errorMessage(e), "error");
 }

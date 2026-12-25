@@ -8,6 +8,7 @@
  * they no longer treat corrupt JSON as absent silently.
  */
 
+import { createLogger } from "@/core/lib/log";
 import { STORAGE_OK, storageFailure, type StorageResult } from "@/core/lib/storage/storageErrors";
 import { downloadBytes, downloadText } from "@/core/lib/downloadFile";
 import { promisifyRequest, promisifyTransaction } from "@/core/lib/storage/idb";
@@ -20,6 +21,8 @@ import {
   ideBasicSourceKey,
   ideSourceKey,
 } from "@/tools/ide/lib/storage/keys";
+
+const log = createLogger("ide");
 
 function write(key: string, value: string): StorageResult {
   try {
@@ -55,12 +58,12 @@ export function readJson<T>(key: string, validate: (v: unknown) => v is T): T | 
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!validate(parsed)) {
-      console.warn(`[persistence] discarding malformed value at ${key}`);
+      log.error(`the value stored at ${key} is not what was expected there, and was not used`);
       return null;
     }
     return parsed;
-  } catch {
-    console.warn(`[persistence] discarding unparseable value at ${key}`);
+  } catch (e) {
+    log.error(`the value stored at ${key} could not be parsed, and was not used`, e);
     return null;
   }
 }

@@ -76,6 +76,6 @@ describe("a message from the worker that cannot be used", () => {
     session.handle({ type: "somethingNew" } as unknown as WorkerEvent);
 
     expect(toasts()).toEqual(["error: The emulator sent a message this page does not know. Reload the page to bring the two back in step."]);
-    expect(logged).toHaveBeenCalledWith("[Worker] unhandled event", "somethingNew");
+    expect(logged).toHaveBeenCalledWith("[ide] the emulator sent an event this page does not know:", "somethingNew");
   });
 });

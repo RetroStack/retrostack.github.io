@@ -6,9 +6,12 @@
  * 500ms debounce, so a wedged quota would otherwise raise a toast on every keystroke pause.
  */
 
+import { createLogger } from "@/core/lib/log";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import type { StoredList } from "@/core/lib/storage/storedJson";
 import type { StorageResult } from "@/core/lib/storage/storageErrors";
+
+const log = createLogger("ide");
 
 const reported = new Set<string>();
 
@@ -49,6 +52,8 @@ export function reportStorageFailure(result: StorageResult, context: string, wor
   if (reported.has(dedupeKey)) return;
   reported.add(dedupeKey);
 
+  // What was caught goes to the console, once as the toast does: a screenshot of the toast was all there was to send.
+  log.error(`${context} could not be saved (${result.kind})`, result.cause ?? result.message);
   useToastStore.getState().addToast(storageFailureText(result, context, wording), "error");
 }
 
@@ -85,6 +90,6 @@ export function reportDiscarded(
   if (reported.has(message)) return;
   reported.add(message);
 
-  console.error(`[ide] ${discarded} ${many} could not be read`, keptAs ? `(kept as "${keptAs}")` : "(not kept)");
+  log.error(`${discarded} ${many} could not be read`, keptAs ? `(kept as "${keptAs}")` : "(not kept)");
   useToastStore.getState().addToast(message, "error");
 }

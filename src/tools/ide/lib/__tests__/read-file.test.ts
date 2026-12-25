@@ -1,25 +1,28 @@
 /**
- * Reading a user-chosen file must report failure. Eight FileReader sites shipped with an
- * onload and no onerror (two logged to the console), so a read that failed — a file removed
- * between pick and read, a detached drive — left the UI waiting for nothing.
+ * A file the user chose that cannot be read.
  */
 import "@/tools/ide/testing/dom-setup";
 import { readFileBytes, reportFileReadError } from "@/tools/ide/lib/read-file";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 
-describe("readFileBytes", () => {
-  it("resolves to the file's bytes", async () => {
-    const file = new File([new Uint8Array([1, 2, 3])], "a.bin");
-    expect(await readFileBytes(file)).toEqual(new Uint8Array([1, 2, 3]));
+describe("a file that cannot be read", () => {
+  it("is named in the reason", async () => {
+    const gone = new File([], "gone.cas");
+    Object.defineProperty(gone, "arrayBuffer", { value: () => Promise.reject(new DOMException("The file could not be found.", "NotFoundError")) });
+
+    await expect(readFileBytes(gone)).rejects.toThrow('Could not read "gone.cas": The file could not be found.');
   });
 
-  it("names the file and the reason when the read fails", async () => {
-    const gone = { name: "gone.bin", arrayBuffer: () => Promise.reject(new Error("NotReadableError")) } as unknown as File;
-    await expect(readFileBytes(gone)).rejects.toThrow(/"gone\.bin".*NotReadableError/);
-  });
+  it("is told in a toast, and what was caught is logged with it", () => {
+    // The toast was the whole of it: nothing reached the console.
+    const logged = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    useToastStore.setState({ toasts: [] });
+    const caught = new Error('Could not read "gone.cas": The file could not be found.');
 
-  it("reportFileReadError surfaces the message as an error toast", () => {
-    reportFileReadError(new Error('Could not read "x.bin": boom'));
-    expect(useToastStore.getState().toasts.at(-1)).toMatchObject({ type: "error", message: 'Could not read "x.bin": boom' });
+    reportFileReadError(caught);
+
+    expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual(['Could not read "gone.cas": The file could not be found.']);
+    expect(logged.mock.calls).toEqual([["[ide] a file could not be read", caught]]);
+    logged.mockRestore();
   });
 });

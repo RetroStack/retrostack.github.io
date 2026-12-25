@@ -38,7 +38,7 @@ describe("classifyStorageError", () => {
 
 describe("storageFailure", () => {
   it("says the store is full, whatever the browser's own wording", () => {
-    expect(storageFailure(new DOMException("The quota has been exceeded.", "QuotaExceededError"))).toEqual({
+    expect(storageFailure(new DOMException("The quota has been exceeded.", "QuotaExceededError"))).toMatchObject({
       ok: false,
       kind: "quota",
       message: "Browser storage is full.",
@@ -46,7 +46,7 @@ describe("storageFailure", () => {
   });
 
   it("says the store cannot be used, with the two usual causes", () => {
-    expect(storageFailure(new DOMException("The operation is insecure.", "SecurityError"))).toEqual({
+    expect(storageFailure(new DOMException("The operation is insecure.", "SecurityError"))).toMatchObject({
       ok: false,
       kind: "unavailable",
       message: "Browser storage is unavailable (private mode, or site data is blocked).",
@@ -54,8 +54,15 @@ describe("storageFailure", () => {
   });
 
   it("passes on what it does not recognise", () => {
-    expect(storageFailure(new Error("disk on fire"))).toEqual({ ok: false, kind: "unknown", message: "disk on fire" });
+    expect(storageFailure(new Error("disk on fire"))).toMatchObject({ ok: false, kind: "unknown", message: "disk on fire" });
     expect(storageFailure("odd")).toMatchObject({ kind: "unknown", message: "odd" });
+  });
+
+  it("keeps what was caught, for whoever logs the failure", () => {
+    // The message is for the person at the page. The exception, with its name and stack, was dropped.
+    const caught = new DOMException("The quota has been exceeded.", "QuotaExceededError");
+
+    expect(storageFailure(caught)).toHaveProperty("cause", caught);
   });
 
   it("has one value for success", () => {

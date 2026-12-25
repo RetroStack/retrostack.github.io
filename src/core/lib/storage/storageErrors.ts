@@ -17,7 +17,13 @@ export type StorageErrorKind = "quota" | "unavailable" | "unknown";
 
 export type StorageResult =
   | { ok: true }
-  | { ok: false; kind: StorageErrorKind; message: string };
+  | {
+      ok: false;
+      kind: StorageErrorKind;
+      message: string;
+      /** What was caught, for whoever logs the failure: `message` is for the person at the page. */
+      cause?: unknown;
+    };
 
 export const STORAGE_OK: StorageResult = { ok: true };
 
@@ -56,5 +62,5 @@ export function storageFailure(e: unknown): StorageResult {
       : kind === "unavailable"
         ? STORAGE_UNAVAILABLE_MESSAGE
         : errorMessage(e);
-  return { ok: false, kind, message };
+  return { ok: false, kind, message, cause: e };
 }
