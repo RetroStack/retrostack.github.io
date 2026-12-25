@@ -59,6 +59,13 @@ describe("disk converter input validation", () => {
     expect("error" in result && result.error).toMatch(/probably not a disk image/);
   });
 
+  it("gives both sizes their unit when a file claims more than it holds", () => {
+    // "…which needs 266240 bytes — the file is 81." left the second number bare.
+    const result = detectDisk(textFile(), "garbage.dmk");
+
+    expect("error" in result && result.error).toMatch(/needs \d+ bytes — the file is \d+ bytes\./);
+  });
+
   it("still reads a real disk image", () => {
     // The positive control. Without it the tests above pass by refusing
     // everything, which would be a different bug of the same size.

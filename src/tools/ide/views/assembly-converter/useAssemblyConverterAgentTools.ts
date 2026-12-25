@@ -26,6 +26,9 @@ interface Paging {
   limit?: number;
 }
 
+/** Why the page converted nothing, where it did not: beside the warnings, and not one of them. */
+const notConverted = (state: { error: string | null }) => (state.error ? { error: state.error } : {});
+
 /** What the page shows after a conversion. */
 function converted(paging: Paging) {
   const state = useConverterStore.getState();
@@ -37,6 +40,7 @@ function converted(paging: Paging) {
       : null,
     nodes: state.nodeCount,
     warnings: state.errors,
+    ...notConverted(state),
     output: pageText(state.outputSource, paging),
   };
 }
@@ -96,7 +100,7 @@ export function useAssemblyConverterAgentTools(): void {
     },
     asmconv_get_text: ({ which, offset, limit }) => {
       const state = useConverterStore.getState();
-      return { ...pageText(which === "source" ? state.inputSource : state.outputSource, { offset, limit }), warnings: state.errors };
+      return { ...pageText(which === "source" ? state.inputSource : state.outputSource, { offset, limit }), warnings: state.errors, ...notConverted(state) };
     },
     asmconv_load_example: {
       run: ({ name }) => {

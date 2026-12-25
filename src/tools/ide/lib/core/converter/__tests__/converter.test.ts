@@ -354,7 +354,9 @@ describe("Edge cases", () => {
       fromVariant: "m6502-standard",
       toVariant: "z80-zilog",
     });
-    expect(result.errors.length).toBeGreaterThan(0);
-    expect(result.errors[0]).toContain("incompatible");
+    // Said as the reason nothing was converted, by the CPUs' names, and not as a warning.
+    expect(result.error).toBe("MOS 6502 code cannot be converted to Zilog Z80: the two have incompatible instruction sets.");
+    expect(result.errors).toEqual([]);
+    expect(result.output).toBe("");
   });
 });

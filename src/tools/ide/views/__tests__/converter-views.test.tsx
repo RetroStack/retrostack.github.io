@@ -211,6 +211,23 @@ describe("the tape converter, with a tape", () => {
     expect(screen.getByText(/Unrecognized file format/)).toBeInTheDocument();
   });
 
+  it("says which formats it does read, of a file that is none of them", () => {
+    const result = detectTape(new TextEncoder().encode("not a tape"), "notes.txt");
+
+    expect(result).toEqual({ error: expect.stringMatching(/^Unrecognized file format: notes\.txt\. This converter reads .*TZX.*WAV/) });
+  });
+
+  it("shows why an encoding could not be made, where the cell said only ERR", () => {
+    render(<TapePage />);
+    seedTape(kcsWav(), "tape.wav");
+    act(() => {
+      useTapeConverterStore.setState({ decodedBytes: sample(16), conversionErrors: new Map([["re-kcs-wav", "Encode failed with KCS (300 baud): no room"]]) });
+    });
+
+    // The reason was the button's tooltip, which a touch screen never shows.
+    expect(screen.getByRole("alert")).toHaveTextContent(`${getEncodingAdapter("kcs")!.name} to WAV: Encode failed with KCS (300 baud): no room`);
+  });
+
   it("clears everything on reset", () => {
     render(<TapePage />);
     seedTape(kcsWav(), "tape.wav");

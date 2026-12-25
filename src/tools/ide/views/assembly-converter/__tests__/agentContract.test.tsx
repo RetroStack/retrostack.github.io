@@ -121,6 +121,17 @@ runAgentContracts({
         assert: (result) => expect(result).toMatchObject({ ok: true, result: { text: AS_8080, nextOffset: null, warnings: [] } }),
       },
       {
+        // The reason was the one entry of "warnings", as if something had been converted.
+        name: "says why, where the page holds a pair of CPUs that cannot be converted",
+        input: { which: "output" },
+        arrange: () => {
+          useConverterStore.setState({ inputSource: "  LDA #$01\n", fromCpu: "m6502", fromVariant: "m6502-standard", toCpu: "z80", toVariant: "z80-zilog" });
+          useConverterStore.getState().doConvert();
+        },
+        assert: (result) =>
+          expect(result).toMatchObject({ ok: true, result: { text: "", warnings: [], error: expect.stringContaining("MOS 6502 code cannot be converted to Zilog Z80") } }),
+      },
+      {
         name: "reads the source pane",
         input: { which: "source", limit: 5 },
         arrange: async ({ call }) => {

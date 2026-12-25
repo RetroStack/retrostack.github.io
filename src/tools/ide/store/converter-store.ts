@@ -17,6 +17,9 @@ export interface ConverterState {
   autoDetectedVariant: SyntaxVariant | null;
   autoDetectedCpu: CpuType | null;
   autoDetectConfidence: number;
+  /** Why nothing was converted, when nothing was. */
+  error: string | null;
+  /** What the conversion left unconverted or changed, by line: its warnings. */
   errors: string[];
   nodeCount: number;
 
@@ -40,6 +43,7 @@ export const useConverterStore = create<ConverterState>((set, get) => ({
   autoDetectedVariant: null,
   autoDetectedCpu: null,
   autoDetectConfidence: 0,
+  error: null,
   errors: [],
   nodeCount: 0,
 
@@ -78,12 +82,13 @@ export const useConverterStore = create<ConverterState>((set, get) => ({
   doConvert: () => {
     const { inputSource, fromVariant, toVariant } = get();
     if (!inputSource.trim()) {
-      set({ outputSource: "", errors: [], nodeCount: 0 });
+      set({ outputSource: "", error: null, errors: [], nodeCount: 0 });
       return;
     }
     const result = convert({ source: inputSource, fromVariant, toVariant });
     set({
       outputSource: result.output,
+      error: result.error ?? null,
       errors: result.errors,
       nodeCount: result.nodeCount,
     });

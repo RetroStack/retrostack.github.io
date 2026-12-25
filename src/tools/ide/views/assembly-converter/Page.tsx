@@ -9,6 +9,7 @@ import { useConverterStore } from "@/tools/ide/store/converter-store";
 import { getAvailableVariants, isCrossCpuSupported } from "@/tools/ide/lib/core/converter/converter";
 import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
 import type { SyntaxVariant } from "@/tools/ide/lib/types/assembler";
+import { formatCount } from "@/core/lib/utils/formatting";
 
 import { copyToClipboard } from "@/tools/ide/lib/clipboard";
 import ToastContainer from "@/tools/ide/components/ui/ToastContainer";
@@ -279,6 +280,20 @@ export function Page() {
           </div>
         </div>
 
+        {/* Why nothing was converted, or what was left unconverted: read here, where each was a tooltip on a count. */}
+        {store.error && (
+          <p role="alert" className="shrink-0 px-3 py-1.5 text-xs text-status-error bg-retro-navy/50 border-t border-retro-grid/50">
+            {store.error}
+          </p>
+        )}
+        {!store.error && store.errors.length > 0 && (
+          <ul aria-label="Conversion warnings" className="shrink-0 max-h-24 overflow-y-auto px-3 py-1.5 text-xs text-status-warn bg-retro-navy/50 border-t border-retro-grid/50">
+            {store.errors.map((warning, index) => (
+              <li key={index}>{warning}</li>
+            ))}
+          </ul>
+        )}
+
         <EditorStatusBar
           layout="spread"
           leftSlot={
@@ -298,13 +313,10 @@ export function Page() {
           }
           rightSlot={
             <div className="text-xs">
-              {store.errors.length > 0 ? (
-                <span className="text-status-warn" title={store.errors.join("\n")}>
-                  {store.errors.length} warning{store.errors.length !== 1 ? "s" : ""}{" "}
-                  <span className="text-text-muted">
-                    ({store.errors[0]}{store.errors.length > 1 ? ` +${store.errors.length - 1} more` : ""})
-                  </span>
-                </span>
+              {store.error ? (
+                <span className="text-status-error">Not converted</span>
+              ) : store.errors.length > 0 ? (
+                <span className="text-status-warn">{formatCount(store.errors.length, "warning")}</span>
               ) : store.outputSource ? (
                 <span className="text-status-ok">Converted successfully</span>
               ) : null}

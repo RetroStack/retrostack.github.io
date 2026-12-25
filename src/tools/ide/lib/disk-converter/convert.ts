@@ -119,7 +119,7 @@ export function detectAndParse(data: Uint8Array, filename: string): {
       error:
         `"${filename}" was read as ${formatId.toUpperCase()} claiming ${disk.tracks} tracks ` +
         `of ${disk.sectorsPerTrack} sectors, which needs ${claimedBytes} bytes — the file is ` +
-        `${data.length}. It is probably not a disk image.`,
+        `${data.length} bytes. It is probably not a disk image.`,
     };
   }
 

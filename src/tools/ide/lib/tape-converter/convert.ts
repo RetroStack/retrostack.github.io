@@ -34,7 +34,9 @@ export function detectAndParse(data: Uint8Array, filename: string): {
   // `.tap` came back as "TAP (Commodore), 127 transitions" and converted.
   const format = cassetteFormatRegistry.detect(data, filename, { strict: true });
   if (!format) {
-    return { error: `Unrecognized file format: ${filename}` };
+    // With what it does read, by each format's short name: CAS, TZX, WAV.
+    const reads = [...new Set(cassetteFormatRegistry.getAll().map((known) => known.name.split(" ")[0]))].sort();
+    return { error: `Unrecognized file format: ${filename}. This converter reads ${reads.slice(0, -1).join(", ")} and ${reads.at(-1)} tapes.` };
   }
 
   // Use the implied encoding's clock if available, else default

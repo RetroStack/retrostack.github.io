@@ -120,8 +120,9 @@ describe.each(ILLEGAL)("%s → %s is refused", (from, to) => {
      */
     const result = convert({ source: programFor(from.cpu), fromVariant: from.variant, toVariant: to.variant });
 
-    expect(result.errors.length).toBeGreaterThan(0);
-    expect(result.errors.join(" ")).toContain("incompatible instruction sets");
+    // The reason it was not converted, which is no warning about a conversion.
+    expect(result.error).toContain("incompatible instruction sets");
+    expect(result.errors).toEqual([]);
     expect(result.output).toBe("");
   });
 });
@@ -162,7 +163,7 @@ describe("the refusal path", () => {
       toVariant: "z80-zilog",
     });
 
-    expect(result.errors[0]).toContain("Unknown source variant");
+    expect(result.error).toContain("Unknown source variant");
   });
 
   it("names an unknown target variant", () => {
@@ -172,7 +173,7 @@ describe("the refusal path", () => {
       toVariant: "z80-nonexistent" as SyntaxVariant,
     });
 
-    expect(result.errors[0]).toContain("Unknown target variant");
+    expect(result.error).toContain("Unknown target variant");
   });
 
   it("treats empty source as nothing to do, not as an error", () => {

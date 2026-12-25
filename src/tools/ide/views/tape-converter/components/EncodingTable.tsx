@@ -27,6 +27,15 @@ export default function EncodingTable() {
     }
   }
 
+  // Each conversion that failed, with why. The reason was the tooltip of a
+  // button that read ERR, which a touch screen never shows.
+  const failures = encodingAdapters.flatMap((adapter) =>
+    (["wav", "csw"] as const).flatMap((format) => {
+      const reason = conversionErrors.get(`re-${adapter.id}-${format}`);
+      return reason ? [`${adapter.name} to ${format.toUpperCase()}: ${reason}`] : [];
+    }),
+  );
+
   return (
     <div>
       <div className="text-xs text-text-muted mb-2">Target Encodings</div>
@@ -87,6 +96,14 @@ export default function EncodingTable() {
           </tbody>
         </table>
       </div>
+
+      {failures.length > 0 && (
+        <ul role="alert" className="mt-2 text-xs text-status-error">
+          {failures.map((failure) => (
+            <li key={failure}>{failure}</li>
+          ))}
+        </ul>
+      )}
 
       <div className="mt-3">
         <button

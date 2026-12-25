@@ -29,7 +29,13 @@ export interface ConvertOptions {
 export interface ConvertResult {
   /** Converted output text */
   output: string;
-  /** Conversion errors and warnings */
+  /**
+   * Why nothing was converted: a syntax that is not known, a pair of CPUs
+   * with no conversion between them, source that could not be read. It was
+   * one more entry of `errors`, where the page counted it as a warning.
+   */
+  error?: string;
+  /** What was converted otherwise than written, each by its line: an instruction the target CPU does not have. */
   errors: string[];
   /** Number of AST nodes processed */
   nodeCount: number;
@@ -91,19 +97,22 @@ export function convert(options: ConvertOptions): ConvertResult {
 
   const sourceProfile = profiles[fromVariant];
   if (!sourceProfile) {
-    return { output: "", errors: [`Unknown source variant: ${fromVariant}`], nodeCount: 0 };
+    return { output: "", error: `Unknown source variant: ${fromVariant}`, errors: [], nodeCount: 0 };
   }
 
   const targetProfile = profiles[toVariant];
   if (!targetProfile) {
-    return { output: "", errors: [`Unknown target variant: ${toVariant}`], nodeCount: 0 };
+    return { output: "", error: `Unknown target variant: ${toVariant}`, errors: [], nodeCount: 0 };
   }
 
   // Check cross-CPU compatibility
   if (!isCrossCpuSupported(sourceProfile.cpu, targetProfile.cpu)) {
+    // By the names the page's own menus give the two, not their ids ("m6502").
+    const nameOf = (id: string) => getAllCpus().find((cpu) => cpu.id === id)?.name ?? id;
     return {
       output: "",
-      errors: [`Cannot convert between ${sourceProfile.cpu} and ${targetProfile.cpu} — incompatible instruction sets`],
+      error: `${nameOf(sourceProfile.cpu)} code cannot be converted to ${nameOf(targetProfile.cpu)}: the two have incompatible instruction sets.`,
+      errors: [],
       nodeCount: 0,
     };
   }
@@ -114,7 +123,7 @@ export function convert(options: ConvertOptions): ConvertResult {
     const lexer = new Lexer(source, sourceProfile);
     tokens = lexer.tokenize();
   } catch (e) {
-    return { output: "", errors: [`Lexer error: ${errorMessage(e)}`], nodeCount: 0 };
+    return { output: "", error: `The source could not be read: ${errorMessage(e)}`, errors: [], nodeCount: 0 };
   }
 
   let nodes;
@@ -122,7 +131,7 @@ export function convert(options: ConvertOptions): ConvertResult {
     const parser = new Parser(tokens, sourceProfile);
     nodes = parser.parse();
   } catch (e) {
-    return { output: "", errors: [`Parser error: ${errorMessage(e)}`], nodeCount: 0 };
+    return { output: "", error: `The source could not be read: ${errorMessage(e)}`, errors: [], nodeCount: 0 };
   }
 
   // Step 2: Cross-CPU mnemonic mapping (if needed)

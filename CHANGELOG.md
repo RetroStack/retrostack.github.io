@@ -3600,6 +3600,16 @@ Landed early, as the part needed before Phase 2:
   or reload, where it gave the exception's text, and a command the
   worker could not read no longer reports "messageerror". The stacks
   go to the console.
+- The converters say what failed where it can be read. In the
+  Assembly Converter a pair of CPUs with no conversion between them
+  was "1 warning", with the reason in a tooltip and the CPUs by their
+  ids; it is an error on the page, by their names ("MOS 6502 code
+  cannot be converted to Zilog Z80: …"), and every warning is listed
+  where only the first was shown. Its agent tools answer with `error`
+  beside `warnings`. In the Tape Converter an encoding that could not
+  be made shows its reason under the table, where the cell said only
+  "ERR", and a file that is no tape is told which formats are read.
+  The Disk Converter's size refusal gives both sizes their unit.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the
