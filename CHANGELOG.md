@@ -3830,6 +3830,16 @@ Landed early, as the part needed before Phase 2:
   product terms; pin 19 allows 8 in mode 1"). An error about an
   equation is marked over its output, where the equation starts; it
   was put at column 1 wherever the equation began.
+- Fixed: the GAL Assembler printed the compiler's own names for
+  things. The pin table reads "Mode 3 (Registered)" where it read
+  "Mode: MODE3"; the chip diagram's tooltip and the Internals hover
+  panel read "Type: Registered output" where they read "Type:
+  REGOUT", and the tooltip calls the polarity "Polarity", as the
+  panel does, where it said "Active". The legend names the /OE pin as
+  the pin table does. Hovering a word after a dot that is no suffix
+  shows nothing, where every such word, prose included, was answered
+  "Unknown suffix". The examples' descriptions lose a typo and call a
+  suffix a suffix. Agents are given the same values as before.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

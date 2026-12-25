@@ -15,6 +15,7 @@
  * @module tools/gal/lib/pinColors
  */
 
+import { PIN_KIND_LABELS } from '@/tools/gal/lib/compiler/constants';
 import type { PinInfo } from '@/tools/gal/lib/compiler/types';
 
 export const PIN_COLORS: Readonly<Record<PinInfo['type'], string>> = {
@@ -28,12 +29,6 @@ export const PIN_COLORS: Readonly<Record<PinInfo['type'], string>> = {
 };
 
 /** The legend's entries, in the order shown: every kind of pin a drawing can hold. */
-export const PIN_LEGEND: readonly { type: PinInfo['type']; label: string }[] = [
-  { type: 'INPUT', label: 'Input' },
-  { type: 'OUTPUT', label: 'Output' },
-  { type: 'CLOCK', label: 'Clock' },
-  { type: 'OE', label: 'OE' },
-  { type: 'VCC', label: 'VCC' },
-  { type: 'GND', label: 'GND' },
-  { type: 'NC', label: 'NC' },
-];
+export const PIN_LEGEND: readonly { type: PinInfo['type']; label: string }[] = (
+  ['INPUT', 'OUTPUT', 'CLOCK', 'OE', 'VCC', 'GND', 'NC'] as const
+).map((type) => ({ type, label: PIN_KIND_LABELS[type] }));

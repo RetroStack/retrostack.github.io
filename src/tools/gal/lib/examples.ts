@@ -37,7 +37,7 @@ format of the boolean equations:
 
   output pin = boolean function of input and output pins
 
-  in this mode is no feedback of output pins allowed, this means that a output
+  in this mode is no feedback of output pins allowed, this means that an output
   pin can not be a function of output pins again
 
 
@@ -90,7 +90,7 @@ DESCRIPTION
 
 this is a 4-Bit-Counter
 
-registered outputs are signed with the postfix .R
+registered outputs are signed with the suffix .R
 
 
  Pin 'Set' HIGH while clock signal (LOW-HIGH) at pin 'Clock':
@@ -196,7 +196,7 @@ DESCRIPTION
 To define the clock, asynchronous reset and asynchronous preset for registered
 outputs you can use the suffixes .CLK, .ARST and .APRST.
 Clock must be defined for every register output whereas async. reset and async.
-preset are optinal.
+preset are optional.
 `,
   },
 ];

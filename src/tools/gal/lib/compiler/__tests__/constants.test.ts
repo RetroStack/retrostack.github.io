@@ -15,6 +15,10 @@
 import {
   createInitialOLMCConfigs,
   getChipConfig,
+  MODE_LABELS,
+  PIN_KIND_LABELS,
+  PIN_TYPE_LABELS,
+  TRICON_LABELS,
   getOLMCRowMapping,
   getOLMCSize,
   getPinToFuseMapping,
@@ -29,10 +33,40 @@ import {
   SIG_SIZE,
 } from "@/tools/gal/lib/compiler/constants";
 import { ERROR_MESSAGES } from "@/tools/gal/lib/compiler/errors";
-import type { GalType, OperatingMode } from "@/tools/gal/lib/compiler/types";
+import { GAL_TYPES, type GalType, type OperatingMode } from "@/tools/gal/lib/compiler/types";
 
 const DEVICES: GalType[] = ["GAL16V8", "GAL20V8", "GAL22V10", "GAL20RA10"];
 const MODES: OperatingMode[] = ["MODE1", "MODE2", "MODE3"];
+
+/*
+ * What the views print for the compiler's own values. The page read "Mode:
+ * MODE3" and "Type: REGOUT": the names the compiler keeps, which agents are
+ * still given as they are.
+ */
+describe("the labels of the compiler's values", () => {
+  it("names each operating mode by its number and what it is for", () => {
+    expect(MODE_LABELS).toEqual({ MODE1: "Mode 1 (Simple)", MODE2: "Mode 2 (Complex)", MODE3: "Mode 3 (Registered)" });
+  });
+
+  it("says in words what each macrocell is configured as and how its output is enabled", () => {
+    expect(PIN_TYPE_LABELS.REGOUT).toBe("Registered output");
+    expect(PIN_TYPE_LABELS.COM_TRI_OUT).toBe("Combinational or tristate output");
+    expect(TRICON_LABELS.DEFINED).toBe("Enable equation (.E)");
+    expect(PIN_KIND_LABELS.OE).toBe("/OE");
+  });
+
+  it("never prints a value as the compiler spells it, where there are words for it", () => {
+    for (const labels of [MODE_LABELS, PIN_TYPE_LABELS, TRICON_LABELS]) {
+      // VCC and GND are what the pins are called, and stay.
+      const raw = Object.entries(labels).filter(([value, label]) => label === value && value !== "VCC" && value !== "GND");
+      expect(raw).toEqual([]);
+    }
+  });
+
+  it("lists the devices once, for the lexer and the editor to share", () => {
+    expect(GAL_TYPES).toEqual(DEVICES);
+  });
+});
 
 describe.each(DEVICES)("%s configuration", (galType) => {
   const config = getChipConfig(galType);

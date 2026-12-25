@@ -13,7 +13,7 @@
 
 import { useMemo, useState } from 'react';
 import type { GalType, PinInfo, OLMCConfig } from '@/tools/gal/lib/compiler/types';
-import { getChipConfig } from '@/tools/gal/lib/compiler/constants';
+import { getChipConfig, PIN_KIND_LABELS, PIN_TYPE_LABELS, TRICON_LABELS } from '@/tools/gal/lib/compiler/constants';
 import { PIN_COLORS, PIN_LEGEND } from '@/tools/gal/lib/pinColors';
 
 interface ChipVisualizerProps {
@@ -72,12 +72,13 @@ export function ChipVisualizer({
 
     const parts = [
       `OLMC ${pin.olmcIndex}`,
-      `Type: ${olmc.pinType}`,
-      `Active: ${olmc.active}`,
+      `Type: ${PIN_TYPE_LABELS[olmc.pinType]}`,
+      // "Polarity", as the Internals tab has it: it was "Active" here
+      `Polarity: ${olmc.active}`,
     ];
 
     if (olmc.triCon !== 'NONE') {
-      parts.push(`Tristate: ${olmc.triCon}`);
+      parts.push(`Tristate: ${TRICON_LABELS[olmc.triCon]}`);
     }
     if (olmc.hasFeedback) {
       parts.push('Has feedback');
@@ -242,7 +243,7 @@ export function ChipVisualizer({
             Pin {hoveredPinInfo.number}: {hoveredPinInfo.isNegated && '/'}{hoveredPinInfo.name}
           </div>
           <div className="text-text-muted">
-            Type: {hoveredPinInfo.type}
+            Type: {PIN_KIND_LABELS[hoveredPinInfo.type]}
           </div>
           {hoveredPinInfo.olmcIndex !== undefined && (
             <div className="text-text-muted whitespace-pre-wrap mt-1 text-xs">

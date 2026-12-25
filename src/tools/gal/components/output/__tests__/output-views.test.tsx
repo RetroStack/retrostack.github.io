@@ -233,7 +233,9 @@ describe("PinTable", () => {
 
   it("shows the operating mode when the device has one", () => {
     render(<PinTable pinInfo={[]} galType="GAL16V8" mode="MODE3" />);
-    expect(screen.getByText("Mode: MODE3")).toBeInTheDocument();
+    // By its number and what it is for: it read "Mode: MODE3", the compiler's own name for it.
+    expect(screen.getByText("Mode 3 (Registered)")).toBeInTheDocument();
+    expect(screen.queryByText(/MODE3/)).toBeNull();
   });
 
   it("shows no mode for a device that has none", () => {

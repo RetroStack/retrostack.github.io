@@ -22,7 +22,50 @@
  * - Blown fuses at all other columns in that row
  */
 
-import type { GalType, GalChipConfig, OLMCConfig, OLMCPinType, OperatingMode } from './types';
+import type { GalType, GalChipConfig, OLMCConfig, OLMCPinType, OperatingMode, PinInfo, TristateControl } from './types';
+
+// ============================================================================
+// What the views print for the compiler's values
+// ============================================================================
+// The pin table, the tooltips and the hover panel read from these: they
+// printed the values as the compiler spells them ("Mode: MODE3", "Type:
+// REGOUT"). Agents are still given the values themselves.
+
+export const MODE_LABELS: Readonly<Record<OperatingMode, string>> = {
+  MODE1: 'Mode 1 (Simple)',
+  MODE2: 'Mode 2 (Complex)',
+  MODE3: 'Mode 3 (Registered)',
+};
+
+/** What a macrocell is configured as. */
+export const PIN_TYPE_LABELS: Readonly<Record<OLMCPinType, string>> = {
+  NOTUSED: 'Not used',
+  INPUT: 'Input',
+  COMOUT: 'Combinational output',
+  TRIOUT: 'Tristate output',
+  REGOUT: 'Registered output',
+  COM_TRI_OUT: 'Combinational or tristate output',
+};
+
+/** How a macrocell's output is enabled. */
+export const TRICON_LABELS: Readonly<Record<TristateControl, string>> = {
+  NONE: 'None',
+  DEFINED: 'Enable equation (.E)',
+  VCC: 'Always enabled',
+  GND: 'Always disabled',
+  PRODUCT_TERM: 'Product term',
+};
+
+/** What a pin of the package is, as the pin table, the chip diagram and its legend call it. */
+export const PIN_KIND_LABELS: Readonly<Record<PinInfo['type'], string>> = {
+  INPUT: 'Input',
+  OUTPUT: 'Output',
+  CLOCK: 'Clock',
+  OE: '/OE',
+  GND: 'GND',
+  VCC: 'VCC',
+  NC: 'NC',
+};
 
 /**
  * GAL16V8 FUSE LOCATIONS

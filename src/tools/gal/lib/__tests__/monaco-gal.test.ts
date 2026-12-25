@@ -311,6 +311,12 @@ describe("the hover provider", () => {
     expect(hover(["Q0.CLK = A"], { lineNumber: 1, column: 5 })).toContain("Clock input");
   });
 
+  // Any word after a dot was described: as "Unknown suffix", which is what a sentence's next word got.
+  it("says nothing of a word after a dot that is no suffix", () => {
+    expect(hover(["Y.FOO = A"], { lineNumber: 1, column: 4 })).toBeNull();
+    expect(hover(["DESCRIPTION", "see fig.one for the timing"], { lineNumber: 2, column: 10 })).toBeNull();
+  });
+
   it("does not describe a bare word that merely spells a suffix", () => {
     // `R` as a pin name is not the registered-output suffix.
     expect(hover(["R = A"], { lineNumber: 1, column: 1 })).toBeNull();

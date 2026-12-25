@@ -21,7 +21,7 @@
  */
 
 import type * as Monaco from 'monaco-editor';
-import type { CompilerError } from '@/tools/gal/lib/compiler/types';
+import { GAL_TYPES, type CompilerError } from '@/tools/gal/lib/compiler/types';
 
 /**
  * GAL language ID for Monaco.
@@ -59,7 +59,7 @@ export function registerGalLanguage(monaco: typeof Monaco): void {
 
     // GAL keywords
     keywords: [
-      'GAL16V8', 'GAL20V8', 'GAL22V10', 'GAL20RA10',
+      ...GAL_TYPES,
       'DESCRIPTION', 'NC', 'GND', 'VCC', 'AR', 'SP',
     ],
 
@@ -184,7 +184,7 @@ export function registerGalCompletionProvider(
             kind: monaco.languages.CompletionItemKind.Keyword,
             insertText: suffix,
             range,
-            detail: getSuffixDescription(suffix),
+            detail: getSuffixDescription(suffix) ?? undefined,
           });
         }
         return { suggestions };
@@ -192,8 +192,7 @@ export function registerGalCompletionProvider(
 
       // At start of file, suggest GAL types
       if (position.lineNumber === 1 && word.startColumn === 1) {
-        const galTypes = ['GAL16V8', 'GAL20V8', 'GAL22V10', 'GAL20RA10'];
-        for (const galType of galTypes) {
+        for (const galType of GAL_TYPES) {
           suggestions.push({
             label: galType,
             kind: monaco.languages.CompletionItemKind.Class,
@@ -351,9 +350,10 @@ function getGalTypeDescription(galType: string): string | null {
 }
 
 /**
- * Get description for a suffix.
+ * Get description for a suffix, or nothing for a word that is not one: any
+ * word after a dot was answered with "Unknown suffix", prose included.
  */
-function getSuffixDescription(suffix: string): string {
+function getSuffixDescription(suffix: string): string | null {
   const descriptions: Record<string, string> = {
     T: 'Tristate output. Output can be high-impedance (disconnected) when disabled.',
     R: 'Registered output. Value is stored in a D flip-flop and updates on clock edge.',
@@ -362,5 +362,5 @@ function getSuffixDescription(suffix: string): string {
     ARST: 'Asynchronous Reset (GAL20RA10). Resets this output immediately when active.',
     APRST: 'Asynchronous Preset (GAL20RA10). Sets this output immediately when active.',
   };
-  return descriptions[suffix.toUpperCase()] ?? 'Unknown suffix';
+  return descriptions[suffix.toUpperCase()] ?? null;
 }

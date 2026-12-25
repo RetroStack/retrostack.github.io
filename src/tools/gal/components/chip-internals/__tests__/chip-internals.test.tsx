@@ -12,6 +12,7 @@ import {
   getOLMCDisplayInfos,
 } from "@/tools/gal/lib/chip-internals/layoutCalculator";
 import { compile } from "@/tools/gal/lib/compiler/compile";
+import { PIN_TYPE_LABELS } from "@/tools/gal/lib/compiler/constants";
 import { EXAMPLES } from "@/tools/gal/lib/examples";
 import type { CompileResult } from "@/tools/gal/lib/compiler/types";
 import type { DetailLevel } from "@/tools/gal/lib/chip-internals/chipInternalsTypes";
@@ -511,6 +512,20 @@ describe("ChipInternalsViewer", () => {
     const before = screen.getByText(/%$/).textContent;
     fireEvent.click(screen.getByTitle("Zoom in"));
     expect(screen.getByText(/%$/).textContent).not.toBe(before);
+  });
+
+  it("describes a hovered macrocell in words, not as the compiler spells its type", () => {
+    const { container } = renderViewer();
+
+    for (const group of container.querySelectorAll("g")) {
+      fireEvent.mouseEnter(group);
+      if (screen.queryByText(/^Polarity: /)) break;
+      fireEvent.mouseLeave(group);
+    }
+
+    const type = screen.getByText(/^Type: /).textContent!;
+    expect(Object.values(PIN_TYPE_LABELS).map((label) => `Type: ${label}`)).toContain(type);
+    expect(type).not.toMatch(/NOTUSED|COMOUT|TRIOUT|REGOUT|COM_TRI_OUT/);
   });
 
   it("renders every device family", () => {

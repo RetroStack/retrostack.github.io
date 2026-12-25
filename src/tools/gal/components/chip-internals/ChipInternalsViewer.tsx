@@ -10,7 +10,7 @@
 
 import { useRef, useState, useCallback, useEffect, useLayoutEffect, useMemo, type RefObject } from 'react';
 import type { GalType, JedecData, OLMCConfig, PinInfo, OperatingMode } from '@/tools/gal/lib/compiler/types';
-import { getChipConfig, type ControlSuffix } from '@/tools/gal/lib/compiler/constants';
+import { getChipConfig, PIN_TYPE_LABELS, TRICON_LABELS, type ControlSuffix } from '@/tools/gal/lib/compiler/constants';
 import { useZoomPan } from '@/core/hooks/useZoomPan';
 import { useChipLayout } from '@/tools/gal/hooks/chip-internals/useChipLayout';
 import { getDetailLevel, type HoverTarget } from '@/tools/gal/lib/chip-internals/chipInternalsTypes';
@@ -189,14 +189,14 @@ export function ChipInternalsViewer({
               Pin {info.pinNumber}: {info.pinName}
             </div>
             <div className="text-text-muted text-xs">
-              Type: {info.config.pinType}
+              Type: {PIN_TYPE_LABELS[info.config.pinType]}
             </div>
             <div className="text-text-muted text-xs">
               Polarity: {info.config.active}
             </div>
             {info.config.triCon !== 'NONE' && (
               <div className="text-text-muted text-xs">
-                Tristate: {info.config.triCon}
+                Tristate: {TRICON_LABELS[info.config.triCon]}
               </div>
             )}
             {traced && traced.activeTerms.length > 0 && (

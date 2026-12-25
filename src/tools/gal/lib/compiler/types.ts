@@ -20,7 +20,8 @@
  * - GAL22V10: 24 pins, 10 OLMCs with variable product terms, 5808 fuses
  * - GAL20RA10: 24 pins, 10 OLMCs with asynchronous controls, 3200 fuses
  */
-export type GalType = 'GAL16V8' | 'GAL20V8' | 'GAL22V10' | 'GAL20RA10';
+export const GAL_TYPES = ['GAL16V8', 'GAL20V8', 'GAL22V10', 'GAL20RA10'] as const;
+export type GalType = (typeof GAL_TYPES)[number];
 
 /**
  * Token types recognized by the lexer.

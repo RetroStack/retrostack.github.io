@@ -31,7 +31,7 @@
  *   [IDENTIFIER:"B" line:1 col:9]
  */
 
-import type { Token, TokenType, CompilerError } from './types';
+import { GAL_TYPES, type Token, type TokenType, type CompilerError } from './types';
 import { createError } from './errors';
 
 /**
@@ -48,11 +48,6 @@ export class Lexer {
   private column: number = 1;
   private tokens: Token[] = [];
   private errors: CompilerError[] = [];
-
-  /**
-   * GAL type keywords that can appear on the first line.
-   */
-  private static readonly GAL_TYPES = ['GAL16V8', 'GAL20V8', 'GAL22V10', 'GAL20RA10'];
 
   /**
    * Suffix keywords that can follow a dot after a pin name.
@@ -288,7 +283,7 @@ export class Lexer {
     const fullValue = negated ? '/' + value : value;
 
     // Check for keywords
-    if (Lexer.GAL_TYPES.includes(value.toUpperCase())) {
+    if ((GAL_TYPES as readonly string[]).includes(value.toUpperCase())) {
       // The line after the type that opens the file is the signature.
       if (this.tokens.length === 0) {
         this.signatureNext = true;

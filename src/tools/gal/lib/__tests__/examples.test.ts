@@ -42,6 +42,13 @@ describe("EXAMPLES", () => {
     }
   );
 
+  it("spells the prose under DESCRIPTION, and calls a suffix a suffix", () => {
+    const prose = EXAMPLES.map((example) => example.code.slice(example.code.search(/^DESCRIPTION/m))).join("\n");
+
+    expect(prose).not.toMatch(/optinal|\ba output\b|postfix/);
+    expect(prose).toContain("preset are optional.");
+  });
+
   it("names every example", () => {
     expect(EXAMPLES.every((example) => example.name.trim().length > 0)).toBe(true);
   });

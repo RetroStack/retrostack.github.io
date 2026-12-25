@@ -10,6 +10,7 @@
  * - Pin type (Input, Output, Clock, etc.)
  */
 
+import { MODE_LABELS, PIN_KIND_LABELS } from '@/tools/gal/lib/compiler/constants';
 import type { PinInfo, GalType, OperatingMode } from '@/tools/gal/lib/compiler/types';
 
 interface PinTableProps {
@@ -23,7 +24,7 @@ export function PinTable({ pinInfo, galType, mode }: PinTableProps) {
     <div className="h-full overflow-auto p-4 bg-retro-navy/50">
       <div className="mb-4 text-sm text-text-muted">
         <span className="font-semibold text-text-primary">{galType}</span>
-        {mode && <span className="ml-4">Mode: {mode}</span>}
+        {mode && <span className="ml-4">{MODE_LABELS[mode]}</span>}
       </div>
 
       <table className="w-full text-sm">
@@ -47,7 +48,7 @@ export function PinTable({ pinInfo, galType, mode }: PinTableProps) {
               </td>
               <td className="py-2 px-3">
                 <span className={`px-2 py-0.5 rounded text-xs ${getTypeBadgeClass(pin.type)}`}>
-                  {getTypeLabel(pin.type)}
+                  {PIN_KIND_LABELS[pin.type]}
                 </span>
               </td>
             </tr>
@@ -95,26 +96,5 @@ function getTypeBadgeClass(type: PinInfo['type']): string {
       return 'bg-retro-navy text-text-muted';
     default:
       return 'bg-retro-navy text-text-muted';
-  }
-}
-
-function getTypeLabel(type: PinInfo['type']): string {
-  switch (type) {
-    case 'INPUT':
-      return 'Input';
-    case 'OUTPUT':
-      return 'Output';
-    case 'CLOCK':
-      return 'Clock';
-    case 'OE':
-      return '/OE';
-    case 'GND':
-      return 'GND';
-    case 'VCC':
-      return 'VCC';
-    case 'NC':
-      return 'NC';
-    default:
-      return type;
   }
 }
