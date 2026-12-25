@@ -1,5 +1,6 @@
 "use client";
 
+import { couldNotSave } from "@/tools/chiptune/lib/messages";
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -54,7 +55,7 @@ export function Page() {
       router.push(editHref(id));
     } catch (caught) {
       console.error("Failed to save shared song:", caught);
-      toast.error("Could not save that song");
+      toast.error(couldNotSave(caught));
       setIsSaving(false);
     }
   }, [song, router, toast]);

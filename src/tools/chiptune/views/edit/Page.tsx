@@ -1,5 +1,6 @@
 "use client";
 
+import { READ_ONLY_SONG, SONG_SAVED, couldNotSave } from "@/tools/chiptune/lib/messages";
 import { useCallback, useMemo, useState, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -554,15 +555,15 @@ export function Page() {
 
   const handleSave = useCallback(async () => {
     if (isReadOnly) {
-      toast.error("Built-in songs are read-only. Duplicate it to make changes.");
+      toast.error(READ_ONLY_SONG);
       return;
     }
     try {
       await save();
-      toast.success("Song saved");
+      toast.success(SONG_SAVED);
     } catch (caught) {
       console.error("Failed to save song:", caught);
-      toast.error("Failed to save song");
+      toast.error(couldNotSave(caught));
     }
   }, [isReadOnly, save, toast]);
 
@@ -704,7 +705,7 @@ export function Page() {
         isDirty={isDirty}
         isReadOnly={isReadOnly}
         readOnlyLabel="Built-in"
-        readOnlyTooltip="Built-in songs are read-only. Duplicate to edit."
+        readOnlyTooltip={READ_ONLY_SONG}
         backPath={`${CHIPTUNE_BASE_PATH}/`}
         backLabel="Back to Songs"
         showUnsavedWarning={isDirty}

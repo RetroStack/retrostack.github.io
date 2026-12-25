@@ -291,7 +291,8 @@ describe("the import view", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("The storage is full");
     expect(screen.getByRole("button", { name: "Open it anyway" })).toBeInTheDocument();
-    expect(toasts).toContainEqual({ kind: "error", message: "Could not save that song" });
+    // With the reason, as the panel gives it: the toast said only that it could not.
+    expect(toasts).toContainEqual({ kind: "error", message: "Could not save the song: The storage is full" });
     expect(push).not.toHaveBeenCalled();
     quiet.mockRestore();
   });

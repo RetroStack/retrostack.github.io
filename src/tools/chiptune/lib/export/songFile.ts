@@ -54,12 +54,13 @@ export function encodeSongFile(song: Song): string {
  * inner object, and refusing it on a technicality helps nobody. What is not
  * accepted is JSON that is not a song at all — that gets a message saying so.
  */
-export function decodeSongFile(text: string): SongFileResult {
+export function decodeSongFile(text: string, source: "file" | "link" = "file"): SongFileResult {
+  // `source` is what the user gave: a share link is read here too, and is not to be called a file.
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
   } catch {
-    throw new Error("That file is not valid JSON.");
+    throw new Error(`That ${source} is not valid JSON.`);
   }
 
   const candidate =
@@ -68,13 +69,13 @@ export function decodeSongFile(text: string): SongFileResult {
       : parsed;
 
   if (!candidate || typeof candidate !== "object" || !("tracks" in candidate)) {
-    throw new Error("That file does not look like a Chiptune Studio song.");
+    throw new Error(`That ${source} does not look like a Chiptune Studio song.`);
   }
 
   const { song, issues } = validateSong(candidate);
   // The validator repairs what it can and returns null only when the input was
   // never song-shaped — which the check above should already have caught.
-  if (!song) throw new Error("That file does not look like a Chiptune Studio song.");
+  if (!song) throw new Error(`That ${source} does not look like a Chiptune Studio song.`);
   return { song, issues };
 }
 
@@ -178,5 +179,5 @@ export function decodeShareUrl(input: string): SongFileResult {
     throw new Error("That link is damaged or incomplete. Ask for it again.");
   }
 
-  return decodeSongFile(json);
+  return decodeSongFile(json, "link");
 }

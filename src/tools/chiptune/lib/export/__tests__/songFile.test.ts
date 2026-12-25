@@ -8,6 +8,7 @@ import {
   shareLinkFor,
   SONG_FILE_EXTENSION,
 } from "../songFile";
+import { base64urlEncode, compressData } from "@/core/lib/storage/sharingUtils";
 import { builtinSongs } from "@/tools/chiptune/lib/content/builtinSongs";
 import { createNote, createPattern, createSong } from "@/tools/chiptune/lib/model/defaults";
 import { addTrack, setTempo } from "@/tools/chiptune/lib/model/reducers";
@@ -144,6 +145,23 @@ describe("share links", () => {
   it("explains a damaged link rather than throwing a parser error", () => {
     expect(() => decodeShareUrl("https://retrostack.org/x#not-a-real-payload")).toThrow(/damaged or incomplete/);
     expect(() => decodeShareUrl("https://retrostack.org/x")).toThrow(/no song in it/);
+  });
+
+  /*
+   * A link is unpacked and then read as a song file is, so a link that held
+   * something else was reported in the file's words: "That file is not valid
+   * JSON." Nobody had given it a file.
+   */
+  it("calls a link a link when what it holds is not a song", () => {
+    const linkTo = (text: string) => `https://retrostack.org/x#${base64urlEncode(compressData(new TextEncoder().encode(text)))}`;
+
+    expect(() => decodeShareUrl(linkTo("not json at all"))).toThrow("That link is not valid JSON.");
+    expect(() => decodeShareUrl(linkTo(JSON.stringify({ hello: "world" })))).toThrow("That link does not look like a Chiptune Studio song.");
+  });
+
+  it("still calls a file a file", () => {
+    expect(() => decodeSongFile("not json at all")).toThrow("That file is not valid JSON.");
+    expect(() => decodeSongFile(JSON.stringify({ hello: "world" }))).toThrow("That file does not look like a Chiptune Studio song.");
   });
 
   it("says whether the link can be sent, as the Share dialog does", () => {

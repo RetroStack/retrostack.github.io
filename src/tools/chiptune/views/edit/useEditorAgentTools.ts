@@ -13,6 +13,7 @@
  * @module tools/chiptune/views/edit/useEditorAgentTools
  */
 
+import { READ_ONLY_SONG, SONG_SAVED, couldNotSave } from "@/tools/chiptune/lib/messages";
 import { NO_AUDIO } from "@/tools/chiptune/lib/playback/engine";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { ensureUserActivation } from "@/core/agent/lib/activation";
@@ -68,7 +69,6 @@ import { peakLevel, rmsLevel } from "@/core/lib/audio/mix";
 import type { Clip, Song, Track, TrackId } from "@/tools/chiptune/lib/types";
 import type { RollTool } from "@/tools/chiptune/views/edit/components/PianoRollSurface";
 import { SHARE_PATH } from "@/tools/chiptune/views/edit/modals/ShareModal";
-import { errorMessage } from "@/core/lib/errors";
 import { newId } from "@/core/lib/id";
 import { useLatest } from "@/core/hooks/useLatest";
 
@@ -482,14 +482,15 @@ export function useEditorAgentTools(state: EditorAgentState): void {
       },
       chiptune_save: async () => {
         const current = song();
-        if (latest.current.editor.isReadOnly) throw new AgentToolError("conflict", "Built-in songs are read-only. Duplicate it to make changes.");
+        if (latest.current.editor.isReadOnly) throw new AgentToolError("conflict", READ_ONLY_SONG);
         try {
           await latest.current.editor.save();
         } catch (caught) {
-          latest.current.toast.error("Failed to save song");
-          throw new AgentToolError("failed", errorMessage(caught, "The song could not be saved."));
+          // The user is told what the agent is told: the toast said only that it had failed.
+          latest.current.toast.error(couldNotSave(caught));
+          throw new AgentToolError("failed", couldNotSave(caught));
         }
-        latest.current.toast.success("Song saved");
+        latest.current.toast.success(SONG_SAVED);
         return { saved: current.metadata.name };
       },
       chiptune_save_file: ({ offset, limit, download }) => {

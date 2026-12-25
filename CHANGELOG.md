@@ -3751,6 +3751,14 @@ Landed early, as the part needed before Phase 2:
   its stack with a render error. `chiptune_transport` answers with
   the reason where it waited out its time, and
   `chiptune_get_playback` carries it.
+- Chiptune Studio has a place for what it says more than once
+  (`lib/messages.ts`). A save that failed toasted "Failed to save
+  song" while the agent was given the reason; both say "Could not
+  save the song: <reason>" now, on the edit, import and shared pages.
+  A built-in song is read-only in one wording, not two. A share link
+  that holds something other than a song is called a link ("That link
+  is not valid JSON."), where it was called a file. The repair panel
+  says the song needed repairing, whether it came as a file or a link.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the
