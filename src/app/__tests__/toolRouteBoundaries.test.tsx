@@ -21,6 +21,7 @@ jest.mock("@/tools/character-editor/components/CharacterEditorToolWrapper", () =
 const ROUTES: [route: string, view: string, title: string, message: string][] = [
   ["binary-rom-editor/add", "@/tools/binary-editor/views/add/Page", "Create View Error", "The create view encountered an error."],
   ["binary-rom-editor/compare", "@/tools/binary-editor/views/compare/Page", "Compare View Error", "The compare view encountered an error."],
+  ["binary-rom-editor/export-all", "@/tools/binary-editor/views/export-all/Page", "Export Error", "The export encountered an error."],
   ["binary-rom-editor/import", "@/tools/binary-editor/views/import/Page", "Import View Error", "The import view encountered an error."],
   ["binary-rom-editor/shared", "@/tools/binary-editor/views/shared/Page", "Shared Binary Error", "That shared binary could not be opened."],
   ["character-rom-editor/add", "@/tools/character-editor/views/add/Page", "Create View Error", "The create view encountered an error."],

@@ -4119,3 +4119,12 @@ Landed early, as the part needed before Phase 2:
   the saved copy, by offset, without building a list of them; they
   are amber until a save lands or undo walks back onto the saved
   bytes. `binrom_get_document` reports the count as `modifiedBytes`.
+- The binary library's Export All leads to a page. The owner's Export
+  button linked to `/tools/binary-rom-editor/export-all`, which did
+  not exist. The page lists the tool's documents under the library's
+  filter bar; documents are ticked one by one, or all that the
+  filters show, and saved as stored in one dated JSON file. The file
+  names its format, `retrostack-binary-documents`, so that a reader
+  can tell it from the character editor's export. For agents:
+  `binrom_export_documents`, `binrom_list_documents` on that page,
+  and `export-all` in `binrom_go_to`.

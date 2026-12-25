@@ -76,7 +76,7 @@ const LIBRARY_FEATURES: AgentCoverageMap<LibraryFeature, ToolName> = {
   "drop-file": { tool: "binrom_open_file" },
   create: { tool: "binrom_go_to", op: "add" },
   import: { tool: "binrom_go_to", op: "import" },
-  "export-all": { excluded: "The owner-only Export All link leads to a page that does not exist (reported)." },
+  "export-all": { tool: "binrom_go_to", op: "export-all" },
   "view-mode": { tool: "binrom_set_library_view", op: "view" },
   "card-edit": { tool: "binrom_open_document", op: "in editor" },
   "card-export": { tool: "binrom_open_document", op: "in export" },
@@ -88,6 +88,20 @@ const LIBRARY_FEATURES: AgentCoverageMap<LibraryFeature, ToolName> = {
   "card-delete": { tool: "binrom_delete_documents" },
   "select-and-delete": { tool: "binrom_delete_documents" },
   tour: { excluded: "The tour describes the page's own controls; agents read the tool descriptions instead." },
+};
+
+type ExportAllFeature = "filter-bar" | "sort" | "select" | "select-all" | "add-filtered" | "clear-selection" | "selection-size" | "export" | "empty-results-clear";
+
+const EXPORT_ALL_FEATURES: AgentCoverageMap<ExportAllFeature, ToolName> = {
+  "filter-bar": { tool: "binrom_list_documents" },
+  sort: { tool: "binrom_list_documents", op: "sort, direction" },
+  select: { tool: "binrom_export_documents", op: "ids" },
+  "select-all": { tool: "binrom_export_documents", op: "all" },
+  "add-filtered": { tool: "binrom_export_documents", op: "ids from binrom_list_documents" },
+  "clear-selection": { excluded: "The selection only gathers documents for Export; the tool takes them directly." },
+  "selection-size": { tool: "binrom_list_documents", op: "each document's size" },
+  export: { tool: "binrom_export_documents" },
+  "empty-results-clear": { tool: "binrom_list_documents", op: "clearFilters" },
 };
 
 type AddFeature = "details" | "source-empty" | "source-copy" | "size" | "size-presets" | "copy-search" | "steps" | "back-link";
@@ -202,6 +216,7 @@ export const AGENT_COVERAGE = {
   regionSteps: REGION_STEPS,
   libraryActions: LIBRARY_ACTIONS,
   libraryFeatures: LIBRARY_FEATURES,
+  exportAllFeatures: EXPORT_ALL_FEATURES,
   addFeatures: ADD_FEATURES,
   fillPatterns: FILL_PATTERNS,
   importFormats: IMPORT_FORMATS,

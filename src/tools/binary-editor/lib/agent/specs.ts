@@ -38,11 +38,14 @@ const DOC_REF = s.string({ minLength: 1, maxLength: 200, description: "The docum
 /** A document's details, as Edit Metadata and the New page's first step take them. */
 const DETAILS = entityDetailsArguments;
 
+/** The pages `binrom_go_to` opens. */
+export const BINROM_PAGES = ["library", "add", "import", "compare", "export-all"] as const;
+
 export const binromGoTo = defineAgentTool({
   name: "binrom_go_to",
   title: "Open a Binary ROM Editor page",
-  description: "Open the Binary ROM Editor's library, its New page, its Import page or Compare. Returns where it is going.",
-  inputSchema: s.object({ page: s.enumOf(["library", "add", "import", "compare"]) }, { required: ["page"] }),
+  description: "Open the Binary ROM Editor's library, its New page, its Import page, Compare or Export All. Returns where it is going.",
+  inputSchema: s.object({ page: s.enumOf(BINROM_PAGES) }, { required: ["page"] }),
   effect: "navigate",
   untrustedOutput: false,
 });
@@ -357,11 +360,26 @@ export const binromOpenEditor = defineAgentTool({
   untrustedOutput: true,
 });
 
+export const binromExportDocuments = defineAgentTool({
+  name: "binrom_export_documents",
+  title: "Export documents",
+  description: "Build Export All's JSON file of documents, as stored. Comes back as paged text, or saved with download.",
+  inputSchema: s.object({
+    ids: s.array(DOC_REF, { minItems: 1, maxItems: 1000, description: "The documents to export" }),
+    all: s.boolean({ description: "Export every document the page's filters show, as Select All does" }),
+    download: downloadArgument,
+    ...pageArguments,
+  }),
+  effect: "export",
+  untrustedOutput: true,
+});
+
 export const ADD_SPECS = [binromCreateDocument, binromListCopySources, binromGoTo] as const;
 export const IMPORT_SPECS = [binromImportFile, binromGoTo] as const;
 export const SHARED_SPECS = [binromGetShared, binromSaveShared, binromExportShared, binromGoTo] as const;
 export const EXPORT_SPECS = [binromGetExport, binromSetExportOptions, binromExportDocument, binromOpenEditor, binromGoTo] as const;
 export const COMPARE_SPECS = [binromCompareFiles, binromGetDifferences, binromSetCompareView, binromGoTo] as const;
+export const EXPORT_ALL_SPECS = [binromListDocuments, binromExportDocuments, binromGoTo] as const;
 
 export const AGENT_SURFACES = {
   "/tools/binary-rom-editor": LIBRARY_SPECS,
@@ -370,4 +388,5 @@ export const AGENT_SURFACES = {
   "/tools/binary-rom-editor/shared": SHARED_SPECS,
   "/tools/binary-rom-editor/compare": COMPARE_SPECS,
   "/tools/binary-rom-editor/export": EXPORT_SPECS,
+  "/tools/binary-rom-editor/export-all": EXPORT_ALL_SPECS,
 } satisfies AgentSurfaces;
