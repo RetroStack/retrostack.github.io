@@ -9,7 +9,7 @@
  */
 
 import { classifyStorageError } from "@/core/lib/storage/storageErrors";
-import { setPendingFile } from "@/core/lib/rom/handoff";
+import { setPendingFile, type RomLoadAddresses } from "@/core/lib/rom/handoff";
 import type { UseBinaryLibraryResult } from "@/tools/binary-editor/hooks/useBinaryLibrary";
 import type { BinaryDocumentMetadata, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
 import { bytesToBase64 } from "@/tools/binary-editor/lib/utils/conversion";
@@ -112,8 +112,8 @@ export async function readRomArgument(file: FileArgument): Promise<AgentFile> {
  * bytesToBase64 builds the string a byte at a time: spreading every byte into String.fromCharCode
  * exceeds the engine's argument limit above about 120k bytes, so a 128 KiB ROM failed to open.
  */
-export function handOffFile(bytes: Uint8Array, fileName: string): void {
-  setPendingFile(bytesToBase64(bytes), fileName);
+export function handOffFile(bytes: Uint8Array, fileName: string, addresses?: RomLoadAddresses): void {
+  setPendingFile(bytesToBase64(bytes), fileName, addresses);
 }
 
 /** Whether a hand-off failed because the browser's session storage is full. */

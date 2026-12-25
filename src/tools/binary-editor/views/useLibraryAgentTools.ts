@@ -247,9 +247,9 @@ export function useLibraryAgentTools(state: BinaryLibraryAgentState): void {
       },
       binrom_open_file: async ({ file }) => {
         const { bytes: given, name } = await readRomArgument(file);
-        const { bytes, decodedFrom } = decodedForEditor(given, name);
+        const { bytes, decodedFrom, addresses } = decodedForEditor(given, name);
         try {
-          handOffFile(bytes, name);
+          handOffFile(bytes, name, addresses);
         } catch (error) {
           if (isQuotaError(error)) throw new AgentToolError("conflict", "This ROM is too large to open this way; import it on the Import page instead.");
           throw error;

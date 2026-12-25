@@ -230,7 +230,9 @@ export function Page() {
           const baseName = suggestedFilename(doc.name);
           setFilename(baseName);
           setCArrayOptions(defaultCArrayOptions(baseName));
-          setAssemblyOptions(defaultAssemblyOptions(baseName));
+          setAssemblyOptions(defaultAssemblyOptions(baseName, doc.metadata));
+          setIntelHexOptions(defaultIntelHexOptions(doc.metadata));
+          setSRecordOptions(defaultSRecordOptions(doc.metadata));
         }
       } catch (e) {
         if (superseded) return;

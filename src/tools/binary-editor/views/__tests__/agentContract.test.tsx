@@ -58,7 +58,7 @@ jest.mock("@/tools/binary-editor/lib/storage/documents", () => ({
 
 const setPendingFile = jest.fn();
 jest.mock("@/core/lib/rom/handoff", () => ({
-  setPendingFile: (data: string, name: string) => setPendingFile(data, name),
+  setPendingFile: (...staged: unknown[]) => setPendingFile(...staged),
 }));
 
 import { screen, waitFor } from "@testing-library/react";
@@ -300,7 +300,7 @@ runAgentContracts({
         input: { file: { name: "boot.rom", base64: Buffer.from([1, 2, 3]).toString("base64") } },
         assert: async (outcome) => {
           expect(outcome).toEqual({ ok: true, result: { name: "boot.rom", size: 3, navigatingTo: "/tools/binary-rom-editor/edit" } });
-          expect(setPendingFile).toHaveBeenCalledWith("AQID", "boot.rom");
+          expect(setPendingFile).toHaveBeenCalledWith("AQID", "boot.rom", undefined);
           await waitFor(() => expect(push).toHaveBeenCalledWith("/tools/binary-rom-editor/edit"));
         },
       },
@@ -309,7 +309,7 @@ runAgentContracts({
         input: { file: { name: "boot.s19", text: "S1070000DEADBEEFC0\nS9030000FC\n" } },
         assert: (outcome) => {
           expect(outcome).toEqual({ ok: true, result: { name: "boot.s19", size: 4, decodedFrom: "s-record", navigatingTo: "/tools/binary-rom-editor/edit" } });
-          expect(setPendingFile).toHaveBeenCalledWith(Buffer.from([0xde, 0xad, 0xbe, 0xef]).toString("base64"), "boot.s19");
+          expect(setPendingFile).toHaveBeenCalledWith(Buffer.from([0xde, 0xad, 0xbe, 0xef]).toString("base64"), "boot.s19", { baseAddress: 0, entryPoint: 0 });
         },
       },
       {

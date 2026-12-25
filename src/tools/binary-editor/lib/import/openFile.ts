@@ -10,7 +10,8 @@
  *
  * @module tools/binary-editor/lib/import/openFile
  */
-import { detectFormat, detectFormatFromExtension, isTextContent, parseImport } from "@/tools/binary-editor/lib/import/formats";
+import { detectFormat, detectFormatFromExtension, isTextContent, loadAddressesOf, parseImport } from "@/tools/binary-editor/lib/import/formats";
+import type { RomLoadAddresses } from "@/core/lib/rom/handoff";
 import { IntelHexParseError } from "@/tools/binary-editor/lib/import/intelHex";
 import { SRecordParseError } from "@/tools/binary-editor/lib/import/sRecord";
 
@@ -24,6 +25,8 @@ export interface OpenedBytes {
   bytes: Uint8Array;
   /** The format they were decoded from, when the file was one of the two. */
   decodedFrom?: RomTextFormat;
+  /** Where the file said they go, when it was one of the two: the document keeps it for its exports. */
+  addresses?: RomLoadAddresses;
 }
 
 /**
@@ -41,7 +44,10 @@ export function bytesForEditor(bytes: Uint8Array, fileName: string): OpenedBytes
   const content = new TextDecoder().decode(bytes);
   const held = detectFormat(content);
   const named = detectFormatFromExtension(fileName);
-  const decoded = (format: RomTextFormat): OpenedBytes => ({ bytes: parseImport(content, format, fileName).data, decodedFrom: format });
+  const decoded = (format: RomTextFormat): OpenedBytes => {
+    const result = parseImport(content, format, fileName);
+    return { bytes: result.data, decodedFrom: format, addresses: loadAddressesOf(result) };
+  };
 
   if (isRomText(named)) return decoded(isRomText(held) ? held : named);
   if (!isRomText(held)) return { bytes };

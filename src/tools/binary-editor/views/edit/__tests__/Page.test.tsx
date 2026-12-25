@@ -21,6 +21,7 @@ import { DEFAULT_TIPS_PREFERENCES } from "@/core/lib/tips/types";
 import { BINARY_EDITOR_STORAGE_KEY_DISPLAY, BINARY_EDITOR_STORAGE_KEY_TIPS_OVERLAY } from "@/tools/binary-editor/lib/storage/keys";
 import {
   ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
+  ROM_HANDOFF_SESSION_KEY_PENDING_ADDRESSES,
   ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
 } from "@/core/lib/storage/keys";
 import { createDocumentFromFile } from "@/tools/binary-editor/lib/types";
@@ -1284,6 +1285,19 @@ describe("save as", () => {
       fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     });
   }
+
+  it("keeps the address a staged file came with, in the document it saves", async () => {
+    seedPendingFile(ramp(64), "fixture.hex");
+    sessionStorage.setItem(ROM_HANDOFF_SESSION_KEY_PENDING_ADDRESSES, JSON.stringify({ baseAddress: 0xc000 }));
+    render(wrap(<Page />));
+    await waitFor(() => expect(hexCell(0)).not.toBeNull());
+
+    await openSaveAs();
+    await confirmWith("At C000");
+
+    await waitFor(() => expect(mockSaveAs).toHaveBeenCalledTimes(1));
+    expect(mockSaveAs.mock.calls[0][0]).toMatchObject({ name: "fixture", metadata: { baseAddress: 0xc000 } });
+  }, PAGE_RENDER_TIMEOUT_MS);
 
   it("writes the loaded document under the new name and opens it", async () => {
     seedPendingFile(ramp(64), "fixture.bin");

@@ -6,6 +6,7 @@
  */
 
 import type { BaseEntityMetadata } from "@/core/lib/types/metadata";
+import type { RomLoadAddresses } from "@/core/lib/rom/handoff";
 import { newId } from "@/core/lib/id";
 
 // =============================================================================
@@ -29,8 +30,10 @@ export interface BinaryDocument {
  *
  * Extends BaseEntityMetadata with binary-specific fields like fileName, fileSize, origin, etc.
  * See BaseEntityMetadata in @/lib/types/metadata for documentation of inherited fields.
+ * A document that came from an Intel HEX or S-record file also keeps where that
+ * file said its bytes go (RomLoadAddresses), which is where an export starts.
  */
-export interface BinaryDocumentMetadata extends BaseEntityMetadata {
+export interface BinaryDocumentMetadata extends BaseEntityMetadata, RomLoadAddresses {
   /** Original file name */
   fileName: string;
   /** File size in bytes */
@@ -432,7 +435,7 @@ export function createEmptyDocument(name: string = "Untitled"): BinaryDocument {
 /**
  * Create a document from a file
  */
-export function createDocumentFromFile(file: File, data: Uint8Array): BinaryDocument {
+export function createDocumentFromFile(file: File, data: Uint8Array, addresses?: RomLoadAddresses): BinaryDocument {
   const now = Date.now();
   const id = newId();
 
@@ -448,6 +451,7 @@ export function createDocumentFromFile(file: File, data: Uint8Array): BinaryDocu
       createdAt: now,
       updatedAt: now,
       origin: "uploaded",
+      ...addresses,
     },
     regions: [],
     bookmarks: [],

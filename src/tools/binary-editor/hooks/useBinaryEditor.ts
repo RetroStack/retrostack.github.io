@@ -473,8 +473,8 @@ export function useBinaryEditor({
       try {
         const buffer = await file.arrayBuffer();
         // An Intel HEX or S-record file is opened as the bytes it describes.
-        const { bytes } = bytesForEditor(new Uint8Array(buffer), file.name);
-        const doc = createDocumentFromFile(file, bytes);
+        const { bytes, addresses } = bytesForEditor(new Uint8Array(buffer), file.name);
+        const doc = createDocumentFromFile(file, bytes, addresses);
 
         loadDocument(doc);
 

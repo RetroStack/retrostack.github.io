@@ -70,7 +70,7 @@ jest.mock("@/tools/binary-editor/lib/storage/documents", () => ({
 
 const setPendingFile = jest.fn();
 jest.mock("@/core/lib/rom/handoff", () => ({
-  setPendingFile: (data: string, name: string) => setPendingFile(data, name),
+  setPendingFile: (...staged: unknown[]) => setPendingFile(...staged),
 }));
 
 import { act, render, screen, waitFor, within } from "@testing-library/react";
@@ -458,7 +458,8 @@ describe("opening a file from disk", () => {
     await userEvent.setup().upload(input, new File([":04000000DEADBEEFC4\n:00000001FF\n"], "kernal.hex"));
 
     await waitFor(() => expect(setPendingFile).toHaveBeenCalled());
-    expect(setPendingFile).toHaveBeenCalledWith(Buffer.from([0xde, 0xad, 0xbe, 0xef]).toString("base64"), "kernal.hex");
+    // With the address the file gave them: the editor's export starts there.
+    expect(setPendingFile).toHaveBeenCalledWith(Buffer.from([0xde, 0xad, 0xbe, 0xef]).toString("base64"), "kernal.hex", { baseAddress: 0 });
     expect(push).toHaveBeenCalledWith("/tools/binary-rom-editor/edit");
   });
 

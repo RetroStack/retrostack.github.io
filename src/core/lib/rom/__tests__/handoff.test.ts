@@ -110,6 +110,33 @@ describe("pending file hand-off", () => {
     sessionStorage.clear();
   });
 
+  // A HEX or S-record file is decoded before it is staged; where it said its bytes go has to travel with them.
+  it("carries where the file said its bytes go, and consumes that too", () => {
+    setPendingFile("AAEC", "rom.hex", { baseAddress: 0xc000, entryPoint: 0xc002, header: "HDR" });
+
+    expect(takePendingFile()).toEqual({ data: "AAEC", fileName: "rom.hex", addresses: { baseAddress: 0xc000, entryPoint: 0xc002, header: "HDR" } });
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("does not hand one file's addresses to the next", () => {
+    setPendingFile("AAEC", "rom.hex", { baseAddress: 0xc000 });
+    setPendingFile("AAEC", "rom.bin");
+
+    expect(takePendingFile()).toEqual({ data: "AAEC", fileName: "rom.bin" });
+  });
+
+  it("takes the file without addresses that are not addresses", () => {
+    setPendingFile("AAEC", "rom.hex", { baseAddress: 0xc000 });
+    const key = Array.from({ length: sessionStorage.length }, (_, index) => sessionStorage.key(index)!).find((name) => sessionStorage.getItem(name)?.includes("49152"))!;
+
+    sessionStorage.setItem(key, JSON.stringify({ baseAddress: -1, entryPoint: "C000", header: 7 }));
+    expect(takePendingFile()).toEqual({ data: "AAEC", fileName: "rom.hex" });
+
+    setPendingFile("AAEC", "rom.hex", { baseAddress: 0xc000 });
+    sessionStorage.setItem(key, "{not json");
+    expect(takePendingFile()).toEqual({ data: "AAEC", fileName: "rom.hex" });
+  });
+
   it("stages a file for the edit page and consumes it on read", () => {
     setPendingFile("AAEC", "rom.bin");
     expect(sessionStorage.getItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILE)).toBe("AAEC");

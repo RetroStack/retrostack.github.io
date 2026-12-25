@@ -421,6 +421,17 @@ describe("useBinaryEditor persistence on exit", () => {
     expect(mockSaveDocument).not.toHaveBeenCalled();
   });
 
+  it("keeps the address an Intel HEX file gives its bytes, with the document", async () => {
+    const { result } = renderHook(() => useBinaryEditor({ autoSaveInterval: 0 }));
+
+    await act(async () => {
+      await result.current.loadFile(new File([":04C00000DEADBEEF04\n:00000001FF\n"], "kernal.hex"));
+    });
+
+    expect(Array.from(result.current.data)).toEqual([0xde, 0xad, 0xbe, 0xef]);
+    expect(result.current.document?.metadata.baseAddress).toBe(0xc000);
+  });
+
   it("still loads the file when recording it as recent fails", async () => {
     mockAddRecentFile.mockRejectedValueOnce(new Error("QuotaExceededError"));
     const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);

@@ -196,6 +196,17 @@ describe("the preview", () => {
     expect(preview()).toContain(":00000001FF");
   });
 
+  // The document was imported at C000: the export starts there, where it started at 0 whatever the file had said.
+  it("starts an addressed format at the address the document was loaded at", async () => {
+    getById.mockImplementation(async () => ({ ...document(), metadata: { ...document().metadata, baseAddress: 0xc000 } }));
+    const user = await open();
+
+    await chooseFormat(user, "Intel HEX");
+
+    expect(preview()).toContain(":08C000000102030405060708");
+    expect(screen.getByDisplayValue("C000")).toBeInTheDocument();
+  });
+
   it("switches to S-Record", async () => {
     const user = await open();
     await chooseFormat(user, "Motorola S-Record");

@@ -102,6 +102,15 @@ describe("importedDocument", () => {
       description: "Imported from intel-hex (address: 0x100)",
       tags: ["imported-intel-hex"],
     });
+    // The address is kept as a number too: the description's text was all an export had, and it read none of it.
+    expect(importedDocument(hex, "").metadata.baseAddress).toBe(0x100);
+    const srec: ImportResult = { data: new Uint8Array(4), format: "s-record", startAddress: 0xc000, entryPoint: 0xc002, name: "HDR", warnings: [] };
+    expect(importedDocument(srec, "")).toMatchObject({ name: "HDR", metadata: { baseAddress: 0xc000, entryPoint: 0xc002, header: "HDR" } });
+    // A C array's name is its name, not an S-record header.
+    const array = importedDocument({ data: new Uint8Array(2), format: "c-array", name: "rom_data", warnings: [] }, "");
+    expect(array.metadata.header).toBeUndefined();
+    expect(array.metadata.baseAddress).toBeUndefined();
+
     const binary = importedDocument({ data: new Uint8Array(2), format: "binary", warnings: [] }, "Raw");
     expect(binary.metadata).toMatchObject({ fileName: "Raw.bin", description: "Imported from binary" });
     expect(binary.metadata.tags).toBeUndefined();

@@ -150,10 +150,10 @@ export function Page() {
 
       try {
         // An Intel HEX or S-record file is opened as the bytes it describes.
-        const { bytes } = bytesForEditor(await readFileAsBytes(file), file.name);
+        const { bytes, addresses } = bytesForEditor(await readFileAsBytes(file), file.name);
 
         // Store file data in sessionStorage for the editor page to pick up.
-        handOffFile(bytes, file.name);
+        handOffFile(bytes, file.name, addresses);
 
         // Navigate to editor
         router.push(`${BINARY_EDITOR_PATH}/edit`);

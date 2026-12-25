@@ -43,6 +43,9 @@ export const ROM_HANDOFF_SESSION_KEY_PENDING_FILE = "binary-editor-pending-file"
 /** File name accompanying ROM_HANDOFF_SESSION_KEY_PENDING_FILE */
 export const ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME = "binary-editor-pending-filename";
 
+/** Where the staged file said its bytes go, as JSON; absent for a file that said nothing */
+export const ROM_HANDOFF_SESSION_KEY_PENDING_ADDRESSES = "binary-editor-pending-addresses";
+
 /**
  * A character-ROM region handed from the binary editor to the character
  * editor (see core/lib/rom/handoff).

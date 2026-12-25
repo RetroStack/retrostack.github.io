@@ -8,7 +8,7 @@
  * @module tools/binary-editor/lib/library/newDocuments
  */
 
-import type { ImportResult } from "@/tools/binary-editor/lib/import/formats";
+import { loadAddressesOf, type ImportResult } from "@/tools/binary-editor/lib/import/formats";
 import { applyMetadataEdit, type MetadataEdit } from "@/tools/binary-editor/lib/library/documentActions";
 import type { SharedBinaryData } from "@/tools/binary-editor/lib/storage/sharing";
 import type { BinaryDocument, BinaryDocumentMetadata, SerializedBinaryDocument } from "@/tools/binary-editor/lib/types";
@@ -91,6 +91,7 @@ export function importedDocument(result: ImportResult, name: string): BinaryDocu
     description:
       result.startAddress !== undefined ? `Imported from ${result.format} (address: 0x${result.startAddress.toString(16)})` : `Imported from ${result.format}`,
     tags: result.format !== "binary" ? [`imported-${result.format}`] : undefined,
+    ...loadAddressesOf(result),
   });
 }
 

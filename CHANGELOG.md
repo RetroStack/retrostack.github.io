@@ -4093,3 +4093,13 @@ Landed early, as the part needed before Phase 2:
   side panels were for the desktop only was wrong and is corrected:
   on a small screen they open as sheets from the bar at the bottom,
   and a test now says so.
+- A ROM keeps the address its file gave it. An Intel HEX or S-record
+  file says where its bytes go; the Binary ROM Editor kept that only
+  in the description's text, and Open File kept none of it, so a file
+  imported from C000 was exported at 0000. The document now keeps the
+  base address, an S-record's entry point and its header, from the
+  Import page, from Open File in the library and the editor, and from
+  the agent's open-file tool; the hand-off between the library and
+  the editor carries them. The Intel HEX, S-record and assembly
+  exports start at the document's address, and an S-record export
+  writes the header back.

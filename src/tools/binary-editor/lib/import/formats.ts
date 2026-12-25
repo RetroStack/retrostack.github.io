@@ -19,6 +19,7 @@ import { parseSRecord, isSRecord, SRecordParseError, type SRecordParseResult } f
 import { parseCArray, isCArray, CArrayParseError, type CArrayParseResult } from "./cArray";
 import { parseAssembly, isAssembly, AssemblyParseError, type AssemblyParseResult } from "./assembly";
 import { errorMessage } from "@/core/lib/errors";
+import type { RomLoadAddresses } from "@/core/lib/rom/handoff";
 
 /**
  * Supported import format IDs
@@ -67,6 +68,17 @@ export interface ImportResult {
   entryPoint?: number;
   /** Any warnings during parsing */
   warnings: string[];
+}
+
+/** Where a parsed file said its bytes go: what a document keeps of it, and an export starts from. */
+export function loadAddressesOf(result: ImportResult): RomLoadAddresses | undefined {
+  const addresses: RomLoadAddresses = {
+    ...(result.startAddress !== undefined && { baseAddress: result.startAddress }),
+    ...(result.entryPoint !== undefined && { entryPoint: result.entryPoint }),
+    // `name` is the header only for an S-record; for a C array or assembly it is the array's or the label's.
+    ...(result.format === "s-record" && result.name && { header: result.name }),
+  };
+  return Object.keys(addresses).length > 0 ? addresses : undefined;
 }
 
 /**

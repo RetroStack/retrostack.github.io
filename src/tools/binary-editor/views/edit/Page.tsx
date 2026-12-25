@@ -293,7 +293,7 @@ export function Page() {
             if (!bytes) {
               throw new Error("Failed to decode file data");
             }
-            pendingDocumentRef.current = createDocumentFromFile({ name: pending.fileName } as File, bytes);
+            pendingDocumentRef.current = createDocumentFromFile({ name: pending.fileName } as File, bytes, pending.addresses);
           }
         }
 

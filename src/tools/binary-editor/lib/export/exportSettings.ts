@@ -20,6 +20,7 @@ import {
 } from "@/tools/binary-editor/lib/export/formats";
 import { sRecordFormatFor, sRecordRangeProblem } from "@/tools/binary-editor/lib/export/sRecord";
 import { parseOffset } from "@/tools/binary-editor/lib/utils/conversion";
+import type { RomLoadAddresses } from "@/core/lib/rom/handoff";
 
 /** What the Export page's controls hold. */
 export interface ExportSettings {
@@ -48,7 +49,7 @@ export function defaultCArrayOptions(name: string): CArrayOptions {
   };
 }
 
-export function defaultAssemblyOptions(name: string): AssemblyOptions {
+export function defaultAssemblyOptions(name: string, from: RomLoadAddresses = {}): AssemblyOptions {
   return {
     label: identifier(name),
     syntax: "generic",
@@ -57,14 +58,23 @@ export function defaultAssemblyOptions(name: string): AssemblyOptions {
     uppercase: true,
     includeSize: true,
     includeComments: true,
-    startAddress: 0,
+    startAddress: from.baseAddress ?? 0,
   };
 }
 
-export const defaultIntelHexOptions = (): IntelHexOptions => ({ startAddress: 0, bytesPerLine: 16 });
+/*
+ * The addressed formats start where the document says its bytes go: a file
+ * imported from C000 was written back out at 0000. A document that says
+ * nothing starts at 0, as every document did.
+ */
+export const defaultIntelHexOptions = (from: RomLoadAddresses = {}): IntelHexOptions => ({ startAddress: from.baseAddress ?? 0, bytesPerLine: 16 });
 
 /** No format: until one is chosen, the writer takes the smallest whose addresses reach the data's last byte. */
-export const defaultSRecordOptions = (): SRecordOptions => ({ startAddress: 0, bytesPerLine: 16 });
+export const defaultSRecordOptions = (from: RomLoadAddresses = {}): SRecordOptions => ({
+  startAddress: from.baseAddress ?? 0,
+  bytesPerLine: 16,
+  ...(from.header && { header: from.header }),
+});
 
 /** The S-Record format an export of `length` bytes is written in: the one chosen, or the data's own. */
 export const sRecordFormatOf = (options: SRecordOptions, length: number) => options.format ?? sRecordFormatFor(length, options.startAddress);

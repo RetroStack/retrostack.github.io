@@ -26,6 +26,7 @@
 import { createLogger } from "@/core/lib/log";
 import { base64ToBinary } from "@/core/lib/rom/codec";
 import {
+  ROM_HANDOFF_SESSION_KEY_PENDING_ADDRESSES,
   ROM_HANDOFF_SESSION_KEY_PENDING_FILE,
   ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME,
 } from "@/core/lib/storage/keys";
@@ -41,6 +42,37 @@ export interface PendingFile {
   data: string;
   /** Original filename */
   fileName: string;
+  /** Where the file said its bytes go, when it was one that says */
+  addresses?: RomLoadAddresses;
+}
+
+/**
+ * Where a ROM written out as text (Intel HEX, S-record) says its bytes go.
+ * Kept with the bytes, so that writing them out again puts them back there.
+ */
+export interface RomLoadAddresses {
+  /** The address of the first byte */
+  baseAddress?: number;
+  /** Where execution starts: an S-record's termination record */
+  entryPoint?: number;
+  /** The text of an S-record's header record */
+  header?: string;
+}
+
+/** The staged addresses as they were written, or undefined for anything else found under the key. */
+function readAddresses(raw: string | null): RomLoadAddresses | undefined {
+  if (!raw) return undefined;
+  try {
+    const stored = JSON.parse(raw) as Record<string, unknown>;
+    const address = (value: unknown) => (typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 0xffffffff ? value : undefined);
+    const baseAddress = address(stored.baseAddress);
+    const entryPoint = address(stored.entryPoint);
+    const header = typeof stored.header === "string" ? stored.header : undefined;
+    const addresses = { ...(baseAddress !== undefined && { baseAddress }), ...(entryPoint !== undefined && { entryPoint }), ...(header !== undefined && { header }) };
+    return Object.keys(addresses).length > 0 ? addresses : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -49,9 +81,12 @@ export interface PendingFile {
  * Lets a refused write (typically `QuotaExceededError`) propagate, so the
  * caller can tell a too-large file apart from an unreadable one.
  */
-export function setPendingFile(data: string, fileName: string): void {
+export function setPendingFile(data: string, fileName: string, addresses?: RomLoadAddresses): void {
   sessionStorage.setItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILE, data);
   sessionStorage.setItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME, fileName);
+  // Removed when there are none: a file staged earlier and never opened must not lend this one its addresses.
+  if (addresses) sessionStorage.setItem(ROM_HANDOFF_SESSION_KEY_PENDING_ADDRESSES, JSON.stringify(addresses));
+  else sessionStorage.removeItem(ROM_HANDOFF_SESSION_KEY_PENDING_ADDRESSES);
 }
 
 /**
@@ -62,10 +97,12 @@ export function takePendingFile(): PendingFile | null {
     const data = sessionStorage.getItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILE);
     const fileName = sessionStorage.getItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME);
     if (!data || !fileName) return null;
+    const addresses = readAddresses(sessionStorage.getItem(ROM_HANDOFF_SESSION_KEY_PENDING_ADDRESSES));
 
     sessionStorage.removeItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILE);
     sessionStorage.removeItem(ROM_HANDOFF_SESSION_KEY_PENDING_FILENAME);
-    return { data, fileName };
+    sessionStorage.removeItem(ROM_HANDOFF_SESSION_KEY_PENDING_ADDRESSES);
+    return { data, fileName, ...(addresses && { addresses }) };
   } catch {
     return null;
   }

@@ -12,6 +12,9 @@ import {
   type ExportSettings,
 } from "@/tools/binary-editor/lib/export/exportSettings";
 
+import { parseImport } from "@/tools/binary-editor/lib/import/formats";
+import { importedDocument } from "@/tools/binary-editor/lib/library/newDocuments";
+
 const settings = (overrides: Partial<ExportSettings> = {}): ExportSettings => ({
   format: "binary",
   filename: "boot.bin",
@@ -31,6 +34,43 @@ describe("the Export page's starting options", () => {
   it("suggests the document's name without its extension", () => {
     expect(suggestedFilename("boot.rom")).toBe("boot");
     expect(suggestedFilename("boot")).toBe("boot");
+  });
+});
+
+/*
+ * A file imported from C000 was exported at 0000: the address was in the
+ * description's text and nowhere an export could read it.
+ */
+describe("the address the document was loaded at", () => {
+  const AT_C000 = ":04C00000DEADBEEF04\n:00000001FF\n";
+
+  it("starts each addressed format where the document says its bytes go", () => {
+    const from = { baseAddress: 0xc000, entryPoint: 0xc002, header: "HDR" };
+
+    expect(defaultIntelHexOptions(from).startAddress).toBe(0xc000);
+    expect(defaultAssemblyOptions("boot", from).startAddress).toBe(0xc000);
+    expect(defaultSRecordOptions(from)).toMatchObject({ startAddress: 0xc000, header: "HDR" });
+  });
+
+  it("starts at 0 for a document that says nothing", () => {
+    expect(defaultIntelHexOptions().startAddress).toBe(0);
+    expect(defaultIntelHexOptions({}).startAddress).toBe(0);
+    expect(defaultAssemblyOptions("boot").startAddress).toBe(0);
+    expect(defaultSRecordOptions()).toEqual({ startAddress: 0, bytesPerLine: 16 });
+  });
+
+  it("writes an Intel HEX file imported at C000 back out at C000", () => {
+    const imported = importedDocument(parseImport(AT_C000, "intel-hex", "kernal.hex"), "");
+
+    const exported = exportDocument(imported.data, settings({ format: "intel-hex", intelHex: defaultIntelHexOptions(imported.metadata) }));
+
+    expect(exported.data).toBe(AT_C000);
+  });
+
+  it("writes an S-record's header back out with it", () => {
+    const exported = exportDocument(new Uint8Array([0xde, 0xad]), settings({ format: "s-record", sRecord: defaultSRecordOptions({ baseAddress: 0xc000, header: "HDR" }) }));
+
+    expect(String(exported.data).split("\n").slice(0, 2)).toEqual(["S00600004844521B", "S105C000DEADAF"]);
   });
 });
 
