@@ -423,7 +423,16 @@ describe("VfsCharacterSetStorage", () => {
       const { storage } = await makeStorage();
       const id = await storage.save(set({ name: "PET" }));
 
-      await expect(storage.updateNote(id, "nope", "x")).rejects.toThrow(/No note/);
+      // In words for whoever is at the page: it gave the note's id, 'No note "nope" on that character set.'
+      await expect(storage.updateNote(id, "nope", "x")).rejects.toMatchObject({ code: "NOT_FOUND", message: "That note is no longer on the character set." });
+    });
+
+    it("says a set that is gone is no longer in the library, without its id", async () => {
+      const { storage } = await makeStorage();
+
+      // 'No character set with id "5f0c…".', which nobody at the page had typed or could use.
+      await expect(storage.addNote("5f0c-not-a-set", "a note")).rejects.toMatchObject({ code: "NOT_FOUND", message: "That character set is no longer in the library.", target: "5f0c-not-a-set" });
+      await expect(storage.togglePinned("5f0c-not-a-set")).rejects.toThrow("That character set is no longer in the library.");
     });
 
     it("deletes one", async () => {

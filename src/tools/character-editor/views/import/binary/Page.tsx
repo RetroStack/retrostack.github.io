@@ -1,5 +1,6 @@
 "use client";
 
+import { couldNot } from "@/core/lib/storage/storageErrors";
 import { useState, useCallback, useMemo, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/core/components/Button";
@@ -227,7 +228,7 @@ export function Page() {
         height: example.suggestedHeight,
       }));
     } catch (e) {
-      setUploadError(errorMessage(e, "Failed to load example file"));
+      setUploadError(errorMessage(e, couldNot("load the example file")));
     }
   }, [setName, setDescription]);
 

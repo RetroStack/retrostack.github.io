@@ -3680,6 +3680,13 @@ Landed early, as the part needed before Phase 2:
   "Alpha"', for "Saved successfully"); a set with no name is told "A
   character set needs a name." The `couldNot` helper the Binary ROM
   Editor had is in core now, and both editors use it.
+- The Character ROM Editor's storage no longer shows ids to the user.
+  A set or a note that had gone was reported by its internal id ('No
+  character set with id "5f0c…".'); it is "That character set is no
+  longer in the library." An example file the server does not give
+  is reported by its status, where the message ended after a colon
+  over HTTP/2. The notes say "Could not" like the rest of the editor,
+  and log what was thrown under the editor's name.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

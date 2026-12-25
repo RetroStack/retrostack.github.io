@@ -54,7 +54,8 @@ export type ExampleFile = (typeof EXAMPLE_FILES)[number];
 /** A sample ROM's bytes. */
 export async function fetchExample(example: ExampleFile): Promise<ArrayBuffer> {
   const response = await fetch(example.path);
-  if (!response.ok) throw new Error(`Failed to load example file: ${response.statusText}`);
+  // By its status: the status text is empty over HTTP/2, and the message ended after a colon.
+  if (!response.ok) throw new Error(`Could not load the example file (HTTP ${response.status}).`);
   return response.arrayBuffer();
 }
 

@@ -180,7 +180,7 @@ describe("useNotes", () => {
     });
 
     expect(added).toBe(false);
-    expect(result.current.error).toBe("No character set ID");
+    expect(result.current.error).toBe("No character set is open.");
   });
 
   it("declines to edit or delete without a character set", async () => {
@@ -267,6 +267,31 @@ describe("useNotes", () => {
     expect(outcome).toBe(false);
     expect(result.current.error).toBe(`${method} refused`);
     failed.mockRestore();
+  });
+
+  it.each([
+    ["addNote", "Could not add the note.", (r: ReturnType<typeof useNotes>) => r.addNote("text")],
+    ["updateNote", "Could not update the note.", (r: ReturnType<typeof useNotes>) => r.updateNote("note-1", "text")],
+    ["deleteNote", "Could not delete the note.", (r: ReturnType<typeof useNotes>) => r.deleteNote("note-1")],
+  ] as const)("says what could not be done when a failing %s gives no reason, and logs what was thrown", async (method, said, call) => {
+    // "Failed to add note", where every other failure in the editor reads "Could not"; and logged under no name.
+    const logged = jest.spyOn(console, "error").mockImplementation(() => {});
+    const id = await withSet();
+    const broken = Object.assign(Object.create(Object.getPrototypeOf(storage)), storage, {
+      [method]: async () => {
+        throw "nothing to go by";
+      },
+    }) as ICharacterSetStorage;
+    const { result } = mount(id, { storage: broken });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await call(result.current);
+    });
+
+    expect(result.current.error).toBe(said);
+    expect(logged).toHaveBeenCalledWith(expect.stringMatching(/^\[character-editor\] /), "nothing to go by");
+    logged.mockRestore();
   });
 
   it("re-reads on demand", async () => {

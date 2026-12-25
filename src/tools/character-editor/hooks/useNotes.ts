@@ -16,6 +16,8 @@
  */
 "use client";
 
+import { createLogger } from "@/core/lib/log";
+import { couldNot } from "@/core/lib/storage/storageErrors";
 import { useState, useCallback, useEffect, useMemo } from "react";
 import type { CharacterSetNote } from "@/tools/character-editor/lib/types";
 import type { ICharacterSetStorage } from "@/tools/character-editor/lib/storage/interfaces";
@@ -54,6 +56,11 @@ export interface UseNotesResult {
   hasNotes: boolean;
 }
 
+const log = createLogger("character-editor");
+
+/** A note was to be added, changed or deleted with no set open to hold it. */
+const NO_SET_OPEN = "No character set is open.";
+
 /**
  * Hook for managing notes attached to character sets
  */
@@ -83,7 +90,7 @@ export function useNotes(options: UseNotesOptions): UseNotesResult {
       const sorted = [...loaded].sort((a, b) => b.createdAt - a.createdAt);
       setNotes(sorted);
     } catch (e) {
-      console.error("Failed to load notes:", e);
+      log.error("the notes could not be loaded:", e);
       setError(errorMessage(e, "Failed to load notes"));
       setNotes([]);
     } finally {
@@ -100,7 +107,7 @@ export function useNotes(options: UseNotesOptions): UseNotesResult {
   const addNote = useCallback(
     async (text: string): Promise<boolean> => {
       if (!characterSetId) {
-        setError("No character set ID");
+        setError(NO_SET_OPEN);
         return false;
       }
 
@@ -114,8 +121,8 @@ export function useNotes(options: UseNotesOptions): UseNotesResult {
         await refresh();
         return true;
       } catch (e) {
-        console.error("Failed to add note:", e);
-        setError(errorMessage(e, "Failed to add note"));
+        log.error("the note could not be added:", e);
+        setError(errorMessage(e, couldNot("add the note")));
         return false;
       }
     },
@@ -126,7 +133,7 @@ export function useNotes(options: UseNotesOptions): UseNotesResult {
   const updateNote = useCallback(
     async (noteId: string, text: string): Promise<boolean> => {
       if (!characterSetId) {
-        setError("No character set ID");
+        setError(NO_SET_OPEN);
         return false;
       }
 
@@ -140,8 +147,8 @@ export function useNotes(options: UseNotesOptions): UseNotesResult {
         await refresh();
         return true;
       } catch (e) {
-        console.error("Failed to update note:", e);
-        setError(errorMessage(e, "Failed to update note"));
+        log.error("the note could not be updated:", e);
+        setError(errorMessage(e, couldNot("update the note")));
         return false;
       }
     },
@@ -152,7 +159,7 @@ export function useNotes(options: UseNotesOptions): UseNotesResult {
   const deleteNote = useCallback(
     async (noteId: string): Promise<boolean> => {
       if (!characterSetId) {
-        setError("No character set ID");
+        setError(NO_SET_OPEN);
         return false;
       }
 
@@ -161,8 +168,8 @@ export function useNotes(options: UseNotesOptions): UseNotesResult {
         await refresh();
         return true;
       } catch (e) {
-        console.error("Failed to delete note:", e);
-        setError(errorMessage(e, "Failed to delete note"));
+        log.error("the note could not be deleted:", e);
+        setError(errorMessage(e, couldNot("delete the note")));
         return false;
       }
     },

@@ -318,7 +318,8 @@ export class VfsCharacterSetStorage implements ICharacterSetStorage {
     const existing = await this.getNotes(id);
     const found = existing.find((note) => note.id === noteId);
     if (!found) {
-      throw new VfsError("NOT_FOUND", `No note "${noteId}" on that character set.`, node.path);
+      // Without the note's id: nobody at the page typed it or can use it.
+      throw new VfsError("NOT_FOUND", "That note is no longer on the character set.", node.path);
     }
 
     const updated: CharacterSetNote = { ...found, text, updatedAt: Date.now() };
@@ -361,7 +362,8 @@ export class VfsCharacterSetStorage implements ICharacterSetStorage {
 
   private async requireNode(id: string): Promise<VfsNode> {
     const node = (await this.ready()).statById(id);
-    if (!node) throw new VfsError("NOT_FOUND", `No character set with id "${id}".`, id);
+    // The id is the error's target, for whoever handles it; the message is for whoever reads it.
+    if (!node) throw new VfsError("NOT_FOUND", "That character set is no longer in the library.", id);
     return node;
   }
 
