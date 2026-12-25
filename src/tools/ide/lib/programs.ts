@@ -103,6 +103,13 @@ export function downloadProgram(): void {
  * was built, or the editor shows the BASIC program, which the binary in hand
  * was not built from.
  */
+/** What the download key says when there is no binary to give. It used to do nothing, without a word. */
+export function noBinaryToDownload(): string {
+  return useEditorStore.getState().editorMode === "basic"
+    ? "There is no binary to download for a BASIC program."
+    : "There is no binary to download yet. Assemble the program first.";
+}
+
 export function downloadBuiltBinary(): boolean {
   const { editorMode, assemblyResult, machineId } = useEditorStore.getState();
   if (editorMode === "basic" || !assemblyResult?.success || assemblyResult.binary.length === 0) return false;

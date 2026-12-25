@@ -18,6 +18,7 @@ export default function ProblemsPanel() {
 
   const isBasic = editorMode === "basic";
   const activeErrors = isBasic ? basicErrors : errors;
+  const errorCount = activeErrors.filter((e) => e.severity === "error").length;
   const hasListing = !isBasic && assemblyResult?.listing;
   // What is on show: the listing only while there is one.
   const shown = tab === "listing" && hasListing ? "listing" : "errors";
@@ -52,9 +53,10 @@ export default function ProblemsPanel() {
 
         <div className="flex-1" />
 
-        {activeErrors.length > 0 && (
+        {/* The count of errors, where there are any: warnings alone drew a red 0. */}
+        {errorCount > 0 && (
           <span className="bg-status-error/15 text-status-error px-1.5 rounded text-[10px]">
-            {activeErrors.filter((e) => e.severity === "error").length}
+            {errorCount}
           </span>
         )}
         {!isBasic && assemblyResult?.success && (

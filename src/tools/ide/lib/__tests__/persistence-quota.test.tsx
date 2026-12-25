@@ -89,6 +89,35 @@ describe("storage failure reporting", () => {
     expect(useToastStore.getState().toasts).toHaveLength(2);
   });
 
+  /*
+   * The toast read "Browser storage is full. your saved layouts was not
+   * saved.": a sentence that began in lower case, and a plural with "was".
+   */
+  describe("what it says", () => {
+    const failure = { ok: false as const, kind: "unavailable" as const, message: "Browser storage is unavailable." };
+    const said = () => useToastStore.getState().toasts.at(-1)?.message;
+
+    it("begins the second sentence with a capital", () => {
+      reportStorageFailure(failure, "your program");
+      expect(said()).toBe("Browser storage is unavailable. Your program was not saved.");
+    });
+
+    it("says were of more than one thing", () => {
+      reportStorageFailure(failure, "your saved layouts", { plural: true });
+      expect(said()).toBe("Browser storage is unavailable. Your saved layouts were not saved.");
+    });
+
+    it("leaves a name in quotes as it is", () => {
+      reportStorageFailure(failure, '"demo"');
+      expect(said()).toBe('Browser storage is unavailable. "demo" was not saved.');
+    });
+
+    it("ends with how to make room, when the store is full", () => {
+      reportStorageFailure({ ok: false, kind: "quota", message: "Browser storage is full." }, "your program");
+      expect(said()).toBe("Browser storage is full. Your program was not saved. Delete saved programs (Load ▸ ×) or export your work to free space.");
+    });
+  });
+
   it("keeps separate contexts separate", () => {
     const failure = { ok: false as const, kind: "quota" as const, message: "Full." };
     reportStorageFailure(failure, "your program");

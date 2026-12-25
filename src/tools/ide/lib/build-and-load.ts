@@ -15,6 +15,7 @@ import type { AssemblerResult } from "@/tools/ide/lib/types/assembler";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
+import { formatCount } from "@/core/lib/utils/formatting";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 
 /** What a build needs of the emulator: commands sent, and a program's segments loaded. */
@@ -61,11 +62,14 @@ export function buildAndLoad(target: BuildTarget, resetFirst: boolean): boolean 
     editorState.setAssembling(false);
 
     if (!result.success) {
-      useToastStore.getState().addToast(`BASIC: ${result.errors.filter((e) => e.severity === "error").length} error(s)`, "error");
+      useToastStore.getState().addToast(`BASIC: ${formatCount(result.errors.filter((e) => e.severity === "error").length, "error")}`, "error");
+    } else if (result.binary.length === 0) {
+      // A success with nothing in it loads nothing. It used to say nothing too.
+      useToastStore.getState().addToast("BASIC compiled, but the program is empty, so nothing was loaded.", "info");
     }
 
     if (result.success && result.binary.length > 0) {
-      useToastStore.getState().addToast(`BASIC compiled (${result.binary.length} bytes)`, "success");
+      useToastStore.getState().addToast(`BASIC compiled (${formatCount(result.binary.length, "byte")})`, "success");
       // Store BASIC source map for debugging
       useDebuggerStore.getState().setBasicSourceMap(result.sourceMap);
 
@@ -128,13 +132,16 @@ export function buildAndLoad(target: BuildTarget, resetFirst: boolean): boolean 
 
     if (!result.success) {
       // Errors only: the count used to take the warnings in with them.
-      useToastStore.getState().addToast(`Assembly: ${result.errors.filter((e) => e.severity === "error").length} error(s)`, "error");
+      useToastStore.getState().addToast(`Assembly: ${formatCount(result.errors.filter((e) => e.severity === "error").length, "error")}`, "error");
+    } else if (result.binary.length === 0) {
+      // Constants and comments only: a success with no bytes, and nothing to load. It used to say nothing.
+      useToastStore.getState().addToast("Assembled, but the program has no bytes, so nothing was loaded.", "info");
     }
 
     if (result.success && result.binary.length > 0) {
       // A warning is something that assembled, and not as written: say there are some, the Problems panel has them.
       const warnings = result.errors.filter((e) => e.severity === "warning").length;
-      useToastStore.getState().addToast(`Assembled (${result.binary.length} bytes)${warnings > 0 ? `, ${warnings} warning${warnings === 1 ? "" : "s"}` : ""}`, "success");
+      useToastStore.getState().addToast(`Assembled (${formatCount(result.binary.length, "byte")})${warnings > 0 ? `, ${formatCount(warnings, "warning")}` : ""}`, "success");
       if (elsewhere) useToastStore.getState().addToast(elsewhere, "info");
       if (resetFirst) target.worker.send({ type: "reset" });
       // Each segment at its own address. A load address other than the origin moves them all alike.

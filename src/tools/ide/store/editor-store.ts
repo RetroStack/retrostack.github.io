@@ -14,7 +14,7 @@ import {
   type StoredSettings,
 } from "@/tools/ide/lib/persistence";
 import { STORAGE_OK, type StorageResult } from "@/core/lib/storage/storageErrors";
-import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
+import { reportStorageFailure, storageFailureText } from "@/tools/ide/lib/storage-report";
 import { type ShareData, DAMAGED_SHARE_LINK, readShareFromUrl } from "@/tools/ide/lib/url-share";
 import { useProjectStore } from "@/tools/ide/store/project-store";
 import { useToastStore } from "@/tools/ide/store/toast-store";
@@ -335,11 +335,10 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     //    could write an outgoing program under the incoming machine's key.
     const flushed = get().flushOutgoing();
     if (!flushed.ok) {
-      // Never trade a write failure for silent loss — stay put and say so.
-      reportStorageFailure(flushed, "the current program");
-      useToastStore
-        .getState()
-        .addToast("Could not save the current program — machine not switched.", "error");
+      // Never trade a write failure for silent loss — stay put and say so: in
+      // one toast, and each time, since each is the answer to a switch that
+      // was asked for. Two said it between them, the reason only the first time.
+      useToastStore.getState().addToast(storageFailureText(flushed, "the current program", { so: "the machine was not switched" }), "error");
       return false;
     }
 
@@ -454,10 +453,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     });
     useToastStore
       .getState()
-      .addToast(
-        `Loaded shared program — editing it will replace your ${data.machineId} program.`,
-        "info",
-      );
+      .addToast("Loaded the shared program. Editing it will replace the program you had for this machine.", "info");
     return true;
   },
 

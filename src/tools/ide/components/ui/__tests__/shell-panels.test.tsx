@@ -194,6 +194,15 @@ describe("ProblemsPanel", () => {
     expect(container.textContent).toContain("Unknown opcode");
   });
 
+  it("shows no error count where there are only warnings", () => {
+    // The badge was drawn for any message and counted the errors: a red 0.
+    useEditorStore.setState({ errors: [{ line: 2, message: "iffy", severity: "warning" }] as never });
+
+    const { container } = render(<ProblemsPanel />);
+
+    expect(container.textContent).toBe("OutputWLn 2iffy");
+  });
+
   it("gives no line number to a message about the build as a whole", () => {
     // Line 0 is how such a message is stored. It read "Ln 0", a line no program has.
     useEditorStore.setState({

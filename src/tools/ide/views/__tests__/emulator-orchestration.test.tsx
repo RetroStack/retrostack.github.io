@@ -279,7 +279,7 @@ describe("build and run", () => {
       build(typed === "0x5000" ? ".ORG {$ORG}\n  NOP\n" : ".ORG 0x4000\n  NOP\n", typed);
 
       expect(problems()).toEqual([]);
-      expect(toasts()).toEqual(["Assembled (1 bytes)"]);
+      expect(toasts()).toEqual(["Assembled (1 byte)"]);
     });
   });
 
@@ -556,6 +556,19 @@ describe("shortcuts reach the page from inside the editor", () => {
         Reflect.deleteProperty(URL, "createObjectURL");
         Reflect.deleteProperty(URL, "revokeObjectURL");
       }
+    });
+
+    it("says there is no binary when Ctrl+Shift+E is pressed before anything is built", async () => {
+      // The key did nothing, and nothing said why.
+      await readyPage();
+      useEditorStore.setState({ assemblyResult: null });
+      useToastStore.setState({ toasts: [] });
+
+      pressOnPage({ key: "E", shiftKey: true });
+
+      expect(useToastStore.getState().toasts.map((toast) => `${toast.type}: ${toast.message}`)).toEqual([
+        "info: There is no binary to download yet. Assemble the program first.",
+      ]);
     });
   });
 

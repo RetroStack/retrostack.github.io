@@ -174,6 +174,28 @@ describe("machine switching (BLOCKER 2)", () => {
     }
   });
 
+  it("says so in one toast, each time the switch is tried", () => {
+    // Two toasts said it between them, and the first was said only once: a
+    // second try gave "machine not switched" with no reason.
+    useEditorStore.getState().hydrate();
+    useEditorStore.setState({ machineId: "trs80-model1", source: "PRECIOUS", dirty: true });
+    useToastStore.setState({ toasts: [] });
+    const said = "Browser storage is full. The current program was not saved, so the machine was not switched. Delete saved programs (Load ▸ ×) or export your work to free space.";
+
+    const spy = jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    try {
+      useEditorStore.getState().switchMachine("c64", "m6502", "m6502-standard");
+      expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual([said]);
+
+      useEditorStore.getState().switchMachine("c64", "m6502", "m6502-standard");
+      expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual([said, said]);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it("does not flush a clean buffer", () => {
     useEditorStore.getState().hydrate();
     useEditorStore.setState({ machineId: "trs80-model1", source: "UNTOUCHED", dirty: false });
@@ -446,6 +468,18 @@ describe("share links", () => {
 
       expect(useEditorStore.getState().applyShareFromUrl()).toBe(true);
       expect(useEditorStore.getState().source).toBe("FROM THE HASH");
+    });
+
+    it("says what editing the shared program replaces, without the machine's id", () => {
+      // "your c64 program": the id the link carries, where the page shows the machine by its name.
+      window.location.hash = shareHash("FROM THE HASH");
+
+      useEditorStore.getState().applyShareFromUrl();
+
+      expect(useToastStore.getState().toasts.at(-1)).toMatchObject({
+        message: "Loaded the shared program. Editing it will replace the program you had for this machine.",
+        type: "info",
+      });
     });
 
     it("works after hydrate has already run", () => {

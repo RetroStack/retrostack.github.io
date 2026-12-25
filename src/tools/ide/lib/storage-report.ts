@@ -18,11 +18,29 @@ function advice(kind: string): string {
     : "";
 }
 
+/** How the sentence about what was not saved is put: of one thing or several, and what followed from it. */
+interface StorageFailureWording {
+  /** The context is more than one thing ("your projects"): "were not saved". */
+  plural?: boolean;
+  /** What did not happen because of it, as a clause: "the machine was not switched". */
+  so?: string;
+}
+
+/**
+ * The words for a failed write: the browser's reason, what was not saved, and
+ * what can be done about it. The context opens a sentence, so it is given its
+ * capital here ("Your program was not saved."); a name in quotes stays as it is.
+ */
+export function storageFailureText(failure: Extract<StorageResult, { ok: false }>, context: string, { plural = false, so }: StorageFailureWording = {}): string {
+  const subject = context.charAt(0).toUpperCase() + context.slice(1);
+  return `${failure.message} ${subject} ${plural ? "were" : "was"} not saved${so ? `, so ${so}` : ""}.${advice(failure.kind)}`;
+}
+
 /**
  * Raise a toast for a failed write. No-op on success.
  * @param context short human-readable noun for what failed to save, e.g. "your program"
  */
-export function reportStorageFailure(result: StorageResult, context: string): void {
+export function reportStorageFailure(result: StorageResult, context: string, wording: Pick<StorageFailureWording, "plural"> = {}): void {
   if (result.ok) {
     clearStorageFailure(context);
     return;
@@ -31,9 +49,7 @@ export function reportStorageFailure(result: StorageResult, context: string): vo
   if (reported.has(dedupeKey)) return;
   reported.add(dedupeKey);
 
-  useToastStore
-    .getState()
-    .addToast(`${result.message} ${context} was not saved.${advice(result.kind)}`, "error");
+  useToastStore.getState().addToast(storageFailureText(result, context, wording), "error");
 }
 
 /** Forget a prior failure for this context, so a later recurrence is reported again. */

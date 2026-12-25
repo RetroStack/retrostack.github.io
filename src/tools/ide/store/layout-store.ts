@@ -146,7 +146,7 @@ function loadConfigsFromStorage(): ConfigsStorage {
 
 function persistConfigs(data: ConfigsStorage) {
   const saved = writeJson(CONFIGS_STORAGE_KEY, data);
-  if (!saved.ok) reportStorageFailure(saved, "your saved layouts");
+  if (!saved.ok) reportStorageFailure(saved, "your saved layouts", { plural: true });
 }
 
 /** The key carries LAYOUT_VERSION, so a layout is only ever read by the version that wrote it. */

@@ -57,7 +57,7 @@ describe("building an assembly program", () => {
     const result = useEditorStore.getState().assemblyResult!;
     expect(result.success).toBe(true);
     expect(useEditorStore.getState().assembling).toBe(false);
-    expect(toasts()).toEqual([`success: Assembled (${result.binary.length} bytes)`]);
+    expect(toasts()).toEqual(["success: Assembled (2 bytes)"]);
   });
 
   it("resets the machine after the build and before the program goes in", () => {
@@ -78,7 +78,28 @@ describe("building an assembly program", () => {
 
     expect(calls).toEqual([]);
     expect(useEditorStore.getState().assemblyResult!.success).toBe(false);
-    expect(toasts()).toEqual(["error: Assembly: 1 error(s)"]);
+    expect(toasts()).toEqual(["error: Assembly: 1 error"]);
+  });
+
+  it("counts in words that fit the number: one byte, two errors", () => {
+    assembly(".ORG 0x4000\n  NOP\n");
+    buildAndLoad({ worker: recordingWorker().worker, machineConfig: noMachine }, false);
+    expect(toasts()).toEqual(["success: Assembled (1 byte)"]);
+
+    assembly("NOT ONE\nNOR THIS\n");
+    buildAndLoad({ worker: recordingWorker().worker, machineConfig: noMachine }, false);
+    expect(toasts()).toEqual(["error: Assembly: 2 errors"]);
+  });
+
+  it("says so when a program assembles to nothing, where it said nothing at all", () => {
+    // Constants and comments only: a success with no bytes, so nothing is loaded.
+    assembly("; nothing yet\nPORT: EQU 0x10\n");
+    const { worker, calls } = recordingWorker();
+
+    expect(buildAndLoad({ worker, machineConfig: noMachine }, true)).toBe(true);
+
+    expect(calls).toEqual([]);
+    expect(toasts()).toEqual(["info: Assembled, but the program has no bytes, so nothing was loaded."]);
   });
 
   it("moves every segment alike when the load address is not the origin, and says so as a warning", () => {
@@ -178,6 +199,7 @@ describe("building a BASIC program", () => {
     expect(load.address).toBe(compiled.loadAddress);
     expect(new Uint8Array(load.binary as ArrayBuffer).length).toBe(compiled.binary.length);
     expect(useDebuggerStore.getState().basicSourceMap).toBe(compiled.sourceMap);
+    expect(compiled.binary.length).toBeGreaterThan(1);
     expect(toasts()).toEqual([`success: BASIC compiled (${compiled.binary.length} bytes)`]);
     expect(useEditorStore.getState().assembling).toBe(false);
   });
@@ -192,6 +214,6 @@ describe("building a BASIC program", () => {
     expect(calls).toEqual([]);
     const errors = useEditorStore.getState().basicCompileResult!.errors.filter((error) => error.severity === "error");
     expect(errors.length).toBeGreaterThan(0);
-    expect(toasts()).toEqual([`error: BASIC: ${errors.length} error(s)`]);
+    expect(toasts()).toEqual([`error: BASIC: ${errors.length} error${errors.length === 1 ? "" : "s"}`]);
   });
 });

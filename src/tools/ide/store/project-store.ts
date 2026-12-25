@@ -89,7 +89,7 @@ function writeProjects(projects: Project[]): StorageResult {
 }
 
 function saveProjects(projects: Project[]) {
-  reportStorageFailure(writeProjects(projects), "your projects");
+  reportStorageFailure(writeProjects(projects), "your projects", { plural: true });
 }
 
 const newProjectId = () => newId();

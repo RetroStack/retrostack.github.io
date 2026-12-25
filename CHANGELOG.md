@@ -3582,6 +3582,16 @@ Landed early, as the part needed before Phase 2:
   take says what it needs, where it said it "was not resolved by the
   preprocessor". The Problems panel gives no "Ln 0" to a message
   about the build as a whole.
+- The Assembly IDE's toasts read as sentences. A failed save said
+  "Browser storage is full. your saved layouts was not saved."; it
+  opens with a capital and says "were" of more than one thing. A
+  machine switch that could not save first said so in two toasts, the
+  reason only the first time; it is one, each time. Build toasts
+  count in words that fit ("1 byte", "2 errors"). A program that
+  assembles to nothing says so, as does the download key when there
+  is no binary; both said nothing. The Problems badge counts errors
+  and is not drawn as a red 0 for warnings alone. The toast for a
+  shared program no longer shows the machine's id.
 - A size limit's message is built from the limit. "File too large.
   Maximum size is …" is `fileTooLargeMessage` in core; the binary
   editor's hand-off and parser limits have their sentences beside the

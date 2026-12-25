@@ -21,7 +21,7 @@ import { useEmulatorWorker } from "@/tools/ide/lib/use-emulator-worker";
 import { parseNum } from "@/tools/ide/lib/parse-num";
 import { useAutoSave } from "@/tools/ide/lib/auto-save";
 import { buildAndLoad as buildAndLoadInto } from "@/tools/ide/lib/build-and-load";
-import { downloadBuiltBinary, downloadProgram, showOpenedProgram } from "@/tools/ide/lib/programs";
+import { downloadBuiltBinary, downloadProgram, noBinaryToDownload, showOpenedProgram } from "@/tools/ide/lib/programs";
 import { loadMachineRoms } from "@/tools/ide/lib/rom-loader";
 import { createKeyboardHandler } from "@/tools/ide/lib/keyboard-handler";
 import { leaveBasicWithoutDialect } from "@/tools/ide/lib/editor-mode";
@@ -447,7 +447,7 @@ export function Page() {
       }
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === "E") {
         claim(e);
-        downloadBuiltBinary();
+        if (!downloadBuiltBinary()) useToastStore.getState().addToast(noBinaryToDownload(), "info");
       }
       // "?" is the help key only where it is not a character on its way
       // somewhere: not in a field, the editor or the terminal, and not while a
