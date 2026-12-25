@@ -81,6 +81,13 @@ describe("LibraryPageLayout", () => {
   });
 
   describe("Header Actions", () => {
+    // The header had four fixed places. A tool with a page of its own to lead to had nowhere to put the way in.
+    it("shows a tool's own action in the header, beside Add and Import", () => {
+      render(<LibraryPageLayout {...defaultProps} addButton={{ href: "/add" }} headerExtra={<a href="/compare">Compare</a>} />);
+
+      expect(screen.getByRole("link", { name: "Compare" })).toHaveAttribute("href", "/compare");
+    });
+
     it("renders tour button when showTourButton is true", () => {
       const handleTourStart = jest.fn();
       render(

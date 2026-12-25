@@ -19,6 +19,8 @@ import { MAX_FILE_SIZE } from "@/tools/binary-editor/lib/storage/keys";
 import { fileTooLargeMessage } from "@/core/lib/utils/formatting";
 
 export const BINARY_EDITOR_PATH = "/tools/binary-rom-editor";
+/** The compare view: two files side by side, with what differs. */
+export const COMPARE_PATH = `${BINARY_EDITOR_PATH}/compare`;
 
 /** Where a document opens in the editor. */
 export const editHref = (id: string) => `${BINARY_EDITOR_PATH}/edit?id=${id}`;

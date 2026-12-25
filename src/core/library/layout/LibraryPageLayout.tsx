@@ -60,6 +60,8 @@ export interface LibraryPageLayoutProps {
   exportButton?: LibraryHeaderAction;
   /** Whether owner mode is active (shows export button) */
   isOwnerMode?: boolean;
+  /** An action of the tool's own, shown after Import: the way into a page only this tool has. */
+  headerExtra?: ReactNode;
 
   // Tooltip text overrides (optional)
   /** Tooltip for the tour button */
@@ -130,6 +132,7 @@ export function LibraryPageLayout({
   importButton,
   exportButton,
   isOwnerMode = false,
+  headerExtra,
 
   // Tooltip overrides
   tourTooltip = "Restart onboarding tour",
@@ -191,6 +194,8 @@ export function LibraryPageLayout({
           </Button>
         </Tooltip>
       )}
+
+      {headerExtra}
 
       {/* Export button (owner mode only) */}
       {isOwnerMode && exportButton && (

@@ -4058,3 +4058,13 @@ Landed early, as the part needed before Phase 2:
   touch. Each is a toolbar entry that runs what its key runs, with
   the key in its tooltip; on a narrow screen they are in the toolbar's
   overflow menu.
+- The binary compare view can be reached, and says what it is. Only
+  an agent's navigation led to it: the library had no link, the
+  editor's Ctrl+D was catalogued and bound to nothing. The library
+  header has a Compare button, the editor a Compare toolbar entry and
+  Ctrl+D. The view itself opened on two drop zones with its title for
+  screen readers only; it now names its tool in the site header and
+  shows its title, a line on what it is for, and a link back to the
+  library. The tour mentions comparing again, and the checksums of a
+  selected region. Library pages can show one action of the tool's
+  own in their header.

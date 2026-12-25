@@ -7,7 +7,11 @@ jest.mock("next/navigation", () => ({
 }));
 
 jest.mock("@/layout/ToolLayout", () => ({
-  ToolLayout: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  ToolLayout: ({ children, title, toolName }: { children: React.ReactNode; title: string; toolName?: string }) => (
+    <div data-testid="tool-layout" data-title={title} data-tool-name={toolName}>
+      {children}
+    </div>
+  ),
   ToolContent: ({ children, rightSidebar }: { children: React.ReactNode; rightSidebar?: React.ReactNode }) => (
     <div>
       {children}
@@ -49,6 +53,29 @@ function pickFile(input: HTMLInputElement, file: File) {
   Object.defineProperty(input, "files", { value: [file], configurable: true });
   fireEvent.change(input);
 }
+
+/*
+ * The view opened on two drop zones and nothing else: its title was for
+ * screen readers only, the site header did not say which tool this was, and
+ * there was no way back to the library but the browser's.
+ */
+describe("the compare view, as a page one arrives at", () => {
+  it("names its tool in the site header, and itself on the page", () => {
+    render(<Page />);
+
+    expect(screen.getByTestId("tool-layout")).toHaveAttribute("data-tool-name", "Binary ROM Editor");
+    expect(screen.getByTestId("tool-layout")).toHaveAttribute("data-title", "Compare ROMs");
+    // Shown, and not said a second time to a screen reader: the layout's heading is the page's.
+    expect(screen.getByText("Compare ROMs")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("says in a line what it is for, and leads back to the library", () => {
+    render(<Page />);
+
+    expect(screen.getByText("Load two files to see where they differ, byte by byte.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to Library" })).toHaveAttribute("href", "/tools/binary-rom-editor");
+  });
+});
 
 describe("compare Page", () => {
   beforeEach(() => {

@@ -17,14 +17,14 @@ export const BINARY_EDITOR_ONBOARDING_STEPS: OnboardingStep[] = [
     id: "welcome",
     title: "Welcome to Binary ROM Editor",
     description:
-      "View and edit ROM files with hex editing, pattern search and checksum verification. Perfect for analyzing and modifying retro computer ROM images. Let's take a quick tour!",
+      "View and edit ROM files with hex editing, pattern search, checksum verification and a side-by-side comparison of two files. Perfect for analyzing and modifying retro computer ROM images. Let's take a quick tour!",
     position: "center",
   },
   {
     id: "library",
     title: "Document Library",
     description:
-      "Your saved ROM documents appear here. Use filters to find files by size, origin, or tags. Pin a document from its menu to keep it at the top. Character ROMs from the Character ROM Editor are listed here too.",
+      "Your saved ROM documents appear here. Use filters to find files by size, origin, or tags. Pin a document from its menu to keep it at the top. Character ROMs from the Character ROM Editor are listed here too. Compare, in the header, shows where two files differ.",
     position: "center",
   },
   {
@@ -73,7 +73,7 @@ export const BINARY_EDITOR_ONBOARDING_STEPS: OnboardingStep[] = [
     id: "checksums",
     title: "Checksum Verification",
     description:
-      "The File Info panel shows the file's CRC32, MD5, SHA-1 and SHA-256 checksums. Essential for verifying ROM integrity and comparing different versions.",
+      "The File Info panel shows the file's CRC32, MD5, SHA-1 and SHA-256 checksums. Press Ctrl+K for the checksums of the selected bytes as well. Essential for verifying ROM integrity and comparing different versions.",
     position: "center",
   },
   {

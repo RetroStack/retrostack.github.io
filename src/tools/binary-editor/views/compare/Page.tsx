@@ -29,6 +29,8 @@ import { CloseIcon } from "@/core/components/icons/ActionIcons";
 import { UploadIcon, SwapIcon } from "@/core/components/icons/FileIcons";
 import { FileDropZone } from "@/core/components/FileDropZone";
 import { useCompareAgentTools } from "@/tools/binary-editor/views/compare/useCompareAgentTools";
+import Link from "next/link";
+import { BINARY_EDITOR_PATH } from "@/tools/binary-editor/lib/library/documentActions";
 
 /**
  * File info for display
@@ -310,8 +312,24 @@ export function Page() {
   );
 
   return (
-    <ToolLayout title="Compare ROMs">
+    <ToolLayout title="Compare ROMs" toolName="Binary ROM Editor" toolNameShort="Binary">
       <ToolContent rightSidebar={sidebarContent} rightSidebarWidth="280px" rightSidebarTitle="Info">
+        <div className="flex flex-col h-full w-full">
+          {/*
+            What this page is and the way back. The layout's own heading is for
+            screen readers only, so the page opened on two drop zones and no
+            name; the name shown here is hidden from them, not to say it twice.
+          */}
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-1 pb-3">
+            <Link href={BINARY_EDITOR_PATH} className="text-sm text-retro-cyan hover:text-retro-pink transition-colors">
+              <span aria-hidden="true">← </span>Back to Library
+            </Link>
+            <p aria-hidden="true" className="font-ui text-base text-retro-amber-text">
+              Compare ROMs
+            </p>
+            <p className="text-sm text-gray-400">Load two files to see where they differ, byte by byte.</p>
+          </div>
+          <div className="flex-1 min-h-0 flex">
         {/*
           Both branches below are `w-full`, because the shared content area
           centres its child.
@@ -439,6 +457,8 @@ export function Page() {
             )}
           </div>
         )}
+          </div>
+        </div>
       </ToolContent>
     </ToolLayout>
   );

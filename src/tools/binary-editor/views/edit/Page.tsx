@@ -60,10 +60,10 @@ import { BookmarkIcon, ShieldCheckIcon, SpinnerIcon } from "@/core/components/ic
 import { ClipboardIcon, CopyIcon } from "@/core/components/icons/ActionIcons";
 import { PasteHexIcon } from "@/core/components/icons/FileIcons";
 import { GoToIcon } from "@/core/components/icons/NavigationIcons";
-import { SearchIcon } from "@/core/components/icons/ViewIcons";
+import { CompareIcon, SearchIcon } from "@/core/components/icons/ViewIcons";
 import { ChecksumModal } from "@/tools/binary-editor/components/modals/ChecksumModal";
 import { fileTooLargeMessage, formatCount } from "@/core/lib/utils/formatting";
-import { BINARY_EDITOR_PATH, editHref } from "@/tools/binary-editor/lib/library/documentActions";
+import { BINARY_EDITOR_PATH, COMPARE_PATH, editHref } from "@/tools/binary-editor/lib/library/documentActions";
 import { BUILT_IN_NOT_DELETED, DETAILS_SAVED } from "@/tools/binary-editor/lib/messages";
 import { createLogger } from "@/core/lib/log";
 
@@ -558,6 +558,11 @@ export function Page() {
     router.push(`${BINARY_EDITOR_PATH}/import`);
   }, [router]);
 
+  /** To the compare view, where two files are loaded side by side. */
+  const handleCompare = useCallback(() => {
+    router.push(COMPARE_PATH);
+  }, [router]);
+
   // Handle export
   const handleExport = useCallback(() => {
     editor.exportFile();
@@ -715,6 +720,7 @@ export function Page() {
       },
       toggleHex: () => handleDisplayModeChange("hex"),
       checksums: () => modals.open("checksum"),
+      compare: handleCompare,
       search: () => modals.open("search"),
       findNext: search.nextMatch,
       findPrev: search.previousMatch,
@@ -862,6 +868,14 @@ export function Page() {
           icon: <ShieldCheckIcon className="w-4 h-4" />,
           onClick: () => modals.open("checksum"),
           disabled: editor.data.length === 0,
+        },
+        {
+          id: "compare",
+          label: "Compare",
+          tooltip: "Compare two ROM files, byte by byte",
+          shortcut: shortcutHint("compare"),
+          icon: <CompareIcon className="w-4 h-4" />,
+          onClick: handleCompare,
         },
       ],
     },

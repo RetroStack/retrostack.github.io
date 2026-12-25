@@ -39,6 +39,7 @@ import {
   handOffFile,
   isQuotaError,
   BINARY_EDITOR_PATH,
+  COMPARE_PATH,
   editHref,
 } from "@/tools/binary-editor/lib/library/documentActions";
 import { MetadataEditModal } from "@/tools/binary-editor/components/modals/MetadataEditModal";
@@ -54,6 +55,8 @@ import type { BinaryDocumentMetadata } from "@/tools/binary-editor/lib/types";
 import { useLibraryAgentTools } from "@/tools/binary-editor/views/useLibraryAgentTools";
 import { DETAILS_SAVED } from "@/tools/binary-editor/lib/messages";
 import { createLogger } from "@/core/lib/log";
+import { Tooltip } from "@/core/components/Tooltip";
+import { CompareIcon } from "@/core/components/icons/ViewIcons";
 
 const log = createLogger("binary-editor");
 
@@ -305,6 +308,14 @@ export function Page() {
       addButton={{ onClick: handleCreate }}
       importButton={{ onClick: handleImport }}
       exportButton={{ href: `${BINARY_EDITOR_PATH}/export-all` }}
+      headerExtra={
+        <Tooltip content="Compare two ROM files, byte by byte" position="bottom">
+          <Button href={COMPARE_PATH} variant="violet" aria-label="Compare">
+            <CompareIcon className="w-4 h-4 min-[1120px]:mr-1.5" />
+            <span className="hidden min-[1120px]:inline">Compare</span>
+          </Button>
+        </Tooltip>
+      }
       isOwnerMode={isOwnerMode}
       tourTooltip="Take a tour of the Binary ROM Editor"
       addTooltip="Create a new empty document"

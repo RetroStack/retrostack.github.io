@@ -799,6 +799,20 @@ describe("what only the keyboard reached, in the toolbar", () => {
     expect(await screen.findByRole("dialog", { name: "Go to offset" })).toBeInTheDocument();
   }, PAGE_RENDER_TIMEOUT_MS);
 
+  // Ctrl+D was in the catalogue for Compare and bound to nothing; the toolbar had no entry either.
+  it("goes to the compare view, from the toolbar and by Ctrl+D", async () => {
+    await openWithSelection(0, 0);
+
+    await click("Compare");
+    expect(mockPush).toHaveBeenLastCalledWith("/tools/binary-rom-editor/compare");
+
+    mockPush.mockClear();
+    await act(async () => {
+      fireEvent.keyDown(window, { code: "KeyD", ctrlKey: true });
+    });
+    expect(mockPush).toHaveBeenCalledWith("/tools/binary-rom-editor/compare");
+  }, PAGE_RENDER_TIMEOUT_MS);
+
   it("bookmarks the byte under the cursor, and takes the bookmark away again", async () => {
     await openWithSelection(5, 5);
     expect(await screen.findByText("No bookmarks")).toBeInTheDocument();

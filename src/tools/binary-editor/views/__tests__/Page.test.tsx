@@ -309,6 +309,14 @@ describe("listing documents", () => {
     expect(screen.getByText("Basic")).toBeInTheDocument();
   });
 
+  // Nothing on the site led to the compare view: only an agent's navigation did.
+  it("leads to the compare view from its header", async () => {
+    await open();
+    await findCards(2);
+
+    expect(screen.getByRole("link", { name: "Compare" })).toHaveAttribute("href", "/tools/binary-rom-editor/compare");
+  });
+
   it("narrows the list as the user searches", async () => {
     const user = await open();
     await findCards(2);
