@@ -9,7 +9,8 @@
  */
 import type { Fit, FitOutcome } from "@/tools/substitute-finder/lib/substitution/search";
 import type { FootprintRow } from "@/tools/substitute-finder/lib/load";
-import { catalogHrefForKey } from "@/resources/catalog/lib/routes";
+import { catalogHrefForKey, datasheetsHrefForKey } from "@/resources/catalog/lib/routes";
+import { TIER_NOTE, type ConsensusTier } from "@/resources/datasheets/lib/load";
 
 export const OUTCOME_LABEL: Record<FitOutcome, string> = {
   "drop-in": "Drop-in",
@@ -44,6 +45,18 @@ export function groupFits(fits: readonly Fit[]): { outcome: FitOutcome; fits: Fi
   return OUTCOME_ORDER.map((outcome) => ({ outcome, fits: fits.filter((f) => f.outcome === outcome) })).filter((group) => group.fits.length > 0);
 }
 
+/**
+ * How far a part's pinout can be believed, as its card says it: the corpus's
+ * tier, what the tier means, and where every sheet's reading of the part is.
+ */
+export function pinoutStanding(part: { key: string; tier?: ConsensusTier }) {
+  return {
+    tier: part.tier ?? null,
+    tierNote: part.tier ? TIER_NOTE[part.tier] : null,
+    datasheets: datasheetsHrefForKey(part.key),
+  };
+}
+
 /** One fit as its card says it, for an agent. */
 export function describeFit(fit: Fit, socket: FootprintRow) {
   return {
@@ -61,5 +74,6 @@ export function describeFit(fit: Fit, socket: FootprintRow) {
     tieOffs: fit.tieOffs,
     reworks: fit.reworks,
     catalog: catalogHrefForKey(fit.candidate.key),
+    ...pinoutStanding(fit.candidate),
   };
 }

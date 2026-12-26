@@ -33,6 +33,22 @@ export type ConsensusTier =
   /** No majority - the corpus disagrees with itself and cannot be believed */
   | "split";
 
+/** What each tier means, in a sentence a reader can act on. The Datasheets page and the Substitution Finder both say it. */
+export const TIER_NOTE: Record<ConsensusTier, string> = {
+  unanimous: "Two or more vendors read this pinout the same way.",
+  single: "One datasheet. Nothing corroborates it.",
+  contested: "Most sheets agree; at least one does not.",
+  split: "The sheets disagree and none of them wins. Read the page.",
+};
+
+/** The badge each tier is shown in. */
+export const TIER_CLASS: Record<ConsensusTier, string> = {
+  unanimous: "bg-retro-cyan/15 text-retro-cyan",
+  single: "bg-retro-navy text-gray-300",
+  contested: "bg-retro-amber/15 text-retro-amber-text",
+  split: "bg-retro-pink/15 text-retro-pink",
+};
+
 /** One row of the index the Datasheets page searches, as the importer writes it. */
 export interface CorpusIndexRow {
   key: string;

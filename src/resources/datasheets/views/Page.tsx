@@ -29,7 +29,8 @@ import {
   loadShard,
   PARTS_PAGE_SIZE,
   type CorpusIndex,
-  type CorpusIndexRow,
+  TIER_CLASS,
+  TIER_NOTE,
   type CorpusPart,
 } from "@/resources/datasheets/lib/load";
 import { catalogSlugsForKey, componentHref, datasheetsHrefForKey, finderHrefForKey } from "@/resources/catalog/lib/routes";
@@ -45,19 +46,6 @@ const CLASS_LABELS: Record<string, string> = {
   programmable_logic: "Programmable logic",
 };
 
-const TIER_NOTE: Record<CorpusIndexRow["tier"], string> = {
-  unanimous: "Two or more vendors read this pinout the same way.",
-  single: "One datasheet. Nothing corroborates it.",
-  contested: "Most sheets agree; at least one does not.",
-  split: "The sheets disagree and none of them wins. Read the page.",
-};
-
-const TIER_CLASS: Record<CorpusIndexRow["tier"], string> = {
-  unanimous: "bg-retro-cyan/15 text-retro-cyan",
-  single: "bg-retro-navy text-gray-300",
-  contested: "bg-retro-amber/15 text-retro-amber-text",
-  split: "bg-retro-pink/15 text-retro-pink",
-};
 
 /** "1 part", "2 parts": the page said "1 parts" of a databook that documents one. */
 

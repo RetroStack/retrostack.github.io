@@ -31,3 +31,25 @@ describe("a fit's page in the catalogue", () => {
     expect(describeFit(fit("NO-SUCH-PART"), socket).catalog).toBeNull();
   });
 });
+
+/*
+ * The corpus says of every pinout how far its sheets agree on it, and the
+ * table the search reads carries that. The search showed none of it: a part
+ * whose sheets disagree was listed with its cuts and no word of warning.
+ */
+describe("how far a fit's pinout can be believed", () => {
+  const withTier = (tier: "split" | "single"): Fit => ({ ...fit("M2716"), candidate: { ...fit("M2716").candidate, tier } });
+
+  it("is said with the fit: the tier, what it means, and where every sheet's reading of the part is", () => {
+    expect(describeFit(withTier("split"), socket)).toMatchObject({
+      tier: "split",
+      tierNote: "The sheets disagree and none of them wins. Read the page.",
+      datasheets: "/resources/datasheets?part=M2716",
+    });
+    expect(describeFit(withTier("single"), socket)).toMatchObject({ tier: "single", tierNote: "One datasheet. Nothing corroborates it." });
+  });
+
+  it("is left unsaid, not guessed, for a part with no tier recorded", () => {
+    expect(describeFit(fit("M2716"), socket)).toMatchObject({ tier: null, tierNote: null, datasheets: "/resources/datasheets?part=M2716" });
+  });
+});

@@ -105,6 +105,46 @@ describe("opened by a link that names a part", () => {
  * card to say it does a different job - and ahead of real stand-ins such as
  * the 74S00, which the list's limit then cut off.
  */
+/*
+ * The table carries, for every pinout, how far the corpus's sheets agree on
+ * it. The page showed none of that: 148 of its rows are pinouts the sheets
+ * contradict each other on, and each was listed with its cuts like any other.
+ */
+describe("how far each pinout can be believed", () => {
+  /** The 2764 and one part that drops into its socket, whose sheets are made to disagree. */
+  const rows = (): FootprintRow[] => [
+    CORPUS.find((row) => row.key === "2764")!,
+    { ...CORPUS.find((row) => row.key === "TS27C64")!, tier: "split" },
+  ];
+
+  it("is said of the part in the socket, with the way to every vendor's reading of it", async () => {
+    open("part=2764", rows());
+
+    const card = (await screen.findByText("In the socket")).closest(".card-retro") as HTMLElement;
+    expect(within(card).getByText("unanimous")).toBeInTheDocument();
+    expect(within(card).getByText("Two or more vendors read this pinout the same way.")).toBeInTheDocument();
+    expect(within(card).getByRole("link", { name: "Every vendor's reading of 2764" })).toHaveAttribute("href", "/resources/datasheets?part=2764");
+  });
+
+  it("warns on a substitute whose sheets disagree, and leads to them", async () => {
+    open("part=2764", rows());
+
+    const card = (await screen.findByRole("heading", { name: "TS27C64" })).closest("article") as HTMLElement;
+    expect(within(card).getByText("split")).toBeInTheDocument();
+    expect(within(card).getByText("The sheets disagree and none of them wins. Read the page.")).toBeInTheDocument();
+    expect(within(card).getByRole("link", { name: "Every vendor's reading of TS27C64" })).toHaveAttribute("href", "/resources/datasheets?part=TS27C64");
+  });
+
+  it("says a tier on every card, in the corpus as it is", async () => {
+    open("part=2764");
+    await screen.findByText("In the socket");
+
+    const cards = screen.getAllByRole("article");
+    expect(cards.length).toBeGreaterThan(10);
+    for (const card of cards) expect(within(card).getAllByText(/^(unanimous|single|contested|split)$/)).toHaveLength(1);
+  });
+});
+
 describe("parts that fit but do a different job", () => {
   const cardOf = (part: string) => screen.getByRole("heading", { name: part, level: 3 }).closest("article")!;
 

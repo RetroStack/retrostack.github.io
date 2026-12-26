@@ -132,6 +132,32 @@ runAgentContracts({
         },
       },
       {
+        // The cards say how far each pinout can be believed; an agent was told the cuts and not that.
+        name: "says how far each pinout can be believed, the socket's and every substitute's, and where the sheets are",
+        input: { offset: 0, limit: 60 },
+        arrange: async ({ call }) => {
+          // The warning comes with the choice too, not only with the list.
+          expect(await call("finder_choose_part", { part: "2764" })).toMatchObject({ ok: true, result: { socket: { part: "2764", tier: "unanimous" } } });
+        },
+        assert: (outcome) => {
+          const { socket, substitutes } = data<{
+            socket: Record<string, unknown>;
+            substitutes: { part: string; tier: string; tierNote: string; datasheets: string }[];
+          }>(outcome);
+          expect(socket).toMatchObject({
+            tier: "unanimous",
+            tierNote: "Two or more vendors read this pinout the same way.",
+            datasheets: "/resources/datasheets?part=2764",
+          });
+          expect(substitutes.find((fit) => fit.part === "TS27C64")).toMatchObject({
+            tier: "single",
+            tierNote: "One datasheet. Nothing corroborates it.",
+            datasheets: "/resources/datasheets?part=TS27C64",
+          });
+          expect(substitutes.filter((fit) => !["unanimous", "single", "contested", "split"].includes(fit.tier) || !fit.tierNote)).toEqual([]);
+        },
+      },
+      {
         // A card says "Different job" on a part that only fits; the tool says the same of it.
         name: "says which substitutes do the same job, the ones that do first",
         input: { offset: 0, limit: 60 },

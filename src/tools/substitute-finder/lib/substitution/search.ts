@@ -15,6 +15,7 @@
  * @module tools/substitute-finder/lib/substitution/search
  */
 import { canonicalSignal, signalsAgree, type SignalContext } from "@/resources/catalog/lib/signalNames";
+import type { ConsensusTier } from "@/resources/datasheets/lib/load";
 import { offsetsFor, placePin } from "./geometry";
 
 /** A part the search can consider, as the evidence layer stores it. */
@@ -34,7 +35,7 @@ export interface SubstitutionCandidate {
   memDepth?: number;
   memWidthBits?: number;
   /** How the corpus's own sheets stand on this pinout */
-  tier?: string;
+  tier?: ConsensusTier;
   vendors?: string[];
 }
 

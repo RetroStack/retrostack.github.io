@@ -12,7 +12,7 @@ import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import type { Fit } from "@/tools/substitute-finder/lib/substitution/search";
 import { FINDER_SPECS } from "@/tools/substitute-finder/lib/agent/specs";
-import { describeFit, groupFits, OUTCOME_LABEL } from "@/tools/substitute-finder/lib/fits";
+import { describeFit, groupFits, OUTCOME_LABEL, pinoutStanding } from "@/tools/substitute-finder/lib/fits";
 import { findPackages, FOOTPRINTS_LOAD_ERROR, SEARCH_LIMIT, searchRows, type FootprintRow } from "@/tools/substitute-finder/lib/load";
 import { useLatest } from "@/core/hooks/useLatest";
 
@@ -31,6 +31,8 @@ export interface FinderAgentState {
 }
 
 const describeRow = (row: FootprintRow) => ({ part: row.part, pins: row.pins, description: row.description ?? null });
+/** The part in the socket as its card says it: with how far its pinout can be believed. */
+const describeSocket = (row: FootprintRow) => ({ ...describeRow(row), ...pinoutStanding(row) });
 
 export function useFinderAgentTools(state: FinderAgentState): void {
   const latest = useLatest(state);
@@ -51,7 +53,7 @@ export function useFinderAgentTools(state: FinderAgentState): void {
   const summary = () => {
     const { socket, fits, found, includeDifferentFunction } = latest.current;
     return {
-      socket: socket ? describeRow(socket) : null,
+      socket: socket ? describeSocket(socket) : null,
       differentFunction: includeDifferentFunction,
       // `total` are listed, the best of the `found` that fit.
       total: fits.length,
@@ -99,7 +101,7 @@ export function useFinderAgentTools(state: FinderAgentState): void {
         const { fits, found, includeDifferentFunction } = latest.current;
         const page = fits.slice(offset, offset + limit);
         return {
-          socket: { ...describeRow(socket), pinNames: socket.names.split("|") },
+          socket: { ...describeSocket(socket), pinNames: socket.names.split("|") },
           differentFunction: includeDifferentFunction,
           total: fits.length,
           found,

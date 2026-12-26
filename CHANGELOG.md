@@ -4494,3 +4494,12 @@ Landed early, as the part needed before Phase 2:
   the same store and went on over it, each failing in its own words.
   They show the dialog now, with the file store's reset, what it
   deletes, and the download of everything in Files to take first.
+- The Substitution Finder says how far each pinout can be believed.
+  The footprint table carries, for every pinout, how the corpus's
+  sheets stand on it, and the page showed none of that: 148 of its
+  rows are pinouts the sheets contradict each other on, and each was
+  listed with its cuts like any other. The part in the socket and
+  every substitute now carry the tier, what it means, and "Every
+  vendor's reading", which opens the part in Datasheets. For agents:
+  `tier`, `tierNote` and `datasheets` on the socket and on each
+  substitute.

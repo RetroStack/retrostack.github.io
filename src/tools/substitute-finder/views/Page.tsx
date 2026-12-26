@@ -23,6 +23,7 @@ import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { DipPackageView, dipPinTableFromNames } from "@/core/components/dip/DipPackageView";
 import { findSubstitutes, type Fit, type FitOutcome } from "@/tools/substitute-finder/lib/substitution/search";
 import { PinMapLegend } from "@/tools/substitute-finder/views/components/PinMapLegend";
+import { PinoutTier } from "@/tools/substitute-finder/views/components/PinoutTier";
 import { annotationsFor } from "@/tools/substitute-finder/lib/annotations";
 import { FIT_LIMIT, groupFits, OUTCOME_LABEL, partPinOne, socketPinOne } from "@/tools/substitute-finder/lib/fits";
 import { useFinderAgentTools } from "@/tools/substitute-finder/views/useFinderAgentTools";
@@ -106,6 +107,9 @@ function FitCard({ fit, socket }: { fit: Fit; socket: FootprintRow }) {
           </div>
         )}
       </dl>
+
+      {/* What follows says what to cut. How far the pinout it is worked out from can be believed comes first. */}
+      {fit.candidate.tier && <PinoutTier className="mt-2" part={fit.candidate.part} partKey={fit.candidate.key} tier={fit.candidate.tier} />}
 
       {fit.tieOffs.length > 0 && (
         <div className="mt-3">
@@ -337,6 +341,7 @@ export function Page() {
               <h2 className="text-sm font-ui uppercase tracking-wider text-retro-pink mb-3">In the socket</h2>
               <p className="font-mono text-retro-cyan">{socket.part}</p>
               <p className="text-sm text-gray-300 mt-0.5">{socket.description}</p>
+              <PinoutTier className="mt-2" part={socket.part} partKey={socket.key} tier={socket.tier} />
               <div className="mt-3">
                 <DipPackageView
                   className="w-full max-w-72 mx-auto"

@@ -23,7 +23,9 @@ type FinderFeature =
   | "tie-offs"
   | "reworks"
   | "pin-map"
-  | "catalog-link";
+  | "catalog-link"
+  | "pinout-tier"
+  | "datasheets-link";
 
 const FEATURES: AgentCoverageMap<FinderFeature, ToolName> = {
   search: { tool: "finder_search_parts" },
@@ -36,6 +38,8 @@ const FEATURES: AgentCoverageMap<FinderFeature, ToolName> = {
   reworks: { tool: "finder_get_substitutes", op: "reworks" },
   "pin-map": { tool: "finder_get_substitutes", op: "the tie-offs and cuts the map draws" },
   "catalog-link": { tool: "finder_get_substitutes", op: "catalog" },
+  "pinout-tier": { tool: "finder_get_substitutes", op: "tier and tierNote, on the socket and on each substitute" },
+  "datasheets-link": { tool: "finder_get_substitutes", op: "datasheets" },
 };
 
 export const AGENT_COVERAGE = { features: FEATURES };
