@@ -55,8 +55,8 @@ const LAYOUT_MODES: AgentCoverageMap<LayoutMode, ToolName> = {
   "page-aligned": { tool: "romexport_set_options", op: "layout page-aligned" },
   banked: { tool: "romexport_set_options", op: "layout banked" },
   interleaved: { tool: "romexport_set_options", op: "layout interleaved" },
-  mirrored: { excluded: "Needs exactly one ROM, but the wizard shows the layout only for several, so the page never offers it (reported)." },
-  split: { excluded: "Needs exactly one ROM, but the wizard shows the layout only for several, so the page never offers it (reported)." },
+  mirrored: { tool: "romexport_set_options", op: "layout mirrored" },
+  split: { tool: "romexport_set_options", op: "layout split" },
 };
 
 const FEATURES: AgentCoverageMap<WizardFeature, ToolName> = {

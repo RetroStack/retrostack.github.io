@@ -403,86 +403,72 @@ export function generateMirroredBinary(
   // A ROM of no bytes has nothing to repeat, and the loop below would never end.
   if (romBytes.length === 0) return output;
 
-  // Repeat the ROM data to fill the target size
-  let offset = 0;
-  while (offset < targetSize) {
-    const remaining = targetSize - offset;
-    const copyLength = Math.min(romBytes.length, remaining);
-    output.set(romBytes.subarray(0, copyLength), offset);
-    offset += copyLength;
+  // Repeat the ROM as many whole times as the target holds. What is left
+  // after the last whole mirror keeps the filler, as the Filler Byte control
+  // says: it held the start of the ROM again, and the control changed no byte.
+  for (let offset = 0; offset + romBytes.length <= targetSize; offset += romBytes.length) {
+    output.set(romBytes, offset);
   }
 
   return output;
 }
 
 /**
- * Generate binary using Split mode - separate high/low bytes
+ * A split ROM's sections, in the order the options put them: the bytes at one
+ * place in every word. Two for 16-bit words, four for 32-bit.
+ */
+export function splitSections(roms: RomEntry[], binaryOptions: MultiBinaryOptions, options: SplitLayoutOptions): Uint8Array[] {
+  if (roms.length === 0) {
+    return [];
+  }
+
+  // Split mode uses only the first ROM
+  let romBytes = serializeRom(roms[0], binaryOptions);
+  const bytesPerWord = options.wordSize / 8;
+
+  // A ROM that does not end on a word is padded up to one, or loses what is over.
+  const remainder = romBytes.length % bytesPerWord;
+  if (remainder > 0 && (options.oddSizeHandling ?? "truncate") === "pad") {
+    const padded = new Uint8Array(romBytes.length + (bytesPerWord - remainder)).fill(options.fillerByte ?? 0x00);
+    padded.set(romBytes, 0);
+    romBytes = padded;
+  }
+
+  const wordCount = Math.floor(romBytes.length / bytesPerWord);
+  if (wordCount === 0) {
+    return [];
+  }
+
+  // For big-endian data, byte 0 of a word is its high byte and the last its low byte.
+  const sections = Array.from({ length: bytesPerWord }, (_, place) => {
+    const section = new Uint8Array(wordCount);
+    for (let word = 0; word < wordCount; word++) section[word] = romBytes[word * bytesPerWord + place];
+    return section;
+  });
+  return options.byteOrder === "low-first" ? sections.reverse() : sections;
+}
+
+/** What each of a split ROM's sections is called in a file name, in the order `splitSections` gives them. */
+export function splitSectionNames(options: Pick<SplitLayoutOptions, "wordSize" | "byteOrder">): string[] {
+  const names = options.wordSize === 16 ? ["high", "low"] : ["byte3", "byte2", "byte1", "byte0"];
+  return options.byteOrder === "low-first" ? names.reverse() : names;
+}
+
+/**
+ * Generate binary using Split mode - separate high/low bytes, a section after another
  */
 export function generateSplitBinary(
   roms: RomEntry[],
   binaryOptions: MultiBinaryOptions,
   options: SplitLayoutOptions
 ): Uint8Array {
-  if (roms.length === 0) {
-    return new Uint8Array(0);
-  }
-
-  // Split mode uses only the first ROM
-  const rom = roms[0];
-  let romBytes = serializeRom(rom, binaryOptions);
-  const bytesPerWord = options.wordSize / 8;
-  const oddSizeHandling = options.oddSizeHandling ?? "truncate";
-  const fillerByte = options.fillerByte ?? 0x00;
-
-  // Handle non-aligned ROM sizes
-  const remainder = romBytes.length % bytesPerWord;
-  if (remainder > 0) {
-    if (oddSizeHandling === "pad") {
-      // Pad to next word boundary
-      const paddedLength = romBytes.length + (bytesPerWord - remainder);
-      const paddedBytes = new Uint8Array(paddedLength);
-      paddedBytes.fill(fillerByte);
-      paddedBytes.set(romBytes, 0);
-      romBytes = paddedBytes;
-    }
-    // For "truncate", we just calculate wordCount below which already handles it
-  }
-
-  // Calculate word count
-  const wordCount = Math.floor(romBytes.length / bytesPerWord);
-  const outputSize = wordCount * bytesPerWord;
-
-  if (wordCount === 0) {
-    return new Uint8Array(0);
-  }
-
-  // Create arrays for each byte position
-  const byteArrays: number[][] = Array.from({ length: bytesPerWord }, () => []);
-
-  // Split bytes by position within word
-  for (let w = 0; w < wordCount; w++) {
-    for (let b = 0; b < bytesPerWord; b++) {
-      byteArrays[b].push(romBytes[w * bytesPerWord + b]);
-    }
-  }
-
-  // Order sections based on byte order preference
-  // For big-endian data: byte 0 is high byte, byte N-1 is low byte
-  // "high-first" means high bytes first in output
-  // "low-first" means low bytes first in output
-  if (options.byteOrder === "low-first") {
-    byteArrays.reverse();
-  }
-
-  // Concatenate all sections
-  const output = new Uint8Array(outputSize);
+  const sections = splitSections(roms, binaryOptions, options);
+  const output = new Uint8Array(sections.reduce((total, section) => total + section.length, 0));
   let offset = 0;
-  for (const bytes of byteArrays) {
-    for (const b of bytes) {
-      output[offset++] = b;
-    }
+  for (const section of sections) {
+    output.set(section, offset);
+    offset += section.length;
   }
-
   return output;
 }
 

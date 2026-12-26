@@ -10,6 +10,7 @@ import {
   generateInterleavedBinary,
   generateMirroredBinary,
   generateSplitBinary,
+  splitSections,
   generateBinaryByMode,
   calculateTotalSizeByMode,
 } from "../multiModes";
@@ -346,19 +347,63 @@ describe("generateMirroredBinary", () => {
     expect(result[16]).toBe(0xf0);
   });
 
-  it("should handle partial mirrors", () => {
-    const rom = createMockRomEntry("0", "ROM0", 1, 8, 8, 0, [true, true, true, true, false, false, false, false]); // 0xF0
+  /*
+   * The Filler Byte control shows when the target is not a whole number of
+   * mirrors, and says it fills what is left. What was left held the start of
+   * the ROM again, whatever the filler: the control changed no byte.
+   */
+  it("fills what is left after the last whole mirror with the filler byte", () => {
+    const rom = byteRom(0, 0xf0);
+    const own = [...generatePackBinary([rom], defaultBinaryOptions)];
+    expect(own).toHaveLength(8);
 
-    const options: MirroredLayoutOptions = {
-      mode: "mirrored",
-      targetSize: 12, // 1.5x ROM size
-    };
+    const filled = generateMirroredBinary([rom], defaultBinaryOptions, { mode: "mirrored", targetSize: 20, fillerByte: 0xea });
 
-    const result = generateMirroredBinary([rom], defaultBinaryOptions, options);
+    expect([...filled.subarray(0, 8)]).toEqual(own);
+    expect([...filled.subarray(8, 16)]).toEqual(own);
+    expect([...filled.subarray(16)]).toEqual([0xea, 0xea, 0xea, 0xea]);
+    // Zero, unless another is chosen.
+    expect([...generateMirroredBinary([rom], defaultBinaryOptions, { mode: "mirrored", targetSize: 12 }).subarray(8)]).toEqual([0, 0, 0, 0]);
+  });
+});
 
-    expect(result.length).toBe(12);
-    expect(result[0]).toBe(0xf0); // First mirror
-    expect(result[8]).toBe(0xf0); // Second mirror (partial, only 4 bytes)
+describe("splitSections", () => {
+  /** Eight bytes, each its own: one character whose rows are 0x10 to 0x17. */
+  const counting = (): RomEntry => ({
+    ...createMockRomEntry("0", "ROM0", 1, 8, 8, 0),
+    characters: [{ pixels: Array.from({ length: 8 }, (_, row) => bitsOf(0x10 + row)) }],
+  });
+
+  it("gives a 16-bit ROM's high bytes and its low bytes, in the order chosen", () => {
+    const highFirst = splitSections([counting()], defaultBinaryOptions, { mode: "split", wordSize: 16, byteOrder: "high-first" });
+    const lowFirst = splitSections([counting()], defaultBinaryOptions, { mode: "split", wordSize: 16, byteOrder: "low-first" });
+
+    expect(highFirst.map((section) => [...section])).toEqual([
+      [0x10, 0x12, 0x14, 0x16],
+      [0x11, 0x13, 0x15, 0x17],
+    ]);
+    expect(lowFirst.map((section) => [...section])).toEqual([
+      [0x11, 0x13, 0x15, 0x17],
+      [0x10, 0x12, 0x14, 0x16],
+    ]);
+  });
+
+  it("gives four sections of a 32-bit ROM", () => {
+    const sections = splitSections([counting()], defaultBinaryOptions, { mode: "split", wordSize: 32, byteOrder: "high-first" });
+
+    expect(sections.map((section) => [...section])).toEqual([
+      [0x10, 0x14],
+      [0x11, 0x15],
+      [0x12, 0x16],
+      [0x13, 0x17],
+    ]);
+  });
+
+  it("is what the one file holds, a section after another", () => {
+    const options: SplitLayoutOptions = { mode: "split", wordSize: 16, byteOrder: "low-first" };
+
+    expect([...generateSplitBinary([counting()], defaultBinaryOptions, options)]).toEqual(splitSections([counting()], defaultBinaryOptions, options).flatMap((section) => [...section]));
+    expect(splitSections([], defaultBinaryOptions, options)).toEqual([]);
   });
 });
 

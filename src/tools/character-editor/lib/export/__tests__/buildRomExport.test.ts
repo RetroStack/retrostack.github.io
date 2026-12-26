@@ -5,6 +5,7 @@ import { getDefaultAssemblyOptions, getDefaultCHeaderOptions, getDefaultPngOptio
 import type { BinaryFormatOptions, FormatOptions, SourceCodeFormatOptions, WizardRomEntry } from "@/tools/character-editor/lib/export/wizardTypes";
 import type { CharacterSet } from "@/tools/character-editor/lib/types";
 import { createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
+import { unzipSync } from "fflate";
 
 const sets = new Map<string, CharacterSet>([
   ["a", createMockCharacterSet({ metadata: { name: "Alpha" }, characterCount: 4 })],
@@ -48,6 +49,34 @@ describe("buildRomExport", () => {
     const layoutOptions = { mode: "mirrored", targetSize: 16, truncateToTarget: true } as const;
     const { blob } = await buildRomExport([rom("a", 0)], sets, { ...BINARY, layoutOptions }, "alpha");
     expect(blob.size).toBe(16);
+  });
+
+  /*
+   * Split has a "Download as separate files (ZIP)" switch, and nothing read
+   * it: on or off, the file was the sections one after another.
+   */
+  it("zips a split ROM's sections, one file each, when asked for separate files", async () => {
+    const split = { mode: "split", wordSize: 16, byteOrder: "high-first", outputSeparateFiles: true } as const;
+    const whole = new Uint8Array(await (await buildRomExport([rom("a", 0)], sets, BINARY, "alpha")).blob.arrayBuffer());
+
+    const { blob, filename } = await buildRomExport([rom("a", 0)], sets, { ...BINARY, layoutOptions: split }, "alpha.bin");
+
+    expect(filename).toBe("alpha.zip");
+    const entries = unzipSync(new Uint8Array(await blob.arrayBuffer()));
+    expect(Object.keys(entries)).toEqual(["alpha-high.bin", "alpha-low.bin"]);
+    expect([...entries["alpha-high.bin"]!]).toEqual([...whole].filter((_, index) => index % 2 === 0));
+    expect([...entries["alpha-low.bin"]!]).toEqual([...whole].filter((_, index) => index % 2 === 1));
+  });
+
+  it("names a 32-bit split's four files by their byte, and keeps one .bin without the switch", async () => {
+    const split = { mode: "split", wordSize: 32, byteOrder: "low-first", outputSeparateFiles: true } as const;
+
+    const zipped = await buildRomExport([rom("a", 0)], sets, { ...BINARY, layoutOptions: split }, "alpha");
+    const one = await buildRomExport([rom("a", 0)], sets, { ...BINARY, layoutOptions: { ...split, outputSeparateFiles: false } }, "alpha.zip");
+
+    expect(Object.keys(unzipSync(new Uint8Array(await zipped.blob.arrayBuffer())))).toEqual(["alpha-byte0.bin", "alpha-byte1.bin", "alpha-byte2.bin", "alpha-byte3.bin"]);
+    expect([one.filename, one.blob.size]).toEqual(["alpha.bin", 32]);
+    expect(exportFilename("alpha.bin", { ...BINARY, layoutOptions: split }, 1)).toBe("alpha.zip");
   });
 
   it("gives source code as the text Copy copies, swapping the extension for the language", async () => {

@@ -49,7 +49,7 @@ import {
 } from "@/tools/character-editor/lib/export/types";
 import { bytesPerCharacter, CharacterSet } from "@/tools/character-editor/lib/types";
 import { triggerDownload } from "@/core/lib/download";
-import { buildRomExport, byteLayoutMismatch, byteLayoutOf, exportFilename, romExportProblem, sourceCodeText, toRomEntries, type ByteLayout } from "@/tools/character-editor/lib/export/buildRomExport";
+import { buildRomExport, byteLayoutMismatch, byteLayoutOf, exportFilename, romExportProblem, sourceCodeText, toRomEntries, type ByteLayout, isZippedSplit } from "@/tools/character-editor/lib/export/buildRomExport";
 import { calculateTotalSizeByMode } from "@/tools/character-editor/lib/export/multiModes";
 import { isModeAvailable } from "@/tools/character-editor/lib/export/multiValidation";
 import { errorMessage } from "@/core/lib/errors";
@@ -293,7 +293,8 @@ export function useExportWizard(options?: UseExportWizardOptions): UseExportWiza
   const totalSize = useMemo(() => roms.reduce((sum, rom) => sum + rom.size, 0), [roms]);
   const sizeLine = useMemo<UseExportWizardReturn["sizeLine"]>(() => {
     // A layout that cannot be built has no size; the options step says why it cannot.
-    if (formatOptions.format !== "binary" || romExportProblem(roms, loadedCharacterSets, formatOptions)) return { label: "ROM Data Size", bytes: totalSize };
+    // Nor has a zip of a split ROM's sections one that is the ROM's.
+    if (formatOptions.format !== "binary" || isZippedSplit(formatOptions) || romExportProblem(roms, loadedCharacterSets, formatOptions)) return { label: "ROM Data Size", bytes: totalSize };
     return { label: "File Size", bytes: calculateTotalSizeByMode(toRomEntries(roms, loadedCharacterSets), formatOptions.layoutOptions) };
   }, [roms, loadedCharacterSets, formatOptions, totalSize]);
   const layoutMismatch = useMemo(

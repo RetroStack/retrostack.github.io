@@ -109,12 +109,12 @@ export function MirroredOptions({ options, onOptionsChange, roms }: MirroredOpti
         ))}
       </div>
 
-      {/* Filler Byte - show when there might be partial mirrors */}
+      {/* Filler Byte - shown when the target is not a whole number of mirrors, and something is left to fill */}
       {mirrorInfo?.hasPartial && (
         <div>
           <label className="flex items-center gap-1 text-xs text-gray-400 mb-1.5">
             Filler Byte
-            <HelpHint label="About Filler Byte" content="The byte value used to fill partial mirror regions when the target size is not an exact multiple of ROM size" />
+            <HelpHint label="About Filler Byte" content="The byte that fills what is left after the last whole mirror, when the target size is not an exact multiple of the ROM size" />
           </label>
           <SingleSelectDropdown
             options={[...FILLER_BYTE_PRESETS]}
@@ -147,12 +147,12 @@ export function MirroredOptions({ options, onOptionsChange, roms }: MirroredOpti
             <span className="text-gray-400">Mirrors</span>
             <span className="font-mono text-retro-cyan">
               {mirrorInfo.fullMirrors}
-              {mirrorInfo.hasPartial && " + partial"}
+              {mirrorInfo.hasPartial && " + filler"}
             </span>
           </div>
           {mirrorInfo.hasPartial && (
             <div className="flex justify-between items-center text-xs mt-1">
-              <span className="text-gray-400">Partial Mirror</span>
+              <span className="text-gray-400">Filler</span>
               <span className="font-mono text-amber-400">{formatByteSize(mirrorInfo.partialSize)}</span>
             </div>
           )}
@@ -181,7 +181,7 @@ export function MirroredOptions({ options, onOptionsChange, roms }: MirroredOpti
                     flexShrink: 0,
                   }}
                 >
-                  {i === 0 ? "ROM" : `M${i}`}
+                  {isPartial ? "Fill" : i === 0 ? "ROM" : `M${i}`}
                 </div>
               );
             })}

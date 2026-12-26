@@ -12,6 +12,7 @@ import type { AgentSurfaces } from "@/core/agent/lib/coverage";
 import { downloadArgument, pageArguments } from "@/core/agent/lib/files";
 import { s } from "@/core/agent/lib/schema";
 import { defineAgentTool } from "@/core/agent/lib/types";
+import type { LayoutMode } from "@/tools/character-editor/lib/export/multiTypes";
 import type { WizardExportFormat } from "@/tools/character-editor/lib/export/wizardTypes";
 import { ASSEMBLY_DIRECTIVES } from "@/tools/character-editor/lib/export/types";
 
@@ -19,8 +20,8 @@ import { ASSEMBLY_DIRECTIVES } from "@/tools/character-editor/lib/export/types";
 const IDENTIFIER = "[A-Za-z_][A-Za-z0-9_]*";
 
 const FORMATS = ["binary", "source-code", "png", "reference-sheet", "json"] as const satisfies readonly WizardExportFormat[];
-/** The layouts the wizard offers several ROMs; Mirrored and Split need one ROM, which shows no layout. */
-export const AGENT_LAYOUT_MODES = ["pack", "slot", "page-aligned", "banked", "interleaved"] as const;
+/** The layouts ROM Layout offers. Which of them a number of ROMs allows is the mode list's to say. */
+export const AGENT_LAYOUT_MODES = ["pack", "slot", "page-aligned", "banked", "interleaved", "mirrored", "split"] as const satisfies readonly LayoutMode[];
 
 const ROM_REF = s.string({ minLength: 1, maxLength: 200, description: "A character set's id, or its exact name" });
 const SIZE = (description: string) => s.integer({ minimum: 1, maximum: 16 * 1024 * 1024, description });
@@ -69,7 +70,7 @@ export const romexportSetOptions = defineAgentTool({
     binary: s.object(BYTE_LAYOUT, { description: "Binary format: the byte layout" }),
     layout: s.object(
       {
-        mode: s.enumOf(AGENT_LAYOUT_MODES, { description: "How several ROMs share one image; a new mode starts from its defaults" }),
+        mode: s.enumOf(AGENT_LAYOUT_MODES, { description: "How the ROMs are laid into the image; interleaved takes two or more, mirrored and split exactly one; a new mode starts from its defaults" }),
         padToSize: SIZE("pack: pad the image to this many bytes"),
         padToPowerOf2: s.boolean({ description: "pack: pad to the next power of two" }),
         fillerByte: s.integer({ minimum: 0, maximum: 255, description: "The byte that fills gaps" }),
@@ -84,8 +85,14 @@ export const romexportSetOptions = defineAgentTool({
         unit: s.enumOf(["byte", "word", "dword"], { description: "interleaved: what alternates" }),
         padShorter: s.boolean({ description: "interleaved: pad shorter ROMs" }),
         swapByteOrder: s.boolean({ description: "interleaved" }),
+        targetSize: SIZE("mirrored: the size the ROM is repeated up to"),
+        truncateToTarget: s.boolean({ description: "mirrored: cut a ROM larger than the target to it" }),
+        wordSize: s.integer({ minimum: 16, maximum: 32, description: "split: 16 or 32" }),
+        byteOrder: s.enumOf(["high-first", "low-first"], { description: "split: which section comes first" }),
+        oddSizeHandling: s.enumOf(["pad", "truncate"], { description: "split: a ROM that does not end on a word" }),
+        outputSeparateFiles: s.boolean({ description: "split: export a zip of one file per section" }),
       },
-      { description: "Binary format with several ROMs: their layout, as ROM Layout sets it" },
+      { description: "Binary format: the layout, as ROM Layout sets it" },
     ),
     sourceCode: s.object(
       {

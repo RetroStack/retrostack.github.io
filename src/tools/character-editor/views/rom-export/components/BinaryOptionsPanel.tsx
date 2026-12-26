@@ -24,7 +24,7 @@ interface BinaryOptionsPanelProps {
  * Binary format options panel
  */
 export function BinaryOptionsPanel({ wizard }: BinaryOptionsPanelProps) {
-  const { formatOptions, updateBinaryOptions, isMultiRom, roms, loadedCharacterSets } = wizard;
+  const { formatOptions, updateBinaryOptions, roms, loadedCharacterSets } = wizard;
 
   // All hooks must be called before any conditional returns
   const romEntries = useMemo(() => toRomEntries(roms, loadedCharacterSets), [roms, loadedCharacterSets]);
@@ -91,8 +91,8 @@ export function BinaryOptionsPanel({ wizard }: BinaryOptionsPanelProps) {
         {wizard.byteLayoutMismatch && <p className="mt-3 text-xs text-retro-amber-text">{wizard.byteLayoutMismatch}</p>}
       </div>
 
-      {/* ROM Layout Section - only for multi-ROM exports */}
-      {isMultiRom && (
+      {/* ROM Layout Section. One ROM has layouts too: Mirrored and Split take exactly one. The mode list says which each count allows. */}
+      {romEntries.length > 0 && (
         <div className="card-retro p-4">
           <h3 className="text-sm font-medium text-gray-300 mb-4">ROM Layout</h3>
 

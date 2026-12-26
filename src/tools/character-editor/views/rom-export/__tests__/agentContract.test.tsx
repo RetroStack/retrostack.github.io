@@ -26,6 +26,7 @@ jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 import { screen } from "@testing-library/react";
 import type { AgentResult } from "@/core/agent/lib/registry";
 import { resultOf, runAgentContracts, type AgentContractContext } from "@/core/agent/testing/runAgentContracts";
+import { unzipSync } from "fflate";
 import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
 import { ROM_EXPORT_SPECS } from "@/tools/character-editor/lib/agent/romexport/specs";
 import { createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
@@ -168,10 +169,48 @@ runAgentContracts({
         assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { options: { layoutOptions: { mode: "slot", slotSize: 32 } } } }),
       },
       {
-        name: "refuses a layout for one ROM, which shows none",
-        input: { layout: { mode: "pack" } },
+        // Alpha is 32 bytes: the target starts at the next power of two that holds it twice.
+        name: "mirrors one ROM, as ROM Layout offers for one, and the file is twice its size",
+        input: { layout: { mode: "mirrored" } },
         arrange: choosing("a"),
-        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict" } }),
+        assert: async (outcome, { call }) => {
+          expect(outcome).toMatchObject({ ok: true, result: { fileSize: 64, options: { layoutOptions: { mode: "mirrored", targetSize: 64 } } } });
+          expect(await call("romexport_export_roms", {})).toMatchObject({ ok: true, result: { name: "alpha.bin", size: 64 } });
+        },
+      },
+      {
+        name: "splits one ROM into a zip of its sections when asked for separate files",
+        input: { layout: { mode: "split", outputSeparateFiles: true } },
+        arrange: choosing("a"),
+        assert: async (outcome, { call }) => {
+          // A zip's size is not the ROM's: no fileSize is claimed for it.
+          expect(outcome).toMatchObject({ ok: true, result: { options: { layoutOptions: { mode: "split", wordSize: 16, outputSeparateFiles: true } } } });
+          expect(resultOf<object>(outcome)).not.toHaveProperty("fileSize");
+          const exported = await call("romexport_export_roms", {});
+          expect(exported).toMatchObject({ ok: true, result: { name: "alpha.zip", downloaded: false } });
+          // The zip's own bytes: its two entries are the halves of Alpha's 32.
+          const zip = unzipSync(Uint8Array.from(atob(resultOf<{ base64: string }>(exported).base64), (char) => char.charCodeAt(0)));
+          expect(Object.entries(zip).map(([name, bytes]) => [name, bytes.length])).toEqual([
+            ["alpha-high.bin", 16],
+            ["alpha-low.bin", 16],
+          ]);
+        },
+      },
+      {
+        name: "refuses to mirror several ROMs, with the reason the mode list gives",
+        input: { layout: { mode: "mirrored" } },
+        arrange: choosing("a", "b"),
+        assert: (outcome) => expect(outcome).toEqual({ ok: false, error: { code: "conflict", message: "The mirrored layout is not available: Requires exactly 1 ROM." } }),
+      },
+      {
+        name: "goes back to packing when a second ROM is added to one that was mirrored, as the page does",
+        input: { layout: { mode: "mirrored" } },
+        arrange: choosing("a"),
+        assert: async (outcome, { call }) => {
+          expect(outcome).toMatchObject({ ok: true });
+          expect(await call("romexport_set_roms", { add: ["b"] })).toMatchObject({ ok: true });
+          expect(await call("romexport_get_export", {})).toMatchObject({ ok: true, result: { options: { layoutOptions: { mode: "pack" } } } });
+        },
       },
       {
         name: "refuses a field another layout has",

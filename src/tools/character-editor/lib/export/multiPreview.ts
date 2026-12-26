@@ -382,18 +382,18 @@ export function calculateMirroredBlocks(
     currentAddress += rom.size;
   }
 
-  // Add partial mirror if needed
+  // What is left after the last whole mirror holds the filler byte, not a copy cut short.
   if (partialSize > 0) {
     blocks.push({
-      rom,
-      isFiller: false,
+      rom: null,
+      isFiller: true,
       startAddress: currentAddress,
       endAddress: currentAddress + partialSize,
-      color: rom.color,
-      label: `Mirror ${fullMirrors} (partial)`,
+      color: "#374151", // gray-700
+      label: "Filler",
       size: partialSize,
-      selectionIndex: fullMirrors,
-      romIndex: 0,
+      selectionIndex: -1,
+      romIndex: -1,
     });
   }
 

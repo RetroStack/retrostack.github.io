@@ -424,7 +424,8 @@ describe("calculateMirroredBlocks", () => {
     expect(labels(blocks)).toEqual(["A", "Mirror 1", "Mirror 2"]);
   });
 
-  it("marks a final incomplete copy as partial", () => {
+  // It was drawn as one more copy, "Mirror 2 (partial)", in the ROM's colour. The bytes there are the filler.
+  it("shows what is left after the last whole mirror as filler", () => {
     const blocks = calculateMirroredBlocks([rom("A", 1024)], {
       ...getDefaultMirroredOptions(),
       targetSize: 2560,
@@ -434,7 +435,8 @@ describe("calculateMirroredBlocks", () => {
       [1024, 2048],
       [2048, 2560],
     ]);
-    expect(blocks[2].label).toBe("Mirror 2 (partial)");
+    expect(blocks[2]).toMatchObject({ label: "Filler", isFiller: true, rom: null, size: 512 });
+    expect(blocks.slice(0, 2).map((block) => block.isFiller)).toEqual([false, false]);
   });
 
   it("does not mirror a ROM that already meets the target", () => {

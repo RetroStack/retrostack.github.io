@@ -11,10 +11,11 @@
 import type { CharacterSet, CharacterSetConfig } from "@/tools/character-editor/lib/types";
 import { exportToJson, exportMultipleToJson, createJsonBlob } from "@/tools/character-editor/lib/export/jsonExport";
 import { generateSlotSizeOptions, type MultiBinaryOptions, type RomEntry } from "@/tools/character-editor/lib/export/multi";
-import { generateBinaryByMode } from "@/tools/character-editor/lib/export/multiModes";
+import { generateBinaryByMode, splitSectionNames, splitSections } from "@/tools/character-editor/lib/export/multiModes";
 import { getDefaultLayoutOptions, type LayoutMode, type LayoutOptions } from "@/tools/character-editor/lib/export/multiTypes";
 import { validateLayoutOptions, validateRomCount } from "@/tools/character-editor/lib/export/multiValidation";
 import { exportToPng } from "@/tools/character-editor/lib/export/png";
+import { zipOfSetFiles } from "@/tools/character-editor/lib/export/zipEntries";
 import { exportToCombinedPng, exportToPngZip } from "@/tools/character-editor/lib/export/pngMulti";
 import { exportToReferenceSheet, exportToReferenceSheetPdf } from "@/tools/character-editor/lib/export/referenceSheet";
 import { exportToMultiPagePdf, exportToReferenceSheetZip } from "@/tools/character-editor/lib/export/referenceSheetMulti";
@@ -107,6 +108,11 @@ export function sourceCodeText(characterSets: CharacterSet[], options: SourceCod
   return options.language === "c-header" ? exportToCombinedCHeader(characterSets, options) : exportToCombinedAssembly(characterSets, options);
 }
 
+/** Whether these options save a split ROM's sections as a zip of one file each, and not as one binary. */
+export function isZippedSplit(formatOptions: FormatOptions): boolean {
+  return formatOptions.format === "binary" && formatOptions.layoutOptions.mode === "split" && formatOptions.layoutOptions.outputSeparateFiles === true;
+}
+
 /** `name` ending in `ext`, any of the `replaced` extensions it had swapped for it. */
 function withExtension(name: string, ext: string, replaced?: RegExp): string {
   if (name.endsWith(ext)) return name;
@@ -122,7 +128,7 @@ export function exportFilename(filename: string, formatOptions: FormatOptions, r
   const multi = romCount > 1;
   switch (formatOptions.format) {
     case "binary":
-      return withExtension(filename, ".bin");
+      return isZippedSplit(formatOptions) ? withExtension(filename, ".zip", /\.(bin|zip)$/) : withExtension(filename, ".bin", /\.zip$/);
     case "json":
       return withExtension(filename, ".json");
     // A name may come with any extension its format can have, the zip's included: the
@@ -158,6 +164,15 @@ export async function buildRomExport(
       const problem = romExportProblem(roms, loaded, formatOptions);
       if (problem) throw new Error(problem);
       const binaryOptions: MultiBinaryOptions = { padding: formatOptions.padding, bitDirection: formatOptions.bitDirection, byteOrder: formatOptions.byteOrder };
+      const layout = formatOptions.layoutOptions;
+      if (layout.mode === "split" && layout.outputSeparateFiles) {
+        // One file to a section, named after the export: what Split's "Download as separate files (ZIP)" asks for.
+        const sections = splitSections(toRomEntries(roms, loaded), binaryOptions, layout);
+        const names = splitSectionNames(layout);
+        const stem = name.replace(/\.zip$/, "");
+        const files = sections.map((section, index) => ({ setName: stem, suffix: `-${names[index]}.bin`, data: new Blob([new Uint8Array(section)]) }));
+        return { blob: await zipOfSetFiles(files), filename: name };
+      }
       const binary = generateBinaryByMode(toRomEntries(roms, loaded), binaryOptions, formatOptions.layoutOptions);
       return { blob: new Blob([new Uint8Array(binary)], { type: "application/octet-stream" }), filename: name };
     }

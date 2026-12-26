@@ -260,7 +260,7 @@ export function validateMirroredOptions(
   // Warn if target size is not a multiple of ROM size (only when mirroring, not truncating)
   if (options.targetSize > rom.size && options.targetSize % rom.size !== 0) {
     warnings.push(
-      `Target size is not a multiple of ROM size. Final mirror will be partial.`
+      `Target size is not a multiple of ROM size. What is left after the last whole mirror is filled with the filler byte.`
     );
   }
 

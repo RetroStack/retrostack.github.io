@@ -363,13 +363,13 @@ describe("validateMirroredOptions", () => {
     );
   });
 
-  it("warns that the final mirror will be partial when the target does not divide", () => {
+  it("warns that the end is filled when the target is not a whole number of mirrors", () => {
     const result = validateMirroredOptions([rom("A", 1024)], {
       ...base,
       targetSize: 2560,
     });
     expect(result.warnings).toContain(
-      "Target size is not a multiple of ROM size. Final mirror will be partial."
+      "Target size is not a multiple of ROM size. What is left after the last whole mirror is filled with the filler byte."
     );
   });
 
@@ -379,7 +379,7 @@ describe("validateMirroredOptions", () => {
       targetSize: 2048,
       truncateToTarget: true,
     });
-    expect(result.warnings.join(" ")).not.toContain("Final mirror will be partial");
+    expect(result.warnings.join(" ")).not.toContain("after the last whole mirror");
   });
 });
 

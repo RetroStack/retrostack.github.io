@@ -33,6 +33,7 @@ jest.mock("@/layout/views/Footer", () => ({ Footer: () => null }));
 
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { unzipSync } from "fflate";
 import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
 import { createMockCharacterSet } from "@/tools/character-editor/lib/__tests__/testUtils";
 import { getDefaultLayoutOptions } from "@/tools/character-editor/lib/export/multiTypes";
@@ -47,7 +48,7 @@ function seed(id: string, name: string, characterCount = 4) {
   storeSet(createMockCharacterSet({ metadata: { id, name }, characterCount }));
 }
 
-/** The layout section only renders for two or more ROMs. */
+/** Two ROMs: what the layouts that arrange several need. */
 function seedTwo() {
   seed("a", "Alpha", 4);
   seed("b", "Beta", 4);
@@ -87,6 +88,59 @@ beforeEach(() => {
 });
 
 afterEach(uninstallCanvas2D);
+
+/*
+ * Mirrored and Split take exactly one ROM, and the ROM Layout card showed
+ * only for two or more: the two layouts were offered only where the list
+ * marked them "Requires exactly 1 ROM".
+ */
+describe("the layout of one ROM", () => {
+  it("is offered, packed to begin with, and with the layouts that take several marked as such", async () => {
+    seed("a", "Alpha", 4);
+    const user = await openBinaryOptions(["a"]);
+
+    expect(screen.getByRole("heading", { name: "ROM Layout" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Layout mode" })).toHaveTextContent("Pack");
+    await user.click(screen.getByRole("button", { name: "Layout mode" }));
+    expect(screen.getByRole("option", { name: /Mirrored/ })).toBeEnabled();
+    expect(screen.getByRole("option", { name: /Split/ })).toBeEnabled();
+    expect(screen.getByRole("option", { name: /Interleaved/ })).toBeDisabled();
+  });
+
+  it("mirrors the ROM to twice its size, the second half the first again", async () => {
+    seed("a", "Alpha", 4);
+    const user = await openBinaryOptions(["a"]);
+    const packed = await downloadedBytes(user);
+    expect(packed).toHaveLength(32);
+
+    await chooseMode(user, "Mirrored");
+    const mirrored = await downloadedBytes(user);
+
+    expect(mirrored).toHaveLength(64);
+    expect([...mirrored.subarray(0, 32)]).toEqual([...packed]);
+    expect([...mirrored.subarray(32)]).toEqual([...packed]);
+  });
+
+  it("saves a split ROM's sections as a zip of two files when asked for separate files", async () => {
+    seed("a", "Alpha", 4);
+    const user = await openBinaryOptions(["a"]);
+    const packed = await downloadedBytes(user);
+    await chooseMode(user, "Split");
+
+    await user.click(screen.getByRole("switch", { name: /Download as separate files/ }));
+    await user.click(screen.getByRole("button", { name: /^next$/i }));
+
+    // Named for what it is before it is saved.
+    expect(screen.getByText(/Will be saved as:/)).toHaveTextContent("Will be saved as: out.zip");
+    await user.click(screen.getByRole("button", { name: /download/i }));
+    await waitFor(() => expect(downloads).toHaveLength(2));
+    const saved = downloads[1]!;
+    expect(saved.name).toBe("out.zip");
+    const entries = unzipSync(new Uint8Array(await saved.blob.arrayBuffer()));
+    expect(Object.keys(entries)).toEqual(["out-high.bin", "out-low.bin"]);
+    expect([...entries["out-high.bin"]!]).toEqual([...packed].filter((_, index) => index % 2 === 0));
+  });
+});
 
 /*
  * The last step said what would be saved from the format alone: ".pdf" for a
@@ -177,13 +231,16 @@ describe("the mode dropdown", () => {
 });
 
 describe("which modes a selection allows", () => {
-  it("hides the layout section entirely for a single ROM", async () => {
+  // The card was absent for one ROM, on the reasoning that one ROM has no arrangement to
+  // choose. It has: Mirrored and Split take exactly one, and could be reached from nowhere.
+  it("shows the layout section for a single ROM, with the modes one ROM allows", async () => {
     seed("a", "Alpha");
-    await openBinaryOptions(["a"]);
+    const user = await openBinaryOptions(["a"]);
 
-    // There is no arrangement to choose with one ROM, so the whole ROM Layout
-    // card is absent - not merely a disabled dropdown.
-    expect(screen.queryByRole("button", { name: "Layout mode" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Layout mode" }));
+
+    expect(screen.getByRole("option", { name: /Mirrored/i })).not.toHaveTextContent("Requires");
+    expect(screen.getByRole("option", { name: /Interleaved/i })).toHaveTextContent("Requires 2+ ROMs");
   });
 
   it("enables interleaving once there are two ROMs", async () => {
@@ -346,6 +403,16 @@ describe("the two panels the dropdown cannot reach", () => {
 
     expect(screen.getAllByText("ROM Size").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Mirrors").length).toBeGreaterThan(0);
+  });
+
+  // The panel spoke of a "partial mirror" and offered a filler byte for it; the file held neither a copy cut short by design nor the filler.
+  it("says what a target that is not a whole number of mirrors is filled with", async () => {
+    render(<MirroredOptions options={{ mode: "mirrored", targetSize: 5120, fillerByte: 0x00 }} onOptionsChange={jest.fn()} roms={[rom]} />);
+
+    expect(screen.getByText("2 + filler")).toBeInTheDocument();
+    expect(screen.getByText("Filler").nextElementSibling).toHaveTextContent("1 KB");
+    expect(screen.getByRole("button", { name: "Filler byte" })).toBeInTheDocument();
+    expect(screen.queryByText(/Partial Mirror/)).toBeNull();
   });
 
   it("splits a ROM into high and low sections", async () => {

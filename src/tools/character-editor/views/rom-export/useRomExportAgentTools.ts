@@ -32,6 +32,8 @@ const LAYOUT_FIELDS: Record<(typeof AGENT_LAYOUT_MODES)[number], readonly string
   "page-aligned": ["pageSize", "baseAddress", "minimumTotalSize", "fillerByte"],
   banked: ["bankSize", "headerFormat", "addressingDirection", "baseAddress", "fillerByte"],
   interleaved: ["unit", "padShorter", "swapByteOrder", "fillerByte"],
+  mirrored: ["targetSize", "truncateToTarget", "baseAddress", "fillerByte"],
+  split: ["wordSize", "byteOrder", "oddSizeHandling", "outputSeparateFiles", "fillerByte"],
 };
 
 /** Formats whose file is text, returned as text rather than bytes. */
@@ -168,16 +170,14 @@ export function useRomExportAgentTools(wizard: UseExportWizardReturn): void {
         }
         let layout: LayoutOptions | undefined;
         if (input.layout) {
-          // The ROM Layout section shows only for several ROMs.
-          if (before.roms.length < 2) throw new AgentToolError("conflict", "The ROM layout applies to two or more ROMs.");
           const was = before.formatOptions.format === "binary" && input.format === undefined ? before.formatOptions.layoutOptions : getDefaultLayoutOptions("pack");
           const mode = input.layout.mode ?? was.mode;
-          if (!(AGENT_LAYOUT_MODES as readonly string[]).includes(mode)) throw new AgentToolError("conflict", `The ${mode} layout is not offered for several ROMs.`);
           const available = isModeAvailable(toRomEntries(before.roms, before.loadedCharacterSets), mode);
           if (!available.available) throw new AgentToolError("conflict", `The ${mode} layout is not available: ${available.reason}.`);
           const fields = without(input.layout, ["mode"]);
           const foreign = Object.keys(fields).filter((key) => !LAYOUT_FIELDS[mode as keyof typeof LAYOUT_FIELDS].includes(key));
           if (foreign.length > 0) throw new AgentToolError("invalid-input", `The ${mode} layout has no ${foreign.join(", ")}.`);
+          if (input.layout.wordSize !== undefined && input.layout.wordSize !== 16 && input.layout.wordSize !== 32) throw new AgentToolError("invalid-input", "wordSize is 16 or 32.");
           // A new mode starts from its defaults, as the mode list does.
           const base = mode === was.mode ? was : defaultLayoutOptionsFor(mode, toRomEntries(before.roms, before.loadedCharacterSets));
           layout = { ...base, ...fields } as LayoutOptions;

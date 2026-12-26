@@ -4206,3 +4206,19 @@ Landed early, as the part needed before Phase 2:
   hub's card names the four image types the importer takes. For
   agents, `charrom_import_image` lists the same `suggestedSizes`.
   `createGridOverlayImage`, which only its test called, is removed.
+- ROM Export offers its layouts for one ROM. Mirrored and Split take
+  exactly one ROM, and the ROM Layout card showed only for two or
+  more, so the two were listed only where the list marked them
+  "Requires exactly 1 ROM". The card now shows for any binary export;
+  the mode list says which layouts a number of ROMs allows, and one
+  ROM starts packed as before.
+  - Split's "Download as separate files (ZIP)" switch was read by
+    nothing. It now saves a zip of one file per section
+    (`<name>-high.bin` and `<name>-low.bin`, or `-byte3` to `-byte0`),
+    and the last step names the `.zip` before it is saved.
+  - Mirrored fills what is left after the last whole mirror with the
+    Filler Byte, as that control says. It held the start of the ROM
+    again and the control changed no byte. The preview, the panel and
+    the warning now say "filler" where they said "partial mirror".
+  - For agents, `romexport_set_options` takes `mirrored` and `split`
+    with their fields, and no longer refuses a layout for one ROM.
