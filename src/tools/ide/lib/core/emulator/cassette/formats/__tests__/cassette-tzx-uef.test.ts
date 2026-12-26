@@ -2,10 +2,10 @@
  * What a TZX and a UEF say about how the tape is to be played, beyond the
  * bytes on it: TZX's loops, and UEF's framing and data encoding chunks.
  *
- * Both readers stepped over these. A looped block played once; a UEF's parity
- * was never sent, because the chunk gives it as the letter N, E or O and the
- * reader looked for 0, 1 and 2; and a block the reader cannot read was left
- * out of the tape without a word.
+ * Both readers stepped over these. A looped block played once; a jump or a
+ * call was not followed; a UEF's parity was never sent, because the chunk
+ * gives it as the letter N, E or O and the reader looked for 0, 1 and 2; and
+ * a block the reader cannot read was left out of the tape without a word.
  *
  * TZX as the v1.20 specification has it; UEF as the 0.10 draft does. The
  * images are built from those, a field at a time.
@@ -13,6 +13,7 @@
 import { tzxFormat } from "@/tools/ide/lib/core/emulator/cassette/formats/tzx";
 import { uefFormat } from "@/tools/ide/lib/core/emulator/cassette/formats/uef";
 import type { Transition } from "@/tools/ide/lib/core/emulator/cassette/cassette-tape";
+import { zlibSync } from "fflate";
 
 const u16 = (value: number) => [value & 0xff, (value >> 8) & 0xff];
 const u24 = (value: number) => [...u16(value), (value >> 16) & 0xff];
@@ -93,32 +94,319 @@ describe("TZX", () => {
     });
   });
 
-  describe("a block it cannot read", () => {
-    it("is said, not left out of the tape: a generalized data block", () => {
-      // ID 19. Its first four bytes are its length, so it was skipped, whole and unmentioned.
-      const generalized = [0x19, ...u32(6), ...u16(0), ...u32(0)];
+  describe("a CSW recording block", () => {
+    /** ID 18: a pause, a sample rate, how the pulses are packed, how many there are, and the pulses. */
+    const csw = (compression: number, sampleRate: number, pulseCount: number, stored: number[]) => [
+      0x18,
+      ...u32(10 + stored.length),
+      ...u16(0),
+      ...u24(sampleRate),
+      compression,
+      ...u32(pulseCount),
+      ...stored,
+    ];
+    // Pulses of 10, 20 and 300 samples and one of 5: the long one is a zero and four bytes.
+    const RLE = [10, 20, 0, ...u32(300), 5];
 
-      expect(() => play(tone(1000, 2), generalized, tone(1000, 2))).toThrow("TZX block 19 (generalized data) is not read yet, so this tape cannot be played.");
+    it("reads one that is plain RLE", () => {
+      // 35,000 samples a second: 100 T-states a sample.
+      expect(play(csw(0x01, 35000, 4, RLE))).toEqual([1000, 2000, 30000, 500]);
     });
 
-    it("is said, not left out of the tape: a CSW recording packed with Z-RLE", () => {
-      // ID 18 with compression type 2. Only type 1, plain RLE, is read.
-      const zrle = [0x18, ...u32(10 + 2), ...u16(0), ...u24(44100), 0x02, ...u32(2), 0x78, 0x9c];
+    it("reads one packed with Z-RLE, which is the same pulses in a zlib stream", () => {
+      // It was refused by name: the tape could not be played at all.
+      const packed = [...zlibSync(Uint8Array.from(RLE))];
 
-      expect(() => play(zrle)).toThrow("TZX block 18 (CSW recording) is packed with Z-RLE, which is not read yet, so this tape cannot be played.");
+      expect(play(csw(0x02, 35000, 4, packed))).toEqual(play(csw(0x01, 35000, 4, RLE)));
+      expect(play(tone(700, 1), csw(0x02, 35000, 4, packed), tone(900, 1))).toEqual([700, 1000, 2000, 30000, 500, 900]);
     });
 
-    it("still reads a CSW recording that is plain RLE", () => {
-      // Pulses of 10 and 20 samples at 35,000 samples a second: 100 T-states a sample.
-      const rle = [0x18, ...u32(10 + 2), ...u16(0), ...u24(35000), 0x01, ...u32(2), 10, 20];
-
-      expect(play(rle)).toEqual([1000, 2000]);
+    it("says so when the Z-RLE does not unpack, and does not play the tape with a hole in it", () => {
+      expect(() => play(csw(0x02, 35000, 2, [0x78, 0x9c, 1, 2, 3]))).toThrow("TZX block 18 (CSW recording) is packed with Z-RLE that does not unpack, so this tape cannot be played.");
     });
 
-    it("refuses a CSW recording with a sample rate of nothing, which made every pulse endless", () => {
-      const noRate = [0x18, ...u32(10 + 2), ...u16(0), ...u24(0), 0x01, ...u32(2), 10, 20];
+    it("refuses a way of packing the format does not define", () => {
+      expect(() => play(csw(0x03, 35000, 2, [10, 20]))).toThrow("TZX block 18 (CSW recording) has compression type 3, which the format does not define.");
+    });
 
-      expect(() => play(noRate)).toThrow("TZX block 18 (CSW recording) gives a sample rate of 0.");
+    it("refuses a sample rate of nothing, which made every pulse endless", () => {
+      expect(() => play(csw(0x01, 0, 2, [10, 20]))).toThrow("TZX block 18 (CSW recording) gives a sample rate of 0.");
+    });
+  });
+
+  /*
+   * ID 19 describes a block by tables: an alphabet of symbols, each a row of
+   * pulses, and a stream that names symbols. A pilot and sync stream gives
+   * each symbol with a count of repeats; a data stream packs symbol numbers
+   * into as few bits as the alphabet needs. The reader refused the block by
+   * name, so no tape that used one could be played.
+   */
+  describe("a generalized data block", () => {
+    interface Sym {
+      /** How the symbol's first pulse begins: 0 with an edge, 1 with none, 2 low, 3 high. */
+      polarity?: number;
+      pulses: number[];
+    }
+    const widest = (symbols: Sym[]) => Math.max(...symbols.map((symbol) => symbol.pulses.length));
+    /** An alphabet: for each symbol a flags byte and as many pulse lengths as the widest has, short ones ended by a zero. */
+    const alphabet = (symbols: Sym[]) =>
+      symbols.flatMap((symbol) => [symbol.polarity ?? 0, ...Array.from({ length: widest(symbols) }, (_, n) => u16(symbol.pulses[n] ?? 0)).flat()]);
+    /** Symbol numbers packed from the top bit down, in as many bits each as the alphabet needs. */
+    function packed(stream: number[], alphabetSize: number) {
+      const bits = Math.ceil(Math.log2(alphabetSize));
+      const bytes = new Array<number>(Math.ceil((bits * stream.length) / 8)).fill(0);
+      stream.forEach((symbol, n) => {
+        for (let bit = 0; bit < bits; bit++) {
+          const at = n * bits + bit;
+          if ((symbol >> (bits - 1 - bit)) & 1) bytes[at >> 3]! |= 0x80 >> (at & 7);
+        }
+      });
+      return bytes;
+    }
+    function generalized(parts: { pause?: number; pilot?: { symbols: Sym[]; stream: [symbol: number, repeats: number][] }; data?: { symbols: Sym[]; stream: number[] } }) {
+      const { pause = 0, pilot, data } = parts;
+      const body = [
+        ...u16(pause),
+        ...u32(pilot?.stream.length ?? 0),
+        pilot ? widest(pilot.symbols) : 0,
+        (pilot?.symbols.length ?? 0) & 0xff,
+        ...u32(data?.stream.length ?? 0),
+        data ? widest(data.symbols) : 0,
+        (data?.symbols.length ?? 0) & 0xff,
+        ...(pilot ? [...alphabet(pilot.symbols), ...pilot.stream.flatMap(([symbol, repeats]) => [symbol, ...u16(repeats)])] : []),
+        ...(data ? [...alphabet(data.symbols), ...packed(data.stream, data.symbols.length)] : []),
+      ];
+      return [0x19, ...u32(body.length), ...body];
+    }
+    const edges = (...blocks: number[][]) => tzxFormat.toTransitions(tzx(...blocks), CLOCK).map((t) => `${t.tState}${t.level ? "↑" : "↓"}`);
+
+    it("plays its pilot and sync from the table: each symbol's pulses, as many times as the stream says", () => {
+      const pilot = { symbols: [{ pulses: [2168] }, { pulses: [667, 735] }], stream: [[0, 3], [1, 1]] as [number, number][] };
+
+      expect(play(generalized({ pilot }))).toEqual([2168, 2168, 2168, 667, 735]);
+    });
+
+    it("plays its data from the table: one bit a symbol where the alphabet has two", () => {
+      const data = { symbols: [{ pulses: [855, 855] }, { pulses: [1710, 1710] }], stream: [1, 0, 1] };
+
+      expect(play(generalized({ data }))).toEqual([1710, 1710, 855, 855, 1710, 1710]);
+    });
+
+    it("plays a block that says what a turbo data block says exactly as that block plays", () => {
+      // The ROM loader's own shape: a pilot tone, two sync pulses, and two pulses a bit, from the top bit down.
+      const bytes = [0xa5, 0x3c];
+      const turbo = [0x11, ...u16(2168), ...u16(667), ...u16(735), ...u16(855), ...u16(1710), ...u16(5), 8, ...u16(0), ...u24(bytes.length), ...bytes];
+      const bitsOf = bytes.flatMap((byte) => Array.from({ length: 8 }, (_, bit) => (byte >> (7 - bit)) & 1));
+      const same = generalized({
+        pilot: { symbols: [{ pulses: [2168] }, { pulses: [667, 735] }], stream: [[0, 5], [1, 1]] },
+        data: { symbols: [{ pulses: [855, 855] }, { pulses: [1710, 1710] }], stream: bitsOf },
+      });
+
+      expect(tzxFormat.toTransitions(tzx(same), CLOCK)).toEqual(tzxFormat.toTransitions(tzx(turbo), CLOCK));
+    });
+
+    it("reads a symbol's number from as many bits as the alphabet needs, the top bit first", () => {
+      const four = [{ pulses: [100] }, { pulses: [200] }, { pulses: [300] }, { pulses: [400] }];
+      expect(play(generalized({ data: { symbols: four, stream: [3, 0, 2, 1, 1] } }))).toEqual([400, 100, 300, 200, 200]);
+
+      // Three symbols need two bits as four do.
+      expect(play(generalized({ data: { symbols: four.slice(0, 3), stream: [2, 1, 0] } }))).toEqual([300, 200, 100]);
+    });
+
+    it("takes an alphabet size of 0 for 256 symbols, a byte each", () => {
+      const symbols = Array.from({ length: 256 }, (_, n) => ({ pulses: [10 + n] }));
+
+      expect(play(generalized({ data: { symbols, stream: [0, 255, 7] } }))).toEqual([10, 265, 17]);
+    });
+
+    it("ends a symbol at a pulse of no length, where it has fewer pulses than the widest", () => {
+      const symbols = [{ pulses: [500] }, { pulses: [100, 200, 300] }];
+
+      expect(play(generalized({ data: { symbols, stream: [0, 1, 0] } }))).toEqual([500, 100, 200, 300, 500]);
+    });
+
+    it("begins a symbol as its flags say: with an edge, with none, low, or high", () => {
+      const symbol = (polarity: number) => ({ pilot: { symbols: [{ polarity, pulses: [300, 200] }], stream: [[0, 1]] as [number, number][] } });
+
+      // A tape begins low. With an edge, as every other block's pulses are.
+      expect(edges(generalized(symbol(0)))).toEqual(["300↑", "500↓"]);
+      // With none: the first pulse lengthens what went before, and the second ends in the edge.
+      expect(edges(tone(1000, 1), generalized(symbol(1)))).toEqual(["1000↑", "1500↓"]);
+      // Low, on a line that is low: no edge. On one that is high: an edge.
+      expect(edges(generalized(symbol(2)))).toEqual(["500↑"]);
+      expect(edges(tone(1000, 1), generalized(symbol(2)))).toEqual(["1000↑", "1300↓", "1500↑"]);
+      // High, likewise.
+      expect(edges(generalized(symbol(3)))).toEqual(["300↑", "500↓"]);
+      expect(edges(tone(1000, 1), generalized(symbol(3)))).toEqual(["1000↑", "1500↓"]);
+    });
+
+    it("waits out its pause before what follows", () => {
+      // A millisecond is 3,500 T-states.
+      const data = { symbols: [{ pulses: [855] }], stream: [0] };
+
+      expect(play(generalized({ pause: 1, data }), tone(1000, 1))).toEqual([855, 3500 + 1000]);
+    });
+
+    it("is refused, by name, when it says it holds more than it does", () => {
+      const whole = generalized({ data: { symbols: [{ pulses: [855] }, { pulses: [1710] }], stream: [0, 1, 1, 0] } });
+      // The same block claiming four thousand symbols of data.
+      const claims = [...whole];
+      claims.splice(1 + 4 + 2 + 4 + 2, 4, ...u32(4000));
+
+      expect(() => play(claims)).toThrow("TZX block 19 (generalized data) says it holds more than it does, so this tape cannot be played.");
+    });
+
+    it("is refused when its stream names a symbol its alphabet does not have", () => {
+      const three = [{ pulses: [100] }, { pulses: [200] }, { pulses: [300] }];
+
+      expect(() => play(generalized({ data: { symbols: three, stream: [3] } }))).toThrow("TZX block 19 (generalized data) names a symbol its alphabet does not have, so this tape cannot be played.");
+      expect(() => play(generalized({ pilot: { symbols: three, stream: [[7, 1]] } }))).toThrow("names a symbol its alphabet does not have");
+    });
+
+    it("is stopped by the tape's limits, however many symbols of nothing it asks for", () => {
+      // One symbol in the alphabet takes no bits to name: four thousand million of them fit in no bytes at all.
+      const endless = generalized({ data: { symbols: [{ polarity: 1, pulses: [1] }], stream: [0] } });
+      endless.splice(1 + 4 + 2 + 4 + 2, 4, ...u32(0xffffffff));
+
+      expect(() => play(endless)).toThrow();
+    });
+  });
+
+  /*
+   * A TZX can say in what order its blocks are played: a jump to another
+   * block, and a call that plays sequences elsewhere on the tape and comes
+   * back. Both were stepped over, so such a tape played straight through,
+   * in the order of the file.
+   */
+  describe("a jump", () => {
+    /** ID 23: how many blocks on, or back, to go. Every block counts, with signal or without. */
+    const jump = (by: number) => [0x23, ...u16(by & 0xffff)];
+    const TEXT = [0x30, 2, 0x48, 0x49];
+
+    it("goes on with the block it names: one on is the next, two on skips one", () => {
+      expect(play(tone(1000, 1), jump(1), tone(2000, 1), tone(3000, 1))).toEqual([1000, 2000, 3000]);
+      expect(play(tone(1000, 1), jump(2), tone(2000, 1), tone(3000, 1))).toEqual([1000, 3000]);
+    });
+
+    it("counts every block, those that hold no signal too", () => {
+      expect(play(jump(3), TEXT, tone(2000, 1), tone(3000, 1))).toEqual([3000]);
+    });
+
+    it("goes back as well as on", () => {
+      // On to the last block, which goes back to the tone; the jump after the tone leaves the tape.
+      expect(play(jump(3), tone(1000, 1), jump(2), jump(-2))).toEqual([1000]);
+    });
+
+    it("that goes round without end is stopped: by the tape's length where the round holds signal", () => {
+      expect(() => play(tone(0xffff, 0xffff), jump(-1))).toThrow("The tape is longer than");
+    });
+
+    it("that goes round without end is stopped: by a count of blocks where it holds none", () => {
+      expect(() => play(jump(0))).toThrow("This TZX's jumps and loops go round without the tape ending, so it cannot be played.");
+      expect(() => play(TEXT, jump(-1))).toThrow("go round without the tape ending");
+    });
+
+    it("to a block the tape does not have ends the tape there, and says so", () => {
+      const warnings: string[] = [];
+
+      expect(pulses(tzxFormat.toTransitions(tzx(tone(1000, 1), jump(-5), tone(2000, 1)), CLOCK, warnings))).toEqual([1000]);
+      expect(warnings).toEqual(["A jump in this TZX leads to a block the tape does not have; the tape ends there."]);
+      expect(play(tone(1000, 1), jump(9), tone(2000, 1))).toEqual([1000]);
+    });
+  });
+
+  describe("a call sequence", () => {
+    const jump = (by: number) => [0x23, ...u16(by & 0xffff)];
+    /** ID 26: the blocks to call, each as a count of blocks from this one. */
+    const call = (...to: number[]) => [0x26, ...u16(to.length), ...to.flatMap((by) => u16(by & 0xffff))];
+    const RETURN = [0x27];
+
+    it("plays each sequence it names up to its return, in order, and goes on with the block after the call", () => {
+      const tape = [call(3, 5), tone(9000, 1), jump(5), tone(1000, 1), RETURN, tone(2000, 1), RETURN];
+
+      expect(play(...tape)).toEqual([1000, 2000, 9000]);
+    });
+
+    it("can call the same sequence more than once", () => {
+      expect(play(call(2, 2), jump(3), tone(1000, 2), RETURN)).toEqual([1000, 1000, 1000, 1000]);
+    });
+
+    it("can be made from inside a loop", () => {
+      expect(play(loopStart(2), call(3), LOOP_END, jump(3), tone(1000, 1), RETURN)).toEqual([1000, 1000]);
+    });
+
+    it("that names no sequence does nothing", () => {
+      expect(play(call(), tone(1000, 1))).toEqual([1000]);
+    });
+
+    it("leaves a return that no call goes with alone", () => {
+      expect(play(tone(1000, 1), RETURN, tone(2000, 1))).toEqual([1000, 2000]);
+    });
+
+    it("made from inside a called sequence, which the format does not allow, is passed over and said", () => {
+      const warnings: string[] = [];
+      const tape = tzx(call(2), jump(5), tone(1000, 1), call(2), RETURN, tone(7000, 1), RETURN);
+
+      expect(pulses(tzxFormat.toTransitions(tape, CLOCK, warnings))).toEqual([1000]);
+      expect(warnings).toEqual(["A call in this TZX is made from inside a called sequence, which the format does not allow; it is passed over."]);
+    });
+  });
+
+  /*
+   * What the reader leaves out of the tape, or cannot act on, it says: to
+   * whoever asked, through the list they hand it. A block it did not know was
+   * stepped over without a word, signal and all.
+   */
+  describe("what it cannot play as the tape asks", () => {
+    const told = (...blocks: number[][]) => {
+      const warnings: string[] = [];
+      const played = pulses(tzxFormat.toTransitions(tzx(...blocks), CLOCK, warnings));
+      return { played, warnings };
+    };
+
+    it("says nothing of a tape it plays whole, text and all", () => {
+      const archive = [0x32, ...u16(4), 1, 0x00, 1, 0x41];
+
+      expect(told([0x30, 2, 0x48, 0x49], archive, [0x21, 1, 0x41], tone(1000, 2), [0x22])).toEqual({ played: [1000, 1000], warnings: [] });
+    });
+
+    it("says a block it does not know was left out, by its number", () => {
+      const unknown = [0x4b, ...u32(3), 1, 2, 3];
+
+      expect(told(tone(1000, 1), unknown, tone(2000, 1))).toEqual({
+        played: [1000, 2000],
+        warnings: ["TZX block 4B is not one this reader plays, so the tape is played without it."],
+      });
+    });
+
+    it("says a choice of blocks is not offered: the tape is played straight through", () => {
+      // ID 28: two selections, each a block to go to and a line of text.
+      const select = [0x28, ...u16(1 + 2 * 4), 2, ...u16(1), 1, 0x41, ...u16(2), 1, 0x42];
+
+      expect(told(select, tone(1000, 1), tone(2000, 1))).toEqual({
+        played: [1000, 2000],
+        warnings: ["TZX block 28 (select block) offers a choice of what to load, which is not offered here: the tape is played straight through."],
+      });
+    });
+
+    it("says the tape asked to be stopped, and plays on", () => {
+      // ID 20 with a pause of nothing, and ID 2A, are both the tape asking to be stopped.
+      const STOP = [0x20, ...u16(0)];
+      const STOP_48K = [0x2a, ...u32(0)];
+      const said = ["This TZX asks for the tape to be stopped part way, for what follows to be loaded later. It is played on without a stop."];
+
+      expect(told(tone(1000, 1), STOP, tone(2000, 1))).toEqual({ played: [1000, 2000], warnings: said });
+      expect(told(tone(1000, 1), STOP_48K, tone(2000, 1))).toEqual({ played: [1000, 2000], warnings: said });
+    });
+
+    it("says each thing once, however often the tape comes to it", () => {
+      const unknown = [0x4b, ...u32(1), 9];
+
+      expect(told(loopStart(5), unknown, tone(1000, 1), LOOP_END).warnings).toHaveLength(1);
+    });
+
+    it("needs no list to be handed: the tape is played the same without one", () => {
+      expect(play(tone(1000, 1), [0x4b, ...u32(1), 9], tone(2000, 1))).toEqual([1000, 2000]);
     });
   });
 });

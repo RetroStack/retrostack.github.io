@@ -19,8 +19,12 @@ export interface CassetteFormat {
   priority: number;
   /** Return true if the data matches this format's magic bytes / structure */
   detect(data: Uint8Array): boolean;
-  /** Parse a container file into playback transitions */
-  toTransitions(data: Uint8Array, clockHz: number): Transition[];
+  /**
+   * Parse a container file into playback transitions. What the format could
+   * not play as the tape asks, and played the tape without, it adds to
+   * `warnings` in words for whoever loaded the tape.
+   */
+  toTransitions(data: Uint8Array, clockHz: number, warnings?: string[]): Transition[];
   /** Serialize transitions back to this container format (optional) */
   fromTransitions?(transitions: Transition[], clockHz: number): Uint8Array;
 }

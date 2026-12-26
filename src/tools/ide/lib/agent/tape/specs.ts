@@ -23,7 +23,7 @@ export const NO_ENCODING = "none";
 export const tapeOpenFile = defineAgentTool({
   name: "tape_open_file",
   title: "Open a tape",
-  description: `Open a tape file (${ACCEPTED_EXTENSIONS.split(",").join(" ")}), as dropping it on the page does. It replaces the open tape; returns its format and what was decoded.`,
+  description: `Open a tape file (${ACCEPTED_EXTENSIONS.split(",").join(" ")}), as dropping it on the page does. It replaces the open tape; returns its format and what was decoded. warnings lists what the reader left out of the tape, such as a TZX block it does not play.`,
   inputSchema: s.object({ file: fileArgument("The tape file") }, { required: ["file"] }),
   effect: "edit",
   untrustedOutput: true,

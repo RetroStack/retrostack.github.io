@@ -24,6 +24,8 @@ interface TapeConverterState {
   formatId: string | null;
   formatName: string | null;
   parseError: string | null;
+  /** What the reader left out of the open tape, or could not act on: the tape is as shown without it. */
+  parseWarnings: string[];
   transitionCount: number;
   estimatedDurationSec: number;
   parsedClockHz: number;
@@ -114,6 +116,7 @@ export const useTapeConverterStore = create<TapeConverterState>((set, get) => ({
   formatId: null,
   formatName: null,
   parseError: null,
+  parseWarnings: [],
   transitionCount: 0,
   estimatedDurationSec: 0,
   parsedClockHz: 0,
@@ -170,6 +173,7 @@ export const useTapeConverterStore = create<TapeConverterState>((set, get) => ({
         formatId: null,
         formatName: null,
         parseError: result.error,
+        parseWarnings: [],
         transitionCount: 0,
         estimatedDurationSec: 0,
         parsedClockHz: 0,
@@ -216,6 +220,7 @@ export const useTapeConverterStore = create<TapeConverterState>((set, get) => ({
       formatId: result.formatId,
       formatName: result.formatName,
       parseError: null,
+      parseWarnings: result.warnings,
       transitionCount: result.transitions.length,
       estimatedDurationSec: estimateDuration(result.transitions, result.clockHz),
       parsedClockHz: result.clockHz,
@@ -320,6 +325,7 @@ export const useTapeConverterStore = create<TapeConverterState>((set, get) => ({
       formatId: null,
       formatName: null,
       parseError: null,
+      parseWarnings: [],
       transitionCount: 0,
       estimatedDurationSec: 0,
       parsedClockHz: 0,

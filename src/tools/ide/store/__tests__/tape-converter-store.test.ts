@@ -148,3 +148,37 @@ describe("loadFile", () => {
     });
   });
 });
+
+/*
+ * A tape's reader may leave something out of the tape: a block it does not
+ * know, a choice it cannot offer. It said nothing, and the converted file was
+ * the tape without it.
+ */
+describe("what a reader left out of the tape", () => {
+  const header = [...new TextEncoder().encode("ZXTape!"), 0x1a, 1, 20];
+  const TONE = [0x12, 0x78, 0x08, 100, 0];
+  const SELECT = [0x28, 5, 0, 1, 1, 0, 1, 0x41];
+
+  it("is kept with the tape, for the page and the agent to say", () => {
+    useTapeConverterStore.getState().openTape("game.tzx", Uint8Array.from([...header, ...TONE, ...SELECT, ...TONE]));
+
+    const state = useTapeConverterStore.getState();
+    expect(state.parseError).toBeNull();
+    expect(state.transitionCount).toBe(200);
+    expect(state.parseWarnings).toEqual(["TZX block 28 (select block) offers a choice of what to load, which is not offered here: the tape is played straight through."]);
+  });
+
+  it("goes when another tape is opened, or none is", () => {
+    useTapeConverterStore.getState().openTape("game.tzx", Uint8Array.from([...header, ...TONE, ...SELECT]));
+    useTapeConverterStore.getState().openTape("whole.tzx", Uint8Array.from([...header, ...TONE]));
+    expect(useTapeConverterStore.getState().parseWarnings).toEqual([]);
+
+    useTapeConverterStore.getState().openTape("game.tzx", Uint8Array.from([...header, ...TONE, ...SELECT]));
+    useTapeConverterStore.getState().openTape("notes.tzx", new TextEncoder().encode("not a tape"));
+    expect(useTapeConverterStore.getState().parseWarnings).toEqual([]);
+
+    useTapeConverterStore.getState().openTape("game.tzx", Uint8Array.from([...header, ...TONE, ...SELECT]));
+    useTapeConverterStore.getState().reset();
+    expect(useTapeConverterStore.getState().parseWarnings).toEqual([]);
+  });
+});

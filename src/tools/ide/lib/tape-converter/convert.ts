@@ -26,6 +26,8 @@ export function detectAndParse(data: Uint8Array, filename: string): {
   formatName: string;
   transitions: Transition[];
   clockHz: number;
+  /** What the format's reader could not play as the tape asks, and played the tape without. */
+  warnings: string[];
 } | { error: string } {
   ensureFormatsRegistered();
 
@@ -46,7 +48,8 @@ export function detectAndParse(data: Uint8Array, filename: string): {
     : DEFAULT_PARSE_CLOCK;
 
   try {
-    const transitions = format.toTransitions(data, clockHz);
+    const warnings: string[] = [];
+    const transitions = format.toTransitions(data, clockHz, warnings);
     // A file that is its format and holds no signal: a 24-bit WAV, which is
     // not read, or a UEF that did not inflate. It was opened as a tape of no
     // transitions, and Convert & Download saved a file of no bytes. The
@@ -59,6 +62,7 @@ export function detectAndParse(data: Uint8Array, filename: string): {
       formatName: format.name,
       transitions,
       clockHz,
+      warnings,
     };
   } catch (e) {
     return { error: `Failed to parse ${format.name}: ${errorMessage(e)}` };

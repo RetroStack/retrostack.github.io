@@ -11,6 +11,7 @@ export default function InputFileInfo() {
   const formatName = useTapeConverterStore((s) => s.formatName);
   const transitionCount = useTapeConverterStore((s) => s.transitionCount);
   const duration = useTapeConverterStore((s) => s.estimatedDurationSec);
+  const warnings = useTapeConverterStore((s) => s.parseWarnings);
 
   return (
     <div className="rounded-lg border border-retro-grid/50 bg-retro-navy/50 p-4">
@@ -38,6 +39,15 @@ export default function InputFileInfo() {
           <span className="text-text-primary">{transitionCount.toLocaleString()}</span>
         </div>
       </div>
+
+      {/* What the reader could not play as the tape asks: the tape below is the tape without it. */}
+      {warnings.length > 0 && (
+        <ul aria-label="What was left out of the tape" className="mb-4 space-y-1 rounded border border-status-warn/40 bg-status-warn/10 px-3 py-2 text-sm text-status-warn">
+          {warnings.map((warning) => (
+            <li key={warning}>{warning}</li>
+          ))}
+        </ul>
+      )}
 
       {/* Tabbed content area */}
       <ContentTabs />

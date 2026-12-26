@@ -4666,3 +4666,11 @@ Landed early, as the part needed before Phase 2:
   envelope, mixed at the master volume, and a program can read the
   third voice's oscillator and envelope. It is a simplified SID: no
   filter, no ring modulation or hard sync.
+- The TZX reader plays the tapes it refused. A CSW recording
+  packed with Z-RLE and a generalized data block were each refused
+  by name, and a jump or a call sequence was stepped over, so the
+  tape played in the order of the file. All four are read now. What
+  the reader cannot play as the tape asks, it says: a choice of
+  blocks, a request to stop the tape, a block it does not know. The
+  Tape Converter shows that under the file, and for agents
+  `tape_open_file` and `tape_get_tape` return it as `warnings`.

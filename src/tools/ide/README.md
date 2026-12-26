@@ -354,7 +354,7 @@ These are file formats that store tape data on disk:
 
 | Format | Description |
 |--------|-------------|
-| **TZX** | The ZX Spectrum tape format, supporting 30+ block types with precise pulse timing. The most feature-rich tape container, capable of representing copy-protected and non-standard tape recordings. |
+| **TZX** | The ZX Spectrum tape format, with precise pulse timing. The most feature-rich tape container, capable of representing copy-protected and non-standard tape recordings. Every block of version 1.20 that holds signal is read: the data, tone and pulse blocks, direct and CSW recordings (RLE and Z-RLE), and generalized data blocks. Loops, jumps and call sequences are followed. What cannot be played as the tape asks is said where the tape is loaded: a choice of blocks, a request to stop the tape, a block the reader does not know. |
 | **TAP (Spectrum)** | A simpler ZX Spectrum format that stores just the data blocks without timing information. Suitable for standard, unprotected programs. |
 | **TAP (Commodore)** | The Commodore 64/VIC-20 tape format, storing raw pulse durations. Different from Spectrum TAP despite sharing the extension. |
 | **CAS (Atari)** | The Atari 8-bit cassette format, supporting both standard FSK encoding and high-speed PWM turbo loading schemes. |

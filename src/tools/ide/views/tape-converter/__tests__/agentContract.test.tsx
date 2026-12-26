@@ -39,6 +39,14 @@ const PAYLOAD = new Uint8Array(Buffer.from("HELLO, TAPE 1982"));
 /** BBC BASIC: 10 PRINT "HI" (a line of ten bytes), then the end of the program. */
 const BBC_PROGRAM = new Uint8Array([0x0d, 0x00, 0x0a, 0x0a, 0xf1, ...Buffer.from(' "HI"'), 0x0d, 0xff]);
 
+/** A TZX of two tones of a hundred pulses, with a block between them that no reader of the format knows. */
+const TZX_WITH_AN_UNKNOWN_BLOCK = Buffer.from([
+  ...Buffer.from("ZXTape!"), 0x1a, 1, 20,
+  0x12, 0x78, 0x08, 100, 0,
+  0x4b, 1, 0, 0, 0, 9,
+  0x12, 0x78, 0x08, 100, 0,
+]).toString("base64");
+
 const openKcs = async ({ call }: AgentContractContext) => {
   await call("tape_open_file", { file: { name: "data.wav", base64: wav("kcs", PAYLOAD) } });
 };
@@ -64,10 +72,21 @@ runAgentContracts({
         name: "opens a WAV and the page shows it, waiting for an encoding, as a WAV implies none",
         input: { file: { name: "data.wav", base64: wav("kcs", PAYLOAD) } },
         assert: (outcome) => {
-          expect(outcome).toMatchObject({ ok: true, result: { format: { id: "wav" }, encoding: null, decodedBytes: null, tabs: ["waveform"] } });
+          expect(outcome).toMatchObject({ ok: true, result: { format: { id: "wav" }, encoding: null, decodedBytes: null, tabs: ["waveform"], warnings: [] } });
+          expect(screen.queryByRole("list", { name: "What was left out of the tape" })).toBeNull();
           expect((resultOf(outcome).transitions as number) > 0).toBe(true);
           expect(screen.getByText("data.wav")).toBeInTheDocument();
           expect(screen.getByText(/Select a source encoding/)).toBeInTheDocument();
+        },
+      },
+      {
+        // The reader stepped over what it could not play without a word; the tape came back shorter and nothing said so.
+        name: "says what the reader left out of a tape, as the page does",
+        input: { file: { name: "game.tzx", base64: TZX_WITH_AN_UNKNOWN_BLOCK } },
+        assert: (outcome) => {
+          const warning = "TZX block 4B is not one this reader plays, so the tape is played without it.";
+          expect(outcome).toMatchObject({ ok: true, result: { format: { id: "tzx" }, transitions: 200, warnings: [warning] } });
+          expect(within(screen.getByRole("list", { name: "What was left out of the tape" })).getByText(warning)).toBeInTheDocument();
         },
       },
       {

@@ -41,6 +41,7 @@ function tapeInfo() {
     size: state.inputFileSize,
     durationSeconds: Math.round(state.estimatedDurationSec * 10) / 10,
     transitions: state.transitionCount,
+    warnings: state.parseWarnings,
     encoding: state.sourceEncodingId,
     decodedBytes: state.decodedBytes?.length ?? null,
     decodeError: state.decodeError,
