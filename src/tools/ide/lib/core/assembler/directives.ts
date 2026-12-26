@@ -11,6 +11,8 @@ export interface DirectiveResult {
   equ?: [string, number];
   /** Reserve bytes (fill with value) */
   reserve?: { count: number; fill: number };
+  /** Go on in the section of this name, where it left off. */
+  section?: string;
   /** Problems worth reporting, e.g. a directive used with the wrong number of arguments. */
   errors?: string[];
   /** Things that assembled, and not as written: a value cut to fit its byte or word. */
@@ -178,12 +180,25 @@ export function processDirective(
     case "ENDM":
       return { errors: ["ENDM without a MACRO before it."] };
 
-    // Declared in the parser's directive list but never implemented. Saying so beats
-    // silently emitting nothing.
-    case "SECTION":
+    // A section is a place of its own in the program: naming one goes on
+    // where it left off, and an ORG inside it is its origin. The name is
+    // not looked up: it is a section's, in quotes or bare.
+    case "SECTION": {
+      const missing = requireArgs(1);
+      if (missing) return { errors: missing };
+      return { section: String(args[0]!.value).toUpperCase() };
+    }
+
+    // What a linker is told of a name: that other files may use it, or that
+    // another file defines it. There is one assembly here and no linker, so
+    // every name is every file's already, and these say nothing new. A name
+    // that is declared and never defined is unknown where it is used, as any is.
     case "GLOBAL":
-    case "EXTERN":
-      return { errors: [`${dir} is not supported`] };
+    case "EXTERN": {
+      const missing = requireArgs(1);
+      if (missing) return { errors: missing };
+      return {};
+    }
 
     default:
       return { errors: [`Unknown directive: ${dir}`] };

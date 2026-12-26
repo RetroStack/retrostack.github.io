@@ -4806,3 +4806,9 @@ Landed early, as the part needed before Phase 2:
 - A new IDE project starts where its machine loads a program,
   written as that machine's assembler writes it. It began
   `.ORG 0x4000` on every machine, which is a TRS-80's.
+- The IDE's assembler takes `SECTION`, `GLOBAL` and `EXTERN`. The
+  editor suggested them and every one was answered "is not
+  supported". A section has its own place in the program: an
+  `ORG` inside it is its origin, and naming it again goes on where
+  it left off. `GLOBAL` and `EXTERN` are accepted and change
+  nothing, there being one assembly and no linker.

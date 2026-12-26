@@ -34,6 +34,9 @@ export class CodeGenerator {
   /** The segment being written; none until a byte follows the last ORG. */
   private segment: { address: number; bytes: number[] } | null = null;
   private address = 0;
+  /** The section being assembled ("" before any is named), and where each one that has been left had got to. */
+  private section = "";
+  private sectionAt = new Map<string, number>();
   /** Labels the last run of pass 1 found defined on two lines. */
   private duplicates: { name: string; first: number; line: number }[] = [];
   /** What `$` evaluates to: the start address of the instruction or directive being processed. */
@@ -111,10 +114,27 @@ export class CodeGenerator {
     this.address++;
   }
 
+  /**
+   * Go on in a named section. Each has its own place in the program: the one
+   * being left keeps where it had got to, and the one named goes on from
+   * where it left off. One named for the first time starts where the program
+   * is, until an ORG gives it an origin. True where the address moved.
+   */
+  private enterSection(name: string): boolean {
+    this.sectionAt.set(this.section, this.address);
+    this.section = name;
+    const resume = this.sectionAt.get(name);
+    if (resume === undefined || resume === this.address) return false;
+    this.address = resume;
+    return true;
+  }
+
   private pass1(): void {
     // Both passes start from zero and move at each ORG. Pass 2 used to start
     // at the last ORG pass 1 had seen, and wrote one run of bytes from there.
     this.address = 0;
+    this.section = "";
+    this.sectionAt = new Map();
     this.firstOrg = undefined;
     // Found afresh on every run of this pass, so it is said once however many runs there are.
     this.duplicates = [];
@@ -142,6 +162,7 @@ export class CodeGenerator {
           this.firstOrg ??= result.org;
           this.address = result.org;
         }
+        if (result.section !== undefined) this.enterSection(result.section);
         if (result.equ && node.label) {
           this.symbols.set(node.label.toUpperCase(), result.equ[1]);
         }
@@ -161,6 +182,8 @@ export class CodeGenerator {
 
   private pass2(): void {
     this.address = 0;
+    this.section = "";
+    this.sectionAt = new Map();
 
     for (const node of this.nodes) {
       if (node.type === "comment" || node.type === "blank") continue;
@@ -184,6 +207,8 @@ export class CodeGenerator {
           // What follows goes to a segment of its own, at this address.
           this.segment = null;
         }
+        // And so does what follows a section that goes on somewhere else.
+        if (result.section !== undefined && this.enterSection(result.section)) this.segment = null;
         if (result.bytes) {
           const startAddr = this.address;
           for (const b of result.bytes) {

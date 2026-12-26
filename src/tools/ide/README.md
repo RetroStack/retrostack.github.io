@@ -130,6 +130,8 @@ Standard assembler directives for controlling code generation:
 | `DS` / `DEFS` / `FILL` | Reserve space — advances the address counter, optionally filling with a specified byte value. |
 | `DEFM` | Define message — embeds a string of characters as raw bytes. |
 | `ALIGN` | Align to boundary — pads the output to the next address that is a multiple of the given value. |
+| `SECTION` | Go on in a named section. Each section has its own place in the program: an `ORG` inside one is its origin, and naming it again goes on where it left off. |
+| `GLOBAL` / `EXTERN` | Accepted, and change nothing: there is one assembly and no linker, so every name is already every file's. |
 | `END` | End of source — stops assembly. Any code after this directive is ignored. |
 
 ### Preprocessor

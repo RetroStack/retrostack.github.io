@@ -366,22 +366,119 @@ describe("malformed numbers are errors, not prefixes", () => {
   });
 });
 
-describe("directives the parser knows but the assembler does not implement", () => {
-  /*
-   * `SECTION`, `GLOBAL` and `EXTERN` are in the parser's directive list, so
-   * they lex and parse cleanly - and `processDirective` then returns
-   * "<dir> is not supported". Without a test, a refactor that let them fall
-   * through to the `default` arm, or worse to a silent success, would produce
-   * a program that assembles and emits nothing where the user wrote a
-   * section. The message is the whole feature.
-   */
-  it.each(["SECTION", "GLOBAL", "EXTERN"])("rejects %s by name", (directive) => {
-    const result = assemble(`  .${directive} foo\n  NOP\n`, "z80-zilog");
+/*
+ * `SECTION`, `GLOBAL` and `EXTERN` are in the parser's directive list and in
+ * the editor's suggestions, and every one of them was answered "<dir> is not
+ * supported". Source written for an assembler with a linker would not build
+ * until each was taken out.
+ */
+describe("GLOBAL and EXTERN", () => {
+  it("are accepted, and change nothing: one assembly makes every name global", () => {
+    const plain = assemble("  .ORG 4000H\nFOO:  LD A,1\n  RET\n", "z80-zilog");
+    const result = assemble("  .GLOBAL FOO\n  .EXTERN BAR, BAZ\n  .ORG 4000H\nFOO:  LD A,1\n  RET\n", "z80-zilog");
 
-    expect(result.success).toBe(false);
-    expect(result.errors.map((e) => e.message).join("\n")).toContain(`${directive} is not supported`);
+    expect(result.errors).toEqual([]);
+    expect(result.success).toBe(true);
+    expect([...result.binary]).toEqual([...plain.binary]);
+    expect(result.origin).toBe(0x4000);
+    expect(result.symbols.get("FOO")).toBe(0x4000);
   });
 
+  it("do not define a name: one that is declared and never defined is still unknown where it is used", () => {
+    const result = assemble("  .EXTERN ELSEWHERE\n  JP ELSEWHERE\n", "z80-zilog");
+
+    expect(result.success).toBe(false);
+    expect(result.errors.map((e) => e.message).join("\n")).toMatch(/ELSEWHERE/);
+  });
+
+  it.each(["GLOBAL", "EXTERN"])("%s wants a name", (directive) => {
+    const result = assemble(`  .${directive}\n  NOP\n`, "z80-zilog");
+
+    expect(result.errors.map((e) => e.message)).toEqual([`${directive} expects 1 argument`]);
+  });
+
+  it("are accepted in every syntax that has them in its list", () => {
+    expect(assemble("        GLOBAL START\nSTART   CLRB\n", "m6800-motorola").errors).toEqual([]);
+    expect(assemble("    GLOBAL START\nSTART:\n    NOP\n", "i8080-intel").errors).toEqual([]);
+  });
+});
+
+describe("SECTION", () => {
+  it("gives each section its own place: code at its origin, data at its own", () => {
+    const result = assemble(
+      ["  .SECTION code", "  .ORG 4000H", "START: LD A,(VALUE)", "  RET", "  .SECTION data", "  .ORG 5000H", "VALUE: .DB 42", ""].join("\n"),
+      "z80-zilog",
+    );
+
+    expect(result.errors).toEqual([]);
+    expect(result.symbols.get("START")).toBe(0x4000);
+    expect(result.symbols.get("VALUE")).toBe(0x5000);
+    expect(result.segments!.map((segment) => [segment.address, [...segment.bytes]])).toEqual([
+      [0x4000, [0x3a, 0x00, 0x50, 0xc9]],
+      [0x5000, [42]],
+    ]);
+  });
+
+  it("goes on where a section left off when the section is named again", () => {
+    const result = assemble(
+      [
+        "  .SECTION code",
+        "  .ORG 4000H",
+        "START: LD A,1",
+        "  .SECTION data",
+        "  .ORG 5000H",
+        "ONE: .DB 1",
+        "  .SECTION code",
+        "AGAIN: RET",
+        "  .SECTION data",
+        "TWO: .DB 2",
+        "",
+      ].join("\n"),
+      "z80-zilog",
+    );
+
+    expect(result.errors).toEqual([]);
+    // Each name is where its section had got to, not where the one before it stopped.
+    expect(Object.fromEntries(result.symbols)).toMatchObject({ START: 0x4000, ONE: 0x5000, AGAIN: 0x4002, TWO: 0x5001 });
+    expect(result.segments!.map((segment) => [segment.address, [...segment.bytes]])).toEqual([
+      [0x4000, [0x3e, 0x01]],
+      [0x5000, [1]],
+      [0x4002, [0xc9]],
+      [0x5001, [2]],
+    ]);
+  });
+
+  it("starts a section where the program has got to, until it is given an origin", () => {
+    const result = assemble(["  .ORG 4000H", "  NOP", "  .SECTION more", "HERE: NOP", ""].join("\n"), "z80-zilog");
+
+    expect(result.errors).toEqual([]);
+    expect(result.symbols.get("HERE")).toBe(0x4001);
+    // One run of bytes: nothing moved.
+    expect(result.segments!.map((segment) => [segment.address, [...segment.bytes]])).toEqual([[0x4000, [0x00, 0x00]]]);
+  });
+
+  it("names its sections without regard to case, and takes a name in quotes", () => {
+    const result = assemble(['  .SECTION "Code"', "  .ORG 4000H", "  NOP", "  .SECTION data", "  .ORG 5000H", "  NOP", "  .SECTION CODE", "BACK: NOP", ""].join("\n"), "z80-zilog");
+
+    expect(result.errors).toEqual([]);
+    expect(result.symbols.get("BACK")).toBe(0x4001);
+  });
+
+  it("resolves a forward reference across sections", () => {
+    const result = assemble(["  .SECTION code", "  .ORG 4000H", "  JP LATER", "  .SECTION data", "  .ORG 5000H", "  .DB 0", "  .SECTION code", "LATER: RET", ""].join("\n"), "z80-zilog");
+
+    expect(result.errors).toEqual([]);
+    expect([...result.segments![0]!.bytes]).toEqual([0xc3, 0x03, 0x40]);
+  });
+
+  it("wants a name", () => {
+    const result = assemble("  .SECTION\n  NOP\n", "z80-zilog");
+
+    expect(result.errors.map((e) => e.message)).toEqual(["SECTION expects 1 argument"]);
+  });
+});
+
+describe("directives the assembler does not know", () => {
   it("names an unknown directive rather than ignoring it", () => {
     const result = assemble("  .NOTADIRECTIVE\n", "z80-zilog");
 
