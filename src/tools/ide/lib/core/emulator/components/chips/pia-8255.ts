@@ -15,6 +15,9 @@ import { ScannedDisplay } from "@/tools/ide/lib/core/emulator/components/generic
  * the MPF-1 does too: port B's outputs are the segments (`segmentBits` says
  * which bit is which segment, a first), and a port C line held high lights a
  * digit (`digitLines` says which line is which digit, the leftmost first).
+ *
+ * The MPF-1's speaker is a component of its own, wired to a line of port C
+ * through `onWritePortC` and `portCPins`.
  */
 export class PIA8255 implements BusComponent {
   readonly id: string;
@@ -75,9 +78,18 @@ export class PIA8255 implements BusComponent {
   /** Port A's input pins: the keypad's sense lines where one is wired, with the rows port C holds low selected. */
   private senseA(): number {
     if (!this.keypad) return this.inputA;
-    // A half of port C that is an input drives nothing: its lines are pulled high, and select no row.
-    const pinsC = ((this.control & 0x08) ? 0xf0 : this.portC & 0xf0) | ((this.control & 0x01) ? 0x0f : this.portC & 0x0f);
+    const pinsC = this.portCPins();
     return this.keypad.sense((row) => !(pinsC & (1 << row)));
+  }
+
+  /**
+   * Port C's lines as what is wired to them sees them: what an output half
+   * was last written, and high for a half that is an input, which drives
+   * nothing and is pulled up. A keypad's rows are selected by them, and a
+   * speaker follows one.
+   */
+  portCPins(): number {
+    return ((this.control & 0x08) ? 0xf0 : this.portC & 0xf0) | ((this.control & 0x01) ? 0x0f : this.portC & 0x0f);
   }
 
   keyDown(_row: number, code: number): KeyLine | undefined {
@@ -129,6 +141,8 @@ export class PIA8255 implements BusComponent {
           // Mode set
           this.control = value;
           this.portA = this.portB = this.portC = 0;
+          // The port is cleared, and which of its lines are driven may have changed: what is wired to them is told.
+          this.onPortCWrite?.(this.portC);
           this.driveDisplay();
         } else {
           // Bit set/reset on port C

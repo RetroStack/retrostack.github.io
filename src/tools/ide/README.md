@@ -70,7 +70,7 @@ Fifteen complete machine configurations are provided, each defining the CPU, mem
 |---------|-------------|
 | **Intel SDK-85** | Intel's official 8085 System Design Kit. A single-board trainer computer with six-digit seven-segment LED display and hex keypad for entering and running machine code programs. |
 | **SBC-85** | A generic 8085 single-board computer with a serial terminal interface, used for learning 8085 assembly with a more modern terminal-style interaction. |
-| **Microprofessor MPF-1** | A popular 8085-based educational trainer with six-digit seven-segment display and membrane keypad, widely used in electronics education. |
+| **Microprofessor MPF-1** | A popular Z80-based educational trainer with six-digit seven-segment display, membrane keypad and a speaker, widely used in electronics education. The speaker is heard: it follows bit 7 of the 8255's port C, which is how the monitor makes its beeps, and a program makes a tone by toggling that bit. |
 | **Heathkit ET-3400** | A Heathkit educational trainer for learning microprocessor fundamentals, featuring a six-digit seven-segment display and hex keypad. |
 
 ### 6502 Systems

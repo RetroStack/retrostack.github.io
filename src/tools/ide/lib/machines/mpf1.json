@@ -53,6 +53,15 @@
           "lines": { "0x10": "nmi", "0x22": "reset" }
         }
       }
+    },
+    {
+      "type": "speaker",
+      "id": "speaker",
+      "config": {
+        "source": "pia-8255",
+        "bit": 7,
+        "clockHz": 1780000
+      }
     }
   ],
   "roms": [

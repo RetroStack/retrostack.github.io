@@ -4743,3 +4743,8 @@ Landed early, as the part needed before Phase 2:
   the BASIC output have: what a program wrote stayed on its screen
   until the machine was switched. For agents: `ide_clear_output`
   takes `device: "terminal"`.
+- The MPF-1's speaker sounds. A Speaker component was registered,
+  declared by no machine and driven by nothing. It follows bit 7
+  of the 8255's port C, as the board's does, and what a program
+  makes by toggling that bit is heard at its pitch: the monitor's
+  own tone loop gives its 1 kHz.

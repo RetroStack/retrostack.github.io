@@ -25,6 +25,7 @@ const apple1 = readFileSync(path.join(MACHINES_DIR, "apple1.json"), "utf8");
 const trs80Ei = readFileSync(path.join(MACHINES_DIR, "trs80-model1-ei.json"), "utf8");
 const kim1 = readFileSync(path.join(MACHINES_DIR, "kim1.json"), "utf8");
 const sdk85 = readFileSync(path.join(MACHINES_DIR, "sdk85.json"), "utf8");
+const mpf1 = readFileSync(path.join(MACHINES_DIR, "mpf1.json"), "utf8");
 
 /** 0x4000 is the base of main-ram on the Model I — writable, and not the reset PC. */
 const RAM = 0x4000;
@@ -2387,6 +2388,71 @@ describe("the Orchestra-85, plugged into a running machine", () => {
 
     runOneFrame();
 
+    expect(sound()).toEqual([]);
+  });
+});
+
+/*
+ * The MPF-1 has a speaker, and its monitor beeps through it at every key. The
+ * emulated one had none: a Speaker component was registered, declared by no
+ * machine and driven by nothing.
+ */
+describe("the MPF-1's speaker, in a running machine", () => {
+  const PROGRAM = 0x1800;
+  /*
+   * The monitor's own TONE loop, as the listing at electrickery.nl has it,
+   * after the mode its start-up sets (port A in, B and C out):
+   *   LD A,90H / OUT (03H),A / LD A,FFH
+   *   SQWAVE: OUT (02H),A / LD B,65 / DJNZ $ / XOR 80H / JR SQWAVE
+   * Each half of the wave is 11 + 7 + (64 x 13 + 8) + 7 + 12 = 877 T states.
+   */
+  const TONE = [0x3e, 0x90, 0xd3, 0x03, 0x3e, 0xff, 0xd3, 0x02, 0x06, 0x41, 0x10, 0xfe, 0xee, 0x80, 0x18, 0xf6];
+  /** The same with nothing toggled: the port written over and over with bit 7 held high, as the display's scan does. */
+  const SCAN = [0x3e, 0x90, 0xd3, 0x03, 0x3e, 0xc1, 0xd3, 0x02, 0x07, 0xf6, 0xc0, 0x18, 0xf9];
+  const sound = () => of("peripheralOutput").flatMap((event) => (event.output.kind === "audio" ? [event.output] : []));
+
+  function machineRunning(program: number[]) {
+    send({ type: "loadMachine", configJson: mpf1 });
+    send({ type: "writeMemory", address: PROGRAM, data: program });
+    send({ type: "writeRegister", register: "pc", value: PROGRAM });
+    events = [];
+  }
+
+  it("sounds the tone a program makes on bit 7 of port C, at the pitch its loop gives", () => {
+    machineRunning(TONE);
+
+    for (let frame = 0; frame < 12; frame++) runOneFrame();
+
+    const frames = sound();
+    expect(frames).toHaveLength(12);
+    expect(frames.every((frame) => frame.sampleRate === 44100)).toBe(true);
+    const samples = frames.flatMap((frame) => [...frame.left]);
+    const crossings = samples.filter((sample, i) => i > 0 && samples[i - 1]! < 0 && sample >= 0).length;
+    // 1.78 MHz over two halves of 877 T states: the monitor's 1 kHz tone.
+    const expected = 1_780_000 / (2 * 877);
+    expect(Math.abs((crossings * 44100) / samples.length - expected)).toBeLessThan(expected * 0.03);
+  });
+
+  it("says who is making it", () => {
+    machineRunning(TONE);
+
+    runOneFrame();
+
+    expect(of("peripheralOutput").map((event) => event.componentId)).toEqual(["speaker"]);
+  });
+
+  it("is silent while a program only scans the display: bit 7 held high is no sound", () => {
+    machineRunning(SCAN);
+
+    for (let frame = 0; frame < 12; frame++) runOneFrame();
+
+    // The port coming to its mode and to its first value is a tick, and then nothing.
+    const frames = sound();
+    expect(frames.length).toBeLessThan(12);
+    const settled = frames.flatMap((frame) => [...frame.left]).slice(-200);
+    expect(Math.max(0, ...settled.map(Math.abs))).toBeLessThan(0.001);
+    events = [];
+    runOneFrame();
     expect(sound()).toEqual([]);
   });
 });
