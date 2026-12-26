@@ -54,6 +54,7 @@ const ACTIONS: AgentCoverageMap<ActionName, ToolName> = {
   onDiskEject: { tool: "ide_use_disk", op: "eject" },
   onDiskSave: { tool: "ide_use_disk", op: "save" },
   send: { excluded: "the raw channel to the worker; every command it carries is mapped under WORKER_COMMANDS" },
+  request: { excluded: "the same channel for a command the worker answers; each such command is mapped under WORKER_COMMANDS" },
 };
 
 const WORKER_COMMANDS: AgentCoverageMap<WorkerCommand["type"], ToolName> = {
@@ -91,6 +92,7 @@ const WORKER_COMMANDS: AgentCoverageMap<WorkerCommand["type"], ToolName> = {
   diskLoad: { tool: "ide_use_disk", op: "load" },
   diskEject: { tool: "ide_use_disk", op: "eject" },
   diskSave: { tool: "ide_use_disk", op: "save" },
+  screenCapture: { tool: "ide_print_screen" },
   connectPorts: { tool: "ide_configure_machine", op: "peripherals" },
   disconnectPort: { excluded: "no part of the IDE disconnects a port; a peripheral taken out goes with its ports" },
   getAvailablePorts: { excluded: "no part of the IDE asks for the ports; peripherals declare their own wiring" },
@@ -215,6 +217,7 @@ type IdeFeature =
   | "terminal-paste"
   | "terminal-copy"
   | "printer-clear"
+  | "printer-print-screen"
   | "breakpoint-add"
   | "breakpoint-enable"
   | "breakpoint-condition"
@@ -305,6 +308,7 @@ const FEATURES: AgentCoverageMap<IdeFeature, ToolName> = {
   "terminal-paste": { tool: "ide_type_keys" },
   "terminal-copy": { tool: "ide_read_output", op: "terminal" },
   "printer-clear": { tool: "ide_clear_output", op: "printer" },
+  "printer-print-screen": { tool: "ide_print_screen" },
   "breakpoint-add": { tool: "ide_edit_breakpoints", op: "add" },
   "breakpoint-enable": { tool: "ide_edit_breakpoints", op: "enable" },
   "breakpoint-condition": { tool: "ide_edit_breakpoints", op: "set_condition" },

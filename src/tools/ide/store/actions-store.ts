@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import type { WorkerCommand } from "@/tools/ide/lib/core/emulator/worker/protocol";
+import type { WorkerCommand, WorkerEvent } from "@/tools/ide/lib/core/emulator/worker/protocol";
+import type { WorkerRequest } from "@/tools/ide/lib/worker-requests";
 
 interface ActionsState {
   onAssemble: (() => void) | null;
@@ -23,6 +24,8 @@ interface ActionsState {
   onDiskSave: ((drive: number) => Promise<Uint8Array>) | null;
   /** Typed worker command sender for peripheral management etc. */
   send: ((cmd: WorkerCommand) => void) | null;
+  /** The same, for a command the machine answers: the answer, or its `error`. */
+  request: ((cmd: WorkerRequest) => Promise<WorkerEvent>) | null;
   register: (actions: Partial<Omit<ActionsState, "register" | "unregister">>) => void;
   /** Clear every registered callback. The page that registers them unmounts; the store
    *  does not, so without this the callbacks outlive their worker. */
@@ -48,6 +51,7 @@ const NO_ACTIONS = {
   onDiskEject: null,
   onDiskSave: null,
   send: null,
+  request: null,
 } as const;
 
 export const useActionsStore = create<ActionsState>((set) => ({

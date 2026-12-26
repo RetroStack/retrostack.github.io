@@ -65,6 +65,8 @@ export type WorkerCommand =
   | { type: "diskEject"; drive: number }
   /** Ask for the disk in a drive as the file it is now. Answered with `diskData`, or an `error` where there is none. */
   | ({ type: "diskSave"; drive: number } & Requested)
+  /** Print what the screen shows onto the printer's paper, as the Screen Printer peripheral does. Answered with the text. */
+  | ({ type: "screenCapture" } & Requested)
   // Peripheral bus commands
   | { type: "connectPorts"; portKeyA: string; portKeyB: string }
   | { type: "disconnectPort"; portKey: string }
@@ -155,6 +157,8 @@ export type WorkerEvent =
   | { type: "cassetteData"; data: ArrayBuffer }
   | { type: "diskState"; drives: { drive: number; track: number; loaded: boolean }[] }
   | ({ type: "diskData"; drive: number; data: ArrayBuffer } & Requested)
+  /** What the Screen Printer printed: the screen's lines. */
+  | ({ type: "screenCaptured"; text: string } & Requested)
   // Peripheral bus events
   | { type: "availablePorts"; ports: { id: string; label: string; type: string; direction: string; componentId: string }[] }
   | { type: "portConnections"; connections: [string, string][] }

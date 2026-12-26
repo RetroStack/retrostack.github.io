@@ -46,6 +46,8 @@ const PERIPHERALS: PeripheralPlugin[] = [
     compatibleMachines: TRS80_ALL_MACHINES,
     category: "printer",
     component: { type: "screen-printer", id: "screen-printer", config: { videoRamId: "video-ram", cols: 64, rows: 16 } },
+    // Its paper, and the Print Screen button that works it.
+    panel: { id: "printer-output", label: "Printer Output" },
   },
   {
     id: "votrax-sc01",

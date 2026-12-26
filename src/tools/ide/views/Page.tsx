@@ -426,6 +426,7 @@ export function Page() {
         return new Uint8Array(answer.data);
       },
       send: worker.send,
+      request: (command) => worker.request(command),
     });
   }, [handleAssemble, handleRun, handleBuildAndRun, handlePowerToggle, worker, machineConfig]);
 

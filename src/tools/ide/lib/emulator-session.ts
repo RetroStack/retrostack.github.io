@@ -376,6 +376,9 @@ export class EmulatorSession {
       case "diskData":
         // A drive's disk as a file: it goes to whoever asked for it, and to no panel.
         break;
+      case "screenCaptured":
+        // The paper gets the print as the printer's output; this answers whoever asked.
+        break;
 
       default: {
         const unhandled: never = msg;

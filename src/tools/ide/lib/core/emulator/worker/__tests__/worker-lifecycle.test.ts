@@ -1725,3 +1725,49 @@ describe("how often each breakpoint was reached", () => {
     expect(of("breakpointHits")).toEqual([]);
   });
 });
+
+/*
+ * A machine attaches its own components to the bus as it is built. One
+ * plugged in afterwards was added to the bus and never attached: the Screen
+ * Printer reads the screen through the bus, and had none.
+ */
+describe("the Screen Printer, plugged into a running machine", () => {
+  const SCREEN = 0x3c00;
+  const printed = () => of("peripheralOutput").map((event) => (event.output.kind === "printer" ? String.fromCharCode(...event.output.bytes) : ""));
+
+  function machineShowing(text: string) {
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeMemory", address: SCREEN, data: [...text.padEnd(64, " ")].map((char) => char.charCodeAt(0)) });
+    events = [];
+  }
+  const plugIn = () => send({ type: "addComponent", componentType: "screen-printer", componentId: "screen-printer", config: { videoRamId: "video-ram", cols: 64, rows: 16 } });
+
+  it("prints what the screen shows onto the printer's paper, and answers with it", () => {
+    machineShowing("READY 123");
+    plugIn();
+
+    send({ type: "screenCapture", requestId: 4 });
+
+    const answer = of("screenCaptured")[0]!;
+    expect(answer.requestId).toBe(4);
+    expect(answer.text.split("\n")).toHaveLength(16);
+    expect(answer.text.split("\n")[0]).toBe("READY 123");
+    // The paper gets the same, and the line after it starts on a new one.
+    expect(printed()).toEqual([`${answer.text}\n`]);
+  });
+
+  it("says so where it is not plugged in, and when it has been taken out again", () => {
+    machineShowing("READY");
+
+    send({ type: "screenCapture", requestId: 5 });
+    plugIn();
+    send({ type: "removeComponent", componentId: "screen-printer" });
+    send({ type: "screenCapture", requestId: 6 });
+
+    expect(of("error").map((error) => [error.requestId, error.message])).toEqual([
+      [5, "The Screen Printer is not plugged in."],
+      [6, "The Screen Printer is not plugged in."],
+    ]);
+    expect(printed()).toEqual([]);
+  });
+});

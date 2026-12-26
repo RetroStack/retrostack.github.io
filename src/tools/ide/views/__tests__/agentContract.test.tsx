@@ -1422,6 +1422,36 @@ runAgentContracts({
       },
     ],
 
+    ide_print_screen: [
+      {
+        // The Screen Printer could be plugged in and did nothing: nothing asked it for the screen.
+        name: "prints what the screen shows onto the printer's paper, once the Screen Printer is plugged in",
+        input: {},
+        arrange: async ({ call }) => {
+          expect(await call("ide_switch_machine", { machine: "trs80-model1" })).toMatchObject({ ok: true });
+          expect(await call("ide_configure_machine", { peripherals: [{ id: "screen-printer", enabled: true }] })).toMatchObject({ ok: true });
+          const row = [..."HELLO FROM THE SCREEN".padEnd(64, " ")].map((char) => char.charCodeAt(0));
+          act(() => useActionsStore.getState().send!({ type: "debugWriteMemory", address: 0x3c00, data: row }));
+        },
+        assert: async (outcome, { call }) => {
+          expect(result(outcome).lines).toBe(16);
+          expect(String(result(outcome).text).split("\n")[0]).toBe("HELLO FROM THE SCREEN");
+          expect(String(result(await call("ide_read_output", { device: "printer" })).text).split("\n")[0]).toBe("HELLO FROM THE SCREEN");
+        },
+      },
+      {
+        name: "says the Screen Printer is not plugged in, and prints nothing",
+        input: {},
+        arrange: async ({ call }) => {
+          expect(await call("ide_switch_machine", { machine: "trs80-model1" })).toMatchObject({ ok: true });
+        },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("The Screen Printer is not plugged in.") } });
+          expect(usePrinterStore.getState().text).toBe("");
+        },
+      },
+    ],
+
     ide_configure_machine: [
       {
         name: "refuses a lowercase mod on a machine without video RAM",

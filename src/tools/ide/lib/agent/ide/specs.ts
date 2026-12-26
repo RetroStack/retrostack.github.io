@@ -439,6 +439,16 @@ export const ideClearOutput = defineAgentTool({
   }),
 });
 
+export const idePrintScreen = defineAgentTool({
+  name: "ide_print_screen",
+  title: "Print the screen",
+  description:
+    "Print what the screen shows onto the printer's paper, as the Screen Printer peripheral does. The machine needs that peripheral plugged in: ide_configure_machine does it. Answers with the lines printed; ide_read_output reads the paper.",
+  inputSchema: s.object({}),
+  effect: "edit",
+  untrustedOutput: true,
+});
+
 export const ideTypeKeys = defineAgentTool({
   name: "ide_type_keys",
   title: "Type on the machine",
@@ -638,6 +648,7 @@ export const IDE_DEBUG_SPECS = [
 export const IDE_DEVICE_SPECS = [
   ideReadOutput,
   ideClearOutput,
+  idePrintScreen,
   ideTypeKeys,
   ideUseCassette,
   ideUseDisk,

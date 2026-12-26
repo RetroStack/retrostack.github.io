@@ -328,7 +328,7 @@ Optional hardware peripherals that can be added to machine configurations for ex
 | Peripheral | Description |
 |------------|-------------|
 | **Epson MX-80** | A dot-matrix printer emulation. Programs that send characters to the printer port see their output captured and displayed in the Printer Output panel. Used for programs that generate printed reports or listings. |
-| **Screen Printer** | A virtual printer that captures the current contents of video RAM as text. Useful for saving screen snapshots from within the emulated system. |
+| **Screen Printer** | A virtual printer that prints the current contents of video RAM as text. Plugging it in docks the Printer Output panel, whose Print Screen button puts what the screen shows onto the paper; block graphics print as spaces. It has no port a program can reach. |
 | **Votrax SC-01** | A 64-phoneme speech synthesizer chip. Programs write phoneme codes to the Votrax port and hear synthesized speech through the browser's Web Audio API. Used by TRS-80 speech software. |
 | **Orchestra-85** | A two-channel 8-bit DAC stereo sound card. Programs write audio sample values to left and right channel ports for music and sound effect playback. |
 | **Joystick** | An Alpha Products-style analog joystick with ADC (analog-to-digital converter). Returns position values when the joystick port is read. Used by TRS-80 games that support analog joystick input. |

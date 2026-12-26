@@ -7,7 +7,8 @@ import type { BusComponent, Bus } from "@/tools/ide/lib/types/emulator";
  * component from the bus and produces a text snapshot, which can be
  * sent to the printer output panel.
  *
- * Triggered by a UI button rather than software commands.
+ * Triggered by a UI button rather than software commands: the machine's
+ * `screenCapture` command, which the Printer Output panel's Print Screen sends.
  */
 export class ScreenPrinter implements BusComponent {
   readonly id: string;
@@ -27,8 +28,8 @@ export class ScreenPrinter implements BusComponent {
     this.rows = (config.rows as number) ?? 16;
   }
 
-  /** Set the bus reference for reading video RAM */
-  setBusRef(bus: Bus): void {
+  /** The bus the video RAM is read through. A machine calls this as it takes the component. */
+  attach(bus: Bus): void {
     this.bus = bus;
   }
 

@@ -35,6 +35,7 @@ import { useToastStore } from "@/tools/ide/store/toast-store";
 import { expectAnswer, hex, loadedMachine, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
 import { errorMessage } from "@/core/lib/errors";
 import { createBlankDisk, ejectCassette, ejectDisk, loadCassette, loadDisk, diskProblem, readDisk } from "@/tools/ide/lib/media-actions";
+import { printScreen } from "@/tools/ide/lib/peripheral-actions";
 import { useLatest } from "@/core/hooks/useLatest";
 
 /** What an agent is asked before leaving with edits the autosave has not written yet. */
@@ -111,6 +112,18 @@ export function useIdeDeviceAgentTools(state: IdeAgentState): void {
           case "basic_output":
             return pageText(useEditorStore.getState().basicLog.join("\n"), { offset, limit });
         }
+      },
+
+      ide_print_screen: async () => {
+        loadedMachine(latest.current);
+        let text: string;
+        try {
+          text = await printScreen();
+        } catch (e) {
+          // The one reason there is: the peripheral is not on this machine.
+          throw new AgentToolError("conflict", `${errorMessage(e)} ide_configure_machine plugs a peripheral in.`);
+        }
+        return { text, lines: text.split("\n").length };
       },
 
       ide_clear_output: {

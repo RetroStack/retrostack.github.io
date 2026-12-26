@@ -989,6 +989,20 @@ function handleDiskSave(cmd: Cmd<"diskSave">) {
   post({ type: "diskData", drive: cmd.drive, data: bytes.slice().buffer, requestId: cmd.requestId });
 }
 
+/** The Screen Printer has no port a program can reach: it prints the screen when it is asked to. */
+function handleScreenCapture(cmd: Cmd<"screenCapture">) {
+  if (!machine) return;
+  const printer = machine.bus.getComponents().find((comp): comp is BusComponent & { capture(): string } => "capture" in comp && typeof comp.capture === "function");
+  if (!printer) {
+    post({ type: "error", message: "The Screen Printer is not plugged in.", requestId: cmd.requestId });
+    return;
+  }
+  const text = printer.capture();
+  // Onto the paper the way anything printed gets there, with the line ended.
+  post({ type: "peripheralOutput", componentId: printer.id, output: { kind: "printer", bytes: [...`${text}\n`].map((char) => char.charCodeAt(0)) } });
+  post({ type: "screenCaptured", text, requestId: cmd.requestId });
+}
+
 function handleConnectPorts(cmd: Cmd<"connectPorts">) {
   if (!machine) return;
   machine.peripheralBus.connect(cmd.portKeyA, cmd.portKeyB);
@@ -1029,6 +1043,9 @@ function handleAddComponent(cmd: Cmd<"addComponent">) {
   try {
     const comp = defaultRegistry.create(cmd.componentType, cmd.componentId, cmd.config);
     machine.bus.addComponent(comp);
+    // As the machine does for the components it is built with. One plugged in
+    // afterwards was never given the bus: the Screen Printer reads the screen through it.
+    comp.attach?.(machine.bus);
     machine.peripheralBus.scanComponents(machine.bus.getComponents());
     rescanCachedInterfaces();
   } catch (e) {
@@ -1274,6 +1291,7 @@ const handlers: CommandHandlers = {
   diskLoad: handleDiskLoad,
   diskEject: handleDiskEject,
   diskSave: handleDiskSave,
+  screenCapture: handleScreenCapture,
   connectPorts: handleConnectPorts,
   disconnectPort: handleDisconnectPort,
   getAvailablePorts: handleGetAvailablePorts,

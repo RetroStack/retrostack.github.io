@@ -4593,3 +4593,9 @@ Landed early, as the part needed before Phase 2:
   "Log and carry on" switch with an expression. A watchpoint can cover
   several bytes and be switched off from its row. For agents:
   `ide_edit_breakpoints` with `set_action`, and a watchpoint's `size`.
+- The IDE's Screen Printer prints. It could be plugged in and did
+  nothing: a peripheral added to a running machine was never given
+  the machine's bus, which the Screen Printer reads the screen
+  through, and nothing asked it to print. Plugging it in docks the
+  Printer Output panel, which has a Print Screen button. For agents:
+  `ide_print_screen`.
