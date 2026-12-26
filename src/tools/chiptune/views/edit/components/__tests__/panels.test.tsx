@@ -523,11 +523,13 @@ describe("PatternToolbar", () => {
       onKeyHeightIndexChange: jest.fn(),
       onSnapToKeyChange: jest.fn(),
       onVelocityChange: jest.fn(),
+      onSlideChange: jest.fn(),
     };
     const toolbar = (more: typeof overrides) => (
       <PatternToolbar
         pattern={makePattern({ id: "p1", lengthRows: 32 })}
         selectionVelocity={null}
+        selectionSlide={null}
         tool="draw"
         noteLength={4}
         rowsPerBeat={4}
@@ -596,6 +598,48 @@ describe("PatternToolbar", () => {
       mount({ pattern: makePattern({ id: "p1", lengthRows: 16, editorMode: "drums" }), selectionVelocity: null });
 
       expect(screen.queryByLabelText("Velocity in percent")).toBeNull();
+    });
+  });
+
+  // A note could carry a slide in a file, and nothing in the editor made one.
+  describe("the selected notes' slide", () => {
+    const slide = () => screen.getByRole("button", { name: "Slide" });
+
+    it("is turned on for them, and says what it does", () => {
+      const { onSlideChange } = mount({ selectionSlide: { on: false, possible: true } });
+
+      expect(slide()).toHaveAttribute("aria-pressed", "false");
+      expect(slide()).toHaveAttribute("title", "Glide the selected notes into the note that follows on their voice");
+      fireEvent.click(slide());
+
+      expect(onSlideChange.mock.calls).toEqual([[true]]);
+    });
+
+    it("is turned off where they all slide", () => {
+      const { onSlideChange } = mount({ selectionSlide: { on: true, possible: true } });
+
+      expect(slide()).toHaveAttribute("aria-pressed", "true");
+      fireEvent.click(slide());
+
+      expect(onSlideChange.mock.calls).toEqual([[false]]);
+    });
+
+    it("has nothing to do with no note selected, and says why where nothing follows the selected notes", () => {
+      const { rerender } = mount({ selectionSlide: null });
+      expect(slide()).toBeDisabled();
+      expect(slide()).toHaveAttribute("title", "Select notes to glide them into the next");
+
+      rerender({ selectionSlide: { on: false, possible: false } });
+      expect(slide()).toBeDisabled();
+      expect(slide()).toHaveAttribute("title", "No other note follows on the voice to glide into");
+    });
+
+    it("can still be turned off where nothing follows any more, and not at all on a read-only song", () => {
+      const { rerender } = mount({ selectionSlide: { on: true, possible: false } });
+      expect(slide()).toBeEnabled();
+
+      rerender({ selectionSlide: { on: true, possible: true }, readOnly: true });
+      expect(slide()).toBeDisabled();
     });
   });
 

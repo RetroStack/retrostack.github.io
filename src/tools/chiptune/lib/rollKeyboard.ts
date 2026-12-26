@@ -166,7 +166,8 @@ export function describeNote(note: Note, tempo: SongTempo): string {
 
   // How hard it is played, where that is not full: the roll shows it as a fainter note.
   const velocity = note.velocity < 1 ? `, velocity ${formatVelocity(note.velocity)}` : "";
-  return `${midiToName(note.pitch)}, bar ${bar} beat ${beat}, ${length}${velocity}`;
+  const slide = note.slideToNextSemitones ? ", slides into the next note" : "";
+  return `${midiToName(note.pitch)}, bar ${bar} beat ${beat}, ${length}${velocity}${slide}`;
 }
 
 /** What the live region says after an action, or an empty string to stay quiet. */

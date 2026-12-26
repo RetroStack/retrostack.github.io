@@ -4917,3 +4917,8 @@ Landed early, as the part needed before Phase 2:
   It now glides over its length into the note that follows on its
   voice, in playback and in every export that comes from the
   chip's registers.
+- A slide can be made in Chiptune Studio. The pattern's toolbar
+  has a Slide button for the selected notes, the piano roll draws
+  a slide as a line across its note, and a screen reader is told
+  of it. A slide came from a file or not at all. For agents:
+  `chiptune_edit_notes` takes `slide` on add and update.

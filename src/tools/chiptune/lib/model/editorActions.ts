@@ -11,8 +11,9 @@
 import { findPreset } from "@/tools/chiptune/lib/audio/instruments/presets";
 import { chipConfigWith, type ChipConfigChanges } from "@/tools/chiptune/lib/model/chipConfig";
 import { createNote } from "@/tools/chiptune/lib/model/defaults";
-import { addClip, addNote, addPattern, updateClip, updateTrack, upsertInstrument, type SongEdit } from "@/tools/chiptune/lib/model/reducers";
-import type { Instrument, PatternId, Song, TrackId } from "@/tools/chiptune/lib/types";
+import { addClip, addNote, addPattern, updateClip, updatePattern, updateTrack, upsertInstrument, type SongEdit } from "@/tools/chiptune/lib/model/reducers";
+import { slidesToNext } from "@/tools/chiptune/lib/model/slides";
+import type { Instrument, Note, PatternId, Song, TrackId } from "@/tools/chiptune/lib/types";
 import { newId } from "@/core/lib/id";
 
 /**
@@ -76,6 +77,26 @@ export function setChipConfig(song: Song, trackId: TrackId, changes: ChipConfigC
   const track = song.tracks.find((entry) => entry.id === trackId);
   if (!track) return { song, label: "Changed chip settings" };
   return updateTrack(song, trackId, { chipConfig: chipConfigWith(track.chipConfig, changes) }, "Changed chip settings");
+}
+
+/**
+ * Make the given notes slide into the note that follows each on its voice,
+ * or take their slides away. A note with nothing to slide into is left as it
+ * is. `slides` says how far each note that was given a slide glides.
+ */
+export function setSlideToNext(song: Song, patternId: PatternId, noteIds: readonly string[], on: boolean): SongEdit & { slides: Record<string, number> } {
+  const pattern = song.patterns[patternId];
+  const ids = new Set(noteIds);
+  const slides = on && pattern ? slidesToNext(pattern.notes, ids) : new Map<string, number>();
+  const notes = (pattern?.notes ?? []).map((note): Note => {
+    if (!ids.has(note.id)) return note;
+    const semitones = slides.get(note.id);
+    if (on) return semitones === undefined ? note : { ...note, slideToNextSemitones: semitones };
+    const rest = { ...note };
+    delete rest.slideToNextSemitones;
+    return rest;
+  });
+  return { ...updatePattern(song, patternId, { notes }, on ? "Added slide" : "Removed slide"), slides: Object.fromEntries(slides) };
 }
 
 export type TrackFlag = "muted" | "soloed";

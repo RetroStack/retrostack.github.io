@@ -127,6 +127,9 @@ export page names each one it must leave out and why.
   interval is used where nothing follows. The drivers add it to the pitch per tick, as a
   function of the tick alone, so chunked and whole renders agree. A MIDI file does not
   carry it.
+  The pattern toolbar's Slide makes one for the selected notes (`setSlideToNext`), storing
+  the interval to the note that follows on the voice in the pattern, the voice's first note
+  for its last. The roll draws a slide as a line across its note, to where it lands now.
 - **A note has a velocity.** The pattern's toolbar sets how hard the selected notes are
   played (`setNotesVelocity`, one step for any number of notes), the roll fills a softer
   note fainter (`velocityAlpha`), and a screen reader is told a velocity that is not full.

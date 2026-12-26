@@ -291,6 +291,47 @@ runAgentContracts({
         },
       },
       {
+        // A slide came from a file or not at all.
+        name: "slides a note into the one that follows, as the toolbar's Slide does, and takes the slide away",
+        input: { patternId: "p1", update: [{ id: "n1", slide: true }] },
+        assert: async (result, { call }) => {
+          expect(result).toMatchObject({ ok: true, result: { change: "Added slide" } });
+          const slides = async () =>
+            resultOf<{ notes: { id: string; slideToNextSemitones?: number }[] }>(await call("chiptune_get_pattern", { patternId: "p1" })).notes.map((note) => [note.id, note.slideToNextSemitones]);
+          // n1 is C-4 and n2 E-4.
+          expect(await slides()).toEqual([
+            ["n1", 4],
+            ["n2", undefined],
+          ]);
+          expect(await call("chiptune_edit_notes", { patternId: "p1", update: [{ id: "n1", slide: false }] })).toMatchObject({ ok: true, result: { change: "Removed slide" } });
+          expect((await slides())[0]).toEqual(["n1", undefined]);
+        },
+      },
+      {
+        name: "slides a note it adds into a note added with it",
+        input: { patternId: "p1", add: [{ startRow: 8, pitch: "G-4", slide: true }, { startRow: 12, pitch: "C-5" }], remove: ["n1", "n2"] },
+        assert: async (result, { call }) => {
+          expect(result).toMatchObject({ ok: true });
+          const notes = resultOf<{ notes: { startRow: number; slideToNextSemitones?: number }[] }>(await call("chiptune_get_pattern", { patternId: "p1" })).notes;
+          expect(notes.map((note) => [note.startRow, note.slideToNextSemitones])).toEqual([
+            [8, 5],
+            [12, undefined],
+          ]);
+        },
+      },
+      {
+        name: "says so where a note has nothing to slide into, and changes nothing of the call",
+        input: { patternId: "p1", update: [{ id: "n1", slide: true, velocity: 0.5 }], remove: ["n2"] },
+        assert: async (result, { call }) => {
+          expect(result).toEqual({ ok: false, error: { code: "invalid-input", message: 'Note "n1" has no other note on its voice to slide into.' } });
+          const pattern = resultOf<{ notes: { id: string; velocity: number }[] }>(await call("chiptune_get_pattern", { patternId: "p1" }));
+          expect(pattern.notes.map((note) => [note.id, note.velocity])).toEqual([
+            ["n1", 1],
+            ["n2", 1],
+          ]);
+        },
+      },
+      {
         name: "says which note it cannot find, and changes nothing",
         input: { patternId: "p1", add: [{ startRow: 2, pitch: "D-4" }], remove: ["gone"] },
         assert: async (result, { call }) => {

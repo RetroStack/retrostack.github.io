@@ -236,6 +236,13 @@ describe("describeNote", () => {
     expect(describeNote({ ...note("x", 0, 60, 4), velocity: 0.5 }, TEMPO)).toBe("C-4, bar 1 beat 1, 1 beat, velocity 50%");
   });
 
+  it("says that a note slides into the next", () => {
+    expect(describeNote({ ...note("x", 0, 60, 4), slideToNextSemitones: 7 }, TEMPO)).toBe("C-4, bar 1 beat 1, 1 beat, slides into the next note");
+    expect(describeNote({ ...note("x", 0, 60, 4), velocity: 0.5, slideToNextSemitones: -2 }, TEMPO)).toBe(
+      "C-4, bar 1 beat 1, 1 beat, velocity 50%, slides into the next note",
+    );
+  });
+
   it("does not read a whole number as a decimal", () => {
     expect(describeNote(note("x", 0, 60, 12), TEMPO)).toContain("3 beats");
   });

@@ -694,6 +694,42 @@ describe("a note's velocity", () => {
   });
 });
 
+/*
+ * A note in a song can slide into the next, and the editor had no way to
+ * make one: a slide came from a file or not at all.
+ */
+describe("a note's slide", () => {
+  jest.setTimeout(30_000);
+
+  it("is made from the pattern's toolbar for the selected note, shown as on, and taken away again", async () => {
+    const song = audibleSong();
+    const { call } = await studio(song);
+    await call("chiptune_set_view", { clipId: song.tracks[0].clips[0].id, noteIds: ["n1"] });
+    const slides = async () =>
+      (await call<{ notes: { id: string; slideToNextSemitones?: number }[] }>("chiptune_get_pattern")).notes.map((note) => [note.id, note.slideToNextSemitones]);
+    const slide = () => screen.getByRole("button", { name: "Slide" });
+    expect(slide()).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(slide());
+
+    // n1 is C-4 and the note after it E-4: four semitones up.
+    expect(await slides()).toEqual([
+      ["n1", 4],
+      ["n2", undefined],
+      ["n3", undefined],
+      ["n4", undefined],
+    ]);
+    expect(slide()).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(slide());
+    expect((await slides()).map(([, semitones]) => semitones)).toEqual([undefined, undefined, undefined, undefined]);
+
+    // Two steps, and Undo takes back the last: the slide is there again.
+    fireEvent.keyDown(document, { key: "z", ctrlKey: true });
+    expect((await slides())[0]).toEqual(["n1", 4]);
+  });
+});
+
 describe("a track's menu on the page", () => {
   jest.setTimeout(30_000);
 

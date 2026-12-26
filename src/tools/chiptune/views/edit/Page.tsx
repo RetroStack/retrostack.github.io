@@ -22,6 +22,7 @@ import { useChiptuneShortcuts } from "@/tools/chiptune/hooks/useChiptuneShortcut
 import { usePlayback } from "@/tools/chiptune/hooks/usePlayback";
 import { deleteTrackMessage } from "@/tools/chiptune/lib/model/trackName";
 import { selectionVelocity } from "@/tools/chiptune/lib/model/velocity";
+import { selectionSlide } from "@/tools/chiptune/lib/model/slides";
 import { useSoundingNow } from "@/tools/chiptune/hooks/useSoundingNow";
 import { useSongSnapshots } from "@/tools/chiptune/hooks/useSongSnapshots";
 import { useSongEditor } from "@/tools/chiptune/hooks/useSongEditor";
@@ -54,6 +55,7 @@ import {
   addClipWithNewPattern,
   duplicateClipPattern,
   setChipConfig,
+  setSlideToNext,
   addDrumHit,
   choosePreset,
   toggleTrackFlag,
@@ -1079,6 +1081,8 @@ export function Page() {
               harmonyLabel={harmonyLabel}
               selectionVelocity={selectionVelocity(selectedPattern.notes, selectedNoteIds)}
               onVelocityChange={(velocity) => edit((current) => setNotesVelocity(current, selectedPattern.id, [...selectedNoteIds], velocity))}
+              selectionSlide={selectionSlide(selectedPattern.notes, selectedNoteIds)}
+              onSlideChange={(on) => edit((current) => setSlideToNext(current, selectedPattern.id, [...selectedNoteIds], on))}
               readOnly={isReadOnly}
             />
             {selectedPattern.editorMode === "drums" ? (

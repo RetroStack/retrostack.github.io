@@ -31,6 +31,10 @@ export interface PatternToolbarProps {
   selectionVelocity: { velocity: number; mixed: boolean } | null;
   /** Set how hard the selected notes are played, from 0 to 1. */
   onVelocityChange: (velocity: number) => void;
+  /** Whether the selected notes slide, and whether any has a note to slide into; null where none is selected. */
+  selectionSlide: { on: boolean; possible: boolean } | null;
+  /** Make the selected notes slide into the note that follows each, or take their slides away. */
+  onSlideChange: (on: boolean) => void;
   readOnly: boolean;
 }
 
@@ -57,6 +61,8 @@ export function PatternToolbar({
   harmonyLabel,
   selectionVelocity,
   onVelocityChange,
+  selectionSlide,
+  onSlideChange,
   readOnly,
 }: PatternToolbarProps) {
   const isDrums = pattern.editorMode === "drums";
@@ -190,6 +196,26 @@ export function PatternToolbar({
         />
         %{selectionVelocity?.mixed && <span className="text-retro-amber-text">mixed</span>}
       </label>
+
+      {/* A slide can always be taken away; it is made only where a note follows to glide into. */}
+      <button
+        type="button"
+        onClick={() => onSlideChange(!selectionSlide?.on)}
+        disabled={readOnly || selectionSlide === null || (!selectionSlide.on && !selectionSlide.possible)}
+        aria-pressed={selectionSlide?.on ?? false}
+        title={
+          selectionSlide === null
+            ? "Select notes to glide them into the next"
+            : selectionSlide.on || selectionSlide.possible
+              ? "Glide the selected notes into the note that follows on their voice"
+              : "No other note follows on the voice to glide into"
+        }
+        className={`px-2 py-1 rounded text-[10px] transition-colors disabled:opacity-40 touch-target ${
+          selectionSlide?.on ? "bg-retro-amber/20 text-retro-amber-text" : "text-gray-400 hover:bg-retro-purple/30"
+        }`}
+      >
+        Slide
+      </button>
         </>
       )}
 

@@ -16,6 +16,7 @@ import { notes as notesFromText } from "@/tools/chiptune/lib/content/dsl";
 import { cellKey, DRUM_LANES, DRUM_NOTE_ROWS, drumGridCells, laneById, stepCount, stepToRow } from "@/tools/chiptune/lib/drumGrid";
 import { addDrumHit } from "@/tools/chiptune/lib/model/editorActions";
 import { createNote } from "@/tools/chiptune/lib/model/defaults";
+import { setSlideToNext } from "@/tools/chiptune/lib/model/editorActions";
 import { addNote, removeNote, removeNotes, setNotesVelocity, updateNote, updatePattern, upsertInstrument, type SongEdit } from "@/tools/chiptune/lib/model/reducers";
 import { clampMidi } from "@/tools/chiptune/lib/theory/pitch";
 import type { ChipKind, Note, Pattern, Song } from "@/tools/chiptune/lib/types";
@@ -114,9 +115,9 @@ export function writeNotes(
 }
 
 export interface NoteEdits {
-  add?: { startRow: number; pitch: string; lengthRows?: number; instrumentId?: string; velocity?: number }[];
-  /** A move changes startRow or pitch; a resize changes lengthRows; velocity is how hard the note is played. */
-  update?: { id: string; startRow?: number; pitch?: string; lengthRows?: number; velocity?: number }[];
+  add?: { startRow: number; pitch: string; lengthRows?: number; instrumentId?: string; velocity?: number; slide?: boolean }[];
+  /** A move changes startRow or pitch; a resize changes lengthRows; velocity is how hard the note is played; slide glides it into the next. */
+  update?: { id: string; startRow?: number; pitch?: string; lengthRows?: number; velocity?: number; slide?: boolean }[];
   remove?: string[];
 }
 
@@ -154,13 +155,18 @@ export function editNotes(
 
   const ids = [...removed];
   if (ids.length > 0) apply(ids.length === 1 ? removeNote(working, patternId, ids[0]) : removeNotes(working, patternId, ids));
-  for (const { id, pitch, startRow, lengthRows, velocity } of updates) {
+  // Slides are made last, once every note is where the call puts it.
+  const slid: { id: string; on: boolean }[] = [];
+  for (const { id, pitch, startRow, lengthRows, velocity, slide } of updates) {
+    if (slide !== undefined) slid.push({ id, on: slide });
     const moved = pitch !== undefined || startRow !== undefined;
+    const placed = moved || lengthRows !== undefined;
     // The velocity alone is the toolbar's Velocity box, and is named as that is.
-    if (velocity !== undefined && !moved && lengthRows === undefined) {
+    if (velocity !== undefined && !placed) {
       apply(setNotesVelocity(working, patternId, [id], velocity));
       continue;
     }
+    if (slide !== undefined && !placed) continue;
     const changes: Partial<Note> = {
       ...(startRow !== undefined ? { startRow } : {}),
       ...(pitch !== undefined ? { pitch } : {}),
@@ -181,6 +187,17 @@ export function editNotes(
     });
     apply(addNote(working, patternId, created));
     added.push(created.id);
+    if (note.slide !== undefined) slid.push({ id: created.id, on: note.slide });
+  }
+
+  const off = slid.filter((entry) => !entry.on).map((entry) => entry.id);
+  const on = slid.filter((entry) => entry.on).map((entry) => entry.id);
+  if (off.length > 0) apply(setSlideToNext(working, patternId, off, false));
+  if (on.length > 0) {
+    const made = setSlideToNext(working, patternId, on, true);
+    const stranded = on.find((id) => made.slides[id] === undefined);
+    if (stranded !== undefined) throw new AgentToolError("invalid-input", `Note "${stranded}" has no other note on its voice to slide into.`);
+    apply(made);
   }
 
   if (labels.length === 0) throw new AgentToolError("invalid-input", "Nothing to change: give add, update or remove.");

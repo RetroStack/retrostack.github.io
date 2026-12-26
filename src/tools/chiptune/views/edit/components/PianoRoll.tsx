@@ -10,6 +10,7 @@ import {
   type PianoRollScale,
 } from "@/tools/chiptune/lib/pianoRollGeometry";
 import { allocateVoices } from "@/tools/chiptune/lib/model/voiceAllocator";
+import { slideIntervals } from "@/tools/chiptune/lib/model/slides";
 import { harmonySpans as computeHarmonySpans } from "@/tools/chiptune/lib/model/chordTrack";
 import type { Note, Pattern, Song, SongTempo } from "@/tools/chiptune/lib/types";
 import { PianoKeys } from "@/tools/chiptune/views/edit/components/PianoKeys";
@@ -97,6 +98,9 @@ export function PianoRoll({
 
   const voiceOf = useCallback((note: Note) => voiceByNote.get(note.id) ?? -1, [voiceByNote]);
 
+  /** Where each slide lands now, which is what plays: drawn as a line across its note. */
+  const slides = useMemo(() => slideIntervals(pattern.notes), [pattern.notes]);
+
   /**
    * Which pitches the harmony suggests, column by column.
    *
@@ -180,6 +184,7 @@ export function PianoRoll({
           rowsPerBar={rowsPerBar}
           voiceOf={voiceOf}
           selectedNoteIds={selectedNoteIds}
+          slides={slides}
           harmonySpans={spans}
         />
 

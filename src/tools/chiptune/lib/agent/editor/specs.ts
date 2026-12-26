@@ -30,6 +30,7 @@ import { NOTE_NAMES } from "@/tools/chiptune/lib/theory/pitch";
 const patternId = s.string({ description: "Default: the pattern of the clip open in the editor", minLength: 1 });
 const pitch = s.string({ description: "A note name such as C-4, C#4 or Db4, or a MIDI number", minLength: 1 });
 const row = (what: string) => s.integer({ minimum: 0, description: what });
+const slide = s.boolean({ description: "Glide over the note into the one that follows on its voice, as the toolbar's Slide does; false takes it away" });
 const velocity = s.number({ minimum: 0, maximum: 1, description: "How hard the note is played, from 0 to 1 (default 1): its level on the chip" });
 /** The chord picker's qualities, in its order. */
 const QUALITIES = CHORD_ORDER as readonly ChordQuality[] as readonly [ChordQuality, ...ChordQuality[]];
@@ -84,7 +85,7 @@ export const chiptuneWriteNotes = defineAgentTool({
 export const chiptuneEditNotes = defineAgentTool({
   name: "chiptune_edit_notes",
   title: "Edit notes",
-  description: "Add, move, resize or delete single notes, or set their velocity, as the piano roll does.",
+  description: "Add, move, resize or delete single notes, or set their velocity or slide, as the piano roll does.",
   inputSchema: s.object({
     patternId,
     add: s.array(
@@ -95,13 +96,14 @@ export const chiptuneEditNotes = defineAgentTool({
           lengthRows: s.integer({ minimum: 1, description: "Default: the toolbar's note length" }),
           instrumentId: s.string({ minLength: 1, description: "Default: the one the pattern plays with" }),
           velocity,
+          slide,
         },
         { required: ["startRow", "pitch"] },
       ),
       { maxItems: 256 },
     ),
     update: s.array(
-      s.object({ id: s.string({ minLength: 1 }), startRow: row("Move to this row"), pitch, lengthRows: s.integer({ minimum: 1 }), velocity }, { required: ["id"] }),
+      s.object({ id: s.string({ minLength: 1 }), startRow: row("Move to this row"), pitch, lengthRows: s.integer({ minimum: 1 }), velocity, slide }, { required: ["id"] }),
       { maxItems: 256 },
     ),
     remove: s.array(s.string({ minLength: 1 }), { maxItems: 256 }),

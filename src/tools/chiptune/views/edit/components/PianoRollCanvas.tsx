@@ -25,6 +25,8 @@ export interface PianoRollCanvasProps {
   /** Voice each note was allocated, for colouring; -1 means it was dropped. */
   voiceOf: (note: Note) => number;
   selectedNoteIds: ReadonlySet<string>;
+  /** How far each note with a slide glides, in semitones, by note id. */
+  slides?: ReadonlyMap<string, number>;
   /**
    * Harmony across the pattern, in pattern-local rows.
    *
@@ -61,6 +63,7 @@ export function PianoRollCanvas({
   rowsPerBar,
   voiceOf,
   selectedNoteIds,
+  slides,
   harmonySpans,
 }: PianoRollCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -128,6 +131,18 @@ export function PianoRollCanvas({
       ctx.lineWidth = selectedNoteIds.has(note.id) ? 2 : 1;
       ctx.strokeRect(rect.x + 0.5, rect.y + 1.5, Math.max(1, rect.width - 1), Math.max(1, rect.height - 3));
 
+      // A slide: a line from where the note starts to the pitch it has reached by its end.
+      const glide = slides?.get(note.id);
+      if (glide) {
+        const middle = rect.y + rect.height / 2;
+        ctx.strokeStyle = "rgba(255,255,255,0.9)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(rect.x, middle);
+        ctx.lineTo(rect.x + rect.width, middle - glide * scale.keyHeight);
+        ctx.stroke();
+      }
+
       // Note names only when there is room for them.
       if (scale.keyHeight >= 12 && rect.width > 28) {
         ctx.fillStyle = "rgba(255,255,255,0.75)";
@@ -154,7 +169,7 @@ export function PianoRollCanvas({
       ctx.fillStyle = OCTAVE_LINE;
       ctx.fillRect(0, pitchToY(pitch, scale) + scale.keyHeight, width, 1);
     }
-  }, [pattern, scale, rowsPerBeat, rowsPerBar, voiceOf, selectedNoteIds, harmonySpans, width, height]);
+  }, [pattern, scale, rowsPerBeat, rowsPerBar, voiceOf, selectedNoteIds, slides, harmonySpans, width, height]);
 
   return (
     <canvas

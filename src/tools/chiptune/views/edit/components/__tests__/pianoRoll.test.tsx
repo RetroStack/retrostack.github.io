@@ -17,6 +17,7 @@ import { PianoRollSurface } from "../PianoRollSurface";
 import {
   DEFAULT_TOP_PITCH,
   DEFAULT_VISIBLE_PITCHES,
+  noteRect,
   pitchToY,
   rowToX,
   type PianoRollScale,
@@ -402,6 +403,24 @@ describe("PianoRollCanvas", () => {
     const fills = canvas.calls.filter((call) => call.method === "fillRect").map((call) => call.fill);
     expect(fills).toContain(`${VOICE_COLORS[0]}cc`);
     expect(fills).toContain(`${VOICE_COLORS[0]}6d`);
+  });
+
+  // A slide was a number in the file and nothing on the roll: a note that glides looked like one that does not.
+  it("draws a slide as a line from the note to the pitch it glides to", () => {
+    draw();
+    const plain = canvas.calls.filter((call) => call.method === "lineTo").length;
+
+    canvas.reset();
+    // The first note, at C-4, glides up four semitones over its four rows.
+    draw({ slides: new Map([["n1", 4]]) });
+
+    const lines = canvas.calls.filter((call) => call.method === "lineTo");
+    expect(lines).toHaveLength(plain + 1);
+    const start = canvas.calls[canvas.calls.indexOf(lines[lines.length - 1]) - 1];
+    const from = noteRect(pattern().notes[0], SCALE);
+    expect(start).toMatchObject({ method: "moveTo", args: [from.x, from.y + from.height / 2] });
+    // To the end of the note, four keys up.
+    expect(lines[lines.length - 1].args).toEqual([from.x + from.width, from.y + from.height / 2 - 4 * SCALE.keyHeight]);
   });
 
   it("draws a note that was dropped differently from one that plays", () => {

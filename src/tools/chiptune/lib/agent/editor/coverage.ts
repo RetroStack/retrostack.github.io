@@ -84,6 +84,7 @@ const COMPOUND_EDITS: AgentCoverageMap<keyof typeof EditorActions, EditorToolNam
   duplicatePattern: { tool: "chiptune_edit_pattern", op: "duplicate" },
   duplicateClipPattern: { tool: "chiptune_edit_pattern", op: "duplicate with clipId" },
   setChipConfig: { tool: "chiptune_edit_track", op: "update chipConfig" },
+  setSlideToNext: { tool: "chiptune_edit_notes", op: "slide" },
   setTrackFlag: { tool: "chiptune_edit_track", op: "update muted/soloed" },
   toggleTrackFlag: { tool: "chiptune_edit_track", op: "update muted/soloed" },
   choosePreset: { tool: "chiptune_choose_preset" },
@@ -204,6 +205,7 @@ const PANELS = {
     onKeyHeightIndexChange: { tool: "chiptune_set_view", op: "keyHeight" },
     onSnapToKeyChange: { tool: "chiptune_set_view", op: "inKey" },
     onVelocityChange: { tool: "chiptune_edit_notes", op: "update velocity" },
+    onSlideChange: { tool: "chiptune_edit_notes", op: "update slide" },
   } satisfies AgentCoverageMap<Handlers<PatternToolbarProps>, EditorToolName>,
   drumGrid: {
     onAddNote: { tool: "chiptune_set_drums" },
