@@ -103,8 +103,17 @@ export function asImportedSong(song: Song, nameSuffix = ""): Song {
 // Share links
 // ---------------------------------------------------------------------------
 
+/**
+ * What a link's fragment begins with: the version of what follows it.
+ *
+ * A link made before had none, and was the payload alone. Base64url holds no
+ * colon, so the two cannot be taken for one another, and the old ones still
+ * open.
+ */
+const SHARE_VERSION_PREFIX = "1:";
+
 export interface ShareEncoding {
-  /** The fragment payload, base64url of the compressed JSON. */
+  /** The link's fragment: its version, then base64url of the compressed JSON. */
   payload: string;
   /** Complete URL, for copying. */
   url: string;
@@ -136,7 +145,7 @@ export function encodeShareUrl(song: Song, origin: string, path: string): ShareE
 
   const json = new TextEncoder().encode(JSON.stringify(shareable));
   const compressed = compressData(json);
-  const payload = base64urlEncode(compressed);
+  const payload = `${SHARE_VERSION_PREFIX}${base64urlEncode(compressed)}`;
   const url = `${origin}${path}#${payload}`;
 
   return { payload, url, status: getUrlLengthStatus(url), byteLength: compressed.length };
@@ -174,7 +183,12 @@ export function decodeShareUrl(input: string): SongFileResult {
 
   let json: string;
   try {
-    json = new TextDecoder().decode(decompressData(base64urlDecode(payload)));
+    // A version this page does not read is no link it can open as if it did.
+    if (payload.includes(":") && !payload.startsWith(SHARE_VERSION_PREFIX)) throw new Error("a share link of another version");
+    const packed = payload.startsWith(SHARE_VERSION_PREFIX) ? payload.slice(SHARE_VERSION_PREFIX.length) : payload;
+    // Cut off after its version: there is a link here, and none of its song.
+    if (!packed) throw new Error("a share link with nothing after its version");
+    json = new TextDecoder().decode(decompressData(base64urlDecode(packed)));
   } catch {
     throw new Error("That link is damaged or incomplete. Ask for it again.");
   }

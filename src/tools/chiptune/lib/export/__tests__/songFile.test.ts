@@ -8,7 +8,7 @@ import {
   shareLinkFor,
   SONG_FILE_EXTENSION,
 } from "../songFile";
-import { base64urlEncode, compressData } from "@/core/lib/storage/sharingUtils";
+import { base64urlEncode, compressData, getUrlLengthStatus } from "@/core/lib/storage/sharingUtils";
 import { builtinSongs } from "@/tools/chiptune/lib/content/builtinSongs";
 import { createNote, createPattern, createSong } from "@/tools/chiptune/lib/model/defaults";
 import { addTrack, setTempo } from "@/tools/chiptune/lib/model/reducers";
@@ -133,6 +133,43 @@ describe("share links", () => {
 
     expect(large.byteLength).toBeGreaterThan(small.byteLength);
     expect(["ok", "warning", "error"]).toContain(large.status);
+  });
+
+  /*
+   * The other tools' links say which version of the format they hold. A
+   * song's was the payload alone: the day its packing changes, an older page
+   * could not tell a new link from a damaged one, nor a newer page an old link
+   * from a new one.
+   */
+  describe("the link's version", () => {
+    it("comes before the payload: #1: and URL-safe base64", () => {
+      const { url, payload } = encodeShareUrl(lullaby, ORIGIN, PATH);
+
+      expect(url).toBe(`${ORIGIN}${PATH}#${payload}`);
+      expect(payload).toMatch(/^1:[A-Za-z0-9_-]+$/);
+    });
+
+    it("is not asked of a link made before: the payload alone still opens", () => {
+      const { payload } = encodeShareUrl(lullaby, ORIGIN, PATH);
+      const before = payload.slice("1:".length);
+
+      expect(decodeShareUrl(`${ORIGIN}${PATH}#${before}`).song.metadata.name).toBe("SID Lullaby");
+      expect(decodeShareUrl(before).song.metadata.name).toBe("SID Lullaby");
+      expect(decodeShareUrl(`${ORIGIN}${PATH}#${before}`).song).toEqual(decodeShareUrl(`${ORIGIN}${PATH}#${payload}`).song);
+    });
+
+    it("is one this page reads, or the link is not opened as if it were", () => {
+      const { payload } = encodeShareUrl(lullaby, ORIGIN, PATH);
+
+      expect(() => decodeShareUrl(`${ORIGIN}${PATH}#2:${payload.slice("1:".length)}`)).toThrow("That link is damaged or incomplete. Ask for it again.");
+      expect(() => decodeShareUrl(`${ORIGIN}${PATH}#1:`)).toThrow("That link is damaged or incomplete. Ask for it again.");
+    });
+
+    it("is counted in the link's length", () => {
+      const { url, status } = encodeShareUrl(lullaby, ORIGIN, PATH);
+
+      expect(status).toBe(getUrlLengthStatus(url));
+    });
   });
 
   it("accepts a bare fragment as well as a whole URL", () => {

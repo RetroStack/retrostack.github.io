@@ -4756,3 +4756,7 @@ Landed early, as the part needed before Phase 2:
   now does not open in a build from before this one. For agents:
   `ide_export_file` with `kind: "share_link"` returns `status`
   and `tooBig`.
+- A Chiptune Studio share link says which version of the format it
+  holds, as the other tools' do: `#1:` before the song. A link made
+  before, which is the song alone, still opens. A link made now
+  does not open in a build from before this one.

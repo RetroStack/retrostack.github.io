@@ -83,7 +83,7 @@ SID's frequency register, both raise a warning that reaches the Issues panel.
 | VGM 1.51 | AY register writes, exactly | **SID** — the format has no 6581 or 8580, and holds at most two chips |
 | SID register dump (CSV) | Every SID register at every frame | Playability; it is a dump, not a format |
 | `.rsong.json` | Everything | — |
-| Share link | Everything, inside the URL | Songs past the URL length limit |
+| Share link | Everything, inside the URL: `#1:` and the song compressed, in URL-safe base64. A link made before links had a version still opens | Songs past the URL length limit |
 
 `vgmCoverage` works out which tracks a VGM can hold *before* the download starts, and the
 export page names each one it must leave out and why.
