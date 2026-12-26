@@ -24,6 +24,7 @@ import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useLayoutStore } from "@/tools/ide/store/layout-store";
 import { usePrinterStore } from "@/tools/ide/store/printer-store";
 import { useTerminalStore } from "@/tools/ide/store/terminal-store";
+import { useToastStore } from "@/tools/ide/store/toast-store";
 import { openProjectFile } from "@/tools/ide/lib/project-files";
 import { useProjectStore } from "@/tools/ide/store/project-store";
 import { Page } from "@/tools/ide/views/Page";
@@ -70,6 +71,9 @@ beforeEach(() => {
   downloads.length = 0;
   localStorage.setItem("retrostack-ide-settings", JSON.stringify({ cpu: "i8080", syntaxVariant: "i8080-intel", machineId: "altair8800" }));
 });
+
+// A case that stands in for a page nobody has clicked puts the browser's own record back.
+afterEach(() => Reflect.deleteProperty(navigator, "userActivation"));
 
 /** MVI A,42H · STA 0100H · HLT: six bytes from 0000. */
 const PROGRAM = ["    ORG 0000H", "START:", "    MVI A,42H", "    STA 0100H", "    HLT", ""].join("\n");
@@ -319,6 +323,31 @@ runAgentContracts({
     ],
 
     ide_build: [
+      {
+        name: "says, building and running on a machine with a speech synthesiser, that its speech waits for a click",
+        input: { run: true },
+        arrange: async ({ call }) => {
+          expect(await call("ide_switch_machine", { machine: "trs80-model1-ei" })).toMatchObject({ ok: true });
+          expect(await call("ide_configure_machine", { peripherals: [{ id: "votrax-sc01", enabled: true }] })).toMatchObject({ ok: true });
+          editor().setSource(["    ORG 4200H", "LOOP:", "    JR LOOP", ""].join("\n"));
+          Object.defineProperty(navigator, "userActivation", { value: { hasBeenActive: false }, configurable: true });
+        },
+        assert: (outcome) => expect(result(outcome)).toMatchObject({ ok: true, runState: "running", audio: "needs-user-gesture" }),
+      },
+      {
+        name: "says nothing of speech for a build that starts nothing",
+        input: {},
+        arrange: async ({ call }) => {
+          expect(await call("ide_switch_machine", { machine: "trs80-model1-ei" })).toMatchObject({ ok: true });
+          expect(await call("ide_configure_machine", { peripherals: [{ id: "votrax-sc01", enabled: true }] })).toMatchObject({ ok: true });
+          editor().setSource(["    ORG 4200H", "LOOP:", "    JR LOOP", ""].join("\n"));
+          Object.defineProperty(navigator, "userActivation", { value: { hasBeenActive: false }, configurable: true });
+        },
+        assert: (outcome) => {
+          expect(result(outcome)).toMatchObject({ ok: true, runState: "stopped" });
+          expect(result(outcome)).not.toHaveProperty("audio");
+        },
+      },
       {
         name: "assembles the program into the machine",
         input: {},
@@ -930,6 +959,42 @@ runAgentContracts({
     ],
 
     ide_control: [
+      {
+        // An agent's call is no click: a machine it starts speaks to no one, and nothing told it so.
+        name: "says, starting a machine with a speech synthesiser, that its speech waits for a click",
+        input: { op: "run" },
+        arrange: async ({ call }) => {
+          expect(await call("ide_switch_machine", { machine: "trs80-model1-ei" })).toMatchObject({ ok: true });
+          expect(await call("ide_configure_machine", { peripherals: [{ id: "votrax-sc01", enabled: true }] })).toMatchObject({ ok: true });
+          editor().setSource(["    ORG 4200H", "LOOP:", "    JR LOOP", ""].join("\n"));
+          useToastStore.setState({ toasts: [] });
+          Object.defineProperty(navigator, "userActivation", { value: { hasBeenActive: false }, configurable: true });
+        },
+        assert: (outcome) => {
+          // It runs all the same: the speech is what waits.
+          expect(result(outcome)).toMatchObject({
+            runState: "running",
+            audio: "needs-user-gesture",
+            note: expect.stringMatching(/^The browser plays the machine's speech only after the user has clicked the page\./),
+          });
+          expect(useToastStore.getState().toasts.map((toast) => toast.message)).toContain("An AI agent wants to play the machine's speech. Click anywhere on the page to allow it.");
+        },
+      },
+      {
+        name: "says nothing of speech where the user has clicked the page",
+        input: { op: "run" },
+        arrange: async ({ call }) => {
+          expect(await call("ide_switch_machine", { machine: "trs80-model1-ei" })).toMatchObject({ ok: true });
+          expect(await call("ide_configure_machine", { peripherals: [{ id: "votrax-sc01", enabled: true }] })).toMatchObject({ ok: true });
+          editor().setSource(["    ORG 4200H", "LOOP:", "    JR LOOP", ""].join("\n"));
+          Object.defineProperty(navigator, "userActivation", { value: { hasBeenActive: true }, configurable: true });
+        },
+        assert: (outcome) => {
+          expect(result(outcome).runState).toBe("running");
+          expect(result(outcome)).not.toHaveProperty("audio");
+          expect(result(outcome)).not.toHaveProperty("note");
+        },
+      },
       {
         name: "steps one instruction",
         input: { op: "step" },

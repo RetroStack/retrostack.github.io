@@ -18,6 +18,9 @@ export function hasStickyActivation(): boolean {
   return navigator.userActivation?.hasBeenActive ?? true;
 }
 
+/** What the user is asked, where a call wants something the browser holds back until they have clicked the page. */
+export const activationRequest = (what: string): string => `An AI agent wants to ${what}. Click anywhere on the page to allow it.`;
+
 /**
  * Go on only if the page may start what the call wants. Otherwise ask the
  * user, through `notify`, for the click it needs, and fail the call so the
@@ -25,7 +28,7 @@ export function hasStickyActivation(): boolean {
  */
 export function ensureUserActivation(what: string, notify?: (message: string) => void): void {
   if (hasStickyActivation()) return;
-  notify?.(`An AI agent wants to ${what}. Click anywhere on the page to allow it.`);
+  notify?.(activationRequest(what));
   throw new AgentToolError(
     "needs-user-gesture",
     `The browser lets the page ${what} only after the user has clicked it. Ask them to click anywhere on the page, then call again.`,

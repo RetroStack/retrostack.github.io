@@ -16,6 +16,7 @@ import { findInstructions, getInstructionDocs } from "@/tools/ide/lib/instructio
 import { getMachineManifest } from "@/tools/ide/lib/machine-manifest";
 import { listSavedSources } from "@/tools/ide/lib/persistence";
 import { getEnabledPeripherals } from "@/tools/ide/lib/peripherals";
+import { speechHeldBack } from "@/tools/ide/lib/speech-activation";
 import { TUTORIALS } from "@/tools/ide/lib/tutorials";
 import { peripheralRegistry } from "@/tools/ide/lib/core/peripheral-registry";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
@@ -208,7 +209,9 @@ export function useIdeProgramAgentTools(state: IdeAgentState): void {
             if (summary?.ok) throw error;
           });
         } else build();
-        return { ...(summary ?? {}), runState: useEmulatorStore.getState().runState };
+        const runState = useEmulatorStore.getState().runState;
+        // Build & Run set it going: its speech, if it has a voice, may be waiting for a click.
+        return { ...(summary ?? {}), runState, ...(run && runState === "running" ? speechHeldBack(useEditorStore.getState().machineId) : null) };
       },
 
       ide_get_build: ({ part, offset, limit }) => {

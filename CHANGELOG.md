@@ -4767,3 +4767,8 @@ Landed early, as the part needed before Phase 2:
   Orchestra-85, joystick or Stringy Floppy could be turned on, by
   hand or by an agent. The catalogue is in its registry from the
   start, on the page and in the worker.
+- An agent that starts a machine with a speech synthesiser plugged
+  in, on a page nobody has clicked, is told the speech is waiting:
+  `ide_control` and `ide_build` add `audio: "needs-user-gesture"`
+  and a note, and the user is asked for the click. The machine
+  runs all the same. It ran, and was silent, with nothing said.

@@ -10,6 +10,7 @@ import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { IDE_DEBUG_SPECS } from "@/tools/ide/lib/agent/ide/specs";
 import { basicStepCommand } from "@/tools/ide/lib/basic-step";
+import { speechHeldBack } from "@/tools/ide/lib/speech-activation";
 import { busTransactions, callStackFrames, filterLog, inspectorRows, interruptEvents, nearestSymbol, profileLog } from "@/tools/ide/lib/debugger-views";
 import { useActionsStore } from "@/tools/ide/store/actions-store";
 import { getRefreshMemory, useDebuggerStore } from "@/tools/ide/store/debugger-store";
@@ -105,7 +106,9 @@ export function useIdeDebugAgentTools(state: IdeAgentState): void {
             break;
           }
         }
-        return machineNow();
+        // A machine this call set running may have a voice the browser is holding back: the agent is no click.
+        const started = (op === "run" || op === "power") && runState() === "running";
+        return { ...machineNow(), ...(started ? speechHeldBack(useEditorStore.getState().machineId) : null) };
       },
 
       ide_set_register: async ({ register, value }, ctx) => {

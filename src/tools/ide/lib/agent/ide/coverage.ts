@@ -222,6 +222,7 @@ type IdeFeature =
   | "terminal-paste"
   | "terminal-copy"
   | "terminal-clear"
+  | "speech-output"
   | "printer-clear"
   | "printer-print-screen"
   | "joystick-stick"
@@ -319,6 +320,8 @@ const FEATURES: AgentCoverageMap<IdeFeature, ToolName> = {
   "terminal-paste": { tool: "ide_type_keys" },
   "terminal-copy": { tool: "ide_read_output", op: "terminal" },
   "terminal-clear": { tool: "ide_clear_output", op: "terminal" },
+  // Speech is for ears: what an agent is served is the word, from the call that starts the machine, that the browser is holding it back.
+  "speech-output": { tool: "ide_control", op: "run" },
   "printer-clear": { tool: "ide_clear_output", op: "printer" },
   "printer-print-screen": { tool: "ide_print_screen" },
   "joystick-stick": { tool: "ide_set_joystick" },

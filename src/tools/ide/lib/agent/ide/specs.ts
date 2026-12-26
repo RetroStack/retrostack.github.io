@@ -124,7 +124,7 @@ export const ideBuild = defineAgentTool({
   name: "ide_build",
   title: "Assemble",
   description:
-    "Assemble or compile the program into the machine; run: true is Build & Run. Returns the errors, the size and where it loaded.",
+    "Assemble or compile the program into the machine; run: true is Build & Run. Returns the errors, the size and where it loaded. Run on a machine with a speech synthesiser adds audio: needs-user-gesture and a note while the user has not clicked the page.",
   inputSchema: s.object({ run: s.boolean({ description: "Reset the machine, load and start it" }) }),
   effect: "edit",
   untrustedOutput: true,
@@ -265,7 +265,7 @@ export const ideControl = defineAgentTool({
   name: "ide_control",
   title: "Run, pause or step",
   description:
-    "Run, pause, step, reset or power-cycle the machine. Waits until it has, and returns the run state and PC.",
+    "Run, pause, step, reset or power-cycle the machine. Waits until it has, and returns the run state and PC. Starting a machine with a speech synthesiser on a page the user has not clicked adds audio: needs-user-gesture and a note: it runs, and its speech is not heard until they click.",
   inputSchema: s.object(
     { op: s.enumOf(["run", "pause", "step", "step_over", "step_out", "step_basic_line", "reset", "power"], { description: "power clears memory; reset does not" }) },
     { required: ["op"] },
