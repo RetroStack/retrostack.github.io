@@ -9,6 +9,7 @@ import "@/tools/ide/testing/dom-setup";
 import { buildAndLoad, type BuildWorker } from "../build-and-load";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
+import { useProjectStore } from "@/tools/ide/store/project-store";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
 import type { ProgramSegment } from "@/tools/ide/lib/types/assembler";
@@ -213,6 +214,70 @@ describe("building an assembly program", () => {
     expect(buildAndLoad(target, false)).toBe(true);
 
     expect(segments[0].map((segment) => [segment.address, [...segment.bytes]])).toEqual([[0x4200, [0xc9]]]);
+  });
+});
+
+/*
+ * INCLUDE is how a project's files become one program, and the build never
+ * said where a file is to be found: every INCLUDE was an error, in a project
+ * or out of one.
+ */
+describe("INCLUDE, in a project", () => {
+  /** A project with these files beside its main file, and the main file in the editor. */
+  function project(main: string, files: Record<string, string> = {}, name = "Blinker") {
+    const projects = useProjectStore.getState();
+    const id = projects.createProject(name, "trs80-model1");
+    for (const [file, text] of Object.entries(files)) projects.addFile(id, file, text);
+    const editor = useEditorStore.getState();
+    editor.setEditorMode("assembly");
+    editor.setLoadAddress("");
+    editor.replaceSource(main, { fileName: "main.asm", projectFile: { projectId: id, name: "main.asm" } });
+    useToastStore.setState({ toasts: [] });
+    return id;
+  }
+  const built = () => {
+    const { worker, segments } = recordingWorker();
+    const ok = buildAndLoad({ worker, machineConfig: noMachine }, false);
+    return { ok, bytes: segments[0]?.flatMap((segment) => [...segment.bytes]) ?? null };
+  };
+  const problems = () => useEditorStore.getState().errors.map((error) => `${error.line}: ${error.message}`);
+
+  it("reads the file from the project the open file belongs to", () => {
+    project('.ORG 0x4000\n  INCLUDE "utils.asm"\n  RET\n', { "utils.asm": "DELAY:\n  NOP\n  NOP\n" });
+
+    expect(built()).toEqual({ ok: true, bytes: [0x00, 0x00, 0xc9] });
+    expect(problems()).toEqual([]);
+  });
+
+  it("reads it from that project, not from another that has a file of the name", () => {
+    project(".ORG 0x4000\n  NOP\n", { "utils.asm": "  HALT\n" }, "Other");
+    project('.ORG 0x4000\n  INCLUDE "utils.asm"\n', { "utils.asm": "  RET\n" });
+
+    expect(built()).toEqual({ ok: true, bytes: [0xc9] });
+  });
+
+  it("gives an included file the build's variables, as the main file has them", () => {
+    project('  INCLUDE "origin.asm"\n  NOP\n', { "origin.asm": ".ORG {$ORG}\n" });
+    useEditorStore.getState().setLoadAddress("0x5000");
+    const { worker, segments } = recordingWorker();
+
+    expect(buildAndLoad({ worker, machineConfig: noMachine }, false)).toBe(true);
+
+    expect(segments[0].map((segment) => segment.address)).toEqual([0x5000]);
+  });
+
+  it("names a file the project does not have, on the line that asked for it", () => {
+    project('.ORG 0x4000\n  INCLUDE "nope.asm"\n  RET\n');
+
+    expect(built()).toEqual({ ok: false, bytes: null });
+    expect(problems()).toEqual(["2: File not found: nope.asm"]);
+  });
+
+  it("is not read outside a project, and says what it needs", () => {
+    assembly('.ORG 0x4000\n  INCLUDE "utils.asm"\n  RET\n');
+
+    expect(built().ok).toBe(false);
+    expect(problems()).toEqual(["2: INCLUDE was not read. It needs a file name in quotes, first on its line, and a project that holds the file."]);
   });
 });
 

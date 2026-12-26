@@ -15,6 +15,7 @@ import type { AssemblerResult } from "@/tools/ide/lib/types/assembler";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
+import { useProjectStore } from "@/tools/ide/store/project-store";
 import { formatCount } from "@/core/lib/utils/formatting";
 import { useToastStore, type ToastType } from "@/tools/ide/store/toast-store";
 
@@ -126,7 +127,14 @@ export function buildAndLoad(target: BuildTarget, resetFirst: boolean, { quiet =
     editorState.setAssembling(true);
     const vars = buildMacroVars(editorState.loadAddress, target.machineConfig());
     const expandedSource = expandMacros(source, vars);
-    const assembled = assemble(expandedSource, syntaxVariant);
+    // INCLUDE reads from the project the open file belongs to, with the build's
+    // variables in what it reads. Outside a project there is nowhere to read from.
+    const { projectFile } = editorState;
+    const included = (name: string) => {
+      const text = useProjectStore.getState().getFileContent(projectFile!.projectId, name);
+      return text === null ? null : expandMacros(text, vars);
+    };
+    const assembled = assemble(expandedSource, syntaxVariant, projectFile ? { fileResolver: included } : undefined);
     const effectiveAddress = resolveLoadAddress(editorState.loadAddress, assembled.origin) ?? assembled.origin;
     // Loaded anywhere but at its origin, the program is moved whole and nothing
     // inside it is. That is a warning of the build: in Problems, and in what an

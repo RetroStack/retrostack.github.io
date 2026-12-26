@@ -4553,3 +4553,11 @@ Landed early, as the part needed before Phase 2:
   read at each pause of a BASIC program, and `ide_get_debugger` lists
   them. Level I keeps its variables another way: the panel says they
   cannot be shown yet, where it said there were none.
+- INCLUDE reads a project's files, and a project opens on its machine.
+  The build never said where an included file is to be found, so
+  every INCLUDE was an error, in a project or out of one. It reads
+  from the project the open file belongs to now. And a project names
+  the machine it was made for, which nothing read: a KIM-1 project
+  opened while the IDE was on a TRS-80 stayed there, and was assembled
+  as Z80. Opening one of its files switches to its machine. For
+  agents, `ide_manage_project` waits for that machine and names it.

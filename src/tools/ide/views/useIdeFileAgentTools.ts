@@ -124,8 +124,18 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
       },
 
       ide_manage_project: {
-        run: ({ op, project: name, file }) => {
+        run: ({ op, project: name, file }, ctx) => {
           const projects = useProjectStore.getState();
+          /**
+           * A project's file opens on the project's machine. Where that moved
+           * the editor, the answer waits until the machine is loaded.
+           */
+          const onItsMachine = <T extends object>(from: string, answer: () => T) => {
+            const told = () => ({ ...answer(), machine: useEditorStore.getState().machineId });
+            if (useEditorStore.getState().machineId === from) return told();
+            return machineLoaded(ctx, () => latest.current.machineConfig).then(told);
+          };
+          const from = useEditorStore.getState().machineId;
           if (op === "create") {
             if (projects.projects.some((p) => p.name === name)) throw new AgentToolError("conflict", `A project is already called ${quoteName(name)}.`);
             selectProject(projects.createProject(name, useEditorStore.getState().machineId));
@@ -134,7 +144,7 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
           const project = findProject(name);
           if (op === "select") {
             selectProject(project.id);
-            return { selected: name, files: project.files.map((f) => f.name), opened: useProjectStore.getState().activeFileName };
+            return onItsMachine(from, () => ({ selected: name, files: project.files.map((f) => f.name), opened: useProjectStore.getState().activeFileName }));
           }
           if (op === "delete") {
             deleteProject(project.id);
@@ -155,7 +165,7 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
           }
           // As the Projects panel does: the file's project becomes the one listed.
           openProjectFile(project.id, file);
-          return { opened: file, lines: existing.content.split("\n").length };
+          return onItsMachine(from, () => ({ opened: file, lines: existing.content.split("\n").length }));
         },
         needsConfirm: ({ op }) => {
           if (op === "delete" || op === "delete_file") return true;

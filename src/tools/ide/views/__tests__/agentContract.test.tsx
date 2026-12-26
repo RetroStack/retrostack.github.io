@@ -545,7 +545,7 @@ runAgentContracts({
           useProjectStore.getState().setActiveProject(null);
         },
         assert: (outcome) => {
-          expect(result(outcome)).toEqual({ selected: "Blinker", files: ["main.asm"], opened: "main.asm" });
+          expect(result(outcome)).toEqual({ selected: "Blinker", files: ["main.asm"], opened: "main.asm", machine: "altair8800" });
           expect(editor().source).toContain("; Blinker");
         },
       },
@@ -590,6 +590,41 @@ runAgentContracts({
         assert: (outcome) => {
           expect(result(outcome)).toEqual({ added: "utils.asm" });
           expect(editor().source).toBe("; my edits");
+        },
+      },
+      {
+        /*
+         * A project is its machine's. A KIM-1 project opened on the Altair
+         * stayed there and was assembled as 8080; and its INCLUDE found
+         * nothing, in any project.
+         */
+        name: "opens a file of a project made for another machine on that machine, where INCLUDE finds the project's files",
+        input: { op: "open_file", project: "Kim", file: "main.asm" },
+        confirm: false,
+        arrange: () => {
+          const projectId = useProjectStore.getState().createProject("Kim", "kim1");
+          useProjectStore.getState().updateFileContent(projectId, "main.asm", '        .ORG $0200\n        INCLUDE "utils.asm"\n        RTS\n');
+          useProjectStore.getState().addFile(projectId, "utils.asm", "        LDA #$01\n");
+        },
+        assert: async (outcome, { call }) => {
+          expect(result(outcome)).toEqual({ opened: "main.asm", lines: 4, machine: "kim1" });
+          expect(emulator().loadedMachineId).toBe("kim1");
+          expect(editor()).toMatchObject({ machineId: "kim1", cpu: "m6502", fileName: "main.asm" });
+          // LDA #$01 from utils.asm, then RTS.
+          expect(result(await call("ide_build", {}))).toMatchObject({ ok: true, bytes: 3 });
+        },
+      },
+      {
+        name: "selects a project made for another machine, and waits for that machine",
+        input: { op: "select", project: "Kim" },
+        confirm: false,
+        arrange: () => {
+          useProjectStore.getState().createProject("Kim", "kim1");
+          useProjectStore.getState().setActiveProject(null);
+        },
+        assert: (outcome) => {
+          expect(result(outcome)).toEqual({ selected: "Kim", files: ["main.asm"], opened: "main.asm", machine: "kim1" });
+          expect(emulator().loadedMachineId).toBe("kim1");
         },
       },
       {

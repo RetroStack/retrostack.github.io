@@ -10,6 +10,7 @@
 import "@/tools/ide/testing/dom-setup";
 import { render, act } from "@testing-library/react";
 import { useAutoSave } from "@/tools/ide/lib/auto-save";
+import { loadMachineConfig } from "@/tools/ide/lib/machine-manifest";
 import { saveSource } from "@/tools/ide/lib/persistence";
 import { exportProjectAsZip, importProjectFromZip } from "@/tools/ide/lib/project-export";
 import { activeProjectWithEdits, deleteProject, deleteProjectFile, openProjectFile, selectProject } from "@/tools/ide/lib/project-files";
@@ -267,5 +268,80 @@ describe("selecting a project", () => {
     expect(openProjectFile(id, "missing.asm")).toBe(false);
 
     expect(useEditorStore.getState().source).toBe("; THE MACHINE'S OWN PROGRAM");
+  });
+});
+
+/*
+ * A project names the machine it was made for, and nothing read the name: a
+ * KIM-1 project opened while the editor was on a TRS-80 stayed there, and
+ * its 6502 program was assembled as Z80.
+ */
+describe("a project made for another machine", () => {
+  function kimProject() {
+    setup();
+    saveSource("kim1", "; THE KIM-1'S OWN PROGRAM");
+    return useProjectStore.getState().createProject("Kim", "kim1");
+  }
+
+  it("opens on its machine: the editor arrives there with the file in it", () => {
+    const id = kimProject();
+    type("; THE TRS-80'S PROGRAM, EDITED");
+
+    expect(openProjectFile(id, "main.asm")).toBe(true);
+
+    expect(useEditorStore.getState()).toMatchObject({ machineId: "kim1", fileName: "main.asm", projectFile: { projectId: id, name: "main.asm" }, dirty: false });
+    expect(useEditorStore.getState().source).toContain("; Kim");
+    // What was typed for the machine that was left is kept for it, and is not the KIM-1's.
+    expect(localStorage.getItem(srcKey(MACHINE))).toBe("; THE TRS-80'S PROGRAM, EDITED");
+    expect(localStorage.getItem(srcKey("kim1"))).toBe("; THE KIM-1'S OWN PROGRAM");
+  });
+
+  it("is assembled for that machine's processor, in its syntax, once the machine is in", async () => {
+    const id = kimProject();
+    openProjectFile(id, "main.asm");
+
+    // What the page does when the machine's config has loaded.
+    useEditorStore.getState().bindToMachineConfig((await loadMachineConfig("kim1"))!);
+
+    expect(useEditorStore.getState()).toMatchObject({ cpu: "m6502", syntaxVariant: "m6502-standard", projectFile: { projectId: id, name: "main.asm" } });
+  });
+
+  it("keeps edits in the project, and leaves the file for the KIM-1's own program", () => {
+    const id = kimProject();
+    openProjectFile(id, "main.asm");
+    type("; KIM, EDITED");
+
+    deleteProjectFile(id, "main.asm");
+
+    expect(useEditorStore.getState()).toMatchObject({ machineId: "kim1", source: "; THE KIM-1'S OWN PROGRAM", projectFile: null });
+    expect(localStorage.getItem(srcKey(MACHINE))).toBe("; THE MACHINE'S OWN PROGRAM");
+  });
+
+  it("is opened on its machine by selecting it, as by opening one of its files", () => {
+    const id = kimProject();
+
+    selectProject(id);
+
+    expect(useEditorStore.getState()).toMatchObject({ machineId: "kim1", fileName: "main.asm" });
+  });
+
+  it("stays on the machine it is on when the project is for the same one", () => {
+    const id = setup();
+    useEditorStore.setState({ cpu: "z80", syntaxVariant: "z80-zilog" });
+
+    openProjectFile(id, "utils.asm");
+
+    expect(useEditorStore.getState()).toMatchObject({ machineId: MACHINE, cpu: "z80", syntaxVariant: "z80-zilog" });
+  });
+
+  // An imported project can name any machine. Its files still open, where the editor is.
+  it("opens where the editor is when it names a machine this build does not have", () => {
+    setup();
+    const id = useProjectStore.getState().createProject("Lost", "no-such-machine");
+
+    expect(openProjectFile(id, "main.asm")).toBe(true);
+
+    expect(useEditorStore.getState()).toMatchObject({ machineId: MACHINE, fileName: "main.asm" });
+    expect(useEditorStore.getState().source).toContain("; Lost");
   });
 });

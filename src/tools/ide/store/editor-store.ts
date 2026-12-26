@@ -100,7 +100,12 @@ interface EditorState {
   /** Take what the editor needs from the loaded machine config; the page calls it per load. */
   bindToMachineConfig: (config: MachineConfig) => void;
   switchMachine: (id: string, cpu: CpuType, syntax: SyntaxVariant) => boolean;
-  replaceSource: (source: string, opts?: { fileName?: string | null; projectFile?: ProjectFileRef | null }) => void;
+  /**
+   * Put a program in the assembly buffer. With `machineId`, on that machine:
+   * the editor arrives there first, as it does for a saved program, where the
+   * build has such a machine.
+   */
+  replaceSource: (source: string, opts?: { fileName?: string | null; projectFile?: ProjectFileRef | null; machineId?: string }) => void;
   /** The file the editor held is gone: show the machine's own program again. Writes nothing. */
   closeProjectFile: () => void;
   replaceBasicSource: (source: string) => void;
@@ -372,6 +377,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     // fails it is reported, and the replacement the user asked for still happens.
     reportStorageFailure(get().flushOutgoing(), "the current program");
     set({
+      ...(isKnownMachine(opts?.machineId) ? arriveAt(opts.machineId, get()) : {}),
       source,
       dirty: false,
       assemblyResult: null,

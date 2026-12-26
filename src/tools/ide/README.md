@@ -136,7 +136,7 @@ Standard assembler directives for controlling code generation:
 
 - **Macros** — Define reusable code blocks with `MACRO` / `ENDM`. Macros expand inline at each call site, supporting parameterized code generation.
 - **Conditional assembly** — Use `IF`, `IFDEF`, `IFNDEF`, `ELSE`, `ENDIF` to include or exclude code sections based on symbol definitions or expressions.
-- **File inclusion** — `INCLUDE` pulls in external source files, enabling multi-file project organization.
+- **File inclusion** — `INCLUDE "name.asm"` pulls in another file of the project the open file belongs to, enabling multi-file project organization. Outside a project there is nothing for it to read, and the build says so.
 
 ### Expression Evaluation
 
@@ -474,7 +474,7 @@ Configurable preferences including:
 
 ### Project Management
 
-A project tree panel supports multi-file projects. Create named projects, add multiple source files, and switch between them. Projects are persisted in the browser's local storage.
+A project tree panel supports multi-file projects. Create named projects, add multiple source files, and switch between them. Projects are persisted in the browser's local storage. A project belongs to the machine it was created on: opening one of its files switches the IDE to that machine, so the file is assembled for the right processor.
 
 ### Instruction Explorer
 

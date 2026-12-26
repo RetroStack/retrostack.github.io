@@ -19,6 +19,11 @@ import { useProjectStore, type Project } from "@/tools/ide/store/project-store";
  *
  * What the editor held is written first - to the file it came from, or to the
  * machine's program - by `replaceSource`.
+ *
+ * The file opens on the machine the project was made for: a KIM-1 project
+ * opened while the editor was on a TRS-80 stayed there, and was assembled as
+ * Z80. A project that names a machine this build does not have opens where
+ * the editor is.
  */
 export function openProjectFile(projectId: string, name: string): boolean {
   const projects = useProjectStore.getState();
@@ -26,7 +31,8 @@ export function openProjectFile(projectId: string, name: string): boolean {
   if (content === null) return false;
   if (projects.activeProjectId !== projectId) projects.setActiveProject(projectId);
   useProjectStore.getState().setActiveFile(name);
-  useEditorStore.getState().replaceSource(content, { fileName: name, projectFile: { projectId, name } });
+  const machineId = projects.projects.find((project) => project.id === projectId)?.machineId;
+  useEditorStore.getState().replaceSource(content, { fileName: name, projectFile: { projectId, name }, machineId });
   return true;
 }
 
