@@ -73,9 +73,10 @@ const MAX_BLOCKS_PLAYED = 1_000_000;
 
 /**
  * What reading a tape may cost, counted over the whole tape: a unit for each
- * sample of a direct recording, each byte of a CSW recording, each symbol of
- * a generalized block and each entry of its tables. Four hours of direct
- * recording at 48 kHz is under seven hundred million.
+ * sample of a direct recording, each byte of a CSW recording, packed and
+ * unpacked, each symbol of a generalized block and each entry of its tables
+ * and its pilot stream. Four hours of direct recording at 48 kHz is under
+ * seven hundred million.
  *
  * The tape's length and its count of edges bound what a tape plays. They do
  * not see work that plays nothing: samples that never change, symbols with
@@ -385,7 +386,8 @@ function tzxToTransitions(data: Uint8Array, clockHz: number, warnings?: string[]
         if (sampleRate === 0) throw new Error("TZX block 18 (CSW recording) gives a sample rate of 0.");
         if (compressionType === 2) {
           // Z-RLE: the same pulses in a zlib stream, as a CSW file of version 2 packs them.
-          spend(Z_RLE_UNPACK_WORK);
+          // The packed bytes are read whatever they unpack to, and may unpack to nothing.
+          spend(Z_RLE_UNPACK_WORK + cswData.length);
           const unpacked = inflateTapeData(cswData, "zlib");
           if (!unpacked) {
             throw new Error("TZX block 18 (CSW recording) is packed with Z-RLE that does not unpack, so this tape cannot be played.");
@@ -478,6 +480,8 @@ function tzxToTransitions(data: Uint8Array, clockHz: number, warnings?: string[]
           const symbols = alphabet(pilotAlphabet, pilotPulses);
           // Each entry of the stream is a symbol and how many times it is sent.
           if (at + pilotCount * 3 > end) throw tooShort();
+          // An entry is read whether or not its symbol is then sent.
+          spend(pilotCount);
           for (let n = 0; n < pilotCount; n++, at += 3) {
             const symbol = symbols[data[at]!];
             const repeats = readU16(data, at + 1);

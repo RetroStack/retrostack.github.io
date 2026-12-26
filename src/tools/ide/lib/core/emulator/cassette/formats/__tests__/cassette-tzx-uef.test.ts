@@ -307,6 +307,35 @@ describe("TZX", () => {
       expect(() => play(loopStart(0xffff), recording, LOOP_END, tone(1000, 1))).toThrow("This TZX asks for more than any tape holds, so it cannot be played.");
     });
 
+    /*
+     * Two things that are read and play nothing were read for free. Each is
+     * shown beside an unpacking, whose cost is known: 9,500 times round an
+     * empty recording alone is within what a tape may cost, and is not with
+     * either of these added to each round.
+     */
+    const empty = [...zlibSync(new Uint8Array(0))];
+    const emptyRecording = [0x18, ...u32(10 + empty.length), ...u16(0), ...u24(44100), 0x02, ...u32(0), ...empty];
+
+    it("counts the entries of a pilot stream that repeat their symbol no times", () => {
+      // ID 19: six thousand entries, each a symbol sent no times. Nothing is played, and each is read.
+      const body = [...u16(0), ...u32(6000), 1, 1, ...u32(0), 0, 0, 0, ...u16(100), ...new Array<number>(6000 * 3).fill(0)];
+      const nothing = [0x19, ...u32(body.length), ...body];
+
+      expect(play(loopStart(9500), emptyRecording, LOOP_END, tone(1000, 1))).toEqual([1000]);
+      expect(play(nothing, tone(1000, 1))).toEqual([1000]);
+      expect(() => play(loopStart(9500), emptyRecording, nothing, LOOP_END)).toThrow("This TZX asks for more than any tape holds, so it cannot be played.");
+    });
+
+    it("counts the packed bytes of a Z-RLE recording, which are read whatever they unpack to", () => {
+      // A zlib stream of two thousand stored blocks of no bytes: ten kilobytes to read, and nothing in them.
+      const stored = (last: boolean) => [last ? 1 : 0, 0x00, 0x00, 0xff, 0xff];
+      const hollow = [0x78, 0x01, ...Array.from({ length: 2000 }, (_, n) => stored(n === 1999)).flat(), 0, 0, 0, 1];
+      const recording = [0x18, ...u32(10 + hollow.length), ...u16(0), ...u24(44100), 0x02, ...u32(0), ...hollow];
+
+      expect(play(recording, tone(1000, 1))).toEqual([1000]);
+      expect(() => play(loopStart(9500), recording, LOOP_END)).toThrow("This TZX asks for more than any tape holds, so it cannot be played.");
+    });
+
     it("refuses a direct recording whose samples have no length, which made every edge of it fall at once", () => {
       const recording = [0x15, ...u16(0), ...u16(0), 8, ...u24(2), 0xaa, 0xaa];
 
