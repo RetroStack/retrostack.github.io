@@ -82,7 +82,8 @@ export type WorkerCommand =
   | { type: "stepBasicLine"; lineNumberAddress: number; lineNumbers: number[] }
   /** The BASIC lines a run stops on, and the cell the interpreter keeps the current line's number in. An empty list takes them away. */
   | { type: "setBasicBreakpoints"; lineNumberAddress: number; lines: number[] }
-  | ({ type: "readBasicVariables"; varStartAddress: number; varEndAddress: number } & Requested)
+  /** The simple variables of the machine's BASIC, by its dialect's id. Answered with none for a dialect whose table cannot be read. */
+  | ({ type: "readBasicVariables"; dialect: string } & Requested)
   // Watch expressions
   | ({ type: "evalWatchExpressions"; expressions: { id: string; expr: string }[] } & Requested)
   // Register editing

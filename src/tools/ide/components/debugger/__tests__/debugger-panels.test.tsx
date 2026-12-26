@@ -343,6 +343,29 @@ describe("BasicVariablesPanel", () => {
   });
 });
 
+describe("BasicVariablesPanel, for a BASIC whose variables cannot be read", () => {
+  afterEach(() => useEditorStore.setState({ basicDialect: null }));
+
+  // Level I keeps its variables another way. "No BASIC variables defined" would be false of a program that has set some.
+  it("says so, rather than that there are none", () => {
+    useEditorStore.setState({ basicDialect: "trs80-l1" });
+    useEmulatorStore.setState({ runState: "paused" });
+
+    const { container } = render(<BasicVariablesPanel />);
+
+    expect(container.textContent).toBe("The variables of this BASIC cannot be shown yet");
+  });
+
+  it("still says there are none for one it can read", () => {
+    useEditorStore.setState({ basicDialect: "trs80-l2" });
+    useEmulatorStore.setState({ runState: "paused" });
+
+    const { container } = render(<BasicVariablesPanel />);
+
+    expect(container.textContent).toBe("No BASIC variables defined");
+  });
+});
+
 describe("BasicDebugPanel", () => {
   it("renders without a source map", () => {
     expect(() => render(<BasicDebugPanel />)).not.toThrow();

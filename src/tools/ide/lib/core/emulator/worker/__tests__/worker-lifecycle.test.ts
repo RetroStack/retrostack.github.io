@@ -324,7 +324,7 @@ describe("what the debugger reads and writes is not the program's doing", () => 
     ["the stack", { type: "getStack", sp: WATCHED, count: 4 }],
     ["a memory search", { type: "searchMemory", pattern: [0xde, 0xad, 0xbe, 0xef], startAddress: 0 }],
     ["a watch expression", { type: "evalWatchExpressions", expressions: [{ id: "w", expr: "$4002" }] }],
-    ["the BASIC variables", { type: "readBasicVariables", varStartAddress: WATCHED, varEndAddress: WATCHED + 2 }],
+    ["the BASIC variables", { type: "readBasicVariables", dialect: "trs80-l2" }],
     ["a refresh of the debug panels", { type: "refreshDebugInfo" }],
   ];
 
@@ -1637,5 +1637,40 @@ describe("BASIC line breakpoints stop a run", () => {
     runOneFrame();
 
     expect(stops()).toEqual([]);
+  });
+});
+
+/*
+ * The BASIC Variables panel was never filled. The request for them took the
+ * two addresses the dialect names as the table's bounds, which are where
+ * the interpreter keeps the bounds: and nothing sent it.
+ */
+describe("the BASIC variables are read where the interpreter keeps them", () => {
+  const variables = () => of("basicVariables").map((answer) => answer.variables);
+
+  /** A Level II machine with A = 5 as its one variable, at 4300H. */
+  function machineWithA() {
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeMemory", address: 0x40f9, data: [0x00, 0x43, 0x07, 0x43] });
+    send({ type: "writeMemory", address: 0x4300, data: [0x04, 0x00, 0x41, 0x00, 0x00, 0x20, 0x83] });
+    events = [];
+  }
+
+  it("follows the dialect's pointers to the table and reads it", () => {
+    machineWithA();
+
+    send({ type: "readBasicVariables", dialect: "trs80-l2", requestId: 7 });
+
+    expect(variables()).toEqual([[{ name: "A", type: "number", value: 5, address: 0x4303 }]]);
+    expect(of("basicVariables")[0]!.requestId).toBe(7);
+  });
+
+  it("answers with none for a BASIC whose variables it cannot read, and for one it does not know", () => {
+    machineWithA();
+
+    send({ type: "readBasicVariables", dialect: "trs80-l1" });
+    send({ type: "readBasicVariables", dialect: "no-such-basic" });
+
+    expect(variables()).toEqual([[], []]);
   });
 });

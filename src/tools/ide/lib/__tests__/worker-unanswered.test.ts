@@ -34,7 +34,7 @@ describe("a read asked of the worker under an id", () => {
     ["a disassembly", { type: "getDisassembly", address: 0, count: 4 }],
     ["a search", { type: "searchMemory", pattern: [0x00], startAddress: 0 }],
     ["watch values", { type: "evalWatchExpressions", expressions: [{ id: "a", expr: "A" }] }],
-    ["BASIC variables", { type: "readBasicVariables", varStartAddress: 0, varEndAddress: 0 }],
+    ["BASIC variables", { type: "readBasicVariables", dialect: "trs80-l2" }],
     ["a front panel", { type: "frontPanel", action: "read" }],
   ] as [string, WorkerRequest][])("is answered with an error when it asks for %s and no machine is loaded", async (_what, command) => {
     const answer = await session.request(command);

@@ -3,6 +3,8 @@
 import React from "react";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
+import { useEditorStore } from "@/tools/ide/store/editor-store";
+import { getDialect } from "@/tools/ide/lib/core/basic/dialects";
 import { hexWord } from "@/tools/ide/lib/hex";
 
 /**
@@ -13,6 +15,16 @@ export default function BasicVariablesPanel() {
   const variables = useDebuggerStore((s) => s.basicVariables);
   const runState = useEmulatorStore((s) => s.runState);
   const isPaused = runState === "paused" || runState === "stepping";
+  const basicDialect = useEditorStore((s) => s.basicDialect);
+
+  // Level I keeps its variables where the reader does not look: "none defined" would be false.
+  if (basicDialect && !getDialect(basicDialect)?.variableTableLayout) {
+    return (
+      <div className="h-full flex items-center justify-center text-text-muted text-xs">
+        The variables of this BASIC cannot be shown yet
+      </div>
+    );
+  }
 
   if (!isPaused && variables.length === 0) {
     return (

@@ -928,6 +928,25 @@ runAgentContracts({
           expect(result(outcome).stack).toHaveLength(4);
         },
       },
+      {
+        // The variables were never asked of the machine: the list was empty at every pause.
+        name: "lists a BASIC program's variables once the machine has paused",
+        input: {},
+        arrange: async ({ call }) => {
+          expect(await call("ide_switch_machine", { machine: "trs80-model1" })).toMatchObject({ ok: true });
+          const send = useActionsStore.getState().send!;
+          act(() => {
+            useEditorStore.getState().setEditorMode("basic");
+            // Level II's pointers to its simple variables, and one of them: A = 5.
+            send({ type: "debugWriteMemory", address: 0x40f9, data: [0x00, 0x43, 0x07, 0x43] });
+            send({ type: "debugWriteMemory", address: 0x4300, data: [0x04, 0x00, 0x41, 0x00, 0x00, 0x20, 0x83] });
+          });
+          expect(await call("ide_control", { op: "step" })).toMatchObject({ ok: true });
+        },
+        assert: (outcome) => {
+          expect(result(outcome).basic).toMatchObject({ variables: [{ name: "A", type: "number", value: 5 }] });
+        },
+      },
     ],
 
     ide_edit_breakpoints: [

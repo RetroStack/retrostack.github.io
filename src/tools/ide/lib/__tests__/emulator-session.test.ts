@@ -12,6 +12,7 @@ import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useToastStore } from "@/tools/ide/store/toast-store";
 
 const altair = readFileSync(path.join(process.cwd(), "src/tools/ide/lib/machines/altair8800.json"), "utf8");
+const trs80 = readFileSync(path.join(process.cwd(), "src/tools/ide/lib/machines/trs80-model1.json"), "utf8");
 
 let session: EmulatorSession;
 let disconnect: () => void;
@@ -136,5 +137,48 @@ describe("a watch added while the machine is paused", () => {
     await session.refreshWatches();
 
     expect(watches()).toEqual([["A", ""]]);
+  });
+});
+
+/*
+ * The BASIC Variables panel says it is "refreshed automatically when the
+ * emulator pauses", and nothing ever asked the machine for the variables:
+ * it was empty at every pause.
+ */
+describe("the BASIC variables, when the machine pauses", () => {
+  const variables = () => useDebuggerStore.getState().basicVariables;
+  /** The worker's answer is a promise's: it is in by the next turn. */
+  const answered = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  beforeEach(() => {
+    session.loadMachine(trs80);
+    // Level II's pointers to its simple variables, and one of them: A = 5.
+    session.send({ type: "debugWriteMemory", address: 0x40f9, data: [0x00, 0x43, 0x07, 0x43] });
+    session.send({ type: "debugWriteMemory", address: 0x4300, data: [0x04, 0x00, 0x41, 0x00, 0x00, 0x20, 0x83] });
+    useEditorStore.setState({ editorMode: "basic", basicDialect: "trs80-l2" });
+  });
+  afterEach(() => useEditorStore.setState({ editorMode: "assembly", basicDialect: null }));
+
+  it("are read at a pause while the program is BASIC", async () => {
+    session.step();
+    await answered();
+
+    expect(variables()).toEqual([{ name: "A", type: "number", value: 5, address: 0x4303 }]);
+  });
+
+  it("are read after a step to the next BASIC line", async () => {
+    session.handle({ type: "basicLinePaused", basicLineNumber: 10, address: 0 });
+    await answered();
+
+    expect(variables()).toMatchObject([{ name: "A", value: 5 }]);
+  });
+
+  it("are not asked for while the program is assembly", async () => {
+    useEditorStore.setState({ editorMode: "assembly" });
+
+    session.step();
+    await answered();
+
+    expect(variables()).toEqual([]);
   });
 });

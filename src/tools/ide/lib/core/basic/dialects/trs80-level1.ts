@@ -47,6 +47,8 @@ export const trs80Level1Dialect: BasicDialect = {
 
   currentLineNumberAddress: 0x40a2,
 
+  // No variableTableLayout: Level I keeps A to Z in cells of their own, not in
+  // a table between two pointers, so the debugger does not read them.
   variableTablePointers: {
     startAddress: 0x40c8,
     endAddress: 0x40ca,

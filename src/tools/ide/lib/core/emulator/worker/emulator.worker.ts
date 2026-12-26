@@ -20,6 +20,7 @@ import { evaluateCondition } from "@/tools/ide/lib/core/debugger/condition-eval"
 import { evaluateWatch } from "@/tools/ide/lib/core/debugger/watch-eval";
 import { defaultRegistry } from "@/tools/ide/lib/core/emulator/registry";
 import { readBasicVariables } from "@/tools/ide/lib/core/basic/variable-reader";
+import { getDialect } from "@/tools/ide/lib/core/basic/dialects";
 import type { CpuType } from "@/tools/ide/lib/types/machine-config";
 import { errorMessage } from "@/core/lib/errors";
 import { createLogger } from "@/core/lib/log";
@@ -1105,7 +1106,8 @@ function handleSetBasicBreakpoints(cmd: Cmd<"setBasicBreakpoints">) {
 
 function handleReadBasicVariables(cmd: Cmd<"readBasicVariables">) {
   if (!machine) return;
-  const variables = readBasicVariables(peek, cmd.varStartAddress, cmd.varEndAddress);
+  const dialect = getDialect(cmd.dialect);
+  const variables = (dialect && readBasicVariables(peek, dialect)) ?? [];
   post({ type: "basicVariables", variables, requestId: cmd.requestId });
 }
 

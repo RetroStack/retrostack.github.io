@@ -53,8 +53,11 @@ export interface BasicDialect {
    */
   currentLineNumberAddress: number;
 
-  /** Addresses for the variable table bounds (for variable inspection) */
+  /** The two cells the interpreter keeps the bounds of its simple variables in: each holds an address. */
   variableTablePointers: { startAddress: number; endAddress: number };
+
+  /** How the entries between those bounds are laid out. Without one the variables are not read. */
+  variableTableLayout?: VariableTableLayout;
 
   /** Abbreviation expansions (e.g. "?" → "PRINT") — optional */
   abbreviations?: Map<string, string>;
@@ -124,10 +127,13 @@ export interface BasicCompileResult {
 }
 
 /** A BASIC variable read from the interpreter's variable table */
+/** The variable tables `readBasicVariables` can read. */
+export type VariableTableLayout = "trs80-level2" | "c64-v2";
+
 export interface BasicVariable {
   name: string;
   type: "number" | "string" | "integer" | "array";
-  /** Address in memory where this variable is stored */
+  /** Address in memory of this variable's value, as VARPTR gives it */
   address: number;
   /** Formatted value for display */
   value: string | number;

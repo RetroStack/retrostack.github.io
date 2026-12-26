@@ -4545,3 +4545,11 @@ Landed early, as the part needed before Phase 2:
   in front, and nothing ever said which panel was: the toolbar's
   button stepped an instruction, and F11 never looked. Both run one
   line now. An agent's `basic_line` breakpoints reach the machine too.
+- The BASIC Variables panel shows a program's variables. Nothing ever
+  asked the machine for them, so the panel was empty at every pause;
+  and the reader behind it took a Level II table for a layout no
+  Level II interpreter builds. It is rewritten against a table the
+  ROM built, and reads Commodore BASIC V2 as well. The variables are
+  read at each pause of a BASIC program, and `ide_get_debugger` lists
+  them. Level I keeps its variables another way: the panel says they
+  cannot be shown yet, where it said there were none.

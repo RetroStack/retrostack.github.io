@@ -128,9 +128,10 @@ export const c64V2Dialect: BasicDialect = {
   currentLineNumberAddress: 0x0039, // CURLIN, $39/$3A: the line being run
 
   variableTablePointers: {
-    startAddress: 0x002d,
-    endAddress: 0x002f,
+    startAddress: 0x002d, // VARTAB
+    endAddress: 0x002f, // ARYTAB: the simple variables end where the arrays start
   },
+  variableTableLayout: "c64-v2",
 
   abbreviations: new Map([
     ["?", "PRINT"],

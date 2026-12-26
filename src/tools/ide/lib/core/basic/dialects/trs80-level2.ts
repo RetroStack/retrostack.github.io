@@ -83,6 +83,7 @@ export const trs80Level2Dialect: BasicDialect = {
     startAddress: 0x40f9, // Start of simple variables
     endAddress: 0x40fb,   // End of simple variables / start of arrays
   },
+  variableTableLayout: "trs80-level2",
 
   abbreviations,
   storedAs,

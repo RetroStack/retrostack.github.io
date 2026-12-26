@@ -101,7 +101,7 @@ const WORKER_COMMANDS: AgentCoverageMap<WorkerCommand["type"], ToolName> = {
   loadBasicProgram: { tool: "ide_build" },
   stepBasicLine: { tool: "ide_control", op: "step_basic_line" },
   setBasicBreakpoints: { tool: "ide_edit_breakpoints", op: "kind basic_line" },
-  readBasicVariables: { excluded: "nothing in the IDE sends it yet, so the BASIC Variables panel stays empty; reported" },
+  readBasicVariables: { tool: "ide_get_debugger" },
   evalWatchExpressions: { tool: "ide_evaluate" },
   writeRegister: { tool: "ide_set_register" },
   searchMemory: { tool: "ide_search_memory" },

@@ -113,6 +113,15 @@ export class EmulatorSession {
     };
   }
 
+  /**
+   * Ask for the BASIC variables, while the program in the editor is BASIC: the
+   * Variables panel shows them at every pause, and nothing ever asked.
+   */
+  private readBasicVariables(): void {
+    const { editorMode, basicDialect } = useEditorStore.getState();
+    if (editorMode === "basic" && basicDialect) this.post?.({ type: "readBasicVariables", dialect: basicDialect });
+  }
+
   /** What the worker said, applied to the stores; an answer to a read goes to its asker alone. */
   handle(msg: WorkerEvent): void {
     // An answer to a request goes to the asker alone: the panels keep what they show.
@@ -199,6 +208,7 @@ export class EmulatorSession {
             });
           }
         }
+        this.readBasicVariables();
         break;
       case "running":
         emuStore.setRunState("running");
@@ -337,6 +347,8 @@ export class EmulatorSession {
         useDebuggerStore.getState().setCurrentBasicLine(msg.basicLineNumber);
         useEmulatorStore.getState().setRunState("paused");
         useEditorStore.getState().appendBasicLog(`Line ${msg.basicLineNumber}`);
+        // A step to the next line comes with no "paused" of its own.
+        this.readBasicVariables();
         break;
       }
       case "basicVariables": {

@@ -278,7 +278,7 @@ When running a BASIC program, this panel shows the BASIC source listing with the
 
 ### BASIC Variables Panel
 
-Reads the BASIC interpreter's variable storage during execution and displays all defined variables with their current values. Provides a read-only view into the running BASIC program's state without needing to add PRINT statements.
+Reads the BASIC interpreter's variable storage each time the machine pauses and displays the program's simple variables (numbers, integers and strings; not arrays) with their current values. Provides a read-only view into the running BASIC program's state without needing to add PRINT statements. It reads TRS-80 Level II and Commodore BASIC V2; Level I keeps its variables another way, and the panel says so.
 
 ---
 

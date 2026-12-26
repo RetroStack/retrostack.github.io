@@ -1,118 +1,110 @@
 /**
- * BASIC variable table reader.
+ * Reading a BASIC program's simple variables out of the machine.
  *
- * Reads the variable table from TRS-80 Level II BASIC's memory layout.
- * Variables are stored sequentially starting at the address in system pointer 0x40F9.
+ * A dialect names the two cells its interpreter keeps the table's bounds in,
+ * and how the table is laid out. A dialect that names no layout is not read:
+ * Level I keeps A to Z in cells of their own.
  *
- * Variable format (Level II BASIC):
- *   Simple numeric variable: 2-byte name + 4-byte Microsoft Binary Format (MBF) value
- *     Name byte 1: first letter of name (high bit = 0 for float, 1 for integer)
- *     Name byte 2: second letter (0 if single letter), or type indicator
- *       bit 7: set if integer variable (%)
- *       bit 6-0: second character of name
- *   Simple string variable: 2-byte name + 3-byte string descriptor
- *     Name byte 2 high bit: identifies string type
- *     Descriptor: length (1 byte), address (2 bytes LE)
+ * The layouts are the interpreters' own. Level II's was read off a table the
+ * ROM built. The reader that was here took it for two name bytes with the
+ * type in their top bits, which is nearer the C64's, so it read every entry
+ * of a real Level II table as something else.
  *
- * Microsoft Binary Format (MBF) 32-bit single precision:
- *   Byte 0: Exponent (biased by 128; 0 means the number is zero)
- *   Bytes 1-3: Mantissa (24 bits, high bit is sign, remaining 23 bits are fraction)
- *   The mantissa has an implicit leading 1 bit.
+ * @module tools/ide/lib/core/basic/variable-reader
  */
 
-export interface ParsedVariable {
-  name: string;
-  type: "number" | "string" | "integer";
-  value: string | number;
-  address: number;
+import type { BasicDialect, BasicVariable, VariableTableLayout } from "@/tools/ide/lib/types/basic";
+
+type ReadByte = (address: number) => number;
+
+/**
+ * A Microsoft binary float. The mantissa's bytes come from the most
+ * significant, whose top bit is the sign: the 1 a mantissa always starts
+ * with is not stored. An exponent of zero is the number zero.
+ */
+function microsoftFloat(exponent: number, mantissa: number[], digits: number): number {
+  if (exponent === 0) return 0;
+  const magnitude = mantissa.reduce((sum, byte, i) => sum * 256 + (i === 0 ? byte | 0x80 : byte), 0);
+  const value = (mantissa[0] & 0x80 ? -1 : 1) * magnitude * 2 ** (exponent - 128 - 8 * mantissa.length);
+  // To the digits the format holds: a tenth in 24 bits is not 0.100000001490116.
+  return Number(value.toPrecision(digits));
+}
+
+/** A string's characters in quotes, with a question mark for one that does not print. */
+function quoted(readByte: ReadByte, address: number, length: number): string {
+  let text = "";
+  for (let i = 0; i < length; i++) {
+    const code = readByte((address + i) & 0xffff);
+    text += code >= 0x20 && code < 0x7f ? String.fromCharCode(code) : "?";
+  }
+  return `"${text}"`;
+}
+
+const signed16 = (value: number) => (value >= 0x8000 ? value - 0x10000 : value);
+const bytesAt = (readByte: ReadByte, address: number, count: number) => Array.from({ length: count }, (_, i) => readByte(address + i));
+/** A name of one or two characters, without the top bits a dialect keeps a type in. */
+const nameOf = (first: number, second: number) => String.fromCharCode(first & 0x7f) + (second & 0x7f ? String.fromCharCode(second & 0x7f) : "");
+
+/**
+ * TRS-80 Level II. An entry is the size of its value, which is also its type
+ * (2 an integer, 3 a string, 4 a single, 8 a double), then the second
+ * character of the name, the first, and the value.
+ */
+function level2Variables(readByte: ReadByte, start: number, end: number): BasicVariable[] {
+  const variables: BasicVariable[] = [];
+  for (let entry = start; entry + 3 <= end; ) {
+    const size = readByte(entry);
+    const address = entry + 3;
+    // No size a variable has, or cut short by the end: this is not the table, or not all of it.
+    if (![2, 3, 4, 8].includes(size) || address + size > end) break;
+    const name = nameOf(readByte(entry + 2), readByte(entry + 1));
+    const value = bytesAt(readByte, address, size);
+    if (size === 2) variables.push({ name: `${name}%`, type: "integer", value: signed16(value[0] | (value[1] << 8)), address });
+    else if (size === 3) variables.push({ name: `${name}$`, type: "string", value: quoted(readByte, value[1] | (value[2] << 8), value[0]), address });
+    // The exponent is the last byte; the mantissa runs up to it from its least significant.
+    else variables.push({ name: size === 8 ? `${name}#` : name, type: "number", value: microsoftFloat(value[size - 1], value.slice(0, -1).reverse(), size === 8 ? 16 : 7), address });
+    entry = address + size;
+  }
+  return variables;
 }
 
 /**
- * Parse a Microsoft Binary Format (MBF) 32-bit float to JavaScript number.
- * MBF32: [exponent] [sign+mantissa_hi] [mantissa_mid] [mantissa_lo]
+ * Commodore BASIC V2. Seven bytes a variable: two of name, whose top bits are
+ * the type (neither a number, both an integer, the second alone a string, the
+ * first alone a function DEF FN defined), and five of value.
  */
-export function parseMBF32(b0: number, b1: number, b2: number, b3: number): number {
-  if (b0 === 0) return 0; // Exponent 0 means zero
-
-  const exponent = b0 - 128 - 24; // Unbias and adjust for 24-bit mantissa
-  const sign = (b1 & 0x80) ? -1 : 1;
-
-  // Build 24-bit mantissa with implicit leading 1
-  const mantissa = ((b1 | 0x80) << 16) | (b2 << 8) | b3;
-
-  return sign * mantissa * Math.pow(2, exponent);
-}
-
-/**
- * Read BASIC variables from emulator memory.
- *
- * @param readByte  Function to read a byte from memory
- * @param varStart  Start address of variable table
- * @param varEnd    End address of variable table (exclusive)
- * @returns Array of parsed variables
- */
-export function readBasicVariables(
-  readByte: (addr: number) => number,
-  varStart: number,
-  varEnd: number,
-): ParsedVariable[] {
-  const variables: ParsedVariable[] = [];
-  let addr = varStart;
-
-  while (addr < varEnd - 1) { // Need at least 2 bytes for name
-    const nameByte1 = readByte(addr);
-    const nameByte2 = readByte(addr + 1);
-
-    // End of variable table — all zeros
-    if (nameByte1 === 0 && nameByte2 === 0) break;
-
-    // Decode variable name
-    const firstChar = String.fromCharCode(nameByte1 & 0x7f);
-    const secondCharCode = nameByte2 & 0x7f;
-    const secondChar = secondCharCode > 0 ? String.fromCharCode(secondCharCode) : "";
-
-    // Determine type from name byte flags
-    const isString = !!(nameByte1 & 0x80) && !(nameByte2 & 0x80);
-    const isInteger = !!(nameByte2 & 0x80) && !(nameByte1 & 0x80);
-
-    if (isString) {
-      // String variable: 2 name bytes + 3 descriptor bytes = 5 total
-      const name = firstChar + secondChar + "$";
-      const len = readByte(addr + 2);
-      const strAddr = readByte(addr + 3) | (readByte(addr + 4) << 8);
-
-      // Read string content
-      let value = "";
-      for (let i = 0; i < Math.min(len, 255); i++) {
-        const ch = readByte(strAddr + i);
-        value += (ch >= 0x20 && ch < 0x7f) ? String.fromCharCode(ch) : "?";
-      }
-
-      variables.push({ name, type: "string", value: `"${value}"`, address: addr });
-      addr += 5;
-    } else if (isInteger) {
-      // Integer variable: 2 name bytes + 2 value bytes = 4 total
-      const name = firstChar + secondChar + "%";
-      const lo = readByte(addr + 2);
-      const hi = readByte(addr + 3);
-      let value = (hi << 8) | lo;
-      if (value >= 0x8000) value -= 0x10000; // Sign-extend 16-bit
-
-      variables.push({ name, type: "integer", value, address: addr });
-      addr += 4;
+function c64Variables(readByte: ReadByte, start: number, end: number): BasicVariable[] {
+  const variables: BasicVariable[] = [];
+  for (let entry = start; entry + 7 <= end; entry += 7) {
+    const [first, second] = bytesAt(readByte, entry, 2);
+    const name = nameOf(first, second);
+    const address = entry + 2;
+    const value = bytesAt(readByte, address, 5);
+    if (first & 0x80) {
+      // An integer has its high byte first. With the first top bit alone it is a function, which is no variable.
+      if (second & 0x80) variables.push({ name: `${name}%`, type: "integer", value: signed16((value[0] << 8) | value[1]), address });
+    } else if (second & 0x80) {
+      variables.push({ name: `${name}$`, type: "string", value: quoted(readByte, value[1] | (value[2] << 8), value[0]), address });
     } else {
-      // Numeric (float) variable: 2 name bytes + 4 MBF bytes = 6 total
-      const name = firstChar + secondChar;
-      const b0 = readByte(addr + 2); // exponent
-      const b1 = readByte(addr + 3); // sign + mantissa high
-      const b2 = readByte(addr + 4); // mantissa mid
-      const b3 = readByte(addr + 5); // mantissa low
-      const value = parseMBF32(b0, b1, b2, b3);
-
-      variables.push({ name, type: "number", value, address: addr });
-      addr += 6;
+      variables.push({ name, type: "number", value: microsoftFloat(value[0], value.slice(1), 9), address });
     }
   }
-
   return variables;
+}
+
+const LAYOUTS: Record<VariableTableLayout, (readByte: ReadByte, start: number, end: number) => BasicVariable[]> = {
+  "trs80-level2": level2Variables,
+  "c64-v2": c64Variables,
+};
+
+/**
+ * The dialect's simple variables as the machine holds them now, each with
+ * the address of its value. Null for a dialect whose table this cannot read,
+ * which is not the same as a program that has set none.
+ */
+export function readBasicVariables(readByte: ReadByte, dialect: BasicDialect): BasicVariable[] | null {
+  if (!dialect.variableTableLayout) return null;
+  const pointer = (address: number) => readByte(address) | (readByte(address + 1) << 8);
+  const { startAddress, endAddress } = dialect.variableTablePointers;
+  return LAYOUTS[dialect.variableTableLayout](readByte, pointer(startAddress), pointer(endAddress));
 }
