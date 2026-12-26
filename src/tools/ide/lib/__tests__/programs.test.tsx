@@ -8,6 +8,7 @@
  */
 import "@/tools/ide/testing/dom-setup";
 import {
+  builtBinaryFile,
   downloadBuiltBinary,
   downloadProgram,
   openSavedProgram,
@@ -249,5 +250,37 @@ describe("downloading", () => {
     setup("assembly");
 
     expect(downloadBuiltBinary()).toBe(false);
+  });
+
+  /*
+   * The file was the bytes alone, whatever the machine: a C64 cannot LOAD
+   * that, nor a TRS-80's DOS run it. A machine says which file its programs
+   * are, and the download is that unless another is asked for.
+   */
+  it("is the machine's own kind of file, with the address the program loads at", () => {
+    const binary = new Uint8Array([0xc3, 0x00, 0x70]);
+    const built = { success: true, binary, origin: 0x7000, segments: [{ address: 0x7000, bytes: binary }], errors: [] } as unknown as AssemblerResult;
+    setup("assembly");
+    useEditorStore.setState({ assemblyResult: built, programFormat: "cmd" });
+
+    expect(downloadBuiltBinary()).toBe(true);
+
+    expect(downloadBinary).toHaveBeenCalledWith(new Uint8Array([0x01, 0x05, 0x00, 0x70, 0xc3, 0x00, 0x70, 0x02, 0x02, 0x00, 0x70]), `${MACHINE}.cmd`);
+  });
+
+  it("is another kind when one is asked for, named for it", () => {
+    const binary = new Uint8Array([0xc3, 0x00, 0x70]);
+    const built = { success: true, binary, origin: 0x7000, segments: [{ address: 0x7000, bytes: binary }], errors: [] } as unknown as AssemblerResult;
+    setup("assembly");
+    useEditorStore.setState({ assemblyResult: built, programFormat: "cmd" });
+
+    expect(downloadBuiltBinary("hex")).toBe(true);
+    expect(downloadBuiltBinary("bin")).toBe(true);
+
+    expect(jest.mocked(downloadBinary).mock.calls.map(([bytes, name]) => [new TextDecoder().decode(bytes).slice(0, 9), name])).toEqual([
+      [":03700000", `${MACHINE}.hex`],
+      [expect.any(String), `${MACHINE}.bin`],
+    ]);
+    expect(builtBinaryFile("prg")).toEqual({ bytes: new Uint8Array([0x00, 0x70, 0xc3, 0x00, 0x70]), name: `${MACHINE}.prg`, format: "prg" });
   });
 });

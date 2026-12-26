@@ -68,6 +68,7 @@
     }
   ],
   "basicDialect": "trs80-l2",
+  "programFormat": "cmd",
   "programLoad": {
     "address": "0x4000",
     "jumpAddress": "0x4000"

@@ -75,6 +75,9 @@ export interface KeyboardConfig {
   encoding?: string;
 }
 
+/** The files a built program can be downloaded as: `lib/program-formats.ts` writes them. */
+export type ProgramFormat = "bin" | "prg" | "cmd" | "hex" | "s19";
+
 export const CPU_TYPES = ["z80", "i8080", "i8085", "m6502", "m6510", "m6800"] as const;
 export type CpuType = (typeof CPU_TYPES)[number];
 
@@ -129,6 +132,12 @@ export interface MachineConfig {
   components: ComponentConfig[];
   roms: RomSource[];
   programLoad: ProgramLoadConfig;
+  /**
+   * The kind of file this machine's programs are, where it has one of its
+   * own: what a built program is downloaded as unless another is asked for.
+   * Without it, the bytes alone.
+   */
+  programFormat?: ProgramFormat;
 
   display?: DisplayConfig;
   keyboard?: KeyboardConfig;

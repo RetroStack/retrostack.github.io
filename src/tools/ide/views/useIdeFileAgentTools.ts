@@ -12,7 +12,7 @@ import { AgentToolError } from "@/core/agent/lib/registry";
 import { IDE_FILE_SPECS } from "@/tools/ide/lib/agent/ide/specs";
 import { logCsv } from "@/tools/ide/lib/debugger-views";
 import { deleteSavedSource, listSavedSources, loadBasicSource, loadNamedSource, loadSource } from "@/tools/ide/lib/persistence";
-import { openSavedProgram, openShare, programFileName, programText, saveProgramAs, shareLink } from "@/tools/ide/lib/programs";
+import { builtBinaryFile, noBinaryToDownload, openSavedProgram, openShare, programFileName, programText, saveProgramAs, shareLink } from "@/tools/ide/lib/programs";
 import { exportProjectAsZip } from "@/tools/ide/lib/project-export";
 import { activeProjectWithEdits, deleteProject, deleteProjectFile, openProjectFile, selectProject } from "@/tools/ide/lib/project-files";
 import { importProjectArchive, projectArchiveName } from "@/tools/ide/lib/project-transfer";
@@ -24,7 +24,7 @@ import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useEditorStore, type EditorMode } from "@/tools/ide/store/editor-store";
 import { useProjectStore } from "@/tools/ide/store/project-store";
 import { machineLoaded, type IdeAgentState } from "@/tools/ide/views/ideAgentState";
-import { programImage } from "@/tools/ide/lib/core/assembler/segments";
+import { PROGRAM_FORMATS } from "@/tools/ide/lib/program-formats";
 import { useLatest } from "@/core/hooks/useLatest";
 
 export function useIdeFileAgentTools(state: IdeAgentState): void {
@@ -57,15 +57,18 @@ export function useIdeFileAgentTools(state: IdeAgentState): void {
   useAgentTools(
     IDE_FILE_SPECS,
     {
-      ide_export_file: async ({ kind, download, offset, limit }) => {
+      ide_export_file: async ({ kind, format, download, offset, limit }) => {
         const editor = useEditorStore.getState();
         switch (kind) {
           case "source":
             return textOutput(programText(editor.editorMode), { name: programFileName(), download, offset, limit });
           case "binary": {
-            const result = editor.assemblyResult;
-            if (!result?.success || result.binary.length === 0) throw new AgentToolError("conflict", "There is no assembled binary; run ide_build first.");
-            return fileOutput(programImage(result.segments).bytes, { name: `${editor.machineId}.bin`, download });
+            // As the page's download builds it: the machine's own kind of file unless another is asked for.
+            const file = builtBinaryFile(format);
+            if (!file) throw new AgentToolError("conflict", editor.editorMode === "basic" ? noBinaryToDownload() : "There is no assembled binary; run ide_build first.");
+            // The two text formats are read as they are; the others are bytes.
+            if (PROGRAM_FORMATS[file.format].text) return { format: file.format, ...(await textOutput(new TextDecoder().decode(file.bytes), { name: file.name, download, offset, limit })) };
+            return { format: file.format, ...(await fileOutput(file.bytes, { name: file.name, download })) };
           }
           case "listing": {
             const listing = editor.assemblyResult?.listing;

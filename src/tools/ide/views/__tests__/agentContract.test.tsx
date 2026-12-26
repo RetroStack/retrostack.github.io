@@ -72,6 +72,8 @@ beforeEach(() => {
 
 /** MVI A,42H · STA 0100H · HLT: six bytes from 0000. */
 const PROGRAM = ["    ORG 0000H", "START:", "    MVI A,42H", "    STA 0100H", "    HLT", ""].join("\n");
+/** Two instructions assembled for 0100H: MVI A,42H and HLT. */
+const PROGRAM_AT_0100 = ["    ORG 0100H", "    MVI A,42H", "    HLT", ""].join("\n");
 /** A program that never stops. */
 const LOOP = ["    ORG 0000H", "LOOP:", "    JMP LOOP", ""].join("\n");
 
@@ -396,6 +398,65 @@ runAgentContracts({
           expect(result(outcome)).toMatchObject({ name: "altair8800.bin", size: 6, downloaded: false });
           expect([...Buffer.from(result(outcome).base64, "base64")]).toEqual([0x3e, 0x42, 0x32, 0x00, 0x01, 0x76]);
         },
+      },
+      {
+        // The bytes alone were all there was: nothing said where they load, and no machine could take the file.
+        name: "returns the binary as a C64 PRG: the load address, then the bytes",
+        input: { kind: "binary", format: "prg" },
+        arrange: built(PROGRAM_AT_0100),
+        assert: (outcome) => {
+          expect(result(outcome)).toMatchObject({ name: "altair8800.prg", downloaded: false });
+          expect([...Buffer.from(result(outcome).base64, "base64")]).toEqual([0x00, 0x01, 0x3e, 0x42, 0x76]);
+        },
+      },
+      {
+        name: "returns the binary as a TRS-80 CMD: a load block, then where to start",
+        input: { kind: "binary", format: "cmd" },
+        arrange: built(PROGRAM_AT_0100),
+        assert: (outcome) => {
+          expect(result(outcome)).toMatchObject({ name: "altair8800.cmd" });
+          expect([...Buffer.from(result(outcome).base64, "base64")]).toEqual([0x01, 0x05, 0x00, 0x01, 0x3e, 0x42, 0x76, 0x02, 0x02, 0x00, 0x01]);
+        },
+      },
+      {
+        name: "returns the binary as Intel HEX, as text",
+        input: { kind: "binary", format: "hex" },
+        arrange: built(PROGRAM_AT_0100),
+        assert: (outcome) => expect(result(outcome)).toMatchObject({ name: "altair8800.hex", text: ":030100003E427606\n:00000001FF\n" }),
+      },
+      {
+        name: "returns the binary as Motorola S19, as text, and saves it when asked",
+        input: { kind: "binary", format: "s19", download: true },
+        arrange: built(PROGRAM_AT_0100),
+        assert: async (outcome) => {
+          expect(result(outcome)).toMatchObject({ name: "altair8800.s19", downloaded: true });
+          expect(await downloads[0]!.blob.text()).toBe("S10601003E427602\nS9030100FB\n");
+        },
+      },
+      {
+        name: "returns the bytes alone when that is asked for by name",
+        input: { kind: "binary", format: "bin" },
+        arrange: built(PROGRAM_AT_0100),
+        assert: (outcome) => {
+          expect(result(outcome)).toMatchObject({ name: "altair8800.bin", size: 3 });
+        },
+      },
+      {
+        name: "returns the machine's own kind of file when none is asked for: a CMD on a TRS-80",
+        input: { kind: "binary" },
+        arrange: async ({ call }) => {
+          expect(await call("ide_switch_machine", { machine: "trs80-model1" })).toMatchObject({ ok: true });
+          built("    ORG 7000H\n    RET\n")();
+        },
+        assert: (outcome) => {
+          expect(result(outcome)).toMatchObject({ name: "trs80-model1.cmd" });
+          expect([...Buffer.from(result(outcome).base64, "base64")]).toEqual([0x01, 0x03, 0x00, 0x70, 0xc9, 0x02, 0x02, 0x00, 0x70]);
+        },
+      },
+      {
+        name: "says there is no binary before a build, whatever the kind asked for",
+        input: { kind: "binary", format: "hex" },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: false, error: { code: "conflict", message: expect.stringContaining("ide_build") } }),
       },
       {
         name: "downloads the source",

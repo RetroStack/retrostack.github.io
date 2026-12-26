@@ -35,6 +35,7 @@ import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
 import { getAllCpus } from "@/tools/ide/lib/cpu/registry";
 import { ALL_PANEL_IDS } from "@/tools/ide/lib/default-layout";
 import { getMachineIds } from "@/tools/ide/lib/machine-manifest";
+import { PROGRAM_FORMATS, PROGRAM_FORMAT_IDS } from "@/tools/ide/lib/program-formats";
 
 registerAllCpus();
 
@@ -142,11 +143,14 @@ export const ideExportFile = defineAgentTool({
   name: "ide_export_file",
   title: "Export a file",
   description:
-    "Export the program, binary, listing, project, log, tape, screenshot or share link. download: true saves it.",
+    "Export the program, binary, listing, project, log, tape, screenshot or share link. download: true saves it. The binary comes as the machine's own kind of file (a PRG on a C64, a CMD on a TRS-80, S19 on a SWTPC, else the bytes alone) unless format says another.",
   inputSchema: s.object(
     {
       kind: s.enumOf(["source", "binary", "listing", "project", "log_csv", "cassette_recording", "screenshot", "share_link"], {
         description: "What to export; source and share_link are the program the editor shows, assembly or BASIC",
+      }),
+      format: s.enumOf(PROGRAM_FORMAT_IDS, {
+        description: `For binary: ${PROGRAM_FORMAT_IDS.map((id) => `${id}, ${PROGRAM_FORMATS[id].description}`).join("; ")}. hex and s19 come as text`,
       }),
       download: downloadArgument,
       ...pageArguments,

@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { isCpuType, type CpuType, type MachineConfig } from "@/tools/ide/lib/types/machine-config";
+import { isCpuType, type CpuType, type MachineConfig, type ProgramFormat } from "@/tools/ide/lib/types/machine-config";
 import type { SyntaxVariant, AssemblerResult, AssemblerError } from "@/tools/ide/lib/types/assembler";
 import type { BasicCompileResult, BasicError } from "@/tools/ide/lib/types/basic";
 import { loadMachineConfig, getMachineIds } from "@/tools/ide/lib/machine-manifest";
@@ -54,6 +54,8 @@ interface EditorState {
   // Assembly editor state
   source: string;
   cpu: CpuType;
+  /** The kind of file the loaded machine's programs are: what a built one is downloaded as unless another is asked for. */
+  programFormat: ProgramFormat;
   syntaxVariant: SyntaxVariant;
   machineId: string;
   /** BASIC dialect of the bound machine config; null when it has none or is not bound yet */
@@ -251,6 +253,7 @@ function loadExampleInto(
 export const useEditorStore = create<EditorState>((set, get) => ({
   source: WELCOME_SOURCE,
   cpu: "z80",
+  programFormat: "bin",
   syntaxVariant: "z80-zilog",
   machineId: DEFAULT_MACHINE,
   basicDialect: null,

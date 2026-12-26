@@ -4701,3 +4701,12 @@ Landed early, as the part needed before Phase 2:
   programs for the same machines, could not use them. They are in
   `src/core/lib/rom/` now, with the size limit a reader works to
   given by whoever reads. Nothing changes in the Binary ROM Editor.
+- The IDE downloads a built program as a file a machine can load.
+  It wrote the bytes alone, which say nothing of where they load,
+  and by a key alone. A program can be had as a Commodore PRG, a
+  TRS-80 CMD, Intel HEX or Motorola S19 as well, from a button in
+  the Output panel; Ctrl+Shift+E gives the machine's own kind (a
+  PRG on the C64, a CMD on the Level II TRS-80s, S19 on the SWTPC
+  6800, the bytes on the rest). For agents: `ide_export_file` with
+  `kind: "binary"` takes `format`, and gives the machine's own
+  kind without it.

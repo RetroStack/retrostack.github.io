@@ -325,6 +325,8 @@ export function Page() {
       // The default byte order stands; that the CPU's definition could not be read is said.
       ideLog.errorOnce(`endianness:${machineConfig.cpu}`, `the definition of ${machineConfig.cpu} could not be read, so memory views keep the default byte order`, e);
     }
+    // The kind of file this machine's programs are downloaded as.
+    useEditorStore.setState({ programFormat: machineConfig.programFormat ?? "bin" });
     worker.send({ type: "getMemoryMap" });
     worker.send({ type: "getAddressSpaces" });
     // Which machines can drive a terminal: only those carrying a serial device.

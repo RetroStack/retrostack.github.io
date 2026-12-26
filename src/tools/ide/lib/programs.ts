@@ -20,7 +20,8 @@ import {
 import { reportStorageFailure } from "@/tools/ide/lib/storage-report";
 import { encodeShareUrl, type ShareData } from "@/tools/ide/lib/url-share";
 import { useEditorStore, type EditorMode } from "@/tools/ide/store/editor-store";
-import { programImage } from "@/tools/ide/lib/core/assembler/segments";
+import { PROGRAM_FORMATS, programFile } from "@/tools/ide/lib/program-formats";
+import type { ProgramFormat } from "@/tools/ide/lib/types/machine-config";
 
 /** The program for a mode, as the editor holds it. */
 export function programText(mode: EditorMode): string {
@@ -110,9 +111,22 @@ export function noBinaryToDownload(): string {
     : "There is no binary to download yet. Assemble the program first.";
 }
 
-export function downloadBuiltBinary(): boolean {
-  const { editorMode, assemblyResult, machineId } = useEditorStore.getState();
-  if (editorMode === "basic" || !assemblyResult?.success || assemblyResult.binary.length === 0) return false;
-  downloadBinary(programImage(assemblyResult.segments).bytes, `${machineId}.bin`);
+/**
+ * The built program as a file: in `format`, or in the machine's own where
+ * none is given. Null where there is no built program to give, which
+ * `noBinaryToDownload` says the reason for.
+ */
+export function builtBinaryFile(format?: ProgramFormat): { bytes: Uint8Array; name: string; format: ProgramFormat } | null {
+  const { editorMode, assemblyResult, machineId, programFormat } = useEditorStore.getState();
+  if (editorMode === "basic" || !assemblyResult?.success || assemblyResult.binary.length === 0) return null;
+  const chosen = format ?? programFormat;
+  return { bytes: programFile(assemblyResult, chosen), name: `${machineId}.${PROGRAM_FORMATS[chosen].extension}`, format: chosen };
+}
+
+/** Download the built program, as the machine's own kind of file or as the kind asked for. False where there is none. */
+export function downloadBuiltBinary(format?: ProgramFormat): boolean {
+  const file = builtBinaryFile(format);
+  if (!file) return false;
+  downloadBinary(file.bytes, file.name);
   return true;
 }

@@ -7,6 +7,57 @@ import { hexWord } from "@/tools/ide/lib/hex";
 import { downloadText } from "@/core/lib/downloadFile";
 import { useIsMac } from "@/core/hooks/useKeyboardShortcuts";
 import { shortcutLabel } from "@/tools/ide/lib/shortcuts";
+import { useDropdown } from "@/core/hooks/useDropdown";
+import { PROGRAM_FORMATS, PROGRAM_FORMAT_IDS } from "@/tools/ide/lib/program-formats";
+import { downloadBuiltBinary } from "@/tools/ide/lib/programs";
+
+/**
+ * The built program as a file. The button names the kind the machine's
+ * programs are, and its menu offers that and the others: a key alone
+ * (Ctrl+Shift+E) gave the bytes and nothing else.
+ */
+function BinaryDownload({ onMac }: { onMac: boolean }) {
+  const { isOpen, close, toggle, ref } = useDropdown<HTMLDivElement>();
+  const own = useEditorStore((s) => s.programFormat);
+  // The machine's own first.
+  const formats = [own, ...PROGRAM_FORMAT_IDS.filter((id) => id !== own)];
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        onClick={toggle}
+        aria-label="Download Binary"
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+        className="text-text-muted hover:text-text-secondary text-[10px]"
+        title={`Download the built program (${shortcutLabel("downloadBinary", onMac)} for ${PROGRAM_FORMATS[own].label})`}
+      >
+        .{PROGRAM_FORMATS[own].extension.toUpperCase()} ▾
+      </button>
+      {isOpen && (
+        <div role="menu" aria-label="Download the binary as" className="absolute right-0 top-full mt-1 bg-retro-navy border border-retro-grid/50 rounded shadow-lg z-50 min-w-[220px] py-1">
+          {formats.map((id) => (
+            <button
+              key={id}
+              role="menuitem"
+              onClick={() => {
+                downloadBuiltBinary(id);
+                close();
+              }}
+              title={`${PROGRAM_FORMATS[id].label}: ${PROGRAM_FORMATS[id].description}`}
+              className="flex w-full items-center justify-between gap-3 px-3 py-1.5 text-left text-xs text-text-primary hover:bg-retro-grid/30"
+            >
+              <span>
+                {PROGRAM_FORMATS[id].label} (.{PROGRAM_FORMATS[id].extension})
+              </span>
+              {id === own && <span className="text-[10px] text-text-muted">This machine&apos;s own</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function ProblemsPanel() {
   const onMac = useIsMac();
@@ -69,6 +120,9 @@ export default function ProblemsPanel() {
             OK ({basicCompileResult.binary.length} bytes)
           </span>
         )}
+
+        {/* The built program as a file: the machine's own kind, or another. */}
+        {!isBasic && assemblyResult?.success && assemblyResult.binary.length > 0 && <BinaryDownload onMac={onMac} />}
 
         {/* Download listing */}
         {hasListing && (

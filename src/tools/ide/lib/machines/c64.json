@@ -39,6 +39,7 @@
     }
   ],
   "basicDialect": "c64-v2",
+  "programFormat": "prg",
   "programLoad": {
     "address": "0xC000",
     "maxSize": "0x1000"

@@ -15,6 +15,7 @@ import { Machine } from "@/tools/ide/lib/core/emulator/machine";
 import { getDialect } from "@/tools/ide/lib/core/basic/dialects";
 import { getMachineIds, getMachineManifest, loadMachineConfig } from "@/tools/ide/lib/machine-manifest";
 import type { MachineConfig } from "@/tools/ide/lib/types/machine-config";
+import { PROGRAM_FORMAT_IDS } from "@/tools/ide/lib/program-formats";
 
 registerAllPlugins();
 
@@ -37,6 +38,30 @@ describe.each(machines.map((m) => [m.id, m] as const))("%s", (_, config) => {
   it("names a registered BASIC dialect when it has one", () => {
     if (config.basicDialect === undefined) return;
     expect(getDialect(config.basicDialect)?.id).toBe(config.basicDialect);
+  });
+
+  it("names a kind of program file there is, when it says which its programs are", () => {
+    if (config.programFormat === undefined) return;
+    expect(PROGRAM_FORMAT_IDS).toContain(config.programFormat);
+  });
+});
+
+/*
+ * A built program was downloaded as bytes alone on every machine. These say
+ * which file a machine's programs are, where the machine has one of its own.
+ */
+it("the machines whose programs are a file of their own say so, and the rest give the bytes", () => {
+  const own = Object.fromEntries(machines.filter((machine) => machine.programFormat).map((machine) => [machine.id, machine.programFormat]));
+
+  expect(own).toEqual({
+    // A C64 LOADs a PRG.
+    c64: "prg",
+    // A TRS-80's DOS runs a CMD, and other emulators load one into a machine without a DOS.
+    "trs80-model1": "cmd",
+    "trs80-model1-ei": "cmd",
+    "trs80-model1-ei-dd": "cmd",
+    // SWTBUG's L loads S1 records.
+    swtpc6800: "s19",
   });
 });
 
