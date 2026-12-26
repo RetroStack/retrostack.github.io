@@ -53,11 +53,18 @@ export function onDatabaseCorruption(listener: CorruptionCallback): () => void {
 /**
  * Recover from a corrupted database and reload the page.
  *
- * Empties only the binary editor's stores; the database is shared with the
- * character editor, whose sets must survive. Deleting the whole database is
- * the last resort for a database too damaged to run a transaction on. A
- * blocked deletion rejects, so the recovery dialog can ask the user to close
- * other tabs and try again rather than reloading into the same state.
+ * Empties the binary editor's own stores: snapshots, and the copies of
+ * unsaved changes kept for recovery. The documents are files now, in stores
+ * that are every tool's, and are not touched: a document that has to go is
+ * deleted in the library or in Files. Nor are the store and the localStorage
+ * copies an earlier release kept its documents in. They are the only copy of
+ * a returning user's documents until `legacyAdoption.ts` has brought them
+ * across, and they stay afterwards; the record of what was adopted stays too.
+ *
+ * Deleting the whole database is the last resort for a database too damaged
+ * to run a transaction on. A blocked deletion rejects, so the recovery dialog
+ * can ask the user to close other tabs and try again rather than reloading
+ * into the same state.
  *
  * @param reload Injected so tests can observe it; production reloads the page.
  */
@@ -65,11 +72,9 @@ export async function resetDatabase(reload?: () => void): Promise<void> {
   if (typeof window === "undefined") return;
 
   await resetToolStores({
-    stores: [BINARY_EDITOR_STORE_NAME, BINARY_EDITOR_SNAPSHOTS_STORE, BINARY_EDITOR_AUTOSAVE_STORE],
-    // The documents a browser without IndexedDB kept in localStorage are
-    // documents too, and the dialog promises that every one is deleted. Their
-    // snapshots are kept there in the same case, and go with them.
-    localKeys: [...new LocalStorageBinaryDocumentStorage().storageKeys(), ...localSnapshotKeys()],
+    stores: [BINARY_EDITOR_SNAPSHOTS_STORE, BINARY_EDITOR_AUTOSAVE_STORE],
+    // Snapshots are kept in localStorage in a browser without IndexedDB, and go as the others do.
+    localKeys: localSnapshotKeys(),
     reload,
   });
 }

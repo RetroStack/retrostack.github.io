@@ -75,6 +75,12 @@ import { settingsStorage } from "@/tools/binary-editor/lib/storage/settings";
 const log = createLogger("binary-editor");
 
 /**
+ * The stored document a link names: `id` as the library and the editor write
+ * it, or `file` as Files does. They are one id: a document is its file.
+ */
+const documentIdIn = (params: { get(name: string): string | null }): string | null => params.get("id") ?? params.get("file");
+
+/**
  * Small-screen behaviour.
  *
  * The history slider and status bar stay on: both carry information a narrow
@@ -160,10 +166,11 @@ export function Page() {
     // one, a reload after saving found an empty editor, or the document opened before.
     onPersist: (doc) => {
       inLibraryNow(doc);
-      const named = searchParams.get("charSetId") ? `char-${searchParams.get("charSetId")}` : searchParams.get("id");
+      const named = searchParams.get("charSetId") ? `char-${searchParams.get("charSetId")}` : documentIdIn(searchParams);
       if (named === doc.id) return;
       const params = new URLSearchParams(searchParams);
       params.delete("charSetId");
+      params.delete("file");
       params.set("id", doc.id);
       router.replace(`${BINARY_EDITOR_PATH}/edit?${params}`);
     },
@@ -287,7 +294,7 @@ export function Page() {
 
       try {
         const charSetId = searchParams.get("charSetId");
-        const docId = searchParams.get("id");
+        const docId = documentIdIn(searchParams);
 
         // A document the URL names is the one to show, whatever was handed over
         // before it. The handed-over file used to win every later run of this

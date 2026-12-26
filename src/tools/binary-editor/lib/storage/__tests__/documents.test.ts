@@ -3,7 +3,10 @@
  *
  * Covers the connection it shares with the character editor (it must never
  * close the handle the opener caches), the legacy-database probe (it must not
- * create what it is looking for), and a reset that touches only its own stores.
+ * create what it is looking for), a reset that touches only its own stores,
+ * and the documents themselves: files in the file store, with what an earlier
+ * release saved in the shared database brought across the first time the
+ * library is read.
  */
 
 import { IDBFactory } from "fake-indexeddb";
@@ -91,9 +94,9 @@ describe("shared connection", () => {
       db.createObjectStore(CHARACTER_EDITOR_STORES.main, { keyPath: "metadata.id" });
     });
     stranded.close();
-    const { saveDocument, database } = await freshStorage();
+    const { openDatabase, database } = await freshStorage();
 
-    await expect(saveDocument(sampleDocument())).rejects.toThrow(/store not found/i);
+    await expect(openDatabase()).rejects.toThrow(/store not found/i);
 
     // The character editor still needs that connection. It used to be closed
     // behind the opener's back, so every later transaction on it threw.
@@ -118,11 +121,11 @@ describe("a database without the binary editor's store", () => {
   }
 
   it("says what is missing in one console line for the session, with the version and the stores there are", async () => {
-    const { saveDocument, openDatabase } = await stranded();
+    const { openDatabase } = await stranded();
     const logged = jest.mocked(console.error);
     logged.mockClear();
 
-    await expect(saveDocument(sampleDocument())).rejects.toThrow();
+    await expect(openDatabase()).rejects.toThrow();
     await expect(openDatabase()).rejects.toThrow();
     await expect(openDatabase()).rejects.toThrow();
 
@@ -189,12 +192,16 @@ describe("legacy database migration", () => {
   });
 });
 
-describe("legacy timestamps", () => {
-  // Earlier builds stored `updatedAt` as an ISO string while every other writer
-  // stored epoch milliseconds, so the store's updatedAt index held both key types.
+/*
+ * The library read the shared database's own store. It reads the file store
+ * now, so what a returning user saved has to be there the first time the
+ * library is listed, or it is simply gone.
+ */
+describe("documents an earlier release saved", () => {
+  // Earlier builds stored `updatedAt` as an ISO string while every other writer stored epoch milliseconds.
   const ISO = "2025-03-04T05:06:07.000Z";
 
-  it("reads ISO-string timestamps from older records as epoch milliseconds", async () => {
+  it("are in the library the first time it is read, under the ids they had, their ISO dates as numbers", async () => {
     const storage = await freshStorage();
     // Open through the module first so the upgrade creates the stores putRaw writes to.
     await storage.database.openSharedDatabase();
@@ -202,28 +209,28 @@ describe("legacy timestamps", () => {
     await putRaw(BINARY_EDITOR_STORES.main, {
       id: doc.id,
       name: doc.name,
-      data: "",
+      data: "3q2+7w==",
       regions: [],
       bookmarks: [],
       metadata: { ...doc.metadata, createdAt: ISO, updatedAt: ISO },
     });
 
     const [meta] = await storage.getAllDocumentMetadata();
-    expect(meta.updatedAt).toBe(Date.parse(ISO));
-    expect(meta.createdAt).toBe(Date.parse(ISO));
-    const [serialized] = await storage.getAllSerializedDocuments();
-    expect(serialized.metadata.updatedAt).toBe(Date.parse(ISO));
+
+    expect(meta).toMatchObject({ id: doc.id, name: "old", fileName: "old.bin", fileSize: 4, createdAt: Date.parse(ISO) });
+    expect(typeof meta.updatedAt).toBe("number");
     const loaded = await storage.loadDocument(doc.id);
-    expect(loaded?.metadata.updatedAt).toBe(Date.parse(ISO));
-    const [listed] = await storage.listDocuments();
-    expect(listed.updatedAt).toBe(Date.parse(ISO));
+    expect(Array.from(loaded!.data)).toEqual([0xde, 0xad, 0xbe, 0xef]);
+    expect((await storage.listDocuments()).map((listed) => listed.id)).toEqual([doc.id]);
+    // Nothing is taken away: the old record is where it was.
+    expect(await readAll(BINARY_EDITOR_STORES.main)).toHaveLength(1);
   });
 
   /*
    * The three listings each read every record and made a document's details
    * out of it in their own lines. What they have to agree on is below.
    */
-  it("reads a record the same way in all three listings", async () => {
+  it("are read the same way in all three listings, by the record's own id and name", async () => {
     const storage = await freshStorage();
     await storage.database.openSharedDatabase();
     const doc = sampleDocument("old.bin");
@@ -235,52 +242,103 @@ describe("legacy timestamps", () => {
     await putRaw(BINARY_EDITOR_STORES.main, { id: "rec-2", name: "Newer", data: "", regions: [], bookmarks: [], metadata: { ...details, createdAt: ISO, updatedAt: Date.parse(ISO) + 1000 } });
 
     const metadata = await storage.getAllDocumentMetadata();
-    expect(metadata.map((meta) => [meta.id, meta.name, meta.createdAt])).toEqual([
+    const byId = (id: string) => metadata.find((meta) => meta.id === id)!;
+    expect(metadata.map((meta) => [meta.id, meta.name, meta.createdAt]).sort()).toEqual([
       ["rec-1", "Record's name", Date.parse(ISO)],
       ["rec-2", "Newer", Date.parse(ISO)],
     ]);
-    expect(metadata[1].updatedAt).toBe(Date.parse(ISO) + 1000);
+    // Sizes are what the bytes measure, whatever the old record said.
+    expect([byId("rec-1").fileSize, byId("rec-2").fileSize]).toEqual([3, 0]);
 
     const serialized = await storage.getAllSerializedDocuments();
-    expect(serialized.map((item) => item.metadata)).toEqual(metadata.map((meta) => ({ ...meta, updatedAt: expect.any(Number) })));
-    expect(serialized[0]).toMatchObject({ binaryData: "AQID", regions: [], bookmarks: [] });
+    expect(serialized.map((item) => item.metadata).sort((a, b) => a.id.localeCompare(b.id))).toEqual([byId("rec-1"), byId("rec-2")]);
+    expect(serialized.find((item) => item.metadata.id === "rec-1")).toMatchObject({ binaryData: "AQID", regions: [], bookmarks: [] });
 
-    // Newest first, and a record never updated is dated by when it was made.
-    expect(await storage.listDocuments()).toEqual([
-      { id: "rec-2", name: "Newer", size: doc.metadata.fileSize, updatedAt: Date.parse(ISO) + 1000 },
-      { id: "rec-1", name: "Record's name", size: doc.metadata.fileSize, updatedAt: Date.parse(ISO) },
+    // Newest first, as the library had them: the one never updated is dated by when it was made.
+    expect((await storage.listDocuments()).map(({ id, name, size }) => [id, name, size])).toEqual([
+      ["rec-2", "Newer", 0],
+      ["rec-1", "Record's name", 3],
     ]);
   });
 
-  it("writes updatedAt as epoch milliseconds, so the index no longer mixes key types", async () => {
-    const storage = await freshStorage();
-    await storage.saveDocument(sampleDocument("new.bin"));
+  it("are brought across once: one deleted since does not come back when the page is opened again", async () => {
+    const first = await freshStorage();
+    await first.database.openSharedDatabase();
+    await putRaw(BINARY_EDITOR_STORES.main, { id: "rec-1", name: "Gone", data: "AQID", metadata: { id: "rec-1", fileName: "gone.bin", fileSize: 3, origin: "uploaded", createdAt: 1, updatedAt: 1 } });
+    await putRaw(BINARY_EDITOR_STORES.main, { id: "rec-2", name: "Kept", data: "AQID", metadata: { id: "rec-2", fileName: "kept.bin", fileSize: 3, origin: "uploaded", createdAt: 1, updatedAt: 2 } });
+    expect(await first.getAllDocumentMetadata()).toHaveLength(2);
+    await first.deleteDocument("rec-1");
+    await (await (await import("@/core/vfs/lib/instance")).getFileSystem()).flush();
 
-    const [stored] = (await readAll(BINARY_EDITOR_STORES.main)) as Array<{ metadata: { updatedAt: unknown } }>;
-    expect(typeof stored.metadata.updatedAt).toBe("number");
+    const next = await freshStorage();
+
+    expect((await next.getAllDocumentMetadata()).map((meta) => meta.id)).toEqual(["rec-2"]);
+    expect(await readAll(BINARY_EDITOR_STORES.main)).toHaveLength(2);
+  });
+});
+
+describe("a saved document", () => {
+  it("is a file in Files, under the document's id, and nothing more is written to the old store", async () => {
+    const storage = await freshStorage();
+    const doc = sampleDocument("new.bin");
+
+    await storage.saveDocument(doc);
+
+    const { getFileSystem } = await import("@/core/vfs/lib/instance");
+    const fs = await getFileSystem();
+    expect(fs.stat("/Binary ROMs/new.bin")).toMatchObject({ id: doc.id, typeId: "binary-rom", size: 4 });
+    expect(Array.from((await fs.readFileById(doc.id)).payload.data as Uint8Array)).toEqual([0xde, 0xad, 0xbe, 0xef]);
+    expect(await readAll(BINARY_EDITOR_STORES.main)).toHaveLength(0);
+  });
+
+  it("is pinned on its file, and renamed with it", async () => {
+    const storage = await freshStorage();
+    const doc = sampleDocument("new.bin");
+    await storage.saveDocument(doc);
+
+    await storage.toggleDocumentPinned(doc.id);
+    await storage.renameDocument(doc.id, "newer");
+
+    const fs = await (await import("@/core/vfs/lib/instance")).getFileSystem();
+    expect(fs.statById(doc.id)).toMatchObject({ name: "newer.bin", isPinned: true });
+    expect(await storage.documentNameExists("NEWER")).toBe(true);
+    expect(await storage.documentNameExists("NEWER", doc.id)).toBe(false);
+    await expect(storage.toggleDocumentPinned("nowhere")).rejects.toThrow("Document not found");
   });
 });
 
 describe("resetDatabase", () => {
-  it("clears only the binary editor's stores, leaving character sets intact", async () => {
-    const { saveDocument, resetDatabase } = await freshStorage();
-    await saveDocument(sampleDocument());
+  /*
+   * It emptied the documents' store too. The documents are files now, in
+   * stores that are every tool's; and the old store is the only copy of a
+   * returning user's documents until they have been brought across.
+   */
+  it("deletes snapshots and the copies kept for recovery, and leaves documents, the old store and the character sets", async () => {
+    const { saveDocument, loadDocument, resetDatabase, database } = await freshStorage();
+    const snapshots = await import("@/tools/binary-editor/lib/storage/snapshots");
+    await database.openSharedDatabase();
+    const doc = sampleDocument();
+    await saveDocument(doc);
+    await snapshots.saveSnapshot(snapshots.createBinarySnapshot(doc.id, "Before the patch", new Uint8Array([1, 2, 3])));
+    await putRaw(BINARY_EDITOR_STORES.main, { id: "old-1", name: "Old", data: "AQID", metadata: { id: "old-1", fileName: "old.bin", fileSize: 3, origin: "uploaded" } });
     await putRaw(CHARACTER_EDITOR_STORES.main, { metadata: { id: "set-1", name: "Keep me" } });
     const reload = jest.fn();
 
     await resetDatabase(reload);
 
     expect(reload).toHaveBeenCalledTimes(1);
-    expect(await readAll(BINARY_EDITOR_STORES.main)).toHaveLength(0);
+    expect(await readAll(BINARY_EDITOR_STORES.snapshots)).toHaveLength(0);
+    expect(Array.from((await loadDocument(doc.id))!.data)).toEqual([0xde, 0xad, 0xbe, 0xef]);
+    expect(await readAll(BINARY_EDITOR_STORES.main)).toHaveLength(1);
     expect(await readAll(CHARACTER_EDITOR_STORES.main)).toHaveLength(1);
   });
 });
 
 describe("a document whose stored bytes are damaged", () => {
-  it("is refused, not opened as an empty document", async () => {
+  it("is refused, not opened as an empty document, and is not brought into the library as one", async () => {
     // It opened as zero bytes with nothing logged, and the first edit then
     // auto-saved that over the stored bytes for good.
-    const { loadDocument, database } = await freshStorage();
+    const { loadDocument, getAllDocumentMetadata, database } = await freshStorage();
     await database.openSharedDatabase();
     await putRaw(BINARY_EDITOR_STORES.main, {
       id: "rom-1",
@@ -290,9 +348,13 @@ describe("a document whose stored bytes are damaged", () => {
     });
     const error = jest.spyOn(console, "error").mockImplementation(() => undefined);
 
+    // A link to it, or the recent list, still says what is wrong with it.
     await expect(loadDocument("rom-1")).rejects.toThrow("This document's data is damaged and cannot be opened.");
 
     expect(error.mock.calls.flat().join(" ")).toContain("rom-1");
+    expect(await getAllDocumentMetadata()).toEqual([]);
+    // The record is left as it is, for whatever can still be got out of it.
+    expect(await readAll(BINARY_EDITOR_STORES.main)).toHaveLength(1);
   });
 });
 
@@ -303,9 +365,10 @@ describe("a database that will not open", () => {
     const blocker = await holdPreviousVersion();
 
     try {
+      // The file store's own refusal, which every tool words the same way.
       await expect(storage.saveDocument(sampleDocument("blocked.bin"))).rejects.toMatchObject({
-        name: "StorageInitError",
-        reason: "blocked",
+        name: "VfsError",
+        code: "BLOCKED",
       });
     } finally {
       blocker.close();
@@ -350,7 +413,8 @@ describe("localStorage fallback", () => {
     expect(Array.from(loaded?.data ?? [])).toEqual([0xde, 0xad, 0xbe, 0xef]);
   });
 
-  it("is emptied by the reset, which promises to delete every stored document", async () => {
+  // The reset promised to delete every stored document, and did. It promises snapshots and recovery copies now.
+  it("keeps its documents through the reset, as the files are kept", async () => {
     removeIndexedDB();
     const storage = await freshStorage();
     const doc = sampleDocument("fallback.bin");
@@ -361,13 +425,13 @@ describe("localStorage fallback", () => {
     await storage.resetDatabase(reload);
 
     expect(reload).toHaveBeenCalledTimes(1);
-    expect(Object.keys(localStorage).filter((key) => key.includes("-ls-"))).toEqual([]);
-    // A setting is not a document.
+    expect(Array.from((await storage.loadDocument(doc.id))!.data)).toEqual([0xde, 0xad, 0xbe, 0xef]);
+    // A setting is not a snapshot either.
     expect(localStorage.getItem("retrostack-binary-editor-display")).toBe("{}");
   });
 
   // The snapshots a browser without IndexedDB keeps in localStorage are the user's data as the documents are.
-  it("is emptied of its snapshots by the reset as well, and of any a lost index left behind", async () => {
+  it("is emptied of its snapshots by the reset, and of any a lost index left behind", async () => {
     removeIndexedDB();
     const storage = await freshStorage();
     const snapshots = await import("@/tools/binary-editor/lib/storage/snapshots");
@@ -381,7 +445,7 @@ describe("localStorage fallback", () => {
 
     await storage.resetDatabase(jest.fn());
 
-    expect(Object.keys(localStorage).filter((key) => key.includes("-ls-"))).toEqual([]);
+    expect(Object.keys(localStorage).filter((key) => key.includes("-ls-snapshot-"))).toEqual([]);
     expect(localStorage.getItem("retrostack-binary-editor-display")).toBe("{}");
   });
 

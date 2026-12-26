@@ -539,6 +539,21 @@ describe("edit page document load", () => {
     error.mockRestore();
   }, PAGE_RENDER_TIMEOUT_MS);
 
+  // Files writes a file's id as `file`; the library and the editor write `id`. A document is its file: one id.
+  it("opens the document a link from Files names, and says so when that file is gone", async () => {
+    mockGetById.mockImplementation(async (id) => (id === "node-7" ? createDocumentFromFile({ name: "kernal.rom" } as File, ramp(32, 0x10)) : null));
+    mockSearchParams = new URLSearchParams("file=node-7");
+    const wrap = (ui: React.ReactElement) => <ToolProvider config={binaryEditorConfig}>{ui}</ToolProvider>;
+    const { rerender } = render(wrap(<Page />));
+
+    await waitFor(() => expect(hexCell(0)?.textContent).toBe("10"));
+    expect(mockGetById).toHaveBeenCalledWith("node-7", { rethrow: true });
+
+    mockSearchParams = new URLSearchParams("file=deleted-since");
+    rerender(wrap(<Page />));
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("Could not open this document: it no longer exists.", "error"));
+  }, PAGE_RENDER_TIMEOUT_MS);
+
   it("loads the document named by the route, and a different one when the route changes", async () => {
     mockGetById.mockImplementation(async (id) =>
       id === "doc-1"
@@ -1429,6 +1444,28 @@ describe("a handed-over file and the URL", () => {
     await waitFor(() => expect(hexCell(0)).not.toBeNull());
     expect(mockReplace).not.toHaveBeenCalled();
 
+    await act(async () => {
+      fireEvent.keyDown(window, { code: "KeyS", ctrlKey: true });
+    });
+
+    await waitFor(() => expect(mockDocumentStorage.saveDocument).toHaveBeenCalled());
+    const saved = mockDocumentStorage.saveDocument.mock.calls[0][0];
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(`/tools/binary-rom-editor/edit?id=${saved.id}`));
+  }, PAGE_RENDER_TIMEOUT_MS);
+
+  // What Save As does to a document opened from Files: the copy is another file, and the URL names it alone.
+  it("names one document in the URL when the one a Files link opened is saved under another id", async () => {
+    mockGetById.mockImplementation(async (id) => (id === "node-7" ? createDocumentFromFile({ name: "kernal.rom" } as File, ramp(32, 0x10)) : null));
+    mockSearchParams = new URLSearchParams("file=node-7");
+    render(wrap(<Page />));
+    await waitFor(() => expect(hexCell(0)?.textContent).toBe("10"));
+
+    fireEvent.click(hexCell(0) as HTMLElement);
+    await screen.findByText("Selected:");
+    await act(async () => {
+      fireEvent.keyDown(window, { code: "KeyV", ctrlKey: true });
+    });
+    await waitFor(() => expect(hexCell(0)?.textContent).toBe("FF"));
     await act(async () => {
       fireEvent.keyDown(window, { code: "KeyS", ctrlKey: true });
     });

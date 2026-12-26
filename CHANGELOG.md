@@ -4412,3 +4412,16 @@ Landed early, as the part needed before Phase 2:
   a node already holds is refused. This is what lets the binary
   editor's documents become files without anything that points at
   them having to be rewritten.
+- The binary editor's documents are files. They were kept in a store
+  of the editor's own, where Files could not show them, and Files'
+  link to a Binary ROM or a machine ROM went to an editor that
+  ignored it. A document is now a file of its own bytes in
+  /Binary ROMs, under the id it always had, so links, snapshots,
+  unsaved sessions and the recent list still find it. Files opens
+  both kinds of ROM in the editor, and a machine ROM is saved back as
+  the machine ROM it is. What an earlier release saved is brought
+  across the first time the library is read, once; the old store is
+  kept. A browser with no IndexedDB keeps its documents in
+  localStorage as before. The corruption reset deletes snapshots and
+  recovery copies and no longer deletes documents, as with character
+  sets.

@@ -24,9 +24,10 @@ import {
 export const binaryEditorConfig: ToolConfig = {
   id: "binary-editor",
   displayName: "Binary ROM Editor",
+  // The documents themselves are files and are not touched; see resetDatabase.
   resetEffects: [
-    "Delete all locally stored binary documents",
-    "Delete their snapshots and the copies of unsaved changes kept for recovery",
+    "Delete the snapshots of your binary documents",
+    "Delete the copies of unsaved changes kept for recovery",
   ],
   navigation: {
     basePath: "/tools/binary-rom-editor",

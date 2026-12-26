@@ -89,6 +89,15 @@ function readRecord(kvStorage: IKeyValueStorage): AdoptionRecord {
   return { complete: false, adopted: [], damaged: [] };
 }
 
+/**
+ * Whether an id is a record that was not brought across because its bytes
+ * would not decode. No file has it, so a link to it would say "not found"
+ * where the truth is that the document is damaged.
+ */
+export function isDamagedLegacyDocument(id: string, kvStorage: IKeyValueStorage = createLocalStorageWrapper()): boolean {
+  return readRecord(kvStorage).damaged.includes(id);
+}
+
 /** Kept if it can be. Without it the old store is read again on every visit, and a deleted document comes back. */
 function writeRecord(kvStorage: IKeyValueStorage, record: AdoptionRecord): void {
   try {

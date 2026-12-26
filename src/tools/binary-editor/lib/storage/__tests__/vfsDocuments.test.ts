@@ -112,6 +112,20 @@ describe("saving a document", () => {
     expect(fs.statById("doc-1")).toMatchObject({ isPinned: false, tags: ["c64"] });
   });
 
+  it("pins and unpins without writing the bytes again, a locked file too", async () => {
+    await store.save(doc());
+    await fs.setLocked(`${BINARY_DOCUMENTS_FOLDER}/kernal.rom`, true);
+    const write = jest.spyOn(fs, "writeFile");
+
+    expect(await store.togglePinned("doc-1")).toBe(true);
+    expect(fs.statById("doc-1")?.isPinned).toBe(true);
+    expect(await store.togglePinned("doc-1")).toBe(true);
+    expect(fs.statById("doc-1")?.isPinned).toBe(false);
+
+    expect(write).not.toHaveBeenCalled();
+    expect(await store.togglePinned("nowhere")).toBe(false);
+  });
+
   it("is refused for a file that is locked, with the file system's reason, and the file is as it was", async () => {
     await store.save(doc());
     await fs.setLocked(`${BINARY_DOCUMENTS_FOLDER}/kernal.rom`, true);

@@ -106,6 +106,14 @@ export function createVfsDocumentStore(fs: FileSystem) {
       if (node) await fs.remove(node.path);
     },
 
+    /** Pin or unpin. False for an id no file has. */
+    async togglePinned(id: string): Promise<boolean> {
+      const node = fs.statById(id);
+      if (!node) return false;
+      await fs.setUserMeta(node.path, { isPinned: !node.isPinned });
+      return true;
+    },
+
     /** The plain listing, the latest change first. A pin does not move a document up it. */
     async list(): Promise<DocumentStorageResult[]> {
       const found = nodes();

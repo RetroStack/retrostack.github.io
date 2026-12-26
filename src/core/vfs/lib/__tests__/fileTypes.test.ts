@@ -227,16 +227,16 @@ describe("openHrefFor", () => {
 });
 
 /*
- * Six of the types name tools that keep their documents in stores of their own
- * and never read the filesystem. Files offered "Open" for them all the same,
- * and the link landed on a tool that ignored the file it named.
+ * Some of the types name tools that keep their documents in stores of their
+ * own and never read the filesystem. Files offered "Open" for them all the
+ * same, and the link landed on a tool that ignored the file it named.
  */
 describe("which tools load a file from Files", () => {
   const tools = NAV_ITEMS.find((item) => item.label === "Tools")?.children ?? [];
 
   it("says so only for the tools that read the link's file", () => {
     const loading = VFS_FILE_TYPES.filter((type) => type.opensFiles).map((type) => type.id);
-    expect(loading).toEqual(["character-rom", "kicad-project"]);
+    expect(loading).toEqual(["character-rom", "binary-rom", "machine-rom", "kicad-project"]);
   });
 
   it("names each type's tool as the navigation does, at the navigation's address", () => {
@@ -263,7 +263,11 @@ describe("which tools load a file from Files", () => {
     });
     // The tool's own page, not an editor route with no document to show.
     expect(openActionFor({ id: "abc", typeId: "song" })?.href).toBe("/tools/chiptune-studio/");
-    expect(openActionFor({ id: "abc", typeId: "machine-rom" })?.label).toBe("Go to Binary ROM Editor");
+  });
+
+  it("opens both kinds of ROM in the binary editor, which reads the file the link names", () => {
+    expect(openActionFor({ id: "abc", typeId: "binary-rom" })).toEqual({ href: "/tools/binary-rom-editor/edit/?file=abc", label: "Open", note: null });
+    expect(openActionFor({ id: "abc", typeId: "machine-rom" })).toEqual({ href: "/tools/binary-rom-editor/edit/?file=abc", label: "Open", note: null });
   });
 
   it("offers nothing for a type no tool claims", () => {
