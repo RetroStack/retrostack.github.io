@@ -240,3 +240,94 @@ describe("a track laid out afresh in a DMK", () => {
     expect(disk.toBytes()).toEqual(bytes);
   });
 });
+
+/*
+ * Read Track gives a track back as it lies on the disk. A DMK has it; a JV1
+ * and a JV3 keep sectors, and say how they would lie.
+ */
+describe("a track read back from an image", () => {
+  /** Where `bytes` are in the track. */
+  function find(raw: Uint8Array, bytes: number[]): number {
+    for (let at = 0; at + bytes.length <= raw.length; at++) {
+      if (bytes.every((byte, i) => raw[at + i] === byte)) return at;
+    }
+    return -1;
+  }
+  const has = (raw: Uint8Array, bytes: number[]) => find(raw, bytes) >= 0;
+
+  it("is, from a DMK, the track as it was written", () => {
+    const double = new DMKDiskImage(dmkImage(0x10, [{ density: "double", doubled: false, sectors: [{ track: 0, sector: 1, data: pattern(1) }] }]));
+    const written = mfm(0, [1, 2, 3], { fill: 0x3c });
+    double.formatTrack(0, 0, written);
+
+    expect(double.readTrack(0, 0, true)).toEqual(written.raw);
+  });
+
+  it("is, from a DMK that holds a single-density track's bytes twice, each byte once", () => {
+    const single = new DMKDiskImage(dmkImage(0x10, [{ density: "single", doubled: true, sectors: [{ track: 0, sector: 1, data: pattern(1) }] }]));
+    const written = fm(0, TEN, { fill: 0x66 });
+    single.formatTrack(0, 0, written);
+
+    expect(single.readTrack(0, 0, false)).toEqual(written.raw);
+  });
+
+  it("is, from a DMK, nothing but zeroes for a track or a side it does not have", () => {
+    const disk = new DMKDiskImage(dmkImage(0x10, [{ density: "double", doubled: false, sectors: [] }]));
+
+    expect(disk.readTrack(5, 0, true)).toEqual(new Uint8Array(6250));
+    expect(disk.readTrack(0, 1, false)).toEqual(new Uint8Array(3125));
+  });
+
+  it("is, from a JV3, its sectors of that track and side in the file's order, each as its flags say", () => {
+    const disk = new JV3DiskImage(
+      jv3Image([
+        { track: 2, sector: 7, data: pattern(7) },
+        { track: 2, sector: 0, data: pattern(1), mark: 0xfa },
+        { track: 2, sector: 3, data: pattern(3), side: 1 },
+        { track: 5, sector: 0, data: pattern(5) },
+      ]),
+    );
+
+    const raw = disk.readTrack(2, 0, false);
+
+    expect(raw).toHaveLength(3125);
+    const seven = find(raw, [0xfe, 2, 0, 7, 1]);
+    const zero = find(raw, [0xfe, 2, 0, 0, 1]);
+    expect(seven).toBeGreaterThan(0);
+    expect(zero).toBeGreaterThan(seven);
+    expect(has(raw, [0xfb, ...pattern(7)])).toBe(true);
+    expect(has(raw, [0xfa, ...pattern(1)])).toBe(true);
+    // Not the other side's, nor another track's.
+    expect(has(raw, [0xfe, 2, 1, 3, 1])).toBe(false);
+    expect(has(raw, [0xfe, 5, 0, 0, 1])).toBe(false);
+    expect(has(disk.readTrack(2, 1, false), [0xfe, 2, 1, 3, 1])).toBe(true);
+  });
+
+  it("is, from a JV3, only the sectors written in the density it is read in", () => {
+    const disk = new JV3DiskImage(blankDisk("jv3", 35).data);
+    disk.formatTrack(4, 0, mfm(4, [1, 2], { fill: 0x5a }));
+
+    expect(has(disk.readTrack(4, 0, true), [0xa1, 0xa1, 0xa1, 0xfe, 4, 0, 2, 1])).toBe(true);
+    expect(has(disk.readTrack(4, 0, false), [0xfe, 4])).toBe(false);
+    // A single-density track read as double has no sectors either.
+    expect(has(disk.readTrack(3, 0, true), [0xfe, 3])).toBe(false);
+  });
+
+  it("is, from a JV1, its ten sectors, with the directory track's own data mark", () => {
+    const image = new Uint8Array(35 * 10 * 256);
+    for (let track = 0; track < 35; track++) for (let sector = 0; sector < 10; sector++) image.fill(track * 4 + sector, (track * 10 + sector) * 256, (track * 10 + sector + 1) * 256);
+    const disk = new JV1DiskImage(image);
+
+    const raw = disk.readTrack(6, 0, false);
+    for (let sector = 0; sector < 10; sector++) {
+      expect(has(raw, [0xfe, 6, 0, sector, 1])).toBe(true);
+      expect(has(raw, [0xfb, ...new Array<number>(256).fill(6 * 4 + sector)])).toBe(true);
+    }
+    // Track 17 is TRSDOS's directory, which a Model I marks with FAH.
+    expect(has(disk.readTrack(17, 0, false), [0xfa, ...new Array<number>(256).fill(17 * 4)])).toBe(true);
+    expect(has(disk.readTrack(17, 0, false), [0xfb, ...new Array<number>(256).fill(17 * 4)])).toBe(false);
+    // No such track, and no second side.
+    expect(has(disk.readTrack(35, 0, false), [0xfe])).toBe(false);
+    expect(has(disk.readTrack(6, 1, false), [0xfe])).toBe(false);
+  });
+});

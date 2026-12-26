@@ -8,7 +8,7 @@
  * bytes: the marks themselves, F8 to FB and FE, start the CRC.
  */
 import { dataCrc, idCrc } from "@/tools/ide/lib/core/emulator/disk/crc";
-import { writtenTrack } from "@/tools/ide/lib/core/emulator/disk/track-format";
+import { trackOf, writtenTrack } from "@/tools/ide/lib/core/emulator/disk/track-format";
 import type { WrittenSector } from "@/tools/ide/lib/core/emulator/disk/types";
 import { fmFormat, mfmFormat } from "@/tools/ide/testing/format-streams";
 
@@ -117,5 +117,93 @@ describe("a double-density track as Write Track lays it down", () => {
     const dataAt = track.raw.indexOf(0xfb, at + 7) + 1;
     const check = dataCrc(0xfb, new Array<number>(256).fill(0x6d), true);
     expect([...track.raw.slice(dataAt + 256, dataAt + 258)]).toEqual([hi(check), lo(check)]);
+  });
+});
+
+/*
+ * Read Track gives a track back as it lies on the disk. An image that keeps
+ * sectors and not tracks has to say how its sectors would lie: in the layout
+ * the data sheet gives, each ID and each data field followed by its CRC.
+ */
+describe("a track as its sectors would lie on the disk", () => {
+  /** Where `bytes` are in the track, at or after `from`. */
+  function find(raw: Uint8Array, bytes: number[], from = 0): number {
+    for (let at = from; at + bytes.length <= raw.length; at++) {
+      if (bytes.every((byte, i) => raw[at + i] === byte)) return at;
+    }
+    return -1;
+  }
+  const sector = (n: number, data: number[], extra: Partial<WrittenSector> = {}): WrittenSector => ({
+    track: 3, head: 0, sector: n, sizeCode: Math.log2(data.length / 128), size: data.length, mark: 0xfb, data: Uint8Array.from(data), ...extra,
+  });
+  const bytes = (fill: number, size = 256) => new Array<number>(size).fill(fill);
+
+  it("holds each sector's ID and data in single density, each with its CRC, in the order given", () => {
+    const sectors = [sector(4, bytes(0x44)), sector(0, bytes(0x40)), sector(9, bytes(0x49))];
+
+    const raw = trackOf(sectors, false, FM);
+
+    expect(raw).toHaveLength(FM);
+    let at = 0;
+    for (const { sector: n, data } of sectors) {
+      const id = idCrc([3, 0, n, 1], false);
+      at = find(raw, [0xfe, 3, 0, n, 1, hi(id), lo(id)], at);
+      expect(at).toBeGreaterThan(0);
+      const check = dataCrc(0xfb, data, false);
+      at = find(raw, [0xfb, ...data, hi(check), lo(check)], at);
+      expect(at).toBeGreaterThan(0);
+    }
+  });
+
+  it("puts the three sync bytes before each mark in double density, where the CRC begins", () => {
+    const raw = trackOf([sector(1, bytes(0x6d), { head: 1 })], true, MFM);
+
+    expect(raw).toHaveLength(MFM);
+    const id = idCrc([3, 1, 1, 1], true);
+    expect(find(raw, [0x00, 0xa1, 0xa1, 0xa1, 0xfe, 3, 1, 1, 1, hi(id), lo(id)])).toBeGreaterThan(0);
+    const check = dataCrc(0xfb, bytes(0x6d), true);
+    expect(find(raw, [0x00, 0xa1, 0xa1, 0xa1, 0xfb, ...bytes(0x6d), hi(check), lo(check)])).toBeGreaterThan(0);
+    // The gaps are the double-density filler, to the track's end.
+    expect(raw[MFM - 1]).toBe(0x4e);
+  });
+
+  it("holds a sector's data as it is: a byte that Write Track would take for a mark or a CRC is data here", () => {
+    const data = [0xfe, 0xf7, 0xf5, 0xfb, ...bytes(0x00, 124)];
+
+    const raw = trackOf([sector(2, data)], false, FM);
+
+    const check = dataCrc(0xfb, data, false);
+    expect(find(raw, [0xfb, ...data, hi(check), lo(check)])).toBeGreaterThan(0);
+  });
+
+  it("carries each sector's own data mark and length", () => {
+    const raw = trackOf([sector(0, bytes(0x17, 128), { track: 17, mark: 0xfa })], false, FM);
+
+    const id = idCrc([17, 0, 0, 0], false);
+    expect(find(raw, [0xfe, 17, 0, 0, 0, hi(id), lo(id)])).toBeGreaterThan(0);
+    const check = dataCrc(0xfa, bytes(0x17, 128), false);
+    expect(find(raw, [0xfa, ...bytes(0x17, 128), hi(check), lo(check)])).toBeGreaterThan(0);
+  });
+
+  it("is what Write Track would have made of it: the sectors read back out of it are the sectors it was built from", () => {
+    const built = writtenTrack(fmFormat(8, TEN, { fill: (n) => 0x80 + n }), false, FM).sectors;
+
+    const raw = trackOf(built, false, FM);
+
+    // Ten sectors of 256 bytes fit a single-density track, with a gap after each.
+    for (const { sector: n, data } of built) {
+      const check = dataCrc(0xfb, data, false);
+      expect(find(raw, [0xfb, ...data, hi(check), lo(check)])).toBeGreaterThan(0);
+      expect(find(raw, [0xfe, 8, 0, n, 1])).toBeGreaterThan(0);
+    }
+  });
+
+  it("is a track of gaps with no sectors, and holds only the sectors there is room for", () => {
+    expect(find(trackOf([], false, FM), [0xfe])).toBe(-1);
+
+    const crowded = trackOf([0, 1, 2, 3].map((n) => sector(n, bytes(0x10 + n, 1024))), false, FM);
+    expect(find(crowded, [0xfe, 3, 0, 1, 3])).toBeGreaterThan(0);
+    expect(find(crowded, [0xfe, 3, 0, 2, 3])).toBe(-1);
+    expect(crowded).toHaveLength(FM);
   });
 });

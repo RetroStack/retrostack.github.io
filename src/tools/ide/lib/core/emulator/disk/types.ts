@@ -16,6 +16,13 @@ export interface DiskImage {
    * where the image cannot hold the layout, and then nothing is changed.
    */
   formatTrack(track: number, side: number, written: WrittenTrack): boolean;
+  /**
+   * The track as it lies on the disk, one turn of it, which is what the
+   * controller's Read Track gives: read in the density given. An image that
+   * keeps sectors says how they would lie; a track it does not have is one
+   * with nothing on it.
+   */
+  readTrack(track: number, side: number, doubleDensity: boolean): Uint8Array;
   toBytes(): Uint8Array;
   /**
    * Every sector the file holds. That can be more than `readSector` reaches:

@@ -27,6 +27,7 @@
  */
 import type { DiskImage, StoredSector, WrittenTrack } from "@/tools/ide/lib/core/emulator/disk/types";
 import { dataCrc } from "@/tools/ide/lib/core/emulator/disk/crc";
+import { trackBytesOf } from "@/tools/ide/lib/core/emulator/disk/track-format";
 
 const DMK_HEADER_SIZE = 16;
 interface ParsedSector {
@@ -199,6 +200,23 @@ export class DMKDiskImage implements DiskImage {
     });
     this.index();
     return true;
+  }
+
+  /**
+   * The track as the file holds it, each byte once. Its density is its first
+   * ID mark's; a track with no ID mark is read in the density asked for. A
+   * track or a side the file does not have reads as zeroes.
+   */
+  readTrack(track: number, side: number, doubleDensity: boolean): Uint8Array {
+    const start = DMK_HEADER_SIZE + (track * this.sides + side) * this.trackLength;
+    if (track >= this.tracks || side >= this.sides || start + this.trackLength > this.data.length) return new Uint8Array(trackBytesOf(doubleDensity));
+    const first = this.data[start] | (this.data[start + 1] << 8);
+    const double = first === 0 ? doubleDensity : (first & 0x8000) !== 0;
+    // A single-density track holds each byte twice unless the header says once; one that does not is told by its mark.
+    const doubled = !double && !this.bytesOnce && (first === 0 || this.data[start + (first & 0x3fff) + 1] === 0xfe);
+    const step = doubled ? 2 : 1;
+    const length = Math.min(Math.floor((this.trackLength - 128) / step), trackBytesOf(double));
+    return Uint8Array.from({ length }, (_, i) => this.data[start + 128 + i * step]!);
   }
 
   sectors(): StoredSector[] {

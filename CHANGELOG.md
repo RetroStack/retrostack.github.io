@@ -4640,3 +4640,8 @@ Landed early, as the part needed before Phase 2:
   takes any layout, a DMK keeps the track as written, and a JV1 takes
   its own ten sectors. An image that cannot hold a layout reports a
   write fault and is left as it was.
+- The IDE's disk controllers answer Read Track, which they answered
+  as an error. It gives a whole track as it lies on the disk, with
+  its gaps, marks and CRCs: a DMK image has the track itself, and a
+  JV1 or JV3 image lays its sectors out as a formatted track holds
+  them.

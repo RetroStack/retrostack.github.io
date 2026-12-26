@@ -9,7 +9,8 @@
  *
  * Sector offset = (track * 10 + sector) * 256
  */
-import type { DiskImage, StoredSector, WrittenTrack } from "@/tools/ide/lib/core/emulator/disk/types";
+import type { DiskImage, StoredSector, WrittenSector, WrittenTrack } from "@/tools/ide/lib/core/emulator/disk/types";
+import { trackBytesOf, trackOf } from "@/tools/ide/lib/core/emulator/disk/track-format";
 
 export class JV1DiskImage implements DiskImage {
   private data: Uint8Array;
@@ -55,6 +56,21 @@ export class JV1DiskImage implements DiskImage {
     if (!fits) return false;
     for (const sector of written.sectors) this.writeSector(track, sector.sector, sector.data);
     return true;
+  }
+
+  /**
+   * Its ten sectors as they would lie on a single-density track. Track 17 is
+   * TRSDOS's directory, which a Model I marks with FAH: the format has no
+   * flag for it, and is defined to mean it.
+   */
+  readTrack(track: number, side: number, doubleDensity: boolean): Uint8Array {
+    const sectors: WrittenSector[] = [];
+    if (!doubleDensity && side === 0 && track < this.tracks) {
+      for (let sector = 0; sector < this.sectorsPerTrack; sector++) {
+        sectors.push({ track, head: 0, sector, sizeCode: 1, size: this.bytesPerSector, mark: track === 17 ? 0xfa : 0xfb, data: this.readSector(track, sector)! });
+      }
+    }
+    return trackOf(sectors, doubleDensity, trackBytesOf(doubleDensity));
   }
 
   toBytes(): Uint8Array {

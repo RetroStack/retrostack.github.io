@@ -395,7 +395,7 @@ Disk drive emulation and format conversion for TRS-80 floppy disk images.
 
 The emulator includes a multi-drive floppy disk panel (up to 4 drives) with track position display, format auto-detection, and drag-and-drop file loading. Shows which drive is active and the current head position. Each drive's Download saves its disk as the file it is now, with whatever the running program wrote to it; a disk made with New Disk exists nowhere else until it is downloaded.
 
-Both controllers take the Write Track command, so a DOS can format a disk in a drive: a blank one from New Disk, or one loaded from a file. A JV3 image takes any layout the DOS writes, single or double density, either side, and grows by tracks formatted past its last. A DMK image keeps each track as it was written. A JV1 image is its layout, so it takes only its own: ten single-density sectors of 256 bytes, numbered 0 to 9. An image that cannot hold a layout reports a write fault to the DOS and is left as it was.
+Both controllers take the Write Track command, so a DOS can format a disk in a drive: a blank one from New Disk, or one loaded from a file. A JV3 image takes any layout the DOS writes, single or double density, either side, and grows by tracks formatted past its last. A DMK image keeps each track as it was written. A JV1 image is its layout, so it takes only its own: ten single-density sectors of 256 bytes, numbered 0 to 9. An image that cannot hold a layout reports a write fault to the DOS and is left as it was. Read Track gives a track back as it lies on the disk, gaps, marks and CRCs included: a DMK image has the track itself, and a JV1 or JV3 image lays its sectors out as a formatted track holds them.
 
 ### Disk Format Converter
 

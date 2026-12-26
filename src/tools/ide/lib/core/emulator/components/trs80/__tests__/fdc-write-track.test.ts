@@ -265,3 +265,69 @@ describe("Write Track on the WD1793", () => {
     expect(Array.from({ length: 4 }, () => fdc.read(DATA))).toEqual([0, 0, 1, 1]);
   });
 });
+
+/*
+ * Read Track: the whole track, gaps and marks and all, from one index pulse
+ * to the next. Both cards answered it with Record Not Found.
+ */
+describe("Read Track", () => {
+  const READ_TRACK = 0xe4;
+  /** Read Track, a byte each time the controller offers one. */
+  function readTrack(fdc: Controller): number[] {
+    fdc.write(COMMAND, READ_TRACK);
+    fdc.tick(20_000);
+    const bytes: number[] = [];
+    while (status(fdc) & STATUS_DRQ) {
+      bytes.push(fdc.read(DATA)!);
+      if (bytes.length > 20_000) throw new Error("the controller never stopped offering");
+    }
+    return bytes;
+  }
+  const at = (bytes: number[], wanted: number[]) => bytes.findIndex((_, i) => wanted.every((byte, j) => bytes[i + j] === byte));
+
+  it("gives the 1771 a single-density track of the image's sectors, and then the command is done", () => {
+    const fdc = new WD1771("fdc", { start: BASE, size: 0x10 });
+    fdc.loadDisk(0, blankDisk("jv3", 35).data, "jv3");
+    fdc.write(BASE, 0x01);
+    seek(fdc, 3);
+    writeTrack(fdc, fmFormat(3, TEN, { fill: (sector) => 0xa0 + sector }));
+
+    fdc.write(COMMAND, READ_TRACK);
+    expect(status(fdc) & (STATUS_BUSY | STATUS_DRQ)).toBe(STATUS_BUSY);
+    fdc.write(COMMAND, 0xd0);
+    const track = readTrack(fdc);
+
+    expect(track).toHaveLength(3125);
+    expect(status(fdc) & (STATUS_BUSY | STATUS_DRQ | STATUS_RNF)).toBe(0);
+    for (const sector of TEN) {
+      expect(at(track, [0xfe, 3, 0, sector, 1])).toBeGreaterThan(0);
+      expect(at(track, [0xfb, ...filled(0xa0 + sector)])).toBeGreaterThan(0);
+    }
+  });
+
+  it("gives the 1793 back the track it wrote to a DMK, byte for byte", () => {
+    const image = dmkImage(0x10, [0, 1].map((track) => ({ density: "double" as const, doubled: false, sectors: [{ track, sector: 1, data: pattern(track) }] })));
+    const fdc = new WD1793("fdc", { start: BASE, size: 0x10 });
+    fdc.loadDisk(0, image, "dmk");
+    fdc.write(BASE, 0x01);
+    const stream = mfmFormat(0, [1, 2, 3], { fill: 0x2d });
+    writeTrack(fdc, stream, 0x4e);
+
+    const track = readTrack(fdc);
+
+    expect(track).toHaveLength(6250);
+    // What was sent, as the controller wrote it: A1 for F5, and the ID's CRC for F7.
+    expect(at(track, [0xa1, 0xa1, 0xa1, 0xfe, 0, 0, 2, 1])).toBeGreaterThan(0);
+    expect(at(track, [0xfb, ...filled(0x2d)])).toBeGreaterThan(0);
+    expect(track.slice(0, 80)).toEqual(new Array(80).fill(0x4e));
+  });
+
+  it("answers Record Not Found with no disk in the drive, as it did", () => {
+    const fdc = new WD1771("fdc", { start: BASE, size: 0x10 });
+    fdc.write(BASE, 0x01);
+
+    fdc.write(COMMAND, READ_TRACK);
+
+    expect(status(fdc)).toBe(STATUS_RNF);
+  });
+});

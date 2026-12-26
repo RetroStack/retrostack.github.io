@@ -2,7 +2,7 @@ import type { BusComponent } from "@/tools/ide/lib/types/emulator";
 import { parseComponentRange } from "@/tools/ide/lib/core/emulator/components/config-utils";
 import type { DiskImage } from "@/tools/ide/lib/core/emulator/disk/types";
 import { createDiskImage } from "@/tools/ide/lib/core/emulator/disk/detect";
-import { writtenTrack } from "@/tools/ide/lib/core/emulator/disk/track-format";
+import { trackBytesOf, writtenTrack } from "@/tools/ide/lib/core/emulator/disk/track-format";
 
 // Status register bits
 export const STATUS_BUSY = 0x01;
@@ -37,10 +37,6 @@ const SECTOR_OP_CYCLES = 17800;  // ~10ms for a sector read/write
 /** One turn of a 5.25-inch disk, at 300 a minute: how long Write Track waits for a byte before it gives up. */
 export const REVOLUTION_CYCLES = 356_000;
 
-/** Bytes to a track, one turn of the disk: single density at 125 kbit/s, double at 250. */
-const TRACK_BYTES_FM = 3125;
-const TRACK_BYTES_MFM = 6250;
-
 /**
  * How long a drive stays in use after the program last wrote the select
  * latch. The expansion interface holds the selected drive, with its motor
@@ -58,8 +54,8 @@ export const MOTOR_ON_CYCLES = 2 * 1_780_000;
  * has to keep its hands off at 0x08, the four chip registers at 0x0C-0x0F — is the
  * TRS-80 Expansion Interface's memory map, which is also why this lives under trs80/.
  *
- * Implements all shared FDC logic: register access, Type I/II commands, Write Track,
- * tick timing, disk management API.
+ * Implements all shared FDC logic: register access, Type I/II commands, Read Track and
+ * Write Track, tick timing, disk management API.
  *
  * Subclasses override:
  *   - decodeDriveSelect(value): drive/side/density selection
@@ -226,7 +222,7 @@ export abstract class Trs80FdcBase implements BusComponent {
           this.trackStream.push(value);
           // F7 is written as the two bytes of a CRC; every other byte as one.
           this.trackFilled += value === 0xf7 ? 2 : 1;
-          if (this.trackFilled >= (this.mfm ? TRACK_BYTES_MFM : TRACK_BYTES_FM)) this.finishWriteTrack(false);
+          if (this.trackFilled >= trackBytesOf(this.mfm)) this.finishWriteTrack(false);
           // The disk turns on: the program has a turn of it to send the next.
           else this.busyCyclesRemaining = REVOLUTION_CYCLES;
           return true;
@@ -472,10 +468,29 @@ export abstract class Trs80FdcBase implements BusComponent {
         this.readAddress();
         break;
       default:
-        // Read Track is not here yet.
-        this.busy = false;
-        this.statusReg |= STATUS_RNF;
+        this.startReadTrack();
     }
+  }
+
+  /**
+   * Read Track: the whole track as it lies on the disk, gaps and marks and
+   * CRCs and all, from one index pulse to the next. No CRC is checked. The
+   * bytes are offered as fast as the program takes them, as a sector's are.
+   */
+  private startReadTrack(): void {
+    const disk = this.disks[this.currentDrive];
+    this.statusReg &= ~(STATUS_LOST_DATA | STATUS_RNF | STATUS_CRC_ERROR | STATUS_WRITE_PROT | STATUS_WRITE_FAULT);
+    if (!disk) {
+      this.statusReg |= STATUS_RNF;
+      return;
+    }
+    this.busy = true;
+    this.busyCyclesRemaining = SECTOR_OP_CYCLES;
+    this.pendingCommand = () => {
+      this.sectorBuffer = disk.readTrack(this.headPosition[this.currentDrive], this.side, this.mfm);
+      this.sectorBufferIndex = 0;
+      this.drq = true;
+    };
   }
 
   /**
@@ -517,7 +532,7 @@ export abstract class Trs80FdcBase implements BusComponent {
     this.pendingCommand = null;
     if (lostData) this.statusReg |= STATUS_LOST_DATA;
     if (stream.length === 0 || !disk) return;
-    const written = writtenTrack(stream, this.mfm, this.mfm ? TRACK_BYTES_MFM : TRACK_BYTES_FM);
+    const written = writtenTrack(stream, this.mfm, trackBytesOf(this.mfm));
     // An image that cannot hold the layout did not take the write, and says so as a drive does.
     if (!disk.formatTrack(this.headPosition[this.currentDrive], this.side, written)) this.statusReg |= STATUS_WRITE_FAULT;
   }

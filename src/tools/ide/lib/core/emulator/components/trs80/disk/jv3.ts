@@ -14,7 +14,8 @@
  *
  * Sector data follows the header, in entry order.
  */
-import type { DiskImage, StoredSector, WrittenTrack } from "@/tools/ide/lib/core/emulator/disk/types";
+import type { DiskImage, StoredSector, WrittenSector, WrittenTrack } from "@/tools/ide/lib/core/emulator/disk/types";
+import { trackBytesOf, trackOf } from "@/tools/ide/lib/core/emulator/disk/track-format";
 
 const JV3_HEADER_ENTRIES = 2901;
 const JV3_HEADER_SIZE = JV3_HEADER_ENTRIES * 3 + 1; // 8704 bytes
@@ -54,6 +55,13 @@ interface Place {
 function markFlags(mark: number, doubleDensity: boolean): number {
   if (doubleDensity) return mark === 0xf8 || mark === 0xf9 ? 0x20 : 0x00;
   return { 0xfb: 0x00, 0xfa: 0x20, 0xf9: 0x40, 0xf8: 0x60 }[mark] ?? 0x00;
+}
+
+/** The data mark a used entry's flags name. */
+function markOf(flags: number): number {
+  const code = (flags >> 5) & 3;
+  if (flags & 0x80) return code === 1 ? 0xf8 : 0xfb;
+  return [0xfb, 0xfa, 0xf9, 0xf8][code]!;
 }
 
 export class JV3DiskImage implements DiskImage {
@@ -145,15 +153,10 @@ export class JV3DiskImage implements DiskImage {
     if (written.sectors.some((sector) => sector.track !== track)) return false;
     if (this.data.length >= this.blockEnd + JV3_HEADER_SIZE) return false;
 
-    let offset = JV3_HEADER_SIZE;
-    const places: Place[] = this.places.map((place) => {
-      // A file cut short holds less than its table says: what is missing reads as zeroes.
-      const data = new Uint8Array(place.size);
-      data.set(this.data.subarray(offset, offset + place.size));
-      offset += place.size;
-      const freed = !place.free && place.track === track && ((place.flags >> 4) & 1) === side;
-      return { ...place, free: place.free || freed, data };
-    });
+    const places = this.placesWithData();
+    for (const place of places) {
+      if (!place.free && place.track === track && ((place.flags >> 4) & 1) === side) place.free = true;
+    }
     for (const sector of written.sectors) {
       const flags = SECTOR_SIZES_USED.indexOf(sector.size) | (side ? 0x10 : 0) | markFlags(sector.mark, written.doubleDensity) | (written.doubleDensity ? 0x80 : 0);
       const place: Place = { free: false, track: sector.track, sector: sector.sector, flags, size: sector.size, data: sector.data };
@@ -168,7 +171,7 @@ export class JV3DiskImage implements DiskImage {
     // A place past the last in use is a free one of 256 bytes, as a new disk's are.
     for (let i = 0; i < JV3_HEADER_ENTRIES; i++) out.set([0xff, 0xff, 0xff], i * 3);
     out[JV3_HEADER_SIZE - 1] = this.data[JV3_HEADER_SIZE - 1]!;
-    offset = JV3_HEADER_SIZE;
+    let offset = JV3_HEADER_SIZE;
     places.forEach((place, i) => {
       out.set(place.free ? [0xff, 0xff, 0xfc | SECTOR_SIZES_FREE.indexOf(place.size)] : [place.track, place.sector, place.flags], i * 3);
       out.set(place.data, offset);
@@ -177,6 +180,29 @@ export class JV3DiskImage implements DiskImage {
     this.data = out;
     this.index();
     return true;
+  }
+
+  /** Each place with the data it describes. A file cut short holds less than its table says: what is missing reads as zeroes. */
+  private placesWithData(): Place[] {
+    let offset = JV3_HEADER_SIZE;
+    return this.places.map((place) => {
+      const data = new Uint8Array(place.size);
+      data.set(this.data.subarray(offset, offset + place.size));
+      offset += place.size;
+      return { ...place, data };
+    });
+  }
+
+  /**
+   * The sectors of the track and side that were written in the density
+   * given, as they would lie on the disk, in the file's order. A sector's ID
+   * says the side it is on: the format does not keep the byte itself.
+   */
+  readTrack(track: number, side: number, doubleDensity: boolean): Uint8Array {
+    const sectors: WrittenSector[] = this.placesWithData()
+      .filter((place) => !place.free && place.track === track && ((place.flags >> 4) & 1) === side && ((place.flags & 0x80) !== 0) === doubleDensity)
+      .map((place) => ({ track, head: side, sector: place.sector, sizeCode: Math.log2(place.size / 128), size: place.size, mark: markOf(place.flags), data: place.data }));
+    return trackOf(sectors, doubleDensity, trackBytesOf(doubleDensity));
   }
 
   readSector(track: number, sector: number, side = 0): Uint8Array | null {
