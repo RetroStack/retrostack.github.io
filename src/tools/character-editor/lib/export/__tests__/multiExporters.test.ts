@@ -318,8 +318,8 @@ describe("jsonExport", () => {
 
   it("writes version 1.0 as a string", () => {
     // Worth pinning: `views/export-all` writes `version: 1` as a number for a
-    // different shape entirely, and neither has an importer. A silent change
-    // to either would make the two even harder to tell apart.
+    // different shape entirely. The importer reads both by what a set holds
+    // (`lib/import/jsonImport.ts`), and files of both versions are out there.
     expect(JSON.parse(exportToJson(set("Alpha"), options)).version).toBe("1.0");
   });
 });

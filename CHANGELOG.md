@@ -4259,3 +4259,10 @@ Landed early, as the part needed before Phase 2:
     hex. It moves no byte of the file.
   - A link's minimum size and base address are held to what an image
     and an address can be, now that they are used.
+- The Character ROM Editor's two JSON exports say what they are.
+  Export All and the export wizard's JSON format each carry
+  `"format": "retrostack-charsets"` as their first field; their
+  `version` fields stay as they were (1 and "1.0"), so files already
+  written and files written now are read alike. The reader for both
+  shapes is in place (`lib/import/jsonImport.ts`); its page and agent
+  tool follow.

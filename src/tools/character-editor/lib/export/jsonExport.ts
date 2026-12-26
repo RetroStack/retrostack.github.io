@@ -7,12 +7,15 @@
  */
 
 import type { CharacterSet } from "@/tools/character-editor/lib/types";
+import { CHARSETS_JSON_FORMAT } from "@/tools/character-editor/lib/export/jsonFormat";
 import type { JsonFormatOptions } from "./wizardTypes";
 
 /**
  * JSON export output structure
  */
 export interface JsonExportData {
+  /** What the file is, for the importer and for whoever opens it. */
+  format: typeof CHARSETS_JSON_FORMAT;
   version: string;
   exportedAt: string;
   characterSets: JsonCharacterSetData[];
@@ -99,6 +102,7 @@ export function exportToJson(
   options: JsonFormatOptions
 ): string {
   const exportData: JsonExportData = {
+    format: CHARSETS_JSON_FORMAT,
     version: "1.0",
     exportedAt: new Date().toISOString(),
     characterSets: [characterSetToJsonData(characterSet, options)],
@@ -117,6 +121,7 @@ export function exportMultipleToJson(
   options: JsonFormatOptions
 ): string {
   const exportData: JsonExportData = {
+    format: CHARSETS_JSON_FORMAT,
     version: "1.0",
     exportedAt: new Date().toISOString(),
     characterSets: characterSets.map((cs) => characterSetToJsonData(cs, options)),
