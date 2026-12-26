@@ -591,6 +591,50 @@ runAgentContracts({
         },
       },
       {
+        /*
+         * The question was put by an exact match on the name, and the
+         * snapshot deleted was the one the lookup finds, which takes a name
+         * whatever its case and the spaces around it: written another way,
+         * the name deleted its snapshot with no question.
+         */
+        name: "asks before deleting a snapshot named in another case",
+        input: { id: "draft" },
+        confirm: false,
+        arrange: async ({ call }) => {
+          await call("chiptune_create_snapshot", { name: "Draft" });
+        },
+        assert: async (result, { call, asked }) => {
+          // And the question names the snapshot as it is called, so what is being agreed to can be read.
+          expect(asked.map((request) => [request.confirmation.title, request.confirmation.message])).toEqual([
+            ['Delete "Draft"?', '"Draft" is deleted, and undo cannot bring it back.'],
+          ]);
+          expect(result).toMatchObject({ ok: false, error: { code: "declined" } });
+          expect(await call("chiptune_list_snapshots")).toMatchObject({ result: { snapshots: [{ name: "Draft" }] } });
+        },
+      },
+      {
+        /*
+         * The question was put by an exact match on the name, and the
+         * snapshot deleted was the one the lookup finds, which takes a name
+         * whatever its case and the spaces around it: written another way,
+         * the name deleted its snapshot with no question.
+         */
+        name: "asks before deleting a snapshot named with spaces around it",
+        input: { id: "  Draft  " },
+        confirm: false,
+        arrange: async ({ call }) => {
+          await call("chiptune_create_snapshot", { name: "Draft" });
+        },
+        assert: async (result, { call, asked }) => {
+          // And the question names the snapshot as it is called, so what is being agreed to can be read.
+          expect(asked.map((request) => [request.confirmation.title, request.confirmation.message])).toEqual([
+            ['Delete "Draft"?', '"Draft" is deleted, and undo cannot bring it back.'],
+          ]);
+          expect(result).toMatchObject({ ok: false, error: { code: "declined" } });
+          expect(await call("chiptune_list_snapshots")).toMatchObject({ result: { snapshots: [{ name: "Draft" }] } });
+        },
+      },
+      {
         name: "deletes all of the song's snapshots, and says how many",
         input: { all: true },
         arrange: async ({ call }) => {
@@ -607,6 +651,30 @@ runAgentContracts({
         input: { all: true },
         confirm: false,
         assert: (result) => expect(result).toEqual({ ok: true, result: { deletedCount: 0 } }),
+      },
+      {
+        name: "names every snapshot it is asked to delete all of",
+        input: { all: true },
+        confirm: false,
+        arrange: async ({ call }) => {
+          await call("chiptune_create_snapshot", { name: "One" });
+          await call("chiptune_create_snapshot", { name: "Two" });
+        },
+        assert: (result, { asked }) => {
+          expect(asked.map((request) => request.confirmation.title)).toEqual(["Delete 2 Snapshots?"]);
+          expect(asked[0]!.confirmation.message).toMatch(/"One"/);
+          expect(asked[0]!.confirmation.message).toMatch(/"Two"/);
+          expect(result).toMatchObject({ ok: false, error: { code: "declined" } });
+        },
+      },
+      {
+        name: "asks nothing about a snapshot that is not there: the call fails, and says which there are",
+        input: { id: "Nothing" },
+        confirm: false,
+        assert: (result, { asked }) => {
+          expect(asked).toEqual([]);
+          expect(result).toMatchObject({ ok: false, error: { code: "not-found" } });
+        },
       },
       {
         name: "wants one snapshot or all of them",

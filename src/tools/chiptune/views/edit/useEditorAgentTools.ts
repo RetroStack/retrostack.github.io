@@ -19,7 +19,7 @@ import { NO_AUDIO } from "@/tools/chiptune/lib/playback/engine";
 import { useAgentTools } from "@/core/agent/hooks/useAgentTools";
 import { ensureUserActivation } from "@/core/agent/lib/activation";
 import { textOutput } from "@/core/agent/lib/files";
-import { quoteName } from "@/core/agent/lib/confirmText";
+import { deleteQuestion, quoteName } from "@/core/agent/lib/confirmText";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { trackNameFrom } from "@/tools/chiptune/lib/model/trackName";
 import type { ToastContextType } from "@/core/components/toast/ToastProvider";
@@ -33,7 +33,7 @@ import { goToBinding } from "@/tools/chiptune/lib/agent/navigation";
 import { ALL_PRESETS, findPreset, presetsForChip } from "@/tools/chiptune/lib/audio/instruments/presets";
 import type { UsePlaybackResult } from "@/tools/chiptune/hooks/usePlayback";
 import type { UseSongSnapshotsResult } from "@/tools/chiptune/hooks/useSongSnapshots";
-import { resolveByIdOrName, watchForNewEntry } from "@/core/agent/lib/lookup";
+import { orNull, resolveByIdOrName, watchForNewEntry } from "@/core/agent/lib/lookup";
 import { resolveSongTimeline } from "@/tools/chiptune/lib/model/arrangement";
 import { pitchesSoundingAt, voicesInUseAt } from "@/tools/chiptune/lib/model/sounding";
 import type { UseSongEditorResult } from "@/tools/chiptune/hooks/useSongEditor";
@@ -243,6 +243,7 @@ export function useEditorAgentTools(state: EditorAgentState): void {
       many: "snapshots",
       listTool: "chiptune_list_snapshots",
     });
+  const snapshotOrNull = (ref: string) => orNull(() => snapshotOf(ref));
   const loadedSnapshots = (ctx: { waitFor(predicate: () => boolean, options?: { what?: string }): Promise<void> }) => {
     song();
     return ctx.waitFor(() => !latest.current.snapshots.loading, { what: "the snapshots" });
@@ -495,11 +496,18 @@ export function useEditorAgentTools(state: EditorAgentState): void {
           return { deleted: found.id };
         },
         // Asked unless the loaded list shows the call deletes nothing, or is one that fails: while the list loads, ask.
+        // The snapshot is found as the delete finds it. An exact match on the name let one written in another case go unasked.
         needsConfirm: ({ id, all }) => {
           if ((id === undefined) === !all) return false;
           const { snapshots, loading } = latest.current.snapshots;
-          if (loading) return true;
-          return all ? snapshots.length > 0 : snapshots.some((snapshot) => snapshot.id === id || snapshot.name === id);
+          return loading || (all ? snapshots.length > 0 : snapshotOrNull(id!) !== null);
+        },
+        // The question names what goes, as it is called: the name given may be written another way.
+        confirmation: ({ id, all }) => {
+          const names = all ? latest.current.snapshots.snapshots.map((entry) => entry.name) : [snapshotOrNull(id!)?.name ?? id!];
+          // While the list loads there are no names to give, and the spec's own question stands.
+          if (names.length === 0) return undefined;
+          return deleteQuestion(names, "snapshots", names.length === 1 ? "deleted, and undo cannot bring it back." : "deleted, and undo cannot bring them back.");
         },
       },
       chiptune_edit_chords: ({ op, chordId, root, quality }) => {

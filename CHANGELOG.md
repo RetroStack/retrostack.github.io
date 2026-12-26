@@ -4862,3 +4862,9 @@ Landed early, as the part needed before Phase 2:
   snapshots dialog. For agents: `chiptune_list_snapshots`,
   `chiptune_create_snapshot`, `chiptune_restore_snapshot`,
   `chiptune_rename_snapshot` and `chiptune_delete_snapshot`.
+- An agent's `chiptune_delete_snapshot` asks before it deletes,
+  however the snapshot's name is written. The question was put by
+  an exact match on the name and the delete went by a lookup that
+  takes a name in any case and with spaces around it, so "draft"
+  deleted "Draft" unasked. The question names the snapshot as it
+  is called.
