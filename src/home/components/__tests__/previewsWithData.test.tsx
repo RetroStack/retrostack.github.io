@@ -1,11 +1,11 @@
 /**
- * The preview sections against data they do not have today.
+ * The preview sections against data of the test's own.
  *
- * `SystemsPreview`'s entire card-rendering path is unreachable from the real
- * constants, because every `FEATURED_SYSTEMS` entry is `enabled: false` while
- * the Systems area is half-built. That is exactly the code that runs on the
- * day someone flips a flag, so it is tested against a stand-in rather than left
- * for that day to discover.
+ * What the real constants feature changes as pages are written: one system
+ * has a page today and the others are held back, and every tool is featured.
+ * The cards' wiring is tested here against a stand-in that has one of each,
+ * and a tools list with nothing in it, so that it does not depend on which
+ * flags happen to be set.
  */
 import { render, screen } from "@testing-library/react";
 

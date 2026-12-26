@@ -8,8 +8,9 @@
  * - Description of functionality
  * - "Launch Tool" indicator with animated arrow
  *
- * Currently features Character ROM Editor, Z80 Emulator, and Schematic Viewer.
- * Uses glass morphism styling with gradient background.
+ * Which tools, and in what order, is `FEATURED_TOOLS` in `@/home/lib/featured`:
+ * the ones marked enabled there. Uses glass morphism styling with gradient
+ * background.
  *
  * @module components/sections/ToolsPreview
  */

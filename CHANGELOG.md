@@ -4454,3 +4454,7 @@ Landed early, as the part needed before Phase 2:
   not hold is kept for the way back, and for no other visit; where it
   could not be kept, the link leads to the library. The import's
   subtitle names the region's last byte, where it named the one after.
+- The home page features the Assembly IDE and the Logic Simulator.
+  They were held back while they wore the chrome of the apps they came
+  from; they have the site's since, and the page still showed three
+  tools of five.

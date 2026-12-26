@@ -127,21 +127,50 @@ describe("SystemsPreview", () => {
 });
 
 describe("ToolsPreview", () => {
-  it("shows a card per enabled tool, and none for a disabled one", () => {
+  /*
+   * The Assembly IDE and the Logic Simulator were held back while they wore
+   * the chrome of the apps they came from. They have the site's since, and
+   * are in its navigation, and the home page still showed three tools.
+   */
+  it("features the Assembly IDE and the Logic Simulator beside the editors and the studio", () => {
+    render(<ToolsPreview />);
+
+    expect(screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
+      "Character ROM Editor",
+      "Binary ROM Editor",
+      "Assembly IDE",
+      "Logic Simulator",
+      "Chiptune Studio",
+    ]);
+    expect(screen.getByRole("heading", { name: "Assembly IDE" }).closest("a")).toHaveAttribute("href", "/tools/ide");
+    expect(screen.getByRole("heading", { name: "Logic Simulator" }).closest("a")).toHaveAttribute("href", "/tools/logic");
+  });
+
+  it("shows a card per enabled tool, with what it says of itself", () => {
     render(<ToolsPreview />);
 
     const enabled = FEATURED_TOOLS.filter((tool) => tool.enabled);
-    const disabled = FEATURED_TOOLS.filter((tool) => !tool.enabled);
     expect(enabled.length).toBeGreaterThan(0);
-    expect(disabled.length).toBeGreaterThan(0);
-
     for (const tool of enabled) {
       expect(screen.getByRole("heading", { name: tool.name })).toBeInTheDocument();
       expect(screen.getByText(tool.description)).toBeInTheDocument();
     }
-    for (const tool of disabled) {
-      expect(screen.queryByRole("heading", { name: tool.name })).toBeNull();
-    }
+  });
+
+  // Every tool is featured today, so the flag is tried on one that is switched off for the test.
+  it("shows no card for a tool that is not enabled", async () => {
+    await jest.isolateModulesAsync(async () => {
+      jest.doMock("@/home/lib/featured", () => {
+        const actual = jest.requireActual<typeof import("@/home/lib/featured")>("@/home/lib/featured");
+        return { ...actual, FEATURED_TOOLS: actual.FEATURED_TOOLS.map((tool) => ({ ...tool, enabled: tool.href !== "/tools/logic" })) };
+      });
+      const { ToolsPreview: WithOneHeldBack } = await import("../ToolsPreview");
+
+      render(<WithOneHeldBack />);
+
+      expect(screen.queryByRole("heading", { name: "Logic Simulator" })).toBeNull();
+      expect(screen.getByRole("heading", { name: "Assembly IDE" })).toBeInTheDocument();
+    });
   });
 
   it("links each card at the tool it advertises", () => {

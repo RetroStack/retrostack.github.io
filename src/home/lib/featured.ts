@@ -71,13 +71,13 @@ export const FEATURED_TOOLS: FeaturedTool[] = [
     name: "Assembly IDE",
     description: "Multi-CPU assembly IDE with built-in emulator, debugger and Monaco editor.",
     href: "/tools/ide",
-    enabled: false,
+    enabled: true,
   },
   {
     name: "Logic Simulator",
     description: "Draw digital logic schematics and simulate them with gates, flip-flops and 74xx parts.",
     href: "/tools/logic",
-    enabled: false,
+    enabled: true,
   },
   {
     name: "Chiptune Studio",

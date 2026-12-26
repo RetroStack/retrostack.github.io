@@ -8,7 +8,8 @@
  * - System name with hover effects
  * - Brief description
  *
- * Currently features TRS-80, Apple I, and Sorcerer systems.
+ * Which systems is `FEATURED_SYSTEMS` in `@/home/lib/featured`: the ones
+ * marked enabled there, which are those with a page to lead to.
  * Uses fluid grid layout that adapts from single column on mobile
  * to multi-column on larger screens.
  *

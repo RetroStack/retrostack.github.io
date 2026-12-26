@@ -13,7 +13,8 @@ describe("what the home page features", () => {
     expect(COMPUTER_PAGES.map((page) => page.href)).toContain(card.href);
   });
 
-  it("features the systems and tools it did, in the order it did", () => {
+  // The IDE and the Logic Simulator were held back until they had the site's chrome; they are featured since.
+  it("features one system and all five tools, in the order the cards are shown", () => {
     expect(FEATURED_SYSTEMS.map((system) => [system.name, system.href, system.enabled])).toEqual([
       ["TRS-80", "/systems/computers/trs80-model-i", true],
       ["Apple I", "/systems/computers", false],
@@ -22,8 +23,8 @@ describe("what the home page features", () => {
     expect(FEATURED_TOOLS.map((tool) => [tool.name, tool.href, tool.enabled])).toEqual([
       ["Character ROM Editor", "/tools/character-rom-editor", true],
       ["Binary ROM Editor", "/tools/binary-rom-editor", true],
-      ["Assembly IDE", "/tools/ide", false],
-      ["Logic Simulator", "/tools/logic", false],
+      ["Assembly IDE", "/tools/ide", true],
+      ["Logic Simulator", "/tools/logic", true],
       ["Chiptune Studio", "/tools/chiptune-studio", true],
     ]);
   });
