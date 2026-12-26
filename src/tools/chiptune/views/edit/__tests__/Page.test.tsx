@@ -443,6 +443,119 @@ describe("snapshots", () => {
   });
 });
 
+/*
+ * A song's key, length, limiter and name had reducers and no control: a new
+ * song stayed in C major, though the chords it is offered follow its key.
+ */
+describe("song settings", () => {
+  jest.setTimeout(30_000);
+
+  /** The studio on a song in C major with two chords, with the agent's tools to read it back by. */
+  async function inCMajor() {
+    const base = audibleSong();
+    const song: Song = {
+      ...base,
+      metadata: { ...base.metadata, id: "tune", name: "Tune" },
+      key: { root: 0, scale: "major" },
+      chords: [
+        { id: "ch1", startRow: 0, lengthRows: 16, root: 0, quality: "major" },
+        { id: "ch2", startRow: 16, lengthRows: 16, root: 7, quality: "major" },
+      ],
+    };
+    const registry = new AgentRegistry({ confirm: async () => true });
+    storageRef.current = createStorageDouble([toStored(song)]);
+    navigation.searchParams = new URLSearchParams("id=tune");
+    render(
+      <AgentContext.Provider value={{ registry, pathname: "/tools/chiptune-studio/edit" }}>
+        <Page />
+      </AgentContext.Provider>,
+    );
+    await screen.findByText("Tune");
+    const read = async () => {
+      let song: { name: string; key: { label: string } | null; lengthBars: number; chords: unknown[]; chordsThatFit?: { label: string }[] } | undefined;
+      await act(async () => {
+        const outcome = await registry.call("chiptune_get_song", {}, { caller: "browser" });
+        song = (outcome as unknown as { result: typeof song }).result;
+      });
+      return song!;
+    };
+    return { read };
+  }
+  async function openSettings() {
+    const direct = screen.queryByRole("button", { name: "Song Settings" });
+    if (direct) fireEvent.click(direct);
+    else {
+      fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+      fireEvent.click(await screen.findByRole("menuitem", { name: "Song Settings" }));
+    }
+    return screen.findByRole("dialog", { name: "Song Settings" });
+  }
+  const choose = (label: string, option: string) => {
+    fireEvent.click(screen.getByLabelText(label));
+    fireEvent.click(screen.getByRole("option", { name: option }));
+  };
+
+  it("puts the song in A minor, and the chords it is offered are that key's", async () => {
+    const { read } = await inCMajor();
+    const before = await read();
+    expect(before.key?.label).toBe("C Major (happy)");
+    await openSettings();
+
+    choose("Key", "A");
+    choose("Scale", "Minor (sad)");
+
+    const after = await read();
+    expect(after.key?.label).toBe("A Minor (sad)");
+    // A minor's own chords, which are not C major's in the same order: its first is A minor.
+    expect(after.chordsThatFit?.map((chord) => chord.label)).not.toEqual(before.chordsThatFit?.map((chord) => chord.label));
+    expect(after.chordsThatFit?.[0]?.label).toMatch(/^Am/);
+    // Two settings, two steps that Undo takes back one at a time.
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Song Settings" })).getByRole("button", { name: "Close" }));
+    fireEvent.keyDown(document, { key: "z", ctrlKey: true });
+    expect((await read()).key?.label).toBe("A Major (happy)");
+  });
+
+  it("renames the song, sets its length and turns its limiter off", async () => {
+    const { read } = await inCMajor();
+    const dialog = await openSettings();
+
+    const name = within(dialog).getByLabelText("Song name");
+    fireEvent.change(name, { target: { value: "Night Drive" } });
+    fireEvent.blur(name);
+    const length = within(dialog).getByLabelText("Song length in bars");
+    fireEvent.focus(length);
+    fireEvent.change(length, { target: { value: "8" } });
+    fireEvent.blur(length);
+    fireEvent.click(within(dialog).getByRole("switch", { name: "Limiter" }));
+
+    expect(await read()).toMatchObject({ name: "Night Drive", lengthBars: 8 });
+    expect(within(dialog).getByRole("switch", { name: "Limiter" })).toHaveAttribute("aria-checked", "false");
+    await waitFor(() => expect(screen.getAllByText("Night Drive").length).toBeGreaterThan(0));
+  });
+
+  it("clears the chord lane from the rail, as one step that Undo takes back", async () => {
+    const { read } = await inCMajor();
+    expect((await read()).chords).toHaveLength(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear All Chords" }));
+    expect((await read()).chords).toEqual([]);
+    expect(screen.queryByRole("button", { name: "Clear All Chords" })).toBeNull();
+
+    fireEvent.keyDown(document, { key: "z", ctrlKey: true });
+    expect((await read()).chords).toHaveLength(2);
+  });
+
+  it("does not offer the settings of a built-in song, which is not edited", async () => {
+    const song = audibleSong();
+    await open({ ...song, metadata: { ...song.metadata, isBuiltIn: true } });
+
+    expect(screen.queryByRole("button", { name: "Song Settings" })).toBeNull();
+    const more = screen.queryByRole("button", { name: "More actions" });
+    if (more) fireEvent.click(more);
+    expect(screen.queryByRole("menuitem", { name: "Song Settings" })).toBeNull();
+  });
+});
+
 describe("a track's menu on the page", () => {
   jest.setTimeout(30_000);
 

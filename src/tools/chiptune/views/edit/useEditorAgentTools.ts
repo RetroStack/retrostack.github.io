@@ -22,6 +22,7 @@ import { textOutput } from "@/core/agent/lib/files";
 import { deleteQuestion, quoteName } from "@/core/agent/lib/confirmText";
 import { AgentToolError } from "@/core/agent/lib/registry";
 import { trackNameFrom } from "@/tools/chiptune/lib/model/trackName";
+import { songNameFrom } from "@/tools/chiptune/lib/model/songName";
 import type { ToastContextType } from "@/core/components/toast/ToastProvider";
 import type { QualityTier } from "@/core/lib/audio/dsp";
 import { describePattern, describeSongStructure, drumSteps, parsePitch } from "@/tools/chiptune/lib/agent/editor/describe";
@@ -61,6 +62,11 @@ import {
   setPatternLength,
   setTempo,
   setSwing,
+  setKey,
+  setLengthBars,
+  setLimiter,
+  renameSong,
+  clearChords,
   updateChord,
   updateClip,
   updatePattern,
@@ -76,7 +82,7 @@ import { NOTE_LENGTH_STEPS, PATTERN_LENGTHS } from "@/tools/chiptune/lib/pattern
 import { commonChords } from "@/tools/chiptune/lib/theory/chords";
 import { midiToName, NOTE_NAMES } from "@/tools/chiptune/lib/theory/pitch";
 import { peakLevel, rmsLevel } from "@/core/lib/audio/mix";
-import type { Clip, Song, Track, TrackId } from "@/tools/chiptune/lib/types";
+import type { Clip, Song, SongKey, Track, TrackId } from "@/tools/chiptune/lib/types";
 import type { RollTool } from "@/tools/chiptune/views/edit/components/PianoRollSurface";
 import { SHARE_PATH } from "@/tools/chiptune/views/edit/modals/ShareModal";
 import { newId } from "@/core/lib/id";
@@ -512,6 +518,12 @@ export function useEditorAgentTools(state: EditorAgentState): void {
         },
       },
       chiptune_edit_chords: ({ op, chordId, root, quality }) => {
+        if (op === "clear") {
+          const cleared = song().chords.length;
+          // Clearing an empty lane would be a step in the history that changes nothing.
+          if (cleared === 0) throw new AgentToolError("conflict", "The chord lane has no chords to clear.");
+          return { change: apply(clearChords).label, cleared };
+        }
         const pitchClass = root === undefined ? undefined : NOTE_NAMES.indexOf(root);
         if (op === "add") {
           if (pitchClass === undefined || !quality) throw new AgentToolError("invalid-input", "Give root and quality for the new chord.");
@@ -535,16 +547,42 @@ export function useEditorAgentTools(state: EditorAgentState): void {
         );
         return { chordId, change: made.label };
       },
-      chiptune_set_song: ({ bpm, swing, masterVolume }) => {
+      chiptune_set_song: ({ name, keyRoot, scale, lengthBars, limiter, bpm, swing, masterVolume }) => {
+        const now = song();
+        const named = name === undefined ? undefined : songNameFrom(name);
+        if (named === null) throw new AgentToolError("invalid-input", "Give a name with something in it.");
+        // The key the song is to have: null for none, undefined where the call says nothing of it.
+        let key: SongKey | null | undefined;
+        if (keyRoot === "none") {
+          if (scale !== undefined) throw new AgentToolError("invalid-input", "A song with no key has no scale; give keyRoot none alone, or a root with the scale.");
+          key = null;
+        } else if (keyRoot !== undefined || scale !== undefined) {
+          if (keyRoot === undefined && !now.key) throw new AgentToolError("invalid-input", "The song has no key; give keyRoot with the scale.");
+          key = { root: keyRoot !== undefined ? NOTE_NAMES.indexOf(keyRoot) : now.key!.root, scale: scale ?? now.key?.scale ?? "major" };
+        }
         const made = apply((current) =>
           steps(current, (step) => {
             let next = current;
+            if (named !== undefined && named !== current.metadata.name) next = step(renameSong(next, named));
+            if (key !== undefined) next = step(setKey(next, key));
+            if (lengthBars !== undefined) next = step(setLengthBars(next, lengthBars));
+            if (limiter !== undefined) next = step(setLimiter(next, limiter));
             if (bpm !== undefined) next = step(setTempo(next, bpm));
             if (swing !== undefined) next = step(setSwing(next, swing));
             if (masterVolume !== undefined) step(setMasterVolume(next, masterVolume));
           }),
         );
-        return { bpm: made.song.tempo.bpm, swing: made.song.tempo.swing, masterVolume: made.song.master.volume, change: made.label };
+        const set = made.song;
+        return {
+          name: set.metadata.name,
+          key: set.key ? { root: NOTE_NAMES[set.key.root], scale: set.key.scale } : null,
+          lengthBars: set.lengthBars,
+          limiter: set.master.limiter,
+          bpm: set.tempo.bpm,
+          swing: set.tempo.swing,
+          masterVolume: set.master.volume,
+          change: made.label,
+        };
       },
       chiptune_get_instrument: ({ instrumentId }) => {
         const current = song();

@@ -36,6 +36,10 @@ import {
   setMasterVolume,
   setTempo,
   setSwing,
+  setKey,
+  setLengthBars,
+  setLimiter,
+  clearChords,
   updateChord,
   updateClip,
   updateTrack,
@@ -68,6 +72,7 @@ import { Mixer } from "@/tools/chiptune/views/edit/components/Mixer";
 import { Scope } from "@/tools/chiptune/views/edit/components/Scope";
 import { ShareModal } from "@/tools/chiptune/views/edit/modals/ShareModal";
 import { SongSnapshotsModal } from "@/tools/chiptune/views/edit/modals/SongSnapshotsModal";
+import { SongSettingsModal } from "@/tools/chiptune/views/edit/modals/SongSettingsModal";
 import { encodeSongFile, SONG_FILE_EXTENSION, SONG_FILE_MIME } from "@/tools/chiptune/lib/export/songFile";
 import { toFileName } from "@/tools/chiptune/lib/export/renderJob";
 import { downloadText } from "@/core/lib/downloadFile";
@@ -204,6 +209,7 @@ export function Page() {
   const [mixerOpen, setMixerOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [snapshotsOpen, setSnapshotsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("clip");
 
@@ -758,18 +764,19 @@ export function Page() {
       export: () => router.push(`${CHIPTUNE_BASE_PATH}/export/?id=${songId}`),
       saveAs: handleSaveFile,
       share: () => setShareOpen(true),
-      // A built-in is not edited, so there is nothing of it to keep or to go back to.
-      ...(isReadOnly ? {} : { snapshots: () => setSnapshotsOpen(true) }),
+      // A built-in is not edited, so there is nothing of it to keep or to go back to, and none of its settings to change.
+      ...(isReadOnly ? {} : { snapshots: () => setSnapshotsOpen(true), editMetadata: () => setSettingsOpen(true) }),
       keyboardShortcuts: () => setHelpOpen(true),
     },
-    labelOverrides: { saveAs: "Save as file", export: "Export audio" },
+    labelOverrides: { saveAs: "Save as file", export: "Export audio", editMetadata: "Song Settings" },
     // The catalogue's keys for these are not the studio's: they do nothing
     // here, and E picks the eraser. A tooltip names a key only if it works.
-    shortcutOverrides: { saveAs: "", export: "", share: "", snapshots: "" },
+    shortcutOverrides: { saveAs: "", export: "", share: "", snapshots: "", editMetadata: "" },
     tooltipOverrides: {
       saveAs: `Save a .${SONG_FILE_EXTENSION} file you can keep or send`,
       export: "Render this song to WAV",
       share: "Copy a link that contains the whole song",
+      editMetadata: "The song's name, key, length and limiter",
     },
   });
 
@@ -822,7 +829,13 @@ export function Page() {
             onMove={handleMoveTrack}
             onDelete={setTrackToDelete}
             chordHeaderSlot={
-              <ChordRailHeader readOnly={isReadOnly} isAdding={isAddingChord} onAddingChange={setIsAddingChord} />
+              <ChordRailHeader
+                readOnly={isReadOnly}
+                isAdding={isAddingChord}
+                onAddingChange={setIsAddingChord}
+                hasChords={song.chords.length > 0}
+                onClear={() => edit(clearChords)}
+              />
             }
             disabled={isReadOnly}
           />
@@ -1128,6 +1141,16 @@ export function Page() {
       />
 
       <ShareModal song={song} isOpen={shareOpen} onClose={() => setShareOpen(false)} onSaveFile={handleSaveFile} />
+
+      <SongSettingsModal
+        isOpen={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        song={song}
+        onRename={editor.rename}
+        onKeyChange={(key) => edit((current) => setKey(current, key))}
+        onLengthBarsChange={(bars) => edit((current) => setLengthBars(current, bars))}
+        onLimiterChange={(on) => edit((current) => setLimiter(current, on))}
+      />
 
       <SongSnapshotsModal
         isOpen={snapshotsOpen}

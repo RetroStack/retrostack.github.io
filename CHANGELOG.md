@@ -4875,3 +4875,10 @@ Landed early, as the part needed before Phase 2:
   row, in playback, in every export and in the MIDI file, and the
   playhead follows. A song is as long as it was. For agents:
   `chiptune_set_song` takes `swing`.
+- Chiptune Studio has Song Settings: the song's name, its key,
+  its length in bars and the master limiter. Each had a place in
+  the song and no control, so a new song stayed in C major, though
+  the chords it is offered follow its key. The chord lane has a
+  Clear for all its chords. For agents: `chiptune_set_song` takes
+  `name`, `keyRoot`, `scale`, `lengthBars` and `limiter`, and
+  `chiptune_edit_chords` takes `clear`.

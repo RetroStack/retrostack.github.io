@@ -430,6 +430,24 @@ runAgentContracts({
         assert: (result) => expect(result).toEqual({ ok: true, result: { chordId: "ch1", change: "Changed chord to Cm" } }),
       },
       {
+        name: "clears the chord lane, as the rail's Clear All Chords does, and undo brings the chords back",
+        input: { op: "clear" },
+        assert: async (result, { call }) => {
+          expect(result).toEqual({ ok: true, result: { change: "Cleared the chord track", cleared: 1 } });
+          expect(await call("chiptune_get_song")).toMatchObject({ result: { chords: [] } });
+          await call("chiptune_history", { action: "undo" });
+          expect(resultOf<{ chords: unknown[] }>(await call("chiptune_get_song")).chords).toHaveLength(1);
+        },
+      },
+      {
+        name: "makes no step of clearing a lane with no chords on it",
+        input: { op: "clear" },
+        arrange: async ({ call }) => {
+          await call("chiptune_edit_chords", { op: "clear" });
+        },
+        assert: (result) => expect(result).toEqual({ ok: false, error: { code: "conflict", message: "The chord lane has no chords to clear." } }),
+      },
+      {
         name: "removes a chord",
         input: { op: "remove", chordId: "ch1" },
         assert: async (result, { call }) => {
@@ -443,7 +461,19 @@ runAgentContracts({
         name: "sets the tempo the transport shows, and the master level",
         input: { bpm: 150, masterVolume: 0.5 },
         assert: (result) => {
-          expect(result).toEqual({ ok: true, result: { bpm: 150, swing: 0, masterVolume: 0.5, change: "Set tempo to 150 BPM; Changed master volume" } });
+          expect(result).toEqual({
+            ok: true,
+            result: {
+              name: "Duet",
+              key: { root: "C", scale: "major" },
+              lengthBars: expect.any(Number),
+              limiter: expect.any(Boolean),
+              bpm: 150,
+              swing: 0,
+              masterVolume: 0.5,
+              change: "Set tempo to 150 BPM; Changed master volume",
+            },
+          });
           expect(screen.getByLabelText("Tempo in beats per minute")).toHaveValue(150);
         },
       },
@@ -452,10 +482,58 @@ runAgentContracts({
         name: "sets the swing the transport shows, as a share of half a row",
         input: { swing: 0.5 },
         assert: async (result, { call }) => {
-          expect(result).toEqual({ ok: true, result: { bpm: 120, swing: 0.5, masterVolume: expect.any(Number), change: "Set swing to 50%" } });
+          expect(result).toMatchObject({ ok: true, result: { bpm: 120, swing: 0.5, change: "Set swing to 50%" } });
           expect(screen.getByLabelText("Swing in percent")).toHaveValue(50);
           expect(await call("chiptune_get_song")).toMatchObject({ result: { tempo: { swing: 0.5 } } });
         },
+      },
+      {
+        // The key, length, limiter and name had reducers and nothing that reached them.
+        name: "puts the song in another key, and the chords it is offered follow",
+        input: { keyRoot: "A", scale: "naturalMinor" },
+        assert: async (result, { call }) => {
+          expect(result).toMatchObject({ ok: true, result: { key: { root: "A", scale: "naturalMinor" }, change: "Changed key" } });
+          const song = resultOf<{ key: { label: string }; chordsThatFit: { label: string }[] }>(await call("chiptune_get_song"));
+          expect(song.key.label).toBe("A Minor (sad)");
+          expect(song.chordsThatFit[0]!.label).toMatch(/^Am/);
+        },
+      },
+      {
+        name: "changes the scale alone, and keeps the key's root",
+        input: { scale: "dorian" },
+        assert: (result) => expect(result).toMatchObject({ ok: true, result: { key: { root: "C", scale: "dorian" } } }),
+      },
+      {
+        name: "turns the key off, after which no chords are offered for it",
+        input: { keyRoot: "none" },
+        assert: async (result, { call }) => {
+          expect(result).toMatchObject({ ok: true, result: { key: null, change: "Turned scale lock off" } });
+          expect(resultOf<{ chordsThatFit?: unknown }>(await call("chiptune_get_song")).chordsThatFit).toBeUndefined();
+        },
+      },
+      {
+        name: "wants a root before a scale where the song has no key",
+        input: { scale: "blues" },
+        arrange: async ({ call }) => {
+          await call("chiptune_set_song", { keyRoot: "none" });
+        },
+        assert: (result) => expect(result).toEqual({ ok: false, error: { code: "invalid-input", message: "The song has no key; give keyRoot with the scale." } }),
+      },
+      {
+        name: "names the song, sets its length and turns its limiter off, each a step of its own",
+        input: { name: "  Night Drive ", lengthBars: 8, limiter: false },
+        assert: async (result, { call }) => {
+          expect(result).toMatchObject({
+            ok: true,
+            result: { name: "Night Drive", lengthBars: 8, limiter: false, change: "Renamed to Night Drive; Set song length to 8 bars; Turned the limiter off" },
+          });
+          expect(await call("chiptune_get_song")).toMatchObject({ result: { name: "Night Drive", lengthBars: 8 } });
+        },
+      },
+      {
+        name: "refuses a name with nothing in it",
+        input: { name: "   " },
+        assert: (result) => expect(result).toEqual({ ok: false, error: { code: "invalid-input", message: "Give a name with something in it." } }),
       },
     ],
     chiptune_get_instrument: [

@@ -21,6 +21,10 @@ import { PATTERN_LENGTHS } from "@/tools/chiptune/lib/patternOptions";
 import { CHORD_ORDER } from "@/tools/chiptune/lib/theory/chords";
 import type { ChordQuality } from "@/tools/chiptune/lib/types";
 import { TRACK_NAME_MAX_LENGTH } from "@/tools/chiptune/lib/model/trackName";
+import { SONG_NAME_MAX_LENGTH } from "@/tools/chiptune/lib/model/songName";
+import { MAX_LENGTH_BARS } from "@/tools/chiptune/lib/model/defaults";
+import { SCALE_ORDER } from "@/tools/chiptune/lib/theory/scales";
+import type { ScaleId } from "@/tools/chiptune/lib/types";
 import { NOTE_NAMES } from "@/tools/chiptune/lib/theory/pitch";
 
 const patternId = s.string({ description: "Default: the pattern of the clip open in the editor", minLength: 1 });
@@ -183,10 +187,10 @@ export const chiptuneEditTrack = defineAgentTool({
 export const chiptuneEditChords = defineAgentTool({
   name: "chiptune_edit_chords",
   title: "Edit the chord lane",
-  description: "Add, change or remove a chord on the chord lane. A new chord goes after the last one, a bar long.",
+  description: "Add, change or remove a chord on the chord lane, or clear it. A new chord goes after the last one, a bar long.",
   inputSchema: s.object(
     {
-      op: s.enumOf(["add", "update", "remove"]),
+      op: s.enumOf(["add", "update", "remove", "clear"]),
       chordId: s.string({ minLength: 1, description: "For update and remove" }),
       root: s.enumOf(NOTE_NAMES),
       quality: s.enumOf(QUALITIES),
@@ -197,11 +201,20 @@ export const chiptuneEditChords = defineAgentTool({
   untrustedOutput: true,
 });
 
+const SCALES = SCALE_ORDER as readonly [ScaleId, ...ScaleId[]];
+const SET_SONG_DESCRIPTION =
+  "Change the song's name, key, length, limiter, tempo, swing or master level, as its controls do. The chords chiptune_get_song offers as fitting are its key's.";
+
 export const chiptuneSetSong = defineAgentTool({
   name: "chiptune_set_song",
-  title: "Change tempo, swing or master",
-  description: "Change the song's tempo, swing or master level, as the transport and the mixer do.",
+  title: "Change the song's settings",
+  description: SET_SONG_DESCRIPTION,
   inputSchema: s.object({
+    name: s.string({ maxLength: SONG_NAME_MAX_LENGTH }),
+    keyRoot: s.enumOf([...NOTE_NAMES, "none"], { description: "The key's root, or none for no key; a song given its first key is major unless scale says otherwise" }),
+    scale: s.enumOf(SCALES, { description: "The key's scale: with keyRoot, or alone to keep the root" }),
+    lengthBars: s.integer({ minimum: 0, maximum: MAX_LENGTH_BARS, description: "0 is as long as the arrangement" }),
+    limiter: s.boolean({ description: "Hold the master back from clipping" }),
     bpm: s.integer({ minimum: 40, maximum: 300 }),
     swing: s.number({ minimum: 0, maximum: 1, description: "How late every second row plays, as a share of half a row: 0 is straight" }),
     masterVolume: s.number({ minimum: 0, maximum: 1 }),

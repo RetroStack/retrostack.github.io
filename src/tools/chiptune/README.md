@@ -120,6 +120,11 @@ export page names each one it must leave out and why.
   the shared dialog (`core/components/SnapshotsModal`). Restore goes through `restoreSong`,
   so Undo has what it replaced; ten are kept for a song, a built-in has none, and deleting
   a song in the library deletes its snapshots.
+- **Song Settings is the song's own.** The toolbar's Song Settings holds what a song has
+  beside its tracks: its name, its key (which the chord lane's suggestions and Snap to Key
+  follow), its length in bars and the master limiter. Each is an edit as it is made, through
+  `renameSong`, `setKey`, `setLengthBars` and `setLimiter`; the chord lane's Clear is
+  `clearChords`. A built-in song has no settings to change.
 - **A track's menu edits through the reducers.** Rename, Move Up, Move Down and Delete in
   the rail are `updateTrack`, `moveTrack` and `removeTrack`, one undo step each. Delete asks
   first, and what was selected on the track is let go of (`forgetTrack`), which the agent's

@@ -17,6 +17,7 @@ import {
   setClipRepeats,
   setKey,
   setLengthBars,
+  setLimiter,
   setMasterVolume,
   setPatternLength,
   setSwing,
@@ -296,6 +297,16 @@ describe("note reducers", () => {
 });
 
 describe("song settings", () => {
+  it("turns the master limiter off and on, and says which in the history", () => {
+    const song = createSong("Limits");
+    expect(song.master.limiter).toBe(true);
+
+    const off = setLimiter(song, false);
+    expect(off.song.master).toEqual({ ...song.master, limiter: false });
+    expect(off.label).toBe("Turned the limiter off");
+    expect(setLimiter(off.song, true)).toMatchObject({ song: { master: { limiter: true } }, label: "Turned the limiter on" });
+  });
+
   it("clamps tempo to a usable range and labels it", () => {
     expect(setTempo(createSong(), 10).label).toBe("Set tempo to 40 BPM");
     expect(setTempo(createSong(), 9000).song.tempo.bpm).toBe(300);

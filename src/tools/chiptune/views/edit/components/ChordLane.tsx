@@ -44,14 +44,31 @@ export function ChordRailHeader({
   readOnly,
   isAdding,
   onAddingChange,
+  hasChords = false,
+  onClear,
 }: {
   readOnly: boolean;
   isAdding: boolean;
   onAddingChange: (adding: boolean) => void;
+  /** Whether the lane holds a chord: Clear is offered only where there is one to clear. */
+  hasChords?: boolean;
+  /** Take every chord off the lane, in one step. */
+  onClear?: () => void;
 }) {
   return (
     <div className="flex h-full items-center justify-between px-3">
       <span className="text-[10px] text-gray-400 uppercase tracking-wider">Chords</span>
+      {onClear && hasChords && !readOnly && (
+        <button
+          type="button"
+          onClick={onClear}
+          aria-label="Clear All Chords"
+          title="Clear all chords"
+          className="ml-auto mr-1 px-1 py-0.5 rounded text-[10px] text-gray-400 hover:text-retro-cyan hover:bg-retro-purple/30 transition-colors"
+        >
+          Clear
+        </button>
+      )}
       <button
         type="button"
         onClick={() => onAddingChange(!isAdding)}

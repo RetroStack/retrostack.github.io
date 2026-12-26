@@ -110,6 +110,20 @@ describe("the chord picker", () => {
     expect(chord(/^C/)).toHaveAttribute("aria-expanded", "false");
   });
 
+  // The lane could be emptied one chord at a time, though the model clears it in one.
+  it("clears the lane from the rail, where there is a chord to clear", () => {
+    const onClear = jest.fn();
+    const { rerender } = render(<ChordRailHeader readOnly={false} isAdding={false} onAddingChange={() => {}} hasChords onClear={onClear} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear All Chords" }));
+    expect(onClear).toHaveBeenCalledTimes(1);
+
+    rerender(<ChordRailHeader readOnly={false} isAdding={false} onAddingChange={() => {}} hasChords={false} onClear={onClear} />);
+    expect(screen.queryByRole("button", { name: "Clear All Chords" })).toBeNull();
+    rerender(<ChordRailHeader readOnly isAdding={false} onAddingChange={() => {}} hasChords onClear={onClear} />);
+    expect(screen.queryByRole("button", { name: "Clear All Chords" })).toBeNull();
+  });
+
   it("opens and closes from the rail's add button", async () => {
     const { user } = mount();
 

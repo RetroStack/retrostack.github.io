@@ -385,6 +385,11 @@ export function setMasterVolume(song: Song, volume: number): SongEdit {
   return edit({ ...song, master: { ...song.master, volume: clamped } }, "Changed master volume");
 }
 
+/** Whether the master is held back from clipping when the tracks add up past full level. */
+export function setLimiter(song: Song, on: boolean): SongEdit {
+  return edit({ ...song, master: { ...song.master, limiter: on } }, on ? "Turned the limiter on" : "Turned the limiter off");
+}
+
 /**
  * Take the song back to a snapshot of it: everything the snapshot holds, as
  * the song it is now. An edit like any other, so Undo has what was replaced.
