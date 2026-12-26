@@ -17,7 +17,7 @@ import { parseCharacterRom } from "@/core/lib/rom/codec";
 import { bdfToCharacters, getBdfCodeRange, getDefaultBdfImportOptions, type BdfImportOptions } from "@/tools/character-editor/lib/import/bdfImport";
 import type { FontParseController } from "@/tools/character-editor/lib/import/fontImport";
 import { getDefaultFontImportOptions } from "@/tools/character-editor/lib/import/fontImportUtils";
-import { getDefaultImageImportOptions, parseImageToCharacters, type ImageImportOptions, type ReadingOrder } from "@/tools/character-editor/lib/import/imageImport";
+import { getDefaultImageImportOptions, parseImageToCharacters, type ImageImportOptions, type ReadingOrder, suggestCharacterSizes } from "@/tools/character-editor/lib/import/imageImport";
 import {
   EXAMPLE_FILES,
   fetchExample,
@@ -370,7 +370,15 @@ export async function importImage(input: ImageImportInput, deps: ImportDeps) {
       characters: result.characters,
       config: imageConfig(options),
       suggestedName: read.name,
-      info: { columns: result.columns, rows: result.rows, imageWidth: result.imageWidth, imageHeight: result.imageHeight, settingsFromFile: read.fromExport !== null },
+      info: {
+        columns: result.columns,
+        rows: result.rows,
+        imageWidth: result.imageWidth,
+        imageHeight: result.imageHeight,
+        settingsFromFile: read.fromExport !== null,
+        // What the page offers as chips, for a sheet that does not say how it was drawn. None was applied.
+        ...(read.fromExport === null && { suggestedSizes: suggestCharacterSizes(result, options) }),
+      },
     },
     deps,
   );

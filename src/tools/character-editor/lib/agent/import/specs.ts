@@ -160,7 +160,7 @@ export const charromImportImage = defineAgentTool({
   name: "charrom_import_image",
   title: "Import an image grid",
   description:
-    "Import a character set from a PNG, JPEG, GIF or WebP sheet laid out in a grid. A PNG this tool exported needs no settings.",
+    "Import a character set from a PNG, JPEG, GIF or WebP sheet laid out in a grid. A PNG this tool exported needs no settings. For any other sheet the result lists suggestedSizes, the character sizes its dimensions allow; none is applied, so pass width and height.",
   inputSchema: s.object(
     {
       file: fileArgument("The image"),

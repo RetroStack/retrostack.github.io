@@ -22,7 +22,7 @@ jest.mock("@/tools/character-editor/lib/import/importFiles", () => ({
   readImageFile: jest.fn(),
 }));
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { installCanvas2D, uninstallCanvas2D } from "@/core/lib/__tests__/canvasFake";
 import { ToolProvider } from "@/core/hooks/useToolContext";
 import { characterEditorConfig } from "@/tools/character-editor/lib/toolConfig";
@@ -58,8 +58,11 @@ function sheet(): ImageData {
   return { data, width: WIDTH, height: HEIGHT, colorSpace: "srgb" } as ImageData;
 }
 
-async function openSheet(fromExport: ImageImportOptions | null = null) {
-  jest.mocked(readImageFile).mockResolvedValue({ imageData: sheet(), fromExport, name: "sheet" });
+/** A sheet from elsewhere, 128 pixels square and blank: only its dimensions say anything. */
+const foreignSheet = (): ImageData => ({ data: new Uint8ClampedArray(128 * 128 * 4).fill(255), width: 128, height: 128, colorSpace: "srgb" }) as ImageData;
+
+async function openSheet(fromExport: ImageImportOptions | null = null, imageData: ImageData = sheet()) {
+  jest.mocked(readImageFile).mockResolvedValue({ imageData, fromExport, name: "sheet" });
   render(
     <ToolProvider config={characterEditorConfig}>
       <Page />
@@ -88,6 +91,7 @@ const pick = (which: "gridLine" | "offset" | "pixelSize" | "gap") =>
 const nextButton = () => screen.getByRole("button", { name: /Next/ }) as HTMLButtonElement;
 
 const CHAR_WIDTH = /^Width of each character/;
+const CHAR_HEIGHT = /^Height of each character/;
 const OFFSET_X = /^Horizontal offset from the left edge/;
 const OFFSET_Y = /^Vertical offset from the top edge/;
 const PIXEL_WIDTH = /per logical pixel width/;
@@ -106,6 +110,56 @@ beforeAll(() => {
 });
 beforeEach(installCanvas2D);
 afterEach(uninstallCanvas2D);
+
+/*
+ * The upload step promised that the importer "will auto-detect common
+ * character sizes", and it never did: a sheet from elsewhere kept 8 x 8.
+ * It now suggests, and the choice stays the user's.
+ */
+describe("the sizes suggested for a sheet", () => {
+  const suggestions = () => screen.getByRole("group", { name: "Sizes that fit this image" });
+  const chip = (size: string) => within(suggestions()).getByRole("button", { name: new RegExp(`^${size}\\b`) });
+
+  it("are the ones its dimensions could be cut into, each saying the grid it gives", async () => {
+    await openSheet(null, foreignSheet());
+
+    expect(within(suggestions()).getAllByRole("button").map((button) => button.textContent)).toEqual(expect.arrayContaining(["8x8", "8x16", "16x16"]));
+    expect(chip("8x16")).toHaveAccessibleName("8x16: a 16 x 8 grid, 128 characters");
+  });
+
+  it("apply nothing until one is chosen, and then set the character size", async () => {
+    await openSheet(null, foreignSheet());
+    // The size the page opens with: not one the suggestions put there.
+    expect([field(CHAR_WIDTH).value, field(CHAR_HEIGHT).value]).toEqual(["8", "8"]);
+    expect(chip("8x8")).toHaveAttribute("aria-pressed", "true");
+    expect(chip("16x16")).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(chip("16x16"));
+
+    expect([field(CHAR_WIDTH).value, field(CHAR_HEIGHT).value]).toEqual(["16", "16"]);
+    expect(screen.getByText("8 × 8")).toBeInTheDocument();
+    expect(screen.getByText("Preview (64 characters)")).toBeInTheDocument();
+    expect(chip("16x16")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("are not offered for a PNG that carries its own settings", async () => {
+    await openSheet({ ...getDefaultImageImportOptions(), charWidth: 16, charHeight: 16 }, foreignSheet());
+
+    expect(screen.queryByRole("group", { name: "Sizes that fit this image" })).toBeNull();
+    expect(field(CHAR_WIDTH).value).toBe("16");
+  });
+
+  it("are promised as suggestions, not as detection, where the file is chosen", () => {
+    render(
+      <ToolProvider config={characterEditorConfig}>
+        <Page />
+      </ToolProvider>,
+    );
+
+    expect(screen.getByText("The importer suggests common character sizes that fit the image, like 8x8 and 8x16. The choice is yours.")).toBeInTheDocument();
+    expect(screen.queryByText(/auto-detect/)).toBeNull();
+  });
+});
 
 describe("the grid read from the sheet", () => {
   it("is the sheet's, at the default character size, and can be taken on", async () => {

@@ -6,7 +6,7 @@ import {
   getSupportedImageExtensions,
   detectCharacterDimensions,
   parseImageToCharacters,
-  createGridOverlayImage,
+  suggestCharacterSizes,
   ImageImportOptions,
   inkFromAlpha,
 } from "@/tools/character-editor/lib/import/imageImport";
@@ -76,27 +76,6 @@ class MockImageData implements ImageData {
     }
   }
 }
-
-// Mock global ImageData for createGridOverlayImage which uses the native ImageData constructor
-// @ts-expect-error - Mocking browser API for tests
-global.ImageData = class GlobalMockImageData {
-  data: Uint8ClampedArray;
-  width: number;
-  height: number;
-  colorSpace: PredefinedColorSpace = "srgb";
-
-  constructor(dataOrWidth: Uint8ClampedArray | number, widthOrHeight: number, height?: number) {
-    if (typeof dataOrWidth === "number") {
-      this.width = dataOrWidth;
-      this.height = widthOrHeight;
-      this.data = new Uint8ClampedArray(this.width * this.height * 4);
-    } else {
-      this.data = dataOrWidth;
-      this.width = widthOrHeight;
-      this.height = height ?? 0;
-    }
-  }
-};
 
 /**
  * Create a mock File object for testing
@@ -364,6 +343,33 @@ describe("imageImport", () => {
 
       const has16x16 = suggestions.some((s) => s.width === 16 && s.height === 16);
       expect(has16x16).toBe(true);
+    });
+  });
+
+  /*
+   * The upload step said the importer "will auto-detect common character
+   * sizes", and nothing called the detector but its own test.
+   */
+  describe("suggestCharacterSizes", () => {
+    const sizes = (suggested: { width: number; height: number }[]) => suggested.map((size) => `${size.width}x${size.height}`);
+
+    it("gives the sizes a sheet's dimensions could be cut into, with the grid each gives", () => {
+      const suggested = suggestCharacterSizes({ imageWidth: 128, imageHeight: 128 }, getDefaultImageImportOptions());
+
+      expect(suggested).toEqual(detectCharacterDimensions(128, 128));
+      expect(suggested).toContainEqual({ width: 8, height: 8, columns: 16, rows: 16 });
+      expect(suggested).toContainEqual({ width: 8, height: 16, columns: 16, rows: 8 });
+    });
+
+    it("counts in the sheet's own pixels where it is drawn enlarged", () => {
+      const enlarged = { ...getDefaultImageImportOptions(), pixelWidth: 4, pixelHeight: 2 };
+
+      expect(suggestCharacterSizes({ imageWidth: 512, imageHeight: 256 }, enlarged)).toEqual(detectCharacterDimensions(128, 128));
+    });
+
+    it("has at least one size for any sheet", () => {
+      expect(sizes(suggestCharacterSizes({ imageWidth: 16, imageHeight: 8 }, getDefaultImageImportOptions()))).toEqual(["8x8"]);
+      expect(suggestCharacterSizes({ imageWidth: 3, imageHeight: 3 }, getDefaultImageImportOptions())).toHaveLength(1);
     });
   });
 
@@ -1037,149 +1043,6 @@ describe("imageImport", () => {
         // First character should be all on (black)
         expect(result.characters[0].pixels.every((row) => row.every((p) => p === true))).toBe(true);
       });
-    });
-  });
-
-  describe("createGridOverlayImage", () => {
-    it("creates overlay with same dimensions as input", () => {
-      const imageData = new MockImageData(64, 64);
-      imageData.fill(100, 100, 100);
-
-      const options = getDefaultImageImportOptions();
-      const result = createGridOverlayImage(imageData, options);
-
-      expect(result.width).toBe(64);
-      expect(result.height).toBe(64);
-      expect(result.data.length).toBe(imageData.data.length);
-    });
-
-    it("draws vertical grid lines at character boundaries", () => {
-      const imageData = new MockImageData(24, 8);
-      imageData.fill(100, 100, 100);
-
-      const options: ImageImportOptions = {
-        ...getDefaultImageImportOptions(),
-        charWidth: 8,
-      };
-
-      const result = createGridOverlayImage(imageData, options);
-
-      // Grid lines should be at x = 0, 8, 16
-      // Check cyan color (0, 255, 255, 128)
-      for (const x of [0, 8, 16]) {
-        const index = (0 * result.width + x) * 4;
-        expect(result.data[index]).toBe(0); // R
-        expect(result.data[index + 1]).toBe(255); // G
-        expect(result.data[index + 2]).toBe(255); // B
-        expect(result.data[index + 3]).toBe(128); // A (semi-transparent)
-      }
-    });
-
-    it("draws horizontal grid lines at character boundaries", () => {
-      const imageData = new MockImageData(8, 24);
-      imageData.fill(100, 100, 100);
-
-      const options: ImageImportOptions = {
-        ...getDefaultImageImportOptions(),
-        charHeight: 8,
-      };
-
-      const result = createGridOverlayImage(imageData, options);
-
-      // Grid lines should be at y = 0, 8, 16
-      // Check cyan color at first column
-      for (const y of [0, 8, 16]) {
-        const index = (y * result.width + 0) * 4;
-        expect(result.data[index]).toBe(0); // R
-        expect(result.data[index + 1]).toBe(255); // G
-        expect(result.data[index + 2]).toBe(255); // B
-        expect(result.data[index + 3]).toBe(128); // A
-      }
-    });
-
-    it("respects offset when drawing grid lines", () => {
-      const imageData = new MockImageData(24, 24);
-      imageData.fill(100, 100, 100);
-
-      const options: ImageImportOptions = {
-        ...getDefaultImageImportOptions(),
-        charWidth: 8,
-        charHeight: 8,
-        offsetX: 4,
-        offsetY: 4,
-      };
-
-      const result = createGridOverlayImage(imageData, options);
-
-      // Vertical grid lines should start at x = 4, then 12, 20
-      // Check that x = 4 has grid color
-      const indexAt4 = (0 * result.width + 4) * 4;
-      expect(result.data[indexAt4]).toBe(0);
-      expect(result.data[indexAt4 + 1]).toBe(255);
-      expect(result.data[indexAt4 + 2]).toBe(255);
-
-      // Horizontal grid lines should start at y = 4
-      const indexAtY4 = (4 * result.width + 0) * 4;
-      expect(result.data[indexAtY4]).toBe(0);
-      expect(result.data[indexAtY4 + 1]).toBe(255);
-      expect(result.data[indexAtY4 + 2]).toBe(255);
-    });
-
-    it("preserves original pixel data between grid lines", () => {
-      const imageData = new MockImageData(16, 16);
-      // Fill with red
-      imageData.fill(255, 0, 0);
-
-      const options = getDefaultImageImportOptions();
-      const result = createGridOverlayImage(imageData, options);
-
-      // Check a pixel that's not on a grid line (e.g., x=3, y=3)
-      const index = (3 * result.width + 3) * 4;
-      expect(result.data[index]).toBe(255); // R (preserved)
-      expect(result.data[index + 1]).toBe(0); // G (preserved)
-      expect(result.data[index + 2]).toBe(0); // B (preserved)
-    });
-
-    it("does not modify the original ImageData", () => {
-      const imageData = new MockImageData(16, 16);
-      imageData.fill(100, 100, 100);
-
-      const originalData = new Uint8ClampedArray(imageData.data);
-
-      const options = getDefaultImageImportOptions();
-      createGridOverlayImage(imageData, options);
-
-      // Original should be unchanged
-      expect(imageData.data).toEqual(originalData);
-    });
-
-    it("handles single character size image", () => {
-      const imageData = new MockImageData(8, 8);
-      imageData.fill(200, 200, 200);
-
-      const options = getDefaultImageImportOptions();
-      const result = createGridOverlayImage(imageData, options);
-
-      // Should have grid lines at x=0 and y=0
-      const topLeftIndex = 0;
-      expect(result.data[topLeftIndex]).toBe(0);
-      expect(result.data[topLeftIndex + 1]).toBe(255);
-      expect(result.data[topLeftIndex + 2]).toBe(255);
-    });
-
-    it("uses semi-transparent cyan for grid lines", () => {
-      const imageData = new MockImageData(16, 16);
-      imageData.fill(0, 0, 0);
-
-      const options = getDefaultImageImportOptions();
-      const result = createGridOverlayImage(imageData, options);
-
-      // Check grid line color
-      const gridLineIndex = (0 * result.width + 0) * 4;
-      expect(result.data[gridLineIndex]).toBe(0); // R = 0 (cyan)
-      expect(result.data[gridLineIndex + 1]).toBe(255); // G = 255 (cyan)
-      expect(result.data[gridLineIndex + 2]).toBe(255); // B = 255 (cyan)
-      expect(result.data[gridLineIndex + 3]).toBe(128); // A = 128 (50% transparent)
     });
   });
 

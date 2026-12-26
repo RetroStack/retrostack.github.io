@@ -413,6 +413,8 @@ runAgentContracts({
         assert: (outcome) => {
           const preview = resultOf<{ glyphs: { rows: string[] }[] }>(outcome);
           expect(outcome).toMatchObject({ ok: true, result: { name: "sheet", characters: 2, columns: 2, rows: 1, imageWidth: 16, imageHeight: 8, settingsFromFile: false } });
+          // What the page offers as chips: the sizes the sheet's dimensions could be cut into. None was applied.
+          expect(resultOf<{ suggestedSizes: unknown }>(outcome).suggestedSizes).toEqual([{ width: 8, height: 8, columns: 2, rows: 1 }]);
           expect(preview.glyphs.map((glyph) => glyph.rows[0])).toEqual(["########", "........"]);
         },
       },
@@ -431,7 +433,11 @@ runAgentContracts({
         arrange: () => {
           exportedSettings = { ...jest.requireActual("@/tools/character-editor/lib/import/imageImport").getDefaultImageImportOptions(), charWidth: 16, invert: true };
         },
-        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { characters: 1, width: 16, settingsFromFile: true } }),
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { characters: 1, width: 16, settingsFromFile: true } });
+          // The file said: there is nothing to suggest.
+          expect(resultOf<Record<string, unknown>>(outcome)).not.toHaveProperty("suggestedSizes");
+        },
       },
       {
         name: "refuses a file that is not an image",

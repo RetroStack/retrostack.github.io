@@ -8,7 +8,7 @@ import { CharacterPreview } from "@/tools/character-editor/components/character/
 import { FileDropZone } from "@/core/components/FileDropZone";
 import { MetadataStep } from "@/tools/character-editor/components/import/MetadataStep";
 import { useMeasuredElement } from "@/core/hooks/useResizeObserver";
-import { ImageImportOptions, getDefaultImageImportOptions, parseImageToCharacters, getSupportedImageExtensions, MAX_IMAGE_CHARACTERS } from "@/tools/character-editor/lib/import/imageImport";
+import { ImageImportOptions, getDefaultImageImportOptions, parseImageToCharacters, suggestCharacterSizes, getSupportedImageExtensions, MAX_IMAGE_CHARACTERS } from "@/tools/character-editor/lib/import/imageImport";
 import { CharacterSetConfig, Character } from "@/tools/character-editor/lib/types";
 import { useImportWizardState } from "@/tools/character-editor/hooks/useImportWizardState";
 import { useImportAgentTools } from "./useImportAgentTools";
@@ -100,6 +100,12 @@ export function Page() {
     return parseImageToCharacters(imageData, options);
   }, [imageData, options]);
 
+  // The sizes this sheet could be cut into, for one that does not say how it was drawn.
+  const suggestedSizes = useMemo(
+    () => (parseResult && !detectedFromFile ? suggestCharacterSizes(parseResult, options) : []),
+    [parseResult, detectedFromFile, options],
+  );
+
   // The source image as it is shown: turned as the options say
   const rotatedPreview = useMemo(
     () => rotatedPreviewOf(imageData, options.rotation, previewUrl),
@@ -148,7 +154,8 @@ export function Page() {
 
       // A PNG this tool exported carries the grid it was drawn with, so the
       // round trip needs no settings. Anything else returns null and keeps the
-      // manual pickers, which is the only way to read a sheet from elsewhere.
+      // manual pickers, which is the only way to read a sheet from elsewhere:
+      // the sizes its dimensions allow are offered beside them, and none is applied.
       if (fromExport) {
         setOptions(fromExport);
         setDetectedFromFile(true);
@@ -251,7 +258,7 @@ export function Page() {
                   <strong>Tip:</strong> For best results, use a monochrome image with characters arranged in a
                   grid.
                 </p>
-                <p>The importer will auto-detect common character sizes like 8x8, 8x16, etc.</p>
+                <p>The importer suggests common character sizes that fit the image, like 8x8 and 8x16. The choice is yours.</p>
               </div>
             </div>
           ) : (
@@ -300,6 +307,7 @@ export function Page() {
                     picker={picker}
                     startPicker={startPicker}
                     cancelPicker={cancelPicker}
+                    suggestedSizes={suggestedSizes}
                   />
 
                   <div className="border-t border-retro-grid/30" />

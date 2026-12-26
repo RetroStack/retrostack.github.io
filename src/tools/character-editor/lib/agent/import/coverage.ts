@@ -99,6 +99,7 @@ const IMAGE_IMPORT_FEATURES: AgentCoverageMap<
   | "settings-from-png"
   | "dimensions"
   | "dimension-presets"
+  | "size-suggestions"
   | "offset"
   | "gap"
   | "pixel-size"
@@ -116,6 +117,7 @@ const IMAGE_IMPORT_FEATURES: AgentCoverageMap<
   "settings-from-png": { tool: "charrom_import_image", op: "settingsFromFile" },
   dimensions: { tool: "charrom_import_image", op: "width, height" },
   "dimension-presets": { tool: "charrom_import_image", op: "width, height" },
+  "size-suggestions": { tool: "charrom_import_image", op: "suggestedSizes" },
   offset: { tool: "charrom_import_image", op: "offsetX, offsetY" },
   gap: { tool: "charrom_import_image", op: "gapX, gapY" },
   "pixel-size": { tool: "charrom_import_image", op: "pixelWidth, pixelHeight" },

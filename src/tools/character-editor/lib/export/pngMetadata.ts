@@ -13,7 +13,9 @@
  * | scale | 4x | 1x |
  * | grid | 1px lines between cells | no gap, no offset |
  *
- * There is no auto-detection: all six controls are manual pickers. Exporting
+ * There is no auto-detection: all six controls are manual pickers (the
+ * importer suggests character sizes from a sheet's dimensions, and applies
+ * none). Exporting
  * the built-in *TRS-80 CG 10 German* (128 chars, 8x8, 1024 bytes) gave a
  * 529x265 PNG; re-importing it with the defaults reported "Source Image 66 x
  * 33" and "Preview (256 characters)" — against a truth of 16x8 and 128 — saved

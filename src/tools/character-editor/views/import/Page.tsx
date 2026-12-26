@@ -33,7 +33,7 @@ const IMPORT_OPTIONS: ImportOption[] = [
   },
   {
     title: "Image Grid",
-    description: "Extract characters from a PNG image with a character grid.",
+    description: "Extract characters from a PNG, JPG, GIF or WebP image with a character grid.",
     icon: (
       <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path

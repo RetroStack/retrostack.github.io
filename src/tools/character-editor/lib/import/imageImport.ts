@@ -513,20 +513,20 @@ export function parseImageToCharacters(imageData: ImageData, options: ImageImpor
   };
 }
 
+/** A character size a sheet could be cut into, with the grid that gives. */
+export interface CharacterSizeSuggestion {
+  width: number;
+  height: number;
+  columns: number;
+  rows: number;
+}
+
 /**
- * Auto-detect character dimensions from an image
- * Looks for common grid patterns based on image dimensions
+ * The character sizes an image of these dimensions could be cut into: the
+ * common sizes, those that give a usual number of characters first.
  */
-export function detectCharacterDimensions(
-  imageWidth: number,
-  imageHeight: number,
-): { width: number; height: number; columns: number; rows: number }[] {
-  const suggestions: {
-    width: number;
-    height: number;
-    columns: number;
-    rows: number;
-  }[] = [];
+export function detectCharacterDimensions(imageWidth: number, imageHeight: number): CharacterSizeSuggestion[] {
+  const suggestions: CharacterSizeSuggestion[] = [];
 
   // Common character sizes
   const commonSizes = [
@@ -564,44 +564,19 @@ export function detectCharacterDimensions(
 }
 
 /**
- * Create a preview image showing the grid overlay
+ * The sizes to suggest for a sheet as the parser reads it: turned, and counted
+ * in the sheet's own pixels where it is drawn enlarged. For a sheet that does
+ * not say how it was drawn. Suggestions only: the page offers them and the
+ * agent's result lists them, and neither applies one.
  */
-export function createGridOverlayImage(imageData: ImageData, options: ImageImportOptions): ImageData {
-  const { charWidth, charHeight, offsetX, offsetY, pixelWidth = 1, pixelHeight = 1 } = options;
-
-  // Create a copy of the image data
-  const result = new ImageData(new Uint8ClampedArray(imageData.data), imageData.width, imageData.height);
-
-  // Draw grid lines (semi-transparent cyan)
-  const gridColor = { r: 0, g: 255, b: 255, a: 128 };
-
-  // Cell size in source image pixels
-  const cellWidth = charWidth * pixelWidth;
-  const cellHeight = charHeight * pixelHeight;
-
-  // Draw vertical lines
-  for (let x = offsetX; x < imageData.width; x += cellWidth) {
-    for (let y = 0; y < imageData.height; y++) {
-      const index = (y * imageData.width + x) * 4;
-      result.data[index] = gridColor.r;
-      result.data[index + 1] = gridColor.g;
-      result.data[index + 2] = gridColor.b;
-      result.data[index + 3] = gridColor.a;
-    }
-  }
-
-  // Draw horizontal lines
-  for (let y = offsetY; y < imageData.height; y += cellHeight) {
-    for (let x = 0; x < imageData.width; x++) {
-      const index = (y * imageData.width + x) * 4;
-      result.data[index] = gridColor.r;
-      result.data[index + 1] = gridColor.g;
-      result.data[index + 2] = gridColor.b;
-      result.data[index + 3] = gridColor.a;
-    }
-  }
-
-  return result;
+export function suggestCharacterSizes(
+  sheet: Pick<ImageParseResult, "imageWidth" | "imageHeight">,
+  options: Pick<ImageImportOptions, "pixelWidth" | "pixelHeight">,
+): CharacterSizeSuggestion[] {
+  return detectCharacterDimensions(
+    Math.floor(sheet.imageWidth / Math.max(1, options.pixelWidth)),
+    Math.floor(sheet.imageHeight / Math.max(1, options.pixelHeight)),
+  );
 }
 
 /**

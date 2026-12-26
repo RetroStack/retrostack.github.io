@@ -4195,3 +4195,14 @@ Landed early, as the part needed before Phase 2:
   the editor is open: pressed before a drag or in the middle of one,
   the preview and the shape drawn are held to the constraint, and
   releasing it, or leaving the window with it down, lets go.
+- The image importer suggests character sizes. Its upload step said
+  it "will auto-detect common character sizes", the tips said it
+  "auto-detects character boundaries", and nothing called the
+  detector: a sheet from elsewhere kept 8x8. The sizes a sheet's
+  dimensions could be cut into are now offered as chips beside the
+  Character Size presets, each saying the grid it gives; one is
+  applied only when it is chosen, and a PNG that carries its own
+  settings is offered none. The texts say "suggests", and the import
+  hub's card names the four image types the importer takes. For
+  agents, `charrom_import_image` lists the same `suggestedSizes`.
+  `createGridOverlayImage`, which only its test called, is removed.

@@ -10,6 +10,8 @@ import { DimensionPresetSelector } from "@/tools/character-editor/components/sel
 import { clampInt } from "@/tools/character-editor/lib/utils";
 import type { ImageImportOptions, ReadingOrder } from "@/tools/character-editor/lib/import/imageImport";
 import { pickerInstruction, type PickerMode, type PickerState } from "@/tools/character-editor/lib/import/imagePicker";
+import type { CharacterSizeSuggestion } from "@/tools/character-editor/lib/import/imageImport";
+import { formatCount } from "@/core/lib/utils/formatting";
 
 export interface ImageLayoutSettingsProps {
   options: ImageImportOptions;
@@ -22,6 +24,8 @@ export interface ImageLayoutSettingsProps {
   picker: PickerState;
   startPicker: (mode: PickerMode) => void;
   cancelPicker: () => void;
+  /** The sizes this sheet's dimensions could be cut into; none for a PNG that carries its own settings. */
+  suggestedSizes: CharacterSizeSuggestion[];
 }
 
 export function ImageLayoutSettings({
@@ -34,6 +38,7 @@ export function ImageLayoutSettings({
   picker,
   startPicker,
   cancelPicker,
+  suggestedSizes,
 }: ImageLayoutSettingsProps) {
   return (
     <>
@@ -72,6 +77,36 @@ export function ImageLayoutSettings({
       {/* Standard dimension presets */}
       <div>
         <label className="block text-xs text-gray-400 mb-2">Character Size</label>
+        {/* Offered, never applied: what the sheet's dimensions allow says little about how it was drawn. */}
+        {suggestedSizes.length > 0 && (
+          <div role="group" aria-label="Sizes that fit this image" className="mb-2">
+            <div className="text-[10px] text-gray-400 mb-1">Sizes that fit this image:</div>
+            <div className="flex flex-wrap gap-1">
+              {suggestedSizes.map((size) => {
+                const chosen = options.charWidth === size.width && options.charHeight === size.height;
+                return (
+                  <button
+                    key={`${size.width}x${size.height}`}
+                    type="button"
+                    aria-pressed={chosen}
+                    aria-label={`${size.width}x${size.height}: a ${size.columns} x ${size.rows} grid, ${formatCount(size.columns * size.rows, "character")}`}
+                    onClick={() => {
+                      updateOption("charWidth", size.width);
+                      updateOption("charHeight", size.height);
+                    }}
+                    className={`px-2 py-0.5 rounded border text-xs font-mono transition-colors ${
+                      chosen
+                        ? "border-retro-cyan bg-retro-cyan/10 text-retro-cyan"
+                        : "border-retro-grid/50 text-gray-300 hover:border-retro-cyan/60"
+                    }`}
+                  >
+                    {size.width}x{size.height}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
         <DimensionPresetSelector
           currentWidth={options.charWidth}
           currentHeight={options.charHeight}
