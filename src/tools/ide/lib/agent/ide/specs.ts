@@ -370,15 +370,18 @@ export const ideEditBreakpoints = defineAgentTool({
   name: "ide_edit_breakpoints",
   title: "Edit breakpoints",
   description:
-    "Add, remove, enable or disable breakpoints and watchpoints.",
+    "Add, remove, enable or disable breakpoints and watchpoints. set_action makes a breakpoint log an expression to the execution log and carry on, in place of pausing; ide_get_debugger says how often each was reached.",
   inputSchema: s.object(
     {
-      op: s.enumOf(["add", "remove", "enable", "disable", "set_condition"]),
+      op: s.enumOf(["add", "remove", "enable", "disable", "set_condition", "set_action"]),
       kind: s.enumOf(["line", "address", "basic_line", "watchpoint"], { description: "What the breakpoint is on" }),
       line: s.integer({ minimum: 1, description: "For line or basic_line" }),
       address: address("For address or watchpoint"),
       condition: s.string({ description: "For add or set_condition on line or address: an expression, such as A == 0x42" }),
       access: s.enumOf(["read", "write", "readwrite"], { description: "For a watchpoint: what access stops (default write)" }),
+      size: s.integer({ minimum: 1, maximum: 0x10000, description: "For add on a watchpoint: how many bytes from the address it covers (default 1)" }),
+      action: s.enumOf(["pause", "log"], { description: "For set_action on line or address" }),
+      logExpression: s.string({ description: "For set_action log: what to log each time, such as A or (HL). Optional" }),
     },
     { required: ["op", "kind"] },
   ),

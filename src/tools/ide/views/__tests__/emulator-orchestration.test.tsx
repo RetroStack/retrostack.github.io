@@ -159,6 +159,21 @@ describe("the stored projects", () => {
   });
 });
 
+describe("the machine's breakpoints", () => {
+  // The machine's hit counts come back into the list the page watches. They are nothing to tell the machine.
+  it("are told to the machine when one changes, and not again when only its hit count comes in", async () => {
+    await renderPage();
+    act(() => useDebuggerStore.getState().addBreakpointAtAddress(0x4000));
+    resetWorkerCalls();
+
+    act(() => useDebuggerStore.getState().setBreakpointHits([{ address: 0x4000, count: 3 }]));
+    expect(commandsOf()).not.toContain("setBreakpoints");
+
+    act(() => useDebuggerStore.getState().setBreakpointAction(useDebuggerStore.getState().breakpoints[0].id, "log", "A"));
+    expect(workerCalls.map((call) => call.args[0])).toContainEqual({ type: "setBreakpoints", breakpoints: [{ address: 0x4000, action: "log", logExpression: "A" }] });
+  });
+});
+
 describe("build and run", () => {
   beforeEach(async () => {
     await renderPage();

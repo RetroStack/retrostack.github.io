@@ -182,3 +182,18 @@ describe("the BASIC variables, when the machine pauses", () => {
     expect(variables()).toEqual([]);
   });
 });
+
+describe("how often each breakpoint was reached", () => {
+  beforeEach(() => useDebuggerStore.setState({ breakpoints: [] }));
+
+  it("goes into the Breakpoints panel's list as the machine tells it", () => {
+    useDebuggerStore.getState().addBreakpointAtAddress(2);
+    session.loadProgram(new Uint8Array([0x00, 0x00, 0x00, 0xc3, 0x00, 0x00]), 0); // NOP; NOP; NOP; JMP 0000H
+    session.send({ type: "setBreakpoints", breakpoints: [{ address: 2 }] });
+
+    session.send({ type: "start" });
+    session.send({ type: "start" });
+
+    expect(useDebuggerStore.getState().breakpoints.map((bp) => [bp.address, bp.hitCount])).toEqual([[2, 2]]);
+  });
+});

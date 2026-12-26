@@ -1664,6 +1664,11 @@ function flushExecutionLog() {
 /** Send disassembly and stack info to main thread for debug panel */
 function sendDebugInfo() {
   if (!machine) return;
+  // How often each breakpoint has been reached. One that logs and carries on
+  // never pauses for itself: this is where its count is told.
+  if (hasBreakpoints) {
+    post({ type: "breakpointHits", hits: [...breakpointsAt.keys()].map((address) => ({ address, count: breakpointHitCounts.get(address) ?? 0 })) });
+  }
   const cpu = machine.getCpu();
   const pc = cpu.pc;
   const sp = getStackPointer(cpu);

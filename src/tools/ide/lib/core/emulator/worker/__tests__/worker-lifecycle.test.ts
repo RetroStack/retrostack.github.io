@@ -1674,3 +1674,54 @@ describe("the BASIC variables are read where the interpreter keeps them", () => 
     expect(variables()).toEqual([[], []]);
   });
 });
+
+/*
+ * The machine counts how often each breakpoint is reached, and kept the count
+ * to itself: the Breakpoints panel has a badge for it that never showed.
+ */
+describe("how often each breakpoint was reached", () => {
+  const PROGRAM = 0x4200;
+  // NOP / NOP / JR back to the first.
+  const LOOP = [0x00, 0x00, 0x18, 0xfc];
+  const hits = () => of("breakpointHits").at(-1)?.hits;
+
+  function looping(breakpoints: Extract<WorkerCommand, { type: "setBreakpoints" }>["breakpoints"]) {
+    send({ type: "loadMachine", configJson: trs80 });
+    send({ type: "writeMemory", address: PROGRAM, data: LOOP });
+    send({ type: "writeRegister", register: "pc", value: PROGRAM });
+    send({ type: "setBreakpoints", breakpoints });
+    events = [];
+  }
+
+  it("is told with each pause: twice round the loop is two", () => {
+    looping([{ address: PROGRAM + 1 }]);
+
+    send({ type: "start" });
+    expect(hits()).toEqual([{ address: PROGRAM + 1, count: 1 }]);
+
+    send({ type: "start" });
+    expect(hits()).toEqual([{ address: PROGRAM + 1, count: 2 }]);
+  });
+
+  it("counts a breakpoint that logs and carries on, which no pause of its own would tell", () => {
+    looping([{ address: PROGRAM, action: "log", logExpression: "A" }, { address: PROGRAM + 1 }]);
+
+    send({ type: "start" });
+    send({ type: "start" });
+
+    // Each run goes through the logging one on its way to the one that stops it.
+    expect(hits()).toEqual([
+      { address: PROGRAM, count: 2 },
+      { address: PROGRAM + 1, count: 2 },
+    ]);
+    expect(of("paused")).toHaveLength(2);
+  });
+
+  it("says nothing while there are no breakpoints", () => {
+    looping([]);
+
+    send({ type: "step" });
+
+    expect(of("breakpointHits")).toEqual([]);
+  });
+});

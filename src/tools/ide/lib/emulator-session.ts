@@ -339,6 +339,9 @@ export class EmulatorSession {
         }
         break;
       }
+      case "breakpointHits":
+        dbgStore.setBreakpointHits(msg.hits);
+        break;
       case "watchValues": {
         useDebuggerStore.getState().updateWatchValues(msg.values);
         break;

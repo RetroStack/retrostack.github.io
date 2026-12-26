@@ -4585,3 +4585,11 @@ Landed early, as the part needed before Phase 2:
   and nothing this build has already written is replaced. A build
   from before this change does not read the new names. The ROMs a
   user supplied stay in the database they are in.
+- IDE breakpoints show how often they were reached, and can log. The
+  machine counted each breakpoint's hits and could log an expression
+  in place of pausing, and neither could be seen or asked for: the
+  count's badge never showed and nothing made a logpoint. The count
+  comes with each pause now, and the pencil on a breakpoint has a
+  "Log and carry on" switch with an expression. A watchpoint can cover
+  several bytes and be switched off from its row. For agents:
+  `ide_edit_breakpoints` with `set_action`, and a watchpoint's `size`.

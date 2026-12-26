@@ -1028,6 +1028,51 @@ runAgentContracts({
         },
       },
       {
+        // The machine could log an expression and carry on, and nothing could ask it to.
+        name: "makes a breakpoint log an expression and carry on: the run goes through it, and it is counted",
+        input: { op: "set_action", kind: "address", address: 2, action: "log", logExpression: "A" },
+        arrange: async ({ call }) => {
+          built(PROGRAM)();
+          await call("ide_edit_breakpoints", { op: "add", kind: "address", address: 2 });
+        },
+        assert: async (outcome, { call }) => {
+          expect(result(outcome)).toMatchObject({ address: "0002", action: "log", logExpression: "A", hitCount: 0 });
+
+          // To the HLT at 0005, past the breakpoint at 0002.
+          await call("ide_control", { op: "run" });
+          expect(result(await call("ide_control", { op: "pause" }))).toMatchObject({ pc: "0006" });
+
+          expect(useDebuggerStore.getState().executionLog.filter((entry) => entry.mnemonic === "LOG").map((entry) => entry.operands)).toEqual(["BP@0002: A=42"]);
+          expect(result(await call("ide_get_debugger", {})).breakpoints).toEqual([
+            expect.objectContaining({ address: "0002", action: "log", logExpression: "A", hitCount: 1 }),
+          ]);
+        },
+      },
+      {
+        name: "sets it back to pausing, and says what set_action needs",
+        input: { op: "set_action", kind: "address", address: 2, action: "pause" },
+        arrange: async ({ call }) => {
+          await call("ide_edit_breakpoints", { op: "add", kind: "address", address: 2 });
+          await call("ide_edit_breakpoints", { op: "set_action", kind: "address", address: 2, action: "log", logExpression: "A" });
+        },
+        assert: async (outcome, { call }) => {
+          expect(result(outcome)).toMatchObject({ action: "pause", logExpression: null });
+          expect(await call("ide_edit_breakpoints", { op: "set_action", kind: "address", address: 2 })).toMatchObject({ ok: false, error: { code: "invalid-input" } });
+          expect(await call("ide_edit_breakpoints", { op: "set_action", kind: "watchpoint", address: 2, action: "log" })).toMatchObject({ ok: false, error: { code: "invalid-input" } });
+        },
+      },
+      {
+        name: "adds a watchpoint over several bytes, and switches it off",
+        input: { op: "add", kind: "watchpoint", address: 0x100, access: "write", size: 4 },
+        assert: async (outcome, { call }) => {
+          expect(result(outcome)).toEqual({ watchpoints: [{ address: "0100", size: 4, access: "write", enabled: true }] });
+          expect(result(await call("ide_edit_breakpoints", { op: "disable", kind: "watchpoint", address: 0x100 }))).toEqual({
+            watchpoints: [{ address: "0100", size: 4, access: "write", enabled: false }],
+          });
+          expect(result(await call("ide_get_debugger", {})).watchpoints).toEqual([expect.objectContaining({ address: "0100", size: 4, enabled: false })]);
+        },
+      },
+      {
         name: "disables one and sets its condition",
         input: { op: "disable", kind: "line", line: 3 },
         arrange: async ({ call }) => {

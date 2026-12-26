@@ -205,8 +205,11 @@ export function useIdeDebugAgentTools(state: IdeAgentState): void {
             address: bp.address >= 0 ? hex(bp.address) : null,
             enabled: bp.enabled,
             condition: bp.condition ?? null,
+            action: bp.action ?? "pause",
+            logExpression: bp.logExpression ?? null,
+            hitCount: bp.hitCount ?? 0,
           })),
-          watchpoints: debug.watchpoints.map((wp) => ({ id: wp.id, address: hex(wp.address), access: wp.type, enabled: wp.enabled })),
+          watchpoints: debug.watchpoints.map((wp) => ({ id: wp.id, address: hex(wp.address), size: wp.size, access: wp.type, enabled: wp.enabled })),
           watches: debug.watchExpressions.map((w) => ({ id: w.id, expression: w.expr, value: w.value })),
           stack: stack.map((entry) => `${hex(entry.address)}: ${hex(entry.value, 2)}`),
           callStack: callStackFrames(emulator.pc, stack, debug.cpuEndianness, symbols()).map((frame) => `${hex(frame.address)} ${frame.label}`),
@@ -219,7 +222,7 @@ export function useIdeDebugAgentTools(state: IdeAgentState): void {
         };
       },
 
-      ide_edit_breakpoints: ({ op, kind, line, address, condition, access }) => {
+      ide_edit_breakpoints: ({ op, kind, line, address, condition, access, size, action, logExpression }) => {
         const debug = useDebuggerStore.getState();
         const need = <T,>(value: T | undefined, field: string): T => {
           if (value === undefined) throw new AgentToolError("invalid-input", `A ${kind} breakpoint needs ${field}.`);
@@ -228,16 +231,19 @@ export function useIdeDebugAgentTools(state: IdeAgentState): void {
         if (kind === "watchpoint") {
           const at = need(address, "address");
           const existing = debug.watchpoints.filter((wp) => wp.address === at);
-          if (op === "add") debug.addWatchpoint(at, access ?? "write");
-          else if (op === "set_condition") throw new AgentToolError("invalid-input", "Watchpoints have no condition.");
+          if (op === "add") {
+            if (at + (size ?? 1) > 0x10000) throw new AgentToolError("invalid-input", `${size} bytes from ${hex(at)} runs past the end of memory.`);
+            debug.addWatchpoint(at, access ?? "write", size);
+          } else if (op === "set_condition") throw new AgentToolError("invalid-input", "Watchpoints have no condition.");
+          else if (op === "set_action") throw new AgentToolError("invalid-input", "Watchpoints always pause.");
           else {
             if (!existing.length) throw new AgentToolError("not-found", `There is no watchpoint at ${hex(at)}.`);
             for (const wp of existing) {
               if (op === "remove") debug.removeWatchpoint(wp.id);
-              else debug.setWatchpoints(useDebuggerStore.getState().watchpoints.map((w) => (w.id === wp.id ? { ...w, enabled: op === "enable" } : w)));
+              else debug.setWatchpointEnabled(wp.id, op === "enable");
             }
           }
-          return { watchpoints: useDebuggerStore.getState().watchpoints.map((wp) => ({ address: hex(wp.address), access: wp.type, enabled: wp.enabled })) };
+          return { watchpoints: useDebuggerStore.getState().watchpoints.map((wp) => ({ address: hex(wp.address), size: wp.size, access: wp.type, enabled: wp.enabled })) };
         }
         if (kind === "basic_line") {
           const at = need(line, "line");
@@ -262,12 +268,25 @@ export function useIdeDebugAgentTools(state: IdeAgentState): void {
           } else if (op === "set_condition") {
             if (onLine) debug.setConditionAtLine(target, condition ?? "");
             else debug.setConditionAtAddress(target, condition ?? "");
+          } else if (op === "set_action") {
+            if (action === undefined) throw new AgentToolError("invalid-input", "set_action needs action: pause or log.");
+            debug.setBreakpointAction(bp.id, action, logExpression);
           } else {
             debug.setBreakpointEnabled(bp.id, op === "enable");
           }
         }
         const bp = find();
-        return bp ? { line: bp.line ?? null, address: bp.address >= 0 ? hex(bp.address) : null, enabled: bp.enabled, condition: bp.condition ?? null } : { removed: true };
+        return bp
+          ? {
+              line: bp.line ?? null,
+              address: bp.address >= 0 ? hex(bp.address) : null,
+              enabled: bp.enabled,
+              condition: bp.condition ?? null,
+              action: bp.action ?? "pause",
+              logExpression: bp.logExpression ?? null,
+              hitCount: bp.hitCount ?? 0,
+            }
+          : { removed: true };
       },
 
       ide_edit_watches: async ({ op, expression, id }) => {

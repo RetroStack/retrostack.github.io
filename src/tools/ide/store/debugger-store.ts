@@ -90,7 +90,13 @@ interface DebuggerState {
   setWatchpoints: (wps: Watchpoint[]) => void;
   /** Enable or disable a breakpoint, keeping it in the list. */
   setBreakpointEnabled: (id: string, enabled: boolean) => void;
-  addWatchpoint: (address: number, type: Watchpoint["type"]) => void;
+  /** Whether reaching the breakpoint pauses, or logs the expression to the execution log and carries on. */
+  setBreakpointAction: (id: string, action: "pause" | "log", logExpression?: string) => void;
+  /** How often each breakpoint's address has been reached, as the machine counts it. */
+  setBreakpointHits: (hits: { address: number; count: number }[]) => void;
+  /** Watch `size` bytes from the address: one, unless more are asked for. */
+  addWatchpoint: (address: number, type: Watchpoint["type"], size?: number) => void;
+  setWatchpointEnabled: (id: string, enabled: boolean) => void;
   removeWatchpoint: (id: string) => void;
   setMemoryViewAddress: (addr: number) => void;
   setMemoryData: (data: Uint8Array) => void;
@@ -302,9 +308,28 @@ export const useDebuggerStore = create<DebuggerState>((set) => ({
     set((state) => ({
       breakpoints: state.breakpoints.map((b) => (b.id === id ? { ...b, enabled } : b)),
     })),
-  addWatchpoint: (address, type) =>
+  setBreakpointAction: (id, action, logExpression) =>
     set((state) => ({
-      watchpoints: [...state.watchpoints, { id: `wp${Date.now()}`, address, size: 1, type, enabled: true }],
+      breakpoints: state.breakpoints.map((b) =>
+        // Only a breakpoint that logs has something to log; an expression of spaces is none.
+        b.id === id ? { ...b, action, logExpression: action === "log" ? logExpression?.trim() || undefined : undefined } : b,
+      ),
+    })),
+  setBreakpointHits: (hits) =>
+    set((state) => {
+      const counts = new Map(hits.map((hit) => [hit.address, hit.count]));
+      const countAt = (address: number) => counts.get(address) ?? 0;
+      // Counts that are as they were leave the list as it is: whoever watches it has nothing new to see.
+      if (state.breakpoints.every((b) => (b.hitCount ?? 0) === countAt(b.address))) return state;
+      return { breakpoints: state.breakpoints.map((b) => ({ ...b, hitCount: countAt(b.address) })) };
+    }),
+  addWatchpoint: (address, type, size = 1) =>
+    set((state) => ({
+      watchpoints: [...state.watchpoints, { id: `wp${Date.now()}`, address, size, type, enabled: true }],
+    })),
+  setWatchpointEnabled: (id, enabled) =>
+    set((state) => ({
+      watchpoints: state.watchpoints.map((wp) => (wp.id === id ? { ...wp, enabled } : wp)),
     })),
   removeWatchpoint: (id) => set((state) => ({ watchpoints: state.watchpoints.filter((wp) => wp.id !== id) })),
   setMemoryViewAddress: (memoryViewAddress) => set({ memoryViewAddress }),

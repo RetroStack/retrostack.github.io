@@ -10,7 +10,7 @@
  * files; this one covers the ten smaller panels.
  */
 import "@/tools/ide/testing/dom-setup";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useDebuggerStore } from "@/tools/ide/store/debugger-store";
 import { useEmulatorStore } from "@/tools/ide/store/emulator-store";
 import { useEditorStore } from "@/tools/ide/store/editor-store";
@@ -434,6 +434,106 @@ describe("BreakpointsPanel", () => {
     const { container } = render(<BreakpointsPanel />);
 
     expect(container.textContent).toContain("A == 0");
+  });
+
+  /*
+   * The row had a badge for a count that was always 0, the store a field for
+   * an action nothing set, and a watchpoint was one byte and always on.
+   */
+  it("shows how often a breakpoint was reached, once it has been", () => {
+    debuggerStore().addBreakpointAtAddress(0x8000);
+    render(<BreakpointsPanel />);
+    expect(screen.queryByTitle("Hit count")).toBeNull();
+
+    act(() => debuggerStore().setBreakpointHits([{ address: 0x8000, count: 2 }]));
+
+    expect(screen.getByTitle("Hit count")).toHaveTextContent("2");
+  });
+
+  it("makes a breakpoint log an expression and carry on, and says so in its row", () => {
+    debuggerStore().addBreakpointAtAddress(0x8000);
+    render(<BreakpointsPanel />);
+
+    fireEvent.click(screen.getByTitle("Edit condition and action"));
+    fireEvent.click(screen.getByRole("switch", { name: "Log and carry on" }));
+    fireEvent.change(screen.getByLabelText("Expression to log"), { target: { value: "HL" } });
+    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+
+    expect(debuggerStore().breakpoints[0]).toMatchObject({ action: "log", logExpression: "HL" });
+    expect(screen.getByText("logs HL")).toBeInTheDocument();
+  });
+
+  it("keeps the condition and the action it had when only one of them is edited", () => {
+    debuggerStore().addBreakpointAtLine(12, "A == 0");
+    debuggerStore().setBreakpointAction(debuggerStore().breakpoints[0].id, "log", "HL");
+    render(<BreakpointsPanel />);
+
+    fireEvent.click(screen.getByTitle("Edit condition and action"));
+    expect(screen.getByRole("switch", { name: "Log and carry on" })).toBeChecked();
+    expect(screen.getByLabelText("Expression to log")).toHaveValue("HL");
+    fireEvent.change(screen.getByPlaceholderText("Condition (e.g. A==0)"), { target: { value: "A == 1" } });
+    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+
+    expect(debuggerStore().breakpoints[0]).toMatchObject({ condition: "A == 1", action: "log", logExpression: "HL" });
+  });
+
+  it("offers no expression while the breakpoint pauses, and pauses again when the switch is turned off", () => {
+    debuggerStore().addBreakpointAtAddress(0x8000);
+    debuggerStore().setBreakpointAction(debuggerStore().breakpoints[0].id, "log", "A");
+    render(<BreakpointsPanel />);
+
+    fireEvent.click(screen.getByTitle("Edit condition and action"));
+    fireEvent.click(screen.getByRole("switch", { name: "Log and carry on" }));
+    expect(screen.queryByLabelText("Expression to log")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+
+    expect(debuggerStore().breakpoints[0]).toMatchObject({ action: "pause", logExpression: undefined });
+    expect(screen.queryByText(/^logs/)).toBeNull();
+  });
+
+  it("switches a watchpoint off and on from its row", () => {
+    debuggerStore().addWatchpoint(0x4000, "write");
+    render(<BreakpointsPanel />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Disable watchpoint at 4000" }));
+    expect(debuggerStore().watchpoints[0].enabled).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Enable watchpoint at 4000" }));
+    expect(debuggerStore().watchpoints[0].enabled).toBe(true);
+  });
+
+  it("adds a watchpoint over as many bytes as it is given, and shows the last of them", () => {
+    render(<BreakpointsPanel />);
+
+    fireEvent.change(screen.getByLabelText("Watchpoint address (hex)"), { target: { value: "4000" } });
+    fireEvent.change(screen.getByLabelText("Watchpoint size in bytes"), { target: { value: "16" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Add" })[1]);
+
+    expect(debuggerStore().watchpoints).toMatchObject([{ address: 0x4000, size: 16, type: "write" }]);
+    expect(screen.getByText("4000-400F")).toBeInTheDocument();
+  });
+
+  it("adds one byte where no size is given, and refuses a size that is no count of bytes or runs past the end of memory", () => {
+    render(<BreakpointsPanel />);
+    const address = screen.getByLabelText("Watchpoint address (hex)");
+    const size = screen.getByLabelText("Watchpoint size in bytes");
+    const add = screen.getAllByRole("button", { name: "Add" })[1];
+
+    fireEvent.change(address, { target: { value: "4000" } });
+    fireEvent.click(add);
+    expect(debuggerStore().watchpoints).toMatchObject([{ address: 0x4000, size: 1 }]);
+
+    for (const bad of ["0", "x", "1.5"]) {
+      fireEvent.change(address, { target: { value: "5000" } });
+      fireEvent.change(size, { target: { value: bad } });
+      fireEvent.click(add);
+    }
+    fireEvent.change(address, { target: { value: "FFFF" } });
+    fireEvent.change(size, { target: { value: "2" } });
+    fireEvent.click(add);
+
+    expect(debuggerStore().watchpoints).toHaveLength(1);
+    expect(screen.getByRole("alert")).toHaveTextContent("A size is a number of bytes, from 1 to what is left of memory after the address.");
   });
 
   it("lists watchpoints separately from breakpoints", () => {

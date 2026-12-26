@@ -342,15 +342,19 @@ export function Page() {
   // Sync breakpoints to worker whenever they change
   useEffect(() => {
     let prev = useDebuggerStore.getState().breakpoints;
+    // What the machine was told last. The list changes when the machine's own
+    // hit counts come in, and that is nothing to tell it back.
+    let told: string | null = null;
     const unsub = useDebuggerStore.subscribe((state) => {
       if (state.breakpoints !== prev) {
         prev = state.breakpoints;
-        worker.send({
-          type: "setBreakpoints",
-          breakpoints: state.breakpoints
-            .filter((bp) => bp.enabled && bp.address >= 0)
-            .map((bp) => ({ address: bp.address, condition: bp.condition, action: bp.action, logExpression: bp.logExpression })),
-        });
+        const breakpoints = state.breakpoints
+          .filter((bp) => bp.enabled && bp.address >= 0)
+          .map((bp) => ({ address: bp.address, condition: bp.condition, action: bp.action, logExpression: bp.logExpression }));
+        const telling = JSON.stringify(breakpoints);
+        if (telling === told) return;
+        told = telling;
+        worker.send({ type: "setBreakpoints", breakpoints });
       }
     });
     return unsub;

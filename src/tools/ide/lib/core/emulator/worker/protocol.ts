@@ -167,6 +167,8 @@ export type WorkerEvent =
   | ({ type: "basicVariables"; variables: BasicVariable[] } & Requested)
   // Watch expression results
   | ({ type: "watchValues"; values: { id: string; value: string }[] } & Requested)
+  /** How often each breakpoint's address has been reached, sent with the debugger's other readings. */
+  | { type: "breakpointHits"; hits: { address: number; count: number }[] }
   // Memory search result
   | ({ type: "searchResult"; address: number; found: boolean } & Requested)
   // Savestate events
