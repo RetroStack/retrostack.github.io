@@ -4360,5 +4360,18 @@ Landed early, as the part needed before Phase 2:
   dialog can be told its tool never replaces (`allowReplace={false}`),
   and then refuses a taken name instead of offering Replace. The
   document hook can adopt a file its tool has read itself
-  (`useVfsDocument().adopt(id)`) without reading it again. The
-  editor's Open and Save As follow.
+  (`useVfsDocument().adopt(id)`) without reading it again, and says
+  when that file has since gone (`missing`).
+- The Character ROM Editor opens and saves through the file dialogs.
+  Save Set As asked for a name and put every set in one folder; it
+  now opens the file dialog beside the open set, saves the copy into
+  the folder that is chosen and remembers it. A copy is a new set and
+  never replaces one, so a taken name is refused. The toolbar has
+  Open Set, which lists the sets in Files and asks about unsaved
+  changes before it leaves. Save on a set whose file was locked or
+  deleted in Files while it was open says why and opens Save As: a
+  locked file was refused with the store's words, and a deleted set
+  came back under an id the page did not have, so every later save
+  was refused. For agents, `charrom_save_set_as` takes `folder`,
+  `charrom_open_set` opens another set from the editor, and
+  `charrom_save_set` names the way out for a locked or deleted file.

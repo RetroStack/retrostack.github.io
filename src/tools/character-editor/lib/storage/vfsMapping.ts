@@ -109,6 +109,11 @@ export function fileNameFor(name: string): string {
     : `${safe}.${CHARACTER_SET_EXTENSION}`;
 }
 
+/** The name of the set a file of this name holds: the name without the extension, as `fileNameFor` put it on. */
+export function setNameOf(fileName: string): string {
+  return stripExtension(fileName, CHARACTER_SET_EXTENSION);
+}
+
 /** The display name of a file, which is its name without the extension. */
 export function displayNameOf(node: VfsNode): string {
   return stripExtension(node.name, CHARACTER_SET_EXTENSION);

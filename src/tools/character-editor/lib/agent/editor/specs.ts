@@ -230,7 +230,8 @@ export const charromFindSimilar = defineAgentTool({
 export const charromSaveSet = defineAgentTool({
   name: "charrom_save_set",
   title: "Save the set",
-  description: "Save the set's changes to the library. As Save does; built-in sets save only as a copy.",
+  description:
+    "Save the set's changes to the library. As Save does; built-in sets save only as a copy. So does a set whose file was locked or deleted in Files while it was open: it is refused, and charrom_save_set_as keeps the changes.",
   inputSchema: s.object({}),
   effect: "edit",
   untrustedOutput: true,
@@ -239,8 +240,15 @@ export const charromSaveSet = defineAgentTool({
 export const charromSaveSetAs = defineAgentTool({
   name: "charrom_save_set_as",
   title: "Save as a new set",
-  description: "Save the characters as a new set and open it. As Save As does, with the changes.",
-  inputSchema: s.object({ name: s.string({ minLength: 1, maxLength: 200 }) }, { required: ["name"] }),
+  description:
+    "Save the characters as a new set and open it. As Save As does, with the changes. The copy is a new file and never replaces a set: a name taken in its folder is refused.",
+  inputSchema: s.object(
+    {
+      name: s.string({ minLength: 1, maxLength: 200 }),
+      folder: s.string({ minLength: 1, maxLength: 1000, description: "The folder in Files to save into, as a path: /Character ROMs/Projects (default: beside the open set)" }),
+    },
+    { required: ["name"] },
+  ),
   effect: "edit",
   untrustedOutput: true,
 });

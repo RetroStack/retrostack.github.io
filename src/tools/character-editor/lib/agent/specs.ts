@@ -83,7 +83,8 @@ export const charromSetLibraryView = defineAgentTool({
 export const charromOpenSet = defineAgentTool({
   name: "charrom_open_set",
   title: "Open a character set",
-  description: "Open sets in the editor, or in the ROM Export wizard, as Edit, Export and Export Selected do. Returns where it is going.",
+  description:
+    "Open sets in the editor, or in the ROM Export wizard, as Edit, Export and Export Selected do. Returns where it is going. From the editor it opens another set of the library's, as Open Set does, or exports the open one.",
   inputSchema: s.object(
     { ids: s.array(SET_REF, { minItems: 1, maxItems: 100, description: "One set for the editor; any number for export" }), in: s.enumOf(["editor", "export"]) },
     { required: ["ids", "in"] },

@@ -143,6 +143,34 @@ describe("useVfsDocument", () => {
       expect(result.current.needsSaveAs).toBe(true);
     });
 
+    // The tool's own store may hold what the file store does not: a test's stand-in, or a set that is no file yet.
+    it("adopts nothing for an id the file store does not know, and so reports nothing missing", async () => {
+      const fs = await makeFileSystem();
+      const { result } = open(fs);
+
+      act(() => result.current.adopt("not-a-file"));
+
+      expect(result.current.node).toBeNull();
+      expect(result.current.missing).toBe(false);
+    });
+
+    it("says the open file is missing once it has been deleted, and not before", async () => {
+      const fs = await makeFileSystem();
+      const { result } = open(fs);
+      expect(result.current.missing).toBe(false);
+      act(() => result.current.adopt(fs.stat("/Songs/intro.rsong.json")!.id));
+      expect(result.current.missing).toBe(false);
+
+      await act(async () => {
+        await fs.remove("/Songs/intro.rsong.json");
+      });
+
+      expect(result.current.missing).toBe(true);
+      expect(result.current.needsSaveAs).toBe(true);
+      // With no file of its own to save beside, Save As starts where the tool last saved, or in the type's folder.
+      expect(result.current.suggestedFolder).toBe("/Songs");
+    });
+
     it("lets go of an adopted file when handed nothing", async () => {
       const fs = await makeFileSystem();
       const { result } = open(fs);

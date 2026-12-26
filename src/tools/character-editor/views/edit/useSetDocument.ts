@@ -12,7 +12,10 @@
 import { formatCount, pluralOf } from "@/core/lib/utils/formatting";
 import { createLogger } from "@/core/lib/log";
 import { couldNot } from "@/core/lib/storage/storageErrors";
-import { BUILT_IN_READ_ONLY, SET_NOT_DELETED, SNAPSHOT, saved, METADATA_SAVED, REORDERED, copiedInto, imported } from "@/tools/character-editor/lib/messages";
+import { BUILT_IN_READ_ONLY, SET_FILE_GONE, SET_FILE_LOCKED, SET_NOT_DELETED, SNAPSHOT, saved, METADATA_SAVED, REORDERED, copiedInto, imported } from "@/tools/character-editor/lib/messages";
+import type { UseVfsDocumentResult } from "@/core/vfs/hooks/useVfsDocument";
+import { writeLastFolder } from "@/core/vfs/lib/folderMemory";
+import { CHARACTER_SET_TOOL_ID, setNameOf } from "@/tools/character-editor/lib/storage/vfsMapping";
 import { useState, useEffect, useCallback, type Dispatch, type RefObject, type SetStateAction } from "react";
 import { useRouter } from "next/navigation";
 import { type LeaveReason } from "@/tools/character-editor/lib/leaveQuestion";
@@ -53,14 +56,18 @@ export interface UseSetDocumentOptions {
   characterSet: CharacterSet | null;
   setCharacterSet: Dispatch<SetStateAction<CharacterSet | null>>;
   setDeleting: Dispatch<SetStateAction<boolean>>;
-  setSavingAs: Dispatch<SetStateAction<boolean>>;
   setDuplicating: Dispatch<SetStateAction<boolean>>;
-  saveAsName: string;
-  setSaveAsName: Dispatch<SetStateAction<string>>;
   duplicateName: string;
   setDuplicateName: Dispatch<SetStateAction<string>>;
-  setSaveAsError: Dispatch<SetStateAction<string | null>>;
   setDuplicateError: Dispatch<SetStateAction<string | null>>;
+  /** The open set as a file in Files: whether it is still there, and whether it can be written over. */
+  file: Pick<UseVfsDocumentResult, "node" | "missing">;
+}
+
+/** Why the open set cannot be saved where it is, or null: its file was locked or deleted in Files since it was opened. */
+export function inPlaceRefusal(file: Pick<UseVfsDocumentResult, "node" | "missing">): string | null {
+  if (file.missing) return SET_FILE_GONE;
+  return file.node?.locked ? SET_FILE_LOCKED : null;
 }
 
 export function useSetDocument({
@@ -79,14 +86,11 @@ export function useSetDocument({
   characterSet,
   setCharacterSet,
   setDeleting,
-  setSavingAs,
   setDuplicating,
-  saveAsName,
-  setSaveAsName,
   duplicateName,
   setDuplicateName,
-  setSaveAsError,
   setDuplicateError,
+  file,
 }: UseSetDocumentOptions) {
   const { getById, save, deleteSet, togglePinned, loading: libraryLoading } = library;
 
@@ -236,6 +240,18 @@ export function useSetDocument({
       return false;
     }
 
+    // Locked or deleted in Files since it was opened: there is nothing to
+    // save over. Written all the same, a locked file refused with the store's
+    // words, and a deleted set came back as a new file under an id this page
+    // did not have, so every save after it found its own name taken. Save As
+    // is what keeps the work, so it is what opens.
+    const refusal = inPlaceRefusal(file);
+    if (refusal) {
+      toast.info(refusal);
+      modals.open("save-as");
+      return false;
+    }
+
     try {
       setSaving(true);
 
@@ -261,7 +277,7 @@ export function useSetDocument({
     } finally {
       setSaving(false);
     }
-  }, [characterSet, editor, save, autoSave, toast, setCharacterSet, setSaving]);
+  }, [file, modals, characterSet, editor, save, autoSave, toast, setCharacterSet, setSaving]);
 
   // New Set, Import Set and Export Set leave the editor. With unsaved changes
   // they ask first, and go nowhere until the question is answered.
@@ -367,10 +383,12 @@ export function useSetDocument({
   // Save As: the copy is saved and the editor's autosave cleared; the caller opens it.
   // A refusal - a name already taken - goes to `onRefused` when a dialog is there to show it.
   const saveSetAs = useCallback(
-    async (name: string, onRefused?: (reason: string) => void): Promise<string | null> => {
+    async (name: string, onRefused?: (reason: string) => void, folder?: string): Promise<string | null> => {
       if (!characterSet || !name.trim()) return null;
       try {
-        const newId = await save(copiedSet(characterSet, editor, name));
+        const newId = await save(copiedSet(characterSet, editor, name), folder === undefined ? undefined : { folder });
+        // For the next Save As that has no folder of its own to start in.
+        if (folder !== undefined) writeLastFolder(CHARACTER_SET_TOOL_ID, folder);
         autoSave.clearAutoSave();
         toast.success(`Saved as "${name.trim()}"`);
         return newId;
@@ -385,20 +403,25 @@ export function useSetDocument({
     [characterSet, editor, save, autoSave, toast],
   );
 
-  // Handle Save As
-  const handleSaveAs = useCallback(async () => {
-    if (!saveAsName.trim()) return;
-    setSavingAs(true);
-    setSaveAsError(null);
-    const newId = await saveSetAs(saveAsName, setSaveAsError);
-    setSavingAs(false);
-    // Refused: the dialog stays open, with the reason, so the name can be changed
-    if (!newId) return;
-    modals.close("save-as");
-    setSaveAsName("");
-    // Navigate to the new character set
-    router.push(editHref(newId));
-  }, [saveAsName, saveSetAs, router, modals, setSaveAsError, setSaveAsName, setSavingAs]);
+  // Save As, from the file dialog: the copy goes into the folder it was given, under
+  // the name it was given there, and is then the open set.
+  const saveSetAsTo = useCallback(
+    async (target: { folder: string; name: string }) => {
+      modals.close("save-as");
+      const newId = await saveSetAs(setNameOf(target.name), undefined, target.folder);
+      if (newId) router.push(editHref(newId));
+    },
+    [saveSetAs, router, modals],
+  );
+
+  // Open Set, from the file dialog: another set of the library's, by its file.
+  const openSetFile = useCallback(
+    (node: { id: string }) => {
+      modals.close("open-file");
+      if (node.id !== characterSet?.metadata.id) leaveFor(editHref(node.id), "open");
+    },
+    [modals, characterSet?.metadata.id, leaveFor],
+  );
 
   // Delete the open set; the caller leaves the page
   const deleteOpenSet = useCallback(async (): Promise<boolean> => {
@@ -477,11 +500,7 @@ export function useSetDocument({
   );
 
   // Open Save As dialog
-  const openSaveAsDialog = useCallback(() => {
-    setSaveAsName(characterSet?.metadata.name ? copyName(characterSet.metadata.name) : "");
-    setSaveAsError(null);
-    modals.open("save-as");
-  }, [characterSet?.metadata.name, modals, setSaveAsError, setSaveAsName]);
+  const openSaveAsDialog = useCallback(() => modals.open("save-as"), [modals]);
 
   // Open Duplicate dialog
   const openDuplicateDialog = useCallback(() => {
@@ -596,7 +615,8 @@ export function useSetDocument({
     handleResize,
     handleRecover,
     saveSetAs,
-    handleSaveAs,
+    saveSetAsTo,
+    openSetFile,
     deleteOpenSet,
     handleDelete,
     handleMetadataUpdate,

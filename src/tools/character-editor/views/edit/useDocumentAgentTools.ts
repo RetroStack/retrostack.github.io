@@ -26,6 +26,7 @@ import { openSet, type EditAgentState } from "@/tools/character-editor/views/edi
 import { orNull, resolveByIdOrName, watchForNewEntry } from "@/core/agent/lib/lookup";
 import { describeHistory, moveHistory } from "@/core/agent/lib/history";
 import { useLatest } from "@/core/hooks/useLatest";
+import { findSet } from "@/tools/character-editor/lib/agent/library";
 
 export function useDocumentAgentTools(state: EditAgentState): void {
   const latest = useLatest(state);
@@ -66,14 +67,20 @@ export function useDocumentAgentTools(state: EditAgentState): void {
       charrom_save_set: async (_input, ctx) => {
         const { metadata } = openSet(latest.current);
         if (metadata.isBuiltIn) throw new AgentToolError("conflict", `"${metadata.name}" is built in; save a copy (charrom_save_set_as).`);
+        // The page's Save opens Save As for this. A call does not open dialogs: it says which tool does the same.
+        const refusal = latest.current.file.saveRefusal;
+        if (refusal) throw new AgentToolError("conflict", `${refusal} The tool for that is charrom_save_set_as.`);
         if (!(await latest.current.actions.save())) return failed("save the set");
         await ctx.waitFor(() => !latest.current.editor.isDirty, { what: "the save" });
         return { name: metadata.name, unsavedChanges: false };
       },
-      charrom_save_set_as: async ({ name }) => {
+      charrom_save_set_as: async ({ name, folder }) => {
         openSet(latest.current);
         if (!name.trim()) throw new AgentToolError("invalid-input", "A character set needs a name.");
-        const id = await latest.current.actions.saveAs(name);
+        const { file } = latest.current;
+        const into = folder === undefined ? file.folder : file.folderAt(folder);
+        if (into === null) throw new AgentToolError("not-found", `There is no folder "${folder}" in Files.`);
+        const id = await latest.current.actions.saveAs(name, into);
         if (!id) return failed("save the copy");
         return navigateAfterCall(latest.current.push, editHref(id), { id, name: name.trim() });
       },
@@ -104,8 +111,14 @@ export function useDocumentAgentTools(state: EditAgentState): void {
         confirmation: () => deleteItemsQuestion([latest.current.characterSet?.metadata.name ?? "this character set"], "character sets"),
       },
       charrom_open_set: ({ ids, in: where }) => {
+        if (where === "editor") {
+          // Open Set: another set of the library's. The page asks about unsaved changes before it goes.
+          if (ids.length !== 1) throw new AgentToolError("invalid-input", "The editor opens one set at a time.");
+          const { metadata } = findSet(latest.current.library.characterSets, ids[0]!);
+          if (metadata.id === openSet(latest.current).metadata.id) throw new AgentToolError("conflict", `"${metadata.name}" is already open here.`);
+          return navigateAfterCall(latest.current.push, editHref(metadata.id), { id: metadata.id, name: metadata.name });
+        }
         const [set] = [...new Set(ids.map(named))];
-        if (where === "editor") throw new AgentToolError("conflict", `"${set!.metadata.name}" is already open here.`);
         return navigateAfterCall(latest.current.push, exportHref([set!.metadata.id]));
       },
       charrom_reset_set: {

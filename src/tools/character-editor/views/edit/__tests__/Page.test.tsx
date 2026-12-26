@@ -537,14 +537,14 @@ describe("Save As by its shortcut, on a layout where Alt changes the letter", ()
   it("opens for the S key's place, whatever character the layout reports with Alt held", async () => {
     seed("a", "Alpha");
     await open("a");
-    expect(screen.queryByRole("heading", { name: "Save As" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Save Set As" })).not.toBeInTheDocument();
 
     // Ctrl+Option+S on a Mac: the key is S, the character "ß".
     act(() => {
       document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "ß", code: "KeyS", ctrlKey: true, altKey: true, bubbles: true, cancelable: true }));
     });
 
-    expect(await screen.findByRole("heading", { name: "Save As" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Save Set As" })).toBeInTheDocument();
   });
 });
 
@@ -597,20 +597,20 @@ describe("shortcuts while something is open over the editor", () => {
     expect(screen.queryByText('Delete "Alpha"?')).toBeNull();
   });
 
-  it("asks for a Save As name in a dialog with a named field, which Escape closes from any control", async () => {
+  it("asks for a Save As name in the file dialog, with a named field, which Escape closes from any control", async () => {
     // Save As and Duplicate were bare overlays too, and Escape worked only from the field.
     seed("a", "Alpha");
     const user = await open("a");
     await toolbar(user, /^Save Set As$/);
 
-    const dialog = await screen.findByRole("dialog", { name: "Save As" });
+    const dialog = await screen.findByRole("dialog", { name: "Save Set As" });
     // Offered the name the library gives a duplicate: "(Copy)", not the "(copy)" this page wrote.
-    expect(within(dialog).getByRole("textbox", { name: "New name" })).toHaveValue("Alpha (Copy)");
+    expect(within(dialog).getByRole("textbox", { name: "File name" })).toHaveValue("Alpha (Copy)");
 
     within(dialog).getByRole("button", { name: "Cancel" }).focus();
     await user.keyboard("{Escape}");
 
-    expect(screen.queryByRole("dialog", { name: "Save As" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Save Set As" })).toBeNull();
   });
 
   it("asks for a duplicate's name in a dialog as well", async () => {

@@ -18,6 +18,9 @@ import { KeyboardShortcutsHelp } from "@/tools/character-editor/components/help/
 import { TipsOverlay } from "@/tools/character-editor/components/help/TipsOverlay";
 import { MetadataEditModal } from "@/tools/character-editor/components/modals/MetadataEditModal";
 import { Modal } from "@/core/components/Modal";
+import { OpenFileDialog } from "@/core/vfs/components/OpenFileDialog";
+import { SaveFileDialog } from "@/core/vfs/components/SaveFileDialog";
+import { CHARACTER_SET_TYPE_ID } from "@/tools/character-editor/lib/storage/vfsMapping";
 import type { leaveQuestion } from "@/tools/character-editor/lib/leaveQuestion";
 import { ResizeModal } from "@/tools/character-editor/views/edit/modals/ResizeModal";
 import { ImportCharactersModal } from "@/tools/character-editor/views/edit/modals/ImportCharactersModal";
@@ -48,7 +51,10 @@ import { isImeComposing } from "@/core/lib/utils/composition";
 import { TextInput } from "@/core/components/TextInput";
 
 /** What the edit page holds that its dialogs show and call. */
-export interface EditModalsProps {
+export /** What the editor opens and saves: character sets, and nothing else Files holds. */
+const SET_FILE_TYPES = [CHARACTER_SET_TYPE_ID] as const;
+
+interface EditModalsProps {
   autoSave: ReturnType<typeof useAutoSave>;
   modals: UseModalManagerResult<CharacterEditorModal>;
   shortcuts: ComponentProps<typeof KeyboardShortcutsHelp>["shortcuts"];
@@ -64,11 +70,9 @@ export interface EditModalsProps {
   contextMenuItems: ComponentProps<typeof CharacterContextMenu>["items"];
   hideContextMenu: () => void;
   leaveAsk: ReturnType<typeof leaveQuestion> | null;
+  /** The name Save As starts with, and the folder both file dialogs open in. */
   saveAsName: string;
-  setSaveAsName: (name: string) => void;
-  saveAsError: string | null;
-  setSaveAsError: (error: string | null) => void;
-  savingAs: boolean;
+  fileFolder: string;
   duplicateName: string;
   setDuplicateName: (name: string) => void;
   duplicateError: string | null;
@@ -87,7 +91,8 @@ export interface EditModalsProps {
   addPastedCharacters: ComponentProps<typeof HexPasteModal>["onImport"];
   addImportedCharacters: ComponentProps<typeof ImportCharactersModal>["onImport"];
   reorderCharacters: ComponentProps<typeof ReorderModal>["onReorder"];
-  handleSaveAs: () => void | Promise<void>;
+  saveSetAsTo: ComponentProps<typeof SaveFileDialog>["onSave"];
+  openSetFile: ComponentProps<typeof OpenFileDialog>["onOpen"];
   handleDuplicate: () => void | Promise<void>;
   handleDelete: ComponentProps<typeof ConfirmDialog>["onConfirm"];
   saveAndLeave: ComponentProps<typeof ConfirmDialog>["onConfirm"];
@@ -115,10 +120,7 @@ export function EditModals({
   hideContextMenu,
   leaveAsk,
   saveAsName,
-  setSaveAsName,
-  saveAsError,
-  setSaveAsError,
-  savingAs,
+  fileFolder,
   duplicateName,
   setDuplicateName,
   duplicateError,
@@ -137,7 +139,8 @@ export function EditModals({
   addPastedCharacters,
   addImportedCharacters,
   reorderCharacters,
-  handleSaveAs,
+  saveSetAsTo,
+  openSetFile,
   handleDuplicate,
   handleDelete,
   saveAndLeave,
@@ -373,50 +376,30 @@ export function EditModals({
         <CharacterContextMenu x={contextMenu.x} y={contextMenu.y} items={contextMenuItems} onClose={hideContextMenu} />
       )}
 
-      {/* Save As dialog */}
-      <Modal isOpen={modals.isOpen("save-as")} onClose={() => modals.close("save-as")} size="md" className="p-6" ariaLabel="Save As">
-        <h2 className="text-lg font-medium text-white mb-4">Save As</h2>
-        <div className="mb-4">
-          <label className="block text-sm text-gray-300 mb-1">New name</label>
-          <TextInput
-            type="text"
-            aria-label="New name"
-            value={saveAsName}
-            onChange={(e) => {
-              setSaveAsName(e.target.value);
-              setSaveAsError(null);
-            }}
-            placeholder="Character set name"
-            autoFocus
-            onKeyDown={(e) => {
-              if (isImeComposing(e)) return;
-              if (e.key === "Enter" && saveAsName.trim()) {
-                handleSaveAs();
-              }
-            }}
-          />
-          {saveAsError && (
-            <p role="alert" className="mt-2 text-sm text-red-400">
-              {saveAsError}
-            </p>
-          )}
-        </div>
-        <div className="flex gap-3">
-          <button
-            onClick={() => modals.close("save-as")}
-            className="flex-1 px-4 py-2 text-sm border border-retro-grid/50 rounded text-gray-400 hover:border-retro-grid hover:text-white transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleSaveAs}
-            disabled={!saveAsName.trim() || savingAs}
-            className="flex-1 px-4 py-2 text-sm bg-retro-cyan/20 border border-retro-cyan rounded text-retro-cyan hover:bg-retro-cyan/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {savingAs ? "Saving..." : "Save"}
-          </button>
-        </div>
-      </Modal>
+      {/*
+        Open and Save As, through the file store's own dialogs: a set is a file
+        in Files, in whichever folder it was saved into. Save As makes a new
+        set and never replaces one, so the dialog has no Replace to offer.
+      */}
+      <OpenFileDialog
+        isOpen={modals.isOpen("open-file")}
+        onClose={() => modals.close("open-file")}
+        onOpen={openSetFile}
+        typeIds={SET_FILE_TYPES}
+        initialPath={fileFolder}
+        title="Open Set"
+      />
+      <SaveFileDialog
+        isOpen={modals.isOpen("save-as")}
+        onClose={() => modals.close("save-as")}
+        onSave={saveSetAsTo}
+        initialName={saveAsName}
+        initialPath={fileFolder}
+        typeId={CHARACTER_SET_TYPE_ID}
+        typeIds={SET_FILE_TYPES}
+        allowReplace={false}
+        title="Save Set As"
+      />
 
       {/* Duplicate dialog */}
       <Modal isOpen={modals.isOpen("duplicate")} onClose={() => modals.close("duplicate")} size="md" className="p-6" ariaLabel="Duplicate Character Set">

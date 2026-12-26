@@ -46,6 +46,7 @@ import {
 } from "@/core/components/icons/EditorIcons";
 import { SearchIcon, GridViewIcon } from "@/core/components/icons/ViewIcons";
 import {
+  FolderOpenIcon,
   ImportSetIcon,
   PasteHexIcon,
 } from "@/core/components/icons/FileIcons";
@@ -63,7 +64,10 @@ import { useDrawingTools } from "@/tools/character-editor/hooks/useDrawingTools"
 import { useModalManager } from "@/core/hooks/useModalManager";
 import type { CharacterEditorModal } from "@/tools/character-editor/lib/modals";
 import { CharacterSet } from "@/tools/character-editor/lib/types";
-import { CHARACTER_EDITOR_PATH } from "@/tools/character-editor/lib/library/setActions";
+import { CHARACTER_EDITOR_PATH, copyName } from "@/tools/character-editor/lib/library/setActions";
+import { useFileSystem } from "@/core/vfs/hooks/useFileSystem";
+import { useVfsDocument } from "@/core/vfs/hooks/useVfsDocument";
+import { CHARACTER_SET_TOOL_ID, CHARACTER_SET_TYPE_ID } from "@/tools/character-editor/lib/storage/vfsMapping";
 import { getBrushPixels } from "@/tools/character-editor/lib/drawing";
 import { getActiveColors, CustomColors } from "@/tools/character-editor/lib/data/colorPresets";
 import { useToast } from "@/core/components/toast/useToast";
@@ -77,7 +81,7 @@ import { ErrorIcon } from "@/core/components/icons/StatusIcons";
 import { EditModals } from "@/tools/character-editor/views/edit/EditModals";
 import { SelectionStrip } from "@/tools/character-editor/views/edit/components/SelectionStrip";
 import { useEditShortcuts } from "@/tools/character-editor/views/edit/useEditShortcuts";
-import { useSetDocument } from "@/tools/character-editor/views/edit/useSetDocument";
+import { inPlaceRefusal, useSetDocument } from "@/tools/character-editor/views/edit/useSetDocument";
 
 /** What leaving with unsaved changes asks, from the back button or an agent. */
 const LEAVE_WARNING = {
@@ -250,15 +254,20 @@ export function Page() {
 
   // Loading/action states for operations that need them
   const [deleting, setDeleting] = useState(false);
-  const [savingAs, setSavingAs] = useState(false);
   const [duplicating, setDuplicating] = useState(false);
 
   // Input values for dialogs that need associated data
-  const [saveAsName, setSaveAsName] = useState("");
   const [duplicateName, setDuplicateName] = useState("");
-  // Why the last Save As or Duplicate was refused, shown in its dialog
-  const [saveAsError, setSaveAsError] = useState<string | null>(null);
+  // Why the last Duplicate was refused, shown in its dialog
   const [duplicateError, setDuplicateError] = useState<string | null>(null);
+
+  // The open set as a file in Files: where it is, and whether it is still there to save over.
+  // The set itself is read and written by the library; this follows its file.
+  const file = useVfsDocument({ toolId: CHARACTER_SET_TOOL_ID, typeId: CHARACTER_SET_TYPE_ID });
+  const { fs: fileSystem } = useFileSystem();
+  const openFileId = characterSet?.metadata.id ?? null;
+  const adoptFile = file.adopt;
+  useEffect(() => adoptFile(openFileId), [adoptFile, openFileId]);
 
   // Context menu state
   const { contextMenu, showContextMenu, hideContextMenu } = useContextMenu();
@@ -312,7 +321,8 @@ export function Page() {
     handleResize,
     handleRecover,
     saveSetAs,
-    handleSaveAs,
+    saveSetAsTo,
+    openSetFile,
     deleteOpenSet,
     handleDelete,
     handleMetadataUpdate,
@@ -343,14 +353,11 @@ export function Page() {
     characterSet,
     setCharacterSet,
     setDeleting,
-    setSavingAs,
     setDuplicating,
-    saveAsName,
-    setSaveAsName,
     duplicateName,
     setDuplicateName,
-    setSaveAsError,
     setDuplicateError,
+    file,
   });
 
   // Navigation and the keyboard. The shortcuts are off while anything is open over the editor.
@@ -451,6 +458,16 @@ export function Page() {
       save: characterSet?.metadata.isBuiltIn ? BUILT_IN_READ_ONLY : "Save character set to browser storage",
     },
     additionalActions: {
+      document: [
+        {
+          id: "open",
+          label: "Open Set",
+          tooltip: "Open another character set from Files",
+          icon: <FolderOpenIcon className="w-4 h-4" />,
+          onClick: () => modals.open("open-file"),
+          priority: 0,
+        },
+      ],
       edit: [
         {
           id: "resize",
@@ -549,6 +566,19 @@ export function Page() {
     characterSet,
     editor,
     library,
+    file: {
+      saveRefusal: characterSet && !characterSet.metadata.isBuiltIn ? inPlaceRefusal(file) : null,
+      folder: file.node ? file.suggestedFolder : undefined,
+      folderAt: (path) => {
+        try {
+          const node = fileSystem?.stat(path);
+          return node?.kind === "folder" ? node.path : null;
+        } catch {
+          // Not a path at all.
+          return null;
+        }
+      },
+    },
     view: {
       zoom,
       setZoom,
@@ -573,7 +603,7 @@ export function Page() {
     recovery: { pending: autoSave.hasRecoveryData, discard: autoSave.discard },
     actions: {
       save: handleSave,
-      saveAs: saveSetAs,
+      saveAs: (name, folder) => saveSetAs(name, undefined, folder),
       updateMetadata: handleMetadataUpdate,
       duplicate: duplicateOpenSet,
       remove: deleteOpenSet,
@@ -974,11 +1004,9 @@ export function Page() {
         contextMenuItems={contextMenuItems}
         hideContextMenu={hideContextMenu}
         leaveAsk={leaveAsk}
-        saveAsName={saveAsName}
-        setSaveAsName={setSaveAsName}
-        saveAsError={saveAsError}
-        setSaveAsError={setSaveAsError}
-        savingAs={savingAs}
+        // A copy of a set that is still there is named as one; a set whose file has gone keeps its name.
+        saveAsName={characterSet ? (file.missing ? characterSet.metadata.name : copyName(characterSet.metadata.name)) : ""}
+        fileFolder={file.suggestedFolder}
         duplicateName={duplicateName}
         setDuplicateName={setDuplicateName}
         duplicateError={duplicateError}
@@ -997,7 +1025,8 @@ export function Page() {
         addPastedCharacters={addPastedCharacters}
         addImportedCharacters={addImportedCharacters}
         reorderCharacters={reorderCharacters}
-        handleSaveAs={handleSaveAs}
+        saveSetAsTo={saveSetAsTo}
+        openSetFile={openSetFile}
         handleDuplicate={handleDuplicate}
         handleDelete={handleDelete}
         saveAndLeave={saveAndLeave}

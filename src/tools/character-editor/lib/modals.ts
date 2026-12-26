@@ -23,6 +23,7 @@ export type CharacterEditorModal =
   | "delete-character-confirm"
   | "leave-confirm"
   // Document operations
+  | "open-file"
   | "save-as"
   | "duplicate"
   // Character operations

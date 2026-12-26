@@ -26,6 +26,11 @@ export const SET_NOT_DELETED = couldNot("delete the character set");
  * A built-in set was to be saved over. One sentence for the toast, the badge
  * and the disabled Save: it names the action as the toolbar does.
  */
+/** Save, on a set whose file was locked in Files after it was opened. Save As follows. */
+export const SET_FILE_LOCKED = "This set is locked in Files, so it cannot be saved over. Save it under another name, or unlock it there.";
+/** Save, on a set whose file was deleted after it was opened. Save As follows. */
+export const SET_FILE_GONE = "This set's file is no longer in Files. Save it under a name to keep your changes.";
+
 export const BUILT_IN_READ_ONLY = "Built-in sets are read-only. Use Save Set As to create a copy you can edit.";
 
 /** A set's name, description and other details were saved. The dialog is Edit Metadata, so they are its metadata. */

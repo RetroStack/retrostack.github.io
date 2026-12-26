@@ -66,6 +66,12 @@ export interface UseVfsDocumentResult {
   error: VfsError | null;
   /** True when there is nowhere to save to yet, or the target refuses writes. */
   needsSaveAs: boolean;
+  /**
+   * True when the open file has gone since it was opened: deleted here, in
+   * Files or in another tab. The document is still open, and Save has nowhere
+   * to write. False while nothing is open.
+   */
+  missing: boolean;
   /** Where a Save As dialog should open. */
   suggestedFolder: string;
 
@@ -132,6 +138,7 @@ export function useVfsDocument({
   // better than silently discarding the user's work.
   const writable = node !== null && !node.readOnly && !node.locked;
   const needsSaveAs = !writable;
+  const missing = fs !== null && nodeId !== null && node === null;
 
   const suggestedFolder = useMemo(() => {
     const typeFolder = typeFolderFor(typeId);
@@ -173,10 +180,16 @@ export function useVfsDocument({
     setError(null);
   }, []);
 
-  const adopt = useCallback((id: string | null) => {
-    setNodeId(id);
-    setError(null);
-  }, []);
+  const adopt = useCallback(
+    (id: string | null) => {
+      // An id the file store does not know is no file of its: nothing is
+      // adopted, so nothing is later reported missing that was never there.
+      if (id !== null && !fs?.statById(id)) return;
+      setNodeId(id);
+      setError(null);
+    },
+    [fs],
+  );
 
   // Counts the edits. A save clears the dirty flag only if none arrived while
   // it was writing: one that did is not in what was written, and clearing the
@@ -261,6 +274,7 @@ export function useVfsDocument({
     isBusy,
     error,
     needsSaveAs,
+    missing,
     suggestedFolder,
     open,
     adopt,

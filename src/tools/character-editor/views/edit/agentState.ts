@@ -41,9 +41,19 @@ export interface EditAgentState {
   notes: UseNotesResult;
   /** Unsaved changes kept from an earlier visit, which the page asks about. */
   recovery: { pending: boolean; discard(): void };
+  /** The open set as a file in Files. */
+  file: {
+    /** Why Save cannot write over it, or null: locked or deleted there since it was opened. */
+    saveRefusal: string | null;
+    /** Where Save As starts: beside the open set. Undefined where the set's file is not known. */
+    folder: string | undefined;
+    /** The folder a path names, as Files spells it, or null for none. */
+    folderAt(path: string): string | null;
+  };
   actions: {
     save(): Promise<boolean>;
-    saveAs(name: string): Promise<string | null>;
+    /** Save As: a copy under `name`, in `folder` or the tool's own. */
+    saveAs(name: string, folder?: string): Promise<string | null>;
     updateMetadata(updates: Partial<CharacterSet["metadata"]>): Promise<boolean>;
     duplicate(name: string): Promise<string | null>;
     remove(): Promise<boolean>;

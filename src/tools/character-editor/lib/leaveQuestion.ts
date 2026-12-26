@@ -2,14 +2,14 @@
  * What the editor asks when one of its own actions would leave a set that has
  * unsaved changes.
  *
- * New Set and Import Set leave the set behind. Export Set goes to a wizard
+ * New Set, Open Set and Import Set leave the set behind. Export Set goes to a wizard
  * that reads the library, not the editor, so the file it makes holds the set
  * as last saved - which is worth saying, because the user is looking at
  * something else.
  */
 
 /** The action that is about to leave the editor. */
-export type LeaveReason = "new" | "import" | "export";
+export type LeaveReason = "new" | "open" | "import" | "export";
 
 export interface LeaveQuestion {
   title: string;

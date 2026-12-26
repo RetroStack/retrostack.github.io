@@ -317,16 +317,11 @@ describe("the destructive confirmations", () => {
 });
 
 describe("Save As and Duplicate", () => {
-  /** Open Save As, name the copy, and commit it. */
+  /** Open Save As, name the copy in the file dialog, and commit it. */
   async function saveAs(user: ReturnType<typeof userEvent.setup>, name: string) {
     await user.click(screen.getAllByRole("button", { name: "Save Set As" })[0]);
-    const dialog = (await screen.findByText("Save As")).closest("div")!.parentElement!;
-    const field = within(dialog).getByRole("textbox");
-    // The value is set in one event rather than typed. Typing it drops the
-    // second keystroke and then blurs the field - a re-render replaces the
-    // input right after the first change. That is worth looking at on its own
-    // (noted in the commit), but it is not what these two tests are about.
-    fireEvent.change(field, { target: { value: name } });
+    const dialog = await screen.findByRole("dialog", { name: "Save Set As" });
+    fireEvent.change(within(dialog).getByLabelText("File name"), { target: { value: name } });
     await user.click(within(dialog).getByRole("button", { name: /^save$/i }));
     await waitFor(() => expect(save).toHaveBeenCalled());
   }
@@ -337,6 +332,8 @@ describe("Save As and Duplicate", () => {
     await saveAs(user, "A copy");
 
     expect(save.mock.calls[0][0].metadata.name).toBe("A copy");
+    // Into the folder the dialog was showing, which the library is told.
+    expect(save.mock.calls[0][1]).toEqual({ folder: expect.stringMatching(/^\//) });
   });
 
   it("gives the copy a new id rather than overwriting the original", async () => {

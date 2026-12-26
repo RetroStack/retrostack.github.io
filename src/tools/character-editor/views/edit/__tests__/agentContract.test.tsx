@@ -27,7 +27,15 @@ const toast = {
 };
 jest.mock("@/core/components/toast/useToast", () => ({ useToast: () => toast }));
 
-const store = { sets: [] as SerializedCharacterSet[], saved: [] as CharacterSet[], deleted: [] as string[], pinToggled: [] as string[], refuseSaves: false };
+const store = {
+  sets: [] as SerializedCharacterSet[],
+  saved: [] as CharacterSet[],
+  /** The folder each save named, in the order of `saved`; undefined where it named none. */
+  savedInto: [] as (string | undefined)[],
+  deleted: [] as string[],
+  pinToggled: [] as string[],
+  refuseSaves: false,
+};
 const library = {
   get characterSets() {
     return store.sets;
@@ -39,11 +47,12 @@ const library = {
     const set = store.sets.find((entry) => entry.metadata.id === id);
     return set ? jest.requireActual("@/core/lib/rom/codec").deserializeCharacterSet(set) : null;
   },
-  save: async (set: CharacterSet) => {
+  save: async (set: CharacterSet, where?: { folder?: string }) => {
     if (store.refuseSaves) throw new Error("The storage is full.");
     // As the file system does for a built-in set's file, which is read-only.
     if (set.metadata.isBuiltIn) throw new Error("READ_ONLY");
     store.saved.push(set);
+    store.savedInto.push(where?.folder);
     return set.metadata.id;
   },
   deleteSet: async (id: string) => {
@@ -93,6 +102,7 @@ beforeEach(() => {
   ];
   if (expect.getState().currentTestName?.includes("built-in")) store.sets[0]!.metadata.isBuiltIn = true;
   store.saved = [];
+  store.savedInto = [];
   store.deleted = [];
   store.pinToggled = [];
   store.refuseSaves = false;
@@ -495,6 +505,25 @@ runAgentContracts({
           expect(outcome).toEqual({ ok: true, result: { id: copy.metadata.id, name: "Agent copy", navigatingTo: `/tools/character-rom-editor/edit?id=${copy.metadata.id}` } });
         },
       },
+      {
+        // Save As asks where, as its dialog does: every copy went into the one folder.
+        name: "saves the copy into the folder it is given, and remembers that folder",
+        input: { name: "Agent copy", folder: "/Character ROMs/" },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { name: "Agent copy" } });
+          expect(store.savedInto).toEqual(["/Character ROMs"]);
+          expect(localStorage.getItem("retrostack-vfs-last-folder-character-editor")).toBe("/Character ROMs");
+        },
+      },
+      {
+        name: "refuses a folder that is not in Files, and saves nothing",
+        input: { name: "Agent copy", folder: "/Nowhere" },
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: false, error: { code: "not-found", message: 'There is no folder "/Nowhere" in Files.' } });
+          expect(store.saved).toEqual([]);
+          expect(push).not.toHaveBeenCalled();
+        },
+      },
     ],
     charrom_update_set: [
       {
@@ -565,6 +594,25 @@ runAgentContracts({
         name: "opens the set in the ROM Export wizard, as Export does",
         input: { ids: ["Open set"], in: "export" },
         assert: (outcome) => expect(outcome).toEqual({ ok: true, result: { navigatingTo: `/tools/rom-export?ids=${openId}&source=character-rom-editor` } }),
+      },
+      {
+        // The editor has Open Set now. An agent had to go by way of the library.
+        name: "opens another set of the library's in the editor, as Open Set does",
+        input: { ids: ["Tall"], in: "editor" },
+        assert: (outcome) => expect(outcome).toEqual({ ok: true, result: { id: "tall", name: "Tall", navigatingTo: "/tools/character-rom-editor/edit?id=tall" } }),
+      },
+      {
+        name: "has nothing to open for the set that is open already",
+        input: { ids: ["Open set"], in: "editor" },
+        assert: (outcome) => {
+          expect(outcome).toEqual({ ok: false, error: { code: "conflict", message: '"Open set" is already open here.' } });
+          expect(push).not.toHaveBeenCalled();
+        },
+      },
+      {
+        name: "opens one set, and exports only the one that is open",
+        input: { ids: ["Tall", "Twin"], in: "editor" },
+        assert: (outcome) => expect(outcome).toEqual({ ok: false, error: { code: "invalid-input", message: "The editor opens one set at a time." } }),
       },
     ],
     charrom_reset_set: [
