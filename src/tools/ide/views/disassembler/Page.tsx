@@ -1,11 +1,13 @@
 "use client";
 
-import { Fragment, useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { ToolLayout } from "@/layout/ToolLayout";
 import { EditorStatusBar } from "@/core/editor/sections/EditorStatusBar";
 import type { ToolbarItem } from "@/core/components/ResponsiveToolbar";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
+import { useResizeObserver } from "@/core/hooks/useResizeObserver";
+import { useVirtualScroll } from "@/core/hooks/useVirtualScroll";
 import { registerAllCpus } from "@/tools/ide/lib/cpu/register-all";
 import { getAllCpus, getCpu } from "@/tools/ide/lib/cpu/registry";
 import type { DisassembledInstruction } from "@/tools/ide/lib/types/cpu-definition";
@@ -30,6 +32,11 @@ import { errorMessage } from "@/core/lib/errors";
 
 // Ensure CPUs are registered on load
 registerAllCpus();
+
+/** A row of the listing: the line height its text is set in. */
+const ROW_HEIGHT = 16;
+/** How tall the listing is taken to be until it has been measured. */
+const UNMEASURED_HEIGHT = 640;
 
 // ---------------------------------------------------------------------------
 // Main Component
@@ -86,6 +93,25 @@ export function Page() {
 
   // The addresses within the listing that its jumps, calls and branches go to.
   const labels = useMemo(() => (showLabels ? labelTargets(disassembly, cpuDef.id) : undefined), [showLabels, disassembly, cpuDef.id]);
+
+  /*
+   * The listing's rows: an instruction each, and a line of its own for each
+   * label. Only those in sight are drawn. A 32 KB ROM is tens of thousands of
+   * them, and every one was built before anything was shown.
+   */
+  const rows = useMemo(
+    () => disassembly.flatMap((instr): ({ label: number } | { instr: DisassembledInstruction })[] => (labels?.has(instr.address) ? [{ label: instr.address }, { instr }] : [{ instr }])),
+    [disassembly, labels],
+  );
+  const { ref: listRef, size: listSize } = useResizeObserver<HTMLDivElement>();
+  const { virtualItems, totalHeight, onScroll } = useVirtualScroll({
+    itemCount: rows.length,
+    itemHeight: ROW_HEIGHT,
+    // Before it has been measured, a screen's worth.
+    containerHeight: listSize.height > 0 ? listSize.height : UNMEASURED_HEIGHT,
+    overscan: 12,
+    containerRef: listRef,
+  });
 
   /**
    * Open a file as what it is: its bytes out of their wrapping, at the address
@@ -279,7 +305,7 @@ export function Page() {
         </div>
 
         {/* Disassembly panel */}
-        <div className="flex-1 min-h-0 overflow-auto relative">
+        <div ref={listRef} onScroll={onScroll} className="flex-1 min-h-0 overflow-auto relative">
           {/* Drag overlay */}
           {dragging && (
             <div className="absolute inset-0 z-10 flex items-center justify-center bg-retro-dark/80 border-2 border-dashed border-retro-cyan rounded">
@@ -304,31 +330,45 @@ export function Page() {
             </div>
           ) : (
             <div className="font-mono text-[11px] leading-4 p-2">
-              {disassembly.map((instr) => (
-                <Fragment key={instr.address}>
-                  {labels?.has(instr.address) && <div className="px-1 text-retro-amber-text">{labelFor(instr.address)}:</div>}
-                  <div
-                    className="flex items-center gap-1 px-1 rounded text-text-secondary hover:bg-retro-purple/30"
-                  >
-                    {/* Address */}
-                    <span className="text-status-info w-10 text-right shrink-0">
-                      {hexWord(instr.address)}
-                    </span>
-                    {/* Bytes */}
-                    <span className="text-text-muted w-20 shrink-0">
-                      {instr.bytes.map(b => hexByte(b)).join(" ")}
-                    </span>
-                    {/* Mnemonic */}
-                    <span className="text-retro-cyan font-bold w-10 shrink-0">
-                      {instr.mnemonic}
-                    </span>
-                    {/* Operands */}
-                    <span className="text-text-primary">
-                      {operandsFor(instr, syntaxProfile, labels)}
-                    </span>
-                  </div>
-                </Fragment>
-              ))}
+              {/* As tall as every row, so the scroll bar is the whole listing's; only the rows in sight are drawn. */}
+              <div style={{ height: totalHeight, position: "relative" }}>
+                {virtualItems.map(({ index, top }) => {
+                  const row = rows[index]!;
+                  if ("label" in row) {
+                    return (
+                      <div key={`label-${row.label}`} data-row className="absolute inset-x-0 px-1 text-retro-amber-text" style={{ top, height: ROW_HEIGHT }}>
+                        {labelFor(row.label)}:
+                      </div>
+                    );
+                  }
+                  const { instr } = row;
+                  return (
+                    <div
+                      key={instr.address}
+                      data-row
+                      className="absolute inset-x-0 flex items-center gap-1 px-1 rounded text-text-secondary hover:bg-retro-purple/30"
+                      style={{ top, height: ROW_HEIGHT }}
+                    >
+                      {/* Address */}
+                      <span className="text-status-info w-10 text-right shrink-0">
+                        {hexWord(instr.address)}
+                      </span>
+                      {/* Bytes */}
+                      <span className="text-text-muted w-20 shrink-0">
+                        {instr.bytes.map(b => hexByte(b)).join(" ")}
+                      </span>
+                      {/* Mnemonic */}
+                      <span className="text-retro-cyan font-bold w-10 shrink-0">
+                        {instr.mnemonic}
+                      </span>
+                      {/* Operands */}
+                      <span className="text-text-primary">
+                        {operandsFor(instr, syntaxProfile, labels)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>

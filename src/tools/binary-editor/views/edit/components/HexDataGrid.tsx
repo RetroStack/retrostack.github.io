@@ -16,7 +16,7 @@
 
 import { memo, useCallback, useId, useMemo, useEffect, useState } from "react";
 import { HexRow } from "./HexRow";
-import { useVirtualScroll, getRowIndexForOffset } from "@/tools/binary-editor/hooks/useVirtualScroll";
+import { useVirtualScroll, getRowIndexForOffset } from "@/core/hooks/useVirtualScroll";
 import { useResizeObserver } from "@/core/hooks/useResizeObserver";
 import type { DisplaySettings, ByteSelection, SearchMatch, Region } from "@/tools/binary-editor/lib/types";
 import type { ModifiedOffsets } from "@/tools/binary-editor/lib/analysis/modified";

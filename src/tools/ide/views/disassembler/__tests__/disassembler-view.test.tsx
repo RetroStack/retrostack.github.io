@@ -525,3 +525,75 @@ describe("labels", () => {
     expect(text).toContain("JP      L0000");
   });
 });
+
+/*
+ * Every instruction was a row in the page: a 32 KB ROM of one-byte
+ * instructions was more than thirty thousand rows of four cells, built before
+ * anything was shown and kept while it was scrolled. The rows on the screen
+ * are drawn, with a few either side, and the rest as the listing is scrolled
+ * to them.
+ */
+describe("a long listing", () => {
+  /** Thirty-two thousand NOPs, with a RET at address 1000 to scroll to. */
+  const ROM = (() => {
+    const bytes = new Array<number>(0x8000).fill(0x00);
+    bytes[1000] = 0xc9;
+    return bytes;
+  })();
+  const rows = () => listingElement()!.querySelectorAll("[data-row]");
+  /** The element that scrolls: the listing's own. */
+  const scroller = () => listingElement()!.parentElement!;
+
+  it("draws the rows on the screen and a few more, not all of them", async () => {
+    render(<Page />);
+    await loadBinary(ROM);
+
+    expect(screen.getByText("32,768 instructions")).toBeInTheDocument();
+    expect(rows().length).toBeGreaterThan(20);
+    expect(rows().length).toBeLessThan(120);
+    // The first of them, from the top.
+    expect(listing().startsWith("000000NOP000100NOP")).toBe(true);
+  });
+
+  it("is as tall as all of its rows, so the scroll bar is the whole listing's", async () => {
+    render(<Page />);
+    await loadBinary(ROM);
+
+    expect((rows()[0]!.parentElement as HTMLElement).style.height).toBe(`${0x8000 * 16}px`);
+  });
+
+  it("draws the rows it is scrolled to", async () => {
+    render(<Page />);
+    await loadBinary(ROM);
+    expect(listing()).not.toContain("03E8C9RET");
+
+    // A thousand rows down: the RET at 03E8.
+    fireEvent.scroll(scroller(), { target: { scrollTop: 1000 * 16 } });
+
+    expect(listing()).toContain("03E8C9RET");
+    expect(listing()).not.toContain("000000NOP");
+    expect(rows().length).toBeLessThan(120);
+  });
+
+  it("still exports every instruction, whatever is on the screen", async () => {
+    render(<Page />);
+    await loadBinary(ROM);
+
+    fireEvent.click(screen.getByRole("button", { name: "Export .asm" }));
+
+    const text = await downloads[0]!.blob.text();
+    expect(text.split("\n").filter((line) => /^\s+(NOP|RET)\b/.test(line))).toHaveLength(0x8000);
+  });
+
+  it("counts a label's line as a row of its own, so a listing with labels scrolls true", async () => {
+    render(<Page />);
+    // JP 0000h, and then the NOPs.
+    await loadBinary([0xc3, 0x00, 0x00, ...ROM.slice(3)]);
+    const before = (rows()[0]!.parentElement as HTMLElement).style.height;
+
+    fireEvent.click(screen.getByRole("switch", { name: "Labels" }));
+
+    expect(listing().startsWith("L0000:0000C3 00 00JPL0000")).toBe(true);
+    expect(parseInt((rows()[0]!.parentElement as HTMLElement).style.height, 10)).toBe(parseInt(before, 10) + 16);
+  });
+});

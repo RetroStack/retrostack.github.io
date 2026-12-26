@@ -4733,3 +4733,9 @@ Landed early, as the part needed before Phase 2:
   machine that did not boot and no reason. The upload dialog's
   picker takes a file of any name, where it offered `.bin` and
   `.rom` alone.
+- The Disassembler draws a long listing a screenful at a time. Every
+  instruction was a row in the page: a 32 KB ROM was more than
+  thirty thousand rows, built before anything was shown. The rows in
+  sight are drawn, and the rest as they are scrolled to. The hook
+  that does it was the Binary ROM Editor's and is shared now
+  (`src/core/hooks/useVirtualScroll.ts`).

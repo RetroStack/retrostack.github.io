@@ -10,7 +10,7 @@
 
 import { memo, useCallback, useMemo, useEffect } from "react";
 import { useResizeObserver } from "@/core/hooks/useResizeObserver";
-import { useVirtualScroll } from "@/tools/binary-editor/hooks/useVirtualScroll";
+import { useVirtualScroll } from "@/core/hooks/useVirtualScroll";
 import type { DiffResult, DiffType } from "@/tools/binary-editor/lib/diff/compare";
 import { getDiffTypeAtOffset, getRegionAtOffset } from "@/tools/binary-editor/lib/diff/compare";
 import { formatOffsetHex, byteToHex } from "@/tools/binary-editor/lib/utils/conversion";

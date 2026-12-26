@@ -13,7 +13,7 @@ import { renderHook, act } from "@testing-library/react";
 import {
   useVirtualScroll,
   getRowIndexForOffset,
-} from "@/tools/binary-editor/hooks/useVirtualScroll";
+} from "@/core/hooks/useVirtualScroll";
 
 describe("useVirtualScroll", () => {
   describe("initialization", () => {

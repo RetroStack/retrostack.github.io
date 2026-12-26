@@ -187,6 +187,7 @@ A standalone tool (at `/tools/disassembler`) and an integrated debugger panel fo
 - **Labels** — With Labels on, the places within the listing that it jumps, calls and branches to are named (`L` and the address) in the listing and the export, and the instructions that go there name them. The exported source then still builds with its ORG moved. An address outside the listing, or inside an instruction, stays a number.
 - **File format support** — Load `.bin`, `.rom` and other raw binary files, and give the base address they load at. A file that says where it loads is read as what it is, and listed from there: Intel HEX and Motorola S-records (known by what they hold), a Commodore `.prg` (its first two bytes are the address), a CP/M `.com` (0100) and a TRS-80 `.cmd` (its load blocks where they go, and the address it starts at). The status bar says which it was; the address stays yours to change. A damaged file is refused with the reason.
 - **Detailed output** — Each disassembled line shows the address, raw hex bytes, mnemonic, operands, and cycle count.
+- **Long listings** — Only the rows on the screen are drawn, and the rest as the listing is scrolled to them, so a 32 KB ROM opens as quickly as a short routine. The export is always of every instruction.
 - **Integrated panel** — In the debugger, the disassembly panel shows a live view of memory around the current program counter, updating as the CPU executes.
 
 ---

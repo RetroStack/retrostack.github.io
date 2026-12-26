@@ -62,6 +62,15 @@ runAgentContracts({
         },
       },
       {
+        // A PRG's two bytes of load address were listed as its first instruction.
+        name: "reads a Commodore PRG from the address in its first two bytes",
+        input: { file: { name: "game.prg", base64: Buffer.from([0x01, 0x08, 0xc3, 0x01, 0x08]).toString("base64") } },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { size: 3, address: "0801", instructions: 1, container: "prg", entry: null } });
+          expect(shown().startsWith("0801C3 01 08JP")).toBe(true);
+        },
+      },
+      {
         name: "reads a TRS-80 CMD's blocks where they go, and says where it starts",
         input: { file: { name: "game.cmd", base64: Buffer.from([0x01, 0x05, 0x00, 0x70, 0xc3, 0x00, 0x70, 0x02, 0x02, 0x00, 0x70]).toString("base64") } },
         assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { size: 3, address: "7000", container: "cmd", entry: "7000" } }),
