@@ -9,6 +9,7 @@
  * file that included it. And an ELSE with no IF was not mentioned at all.
  */
 import { assemble } from "@/tools/ide/lib/assembler-service";
+import { preprocess } from "@/tools/ide/lib/core/assembler/preprocessor";
 
 type Options = Parameters<typeof assemble>[2];
 const build = (lines: string[], options?: Options) => {
@@ -131,7 +132,45 @@ describe("INCLUDEs that multiply", () => {
 
     const { said } = build(Array.from({ length: 5 }, () => '  INCLUDE "long.asm"'), long);
 
-    expect(said).toEqual(["error 4: INCLUDE brings in more than 4,000,000 characters. (included from long.asm)"]);
+    // Found as the fourth is read, on the line that asked for it.
+    expect(said).toEqual(["error 4: INCLUDE brings in more than 4,000,000 characters."]);
+  });
+
+  /*
+   * The bounds were charged when a line was kept. A line that is read and not
+   * kept cost nothing: one that includes its own file, or the body of a macro
+   * in a branch that is left out.
+   */
+  it("count the lines read, kept or not: a file of INCLUDEs of itself, included over and over", () => {
+    // 2,000 lines, each an error and nothing kept, 500 times: a million lines read if nothing stops it.
+    const files: Record<string, string> = { "self.asm": Array.from({ length: 2000 }, () => '  INCLUDE "self.asm"').join("\n") };
+
+    const { said } = build(Array.from({ length: 500 }, () => '  INCLUDE "self.asm"'), { fileResolver: (name) => files[name] ?? null });
+
+    // Not an error for each of them either: the Problems panel is a list someone reads.
+    expect(said).toHaveLength(101);
+    expect(said[0]).toBe("error 1: Circular INCLUDE: self.asm (included from self.asm)");
+    expect(said[100]).toBe("error 1: INCLUDE has more than 100 errors. The rest are not listed. (included from self.asm)");
+  });
+
+  it("count the body of a macro in a branch that is left out", () => {
+    // 3,004 lines of which two are kept, 500 times: a million and a half read.
+    const dropped = ["  IF 0", "X MACRO", ...Array.from({ length: 3000 }, () => "  NOP"), "  ENDM", "  ENDIF"].join("\n");
+
+    const { said } = build(Array.from({ length: 500 }, () => '  INCLUDE "dropped.asm"'), { fileResolver: () => dropped });
+
+    // Sixty-six of them are 198,264 lines.
+    expect(said).toEqual(["error 67: INCLUDE brings in more than 200,000 lines. (included from dropped.asm)"]);
+  });
+
+  it("count a file's characters when it is read, before it is split into lines", () => {
+    let read = 0;
+    const huge: Options = { fileResolver: () => (read++, "\n".repeat(5_000_000)) };
+
+    const { said } = build(['  INCLUDE "huge.asm"', '  INCLUDE "huge.asm"'], huge);
+
+    expect(said).toEqual(["error 1: INCLUDE brings in more than 4,000,000 characters."]);
+    expect(read).toBe(1);
   });
 
   it("leave alone a program that includes one file many times within the bounds", () => {
@@ -139,6 +178,45 @@ describe("INCLUDEs that multiply", () => {
 
     expect(said).toEqual([]);
     expect(bytes).toHaveLength(200);
+  });
+});
+
+/*
+ * A macro's body is written out once for each call, with the call's
+ * arguments in it: a long body called often, or a long argument used often,
+ * is a program many times the size of what was written. Nothing bounded it.
+ */
+describe("macros that multiply", () => {
+  const expand = (lines: string[]) => {
+    const result = preprocess(lines.join("\n"), {});
+    return { said: result.errors.map((error) => `${error.severity} ${error.line}: ${error.message}`), size: result.source.length };
+  };
+
+  it("stop at two hundred thousand lines written out", () => {
+    // A thousand lines, three hundred times.
+    const program = ["BIG MACRO", ...Array.from({ length: 1000 }, () => "  NOP"), "  ENDM", ...Array.from({ length: 300 }, () => "  BIG")];
+
+    const { said, size } = expand(program);
+
+    // Each call writes 1,002 lines with its two markers: the two hundredth crosses, on line 1,202.
+    expect(said).toEqual(["error 1202: BIG MACRO: the program's macros write out more than 200,000 lines."]);
+    expect(size).toBe(0);
+  });
+
+  it("stop at four million characters written out, where an argument is used over and over", () => {
+    const program = ["WIDE MACRO P", `  DB ${"P,".repeat(999)}P`, "  ENDM", ...Array.from({ length: 6 }, () => `  WIDE ${"1".repeat(1000)}`)];
+
+    const { said, size } = expand(program);
+
+    // A million characters a call: the fourth crosses, on line 7.
+    expect(said).toEqual(["error 7: WIDE MACRO: the program's macros write out more than 4,000,000 characters."]);
+    expect(size).toBe(0);
+  });
+
+  it("leave alone a macro called often within the bounds", () => {
+    const { said } = expand(["TWICE MACRO", "  NOP", "  NOP", "  ENDM", ...Array.from({ length: 2000 }, () => "  TWICE")]);
+
+    expect(said).toEqual([]);
   });
 });
 

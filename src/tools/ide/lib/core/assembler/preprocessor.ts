@@ -180,10 +180,15 @@ interface MacroDef {
   body: string[];
 }
 
-/** What a program's INCLUDEs may bring in between them. A program for a 64K machine is nowhere near any of it. */
+/**
+ * What a program's INCLUDEs may bring in between them, and what its macros
+ * may then write out. A program for a 64K machine is nowhere near any of it.
+ */
 const MAX_INCLUDED_FILES = 1_000;
-const MAX_INCLUDED_LINES = 200_000;
-const MAX_INCLUDED_CHARACTERS = 4_000_000;
+const MAX_ADDED_LINES = 200_000;
+const MAX_ADDED_CHARACTERS = 4_000_000;
+/** The INCLUDEs that could not be read are listed this far. The Problems panel is a list someone reads. */
+const MAX_INCLUDE_ERRORS = 100;
 
 /**
  * Preprocess assembly source: expand INCLUDEs, macros, and conditionals.
@@ -217,12 +222,22 @@ export function preprocess(
    * included several times is read each time, so files that each include the
    * next a few times multiply at every level: the depth alone bounds nothing.
    */
-  const brought = { files: 0, lines: 0, characters: 0 };
-  /** Set by the INCLUDE that brought in too much. Nothing is read or kept after it. */
+  const brought = { files: 0, lines: 0, characters: 0, errors: 0 };
+  /**
+   * Set by the INCLUDE that brought in too much, or the macro call that wrote
+   * out too much. Nothing is read or kept after it, and nothing of the
+   * program goes on to the assembler.
+   */
   let overrun = false;
+  const rejected = (): PreprocessorResult => ({ source: "", errors, lineMap: [0] });
   const overran = (what: string, line: number, from: string) => {
     overrun = true;
     errors.push({ message: `INCLUDE ${what}${from}`, line, severity: "error" });
+  };
+  /** An INCLUDE that cannot be read. Each is listed, up to a hundred of them. */
+  const unread = (message: string, line: number, from: string) => {
+    errors.push({ message: `${message}${from}`, line, severity: "error" });
+    if (++brought.errors === MAX_INCLUDE_ERRORS) overran("has more than 100 errors. The rest are not listed.", line, from);
   };
   const reading = conditionScope(symbols);
   /** The IFs open at the line being read: whether each one's branch, and its ELSE, is assembled. */
@@ -241,20 +256,21 @@ export function preprocess(
     const tooDeep = depth > 10;
     // An error in an included file is reported where its lines are: at the
     // INCLUDE the user wrote. The file's own line numbers are no line of theirs.
-    if (tooDeep) errors.push({ message: "INCLUDE nesting too deep (max 10)", line: (ownerIndex ?? 0) + 1, severity: "error" });
+    if (tooDeep) unread("INCLUDE nesting too deep (max 10)", (ownerIndex ?? 0) + 1, "");
     const from = inFile === null ? "" : ` (included from ${inFile})`;
 
     for (let i = 0; i < lines.length && !overrun; i++) {
       const origin = ownerIndex ?? i;
+      // A line of an included file is counted as it is read, kept or not: one
+      // that includes its own file is an error and nothing kept, and the body
+      // of a macro in a branch that is left out is passed over. The program's
+      // own lines are the user's to write as many of as they like.
+      if (ownerIndex !== null && ++brought.lines > MAX_ADDED_LINES) {
+        overran("brings in more than 200,000 lines.", origin + 1, from);
+        break;
+      }
       const keep = (text: string) => {
         if (overrun) return;
-        // The program's own lines are the user's to write as many of as they like.
-        if (ownerIndex !== null) {
-          brought.lines++;
-          brought.characters += text.length;
-          if (brought.lines > MAX_INCLUDED_LINES) return overran("brings in more than 200,000 lines.", origin + 1, from);
-          if (brought.characters > MAX_INCLUDED_CHARACTERS) return overran("brings in more than 4,000,000 characters.", origin + 1, from);
-        }
         includePhase.lines.push(text);
         includePhase.srcIndex.push(origin);
       };
@@ -262,7 +278,7 @@ export function preprocess(
       const included = () => {
         const filename = include![1];
         if (includeStack.has(filename)) {
-          errors.push({ message: `Circular INCLUDE: ${filename}${from}`, line: origin + 1, severity: "error" });
+          unread(`Circular INCLUDE: ${filename}`, origin + 1, from);
           return;
         }
         if (brought.files === MAX_INCLUDED_FILES) {
@@ -272,7 +288,13 @@ export function preprocess(
         brought.files++;
         const content = fileResolver!(filename);
         if (content === null) {
-          errors.push({ message: `File not found: ${filename}${from}`, line: origin + 1, severity: "error" });
+          unread(`File not found: ${filename}`, origin + 1, from);
+          return;
+        }
+        // Counted as it is read, before it is split into lines.
+        brought.characters += content.length;
+        if (brought.characters > MAX_ADDED_CHARACTERS) {
+          overran("brings in more than 4,000,000 characters.", origin + 1, from);
           return;
         }
         includeStack.add(filename);
@@ -330,6 +352,7 @@ export function preprocess(
   }
 
   resolveIncludes(source, 0, null, null);
+  if (overrun) return rejected();
 
   // Phase 2: Collect MACRO definitions and expand invocations
   function collectAndExpandMacros(lines: string[]): PhaseResult {
@@ -369,7 +392,26 @@ export function preprocess(
     // Second pass: expand macro invocations
     const result: string[] = [];
     const srcIndex: number[] = [];
-    for (let oi = 0; oi < output.length; oi++) {
+    /**
+     * What the calls have written out. Each writes its macro's body again
+     * with the call's arguments in it, so a long body called often, or a long
+     * argument used often, is many times what was written.
+     */
+    const written = { lines: 0, characters: 0 };
+    const wroteTooMuch = (macro: MacroDef, what: string, origin: number) => {
+      overrun = true;
+      errors.push({ message: `${macro.name} MACRO: the program's macros write out more than ${what}.`, line: writtenAt(origin), severity: "error" });
+    };
+    /** One line of a call's expansion, counted. Not kept once the calls have written too much. */
+    const write = (macro: MacroDef, text: string, origin: number) => {
+      if (overrun) return;
+      written.characters += text.length;
+      if (++written.lines > MAX_ADDED_LINES) return wroteTooMuch(macro, "200,000 lines", origin);
+      if (written.characters > MAX_ADDED_CHARACTERS) return wroteTooMuch(macro, "4,000,000 characters", origin);
+      result.push(text);
+      srcIndex.push(origin);
+    };
+    for (let oi = 0; oi < output.length && !overrun; oi++) {
       const line = output[oi];
       const origin = outputIndex[oi];
       // A call is a macro's name where an instruction's would be: after a
@@ -412,15 +454,22 @@ export function preprocess(
         // Every expanded line reports at the invocation site, which is where the user
         // can actually act on the error.
         const locals = localLabels(macro.body);
-        result.push(`; --- MACRO ${macro.name} ---`);
-        srcIndex.push(origin);
+        write(macro, `; --- MACRO ${macro.name} ---`, origin);
         for (const bodyLine of macro.body) {
+          if (overrun) break;
           let expanded = bodyLine;
           // Replace parameters (longest first to avoid partial matches)
           for (const p of sortedParamIndices) {
             const re = new RegExp(`\\b${macro.params[p]}\\b`, "gi");
+            // Counted before the line is made: an argument used a thousand times is a thousand copies of it.
+            const uses = expanded.match(re)?.length ?? 0;
+            if (written.characters + uses * args[p].length > MAX_ADDED_CHARACTERS) {
+              wroteTooMuch(macro, "4,000,000 characters", origin);
+              break;
+            }
             expanded = expanded.replace(re, () => args[p]);
           }
+          if (overrun) break;
           // Replace local labels (@@label or .label → unique). Only the
           // dotted names the macro defines as labels, and nothing inside
           // quotes: every dotted word not on a short list of directives used
@@ -429,11 +478,9 @@ export function preprocess(
           expanded = outsideQuotes(expanded, (text) =>
             text.replace(/@@(\w+)/g, `${localPrefix}$1`).replace(/\.([A-Za-z_]\w*)/g, (m, name: string) => (locals.has(name) ? `${localPrefix}${name}` : m)),
           );
-          result.push(expanded);
-          srcIndex.push(origin);
+          write(macro, expanded, origin);
         }
-        result.push(`; --- END MACRO ---`);
-        srcIndex.push(origin);
+        write(macro, `; --- END MACRO ---`, origin);
       } else {
         result.push(line);
         srcIndex.push(origin);
@@ -444,6 +491,7 @@ export function preprocess(
   }
 
   const macroPhase = collectAndExpandMacros(includePhase.lines);
+  if (overrun) return rejected();
 
   // Phase 3: Process conditional assembly (IF/IFDEF/IFNDEF/ELSE/ENDIF)
   function processConditionals(lines: string[]): PhaseResult {

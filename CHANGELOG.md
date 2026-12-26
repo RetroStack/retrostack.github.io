@@ -4565,3 +4565,7 @@ Landed early, as the part needed before Phase 2:
   thousand files, 200,000 lines and four million characters: files
   that each include the next a few times multiplied at every level,
   and only the depth was limited.
+  The lines are counted as they are read, kept or not, and a file's
+  characters before it is split; unreadable INCLUDEs are listed up to
+  a hundred. Macros have the same bounds on what their calls write
+  out, where a long body called often had none.
