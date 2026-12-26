@@ -101,6 +101,54 @@ export function describeFileSystem(name: string, context: ConformanceContext): v
       });
     });
 
+    /*
+     * A document that had an id before it was a file keeps it: a link, a
+     * snapshot or an unsaved session that names the id still finds the file.
+     */
+    describe("a new file under an id it is given", () => {
+      it("takes the id, is read by it, and keeps it through later writes and a reopening", async () => {
+        const written = await fs.writeFile("/rom.bin", bytes(1), { id: "doc-from-before" });
+
+        expect(written.id).toBe("doc-from-before");
+        expect(Array.from((await fs.readFileById("doc-from-before")).payload.data as Uint8Array)).toEqual([1]);
+
+        await fs.writeFile("/rom.bin", bytes(2));
+        await fs.flush();
+        const reopened = await open();
+        expect(reopened.stat("/rom.bin")?.id).toBe("doc-from-before");
+        expect(Array.from((await reopened.readFileById("doc-from-before")).payload.data as Uint8Array)).toEqual([2]);
+      });
+
+      it("refuses an id another file or folder holds, and writes nothing", async () => {
+        const first = await fs.writeFile("/a.bin", bytes(1));
+        const folder = await fs.createFolder("/Folder");
+
+        expect(() => fs.writeFileSync("/b.bin", bytes(2), { id: first.id })).toThrow(/already in use/);
+        expect(() => fs.writeFileSync("/c.bin", bytes(2), { id: folder.id })).toThrow(/already in use/);
+        expect(() => fs.writeFileSync("/d.bin", bytes(2), { id: ROOT_ID })).toThrow(/already in use/);
+
+        expect(fs.list("/").nodes.map((node) => node.name)).toEqual(["Folder", "a.bin"]);
+      });
+
+      it("leaves a file that is already there under the id it has", async () => {
+        const first = await fs.writeFile("/a.bin", bytes(1));
+
+        const again = await fs.writeFile("/a.bin", bytes(2), { id: "another" });
+
+        expect(again.id).toBe(first.id);
+        expect(fs.statById("another")).toBeNull();
+      });
+
+      it("gives a file its own id when none is asked for, or an empty one", async () => {
+        const plain = await fs.writeFile("/a.bin", bytes(1));
+        const empty = await fs.writeFile("/b.bin", bytes(1), { id: "" });
+
+        expect(plain.id).not.toBe("");
+        expect(empty.id).not.toBe("");
+        expect(empty.id).not.toBe(plain.id);
+      });
+    });
+
     describe("writing and reading back", () => {
       it("round-trips bytes exactly", async () => {
         await fs.writeFile("/rom.bin", bytes(0, 1, 254, 255));

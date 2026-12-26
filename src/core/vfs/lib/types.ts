@@ -137,6 +137,13 @@ export interface VfsWriteOptions {
   facets?: VfsFacets;
   meta?: Record<string, unknown>;
   locked?: boolean;
+  /**
+   * The id a new file takes, for a document that had one before it was a
+   * file: a link, a snapshot or an unsaved session that names it still finds
+   * it. Refused when a node holds the id; a file already at the path keeps
+   * its own.
+   */
+  id?: string;
 }
 
 /** What to attach to a folder as it is created. */

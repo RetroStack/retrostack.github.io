@@ -4406,3 +4406,9 @@ Landed early, as the part needed before Phase 2:
   "<name> (Copy)" beside the original, a folder with everything in it;
   the copy of a built-in or locked file is the user's own. For agents:
   `files_move_item` and `files_duplicate_item`.
+- The file store can give a new file an id it is handed. A document
+  that had an id before it was a file keeps it, so a link, a snapshot
+  or an unsaved session that names the id still finds the file. An id
+  a node already holds is refused. This is what lets the binary
+  editor's documents become files without anything that points at
+  them having to be rewritten.

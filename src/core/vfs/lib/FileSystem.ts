@@ -571,8 +571,12 @@ export class FileSystem {
     const timestamp = this.now();
     const facets = assertValidFacets(options.facets ?? previous?.facets ?? {}, full);
 
+    if (!previous && options.id && this.index.getRecord(options.id)) {
+      throw new VfsError("EXISTS", `The id asked for "${full}" is already in use.`, full);
+    }
+
     const record: VfsNodeRecord = {
-      id: previous?.id ?? this.newId(),
+      id: previous?.id ?? (options.id || this.newId()),
       parentId: parent.id,
       kind: "file",
       name,
