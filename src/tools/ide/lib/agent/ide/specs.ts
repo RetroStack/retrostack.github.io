@@ -93,7 +93,8 @@ export const ideWriteSource = defineAgentTool({
     {},
   ),
   effect: "destructive",
-  untrustedOutput: false,
+  // With a file, its result gives the name the file was opened under.
+  untrustedOutput: true,
   confirm: () => ({ title: "Replace the program?", message: "The program in the editor is replaced. Undo cannot bring it back.", confirmLabel: "Replace" }),
 });
 

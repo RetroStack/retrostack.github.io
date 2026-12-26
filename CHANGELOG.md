@@ -4882,3 +4882,7 @@ Landed early, as the part needed before Phase 2:
   Clear for all its chords. For agents: `chiptune_set_song` takes
   `name`, `keyRoot`, `scale`, `lengthBars` and `limiter`, and
   `chiptune_edit_chords` takes `clear`.
+- Two agent tools that came to return a name say so: a browser's
+  agent is told that the result of `chiptune_set_song` (the song's
+  name) and of `ide_write_source` (the name a file was opened
+  under) carries text the site did not write.

@@ -220,7 +220,8 @@ export const chiptuneSetSong = defineAgentTool({
     masterVolume: s.number({ minimum: 0, maximum: 1 }),
   }),
   effect: "edit",
-  untrustedOutput: false,
+  // Its result gives the song's name, and a history label that quotes it.
+  untrustedOutput: true,
 });
 
 export const chiptuneGetInstrument = defineAgentTool({
