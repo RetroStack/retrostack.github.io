@@ -7,7 +7,8 @@
  * it was about either, and several of its answers ("…including this one") do
  * not name one.
  */
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { makePattern } from "@/tools/chiptune/lib/model/__tests__/fixtures";
 import { IssuesPanel } from "../IssuesPanel";
 import { twoChipSong } from "@/tools/chiptune/lib/model/__tests__/songFixtures";
 
@@ -59,5 +60,44 @@ describe("the Issues panel's explanation", () => {
     rerender({ isOpen: true });
 
     expect(answer()).toBeNull();
+  });
+});
+
+/*
+ * A pattern no clip plays is listed with "delete it" as its fix, and nothing
+ * could: every clip makes a pattern, removing the clip leaves it behind, and
+ * the model's way of deleting one had no caller.
+ */
+describe("a pattern no clip plays", () => {
+  function withSpare() {
+    const base = twoChipSong();
+    const spare = makePattern({ id: "spare", name: "Spare" });
+    return { ...base, patterns: { ...base.patterns, spare } };
+  }
+  const row = () => screen.getByText('"Spare" is not used by any clip.').closest("li")!;
+
+  it("can be deleted from its own row", () => {
+    const onDeletePattern = jest.fn();
+    const onGoTo = jest.fn();
+    mount({ song: withSpare(), onDeletePattern, onGoTo });
+
+    fireEvent.click(within(row()).getByRole("button", { name: "Delete Pattern" }));
+
+    expect(onDeletePattern.mock.calls).toEqual([["spare"]]);
+    // Deleting it is not going to it.
+    expect(onGoTo).not.toHaveBeenCalled();
+  });
+
+  it("is the only kind of issue with a Delete", () => {
+    mount({ song: withSpare(), onDeletePattern: jest.fn() });
+
+    expect(screen.getAllByRole("button", { name: "Delete Pattern" })).toHaveLength(1);
+  });
+
+  it("has no Delete where the song is not edited", () => {
+    mount({ song: withSpare() });
+
+    expect(screen.queryByRole("button", { name: "Delete Pattern" })).toBeNull();
+    expect(row()).toBeInTheDocument();
   });
 });

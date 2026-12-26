@@ -4886,3 +4886,9 @@ Landed early, as the part needed before Phase 2:
   agent is told that the result of `chiptune_set_song` (the song's
   name) and of `ide_write_source` (the name a file was opened
   under) carries text the site did not write.
+- Chiptune patterns can be renamed, duplicated and deleted. The
+  Clip tab renames the clip's pattern and gives the clip a copy of
+  its own to change by itself. A pattern no clip plays, which
+  Issues said to delete and nothing could, has a Delete on its row
+  there. For agents: `chiptune_edit_pattern` takes a `name` and
+  the ops `duplicate` and `remove`.

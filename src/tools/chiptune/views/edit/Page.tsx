@@ -46,9 +46,11 @@ import {
   moveTrack,
   removeTrack,
   restoreSong,
+  removePattern,
 } from "@/tools/chiptune/lib/model/reducers";
 import {
   addClipWithNewPattern,
+  duplicateClipPattern,
   addDrumHit,
   choosePreset,
   toggleTrackFlag,
@@ -855,6 +857,8 @@ export function Page() {
             track={clipTrack}
             clipId={selectedClipId}
             readOnly={isReadOnly}
+            onRenamePattern={(name) => selectedPattern && edit((current) => updatePattern(current, selectedPattern.id, { name }, "Renamed pattern"))}
+            onDuplicatePattern={() => onSelectedClip((current, trackId, clipId) => duplicateClipPattern(current, trackId, clipId))}
             onLoopModeChange={(mode: ClipLoopMode) =>
               onSelectedClip((current, trackId, clipId) => setClipLoopMode(current, trackId, clipId, mode))
             }
@@ -1122,6 +1126,7 @@ export function Page() {
         selectedTrackId={selectedTrackId}
         selectedClipId={selectedClipId}
         onGoTo={handleGoToIssue}
+        onDeletePattern={isReadOnly ? undefined : (patternId) => edit((current) => removePattern(current, patternId))}
       />
 
       <Mixer

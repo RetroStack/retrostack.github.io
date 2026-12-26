@@ -125,6 +125,11 @@ export page names each one it must leave out and why.
   follow), its length in bars and the master limiter. Each is an edit as it is made, through
   `renameSong`, `setKey`, `setLengthBars` and `setLimiter`; the chord lane's Clear is
   `clearChords`. A built-in song has no settings to change.
+- **A pattern is every clip's that plays it.** The Clip tab renames the clip's pattern and
+  duplicates it for that clip alone (`duplicateClipPattern`: the copy and the clip that now
+  plays it, in one step). A pattern no clip plays is deleted from its row in Issues, which
+  is where it is listed; an agent's `chiptune_edit_pattern` refuses to delete one a clip
+  still plays, since the model would take the clip with it.
 - **A track's menu edits through the reducers.** Rename, Move Up, Move Down and Delete in
   the rail are `updateTrack`, `moveTrack` and `removeTrack`, one undo step each. Delete asks
   first, and what was selected on the track is let go of (`forgetTrack`), which the agent's

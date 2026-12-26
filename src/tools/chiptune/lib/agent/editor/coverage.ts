@@ -50,9 +50,9 @@ const REDUCERS: AgentCoverageMap<keyof typeof Reducers, EditorToolName> = {
   updateTrack: { tool: "chiptune_edit_track", op: "update, with a track's name" },
   moveTrack: { tool: "chiptune_edit_track", op: "move" },
   addPattern: { tool: "chiptune_edit_clip", op: "add" },
-  updatePattern: { tool: "chiptune_edit_pattern", op: "editorMode" },
+  updatePattern: { tool: "chiptune_edit_pattern", op: "editorMode and name" },
   setPatternLength: { tool: "chiptune_edit_pattern", op: "lengthRows" },
-  removePattern: { excluded: NO_CONTROL },
+  removePattern: { tool: "chiptune_edit_pattern", op: "remove, of a pattern no clip plays" },
   addClip: { tool: "chiptune_edit_clip", op: "add" },
   moveClip: { tool: "chiptune_edit_clip", op: "update startRow" },
   updateClip: { tool: "chiptune_edit_clip", op: "update" },
@@ -80,6 +80,8 @@ const REDUCERS: AgentCoverageMap<keyof typeof Reducers, EditorToolName> = {
 
 const COMPOUND_EDITS: AgentCoverageMap<keyof typeof EditorActions, EditorToolName> = {
   addClipWithNewPattern: { tool: "chiptune_edit_clip", op: "add" },
+  duplicatePattern: { tool: "chiptune_edit_pattern", op: "duplicate" },
+  duplicateClipPattern: { tool: "chiptune_edit_pattern", op: "duplicate with clipId" },
   setTrackFlag: { tool: "chiptune_edit_track", op: "update muted/soloed" },
   toggleTrackFlag: { tool: "chiptune_edit_track", op: "update muted/soloed" },
   choosePreset: { tool: "chiptune_choose_preset" },
@@ -175,6 +177,8 @@ const PANELS = {
     onTransposeChange: { tool: "chiptune_edit_clip", op: "transposeSemitones" },
     onPatternChange: { tool: "chiptune_edit_clip", op: "patternId" },
     onRemove: { tool: "chiptune_edit_clip", op: "remove" },
+    onRenamePattern: { tool: "chiptune_edit_pattern", op: "name" },
+    onDuplicatePattern: { tool: "chiptune_edit_pattern", op: "duplicate with clipId" },
     onOpenPattern: { tool: "chiptune_set_view", op: "tool: draw" },
   } satisfies AgentCoverageMap<Handlers<ClipInspectorProps>, EditorToolName>,
   instrumentInspector: {
@@ -247,6 +251,7 @@ const PANELS = {
   issuesPanel: {
     onClose: CLOSES,
     onGoTo: { tool: "chiptune_set_view", op: "trackId, clipId, patternId and noteIds" },
+    onDeletePattern: { tool: "chiptune_edit_pattern", op: "remove" },
   } satisfies AgentCoverageMap<Handlers<IssuesPanelProps>, EditorToolName>,
   shareModal: {
     onClose: CLOSES,

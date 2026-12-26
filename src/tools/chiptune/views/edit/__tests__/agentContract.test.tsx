@@ -285,7 +285,66 @@ runAgentContracts({
       {
         name: "lengthens a pattern and shows it as a drum grid",
         input: { patternId: "p1", lengthRows: 32, editorMode: "drums" },
-        assert: (result) => expect(result).toEqual({ ok: true, result: { patternId: "p1", lengthRows: 32, editorMode: "drums", notes: 2 } }),
+        assert: (result) => expect(result).toEqual({ ok: true, result: { patternId: "p1", name: "Melody", lengthRows: 32, editorMode: "drums", notes: 2 } }),
+      },
+      {
+        // A pattern kept the name it was made with, could not be copied, and could not be deleted once its clip was.
+        name: "names a pattern, without the space around the name",
+        input: { patternId: "p1", name: "  Hook " },
+        assert: async (result, { call }) => {
+          expect(result).toMatchObject({ ok: true, result: { patternId: "p1", name: "Hook" } });
+          expect(resultOf<{ patterns: { id: string; name: string }[] }>(await call("chiptune_get_song")).patterns.find((pattern) => pattern.id === "p1")?.name).toBe("Hook");
+        },
+      },
+      {
+        name: "refuses a name with nothing in it",
+        input: { patternId: "p1", name: "  " },
+        assert: (result) => expect(result).toEqual({ ok: false, error: { code: "invalid-input", message: "Give a name with something in it." } }),
+      },
+      {
+        name: "duplicates a pattern, which no clip plays until one is pointed at it",
+        input: { op: "duplicate", patternId: "p1" },
+        assert: async (result, { call }) => {
+          const made = resultOf<{ patternId: string; name: string; notes: number; clipId: string | null }>(result);
+          expect(made).toMatchObject({ name: "Melody Copy", notes: 2, clipId: null });
+          expect(made.patternId).not.toBe("p1");
+          const song = resultOf<{ tracks: { clips: { id: string; patternId: string }[] }[] }>(await call("chiptune_get_song"));
+          expect(song.tracks[0].clips.map((clip) => clip.patternId)).toEqual(["p1"]);
+        },
+      },
+      {
+        name: "duplicates a clip's pattern for that clip, as the Clip tab's Duplicate does",
+        input: { op: "duplicate", clipId: "c1" },
+        assert: async (result, { call }) => {
+          const made = resultOf<{ patternId: string; clipId: string | null }>(result);
+          expect(made.clipId).toBe("c1");
+          const song = resultOf<{ tracks: { clips: { id: string; patternId: string }[] }[] }>(await call("chiptune_get_song"));
+          expect(song.tracks[0].clips).toMatchObject([{ id: "c1", patternId: made.patternId }]);
+        },
+      },
+      {
+        name: "deletes a pattern no clip plays, and undo brings it back",
+        input: { op: "remove", patternId: "p1" },
+        arrange: async ({ call }) => {
+          await call("chiptune_edit_clip", { op: "remove", clipId: "c1" });
+        },
+        assert: async (result, { call }) => {
+          expect(result).toEqual({ ok: true, result: { patternId: "p1", name: "Melody", change: "Deleted pattern Melody" } });
+          expect(resultOf<{ patterns: { id: string }[] }>(await call("chiptune_get_song")).patterns.map((pattern) => pattern.id)).toEqual(["p2"]);
+          await call("chiptune_history", { action: "undo" });
+          expect(resultOf<{ patterns: { id: string }[] }>(await call("chiptune_get_song")).patterns.map((pattern) => pattern.id)).toEqual(["p1", "p2"]);
+        },
+      },
+      {
+        name: "does not delete a pattern a clip plays: the clip would go with it",
+        input: { op: "remove", patternId: "p1" },
+        assert: async (result, { call }) => {
+          expect(result).toEqual({
+            ok: false,
+            error: { code: "conflict", message: '"Melody" is played by 1 clip. Remove the clip or point it at another pattern first (chiptune_edit_clip).' },
+          });
+          expect(resultOf<{ patterns: { id: string }[] }>(await call("chiptune_get_song")).patterns.map((pattern) => pattern.id)).toEqual(["p1", "p2"]);
+        },
       },
       {
         name: "offers only the toolbar's lengths",

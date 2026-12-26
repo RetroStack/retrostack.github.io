@@ -129,9 +129,13 @@ export const chiptuneSetDrums = defineAgentTool({
 export const chiptuneEditPattern = defineAgentTool({
   name: "chiptune_edit_pattern",
   title: "Change a pattern",
-  description: "Change a pattern's length, or show it as notes or as a drum grid. A shorter length drops the notes past its end.",
+  description:
+    "Change a pattern's name, length or view, duplicate it, or delete one that no clip plays. A shorter length drops the notes past its end. duplicate with clipId gives that clip the copy, as the Clip tab's Duplicate does.",
   inputSchema: s.object({
+    op: s.enumOf(["update", "duplicate", "remove"], { description: "Default update" }),
     patternId,
+    clipId: s.string({ minLength: 1, description: "For duplicate: the clip to give the copy to, in place of patternId" }),
+    name: s.string({ maxLength: TRACK_NAME_MAX_LENGTH, description: "For update" }),
     lengthRows: s.integer({ minimum: PATTERN_LENGTHS[0], maximum: PATTERN_LENGTHS[PATTERN_LENGTHS.length - 1], description: `One of ${PATTERN_LENGTHS.join(", ")}` }),
     editorMode: s.enumOf(["piano", "drums"]),
   }),

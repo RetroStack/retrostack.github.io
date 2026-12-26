@@ -95,6 +95,21 @@ async function open(song: Song = audibleSong()) {
   return view;
 }
 
+/**
+ * Wait for the page to have put its tools in the registry. The song's name is
+ * on the page a moment before they are, and on a busy machine a call made in
+ * that moment finds no tool of the name.
+ */
+async function toolsReady(registry: AgentRegistry): Promise<void> {
+  await waitFor(async () => {
+    let ok = false;
+    await act(async () => {
+      ok = (await registry.call("chiptune_get_song", {}, { caller: "browser" })).ok;
+    });
+    expect(ok).toBe(true);
+  });
+}
+
 /** Set the tempo as a person does: type it, then leave the box. The box sets nothing until it is left. */
 function enterTempo(value: string) {
   const box = screen.getByLabelText("Tempo in beats per minute");
@@ -471,6 +486,7 @@ describe("song settings", () => {
       </AgentContext.Provider>,
     );
     await screen.findByText("Tune");
+    await toolsReady(registry);
     const read = async () => {
       let song: { name: string; key: { label: string } | null; lengthBars: number; chords: unknown[]; chordsThatFit?: { label: string }[] } | undefined;
       await act(async () => {
@@ -556,6 +572,61 @@ describe("song settings", () => {
   });
 });
 
+describe("a pattern left behind by its clip", () => {
+  jest.setTimeout(30_000);
+
+  it("is deleted from its row in Issues, which then has nothing of it, and Undo brings it back", async () => {
+    const lead = { ...(findPreset("ay-square-lead") as Instrument), id: "lead" };
+    const melody = makePattern({ id: "p1", name: "Melody", lengthRows: 16, notes: [makeNote({ id: "n1", startRow: 0, pitch: 60, instrumentId: "lead" })] });
+    const song = makeSong({
+      metadata: { id: "tune", name: "Tune", createdAt: 0, updatedAt: 0 },
+      tracks: [ayTrack({ id: "t-ay", name: "Lead", clips: [makeClip("p1", { id: "c1", startRow: 0 })] })],
+      patterns: { p1: melody },
+      instruments: { lead },
+    });
+    const registry = new AgentRegistry({ confirm: async () => true });
+    storageRef.current = createStorageDouble([toStored(song)]);
+    navigation.searchParams = new URLSearchParams("id=tune");
+    render(
+      <AgentContext.Provider value={{ registry, pathname: "/tools/chiptune-studio/edit" }}>
+        <Page />
+      </AgentContext.Provider>,
+    );
+    await screen.findByText("Tune");
+    await toolsReady(registry);
+    const patterns = async () => {
+      let ids: string[] = [];
+      await act(async () => {
+        const outcome = await registry.call("chiptune_get_song", {}, { caller: "browser" });
+        ids = (outcome as unknown as { result: { patterns: { id: string }[] } }).result.patterns.map((pattern) => pattern.id);
+      });
+      return ids;
+    };
+    const unused = '"Melody" is not used by any clip.';
+    const openIssues = async () => {
+      fireEvent.click(screen.getByRole("button", { name: /issue/i }));
+      return screen.findByRole("dialog");
+    };
+
+    // The clip goes, as Remove clip takes it, and its pattern stays behind.
+    await act(async () => {
+      expect(await registry.call("chiptune_edit_clip", { op: "remove", clipId: "c1" }, { caller: "browser" })).toMatchObject({ ok: true });
+    });
+    expect(await patterns()).toEqual(["p1"]);
+
+    const issues = await openIssues();
+    fireEvent.click(within(within(issues).getByText(unused).closest("li")!).getByRole("button", { name: "Delete Pattern" }));
+
+    await waitFor(() => expect(within(issues).queryByText(unused)).toBeNull());
+    expect(await patterns()).toEqual([]);
+
+    fireEvent.click(within(issues).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.keyDown(document, { key: "z", ctrlKey: true });
+    expect(await patterns()).toEqual(["p1"]);
+  });
+});
+
 describe("a track's menu on the page", () => {
   jest.setTimeout(30_000);
 
@@ -579,6 +650,7 @@ describe("a track's menu on the page", () => {
       </AgentContext.Provider>,
     );
     await screen.findByText("Duet");
+    await toolsReady(registry);
     const call = async (name: string, input: object) => {
       await act(async () => {
         expect(await registry.call(name, input, { caller: "browser" })).toMatchObject({ ok: true });

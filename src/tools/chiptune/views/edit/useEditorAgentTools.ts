@@ -47,7 +47,7 @@ import { DEFAULT_VISIBLE_PITCHES, HIGHEST_PITCH, KEY_HEIGHTS, LOWEST_PITCH } fro
 import { QUALITY_LABELS } from "@/tools/chiptune/lib/playback/quality";
 import { nextChordSlot } from "@/tools/chiptune/lib/model/chordTrack";
 import { resolveDefaultInstrument, type InstrumentChoice } from "@/tools/chiptune/lib/model/defaultInstrument";
-import { addClipWithNewPattern, choosePreset, setTrackFlag } from "@/tools/chiptune/lib/model/editorActions";
+import { addClipWithNewPattern, choosePreset, duplicateClipPattern, duplicatePattern, setTrackFlag } from "@/tools/chiptune/lib/model/editorActions";
 import { rowsPerBarOf } from "@/tools/chiptune/lib/model/position";
 import {
   addChord,
@@ -73,6 +73,7 @@ import {
   updateTrack,
   moveTrack,
   removeTrack,
+  removePattern,
   upsertInstrument,
   type SongEdit,
 } from "@/tools/chiptune/lib/model/reducers";
@@ -352,14 +353,41 @@ export function useEditorAgentTools(state: EditorAgentState): void {
         const made = apply((current) => setDrumSteps(current, id, lanes));
         return { patternId: id, drums: drumSteps(made.song.patterns[id], made.song.tempo.rowsPerBeat) };
       },
-      chiptune_edit_pattern: ({ patternId, lengthRows, editorMode }) => {
+      chiptune_edit_pattern: ({ op = "update", patternId, clipId, name, lengthRows, editorMode }) => {
+        if (op === "duplicate") {
+          // With a clip, what the Clip tab's Duplicate does: the copy is that clip's, which then plays it.
+          const forClip = clipId === undefined ? null : clipOf(clipId);
+          const made = forClip
+            ? apply((current) => duplicateClipPattern(current, forClip.track.id, forClip.clip.id))
+            : apply((current) => duplicatePattern(current, patternIdOf(patternId)));
+          const copy = made.song.patterns[made.patternId ?? ""];
+          if (!copy) throw new AgentToolError("failed", "The pattern could not be duplicated.");
+          return { patternId: copy.id, name: copy.name, lengthRows: copy.lengthRows, notes: copy.notes.length, clipId: forClip?.clip.id ?? null, change: made.label };
+        }
         const id = patternIdOf(patternId);
+        if (op === "remove") {
+          const current = song();
+          const pattern = current.patterns[id];
+          const players = current.tracks.reduce((count, track) => count + track.clips.filter((clip) => clip.patternId === id).length, 0);
+          // The model would take those clips with it. A pattern is deleted when nothing plays it, as the Issues row does.
+          if (players > 0) {
+            throw new AgentToolError(
+              "conflict",
+              `${quoteName(pattern.name)} is played by ${players === 1 ? "1 clip. Remove the clip or point it" : `${players} clips. Remove the clips or point them`} at another pattern first (chiptune_edit_clip).`,
+            );
+          }
+          const made = apply((now) => removePattern(now, id));
+          return { patternId: id, name: pattern.name, change: made.label };
+        }
         if (lengthRows !== undefined && !(PATTERN_LENGTHS as readonly number[]).includes(lengthRows)) {
           throw new AgentToolError("invalid-input", `A pattern is ${PATTERN_LENGTHS.join(", ")} rows long; ${lengthRows} is not offered.`);
         }
+        const named = name === undefined ? undefined : trackNameFrom(name);
+        if (named === null) throw new AgentToolError("invalid-input", "Give a name with something in it.");
         const made = apply((current) =>
           steps(current, (step) => {
             let next = current;
+            if (named !== undefined && named !== current.patterns[id].name) next = step(updatePattern(next, id, { name: named }, "Renamed pattern"));
             if (editorMode !== undefined) {
               next = step(updatePattern(next, id, { editorMode }, editorMode === "drums" ? "Switched to drums" : "Switched to notes"));
             }
@@ -367,7 +395,7 @@ export function useEditorAgentTools(state: EditorAgentState): void {
           }),
         );
         const pattern = made.song.patterns[id];
-        return { patternId: id, lengthRows: pattern.lengthRows, editorMode: pattern.editorMode, notes: pattern.notes.length };
+        return { patternId: id, name: pattern.name, lengthRows: pattern.lengthRows, editorMode: pattern.editorMode, notes: pattern.notes.length };
       },
       chiptune_edit_clip: ({ op, clipId, trackId, startRow, patternId, loopMode, repeats, transposeSemitones }) => {
         if (patternId !== undefined && !song().patterns[patternId]) throw new AgentToolError("not-found", `No pattern "${patternId}" in this song.`);

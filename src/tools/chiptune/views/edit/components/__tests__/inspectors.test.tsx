@@ -78,6 +78,60 @@ describe("ClipInspector", () => {
     expect(screen.queryByRole("button", { name: "Edit notes" })).toBeNull();
   });
 
+  // A pattern kept the name it was made with, "Pattern", and a clip could not be given notes of its own.
+  describe("the clip's pattern", () => {
+    const actions = () => ({ onRenamePattern: jest.fn(), onDuplicatePattern: jest.fn() });
+
+    it("is renamed in place: Enter takes the name as typed, without the space around it", () => {
+      const handlers = actions();
+      mount(handlers);
+      fireEvent.click(screen.getByRole("button", { name: "Rename" }));
+
+      const box = screen.getByRole("textbox", { name: "Pattern name" }) as HTMLInputElement;
+      expect(box.value).toBe("Verse");
+      fireEvent.change(box, { target: { value: " Intro  " } });
+      fireEvent.keyDown(box, { key: "Enter" });
+
+      expect(handlers.onRenamePattern.mock.calls).toEqual([["Intro"]]);
+      expect(screen.queryByRole("textbox", { name: "Pattern name" })).toBeNull();
+    });
+
+    it("keeps its name on Escape, on a name with nothing in it, and on the name it has", () => {
+      const handlers = actions();
+      mount(handlers);
+      const rename = (typed: string, key: string) => {
+        fireEvent.click(screen.getByRole("button", { name: "Rename" }));
+        const box = screen.getByRole("textbox", { name: "Pattern name" });
+        fireEvent.change(box, { target: { value: typed } });
+        fireEvent.keyDown(box, { key });
+      };
+
+      rename("Bridge", "Escape");
+      rename("  ", "Enter");
+      rename("Verse", "Enter");
+
+      expect(handlers.onRenamePattern).not.toHaveBeenCalled();
+    });
+
+    it("is duplicated for this clip", () => {
+      const handlers = actions();
+      mount(handlers);
+
+      const duplicate = screen.getByRole("button", { name: "Duplicate" });
+      expect(duplicate).toHaveAttribute("title", "Give this clip a copy of the pattern, to change by itself");
+      fireEvent.click(duplicate);
+
+      expect(handlers.onDuplicatePattern).toHaveBeenCalledTimes(1);
+    });
+
+    it("is neither renamed nor duplicated on a read-only song", () => {
+      mount({ ...actions(), readOnly: true });
+
+      expect(screen.queryByRole("button", { name: "Rename" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Duplicate" })).toBeNull();
+    });
+  });
+
   it("names the clip's track and offers every pattern in the song", () => {
     mount();
 

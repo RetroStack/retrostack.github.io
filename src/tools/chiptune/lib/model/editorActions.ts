@@ -10,7 +10,7 @@
 
 import { findPreset } from "@/tools/chiptune/lib/audio/instruments/presets";
 import { createNote } from "@/tools/chiptune/lib/model/defaults";
-import { addClip, addNote, addPattern, updateTrack, upsertInstrument, type SongEdit } from "@/tools/chiptune/lib/model/reducers";
+import { addClip, addNote, addPattern, updateClip, updateTrack, upsertInstrument, type SongEdit } from "@/tools/chiptune/lib/model/reducers";
 import type { Instrument, PatternId, Song, TrackId } from "@/tools/chiptune/lib/types";
 import { newId } from "@/core/lib/id";
 
@@ -32,6 +32,39 @@ export function addClipWithNewPattern(
   const row = Math.max(0, Math.round(startRow));
   const clipId = placed.song.tracks.find((track) => track.id === trackId)?.clips.find((clip) => clip.startRow === row)?.id ?? null;
   return { song: placed.song, label: "Added clip", clipId, patternId: created.patternId };
+}
+
+/**
+ * A copy of a pattern: its notes, length and view, under a name that says
+ * what it is. The notes are the copy's own, so changing one pattern leaves
+ * the other as it was. No clip plays it until one is pointed at it.
+ */
+export function duplicatePattern(song: Song, patternId: PatternId): SongEdit & { patternId: PatternId | null } {
+  const pattern = song.patterns[patternId];
+  if (!pattern) return { song, label: "Duplicated pattern", patternId: null };
+  const made = addPattern(song, {
+    name: `${pattern.name} Copy`,
+    lengthRows: pattern.lengthRows,
+    editorMode: pattern.editorMode,
+    color: pattern.color,
+    notes: pattern.notes.map((note) => ({ ...note, id: newId() })),
+  });
+  return { song: made.song, label: `Duplicated pattern ${pattern.name}`, patternId: made.patternId };
+}
+
+/**
+ * Give a clip a copy of its pattern, to change by itself.
+ *
+ * A pattern is shared by every clip that plays it, which is the point of one,
+ * and an edit to it is heard in all of them. This is how a part is made its
+ * own: one step, the copy and the clip that now plays it.
+ */
+export function duplicateClipPattern(song: Song, trackId: TrackId, clipId: string): SongEdit & { patternId: PatternId | null } {
+  const clip = song.tracks.find((track) => track.id === trackId)?.clips.find((entry) => entry.id === clipId);
+  const copied = clip ? duplicatePattern(song, clip.patternId) : null;
+  if (!copied || copied.patternId === null) return { song, label: "Duplicated pattern", patternId: null };
+  const placed = updateClip(copied.song, trackId, clipId, { patternId: copied.patternId });
+  return { song: placed.song, label: copied.label, patternId: copied.patternId };
 }
 
 export type TrackFlag = "muted" | "soloed";

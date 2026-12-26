@@ -15,6 +15,8 @@ export interface IssuesPanelProps {
   selectedTrackId: TrackId | null;
   selectedClipId: string | null;
   onGoTo: (target: IssueTarget) => void;
+  /** Delete a pattern no clip plays, from its own row. Left out where the song is not edited. */
+  onDeletePattern?: (patternId: string) => void;
 }
 
 const SEVERITY_STYLE: Record<IssueSeverity, { text: string; icon: React.ReactNode; label: string }> = {
@@ -37,6 +39,7 @@ export function IssuesPanel({
   selectedTrackId,
   selectedClipId,
   onGoTo,
+  onDeletePattern,
 }: IssuesPanelProps) {
   const issues = useMemo(() => (isOpen ? findSongIssues(song) : []), [song, isOpen]);
   /**
@@ -91,7 +94,7 @@ export function IssuesPanel({
         ) : (
           <ul className="flex flex-col gap-1 max-h-[26rem] overflow-y-auto">
             {issues.map((issue) => (
-              <IssueRow key={issue.id} issue={issue} onGoTo={onGoTo} onClose={close} />
+              <IssueRow key={issue.id} issue={issue} onGoTo={onGoTo} onClose={close} onDeletePattern={onDeletePattern} />
             ))}
           </ul>
         )}
@@ -104,16 +107,20 @@ function IssueRow({
   issue,
   onGoTo,
   onClose,
+  onDeletePattern,
 }: {
   issue: SongIssue;
   onGoTo: (target: IssueTarget) => void;
   onClose: () => void;
+  onDeletePattern?: (patternId: string) => void;
 }) {
   const style = SEVERITY_STYLE[issue.severity];
   const reachable = Boolean(issue.target.trackId || issue.target.clipId || issue.target.patternId);
+  // The one issue whose fix the panel can make itself: a pattern no clip plays is deleted, as its row says to.
+  const deletable = issue.kind === "unused-pattern" ? issue.target.patternId : undefined;
 
   return (
-    <li>
+    <li className="flex items-stretch gap-1">
       <button
         type="button"
         disabled={!reachable}
@@ -121,7 +128,7 @@ function IssueRow({
           onGoTo(issue.target);
           onClose();
         }}
-        className={`w-full text-left p-2.5 rounded border border-retro-grid/30 bg-retro-navy/30 transition-colors ${
+        className={`flex-1 min-w-0 text-left p-2.5 rounded border border-retro-grid/30 bg-retro-navy/30 transition-colors ${
           reachable ? "hover:border-retro-grid/60 hover:bg-retro-purple/30 cursor-pointer" : "cursor-default"
         }`}
       >
@@ -135,6 +142,16 @@ function IssueRow({
           </span>
         </span>
       </button>
+      {deletable && onDeletePattern && (
+        <button
+          type="button"
+          aria-label="Delete Pattern"
+          onClick={() => onDeletePattern(deletable)}
+          className="flex-shrink-0 px-3 text-xs rounded border border-retro-grid/30 text-red-400 hover:bg-red-500/10 transition-colors touch-target"
+        >
+          Delete
+        </button>
+      )}
     </li>
   );
 }

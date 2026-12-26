@@ -1,12 +1,14 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { NumberField } from "@/core/components/NumberField";
 import { SingleSelectDropdown } from "@/core/components/SingleSelectDropdown";
 import { ToggleSwitch } from "@/core/components/ToggleSwitch";
 import { resolveTrackTimeline, resolveSongEndRow } from "@/tools/chiptune/lib/model/arrangement";
 import { barBeatOf } from "@/tools/chiptune/lib/model/position";
+// A pattern's name is held to what a track's is.
+import { TRACK_NAME_MAX_LENGTH, trackNameFrom } from "@/tools/chiptune/lib/model/trackName";
 import type { ClipLoopMode, Song, Track } from "@/tools/chiptune/lib/types";
 
 export interface ClipInspectorProps {
@@ -20,6 +22,10 @@ export interface ClipInspectorProps {
   onPatternChange: (patternId: string) => void;
   onRemove: () => void;
   onOpenPattern: () => void;
+  /** A name for the clip's pattern, already held to what a name may be. */
+  onRenamePattern?: (name: string) => void;
+  /** Give this clip a copy of its pattern, which it then plays. */
+  onDuplicatePattern?: () => void;
 }
 
 /**
@@ -40,8 +46,31 @@ export function ClipInspector({
   onPatternChange,
   onRemove,
   onOpenPattern,
+  onRenamePattern,
+  onDuplicatePattern,
 }: ClipInspectorProps) {
   const clip = track?.clips.find((entry) => entry.id === clipId) ?? null;
+  const pattern = clip ? song.patterns[clip.patternId] : undefined;
+  /** The pattern's name as it is being typed, while it is. */
+  const [draft, setDraft] = useState<string | null>(null);
+  const nameBox = useRef<HTMLInputElement>(null);
+  // Enter and Escape close the box, and a box that closes can be told it lost the focus: the name is taken once.
+  const settled = useRef(true);
+  const renaming = draft !== null;
+
+  useEffect(() => {
+    if (!renaming) return;
+    nameBox.current?.focus();
+    nameBox.current?.select();
+  }, [renaming]);
+
+  const finishRenaming = (take: boolean) => {
+    if (settled.current || draft === null) return;
+    settled.current = true;
+    setDraft(null);
+    const name = trackNameFrom(draft);
+    if (take && pattern && name && name !== pattern.name) onRenamePattern?.(name);
+  };
 
   const scheduled = useMemo(() => {
     if (!track || !clipId) return null;
@@ -78,6 +107,49 @@ export function ClipInspector({
             onChange={onPatternChange}
             disabled={readOnly}
           />
+          {renaming && (
+            <input
+              ref={nameBox}
+              type="text"
+              aria-label="Pattern name"
+              value={draft}
+              maxLength={TRACK_NAME_MAX_LENGTH}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") finishRenaming(true);
+                else if (event.key === "Escape") finishRenaming(false);
+              }}
+              onBlur={() => finishRenaming(true)}
+              className="w-full mt-2 px-2 py-1.5 bg-retro-dark border border-retro-cyan/60 rounded text-xs text-white focus:outline-none"
+            />
+          )}
+          {/* A pattern is every clip's that plays it: its name is one for all of them, and a copy is this clip's alone. */}
+          {!readOnly && pattern && (onRenamePattern || onDuplicatePattern) && (
+            <div className="flex gap-2 mt-2">
+              {onRenamePattern && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    settled.current = false;
+                    setDraft(pattern.name);
+                  }}
+                  className="flex-1 px-2 py-1.5 text-xs rounded text-gray-300 bg-retro-grid/20 hover:bg-retro-grid/40 transition-colors touch-target"
+                >
+                  Rename
+                </button>
+              )}
+              {onDuplicatePattern && (
+                <button
+                  type="button"
+                  onClick={onDuplicatePattern}
+                  title="Give this clip a copy of the pattern, to change by itself"
+                  className="flex-1 px-2 py-1.5 text-xs rounded text-gray-300 bg-retro-grid/20 hover:bg-retro-grid/40 transition-colors touch-target"
+                >
+                  Duplicate
+                </button>
+              )}
+            </div>
+          )}
           <button
             onClick={onOpenPattern}
             className="w-full mt-2 px-2 py-1.5 text-xs rounded bg-retro-cyan/10 text-retro-cyan hover:bg-retro-cyan/20 transition-colors touch-target"
