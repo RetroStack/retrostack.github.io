@@ -76,9 +76,12 @@ everything is derived from published documentation, with sources in each module 
 | Shared | one noise generator, one envelope generator | one filter |
 | Modelled | both volume tables, nonlinear channel summing, all 16 envelope shapes | combined waveforms via a bit-bleed model, the real 15-bit LFSR rate counter (so the ADSR delay bug reproduces), fitted cutoff curves, the nonlinear volume DAC |
 
-A driver reports what the hardware cannot do rather than picking a winner silently: two
-voices asking the AY's single noise generator for different periods, or a pitch past the
-SID's frequency register, both raise a warning that reaches the Issues panel.
+A driver notes what the hardware cannot do rather than picking a winner silently: two
+voices asking the AY's single noise generator for different periods, a second voice wanting
+its one envelope generator, a pitch past the SID's frequency register. The Issues panel
+finds the same three from the song (`lib/model/diagnostics.ts`: `shared-noise`,
+`shared-envelope`, `out-of-range`), so they are listed before anything is played. The
+driver's own per-tick warnings travel as far as `usePlayback` and are not shown.
 
 ## Exports
 

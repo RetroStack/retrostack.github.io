@@ -11,10 +11,10 @@
 
 import { clampMidi, frequencyToMidi, midiToName } from "@/tools/chiptune/lib/theory/pitch";
 import { resolveSongEndRow, resolveSongTimeline } from "@/tools/chiptune/lib/model/arrangement";
-import { allocateVoices } from "@/tools/chiptune/lib/model/voiceAllocator";
+import { allocateVoices, noteEndRow } from "@/tools/chiptune/lib/model/voiceAllocator";
 import { RENDER_FRAME_RATE } from "@/tools/chiptune/lib/audio/renderer";
-import type { ChipConfig, Song, Track } from "@/tools/chiptune/lib/types";
-import { isAyConfig, VOICES_PER_CHIP } from "@/tools/chiptune/lib/types";
+import type { AyInstrument, ChipConfig, Macro, Note, Pattern, Song, Track } from "@/tools/chiptune/lib/types";
+import { isAyConfig, isAyInstrument, VOICES_PER_CHIP } from "@/tools/chiptune/lib/types";
 
 export type IssueSeverity = "error" | "warning" | "info";
 
@@ -25,6 +25,8 @@ export type IssueKind =
   | "empty-pattern"
   | "unused-pattern"
   | "out-of-range"
+  | "shared-noise"
+  | "shared-envelope"
   | "muted-track"
   | "silenced-by-solo"
   | "silent-track"
@@ -106,6 +108,78 @@ function issue(
     .filter(Boolean)
     .join(":");
   return { id: key, kind, severity, message, fix, target };
+}
+
+/** The noise an AY instrument asks its chip for: a period, or one that changes from tick to tick. */
+function noiseOf(instrument: AyInstrument): number | Macro {
+  if (instrument.noiseMacro && instrument.noiseMacro.steps.length > 0) return instrument.noiseMacro;
+  return Math.max(0, Math.min(31, instrument.noisePeriod));
+}
+
+/** Whether two notes that sound together ask for the same noise on every tick they share. */
+function sameNoise(a: { note: Note; instrument: AyInstrument }, b: { note: Note; instrument: AyInstrument }): boolean {
+  const [first, second] = [noiseOf(a.instrument), noiseOf(b.instrument)];
+  if (typeof first === "number" && typeof second === "number") return first === second;
+  // A macro is read from its note's own start: two of them agree where they are the same and started together.
+  if (typeof first !== "number" && typeof second !== "number") {
+    return a.note.startRow === b.note.startRow && JSON.stringify(first) === JSON.stringify(second);
+  }
+  const [period, macro] = typeof first === "number" ? [first, second as Macro] : [second as number, first];
+  return macro.steps.every((step) => Math.max(0, Math.min(31, step)) === period);
+}
+
+/**
+ * Notes that lose one of an AY's shared generators to a note on another voice.
+ *
+ * The chip has one noise generator and one envelope generator for its three
+ * voices. The driver gives each to the lowest voice that asks, on every tick:
+ * a second note wanting other noise plays with the first's, and a second one
+ * wanting the envelope plays without it. Found here from the pattern, so it
+ * is said before the song is played, as one issue for each generator.
+ */
+function sharedGeneratorIssues(song: Song, track: Track, pattern: Pattern, assignment: ReadonlyMap<string, number>): SongIssue[] {
+  const playing = pattern.notes.flatMap((note) => {
+    const voice = assignment.get(note.id);
+    const instrument = song.instruments[note.instrumentId];
+    return voice === undefined || !instrument || !isAyInstrument(instrument) ? [] : [{ note, voice, instrument }];
+  });
+  const noise: string[] = [];
+  const envelope: string[] = [];
+  for (const loser of playing) {
+    const over = playing.filter(
+      (winner) => winner.voice < loser.voice && winner.note.startRow < noteEndRow(loser.note) && loser.note.startRow < noteEndRow(winner.note),
+    );
+    if (loser.instrument.noiseEnabled && over.some((winner) => winner.instrument.noiseEnabled && !sameNoise(winner, loser))) noise.push(loser.note.id);
+    if (loser.instrument.hardwareEnvelope.enabled && over.some((winner) => winner.instrument.hardwareEnvelope.enabled)) envelope.push(loser.note.id);
+  }
+
+  const where = `"${pattern.name}" on "${track.name}"`;
+  const said = (count: number, what: string, one: string, many: string) =>
+    count === 1 ? `${where} has a note that sounds over another ${what}, so it ${one}.` : `${where} has ${count} notes that sound over another ${what}, so they ${many}.`;
+  const found: SongIssue[] = [];
+  if (noise.length > 0) {
+    found.push(
+      issue(
+        "shared-noise",
+        "warning",
+        said(noise.length, "with a different noise period. An AY has one noise generator", "plays with the other's", "play with the other's"),
+        "Move them apart, give both sounds the same noise period, or put one on another track.",
+        { trackId: track.id, patternId: pattern.id, noteId: noise[0] },
+      ),
+    );
+  }
+  if (envelope.length > 0) {
+    found.push(
+      issue(
+        "shared-envelope",
+        "warning",
+        said(envelope.length, "using the hardware envelope. An AY has one envelope generator", "plays without it", "play without it"),
+        "Move them apart, or put one on another track.",
+        { trackId: track.id, patternId: pattern.id, noteId: envelope[0] },
+      ),
+    );
+  }
+  return found;
 }
 
 /**
@@ -241,7 +315,8 @@ export function findSongIssues(song: Song): SongIssue[] {
       const pattern = song.patterns[patternId];
       if (!pattern) continue;
 
-      const { dropped } = allocateVoices(pattern.notes, VOICES_PER_CHIP);
+      const { assignment, dropped } = allocateVoices(pattern.notes, VOICES_PER_CHIP);
+      if (isAyConfig(track.chipConfig)) issues.push(...sharedGeneratorIssues(song, track, pattern, assignment));
       for (const noteId of dropped) {
         const note = pattern.notes.find((entry) => entry.id === noteId);
         issues.push(

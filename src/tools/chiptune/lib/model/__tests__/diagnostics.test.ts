@@ -4,7 +4,8 @@ import { ayTrack, sidTrack } from "./songFixtures";
 import { midiToFrequency, midiToName } from "@/tools/chiptune/lib/theory/pitch";
 import { AY_CLOCKS } from "@/tools/chiptune/lib/audio/chips/ay";
 import { SID_CLOCKS } from "@/tools/chiptune/lib/audio/chips/sid";
-import type { Song } from "@/tools/chiptune/lib/types";
+import type { Instrument, Song } from "@/tools/chiptune/lib/types";
+import { findPreset } from "@/tools/chiptune/lib/audio/instruments/presets";
 
 beforeEach(resetTestIds);
 
@@ -352,5 +353,119 @@ describe("findSongIssues — rows shorter than the step the chips are driven at"
 
   it("warns just past that", () => {
     expect(at(300, 11)).toHaveLength(1);
+  });
+});
+
+/*
+ * An AY has one noise generator and one envelope generator for its three
+ * voices. The driver notes a clash on every tick it happens, and nothing ever
+ * showed the notes it took: the README said they reach the Issues panel.
+ * They are found here from the song, so they are listed before it is played.
+ */
+describe("an AY's shared generators", () => {
+  const preset = (id: string): Instrument => findPreset(id) as Instrument;
+  const SNARE = preset("ay-snare");
+  const HAT = preset("ay-hat-closed");
+  const OPEN_HAT = preset("ay-hat-open");
+  const BUZZ = preset("ay-buzz-bass");
+  const LEAD = preset("ay-square-lead");
+  const BOOM = preset("ay-explosion");
+
+  /** One AY track, "Drums", playing "Beat" with these notes. */
+  function beat(notes: ReturnType<typeof makeNote>[], chip: "ay" | "sid" = "ay"): Song {
+    const pattern = makePattern({ id: "beat", name: "Beat", lengthRows: 16, notes });
+    const track = (chip === "ay" ? ayTrack : sidTrack)({ id: "drums", name: "Drums", clips: [makeClip("beat", { id: "c1", startRow: 0 })] });
+    return makeSong({
+      lengthBars: 1,
+      tracks: [track],
+      patterns: { beat: pattern },
+      instruments: Object.fromEntries([SNARE, HAT, OPEN_HAT, BUZZ, LEAD, BOOM].map((instrument) => [instrument.id, instrument])),
+    });
+  }
+  const hit = (id: string, instrument: Instrument, startRow: number, lengthRows = 2, pitch = 60) =>
+    makeNote({ id, startRow, lengthRows, pitch, instrumentId: instrument.id });
+  /** The same, on a voice of the chip's three that the note is pinned to. */
+  const on = (voice: 0 | 1 | 2, note: ReturnType<typeof makeNote>): ReturnType<typeof makeNote> => ({ ...note, voiceLock: voice });
+  const shared = (song: Song) => findSongIssues(song).filter((issue) => issue.kind === "shared-noise" || issue.kind === "shared-envelope");
+
+  it("says when two notes that sound together want the noise generator differently", () => {
+    // A snare's noise period is 6 and a hat's is 1.
+    expect(shared(beat([on(0, hit("snare", SNARE, 0)), on(1, hit("hat", HAT, 0))]))).toEqual([
+      {
+        id: "shared-noise:drums:beat:hat",
+        kind: "shared-noise",
+        severity: "warning",
+        message: '"Beat" on "Drums" has a note that sounds over another with a different noise period. An AY has one noise generator, so it plays with the other\'s.',
+        fix: "Move them apart, give both sounds the same noise period, or put one on another track.",
+        // The note that loses: the generator goes to the lowest voice that asks.
+        target: { trackId: "drums", patternId: "beat", noteId: "hat" },
+      },
+    ]);
+  });
+
+  it("counts the notes that lose it, as one issue for the pattern", () => {
+    const issues = shared(
+      beat([on(0, hit("s1", SNARE, 0)), on(1, hit("h1", HAT, 0)), on(0, hit("s2", SNARE, 4)), on(1, hit("h2", HAT, 5)), on(0, hit("s3", SNARE, 8)), on(1, hit("h3", HAT, 10))]),
+    );
+
+    // The third pair does not overlap.
+    expect(issues.map((issue) => [issue.kind, issue.message, issue.target.noteId])).toEqual([
+      [
+        "shared-noise",
+        '"Beat" on "Drums" has 2 notes that sound over another with a different noise period. An AY has one noise generator, so they play with the other\'s.',
+        "h1",
+      ],
+    ]);
+  });
+
+  it("says nothing of notes that want the same noise, that do not overlap, or of which one makes no noise", () => {
+    // Both hats have a noise period of 1.
+    expect(shared(beat([hit("a", HAT, 0), hit("b", OPEN_HAT, 0)]))).toEqual([]);
+    expect(shared(beat([hit("a", SNARE, 0, 2), hit("b", HAT, 2, 2)]))).toEqual([]);
+    expect(shared(beat([hit("a", SNARE, 0), hit("b", LEAD, 0)]))).toEqual([]);
+  });
+
+  it("takes a noise that changes from tick to tick as different from one that started on another row", () => {
+    // The explosion's noise period is a macro, read from each note's own start.
+    expect(shared(beat([hit("a", BOOM, 0, 8), hit("b", BOOM, 2, 8, 62)])).map((issue) => issue.kind)).toEqual(["shared-noise"]);
+    expect(shared(beat([hit("a", BOOM, 0, 8), hit("b", BOOM, 0, 8, 62)]))).toEqual([]);
+  });
+
+  it("names the note on the higher voice, whichever was written first", () => {
+    const [issue] = shared(beat([on(2, hit("snare", SNARE, 0)), on(1, hit("hat", HAT, 0))]));
+
+    expect(issue.target.noteId).toBe("snare");
+  });
+
+  it("says when two notes that sound together both want the envelope generator", () => {
+    expect(shared(beat([on(0, hit("low", BUZZ, 0, 4, 36)), on(1, hit("high", BUZZ, 2, 4, 43))]))).toEqual([
+      {
+        id: "shared-envelope:drums:beat:high",
+        kind: "shared-envelope",
+        severity: "warning",
+        message: '"Beat" on "Drums" has a note that sounds over another using the hardware envelope. An AY has one envelope generator, so it plays without it.',
+        fix: "Move them apart, or put one on another track.",
+        target: { trackId: "drums", patternId: "beat", noteId: "high" },
+      },
+    ]);
+    expect(shared(beat([hit("low", BUZZ, 0, 4, 36), hit("lead", LEAD, 2, 4)]))).toEqual([]);
+  });
+
+  it("does not count a note that no voice plays: it is said to be dropped, and takes no generator", () => {
+    const issues = findSongIssues(beat([hit("a", SNARE, 0), hit("b", SNARE, 0), hit("c", SNARE, 0), hit("d", HAT, 0)]));
+
+    expect(issues.map((issue) => issue.kind)).toContain("dropped-notes");
+    expect(issues.filter((issue) => issue.kind === "shared-noise")).toEqual([]);
+  });
+
+  it("is an AY's alone: a SID's voices share neither", () => {
+    expect(shared(beat([hit("snare", SNARE, 0), hit("hat", HAT, 0)], "sid"))).toEqual([]);
+  });
+
+  it("looks only at the patterns a track plays", () => {
+    const song = beat([hit("lead", LEAD, 0)]);
+    const unused = makePattern({ id: "spare", name: "Spare", notes: [hit("snare", SNARE, 0), hit("hat", HAT, 0)] });
+
+    expect(shared({ ...song, patterns: { ...song.patterns, spare: unused } })).toEqual([]);
   });
 });

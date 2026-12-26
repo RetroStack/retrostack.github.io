@@ -4845,3 +4845,11 @@ Landed early, as the part needed before Phase 2:
   undo step; Delete asks first and says what goes with the track.
   For agents: `chiptune_edit_track` takes `remove`, `move` and a
   `name`.
+- Chiptune's Issues panel says when notes fight over an AY's one
+  noise generator or its one envelope generator: a note that
+  sounds over another with a different noise period plays with
+  the other's, and a second note on the hardware envelope plays
+  without it. The drivers noted both on every tick and nothing
+  showed them, though the README said they reach the panel. They
+  are found from the song, so they are listed before it is played,
+  and `chiptune_get_issues` has them.

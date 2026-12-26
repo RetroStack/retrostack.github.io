@@ -881,6 +881,54 @@ runAgentContracts({
   },
 });
 
+/*
+ * The drivers note every clash over an AY's one noise generator and one
+ * envelope generator, and nothing showed them: the README said they reach the
+ * Issues panel.
+ */
+describe("an AY's shared generators", () => {
+  it("are in chiptune_get_issues and in the Issues panel, before the song is played", async () => {
+    const snare = findPreset("ay-snare") as Instrument;
+    const hat = findPreset("ay-hat-closed") as Instrument;
+    const beat = makePattern({
+      id: "beat",
+      name: "Beat",
+      lengthRows: 16,
+      // Each on a voice of its own: the generator goes to the lower one.
+      notes: [
+        makeNote({ id: "snare", startRow: 0, lengthRows: 2, instrumentId: snare.id, voiceLock: 0 }),
+        makeNote({ id: "hat", startRow: 0, lengthRows: 2, instrumentId: hat.id, voiceLock: 1 }),
+      ],
+    });
+    const song = makeSong({
+      metadata: { id: "kit", name: "Kit", createdAt: 0, updatedAt: 0 },
+      tracks: [makeTrack({ id: "drums", name: "Drums", chip: "ay", clips: [makeClip("beat", { id: "c1", startRow: 0 })] })],
+      patterns: { beat },
+      instruments: { [snare.id]: snare, [hat.id]: hat },
+    });
+    storageRef.current = createStorageDouble([toStored(song)]);
+    navigation.searchParams = new URLSearchParams("id=kit");
+    const { ctx } = await mountAgentSurface(<Page />, { surface: "/tools/chiptune-studio/edit" });
+
+    const issues = resultOf<{ counts: { warnings: number }; issues: { kind: string; message: string; target: object }[] }>(await ctx.call("chiptune_get_issues", {}));
+
+    expect(issues.issues.filter((issue) => issue.kind === "shared-noise")).toEqual([
+      {
+        kind: "shared-noise",
+        severity: "warning",
+        message: '"Beat" on "Drums" has a note that sounds over another with a different noise period. An AY has one noise generator, so it plays with the other\'s.',
+        fix: "Move them apart, give both sounds the same noise period, or put one on another track.",
+        target: { trackId: "drums", patternId: "beat", noteId: "hat" },
+      },
+    ]);
+    expect(issues.counts.warnings).toBe(1);
+
+    // And where a person reads them.
+    fireEvent.click(screen.getByRole("button", { name: /issue/i }));
+    expect(await screen.findByText(/An AY has one noise generator, so it plays with the other's\./)).toBeInTheDocument();
+  });
+});
+
 describe("agent tools on a built-in song", () => {
   it("refuse every change, as its disabled controls do", async () => {
     storageRef.current = createStorageDouble([toStored(duet({ isBuiltIn: true }))]);
