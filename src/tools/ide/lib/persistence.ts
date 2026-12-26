@@ -212,8 +212,16 @@ let dbPromise: Promise<IDBDatabase> | null = null;
 
 function openDB(): Promise<IDBDatabase> {
   if (dbPromise) return dbPromise;
+  // open() itself can throw, where the browser refuses storage. It is called
+  // before the promise exists: thrown inside it, the refusal was kept as the
+  // connection, and every ROM read and write of the visit failed with it.
+  let req: IDBOpenDBRequest;
+  try {
+    req = indexedDB.open(DB_NAME, DB_VERSION);
+  } catch (e) {
+    return Promise.reject(e);
+  }
   dbPromise = new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains(ROM_STORE)) {

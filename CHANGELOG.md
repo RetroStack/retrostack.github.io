@@ -4574,3 +4574,7 @@ Landed early, as the part needed before Phase 2:
   pass of its own, whatever was written. An argument that is another
   parameter's name is no longer replaced a second time, so a macro
   that swaps its two arguments does swap them.
+- The IDE's ROM database opens again after a refusal. Where the
+  browser refused storage as the database was opened, the refusal
+  was kept as the connection: every ROM read and write for the rest
+  of the visit failed with it, whatever the browser said afterwards.
