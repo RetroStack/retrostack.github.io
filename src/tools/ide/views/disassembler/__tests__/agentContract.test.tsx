@@ -44,11 +44,35 @@ runAgentContracts({
         assert: (outcome) => {
           expect(outcome).toEqual({
             ok: true,
-            result: { loaded: true, size: 8, cpu: "z80", syntax: "z80-zilog", address: "0000", instructions: 3, capped: false },
+            result: { loaded: true, size: 8, cpu: "z80", syntax: "z80-zilog", address: "0000", instructions: 3, capped: false, container: "raw", entry: null },
           });
           expect(shown()).toContain("JP0C000h");
           expect(screen.getByText(/game\.rom/)).toBeInTheDocument();
           expect(screen.getByText("3 instructions")).toBeInTheDocument();
+        },
+      },
+      {
+        // Every file was bytes at 0000: a HEX file's text was listed as code.
+        name: "reads an Intel HEX file as what it holds, at the address its records give",
+        input: { file: { name: "game.hex", text: ":03700000C300705A\n:00000001FF\n" } },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: true, result: { loaded: true, size: 3, address: "7000", instructions: 1, container: "intel-hex", entry: null } });
+          expect(shown()).toContain("7000C3 00 70JP");
+          expect(addressField().value).toBe("7000");
+        },
+      },
+      {
+        name: "reads a TRS-80 CMD's blocks where they go, and says where it starts",
+        input: { file: { name: "game.cmd", base64: Buffer.from([0x01, 0x05, 0x00, 0x70, 0xc3, 0x00, 0x70, 0x02, 0x02, 0x00, 0x70]).toString("base64") } },
+        assert: (outcome) => expect(outcome).toMatchObject({ ok: true, result: { size: 3, address: "7000", container: "cmd", entry: "7000" } }),
+      },
+      {
+        name: "says why a damaged file cannot be read, as the page does, and loads nothing",
+        input: { file: { name: "game.hex", text: ":03700000C3007000\n:00000001FF\n" } },
+        assert: (outcome) => {
+          expect(outcome).toMatchObject({ ok: false, error: { code: "invalid-input", message: expect.stringContaining("Checksum mismatch") } });
+          expect(screen.getByText("No file loaded")).toBeInTheDocument();
+          expect(screen.getByText(/Intel HEX parse error/)).toBeInTheDocument();
         },
       },
       {

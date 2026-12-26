@@ -15,6 +15,7 @@ import { DISASM_SPECS } from "@/tools/ide/lib/agent/disasm/specs";
 import { getCpu } from "@/tools/ide/lib/cpu/registry";
 import { ADDRESS_SPACE, asmFileName, exportAsm, formatListing, parseAddress } from "@/tools/ide/lib/disassembler/disassembly";
 import { hexWord } from "@/tools/ide/lib/hex";
+import type { ContainerKind } from "@/tools/ide/lib/disassembler/containers";
 import type { SyntaxProfile, SyntaxVariant } from "@/tools/ide/lib/types/assembler";
 import type { CpuDefinition, DisassembledInstruction } from "@/tools/ide/lib/types/cpu-definition";
 import { useLatest } from "@/core/hooks/useLatest";
@@ -26,9 +27,15 @@ export interface DisassemblerAgentState {
   profile: SyntaxProfile;
   /** The address field's hex text. */
   address: string;
+  /** What kind of file the binary came out of, and where that file said it starts. */
+  container: ContainerKind;
+  entry: number | null;
+  /** Why the last file could not be opened, as the page shows it. */
+  loadError: string | null;
   /** The page's disassembly of the binary. */
   instructions: DisassembledInstruction[];
-  openBinary(name: string, bytes: Uint8Array): void;
+  /** Open a file as what it is. Returns why it could not be read; the page is then as it was. */
+  openBinary(name: string, bytes: Uint8Array): string | null;
   /** Choose a CPU, which starts on its default syntax. */
   changeCpu(id: string): void;
   changeSyntax(variant: SyntaxVariant): void;
@@ -40,9 +47,13 @@ export function useDisassemblerAgentTools(state: DisassemblerAgentState): void {
 
   /** What the option strip and the status bar show. */
   const summary = () => {
-    const { binary, cpu, profile, address, instructions } = latest.current;
+    const { binary, cpu, profile, address, instructions, container, entry } = latest.current;
     return {
       loaded: binary !== null,
+      // What kind of file it came out of, and where that file said the program starts.
+      container,
+      entry: entry === null ? null : hexWord(entry),
+      // The program's bytes, out of their wrapping.
       size: binary?.length ?? 0,
       cpu: cpu.id,
       syntax: profile.variant,
@@ -56,7 +67,9 @@ export function useDisassemblerAgentTools(state: DisassemblerAgentState): void {
   useAgentTools(DISASM_SPECS, {
     disasm_open_file: async ({ file }, ctx) => {
       const { name, bytes } = await readFileArgument(file);
-      ctx.commit(() => latest.current.openBinary(name, bytes));
+      // A file that is damaged is refused in the page's words, and nothing is loaded.
+      const problem = ctx.commit(() => latest.current.openBinary(name, bytes));
+      if (problem) throw new AgentToolError("invalid-input", problem);
       return summary();
     },
     disasm_set_options: ({ cpu, syntax, address }, ctx) => {

@@ -397,3 +397,89 @@ describe("the listing rows", () => {
     expect(row.getByText("LD")).toBeInTheDocument();
   });
 });
+
+/*
+ * The picker offers .hex, .prg and .com, and every file was listed as bytes
+ * that load at 0000: an Intel HEX file as the ASCII of its text, a PRG's
+ * load address as its first instruction, a CP/M program a page from where it
+ * runs.
+ */
+describe("a file that says where it loads", () => {
+  const addressField = () => screen.getByPlaceholderText("0000") as HTMLInputElement;
+
+  it("is listed from there: a PRG's first instruction is at the address in its first two bytes", async () => {
+    render(<Page />);
+    await choose("CPU", /6502/);
+
+    // 0801: LDA #$00 / RTS.
+    await loadBinary([0x01, 0x08, 0xa9, 0x00, 0x60], "game.prg");
+
+    expect(addressField().value).toBe("0801");
+    expect(listing().startsWith("0801A9 00LDA")).toBe(true);
+    expect(screen.getByText("2 instructions")).toBeInTheDocument();
+    // The status bar says what kind of file it was, and how much of it is program.
+    expect(screen.getByText("Commodore PRG, loads at 0801")).toBeInTheDocument();
+    expect(screen.getByText(/\(3 bytes\)/)).toBeInTheDocument();
+  });
+
+  it("is listed as what it holds, not as its text: an Intel HEX file's bytes at its records' address", async () => {
+    render(<Page />);
+
+    await loadBinary([...Buffer.from(":03700000C300705A\n:00000001FF\n")], "game.hex");
+
+    expect(addressField().value).toBe("7000");
+    expect(listing()).toContain("7000C3 00 70JP");
+    expect(screen.getByText("1 instructions")).toBeInTheDocument();
+    expect(screen.getByText("Intel HEX, loads at 7000")).toBeInTheDocument();
+  });
+
+  it("is a CP/M program at 0100, and a TRS-80 CMD where its blocks go, with where it starts", async () => {
+    render(<Page />);
+
+    await loadBinary([0xc3, 0x00, 0x01], "zork.com");
+    expect(addressField().value).toBe("0100");
+    expect(screen.getByText("CP/M COM, loads at 0100")).toBeInTheDocument();
+
+    await loadBinary([0x01, 0x05, 0x00, 0x70, 0xc3, 0x00, 0x70, 0x02, 0x02, 0x00, 0x70], "game.cmd");
+    await waitFor(() => expect(addressField().value).toBe("7000"));
+    expect(screen.getByText("TRS-80 CMD, loads at 7000, starts at 7000")).toBeInTheDocument();
+    expect(listing()).toContain("7000C3 00 70JP");
+  });
+
+  it("leaves the address to whoever is reading: it can still be changed", async () => {
+    render(<Page />);
+    await loadBinary([0x01, 0x08, 0xa9, 0x00, 0x60], "game.prg");
+
+    fireEvent.change(addressField(), { target: { value: "C000" } });
+
+    // The program's bytes, not the file's first two, from the address typed.
+    expect(listing().startsWith("C000A9")).toBe(true);
+  });
+
+  it("keeps the address it has for bytes that say nothing, and says nothing of a container", async () => {
+    render(<Page />);
+    fireEvent.change(addressField(), { target: { value: "4A00" } });
+
+    await loadBinary([0xc3, 0x00, 0x4a], "rom.bin");
+
+    expect(addressField().value).toBe("4A00");
+    expect(screen.queryByText(/loads at/)).toBeNull();
+  });
+
+  it("says why a damaged file cannot be read, and lists nothing of it", async () => {
+    render(<Page />);
+    const input = document.querySelector("input[type='file']") as HTMLInputElement;
+
+    fireEvent.change(input, { target: { files: [new File([":03700000C3007000\n:00000001FF\n"], "game.hex")] } });
+
+    expect(await screen.findByText("Intel HEX parse error at line 1: Checksum mismatch: expected 5A, got 00")).toBeInTheDocument();
+    expect(screen.getByText("No file loaded")).toBeInTheDocument();
+  });
+
+  it("offers the files it reads in its picker", () => {
+    render(<Page />);
+    const accept = (document.querySelector("input[type='file']") as HTMLInputElement).accept.split(",");
+
+    expect(accept).toEqual(expect.arrayContaining([".hex", ".s19", ".prg", ".com", ".cmd"]));
+  });
+});

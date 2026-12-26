@@ -22,6 +22,8 @@ import {
 } from "@/tools/ide/lib/disassembler/disassembly";
 import { useDisassemblerAgentTools } from "@/tools/ide/views/disassembler/useDisassemblerAgentTools";
 import { useFileDrop } from "@/core/hooks/useFileDrop";
+import { CONTAINER_LABELS, openContainer, type OpenedBinary } from "@/tools/ide/lib/disassembler/containers";
+import { errorMessage } from "@/core/lib/errors";
 
 // Ensure CPUs are registered on load
 registerAllCpus();
@@ -39,6 +41,8 @@ export function Page() {
     getCpu("z80").defaultSyntax.variant
   );
   const [startAddress, setStartAddress] = useState("0000");
+  /** What kind of file the binary came out of, and what that file said of it. */
+  const [opened, setOpened] = useState<Pick<OpenedBinary, "container" | "address" | "entry">>({ container: "raw", address: null, entry: null });
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const allCpus = useMemo(() => getAllCpus(), []);
@@ -75,10 +79,27 @@ export function Page() {
     [binaryData, cpuDef, startAddress],
   );
 
-  const openBinary = useCallback((name: string, data: Uint8Array) => {
+  /**
+   * Open a file as what it is: its bytes out of their wrapping, at the address
+   * the file gives where it gives one. Returns why it could not be read, and
+   * the page is then as it was.
+   */
+  const openBinary = useCallback((name: string, data: Uint8Array): string | null => {
+    let file: OpenedBinary;
+    try {
+      file = openContainer(name, data);
+    } catch (e) {
+      const reason = errorMessage(e);
+      setLoadError(reason);
+      return reason;
+    }
     setLoadError(null);
-    setBinaryData(data);
+    setBinaryData(file.bytes);
     setFileName(name);
+    setOpened({ container: file.container, address: file.address, entry: file.entry });
+    // The file's address, where it has one. It stays the reader's to change.
+    if (file.address !== null) setStartAddress(hexWord(file.address & 0xffff));
+    return null;
   }, []);
 
   // File loading
@@ -128,6 +149,9 @@ export function Page() {
     cpu: cpuDef,
     profile: syntaxProfile,
     address: startAddress,
+    container: opened.container,
+    entry: opened.entry,
+    loadError,
     instructions: disassembly,
     openBinary,
     changeCpu: handleCpuChange,
@@ -193,7 +217,7 @@ export function Page() {
           <input
             ref={fileInputRef}
             type="file"
-            accept=".bin,.rom,.hex,.com,.sys,.prg,.o,.obj"
+            accept=".bin,.rom,.hex,.s19,.srec,.com,.cmd,.sys,.prg,.o,.obj"
             onChange={handleFileInput}
             className="hidden"
           />
@@ -305,6 +329,14 @@ export function Page() {
                   <span className="text-text-muted">
                     {disassembly.length.toLocaleString()} instructions
                   </span>
+                  {/* What kind of file it came out of, and what the file said of where it goes. */}
+                  {opened.container !== "raw" && (
+                    <span className="text-text-muted">
+                      {CONTAINER_LABELS[opened.container]}
+                      {opened.address !== null && `, loads at ${hexWord(opened.address & 0xffff)}`}
+                      {opened.entry !== null && `, starts at ${hexWord(opened.entry)}`}
+                    </span>
+                  )}
                   {binaryData.length > ADDRESS_SPACE && (
                     <span className="text-status-warn">Only the first 64 KB is listed: that is all a 16-bit address reaches.</span>
                   )}

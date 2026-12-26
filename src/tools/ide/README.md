@@ -184,7 +184,7 @@ A standalone tool (at `/tools/disassembler`) and an integrated debugger panel fo
 
 - **Multi-CPU support** — Disassembles binaries for all six supported CPU architectures. Select the target CPU and the disassembler uses the correct instruction decoding tables.
 - **Syntax-aware export** — Output uses the syntax variant of your choice (e.g., Zilog vs. Intel mnemonics for Z80 code), so the disassembled source matches your preferred coding style.
-- **File format support** — Load `.bin`, `.rom`, `.com`, `.prg`, and other raw binary files. Specify the base address for correct address labeling.
+- **File format support** — Load `.bin`, `.rom` and other raw binary files, and give the base address they load at. A file that says where it loads is read as what it is, and listed from there: Intel HEX and Motorola S-records (known by what they hold), a Commodore `.prg` (its first two bytes are the address), a CP/M `.com` (0100) and a TRS-80 `.cmd` (its load blocks where they go, and the address it starts at). The status bar says which it was; the address stays yours to change. A damaged file is refused with the reason.
 - **Detailed output** — Each disassembled line shows the address, raw hex bytes, mnemonic, operands, and cycle count.
 - **Integrated panel** — In the debugger, the disassembly panel shows a live view of memory around the current program counter, updating as the CPU executes.
 

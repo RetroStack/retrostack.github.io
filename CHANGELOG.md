@@ -4711,3 +4711,11 @@ Landed early, as the part needed before Phase 2:
   `kind: "binary"` takes `format`, and gives the machine's own
   kind without it. A CMD is saved as `.cmd.bin`: Windows runs a
   file named `.cmd` as a script.
+- The Disassembler reads a program file as what it is. Its picker
+  offered `.hex`, `.prg` and `.com`, and every file was listed as
+  bytes at 0000: a HEX file as the ASCII of its text, a PRG's load
+  address as its first instruction. Intel HEX, S-records, PRG, COM
+  and TRS-80 CMD files are opened out of their wrapping and listed
+  from the address they give, which stays editable; the status bar
+  says which it was. For agents: `disasm_open_file` returns
+  `container` and `entry`, and refuses a damaged file.

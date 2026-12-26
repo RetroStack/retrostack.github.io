@@ -29,8 +29,8 @@ export const disasmOpenFile = defineAgentTool({
   name: "disasm_open_file",
   title: "Load a binary",
   description:
-    "Load a binary to disassemble, as Load Binary does; it replaces the one shown. Returns the instruction count; read the listing with disasm_get_listing.",
-  inputSchema: s.object({ file: fileArgument("The binary: a ROM, a program or an object file") }, { required: ["file"] }),
+    "Load a binary to disassemble, as Load Binary does; it replaces the one shown. Returns the instruction count; read the listing with disasm_get_listing. An Intel HEX or S-record file, a .prg, a .com and a TRS-80 .cmd are read as what they are: container says which, address is where the file loads, entry where it starts.",
+  inputSchema: s.object({ file: fileArgument("The binary: a ROM, a program, an Intel HEX or S-record file, a PRG, a COM or a TRS-80 CMD") }, { required: ["file"] }),
   effect: "edit",
   untrustedOutput: true,
 });

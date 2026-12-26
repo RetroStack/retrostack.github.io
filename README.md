@@ -40,7 +40,7 @@ Live at [retrostack.github.io](https://retrostack.github.io).
 
 - **Assembly Converter** - Translate assembly source between CPU syntax conventions (Zilog, Intel, Motorola, EDTASM, TDL, …)
 
-- **Disassembler** - Disassemble `.bin`/`.rom`/`.com`/`.prg` files for retro CPUs with syntax-aware export
+- **Disassembler** - Disassemble raw binaries, Intel HEX, S-records, `.prg`, `.com` and TRS-80 `.cmd` files for retro CPUs, each at the address it loads at, with syntax-aware export
 
 - **Tape Converter** - Convert between ten cassette file formats and fourteen encodings, with BASIC detokenizing, waveform preview and the decoded bytes as a file
 
