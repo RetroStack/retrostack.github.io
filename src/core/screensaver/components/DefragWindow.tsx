@@ -31,6 +31,12 @@ export interface DefragWindowProps {
   percent: number;
   phase: DefragPhase;
   paused: boolean;
+  /** Whether the drive is silent. */
+  muted: boolean;
+  /** Whether an idle page starts the screensaver. */
+  autoStart: boolean;
+  onMuteToggle: () => void;
+  onAutoStartToggle: () => void;
   onPauseToggle: () => void;
   onLegend: () => void;
   onClose: () => void;
@@ -43,6 +49,10 @@ export function DefragWindow({
   percent,
   phase,
   paused,
+  muted,
+  autoStart,
+  onMuteToggle,
+  onAutoStartToggle,
   onPauseToggle,
   onLegend,
   onClose,
@@ -89,6 +99,22 @@ export function DefragWindow({
         <Win95Button onClick={onClose}>Stop</Win95Button>
         <Win95Button onClick={onPauseToggle}>{paused ? "Resume" : "Pause"}</Win95Button>
         <Win95Button onClick={onLegend}>Legend</Win95Button>
+        <Win95Button onClick={onMuteToggle}>{muted ? "Unmute" : "Mute"}</Win95Button>
+      </div>
+
+      {/* A row to itself: the label is too long to share the one above in a window this wide.
+          Each button names what a click does, as Pause and Resume do. */}
+      <div className="flex justify-center px-1 pb-3">
+        <Win95Button
+          onClick={onAutoStartToggle}
+          title={
+            autoStart
+              ? "Stops the screensaver starting when the page is idle. The page footer turns it on again."
+              : "Lets the screensaver start again when the page is idle."
+          }
+        >
+          {autoStart ? "Do Not Start Automatically" : "Start Automatically"}
+        </Win95Button>
       </div>
     </div>
   );

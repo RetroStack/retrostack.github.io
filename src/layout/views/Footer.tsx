@@ -22,6 +22,7 @@ import { NAV_ITEMS, SOCIAL_LINKS, SITE_CONFIG, TOOL_GROUP_LABELS, TOOL_GROUP_ORD
 import { groupNavChildren } from "@/core/lib/navGroups";
 import { useOwnerMode } from "@/core/hooks/useOwnerMode";
 import { useScreensaver } from "@/core/screensaver/hooks/useScreensaver";
+import { useScreensaverSettings } from "@/core/screensaver/hooks/useScreensaverSettings";
 import { useToast } from "@/core/components/toast/useToast";
 
 const never = () => () => {};
@@ -52,6 +53,7 @@ export function FooterYear() {
 export function Footer() {
   const { isOwnerMode, toggleOwnerMode } = useOwnerMode();
   const { start: startScreensaver } = useScreensaver();
+  const { turnedOff: screensaverTurnedOff, update: updateScreensaver } = useScreensaverSettings();
   const { showToast } = useToast();
 
   const handleCopyrightClick = () => {
@@ -170,6 +172,21 @@ export function Footer() {
               </button>{" "}
               <FooterYear /> {SITE_CONFIG.name}. All rights reserved.
             </p>
+
+            {/* The screensaver's window can stop it starting by itself, and only the owner can open
+                that window by hand: for everybody else this is the way back. Shown to nobody else. */}
+            {screensaverTurnedOff && (
+              <p className="text-xs sm:text-sm text-text-muted text-center">
+                The screensaver is off.{" "}
+                <button
+                  type="button"
+                  onClick={() => updateScreensaver({ enabled: true })}
+                  className="underline text-text-secondary hover:text-retro-cyan transition-colors"
+                >
+                  Turn Screensaver On
+                </button>
+              </p>
+            )}
 
             {/* Social Links - touch-friendly */}
             <div className="flex items-center gap-2">

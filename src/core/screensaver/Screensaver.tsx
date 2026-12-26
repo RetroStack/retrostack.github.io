@@ -25,7 +25,7 @@ const ScreensaverOverlay = dynamic(
 );
 
 export function Screensaver() {
-  const settings = useScreensaverSettings();
+  const { settings, update } = useScreensaverSettings();
   const { isRunning, inhibited, start, stop } = useScreensaver();
   const reducedMotion = usePrefersReducedMotion();
   const [seed, setSeed] = useState(1);
@@ -60,6 +60,10 @@ export function Screensaver() {
       driveLetter={settings.driveLetter}
       reducedMotion={reducedMotion}
       seed={seed}
+      muted={settings.muted}
+      autoStart={settings.enabled}
+      onMuteToggle={() => update({ muted: !settings.muted })}
+      onAutoStartToggle={() => update({ enabled: !settings.enabled })}
       onClose={stop}
     />
   );

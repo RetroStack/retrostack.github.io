@@ -136,8 +136,9 @@ truth on the machine running it.
 `src/core/screensaver/` overlays the whole app with a Windows 95 Disk
 Defragmenter run after five minutes of inactivity, with procedurally
 synthesised drive noise. Owner mode adds a "Run Screensaver" entry to the
-footer's Dev links. It is disabled automatically under `navigator.webdriver`,
-so Playwright specs need no opt-out. A tool that keeps working without user
+footer's Dev links. Its window can mute the drive and stop it starting by
+itself; the footer turns it on again. It is disabled automatically under
+`navigator.webdriver`, so Playwright specs need no opt-out. A tool that keeps working without user
 input should call `useScreensaverInhibit(key, active)` so it is not covered
 mid-run — Chiptune playback and the IDE emulator already do.
 `src/core/screensaver/README.md` covers the rest.

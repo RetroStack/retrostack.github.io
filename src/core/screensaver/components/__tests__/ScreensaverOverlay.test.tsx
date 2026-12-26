@@ -4,22 +4,32 @@ import { ScreensaverOverlay } from "../ScreensaverOverlay";
 
 // The engine owns the canvas and the synth, neither of which jsdom provides.
 // What this suite is about is the overlay's containment behaviour.
+const engine = jest.fn<{ percent: number; phase: string }, [{ muted: boolean }]>(() => ({ percent: 37, phase: "scanning" }));
 jest.mock("@/core/screensaver/hooks/useDefragEngine", () => ({
-  useDefragEngine: () => ({ percent: 37, phase: "scanning" }),
+  useDefragEngine: (options: { muted: boolean }) => engine(options),
 }));
+
+/** The sound and the automatic start as a visitor finds them, for the renders that are about something else. */
+const preferences = { muted: false, autoStart: true, onMuteToggle: () => {}, onAutoStartToggle: () => {} };
 
 function renderOverlay(overrides: Partial<Parameters<typeof ScreensaverOverlay>[0]> = {}) {
   const onClose = jest.fn();
+  const onMuteToggle = jest.fn();
+  const onAutoStartToggle = jest.fn();
   render(
     <ScreensaverOverlay
       driveLetter="C"
       reducedMotion={false}
       seed={1}
+      muted={false}
+      autoStart
+      onMuteToggle={onMuteToggle}
+      onAutoStartToggle={onAutoStartToggle}
       onClose={onClose}
       {...overrides}
     />,
   );
-  return { onClose };
+  return { onClose, onMuteToggle, onAutoStartToggle };
 }
 
 describe("mounting", () => {
@@ -106,7 +116,7 @@ describe("input containment", () => {
   it("releases the page once it unmounts", () => {
     const behind = jest.fn();
     const { unmount } = render(
-      <ScreensaverOverlay driveLetter="C" reducedMotion={false} seed={1} onClose={jest.fn()} />,
+      <ScreensaverOverlay driveLetter="C" reducedMotion={false} seed={1} onClose={jest.fn()} {...preferences} />,
     );
     unmount();
 
@@ -130,7 +140,7 @@ describe("the app behind the overlay", () => {
 
   it("is made inert while the overlay is up", () => {
     const { unmount } = render(
-      <ScreensaverOverlay driveLetter="C" reducedMotion={false} seed={1} onClose={jest.fn()} />,
+      <ScreensaverOverlay driveLetter="C" reducedMotion={false} seed={1} onClose={jest.fn()} {...preferences} />,
     );
     expect(appRoot.hasAttribute("inert")).toBe(true);
 
@@ -156,6 +166,26 @@ describe("legend", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "OK" }));
     expect(screen.queryByRole("dialog", { name: "Legend" })).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe("sound and starting by itself", () => {
+  // The engine took a mute it was never given: the overlay passed a literal false.
+  it("gives the engine the mute it was given", () => {
+    renderOverlay({ muted: true });
+    expect(engine).toHaveBeenLastCalledWith(expect.objectContaining({ muted: true }));
+    expect(screen.getByRole("button", { name: "Unmute" })).toBeInTheDocument();
+  });
+
+  it("passes both buttons on, and neither closes the screensaver", async () => {
+    const { onClose, onMuteToggle, onAutoStartToggle } = renderOverlay();
+
+    await userEvent.click(screen.getByRole("button", { name: "Mute" }));
+    await userEvent.click(screen.getByRole("button", { name: "Do Not Start Automatically" }));
+
+    expect(onMuteToggle).toHaveBeenCalledTimes(1);
+    expect(onAutoStartToggle).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();
   });
 });

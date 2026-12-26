@@ -3,12 +3,19 @@ import userEvent from "@testing-library/user-event";
 import { DefragWindow } from "../DefragWindow";
 import type { DefragPhase } from "@/core/screensaver/lib/types";
 
+/** The sound and the automatic start as a visitor finds them, for the renders that are about something else. */
+const preferences = { muted: false, autoStart: true, onMuteToggle: () => {}, onAutoStartToggle: () => {} };
+
 function renderWindow(overrides: Partial<Parameters<typeof DefragWindow>[0]> = {}) {
   const props = {
     driveLetter: "C",
     percent: 42,
     phase: "scanning" as DefragPhase,
     paused: false,
+    muted: false,
+    autoStart: true,
+    onMuteToggle: jest.fn(),
+    onAutoStartToggle: jest.fn(),
     onPauseToggle: jest.fn(),
     onLegend: jest.fn(),
     onClose: jest.fn(),
@@ -80,6 +87,36 @@ describe("DefragWindow", () => {
     expect(screen.queryByRole("button", { name: "Pause" })).not.toBeInTheDocument();
   });
 
+  // The drive could not be silenced, and nothing in the window could stop it coming back.
+  it("offers to mute the drive, and to unmute it once it is", async () => {
+    const { onMuteToggle } = renderWindow();
+    await userEvent.click(screen.getByRole("button", { name: "Mute" }));
+    expect(onMuteToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers Unmute while muted", () => {
+    renderWindow({ muted: true });
+    expect(screen.getByRole("button", { name: "Unmute" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Mute" })).toBeNull();
+  });
+
+  it("offers to stop starting by itself, and says where it is turned on again", async () => {
+    const { onAutoStartToggle } = renderWindow();
+    const button = screen.getByRole("button", { name: "Do Not Start Automatically" });
+    // Nobody but the owner can start it by hand, so the way back has to be named.
+    expect(button).toHaveAttribute("title", "Stops the screensaver starting when the page is idle. The page footer turns it on again.");
+
+    await userEvent.click(button);
+
+    expect(onAutoStartToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers to start by itself again once that is off", () => {
+    renderWindow({ autoStart: false });
+    expect(screen.getByRole("button", { name: "Start Automatically" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Do Not Start Automatically" })).toBeNull();
+  });
+
   it("opens the legend", async () => {
     const props = renderWindow();
     await userEvent.click(screen.getByRole("button", { name: "Legend" }));
@@ -93,6 +130,7 @@ describe("DefragWindow", () => {
         percent={0}
         phase="scanning"
         paused={false}
+        {...preferences}
         onPauseToggle={jest.fn()}
         onLegend={jest.fn()}
         onClose={jest.fn()}
@@ -120,7 +158,7 @@ describe("DefragWindow", () => {
     // name rather than text: the glyphs are SVG, so they carry no text at all.
     renderWindow();
     const reachable = screen.getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent);
-    expect(reachable).toEqual(["Close screensaver", "Stop", "Pause", "Legend"]);
+    expect(reachable).toEqual(["Close screensaver", "Stop", "Pause", "Legend", "Mute", "Do Not Start Automatically"]);
   });
 });
 
@@ -141,6 +179,7 @@ describe("DefragProgress segments", () => {
         percent={0}
         phase="scanning"
         paused={false}
+        {...preferences}
         onPauseToggle={jest.fn()}
         onLegend={jest.fn()}
         onClose={jest.fn()}
@@ -158,6 +197,7 @@ describe("DefragProgress segments", () => {
         percent={100}
         phase="done"
         paused={false}
+        {...preferences}
         onPauseToggle={jest.fn()}
         onLegend={jest.fn()}
         onClose={jest.fn()}
@@ -177,6 +217,7 @@ describe("DefragProgress segments", () => {
           percent={percent}
           phase="scanning"
           paused={false}
+          {...preferences}
           onPauseToggle={jest.fn()}
           onLegend={jest.fn()}
           onClose={jest.fn()}

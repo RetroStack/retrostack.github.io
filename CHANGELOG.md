@@ -4467,3 +4467,12 @@ Landed early, as the part needed before Phase 2:
   download where the reset is the file store's, which deletes the
   files; a tool's own reset leaves them, and makes no such offer. For
   agents: `files_download_all`.
+- The screensaver can be muted, and told not to start by itself. Its
+  window has two more buttons: Mute silences the drive for this run
+  and every one after it, and Do Not Start Automatically stops an idle
+  page starting it. The engine took a mute it was never given, and the
+  only ways to keep the screensaver away were DevTools and the
+  reduced-motion preference. A visitor who turned it off finds "The
+  screensaver is off." with Turn Screensaver On in the footer, since
+  only the owner can open the window by hand. The choices take effect
+  at once, in every open tab. It stays on by default.

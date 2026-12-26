@@ -101,8 +101,8 @@ export const MAP_WIDTH_PX = WINDOW_WIDTH_PX - 12;
 export const MAP_CELL_PX = Math.max(MIN_CELL_PX, Math.min(MAX_CELL_PX, Math.floor(MAP_WIDTH_PX / DEFAULT_COLUMNS)));
 export const MAP_HEIGHT_PX = DEFAULT_ROWS * MAP_CELL_PX;
 
-/** Everything in the window that is not the map: title, status, buttons. */
-const WINDOW_CHROME_HEIGHT_PX = 128;
+/** Everything in the window that is not the map: title, status, the two rows of buttons. */
+const WINDOW_CHROME_HEIGHT_PX = 163;
 
 export const WINDOW_HEIGHT_PX = MAP_HEIGHT_PX + WINDOW_CHROME_HEIGHT_PX;
 /** Viewport margin the scale calculation leaves around the window. */

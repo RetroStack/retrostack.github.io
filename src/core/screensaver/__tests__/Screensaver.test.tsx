@@ -33,10 +33,10 @@ jest.mock("@/core/screensaver/components/ScreensaverOverlay", () => ({
 }));
 
 const settings = {
-  current: { enabled: true, timeoutMs: 300_000, driveLetter: "C" },
+  current: { enabled: true, muted: false, timeoutMs: 300_000, driveLetter: "C" },
 };
 jest.mock("@/core/screensaver/hooks/useScreensaverSettings", () => ({
-  useScreensaverSettings: () => settings.current,
+  useScreensaverSettings: () => ({ settings: settings.current, turnedOff: false, update: jest.fn() }),
 }));
 
 const installAudioUnlock = jest.fn();
@@ -47,7 +47,7 @@ jest.mock("@/core/screensaver/lib/audioUnlock", () => ({
 beforeEach(() => {
   resetScreensaverStoreForTests();
   prefersReducedMotion.current = false;
-  settings.current = { enabled: true, timeoutMs: 300_000, driveLetter: "C" };
+  settings.current = { enabled: true, muted: false, timeoutMs: 300_000, driveLetter: "C" };
   installAudioUnlock.mockClear();
 });
 

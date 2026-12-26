@@ -47,6 +47,11 @@ function windowScale(width: number, height: number): number {
 export interface ScreensaverOverlayProps {
   driveLetter: string;
   reducedMotion: boolean;
+  /** Whether the drive is silent, and whether an idle page starts the screensaver: the visitor's, from the settings. */
+  muted: boolean;
+  autoStart: boolean;
+  onMuteToggle: () => void;
+  onAutoStartToggle: () => void;
   onClose: () => void;
   /**
    * Which disk to lay down. Supplied by the caller rather than generated
@@ -56,7 +61,16 @@ export interface ScreensaverOverlayProps {
   seed: number;
 }
 
-export function ScreensaverOverlay({ driveLetter, reducedMotion, onClose, seed }: ScreensaverOverlayProps) {
+export function ScreensaverOverlay({
+  driveLetter,
+  reducedMotion,
+  muted,
+  autoStart,
+  onMuteToggle,
+  onAutoStartToggle,
+  onClose,
+  seed,
+}: ScreensaverOverlayProps) {
   const isClient = useSyncExternalStore(
     subscribeToNothing,
     () => true,
@@ -78,7 +92,7 @@ export function ScreensaverOverlay({ driveLetter, reducedMotion, onClose, seed }
     canvasRef,
     seed,
     paused,
-    muted: false,
+    muted,
     reducedMotion,
   });
 
@@ -172,6 +186,10 @@ export function ScreensaverOverlay({ driveLetter, reducedMotion, onClose, seed }
           percent={percent}
           phase={phase}
           paused={paused}
+          muted={muted}
+          autoStart={autoStart}
+          onMuteToggle={onMuteToggle}
+          onAutoStartToggle={onAutoStartToggle}
           onPauseToggle={togglePause}
           onLegend={() => setLegendOpen(true)}
           onClose={onClose}

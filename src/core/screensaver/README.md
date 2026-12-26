@@ -77,6 +77,22 @@ real", and the suite asserts each voice's level *at the output* - multiplying
 through the submix and master - so a loud voice behind a quiet bus passes and a
 quiet voice behind a hot bus fails.
 
+## What a visitor can change
+
+The window has two buttons beside Stop, Pause and Legend. **Mute** silences the
+drive, for this run and every one after it. **Do Not Start Automatically**
+stops an idle page starting the screensaver. It does not end the run on screen.
+
+Only the owner can start the screensaver by hand, so for everybody else the
+window never opens again once that is off. The site footer is the way back:
+it says "The screensaver is off." with a "Turn Screensaver On" button, to a
+visitor who turned it off and to nobody else.
+
+Both choices are stored through `updateSettings`, which writes only what was
+chosen beside what was already stored. A default written down with it would
+outlive a change to the default. `useScreensaverSettings` follows every change,
+including one made in another tab.
+
 ## Suppression
 
 Tools that keep working without input call
@@ -87,7 +103,8 @@ release another. Manual launches ignore inhibitors.
 
 ## Testing
 
-`retrostack-screensaver` holds `{ enabled, timeoutMs, driveLetter }`. It
+`retrostack-screensaver` holds `{ enabled, muted, timeoutMs, driveLetter }`,
+each only if somebody chose it. The automatic start
 defaults to **disabled** whenever `navigator.webdriver` is set, so no Playwright
 spec has to remember a helper to stay clear of it - the opt-in pattern of
 `firstRunOverlays.ts` is easy to miss across six snapshot directories.
