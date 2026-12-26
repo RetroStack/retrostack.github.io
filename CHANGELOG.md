@@ -4899,3 +4899,6 @@ Landed early, as the part needed before Phase 2:
   panel says the filter belongs to the track. A slider's drag is
   one step for Undo. For agents: `chiptune_edit_track` takes
   `chipConfig`.
+- A chiptune song's name may be 100 characters wherever one is
+  given. The New Song page cut it at 80 where the agent's rename
+  and duplicate took 100, and each place wrote its own number.

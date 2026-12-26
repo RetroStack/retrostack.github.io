@@ -194,6 +194,13 @@ describe("the new-song view", () => {
     expect(screen.getByText("300 BPM")).toBeInTheDocument();
   });
 
+  // The page cut a name at 80 characters where renaming the same song took 100.
+  it("takes a name as long as a song's name may be anywhere else", () => {
+    render(<NewPage />);
+
+    expect(screen.getByPlaceholderText("Untitled Song")).toHaveAttribute("maxlength", "100");
+  });
+
   it("names the song and sets its tempo before creating it", async () => {
     render(<NewPage />);
 

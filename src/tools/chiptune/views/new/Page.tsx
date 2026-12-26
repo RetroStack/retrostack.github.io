@@ -1,6 +1,7 @@
 "use client";
 
 import { MAX_BPM, MIN_BPM } from "@/tools/chiptune/lib/model/defaults";
+import { SONG_NAME_MAX_LENGTH } from "@/tools/chiptune/lib/model/songName";
 import { BACK_TO_LIBRARY } from "@/tools/chiptune/lib/messages";
 import { createLogger } from "@/core/lib/log";
 import { useCallback, useState } from "react";
@@ -87,7 +88,7 @@ export function Page() {
               type="text"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              maxLength={80}
+              maxLength={SONG_NAME_MAX_LENGTH}
               className="transition-colors"
               placeholder="Untitled Song"
             />

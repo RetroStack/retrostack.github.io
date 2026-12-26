@@ -9,7 +9,7 @@
 
 import type { Track } from "@/tools/chiptune/lib/types";
 
-/** As long as a song's name may be. */
+/** The longest a track's name may be, and a pattern's. */
 export const TRACK_NAME_MAX_LENGTH = 80;
 
 /** The name without the space around it and no longer than a name may be, or null where nothing is left. */

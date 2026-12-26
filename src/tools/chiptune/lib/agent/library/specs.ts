@@ -14,6 +14,7 @@ import { chiptuneGoTo } from "@/tools/chiptune/lib/agent/navigation";
 import { SONG_TEMPLATES } from "@/tools/chiptune/lib/content/templates";
 import { EXPORT_FORMATS } from "@/tools/chiptune/lib/export/build";
 import { SONG_SORT_OPTIONS } from "@/tools/chiptune/lib/library/filters";
+import { SONG_NAME_MAX_LENGTH } from "@/tools/chiptune/lib/model/songName";
 
 const SORT_FIELDS = SONG_SORT_OPTIONS.map((option) => option.value) as [string, ...string[]];
 const TEMPLATE_IDS = SONG_TEMPLATES.map((template) => template.id) as [string, ...string[]];
@@ -64,7 +65,7 @@ export const chiptuneDuplicateSong = defineAgentTool({
   inputSchema: s.object(
     {
       id: SONG_REF,
-      name: s.string({ description: 'The copy\'s name (default "<name> (Copy)")', minLength: 1, maxLength: 100 }),
+      name: s.string({ description: 'The copy\'s name (default "<name> (Copy)")', minLength: 1, maxLength: SONG_NAME_MAX_LENGTH }),
       open: s.boolean({ description: "Open the copy in the editor (default true)" }),
     },
     { required: ["id"] },
@@ -77,7 +78,7 @@ export const chiptuneRenameSong = defineAgentTool({
   name: "chiptune_rename_song",
   title: "Rename a song",
   description: "Rename a song in the library. Built-in songs cannot be renamed; duplicate one first.",
-  inputSchema: s.object({ id: SONG_REF, name: s.string({ minLength: 1, maxLength: 100 }) }, { required: ["id", "name"] }),
+  inputSchema: s.object({ id: SONG_REF, name: s.string({ minLength: 1, maxLength: SONG_NAME_MAX_LENGTH }) }, { required: ["id", "name"] }),
   effect: "edit",
   untrustedOutput: true,
 });
@@ -117,7 +118,7 @@ export const chiptuneCreateSong = defineAgentTool({
   inputSchema: s.object(
     {
       template: s.enumOf(TEMPLATE_IDS),
-      name: s.string({ description: 'The song\'s name (default "Untitled Song")', maxLength: 80 }),
+      name: s.string({ description: 'The song\'s name (default "Untitled Song")', maxLength: SONG_NAME_MAX_LENGTH }),
       bpm: s.integer({ description: "Tempo in beats per minute (default 120)", minimum: 40, maximum: 300 }),
     },
     { required: ["template"] },

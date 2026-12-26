@@ -1,13 +1,17 @@
 /**
- * A song's name, as somebody typed it: held to what a track's name is.
+ * A song's name, as somebody typed it, and how long it may be.
+ *
+ * The New Song page, the Song Settings box, the library's dialogs and the
+ * agent's tools all take a song's name, and all hold it to this.
  *
  * @module tools/chiptune/lib/model/songName
  */
 
-import { TRACK_NAME_MAX_LENGTH, trackNameFrom } from "@/tools/chiptune/lib/model/trackName";
-
-/** As long as the New Song page lets a name be. */
-export const SONG_NAME_MAX_LENGTH = TRACK_NAME_MAX_LENGTH;
+/** The longest a song's name may be, wherever one is given. */
+export const SONG_NAME_MAX_LENGTH = 100;
 
 /** The name without the space around it and no longer than a name may be, or null where nothing is left. */
-export const songNameFrom: (typed: string) => string | null = trackNameFrom;
+export function songNameFrom(typed: string): string | null {
+  const name = typed.trim().slice(0, SONG_NAME_MAX_LENGTH).trim();
+  return name === "" ? null : name;
+}
